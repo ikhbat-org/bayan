@@ -1,0 +1,5 @@
+void list() uses process, alloc {
+    let _ = Io.run("ls", []) catch { return }
+}
+
+list()

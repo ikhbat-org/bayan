@@ -18,6 +18,8 @@ public struct CompilationOptions {
     public string?          target             = null
     /// Test-only: the std files `import std.…` reads; null for the shipped ones (`stdShippedSources`, stdsource.byn).
     public List<StdSource>? std                = null
+    /// The packages imports resolve by (spec §19.2, deps.byn `depCtxPackages`); empty for a compile outside any package.
+    public List<DepPackage> packages           = []
 }
 
 // ── StdLibrary.cs ────────────────────────────────────────────────────────────
@@ -248,6 +250,7 @@ CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
         capabilities: move capabilities,
         packageName: o.packageName,
         target: o.target,
+        packages: depCopyPackages(in o.packages),
     }
 }
 
@@ -282,6 +285,7 @@ Ctx t2Create(
         skipOwnershipCheck: options.skipOwnershipCheck,
     }
     c.options = t2CopyOptions(in options)
+    c.packages = depCopyPackages(in options.packages)
     for f in entryFiles {
         c.entryFiles.append(t2CopySource(in f))
     }
@@ -456,7 +460,8 @@ ModId loadModule(
     for string name,
     at string dir,
     from move List<lexer.SourceText> sources,
-    by ModId importer
+    by ModId importer,
+    i64 package = 0
 ) {
     // `a.b` and `a_b`, two Arabic names of one length, or an imported `main` share a C name: a later one gets `_{k}`.
     let base = t11CNameOf(name)
@@ -473,7 +478,7 @@ ModId loadModule(
             cName = $"{base}_{k}"
         }
     }
-    c.modules.append(Mod { name: name, files: List<FileId>(), directory: dir, cName: cName })
+    c.modules.append(Mod { name: name, files: List<FileId>(), directory: dir, cName: cName, package: package })
     let module = c.modules.length - 1
     c.modulesByDir[dir] = module
     // `t11OrderModules` rebuilds the map from `directory`, so this second key lives only while modules load.
@@ -629,6 +634,7 @@ void t11OrderModules(ref Ctx c) {
                 files: copyIds(in c.modules[m].files),
                 directory: c.modules[m].directory,
                 cName: c.modules[m].cName,
+                package: c.modules[m].package,
             },
         )
         byDir[c.modules[m].directory] = modules.length - 1
@@ -694,6 +700,55 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
     let name = $"{nameBuf.finish()}"
     // `std.a.b` is the shipped module `a/b/` (spec 016); the package's own `std/` is never read for it.
     let std = parts[1] == "std"
+    // Spec §19.2: with packages, the first segment is a dependency prefix of the importing file's package, else a module of
+    // that package (for a script, its own directory, then its package's `src/`).
+    var package: i64 = 0
+    var depHelp = ""
+    if !std && c.packages.length > 0 && !c.modules[c.files[file].module].directory.startsWith("<std>/") {
+        let at = TextSpan.fromBounds(decl.path[0].start, until: decl.path[decl.path.length - 1].end)
+        let importer = c.modules[c.files[file].module].package
+        package = importer
+        if c.packages[importer].deps.contains(parts[1]) {
+            let q = c.packages[importer].deps[parts[1]]
+            if decl.path.length == 1 {
+                report(
+                    ref c,
+                    for: .unknownModule,
+                    from: file,
+                    at: at,
+                    by: (name, "", "", "", ""),
+                    help: $"import a module under it, such as `{parts[1]}.{c.packages[q].prefix}`",
+                )
+                return
+            }
+            package = q
+            parts[0] = c.packages[q].src
+            parts.remove(at: 1)
+            depHelp = c.packages[q].name
+        } else {
+            parts[0] = c.packages[importer].src
+            let fallback = c.packages[importer].fallback
+            if fallback >= 0 {
+                let own = Path.combine(c.packages[importer].src, parts[1])
+                let other = Path.combine(c.packages[fallback].src, parts[1])
+                if t11DirectoryExists(own) && t11DirectoryExists(other) && t11Real(own) != t11Real(other) {
+                    report(
+                        ref c,
+                        for: .depPrefixShadowsScriptDir,
+                        from: file,
+                        at: at,
+                        by: (parts[1], c.packages[fallback].name, "", "", ""),
+                        help: format(depHelpFormat(.depPrefixShadowsScriptDir), by: (parts[1], c.packages[fallback].name, "", "", "")),
+                    )
+                    return
+                }
+                if !t11DirectoryExists(own) && t11DirectoryExists(other) {
+                    package = fallback
+                    parts[0] = c.packages[fallback].src
+                }
+            }
+        }
+    }
     var stdPathBuf = StrBuf()
     for i in 2..parts.length {
         if i > 2 {
@@ -780,18 +835,21 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
         module = loadModule(ref c, for: name, at: dir, from: move sources, by: c.files[file].module)
     } else {
         var files = List<string>()
+        let tests = c.includeTests && !(c.packages.length > 0 && c.packages[package].dependency)
         if t11DirectoryExists(dir) {
-            files = t11ModuleFiles(dir, includeTests: c.includeTests)
+            files = t11ModuleFiles(dir, includeTests: tests)
         }
         if files.length == 0 {
-            report(
-                ref c,
-                for: .unknownModule,
-                from: file,
-                at: span,
-                by: (name, "", "", "", ""),
-                help: $"put the module's `.byn` files in `{t11RelativePath(c.packageRoot, to: dir)}/` next to the entry file; a module is a directory",
-            )
+            var help = $"put the module's `.byn` files in `{t11RelativePath(c.packageRoot, to: dir)}/` next to the entry file; a module is a directory"
+            if depHelp == "" && c.packages.length > 0 && c.packages[package].dependency {
+                depHelp = c.packages[package].name
+            }
+            if depHelp != "" {
+                help = $"`{depHelp}` has no module directory `{t11RelativePath(c.packages[package].src, to: dir).replaced("\\", by: "/")}/` under its `src/`"
+            } else if c.packages.length > 0 {
+                help = $"{help}; or declare the package that has it in `deps`"
+            }
+            report(ref c, for: .unknownModule, from: file, at: span, by: (name, "", "", "", ""), help: help)
             return
         }
         var sources = List<lexer.SourceText>()
@@ -804,7 +862,7 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
                 sources.append(lexer.SourceText.create(path, from: t11ReadAllBytes(f)))
             }
         }
-        module = loadModule(ref c, for: name, at: dir, from: move sources, by: c.files[file].module)
+        module = loadModule(ref c, for: name, at: dir, from: move sources, by: c.files[file].module, package: package)
     }
     if c.files[file].imports.contains(alias) {
         report(ref c, for: .duplicateDeclaration, from: file, at: span, by: (alias, "", "", "", ""))
@@ -2418,6 +2476,7 @@ void declareFile(ref Ctx c, for FileId file) {
                     }
                 }
             case .testDecl(let t):
+                continue if t11InDependency(in c, for: file)
                 if c.pairwise.contains(declKey(file, at: d)) {
                     // §20: the cases need the parameters' enum members, declared after every file (`t11DeclarePairwise`); the
                     // parameter types are checked with or without tests, as the attributes are
@@ -2876,6 +2935,16 @@ List<string> t11ListFiles(string dir) {
 string t11DirectoryName(string path) {
     return Path.directoryName(path) ?? panic("t11DirectoryName: no directory name")
 }
+
+/// `path` with its symlinks resolved, or `path` when it cannot be.
+string t11Real(string path) {
+    let real = Fs.realPath(path) catch return path
+    return real
+}
+
+/// Whether `file` belongs to a dependency of the package being built (spec §19.2: its `test` blocks are never compiled).
+bool t11InDependency(in Ctx c, for FileId file) =>
+    c.packages.length > 0 && c.packages[c.modules[c.files[file].module].package].dependency
 
 /// The C# `Path.GetFullPath`.
 string t11FullPath(string path) {

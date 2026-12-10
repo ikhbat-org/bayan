@@ -137,6 +137,18 @@ One entry per working session, added at the end of the session. Entries are kept
   block ends. Bound `owned-dyn-no-leak`: 5M boxes peak at about 1.5 MB, and 137 MB without the release. Break-checks
   were run for each rule. Golden: the diag family 2250 passed, `run/` 599 passed. Conservative choices: Q1331 (filed as Q1328; renumbered in the review merge, `dev` took Q1328 for MCP).
   `bootstrap/bayan.c` was not regenerated.
+- **2026-12-10 — Local path dependencies built (`feat/path-deps`).**
+  Per `docs/handoffs/2026-12-10-1245-path-deps-build.md` and `docs/design/2026-12-10-local-path-dependencies.md`.
+  Spec text copied (ab0adf548); manifest `Dep` and `package.local.byn` (a175ddd14, expected b3cb236f3); the build
+  (22436332d, expected 45dee7249): `semantics/deps.byn` (graph, prefixes, cycles, two paths, capability bounds,
+  editions), package-aware imports and effects, `driver/deps.byn` (`--dep`, `BAYAN_DEPS`, `package.local.byn`, the git
+  `rev` check, `--dep-unpinned`, build keys), `dist` refusals and `BUILDINFO.json` deps, `bayan deps` (no existing verb
+  fit), `.gitignore` of `new`/`init`. BYN2854-BYN2872 with doc pages. Cases: 29 `diag/dep-*`, 9 `run/dep-*`, 10
+  `cli/DepRevTests` (a fake `git`), 15 `manifest/` Dep cases, 13 `deps t29` test blocks. 31 break-checks: 30 fail their
+  case; the self-dependency check survives (the cycle walk reports the same BYN2863). Settled: a dependency cannot add
+  C sources outside `src/` (`build.addCSource` does not exist), so the rev check covers `package.byn` and `src/`;
+  `as` parses as a field name and is BYN3101 with a reserved-alias help. Open: Q1335 (three helps reworded to pass
+  R15, BYN2004 help scope, §21 table line for `bayan deps`, language server, script cache rows). Not merged.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
@@ -1464,3 +1476,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Merged the branch (no conflict) and reviewed 3176f1a7d..0f98db1e2: 0 HIGH, 2 MEDIUM (fixed), 4 LOW (to `work/todo.md`). Result: `docs/handoffs/2026-12-10-1830-ccc-review-lows-runtime-driver-result.md`.
 - MEDIUM 1: child-drop-notice.c's fiber case checked `byn_child_live_count`, which a drop empties anyway; it now checks the event loop's registered children (1 after the drop, 0 after a poll). MEDIUM 2: `Io.remove` on EROFS reported success for a dangling symbolic link; the gone-check now needs `lstat` to fail with ENOENT too, as .NET's `FileExists` LStat fallback.
 - Tests: runtime run.sh 43 ok / 0 failed / 16 skipped; run.test.sh ok; touched driver test blocks as `nobody` 129 passed; goldens `cli/SelfhostDefaultT9Tests/`, `cli/SelfhostDriverT1Tests/`, `cli/SelfhostDefaultT5Tests/` fail the same 20, 8, 20 cases as a base-commit driver (root, no zig); golden-commit-check clean.
+## 2026-12-10 — path dependencies: landing review fixes
+
+- `src/driver/deps.byn`: every git call runs with `-c core.fsmonitor=false` and with `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_COMMON_DIR` and `GIT_NAMESPACE` removed from its environment (`Io.run`'s `env:` map, a null value removes); the `rev` check also fails (BYN2869) when `package.byn` or `src` is a link or `src` holds one, since git tracks the link and not its target. New test blocks in `src/driver/deps-t29.test.byn`; the `cli/DepRevTests/` fake gits skip the two new arguments.
+- `t5DepsPlain` is right as it stands (a project directory takes `t26Compile`'s branch, which reads its own graph); its doc comment says so. Five review LOWs went to `work/todo.md`.

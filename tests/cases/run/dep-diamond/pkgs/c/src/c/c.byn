@@ -1,0 +1,5 @@
+public struct Token {
+    public i64 n
+}
+
+public string show(Token t) uses alloc => $"token {t.n}"

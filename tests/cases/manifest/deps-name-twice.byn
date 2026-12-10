@@ -1,0 +1,8 @@
+Package {
+    name: "local/midad",
+    version: "0.1.0",
+    deps: [
+        Dep { name: "local/lawh", path: "../lawh" },
+        Dep { name: "local/lawh", path: "../lawh-2" },
+    ],
+}

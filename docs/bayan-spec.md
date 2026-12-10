@@ -1941,6 +1941,8 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
 
 **Package capabilities are an upper bound:** `package.byn` declares `capabilities: [.fs, .net, .process, .env, .ffi]`. A package without `.net` cannot contain any function that `uses net`, transitively (BYN6004). An update that adds a capability is flagged in the lockfile diff.
 
+A dependency's `capabilities` must be a subset of those of every package that lists it in `deps` (§19.2), so the package being built bounds its whole dependency graph. A dependency with no `capabilities` list is unbounded, and only a package with no list may depend on it. An empty list is a list: a package with `capabilities: []` is bounded to no capability effects. The dependency's own functions are then checked against its own list (BYN6004), which is within the importer's.
+
 > Round 2 §10, carried over: manifest fields use `:`.
 
 > Round 3 §13: three mechanisms (`noalloc`, `nosuspend`, capabilities) for one idea become one checked clause, and the default is the cheapest promise. Codes: BYN6001, BYN6002, BYN6003, BYN6004, BYN6005, BYN6006.
@@ -2587,6 +2589,9 @@ public c_int settleC(…) { … }
 ### 19.1 Modules
 A directory is a module (`src/orders/` → `app.orders`). `import app.orders` / `import app.users as u`. No circular imports. An import names a module, never a single declaration.
 
+A dependency's modules are imported under its package prefix (§19.2): `import lawh.kit.ui` reads `src/kit/ui/` of
+the package `local/lawh`.
+
 **Bare imported types.** A plain `import <mod>` makes every `public` type declared in `<mod>` itself usable by its bare name in the importing file; functions and constants keep the prefix, and `<mod>.T` is always legal.
 
 ```bayan
@@ -2627,7 +2632,7 @@ Package {
     kind: .app,
     codes: "TLY",
     capabilities: [.fs],
-    deps: [],
+    deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v0.4.0" }],
     test: Tests { lines: 100, branches: 100, errorPaths: 100, mutation: 75, nightly: [.fuzz] },
     style: Style {
         indent: 4,
@@ -2652,6 +2657,100 @@ Package {
 
 `capabilities` is an upper bound on the effects of every function in the package (§14). `Tests` holds the CI gates (§20): `lines` and `branches` (minimum percentages), `errorPaths`, `mutation`, `nightly`, and `summary` (bool, default `true`; `false` turns off the default coverage summary). `diffCoverage` is accepted and not enforced yet. A run below a minimum fails and names what is missing. `style` holds the project's formatting choices (defaults in `docs/bayan-style.md`); `bayan format` reads it. Layout is never compiler-enforced; idiom lints are diagnostics, `.suggestion` by default, with severity set per lint in `lints`. Grammar rules (§5) cannot be configured here. The `style` knobs are a closed set: `indent` (spaces per level, default 4), `width` (the column lists and chains wrap at, default 120), `align` (`.runs` aligns name columns, `=>` and trailing comments within a run; `.none` aligns nothing; default `.runs`), `trailingCommas` (`.multiline` puts a comma after the last item of a wrapped argument list or literal; `.never` drops it; default `.multiline`; a wrapped parameter list never takes one, the grammar has none), `booleans`, `primitives` and `lints`. An old knob (`braces`, `maxLine`, a bool `trailingCommas`) is a manifest error that names its replacement; `{` always ends its line and has no knob. `lints` maps a lint name to `.none`, `.suggestion`, `.warning` or `.error`: `guards.postfix` (BYN1072), `lambdas.it` (BYN1073), `conditions.named` (BYN1074), `nesting.depth` (BYN1075), `functions.length` (BYN1076, off by default, fixed bound of 60 lines), `sections.banner` (BYN1077), `conditions.patterns` (BYN1078), `literals.empty` (BYN1079) `optionals.bind` (BYN1080) and `imports.qualified` (BYN1085, off by default, §19.1); the rest default to `.suggestion`. `grammar` is the project dictionary (§5.2): domain words the checker does not know, as `verbs`, `nouns`, `adjectives` and `collectives` (nouns for a group that read as singular, such as `ledger`), with irregular derived spellings in `forms` (read by the word's class: the `-ed` spelling for a verb, the plural for a noun); a word may be in more than one list only as verb plus noun, any other overlap is a manifest error (BYN3102); it is merged with the built-in word list and adds words, never exemptions. The `bayan new` templates use the same `:` syntax. `bayan format` lays code out by these knobs, rewrites input forms and applies the BYN5103 fix; `bayan fix` applies the style-lint fixes.
 
+**Path dependencies** (partial in 0.5: only `path` sources). `deps` lists the packages this one imports from, each a
+`Dep { name: …, path: …, rev: … }`, at most one `Dep` per `name`.
+
+- `name` is the dependency's package name (`local/lawh`). The directory `path` names must hold a `package.byn`
+  whose `name` is the same and whose `kind` is `.lib`; an `.app` cannot be a dependency.
+- `path` is relative, with `/` separators, and resolved against the directory that holds this `package.byn`, never a
+  working directory (Bayan has none).
+- `rev` (optional) is a tag or a full commit sha (40 or 64 hex digits). The build checks that the dependency's
+  checkout is at it (below). Without `rev`, the build uses the directory as it is.
+- The field name `as` is reserved for a later prefix alias; a `Dep` with `as` is an error.
+
+**Import prefix.** A dependency's modules are imported under its *prefix*: the part of its `name` after `/`, in
+camelCase, which is also the dependency's own entry module name (`local/lawh` → `lawh`, `acme/date-time` → `dateTime`).
+`import lawh.kit.ui` reads `src/kit/ui/` of the dependency; the segments after the prefix are the dependency's own
+spelling, so inside Lawh the same module is `import kit.ui`. An import of the prefix alone (`import lawh`) names no
+module and is an error; the dependency's entry module is `lawh.lawh`. A package's own `src/` keeps its short root
+names. Every module under a dependency's `src/` can be imported; `public` is the only barrier.
+
+A prefix must not be `std`, `core` or `kit` (the library tiers), must differ from every other dependency's prefix in
+the same `deps`, and must not be a top-level directory of the package's own `src/` (for a script, also of the
+directory beside it). Each of these is an error at the `Dep`, so no first segment has two meanings and an update
+never changes what an import means (§19.1). Two packages with one short name (`acme/ui`, `local/ui`) cannot both be
+dependencies.
+
+**Resolution.** The first segment of an import resolves in this order: `std`; a dependency prefix of the importing
+file's package; a module directory of that package. A dependency's files resolve their imports under its own `src/`
+and its own `deps`, never the importer's; they are checked against their own `edition` (§19.4) and their own
+`capabilities`, bounded by the importer's (§14). A dependency whose `edition` this toolchain does not support is an
+error at the `Dep`, as it is for the package itself. Its `tests/`, `*.test.byn` files and `test` blocks are never
+compiled.
+
+**Transitive dependencies.** Dependencies are not re-exported: a package imports only the prefixes in its own `deps`.
+When two packages in one build depend on one `name`, both must reach the same directory (compared after symlinks
+are resolved), and it is compiled once; two directories for one `name` is an error naming both. Their `rev`s must
+resolve to the same commit; two that do not are an error naming both manifests, reported before either checkout is
+compared with its `rev`. A cycle of packages (`local/a` → `local/b` → `local/a`, or a package that lists itself) is an
+error naming the chain. An import cycle that runs through a dependency stays BYN2010.
+
+**Overriding a path.** Three sources can replace the `path` of every `Dep` with a given `name` in the build,
+transitive ones included. From strongest to weakest:
+
+1. `--dep <name>=<path>`, repeatable, on `build`, `run`, `check`, `test` and `dist`. The path must be absolute. A
+   `--dep` naming a package the build does not reach is an error.
+2. The environment variable `BAYAN_DEPS`: entries `<name>=<path>` separated by `;`. Each entry is split at its first
+   `=`; the path must be absolute and must not contain `;`. An entry that matches nothing is ignored, so one variable
+   can serve several projects.
+3. The local file `package.local.byn` beside the `package.byn` of the package being built (only that one, never a
+   dependency's). It is data checked against `LocalPackage`, with one field, a map from package name to path:
+   `LocalPackage { deps: ["local/lawh": "../../lawh"] }`. A path is absolute, or relative with `/` separators to the
+   directory holding `package.local.byn`. An entry that matches nothing is ignored. The file must be ignored by git:
+   inside a git work tree, a `package.local.byn` that git does not ignore is an error, so it is never committed.
+
+Then `package.byn`. `build`, `run`, `check`, `test` and the language server read all three (the language server reads
+`BAYAN_DEPS` from its own environment, which an editor started from a desktop launcher may not pass on; the local
+file covers that case). An override changes only where the package is read: its `name`, `kind` and the `rev` of every
+`Dep` that names it are checked as before. `dist` takes `--dep` and `BAYAN_DEPS`, and refuses to build when
+`package.local.byn` overrides any dependency of the build.
+
+**Checking `rev`.** For each `Dep` with a `rev`, the driver runs git in the dependency's directory:
+`git rev-parse --verify --quiet <rev>^{commit}` for a full sha, `git rev-parse --verify --quiet refs/tags/<rev>^{commit}`
+otherwise (so a branch name never matches), then `git rev-parse HEAD`, then
+`git status --porcelain --ignored -- package.byn src`. The check passes only when both commits are equal and the
+status prints nothing: a change to `package.byn` or under `src/`, an untracked file there, or a file git ignores
+under `src/` fails it, because each would be compiled or read without being part of `rev`. Changes elsewhere in the
+dependency's checkout (demos, `tests/`, scratch files) do not. Without git on `PATH`, or outside a git work tree, a
+`Dep` with `rev` fails. The check runs on every build, before the build cache is consulted.
+
+The commit a `rev` resolves to is part of the build key, and `build`, `test` and `dist` print it, one line per pinned
+dependency on stderr (`run` prints it only when the build cache misses, so a cached program's output is unchanged).
+A tag can be moved or re-created locally, so only a full sha is an exact pin; the printed and keyed commit shows what
+a tag resolved to.
+
+A failed `rev` check stops `build`, `run`, `test` and `dist`. For `check` and the language server it is an error at
+the `Dep`, and the compile continues with the dependency's directory as it is, so the rest of the package's
+diagnostics still appear.
+
+**Working on both packages.** `--dep-unpinned <name>` (repeatable, on `build`, `run`, `check` and `test`) and the
+environment variable `BAYAN_DEPS_UNPINNED` (names separated by `;`) skip the `rev` check for those dependencies,
+after their path is overridden or not. Each build prints one warning per skipped dependency on stderr. A name that
+matches no `Dep` with a `rev` is an error for the flag and ignored for the variable. `dist` refuses to build while
+either names a dependency of the build. The `rev` in `package.byn` stays as written, so a live edit never needs the
+pin removed.
+
+**Scripts.** A file compiled outside a project (`bayan run demo/x.byn`) uses the nearest `package.byn` at or above its
+directory, if any. The walk stops after the first directory that holds a `.git` entry (the repository root, a
+worktree's root included) or at the filesystem root. Its imports resolve `std`, then that package's dependency
+prefixes, then the script's own directory, then that package's `src/`. A top-level directory beside the script with
+the name of a `src/` module is an error unless both are the same directory (a symlink to it). Errors in that
+`package.byn` are reported and stop the compile, as for a project. The script is not bounded by that package's
+`capabilities`, as before; the package's own functions are still checked against its list.
+
+**Lockfile.** None in this release; `rev` is the pin. The lockfile's name and format come with registry dependencies
+(§19.3).
+
 > Round 2 §10, §18: `package.byn` is a Bayan struct literal, so it uses `:` like every literal; style is per-project data. Codes: BYN3104.
 
 > Round 3 §8, §13, §28: both boolean spellings and both primitive spellings are canonical; `style.booleans` and `style.primitives` pick one per project and `bayan format` rewrites the other; capabilities bound effects instead of standing beside them. Codes: BYN6004.
@@ -2663,7 +2762,8 @@ Package {
 The registry publishes JSON metadata, and `bayan pkg export --json` exists, so outside tools never parse Bayan.
 
 ### 19.3 Dependencies and supply chain
-- Minimal version selection (Go). Lockfile with content hashes.
+- Minimal version selection (Go). Lockfile with content hashes. Path dependencies (§19.2) take no part in version
+  selection and write no lockfile; `rev` pins them.
 - An update that adds a public type can make a bare type name ambiguous (§19.1). The update command rewrites each such use to the module it resolved to before the update, so unchanged code keeps building and the rewrite shows in the diff.
 - Verified namespaces (domain or handle). Private registries scoped by namespace.
 - **Isnād:** each version carries a signed provenance chain (author → source commit → reproducible build → registry), graded by strength.
@@ -2859,13 +2959,13 @@ Incremental rebuild under 100 ms on a reference project; cold-build budget track
 
 ### 21.4 Projects, outputs and VCS
 
-**Projects.** `bayan new <name>` creates an app: `package.byn`, `README.md`, `.gitignore` (`/out/`, `/dist/`, `/gen/`; `package.lock.byn` stays committed; not in 0.5: no lockfile is written), `.gitattributes` (LF; `*.byn linguist-language=C#`), `.editorconfig`, `src/app/main.byn`, `tests/app.test.byn`, `testdata/` and `docs/`. `--lib` puts the code in `src/<name>/<name>.byn` and tests in `tests/<name>.test.byn`; `--script` writes a single `<name>.byn` starting with `#!/usr/bin/env bayan` and no `#:io` line (§23), with no manifest and no git. `bayan init` does the same in an existing directory, adding only missing files and listing the ones it skipped; it refuses a directory that has a `package.byn`. `--ci github` adds `.github/workflows/bayan.yml`. A fresh project builds and passes its tests with no edits.
+**Projects.** `bayan new <name>` creates an app: `package.byn`, `README.md`, `.gitignore` (`/out/`, `/dist/`, `/gen/`, `/package.local.byn`; `package.lock.byn` stays committed; not in 0.5: no lockfile is written), `.gitattributes` (LF; `*.byn linguist-language=C#`), `.editorconfig`, `src/app/main.byn`, `tests/app.test.byn`, `testdata/` and `docs/`. `--lib` puts the code in `src/<name>/<name>.byn` and tests in `tests/<name>.test.byn`; `--script` writes a single `<name>.byn` starting with `#!/usr/bin/env bayan` and no `#:io` line (§23), with no manifest and no git. `bayan init` does the same in an existing directory, adding only missing files and listing the ones it skipped; it refuses a directory that has a `package.byn`. `--ci github` adds `.github/workflows/bayan.yml`. A fresh project builds and passes its tests with no edits.
 
 **Names.** A project directory is named in kebab-case (`my-app`) or camelCase (`myApp`). The package name is `local/<kebab-case>` until published; a library's module is the camelCase form, so it can be imported.
 
 **Layout.** In a project, `src/` holds the modules (`src/orders/` is `import orders`), the entry module is `src/app/` for an app and `src/<name>/` for a library, and in test builds every `tests/*.test.byn` joins the entry module. Commands given no path use the current directory when it has a `package.byn`. A library has no program, so `bayan build` and `bayan run` on one are usage errors. A file starting with `#!` is a script and compiles alone, and `bayan <file>.byn` runs it.
 
-**Outputs.** In a project, `bayan build`, `run` and `test` write to `out/<mode>/<target>/` (the binary, the test binary `<name>-test`, and the emitted C in `c/` for inspection), and `bayan test` writes `out/test/results.json`, the same JSON that `bayan test --json` prints. `out/` is disposable. `--target` takes `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`, `windows-x64`, `windows-arm64`, `wasm32` (not in 0.5: the runtime does not build for it, so `--target all` fails) or `host`; any target other than the host needs zig. `bayan dist` builds the targets in `dist.targets` (or `--target`, `all` for every one) into `dist/<version>/<target>/`, with `SHA256SUMS` (`sha256sum` format) and `BUILDINFO.json` (package, version, compiler, mode, targets, cpu, source commit and dirtiness, a hash of the inputs; no timestamps). A version directory is immutable: `bayan dist` refuses to rebuild one without `--force` and says to bump the version. It refuses a dirty git tree without `--allow-dirty`. `dist/latest/` is a copy (not a symlink) of the highest semantic version present, plus a `VERSION` file. Libraries get distributions once FFI export exists; scripts have none. `bayan clean` removes `out/`, and `dist/` or the cache only when asked.
+**Outputs.** In a project, `bayan build`, `run` and `test` write to `out/<mode>/<target>/` (the binary, the test binary `<name>-test`, and the emitted C in `c/` for inspection), and `bayan test` writes `out/test/results.json`, the same JSON that `bayan test --json` prints. `out/` is disposable. `--target` takes `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`, `windows-x64`, `windows-arm64`, `wasm32` (not in 0.5: the runtime does not build for it, so `--target all` fails) or `host`; any target other than the host needs zig. `bayan dist` builds the targets in `dist.targets` (or `--target`, `all` for every one) into `dist/<version>/<target>/`, with `SHA256SUMS` (`sha256sum` format) and `BUILDINFO.json` (package, version, compiler, mode, targets, cpu, source commit and dirtiness, a hash of the inputs; no timestamps). A version directory is immutable: `bayan dist` refuses to rebuild one without `--force` and says to bump the version. It refuses a dirty git tree without `--allow-dirty`. With path dependencies, `dist` requires a `rev` on every `Dep` of the build, transitive ones included, and `BUILDINFO.json` records each dependency's `name`, `rev` and resolved commit beside the source commit. It refuses an unpinned dependency, an override from `package.local.byn`, and a `rev` check skipped by `--dep-unpinned` or `BAYAN_DEPS_UNPINNED`. `--allow-dirty` does not relax these. `dist/latest/` is a copy (not a symlink) of the highest semantic version present, plus a `VERSION` file. Libraries get distributions once FFI export exists; scripts have none. `bayan clean` removes `out/`, and `dist/` or the cache only when asked.
 
 **Cache.** Compiled programs live in one cache per machine, shared by every project, worktree and process: `$BAYAN_CACHE`, else `%LOCALAPPDATA%\bayan\cache` (Windows), `~/Library/Caches/bayan` (macOS), `$XDG_CACHE_HOME/bayan` or `~/.cache/bayan` (elsewhere). Keys hash the compiler version, mode, target, C compiler, flags and the emitted C, and the emitted C names files relative to the project root, so a second worktree or a moved project compiles nothing. An entry is built in a private directory and renamed into place with no lock; one whose executable no longer matches its recorded SHA-256 is rebuilt. `bayan run script.byn` remembers the program for the script's path, exact bytes, mode, `--package` root and compiler version and starts it directly next time; a script that imports a module of its own (not `std`) is compiled on every run, its C compile still coming from the cache. `out/` stays per worktree. `bayan cache stats` reports the location, entry count and size; `bayan clean --cache` empties it.
 

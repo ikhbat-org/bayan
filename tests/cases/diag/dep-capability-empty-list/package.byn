@@ -1,0 +1,7 @@
+Package {
+    name: "local/midad",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
+    capabilities: [],
+}

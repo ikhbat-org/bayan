@@ -240,6 +240,26 @@ enum SemaCode {
     generatorRecursive
     lambdaModifierMismatch
     generatorNotPure // spec 030 R1
+    /// Bayan only (spec §19.2 path dependencies, 2026-12-10): no `DiagnosticCodes.cs` descriptor.
+    depNotFound
+    depNameMismatch
+    depNotLibrary
+    depEditionUnsupported
+    depPrefixReserved
+    depPrefixDuplicate
+    depPrefixShadowsModule
+    depPrefixShadowsScriptDir
+    depTwoPaths
+    depCycle
+    depCapabilityWider
+    depUnbounded
+    depRevConflict
+    depRevNotFound
+    depRevMismatch
+    depRevDirty
+    depRevNoGit
+    depLocalNotIgnored
+    depLocalOverrideUnknownPath
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -564,6 +584,25 @@ string codeText(SemaCode code) => code switch {
     .generatorFails              => "BYN2848",
     .generatorRecursive          => "BYN2849",
     .lambdaModifierMismatch      => "BYN2853",
+    .depNotFound                => "BYN2854",
+    .depNameMismatch            => "BYN2855",
+    .depNotLibrary              => "BYN2856",
+    .depEditionUnsupported      => "BYN2857",
+    .depPrefixReserved          => "BYN2858",
+    .depPrefixDuplicate         => "BYN2859",
+    .depPrefixShadowsModule     => "BYN2860",
+    .depPrefixShadowsScriptDir  => "BYN2861",
+    .depTwoPaths                => "BYN2862",
+    .depCycle                   => "BYN2863",
+    .depCapabilityWider         => "BYN2864",
+    .depUnbounded               => "BYN2865",
+    .depRevConflict             => "BYN2866",
+    .depRevNotFound             => "BYN2867",
+    .depRevMismatch             => "BYN2868",
+    .depRevDirty                => "BYN2869",
+    .depRevNoGit                => "BYN2870",
+    .depLocalNotIgnored         => "BYN2871",
+    .depLocalOverrideUnknownPath => "BYN2872",
     .generatorNotPure            => "BYN6016",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
@@ -889,6 +928,25 @@ string messageFormat(SemaCode code) => code switch {
     .generatorFails => "the generator `{0}` cannot fail",
     .generatorRecursive => "the value of the generator `{0}` would contain itself",
     .lambdaModifierMismatch => "the lambda parameter `{0}` must be written {1}, as `{2}` declares it",
+    .depNotFound => "no `package.byn` at `{1}` for dependency `{0}`",
+    .depNameMismatch => "`{1}` holds the package `{2}`, not `{0}`",
+    .depNotLibrary => "`{0}` is an app; a dependency must be a library",
+    .depEditionUnsupported => "`{0}` uses edition {1}, which this toolchain does not support",
+    .depPrefixReserved => "dependency `{0}` would be imported as `{1}`, which names a library tier",
+    .depPrefixDuplicate => "`{1}` and `{2}` would both be imported as `{0}`",
+    .depPrefixShadowsModule => "dependency `{0}` is imported as `{1}`, which is also the directory `{2}`",
+    .depPrefixShadowsScriptDir => "`{0}` beside this script is a different directory from `src/{0}/` of `{1}`",
+    .depTwoPaths => "`{0}` is reached at both `{1}` and `{2}`",
+    .depCycle => "package cycle: {0}",
+    .depCapabilityWider => "`{0}` declares `.{1}`, which `{2}` does not",
+    .depUnbounded => "`{0}` declares no `capabilities`, so `{1}` cannot bound it",
+    .depRevConflict => "`{0}` is pinned to `{1}` in `{2}` and to `{3}` in `{4}`, which are different commits",
+    .depRevNotFound => "`{0}` has no tag or commit `{1}` at `{2}`",
+    .depRevMismatch => "`{0}` at `{2}` is at `{3}`, not `{1}`",
+    .depRevDirty => "`{0}` at `{2}` has changed, untracked or ignored files in `package.byn` or `src/`, so it is not exactly `{1}`",
+    .depRevNoGit => "`{0}` pins `rev: \"{1}\"`, but `{2}` is not in a git work tree, or git is not on `PATH`",
+    .depLocalNotIgnored => "`package.local.byn` is not ignored by git",
+    .depLocalOverrideUnknownPath => "`package.local.byn` points `{0}` at `{1}`, which does not exist",
     .generatorNotPure => "`{0}` conforms to `{1}` only when its generator is pure",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
@@ -1048,3 +1106,30 @@ string format(string template, by (string a0, string a1, string a2, string a3, s
     sb.append(template[run..t.length])
     return $"{sb.finish()}"
 }
+
+/// The help line of each path-dependency code (spec §19.2), formatted with the same arguments as its message.
+public string depHelpFormat(SemaCode code) => code switch {
+    .depNotFound => "set `path` to the package's root directory, or override it in `package.local.byn` or with `--dep {0}=<path>`",
+    .depNameMismatch => "write `name: \"{2}\"`, or fix `path`",
+    .depNotLibrary => "use a package with `kind: .lib`",
+    .depEditionUnsupported => "use a toolchain that supports edition {1}, or pin `{0}` to an older `rev`",
+    .depPrefixReserved => "use a package with another name; `std`, `core` and `kit` are reserved",
+    .depPrefixDuplicate => "keep one of them; two packages with one short name cannot both be dependencies",
+    .depPrefixShadowsModule => "rename the directory; a symlink to the dependency can go once `deps` names it",
+    .depPrefixShadowsScriptDir => "remove or rename one; a symlink to `src/{0}/` is allowed",
+    .depTwoPaths => "make every `Dep` for `{0}` point at one directory, or override it in `package.local.byn`",
+    .depCycle => "move the shared modules into a package both depend on",
+    .depCapabilityWider => "add `.{1}` to `capabilities` here, or drop the dependency",
+    .depUnbounded => "add a `capabilities` list to `{0}`",
+    .depRevConflict => "pin both to one `rev`",
+    .depRevNotFound => "fetch it there, or fix `rev`; a sha must be written in full",
+    .depRevMismatch => "check out `{1}` there, or pass `--dep-unpinned {0}` while you work on both",
+    .depRevDirty => "commit or remove them, or pass `--dep-unpinned {0}` while you work on both",
+    .depRevNoGit => "build from a git checkout, or pass `--dep-unpinned {0}`",
+    .depLocalNotIgnored => "add `package.local.byn` to `.gitignore`; it holds paths of this checkout only",
+    .depLocalOverrideUnknownPath => "fix the path, or remove the entry",
+    _ => "",
+}
+
+/// The path-dependency codes (spec §19.2), Bayan only.
+public bool isDepCode(SemaCode code) => depHelpFormat(code) != ""

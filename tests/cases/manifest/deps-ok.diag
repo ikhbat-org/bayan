@@ -1,0 +1,9 @@
+name local/midad
+version 0.1.0
+edition 2027
+kind App
+targets 
+mode safe
+booleans Symbols
+primitives Sized
+dep local/lawh ../lawh v0.4.0

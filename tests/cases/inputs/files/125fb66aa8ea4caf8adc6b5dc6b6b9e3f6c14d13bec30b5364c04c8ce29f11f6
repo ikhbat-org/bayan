@@ -1,0 +1,3 @@
+import lawh.lawh
+
+public string hello() uses alloc => lawh.hello()

@@ -1,0 +1,3 @@
+import c.c
+
+public string hello() uses alloc => $"b sees {c.hello()}"

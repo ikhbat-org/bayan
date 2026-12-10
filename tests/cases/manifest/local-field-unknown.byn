@@ -1,0 +1,4 @@
+LocalPackage {
+    deps: ["local/lawh": "../../lawh"],
+    revs: [],
+}

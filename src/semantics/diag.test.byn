@@ -1293,6 +1293,9 @@ test "diag t2: format matches string.Format" {
         // BYN2838–BYN2850 (spec 030) and BYN2851–BYN2852 (§20 `@pairwise`), with no `DiagnosticCodes.cs` descriptor to match.
         if code != .endlessInstantiation && code != .internalBuiltin && code != .misplacedSerial && code != .pairwiseParameter
             && code != .casesWithPairwise && !isGeneratorCode(code) {
+        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8)
+        // and BYN2838–BYN2850 (spec 030) and BYN2854–BYN2872 (spec §19.2 path dependencies), with no `DiagnosticCodes.cs` descriptor to match.
+        if code != .endlessInstantiation && code != .internalBuiltin && code != .misplacedSerial && !isGeneratorCode(code) && !isDepCode(code) {
             got.append($"{codeText(code)}\t{format(messageFormat(code), by: args)}\n")
         }
     }
@@ -1629,6 +1632,9 @@ test "diag t2: the code table matches DiagnosticCodes" {
         // BYN2838–BYN2850 (spec 030) and BYN2851–BYN2852 (§20 `@pairwise`), with no `DiagnosticCodes.cs` descriptor to match.
         if code != .endlessInstantiation && code != .internalBuiltin && code != .misplacedSerial && code != .pairwiseParameter
             && code != .casesWithPairwise && !isGeneratorCode(code) {
+        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8)
+        // and BYN2838–BYN2850 (spec 030) and BYN2854–BYN2872 (spec §19.2 path dependencies), with no `DiagnosticCodes.cs` descriptor to match.
+        if code != .endlessInstantiation && code != .internalBuiltin && code != .misplacedSerial && !isGeneratorCode(code) && !isDepCode(code) {
             let warning = isWarning(code) ? "1" : "0"
             got.append($"{codeText(code)}\t{warning}\t{messageFormat(code)}\n")
         }
