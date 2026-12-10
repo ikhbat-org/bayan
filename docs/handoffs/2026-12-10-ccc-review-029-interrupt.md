@@ -1,4 +1,7 @@
 # Brief (ccc): independent review and fixes for 029-interrupt
+Status: done; record (the review ran; result in `docs/handoffs/2026-12-10-ccc-review-029-interrupt-result.md`)
+Release: unscheduled
+Sources: `docs/handoffs/2026-12-09-ccc-029-interrupt.md`; decisions 2026-12-03-016 and -017; `docs/specs/029-parallel-tests-assert-diff/029-{spec,plan,tasks}.md`
 
 **Branch:** this branch (`docs/ccc-review-029-interrupt`). Push your commits to the branch this session gives you; do not merge, do not
 touch `dev`, `main` or `feat/027-effects`.

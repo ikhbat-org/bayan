@@ -1,4 +1,7 @@
 # Result (ccc): independent review of 029-interrupt (`4df7f1581c..7ab3273322`)
+Status: done (review); the work lands through `merge/029-up`
+Release: unscheduled
+Sources: `docs/handoffs/2026-12-10-ccc-review-029-interrupt.md` (brief), `docs/handoffs/2026-12-09-ccc-029-interrupt.md`
 
 Brief: `docs/handoffs/2026-12-10-ccc-review-029-interrupt.md`. Branch: `claude/autocompact-250000-v1ecmd` (the session's
 assigned branch, in place of `docs/ccc-review-029-interrupt`). VM: Linux 6.18, 4 CPUs, gcc 13.3, no zig.

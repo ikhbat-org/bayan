@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — 029 merge-up: interrupt forwarding and the assert diff over dev (`merge/029-up`, ccc).**
+  Per `docs/handoffs/2026-12-10-1510-merge-up-029.md`. `ccc-review/029-interrupt` (22f8fd6a82), then
+  `ccc-review/029-assert-diff` (37a33d62bb), merged `--no-ff` onto 8e0f030cb. `byn_fork_exec` takes 027's `defaults` and
+  029's `pdeath` and `mask`; `byn_spawn_posix` gains `fork_path`, `pdeath`, `mask`; every child, `Io.start` ones too,
+  gets `BAYAN_INTERRUPT_DEPTH` (decision 017 item 2). Found in the merge and fixed: 027's fiber switch copied a kept-whole
+  assert-diff message (over 1024 bytes) into the 1024-byte panic buffer, a crash when a `defer panicking` handler
+  suspends; new case `run/assert-diff-fiber-switch`. 11 golden files re-recorded (both features). Open: 027's and
+  029's signal handlers replace each other when one program has both an `Io.start` child and a timed `Io.run` child (no
+  side decided how they combine); the brief's `run/io-start` selector matches no case. Linux only: runtime/tests 46 ok,
+  `interrupt:` 7, `run/` 607, `emit/`, `emit-c/` pass; 62 `cli/` failures are this host's (root, no zig), same on dev.
+  macOS and wp1 runs owed.
+
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
   `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
