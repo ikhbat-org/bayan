@@ -210,6 +210,8 @@ public enum BuiltinMember {
     cancelSourceIsCanceled
     childChunkFrom
     childChunkBytes
+    /// `span.pointer` (spec §18, inside `unsafe` only): the address of the first element, as `T*`.
+    spanPointer
 }
 
 /// C# `ConversionKind`, in C# order.
@@ -232,6 +234,8 @@ public enum ConversionKind {
     toDynRef
     /// A coarser unit to a finer one of its family (spec 028 R7, D-U4).
     toFinerUnit
+    /// `bitcast<T>(x)` (spec §18, 023 T4.4): the same bytes read as `T`, which has `x`'s size.
+    bitcast
 }
 
 /// C# `IterationKind`.

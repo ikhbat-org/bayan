@@ -326,6 +326,8 @@ public struct ConstSymbol {
     public Constant?      value         = null
     public BExpr          bound         = -1
     public List<Constant> elements      = []
+    /// Declared in `extern c` (`c_int kFoo`, spec §18): defined by C, no initializer, read by its C name.
+    public bool           isExtern      = false
 }
 
 public struct ErrorSetSymbol {

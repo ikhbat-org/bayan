@@ -1490,6 +1490,9 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
                 default:
                     break
             }
+        case .fieldDecl(let f):
+            // An extern constant: C defines its value, so only its type is bound (spec §18).
+            c.consts[k].type = resolveType(ref b, through: ref c, for: in f.value.type)
         default:
             break
     }

@@ -2053,8 +2053,28 @@ void declareFile(ref Ctx c, for FileId file) {
                         mainStatements.append(SyntaxRef { file: file, declIndex: d })
                     }
                 }
+            case .fieldDecl(let f):
+                // An extern constant (`c_int kFoo` in `extern c`): a C name, so no casing lint (spec §18).
+                continue if !isExternModifier(i64(f.value.modifiers))
+                let name = t11Text(in c, from: file, at: f.value.name)
+                let sym = newConst(
+                    ref c,
+                    by: ConstSymbol {
+                        name: name,
+                        nameSpan: f.value.name,
+                        span: f.value.name,
+                        module: module,
+                        file: file,
+                        declIndex: d,
+                        isExtern: true,
+                    },
+                )
+                if checkUnique(ref c, from: file, at: f.value.name) {
+                    c.modules[module].constants[name] = sym
+                    c.modules[module].allConstants.append(sym)
+                }
             case .externBlockDecl(_):
-                // Its members follow it at the top level (`t11SpliceExtern`).
+                // Its members follow it at the top level (`spliceExtern`).
                 continue
             case .testDecl(let t):
                 continue if !c.includeTests

@@ -641,6 +641,9 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         )
     }
     declareParameters(ref c, for: fn, from: in decl.params, by: file, through: in types)
+    if isExternModifier(i64(decl.modifiers)) {
+        checkExternSignature(ref c, for: fn, from: in decl, by: file)
+    }
     finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
     if (decl.failsKeyword is { } clause) {
         c.functions[fn].hasFails = true
@@ -719,7 +722,10 @@ void declareParameters(
     through in TypeResolver types
 ) {
     for p in parameters {
-        checkValue(ref c, from: file, at: p.name)
+        // An extern parameter is a C name: no casing lint (spec §18).
+        if !isExternModifier(c.functions[fn].modifiers) {
+            checkValue(ref c, from: file, at: p.name)
+        }
         let name = t12Text(in c, from: file, at: p.name)
         let sym = newLocal(ref c, by: LocalSymbol {
             name: name,
@@ -740,6 +746,81 @@ void declareParameters(
         c.functions[fn].parameters.append(sym)
     }
     checkParticles(ref c, from: file, for: fn)
+}
+
+/// Spec §18: what an `extern c` signature may carry by value. The C types, `cstr`, a pointer, a `@cLayout` struct, and
+/// `i32`/`u32`/`i64`/`u64`/`f64`/`bool` (C `int32_t` … `double`, `_Bool`); a function type is a callback, which has no
+/// syntax yet (Q4).
+bool isExternValueType(in Ctx c, for Type t) {
+    return true if isError(t) || kindOf(t) == .pointer || isCType(t) || t == prim(.cstr)
+    return true if t == prim(.i32) || t == prim(.u32) || t == prim(.i64) || t == prim(.u64)
+    return true if t == prim(.f64) || t == prim(.bool)
+    return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
+}
+
+/// What a pointer may point at: an extern value type, any number type (`u8* buf`), `c_void` or an opaque struct.
+bool isExternPointee(in Ctx c, for Type t) {
+    return true if isExternValueType(in c, for: t) || isNumeric(t) || t == prim(.cVoid)
+    return kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
+}
+
+/// BYN2852 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
+/// parameter modifiers other than `out` (Q3) are rejected the same way.
+void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) {
+    let name = c.functions[fn].name
+    let returns = c.functions[fn].returnType
+    if !isVoid(returns) {
+        checkExternType(ref c, for: returns, from: file, at: t8TypeSpan(in decl.returnType), as: $"the return type of `{name}`")
+    }
+    let ps = copyIds(in c.functions[fn].parameters)
+    var i: i64 = -1
+    for p in decl.params {
+        i += 1
+        let site = $"a parameter of `{name}`"
+        var modifier = ""
+        if p.modifier == .refKeyword {
+            modifier = "ref"
+        } else if p.modifier == .moveKeyword {
+            modifier = "move"
+        } else if p.modifier == .inKeyword {
+            modifier = "in"
+        } else if p.rest {
+            modifier = "rest"
+        } else if (p.particle is { } particle) {
+            modifier = t12Text(in c, from: file, at: particle)
+        }
+        if modifier != "" {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: p.span,
+                by: (modifier, site, "", "", ""),
+                help: "remove it; an extern parameter takes `out` only, for C's `T**`",
+            )
+            continue
+        }
+        checkExternType(ref c, for: c.locals[ps[i]].type, from: file, at: t8TypeSpan(in p.type), as: site)
+    }
+}
+
+void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
+    var bad = !isExternValueType(in c, for: t)
+    if kindOf(t) == .pointer {
+        bad = !isExternPointee(in c, for: c.pointerTypes[typeIndex(t)].element)
+    }
+    return if !bad
+    let callback = kindOf(t) == .function
+    report(
+        ref c,
+        for: .notCType,
+        from: file,
+        at: span,
+        by: (typeDisplay(ref c, by: t), site, "", "", ""),
+        help: callback
+            ? "remove the callback; a C function pointer has no syntax yet"
+            : "use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct",
+    )
 }
 
 // ── Compilation.cs:1290 CheckStructShape ─────────────────────────────────────
