@@ -5,7 +5,7 @@ cases	diag	1266
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
-cases	lex	20100
+cases	lex	20101
 cases	manifest	21
 cases	new	3
 cases	out	3
@@ -47654,6 +47654,7 @@ file	986e6230fd0a62616e9c2c46f08587859a3955dd	tests/cases/lex/bad-numbers.tokens
 file	600549ee1df92008dbef43b09b6abff5e2c05ca9	tests/cases/lex/bad-strings.tokens
 file	33ae656fb1a6f90568ce55d4d3d37b34f8a32d77	tests/cases/lex/bidi.tokens
 file	1c4fb5c2e6a778fe20b14bd418c974bf9bbfd543	tests/cases/lex/bom-shebang.tokens
+file	be20676aec2faaa66b08e02dfb7656f267808990	tests/cases/lex/c-string-literals.tokens
 file	acf3b8055186af8729e2562797f7fc8d806534e4	tests/cases/lex/chars.tokens
 file	e1e54182169956dc38d9a8306bd2826115868137	tests/cases/lex/comments.tokens
 file	09b4e80bf55af958f56462c2fe18ea296886760c	tests/cases/lex/floats.tokens
