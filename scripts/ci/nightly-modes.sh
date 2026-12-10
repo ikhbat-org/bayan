@@ -55,31 +55,61 @@ done
 [ ${#modes[@]} -gt 0 ] || modes=(coverage mutate ownership libc)
 [ -n "${BAYAN_EXE:-}" ] && [ -x "$BAYAN_EXE" ] || { echo "nightly-modes.sh: BAYAN_EXE names no driver ('${BAYAN_EXE:-}')" >&2; exit 2; }
 exe=$(cd "$(dirname "$BAYAN_EXE")" && pwd)/$(basename "$BAYAN_EXE")
-cases=$(cd "$cases" && pwd)
+# bound alone reads no case directory (--cases does not apply to it), so a checkout without tests/cases/run is fine
+case " ${modes[*]} " in
+  (" bound ") ;;
+  (*) [ -d "$cases" ] || usage "no case directory '$cases'"; cases=$(cd "$cases" && pwd) ;;
+esac
 kind=$(basename "$cases")
 x=""; other="// os: windows"
 case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) x=.exe; other="// os: unix" ;; esac
 out="$root/tmp/nightly-modes"
+# one run at a time: each run starts by removing tmp/nightly-modes/, so a second one would delete the first's work under it.
+# The lock holds the owner's pid; one whose owner is gone is taken over.
+lock="$root/tmp/nightly-modes.lock"
+mkdir -p "$root/tmp" || exit 2
+if ! mkdir "$lock" 2>/dev/null; then
+  owner=$(cat "$lock/pid" 2>/dev/null)
+  if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+    echo "nightly-modes.sh: another run (pid $owner) holds $lock; wait for it or remove the lock if it is stale" >&2; exit 2
+  fi
+  rm -rf "$lock"; mkdir "$lock" || exit 2
+fi
+echo $$ > "$lock/pid"
+trap 'rm -rf "$lock"' EXIT
+trap 'exit 130' INT TERM
 rm -rf "$out"; mkdir -p "$out/result" || exit 2
 # the time limits in seconds: a program run (120 s scaled, rounded up; TestTime.cs: 1 when unset or not positive), a driver run
 run_s=$(awk -v f="${BAYAN_TEST_TIME_SCALE:-1}" 'BEGIN { f += 0; if (f <= 0) f = 1; s = 120 * f; c = int(s); if (c < s) c++; print c }')
 case ${BAYAN_CC_TIMEOUT_S:-} in (''|*[!0-9]*|0) driver_s=600 ;; (*) driver_s=$BAYAN_CC_TIMEOUT_S ;; esac
 
+# kills the process $1 and every process under it (a timed-out driver's cc or zig): stopped first, so it starts no new child
+# while its children are read from ps (Git Bash's ps has no -o: the process alone is killed there)
+killtree() {
+  local c
+  kill -STOP "$1" 2>/dev/null
+  for c in $(ps -A -o pid= -o ppid= 2>/dev/null | awk -v p="$1" '$2 == p { print $1 }'); do killtree "$c"; done
+  kill -KILL "$1" 2>/dev/null
+}
+
 # waits for the process $1, killed after $2 s (no GNU timeout on macOS): a watchdog polls each second and, at the limit,
-# writes "$4 timed out after $2 s" to $3 and kills it; returns its status
+# writes "$4 timed out after $2 s" to $3 and kills it with its children; returns its status
 watch() {
   local pid=$1 s=$2 mark=$3 what=$4 w code
   ( i=0
     while [ $i -lt "$s" ]; do sleep 1; kill -0 "$pid" 2>/dev/null || exit 0; i=$((i + 1)); done
-    echo "$what timed out after $s s" > "$mark"; kill -KILL "$pid" ) > /dev/null 2>&1 &
+    echo "$what timed out after $s s" > "$mark"; killtree "$pid" ) > /dev/null 2>&1 &
   w=$!
   wait "$pid"; code=$?
   kill "$w" 2>/dev/null; wait "$w" 2>/dev/null
   return $code
 }
 
+# stdin to stdout with each CRLF as LF, a lone CR kept (the C# compare dropped only "\r\n")
+lf() { LC_ALL=C sed $'s/\r$//'; }
+
 # runs $1 in the fresh work directory $2 with BAYAN_MUTANT $3 and BAYAN_COVERAGE $4 (`-` unset), the stdin file $5 and the
-# argument file $6 (each skipped when "" or absent), then the arguments after them; leaves $2.o, $2.e (CR dropped) and $2.c,
+# argument file $6 (each skipped when "" or absent), then the arguments after them; leaves $2.o, $2.e (CRLF as LF) and $2.c,
 # and $2.timeout when it was killed at run_s
 run() {
   local bin=$1 work=$2 mut=$3 cov=$4 stdin=$5 argf=$6 l code; shift 6
@@ -96,7 +126,7 @@ run() {
   watch $! "$run_s" "$work.timeout" "$(basename "$bin")"; code=$?
   # PanicExit.Portable: the Windows fail-fast status is the 134 of an abort
   case $code in (3221226505) code=134 ;; esac
-  tr -d '\r' < "$work.out" > "$work.o"; tr -d '\r' < "$work.err" > "$work.e"; echo "$code" > "$work.c"
+  lf < "$work.out" > "$work.o"; lf < "$work.err" > "$work.e"; echo "$code" > "$work.c"
 }
 
 # the driver with `$@` in the directory $1, BAYAN_MUTANT and BAYAN_COVERAGE unset; stdout to $2.out, stderr to $2.err, and
@@ -196,10 +226,11 @@ program_case() {
       at="BAYAN_COVERAGE $([ "$v" = - ] && echo unset || echo set)"; run "$d/prog$x" "$d/w" - "$v" "$base.stdin" "$base.args"
     fi
     for s in stdout:o stderr:e; do
-      if [ -f "$base.${s%:*}" ]; then tr -d '\r' < "$base.${s%:*}" > "$d/want"; else : > "$d/want"; fi
+      if [ -f "$base.${s%:*}" ]; then lf < "$base.${s%:*}" > "$d/want"; else : > "$d/want"; fi
       cmp -s "$d/want" "$d/w.${s#*:}" || { echo "$at: ${s%:*} differs from $kind/${name%.byn}.${s%:*}"; return; }
     done
     want=""; [ ! -f "$base.exitcode" ] || want=$(tr -d ' \t\r\n' < "$base.exitcode")
+    [ "$want" != 0 ] || want=""
     got=$(cat "$d/w.c"); [ "$got" != 0 ] || got=""
     [ "$want" = "$got" ] || { echo "$at: exit code '${got}', $kind/${name%.byn}.exitcode says '${want}'"; return; }
   done
@@ -248,7 +279,7 @@ libc() {
 }
 
 # the cases: the top-level *.byn, then each <dir>/main.byn, in ordinal order
-names=$( (cd "$cases" && { ls | grep '\.byn$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done
+names=""; [ " ${modes[*]} " = " bound " ] || names=$( (cd "$cases" && { ls | grep '\.byn$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done
   for f in */main.byn; do [ -f "$f" ] && echo "$f"; done; }) | LC_ALL=C sort)
 
 # the units, `<mode> <name>`; cases a mode leaves out are counted in left_<mode>
