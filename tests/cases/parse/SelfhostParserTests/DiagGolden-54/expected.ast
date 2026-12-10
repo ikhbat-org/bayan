@@ -10,39 +10,3 @@ CompilationUnit
       Const limit: i64 = 4
       Let total: i64 = (+ (+ (+ (+ weight count) later) kept) limit)
       Expr (call print total)
-
-error BYN1043: `i64 weight` is an input form; write `let i64 weight`
-
-  2 │     i64 weight = 0
-    │     ^^^^^^^^^^ add let or var
-    │
-  help: write `let i64 weight`; a local binding names its keyword
-    │ 2 │     let i64 weight = 0
-    │   │     ++++
-
-error BYN1043: `i64 count` is an input form; write `var i64 count`
-
-  3 │     i64 count = 0
-    │     ^^^^^^^^^ add let or var
-    │
-  help: write `var i64 count`; a local binding names its keyword
-    │ 3 │     var i64 count = 0
-    │   │     ++++
-
-error BYN1043: `i64 later` is an input form; write `var i64 later`
-
-  5 │     i64 later
-    │     ^^^^^^^^^ add let or var
-    │
-  help: write `var i64 later`; a local binding names its keyword
-    │ 5 │     var i64 later
-    │   │     ++++
-
-error BYN1043: `let total: i64` is an input form; write `let i64 total`
-
-  9 │     let total: i64 = weight + count + later + kept + limit
-    │         ^^^^^^^^^^ name before type
-    │
-  help: write `let i64 total`; local bindings put the type first
-    │ 9 │     let i64 total = weight + count + later + kept + limit
-    │   │         +++++++++

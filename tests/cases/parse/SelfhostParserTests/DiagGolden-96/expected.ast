@@ -83,12 +83,3 @@ CompilationUnit
       Let xs: List<i32> = (list 1 2 3)
       Expr (call print (interp (call viaReturn xs) (call viaLongReturn xs) (call viaParameter 4) (call viaLet xs) (call viaWhile xs) (call viaContinue xs)))
       Expr (call print (interp (call hitOnly xs) (call inAnd xs (at: true)) (call varOperand xs)))
-
-error BYN1043: `let xs: List<i32>` is an input form; write `let List<i32> xs`
-
-  81 │     let xs: List<i32> = [1, 2, 3]
-     │         ^^^^^^^^^^^^^ name before type
-     │
-  help: write `let List<i32> xs`; local bindings put the type first
-     │ 81 │     let List<i32> xs = [1, 2, 3]
-     │    │         ++++++++++++

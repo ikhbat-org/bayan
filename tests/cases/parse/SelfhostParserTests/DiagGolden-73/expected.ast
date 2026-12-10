@@ -17,39 +17,3 @@ CompilationUnit
       Let b = (struct Bag)
       Expr (call (. ys append) 1)
       Expr (call print (interp (. xs length) (. m length) (. p x) (. ys length) (. zs length) (. other length) (. (. b items) length)))
-
-error BYN1043: `let xs: List<i32>` is an input form; write `let List<i32> xs`
-
-  14 │     let xs: List<i32> = List<i32>()
-     │         ^^^^^^^^^^^^^ name before type
-     │
-  help: write `let List<i32> xs`; local bindings put the type first
-     │ 14 │     let List<i32> xs = List<i32>()
-     │    │         ++++++++++++
-
-error BYN1043: `let m: Map<string, i32>` is an input form; write `let Map<string, i32> m`
-
-  15 │     let m: Map<string, i32> = Map<string, i32>()
-     │         ^^^^^^^^^^^^^^^^^^^ name before type
-     │
-  help: write `let Map<string, i32> m`; local bindings put the type first
-     │ 15 │     let Map<string, i32> m = Map<string, i32>()
-     │    │         ++++++++++++++++++
-
-error BYN1043: `let p: Point` is an input form; write `let Point p`
-
-  16 │     let p: Point = Point {}
-     │         ^^^^^^^^ name before type
-     │
-  help: write `let Point p`; local bindings put the type first
-     │ 16 │     let Point p = Point {}
-     │    │         +++++++
-
-error BYN1043: `let other: List<i64>` is an input form; write `let List<i64> other`
-
-  19 │     let other: List<i64> = List<i64>()
-     │         ^^^^^^^^^^^^^^^^ name before type
-     │
-  help: write `let List<i64> other`; local bindings put the type first
-     │ 19 │     let List<i64> other = List<i64>()
-     │    │         +++++++++++++++

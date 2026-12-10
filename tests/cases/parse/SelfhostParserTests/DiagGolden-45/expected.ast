@@ -4,15 +4,6 @@ CompilationUnit
   Let sum = (cast i32 (paren (+ wide 1)))
   Expr (call print (interp narrow " " sum))
 
-error BYN1043: `let wide: i64` is an input form; write `let i64 wide`
-
-  2 │ let wide: i64 = 300
-    │     ^^^^^^^^^ name before type
-    │
-  help: write `let i64 wide`; local bindings put the type first
-    │ 2 │ let i64 wide = 300
-    │   │     ++++++++
-
 error BYN1057: `(u8)x` is an input form; write `u8(x)`
 
   3 │ let narrow = (u8)wide

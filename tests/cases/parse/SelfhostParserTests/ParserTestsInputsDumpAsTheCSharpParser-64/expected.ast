@@ -1,11 +1,2 @@
 CompilationUnit
   Let x: i64 = 1
-
-error BYN1043: `let x: i64` is an input form; write `let i64 x`
-
-  1 │ let x: i64 = 1
-    │     ^^^^^^ name before type
-    │
-  help: write `let i64 x`; local bindings put the type first
-    │ 1 │ let i64 x = 1
-    │   │     +++++

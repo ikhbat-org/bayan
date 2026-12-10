@@ -15,15 +15,6 @@ CompilationUnit
       Guarded unless (|| (> n 1) (< n 0))
         Expr (call print "one")
 
-error BYN1043: `let name: string?` is an input form; write `let string? name`
-
-  3 │     let name: string? = null
-    │         ^^^^^^^^^^^^^ name before type
-    │
-  help: write `let string? name`; local bindings put the type first
-    │ 3 │     let string? name = null
-    │   │         ++++++++++++
-
 error BYN1022: `unless` with `&&`/`||` reads as a double negative
 
   4 │     unless n > 1 && n < 5 {

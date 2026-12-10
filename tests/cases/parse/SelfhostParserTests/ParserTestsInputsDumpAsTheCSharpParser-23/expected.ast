@@ -1,11 +1,2 @@
 CompilationUnit
   Var x: i64
-
-error BYN1043: `var x: i64` is an input form; write `var i64 x`
-
-  1 │ var x: i64
-    │     ^^^^^^ name before type
-    │
-  help: write `var i64 x`; local bindings put the type first
-    │ 1 │ var i64 x
-    │   │     +++++

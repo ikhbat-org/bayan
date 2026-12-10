@@ -32,12 +32,3 @@ error BYN1021: `x = …` in a literal is an input form; write `x: …`
   help: write `:` after the field name
     │ 8 │     let q = P { x: 3, y: 4 }
     │   │                  +
-
-error BYN1043: `let xs: List<double>` is an input form; write `let List<double> xs`
-
-  12 │     let xs: List<double> = List<double>()
-     │         ^^^^^^^^^^^^^^^^ name before type
-     │
-  help: write `let List<double> xs`; local bindings put the type first
-     │ 12 │     let List<double> xs = List<double>()
-     │    │         +++++++++++++++

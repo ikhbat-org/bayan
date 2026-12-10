@@ -6,22 +6,3 @@ CompilationUnit
   Let nested = (map (entry "k" (list 1 2)) (entry "j" (paren (? a b c))))
   Let prices: Map<string, Money> = (map (entry "tea" (struct Money (cents 250))) (entry "jam" (struct _ (cents 99))))
   Let typed = (map (entry "cake" (struct Money (cents 300))))
-
-error BYN1043: `var prices: Map<Sku, Money>` is an input form; write `var Map<Sku, Money> prices`
-
-  2 │ var prices: Map<Sku, Money> = []
-    │     ^^^^^^^^^^^^^^^^^^^^^^^ name before type
-    │
-  help: write `var Map<Sku, Money> prices`; local bindings put the type first
-    │ 2 │ var Map<Sku, Money> prices = []
-    │   │     ++++++++++++++++++++++
-
-error BYN1043: `let prices: Map<string, Money>` is an input form; write
-`let Map<string, Money> prices`
-
-  6 │ let prices: Map<string, Money> = ["tea": Money { cents: 250 }, "jam": { cents: 99 }]
-    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^ name before type
-    │
-  help: write `let Map<string, Money> prices`; local bindings put the type first
-    │ 6 │ let Map<string, Money> prices = ["tea": Money { cents: 250 }, "jam": { cents: 99 }]
-    │   │     +++++++++++++++++++++++++

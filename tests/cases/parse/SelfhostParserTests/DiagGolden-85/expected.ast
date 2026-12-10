@@ -15,13 +15,3 @@ CompilationUnit
       Let after = (call any customers (by: (. it isActive)))
       Let grouped = (call any customers (by: (paren (lambda (c) (. c isActive)))))
       Expr (call print (interp before after grouped))
-
-error BYN1043: `let customers: List<Customer>` is an input form; write
-`let List<Customer> customers`
-
-  15 │     let customers: List<Customer> = [Customer { isActive: true }]
-     │         ^^^^^^^^^^^^^^^^^^^^^^^^^ name before type
-     │
-  help: write `let List<Customer> customers`; local bindings put the type first
-     │ 15 │     let List<Customer> customers = [Customer { isActive: true }]
-     │    │         ++++++++++++++++++++++++

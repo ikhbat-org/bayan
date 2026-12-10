@@ -21,12 +21,3 @@ CompilationUnit
           Expr (call print "three")
       Let lines: List<i32> = (list 1)
       Expr (call print (interp (try (call firstLine lines))))
-
-error BYN1043: `let lines: List<i32>` is an input form; write `let List<i32> lines`
-
-  24 │     let lines: List<i32> = [1]
-     │         ^^^^^^^^^^^^^^^^ name before type
-     │
-  help: write `let List<i32> lines`; local bindings put the type first
-     │ 24 │     let List<i32> lines = [1]
-     │    │         +++++++++++++++

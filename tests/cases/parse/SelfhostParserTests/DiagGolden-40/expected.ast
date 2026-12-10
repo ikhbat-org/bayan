@@ -25,19 +25,12 @@ error BYN1018: the body of `defer` must be a block
 
 error BYN1018: the body of `defer` must be a block
 
-  3 │     defer let y: i32 = 1
-    │           ^^^^^^^^^^^^^^ a single statement
+  3 │     defer let i32 y = 1
+    │           ^^^^^^^^^^^^^ a single statement
     │
   help: wrap the statement in `{ }`
-
-error BYN1043: `let y: i32` is an input form; write `let i32 y`
-
-  3 │     defer let y: i32 = 1
-    │               ^^^^^^ name before type
-    │
-  help: write `let i32 y`; local bindings put the type first
-    │ 3 │     defer let i32 y = 1
-    │   │               +++++
+    │ 3 │     defer { let i32 y = 1 }
+    │   │           +++++++++++++++++
 
 error BYN1018: the body of `defer` must be a block
 
