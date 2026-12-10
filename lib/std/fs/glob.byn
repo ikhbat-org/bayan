@@ -8,7 +8,9 @@ const maxDepth: i64 = 64
 /// The files whose path matches `pattern` (`**`, `*`, `?`, `[…]`, `{a,b}` as `Glob.matches` reads them), sorted by byte
 /// order, written with `/` separators and starting as `pattern` does. Directories are walked but not listed; a base
 /// directory that is missing or unreadable gives an empty list, and a directory below it that cannot be read is
-/// skipped. Directory links are followed, except one back to a directory being walked (an ancestor). Names starting with `.` are listed and dot-directories
+/// skipped, as is one whose real path is not UTF-8; neither is reported. An entry whose kind cannot be read (in a
+/// directory that can be listed but not searched, mode `r--`) is taken for a directory and skipped, so a file there is
+/// not listed. Directory links are followed, except one back to a directory being walked (an ancestor). Names starting with `.` are listed and dot-directories
 /// are entered, as any other name (the Go and Rust rule); a caller that wants them hidden filters the result. A
 /// pattern with `**` or `{` is walked 64 directory levels below its base directory; matches deeper than that are not
 /// returned.
