@@ -1,6 +1,6 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4494
+cases	cli	4497
 cases	diag	1280
 cases	diag-json	2
 cases	emit	3
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	940
-cases	run	601
+cases	run	607
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -6640,6 +6640,12 @@ file	7b8862f32824ce092c5cbb5dc6976336d4bd7247	tests/cases/cli/SelfhostDefaultT9T
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverApiTests/VersionConstantIsTheCompilersVersion/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverApiTests/VersionConstantIsTheCompilersVersion/expected.stderr
 file	64468c2448f2dfff335a7ffdd360b4d26ff8e610	tests/cases/cli/SelfhostDriverApiTests/VersionConstantIsTheCompilersVersion/expected.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/SelfhostDriverCcTests/ABuildLinksAFrameworkOnMacos/expected.exitcode
+file	27ae43fd05f334f27d12f4bb332e0f72dcfee03e	tests/cases/cli/SelfhostDriverCcTests/ABuildLinksAFrameworkOnMacos/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverCcTests/ABuildLinksAFrameworkOnMacos/expected.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/SelfhostDriverCcTests/ABuildLinksTheLibrariesOfExternBlocksInOrder/expected.exitcode
+file	0174d5bf622252e85434888324e0bb9b67139b33	tests/cases/cli/SelfhostDriverCcTests/ABuildLinksTheLibrariesOfExternBlocksInOrder/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverCcTests/ABuildLinksTheLibrariesOfExternBlocksInOrder/expected.stdout
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/SelfhostDriverCcTests/ABuildUsesABayanCcPathWithASpace/expected.exitcode
 file	f232c62c3085f252d52340354a1b2303c2125497	tests/cases/cli/SelfhostDriverCcTests/ABuildUsesABayanCcPathWithASpace/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverCcTests/ABuildUsesABayanCcPathWithASpace/expected.stdout
@@ -6649,6 +6655,9 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverCcTe
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/SelfhostDriverCcTests/ACompileIsKilledAfterTheTimeout/expected.exitcode
 file	3e5ae03dabcd0e493f28e942da0e23de551841ad	tests/cases/cli/SelfhostDriverCcTests/ACompileIsKilledAfterTheTimeout/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverCcTests/ACompileIsKilledAfterTheTimeout/expected.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/SelfhostDriverCcTests/AFrameworkLinkNeedsAMacosTarget/expected.exitcode
+file	43185d5445d7af21703688783c2714508abec097	tests/cases/cli/SelfhostDriverCcTests/AFrameworkLinkNeedsAMacosTarget/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverCcTests/AFrameworkLinkNeedsAMacosTarget/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-10/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-10/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-10/expected.stdout
@@ -27553,7 +27562,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	4f831c5639fd18c7bf7ed8e5199569abc0b349fd	tests/cases/emit/run-c.sha256
+file	1d8dd53d929ff655a2f0f389c1fa0cef839063ff	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49170,6 +49179,12 @@ file	702955f6f7c0161f19c8fd57943379375db37297	tests/cases/run/errors-result.stdo
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/evented-deadlock-panic.exitcode
 file	1db6668d8113b1586159ed0a56d3c312548e565d	tests/cases/run/evented-deadlock-panic.stderr
 file	fe0b6a1c99ccc55efc481558bde1d530f4ad7683	tests/cases/run/evented-deadlock-panic.stdout
+file	3679f01a4427d40e9d25de97b782f938a8062cd8	tests/cases/run/extern-c-abs.stdout
+file	a58626ddf3d531e5e7871a6ba040b22600925685	tests/cases/run/extern-c-bitcast.stdout
+file	a788762f92a8236335dfe08c83216d12766be2d5	tests/cases/run/extern-c-cname.stdout
+file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/extern-c-constant.stdout
+file	e05ee9b5261b097c222f097e45e14f28d3fae351	tests/cases/run/extern-c-layout.stdout
+file	f1e5eeed2d935fb330d6755eeb3e46d18fa7aac1	tests/cases/run/extern-c-span-pointer.stdout
 file	9fc243e087eb418a0589926053ecfb6e99eb0828	tests/cases/run/fail-narrows.stdout
 file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
