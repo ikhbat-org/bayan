@@ -858,23 +858,6 @@ void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan sp
     )
 }
 
-/// Spec §18.1 rule 1, once the effects are known (after `t42AnalyzeEffects`): a named function that uses `suspend`,
-/// declared or inferred, is not a C callback. BYN2888.
-void checkExternCallbackRefs(ref Ctx c) {
-    for i in 0..c.externCallbackRefs.length {
-        let r = c.externCallbackRefs[i]
-        continue if !c.usesSuspend[r.function]
-        report(
-            ref c,
-            for: .externCallbackType,
-            from: r.file,
-            at: r.span,
-            by: (c.functions[r.function].name, "an argument of an extern function", "it is `suspend`", "", ""),
-            help: "a C callback takes C types, returns one and is neither `fails` nor `suspend` (spec §18.1)",
-        )
-    }
-}
-
 void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
     if kindOf(t) == .function {
         checkExternCallback(ref c, for: t, from: file, at: span, as: site)

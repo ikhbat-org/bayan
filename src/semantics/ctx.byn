@@ -297,13 +297,6 @@ public struct FunctionData {
     public List<parser.ParamModifier> modifiers = []
 }
 
-/// Spec §18.1: a named function passed to an extern callback parameter, and where it was passed.
-public struct ExternCallbackRef {
-    public FuncId   function
-    public FileId   file
-    public TextSpan span
-}
-
 /// The value and error of a `Result<T, E>`.
 public struct ResultData {
     public Type value
@@ -777,9 +770,6 @@ public struct Ctx {
     /// Whether each function uses `suspend`, declared or inferred, by FuncId: filled with `allocates` (spec 027 L15), read
     /// by the emitter's cancel points (`callSuspends`).
     public List<bool>                   usesSuspend     = []
-    /// Spec §18.1 rule 1: each named function passed to an extern callback parameter, with its argument's place;
-    /// `checkExternCallbackRefs` refuses one that uses `suspend` once the effects are known.
-    public List<ExternCallbackRef>      externCallbackRefs = []
     // ── T4 state (spec 018, revision 0021 word classes)
     /// C# `Lexicon.Collectives` and `Lexicon.IrregularPlurals`, filled by `buildLexicon`.
     public List<string> lexiconCollectives      = []

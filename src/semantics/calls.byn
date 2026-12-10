@@ -2100,7 +2100,7 @@ bool preboundStale(in Binder b, at i64 start) {
 }
 
 /// Spec §18.1 rules 1 and 4 at a call of extern function `fn`: a function-typed argument is a named function, or a lambda
-/// that captures nothing. A capture is BYN2889; any other value is BYN2888. A `fails` or `suspend` function is BYN2888.
+/// that captures nothing. A capture is BYN2889; any other value is BYN2888. A `fails` function does not convert (BYN2202).
 void checkExternCallbackArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
     let ps = copyIds(in c.functions[fn].parameters)
     for k in 0..args.length {
@@ -2120,20 +2120,7 @@ void checkExternCallbackArguments(ref Binder b, through ref Ctx c, for FuncId fn
                 by: (c.locals[name].name, "", "", "", ""),
                 help: "move the state into a handler object and `reserve` it",
             )
-        } else if kind == .functionRef {
-            let f = c.bFunctionRefs[boundIndex(arg)].function
-            c.externCallbackRefs.append(ExternCallbackRef { function: f, file: b.file, span: span })
-            if c.functions[f].hasFails || c.functions[f].errorSets.length > 0 {
-                report(
-                    ref b,
-                    through: ref c,
-                    for: .externCallbackType,
-                    at: span,
-                    by: (c.functions[f].name, site, "it is `fails`", "", ""),
-                    help: "a C callback takes C types, returns one and is neither `fails` nor `suspend` (spec §18.1)",
-                )
-            }
-        } else if kind != .lambda && kind != .errorExpr {
+        } else if kind != .lambda && kind != .functionRef && kind != .errorExpr {
             report(
                 ref b,
                 through: ref c,

@@ -218,7 +218,6 @@ void bindAll(ref Ctx c) {
     inferErrorSets(ref c)
     t14CheckInferredWitnesses(ref c)
     t42AnalyzeEffects(ref c)
-    checkExternCallbackRefs(ref c)
     checkMutation(ref c)
     checkRequires(ref c)
     summarizeRegions(ref c)
