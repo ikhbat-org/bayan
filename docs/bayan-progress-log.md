@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Review of `fix/lows-scripts-ci` (`review/lows-scripts-ci`).**
+  Per `docs/handoffs/2026-12-10-1721-ccc-review-lows-scripts-ci.md`; result in `…-result.md`. Merged the branch (progress log
+  and todo conflicts, both sides kept; a stray committed `|||||||` marker line from dev removed). HIGH 0, MEDIUM 1 fixed
+  (1969e0785: fixpoint-check let any date pass that `src/` held, so a dated src/ note hid a same-day build stamp; now the
+  text around it must match; break-checked), 5 LOWs to `work/todo.md`. 21/22 touched script tests pass; env.test.sh fails
+  as root on the base too. golden-commit-check clean over the range.
+
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
   untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a
