@@ -606,7 +606,7 @@ ModId loadModule(
 }
 
 /// The parser's `modifierExtern` (128): a declaration inside `extern c` (spec §18).
-bool isExternModifier(i64 modifiers) => (modifiers & 128) != 0
+public bool isExternModifier(i64 modifiers) => (modifiers & 128) != 0
 
 /// Compilation.cs:163-181 `LoadModule`: `Modules.Add(module)` (:180) runs after `ResolveImport` (:177), so `Modules`
 /// lists an imported module before its importer, and every pass over `Modules` (field defaults, Compilation.cs:1418-1423)
@@ -1318,6 +1318,14 @@ void t11CheckAttributes(ref Ctx c, from FileId file, for in parser.Decl decl, at
     }
 }
 
+/// The value of the one string literal an attribute takes (`@link("m")`, `@cName("sym")`), which the caller checked.
+string t11StringArg(in parser.AttributeSyntax a) {
+    switch a.args[0].value {
+        case .literalExpr(let l): return $"{l.value.text}"
+        default: return ""
+    }
+}
+
 /// The body of `CheckAttributes` over `attributes`, the C# `decl.Attributes`.
 void t11CheckAttributeList(
     ref Ctx c,
@@ -1519,7 +1527,10 @@ void t11CheckAttributeList(
                 help: "write `@link(\"m\")` or `@link(framework: \"AppKit\")` with one string literal",
             )
         } else if name == "link" {
-            continue
+            let link = argName == "framework" ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
+            if !listContainsString(in c.cLinks, by: link) {
+                c.cLinks.append(link)
+            }
         } else if name == "blocking" && !isExternFunction {
             report(
                 ref c,
@@ -1567,7 +1578,9 @@ void t11CheckAttributeList(
                 by: (t11Text(in c, from: file, at: span), "", "", "", ""),
                 help: $"write `@{name}(\"symbol\")` with one string literal, the C symbol",
             )
-        } else if name == "cName" || name == "exportC" {
+        } else if name == "cName" {
+            c.externCNames[declKey(file, at: declIndex)] = t11StringArg(in attributes[ai])
+        } else if name == "exportC" {
             continue
         } else {
             report(

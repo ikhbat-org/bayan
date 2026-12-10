@@ -300,7 +300,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
 }
 
 /// An opaque `struct Name` of an `extern c` block (Q2): usable only behind a pointer.
-bool isOpaqueStruct(in Ctx c, for Type t) => kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
+public bool isOpaqueStruct(in Ctx c, for Type t) => kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
 
 Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType n) {
     let name = n.path[n.path.length - 1]

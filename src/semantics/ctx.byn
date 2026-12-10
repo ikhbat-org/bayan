@@ -628,6 +628,10 @@ public struct Ctx {
     public List<AliasId>            aliasOrder      = []
     /// C# `_testCases`: the accepted cases of each test with `@cases`, by `declKey(file, declIndex)`.
     public Map<i64, TestCases>      testCases       = []
+    /// `@cName("sym")` of each extern function, by `declKey(file, declIndex)` (spec §18): the C symbol it calls.
+    public Map<i64, string>         externCNames    = []
+    /// The `@link` of every `extern c` block, deduplicated in declaration order: `m`, or `framework:AppKit`.
+    public List<string>             cLinks          = []
     /// C# `_wheres` and `_associatedTypes` (key `"<owner> <name>"`).
     public List<Work>               wheres          = []
     public Map<string, TypeParamId> associatedTypes = []

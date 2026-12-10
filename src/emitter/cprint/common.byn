@@ -75,6 +75,10 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
         case .textView: return "byn_text_view"
         // A pointer needs only the forward typedef, so a type may hold an `Owned` of itself.
         case .owned: return $"{cType(ref cc, from: ref c, for: c.ownedTypes[i])}*"
+        // Spec §18: `T*` is C `T*`, `readonly T*` is `const T*`; `c_void*` is `void*`.
+        case .pointer:
+            let element = cType(ref cc, from: ref c, for: c.pointerTypes[i].element)
+            return $"{c.pointerTypes[i].readOnly ? "const " : ""}{element}*"
         case .untrusted: return cType(ref cc, from: ref c, for: c.untrustedTypes[i])
         // A state type is stored as its struct, which carries the tag.
         case .state: return cType(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
@@ -146,6 +150,7 @@ public string key(ref Ctx c, for Type t) uses alloc {
         case .textView: return "textview"
         case .list: return $"list_{key(ref c, for: c.listTypes[i])}"
         case .owned: return $"own_{key(ref c, for: c.ownedTypes[i])}"
+        case .pointer: return $"{c.pointerTypes[i].readOnly ? "rptr" : "ptr"}_{key(ref c, for: c.pointerTypes[i].element)}"
         // Spec 027 T63: a `Task<T>` (`void*`) in a list or another generic type; other handles have no key yet.
         case .handle:
             return $"task_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .task
