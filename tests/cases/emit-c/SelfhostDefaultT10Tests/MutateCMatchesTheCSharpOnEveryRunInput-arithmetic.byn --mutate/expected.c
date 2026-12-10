@@ -226,9 +226,9 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_i64(w, (int64_t)(INT64_C(-3)));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_u64(w, (uint64_t)(((uint8_t)255)));
+        byn_w_u64(w, (uint64_t)(byn_f2ic_u8((double)(300.0), byn_file_0, 14)));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_i64(w, (int64_t)(((int32_t)2147483647)));
+        byn_w_i64(w, (int64_t)(byn_f2ic_i32((double)((double)INFINITY), byn_file_0, 14)));
         byn_w_println(w);
     }
 #line 15 "arithmetic.byn"
