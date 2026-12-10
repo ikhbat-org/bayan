@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 8
+#define BYN_RUNTIME_VERSION 9
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -613,6 +613,9 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
         if (v != v) return 0; \
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_f2ic_##N(double v, const char* f, int l) { \
+        if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
         return (T)v; }
 
 BYN_INT_TYPES(BYN_DEF_ARITH)

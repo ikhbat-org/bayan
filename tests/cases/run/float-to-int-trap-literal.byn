@@ -1,0 +1,5 @@
+// Revision 0028 item 6: a float literal whose truncation does not fit is not a compile-time error (Q1329): `u8(300.0)`
+// builds and traps when it runs.
+print("before")
+let n = u8(300.0)
+print($"{n}")

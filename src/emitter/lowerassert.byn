@@ -929,6 +929,17 @@ public BExpr lowerTryFrom(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc
             to: value,
             as: t5Literal(ref c, at: span, by: from, as: Constant { kind: .real, real: max + 1.0 }),
         )
+        // A nonzero fraction is `null` too (revision 0024 item 5, spec §6.2): the value, truncated into range and
+        // converted back, is itself. The conversion back is exact, so only a fraction makes the two differ.
+        let truncated = semantics.addConversion(
+            ref c,
+            from: BConversion { span: span, operand: value, type: target, kind: .numericCast },
+        )
+        let back = semantics.addConversion(
+            ref c,
+            from: BConversion { span: span, operand: truncated, type: from, kind: .numericCast },
+        )
+        fits = t5Check(ref c, through: l, at: span, for: fits, by: .eq, to: back, as: value)
     } else if semantics.isInteger(target) {
         let r = semantics.range(semantics.primKindOf(i64(target & 0xFFFFFFFF)))
         let fr = semantics.range(semantics.primKindOf(i64(from & 0xFFFFFFFF)))
