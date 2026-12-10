@@ -4401,6 +4401,10 @@ test "a refused lists file makes the key unavailable" {
 }
 
 test "a toolchain root that cannot be read makes the key unavailable" {
+    if asRoot() {
+        print("skipped: under uid 0 mode 000 leaves the file readable")
+        return
+    }
     let dir = fingerprintFixture("t5-unreadable")
     write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
     let file = Path.combine(dir, "zigroot/lib/a.h")
@@ -4907,7 +4911,11 @@ test "a usage error is exit 2 and an unreadable store is exit 2" {
     print(r.stdout)
     assert(r.exitCode == 2)
     assert(stripped(r.stdout) == "usage: bayan run tools/selfhost/result-cache.byn -- lookup <part> [root]")
-    // an unreadable store, after one sound entry makes the store exist
+    // an unreadable store, after one sound entry makes the store exist; mode 000 stops no root process
+    if asRoot() {
+        print("skipped: the unreadable store under uid 0, whom mode 000 does not stop")
+        return
+    }
     lines = List<string>()
     assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     let denied: List<string> = ["000", fix.store]
