@@ -1,5 +1,7 @@
 # Result: independent review of `feat/rev0024-conversions`
 Status: done
+Release: unscheduled
+Sources: `docs/handoffs/2026-12-10-1724-ccc-review-rev0024-conversions.md`; `docs/revisions/0024-numeric-conversions-and-dec.md`; spec §6.2
 Brief: `docs/handoffs/2026-12-10-1724-ccc-review-rev0024-conversions.md`
 Branch: `review/rev0024-conversions` (base 2c43b5909, merge a03c2be1c; not merged into `dev` or `main`)
 
