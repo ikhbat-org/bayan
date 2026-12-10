@@ -65,6 +65,7 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 | Q1328 | Plan 021 T4: how `bayan mcp` finds and runs the MCP server (no `bayan lsp` lookup to copy, no exec, no stdout flush) | see the entry | `$BAYAN_MCP`, else `bayan-mcp` on PATH; a child through `Io.start` with stdio relayed; an empty stderr write flushes each reply | the user |
 | Q1329 | §20 `@cases(constList)`: §20 shows a const list of tuples, §3 makes a `const` array of tuples BYN2229 | see the entry | a const list of single values, in the test's own file, as the only `@cases` argument | the user (designer) |
 | Q1330 | §20 `@pairwise` and `@nightly`: the corners §20 does not settle | see the entry | `bool` and enum parameters only (BYN2851), not with `@cases` (BYN2852), test blocks only (BYN2837), `bayan test --nightly` | the user (designer) |
+| Q1331 | §3.16 `dyn (A -> B)` (design `docs/design/2026-12-10-closures-on-owned-dyn.md`): how the type is spelled beside `Owned<dyn I>`, and whether a `move` lambda consumes a captured plain `var` | `dyn (A -> B)` or `Owned<dyn (A -> B)>`; consume the `var` or keep it readable with its old value | nothing built (closures not in 0.5); the design picks `dyn (A -> B)` and consuming the `var` | the user (designer) |
 
 ### Q1329
 

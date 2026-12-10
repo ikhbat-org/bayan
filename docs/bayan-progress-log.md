@@ -6,6 +6,14 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Design: `dyn (A -> B)` closures as sugar on `Owned<dyn I>` (`docs/closures-design`, ccc).**
+  Per `docs/handoffs/2026-12-10-2130-closures-on-owned-dyn-design.md`; result `docs/design/2026-12-10-closures-on-owned-dyn.md`.
+  Read callbacks tasks 1–3 from `review/callbacks-landing` (6034d1ab5; not on `dev` yet). Picks: `dyn F` a distinct type
+  laid out as `Owned<dyn I_F>`; `var` captures of a `move` lambda mutable and moved-from; `unique`; `context.allocator`
+  recorded; `ref`/`out` and `fails` allowed; borrowed captures bind the closure's region; `suspend` allowed, not
+  relocatable; no `==`; debug prints type and place. Blocking: `Owned<dyn I>` is released only from locals and its
+  vtable `drop` frees nothing the conformer holds (that branch's Q1329 (6)), so derived cleanup is task 1. Landing
+  collisions seen: that branch's BYN2851 and Q1329 are taken on `dev`. New Q1331. Docs only; no tests run.
 - **2026-12-10 — 029 merge-up: interrupt forwarding and the assert diff over dev (`merge/029-up`, ccc).**
   Per `docs/handoffs/2026-12-10-1510-merge-up-029.md`. `ccc-review/029-interrupt` (22f8fd6a82), then
   `ccc-review/029-assert-diff` (37a33d62bb), merged `--no-ff` onto 8e0f030cb. `byn_fork_exec` takes 027's `defaults` and
