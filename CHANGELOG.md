@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Testing (spec §20): `@cases(name)` takes a `const` list of single values from the test's file; `@pairwise` runs an all-pairs set over a test's `bool` and enum parameters (BYN2851, BYN2852); `@nightly` test blocks run only with the new `bayan test --nightly` and are reported as skipped otherwise.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

@@ -2722,8 +2722,10 @@ model test "cart behaves like a list" {
   ```
 - **`assert f() fails E.case`** checks that the call fails with that case; `assert f() fails E` accepts any case of `E`. When the call succeeds or fails with another case, the output is the power-assert tree of the call and what it returned or failed with. The call must be able to fail (BYN2605), and the pattern must match its error set (BYN2411).
 - **No fluent assertion API** in the standard library; plain expressions plus power output cover it.
-- **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (not in 0.5: `@cases(constList)`)
-- **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial` anywhere but on a test block, or with arguments, is BYN2837.
+- **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (partial in 0.5: a const list holds single values and is declared in the test's own file, Q1328)
+- **`@pairwise`** on a test whose parameters are all `bool`s or enums runs an all-pairs covering set of their values, the same set every run; each combination is a case, reported like a `@cases` case. Another parameter type is BYN2851; `@pairwise` with `@cases` is BYN2852 (Q1329).
+- **`@nightly`** on a test block leaves it out of `bayan test`, which reports it skipped; `bayan test --nightly` runs it (Q1329).
+- **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial`, `@pairwise` or `@nightly` anywhere but on a test block, or with arguments, is BYN2837.
 - **Doctests:** fenced code in `///` comments is compiled and run by `bayan test`. `assert` lines are checked; a `// prints: …` comment is compared with the output (not in 0.5).
 - **Benchmarks:** `bench "name" { measure expr }` reports time per op, allocations per op and variance, with seeded randomness. `bench` and `measure` are contextual words (not in 0.5).
 - **`property`** tests generate inputs from the parameter types' `requires` rules (§7.9) and shrink failures into `testdata/` (not in 0.5).
@@ -2762,7 +2764,7 @@ model test "cart behaves like a list" {
       return x
   }
   ```
-- Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (not in 0.5: `fuzz` and `model test` declarations, `@pairwise`, `@nightly`).
+- Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (not in 0.5: `fuzz` and `model test` declarations).
 - `bayan test --explore` enumerates interleavings for small concurrent tests; `--sanitize` builds with ASan/UBSan.
 - `snapshot(x)` with `bayan test --update`. `Io.Recording` / `Io.Replay` capture and replay traffic (untrusted fields redacted).
 - CI gates live in `package.byn` (§19.2); diff coverage is preferred over global coverage.

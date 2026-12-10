@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — `@cases(constList)`, `@pairwise`, `@nightly`, T18 part 1 (`feat/test-cases-const-list`).**
+  Per `docs/handoffs/2026-12-10-1432-test-cases-const-list.md`. `@cases(name)` reads a `const` list in the test's
+  file (`src/semantics/compile.byn` `t11CaseList`, bound by `binder.byn` `t15BindListValue`); a `const` array of tuples
+  is still BYN2229 (§3), so only single-value lists work (Q1328). `@pairwise` expands after enum members are declared
+  (`t11DeclarePairwise`, greedy all-pairs `t11PairwiseRows`: 3×2×2 gives 6 cases); BYN2851 and BYN2852 are new, and
+  misplaced `@pairwise`/`@nightly` reuse BYN2837. No nightly switch existed: `bayan test --nightly` added (Q1329).
+  Golden `.test.byn` run cases now pass their `.args` to `test`. Cases: `run/test-cases-const-list`, `run/test-pairwise`,
+  `run/test-nightly`, `run/test-nightly-run`, `diag/cases-const-list`, `diag/cases-const-list-type`,
+  `diag/pairwise-parameter`, `diag/cases-with-pairwise`, `diag/test-attribute-misplaced`; `diag/cases-not-constant`
+  relabelled. Break-checks: each of the five changes fails its case. `src/semantics` blocks 457 passed;
+  `scripts/ci/diagnostic-codes.test.sh` ok. `bootstrap/bayan.c` not regenerated; full runs not made here.
+
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
   `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
