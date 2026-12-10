@@ -1,0 +1,13 @@
+error BYN2858: `@cName("llabs")` is a second `@cName` on one function
+
+  4 │     @cName("llabs")
+    │     ^^^^^^^^^^^^^^^
+    │
+  help: keep one `@cName`; a function binds one C symbol
+
+error BYN2858: `@cName("abs")` is a second `@cName` on one function
+
+  6 │     @cName("abs") @cName("abs")
+    │                   ^^^^^^^^^^^^^
+    │
+  help: keep one `@cName`; a function binds one C symbol

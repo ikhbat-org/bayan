@@ -1,0 +1,6 @@
+error BYN2857: `@cName("1abs")` does not name a C identifier
+
+  3 │     @cName("1abs")
+    │     ^^^^^^^^^^^^^^
+    │
+  help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit

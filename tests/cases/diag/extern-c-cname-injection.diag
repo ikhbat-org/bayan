@@ -1,0 +1,21 @@
+error BYN2857: `@cName("abs\")); int evil(void) __attribute__((constructor)); int x __asm__(\"abs")`
+does not name a C identifier
+
+  4 │     @cName("abs\")); int evil(void) __attribute__((constructor)); int x __asm__(\"abs")
+    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit
+
+error BYN2857: `@cName("abs()")` does not name a C identifier
+
+  6 │     @cName("abs()")
+    │     ^^^^^^^^^^^^^^^
+    │
+  help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit
+
+error BYN2857: `@cName("ab s")` does not name a C identifier
+
+  8 │     @cName("ab s")
+    │     ^^^^^^^^^^^^^^
+    │
+  help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit

@@ -1,0 +1,20 @@
+error BYN2853: `File` is usable only behind a pointer
+
+  10 │     File inner
+     │     ^^^^ not behind a pointer
+     │
+  help: write `File*`
+
+error BYN2853: `File` is usable only behind a pointer
+
+  14 │     let xs = List<File>()
+     │                   ^^^^ not behind a pointer
+     │
+  help: write `File*`
+
+error BYN2853: `File` is usable only behind a pointer
+
+  17 │         let f: File? = null
+     │                ^^^^ not behind a pointer
+     │
+  help: write `File*`

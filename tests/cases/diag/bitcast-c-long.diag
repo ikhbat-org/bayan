@@ -1,0 +1,15 @@
+error BYN2859: `bitcast` cannot take `c_long`, whose size depends on the target
+
+  5 │         let a = bitcast<c_long>(i64(1))
+    │                 ^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use `i64`, `c_longlong` (64 bits) or `i32` (32 bits) in the `bitcast`, and convert to or
+        from `c_long` outside it
+
+error BYN2859: `bitcast` cannot take `c_ulong`, whose size depends on the target
+
+  6 │         let b = bitcast<i64>(c_ulong(1))
+    │                 ^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use `i64`, `c_longlong` (64 bits) or `i32` (32 bits) in the `bitcast`, and convert to or
+        from `c_ulong` outside it
