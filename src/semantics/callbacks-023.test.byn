@@ -22,13 +22,13 @@ test "callbacks task 1: `ref` and `out` are part of a function type" {
         }
 
         void main() {
-            let clicked: Clicked = add
-            let plain: Plain = plainAdd
-            let reset: Reset = (out n) => {
+            let Clicked clicked = add
+            let Plain plain = plainAdd
+            let Reset reset = (out n) => {
                 n = 1
             }
             var app = App { total: 0 }
-            var k: i64 = 0
+            var i64 k = 0
             clicked(ref app, 1)
             plain(app, 1)
             reset(out k)
@@ -68,7 +68,7 @@ test "callbacks task 1: a stored function value captures nothing; a lambda repea
             let bad = Row { clicked: (ref a, n) => {
                 a.total += n + k
             } }
-            let missing: Clicked = (a, n) => print($"{a.total + n}")
+            let Clicked missing = (a, n) => print($"{a.total + n}")
             kept.clicked(ref app, 1)
             bad.clicked(ref app, 1)
         }

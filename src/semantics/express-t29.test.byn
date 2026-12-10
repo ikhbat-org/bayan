@@ -61,8 +61,8 @@ test "express t29: a literal's text read as a double in every base" {
 
 test "express t29: literal suffixes, natural widths and constants converted to a target" {
     let text = """
-            const big: i32 = 300
-            const small: i32 = 5
+            const i32 big = 300
+            const i32 small = 5
 
             void main() {
                 let a = 1q
@@ -71,16 +71,16 @@ test "express t29: literal suffixes, natural widths and constants converted to a
                 let d = 1f
                 let e = 5000000000u
                 let f = 1.5d
-                let g: f64 = 0x10
+                let f64 g = 0x10
                 let h = 3000000000
                 let i = 99999999999999999999
-                let j: i8 = big
-                let k: i8? = big
-                let l: i64? = small
-                let m: f64 = small
-                let n: f32 = 1.5
+                let i8 j = big
+                let i8? k = big
+                let i64? l = small
+                let f64 m = small
+                let f32 n = 1.5
                 let o = this
-                let q: u8 = 'a'
+                let u8 q = 'a'
             }
             """
     assert t29exIs(
@@ -180,7 +180,7 @@ test "express t29: type arguments on a name that is not a generic function" {
                 bad
             }
 
-            const n: i64 = 4
+            const i64 n = 4
 
             struct G<T> {
                 i64 v
@@ -215,10 +215,10 @@ test "express t29: type arguments on a name that is not a generic function" {
 
 test "express t29: constants and values converted to optional, float, span and lambda targets" {
     let text = """
-            const small: i32 = 5
-            const r: f64 = 1.5
-            const r32: f32 = 2.5
-            const table: i64[2] = [1, 2]
+            const i32 small = 5
+            const f64 r = 1.5
+            const f32 r32 = 2.5
+            const i64[2] table = [1, 2]
 
             void w(Span<i64> s) {
             }
@@ -229,25 +229,25 @@ test "express t29: constants and values converted to optional, float, span and l
             i64 seven() => 7
 
             void main() {
-                let a: i64? = small
-                let b: f64? = small
-                let c: f32 = r
-                let d: f64 = r32
+                let i64? a = small
+                let f64? b = small
+                let f32 c = r
+                let f64 d = r32
                 w(table)
                 ro(table)
                 let n = seven()
-                let ch: rune = n
-                let o: i64? = n
-                let v: i64 = o
-                let x: i8 = 999999999999999999999999999999999999999999
-                let y: i8 = -999999999999999999999999999999999999999999
+                let rune ch = n
+                let i64? o = n
+                let i64 v = o
+                let i8 x = 999999999999999999999999999999999999999999
+                let i8 y = -999999999999999999999999999999999999999999
                 var p = 1
-                let q: i64 = -p
+                let i64 q = -p
                 let s = p < 2l
                 let t = p < +2
                 let f: (i64 -> i64)? = x => x
-                let g: i64 = x => x
-                const k: i64 = seven()
+                let i64 g = x => x
+                const i64 k = seven()
                 let kk = k
             }
             """
@@ -261,7 +261,7 @@ test "express t29: an unknown name inside a method lists members, constants and 
     let text = """
             import std.json
 
-            const limit: i64 = 3
+            const i64 limit = 3
 
             struct S {
                 i64 v
@@ -320,25 +320,25 @@ test "express t29: distinct targets, overloads, static members, this and mismatc
             i64 apply(i64 -> i64 f) => f(1)
 
             void main() {
-                let m: Meters = 5
-                let m2: Meters = seven()
-                let q: Q = 5
+                let Meters m = 5
+                let Meters m2 = seven()
+                let Q q = 5
                 let a = apply(Meters)
                 let b = apply(ov)
                 let c = apply(S.scale)
                 let d = apply(id<i64>)
-                let ss: string? = 5
+                let string? ss = 5
                 let h = -3000000000
                 let h2 = -99999999999999999999
-                let u: u8 = '\u{e9}'
-                let rr: rune = 'a'
-                let ri: i64 = rr
-                let o: i64? = seven()
-                let os: string = o
+                let u8 u = '\u{e9}'
+                let rune rr = 'a'
+                let i64 ri = rr
+                let i64? o = seven()
+                let string os = o
                 let lst = List<i64>()
-                let ls: string = lst
+                let string ls = lst
                 var p = 1
-                let cp: i64 = ~p
+                let i64 cp = ~p
                 let loc = 1
                 let z = loc<i64>
             }

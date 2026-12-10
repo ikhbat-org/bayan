@@ -19,7 +19,7 @@ import semantics
 
 test "format l22: name-first typed locals and loops rewrite to type first" {
     var bytes = List<u8>()
-    for b in "void main() {\n    i64 n = 0\n    i64 m = 1\n    m = 2\n    let k: Grams = 0\n    var s: string? = null\n    for item: Item in items {\n    }\n}\n".bytes {
+    for b in "void main() {\n    i64 n = 0\n    i64 m = 1\n    m = 2\n    let Grams k = 0\n    var string? s = null\n    for Item item in items {\n    }\n}\n".bytes {
         bytes.append(b)
     }
     let Map<string, bool> declared = []

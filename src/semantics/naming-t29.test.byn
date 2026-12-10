@@ -93,7 +93,7 @@ test "naming t29: return spans and parameters of every kind of function" {
         void top(i64 x, at i64 y) {}
 
         void main() {
-            let boxes: Boxes<i64> = Boxes<i64> { item: 1 }
+            let Boxes<i64> boxes = Boxes<i64> { item: 1 }
             let numberOfSheep = 1
             let fish = 2
         }

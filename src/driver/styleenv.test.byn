@@ -9,11 +9,11 @@ const string styleEnvProgressProbe = """
 i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env {
     if args[0] == "timed" {
         // timed <phase> <after ms> <ascii> <wait ms>: a timer start, a busy wait, done
-        var after: i64 = 0
+        var i64 after = 0
         for b in args[2].bytes {
             after = after * 10 + i64(b) - 48
         }
-        var wait: i64 = 0
+        var i64 wait = 0
         for b in args[4].bytes {
             wait = wait * 10 + i64(b) - 48
         }
@@ -26,7 +26,7 @@ i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env {
     }
     if args[0] == "fit" {
         let ascii = args[3] == "true"
-        var room: i64 = 0
+        var i64 room = 0
         for b in args[2].bytes {
             room = room * 10 + i64(b) - 48
         }
@@ -37,11 +37,11 @@ i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env {
         Io.stdout.write(visible(args[1]))
         return 0
     }
-    var width: i64 = 0
+    var i64 width = 0
     for b in args[2].bytes {
         width = width * 10 + i64(b) - 48
     }
-    var extra: i64 = 0
+    var i64 extra = 0
     if args.length > 6 {
         for b in args[6].bytes {
             extra = extra * 10 + i64(b) - 48

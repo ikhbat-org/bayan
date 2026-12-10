@@ -195,7 +195,7 @@ test "conversions t29: finer units convert implicitly (028 T12)" {
 
         void main() {
             p0(5s)
-            let m: Milliseconds = 2s
+            let Milliseconds m = 2s
         }
         """
     var c = t29s1Compile(text)
@@ -243,6 +243,6 @@ test "conversions t29: the retired millisecond type name is an unknown type like
     let name = $"Mil{tail}"
     let retired = t29s1Compile($"void main() {{\n    let t: {name} = 5ms\n}}\n")
     assert t29s1Diags(retired) == $"BYN2002 unknown type `{name}`\n"
-    let other = t29s1Compile("void main() {\n    let t: Mollis = 5ms\n}\n")
+    let other = t29s1Compile("void main() {\n    let Mollis t = 5ms\n}\n")
     assert t29s1Diags(other) == "BYN2002 unknown type `Mollis`\n"
 }

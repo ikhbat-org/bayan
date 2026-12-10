@@ -191,7 +191,7 @@ test "binder2 t29: exit codes, assert fails, labels, consts and using" {
                     }
                 }
                 const k = seven()
-                const m: i64
+                const i64 m
                 let w = v()
                 let p = panic("x")
                 using u = n

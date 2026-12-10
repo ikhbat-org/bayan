@@ -87,7 +87,7 @@ test "lowerpat t29: optional, property, step and owning patterns" {
 test "lowerpat t29: the binder refuses null on a non-optional and an optional constant" {
     var c = lpCompile(
         """
-        const k: i64? = 1
+        const i64? k = 1
 
         bool n(i64 x) => x is null
 

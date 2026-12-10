@@ -316,7 +316,7 @@ test "pool: bayan test --jobs runs the @serial blocks after the others, one at a
     let log = Path.combine(dir, "log")
     goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/serial\", version: \"0.1.0\" }\n")
     var source = StrBuf()
-    source.append($"const logPath: string = \"{log}\"\n")
+    source.append($"const string logPath = \"{log}\"\n")
     source.append("void span(string name) uses alloc, process {\n    let _ = Io.run(\"sh\", [\"-c\", $\"echo start {name} >>'{logPath}'; sleep 0.2; echo end {name} >>'{logPath}'\"]) catch panic(\"sh\")\n}\n")
     source.append("test \"p1\" { span(\"p1\") }\n@serial because \"shared\"\ntest \"s1\" { span(\"s1\") }\ntest \"p2\" { span(\"p2\") }\n")
     source.append("@serial\ntest \"s2\" { span(\"s2\") }\ntest \"p3\" { span(\"p3\") }\n")

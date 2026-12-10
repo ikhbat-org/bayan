@@ -176,7 +176,7 @@ test "emitter t29: buildSchema transfers a generic's sites to its other instance
         }
 
         T? maybe<T>(move T a, as bool f) {
-            let o: T? = move a
+            let T? o = move a
             return o if f
             return null
         }
@@ -230,7 +230,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             i64 area()
         }
 
-        const five: i64 = 5
+        const i64 five = 5
 
         union Shape {
             circle(i64 r)
@@ -259,7 +259,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             k /= 2
             k %= 3
             let f = 2.0 * 1.5
-            let u: u64 = 7
+            let u64 u = 7
             let w = 1 + k
             let z = five + k
             fail .c if k != 4
@@ -268,7 +268,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             if sh is .circle(let r) && r > 1 {
                 k = r
             }
-            let xs: i64[3] = [1, 2, 3]
+            let i64[3] xs = [1, 2, 3]
             let y1 = xs[1u]
             let su = 5l
             let y2 = xs[u8(1)]
@@ -276,7 +276,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             if false {
                 k = 3
             }
-            let ch: u8 = 'a'
+            let u8 ch = 'a'
             var held: () -> i64 = () => 2
             assert k > -5
             try touch(k)
@@ -346,7 +346,7 @@ test "emitter t29: buildSchema mutates a requires rule's comparisons, not the ch
         }
 
         i64 sum(List<i64> xs) fails E {
-            var k: i64 = 0
+            var i64 k = 0
             for x in xs {
                 k += x
             }
@@ -433,15 +433,15 @@ test "emitter t29: buildSchema keeps an uninitialized local's first assignment a
         }
 
         i64 f(i64 n) fails F, X {
-            var k: i64
+            var i64 k
             k = n
             k += 2
-            let xs: i64[3] = [1, 2, 3]
+            let i64[3] xs = [1, 2, 3]
             let y = xs[i32(1)]
             let y2 = xs[1ul]
             let e = F.a
             fail e if k == 9
-            let o: F? = k == 7 ? F.a : null
+            let F? o = k == 7 ? F.a : null
             if o is not null {
                 fail o
             }

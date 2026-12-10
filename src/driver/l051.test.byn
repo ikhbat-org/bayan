@@ -25,7 +25,7 @@ string l051Function(string op, for string s) {
     } else if op == "div" {
         return $"{s} f(Grains a, by Bags b) => a / b\n"
     }
-    return "Grains f(Bags b) {\n    let x: Grains = b\n    return x\n}\n"
+    return "Grains f(Bags b) {\n    let Grains x = b\n    return x\n}\n"
 }
 
 string l051Call(string op) {

@@ -41,7 +41,7 @@ const string t29Source = """
         put(out s.x)
         let ys = move xs
         let zs = move s
-        let a: string[1] = ["x"]
+        let string[1] a = ["x"]
         let _ = try Io.run("sh", a.span)
     }
     """
@@ -175,7 +175,7 @@ test "cprint t29: Uptime.now() calls byn_uptime_now (spec 028 R14)" {
 }
 
 test "cprint t29: Io.run lowers a Duration timeout to ceiling milliseconds and keeps the nanoseconds as the payload (spec 028 D-U8)" {
-    var c = t29Ctx("void main() fails IoError {\n    let a: string[1] = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: 500us)\n}\n")
+    var c = t29Ctx("void main() fails IoError {\n    let string[1] a = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: 500us)\n}\n")
     var cc = CCtx {}
     var f = t29Frame(in c)
     let t = T29Tree {}
@@ -190,7 +190,7 @@ test "cprint t29: Io.run lowers a Duration timeout to ceiling milliseconds and k
 }
 
 test "cprint t29: a `Milliseconds` timeout scales by 1000000 into `Duration?` (spec 028 R17)" {
-    var c = t29Ctx("void main() fails IoError {\n    let a: string[1] = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: Milliseconds(5))\n}\n")
+    var c = t29Ctx("void main() fails IoError {\n    let string[1] a = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: Milliseconds(5))\n}\n")
     var cc = CCtx {}
     var f = t29Frame(in c)
     let t = T29Tree {}

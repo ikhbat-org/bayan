@@ -101,7 +101,7 @@ string fnSource() {
         void tuples(ref List<i64> rp, by i64 vp, to ref Map<i64, i64> m) {
             var t = (one(), [1])
             t.item1 = 2
-            var xs: List<i64> = [1, 2]
+            var List<i64> xs = [1, 2]
             xs[0] = 3
             m[1] = 2
             var n = one()
@@ -452,7 +452,7 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
         }
 
         void moves() {
-            var xs: List<i64> = [1, 2]
+            var List<i64> xs = [1, 2]
             eat(move xs, by: xs.length)
         }
 

@@ -61,7 +61,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
         }
 
         void n03() {
-            let x: i64 = panic("a")
+            let i64 x = panic("a")
         }
 
         void n04() {
@@ -76,7 +76,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
 
 
         void n09() {
-            let xs: List<i64> = [1, panic("a")]
+            let List<i64> xs = [1, panic("a")]
         }
 
         void n10(bool b) {
@@ -137,7 +137,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
         }
 
         void n22() {
-            var x: i64 = 0
+            var i64 x = 0
             x += panic("a")
         }
 
@@ -604,7 +604,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let s: Span<i64> = [1, panic("a")]
+            let Span<i64> s = [1, panic("a")]
         }
         """,
         by: """
@@ -618,7 +618,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let a: i64[2] = [1, panic("a")]
+            let i64[2] a = [1, panic("a")]
         }
         """,
         by: """
@@ -632,8 +632,8 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let xs: i64[2] = [1, 2]
-            let a: i64[3] = [..xs, panic("a")]
+            let i64[2] xs = [1, 2]
+            let i64[3] a = [..xs, panic("a")]
         }
         """,
         by: """
@@ -653,7 +653,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let a: i64[3] = [1, 2, 3]
+            let i64[3] a = [1, 2, 3]
             let s = a[0..two(1, by: panic("a"))]
         }
         """,
@@ -753,8 +753,8 @@ test "emitter t29: operands that are not trivial are stored first" {
     t29LxCase(
         """
         void f(i64 n) {
-            let xs: i64[2] = [1, 2]
-            let a: i64[3] = [..xs, two(n, by: 2)]
+            let i64[2] xs = [1, 2]
+            let i64[3] a = [..xs, two(n, by: 2)]
         }
         """,
         by: """
@@ -777,7 +777,7 @@ test "emitter t29: operands that are not trivial are stored first" {
     t29LxCase(
         """
         void f(Span<i64> sp) {
-            let l: List<i64> = [..sp]
+            let List<i64> l = [..sp]
         }
         """,
         by: """
@@ -833,7 +833,7 @@ test "emitter t29: a never-typed conditional and a never-returning failing call"
     t29LxCase(
         """
         void f(bool b) {
-            let v: i64 = b ? panic("a") : panic("b")
+            let i64 v = b ? panic("a") : panic("b")
         }
         """,
         by: """

@@ -14,7 +14,7 @@ test "flow t29: loops and unreachable statements" {
         }
 
         i64 loops(i64 n) {
-            var i: i64 = 0
+            var i64 i = 0
             do {
                 i += 1
                 if i == 2 {

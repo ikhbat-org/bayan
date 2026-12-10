@@ -432,14 +432,14 @@ test "lowerstmt t29: a compound assignment and an array loop evaluate each index
         }
 
         void main() {
-            var i: i64 = 0
-            var xs: List<P> = [P { x: 1 }, P { x: 2 }]
+            var i64 i = 0
+            var List<P> xs = [P { x: 1 }, P { x: 2 }]
             xs[id(1)].x += 2
             xs[0].x += 1
             xs[i].x += 1
             xs[i].x += bump(ref i)
-            let arrs: List<i64[2]> = [[1, 2], [3, 4]]
-            var s: i64 = 0
+            let List<i64[2]> arrs = [[1, 2], [3, 4]]
+            var i64 s = 0
             for v in arrs[id(0)] {
                 s += v
             }

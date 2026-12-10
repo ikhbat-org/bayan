@@ -30,7 +30,7 @@ test "ctx t29: a call whose second argument has a modifier" {
         }
 
         void main() {
-            var x: i64 = 0
+            var i64 x = 0
             f(1, ref x)
             print($"{x}")
         }

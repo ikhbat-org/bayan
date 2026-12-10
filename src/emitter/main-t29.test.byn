@@ -10,7 +10,7 @@ string t29MainDir() {
         Io.createDirectory(Path.combine(dir, sub)) catch {}
     }
     let ok = "void main() {\n    print(\"hi\")\n}\n"
-    let bad = "void main() {\n    let x: i64 = \"s\"\n}\n"
+    let bad = "void main() {\n    let i64 x = \"s\"\n}\n"
     let tested = "public i64 one() => 1\n\ntest \"one\" {\n    assert one() == 1\n}\n"
     t29MainWrite(dir, for: "ok/main.byn", as: ok)
     t29MainWrite(dir, for: "warn/main.byn", as: "void main() {\n    var x = 1\n    print($\"{x}\")\n}\n")

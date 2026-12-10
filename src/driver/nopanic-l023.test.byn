@@ -702,7 +702,7 @@ List<L023Feature> l023Features() uses alloc {
         },
         L023Feature {
             name: "loops",
-            decls: "i64 sumAll(List<i64> xs) {\n    var sum: i64 = 0\n    for x in xs { sum += x }\n    var i = 0\n    while i < xs.length { i += 1 }\n    return sum + i\n}\n",
+            decls: "i64 sumAll(List<i64> xs) {\n    var i64 sum = 0\n    for x in xs { sum += x }\n    var i = 0\n    while i < xs.length { i += 1 }\n    return sum + i\n}\n",
             line: "total += sumAll([1, 2, 3])",
         },
         L023Feature {
@@ -721,7 +721,7 @@ List<L023Feature> l023Features() uses alloc {
             decls: "i64 stock(Map<string, i64> m) => m.length\n",
             line: "total += stock([\"a\": 1, \"b\": total])",
         },
-        L023Feature { name: "constants", decls: "const limit: i64 = 100\n", line: "total += limit" },
+        L023Feature { name: "constants", decls: "const i64 limit = 100\n", line: "total += limit" },
         L023Feature { name: "conversions", decls: "i64 widen(i32 n) => i64(n)\n", line: "total += widen(i32(3))" },
         L023Feature {
             name: "tuples",
@@ -739,7 +739,7 @@ List<L023Feature> l023Features() uses alloc {
 /// SelfhostSemanticsGenerator.cs:132 `MainOf`.
 string l023MainOf(List<string> body) uses alloc {
     var sb = StrBuf()
-    sb.append("void main() {\n    var total: i64 = 0\n")
+    sb.append("void main() {\n    var i64 total = 0\n")
     for line in body {
         continue if line.length == 0
         sb.append(line.startsWith(" ") ? $"{line}\n" : $"    {line}\n")
