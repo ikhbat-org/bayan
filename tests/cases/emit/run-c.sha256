@@ -143,6 +143,8 @@ d8f5ec0ba3116643752d4224291021a2bc36d5a05b4a82b93095262a1412e9c3  run/errors-pay
 4cf400ef165e4f18b91744f36ed4c106b6c5484fa4d9c89e7f6d212398ab43dd  run/extern-c-cname.byn
 9615ff9ebd74568db6c2b247ce64855ee40a970d357f105852c0b151ab636dd0  run/extern-c-constant.byn
 938ab642460c84671f24248afbf16128d6c955ce920a3ce608c40bfc0b47a1ca  run/extern-c-float-convert.byn
+750fc98b62741293bdc915c74cf67d4086b7f78075feb49805fb66b898d3ca0f  run/extern-c-layout-null-trap.byn
+38d65ad2c7666d5adc88b2b316728c2c9687226540cbed810654852cf009df5c  run/extern-c-layout-null.byn
 d78e9a59d66d15fd9e7f752e4f1b5a2dddae79cd0e57484c69b7362bed2253c3  run/extern-c-layout.byn
 84c2f235aa35f1b03b2baa6f5fbc1563826750fcf674d708c1e4ba5d89983dda  run/extern-c-long-range.byn
 d3ecc958bfb8e5b8bd85decee41a1b98a29b0d73b8a38ae0f4ff397d1d9626f6  run/extern-c-null-trap.byn
