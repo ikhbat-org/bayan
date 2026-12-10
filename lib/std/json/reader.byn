@@ -27,7 +27,7 @@ public union error JsonError {
 /// Lists and objects nest at most this deep: a deeper text is `tooDeep` and a deeper tree to encode `nestedTooDeep`,
 /// never a stack overflow in a caller that recurses per level (docs/memory-leaks.md rule 5). 128 is the decoder default
 /// of spec §15.4.
-const maxDepth: i64 = 128
+const i64 maxDepth = 128
 
 /// What the reader accepts next.
 union ReadState {
@@ -343,10 +343,10 @@ public struct JsonReader {
 
     /// Four hex digits at `pos` as a code unit; `escapeAt` is the `\` of the escape, for the error.
     u32 hex4(ref this, i64 escapeAt) fails JsonError {
-        var value: u32 = 0
+        var u32 value = 0
         for _ in 0..4 {
             let b = peek()
-            var d: u32 = 0
+            var u32 d = 0
             if b >= '0' && b <= '9' {
                 d = u32(b - '0')
             } else if b >= 'a' && b <= 'f' {

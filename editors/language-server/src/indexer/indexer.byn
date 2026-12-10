@@ -93,7 +93,7 @@ struct TextRange {
 /// The name of `e` in `text`: a test's name without its quotes.
 public string nameOf(SymbolEntry e, from ReadOnlySpan<u16> text) uses alloc {
     if e.kind is .testCase {
-        let len: i64 = e.nameEnd - e.nameStart - 2 > 0 ? i64(e.nameEnd - e.nameStart) - 2 : 0
+        let i64 len = e.nameEnd - e.nameStart - 2 > 0 ? i64(e.nameEnd - e.nameStart) - 2 : 0
         return decode(text[i64(e.nameStart) + 1..i64(e.nameStart) + 1 + len])
     }
     return decode(text[i64(e.nameStart)..i64(e.nameEnd)])
@@ -130,7 +130,7 @@ public IndexedSymbol expand(SymbolEntry e, from ReadOnlySpan<u16> text, by ReadO
 }
 
 /// `Lexer.MaxNesting`: a `{` past this many open frames opens none.
-const maxNesting: i64 = 256
+const i64 maxNesting = 256
 
 enum FrameKind {
     typeFrame
@@ -210,7 +210,7 @@ public struct Indexer {
 
     void scan(ref this) uses alloc {
         var line = List<lexer.Token>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < tokens.length && !(tokens[i].kind is .eof) {
             line.clear()
             var hadDoc = false
@@ -246,7 +246,7 @@ public struct Indexer {
     }
 
     void processLine(ref this, ReadOnlySpan<lexer.Token> line) uses alloc {
-        var k: i64 = 0
+        var i64 k = 0
         // Leading `}` close frames first (`} else {`).
         while k < line.length && isWord(line[k], as: "}") {
             pop(at: line[k].start)
@@ -268,7 +268,7 @@ public struct Indexer {
         docLines.clear()
 
         // Brace bookkeeping for the rest of the line.
-        var firstHeaderOpen: i64 = -1
+        var i64 firstHeaderOpen = -1
         if opener >= 0 || lineScoped.length > 0 {
             for j in k..line.length {
                 if isWord(line[j], as: "{") {
@@ -357,7 +357,7 @@ public struct Indexer {
     }
 
     i64 skipGroup(ReadOnlySpan<lexer.Token> line, at i64 from) {
-        var depth: i64 = 0
+        var i64 depth = 0
         var k = from
         while k < line.length {
             if isWord(line[k], as: "(") || isWord(line[k], as: "[") || isWord(line[k], as: "<") {
@@ -376,7 +376,7 @@ public struct Indexer {
     /// `text[a..b]` without leading and trailing white space.
     TextRange trimmedRange(i64 a, until i64 b) {
         let t = trimmed(text.span[a..b])
-        var lead: i64 = 0
+        var i64 lead = 0
         while lead < b - a && isWhiteSpace(text[a + lead]) {
             lead += 1
         }
@@ -462,7 +462,7 @@ public struct Indexer {
                 j += 1
             }
             return if !nameAt(line, at: j)
-            var kind: SymbolKind = .interfaceType
+            var SymbolKind kind = .interfaceType
             if equalsAscii(w, to: "struct") {
                 kind = .structType
             } else if equalsAscii(w, to: "union") {
@@ -594,7 +594,7 @@ public struct Indexer {
     }
 
     void declareParams(ref this, ReadOnlySpan<lexer.Token> line, at i64 open, from i64 from) uses alloc {
-        var depth: i64 = 0
+        var i64 depth = 0
         var start = open + 1
         for j in open..line.length {
             if isWord(line[j], as: "(") || isWord(line[j], as: "[") || isWord(line[j], as: "<") {
@@ -706,7 +706,7 @@ public bool isWhiteSpace(u16 c) {
 
 /// `Trim()`: `s` without leading and trailing white space.
 public ReadOnlySpan<u16> trimmed(ReadOnlySpan<u16> s) {
-    var a: i64 = 0
+    var i64 a = 0
     var b = s.length
     while a < b && isWhiteSpace(s[a]) {
         a += 1
@@ -720,7 +720,7 @@ public ReadOnlySpan<u16> trimmed(ReadOnlySpan<u16> s) {
 /// The UTF-16 code units `s` as a string; a surrogate without its pair becomes U+FFFD (a Bayan string is UTF-8).
 public string decode(ReadOnlySpan<u16> s) uses alloc {
     var b = StrBuf()
-    var i: i64 = 0
+    var i64 i = 0
     while i < s.length {
         let c = u32(s[i])
         if c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length && s[i + 1] >= 0xDC00 && s[i + 1] <= 0xDFFF {

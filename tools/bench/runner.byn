@@ -22,9 +22,9 @@
 
 import std.time
 
-const usageError: i32 = 2
-const badInput: i32 = 3
-const childFailed: i32 = 4
+const i32 usageError = 2
+const i32 badInput = 3
+const i32 childFailed = 4
 
 i32 usage(string message) uses console, alloc {
     Io.stderr.write($"runner: {message}\nusage: runner [--warmup N] [--runs N] [--name S] -- <program> [args...]\n       runner --diff <old.tsv> <new.tsv> --max-pct P\n")
@@ -62,13 +62,13 @@ struct Rows {
 }
 
 Rows rows(string text) uses alloc {
-    var result: List<Row> = List<Row>()
-    var n: i64 = 0
+    var List<Row> result = List<Row>()
+    var i64 n = 0
     for line in text.parts(by: "\n") {
         n += 1
         let t = line.trimmed()
         if t.isEmpty { continue }
-        var fields: List<string> = List<string>()
+        var List<string> fields = List<string>()
         for f in t.parts(by: "\t") { fields.append(f) }
         if fields.length < 2 { return Rows { list: List<Row>(), error: $"line {n}: fewer than two fields" } }
         let m = i64.tryParse(fields[1]) ?? -1
@@ -101,9 +101,9 @@ Diff diff(string before, to string after, by f64 maxPct) uses alloc {
     let b = rows(after)
     if !a.error.isEmpty { return Diff { lines: List<string>(), slower: false, side: 1, reason: a.error } }
     if !b.error.isEmpty { return Diff { lines: List<string>(), slower: false, side: 2, reason: b.error } }
-    var lines: List<string> = List<string>()
+    var List<string> lines = List<string>()
     var slower = false
-    var side: i64 = 0
+    var i64 side = 0
     var reason = ""
     for r in b.list {
         let was = find(a.list.span, for: r.name)
@@ -146,7 +146,7 @@ f64? maxPctValue(string text) {
 }
 
 i32 runDiff(ReadOnlySpan<string> args) uses fs, console, alloc {
-    var files: List<string> = List<string>()
+    var List<string> files = List<string>()
     var maxPct = -1.0
     var i = 0
     while i < args.length {
@@ -182,7 +182,7 @@ i32 runDiff(ReadOnlySpan<string> args) uses fs, console, alloc {
 
 /// Runs the command once; 0 on success, else the runner's exit code after naming the command on stderr.
 i32 runOnce(ReadOnlySpan<string> cmd, as string shown) uses process, console, alloc {
-    var args: List<string> = List<string>()
+    var List<string> args = List<string>()
     for i in 1..cmd.length { args.append(cmd[i]) }
     let r = Io.run(cmd[0], args.span, timeout: 3600s) catch {
         Io.stderr.write($"runner: `{shown}` did not complete (cannot start, killed or past 3600 s)\n")
@@ -195,8 +195,8 @@ i32 runOnce(ReadOnlySpan<string> cmd, as string shown) uses process, console, al
 
 i32 main(ReadOnlySpan<string> args) uses fs, process, clock, console, alloc {
     if args.length > 0 && args[0] == "--diff" { return runDiff(args[1..]) }
-    var warmup: i64 = 2
-    var runs: i64 = 10
+    var i64 warmup = 2
+    var i64 runs = 10
     var name = ""
     var i = 0
     while i < args.length && args[i] != "--" {
@@ -226,7 +226,7 @@ i32 main(ReadOnlySpan<string> args) uses fs, process, clock, console, alloc {
         let code = runOnce(cmd, as: shown)
         if code != 0 { return code }
     }
-    var times: List<i64> = List<i64>()
+    var List<i64> times = List<i64>()
     for _ in 0..runs {
         let start = Uptime.now()
         let code = runOnce(cmd, as: shown)
@@ -240,39 +240,39 @@ i32 main(ReadOnlySpan<string> args) uses fs, process, clock, console, alloc {
 }
 
 test "median of an odd count is the middle value" {
-    let xs: List<i64> = [1, 5, 9]
+    let List<i64> xs = [1, 5, 9]
     assert median(xs.span) == 5
 }
 
 test "median of an even count is the integer mean of the two middle values" {
-    let xs: List<i64> = [1, 4, 7, 100]
+    let List<i64> xs = [1, 4, 7, 100]
     assert median(xs.span) == 5
-    let one: List<i64> = [42]
+    let List<i64> one = [42]
     assert median(one.span) == 42
 }
 
 test "median and iqr of one, two and three runs (`--runs 1`, `2`, `3`)" {
-    let one: List<i64> = [7]
+    let List<i64> one = [7]
     assert median(one.span) == 7
     assert iqr(one.span) == 0
     // Two: halves [10] and [30].
-    let two: List<i64> = [10, 30]
+    let List<i64> two = [10, 30]
     assert median(two.span) == 20
     assert iqr(two.span) == 20
     // Three: the middle 20 is in neither half, [10] and [90].
-    let three: List<i64> = [10, 20, 90]
+    let List<i64> three = [10, 20, 90]
     assert median(three.span) == 20
     assert iqr(three.span) == 80
 }
 
 test "iqr is the upper half's median minus the lower half's" {
     // Even: halves [1, 2, 3, 4] and [5, 6, 7, 8], Q1 2, Q3 6.
-    let even: List<i64> = [1, 2, 3, 4, 5, 6, 7, 8]
+    let List<i64> even = [1, 2, 3, 4, 5, 6, 7, 8]
     assert iqr(even.span) == 4
     // Odd: the middle 50 is in neither half: [10, 20] and [80, 90], Q1 15, Q3 85.
-    let odd: List<i64> = [10, 20, 50, 80, 90]
+    let List<i64> odd = [10, 20, 50, 80, 90]
     assert iqr(odd.span) == 70
-    let one: List<i64> = [7]
+    let List<i64> one = [7]
     assert iqr(one.span) == 0
 }
 

@@ -1,6 +1,6 @@
 import orders
 
 void run() {
-    let a: Order
-    let d: Deep
+    let Order a
+    let Deep d
 }

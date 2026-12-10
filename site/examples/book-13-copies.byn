@@ -11,7 +11,7 @@ void main() {
     print($"p.x = {p.x}, q.x = {q.x}")
 
     // So is a fixed-size array.
-    let a: i64[3] = [1, 2, 3]
+    let i64[3] a = [1, 2, 3]
     var b = a
     b[0] = 99
     print($"a[0] = {a[0]}, b[0] = {b[0]}")

@@ -1,10 +1,10 @@
 void main() {
-    var xs: List<i32> = [30, 10, 20]
+    var List<i32> xs = [30, 10, 20]
     xs.sort()
     for x in xs {
         print($"{x}")
     }
-    var words: List<string> = ["pear", "Apple", "fig"]
+    var List<string> words = ["pear", "Apple", "fig"]
     words.sort()
     for w in words {
         print(w)

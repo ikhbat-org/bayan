@@ -1,5 +1,5 @@
 i32 sum(rest ReadOnlySpan<i32> numbers) {
-    var total: i32 = 0
+    var i32 total = 0
     for n in numbers {
         total += n
     }

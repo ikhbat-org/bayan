@@ -3,8 +3,8 @@ void greet(string name) {
 }
 
 void main() {
-    let typed: Untrusted<string> = Untrusted("ali")
+    let Untrusted<string> typed = Untrusted("ali")
     print($"{typed.length}")
-    let name: string = typed.trustUnchecked() because "demo input"
+    let string name = typed.trustUnchecked() because "demo input"
     greet(name)
 }

@@ -45,12 +45,12 @@ string check(ReadOnlySpan<string> args) uses alloc {
 }
 
 void main() uses console, alloc {
-    let demo: string[4] = ["-n", "apple", "a.txt", "b.txt"]
+    let string[4] demo = ["-n", "apple", "a.txt", "b.txt"]
     let opts = parseArgs(demo.span) catch {
         print("usage error")
         return
     }
     print($"pattern={opts.pattern} numbers={opts.numbers} files={opts.files.length}")
-    let none: string[1] = ["-x"]
+    let string[1] none = ["-x"]
     print(check(none.span))
 }

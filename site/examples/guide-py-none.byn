@@ -8,7 +8,7 @@ string? find(List<string> names, by string prefix) {
 }
 
 void main() {
-    let names: List<string> = ["aisha", "fatimah", "bilal"]
+    let List<string> names = ["aisha", "fatimah", "bilal"]
     print(find(names, by: "fa") ?? "nobody")
     print(find(names, by: "x") ?? "nobody")
     let hit = find(names, by: "bi")

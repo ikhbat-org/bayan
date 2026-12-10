@@ -105,43 +105,43 @@
 
 import std.json
 
-const varName: string = "BAYAN_RESULT_CACHE"
-const nightlyWorkflow: string = "result-cache-nightly.yml"
-const listsFile: string = "scripts/selfhost/result-cache.tsv"
+const string varName = "BAYAN_RESULT_CACHE"
+const string nightlyWorkflow = "result-cache-nightly.yml"
+const string listsFile = "scripts/selfhost/result-cache.tsv"
 /// The known-failures list the suite uses (ci.yml's windows-known-failures job, scripts/ci/known-failures.py).
-const knownFailuresFile: string = "tests/windows-known-failures.txt"
-const unavailablePrefix: string = "result cache: key unavailable: "
+const string knownFailuresFile = "tests/windows-known-failures.txt"
+const string unavailablePrefix = "result cache: key unavailable: "
 /// The line of the tool digest among the `fingerprint` lines; its hex is the entry's `tool` (R8).
-const toolLinePrefix: string = "tool: sha256 "
+const string toolLinePrefix = "tool: sha256 "
 /// The parts scripts/test.sh runs (T3's units.tsv has one row per part); a store path is built from the name.
-const partNames: string[7] = ["golden", "bayan", "parity", "scripts", "repo", "runtime", "docs"]
+const string[7] partNames = ["golden", "bayan", "parity", "scripts", "repo", "runtime", "docs"]
 /// The outcomes a units.tsv row names (T3 writes pass, fail and skip; T9's caller and a rerun can name the rest).
-const rowOutcomes: string[5] = ["pass", "fail", "skip", "timeout", "crash"]
+const string[5] rowOutcomes = ["pass", "fail", "skip", "timeout", "crash"]
 /// The cache tag of the store's `v1` (docs/memory-leaks.md rule 3; https://bford.info/cachedir/).
-const cacheDirTag: string = "Signature: 8a477f597d28d172789f068868206bcf\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
-const rowKinds: string[6] = ["env", "input", "root", "volatile", "never", "bar"]
+const string cacheDirTag = "Signature: 8a477f597d28d172789f068868206bcf\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
+const string[6] rowKinds = ["env", "input", "root", "volatile", "never", "bar"]
 /// The lists rows that bar a part on lookup and store (R11).
-const barKinds: string[2] = ["never", "bar"]
+const string[2] barKinds = ["never", "bar"]
 /// Passes with one key before a part is admitted (R10).
-const admitPasses: i64 = 1
+const i64 admitPasses = 1
 /// Entries kept per part, least recently used out first (R22, plan Data / interfaces, Store layout).
-const partEntries: i64 = 8
+const i64 partEntries = 8
 /// The size cap when `BAYAN_RESULT_CACHE_MAX_MB` is unset (R22).
-const defaultCapMb: i64 = 512
+const i64 defaultCapMb = 512
 /// Staging in `v1/tmp` older than this (24 h, in nanoseconds) is a killed store's and is swept.
-const stagingAge: i64 = 86400000000000
+const i64 stagingAge = 86400000000000
 /// How long a command waits for `v1/state.lock` held by another (60 s), and the age past which the lock is a killed
 /// command's and is removed (10 min), in nanoseconds.
-const lockWait: i64 = 60000000000
-const lockStale: i64 = 600000000000
-const differsReason: string = "outcome differs for the same key"
+const i64 lockWait = 60000000000
+const i64 lockStale = 600000000000
+const string differsReason = "outcome differs for the same key"
 /// The files of the tool digest (R8): this tool, its lists, scripts/test.sh and every script or tool it sources or calls to
 /// run or judge a part, read off test.sh (a test holds the list to the scripts test.sh names): env.sh (sourced, also by
 /// script-tests.sh), pinned-bayan.sh (builds the driver when BAYAN_EXE is unset), coverage.sh and what it runs the coverage
 /// gate through (bayan-tool.sh, tools/coverage-gate.byn), and each part's runner. A fixed list, not `input` rows: `input`
 /// rows are what a part reads, checked against the nightly trace (R27), while this list is what decides an outcome, kept
 /// beside the code that reads test.sh. The script tests themselves are the scripts part's own files (`keyGroups`).
-const toolFiles: string[11] = [
+const string[11] toolFiles = [
     "tools/selfhost/result-cache.byn",
     "scripts/selfhost/result-cache.tsv",
     "scripts/test.sh",
@@ -155,35 +155,35 @@ const toolFiles: string[11] = [
     "runtime/tests/run.sh",
 ]
 /// The input groups of the key (R2, plan Approach 2), relative to the checkout; one key serves every part.
-const keyGroups: string[6] = ["runtime", "lib/std", "tests/cases", "src", "scripts", "tests/parity"]
+const string[6] keyGroups = ["runtime", "lib/std", "tests/cases", "src", "scripts", "tests/parity"]
 /// The input store of the exported cases; the key walks neither, and hashes what a case's pointers name in them.
-const storeDirs: string[2] = ["tests/cases/inputs/files", "tests/cases/inputs/trees"]
+const string[2] storeDirs = ["tests/cases/inputs/files", "tests/cases/inputs/trees"]
 /// The budgets of a toolchain root walk (docs/memory-leaks.md rule 1); past one the key cannot be computed.
-const walkFiles: i64 = 500000
-const walkDirs: i64 = 200000
-const walkBytes: i64 = 68719476736
-const walkDepth: i64 = 64
+const i64 walkFiles = 500000
+const i64 walkDirs = 200000
+const i64 walkBytes = 68719476736
+const i64 walkDepth = 64
 /// Files per git call in `trackedWrites`: 100 paths.
-const hashBatch: i64 = 100
+const i64 hashBatch = 100
 /// Bytes of argv one sha256sum call takes (each path and its separator), under Windows' 32,767-character command line.
-const hashArgvBudget: i64 = 24000
+const i64 hashArgvBudget = 24000
 /// Bytes of output one sha256sum call may print (a 64-character digest, two characters, each path and a newline), under
 /// the 64 KiB head `Io.run` keeps with `timeout:`.
-const hashOutBudget: i64 = 60000
+const i64 hashOutBudget = 60000
 /// One trace window in bytes (T11): a trace is read a window at a time through one `dd` call, under the 64 KiB an
 /// `Io.run` `timeout:` keeps, so no call holds more than a window and a line of it (docs/memory-leaks.md rule 4).
-const traceWindow: i64 = 61440
+const i64 traceWindow = 61440
 /// How strace marks a call it left unfinished, its separating space first; the resumed line continues the args.
-const unfinishedMark: string = " <unfinished ...>"
+const string unfinishedMark = " <unfinished ...>"
 /// The kept traces `parse-trace` and `verify` read (T11, R27): tests/cases/result-cache, hand-trimmed strace format,
 /// one per read kind and bar reason plus a created-first case; README.md there lists them. They are inputs, so the
 /// tests run on macOS with no strace.
-const traceCases: string = "tests/cases/result-cache"
+const string traceCases = "tests/cases/result-cache"
 
 /// The repo-relative paths of the criterion 1 gate scripts: the four release.yml runs directly (package, memory-gate,
 /// refuse-draft, editor-gate — the last through editor-gate.yml), the two release entry scripts (cut.sh, preflight.sh),
 /// and the pre-push laws gate.
-const gateScripts: string[7] = [
+const string[7] gateScripts = [
     "scripts/release/package.sh",
     "scripts/release/memory-gate.sh",
     "scripts/release/refuse-draft.sh",
@@ -217,7 +217,7 @@ string stripped(string s) uses alloc {
 /// Every value assigned to `BAYAN_RESULT_CACHE` on `line`, in order (`A=off A=on cmd` gives both), each as `valueOf` reads it.
 List<string> valuesOf(string line) uses alloc {
     var values = List<string>()
-    var from: i64 = 0
+    var i64 from = 0
     while from < line.length {
         let at = line.position(varName, from: from) ?? -1
         break if at < 0
@@ -458,7 +458,7 @@ string digestOf(string row) uses alloc {
 
 /// SHA-256 of the content of the file `path`; "" with `why` set when it cannot be read.
 string fileDigest(string path, by ref string why) uses alloc, process {
-    let args: List<string> = ["--", path]
+    let List<string> args = ["--", path]
     let hex = digestOf(output("sha256sum", by: args, at: ".", from: "", to: ref why))
     why = $"cannot hash {path}" if why == "" && hex == ""
     return hex
@@ -497,8 +497,8 @@ struct DigestMemo {
 /// The end of the sha256sum batch of `files` that starts at `start`: as many files as fit in `hashArgvBudget` bytes of
 /// argv and `hashOutBudget` bytes of output, and at least one (a path over the budget is hashed alone).
 i64 batchEnd(List<string> files, from i64 start) {
-    var argv: i64 = 0
-    var printed: i64 = 0
+    var i64 argv = 0
+    var i64 printed = 0
     var end = start
     while end < files.length {
         let n = files[end].length
@@ -516,7 +516,7 @@ i64 batchEnd(List<string> files, from i64 start) {
 void digestFiles(string dir, for List<string> files, to ref List<string> lines, by ref string why, through ref DigestMemo memo) uses alloc, process {
     var todo = List<string>()
     for f in files { todo.append(f) unless memo.known.contains(f) }
-    var start: i64 = 0
+    var i64 start = 0
     while start < todo.length {
         let end = batchEnd(todo, from: start)
         var digests = StrBuf()
@@ -526,7 +526,7 @@ void digestFiles(string dir, for List<string> files, to ref List<string> lines, 
             // each call's capture buffers are freed with the batch; only the digests are kept
             using let arena = Arena()
             provide allocator: arena {
-                var args: List<string> = ["--"]
+                var List<string> args = ["--"]
                 for i in start..end { args.append(todo[i]) }
                 var failed = ""
                 let printed = output("sha256sum", by: args, at: dir, from: "", to: ref failed)
@@ -582,8 +582,8 @@ string rootDigest(string dir, by ref string why) uses alloc, fs, process {
     var lines = List<string>()
     var pending = List<WalkDir>()
     pending.append(WalkDir { rel: "", real: top, depth: 0 })
-    var dirs: i64 = 0
-    var bytes: i64 = 0
+    var i64 dirs = 0
+    var i64 bytes = 0
     while pending.length > 0 {
         let at = pending[pending.length - 1]
         pending.remove(at: pending.length - 1)
@@ -651,13 +651,13 @@ string libDirOf(string env) uses alloc {
 /// executable's content, and for each `root` row of `lists` naming it on this os, the part with no file or the digest of
 /// the directory (a directory absent on this host is skipped; none left is a key that cannot be computed).
 void toolchain(string name, as string command, from string lists, to ref List<string> result, by ref string why) uses alloc, fs, process {
-    let probe: List<string> = ["-c", "command -v \"$1\"", "sh", command]
+    let List<string> probe = ["-c", "command -v \"$1\"", "sh", command]
     let exe = output("sh", by: probe, at: ".", from: "", to: ref why)
     if why != "" || exe == "" {
         why = $"toolchain {name}: `{command}` not found on PATH"
         return
     }
-    let versionArgs: List<string> = [(name == "zig" ? "version" : "--version")]
+    let List<string> versionArgs = [(name == "zig" ? "version" : "--version")]
     let version = output(exe, by: versionArgs, at: ".", from: "", to: ref why)
     if why != "" {
         why = $"toolchain {name}: {why}"
@@ -678,7 +678,7 @@ void toolchain(string name, as string command, from string lists, to ref List<st
         }
         var dir = w[2]
         if w[2] == "lib_dir" {
-            let envArgs: List<string> = ["env"]
+            let List<string> envArgs = ["env"]
             dir = libDirOf(output(exe, by: envArgs, at: ".", from: "", to: ref why))
             if why != "" || dir == "" {
                 why = $"toolchain {name}: `{command} env` names no lib_dir"
@@ -697,7 +697,7 @@ void toolchain(string name, as string command, from string lists, to ref List<st
 }
 
 /// The variable that carries a Bayān process's interrupt depth (spec 029 T5, decision 2026-12-03-017).
-const interruptDepthName: string = "BAYAN_INTERRUPT_DEPTH"
+const string interruptDepthName = "BAYAN_INTERRUPT_DEPTH"
 
 /// The `BAYAN_INTERRUPT_DEPTH` string a unit this tool starts receives, for `inherited`, the value this process got (decision
 /// 2026-12-03-017 items 2 and 3, Consequences): the runtime reads `inherited` as ASCII digits only, leading zeros allowed,
@@ -764,21 +764,21 @@ List<string> unavailable(string reason) uses alloc {
 /// Linux kernel release and version, or what `cmd /c ver` prints on Windows (its build number); `why` set elsewhere.
 string osVersion(by ref string why) uses alloc, process {
     if Target.os == "macos" {
-        let product: List<string> = ["-productVersion"]
-        let build: List<string> = ["-buildVersion"]
+        let List<string> product = ["-productVersion"]
+        let List<string> build = ["-buildVersion"]
         let p = output("sw_vers", by: product, at: ".", from: "", to: ref why)
         let b = output("sw_vers", by: build, at: ".", from: "", to: ref why)
         return $"{p} {b}"
     }
     if Target.os == "linux" {
-        let release: List<string> = ["-r"]
-        let version: List<string> = ["-v"]
+        let List<string> release = ["-r"]
+        let List<string> version = ["-v"]
         let r = output("uname", by: release, at: ".", from: "", to: ref why)
         let v = output("uname", by: version, at: ".", from: "", to: ref why)
         return $"{r} {v}"
     }
     if Target.os == "windows" {
-        let ver: List<string> = ["/c", "ver"]
+        let List<string> ver = ["/c", "ver"]
         return output("cmd", by: ver, at: ".", from: "", to: ref why)
     }
     why = $"no OS version on {Target.os}"
@@ -796,7 +796,7 @@ struct Toolchains {
 
 /// Whether `command` is on PATH.
 bool onPath(string command) uses alloc, process {
-    let probe: List<string> = ["-c", "command -v \"$1\"", "sh", command]
+    let List<string> probe = ["-c", "command -v \"$1\"", "sh", command]
     var why = ""
     return output("sh", by: probe, at: ".", from: "", to: ref why) != "" && why == ""
 }
@@ -825,7 +825,7 @@ List<string> fingerprint(string root, by Toolchains tools) uses alloc, env, fs, 
     return unavailable(why) if why != ""
     result.append($"osVersion: {version}")
     result.append($"arch: {Target.arch}")
-    let ncpu: List<string> = ["_NPROCESSORS_ONLN"]
+    let List<string> ncpu = ["_NPROCESSORS_ONLN"]
     let cpus = output("getconf", by: ncpu, at: ".", from: "", to: ref why)
     return unavailable(why) if why != ""
     result.append($"cpus: {cpus}")
@@ -875,8 +875,8 @@ void walkGroup(string top, for string rel, as bool store, to ref List<string> fi
     }
     var pending = List<WalkDir>()
     pending.append(WalkDir { rel: rel, real: start, depth: 0 })
-    var dirs: i64 = 0
-    var bytes: i64 = 0
+    var i64 dirs = 0
+    var i64 bytes = 0
     while pending.length > 0 {
         let at = pending[pending.length - 1]
         pending.remove(at: pending.length - 1)
@@ -942,7 +942,7 @@ List<string> pointed(string top, for List<string> pointers) uses alloc, fs {
     var result = List<string>()
     var queue = List<string>()
     for p in pointers { queue.append(p) }
-    var next: i64 = 0
+    var i64 next = 0
     while next < queue.length {
         let file = queue[next]
         next += 1
@@ -978,7 +978,7 @@ string linesDigest(string top, for ref List<string> files, to ref List<string> l
 /// held (sha256sum reads it); `why` set when the key cannot be computed.
 void groupLines(string top, for string rel, as bool store, to ref StrBuf result, at ref i64 total, by ref string why, through ref DigestMemo memo) uses alloc, fs, process {
     var problem = StrBuf()
-    var count: i64 = 0
+    var i64 count = 0
     {
         using let arena = Arena()
         provide allocator: arena {
@@ -1223,7 +1223,7 @@ string linkedStore(string root, for string dir) uses alloc, fs {
     let v1 = Path.combine(dir, "v1")
     let partsDir = Path.combine(v1, "parts")
     // v1/tmp too: a store stages its entry and the state there, and the staging sweep removes in it
-    var paths: List<string> = [v1, partsDir, Path.combine(v1, "tmp")]
+    var List<string> paths = [v1, partsDir, Path.combine(v1, "tmp")]
     for part in partNames { paths.append(Path.combine(partsDir, part)) }
     for path in paths {
         return $"{path} is a symlink; the result store holds no link (R21)" if isLink(path)
@@ -1620,7 +1620,7 @@ EntryCheck checkObject(string raw, from ReadOnlySpan<JsonMember> members, for st
 
 /// The value of the digits `s` (a plain non-negative whole number, as `digits` checks; 0 when it is not one).
 i64 numberOf(string s) {
-    var n: i64 = 0
+    var i64 n = 0
     for b in s.bytes {
         return 0 if b < '0' || b > '9'
         n = n * 10 + i64(b - '0')
@@ -1774,9 +1774,9 @@ i32 storeLocked(string part, from PartRow row, at string root, by KeyState state
     // recorded is informational: a host without git, or a failed date command, still stores the pass, its fields saying
     // what could be had
     var info = ""
-    let commitArgs: List<string> = ["-C", root, "rev-parse", "HEAD"]
+    let List<string> commitArgs = ["-C", root, "rev-parse", "HEAD"]
     let commit = output("git", by: commitArgs, at: ".", from: "", to: ref info)
-    let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
+    let List<string> dateArgs = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
     let date = output("date", by: dateArgs, at: ".", from: "", to: ref info)
     let host = output("hostname", by: List<string>(), at: ".", from: "", to: ref info)
     var tests = EntryTests {}
@@ -1913,8 +1913,8 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
     // newest first (plan Data / interfaces, Lookup): one selection scan per entry, on mtimes, never holding the store
     var reason = "no entry for the current key"
     while names.length > 0 {
-        var best: i64 = 0
-        var newest: i64 = -1
+        var i64 best = 0
+        var i64 newest = -1
         for i in 0..names.length {
             let at = (Fs.modified(Path.combine(partDir, names[i])) catch Time.fromNanos(0)).nanos
             if at >= newest {
@@ -2049,7 +2049,7 @@ void barPart(ref List<PartState> parts, for string part, at string partDir) uses
         i -= 1
     }
     var info = ""
-    let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
+    let List<string> dateArgs = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
     parts.append(PartState { part: part, barred: true, reason: differsReason, date: output("date", by: dateArgs, at: ".", from: "", to: ref info) })
     for name in entryNames(partDir) { Io.remove(Path.combine(partDir, name)) catch {} }
 }
@@ -2059,9 +2059,9 @@ void barPart(ref List<PartState> parts, for string part, at string partDir) uses
 /// recorded, stays; a dropped key's entry is removed with it.
 void dropKeys(ref List<PartState> parts, for string part, at string partDir, as string keep, to ref List<string> lines) uses alloc, fs {
     while true {
-        var count: i64 = 0
-        var oldest: i64 = 0
-        var at: i64 = -1
+        var i64 count = 0
+        var i64 oldest = 0
+        var i64 at = -1
         for i in 0..parts.length {
             continue if parts[i].part != part || parts[i].barred
             count += 1
@@ -2089,8 +2089,8 @@ void dropKeys(ref List<PartState> parts, for string part, at string partDir, as 
 bool takeLock(string v1, as string command, to ref List<string> lines) uses alloc, clock, fs, process {
     let lock = Path.combine(v1, "state.lock")
     let deadline = Time.now().nanos + lockWait
-    let args: List<string> = ["--", lock]
-    let pause: List<string> = ["0.1"]
+    let List<string> args = ["--", lock]
+    let List<string> pause = ["0.1"]
     var swept = false
     while true {
         let r = Io.run("mkdir", args.span) catch {
@@ -2195,8 +2195,8 @@ void sweepStaging(string tmp) uses alloc, clock, fs {
 void trimPart(string dir, for string part, to ref List<string> lines) uses alloc, fs {
     var listed = entryNames(dir)
     while listed.length > partEntries {
-        var oldest: i64 = 0
-        var at: i64 = -1
+        var i64 oldest = 0
+        var i64 at = -1
         for i in 0..listed.length {
             let t = (Fs.modified(Path.combine(dir, listed[i])) catch Time.fromNanos(0)).nanos
             if at < 0 || t < oldest {
@@ -2215,8 +2215,8 @@ void trimPart(string dir, for string part, to ref List<string> lines) uses alloc
 void evictStore(string v1, until i64 cap, to ref List<string> lines) uses alloc, fs {
     let partsDir = Path.combine(v1, "parts")
     while true {
-        var total: i64 = 0
-        var oldest: i64 = 0
+        var i64 total = 0
+        var i64 oldest = 0
         var oldestPath = ""
         var oldestName = ""
         for part in partNames {
@@ -2273,18 +2273,18 @@ i32 statsStore(string root, as string dir, to ref List<string> lines) uses alloc
         lines.append($"stats: {why}")
         return 2
     }
-    var used: i64 = 0
-    var entries: i64 = 0
-    var bytes: i64 = 0
-    var admitted: i64 = 0
-    var barred: i64 = 0
+    var i64 used = 0
+    var i64 entries = 0
+    var i64 bytes = 0
+    var i64 admitted = 0
+    var i64 barred = 0
     for part in partNames {
         let size = partSize(Path.combine(Path.combine(v1, "parts"), part))
         used += 1 if size.entries > 0
         entries += size.entries
         bytes += size.bytes
         let at = barIndex(parts, for: part)
-        var passes: i64 = 0
+        var i64 passes = 0
         for p in parts {
             passes = p.passes if p.part == part && !p.barred && p.passes > passes
         }
@@ -2326,8 +2326,8 @@ i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc
         unless takeLock(v1, as: "clean", to: ref lines) { return 2 }
     }
     defer releaseLock(v1) if held
-    var entries: i64 = 0
-    var bytes: i64 = 0
+    var i64 entries = 0
+    var i64 bytes = 0
     for part in partNames {
         let size = partSize(Path.combine(Path.combine(v1, "parts"), part))
         entries += size.entries
@@ -2343,7 +2343,7 @@ i32 cleanStore(string root, as string dir, to ref List<string> lines) uses alloc
     for name in listed {
         continue if name == "state.lock"
         let path = Path.combine(v1, name)
-        let args: List<string> = ["-rf", path]
+        let List<string> args = ["-rf", path]
         let r = Io.run("rm", args.span) catch {
             lines.append($"clean: cannot remove {path}")
             return 2
@@ -2511,7 +2511,7 @@ i32 shadowRun(string snapshot, from string units, at string root, by string exe,
 /// holds more than a window and a line of the trace (`dd`'s statistics go to its stderr, which is dropped); `why` set
 /// when the trace cannot be read.
 string windowOf(string trace, at i64 skip, by ref string why) uses alloc, process {
-    let args: List<string> = [$"if={trace}", $"bs={traceWindow}", $"skip={skip}", "count=1"]
+    let List<string> args = [$"if={trace}", $"bs={traceWindow}", $"skip={skip}", "count=1"]
     let r = Io.run("dd", args.span, timeout: 600s) catch switch {
         IoError e => {
             why = $"cannot read {trace}: {e}"
@@ -2529,7 +2529,7 @@ string windowOf(string trace, at i64 skip, by ref string why) uses alloc, proces
 /// holding one (an execve vector) cannot split them.
 i64 lastPosition(string s, for string sub) uses alloc {
     var at = -1
-    var from: i64 = 0
+    var i64 from = 0
     while from < s.length {
         let found = s.position(sub, from: from) ?? -1
         break if found < 0
@@ -2545,8 +2545,8 @@ List<string> callArgs(string text) uses alloc {
     var result = List<string>()
     var depth = 0
     var quoted = false
-    var start: i64 = 0
-    var i: i64 = 0
+    var i64 start = 0
+    var i64 i = 0
     while i < text.length {
         let b = text.bytes[i]
         if quoted {
@@ -2583,7 +2583,7 @@ bool octalDigit(u8 b) {
 string unquoted(string arg) uses alloc {
     return "" if !(arg.length >= 2 && arg.startsWith("\"") && arg.bytes[arg.length - 1] == '"')
     var bytes = List<u8>()
-    var i: i64 = 1
+    var i64 i = 1
     while i < arg.length - 1 {
         let b = arg.bytes[i]
         if b == '\\' && i + 3 < arg.length - 1 && octalDigit(arg.bytes[i + 1]) && octalDigit(arg.bytes[i + 2]) && octalDigit(arg.bytes[i + 3]) {
@@ -2679,7 +2679,7 @@ struct TraceState {
 }
 
 /// The most links one path walk follows before it is a loop (Linux `MAXSYMLINKS`); the call is unresolved, never excused.
-const linkSteps: i64 = 40
+const i64 linkSteps = 40
 
 /// `path` with its `.` and `..` folded: by text, except that a path whose `..` climbs out of a directory at or under
 /// the checkout `top` or the run's `scratch` (either "" for none), or whose text-folded path lands there, is walked the
@@ -2743,7 +2743,7 @@ string linkedPath(string raw, by bool follow, to ref TraceState state) uses allo
         i -= 1
     }
     var stack = List<string>()
-    var steps: i64 = 0
+    var i64 steps = 0
     var hit = false
     while rest.length > 0 {
         let segment = rest[rest.length - 1]
@@ -3319,7 +3319,7 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
     let args = callArgs($"{body[0..body.length - 1]}")
     let table = tableOf(pid, for: ref state)
     judge.nCalls += 1
-    var dirfdIndex: i64 = -1
+    var i64 dirfdIndex = -1
     let index = firstPathIndex(name, to: ref dirfdIndex)
     var path = tracedPath(args, at: index, by: dirfdIndex, from: pid, through: judge.top, to: ref state)
     return if unresolvedAt(ref judge, for: name, as: error, to: ref state)
@@ -3640,7 +3640,7 @@ void traceLine(string line, to ref TraceJudge judge, for ref TraceState state) u
         }
     } else if rest.bytes[0] >= '0' && rest.bytes[0] <= '9' {
         // `strace -f -o <file>` starts every line with `<pid>  `
-        var end: i64 = 0
+        var i64 end = 0
         while end < rest.length && rest.bytes[end] >= '0' && rest.bytes[end] <= '9' { end += 1 }
         if end < rest.length && rest.bytes[end] == ' ' {
             pid = $"{rest[0..end]}"
@@ -3771,7 +3771,7 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
     using var even = Arena()
     using var odd = Arena()
     var carry = ""
-    var skip: i64 = 0
+    var i64 skip = 0
     var done = false
     while !done {
         // each window's read, lines and per-line temporaries are freed with the window (T13a: 1.5 KB a line kept
@@ -3788,7 +3788,7 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
             } else {
                 skip += 1
                 let text = $"{carry}{chunk}"
-                var from: i64 = 0
+                var i64 from = 0
                 var at = text.position("\n", from: from) ?? -1
                 while at >= 0 {
                     traceLine($"{text[from..at]}", to: ref judge, for: ref state)
@@ -3819,10 +3819,10 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
 /// bounded `git ls-files` per `hashBatch` paths, run at the checkout's root, each target it lists printed with its bar
 /// row. `why` set when git cannot run: a tracked write cannot be judged.
 void trackedWrites(string top, to ref TraceJudge judge, by ref string why) uses alloc, console, process {
-    var start: i64 = 0
+    var i64 start = 0
     while start < judge.writes.length {
         let end = start + hashBatch < judge.writes.length ? start + hashBatch : judge.writes.length
-        var args: List<string> = ["ls-files", "--"]
+        var List<string> args = ["ls-files", "--"]
         for i in start..end { args.append(judge.writes[i]) }
         let r = Io.run("git", args.span, directory: top, timeout: 600s) catch switch {
             IoError e => {
@@ -3948,10 +3948,10 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
         if w[2] == "lib_dir" {
             // resolved the way `fingerprint` resolves it: the toolchain on PATH names its own lib_dir
             var trouble = ""
-            let probe: List<string> = ["-c", "command -v \"$1\"", "sh", w[0]]
+            let List<string> probe = ["-c", "command -v \"$1\"", "sh", w[0]]
             let exe = output("sh", by: probe, at: ".", from: "", to: ref trouble)
             continue if trouble != "" || exe == ""
-            let envArgs: List<string> = ["env"]
+            let List<string> envArgs = ["env"]
             dir = libDirOf(output(exe, by: envArgs, at: ".", from: "", to: ref trouble))
             continue if trouble != "" || dir == ""
         }
@@ -3977,7 +3977,7 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
 /// Removes what an earlier run left and makes `dir` an empty directory.
 
 void fresh(string dir) uses fs, alloc, process {
-    let args: string[2] = ["-rf", dir]
+    let string[2] args = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch {
         Io.createDirectory(dir) catch {}
         return
@@ -3994,7 +3994,7 @@ void write(string dir, for string rel, as string text) uses fs, alloc {
 
 /// Whether this process runs as root (uid 0), whom no file mode stops.
 bool asRoot() uses alloc, process {
-    let args: List<string> = ["-u"]
+    let List<string> args = ["-u"]
     let r = Io.run("id", args.span) catch { return false }
     return r.exitCode == 0 && stripped($"{r.stdout}") == "0"
 }
@@ -4003,11 +4003,11 @@ bool asRoot() uses alloc, process {
 /// (chattr, Linux) for root, whom no mode stops. False when this host cannot (root with no chattr).
 bool pinned(string file, as bool locked) uses alloc, process {
     if asRoot() {
-        let flag: List<string> = [(locked ? "+i" : "-i"), file]
+        let List<string> flag = [(locked ? "+i" : "-i"), file]
         let r = Io.run("chattr", flag.span) catch { return false }
         return r.exitCode == 0
     }
-    let mode: List<string> = [(locked ? "555" : "755"), Path.directoryName(file) ?? "."]
+    let List<string> mode = [(locked ? "555" : "755"), Path.directoryName(file) ?? "."]
     let r = Io.run("chmod", mode.span) catch { return false }
     return r.exitCode == 0
 }
@@ -4290,8 +4290,8 @@ test "sha256sum batches split by argv bytes: every file once, in order, and one 
     assert(batchEnd(files, from: 2) == 3)
     var small = List<string>()
     for i in 0..500 { small.append($"f{i}") }
-    var at: i64 = 0
-    var batches: i64 = 0
+    var i64 at = 0
+    var i64 batches = 0
     while at < small.length {
         let end = batchEnd(small, from: at)
         assert(end > at)
@@ -4333,7 +4333,7 @@ test "a path in two groups of one key run is hashed once" {
     let dir = fixture("t5-memo")
     write(dir, for: "m.txt", as: "one\n")
     let top = Fs.realPath(dir) catch ""
-    let files: List<string> = ["m.txt"]
+    let List<string> files = ["m.txt"]
     var memo = DigestMemo {}
     var first = List<string>()
     var why = ""
@@ -4353,7 +4353,7 @@ test "a link to nothing under a root is listed, not hashed" {
     write(dir, for: "r/a.h", as: "int a;\n")
     var why = ""
     let first = rootDigest(Path.combine(dir, "r"), by: ref why)
-    let args: List<string> = ["-s", "missing.py", Path.combine(dir, "r/crashlog")]
+    let List<string> args = ["-s", "missing.py", Path.combine(dir, "r/crashlog")]
     let made = Io.run("ln", args.span) catch { panic("cannot run ln") }
     assert(made.exitCode == 0)
     let linked = rootDigest(Path.combine(dir, "r"), by: ref why)
@@ -4366,7 +4366,7 @@ test "a link to a directory outside a root is walked and its content hashed" {
     write(dir, for: "r/a.h", as: "int a;\n")
     write(dir, for: "o/b.h", as: "int b;\n")
     let outside = Fs.realPath(Path.combine(dir, "o")) catch { panic("cannot resolve o") }
-    let args: List<string> = ["-s", outside, Path.combine(dir, "r/inc")]
+    let List<string> args = ["-s", outside, Path.combine(dir, "r/inc")]
     let made = Io.run("ln", args.span) catch { panic("cannot run ln") }
     assert(made.exitCode == 0)
     var why = ""
@@ -4473,10 +4473,10 @@ test "a toolchain root that cannot be read makes the key unavailable" {
     let dir = fingerprintFixture("t5-unreadable")
     write(dir, for: listsFile, as: goodLists(Path.fullPath(Path.combine(dir, "zigroot")), for: Path.fullPath(Path.combine(dir, "ccroot"))))
     let file = Path.combine(dir, "zigroot/lib/a.h")
-    let args: List<string> = ["000", file]
+    let List<string> args = ["000", file]
     let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
     let lines = fingerprint(dir, by: Toolchains {})
-    let back: List<string> = ["644", file]
+    let List<string> back = ["644", file]
     let _ = Io.run("chmod", back.span) catch { panic("cannot run chmod") }
     for line in lines { print(line) }
     assert(lines.length == 1 && lines[0].startsWith(unavailablePrefix))
@@ -4502,14 +4502,14 @@ test "fingerprint names neither the program cache, its identity or script key, n
     assert(exe != "")
     let dir = fingerprintFixture("t5-no-cache")
     let tool = Path.fullPath(Path.combine(dir, "result-cache"))
-    let buildArgs: List<string> = ["build", "tools/selfhost/result-cache.byn", "-o", tool]
+    let List<string> buildArgs = ["build", "tools/selfhost/result-cache.byn", "-o", tool]
     let built = Io.run(exe, buildArgs.span) catch { panic($"cannot run {exe}") }
     print(built.stderr) if built.exitCode != 0
     assert(built.exitCode == 0)
     let missing = Path.fullPath(Path.combine(dir, "no-cache"))
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env[cacheVar] = missing
-    let run: List<string> = ["fingerprint", Path.fullPath(dir)]
+    let List<string> run = ["fingerprint", Path.fullPath(dir)]
     let r = Io.run(tool, run.span, env: env) catch { panic($"cannot run {tool}") }
     print(r.stdout)
     assert(r.exitCode == 0)
@@ -4519,7 +4519,7 @@ test "fingerprint names neither the program cache, its identity or script key, n
 
 /// Appends to `named` every `.sh` path starting with `dir` on `line` (up to a space, a quote or a `)`).
 void scriptsOn(string line, from string dir, to ref List<string> named) uses alloc {
-    var from: i64 = 0
+    var i64 from = 0
     while from < line.length {
         let at = line.position(dir, from: from) ?? -1
         break if at < 0
@@ -4673,9 +4673,9 @@ test "key: a missing BAYAN_EXE gives the unavailable line and exit 2" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_EXE"] = null
-    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "key", Path.fullPath(dir)]
+    let List<string> run = ["run", "tools/selfhost/result-cache.byn", "--", "key", Path.fullPath(dir)]
     let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
@@ -4761,8 +4761,8 @@ test "store: fail, skip, timeout and crash write nothing, each saying why (R9)" 
     let shared = keyShared("t7-shared-outcomes")
     let fix = t7Fixture("t7-outcomes", at: shared, as: "bayan\tfail\t2\t3\nparity\tskip\t0\t0\nscripts\ttimeout\t1\t5\nruntime\tcrash\t0\t0\n")
     let units = Path.combine(fix.repo, "units.tsv")
-    let parts: List<string> = ["bayan", "parity", "scripts", "runtime"]
-    let outcomes: List<string> = ["fail", "skip", "timeout", "crash"]
+    let List<string> parts = ["bayan", "parity", "scripts", "runtime"]
+    let List<string> outcomes = ["fail", "skip", "timeout", "crash"]
     for i in 0..parts.length {
         var lines = List<string>()
         assert(storePart(parts[i], from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
@@ -4864,9 +4864,9 @@ test "a store inside the checkout is refused with exit 2 and nothing is made (R2
     let exe = Env.get("BAYAN_EXE") ?? ""
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_RESULT_CACHE_DIR"] = inside
-    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "lookup", "golden", Path.fullPath(fix.repo)]
+    let List<string> run = ["run", "tools/selfhost/result-cache.byn", "--", "lookup", "golden", Path.fullPath(fix.repo)]
     let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
@@ -4880,28 +4880,28 @@ test "a not-yet-made store reached through a symlink into the checkout is inside
     let repo = Path.combine(base, "repo")
     Io.createDirectory(repo) catch { panic($"cannot make {repo}") }
     var why = ""
-    let link: List<string> = ["-s", repo, Path.combine(base, "ln")]
+    let List<string> link = ["-s", repo, Path.combine(base, "ln")]
     let _ = output("ln", by: link, at: base, from: "", to: ref why)
     assert(why == "")
     assert(insideCheckout(repo, for: Path.combine(Path.combine(base, "ln"), "store")))
     assert(insideCheckout(repo, for: Path.combine(Path.combine(Path.combine(base, "ln"), "a"), "b")))
     Io.createDirectory(Path.combine(repo, "sub")) catch { panic($"cannot make {repo}/sub") }
-    let link2: List<string> = ["-s", Path.combine(repo, "sub"), Path.combine(base, "ln2")]
+    let List<string> link2 = ["-s", Path.combine(repo, "sub"), Path.combine(base, "ln2")]
     let _ = output("ln", by: link2, at: base, from: "", to: ref why)
     assert(why == "")
     assert(insideCheckout(repo, for: $"{base}/ln2/../store"))
     assert(insideCheckout(repo, for: $"{base}/ln2/../sub"))
     Io.createDirectory(Path.combine(base, "elsewhere")) catch { panic($"cannot make {base}/elsewhere") }
-    let link3: List<string> = ["-s", Path.combine(base, "elsewhere"), Path.combine(repo, "out")]
+    let List<string> link3 = ["-s", Path.combine(base, "elsewhere"), Path.combine(repo, "out")]
     let _ = output("ln", by: link3, at: base, from: "", to: ref why)
     assert(why == "")
     assert(insideCheckout(repo, for: $"{repo}/out/../store"))
     assert(insideCheckout(repo, for: $"{base}/nope/../ln2/../store"))
     Io.createDirectory(Path.combine(repo, "sub2")) catch { panic($"cannot make {repo}/sub2") }
-    let link4: List<string> = ["-s", Path.combine(repo, "sub2"), Path.combine(base, "x")]
+    let List<string> link4 = ["-s", Path.combine(repo, "sub2"), Path.combine(base, "x")]
     let _ = output("ln", by: link4, at: base, from: "", to: ref why)
     assert(why == "")
-    let link5: List<string> = ["-s", Path.combine(base, "elsewhere"), Path.combine(Path.combine(repo, "sub2"), "out")]
+    let List<string> link5 = ["-s", Path.combine(base, "elsewhere"), Path.combine(Path.combine(repo, "sub2"), "out")]
     let _ = output("ln", by: link5, at: base, from: "", to: ref why)
     assert(why == "")
     assert(insideCheckout(repo, for: $"{base}/x/out/../store"))
@@ -4909,10 +4909,10 @@ test "a not-yet-made store reached through a symlink into the checkout is inside
     assert(insideCheckout(Path.combine(base, "missing-root"), for: Path.combine(base, "store")))
     // a prefix that exists but cannot be resolved (a link loop, ELOOP, as an unsearchable one, EACCES) may lead into the
     // checkout: refused, not judged by its text (review 3ac717de5..ca36bfb6d)
-    let loopA: List<string> = ["-s", Path.combine(base, "loopB"), Path.combine(base, "loopA")]
+    let List<string> loopA = ["-s", Path.combine(base, "loopB"), Path.combine(base, "loopA")]
     let _ = output("ln", by: loopA, at: base, from: "", to: ref why)
     assert(why == "")
-    let loopB: List<string> = ["-s", Path.combine(base, "loopA"), Path.combine(base, "loopB")]
+    let List<string> loopB = ["-s", Path.combine(base, "loopA"), Path.combine(base, "loopB")]
     let _ = output("ln", by: loopB, at: base, from: "", to: ref why)
     assert(why == "")
     assert(insideCheckout(repo, for: Path.combine(Path.combine(base, "loopA"), "store")))
@@ -4940,11 +4940,11 @@ test "lookup keeps an entry it cannot read and still deletes one that is not UTF
     write(partDir, for: "target/keep", as: "")
     // a link to a directory cannot be read, for root too, but could be removed
     let unread = Path.combine(partDir, "unread.json")
-    let args: List<string> = ["-s", Path.fullPath(Path.combine(partDir, "target")), unread]
+    let List<string> args = ["-s", Path.fullPath(Path.combine(partDir, "target")), unread]
     let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
     assert(r.exitCode == 0)
     let bad = Path.combine(partDir, "bad.json")
-    let bytes: List<u8> = [0xff, 0xfe, 0x7b]
+    let List<u8> bytes = [0xff, 0xfe, 0x7b]
     Io.writeFile(bad, bytes.span) catch { assert false }
     var lines = List<string>()
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
@@ -4981,7 +4981,7 @@ test "a usage error is exit 2 and an unreadable store is exit 2" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
-    let noArgs: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "lookup"]
+    let List<string> noArgs = ["run", "tools/selfhost/result-cache.byn", "--", "lookup"]
     let r = Io.run(exe, noArgs.span) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
@@ -4993,12 +4993,12 @@ test "a usage error is exit 2 and an unreadable store is exit 2" {
     }
     lines = List<string>()
     assert(storePart("golden", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
-    let denied: List<string> = ["000", fix.store]
+    let List<string> denied = ["000", fix.store]
     let _ = Io.run("chmod", denied.span) catch { panic("cannot run chmod") }
     lines = List<string>()
     assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 2)
     assert(lines.length == 1 && lines[0] == $"lookup: {fix.store} cannot be listed; the store is unreadable")
-    let back: List<string> = ["755", fix.store]
+    let List<string> back = ["755", fix.store]
     let _ = Io.run("chmod", back.span) catch { panic("cannot run chmod") }
 }
 
@@ -5021,8 +5021,8 @@ test "the store directory comes from the environment and the CLI hits what store
     let named = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-envdir-named"))
     fresh(named)
     let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: named)
-    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "lookup", "golden", Path.fullPath(fix.repo)]
-    var env: Map<string, string?> = []
+    let List<string> run = ["run", "tools/selfhost/result-cache.byn", "--", "lookup", "golden", Path.fullPath(fix.repo)]
+    var Map<string, string?> env = []
     env["BAYAN_RESULT_CACHE_DIR"] = named
     let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
     print(r.stdout)
@@ -5064,7 +5064,7 @@ string t10Toolchain(string shared, for string name) uses fs, alloc, process {
     let version = Path.fullPath(Path.combine(shared, $"{name}.version"))
     write(shared, for: $"bin/{name}", as: $"#!/bin/sh\ncat '{version}'\n")
     let exe = Path.fullPath(Path.combine(shared, $"bin/{name}"))
-    let args: List<string> = ["+x", exe]
+    let List<string> args = ["+x", exe]
     let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
     return exe
 }
@@ -5123,8 +5123,8 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
     rows.append(T10Row { name: "group tests/cases/inputs pointed to (a file+x a tree names)", path: Path.combine(files, "cc"), text: "module Lib\n" })
     rows.append(T10Row { name: "group tests/cases/inputs pointed to (the tree an input.tsv names)", path: Path.combine(repo, $"{storeDirs[1]}/tt.tsv"), text: "main.byn\tfile:aa\nlib.byn\tfile:cc\n" })
     rows.append(T10Row { name: "group tests/cases/inputs pointed to (a file a .ref names)", path: Path.combine(files, "bb"), text: "let x = 3\n" })
-    let toolchainRoots: List<string> = ["zigroot/lib/a.h", "ccroot/include/b.h"]
-    let toolchainNames: List<string> = ["zig", "cc"]
+    let List<string> toolchainRoots = ["zigroot/lib/a.h", "ccroot/include/b.h"]
+    let List<string> toolchainNames = ["zig", "cc"]
     for i in 0..toolchainNames.length {
         let name = toolchainNames[i]
         let exe = name == "zig" ? tools.zig : tools.cc
@@ -5143,7 +5143,7 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
     }
     // every line kind of `key -v` and of `fingerprint` has a row; the host lines (os, osVersion, arch, cpus) are the
     // CLI table's below and the poisoning table's, and the env rows the CLI table's
-    var covered: List<string> = ["os", "osVersion", "arch", "cpus", "inputs"]
+    var List<string> covered = ["os", "osVersion", "arch", "cpus", "inputs"]
     for row in rows { covered.append(row.name) }
     var kinds = List<string>()
     for line in key(repo, by: fix.exe, as: tools, at: true) { kinds.append(line) unless line.startsWith("key: ") }
@@ -5167,7 +5167,7 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
     assert(t10Lookup(fix, by: tools) == hit)
     // a pointer changed by one byte to name another store file, and a file removed from each group, each input row and
     // the store files the pointers name; each is restored, and the one lookup after them all hits (60 s)
-    let pointers: List<string> = ["tests/cases/cli/C/one/input.tsv", "tests/cases/lex/L/two/input.byn.ref"]
+    let List<string> pointers = ["tests/cases/cli/C/one/input.tsv", "tests/cases/lex/L/two/input.byn.ref"]
     for rel in pointers {
         let path = Path.combine(repo, rel)
         let before = read(path)
@@ -5200,7 +5200,7 @@ test "L066: mutation: one declared input, toolchain part or fingerprint file cha
     let raw = read(original)
     let state = keyState(repo, by: fix.exe, as: tools)
     assert(!state.unavailable)
-    let hostLines: List<string> = [$"\"os\": \"{Target.os}\"", $"\"arch\": \"{Target.arch}\""]
+    let List<string> hostLines = [$"\"os\": \"{Target.os}\"", $"\"arch\": \"{Target.arch}\""]
     for was in hostLines {
         let now = was.replaced(": \"", by: ": \"t10")
         Io.remove(original) catch { assert false }
@@ -5220,7 +5220,7 @@ string t10Tool(string dir) uses alloc, env, process, console {
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
     let tool = Path.combine(dir, "result-cache")
-    let args: List<string> = ["build", "tools/selfhost/result-cache.byn", "-o", tool]
+    let List<string> args = ["build", "tools/selfhost/result-cache.byn", "-o", tool]
     let built = Io.run(exe, args.span) catch { panic($"cannot run {exe}") }
     print(built.stderr) if built.exitCode != 0
     assert(built.exitCode == 0)
@@ -5235,7 +5235,7 @@ CliRun t10Run(string program, by List<string> args, as Map<string, string?> env)
 
 /// The environment of a T10 CLI run: the store `store` and the `PATH` `path`.
 Map<string, string?> t10Env(string store, at string path) uses alloc {
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_RESULT_CACHE_DIR"] = store
     env["PATH"] = path
     return env
@@ -5248,11 +5248,11 @@ test "the BAYAN_INTERRUPT_DEPTH string the key holds is what a child of the runt
     let dir = fixture("t5-interrupt-depth")
     write(dir, for: "child.byn", as: "let args: List<string> = [\"-c\", \"printf %s \\\"${BAYAN_INTERRUPT_DEPTH-unset}\\\"\"]\nlet r = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\nprint(r.stdout)\n")
     let program = Path.fullPath(Path.combine(dir, "child"))
-    let build: List<string> = ["build", Path.combine(dir, "child.byn"), "-o", program]
+    let List<string> build = ["build", Path.combine(dir, "child.byn"), "-o", program]
     let built = Io.run(exe, build.span) catch { panic($"cannot run {exe}") }
     print(built.stderr) if built.exitCode != 0
     assert(built.exitCode == 0)
-    let table: List<string?> = [null, "", "0", "00", "5", "6", "1234567890123456789012345", "+1", " 1", "abc", "007", "7", "3"]
+    let List<string?> table = [null, "", "0", "00", "5", "6", "1234567890123456789012345", "+1", " 1", "abc", "007", "7", "3"]
     for value in table {
         var args = List<string>()
         if value is null {
@@ -5298,17 +5298,17 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
     }
     let shim = Path.combine(shared, "shim")
     for name in names(shim) {
-        let args: List<string> = ["+x", Path.combine(shim, name)]
+        let List<string> args = ["+x", Path.combine(shim, name)]
         let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
     }
     let path = $"{shim}:{Env.get("PATH") ?? ""}"
-    let store: List<string> = ["store", "golden", Path.combine(root, "units.tsv"), root]
+    let List<string> store = ["store", "golden", Path.combine(root, "units.tsv"), root]
     for i in 0..admitPasses {
         let r = t10Run(tool, by: store, as: t10Env(fix.store, at: path))
         print(r.text) if !(r.code == 0 && r.text.startsWith("stored golden "))
         assert(r.code == 0 && r.text.startsWith("stored golden "))
     }
-    let lookup: List<string> = ["lookup", "golden", root]
+    let List<string> lookup = ["lookup", "golden", root]
     let hit = t10Run(tool, by: lookup, as: t10Env(fix.store, at: path))
     print(hit.text) unless hit.text.startsWith("hit golden ")
     assert(hit.code == 0 && hit.text.startsWith("hit golden "))
@@ -5320,7 +5320,7 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
             // the runtime sets it for every child over `env:`, so another value reaches the tool only through a non-Bayān
             // level (`env`); the pass was recorded at min(d + 1, 6) for this test's depth d >= 0, and 0 or unset hash 1
             for first in [$"{interruptDepthName}=0", "-u"] {
-                var through: List<string> = [first]
+                var List<string> through = [first]
                 through.append(interruptDepthName) if first == "-u"
                 through.append(tool)
                 for a in lookup { through.append(a) }
@@ -5363,7 +5363,7 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
     }
     // the tests-only rows are never set here, so the empty-against-unset rows ran
     assert(unsetRecorded > 0)
-    let hostFiles: List<string> = ["cpus", "version", "build"]
+    let List<string> hostFiles = ["cpus", "version", "build"]
     for file in hostFiles {
         let before = read(Path.combine(host, file))
         write(host, for: file, as: $"{stripped(before)}0\n")
@@ -5491,7 +5491,7 @@ test "L068: any byte of an admitted entry changed, or a re-summed entry of anoth
     assert(!state.unavailable)
     var rows = List<AlteredEntry>()
     // a byte flipped, inserted or removed at seeded offsets, and the entry truncated, none re-summed
-    var seed: i64 = 68
+    var i64 seed = 68
     for i in 0..12 {
         seed = (seed * 1103515245 + 12345) % 2147483648
         let at = seed % raw.length
@@ -5550,21 +5550,21 @@ test "L070: switch: unset and off record and reuse nothing, record records and n
     write(root, for: "scripts/test.sh", as: read("scripts/test.sh"))
     write(root, for: "scripts/ci/env.sh", as: read("scripts/ci/env.sh"))
     let marks = Path.combine(shared, "ran")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_RESULT_CACHE_DIR"] = fix.store
     env["TEST_SH_RESULT_CACHE"] = tool
-    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME", "TEST_SH_DOCS"]
+    let List<string> stubVars = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME", "TEST_SH_DOCS"]
     for i in 0..partNames.length {
         write(shared, for: $"stub/{partNames[i]}", as: $"#!/bin/sh\n: > '{marks}/{partNames[i]}'\n")
         let stub = Path.combine(shared, $"stub/{partNames[i]}")
-        let args: List<string> = ["+x", stub]
+        let List<string> args = ["+x", stub]
         let _ = Io.run("chmod", args.span) catch { panic("cannot run chmod") }
         env[stubVars[i]] = stub
     }
-    let testSh: List<string> = [Path.combine(root, "scripts/test.sh")]
+    let List<string> testSh = [Path.combine(root, "scripts/test.sh")]
     let all = " golden bayan parity scripts repo runtime docs"
     let v1 = Path.combine(fix.store, "v1")
-    let values: List<string> = ["unset", "off"]
+    let List<string> values = ["unset", "off"]
     for value in values {
         fresh(marks)
         if value == "unset" { env["BAYAN_RESULT_CACHE"] = null } else { env["BAYAN_RESULT_CACHE"] = value }
@@ -5599,9 +5599,9 @@ test "L070: switch: unset and off record and reuse nothing, record records and n
         assert(r.code == 0 && has(outLines(r.text), for: none))
         assert(t10Ran(marks) == all)
     }
-    var lookupEnv: Map<string, string?> = []
+    var Map<string, string?> lookupEnv = []
     lookupEnv["BAYAN_RESULT_CACHE_DIR"] = fix.store
-    let lookup: List<string> = ["lookup", "golden", root]
+    let List<string> lookup = ["lookup", "golden", root]
     let admittedHit = t10Run(tool, by: lookup, as: lookupEnv)
     print(admittedHit.text) unless admittedHit.text.startsWith("hit golden ")
     assert(admittedHit.text.startsWith("hit golden "))
@@ -5649,7 +5649,7 @@ test "the cache never selects: a part the selection map does not name is still l
     Io.writeFile(lists, $"{read(lists)}{row}\n".bytes) catch { assert false }
     // (a) a miss, `admitPasses` stores and a hit, the same answers for the unmapped bayan as for the mapped golden
     var answers = List<string>()
-    let parts: List<string> = ["golden", "bayan"]
+    let List<string> parts = ["golden", "bayan"]
     for part in parts {
         var seen = StrBuf()
         var lines = List<string>()
@@ -5692,18 +5692,18 @@ test "the cache never selects: a part the selection map does not name is still l
     let wrap = Path.combine(shared, "wrap/result-cache")
     let marks = Path.combine(shared, "ran")
     fresh(marks)
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_RESULT_CACHE_DIR"] = fix.store
     env["BAYAN_RESULT_CACHE"] = "on"
     env["TEST_SH_RESULT_CACHE"] = wrap
-    let stubVars: List<string> = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME", "TEST_SH_DOCS"]
+    let List<string> stubVars = ["TEST_SH_GOLDEN", "TEST_SH_BAYAN", "TEST_SH_PARITY", "TEST_SH_SCRIPTS", "TEST_SH_REPO", "TEST_SH_RUNTIME", "TEST_SH_DOCS"]
     for i in 0..partNames.length {
         write(shared, for: $"stub/{partNames[i]}", as: $"#!/bin/sh\n: > '{marks}/{partNames[i]}'\n")
         env[stubVars[i]] = Path.combine(shared, $"stub/{partNames[i]}")
     }
-    let modes: List<string> = ["+x", wrap, env["TEST_SH_GOLDEN"] ?? "", env["TEST_SH_BAYAN"] ?? "", env["TEST_SH_PARITY"] ?? "", env["TEST_SH_SCRIPTS"] ?? "", env["TEST_SH_REPO"] ?? "", env["TEST_SH_RUNTIME"] ?? "", env["TEST_SH_DOCS"] ?? ""]
+    let List<string> modes = ["+x", wrap, env["TEST_SH_GOLDEN"] ?? "", env["TEST_SH_BAYAN"] ?? "", env["TEST_SH_PARITY"] ?? "", env["TEST_SH_SCRIPTS"] ?? "", env["TEST_SH_REPO"] ?? "", env["TEST_SH_RUNTIME"] ?? "", env["TEST_SH_DOCS"] ?? ""]
     let _ = Io.run("chmod", modes.span) catch { panic("cannot run chmod") }
-    let testSh: List<string> = [Path.combine(root, "scripts/test.sh"), "--only", "bayan"]
+    let List<string> testSh = [Path.combine(root, "scripts/test.sh"), "--only", "bayan"]
     let r = t10Run("bash", by: testSh, as: env)
     var lookups = List<string>()
     for line in outLines(read(calls)) { lookups.append($"{line}") if line.startsWith("lookup ") }
@@ -5912,16 +5912,16 @@ test "L067: invariant: after a seeded sequence of store, lookup, admit, evict an
     let units = Path.combine(fix.repo, "units.tsv")
     let failed = Path.combine(fix.repo, "units-fail.tsv")
     barByOutcome("parity", from: units, as: failed, at: fix)
-    let ops: List<string> = ["store", "lookup", "admit", "evict", "clean"]
+    let List<string> ops = ["store", "lookup", "admit", "evict", "clean"]
     // seed 19's 30 steps store every part, the control `admitPasses` times, admit parity and clean the store
-    var seed: i64 = 19
+    var i64 seed = 19
     for step in 0..30 {
         seed = (seed * 1103515245 + 12345) % 2147483648
         let c = cases[seed % cases.length]
         seed = (seed * 1103515245 + 12345) % 2147483648
         let op = ops[seed % ops.length]
         var lines = List<string>()
-        var code: i32 = 0
+        var i32 code = 0
         if op == "store" {
             code = storePart(c.part, from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines)
         } else if op == "lookup" {
@@ -6026,10 +6026,10 @@ test "a size cap of 0 or not a whole number is a usage error, exit 2 (R22)" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_RESULT_CACHE_DIR"] = fix.store
     env["BAYAN_RESULT_CACHE_MAX_MB"] = "0"
-    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "store", "golden", Path.fullPath(Path.combine(fix.repo, "units.tsv")), Path.fullPath(fix.repo)]
+    let List<string> run = ["run", "tools/selfhost/result-cache.byn", "--", "store", "golden", Path.fullPath(Path.combine(fix.repo, "units.tsv")), Path.fullPath(fix.repo)]
     let r = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
@@ -6226,8 +6226,8 @@ test "concurrent stores on one store lose no pass and no bar, and none exits 2 (
     assert(storePart("runtime", from: units, at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
     // seven stores at once, three rounds: six passes and the runtime fail
     let script = "r=1\nwhile [ $r -le 3 ]; do\n  for p in golden bayan parity scripts repo runtime docs; do\n    u=$3; [ $p = runtime ] && u=$4\n    ( out=$(\"$1\" run tools/selfhost/result-cache.byn -- store $p \"$u\" \"$2\" 2>&1); echo \"$p $r exit $? $out\" ) &\n  done\n  wait\n  r=$((r + 1))\ndone\n"
-    let args: List<string> = ["-c", script, "sh", exe, repo, units, failed]
-    var env: Map<string, string?> = []
+    let List<string> args = ["-c", script, "sh", exe, repo, units, failed]
+    var Map<string, string?> env = []
     env["BAYAN_RESULT_CACHE_DIR"] = fix.store
     // the key names the stand-in driver, as the in-process stores and lookups do
     env["BAYAN_EXE"] = fix.exe
@@ -6274,10 +6274,10 @@ test "a v1 linked out of the store or into the checkout is refused by clean, sto
     write(outside, for: "parts/golden/keep.json", as: "kept\n")
     write(outside, for: "keep.txt", as: "kept\n")
     let v1 = Path.combine(fix.store, "v1")
-    let targets: List<string> = [outside, Path.fullPath(fix.repo)]
+    let List<string> targets = [outside, Path.fullPath(fix.repo)]
     for target in targets {
         fresh(fix.store)
-        let ln: List<string> = ["-s", target, v1]
+        let List<string> ln = ["-s", target, v1]
         let made = Io.run("ln", ln.span) catch { panic("ln") }
         assert(made.exitCode == 0)
         let refused = $"{v1} is a symlink; the result store holds no link (R21)"
@@ -6300,7 +6300,7 @@ test "a v1 linked out of the store or into the checkout is refused by clean, sto
     // a part folder linked out of the store is refused too
     fresh(fix.store)
     Io.createDirectory(Path.combine(v1, "parts")) catch { panic("parts") }
-    let ln: List<string> = ["-s", Path.combine(outside, "parts/golden"), partDirOf(fix.store, for: "golden")]
+    let List<string> ln = ["-s", Path.combine(outside, "parts/golden"), partDirOf(fix.store, for: "golden")]
     let made = Io.run("ln", ln.span) catch { panic("ln") }
     assert(made.exitCode == 0)
     var lines = List<string>()
@@ -6311,10 +6311,10 @@ test "a v1 linked out of the store or into the checkout is refused by clean, sto
     fresh(fix.store)
     Io.createDirectory(v1) catch { panic("v1") }
     write(outside, for: "staged/old.json", as: "an old file the sweep would remove\n")
-    let old: List<string> = ["-t", "200001010000", Path.combine(outside, "staged/old.json")]
+    let List<string> old = ["-t", "200001010000", Path.combine(outside, "staged/old.json")]
     let touched = Io.run("touch", old.span) catch { panic("touch") }
     assert(touched.exitCode == 0)
-    let tmpLink: List<string> = ["-s", Path.combine(outside, "staged"), Path.combine(v1, "tmp")]
+    let List<string> tmpLink = ["-s", Path.combine(outside, "staged"), Path.combine(v1, "tmp")]
     let linked = Io.run("ln", tmpLink.span) catch { panic("ln") }
     assert(linked.exitCode == 0)
     lines = List<string>()
@@ -6349,13 +6349,13 @@ CliRun cliRun(List<string> args) uses alloc, process, env {
 
 /// The `parse-trace <trace> <root>` CLI run.
 CliRun parseAt(string trace, at string root) uses alloc, process, env {
-    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "parse-trace", trace, root]
+    let List<string> run = ["run", "tools/selfhost/result-cache.byn", "--", "parse-trace", trace, root]
     return cliRun(run)
 }
 
 /// The `verify golden <trace> <root>` CLI run.
 CliRun verifyAt(string trace, at string root) uses alloc, process, env {
-    let run: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", trace, root]
+    let List<string> run = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", trace, root]
     return cliRun(run)
 }
 
@@ -7242,7 +7242,7 @@ test "a `..` after a link on disk, elsewhere in the checkout or entered through 
     let scratch = Path.fullPath(Path.combine("tmp", "t020-fold-scratch"))
     fresh(scratch)
     for dir in [away, scratch] {
-        let args: List<string> = ["-s", Path.combine(target, "a/b"), Path.combine(dir, "ln")]
+        let List<string> args = ["-s", Path.combine(target, "a/b"), Path.combine(dir, "ln")]
         let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
         assert(r.exitCode == 0)
     }
@@ -7269,7 +7269,7 @@ test "a checkout link after the last `..` is judged by its own name, as with no 
     let away = Path.fullPath(Path.combine("tmp", "t020-after"))
     fresh(away)
     Io.createDirectory(Path.combine(away, "x")) catch { panic("cannot make x") }
-    let args: List<string> = ["-s", Path.fullPath(Path.combine("tests", "cases")), Path.combine(away, "ln")]
+    let List<string> args = ["-s", Path.fullPath(Path.combine("tests", "cases")), Path.combine(away, "ln")]
     let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
     assert(r.exitCode == 0)
     for via in ["tmp/t020-after/ln", "tmp/t020-after/x/../ln"] {
@@ -7288,7 +7288,7 @@ test "a file or directory the part creates through a scratch link the trace did 
     fresh(scratch)
     let target = Path.fullPath(Path.combine("tmp", "t020-cr"))
     fresh(target)
-    let args: List<string> = ["-s", target, Path.combine(scratch, "ln")]
+    let List<string> args = ["-s", target, Path.combine(scratch, "ln")]
     let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
     assert(r.exitCode == 0)
     let t = traceFixture("t020-created-through", as: $"openat(AT_FDCWD, \"{scratch}/ln/f\", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3\nclose(3) = 0\nopenat(AT_FDCWD, \"{scratch}/ln/f\", O_RDONLY) = 3\nclose(3) = 0\nmkdir(\"{scratch}/ln/d\", 0755) = 0\nopenat(AT_FDCWD, \"{target}/d/x\", O_RDONLY) = 3\nclose(3) = 0\n")
@@ -7442,7 +7442,7 @@ string snapshotOf(string store, as string name) uses alloc, fs, process {
     let snap = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), $"{name}-snapshot"))
     fresh(snap)
     Io.removeDirectory(snap) catch {}
-    let args: List<string> = ["-R", store, snap]
+    let List<string> args = ["-R", store, snap]
     let r = Io.run("cp", args.span) catch { panic("cannot run cp") }
     assert(r.exitCode == 0)
     return snap
@@ -7627,7 +7627,7 @@ i32 main(ReadOnlySpan<string> argv) {
     if argv.length > 0 && (argv[0] == "stats" || argv[0] == "clean" || argv[0] == "evict") {
         let root = argv.length > 1 ? argv[1] : "."
         var lines = List<string>()
-        var code: i32 = 0
+        var i32 code = 0
         if argv[0] == "stats" {
             code = statsStore(root, as: storeDir(), to: ref lines)
         } else if argv[0] == "clean" {

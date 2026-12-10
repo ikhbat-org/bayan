@@ -16,7 +16,7 @@ string name(Color c) => c switch {
 }
 
 void main() {
-    let c: Color = .green
+    let Color c = .green
     print(name(c))
     print($"{c} {c == Color.green}")
     print($"{Planet.earth.mass}")

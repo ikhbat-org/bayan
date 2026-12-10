@@ -9,7 +9,7 @@ void show(ref List<string> lines) {
 }
 
 void main() {
-    var lines: List<string> = ["a", "b"]
+    var List<string> lines = ["a", "b"]
     show(ref lines)
     let copy = lines.copy()
     print($"{count(move lines)} {copy.length}")

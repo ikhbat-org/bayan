@@ -45,8 +45,8 @@ Options parseArgs(ReadOnlySpan<string> args) uses alloc fails UsageError {
 
 /// Prints the matching lines of one file and returns how many matched.
 i32 search(string text, by Options opts, as string name, to bool showName) uses console, alloc {
-    var found: i32 = 0
-    var number: i32 = 0
+    var i32 found = 0
+    var i32 number = 0
     for line in text.lines {
         number += 1
         if !opts.matches(line) {
@@ -64,14 +64,14 @@ i32 search(string text, by Options opts, as string name, to bool showName) uses 
 
 i32 main(ReadOnlySpan<string> args) uses console, alloc, fs fails UsageError {
     var list = args
-    let demo: string[4] = ["-n", "-i", "APPLE", "/tmp/book-18-fruit.txt"]
+    let string[4] demo = ["-n", "-i", "APPLE", "/tmp/book-18-fruit.txt"]
     if args.length == 0 {
         let text = "apple pie\nbanana\nGreen Apple\ncherry\n"
         Io.writeFile("/tmp/book-18-fruit.txt", text.bytes) catch { return 2 }
         list = demo.span
     }
     let opts = try parseArgs(list)
-    var total: i32 = 0
+    var i32 total = 0
     var failed = false
     for path in opts.files {
         let text = Io.readText(path) catch {

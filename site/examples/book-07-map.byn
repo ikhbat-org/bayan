@@ -11,6 +11,6 @@ void main() {
         print($"{e.key} -> {e.value}")
     }
     print($"{totals.remove("hafsa")} {totals.length}")
-    let seeded: Map<string, i32> = ["x": 1, "y": 2]
+    let Map<string, i32> seeded = ["x": 1, "y": 2]
     print($"{seeded.length}")
 }

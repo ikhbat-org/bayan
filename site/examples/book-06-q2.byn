@@ -1,3 +1,3 @@
-let x: i32? = null
-let y: i32? = 3
+let i32? x = null
+let i32? y = 3
 print($"{x ?? 7} {y ?? 7}")

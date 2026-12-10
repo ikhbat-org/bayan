@@ -4,7 +4,7 @@ import transport
 import workspace
 
 /// The exit code of a .NET process that ends on an unhandled exception.
-const unhandledExit: i32 = 134
+const i32 unhandledExit = 134
 
 /// A request: its message, `id` and `params` (the default element when missing).
 struct Request {
@@ -14,7 +14,7 @@ struct Request {
 }
 
 /// What a `NullReferenceException` says: a `GetString()!` that read a JSON null, used as a string.
-const nullReference: string = "Object reference not set to an instance of an object."
+const string nullReference = "Object reference not set to an instance of an object."
 
 /// The message loop: lifecycle requests, the document notifications, and `method not found` for the rest.
 public struct Server {
@@ -35,7 +35,7 @@ public struct Server {
         while true {
             // Each message is read, answered and dropped inside its own arena; what outlives it is copied into an arena of its own.
             using let arena = Arena()
-            var code: i32 = -1
+            var i32 code = -1
             provide allocator: arena {
                 code = step(ref rpc)
             }
@@ -279,7 +279,7 @@ public struct Server {
 
     /// Echoes the item back with its documentation filled in.
     void resolveCompletion(ref this, Request r) uses alloc, console fails transport.JsonUseError {
-        var doc: string? = null
+        var string? doc = null
         let d = try r.msg.find("data", at: r.params)
         if d is not null {
             let i = try tryInt32(r.msg, at: d)
@@ -365,9 +365,9 @@ public struct Server {
         var nul = List<i64>()
         var ext = List<bool>()
         var opened = List<i64>()
-        var nextPt: i64 = -1
-        var nextNul: i64 = -1
-        var elsePt: i64 = -1
+        var i64 nextPt = -1
+        var i64 nextNul = -1
+        var i64 elsePt = -1
         for k in 0..start {
             let tok = doc.tokens[k]
             let pendingPt = elsePt
@@ -419,7 +419,7 @@ public struct Server {
                     var j = k + 1
                     var term = true
                     var depth = 0
-                    var hit: i64 = -1
+                    var i64 hit = -1
                     var bad = false
                     while j < start && !(doc.tokens[j].kind is .newline or .eof) && !(depth == 0 && doc.isTextAt(j, as: "{")) {
                         let at = j + 2 * length - 1
@@ -468,7 +468,7 @@ public struct Server {
     string? optionalTake(ref this, workspace.Document doc, at i64 ti) uses alloc, fs {
         return null if ti < 2 || !(doc.tokens[ti - 2].kind is .ident)
         let name = doc.textOf(doc.tokens[ti - 2])
-        var r: workspace.SymbolRef? = null
+        var workspace.SymbolRef? r = null
         if ti >= 4 && doc.isTextAt(ti - 3, as: ".") {
             // A receiver the scan cannot type (`items[0].name`, `f().name`) gets no hover here.
             let outer = ws.typeOfReceiver(doc, at: ti - 4)
@@ -498,8 +498,8 @@ public struct Server {
         let offset = try offsetOf(r, at: at)
         let doc = ws.docs[at].full()
         let hit = symbolAt(doc, at: offset)
-        var tokStart: i64 = 0
-        var tokEnd: i64 = 0
+        var i64 tokStart = 0
+        var i64 tokEnd = 0
         var onKeyword = false
         var word = ""
         let ti = doc.tokenIndexAt(offset)
@@ -512,7 +512,7 @@ public struct Server {
                 word = doc.textOf(tok)
             }
         }
-        var md: string? = null
+        var string? md = null
         if hit is not null {
             let s = ws.symbol(hit, for: doc)
             var code = ""
@@ -616,11 +616,11 @@ public struct Server {
         if ti >= 0 && i64(doc.tokens[ti].start) >= offset {
             ti -= 1
         }
-        var depth: i64 = 0
-        var commas: i64 = 0
-        var open: i64 = -1
+        var i64 depth = 0
+        var i64 commas = 0
+        var i64 open = -1
         var i = ti
-        var steps: i64 = 0
+        var i64 steps = 0
         while i >= 0 && steps < 4096 {
             let t = doc.tokens[i]
             if t.kind is .newline {
@@ -657,8 +657,8 @@ public struct Server {
         }
 
         let name = doc.textOf(doc.tokens[open - 1])
-        var label: string? = null
-        var docs: string? = null
+        var string? label = null
+        var string? docs = null
         let hit = symbolAt(doc, at: i64(doc.tokens[open - 1].start))
         if hit is not null && ws.symbol(hit, for: doc).kind is .function {
             label = ws.symbol(hit, for: doc).detail
@@ -744,7 +744,7 @@ public struct Server {
         let query = q.utf16.copy()
         var w = try replyTo(r)
         w.writeStartArray(for: "result")
-        var n: i64 = 0
+        var i64 n = 0
         for e in ws.allSymbols() {
             let s = ws.docs[e.doc].symbol(e.sym)
             continue if query.length > 0 && !containsIgnoreCase(s.name, for: query.span)
@@ -850,7 +850,7 @@ public struct Server {
         let td = try msg.get("textDocument", at: p)
         let uri = try str(msg, at: try msg.get("uri", at: td))
         let dropped = isTooLarge(uri)
-        var doc: i64 = dropped ? -1 : ws.find(uri)
+        var i64 doc = dropped ? -1 : ws.find(uri)
         return if doc < 0 && !dropped
         let version = try msg.int32(try msg.get("version", at: td))
         for ch in try msg.items(try msg.get("contentChanges", at: p)) {
@@ -1007,7 +1007,7 @@ public struct Server {
 }
 
 /// `UriFormatException` for a string `Uri` cannot place.
-const invalidUri: string = "Invalid URI: The format of the URI could not be determined."
+const string invalidUri = "Invalid URI: The format of the URI could not be determined."
 
 /// `GetString()!` used as a string: a JSON null throws `NullReferenceException` where the C# first uses it (no effect comes between).
 string str(transport.JsonDocument msg, at transport.JsonElement e) uses alloc fails transport.JsonUseError {
@@ -1131,9 +1131,9 @@ struct Items {
     }
 }
 
-const attributeNames: string[7] = ["derive", "allow", "json", "sealed", "positional", "column", "link"]
+const string[7] attributeNames = ["derive", "allow", "json", "sealed", "positional", "column", "link"]
 
-const attributeDocs: string[7] = [
+const string[7] attributeDocs = [
     "Derives members: `@derive(equality)`.",
     "Silences a diagnostic; needs `because \"…\"`.",
     "JSON mapping options; `@json(expose)` needs `because \"…\"`.",
@@ -1170,7 +1170,7 @@ List<keywords.Member> builtinMembers(string? type) uses alloc {
 /// `type distinct Grams = i64 requires …` → `i64`.
 string? underlyingType(string detail) uses alloc {
     let s = detail.utf16.copy()
-    var eq: i64 = -1
+    var i64 eq = -1
     for i in 0..s.length {
         if s[i] == 0x3D {
             eq = i
@@ -1228,7 +1228,7 @@ i64 nameLength(indexer.IndexedSymbol s) => workspace.utf16Length(s.name) + (s.ki
 List<i64> splitParams(string label) uses alloc {
     var res = List<i64>()
     let s = label.utf16.copy()
-    var open: i64 = -1
+    var i64 open = -1
     for i in 0..s.length {
         if s[i] == 0x28 {
             open = i
@@ -1236,7 +1236,7 @@ List<i64> splitParams(string label) uses alloc {
         }
     }
     return res if open < 0
-    var depth: i64 = 0
+    var i64 depth = 0
     var start = open + 1
     var i = open
     while i < s.length {
@@ -1284,9 +1284,9 @@ bool startsWith(ReadOnlySpan<u16> s, as string prefix) {
 /// `Contains(query, OrdinalIgnoreCase)`, folding ASCII letters only.
 bool containsIgnoreCase(string name, for ReadOnlySpan<u16> query) uses alloc {
     let s = name.utf16.copy()
-    var i: i64 = 0
+    var i64 i = 0
     while i + query.length <= s.length {
-        var j: i64 = 0
+        var i64 j = 0
         while j < query.length && foldAscii(s[i + j]) == foldAscii(query[j]) {
             j += 1
         }

@@ -34,7 +34,7 @@ void server(move Receiver<string> ready, to move Sender<string> stop) {
             break
         }
         if request is null { break }
-        let s: string = request.trustUnchecked() because "the benchmark's own client"
+        let string s = request.trustUnchecked() because "the benchmark's own client"
         if s.startsWith("ping ") {
             print($"pong {s[5..s.length]}")
         } else if s == "quit" {
@@ -66,7 +66,7 @@ string? line(ref ChildReader r) {
         return null
     }
     if got is null { return null }
-    let s: string = got.trustUnchecked() because "the benchmark's own server"
+    let string s = got.trustUnchecked() because "the benchmark's own server"
     return s
 }
 
@@ -75,9 +75,9 @@ i64 at(ref List<i64> sorted, by i64 percent) {
 }
 
 i32 client(ReadOnlySpan<string> args) {
-    var runs: i64 = 1000
-    var warmup: i64 = 100
-    var k: i64 = 0
+    var i64 runs = 1000
+    var i64 warmup = 100
+    var i64 k = 0
     while k < args.length && args[k].startsWith("--") {
         if k + 1 >= args.length { return usage() }
         let n = i64.parse(args[k + 1]) catch {

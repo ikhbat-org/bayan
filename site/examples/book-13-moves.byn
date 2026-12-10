@@ -4,7 +4,7 @@ struct Batch {
 }
 
 i64 total(move List<i64> xs) {
-    var sum: i64 = 0
+    var i64 sum = 0
     for x in xs {
         sum += x
     }

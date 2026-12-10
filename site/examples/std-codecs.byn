@@ -1,7 +1,7 @@
 void main() fails Utf8Error, ParseError {
-    let bytes: u8[3] = [104, 105, 33]
+    let u8[3] bytes = [104, 105, 33]
     print(try Utf8.decode(bytes.span))
-    let bad: u8[2] = [104, 255]
+    let u8[2] bad = [104, 255]
     print(Utf8.tryDecode(bad.span) ?? "not valid UTF-8")
     print(Utf8.decode(bad.span, invalid: .replace))
     print($"{string.invalidUtf8At(bad.span) ?? -1}")

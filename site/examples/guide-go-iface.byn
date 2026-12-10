@@ -30,7 +30,7 @@ f64 total<T>(List<T> shapes) where T : IShape {
 }
 
 void main() {
-    let squares: List<Square> = [Square { side: 2.0 }, Square { side: 3.0 }]
+    let List<Square> squares = [Square { side: 2.0 }, Square { side: 3.0 }]
     print($"{total(squares)}")
     let r = Rect { w: 2.0, h: 5.0 }
     print($"{r.name} {r.area()}")

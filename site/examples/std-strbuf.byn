@@ -6,7 +6,7 @@ void main() {
     buf.insert(">", at: 0)
     print($"{buf.length}: {buf.view}")
     buf.clear()
-    var storage: u8[16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    var u8[16] storage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     var fixed = StrBuf(storage.mutableSpan())
     fixed.append("fits")
     print(fixed.finish())

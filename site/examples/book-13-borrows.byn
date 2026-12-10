@@ -1,5 +1,5 @@
 i64 sum(ReadOnlySpan<i64> xs) {
-    var total: i64 = 0
+    var i64 total = 0
     for x in xs {
         total += x
     }

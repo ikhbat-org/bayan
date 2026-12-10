@@ -3,7 +3,7 @@ struct Cart {
 
     // A noun with no arguments is a property.
     i32 total {
-        var sum: i32 = 0
+        var i32 sum = 0
         for p in prices {
             sum += p
         }
