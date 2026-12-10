@@ -731,6 +731,9 @@ List<semantics.StdSource>? goldenStd(string dir, through ref i32 exit) uses allo
 /// L022 (diag cases): DiagTests.cs:16: `DiagnosticRenderer.RenderAll` of the front end's diagnostics (and, for a `style-*` case, the style lints), with the path
 /// when the case is a subdirectory package: its `package.byn` names the package and bounds its capabilities, its `stdlib/` replaces the shipped std.
 string goldenDiag(string input) uses alloc, clock, console, fs {
+    if (goldenDepDiag(input) is { } text) {
+        return text
+    }
     let dir = Path.directoryName(Path.fullPath(input)) ?? ""
     let package = Path.fileName(dir) != "diag"
     let manifestPath = Path.combine(dir, "package.byn")
@@ -767,6 +770,71 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
     }
     var omitted: i64 = 0
     return semantics.renderAll(in c, from: in shown, by: package, until: 2147483647, to: ref omitted)
+}
+
+/// A `diag/dep-*` case (spec §19.2 path dependencies): `<case>/src/<entry>/main.byn` is the entry module of the project `<case>/`,
+/// compiled as `bayan check` compiles a project; any other `main.byn` below `<case>/` is compiled alone, as a file outside a project,
+/// by its nearest `package.byn`. The text is the dependency graph's diagnostics, then the compile's (none after a graph error), every
+/// path relative to the project or to the file's directory. Null for every other case.
+string? goldenDepDiag(string input) uses alloc, clock, fs {
+    let dir = Path.directoryName(Path.fullPath(input)) ?? ""
+    var top = dir
+    while (Path.directoryName(top) is { } up) {
+        break if Path.fileName(up) == "diag"
+        return null if up == top
+        top = up
+    }
+    return null unless Path.fileName(top).startsWith("dep-")
+    let entryParent = Path.directoryName(dir) ?? ""
+    let project = Path.fileName(entryParent) == "src" && Fs.fileExists(Path.combine(Path.directoryName(entryParent) ?? "", "package.byn"))
+    var root = Path.directoryName(entryParent) ?? ""
+    if !project {
+        let manifest = semantics.depNearestManifest(dir) ?? return null
+        root = Path.directoryName(manifest) ?? ""
+    }
+    let manifestPath = Path.combine(root, "package.byn")
+    let m = semantics.manifestRead(manifestPath) catch return "unreadable package.byn"
+    if semantics.manifestErrorCount(in m) > 0 {
+        return goldenManifestDiags(manifestPath, by: in m.diagnostics)
+    }
+    let none = List<semantics.DepOverride>()
+    let script: string? = project ? null : dir
+    let g = semantics.depGraph(root, from: in m, by: in none, through: in none, scriptDir: script, base: project ? root : dir)
+    var omitted: i64 = 0
+    var text = StrBuf()
+    if g.diagnostics.length > 0 {
+        let dc = semantics.depDiagCtx(in g)
+        text.append(semantics.renderAll(in dc, from: in dc.diagnostics, by: true, until: 2147483647, to: ref omitted))
+    }
+    return text.finish() if semantics.depBlocking(in g, revStops: false)
+    var c = semantics.t26EmptyCtx()
+    if project {
+        var caps: List<string>? = null
+        if (m.capabilities is { } listed) {
+            caps = goldenStrings(in listed)
+        }
+        let options = GoldenOptions {
+            library: m.kind == .lib,
+            capabilities: move caps,
+            packageName: m.name,
+            packages: semantics.depCtxPackages(in g),
+        }
+        c = semantics.fromProject(root, for: Path.fileName(dir), by: in options)
+    } else {
+        let options = GoldenOptions { packages: semantics.depCtxPackages(in g) }
+        c = goldenCompile(input, by: in options)
+    }
+    text.append(semantics.renderAll(in c, from: in c.diagnostics, by: true, until: 2147483647, to: ref omitted))
+    return text.finish()
+}
+
+/// A copy of `xs`.
+List<string> goldenStrings(in List<string> xs) uses alloc {
+    var list = List<string>()
+    for x in xs {
+        list.append(x)
+    }
+    return list
 }
 
 /// ManifestTests.cs:16: the manifest's diagnostics rendered, or the fields it read when there are none. Those fields are `name`, `version`, `edition`, `kind`,

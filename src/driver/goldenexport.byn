@@ -9,7 +9,7 @@
 // for its directory), else at the scratch root; several entries each at the named path of its name. The driver `$BAYAN_EXE` runs in the case's
 // `cwd` (else the scratch root), with `goldenEnv` and the case's `env` (`NAME=value`, or a bare `NAME` unset); the scratch directory reads back
 // as `<repo>` in what it prints, and the case's `compare` word picks what is compared and how it is masked, each as its C# call site does.
-// `links` and `modes` are read for the SelfhostDefault and SelfhostDriver classes, `env.git` for the SelfhostDefault ones (see `goldenCliStage`, `goldenCli`); `probe` and `expected.tree`, `expected.inputs` and `expected.names` are not read here.
+// `links` and `modes` are read for the SelfhostDefault and SelfhostDriver classes, `env.git` for the SelfhostDefault and Dep ones (see `goldenCliStage`, `goldenCli`); `probe` and `expected.tree`, `expected.inputs` and `expected.names` are not read here.
 //
 // The other exported kinds (`emit-c`, `sem`, and `lex` and `parse` class directories) ran per-class harness programs the cases do not name
 // (T17b2a); each class directory is one skipped result, "unsupported kind", until T17b2b.
@@ -1669,7 +1669,8 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
     let gitBin = $"{scratch}-bin"
     let host = targetHost() ?? ""
     var ccDir = ""
-    if cls.startsWith("SelfhostDefault") {
+    // the Dep classes (path dependencies, spec §19.3) stand a fake `git` in for the rev check the same way
+    if cls.startsWith("SelfhostDefault") || cls.startsWith("Dep") {
         failure = goldenCliBin(dir, at: gitBin)
         return $"{dir}\n{failure}" if failure != ""
     }

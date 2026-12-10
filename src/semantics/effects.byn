@@ -318,7 +318,16 @@ void analyzeEffects(ref Ctx c) {
         }
         var bounded = false
         var allowed = List<string>()
-        if (c.capabilities is { } caps) {
+        // Spec §14, §19.2: with packages, each function is bounded by its own package's list.
+        var packageName = c.packageName
+        if c.packages.length > 0 {
+            let p = c.modules[c.files[file].module].package
+            packageName = c.packages[p].name
+            if (c.packages[p].capabilities is { } caps) {
+                bounded = true
+                allowed = copyStrings(in caps)
+            }
+        } else if (c.capabilities is { } caps) {
             bounded = true
             allowed = copyStrings(in caps)
         }
@@ -339,7 +348,7 @@ void analyzeEffects(ref Ctx c) {
                 }
             }
             t23SortBySpan(ref over)
-            let package = c.packageName == "" ? "main" : c.packageName
+            let package = packageName == "" ? "main" : packageName
             for u in over {
                 report(
                     ref c,

@@ -55,6 +55,15 @@ project), a script (a file starting with `#!`), or a file or directory of
 `.byn` files.
 """
 
+/// The path dependency options of `build`, `run`, `check` and `test` (spec §19.2).
+const depsHelp: string = """
+  --dep <name>=<path>  read the dependency <name> from <path> (absolute)
+                       instead of its `path`; repeatable
+  --dep-unpinned <name>
+                       skip the `rev` check of <name> while you work on both;
+                       repeatable
+"""
+
 /// The options of `check`, `types`, `build`, `run` and `test`, and their exit codes.
 const compileHelp: string = """
   --all                show every error instead of the first 20 (JSON is never
@@ -96,6 +105,7 @@ string? commandHelp(string command) uses alloc {
     var body = ""
     var compile = false
     var path = false
+    var deps = false
     switch command {
         case "new" or "init":
             let usage = command == "new" ? "new <name>" : "init [<dir>]"
@@ -104,6 +114,7 @@ string? commandHelp(string command) uses alloc {
         case "build":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan build [<path>] [options]
 
@@ -124,6 +135,7 @@ Options:
         case "run":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan run [<path>] [options] [-- <program args>]
        bayan <script>.byn [<program args>]
@@ -148,6 +160,7 @@ Options:
         case "test":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan test [<path>] [options]
 
@@ -176,6 +189,7 @@ Options:
         case "check":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan check [<path>] [options]
 
@@ -304,12 +318,30 @@ Options:
                        (with zig cc; other C compilers get no -mcpu flag)
   --force              rebuild an existing version
   --allow-dirty        build from a dirty git tree
+  --dep <name>=<path>  read the dependency <name> from <path> (absolute); its
+                       `rev` is still checked; repeatable
+"""
+        case "deps":
+            body = """
+Usage: bayan deps [<path>] [options]
+
+Print each dependency of the package <path> is in (default: the current
+directory), transitive ones included, once, as a `name path rev` line (`-`
+without a rev), for setup scripts. A dependency whose directory is not there
+yet is listed and not followed, so it can run again after each clone.
+
+Options:
+  --dep <name>=<path>  read the dependency <name> from <path> (absolute);
+                       repeatable
 """
         default:
             return null
     }
     var text = StrBuf()
     text.append(body)
+    if deps {
+        text.append($"\n{depsHelp}")
+    }
     if compile {
         text.append($"\n{compileHelp}")
     }
@@ -407,6 +439,8 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return scaffoldNew(newArgs.span)
         case "dist":
             return distCommand(in kept, by: ref d)
+        case "deps":
+            return depsCommand(in kept, by: in d)
         case "cache":
             return cacheCommand(kept)
         case "clean":

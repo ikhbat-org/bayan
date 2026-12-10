@@ -152,7 +152,7 @@ public T26Options? t26ParseBuildOptions(in List<string> args, bool allowSpans) u
 }
 
 /// A `Ctx` with nothing in it, standing for C#'s `null` `Compiled`.
-Ctx t26EmptyCtx() => Ctx {
+public Ctx t26EmptyCtx() uses alloc => Ctx {
     files: List<SourceFile>(),
     modules: List<Mod>(),
     diagnostics: List<Diag>(),
@@ -168,7 +168,8 @@ public Ctx t26Compile(
     to ref List<T26Reported> reported,
     through ref bool ok,
     bool includeTests = false,
-    bool styleLints = false
+    bool styleLints = false,
+    in DepGraph? deps = null
 ) uses alloc, clock, console, fs {
     ok = false
     let manifestPath = t11Combine(o.path, by: "package.byn")
@@ -198,17 +199,33 @@ public Ctx t26Compile(
         if (manifest.capabilities is { } caps) {
             capabilities = copyStrings(in caps)
         }
+        // Spec §19.2: the driver hands in the graph it checked the `rev`s of; another caller reads one with no overrides.
+        var packages = List<DepPackage>()
+        var depsFailed = false
+        if (deps is { } g) {
+            t26ReportDeps(in o, by: in symbols, for: in g, to: ref reported)
+            return t26EmptyCtx() if depBlocking(in g, revStops: false)
+            depsFailed = depBlocking(in g)
+            packages = depCtxPackages(in g)
+        } else {
+            let none = List<DepOverride>()
+            let read = depGraph(root, from: in manifest, by: in none, through: in none)
+            t26ReportDeps(in o, by: in symbols, for: in read, to: ref reported)
+            return t26EmptyCtx() if depBlocking(in read)
+            packages = depCtxPackages(in read)
+        }
         let options = CompilationOptions {
             includeTests: includeTests,
             library: manifest.kind == .lib,
             capabilities: move capabilities,
             packageName: manifest.name,
             target: o.target,
+            packages: move packages,
         }
         var c = fromProject(root, for: entry, by: in options)
         c.manifest = move manifest
         t26Report(in o, by: in symbols, for: ref c, to: ref reported)
-        ok = !t11HasErrors(in c)
+        ok = !t11HasErrors(in c) && !depsFailed
         if styleLints && ok {
             ok = t26StyleLints(o, by: symbols, for: c, to: ref reported)
         }
@@ -333,13 +350,13 @@ public void t26Report(in T26Options o, by in T26Symbols symbols, for ref Ctx c, 
 
 /// CliApp.cs:298 `Report` for a manifest's diagnostics. They have no file (Q565), so they render against
 /// a `Ctx` holding the manifest's text as file 0, named `package.byn` as `Manifest.Read` names it.
-void t26ReportManifest(
+public void t26ReportManifest(
     in T26Options o,
     by in T26Symbols symbols,
     for in Manifest m,
     at string path,
     to ref List<T26Reported> reported
-) {
+) uses alloc, console, fs {
     return if m.diagnostics.length == 0
     var c = t26EmptyCtx()
     let text = Io.readFile(path) catch List<u8>()
@@ -365,6 +382,41 @@ void t26ReportManifest(
         c.diagnostics.append(move copy)
     }
     t26Report(in o, by: in symbols, for: ref c, to: ref reported)
+}
+
+/// The diagnostics of a dependency graph (spec §19.2), each in the `package.byn` or `package.local.byn` it names, rendered as
+/// `t26Report` renders a compilation's.
+public void t26ReportDeps(in T26Options o, by in T26Symbols symbols, for in DepGraph g, to ref List<T26Reported> reported)
+        uses alloc, console {
+    return if g.diagnostics.length == 0
+    var c = depDiagCtx(in g)
+    t26Report(in o, by: in symbols, for: ref c, to: ref reported)
+}
+
+/// A `Ctx` holding the files of `g` (each `package.byn` and `package.local.byn` it read) and its diagnostics, to render them.
+public Ctx depDiagCtx(in DepGraph g) uses alloc {
+    var c = t26EmptyCtx()
+    for f in g.files {
+        let empty = List<u8>()
+        var p = parser.Parser.create(
+            lexer.lex(lexer.SourceText.create(f.path, from: move empty), by: lexer.Keywords.build()),
+        )
+        let unit = parser.parseCompilationUnit(ref p)
+        c.files.append(
+            SourceFile {
+                path: f.path,
+                displayPath: f.path,
+                text: f.text.copy(),
+                unit: move unit,
+                imports: Map<string, i64>(),
+                plainImports: List<string>(),
+            },
+        )
+    }
+    for d in g.diagnostics {
+        c.diagnostics.append(t10CopyDiag(in d))
+    }
+    return c
 }
 
 /// CliApp.cs:362 `IsScript`: a file whose first two bytes are `#!`.

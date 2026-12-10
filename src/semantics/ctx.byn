@@ -75,6 +75,8 @@ public struct Mod {
     public string                    directory    = ""
     /// The name used in emitted C identifiers (the C# `ModuleSymbol.CName`).
     public string                    cName        = ""
+    /// Its package: an index into `Ctx.packages` (spec §19.2); 0 when the compile has none.
+    public i64                       package      = 0
     /// Named types by their declared name (the C# `ModuleSymbol.Types`).
     public Map<string, Type>         types        = []
     /// Functions by name; one name may be overloaded (the C# `ModuleSymbol.Functions`).
@@ -603,6 +605,8 @@ public struct Ctx {
     // ── T11 state
     /// C# `PackageRoot`: imports resolve under it.
     public string                   packageRoot     = ""
+    /// The packages of a compile with path dependencies (spec §19.2, `CompilationOptions.packages`); empty outside a package.
+    public List<DepPackage>         packages        = []
     /// C# `DisplayRoot`: imported files are named relative to it.
     public string                   displayRoot     = ""
     /// A project's `src/<entry>/`: `import <entry>` resolves to the entry module, not a second copy of it.

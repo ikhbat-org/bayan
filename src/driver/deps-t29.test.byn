@@ -1,0 +1,308 @@
+// Path dependencies (spec §19.2, §21.4) through the driver `$BAYAN_EXE`, in `Test.tempDir()` (git kept out of this checkout's work tree by
+// `GIT_CEILING_DIRECTORIES`) with real
+// git repositories: the `rev` check, `--dep-unpinned` and `BAYAN_DEPS_UNPINNED`, the overrides `--dep`, `BAYAN_DEPS` and
+// `package.local.byn`, `dist`'s refusals and record, the build key, the script walk's stop at a repository root, `bayan test` never reading a
+// dependency's tests, and `bayan deps`. Each assertion names a diagnostic code, an exit code or a printed line the driver wrote at the
+// commit that added the test.
+
+/// `git -C <dir> <args>` with a fixed author; its exit code.
+i32 depT29Git(string dir, by List<string> args) uses alloc, process {
+    var all: List<string> = ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
+    for a in args {
+        all.append(a)
+    }
+    let r = Io.run("git", all.span, timeout: Milliseconds(60000)) catch return -1
+    return r.exitCode
+}
+
+/// `git -C <dir> rev-parse HEAD`.
+string depT29Head(string dir) uses alloc, process {
+    let all: List<string> = ["-C", dir, "rev-parse", "HEAD"]
+    let r = Io.run("git", all.span, timeout: Milliseconds(60000)) catch return ""
+    return $"{r.stdout.trimmed()}"
+}
+
+/// The library `local/lawh` at `<root>/lawh` (`kit.ui`, `kit.text`, its entry module, a failing test block and `tests/`), a git repository
+/// with one commit tagged `v1` and a branch `br`; and the app `local/midad` at `<root>/midad` depending on it with `dep` as the `Dep`'s
+/// extra fields (e.g. `, rev: "v1"`).
+void depT29Fixture(string root, by string dep) uses alloc, fs, process {
+    let lawh = Path.combine(root, "lawh")
+    goldenWrite(lawh, for: "package.byn", as: "Package {\n    name: \"local/lawh\",\n    version: \"0.1.0\",\n    kind: .lib,\n}\n")
+    goldenWrite(lawh, for: "src/lawh/lawh.byn", as: "public string hello() uses alloc => \"lawh\"\n\ntest \"lawh fails\" {\n    assert 1 == 2\n}\n")
+    goldenWrite(lawh, for: "src/kit/text/text.byn", as: "public string bracket(string s) uses alloc => $\"[{s}]\"\n")
+    goldenWrite(
+        lawh,
+        for: "src/kit/ui/ui.byn",
+        as: "import kit.text\n\npublic struct Button {\n    public string label\n}\n\npublic string render(Button b) uses alloc => text.bracket(b.label)\n\ntest \"lawh ui block\" {\n    assert 1 == 2\n}\n",
+    )
+    goldenWrite(lawh, for: "src/kit/ui/ui.test.byn", as: "test \"lawh ui file\" {\n    assert 1 == 2\n}\n")
+    goldenWrite(lawh, for: "tests/lawh.test.byn", as: "test \"lawh tests dir\" {\n    assert 1 == 2\n}\n")
+    goldenWrite(lawh, for: ".gitignore", as: "*.log\n")
+    assert depT29Git(lawh, by: ["init", "-q"]) == 0
+    assert depT29Git(lawh, by: ["add", "-A"]) == 0
+    assert depT29Git(lawh, by: ["commit", "-qm", "one"]) == 0
+    assert depT29Git(lawh, by: ["tag", "v1"]) == 0
+    assert depT29Git(lawh, by: ["branch", "br"]) == 0
+    let midad = Path.combine(root, "midad")
+    goldenWrite(
+        midad,
+        for: "package.byn",
+        as: $"Package {{\n    name: \"local/midad\",\n    version: \"0.1.0\",\n    deps: [Dep {{ name: \"local/lawh\", path: \"../lawh\"{dep} }}],\n}}\n",
+    )
+    goldenWrite(midad, for: "src/app/main.byn", as: "import lawh.kit.ui\n\nprint(ui.render(Button { label: \"ok\" }))\n")
+    goldenWrite(midad, for: "tests/app.test.byn", as: "test \"midad works\" {\n    assert 1 == 1\n}\n")
+}
+
+/// The driver run with `args` in `dir`, with `goldenEnv` plus `extra`.
+GoldenOutcome depT29Run(string dir, by List<string> args, Map<string, string?>? extra = null) uses alloc, clock, env, fs, process {
+    var failure = ""
+    let exe = goldenExe(through: ref failure)
+    assert failure == ""
+    var env = goldenEnv()
+    // git looks no higher than the test's directory, which is inside this checkout's work tree
+    env["GIT_CEILING_DIRECTORIES"] = dir
+    if (extra is { } more) {
+        for (k, v) in more {
+            env[k] = v
+        }
+    }
+    let o = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    assert failure == ""
+    return o
+}
+
+test "deps t29: a tag and its full sha pass, print the commit, and run the program" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let head = depT29Head(Path.combine(root, "lawh"))
+    let run = depT29Run(root, by: ["run", "midad"])
+    assert run.exitCode == 0 && run.stdout == "[ok]\n"
+    assert run.stderr.contains($"bayan: dep local/lawh at {head} (v1)\n")
+    // `run` prints the commit only when the build cache misses
+    let again = depT29Run(root, by: ["run", "midad"])
+    assert again.exitCode == 0 && again.stdout == "[ok]\n" && !again.stderr.contains("bayan: dep ")
+    // `build` prints it every time, cache hit or not
+    let built = depT29Run(root, by: ["build", "midad"])
+    assert built.exitCode == 0 && built.stderr.contains($"bayan: dep local/lawh at {head} (v1)\n")
+    goldenWrite(root, for: "midad/package.byn", as: $"Package {{ name: \"local/midad\", version: \"0.1.0\", deps: [Dep {{ name: \"local/lawh\", path: \"../lawh\", rev: \"{head}\" }}] }}\n")
+    let sha = depT29Run(root, by: ["build", "midad"])
+    assert sha.exitCode == 0 && sha.stderr.contains($"bayan: dep local/lawh at {head} ({head})\n")
+}
+
+test "deps t29: a branch name, a abbreviated sha and another commit fail the rev check" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"br\"")
+    let branch = depT29Run(root, by: ["build", "midad"])
+    assert branch.exitCode == 1 && branch.stderr.contains("error BYN2864: `local/lawh` has no tag or commit `br` at `../lawh`")
+    let head = depT29Head(Path.combine(root, "lawh"))
+    goldenWrite(root, for: "midad/package.byn", as: $"Package {{ name: \"local/midad\", version: \"0.1.0\", deps: [Dep {{ name: \"local/lawh\", path: \"../lawh\", rev: \"{head[0..7]}\" }}] }}\n")
+    let abbreviated = depT29Run(root, by: ["build", "midad"])
+    assert abbreviated.exitCode == 1 && abbreviated.stderr.contains("error BYN2864:")
+    goldenWrite(root, for: "midad/package.byn", as: "Package { name: \"local/midad\", version: \"0.1.0\", deps: [Dep { name: \"local/lawh\", path: \"../lawh\", rev: \"v1\" }] }\n")
+    let lawh = Path.combine(root, "lawh")
+    goldenWrite(lawh, for: "src/kit/text/more.byn", as: "public i64 more() => 1\n")
+    assert depT29Git(lawh, by: ["add", "-A"]) == 0
+    assert depT29Git(lawh, by: ["commit", "-qm", "two"]) == 0
+    for command in ["build", "run", "test"] {
+        let moved = depT29Run(root, by: [command, "midad"])
+        assert moved.exitCode == 1 && moved.stderr.contains("error BYN2865: `local/lawh` at `../lawh` is at ")
+    }
+    // `check` reports it and goes on to the rest of the package's diagnostics
+    goldenWrite(root, for: "midad/src/app/main.byn", as: "import lawh.kit.ui\n\nlet x: i64 = \"no\"\n")
+    let reportedCheck = depT29Run(root, by: ["check", "midad"])
+    assert reportedCheck.exitCode == 1 && reportedCheck.stderr.contains("error BYN2865:") && reportedCheck.stderr.contains("error BYN2202:")
+}
+
+test "deps t29: changed, untracked and ignored files under src or package.byn fail the rev check; others do not" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    // outside `package.byn` and `src/`: passes
+    goldenWrite(lawh, for: "demo/scratch.byn", as: "let x = 1\n")
+    goldenWrite(lawh, for: "tests/lawh.test.byn", as: "test \"changed\" {\n}\n")
+    assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
+    for change in ["src/kit/ui/extra.byn", "src/kit/ui/notes.log", "package.byn", "src/kit/text/text.byn"] {
+        let path = Path.combine(lawh, change)
+        let old = Io.readFile(path) catch List<u8>()
+        goldenWrite(lawh, for: change, as: change == "package.byn" ? "Package { name: \"local/lawh\", version: \"0.1.1\", kind: .lib }\n" : "// changed\npublic i64 changed() => 1\n")
+        let dirty = depT29Run(root, by: ["build", "midad"])
+        assert dirty.exitCode == 1 && dirty.stderr.contains("error BYN2866: `local/lawh` at `../lawh` has changed, untracked or ignored files")
+        if old.length > 0 {
+            Io.writeFile(path, old.span) catch { panic("restore") }
+        } else {
+            t3RemoveEntry(path)
+        }
+    }
+    assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
+}
+
+test "deps t29: a pinned dependency outside a work tree fails; --dep-unpinned and BAYAN_DEPS_UNPINNED skip the check" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    goldenWrite(lawh, for: "src/kit/ui/extra.byn", as: "public i64 extra() => 1\n")
+    let flag = depT29Run(root, by: ["run", "--dep-unpinned", "local/lawh", "midad"])
+    assert flag.exitCode == 0 && flag.stdout == "[ok]\n"
+    assert flag.stderr == "bayan: warning: dep local/lawh is unpinned; rev v1 is not checked\n"
+    let env = depT29Run(root, by: ["build", "midad"], extra: ["BAYAN_DEPS_UNPINNED": "local/other;local/lawh"])
+    assert env.exitCode == 0 && env.stderr.contains("bayan: warning: dep local/lawh is unpinned; rev v1 is not checked\n")
+    let unknown = depT29Run(root, by: ["build", "--dep-unpinned", "local/other", "midad"])
+    assert unknown.exitCode == 2 && unknown.stderr == "bayan: --dep-unpinned `local/other` names no dependency with a rev\n"
+    t9DeleteTree(Path.combine(lawh, ".git")) catch { panic("remove .git") }
+    let bare = depT29Run(root, by: ["build", "midad"])
+    assert bare.exitCode == 1 && bare.stderr.contains("error BYN2867: `local/lawh` pins `rev: \"v1\"`, but `../lawh` is not in a git work tree")
+}
+
+test "deps t29: two pins of one package to different commits conflict; a tag and its sha agree" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let lawh = Path.combine(root, "lawh")
+    let first = depT29Head(lawh)
+    goldenWrite(lawh, for: "src/kit/text/more.byn", as: "public i64 more() => 1\n")
+    assert depT29Git(lawh, by: ["add", "-A"]) == 0
+    assert depT29Git(lawh, by: ["commit", "-qm", "two"]) == 0
+    assert depT29Git(lawh, by: ["tag", "v2"]) == 0
+    // midad pins v2; qalam (a library midad depends on) pins v1
+    goldenWrite(root, for: "qalam/package.byn", as: "Package { name: \"local/qalam\", version: \"0.1.0\", kind: .lib, deps: [Dep { name: \"local/lawh\", path: \"../lawh\", rev: \"v1\" }] }\n")
+    goldenWrite(root, for: "qalam/src/qalam/qalam.byn", as: "public i64 q() => 1\n")
+    goldenWrite(root, for: "midad/package.byn", as: "Package { name: \"local/midad\", version: \"0.1.0\", deps: [Dep { name: \"local/lawh\", path: \"../lawh\", rev: \"v2\" }, Dep { name: \"local/qalam\", path: \"../qalam\" }] }\n")
+    let conflict = depT29Run(root, by: ["build", "midad"])
+    assert conflict.exitCode == 1
+    assert conflict.stderr.contains("error BYN2863: `local/lawh` is pinned to `v2` in `package.byn` and to `v1` in")
+    assert conflict.stderr.contains("`../qalam/package.byn`, which are different commits")
+    goldenWrite(root, for: "qalam/package.byn", as: $"Package {{ name: \"local/qalam\", version: \"0.1.0\", kind: .lib, deps: [Dep {{ name: \"local/lawh\", path: \"../lawh\", rev: \"{depT29Head(lawh)}\" }}] }}\n")
+    let agree = depT29Run(root, by: ["build", "midad"])
+    assert agree.exitCode == 0 && first != depT29Head(lawh)
+}
+
+test "deps t29: --dep, BAYAN_DEPS and package.local.byn override the path, strongest first" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: "")
+    // three copies of lawh, each printing its own name
+    for name in ["flag", "env", "local"] {
+        let copy = Path.combine(root, name)
+        goldenWrite(copy, for: "package.byn", as: "Package { name: \"local/lawh\", version: \"0.1.0\", kind: .lib }\n")
+        goldenWrite(copy, for: "src/kit/ui/ui.byn", as: $"public struct Button {{\n    public string label\n}}\n\npublic string render(Button b) => \"{name}\"\n")
+    }
+    let flag = $"local/lawh={Path.combine(root, "flag")}"
+    let env: Map<string, string?> = ["BAYAN_DEPS": $"local/other=/nowhere;local/lawh={Path.combine(root, "env")}"]
+    goldenWrite(root, for: "midad/package.local.byn", as: "LocalPackage { deps: [\"local/lawh\": \"../local\", \"local/unused\": \"../gone\"] }\n")
+    assert depT29Run(root, by: ["run", "midad"]).stdout == "local\n"
+    assert depT29Run(root, by: ["run", "midad"], extra: env).stdout == "env\n"
+    assert depT29Run(root, by: ["run", "--dep", flag, "midad"], extra: env).stdout == "flag\n"
+    // a path holding `=` is split at the first `=`
+    goldenWrite(root, for: "a=b/package.byn", as: "Package { name: \"local/lawh\", version: \"0.1.0\", kind: .lib }\n")
+    goldenWrite(root, for: "a=b/src/kit/ui/ui.byn", as: "public struct Button {\n    public string label\n}\n\npublic string render(Button b) => \"equals\"\n")
+    let equals: Map<string, string?> = ["BAYAN_DEPS": $"local/lawh={Path.combine(root, "a=b")}"]
+    assert depT29Run(root, by: ["run", "midad"], extra: equals).stdout == "equals\n"
+    // the name is still reportedCheck at the override path
+    let wrong = depT29Run(root, by: ["run", "--dep", $"local/lawh={Path.combine(root, "midad")}", "midad"])
+    assert wrong.exitCode == 1 && wrong.stderr.contains("error BYN2852:")
+    let relative = depT29Run(root, by: ["run", "--dep", "local/lawh=../flag", "midad"])
+    assert relative.exitCode == 2 && relative.stderr == "bayan: the --dep path for `local/lawh` must be absolute\n"
+    let malformed = depT29Run(root, by: ["run", "--dep", "local/lawh", "midad"])
+    assert malformed.exitCode == 2 && malformed.stderr == "bayan: --dep expects <name>=<path>, got `local/lawh`\n"
+    let unused = depT29Run(root, by: ["run", "--dep", "local/other=/x", "midad"])
+    assert unused.exitCode == 2 && unused.stderr == "bayan: --dep `local/other` names no dependency of this build\n"
+    let bad: Map<string, string?> = ["BAYAN_DEPS": "local/lawh=relative/path"]
+    let badEnv = depT29Run(root, by: ["run", "midad"], extra: bad)
+    assert badEnv.exitCode == 2 && badEnv.stderr == "bayan: BAYAN_DEPS entry `local/lawh=relative/path` must be <name>=<absolute path without ;>\n"
+}
+
+test "deps t29: an override reaches a transitive Dep, and a dependency's own package.local.byn is not read" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: "")
+    goldenWrite(root, for: "qalam/package.byn", as: "Package { name: \"local/qalam\", version: \"0.1.0\", kind: .lib }\n")
+    goldenWrite(root, for: "qalam/src/qalam/qalam.byn", as: "public string q() => \"qalam\"\n")
+    goldenWrite(root, for: "qalam2/package.byn", as: "Package { name: \"local/qalam\", version: \"0.1.0\", kind: .lib }\n")
+    goldenWrite(root, for: "qalam2/src/qalam/qalam.byn", as: "public string q() => \"qalam2\"\n")
+    goldenWrite(root, for: "lawh/package.byn", as: "Package { name: \"local/lawh\", version: \"0.1.0\", kind: .lib, deps: [Dep { name: \"local/qalam\", path: \"../qalam\" }] }\n")
+    goldenWrite(root, for: "lawh/src/kit/ui/ui.byn", as: "import qalam.qalam\n\npublic struct Button {\n    public string label\n}\n\npublic string render(Button b) => qalam.q()\n")
+    goldenWrite(root, for: "lawh/package.local.byn", as: "LocalPackage { deps: [\"local/qalam\": \"../nowhere\"] }\n")
+    assert depT29Run(root, by: ["run", "midad"]).stdout == "qalam\n"
+    assert depT29Run(root, by: ["run", "--dep", $"local/qalam={Path.combine(root, "qalam2")}", "midad"]).stdout == "qalam2\n"
+}
+
+test "deps t29: package.local.byn must be ignored by git inside a work tree" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: "")
+    goldenWrite(root, for: "lawh2/package.byn", as: "Package { name: \"local/lawh\", version: \"0.1.0\", kind: .lib }\n")
+    goldenWrite(root, for: "lawh2/src/kit/ui/ui.byn", as: "public struct Button {\n    public string label\n}\n\npublic string render(Button b) => \"two\"\n")
+    goldenWrite(root, for: "midad/package.local.byn", as: "LocalPackage { deps: [\"local/lawh\": \"../lawh2\"] }\n")
+    // outside a work tree: read
+    assert depT29Run(root, by: ["run", "midad"]).stdout == "two\n"
+    let midad = Path.combine(root, "midad")
+    assert depT29Git(midad, by: ["init", "-q"]) == 0
+    let tracked = depT29Run(root, by: ["run", "midad"])
+    assert tracked.exitCode == 1 && tracked.stderr.contains("error BYN2868: `package.local.byn` is not ignored by git")
+    goldenWrite(midad, for: ".gitignore", as: "/package.local.byn\n")
+    assert depT29Run(root, by: ["run", "midad"]).stdout == "two\n"
+}
+
+test "deps t29: dist needs every Dep pinned, refuses package.local.byn and skipped checks, and records each commit" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: "")
+    let midad = Path.combine(root, "midad")
+    let unpinned = depT29Run(root, by: ["dist", "--allow-dirty", "midad"])
+    assert unpinned.exitCode == 2 && unpinned.stderr == "bayan: dist: `local/lawh` has no rev; dist needs every dependency pinned\n"
+    goldenWrite(root, for: "midad/package.byn", as: "Package { name: \"local/midad\", version: \"0.1.0\", deps: [Dep { name: \"local/lawh\", path: \"../lawh\", rev: \"v1\" }] }\n")
+    let skipped = depT29Run(root, by: ["dist", "--allow-dirty", "--dep-unpinned", "local/lawh", "midad"])
+    assert skipped.exitCode == 2 && skipped.stderr.contains("bayan: dist: the rev check of `local/lawh` is skipped")
+    let skippedEnv = depT29Run(root, by: ["dist", "--allow-dirty", "midad"], extra: ["BAYAN_DEPS_UNPINNED": "local/lawh"])
+    assert skippedEnv.exitCode == 2 && skippedEnv.stderr.contains("bayan: dist: the rev check of `local/lawh` is skipped")
+    goldenWrite(root, for: "midad/package.local.byn", as: $"LocalPackage {{ deps: [\"local/lawh\": \"../lawh\"] }}\n")
+    let local = depT29Run(root, by: ["dist", "--allow-dirty", "--dep", $"local/lawh={Path.combine(root, "lawh")}", "midad"])
+    assert local.exitCode == 2 && local.stderr == "bayan: dist: `local/lawh` is overridden by package.local.byn; remove the entry\n"
+    t3RemoveEntry(Path.combine(midad, "package.local.byn"))
+    let head = depT29Head(Path.combine(root, "lawh"))
+    let ok = depT29Run(root, by: ["dist", "--dep", $"local/lawh={Path.combine(root, "lawh")}", "midad"])
+    assert ok.exitCode == 0 && ok.stderr.contains($"bayan: dep local/lawh at {head} (v1)\n")
+    let info = Io.readText(Path.combine(midad, "dist/0.1.0/BUILDINFO.json")) catch ""
+    assert info.contains($"    {{ \"name\": \"local/lawh\", \"rev\": \"v1\", \"commit\": \"{head}\" }}\n")
+}
+
+test "deps t29: editing a dependency's file or package.byn misses the build key" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: "")
+    // a hit of the project key skips the front end: every phase of `-v` is `from cache`
+    let hit = "  parse      from cache"
+    assert !depT29Run(root, by: ["build", "-v", "midad"]).stdout.contains(hit)
+    assert depT29Run(root, by: ["build", "-v", "midad"]).stdout.contains(hit)
+    goldenWrite(root, for: "lawh/src/kit/text/text.byn", as: "public string bracket(string s) uses alloc => $\"<{s}>\"\n")
+    let edited = depT29Run(root, by: ["build", "-v", "midad"])
+    assert edited.exitCode == 0 && !edited.stdout.contains(hit)
+    assert depT29Run(root, by: ["run", "midad"]).stdout == "<ok>\n"
+    assert depT29Run(root, by: ["build", "-v", "midad"]).stdout.contains(hit)
+    goldenWrite(root, for: "lawh/package.byn", as: "Package {\n    name: \"local/lawh\",\n    version: \"0.1.1\",\n    kind: .lib,\n}\n")
+    assert !depT29Run(root, by: ["build", "-v", "midad"]).stdout.contains(hit)
+}
+
+test "deps t29: a script finds its package's src and deps, and the walk stops at a repository root" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: "")
+    goldenWrite(root, for: "midad/src/util/util.byn", as: "public string tag() => \"util\"\n")
+    goldenWrite(root, for: "midad/demo/main.byn", as: "import util\nimport lawh.kit.ui\n\nprint(ui.render(Button { label: util.tag() }))\n")
+    assert depT29Run(root, by: ["run", "midad/demo/main.byn"]).stdout == "[util]\n"
+    // a repository root between the script and the package.byn stops the walk (a worktree's `.git` file too)
+    goldenWrite(root, for: "midad/demo/.git", as: "gitdir: /nowhere\n")
+    let stopped = depT29Run(root, by: ["run", "midad/demo/main.byn"])
+    assert stopped.exitCode == 1 && stopped.stderr.contains("error BYN2004: no module `util`")
+}
+
+test "deps t29: bayan test runs the package's tests and none of a dependency's" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: "")
+    let tested = depT29Run(root, by: ["test", "midad"])
+    assert tested.exitCode == 0 && !tested.stdout.contains("lawh") && !tested.stderr.contains("lawh")
+}
+
+test "deps t29: bayan deps lists every Dep, transitive ones included, before their directories exist" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    goldenWrite(root, for: "lawh/package.byn", as: "Package { name: \"local/lawh\", version: \"0.1.0\", kind: .lib, deps: [Dep { name: \"local/qalam\", path: \"../qalam\", rev: \"v3\" }] }\n")
+    let listed = depT29Run(root, by: ["deps", "midad"])
+    assert listed.exitCode == 0 && listed.stdout == "local/lawh ../lawh v1\nlocal/qalam ../qalam v3\n"
+    goldenWrite(root, for: "midad/package.byn", as: "Package { name: \"local/midad\", version: \"0.1.0\", deps: [Dep { name: \"local/lawh\", path: \"../gone\" }] }\n")
+    let missing = depT29Run(root, by: ["deps", "midad"])
+    assert missing.exitCode == 0 && missing.stdout == "local/lawh ../gone -\n"
+}
