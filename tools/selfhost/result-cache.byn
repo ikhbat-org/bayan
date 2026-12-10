@@ -2433,7 +2433,12 @@ i32 shadowRun(string snapshot, from string units, at string root, by string exe,
         unless takeLock(v1, as: "shadow", to: ref lines) { return 2 }
         let partDir = Path.combine(Path.combine(v1, "parts"), part)
         for name in entryNames(partDir) {
-            Io.remove(Path.combine(partDir, name)) catch {}
+            Io.remove(Path.combine(partDir, name)) catch switch {
+                IoError e => {
+                    lines.append($"shadow: cannot remove {part} {name} from {dir}: {e}")
+                    continue
+                }
+            }
             lines.append($"removed {part} {name} from {dir}")
         }
         releaseLock(v1)
@@ -3860,6 +3865,26 @@ void write(string dir, for string rel, as string text) uses fs, alloc {
     let path = Path.combine(dir, rel)
     Io.createDirectory(Path.directoryName(path) ?? ".") catch {}
     Io.writeFile(path, text.bytes) catch { assert false }
+}
+
+/// Whether this process runs as root (uid 0), whom no file mode stops.
+bool asRoot() uses alloc, process {
+    let args: List<string> = ["-u"]
+    let r = Io.run("id", args.span) catch { return false }
+    return r.exitCode == 0 && stripped($"{r.stdout}") == "0"
+}
+
+/// Makes `file` unremovable (`locked`) or removable again: a read-only parent directory for a user, the immutable flag
+/// (chattr, Linux) for root, whom no mode stops. False when this host cannot (root with no chattr).
+bool pinned(string file, as bool locked) uses alloc, process {
+    if asRoot() {
+        let flag: List<string> = [(locked ? "+i" : "-i"), file]
+        let r = Io.run("chattr", flag.span) catch { return false }
+        return r.exitCode == 0
+    }
+    let mode: List<string> = [(locked ? "555" : "755"), Path.directoryName(file) ?? "."]
+    let r = Io.run("chmod", mode.span) catch { return false }
+    return r.exitCode == 0
 }
 
 /// One of `failures` contains `part`.
@@ -7098,6 +7123,27 @@ test "shadow: a would-be hit on a part that did not pass prints SOUNDNESS and th
     // the row is one a human appends to the lists file verbatim
     assert(refusals(listsFile, for: $"{lines[1]}\n").isEmpty)
     assert(entryNames(partDirOf(fix.store, for: "golden")).isEmpty)
+}
+
+test "shadow: an entry the live store keeps is reported as not removed, never as removed (T14, R15)" {
+    let shared = keyShared("t14-shared-stuck")
+    let fix = t7Fixture("t14-stuck", at: shared, as: "golden\tpass\t3\t4\n")
+    let id = admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: fix.exe, as: fix.store)
+    let snap = snapshotOf(fix.store, as: "t14-stuck")
+    let entry = Path.combine(partDirOf(fix.store, for: "golden"), $"{id}.json")
+    unless pinned(entry, as: true) {
+        print("skipped: this host cannot make a file unremovable (root with no chattr)")
+        return
+    }
+    write(fix.repo, for: "run.tsv", as: "golden\tfail\t3\t4\n")
+    var lines = List<string>()
+    let code = shadowRun(snap, from: Path.combine(fix.repo, "run.tsv"), at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines)
+    assert(pinned(entry, as: false))
+    for line in lines { print(line) }
+    assert(code == 1)
+    assert(has(lines, for: $"shadow: cannot remove golden {id}.json from {fix.store}: "))
+    assert(!has(lines, for: "removed golden"))
+    assert(Fs.fileExists(entry))
 }
 
 test "shadow: a would-be hit on a pass and a miss of any outcome exit 0 with the counts (T14, R15)" {
