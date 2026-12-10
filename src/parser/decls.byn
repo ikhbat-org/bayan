@@ -395,7 +395,7 @@ ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
                 at: spanOf(p.peekToken(2)),
                 arg0: "the end of the opaque struct",
                 arg1: "a body",
-                help: "a struct in `extern c` is opaque and has no body; write `struct Name`",
+                help: "write `struct Name` without a body; a struct in `extern c` is opaque",
             )
             while p.pos <= close && !p.atEnd() {
                 let _ = p.advance()
@@ -408,7 +408,7 @@ ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
                     at: d.span,
                     arg0: "the end of the C signature",
                     arg1: "a body",
-                    help: "a function in `extern c` is declared by C; remove its body",
+                    help: "remove the body; a function in `extern c` is declared by C",
                 )
             }
             d.doc = doc

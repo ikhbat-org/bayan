@@ -1234,7 +1234,7 @@ BExpr bindLiteral(
                         for: .literalOutOfRange,
                         at: l.span,
                         by: ("a `c\"…\"` literal holding `\\0`", "`cstr`", "", "", ""),
-                        help: "C would stop at the `\\0`; remove it or pass the bytes another way",
+                        help: "remove the `\\0` or pass the bytes another way; C would stop at it",
                     )
                     break
                 }
