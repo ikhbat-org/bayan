@@ -77,7 +77,7 @@ IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
     let _ = p.report(
         .unknownIoDirective,
         at: spans[0],
-        arg0: word,
+        arg0: word.length == 0 ? "" : $" {word}",
         label: "not an `Io` choice",
         help: "write `#:io evented` or `#:io blocking`",
     )
