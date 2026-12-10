@@ -1208,3 +1208,10 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 ## 2026-12-10 — BYN3222 limited to a bare function name
 
 - BYN3222 now fires only when the member-access target is a bare name that resolved to a module function; `p.text.width()` (method) and `other.text.width()` (qualified function) report BYN2003 with help "`text` is a function and has no members". Two new diag cases (`import-name-collision-receiver`, `import-name-collision-qualified`); Q1323 and BYN3222.md say bare name only.
+- Merged to `dev` at e485c34b5d (with a bootstrap regen); the review watermark moved from f307d7724d to that merge. The unit test `calls-t29` now expects BYN2003 for `Log.debug`. Two driver tests timed out at 60 s with load near 100; L019 passed when rerun alone.
+
+## 2026-12-10 — 0.5.1 peak-RSS fix, FFI run 2 started, Lawh asks
+
+- `scripts/release/peak-rss.sh` reads peak RSS from `/usr/bin/time` (GNU `-f %M`, BSD `-l`) and samples only when that is missing; it has a new `peak-rss.test.sh`, and CI installs GNU time. The fix is 7602d0cf76, merged into `chore/release-0.5.1` (PR #12) at 3a404e29a7.
+- FFI (`feat/023-ffi`, 4eb8840bf0): the batch-1 review fixes are merged, and the new diagnostics' help text now starts with a verb. Run 2a (T4.3 and T4.4 semantics, plus Lawh's type needs: `c_double`/`c_float`, `c_size`, `@cName`, extern constants, `.pointer`, lint exemption for C names, `@link(framework:)`, `@cLayout` by value) runs on worker key `ffi-023`; T4.5 emit comes next.
+- Lawh: T11 (Linux goldens) passed in a ccc session, 169 tests, 0 PNGs changed. Neon is reviewing laws L001–L006 and the spec 003 R7 damage-cost amendment before the owner decides. Plan order is 004 before 005.
