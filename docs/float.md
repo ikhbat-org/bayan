@@ -11,7 +11,7 @@ Sources: `docs/handoffs/2026-12-03-float-engine.md` (the plan; its *Notes on rec
 | F0 inventory | done | read-only; the snapshot is `tests/float/known/contract-snapshot.byn` | 5 paths; libc on 2 of them (format and parse); no `BigInt`, no `bitcast`, no wide multiply |
 | F1 corpus + exact oracle | done | `sh tests/float/run.sh` | parse 0/1283, reject 0/66, roundtrip 0/301 273, syntax 0/301 283, **shortest 396/293 399** (50 distinct values), **literals 94/1083** |
 | F1 Zig oracle | written, not run | `ORACLE_ZIG=<zig> sh tests/float/run.sh` | not run: ziglang.org is blocked by this session's network policy, so no Zig build was downloaded or pinned |
-| F1 locale run | skipped | `run.sh` runs it when `de_DE.UTF-8` is installed | de_DE.UTF-8 is not installed on the box (`locale -a`: C, C.utf8, POSIX) |
+| F1 locale run | done on macos-arm64 | `run.sh` runs it when `de_DE.UTF-8` is installed | ran under `LC_NUMERIC=de_DE.UTF-8` on macos-arm64: 0 new diffs. Not run on the Linux box (`locale -a`: C, C.utf8, POSIX) |
 | F1 exhaustive f32, 10M f64 | not built | — | nightly job; not started |
 | F1 `digits:` oracle (F1.6) | not built | — | only the snapshot and the reproducers below |
 | F2 engine, F3 swap, F4 benchmarks | not started | — | — |
@@ -27,7 +27,7 @@ sh tests/float/run.sh --update-known  # accept the current diffs as the baseline
 sh tests/float/gen-corpus.sh          # rebuild the checked-in corpus from its inputs (bc; about 12 s)
 ```
 
-`run.sh` exits 0 when every diff it sees is already in `tests/float/known/diffs.txt`, 1 when there is a new one (a regression or an unlogged finding; it prints the first five), and prints how many known diffs are gone (fixed). It takes about 6 s on the box above (200k f64 + 100k f32). `BAYAN` defaults to `scripts/pinned-bayan.sh`.
+`run.sh` exits 0 when every diff it sees is already in `tests/float/known/diffs.txt`, 1 when there is a new one (a regression or an unlogged finding; it prints the first five), and prints how many known diffs are gone (fixed). It takes 18 s on macos-arm64 with a warm compile cache (200k f64 + 100k f32; the first run adds the cold literals compile, see Corpus). A step that exits badly, fails to build or writes no fresh log exits 2 and names the step. `BAYAN` defaults to `scripts/pinned-bayan.sh`.
 
 Files:
 - `tools/float/check.byn`: the driver (Bayān). Classes: `parse`, `reject`, `roundtrip`, `shortest`, `syntax`, `zig-format`; see its header.
@@ -65,7 +65,7 @@ Also:
 
 - Parse (path 2) passes an explicit `"C"` locale, so `LC_NUMERIC` cannot change it.
 - Format (path 1) calls plain `snprintf` and `strtod`, which read the C library's current locale. The runtime never calls `setlocale`, so a Bayān program stays in the `"C"` locale whatever `LC_NUMERIC`/`LC_ALL` say. **Latent:** a linked C library (through `extern`) that calls `setlocale(LC_ALL, "")` would make `string(1.5)` print `1,5` under a comma locale (finding F0-L below).
-- The `LC_NUMERIC=de_DE.UTF-8` run could not happen here: the locale is not installed. Given the point above, it is expected to change nothing; `run.sh` runs it where the locale exists.
+- The `LC_NUMERIC=de_DE.UTF-8` run could not happen here: the locale is not installed. Given the point above, it is expected to change nothing; `run.sh` runs it where the locale exists and compares its diffs with `known/diffs.txt` like the others, so a locale effect shows up as a new diff.
 - `byn_c_locale` initialises a static lazily and without a lock. A first `tryParse` racing on two threads could create the locale twice (a leak, not a wrong value).
 
 ### f32 shortest (F0.4)
@@ -130,7 +130,9 @@ Not measured as ns/op. Code size of the current engine in a `safe` build (`nm -S
 
 Until then the independent reference is the exact oracle `exact-parse.sh` (bc integer arithmetic) for parsing, plus the round-trip, shortest-length and §6.6-layout properties for formatting. What the properties cannot see without Zig: whether, among equally short candidates, the engine picks the closest one (F1.2's second half).
 
-### Corpus (per run, about 6 s)
+### Corpus (per run)
+
+Timing per platform: macos-arm64 (Apple M1 Max, `sh tests/float/run.sh` with a warm compile cache): 18 s in all; the literals program (1083 calls in 22 functions of at most 50) compiles cold in 49 s wall (28 s CPU), 1.4 s from the cache, and runs in 0.2 s. Linux x86-64 and Windows: not measured.
 
 | Set | Size | Source |
 |---|---|---|
