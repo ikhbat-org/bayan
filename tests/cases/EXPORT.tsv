@@ -18,7 +18,7 @@ L013DirectAndIndirectCallsAgreeTests	cli	2	96
 LambdaEmitTests	emit-c	2	2	
 MapKeyEmitTests	emit-c	5	5	
 MapKeyLawTests	cli	13	26	
-McpShimTests	cli	0	3	added after csharp-final (plan 021 T4, T22): `bayan help mcp` and the not-found usage error of the `mcp` shim (src/driver/mcp.byn); no C# counterpart
+McpShimTests	cli	0	4	added after csharp-final (plan 021 T4, T22): `bayan help mcp`, the not-found usage error of the `mcp` shim (src/driver/mcp.byn), and its relay of a reply and the server's exit while the client's stdin is open (review 2026-12-10); no C# counterpart
 MutatorTests	cli	17	17	
 NightlyMutateTests	cli	0	2	added after csharp-final (spec §20, review 2026-12-10 const-list): `bayan test --mutate` leaves `@nightly` blocks out unless `--nightly`; no C# counterpart
 SelfhostDefaultJsonCountTests	cli	1	1	
