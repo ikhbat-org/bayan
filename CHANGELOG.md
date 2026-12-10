@@ -7,6 +7,7 @@
 ||||||| 592196e58e
 ### Fixed
 - `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
+- Driver and runtime: `-h`/`--help` as an option's value (`bayan build -o -h`, `bayan test --only -h`) is that value, not a help request, and `bayan help --help` prints the general help; the build cache reads a `program.sha256` with a UTF-16 or UTF-32 byte order mark and treats a path under an unsearchable directory as missing; `Io.remove` on a read-only file system is no error for a missing path; a dropped child that outlives its kill-wait is reported as not reaped (Io.Blocking) or reaped only on a later event-loop poll, no longer "reaped later".
 
 ## [0.5.0] - 2026-12-09
 
