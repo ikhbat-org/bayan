@@ -149,6 +149,7 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
 byn_panic_info byn_panic_current(void) { return byn_panic_now; }
 
 void byn_panic_resume(void) {
+    byn_cb_close_at_exit(); /* rule 20: on abort the registry closes before any handler, the hook or a flush runs */
 #ifndef __wasi__
     byn_panic_handler* h = byn_panic_handlers;
     if (h) {
@@ -1695,6 +1696,7 @@ void byn_cb_exit(void* key) {
 }
 
 void byn_cb_close_at_exit(void) {
+    if (byn_cb_closed) return; /* once: a panic's resume calls it for each handler it runs */
     byn_cb_closed = true;
 #ifdef BYN_DEBUG
     for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
