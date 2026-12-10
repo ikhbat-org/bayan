@@ -10,7 +10,10 @@ gen=scripts/selfhost/gen-stdsource.sh
 file=src/semantics/stdsource.byn
 
 [ -z "${BAYAN_UPDATE:-}" ] || bash "$gen" > "$file"
-bash "$gen" | cmp -s - "$file" || fail "std-source-equals-lib-std: $file is not what $gen makes of lib/std (BAYAN_UPDATE=1 regenerates it)"
+# to a file, not `| cmp -s -`: cmp stops reading at the first difference and the generator died on a broken pipe
+mkdir -p tmp; made="$root/tmp/std-source-made.byn"; trap 'rm -f "$made"' EXIT
+bash "$gen" > "$made" || fail "std-source-equals-lib-std: $gen failed"
+cmp -s "$made" "$file" || fail "std-source-equals-lib-std: $file is not what $gen makes of lib/std (BAYAN_UPDATE=1 regenerates it)"
 
 # A nested module, a test file and text with braces, which lib/std need not hold.
 t="$root/tmp/std-source-fixture"; rm -rf "$t"; mkdir -p "$t/probe" "$t/a/b"
