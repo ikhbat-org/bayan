@@ -311,6 +311,66 @@ void* byn_owned_new(const void* v, int64_t size, byn_alloc* from);
  * nothing. */
 void byn_owned_release(void* p);
 
+/* ── Stored callbacks: the registry (§18.1 rules 6, 10, 12–14, 20) ───────── */
+
+/* A key is a slot index in the high bits and the slot's generation in the low bits: 32 + 32 on a 64-bit target, 16 + 16
+ * on a 32-bit one, or when a build defines BYN_CB_NARROW_KEYS to test the 16 + 16 layout on a 64-bit host. The generation
+ * starts at 1, so no key is null. */
+#if defined(BYN_CB_NARROW_KEYS) || SIZE_MAX <= 0xFFFFFFFFu
+#define BYN_CB_KEY_BITS 16
+#else
+#define BYN_CB_KEY_BITS 32
+#endif
+/* A slot whose generation reaches this value is retired: the value is never issued, so the slot is never reused. */
+#define BYN_CB_GEN_MAX (((uint64_t)1 << BYN_CB_KEY_BITS) - 1)
+/* Slots in the one registry. They are static, so they never move and never come from context.allocator. */
+#ifndef BYN_CB_CAP
+#define BYN_CB_CAP 4096
+#endif
+
+typedef enum byn_cb_state {
+    BYN_CB_FREE,
+    BYN_CB_LIVE,
+    BYN_CB_CLOSING,   /* its Registration is being dropped; C may still call */
+    BYN_CB_TOMBSTONE, /* a OnceKey whose handler is dropped, waiting for C's one call */
+    BYN_CB_DRAINING,  /* released at depth above 0; the handler lives until the outermost return */
+    BYN_CB_RETIRED,   /* generation reached BYN_CB_GEN_MAX; never reused */
+} byn_cb_state;
+
+/* What a reserve hands to the registry: the handler object, its vtable drop, and the allocator that made it (freed with
+ * that allocator after the drop). `permanent` marks a handler that lives as long as the program (rule 20). */
+typedef struct byn_cb_handler {
+    void* ptr;
+    void (*drop)(void* ptr);
+    byn_alloc* alloc;
+    bool permanent;
+} byn_cb_handler;
+
+/* Moves a handler into a free slot and returns its key. Panics `callback registry full` when no slot is free. */
+void* byn_cb_reserve(byn_cb_handler h, const char* file, int line);
+/* Release (rule 10): a stale key does nothing. Otherwise the generation advances; at depth 0 the handler is dropped and
+ * freed, above 0 the slot becomes draining. */
+void byn_cb_release(void* key);
+/* Dropping a Registration (rule 9): live → closing. False when the key is stale or the slot is not live. */
+bool byn_cb_begin_close(void* key);
+/* Rule 9, OnceKey without a cancel: drops the handler and makes the slot a tombstone. At depth above 0 the call in
+ * progress is the last one (rule 11), so this is a release that waits for the return. */
+bool byn_cb_tombstone(void* key);
+/* Callbacks.call (rule 13). True: run *handler, then call byn_cb_exit with the same key. False: return the else value.
+ * Panics name `file`:`line`. `ref_this` is a method that takes `ref this`. */
+bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, int line);
+void byn_cb_exit(void* key);
+/* Rule 20: at exit and on abort. Closes the registry (every later enter returns its else value) and runs no unregister and
+ * no handler. Debug builds report each live or closing slot that is not permanent as `callback leak: reserved at F:L`,
+ * and each tombstone as `callback tombstone: reserved at F:L`, both on stderr. */
+void byn_cb_close_at_exit(void);
+
+byn_cb_state byn_cb_state_of(void* key);
+int64_t byn_cb_depth_of(void* key);
+/* The slot a key names, and the generation that slot holds now (0 when the key names no slot). */
+uint64_t byn_cb_index_of(void* key);
+uint64_t byn_cb_generation_of(void* key);
+
 typedef struct byn_arena byn_arena;
 byn_arena* byn_arena_new(void);
 void byn_arena_reset(byn_arena* a);
