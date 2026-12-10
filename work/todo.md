@@ -117,6 +117,9 @@ Small, clear, and could be picked up without a design decision.
 - ~~Review 2026-12-06 LOW (dev...fix/020-t15-verifier; fixing task: 020 nightly follow-up): .github/workflows/result-cache-nightly.yml:387-389 sets `http.extraheader` without a URL scope and writes it to GITHUB_ENV, so later steps send the token to any host.~~ (fixed: bar job scopes the header, keeps it out of GITHUB_ENV, opens a PR)
 - Review 2026-12-06 LOW (dev...fix/020-t15-verifier; fixing task: 020 nightly follow-up): the todo line for the nightly `|| true` is marked fixed by fix/020-t15-verifier, but dev already had `|| true` before that branch.
 - Gate 2026-12-06 note (t15-rvfix; fixing task: 020 nightly follow-up): the non-ASCII `windowsShaped` test (result-cache.byn ~7058) asserts only `UNDECLARED: golden`, not `missing` or the decoded path.
+- Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/fs/fs.test.byn:153 takes its expected path from `resolved(work)`, the function under test; a link above `work` left unresolved would still pass. Use a fixed expected value.
+- Review 2026-12-10 LOW (dev...fix/lows-std): the glob sort test (lib/std/fs/glob.test.byn ~167) uses ASCII-digit names only, so it cannot tell byte order from another string order; add non-ASCII names and confirm what order `List<string>.sort()` uses.
+- Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/path/glob.byn:63-129 (`locate`, `delimiterOf`, `kept`) is still O(depth × pattern length) in time (~7.5e9 byte ops at 50,000 braces); the test checks n=4000 only, with no time or RSS bound at 50k.
 
 ## Later
 
