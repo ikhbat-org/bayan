@@ -1,0 +1,26 @@
+#!/usr/bin/env bayan
+// F0 formatting-contract snapshot (docs/float.md): the current engine's text for the syntax matrix and `digits:`.
+// Expected output: contract-snapshot.stdout (recorded from the engine at F0, not from the spec).
+void main() {
+    let negZero: f64 = -0.0
+    let zero: f64 = 0.0
+    let inf = f64.tryParse("1e400") ?? 0.0
+    let nan = zero / zero
+    print($"f64: {negZero} {1.0} {1e-5} {9.999999999999999e-6} {1e15} {999999999999999.9} {1e20} {nan} {inf} {-inf}")
+    print(
+        $"f64: {0.1} {0.30000000000000004} {123456789012345.0} {-1.0000000000000001e-5} {-1.2345678901234567e-308} {5e-324}",
+    )
+    let negZero32: f32 = -0.0f
+    print(
+        $"f32: {negZero32} {1.0f} {1e-5f} {1e15f} {1e20f} {0.1f} {16777216.0f} {3.4028235e38f} {1e-45f} {f32(nan)} {f32(inf)}",
+    )
+    print($"digits 0: {0.5, digits: 0} {1.5, digits: 0} {2.5, digits: 0} {0.6, digits: 0} {-0.5, digits: 0}")
+    print(
+        $"digits 2: {0.125, digits: 2} {0.375, digits: 2} {0.006, digits: 2} {0.004, digits: 2} {-0.001, digits: 2} {negZero, digits: 2}",
+    )
+    print($"digits 1: {9.99, digits: 1} {0.96, digits: 1} {99.96, digits: 1} {0.15, digits: 1} {2.55, digits: 1}")
+    print(
+        $"digits large: {1e20, digits: 2} {1e15, digits: 2} {9.0e15, digits: 1} {123.1, digits: 15} {1e-100, digits: 15} {nan, digits: 2} {inf, digits: 2}",
+    )
+    print($"digits f32: {0.1f, digits: 2} {2.5f, digits: 0} {f32(1e20), digits: 2}")
+}
