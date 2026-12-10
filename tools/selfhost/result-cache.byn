@@ -4920,10 +4920,15 @@ test "a usage error is exit 2 and an unreadable store is exit 2" {
 }
 
 test "the store directory comes from the environment and the CLI hits what store wrote" {
-    assert(Env.get("BAYAN_RESULT_CACHE_DIR") is null)
+    // this process's own default, whichever of the variables the runner set (an empty one counts as unset)
+    let ownNamed = Env.get("BAYAN_RESULT_CACHE_DIR") ?? ""
+    let ownXdg = Env.get("XDG_CACHE_HOME") ?? ""
     let home = Env.get("HOME") ?? ""
     assert(home != "")
-    assert(storeDir() == Path.combine(Path.combine(home, ".cache"), "bayan-results"))
+    var want = Path.combine(Path.combine(home, ".cache"), "bayan-results")
+    want = Path.combine(ownXdg, "bayan-results") if ownXdg != ""
+    want = ownNamed if ownNamed != ""
+    assert(storeDir() == want)
     let shared = keyShared("t7-shared-envdir")
     let fix = t7Fixture("t7-envdir", at: shared, as: "golden\tpass\t3\t4\n")
     let exe = Env.get("BAYAN_EXE") ?? ""
@@ -4949,6 +4954,17 @@ test "the store directory comes from the environment and the CLI hits what store
     let x = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
     print(x.stdout)
     assert(x.exitCode == 0 && stripped(x.stdout) == $"hit golden {id}")
+    // and ~/.cache/bayan-results when neither is set, XDG_CACHE_HOME cleared whatever the runner set
+    let fakeHome = Path.fullPath(Path.combine(Path.combine("tmp", "result-cache-t4"), "t7-envdir-home"))
+    fresh(fakeHome)
+    assert(admitted("golden", from: Path.combine(fix.repo, "units.tsv"), at: fix.repo, by: exe, as: Path.combine(Path.combine(fakeHome, ".cache"), "bayan-results")) == id)
+    env = Map<string, string?>()
+    env["BAYAN_RESULT_CACHE_DIR"] = null
+    env["XDG_CACHE_HOME"] = null
+    env["HOME"] = fakeHome
+    let h = Io.run(exe, run.span, env: env) catch { panic($"cannot run {exe}") }
+    print(h.stdout)
+    assert(h.exitCode == 0 && stripped(h.stdout) == $"hit golden {id}")
 }
 
 /// One row of the T10 mutation table (R18): the file whose one change the row is, and the text it holds while changed.
