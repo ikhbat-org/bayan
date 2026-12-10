@@ -2607,8 +2607,10 @@ struct TraceState {
     Map<string, bool> orphans
     // a line carried a pid prefix: every later line must, since the parser does not guess whose an unprefixed one is
     bool prefixed = false
-    // verify's scratch (`TraceJudge.scratch`), "" when none: a `..` folded into it is walked the way the OS walks it
+    // verify's scratch (`TraceJudge.scratch`), "" when none, and the checkout (`TraceJudge.top`): a `..` that climbs
+    // out of either, or folds into either, is walked the way the OS walks it (`foldedPath`)
     string scratch = ""
+    string top = ""
     // the symlinks the trace made and has not removed or replaced yet, each path to its target text: a path through one
     // is resolved by the target it holds at the call, not by what is on disk at verify (020 T13a follow-up V)
     Map<string, string> links
@@ -2619,16 +2621,30 @@ struct TraceState {
 /// The most links one path walk follows before it is a loop (Linux `MAXSYMLINKS`); the call is unresolved, never excused.
 const linkSteps: i64 = 40
 
-/// `path` with its `.` and `..` folded: by text, except that a `..` whose folded path lands at or under `scratch` (not
-/// "") is walked the way the OS walks it (`physicalPath`), so `<scratch>/link/../x` with `link` a symlink is not taken
-/// for `<scratch>/x` and excused (R3, R6).
-string foldedPath(string path, for string scratch) uses alloc, fs {
+/// `path` with its `.` and `..` folded: by text, except that a path whose `..` climbs out of a directory at or under
+/// the checkout `top` or the run's `scratch` (either "" for none), or whose text-folded path lands there, is walked the
+/// way the OS walks it (`physicalPath`): `<dir>/link/../x` with `link` a symlink is not taken for `<dir>/x`, whether
+/// the link is in the scratch or elsewhere in the checkout, and a path that enters the scratch, follows a link and
+/// climbs out is judged by where it lands (R3, R6). A path outside both keeps its text fold.
+string foldedPath(string path, for string scratch, at string top) uses alloc, fs {
     let flat = normalized(path)
-    return flat if scratch == "" || !within(flat, at: scratch)
+    var stack = List<string>()
+    var climbs = false
+    var physical = false
     for segment in path.parts(by: "/") {
-        return physicalPath(path) if segment == ".."
+        continue if segment == "" || segment == "."
+        if segment == ".." {
+            climbs = true
+            let here = rootedPath(stack)
+            physical = true if (scratch != "" && within(here, at: scratch)) || (top != "" && within(here, at: top))
+            if stack.length > 0 { stack.remove(at: stack.length - 1) }
+            continue
+        }
+        stack.append($"{segment}")
     }
-    return flat
+    return flat unless climbs
+    physical = true if (scratch != "" && within(flat, at: scratch)) || (top != "" && within(flat, at: top))
+    return physical ? physicalPath(path) : flat
 }
 
 /// The absolute `raw` walked through the symlinks the trace made (`state.links`) as the kernel walks it at the call:
@@ -2637,7 +2653,7 @@ string foldedPath(string path, for string scratch) uses alloc, fs {
 /// meets no such link is `foldedPath`, so a link the trace did not make keeps its on-disk resolution. More than
 /// `linkSteps` links is a loop: "" with `state.unresolved` set and `state.looped`.
 string linkedPath(string raw, by bool follow, to ref TraceState state) uses alloc, fs {
-    return foldedPath(raw, for: state.scratch) if state.links.length == 0
+    return foldedPath(raw, for: state.scratch, at: state.top) if state.links.length == 0
     // the segments still to walk, the next one last
     var segments = List<string>()
     for segment in raw.parts(by: "/") { segments.append($"{segment}") }
@@ -2679,7 +2695,7 @@ string linkedPath(string raw, by bool follow, to ref TraceState state) uses allo
             j -= 1
         }
     }
-    return foldedPath(raw, for: state.scratch) unless hit
+    return foldedPath(raw, for: state.scratch, at: state.top) unless hit
     return rootedPath(stack)
 }
 
@@ -3639,6 +3655,7 @@ void parseTrace(string trace, to ref TraceJudge judge, by ref string why) uses a
         forkers: Map<string, bool>(),
         orphans: Map<string, bool>(),
         scratch: judge.scratch,
+        top: judge.top,
         links: Map<string, string>(),
     }
     // two arenas take turns holding what one window leaves to the next (pending heads, fd lists, the carried line):
@@ -6954,6 +6971,38 @@ test "a read through a link the part made to a file it made in the scratch is st
     print(r.text)
     assert(r.code == 0)
     assert(outLines(r.text)[0] == "verify golden: 1 reads, 0 exec, 0 lookup-failed, 0 list, 1 writes, 3 creates, 0 network, every read declared")
+}
+
+test "a `..` after a link on disk, elsewhere in the checkout or entered through the scratch, is judged by where it lands, not by its text (review 2026-12-01)" {
+    // tmp/t020-fold/ln and <scratch>/ln point two levels below tmp/t020-fold-tgt, so three `..` after either land in
+    // tmp/, where the text fold lands at the checkout root
+    let target = Path.fullPath(Path.combine("tmp", "t020-fold-tgt"))
+    fresh(target)
+    write(target, for: "a/b/keep", as: "")
+    let away = Path.fullPath(Path.combine("tmp", "t020-fold"))
+    fresh(away)
+    let scratch = Path.fullPath(Path.combine("tmp", "t020-vlink"))
+    fresh(scratch)
+    for dir in [away, scratch] {
+        let args: List<string> = ["-s", Path.combine(target, "a/b"), Path.combine(dir, "ln")]
+        let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+        assert(r.exitCode == 0)
+    }
+    // the text fold alone reads a declared file: no line but the summary
+    let plain = traceFixture("t020-fold-plain", as: "openat(AT_FDCWD, \"tmp/t020-fold/x/../../../docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let p = verifyAt(plain, at: ".")
+    print(p.text)
+    assert(p.code == 0)
+    let t = traceFixture("t020-fold-away", as: "openat(AT_FDCWD, \"tmp/t020-fold/ln/../../../docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let a = verifyAt(t, at: ".")
+    print(a.text)
+    assert(a.code == 1)
+    assert(outLines(a.text)[0] == "UNDECLARED: golden tmp/docs/secret.md read")
+    let s = traceFixture("t020-fold-scratch", as: $"openat(AT_FDCWD, \"{scratch}/ln/../../../docs/secret.md\", O_RDONLY) = 3\nclose(3) = 0\n")
+    let v = cliRun(["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", s, ".", scratch])
+    print(v.text)
+    assert(v.code == 1)
+    assert(outLines(v.text)[0] == "UNDECLARED: golden tmp/docs/secret.md read")
 }
 
 test "a no-follow open or stat of a hard link or rename target to an older file reads that file; one of a symlink the tree made, moved with its directory, does not (review 2026-12-02)" {
