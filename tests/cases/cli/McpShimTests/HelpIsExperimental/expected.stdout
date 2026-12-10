@@ -1,0 +1,18 @@
+Usage: bayan mcp [--root <dir>] [--allow-write]
+
+Experimental: its tools, arguments and results may change in any release.
+Run the MCP server `bayan-mcp` over stdio (docs/tooling.md): `$BAYAN_MCP`
+when set, else `bayan-mcp` on PATH. Exit code 2 when it is not found.
+
+Options:
+  --root <dir>         every path argument must lie inside <dir> (default:
+                       the current directory)
+  --allow-write        add the `format` and `fix` tools, which rewrite files
+
+General options:
+  --color auto|always|never
+                       color for terminals (auto: on unless piped or NO_COLOR
+                       is set; FORCE_COLOR turns it on, TERM=dumb off)
+  --ascii              use ASCII symbols instead of ◆ ✗ │ (also with
+                       TERM=dumb or a non-UTF-8 locale)
+  -h, --help           print this help
