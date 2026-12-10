@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
+  Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
+  untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a
+  `bayan-on-path` marker in `replay.sh`). The brief's premise did not hold: the driver has no `bayan lsp` lookup to copy, no exec
+  and no stdout flush (Q1328). Conservative pick: `src/driver/mcp.byn` runs `$BAYAN_MCP`, else `bayan-mcp` on PATH, through
+  `Io.start`, relaying stdio in three fibers (a `CancelSource` stops the stdin feed once the server exits); an empty stderr write
+  flushes each reply. Not found: usage error, exit 2. `bayan help mcp` is marked experimental; the top-level help stays 28 lines.
+  `cli/McpShimTests/` (3 cases, EXPORT.tsv row, FREEZE.tsv rewritten by `freeze-check.sh --write`); `replay.sh --driver` runs every
+  session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
+  bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
+  renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
+||||||| 592196e58e
 - **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
   Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
   (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
