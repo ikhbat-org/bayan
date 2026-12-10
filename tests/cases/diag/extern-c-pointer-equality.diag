@@ -1,0 +1,9 @@
+error BYN2208: `==` cannot be applied to `c_void*` and `u8*`
+
+  16 │         let mixed = a == b
+     │                     ^^^^^^
+
+error BYN2208: `!=` cannot be applied to `u8*` and `c_int*`
+
+  17 │         let other = b != c
+     │                     ^^^^^^
