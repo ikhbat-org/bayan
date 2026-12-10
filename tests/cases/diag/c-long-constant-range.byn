@@ -1,4 +1,4 @@
-// Spec §18, Q1332: until a target-aware check exists, a constant converted to `c_long`/`c_ulong` must fit 32 bits,
+// Spec §18, Q1340: until a target-aware check exists, a constant converted to `c_long`/`c_ulong` must fit 32 bits,
 // the width C `long` has on every target; the 32-bit ends are accepted, and a non-constant value converts as before.
 void main() {
     let a = c_long(2147483648)
