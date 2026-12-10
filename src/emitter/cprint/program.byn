@@ -205,6 +205,19 @@ bool t6PlainPointer(in Ctx c, for semantics.Type t) => semantics.kindOf(t) == .p
 /// `T*` or `cstr` when `t` is `T*?` or `cstr?` (`semantics.nullablePointee`).
 semantics.Type? t6NullablePointee(in Ctx c, for semantics.Type t) => semantics.nullablePointee(in c, for: t)
 
+/// `byn_panic`'s file and line arguments for a trap in `fn`: its file and the line it is declared on.
+string t6Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) uses alloc {
+    let file = c.functions[fn].file
+    return "NULL, 0" if file == -1
+    var line: i64 = 1
+    for k in 0..c.functions[fn].span.start {
+        if c.files[file].text[k] == 10 {
+            line += 1
+        }
+    }
+    return $"{fileName(ref cc, from: ref c, for: fn)}, {line}"
+}
+
 /// Spec §18 (Q1341): the Bayān-side function of extern `fn`, calling the C symbol `raw`. A `T*?` or `cstr?` argument
 /// passes NULL for `null`; a NULL from C becomes `null` in a `T*?`/`cstr?` result or `out`, and traps in a plain
 /// `T*`/`cstr` one, in every build mode.
@@ -212,17 +225,7 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
     let parameters = t9Copy(c.functions[fn].parameters)
     let returns = c.functions[fn].returnType
     let fname = c.functions[fn].name
-    var site = "NULL, 0"
-    let file = c.functions[fn].file
-    if file != -1 {
-        var line: i64 = 1
-        for k in 0..c.functions[fn].span.start {
-            if c.files[file].text[k] == 10 {
-                line += 1
-            }
-        }
-        site = $"{fileName(ref cc, from: ref c, for: fn)}, {line}"
-    }
+    let site = t6Site(ref cc, from: ref c, for: fn)
     var ps = StrBuf()
     var before = StrBuf()
     var args = StrBuf()
