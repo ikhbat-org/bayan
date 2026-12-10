@@ -4,9 +4,9 @@
 
 ### Added
 - `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
-||||||| 592196e58e
-### Fixed
-- `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
+
+### Changed
+- Breaking (revision 0028 item 6, revision 0024): `I(x)` from `f32` or `f64` to an integer type truncates toward zero and traps in every build mode on `nan`, `±inf` or a value out of `I`'s range, like every other narrowing; it used to saturate. `I.saturatingFrom(x)` is the new saturating form (`nan` becomes `0`), and `I.tryFrom(x)` on a float is now `null` on a nonzero fraction too (`u8.tryFrom(255.5)` was `255`). Migrate: write `I.saturatingFrom(x)` where the old clamping was meant.
 
 ## [0.5.0] - 2026-12-09
 

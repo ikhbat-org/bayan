@@ -1,0 +1,5 @@
+// Revision 0028 item 6: `u8(x)` traps in every build mode when `x` is 256.0 (nan, infinite or out of range after truncation).
+let x: f64 = 256.0
+print("before")
+let n = u8(x)
+print($"{n}")

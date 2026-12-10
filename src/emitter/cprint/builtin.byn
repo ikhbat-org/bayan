@@ -621,7 +621,9 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
             return $"byn_mul_{n}({v}, {scale}, {loc(in c, by: in f, at: span)})"
         default: {}
     }
-    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .numericCast
+    // `I(x)` from a float traps on `nan` and out of range; `I.saturatingFrom(x)` clamps (revision 0028 item 6).
+    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .saturatingCast
+    return $"byn_f2ic_{intSuffix(to)}((double){v}, {loc(in c, by: in f, at: span)})" if kind == .numericCast
         && semantics.isInteger(to)
         && semantics.isFloat(from)
     if (kind is .numericCast or .charToInteger) && semantics.isInteger(to) {
