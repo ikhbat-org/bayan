@@ -1,0 +1,16 @@
+// Spec §18: `@cName` is checked after its escapes are decoded: `\n`, `\"`, `\\` and a non-ASCII `\u{…}` are
+// BYN2857; `\u{62}` decodes to `b`, so `"a\u{62}s"` names `abs` and is accepted.
+extern c {
+    @cName("ab\ns")
+    c_int one(c_int x)
+    @cName("ab\"s")
+    c_int two(c_int x)
+    @cName("ab\\s")
+    c_int three(c_int x)
+    @cName("\u{e9}t")
+    c_int four(c_int x)
+    @cName("a\u{62}s")
+    c_int five(c_int x)
+}
+
+void main() {}

@@ -1,0 +1,9 @@
+// Spec §18: a C identifier does not start with a digit, so `@cName("1abs")` is BYN2857; `abs1` is accepted.
+extern c {
+    @cName("1abs")
+    c_int one(c_int x)
+    @cName("abs1")
+    c_int two(c_int x)
+}
+
+void main() {}

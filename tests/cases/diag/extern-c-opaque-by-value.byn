@@ -1,0 +1,20 @@
+// Spec §18: an opaque struct of `extern c` has no size in Bayān; beyond extern signatures (diag/c-void-not-pointer),
+// a `@cLayout` field, a list element and an optional local are BYN2853 too; `File*` stays fine.
+extern c {
+    struct File
+    File* tmpfile()
+}
+
+@cLayout
+struct Wrap {
+    File inner
+}
+
+void main() {
+    let xs = List<File>()
+    unsafe because "tmpfile returns a stream" {
+        let p = tmpfile()
+        let f: File? = null
+        let q: File* = p
+    }
+}

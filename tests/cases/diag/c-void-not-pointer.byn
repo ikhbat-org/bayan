@@ -1,4 +1,4 @@
-// Spec §18: `c_void` and an opaque `struct Name` from `extern c` are usable only behind a pointer (BYN2851).
+// Spec §18: `c_void` and an opaque `struct Name` from `extern c` are usable only behind a pointer (BYN2853).
 extern c {
     struct Sqlite3
     c_void freeAll(c_void* p)
