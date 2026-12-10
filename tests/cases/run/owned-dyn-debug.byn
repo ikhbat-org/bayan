@@ -1,0 +1,34 @@
+// mode: debug
+// Callbacks task 2 under the debug-build ownership checker: an `Owned<dyn I>` claims and drops its box (the `data` half
+// of the fat pointer) when it is made, moved into a row, reassigned and released at the end of its block.
+interface ITick {
+    void tick(ref this, i64 n) uses console
+}
+
+struct Counter : ITick {
+    i64 count
+
+    void tick(ref this, i64 n) {
+        count += n
+        print($"count {count}")
+    }
+}
+
+struct Row {
+    Owned<dyn ITick> handler
+}
+
+void main() {
+    var rows = List<Row>()
+    let kept: Owned<dyn ITick> = Owned(Counter { count: 10 })
+    rows.append(Row { handler: move kept })
+    var h: Owned<dyn ITick> = Owned(Counter { count: 0 })
+    h.tick(1)
+    h = Owned(Counter { count: 5 })
+    h.tick(1)
+    for i in 0..2 {
+        let local: Owned<dyn ITick> = Owned(Counter { count: i })
+        local.tick(1)
+    }
+    rows[0].handler.tick(1)
+}

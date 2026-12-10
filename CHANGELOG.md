@@ -5,6 +5,9 @@
 ### Added
 - `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
 - Testing (spec §20): `@cases(name)` takes a `const` list of single values from the test's file; `@pairwise` runs an all-pairs set over a test's `bool` and enum parameters (BYN2851, BYN2852); `@nightly` test blocks run only with the new `bayan test --nightly` and are reported as skipped otherwise.
+- Stored callbacks (callbacks tasks 1–3): a non-capturing function value can be stored in a struct field, a list or array element or a map value. A capturing lambda stored in one is BYN3223. Function types and lambda parameters take `ref` and `out`, and a lambda repeats the type's modifier (BYN2853).
+- `Owned<dyn I>`: an owned box of any conformer, converted from `Owned<S>` and called through a vtable that carries `drop` and the size. Every `Owned<T>` records its allocator, and an `Owned<dyn I>` local is released with it when its block ends.
+- `Sender.trySend(value)`: queues the value if the channel has room and returns `none`; otherwise it returns the value. It never suspends.
 
 ### Fixed
 - `tools/fuzz/region-gen-check.sh` (fibers family) no longer fills the disk: each case's build leaves the cache after the case, a passing case's run outputs are removed, a kept finding's outputs are cut to 1 MiB, and `No space left on device` (or under 64 MiB free) stops the run with exit 2 instead of being counted as build failures and output differences.

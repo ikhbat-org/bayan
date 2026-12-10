@@ -24,7 +24,7 @@ test "effects t29: an empty `print`, a call through a function-typed field and a
     let text = "struct H {\n    (i64) -> i64 f\n}\n\ni64 twice(H h, (i64) -> i64 g) => h.f(1) + g(2)\n\nvoid main() uses fs {\n    print()\n    let h = H { f: x => x + 1 }\n    let a = h.f(1)\n    let b = twice(h, x => x)\n    let r: () -> string = () => Io.readText(\"x.txt\") catch \"\"\n    var sb = StrBuf()\n    sb.append($\"{a}{b}\")\n    print(sb.finish())\n    print(r())\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN5004 37+5 `twice` has 2 unlabeled parameters; give each but one a particle;BYN5006 61+1 `g` is a required parameter besides the object and needs a particle;BYN2822 15+12 a function type is not supported as a field yet;BYN2301 108+7 missing argument `text` for `print`;BYN6005 222+35 `main$lambda3` uses `alloc`, beyond the bound `pure` declared by `() -> string`;BYN6005 222+35 `main$lambda3` uses `fs`, beyond the bound `pure` declared by `() -> string`;",
+        as: "BYN5004 37+5 `twice` has 2 unlabeled parameters; give each but one a particle;BYN5006 61+1 `g` is a required parameter besides the object and needs a particle;BYN2301 108+7 missing argument `text` for `print`;BYN6005 222+35 `main$lambda3` uses `alloc`, beyond the bound `pure` declared by `() -> string`;BYN6005 222+35 `main$lambda3` uses `fs`, beyond the bound `pure` declared by `() -> string`;",
     )
 }
 
