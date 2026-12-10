@@ -607,6 +607,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                     selectable += 1
                 }
             }
+            // §20: without `--nightly` the rerun would select a failed `@nightly` block and run nothing
+            if o.nightly {
+                command.append(" --nightly")
+            }
             let rerun = command.finish()
             if selectable > 0 {
                 print(selectable == 1 ? $"  rerun the failure: {rerun}" : $"  rerun the failures: {rerun}")
