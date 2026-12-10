@@ -1,6 +1,9 @@
+// mode: debug
 // Spec §18 (Q1341), §18.1 rule 4: C hands a callback's plain `cstr` (or `T*`) parameter over as is, so the thunk traps
 // on NULL in every build mode before the Bayān function runs. libc's `bsearch` over one element calls the comparison
 // with the key it was given, here NULL.
+// Debug only: a NULL `key` into `bsearch` is undefined behaviour in C, and clang (zig cc) at -O2 deletes the call,
+// so safe and fast builds never reach the thunk (work/todo.md 2026-12-11).
 extern c {
     @cName("bsearch") cstr? cBsearch(cstr? key, cstr? base, u64 n, u64 size, (cstr, cstr) -> c_int compare)
 }
