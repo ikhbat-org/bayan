@@ -1338,6 +1338,8 @@ struct EntryCheck {
     bool ok = false
     string id = ""
     string why = ""
+    // the entry could not be read (EACCES, EMFILE, gone): nothing is known against it, so it is never deleted for it
+    bool unread = false
 }
 
 /// `s` as a JSON string literal (Json.encode's compact, `ensure_ascii` form).
@@ -1475,9 +1477,16 @@ string entryValue(ReadOnlySpan<JsonMember> members, for string key) uses alloc {
 /// its own file name. `ok` with the id when every check holds, else the reason it is deleted and counted a miss.
 EntryCheck checkEntry(string path, for string part) uses alloc, fs, process {
     var check = EntryCheck {}
-    let raw = Io.readText(path) catch {
-        check.why = "cannot be read"
-        return check
+    let raw = Io.readText(path) catch switch {
+        IoError.invalidUtf8 => {
+            check.why = "is not UTF-8"
+            return check
+        },
+        IoError e => {
+            check.why = $"cannot be read ({e})"
+            check.unread = true
+            return check
+        },
     }
     let parsed = Json.parse(raw) catch {
         check.why = "does not parse"
@@ -1868,7 +1877,8 @@ i32 lookupPart(string part, at string root, by string exe, as string dir, throug
         let path = Path.combine(partDir, name)
         let check = checkEntry(path, for: part)
         if !check.ok {
-            Io.remove(path) catch {}
+            // only a parse or digest failure deletes (R17); a read error says nothing against a sound entry
+            Io.remove(path) catch {} unless check.unread
             reason = $"{name} {check.why}"
             continue
         }
@@ -4820,6 +4830,27 @@ test "the same tree at two absolute paths stores and hits one entry" {
     var lines = List<string>()
     assert(lookupPart("golden", at: Path.fullPath(b), by: exe, as: store, through: Toolchains {}, to: ref lines) == 0)
     assert(lines.length == 1 && lines[0] == $"hit golden {id}")
+}
+
+test "lookup keeps an entry it cannot read and still deletes one that is not UTF-8 (R17, review 91d0ad46e..3ac717de5)" {
+    let shared = keyShared("t7-shared-unread")
+    let fix = t7Fixture("t7-unread", at: shared, as: "golden\tpass\t3\t4\n")
+    let partDir = partDirOf(fix.store, for: "golden")
+    write(partDir, for: "target/keep", as: "")
+    // a link to a directory cannot be read, for root too, but could be removed
+    let unread = Path.combine(partDir, "unread.json")
+    let args: List<string> = ["-s", Path.fullPath(Path.combine(partDir, "target")), unread]
+    let r = Io.run("ln", args.span) catch { panic("cannot run ln") }
+    assert(r.exitCode == 0)
+    let bad = Path.combine(partDir, "bad.json")
+    let bytes: List<u8> = [0xff, 0xfe, 0x7b]
+    Io.writeFile(bad, bytes.span) catch { assert false }
+    var lines = List<string>()
+    assert(lookupPart("golden", at: fix.repo, by: fix.exe, as: fix.store, through: Toolchains {}, to: ref lines) == 0)
+    for line in lines { print(line) }
+    assert(lines.length == 1 && lines[0].startsWith("miss golden: "))
+    assert(isLink(unread))
+    assert(!Fs.fileExists(bad))
 }
 
 test "a usage error is exit 2 and an unreadable store is exit 2" {
