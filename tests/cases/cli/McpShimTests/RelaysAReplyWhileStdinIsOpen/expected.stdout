@@ -1,0 +1,4 @@
+client: pong 1, stdin open
+client: pong 2
+client: (end), stdin open
+client: exit 7, stdin open
