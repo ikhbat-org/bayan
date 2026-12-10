@@ -1544,7 +1544,8 @@ void byn_owned_release(void* p) {
 
 /* ── Stored callbacks: the registry ───────────────────────────────────────── */
 
-_Static_assert(BYN_CB_CAP <= ((uint64_t)1 << BYN_CB_KEY_BITS), "the registry has more slots than keys can index");
+/* Fails to compile when the registry has more slots than keys can index. */
+typedef char byn_cb_slots_fit_keys[(BYN_CB_CAP <= ((uint64_t)1 << BYN_CB_KEY_BITS)) ? 1 : -1];
 
 typedef struct byn_cb_slot {
     uint64_t gen;
@@ -1605,10 +1606,10 @@ static void byn_cb_finish(byn_cb_slot* s) {
 /* Drops the handler through its vtable, then frees it with the allocator that made it. */
 static void byn_cb_drop_handler(byn_cb_slot* s) {
     void* p = s->ptr;
-    void (*drop)(void* ptr) = s->drop;
+    void (*hook)(void* ptr) = s->drop;
     byn_alloc* alloc = s->alloc;
     s->ptr = NULL;
-    if (drop) drop(p);
+    if (hook) hook(p);
     byn_release(alloc, p);
 }
 
