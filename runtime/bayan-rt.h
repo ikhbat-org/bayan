@@ -617,6 +617,27 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
 
 BYN_INT_TYPES(BYN_DEF_ARITH)
 
+/* Spec §18: a conversion into a C integer type (`c_long(n)`) checks the range the C type has on this target; C types
+   take no arithmetic (BYN2856), so only the casts. `char`'s signedness is the target's. */
+#define BYN_DEF_CCAST(N, T, S) \
+    static inline T byn_cast_##N##_i(int64_t v, const char* f, int l) { \
+        T r = (T)v; if (BYN_UNLIKELY((int64_t)r != v || (r < (T)1) != (v < 1))) bayan_trap_range(f, l); return r; } \
+    static inline T byn_cast_##N##_u(uint64_t v, const char* f, int l) { \
+        T r = (T)v; if (BYN_UNLIKELY((uint64_t)r != v || r < (T)0)) bayan_trap_range(f, l); return r; } \
+    static inline T byn_f2i_##N(double v) { \
+        if (v != v) return 0; \
+        if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+        if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; }
+
+#define BYN_C_INT_TYPES(X) \
+    X(c_char, char, ((char)-1 < 0)) X(c_schar, signed char, 1) X(c_uchar, unsigned char, 0) \
+    X(c_short, short, 1) X(c_ushort, unsigned short, 0) X(c_int, int, 1) X(c_uint, unsigned int, 0) \
+    X(c_long, long, 1) X(c_ulong, unsigned long, 0) X(c_longlong, long long, 1) X(c_ulonglong, unsigned long long, 0) \
+    X(c_size, size_t, 0)
+
+BYN_C_INT_TYPES(BYN_DEF_CCAST)
+
 /* `Env.get`: .NET `Environment.GetEnvironmentVariable`, the value copied into `*out` as .NET decodes it: each lone invalid byte, and each well-formed sequence cut short, as one U+FFFD.
    False, where .NET returns null, when the variable is not set. */
 bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to);
