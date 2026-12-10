@@ -455,19 +455,25 @@ public string cLayoutFieldRead(ref CCtx cc, from ref Ctx c, for semantics.FieldI
     let kind = cLayoutPointerField(in c, for: f)
     return raw if kind == 0
     let t = c.fields[f].type
-    if kind == 1 {
-        let inner = semantics.nullablePointee(in c, for: t) ?? -1
+    let message = $"a `@cLayout` field `{c.fields[f].name}` read C NULL into `{semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
+    return cPointerRead(ref cc, from: ref c, for: t, at: raw, by: site, as: message)
+}
+
+/// Spec §18 (Q1341): the Bayān value of the C pointer `raw` read into `T*?`/`cstr?` type `t` (`null` for NULL) or
+/// into plain `T*`/`cstr` type `t` (traps with `message` on NULL, in every build mode).
+public string cPointerRead(ref CCtx cc, from ref Ctx c, for semantics.Type t, at string raw, by string site, as string message) uses alloc {
+    let inner = semantics.nullablePointee(in c, for: t)
+    if inner is not null {
         let ot = cType(ref cc, from: ref c, for: t)
         let name = helper(
             ref cc,
             for: $"bynh_cnull_{key(ref c, for: t)}",
-            from: $"static inline {ot} bynh_cnull_{key(ref c, for: t)}({cType(ref cc, from: ref c, for: inner)} p)",
+            from: $"static inline {ot} bynh_cnull_{key(ref c, for: t)}({cType(ref cc, from: ref c, for: inner ?? -1)} p)",
             as: $"{{\n    return ({ot}){{p != NULL, p}};\n}}\n",
         )
         return $"{name}({raw})"
     }
     let pt = cType(ref cc, from: ref c, for: t)
-    let message = $"a `@cLayout` field `{c.fields[f].name}` read C NULL into `{semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
     let name = helper(
         ref cc,
         for: $"bynh_cnonnull_{key(ref c, for: t)}",

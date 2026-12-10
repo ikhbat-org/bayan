@@ -398,7 +398,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             let values = enumValues(ref cc, from: ref c, for: enumId)
             return $"(({ctype}){{({etype}*){values}, {c.enums[enumId].members.length}}})"
         case .staticArray:
-            return staticArray(ref cc, from: ref c, for: c.bStaticArrays[i].constId)
+            return staticArray(ref cc, from: ref c, for: c.bStaticArrays[i].constId, by: loc(in c, by: in f, at: c.bStaticArrays[i].span))
         default:
             // coverage-exempt: Q1286 `default: panic`
             panic($"cannot emit {t10BoundName(semantics.boundKind(e))}")
