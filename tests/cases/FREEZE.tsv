@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4494
-cases	diag	1268
+cases	diag	1270
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14545,6 +14545,8 @@ file	ba6b209a2cea4a206bff087db9e28733d56d4738	tests/cases/diag/if-let-postfix-sa
 file	247a1b24d2141a458d79aee0737430c9edb7e95f	tests/cases/diag/if-let-second-binding.diag
 file	fee04a8285e6f04f45e46cdf6c0bb119554309d2	tests/cases/diag/immutable-assignment.diag
 file	9eb1fdcef4cd602cc5052e8211255bf682ec9ed9	tests/cases/diag/import-cycle/main.diag
+file	65cabb7e2b713f0474a992186e6d6e86f03082dc	tests/cases/diag/import-name-collision-qualified/main.diag
+file	5348f1970dc2c64cf7708f95a0a695af3c013834	tests/cases/diag/import-name-collision-receiver/main.diag
 file	205b33cc5d1665a72c33333372dd2ebd6b1683e8	tests/cases/diag/import-name-collision/main.diag
 file	a181a7c0de4626bc81a99f39802903cacdb58045	tests/cases/diag/imported-type-ambiguous-error-case/main.diag
 file	f0e4eb3775546fb5f07490accfe7692849386ee6	tests/cases/diag/imported-type-as-alias/main.diag
