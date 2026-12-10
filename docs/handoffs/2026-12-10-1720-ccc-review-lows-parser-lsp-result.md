@@ -1,4 +1,7 @@
 # Result: independent review of `fix/lows-parser-lsp`
+Status: done
+Release: unscheduled
+Sources: `docs/handoffs/2026-12-10-1720-ccc-review-lows-parser-lsp.md`
 Brief: `docs/handoffs/2026-12-10-1720-ccc-review-lows-parser-lsp.md`. Branch `review/lows-parser-lsp`, merge 1a6bb8b3a.
 Reviewed range: `00ccd4a1d..origin/fix/lows-parser-lsp` (23 commits, 629e6d5d7..bce2c5430), bootstrap excluded.
 Host: Linux container, as root. Compiler built from `bootstrap/` as `scripts/pinned-bayan.sh` does, then `src/driver` with it.

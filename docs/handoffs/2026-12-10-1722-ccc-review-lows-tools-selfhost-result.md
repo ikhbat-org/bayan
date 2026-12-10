@@ -1,4 +1,7 @@
 # Result: independent review of `fix/lows-tools-selfhost`
+Status: done
+Release: unscheduled
+Sources: `docs/handoffs/2026-12-10-1722-ccc-review-lows-tools-selfhost.md`
 
 Brief: `docs/handoffs/2026-12-10-1722-ccc-review-lows-tools-selfhost.md`. Branch `review/lows-tools-selfhost`, fast-forwarded
 to `origin/dev` (00ccd4a1d), then `fix/lows-tools-selfhost` (d7723ea99) merged with `--no-ff`. Reviewed range:

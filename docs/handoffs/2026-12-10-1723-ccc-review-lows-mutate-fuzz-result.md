@@ -1,4 +1,7 @@
 # Result: independent review of `fix/lows-mutate-fuzz`
+Status: done
+Release: unscheduled
+Sources: `docs/handoffs/2026-12-10-1723-ccc-review-lows-mutate-fuzz.md`
 
 Branch `review/lows-mutate-fuzz` (off `dev` 2c43b5909), merge of `fix/lows-mutate-fuzz` (e0e5ecb53, 6 commits; reviewed
 range `3176f1a7d..e0e5ecb53`). Brief: `2026-12-10-1723-ccc-review-lows-mutate-fuzz.md`.
