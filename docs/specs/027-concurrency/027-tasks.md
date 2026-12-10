@@ -669,7 +669,7 @@ Decision numbers P1–P18 and *Needs decision (phase 2)* items refer to that sec
 by the revisions; tasks run in the order they appear, not in number order.
 
 ### Gate
-- [ ] T200 Phase 2 prerequisites — files: `docs/bayan-progress-log.md` — covers: R15, R16, R17, R18, R18b, R18c — done
+- [x] T200 Phase 2 prerequisites — files: `docs/bayan-progress-log.md` — covers: R15, R16, R17, R18, R18b, R18c — done
   when: T141 and T162–T165 are ticked (T95 and T98, which lower `provide io:`, through T141), 0.5.0 has shipped, the
   owner has approved the phase 2 plan (T142) with Needs decisions 1–12 settled (1a–12a); the result is logged;
   if a check fails, work stops — after: T141, T142
