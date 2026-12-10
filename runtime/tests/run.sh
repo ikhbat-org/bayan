@@ -229,6 +229,12 @@ if build io-read-presize; then
     else bad io-read-presize.c "unexpected output: $out"; fi
 else bad io-read-presize.c "build failed: $(cat "$work/io-read-presize.build")"; fi
 
+# bayan-rt.c itself compiles with no unused static function on this OS (todo LOW 011 P2 fix 2: the path case helpers that
+# only ignore-case platforms call). The case-table driver includes bayan-rt.c and calls them on every OS.
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -Werror=unused-function -c "$rt/bayan-rt.c" -o "$work/rt-unused.o" \
+    >"$work/rt-unused.log" 2>&1; then ok bayan-rt.c-unused-function
+else bad bayan-rt.c-unused-function "$(grep -m1 'unused' "$work/rt-unused.log")"; fi
+
 # fs-size.c: the size of a 12345-byte file, and notFound (code 1) for a missing path.
 if build fs-size; then
     "$work/fs-size.exe" "$work/io/size.bin" >"$work/fsz.out" 2>"$work/fsz.err"

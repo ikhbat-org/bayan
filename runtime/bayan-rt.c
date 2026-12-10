@@ -2307,6 +2307,11 @@ static bool byn_path_roots_equal(const uint16_t* a, const uint16_t* b, int64_t n
     }
     return true;
 #else
+    /* The ignore-case helpers stay compiled for std-path-case-tables-cases.c, which includes this file on every OS;
+     * naming them here keeps a case-sensitive build free of unused-function warnings. */
+    (void)byn_path_high;
+    (void)byn_path_upper_ordinal_unit;
+    (void)byn_path_upper_scalar_of;
     return memcmp(a, b, sizeof(uint16_t) * (size_t)n) == 0;
 #endif
 }
