@@ -492,13 +492,19 @@ string? t9LookupEntry(string dir, by string file, from string sumName, through r
 }
 
 /// `Directory.Exists`, which has no builtin (`Fs.fileExists` is `File.Exists`): a directory `Io.listDir` reads, or one it may not
-/// read, as a 0300 directory that `Directory.Exists` holds to exist. Unlike `Directory.Exists`, a path under a parent that cannot be
-/// searched counts too (Q1113).
+/// read but can `stat` (`Fs.modified`), as a 0300 directory that `Directory.Exists` holds to exist. A path under a parent that
+/// cannot be searched fails both, and is missing as for `Directory.Exists` (Q1113 recorded the divergence this closes).
 bool t9DirectoryExists(string dir) uses alloc, fs {
     let _ = Io.listDir(dir) catch switch {
-        IoError.permissionDenied => return true,
+        IoError.permissionDenied => return t9Stats(dir),
         IoError e => return false,
     }
+    return true
+}
+
+/// True when `path` can be `stat`ed: its parents can be searched and it exists.
+bool t9Stats(string path) uses alloc, fs {
+    let _ = Fs.modified(path) catch return false
     return true
 }
 
