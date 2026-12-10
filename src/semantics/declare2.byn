@@ -640,9 +640,19 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
             fixReplacement: fix.replacement,
         )
     }
+    // `@exportC("sym")`: the C symbol the function is called by (spec §18). Its naming is fixed by the C caller, so
+    // it is exempt from the particle rule (checkParticles), and its signature is checked as an `extern` one is.
+    for a in decl.attributes {
+        if c.functions[fn].kind == .function && c.functions[fn].owner == -1 && t12Text(in c, from: file, at: a.name) == "exportC"
+                && a.args.length == 1 && t11CIdentifier(t11StringArg(in a)) {
+            c.exportCNames[declKey(file, at: c.functions[fn].declIndex)] = t11StringArg(in a)
+        }
+    }
     declareParameters(ref c, for: fn, from: in decl.params, by: file, through: in types)
     if isExternModifier(i64(decl.modifiers)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file)
+    } else if c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex)) {
+        checkExternSignature(ref c, for: fn, from: in decl, by: file, exported: true)
     }
     finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
     if (decl.failsKeyword is { } clause) {
@@ -782,7 +792,7 @@ bool isExternPointee(in Ctx c, for Type t) {
 
 /// BYN2881 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
 /// parameter modifiers other than `out` (Q3) are rejected the same way.
-void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) {
+void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file, bool exported = false) {
     let name = c.functions[fn].name
     let returns = c.functions[fn].returnType
     if !isVoid(returns) {
@@ -800,6 +810,9 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
             modifier = "move"
         } else if p.modifier == .inKeyword {
             modifier = "in"
+        } else if p.modifier == .outKeyword && exported {
+            // An exported parameter is a C value or pointer; the wrapper passes it on, with no `out` to fill in.
+            modifier = "out"
         } else if p.rest {
             modifier = "rest"
         } else if (p.particle is { } particle) {
@@ -812,7 +825,9 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
                 from: file,
                 at: p.span,
                 by: (modifier, site, "", "", ""),
-                help: "remove it; an extern parameter takes `out` only, for C's `T**`",
+                help: exported
+                    ? "remove it; an exported parameter takes a C type or a pointer by value"
+                    : "remove it; an extern parameter takes `out` only, for C's `T**`",
             )
             continue
         }

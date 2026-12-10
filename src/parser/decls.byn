@@ -334,7 +334,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             by: modifierPublic | modifierPrivate | modifierStatic | modifierUnsafe,
             at: startIndex,
         )
-        var d = parseFunction(ref p, at: start, by: modifiers)
+        var d = parseFunction(ref p, at: start, by: modifiers, exported: hasExportCAttribute(in attributes, from: ref p))
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.functionDecl(Owned(move d))
@@ -1127,7 +1127,18 @@ struct SignatureClause {
     i64   end
 }
 
-FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, bool allowNoBody = false) {
+/// Whether an attribute list carries `@exportC`: its signature takes the pointer types of an `extern` declaration (spec §18).
+bool hasExportCAttribute(in List<AttributeSyntax> attributes, from ref Parser p) {
+    for a in attributes {
+        return true if p.lexed.source.getText(a.name) == "exportC"
+    }
+    return false
+}
+
+FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, bool allowNoBody = false, bool exported = false) {
+    // The signature of an `@exportC` function is read like an `extern` one (BYN1067); the body is not.
+    // `setInExtern` returns the value it replaced, which the signature's end restores.
+    let outerExtern = exported ? p.setInExtern(value: true) : p.inExtern
     let nameFirst = !isFunctionStart(ref p)
     var returnType: TypeSyntax = .none
     unless nameFirst {
@@ -1159,6 +1170,7 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
     if nameFirst {
         returnType = parseNameFirstReturn(ref p, for: name, at: paramsEnd)
     }
+    p.inExtern = outerExtern
     var where = List<WhereClause>()
     var requiresList = List<Expr>()
     var becomes: TextSpan? = null

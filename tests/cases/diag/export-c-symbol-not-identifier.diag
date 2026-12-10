@@ -1,0 +1,6 @@
+error BYN2884: `@exportC("bayan-fill")` does not name a C identifier
+
+  2 │ @exportC("bayan-fill")
+    │ ^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit

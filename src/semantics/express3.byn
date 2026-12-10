@@ -156,8 +156,10 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
 }
 
 /// BYN2883 when `t` is a C type (`c_int`, `c_double`, …): no operator applies to one until spec §18 says how (Q17).
+/// `~` applies to an unsigned C integer (`c_ulong`, `c_uint`, `c_size`, …) as it does to `u64` (spec §18).
 bool t19CTypeOperand(ref Binder b, through ref Ctx c, for string op, as Type t, at TextSpan span) {
     return false unless isCType(t)
+    return false if op == "~" && isUnsignedInteger(t)
     report(
         ref b,
         through: ref c,

@@ -1,0 +1,15 @@
+error BYN1067: pointer types are allowed only in `extern` declarations
+
+  4 │     u8* p = null
+    │     ^^^ a pointer type
+    │
+  help: wrap the C call in an `extern` declaration
+
+error BYN1043: `u8* p` is an input form; write `let p: u8*`
+
+  4 │     u8* p = null
+    │     ^^^^^ type before name
+    │
+  help: write `let p: u8*`; local bindings put the name first
+    │ 4 │     let p: u8* = null
+    │   │     ++++++++++

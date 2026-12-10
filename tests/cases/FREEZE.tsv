@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4517
-cases	diag	1348
+cases	diag	1355
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	36
 cases	new	3
 cases	out	3
 cases	parse	940
-cases	run	664
+cases	run	667
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14310,9 +14310,11 @@ file	e3cc17e7d39c334cc20e2c4c032394dcd870866f	tests/cases/diag/borrow-then-mutat
 file	cee04349e90f3a835a757001029111e513eefd53	tests/cases/diag/bracket-attribute.diag
 file	b2552f1e64ced94314e783d54edada27918365ac	tests/cases/diag/branch-type-mismatch.diag
 file	af65d2aec8ad636aeaab8881b99062ecc58b7b1a	tests/cases/diag/builtin-type-argument.diag
-file	4bd7cb124c15372bf2243f37a79ec1e6d3ced004	tests/cases/diag/c-long-constant-range.diag
+file	cc4f8554a914488785ce3bfcf58a3e7e650fa88f	tests/cases/diag/c-long-constant-range.diag
+file	03c12184fa448b35c1743800f02415ad8698de8a	tests/cases/diag/c-signed-complement-refused.diag
 file	07b24ef51e2364bdce450097aebbd1bda206ec88	tests/cases/diag/c-style-for.diag
 file	dc010b1fcc5c20162abc79826a08b6befc4e72be	tests/cases/diag/c-type-operator.diag
+file	5472040ec863e102fb8a050d580095beae02069a	tests/cases/diag/c-ulong-literal.diag
 file	7f80aed573c9754b269375bfd0fe5d1e1e478c7f	tests/cases/diag/c-void-not-pointer.diag
 file	ac45525db125f89951700a896ec3b280ba785180	tests/cases/diag/call-result-borrows-ref-argument.diag
 file	79f0999e4388fda43681be8bc23607f32b9895f3	tests/cases/diag/cancel-source-copied.diag
@@ -14503,6 +14505,11 @@ file	98b351356ada084b49d2a1bddcdea5eff615409f	tests/cases/diag/expected-expressi
 file	d33d14da529dd0a0d4c9043ee27abc7bec2f3974	tests/cases/diag/expected-member.diag
 file	50241074dab66f5d4c4074b6c7467bf4c6d85831	tests/cases/diag/expects-reads-untrusted.diag
 file	82e4fdd782ad359819c66aa9b2e55ea8208c5e6d	tests/cases/diag/expects-single-parameter.diag
+file	3d2a6cbbaf92980c062a935199dcab96901f9c75	tests/cases/diag/export-c-body-pointer-refused.diag
+file	c197275c8048a8a1ffb5d53cb176ff32d0967b35	tests/cases/diag/export-c-naming-exempt.diag
+file	5a2ff7fae14c89274d34b7be649da690245e7768	tests/cases/diag/export-c-out-refused.diag
+file	ce8312e5286338920b2923f03476bcfbcfd24e51	tests/cases/diag/export-c-pointer-refused.diag
+file	d68daf05df7b34738bd389e349934944dd202bbd	tests/cases/diag/export-c-symbol-not-identifier.diag
 file	76ee0ee4eff4efc91be040f327995dd5dd0fe7bc	tests/cases/diag/expression-statement.diag
 file	d9a366982567d3b5188169ec55fefa14c1721b02	tests/cases/diag/extensible-catch-switch-all-cases.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/extensible-catch-switch-discard.diag
@@ -49226,6 +49233,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/blocking-deadlock-
 file	462de43a715f8454e115b3fc70941e74133af28a	tests/cases/run/blocking-deadlock-panic.stderr
 file	0c6bb8223572bbc535edb51ea595b3accc2b2f8c	tests/cases/run/blocking-deadlock-panic.stdout
 file	110ba266efa4a38d08dcc3e540d5a9d0242aede3	tests/cases/run/blocking-sleep.stdout
+file	fa8b8854ea2914b98e88378358319867ee2e23e8	tests/cases/run/c-ulong-complement.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-plain-struct.stdout
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
@@ -49362,6 +49370,10 @@ file	702955f6f7c0161f19c8fd57943379375db37297	tests/cases/run/errors-result.stdo
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/evented-deadlock-panic.exitcode
 file	1db6668d8113b1586159ed0a56d3c312548e565d	tests/cases/run/evented-deadlock-panic.stderr
 file	fe0b6a1c99ccc55efc481558bde1d530f4ad7683	tests/cases/run/evented-deadlock-panic.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/export-c-null-trap.exitcode
+file	90bd042a9bc0f723172e7f1ad32f9627f11c3c0c	tests/cases/run/export-c-null-trap.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/export-c-null-trap.stdout
+file	ed74cf75ae4b7e1d412d6e1395ff08ac9307511b	tests/cases/run/export-c-pointers.stdout
 file	3679f01a4427d40e9d25de97b782f938a8062cd8	tests/cases/run/extern-c-abs.stdout
 file	a58626ddf3d531e5e7871a6ba040b22600925685	tests/cases/run/extern-c-bitcast.stdout
 file	a788762f92a8236335dfe08c83216d12766be2d5	tests/cases/run/extern-c-cname.stdout
