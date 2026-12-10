@@ -1575,7 +1575,9 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                 case "err": return t9Property(.resultError, as: c.resultTypes[i].error)
             }
         case .owned:
-            return t9Property(.ownedValue, as: c.ownedTypes[i]) if name == "value"
+            // Callbacks task 2: an `Owned<dyn I>` has no `.value`: the `dyn I` it gives is the box itself, unowned and
+            // untracked, so a copy of it outlived the box (a use after free once the owner was reassigned).
+            return t9Property(.ownedValue, as: c.ownedTypes[i]) if name == "value" && !isOwnedDyn(ref c, for: type)
         case .enumType:
             switch name {
                 case "name": return t9Property(.enumName, as: prim(.string))
