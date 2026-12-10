@@ -464,8 +464,9 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc);
 uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc);
 /* `Io.stdin.readAll`: the same bytes as text; `BYN_IO_INVALID_UTF8` if they are not UTF-8. */
 uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc);
-/* `Io.stdin.read(to:)`: one read of at most `len` bytes from standard input into `ptr`, bytes as-is, after flushing
- * stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
+/* No Bayan code calls this (`Io.stdin.read(to:)` is byn_io_stdin_read below); kept for the runtime C tests
+ * (io-read-some.c, stdin-read.c, stdin-read-win.c). One read of at most `len` bytes from standard input into `ptr`,
+ * bytes as-is, after flushing stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
  * when `len` is 0. Returns 0 or an `IoError` code. */
 uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got);
 /* Spec 027 T104, R11: the suspending stdin reads. Every stdin read, these and the three above, drains one shared
