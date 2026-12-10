@@ -28,7 +28,7 @@ error BYN8007: taking a span's `.pointer` needs `unsafe because "…"`
 
 error BYN8007: calling the extern function `abs` needs `unsafe because "…"`
 
-  14 │     let f: c_int -> c_int = x => abs(x)
-     │                                  ^^^^^^ outside `unsafe`
+  14 │     let (c_int -> c_int) f = x => abs(x)
+     │                                   ^^^^^^ outside `unsafe`
      │
   help: wrap it in `unsafe because "…" { … }` with the reason it is safe

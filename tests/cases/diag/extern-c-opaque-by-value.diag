@@ -14,7 +14,7 @@ error BYN2880: `File` is usable only behind a pointer
 
 error BYN2880: `File` is usable only behind a pointer
 
-  17 │         let f: File? = null
-     │                ^^^^ not behind a pointer
+  17 │         let File? f = null
+     │             ^^^^ not behind a pointer
      │
   help: write `File*`

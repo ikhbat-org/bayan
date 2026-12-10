@@ -28,7 +28,7 @@ error BYN2203: -1 does not fit in `c_ulong`
 
 error BYN2203: 3000000000 does not fit in `c_long`
 
-  8 │     let e: c_long = 3000000000
-    │                     ^^^^^^^^^^
+  8 │     let c_long e = 3000000000
+    │                    ^^^^^^^^^^
     │
   help: use a value from -2147483648 to 2147483647, the range `c_long` has on every target
