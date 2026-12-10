@@ -1,0 +1,9 @@
+@link(framework: "AppKit")
+@link("m")
+extern c {
+    c_int abs(c_int x)
+}
+
+unsafe because "libc" {
+    print($"{i64(abs(c_int(-1)))}")
+}

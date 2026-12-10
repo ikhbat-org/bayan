@@ -1,0 +1,13 @@
+error BYN2882: `bitcast` from `f64` (8 bytes) to `u32` (4 bytes) changes the size
+
+  4 │         let narrow = bitcast<u32>(1.5)
+    │                      ^^^^^^^^^^^^^^^^^
+    │
+  help: pick a target type of the same size, or convert the value instead
+
+error BYN2882: `bitcast` from `f32` (4 bytes) to `u64` (8 bytes) changes the size
+
+  5 │         let wide = bitcast<u64>(f32(1.5))
+    │                    ^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: pick a target type of the same size, or convert the value instead

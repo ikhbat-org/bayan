@@ -273,6 +273,10 @@ void t28BindUnobservables(ref Binder b, through ref Ctx c, for in parser.Stmt st
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
             }
+        case .unsafeStmt(let n):
+            for a in n.value.attributes {
+                bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
+            }
         case .emptyStmt(let n):
             for a in n.value.attributes {
                 bindUnobservable(ref b, through: ref c, at: n.value.span, for: in a)
@@ -630,6 +634,12 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let options = bindScopeOptions(ref b, through: ref c, for: in sh.value.options, at: sh.value.span, shield: true)
             let body = bindBody(ref b, through: ref c, for: in sh.value.body)
             c.shieldOptions[declKey(b.file, at: nodeSpan(in c, for: body).start)] = options
+            return body
+        case .unsafeStmt(let un):
+            // Spec §18: an extern call, a pointer read and an extern constant are allowed inside only (BYN8007).
+            b.unsafeDepth += 1
+            let body = bindBody(ref b, through: ref c, for: in un.value.body)
+            b.unsafeDepth -= 1
             return body
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)
@@ -1406,6 +1416,8 @@ void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref Li
         case .scopeStmt(let x):
             scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
         case .shieldStmt(let x):
+            scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
+        case .unsafeStmt(let x):
             scanLoopStmt(in b, through: in c, for: in x.value.body, to: ref ends)
         default:
     }

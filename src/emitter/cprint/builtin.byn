@@ -29,6 +29,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
     switch member {
         case .stringLength or .spanLength or .listLength or .strBufLength:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len"
+        // Spec §18: the span's data pointer, as the `T*` or `readonly T*` it was bound to.
+        case .spanPointer:
+            return $"(({cType(ref cc, from: ref c, for: bType)}){t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.ptr)"
         case .stringIsEmpty or .spanIsEmpty or .listIsEmpty:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len == 0)"
         case .stringRuneCount:
@@ -657,6 +660,17 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
                 as: c.dynRefTypes[i64(to & 0xFFFFFFFF)].iface,
             )
             return $"(({ct}){{&{v}, &{vt}}})"
+        // Spec §18: the bytes copied through a temporary with `memcpy`, so no pointer is read as another type.
+        case .bitcast:
+            let ft = cType(ref cc, from: ref c, for: from)
+            let tt = cType(ref cc, from: ref c, for: to)
+            let name = helper(
+                ref cc,
+                for: $"bynh_bitcast_{key(ref c, for: from)}_{key(ref c, for: to)}",
+                from: $"static {tt} bynh_bitcast_{key(ref c, for: from)}_{key(ref c, for: to)}({ft} x)",
+                as: $"{{\n    {tt} r;\n    memcpy(&r, &x, sizeof r);\n    return r;\n}}\n",
+            )
+            return $"{name}({v})"
         // Callbacks task 2: the box of an `Owned<S>` with `S`'s owned vtable.
         case .toOwnedDyn:
             let ct = cType(ref cc, from: ref c, for: to)

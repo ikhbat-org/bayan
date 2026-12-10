@@ -158,3 +158,17 @@ test "driver t29: ccPathCandidate on Windows treats a drive-relative entry as re
     t29Same(ccPathCandidate("C:bin", for: "cc.exe", by: "windows"), as: Path.fullPath(Path.combine("C:bin", "cc.exe")))
     assert ccPathCandidate("C:bin", for: "cc.exe", by: "windows") != Path.combine("C:bin", "cc.exe")
 }
+
+test "driver t29: ZigOrCc passes the @link libraries and refuses a framework off macOS" {
+    var z = ZigOrCc {}
+    let dir = t29CcDir("link")
+    let off = targetHost() == "linux-x64" ? "linux-arm64" : "linux-x64"
+    let framework = z.compile(dir, from: "/* t29 */\n/* bayan-link-framework: AppKit */\n", to: Path.combine(dir, "a"), by: "safe", for: off)
+    t29Same(framework.errors, as: $"`@link(framework: \"AppKit\")` needs a macOS target; this build is for {off}")
+    // a library no system has: the link fails only if `-lbayan_t29_missing` reached the compiler
+    goldenWrite(dir, for: "main.byn", as: "@link(\"bayan_t29_missing\")\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n")
+    var c = semantics.fromPath(Path.combine(dir, "main.byn"), by: T5CompilationOptions {}, wholeDirectory: false)
+    let linked = z.compile(dir, from: t5EmitC(ref c, by: "safe"), to: Path.combine(dir, "linked"), by: "safe", for: null)
+    assert linked.rejected && linked.errors.contains("bayan_t29_missing")
+    deleteWorkDir(dir)
+}

@@ -1,0 +1,10 @@
+let a = c"text"
+let b = c""
+let d = c"esc \"q\" \\ \n \0 \u{48}"
+let e = c"é ✓"
+let f = u16"wide"
+let g = u16""
+let h = c "spaced" u16 "spaced"
+let i = C"upper" cc"two" u8"eight" abc"name"
+let j = c"bad \q escape"
+let k = c"open

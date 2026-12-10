@@ -260,6 +260,14 @@ enum SemaCode {
     depRevNoGit
     depLocalNotIgnored
     depLocalOverrideUnknownPath
+    cTypeNotPointer // spec §18 (023 T4.3)
+    notCType
+    bitcastSizeMismatch
+    cTypeOperator
+    cNameNotIdentifier
+    duplicateCName
+    bitcastTargetSize
+    cLayoutPointerByRef
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -354,6 +362,7 @@ enum SemaCode {
     assignmentChangesState
     missingBecause
     expectsReadsUntrusted
+    unsafeOperation // spec §18 (023 T4.3)
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -604,6 +613,14 @@ string codeText(SemaCode code) => code switch {
     .depLocalNotIgnored         => "BYN2871",
     .depLocalOverrideUnknownPath => "BYN2872",
     .generatorNotPure            => "BYN6016",
+    .cTypeNotPointer             => "BYN2880",
+    .notCType                    => "BYN2881",
+    .bitcastSizeMismatch         => "BYN2882",
+    .cTypeOperator               => "BYN2883",
+    .cNameNotIdentifier          => "BYN2884",
+    .duplicateCName              => "BYN2885",
+    .bitcastTargetSize           => "BYN2886",
+    .cLayoutPointerByRef         => "BYN2887",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -698,6 +715,7 @@ string codeText(SemaCode code) => code switch {
     .assignmentChangesState      => "BYN7012",
     .missingBecause              => "BYN8001",
     .expectsReadsUntrusted       => "BYN8006",
+    .unsafeOperation             => "BYN8007",
 }
 
 /// The message template, in `string.Format` syntax (`{{`/`}}` unescape; `{0}`-`{4}` substitute).
@@ -948,6 +966,14 @@ string messageFormat(SemaCode code) => code switch {
     .depLocalNotIgnored => "`package.local.byn` is not ignored by git",
     .depLocalOverrideUnknownPath => "`package.local.byn` points `{0}` at `{1}`, which does not exist",
     .generatorNotPure => "`{0}` conforms to `{1}` only when its generator is pure",
+    .cTypeNotPointer => "`{0}` is usable only behind a pointer",
+    .notCType => "`{0}` cannot cross the C boundary in {1}",
+    .bitcastSizeMismatch => "`bitcast` from `{0}` ({1} bytes) to `{2}` ({3} bytes) changes the size",
+    .cTypeOperator => "`{0}` does not apply to the C type `{1}`",
+    .cNameNotIdentifier => "`{0}` does not name a C identifier",
+    .duplicateCName => "`{0}` is a second `@cName` on one function",
+    .bitcastTargetSize => "`bitcast` cannot take `{0}`, whose size depends on the target",
+    .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -1042,6 +1068,7 @@ string messageFormat(SemaCode code) => code switch {
     .assignmentChangesState => "`{0}` would change state here; a state changes only through `become`",
     .missingBecause => "`{0}` bypasses a safety rule and needs `because \"…\"`",
     .expectsReadsUntrusted => "`expects` reads `{0}`, which is `Untrusted`; a violation would trap on outside data",
+    .unsafeOperation => "{0} needs `unsafe because \"…\"`",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.
@@ -1059,6 +1086,10 @@ bool isWarning(SemaCode code) => code switch {
         or .deferFailingSkipsCancel => true,
     _ => false,
 }
+
+/// The FFI codes (spec §18, 023 T4.3–T4.4): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
+bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
+    or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {

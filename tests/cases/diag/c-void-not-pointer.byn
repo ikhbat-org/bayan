@@ -1,0 +1,16 @@
+// Spec §18: `c_void` and an opaque `struct Name` from `extern c` are usable only behind a pointer (BYN2880).
+extern c {
+    struct Sqlite3
+    c_void freeAll(c_void* p)
+    c_int close(Sqlite3 db)
+    Sqlite3 open()
+    c_int fine(c_void* p, Sqlite3* db)
+}
+
+struct Holder {
+    c_void x
+}
+
+void main() {
+    let xs = List<c_void>()
+}

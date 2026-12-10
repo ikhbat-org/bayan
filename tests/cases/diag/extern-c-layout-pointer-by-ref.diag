@@ -1,0 +1,20 @@
+error BYN2887: the `@cLayout` pointer field `label` cannot be passed as `ref`
+
+  30 │     setLabel(ref o.label, to: null)
+     │                  ^^^^^^^
+     │
+  help: pass a local as `ref` and assign the field from it after the call
+
+error BYN2887: the `@cLayout` pointer field `name` cannot be passed as `ref`
+
+  31 │     setLabel(ref o.inner.name, to: c"n")
+     │                  ^^^^^^^^^^^^
+     │
+  help: pass a local as `ref` and assign the field from it after the call
+
+error BYN2887: the `@cLayout` pointer field `plain` cannot be passed as `out`
+
+  32 │     fill(out o.plain)
+     │              ^^^^^^^
+     │
+  help: pass a local as `out` and assign the field from it after the call

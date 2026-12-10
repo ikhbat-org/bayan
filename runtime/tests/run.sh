@@ -326,6 +326,10 @@ check runtime-properties "ok
 check executable-path "ok
 "
 
+# extern-layout.c (spec §18): the emitted `@cLayout` struct text has div_t's, ldiv_t's and timespec's size, alignment and offsets.
+check extern-layout "ok
+"
+
 # rt-internal.c: the cpu count, the exclusive create, a lock a child holds refusing the parent, an unknown statfs type.
 check rt-internal "ok
 "

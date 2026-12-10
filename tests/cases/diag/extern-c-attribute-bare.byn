@@ -1,0 +1,14 @@
+// Spec §18: a bare `@exportC` or `@cName` names no C symbol, so it is BYN2301 (missing argument), not BYN1016
+// (misplaced); `@exportC(1)` with the wrong argument stays BYN1016.
+@exportC
+c_int h(c_int x) => x
+
+@exportC(1)
+c_int k(c_int x) => x
+
+extern c {
+    @cName
+    c_int one(c_int x)
+}
+
+void main() {}

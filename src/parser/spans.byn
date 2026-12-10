@@ -294,6 +294,16 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             for a in n.value.attributes {
                 walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
             }
+        case .externBlockDecl(let n):
+            enter(n.value.span, for: "externBlockDecl", through: parent, until: length, to: ref sb)
+            let s = n.value.span
+            childSpan(n.value.abi, for: "externBlockDecl abi", through: s, to: ref sb)
+            for m in n.value.members {
+                walkDecl(in m, through: s, until: length, to: ref sb)
+            }
+            for a in n.value.attributes {
+                walkAttribute(in a, through: s, until: length, to: ref sb)
+            }
         case .unitDecl(let n):
             enter(n.value.span, for: "unitDecl", through: parent, until: length, to: ref sb)
             let s = n.value.span
@@ -706,6 +716,15 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             enter(n.value.span, for: "scopeStmt", through: parent, until: length, to: ref sb)
             for v in n.value.options {
                 walkNamedArg(in v, through: n.value.span, until: length, to: ref sb)
+            }
+            walkStmt(in n.value.body, through: n.value.span, until: length, to: ref sb)
+            for a in n.value.attributes {
+                walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
+            }
+        case .unsafeStmt(let n):
+            enter(n.value.span, for: "unsafeStmt", through: parent, until: length, to: ref sb)
+            if (n.value.becauseKeyword is { } bc) {
+                enter(bc.span, for: "becauseClause", through: n.value.span, until: length, to: ref sb)
             }
             walkStmt(in n.value.body, through: n.value.span, until: length, to: ref sb)
             for a in n.value.attributes {

@@ -1520,6 +1520,10 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
             switch name {
                 case "length": return t9Property(.spanLength, as: prim(.i64))
                 case "isEmpty": return t9Property(.spanIsEmpty, as: prim(.bool))
+                // Spec §18 (Lawh item 9): a read-only span gives `readonly T*`; BYN8007 outside `unsafe` (express2.byn).
+                case "pointer":
+                    let element = c.spanTypes[i].element
+                    return t9Property(.spanPointer, as: internPointer(ref c, by: element, readOnly: c.spanTypes[i].readOnly))
             }
         case .list:
             switch name {

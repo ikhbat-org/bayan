@@ -34,12 +34,16 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
     var payloads = List<Type>()
     switch semantics.kindOf(t) {
         case .structType:
+            // An opaque `struct Name` of `extern c` stays incomplete: C reaches it only through a pointer (spec §18, Q2).
+            return if semantics.isOpaqueStruct(in c, for: t)
+            // A `@cLayout` struct needs nothing more: its fields go out in declared order, which is C's layout.
             var fields = List<semantics.FieldId>()
             for f in c.structs[i].fields {
                 fields.append(f)
             }
             for f in fields {
-                let ft = c.fields[f].type
+                // Spec §18 (Q1341): a `T*?`/`cstr?` field of a `@cLayout` struct is C's bare pointer.
+                let ft = cLayoutPointerField(in c, for: f) == 1 ? semantics.nullablePointee(in c, for: c.fields[f].type) ?? -1 : c.fields[f].type
                 memberTypes.append(ft)
                 decls.append($"{cType(ref cc, from: ref c, for: ft)} {fieldName(c.fields[f].name)}")
             }
@@ -427,4 +431,62 @@ List<string> t7VtableThunks(ref CCtx cc, from ref Ctx c, for semantics.StructId 
         thunks.append(helper(ref cc, for: thunk, from: proto, as: $"{{\n    {returnWord}{call};\n}}\n"))
     }
     return thunks
+}
+
+/// Spec §18 (Q1341): 1 when field `f` of a `@cLayout` struct is a `T*?`/`cstr?` (stored as C's bare pointer), 2 when it
+/// is a plain `T*`/`cstr` (a NULL read from it traps), else 0.
+public i64 cLayoutPointerField(in Ctx c, for semantics.FieldId f) {
+    let s = c.fields[f].owner
+    return 0 if s == -1
+    var layout = false
+    for a in c.structs[s].attributes {
+        layout = layout || a == "cLayout"
+    }
+    return 0 if !layout
+    let t = c.fields[f].type
+    return 1 if semantics.nullablePointee(in c, for: t) is not null
+    return 2 if semantics.kindOf(t) == .pointer || t == semantics.prim(.cstr)
+    return 0
+}
+
+/// The Bayān value of `@cLayout` pointer field `f` read as the C text `raw`: a `T*?` is `null` for NULL; a plain `T*`
+/// traps on NULL, in every build mode (Q1341).
+public string cLayoutFieldRead(ref CCtx cc, from ref Ctx c, for semantics.FieldId f, at string raw, by string site) uses alloc {
+    let kind = cLayoutPointerField(in c, for: f)
+    return raw if kind == 0
+    let t = c.fields[f].type
+    if kind == 1 {
+        let inner = semantics.nullablePointee(in c, for: t) ?? -1
+        let ot = cType(ref cc, from: ref c, for: t)
+        let name = helper(
+            ref cc,
+            for: $"bynh_cnull_{key(ref c, for: t)}",
+            from: $"static inline {ot} bynh_cnull_{key(ref c, for: t)}({cType(ref cc, from: ref c, for: inner)} p)",
+            as: $"{{\n    return ({ot}){{p != NULL, p}};\n}}\n",
+        )
+        return $"{name}({raw})"
+    }
+    let pt = cType(ref cc, from: ref c, for: t)
+    let message = $"a `@cLayout` field `{c.fields[f].name}` read C NULL into `{semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
+    let name = helper(
+        ref cc,
+        for: $"bynh_cnonnull_{key(ref c, for: t)}",
+        from: $"static inline {pt} bynh_cnonnull_{key(ref c, for: t)}({pt} p, const char* msg, const char* file, int line)",
+        as: "{\n    if (BYN_UNLIKELY(p == NULL)) byn_panic(msg, file, line);\n    return p;\n}\n",
+    )
+    return $"{name}({raw}, {cString(message)}, {site})"
+}
+
+/// The C text stored into `@cLayout` pointer field `f` for the Bayān value `value`: a `T*?` passes NULL for `null`.
+public string cLayoutFieldWrite(ref CCtx cc, from ref Ctx c, for semantics.FieldId f, as string value) uses alloc {
+    return value if cLayoutPointerField(in c, for: f) != 1
+    let t = c.fields[f].type
+    let inner = semantics.nullablePointee(in c, for: t) ?? -1
+    let name = helper(
+        ref cc,
+        for: $"bynh_cnull_out_{key(ref c, for: t)}",
+        from: $"static inline {cType(ref cc, from: ref c, for: inner)} bynh_cnull_out_{key(ref c, for: t)}({cType(ref cc, from: ref c, for: t)} v)",
+        as: "{\n    return v.has ? v.value : NULL;\n}\n",
+    )
+    return $"{name}({value})"
 }
