@@ -130,7 +130,7 @@ test "parser t29: attributes on every declaration and statement keep their spans
             BYN1069 849+2 attribute `@a` is not allowed before a statement
             BYN1002 852+1 expected an expression, found `)`
             BYN1057 866+4 `(u8)x` is an input form; write `u8(x)`
-            BYN1043 895+12 `(int, int) t` is an input form; write `let t: (int, int)`
+            BYN1043 895+12 `(int, int) t` is an input form; write `let (int, int) t`
             BYN1025 992+3 `catch (e)` is an input form; bind the error in a `catch switch` arm
 
             """
@@ -1276,9 +1276,9 @@ test "parser t29: the parse cases written inline keep their spans inside the inp
             span out of range: structLiteralExpr 296+20 outside 288+7
             == 10
             == 11
-            span out of range: forStmt 854+116 outside 847+6
-            span out of range: breakStmt label 924+5 outside 918+0
-            span out of range: blockStmt 1011+12 outside 979+31
+            span out of range: forStmt 853+116 outside 846+6
+            span out of range: breakStmt label 923+5 outside 917+0
+            span out of range: blockStmt 1010+12 outside 978+31
             == 12
             == 13
             == 14
@@ -1365,12 +1365,12 @@ test "parser t29: the parse cases written inline keep their spans inside the inp
             == 51
             == 52
             == 53
-            span out of range: forStmt 771+143 outside 764+6
-            span out of range: breakStmt label 841+5 outside 835+0
-            span out of range: continueStmt label 885+5 outside 876+0
-            span out of range: exprStmt 929+8 outside 923+5
-            span out of range: exprStmt 960+10 outside 946+13
-            span out of range: blockStmt 997+10 outside 979+17
+            span out of range: forStmt 766+143 outside 759+6
+            span out of range: breakStmt label 836+5 outside 830+0
+            span out of range: continueStmt label 880+5 outside 871+0
+            span out of range: exprStmt 924+8 outside 918+5
+            span out of range: exprStmt 955+10 outside 941+13
+            span out of range: blockStmt 992+10 outside 974+17
             == 54
             span out of range: forStmt 383+49 outside 376+6
             span out of range: breakStmt label 417+5 outside 411+0
