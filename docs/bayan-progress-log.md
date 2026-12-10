@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — FFI review batch 2 fixes (`fix/023-ffi-b2`, ccc).**
+  Per `docs/handoffs/2026-12-10-2040-ffi-b2-fixes.md`. Merged `wip/ffi-023-base` into dev (f11636a85): 16 conflicts, not 0;
+  dev had taken BYN2851/BYN2852 (`@pairwise`), and by the main session's corrections the seven FFI codes are now BYN2880–
+  BYN2886 and the new question Q1340. Finished 636c3221c: `@cName` identifier check (BYN2884) and one per function
+  (BYN2885), `c_long`/`c_ulong` `bitcast` (BYN2886) and 32-bit constants, extern constants without `const`, `@link` on the
+  `ZigOrCc` path (goldenexport builds only a fixed fake C program; `cl` is not a supported compiler), Fil-C exclusion of
+  `run/extern-c-*`. Found and fixed: a run-time conversion into any C integer type did not link (no
+  `byn_cast_c_<t>_*` in the runtime), and the merge left `cc-t29.test.byn` unparsable (58613f5ec). Spec §18 and 023 OQ10
+  list `c_size`/`c_float`/`c_double`; 4 LOWs to `work/todo.md`. New cases: 9 `diag/`, 1 `run/`, 1 emitter test block.
+  Break-checked (all fixes reverted in one build): every guard fails. Linux x64: diag/ 1303, run/extern-c- 8, emit/ 1,
+  src/semantics and src/emitter test blocks, filc.test.sh 32, diagnostic-codes, api-index, docs check pass. Open: the
+  emitter's `@cName` re-check has no test (unreachable past the checker); 3 feat/023-ffi commits fail golden-commit-check.
 - **2026-12-10 — Design: `dyn (A -> B)` closures as sugar on `Owned<dyn I>` (`docs/closures-design`, ccc).**
   Per `docs/handoffs/2026-12-10-2130-closures-on-owned-dyn-design.md`; result `docs/design/2026-12-10-closures-on-owned-dyn.md`.
   Read callbacks tasks 1–3 from `review/callbacks-landing` (6034d1ab5; not on `dev` yet). Picks: `dyn F` a distinct type
