@@ -765,6 +765,15 @@ public Type? nullablePointee(in Ctx c, for Type t) {
     return kindOf(inner) == .pointer || inner == prim(.cstr) ? inner : null
 }
 
+/// Whether field `f` is a `T*`, `T*?`, `cstr` or `cstr?` field of a `@cLayout` struct: C's bare pointer, which is not
+/// the Bayān value in memory, so it has no place to pass as `ref` or `out` (spec §18, Q1341, BYN2887).
+public bool isCLayoutPointerField(in Ctx c, for FieldId f) {
+    let s = c.fields[f].owner
+    return false if s == -1 || !listContainsString(in c.structs[s].attributes, by: "cLayout")
+    let t = c.fields[f].type
+    return nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr)
+}
+
 /// What a pointer may point at: an extern value type, any number type (`u8* buf`), `c_void` or an opaque struct.
 bool isExternPointee(in Ctx c, for Type t) {
     return true if isExternValueType(in c, for: t) || isNumeric(t) || t == prim(.cVoid)

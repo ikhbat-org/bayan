@@ -247,6 +247,7 @@ enum SemaCode {
     cNameNotIdentifier
     duplicateCName
     bitcastTargetSize
+    cLayoutPointerByRef
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -580,6 +581,7 @@ string codeText(SemaCode code) => code switch {
     .cNameNotIdentifier          => "BYN2884",
     .duplicateCName              => "BYN2885",
     .bitcastTargetSize           => "BYN2886",
+    .cLayoutPointerByRef         => "BYN2887",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -913,6 +915,7 @@ string messageFormat(SemaCode code) => code switch {
     .cNameNotIdentifier => "`{0}` does not name a C identifier",
     .duplicateCName => "`{0}` is a second `@cName` on one function",
     .bitcastTargetSize => "`bitcast` cannot take `{0}`, whose size depends on the target",
+    .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -1028,7 +1031,7 @@ bool isWarning(SemaCode code) => code switch {
 
 /// The FFI codes (spec §18, 023 T4.3–T4.4): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
 bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
-    or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .unsafeOperation
+    or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {

@@ -2033,6 +2033,23 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
                 from: in arg.value,
             )
         }
+        // Spec §18 (Q1341): a `@cLayout` pointer field is C's bare pointer, not the Bayān value, so it has no place to lend.
+        if boundKind(place) == .field && isCLayoutPointerField(in c, for: c.bFields[boundIndex(place)].field) {
+            let keyword = wanted == .refKeyword ? "ref" : "out"
+            report(
+                ref b,
+                through: ref c,
+                for: .cLayoutPointerByRef,
+                at: valueSpan,
+                by: (c.fields[c.bFields[boundIndex(place)].field].name, keyword, "", "", ""),
+                help: $"pass a local as `{keyword}` and assign the field from it after the call",
+            )
+            return recordSyntax(
+                ref c,
+                for: addErrorExpr(ref c, from: BErrorExpr { span: valueSpan }),
+                from: in arg.value,
+            )
+        }
         // An `out` argument writes a whole value: a `ref` parameter or `this` keeps its state only when its type names one (BYN7012).
         let isLocal = boundKind(place) == .local
         let refParam = isLocal
