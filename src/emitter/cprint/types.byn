@@ -387,14 +387,20 @@ public string t7CallbackThunk(ref CCtx cc, from ref Ctx c, for semantics.FuncId 
         args.append("NULL")
     }
     let parameters = t9Copy(c.functionTypes[i].parameters)
+    // Spec §18 (Q1341): a C NULL crossing into a plain `T*` or `cstr` parameter traps in every build mode.
+    var checks = StrBuf()
     for k in 0..parameters.length {
         ps.append($"{cType(ref cc, from: ref c, for: parameters[k])} a{k}")
         args.append($"a{k}")
+        if t6PlainPointer(in c, for: parameters[k]) {
+            let message = $"callback `{c.functions[target].name}` got C NULL into `{semantics.typeDisplay(ref c, by: parameters[k])}`"
+            checks.append($"    if (BYN_UNLIKELY(a{k} == NULL)) byn_panic({cString(message)}, {t6Site(ref cc, from: ref c, for: target)});\n")
+        }
     }
     let params = ps.length == 0 ? "void" : t7Join(in ps)
     let proto = $"static {cType(ref cc, from: ref c, for: ret)} {name}({params})"
     let returnWord = semantics.isVoid(ret) ? "" : "return "
-    return helper(ref cc, for: name, from: proto, as: $"{{\n    {returnWord}{fname}({t7Join(in args)});\n}}\n")
+    return helper(ref cc, for: name, from: proto, as: $"{{\n{checks.finish()}    {returnWord}{fname}({t7Join(in args)});\n}}\n")
 }
 
 /// CEmitter.cs:661 `Vtable`: the name of struct `s`'s vtable for interface `i`, registering it; a thunk per slot casts `self` to the conformer.

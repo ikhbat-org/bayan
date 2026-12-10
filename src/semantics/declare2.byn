@@ -793,6 +793,20 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
     for p in decl.params {
         i += 1
         let site = $"a parameter of `{name}`"
+        // Spec §18.1 rule 4: a callback is a C function pointer by value; `out` or `ref` would drop the `*`.
+        let t = c.locals[ps[i]].type
+        if kindOf(t) == .function && (p.modifier == .outKeyword || p.modifier == .refKeyword) {
+            let by = p.modifier == .outKeyword ? "out" : "ref"
+            report(
+                ref c,
+                for: .externCallbackType,
+                from: file,
+                at: p.span,
+                by: (typeDisplay(ref c, by: t), site, $"it is `{by}`", "", ""),
+                help: "give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)",
+            )
+            continue
+        }
         var modifier = ""
         if p.modifier == .refKeyword {
             modifier = "ref"
