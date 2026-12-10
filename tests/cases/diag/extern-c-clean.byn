@@ -1,0 +1,51 @@
+// Spec §18: the accepted FFI forms type-check with no diagnostics: the C types (with `c_size`, `c_float`, `c_double`,
+// Q11), `bool` and `f64` in a signature, an opaque struct behind a pointer, `out T*` (Q3), a `@cLayout` struct by
+// value, extern constants, `@link` (library or framework), `@blocking`, two signatures sharing one `@cName` symbol,
+// `@exportC`, and inside `unsafe because` the calls, constant reads, `bitcast`, a span's `.pointer` and lambdas.
+@cLayout
+struct Timespec {
+    c_long tvSec
+    c_long tvNsec
+}
+
+@link("sqlite3")
+extern c {
+    struct Sqlite3
+    c_int sqlite3_open(cstr path, out Sqlite3* db)
+    @blocking c_int sqlite3_close(Sqlite3* db)
+    c_double sin(c_double x)
+    c_float sinf(c_float x)
+    c_size strlen(cstr s)
+    bool flag(f64 x, u32 y, i64 z)
+    c_int nanosleep(readonly Timespec* request, Timespec* remaining)
+    Timespec now()
+    void sleepFor(Timespec t)
+    @cName("objc_msgSend") c_int sendInt(c_void* receiver, c_char* selector)
+    @cName("objc_msgSend") c_double sendDouble(c_void* receiver, c_char* selector)
+    c_int kFoo
+}
+
+@link(framework: "AppKit")
+extern c {
+    c_void* NSApp()
+}
+
+@exportC("tally_settle")
+c_int settle(c_int x) => x
+
+void main() {
+    let xs = [1, 2, 3]
+    unsafe because "probe every accepted form" {
+        let s = sin(1.5)
+        let n = strlen(c"abc")
+        let k = kFoo
+        let bits = bitcast<u64>(1.5)
+        let back = bitcast<f64>(bits)
+        let p = xs.span.pointer
+        let f: c_int -> c_int = x => settle(x) + kFoo
+        let _ = f(c_int(1))
+        let t = now()
+        sleepFor(t)
+        print($"{s > 0.0} {k == c_int(0)} {back} {flag(1.5, y: 2, z: 3)}")
+    }
+}
