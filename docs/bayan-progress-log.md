@@ -6,6 +6,17 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
+  Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
+  (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
+  wide multiply in Bayān yet. F1: `tools/float/check.byn` (driver), `tests/float/oracle/exact-parse.sh` (exact bc
+  oracle), `oracle.zig` (written, not run: ziglang.org is blocked from the session, so no Zig is pinned), corpus of
+  1283 parse vectors + 66 rejections + 200k f64 / 100k f32 random, `tests/float/literals.sh`; one command
+  `sh tests/float/run.sh`. Findings F1-1..F1-5 (non-shortest output at 46 f64 / 3 f32 powers of two and one f32
+  double-rounding trap; f32 literals round twice, 94/1083; `digits:` rounds a rounded product; `digits:` on f32 prints
+  f64 digits) with reproducers in `tests/float/known/`; no engine code or golden changed. Draft revisions 0030–0033
+  (F-R1..F-R4). Not done: Zig run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle.
+
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
   `docs/design/2026-12-10-stored-callbacks-options.md` gains *Spec text (owner picks, round 2)*: the round-2 decisions,
