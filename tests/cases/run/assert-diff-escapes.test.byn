@@ -1,0 +1,8 @@
+// Spec 029 R14: `\r`, a tab and trailing spaces in diff lines are printed escaped.
+test "carriage return" {
+    assert "Aisha\r\nBilal\n" == "Aisha\nBilal\n"
+}
+
+test "tab and trailing space" {
+    assert "dates\t4.00\nlaban 1.50  \n" == "dates 4.00\nlaban 1.50\n"
+}

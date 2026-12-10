@@ -994,6 +994,7 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .rtInternalLockFile
         or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
+    return ["process"] if f == .rtInternalRunGroup
     return ["console", "alloc"] if f == .ioStdinReadAllBytes
     return ["console", "suspend"] if f == .ioStdinRead
     return ["clock"] if f is .ioMonotonicNanos or .timeNow or .uptimeNow

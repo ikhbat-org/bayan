@@ -251,7 +251,9 @@ void byn_main__main(void) {
             byn_w_str(w, t16);
             byn_w_str(w, BYN_STR("\012              ", 15));
             byn_w_str(w, byn_main_Color_names[t15]);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_0, 14);
+            byn_str dlv = t16;
+            byn_str drv = BYN_STR("green", 5);
+            byn_panic_with_diff((byn_str){wb, wv.len}, dlv, drv, dlv, drv, BYN_STR("c.name", 6), BYN_STR("\042green\042", 7), byn_file_0, 14);
         }
     }
 #line 15 "assert-pass.byn"
@@ -262,7 +264,7 @@ void byn_main__main(void) {
 #line 16 "assert-pass.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("passed", 6));
 }
-#line 266 "main.c"
+#line 268 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

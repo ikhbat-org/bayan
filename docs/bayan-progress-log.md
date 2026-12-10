@@ -6,6 +6,17 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-10 — 029 merge-up: interrupt forwarding and the assert diff over dev (`merge/029-up`, ccc).**
+  Per `docs/handoffs/2026-12-10-1510-merge-up-029.md`. `ccc-review/029-interrupt` (22f8fd6a82), then
+  `ccc-review/029-assert-diff` (37a33d62bb), merged `--no-ff` onto 8e0f030cb. `byn_fork_exec` takes 027's `defaults` and
+  029's `pdeath` and `mask`; `byn_spawn_posix` gains `fork_path`, `pdeath`, `mask`; every child, `Io.start` ones too,
+  gets `BAYAN_INTERRUPT_DEPTH` (decision 017 item 2). Found in the merge and fixed: 027's fiber switch copied a kept-whole
+  assert-diff message (over 1024 bytes) into the 1024-byte panic buffer, a crash when a `defer panicking` handler
+  suspends; new case `run/assert-diff-fiber-switch`. 11 golden files re-recorded (both features). Open: 027's and
+  029's signal handlers replace each other when one program has both an `Io.start` child and a timed `Io.run` child (no
+  side decided how they combine); the brief's `run/io-start` selector matches no case. Linux only: runtime/tests 46 ok,
+  `interrupt:` 7, `run/` 607, `emit/`, `emit-c/` pass; 62 `cli/` failures are this host's (root, no zig), same on dev.
+  macOS and wp1 runs owed.
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
   untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a
@@ -17,7 +28,6 @@ One entry per working session, added at the end of the session. Entries are kept
   session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
   bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
   renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
-||||||| 592196e58e
 - **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
   Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
   (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
@@ -50,6 +60,28 @@ One entry per working session, added at the end of the session. Entries are kept
   the five cases fail and `bayan run` panics `cannot lower BoundErrorExpr`. Note: `bayan check` skips `tests/`
   files, so a type error in a test file passes check.
 
+- **2026-12-10 — independent review of spec 029's assert diff (ccc, `claude/autocompact-250000-55mfbp`).**
+  - Reviewed `4df7f1581c..439b7152df`; result in `docs/handoffs/2026-12-10-ccc-review-029-assert-diff-result.md`.
+  - Fixed (`b01c63558`): `run.sh` sets `detect_leaks=1` on Linux only (macOS ASan stops on it); R11's width test counts
+    columns in place (a 32 MiB one-line side grew peak RSS by 164 MiB); a struct's debug lines keep their `\` (the diff
+    escaped it twice). New rows `assert-diff.c wide`, `fields`; new case `run/assert-diff-struct-escapes`.
+  - Six LOWs to `work/todo.md`. Runtime tests 22 ok; `run/` 464 passed, 3 pending.
+- **2026-12-09 — spec 029 T15a–T18: the diff under a failed `==` (ccc, `claude/ccc-029-assert-diff-hoiyv5`).**
+  - Runtime: `byn_assert_diff` (bounded Myers line diff, header with source labels, 3 lines of context, 40-line cap with
+    an exact N, escapes, caret or column text, 128 KiB head/tail cut with both notes) and `byn_panic_with_diff` (R11's
+    width test, a panic message kept whole past 1024 bytes), one block at the end of `runtime/bayan-rt.c`.
+    `runtime/tests/assert-diff.c` runs under ASan with leak checks; the 1 MiB pair grows peak RSS by 4.5 MiB, 5 ms.
+  - Emitter: `LWrite.diff*`; `cprint.diffable` (a string, or a struct whose fields the debug view prints), `diffPanic`
+    and the one-field-per-line helper; `lowerassert` keeps both sides of a qualifying `==` and their source text.
+    Lists and maps have no `==` yet (BYN2208), so their printers are not built (D029-9; T16 left open for that half).
+  - Cases: nine `run/assert-diff-*`; 10 frozen emit-c / cli cases and `emit/run-c.sha256` re-recorded with DIVERGENCES
+    rows. Spec §20 gains the diff paragraph. Choices D029-1–D029-12 in `docs/handoffs/2026-12-09-ccc-029-assert-diff.md`.
+  - Not done here: bootstrap regen (merge), the full suite (wp1), splitting the two mixed test commits (merge).
+- **2026-12-09 — spec 029 T5, T6, T9: interrupt forwarding (ccc, handoff `docs/handoffs/2026-12-09-ccc-029-interrupt.md`).**
+  - Runtime: the list of groups a process created (timed and `runGroup` children), written with SIGINT/TERM/HUP/QUIT blocked from before the start, removed with the reap in one blocked step (and on the unreaped-timeout and failed-wait exits); the handler forwards (SIGTERM to a `runGroup` group), waits, SIGKILLs after max(150, 1500 − 250 × depth) ms or at once on a second signal, and re-raises. `BAYAN_INTERRUPT_DEPTH` is read once; every child gets min(depth + 1, 6). Linux timed children fork with `PR_SET_PDEATHSIG` (SIGKILL).
+  - Behaviour change for every Bayān program (decision 2026-12-03-016): a timed child running when the program gets one of the four signals is ended and the program exits by the signal; a forwarded SIGQUIT makes a default-action child dump core where `ulimit -c` allows. Every child now gets one more variable, `BAYAN_INTERRUPT_DEPTH` (programs printing their environment show it). Pool workers start as background jobs of `sh`, so they do not get SIGINT or SIGTSTP from the terminal; test and mutation commands must not use the terminal (a descendant that opens `/dev/tty` stops on SIGTTIN/SIGTTOU).
+  - `Rt.Internal.runGroup(program, args) -> i32?`; `bayan test`'s pool, golden workers and `--mutate` workers start `sh` through it. A `run/` subdirectory case with a `package.byn` builds as that package.
+  - Tests: runtime/tests/interrupt.c, interrupt-windows.c (wp1 owed), run/rt-internal-run-group, result-cache depth table, src/driver/test-interrupt.test.byn (7 blocks). Timings and owed runs are in the handoff's Status; questions I029-1 to I029-8 there.
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
@@ -1266,6 +1298,9 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 ## 2026-12-10 — path dependencies: spec text for the owner's picks
 
 - `docs/design/2026-12-10-local-path-dependencies.md` gains *Spec text (owner picks)*: §19.1/§19.2/§19.3/§14 text for package-prefixed imports (`local/lawh` → `lawh`, the dependency's entry module name), `Dep { name, path, rev }`, `kind: .lib` only, `--dep <name>=<path>` and `BAYAN_DEPS` overrides (absolute paths), the `rev` check (tag or full sha; a dirty tree fails), capabilities as a declared subset, scripts using the nearest `package.byn`, no lockfile. 15 new `BYN2xxx (next free)` diagnostics, a test list, and four questions left for the owner. The option-C spec, diagnostics and tests sections are marked superseded. Text only, on `docs/path-deps-spec`; `scripts/docs/check.sh` passes.
+
+## 2026-12-10 (ccc: review of 029-interrupt)
+- Independent review of `4df7f1581c..7ab3273322` (029 T5, T6, T9): 0 HIGH, 1 MEDIUM, 8 LOW. The MEDIUM: grace by depth was tested at depth 0 only; a wrong step or depth-6 rule passed `runtime/tests`. Fixed with checks at depths 3, 5 and 6 (4e6827ea5), break-checked. The LOWs are in `work/todo.md`; the result and open points are in `docs/handoffs/2026-12-10-ccc-review-029-interrupt-result.md`. runtime/tests 20 ok / 0 failed / 15 skipped; `interrupt:` driver blocks 7 passed; `run/rt-internal-run-group` passed.
 ## 2026-12-10 (cloud: review of 020 T13b)
 - Reviewed 4df7f1581c..8dc6494515 (and the 849021b40 shell side it ticks). 2 MEDIUM fixed: `quick` groups made the scripts part, which then runs docs, cacheable (a818a4d16); test.test.sh now fails when a docs-group file is also in unix or slow (63901a1e4). 4 LOWs to work/todo.md. Result: docs/handoffs/2026-12-10-ccc-review-020-t13b-result.md.
 

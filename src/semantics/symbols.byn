@@ -149,6 +149,7 @@ public enum BuiltinFunction {
     childReaderRead
     childRead
     rtInternalProcessId
+    rtInternalRunGroup
     testTempDir
 }
 

@@ -1227,15 +1227,17 @@ bool testNestedOf(string? worker) => worker is not null
 /// blocks themselves (`testWorker`); background jobs of a non-interactive `sh` read `/dev/null`, and their stderr goes to `err-<k>`. With
 /// `<watch>` equal to `tty`, the foreground job is `--test-watch`, which draws the progress line on the terminal (`/dev/tty`, as `Io.run` holds
 /// the script's own stderr as a pipe) with SIGTTOU ignored, so a `stty tostop` terminal lets the background group write; it ends at `finished`
-/// or when the background subshell (its pid passed on) is gone.
-// T9: `[ -e finished ] || kill -TERM 0` after the watcher, so an early exit of it ends the pool.
-const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; if [ -s \"$2/serial\" ]; then (BAYAN_TEST_WORKER=serial \"$1\" test --test-worker \"$2\" serial >/dev/null 2>>\"$2/err-serial\"; echo $? >\"$2/done-serial\"); fi; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ]; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; fi; wait"
+/// or when the background subshell (its pid passed on) is gone; it starts only when `/dev/tty` opens (a `BAYAN_TERMINAL` run with no
+/// controlling terminal draws nothing, as before). When the watcher exits before `finished` exists, `kill -TERM 0` ends the script's own
+/// process group (spec 029 T9: the workers forward SIGTERM to their test children) and `testPoolRun` fails the run.
+const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; if [ -s \"$2/serial\" ]; then (BAYAN_TEST_WORKER=serial \"$1\" test --test-worker \"$2\" serial >/dev/null 2>>\"$2/err-serial\"; echo $? >\"$2/done-serial\"); fi; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ] && true 2>/dev/tty; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; [ -e \"$2/finished\" ] || kill -TERM 0; fi; wait"
 
 /// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/serial (the same
 /// for the blocks `serial` marks, which `cases` leaves out: T11), `dir`/config (the test
 /// executable, the coverage prefix and the run id of `runTest`, each an empty line when there is none), then `sh` with `testPoolScript`, waited for. A failure to write or to start leaves
 /// every result unwritten and is returned as its cause (empty when the pool ran); `testPoolOutcome` reports a block no worker reached.
-// T9: start `sh` through `Rt.Internal.runGroup` so an interrupt reaches the pool.
+/// `sh` starts through `Rt.Internal.runGroup` (spec 029 T9, R6): it leads a process group of its own that the runtime sends SIGTERM when
+/// this process is interrupted, and every worker and the watcher are in it. A watched run whose watcher stopped before `finished` fails.
 string testPoolRun(
     string dir,
     by string driver,
@@ -1265,10 +1267,9 @@ string testPoolRun(
     for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
         args.append(a)
     }
-    let _ = Io.run("sh", args.span) catch switch {
-        .timeout(_, _, _) => return "test: the worker pool timed out",
-        IoError e => return $"test: cannot start the worker pool: {e}",
-    }
+    let code = Rt.Internal.runGroup("sh", args.span)
+    return "test: the progress watcher stopped early" if watched && code is null && !Fs.fileExists(Path.combine(dir, "finished"))
+    return "test: cannot start the worker pool, or it did not end normally" if code is null
     return ""
 }
 

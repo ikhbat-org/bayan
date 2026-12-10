@@ -1,0 +1,63 @@
+panic: assert mebibyte(-1) == mebibyte(30000)
+              │            │  │
+              │            │  10000000-left-a
+10000001-left-a
+10000002-left-a
+10000003-left-a
+10000004-left-a
+10000005-left-a
+10000006-left-a
+10000007-left-a
+10000008-left-a
+10000009-left-a
+10000010-left-a
+10000011-left-a
+10000012-left-a
+10000013-left-a
+10000014-left-a
+10000015-left-a
+10000016-left-a
+10000017-left-a
+10000018-left-a
+10000019-left-a
+10000020-left-a
+10000021-left-a
+10000022-left-a
+10000023-left-a
+10000024-left-a
+10000025-left-a
+10000026-left-a
+10000027-left-a
+10000028-left-a
+10000029-left-a
+10000030-left-a
+10000031-left-a
+10000032-left-a
+10000033-left-a
+10000034-left-a
+10000035-left-a
+10000036-left-a
+10000037-left-a
+10000038-left-a
+10000039-left-a
+10000040-left-a
+10000041-left-a
+10000042-left-a
+10000043-left-a
+10000044-left-a
+10000045-left-a
+10000046-left-a
+10000047-left-a
+10000048-left-a
+10000049-left-a
+10000050-left-a
+10000051-left-a
+10000052-left-a
+10000053-left-a
+10000054-left-a
+10000055-left-a
+10000056-left-a
+1
+       diff (- left: mebibyte(-1), + right: mebibyte(30000)):
+       … the difference lies in the omitted middle: each side over 128 KiB is diffed on its first and last 64 KiB
+  at assert-diff-middle.byn:11
