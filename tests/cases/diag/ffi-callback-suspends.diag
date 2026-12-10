@@ -6,9 +6,9 @@ error BYN2888: `c_int -> void uses suspend` cannot be a C callback in a paramete
     │
   help: a C callback takes C types, returns one and is neither `fails` nor `suspend` (spec §18.1)
 
-error BYN2888: `wait` cannot be a C callback in an argument of an extern function: it is `suspend`
+error BYN6005: `wait` uses `suspend`, beyond the bound `pure` declared by `c_int -> void`
 
   13 │         each(wait)
-     │              ^^^^
+     │              ^^^^ uses `suspend`
      │
-  help: a C callback takes C types, returns one and is neither `fails` nor `suspend` (spec §18.1)
+  help: add `suspend` to the function type's `uses`, or pass a function without it
