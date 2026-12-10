@@ -1,0 +1,11 @@
+// os: unix
+// `Rt.Internal.runGroup` (spec 029 T6): the child's exit code, null when it does not start; off Windows the child leads a process
+// group of its own, which an `Io.run` child does not. The case's package.byn names the compiler's package, which `Rt.Internal.*` needs.
+let three: List<string> = ["-c", "exit 3"]
+print($"exit 3: {Rt.Internal.runGroup("sh", three.span) ?? -1}")
+let leads: List<string> = ["-c", "[ \"$(ps -o pgid= -p $$ | tr -d ' ')\" = \"$$\" ] && exit 10 || exit 11"]
+print($"runGroup child leads its group: {(Rt.Internal.runGroup("sh", leads.span) ?? -1) == 10}")
+let run = Io.run("sh", leads.span) catch { panic("cannot run sh") }
+print($"Io.run child leads its group: {run.exitCode == 10}")
+let none: List<string> = []
+print($"missing program: {Rt.Internal.runGroup("bayan-no-such-program", none.span) is null}")

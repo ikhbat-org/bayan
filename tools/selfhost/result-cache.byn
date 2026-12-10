@@ -692,6 +692,30 @@ void toolchain(string name, as string command, from string lists, to ref List<st
     }
 }
 
+/// The variable that carries a Bayān process's interrupt depth (spec 029 T5, decision 2026-12-03-017).
+const interruptDepthName: string = "BAYAN_INTERRUPT_DEPTH"
+
+/// The `BAYAN_INTERRUPT_DEPTH` string a unit this tool starts receives, for `inherited`, the value this process got (decision
+/// 2026-12-03-017 items 2 and 3, Consequences): the runtime reads `inherited` as ASCII digits only, leading zeros allowed,
+/// clamped to 0–6 (unset, empty, a sign or a space is 0; a run of digits is compared, never converted), and gives every child
+/// min(depth + 1, 6), over an inherited value or one passed in `env:`.
+string interruptDepthDelivered(string? inherited) {
+    let s = inherited ?? ""
+    var digits = s.length > 0
+    var first = -1
+    for i in 0..s.length {
+        let b = s.bytes[i]
+        digits = false if b < '0' || b > '9'
+        first = i if first < 0 && b != '0'
+    }
+    var depth = 0
+    if digits && first >= 0 {
+        depth = s.length - first > 1 ? 6 : i64(s.bytes[first] - '0')
+        depth = 6 if depth > 6
+    }
+    return $"{depth + 1 > 6 ? 6 : depth + 1}"
+}
+
 /// The `law proof:` and `law check:` lines of every `docs/laws/*.md` under `root` whose front matter (opened by `---` on
 /// its first line) says `status: enacted` (R11); a proposed or retired law is not listed.
 List<string> lawScan(string root) uses alloc, fs {
@@ -1091,7 +1115,9 @@ KeyState keyState(string root, by string exe, as Toolchains tools) uses alloc, e
     var env = List<JsonMember>()
     for row in rowsOf("env", from: lists) {
         let name = stripped(columns(row)[1])
-        let value = Env.get(name)
+        var value = Env.get(name)
+        // the runtime gives every child it starts its own depth plus one, whatever was inherited (decision 2026-12-03-017)
+        value = interruptDepthDelivered(value) if name == interruptDepthName
         let line = value is null ? $"env {name} unset" : $"env {name}={value ?? ""}"
         if value is null {
             env.append(JsonMember { key: name, value: .nothing })
@@ -5018,6 +5044,37 @@ Map<string, string?> t10Env(string store, at string path) uses alloc {
     return env
 }
 
+test "the BAYAN_INTERRUPT_DEPTH string the key holds is what a child of the runtime receives, for each inherited value (029 T5)" {
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    print("set BAYAN_EXE to the self-hosted driver") if exe == ""
+    assert(exe != "")
+    let dir = fixture("t5-interrupt-depth")
+    write(dir, for: "child.byn", as: "let args: List<string> = [\"-c\", \"printf %s \\\"${BAYAN_INTERRUPT_DEPTH-unset}\\\"\"]\nlet r = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\nprint(r.stdout)\n")
+    let program = Path.fullPath(Path.combine(dir, "child"))
+    let build: List<string> = ["build", Path.combine(dir, "child.byn"), "-o", program]
+    let built = Io.run(exe, build.span) catch { panic($"cannot run {exe}") }
+    print(built.stderr) if built.exitCode != 0
+    assert(built.exitCode == 0)
+    let table: List<string?> = [null, "", "0", "00", "5", "6", "1234567890123456789012345", "+1", " 1", "abc", "007", "7", "3"]
+    for value in table {
+        var args = List<string>()
+        if value is null {
+            args.append("-u")
+            args.append(interruptDepthName)
+        } else {
+            args.append($"{interruptDepthName}={value}")
+        }
+        args.append(program)
+        let r = Io.run("env", args.span) catch { panic("cannot run env") }
+        let got = stripped(r.stdout)
+        let want = interruptDepthDelivered(value)
+        print($"'{value ?? "(unset)"}': the child received {got}, the key holds {want}") unless got == want
+        assert(r.exitCode == 0 && got == want)
+    }
+    assert(interruptDepthDelivered(null) == "1" && interruptDepthDelivered("abc") == "1" && interruptDepthDelivered("5") == "6")
+    assert(interruptDepthDelivered("0000000000000000000000002") == "3" && interruptDepthDelivered("9") == "6")
+}
+
 test "L066: mutation: one allow-listed variable, the OS version or the processor count changed after a recorded pass is a miss (T10, R4, R5, R18)" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     let shared = keyShared("t10-shared-env")
@@ -5062,6 +5119,20 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
     for row in envRows {
         let name = stripped(columns(row)[1])
         var env = t10Env(fix.store, at: path)
+        if name == interruptDepthName {
+            // the runtime sets it for every child over `env:`, so another value reaches the tool only through a non-Bayān
+            // level (`env`); the pass was recorded at min(d + 1, 6) for this test's depth d >= 0, and 0 or unset hash 1
+            for first in [$"{interruptDepthName}=0", "-u"] {
+                var through: List<string> = [first]
+                through.append(interruptDepthName) if first == "-u"
+                through.append(tool)
+                for a in lookup { through.append(a) }
+                let d = t10Run("env", by: through, as: env)
+                print($"row env {name} {first}: {d.text}") unless d.text == "miss golden: no entry for the current key"
+                assert(d.code == 0 && d.text == "miss golden: no entry for the current key")
+            }
+            continue
+        }
         let now = name == "PATH" ? path : (Env.get(name) ?? "")
         // a variable unset when the pass was recorded, now set empty: unset and empty are two keys
         if name != "PATH" && Env.get(name) is null {

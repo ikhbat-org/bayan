@@ -690,9 +690,9 @@ string t13Workers(
     for a in command {
         args.append(a)
     }
-    // a failure to start `sh` leaves every outcome unwritten, which `mutationRunExternal` reports at the first site
-    // coverage-exempt: Q1286 needs `sh` to fail to start
-    let _ = Io.run("sh", args.span) catch return dir
+    // a failure to start `sh` leaves every outcome unwritten, which `mutationRunExternal` reports at the first site; `sh` leads a process
+    // group of its own that the runtime sends SIGTERM when this process is interrupted (spec 029 T9, R6)
+    let _ = Rt.Internal.runGroup("sh", args.span)
     return dir
 }
 

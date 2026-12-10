@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	937
-cases	run	598
+cases	run	599
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49554,6 +49554,7 @@ file	ba8fd92887eacb3efa931efbf957ae83f9060f94	tests/cases/run/requires.stderr
 file	8eb2b089bcedbed5a7015aade2e8ce550f86df20	tests/cases/run/requires.stdout
 file	6588a50057fa4488ad7e0f7795fa046f7d4895ad	tests/cases/run/rest.stdout
 file	15ad70fcc59c1f122ec75aa61fc655006386f1fc	tests/cases/run/round2-names.stdout
+file	78b84e13ff5e56b58a2877a264ae204e725ec713	tests/cases/run/rt-internal-run-group/main.stdout
 file	fffbc3c80044bbc41505d9342aded4fa81bcd1ff	tests/cases/run/scope-break-continue-try.stdout
 file	859ebab98cc7fd3f88add56e683fd7f4b192fbfe	tests/cases/run/scope-cancel-and-timeout.stdout
 file	62cc6ffe0d2575beeb5109afacb499265b839fd5	tests/cases/run/scope-child-failed-canceled.stdout

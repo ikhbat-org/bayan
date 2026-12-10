@@ -25,6 +25,11 @@ One entry per working session, added at the end of the session. Entries are kept
   the five cases fail and `bayan run` panics `cannot lower BoundErrorExpr`. Note: `bayan check` skips `tests/`
   files, so a type error in a test file passes check.
 
+- **2026-12-09 — spec 029 T5, T6, T9: interrupt forwarding (ccc, handoff `docs/handoffs/2026-12-09-ccc-029-interrupt.md`).**
+  - Runtime: the list of groups a process created (timed and `runGroup` children), written with SIGINT/TERM/HUP/QUIT blocked from before the start, removed with the reap in one blocked step (and on the unreaped-timeout and failed-wait exits); the handler forwards (SIGTERM to a `runGroup` group), waits, SIGKILLs after max(150, 1500 − 250 × depth) ms or at once on a second signal, and re-raises. `BAYAN_INTERRUPT_DEPTH` is read once; every child gets min(depth + 1, 6). Linux timed children fork with `PR_SET_PDEATHSIG` (SIGKILL).
+  - Behaviour change for every Bayān program (decision 2026-12-03-016): a timed child running when the program gets one of the four signals is ended and the program exits by the signal; a forwarded SIGQUIT makes a default-action child dump core where `ulimit -c` allows. Every child now gets one more variable, `BAYAN_INTERRUPT_DEPTH` (programs printing their environment show it). Pool workers start as background jobs of `sh`, so they do not get SIGINT or SIGTSTP from the terminal; test and mutation commands must not use the terminal (a descendant that opens `/dev/tty` stops on SIGTTIN/SIGTTOU).
+  - `Rt.Internal.runGroup(program, args) -> i32?`; `bayan test`'s pool, golden workers and `--mutate` workers start `sh` through it. A `run/` subdirectory case with a `package.byn` builds as that package.
+  - Tests: runtime/tests/interrupt.c, interrupt-windows.c (wp1 owed), run/rt-internal-run-group, result-cache depth table, src/driver/test-interrupt.test.byn (7 blocks). Timings and owed runs are in the handoff's Status; questions I029-1 to I029-8 there.
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
@@ -1238,3 +1243,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 ## 2026-12-10 — path dependencies: spec text for the owner's picks
 
 - `docs/design/2026-12-10-local-path-dependencies.md` gains *Spec text (owner picks)*: §19.1/§19.2/§19.3/§14 text for package-prefixed imports (`local/lawh` → `lawh`, the dependency's entry module name), `Dep { name, path, rev }`, `kind: .lib` only, `--dep <name>=<path>` and `BAYAN_DEPS` overrides (absolute paths), the `rev` check (tag or full sha; a dirty tree fails), capabilities as a declared subset, scripts using the nearest `package.byn`, no lockfile. 15 new `BYN2xxx (next free)` diagnostics, a test list, and four questions left for the owner. The option-C spec, diagnostics and tests sections are marked superseded. Text only, on `docs/path-deps-spec`; `scripts/docs/check.sh` passes.
+
+## 2026-12-10 (ccc: review of 029-interrupt)
+- Independent review of `4df7f1581c..7ab3273322` (029 T5, T6, T9): 0 HIGH, 1 MEDIUM, 8 LOW. The MEDIUM: grace by depth was tested at depth 0 only; a wrong step or depth-6 rule passed `runtime/tests`. Fixed with checks at depths 3, 5 and 6 (4e6827ea5), break-checked. The LOWs are in `work/todo.md`; the result and open points are in `docs/handoffs/2026-12-10-ccc-review-029-interrupt-result.md`. runtime/tests 20 ok / 0 failed / 15 skipped; `interrupt:` driver blocks 7 passed; `run/rt-internal-run-group` passed.

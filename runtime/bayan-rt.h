@@ -1101,6 +1101,25 @@ int64_t byn_channel_count(const byn_channel* ch);
 /* `Rt.Internal.processId`: this process's id. */
 int64_t byn_rt_process_id(void);
 
+/* Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017). A Bayān process's depth: `s` (the inherited
+   `BAYAN_INTERRUPT_DEPTH`) read as ASCII digits only, leading zeros allowed, clamped to 0–6; NULL, empty or anything not a
+   plain run of digits is 0. */
+int byn_rt_interrupt_depth_of(const char* s);
+/* This process's depth, read from `BAYAN_INTERRUPT_DEPTH` once (at the first call; the runtime never sets it). Every child
+   the runtime starts gets min(depth + 1, 6) in that variable, over an inherited value or one given in `env:`. Off Windows,
+   a process that receives SIGINT, SIGTERM, SIGHUP or SIGQUIT while it has listed groups (timed children, `runGroup`
+   children) forwards the signal to each (SIGTERM to a `runGroup` group), waits until each leader is reaped and its group
+   empty, sends SIGKILL after max(150 ms, 1500 ms - 250 ms x depth) (none at depth 6) or at once on a second signal, polls
+   at most 100 ms more, then exits by the signal. An inherited ignore stays: no handler for an ignored signal. */
+int byn_rt_interrupt_depth(void);
+/* The groups listed for forwarding now (0 on Windows); for the runtime's tests. */
+int byn_rt_interrupt_groups(void);
+/* `Rt.Internal.runGroup`: `program` with `args`, as `Io.run` with no named argument, except that off Windows the child leads
+   a process group of its own, listed for forwarding (SIGTERM on an interrupt). Its streams are captured and dropped. True with
+   `*code` (may be NULL) set to its exit code; false when it did not start, the wait failed, a signal ended it or its output
+   was not UTF-8 (`Io.run`'s `invalidUtf8`: the code is not kept). */
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code);
+
 /* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
    else -1. */
 extern int64_t byn_test_index;
