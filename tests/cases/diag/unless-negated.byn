@@ -1,4 +1,4 @@
 void f(bool ok) {
-    if ok { retry() }
-    return if ok
+    unless !ok { retry() }
+    return unless !ok
 }

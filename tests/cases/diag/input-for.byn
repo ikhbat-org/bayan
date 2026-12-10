@@ -1,9 +1,9 @@
 void main() {
     let xs = [1, 2, 3]
-    for x in xs {
+    for (let x in xs) {
         print($"{x}")
     }
-    for y in xs {
+    foreach (var y in xs) {
         print($"{y}")
     }
 }

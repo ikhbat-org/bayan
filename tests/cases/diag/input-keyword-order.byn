@@ -1,13 +1,13 @@
-struct unique File {
+unique struct File {
     i64 fd
 }
 
-union error StockError {
+error enum StockError {
     outOfStock
 }
 
-public union error CarrierError {
+public error union CarrierError {
     timeout
 }
 
-type distinct Sku = string
+distinct type Sku = string

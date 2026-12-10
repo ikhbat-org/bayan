@@ -8,11 +8,11 @@ union error RangeError {
     tooBig
 }
 
-i64 parse(string s) fails ParseError {
+i64!ParseError parse(string s) {
     fail .empty if s.length == 0
     return 1
 }
 
-i64 parseSmall(string s) fails ParseError, RangeError {
+i64!(ParseError, RangeError) parseSmall(string s) {
     return try parse(s)
 }

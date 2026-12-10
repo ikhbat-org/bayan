@@ -6,5 +6,5 @@ struct Order {
         paid
     }
 }
-void ship(Order.paid order) {
+void ship(Order order is .paid) {
 }

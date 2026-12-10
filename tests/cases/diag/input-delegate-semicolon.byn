@@ -1,6 +1,6 @@
 struct Order { i64 total }
 
-type F = Order -> bool
+delegate bool F(Order o);
 
 void main() {
 }

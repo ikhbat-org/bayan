@@ -1,6 +1,6 @@
-type distinct Percent = i32 requires it in 0..=100
+type distinct Percent = i32 requires value in 0..=100
 
 struct Form {
     i32 count
-        requires it > 0
+        requires value > 0
 }

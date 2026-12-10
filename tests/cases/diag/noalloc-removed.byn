@@ -1,1 +1,1 @@
-i32 twice(i32 n) => n * 2
+i32 twice(i32 n) noalloc => n * 2

@@ -3,5 +3,5 @@ void main() {
     let b = !true && false || true
     let c = a and not b
         or a
-    print("x") if a
+    print("x") unless not a
 }

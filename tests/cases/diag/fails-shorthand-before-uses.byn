@@ -4,7 +4,7 @@ union error E {
 union error F {
     b
 }
-i32 g() uses console fails E, F {
+i32!E g() fails F uses console {
     print("g")
     return 1
 }

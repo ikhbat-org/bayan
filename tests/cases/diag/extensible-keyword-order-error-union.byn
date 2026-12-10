@@ -1,3 +1,3 @@
-union error extensible Fault {
+extensible error union Fault {
     a
 }

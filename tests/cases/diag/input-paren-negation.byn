@@ -1,11 +1,11 @@
 void main(ReadOnlySpan<string> args) {
     let x = args.length > 0
-    if !x {
+    if (!x) {
         print("a")
     }
-    if x { print("b") }
-    if !(x && x) { print("c") }
-    if !x {
+    unless (!x) print("b")
+    unless (x && x) print("c")
+    if (!x) {
         print("d")
     } else {
         print("e")

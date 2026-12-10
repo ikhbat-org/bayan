@@ -4,7 +4,7 @@ union error SaveError {
 }
 
 void save(i64 n) fails SaveError {
-    defer failing print("failed")
-    defer failing (e) print($"failed: {e}")
+    errdefer print("failed")
+    errdefer (e) print($"failed: {e}")
     fail .full if n > 3
 }
