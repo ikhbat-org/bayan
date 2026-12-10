@@ -1460,6 +1460,17 @@ BPattern bindConstantPattern(ref Binder b, through ref Ctx c, for in parser.Cons
     } else if !(isVariant && tk == .errorUnion) {
         value = convert(ref b, through: ref c, for: value, to: target, at: parser.exprSpan(in k.value))
     }
+    if target == prim(.cstr) {
+        // Spec §18: a `cstr` is not equatable, and a `c"…"` pattern would compare pointers.
+        report(
+            ref b,
+            through: ref c,
+            for: .badBinaryOperands,
+            at: k.span,
+            by: ("==", "cstr", "cstr", "", ""),
+            help: "a `cstr` cannot be matched; compare it in C",
+        )
+    }
     requireConstant(ref b, through: ref c, for: value, at: parser.exprSpan(in k.value))
     return recordNodeSyntaxOf(
         ref c,

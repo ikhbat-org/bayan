@@ -388,6 +388,18 @@ ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
                 doc: doc,
                 attributes: move attributes,
             })))
+        } else if p.kind() == .structKeyword && isName(p.peek(1)) && p.peek(2) == .openBrace {
+            let close = matchingClose(ref p, at: p.pos + 2)
+            let _ = p.report(
+                .expected,
+                at: spanOf(p.peekToken(2)),
+                arg0: "the end of the opaque struct",
+                arg1: "a body",
+                help: "a struct in `extern c` is opaque and has no body; write `struct Name`",
+            )
+            while p.pos <= close && !p.atEnd() {
+                let _ = p.advance()
+            }
         } else if isFunctionStart(ref p) {
             var d = parseFunction(ref p, at: memberStart, by: modifierExtern, allowNoBody: true)
             if !(d.body is .none) || !(d.expressionBody is .none) {

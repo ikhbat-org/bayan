@@ -83,6 +83,9 @@ Constant? foldBinary(ref Ctx c, for parser.BinaryOp op, from in Constant l, by i
         case .text:
             return t6Compare(op, by: 0, equal: l.text == r.text) if op is .eq or .ne
             return null
+        case .cText:
+            // Not equatable (spec §18): never folded.
+            return null
     }
 }
 

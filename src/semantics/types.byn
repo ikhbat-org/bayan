@@ -173,6 +173,7 @@ public PrimitiveKind primKindOf(i64 i) {
         case 13: return .char
         case 14: return .string
         case 15: return .void
+        case 16: return .neverKind
         case 17: return .cstr
         default: return .neverKind
     }
