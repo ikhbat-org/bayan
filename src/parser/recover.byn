@@ -217,8 +217,8 @@ public List<Diagnostic> lintLineJoins(ref Parser p) uses alloc {
 // appends to `p.styleLints` through `reportStyleLint`; the parse functions call them where `Parser.cs` does.
 
 // Parser.cs: MaxNesting, MaxFunctionLines
-const maxNesting: i64       = 4
-const maxFunctionLines: i64 = 60
+const i64 maxNesting       = 4
+const i64 maxFunctionLines = 60
 
 /// The C# `_styleLints.Report`: a lint has a fix exactly when `fixSpan` is set.
 void reportStyleLint(

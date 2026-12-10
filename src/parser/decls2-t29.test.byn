@@ -29,7 +29,7 @@ test "parser t29: rare declaration bodies" {
     for i in 0..sources.length {
         sb.append($"== {i}\n{t29Brief(sources[i])}")
     }
-    let bytes: List<u8> = [' ', '\t', '\n', '\r', 0x0B, 0x0C, 'x']
+    let List<u8> bytes = [' ', '\t', '\n', '\r', 0x0B, 0x0C, 'x']
     for b in bytes {
         sb.append($"{isWhiteSpace(b)} ")
     }

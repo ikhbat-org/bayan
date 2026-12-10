@@ -4,7 +4,7 @@
 import semantics
 
 /// CEmitter.cs:1045 `NoFormatSpec`: the spec a struct's two-parameter `formatInto` receives outside a hole with specs.
-const t8NoFormatSpec: string = "((byn_format_spec){2, false, 0, ' ', 0, -1})"
+const string t8NoFormatSpec = "((byn_format_spec){2, false, 0, ' ', 0, -1})"
 
 /// `string.Join(sep, parts)`.
 string t8Join(in List<string> parts, by string sep) uses alloc {
@@ -445,7 +445,7 @@ string t8FormatBody(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
 
 /// CEmitter.cs:1032 `FormatInto` (Q845): struct `s`'s `formatInto` method a hole without specs calls, or -1.
 public semantics.FuncId formatInto(ref Ctx c, for semantics.StructId s) {
-    var found: semantics.FuncId = -1
+    var semantics.FuncId found = -1
     for m in 0..c.structs[s].methods.length {
         let fn = c.structs[s].methods[m]
         let n = c.functions[fn].parameters.length

@@ -37,7 +37,7 @@ string fnErrors(in Ctx c) {
 }
 
 FuncId fnNamed(in Ctx c, for string name) {
-    var found: FuncId = -1
+    var FuncId found = -1
     for i in 0..c.functions.length {
         if c.functions[i].name == name && c.functions[i].body != -1 {
             found = i
@@ -308,7 +308,7 @@ test "func t29: Io.run's failing call, claims with nothing to claim, and a write
     var t = FnTree {}
     let f = fnLowered(in c, for: "runs")
     var fe = fnFrame(ref cc, from: ref c, for: in f)
-    var run: BExpr = -1
+    var BExpr run = -1
     for i in 0..c.bCalls.length {
         if c.functions[c.bCalls[i].function].builtin == .ioRun {
             run = semantics.makeBound(.call, at: i)
@@ -366,8 +366,8 @@ test "func t29: Io.run fills a held detail variant without its streams when it h
     var t = FnTree {}
     let f = fnLowered(in c, for: "runs")
     var fe = fnFrame(ref cc, from: ref c, for: in f)
-    var run: BExpr = -1
-    var hex: FuncId = -1
+    var BExpr run = -1
+    var FuncId hex = -1
     for i in 0..c.bCalls.length {
         if c.functions[c.bCalls[i].function].builtin == .ioRun {
             run = semantics.makeBound(.call, at: i)

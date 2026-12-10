@@ -100,7 +100,7 @@ test "driver t29: distResolveTargets keeps a target named twice once" {
 i32 t29DistBuild(string root, as string release) uses alloc, clock, console, env, fs, process, random {
     goldenWrite(root, for: "package.byn", as: "p\n")
     let plan = DistPlan { name: "local/t29", program: "t29", root: root, version: release, mode: "safe", json: false }
-    let targets: List<string> = [t5HostTarget()]
+    let List<string> targets = [t5HostTarget()]
     var d = newDCtx()
     let symbols = t19Symbols(in d.styleErr)
     let code = distBuild(

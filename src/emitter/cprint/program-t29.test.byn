@@ -31,7 +31,7 @@ string pgErrors(in Ctx c) {
 }
 
 FuncId pgNamed(in Ctx c, for string name, as semantics.FunctionKind kind) {
-    var found: FuncId = -1
+    var FuncId found = -1
     for i in 0..c.functions.length {
         if (name == "" || c.functions[i].name == name) && c.functions[i].kind == kind {
             found = i

@@ -22,11 +22,11 @@ string l038Positions(string c) uses alloc {
     for line in goldenLines(goldenLf(c)) {
         // rule 1: a `#line <n> "<file>"` directive is dropped
         continue if line.startsWith("#line ")
-        var from: i64 = 0
-        var i: i64 = 0
+        var i64 from = 0
+        var i64 i = 0
         while i < line.length {
             let rest = line[i..line.length]
-            var end: i64 = -1
+            var i64 end = -1
             if rest.startsWith("w->line = ") {
                 // rule 2: `w->line = <n>`, the source line a writer reports, becomes `w->line = L`
                 end = i + "w->line = ".length
@@ -55,7 +55,7 @@ string l038Positions(string c) uses alloc {
 string l038FirstDifference(string a, as string b) uses alloc {
     let x = goldenLines(a)
     let y = goldenLines(b)
-    var i: i64 = 0
+    var i64 i = 0
     while i < x.length && i < y.length && x[i] == y[i] {
         i += 1
     }
@@ -112,7 +112,7 @@ test "L038: each run/*.byn case formats idempotently and keeps its emitted C und
     assert(failure == "")
     var names = Io.listDir(Path.fullPath("tests/cases/run")) catch List<string>()
     names.sort()
-    var pairs: i64 = 0
+    var i64 pairs = 0
     var mismatch = ""
     for name in names {
         continue if !name.endsWith(".byn") || name.endsWith(".test.byn")
@@ -159,7 +159,7 @@ test "L038: a fixed set of run/*.byn cases formats idempotently and keeps its em
         "unions",
         "validation-violations",
     ]
-    var pairs: i64 = 0
+    var i64 pairs = 0
     var mismatch = ""
     for align in ["runs", "none"] {
         for trailingCommas in ["multiline", "never"] {

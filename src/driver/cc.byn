@@ -216,7 +216,7 @@ List<string> ccCommon(in List<string> compiler, by string mode, through string? 
     for i in 1..compiler.length {
         args.append(compiler[i])
     }
-    var triple: string? = null
+    var string? triple = null
     if target is not null {
         if target != targetHost() {
             triple = targetTriple(target)
@@ -389,7 +389,7 @@ string ccIceText(string code, for string message, as string help, by in semantic
         related: List<CcRelated>(),
     }
     c.diagnostics.append(move ice)
-    var omitted: i64 = 0
+    var i64 omitted = 0
     return semantics.renderAllBy(
         in c,
         from: in c.diagnostics,

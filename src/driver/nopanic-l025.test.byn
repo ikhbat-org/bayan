@@ -4,7 +4,7 @@
 // 8 fixed ones only (the C# 256/1,024-seed tiers are not ported), and the tiers differ only in the corrupted count.
 
 /// SelfhostEmitterNoPanicLawTests.cs:23 `RunBoundMs`: the bound on one `bayan-emit --many` run (a mode and a corpus), in milliseconds.
-const l025RunBoundMs: i64 = 120000
+const i64 l025RunBoundMs = 120000
 
 /// Writes `bytes[i]` as `names[i]` to the fresh directory `dir`: empty, or what failed.
 string l025Write(string dir, by List<string> names, from List<List<u8>> bytes) uses alloc, fs {
@@ -40,7 +40,7 @@ string l025Many(
     return $"L025 counterexample: {corpus} ({mode}): {failure}" if failure != ""
     firsts = List<string>()
     var last = "(none)"
-    var next: i64 = 0
+    var i64 next = 0
     var first = false
     for line in goldenLines(o.stdout) {
         if next < names.length && line == $"== {names[next]}" {
@@ -99,11 +99,11 @@ test "L025: bayan-emit --many in debug, safe and fast over the 79 seed programs,
     print(failure) if emit == ""
     assert(emit != "")
     let full = (Env.get("BAYAN_LAW_TIER") ?? "") == "full"
-    let size: i64 = full ? 10000 : 1000
+    let i64 size = full ? 10000 : 1000
     // SelfhostEmitterNoPanicLawTests.cs:27 `FloorQuick`, `FloorFull`: corrupted inputs that reach emission (their section has no `exit 1`)
-    let floor: i64 = full ? 500 : 45
+    let i64 floor = full ? 500 : 45
     let root = Path.combine(Path.fullPath("tmp"), "l025-nopanic")
-    let modes: List<string> = ["debug", "safe", "fast"]
+    let List<string> modes = ["debug", "safe", "fast"]
     var problem = ""
 
     let seeds = l023SeedPrograms()
@@ -142,7 +142,7 @@ test "L025: bayan-emit --many in debug, safe and fast over the 79 seed programs,
     if problem == "" {
         problem = l025Write(corruptedDir, by: corruptedNames, from: corrupted)
     }
-    var reaching: i64 = 0
+    var i64 reaching = 0
     for mode in modes {
         break if problem != ""
         var firsts = List<string>()

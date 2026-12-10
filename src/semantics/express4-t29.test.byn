@@ -338,7 +338,7 @@ test "express4 t29: which formatInto takes a spec and which types cannot be infe
         """
     var c = t29s1Compile(text)
     var sb = StrBuf()
-    let names: List<string> = ["A", "B", "C", "D", "F", "G", "H", "J", "K"]
+    let List<string> names = ["A", "B", "C", "D", "F", "G", "H", "J", "K"]
     for n in names {
         sb.append($"{n}:{t35TakesFormatSpec(ref c, for: t29s1Type(in c, for: n))} ")
     }

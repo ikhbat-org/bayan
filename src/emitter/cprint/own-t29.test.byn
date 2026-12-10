@@ -22,7 +22,7 @@ test "cprint t29: own statements of owned, untrusted and state types" {
         void main() {}
         """,
     )
-    var p: i64 = 0
+    var i64 p = 0
     while c.structs[p].name != "P" {
         p += 1
     }

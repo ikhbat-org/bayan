@@ -151,7 +151,7 @@ bool checkExhaustive(
                 }
             }
             continue if keys.length == 0 || !every
-            var at: i64 = 0
+            var i64 at = 0
             for i in 0..missing.length {
                 if missing[i] == keys[0] {
                     at = i
@@ -175,7 +175,7 @@ bool checkExhaustive(
         for s in c.errorUnionTypes[typeIndex(unwrapped)].sets {
             sets.append(s)
         }
-        var names: Map<string, string> = []
+        var Map<string, string> names = []
         for s in sets {
             for v in copyIds(in c.errorSets[s].variants) {
                 let key = t39VariantKey(ref c, for: v, as: type)
@@ -204,7 +204,7 @@ bool checkExhaustive(
     return false
 }
 
-const t39Some: string = "\0some"
+const string t39Some = "\0some"
 
 /// The set a set arm (bindErrorSetPattern) names, from its first case; -1 for a set with no cases.
 ErrorSetId t39ArmSet(ref Ctx c, for BPattern p) {
@@ -467,7 +467,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     let targetType = exprType(in c, for: target)
     if op is null {
         // Callbacks task 1: a named function assigned to a function-typed place is a value (`rows[0].step = inc`).
-        var assigned: BExpr = -1
+        var BExpr assigned = -1
         if kindOf(targetType) == .function {
             let found = bindExprFor(ref b, through: ref c, for: in a.value, to: targetType)
             assigned = built(ref b, through: ref c, for: found, from: in a.value)
@@ -740,7 +740,7 @@ BStmt bindIncDec(ref Binder b, through ref Ctx c, for in parser.IncDecStmt i) {
         as: .incDecStmt,
         at: i.span,
     )
-    let op: parser.BinaryOp = i.increment ? .add : .sub
+    let parser.BinaryOp op = i.increment ? .add : .sub
     return recordNodeSyntax(
         ref c,
         for: addAssign(ref c, from: BAssign { span: i.span, target: target, value: one, op: op }),
@@ -1228,7 +1228,7 @@ void t39ReportImmutable(ref Binder b, through ref Ctx c, for LocalId l, at TextS
     var label = ""
     var help = ""
     var hasFix = false
-    var fixSpan: TextSpan? = null
+    var TextSpan? fixSpan = null
     switch c.locals[l].kind {
         case .letKeyword:
             label = $"declared with `let` on line {linePosition(c.files[b.file].text.span, at: c.locals[l].nameSpan.start).line}"

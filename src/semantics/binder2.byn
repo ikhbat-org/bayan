@@ -99,7 +99,7 @@ BStmt bindBody(ref Binder b, through ref Ctx c, for in parser.Stmt body) {
 }
 
 /// The C# `Compilation.MutationOperators`: the operator names `@unobservable(<op>)` accepts (revision 0014 §3).
-const t28MutationOperators: string[11] = [
+const string[11] t28MutationOperators = [
     "boundary", "relational", "logical", "condition", "bool", "arithmetic", "literal", "negation", "statement",
     "emptyReturn", "variant",
 ]
@@ -108,7 +108,7 @@ const t28MutationOperators: string[11] = [
 /// compilation keeps one mark per statement and operator. `stmt` is the C# `stmt.Span`.
 void bindUnobservable(ref Binder b, through ref Ctx c, at TextSpan stmt, for in parser.AttributeSyntax attribute) {
     return if t15Text(in c, from: b.file, at: attribute.name) != "unobservable"
-    var op: string? = null
+    var string? op = null
     if attribute.args.length > 0 {
         let span = parser.exprSpan(in attribute.args[0].value)
         switch attribute.args[0].value {
@@ -366,7 +366,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
             branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: thenBranch))
             let _ = b.thenOf.removeLast()
-            var elseBranch: BStmt = -1
+            var BStmt elseBranch = -1
             switch i.value.elseKeyword {
                 case .none:
                     paths.append(move notTaken)
@@ -533,7 +533,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             forgetChangingStates(ref b, through: ref c)
             let held = holdChangingNarrowings(ref b, through: ref c)
             let logged = b.pathEnds.length
-            var bound: BStmt = -1
+            var BStmt bound = -1
             b.deferGuard = d.value.body is .guardedStmt(_)
             if d.value.kind == .always {
                 b.deferDepth += 1
@@ -758,8 +758,8 @@ BStmt bindAssertFails(ref Binder b, through ref Ctx c, for in parser.AssertStmt 
     }
     let sets = errorSetsOf(ref c, for: c.bCalls[boundIndex(operand)].function)
     let errorType = errorUnionOf(ref c, for: in sets, as: in List<VariantId>())
-    var boundSet: BExpr = -1
-    var caseName: TextSpan? = null
+    var BExpr boundSet = -1
+    var TextSpan? caseName = null
     var setSpan = a.span
     switch a.failsKeyword {
         case .memberExpr(let m):
@@ -786,7 +786,7 @@ BStmt bindAssertFails(ref Binder b, through ref Ctx c, for in parser.AssertStmt 
         )
     }
     let set = typeIndex(c.bTypeRefs[boundIndex(boundSet)].referenced)
-    var variant: VariantId = -1
+    var VariantId variant = -1
     if (caseName is { } cn) {
         variant = findErrorVariant(ref c, by: set, for: t15Text(in c, from: b.file, at: cn))
         if variant == -1 {
@@ -1187,7 +1187,7 @@ BExpr testedRead(ref Binder b, through ref Ctx c, for BExpr e, by string outcome
         return e
     }
     return e if boundKind(e) != .conversion || c.bConversions[boundIndex(e)].kind != .narrow
-    var at: i64 = -1
+    var i64 at = -1
     for r in b.narrowedReads {
         if r.item1 == e {
             at = r.item2
@@ -1230,7 +1230,7 @@ void relateLast(ref Binder b, through ref Ctx c, by Related note) {
 void helpAlwaysHolds(ref Ctx c) {
     for i in 0..c.diagnostics.length {
         continue if c.diagnostics[i].code != "BYN2248" || c.diagnostics[i].help != ""
-        var local: LocalId = -1
+        var LocalId local = -1
         for h in c.alwaysHolds {
             if h.item1 == c.diagnostics[i].file
                     && h.item2.start == c.diagnostics[i].span.start
@@ -1978,7 +1978,7 @@ BStmt bindLabeled(ref Binder b, through ref Ctx c, for in parser.LabeledStmt l) 
 }
 
 BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) {
-    var declared: Type = -1
+    var Type declared = -1
     switch d.type {
         case .none:
             for s in b.seeds {
@@ -1992,7 +1992,7 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
         default:
             declared = resolveType(ref b, through: ref c, for: in d.type)
     }
-    var init: BExpr = -1
+    var BExpr init = -1
     switch d.init {
         case .none:
             if d.kind != .varKeyword {
@@ -2026,7 +2026,7 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
             ) : bindConverted(ref b, through: ref c, for: in d.init, to: declared)
     }
 
-    var type: Type = -1
+    var Type type = -1
     if declared != -1 {
         type = declared
     } else if init != -1 {
@@ -2036,13 +2036,13 @@ BStmt bindLocalDecl(ref Binder b, through ref Ctx c, for in parser.LocalDecl d) 
         type = errorType()
     }
     // A `var` can change state, so it holds the struct and what it is now is a fact (Question 295).
-    var state: Type = -1
+    var Type state = -1
     if d.kind == .varKeyword && kindOf(type) == .state {
         state = type
         type = structTypeOf(c.stateTypes[typeIndex(state)].s)
     }
 
-    let kind: LocalKind = d.kind == .letKeyword ? .letKeyword : (d.kind == .constKeyword ? .constKeyword : .varKeyword)
+    let LocalKind kind = d.kind == .letKeyword ? .letKeyword : (d.kind == .constKeyword ? .constKeyword : .varKeyword)
     let uniqueConst = d.kind == .constKeyword && checkUniqueConst(ref b, through: ref c, for: in d, as: type)
     if d.kind == .constKeyword
             && !uniqueConst
@@ -2225,7 +2225,7 @@ BStmt bindIfLet(ref Binder b, through ref Ctx c, for parser.IfStmt i) {
     branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
     branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: thenBranch))
     popScope(ref b)
-    var elseBranch: BStmt = -1
+    var BStmt elseBranch = -1
     if i.elseKeyword is .none {
         paths.append(move notTaken)
     } else {
@@ -2347,7 +2347,7 @@ BStmt bindFor(ref Binder b, through ref Ctx c, for in parser.ForStmt f, to JumpT
     let iterable = bindExpr(ref b, through: ref c, for: in f.iterable)
     endLoopNarrowings(ref b, through: ref c, for: in f.body, by: in parser.Expr.none)
     return bindForTry(ref b, through: ref c, for: in f, by: iterable, to: target) if f.tryKeyword
-    var user: UserIteration? = null
+    var UserIteration? user = null
     let itType = exprType(in c, for: iterable)
     var element = userElement(ref b, through: ref c, for: in f, by: iterable, to: ref user)
     if element == -1 {
@@ -2394,7 +2394,7 @@ BStmt bindFor(ref Binder b, through ref Ctx c, for in parser.ForStmt f, to JumpT
         )
     }
     // coverage-exempt: Q882
-    let kind: LocalKind = f.kind == .varKeyword ? .varKeyword : .forVariable
+    let LocalKind kind = f.kind == .varKeyword ? .varKeyword : .forVariable
     let variable = f.names.length > 0 ? declareDiscard(
         ref b,
         through: ref c,
@@ -2486,7 +2486,7 @@ ScopeOptions bindScopeOptions(
     for o in options {
         let name = t15Text(in c, from: b.file, at: o.name)
         let owner = shield ? "shield" : "scope"
-        var expected: Type = -1
+        var Type expected = -1
         var known = true
         if shield {
             known = name == "timeout"

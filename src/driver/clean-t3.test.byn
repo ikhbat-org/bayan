@@ -67,7 +67,7 @@ test "clean t3: CleanCacheRemovesTheZigCache" {
     let exe = goldenExe(through: ref failure)
     print(failure) if exe == ""
     assert(exe != "")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_CACHE"] = root
     var args = List<string>()
     args.append("clean")

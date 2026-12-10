@@ -13,7 +13,7 @@ type BStmt       = semantics.BStmt
 type BFormatSpec = semantics.BFormatSpec
 
 /// CEmitter.cs:166 `ResetLine` (T6's range; Q798).
-const t9ResetLine: string = "#line generated"
+const string t9ResetLine = "#line generated"
 
 // ── Frame ────────────────────────────────────────────────────────────────────
 
@@ -40,7 +40,7 @@ public CFunc functionEmitter(ref CCtx cc, from ref Ctx c, for in ltree.LoweredFu
             fe.names[captures[i]] = $"(({env}*)env)->item{i + 1}"
         }
     }
-    var n: i64 = 0
+    var i64 n = 0
     for l in f.locals {
         fe.names[l] = c.locals[l].kind == .temp ? $"t{n}" : $"l{n}_{c.locals[l].name}"
         n += 1
@@ -292,7 +292,7 @@ public string? checkedStore(
 ) uses alloc {
     return null if !cc.ownershipChecks
     let r = root(c, for: target)
-    var local: LocalId = -1
+    var LocalId local = -1
     if !ltree.isLowered(target) && semantics.boundKind(target) == .local {
         local = c.bLocals[target & 0xFFFFFFFF].local
     }
@@ -453,7 +453,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 let code = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.returnErrors[i].code)
                 line(ref sb, by: in f, for: $"return {code};")
             case .failingCall:
-                let result: string? = t.failingCalls[i].result == -1 ? null : $"&{f.names[t.failingCalls[i].result]}"
+                let string? result = t.failingCalls[i].result == -1 ? null : $"&{f.names[t.failingCalls[i].result]}"
                 let callee = c.bCalls[t.failingCalls[i].call & 0xFFFFFFFF].function
                 let builtin = c.functions[callee].builtin
                 let error = f.names[t.failingCalls[i].error]
@@ -600,7 +600,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
             case .assign:
                 let target = c.bAssigns[i].target
                 let value = c.bAssigns[i].value
-                var store: string? = null
+                var string? store = null
                 if c.bAssigns[i].op is null {
                     store = checkedStore(ref cc, for: ref f, from: ref c, through: t, at: target, to: value)
                 }
@@ -717,14 +717,14 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
     } else {
         let mode = sink == .print ? $"{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)} == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT" : "BYN_WRITE_TRUNCATE"
         // A panic message keeps as much as the runtime does (`byn_panic_text`), room for an `assert` diagram; a log line never allocates, so it is cut.
-        let size: i64 = sink == .panic ? 1024 : sink == .log ? 512 : 256
+        let i64 size = sink == .panic ? 1024 : sink == .log ? 512 : 256
         line(ref sb, by: in f, for: $"uint8_t wb[{size}];")
         line(ref sb, by: in f, for: $"byn_writer wv = {{wb, {size}, 0, {mode}, {loc(in c, by: in f, at: span)}}};")
         line(ref sb, by: in f, for: "byn_writer* w = &wv;")
     }
     for k in 0..t.writes[i].parts.length {
         let part = t.writes[i].parts[k]
-        var write: string? = null
+        var string? write = null
         let text = part.text ?? ""
         if text.length > 0 {
             write = $"byn_w_str(w, {stringLiteral(text)});"
@@ -738,7 +738,7 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
             }
         }
         let w = write ?? continue
-        var guard: BExpr = -1
+        var BExpr guard = -1
         if (t.writes[i].guards is { } guards) {
             guard = guards[k]
         }
@@ -896,7 +896,7 @@ string formatWithSpec(
     if semantics.kindOf(type) == .structType {
         let method = formatIntoWithSpec(ref c, for: type & 0xFFFFFFFF)
         if method != -1 {
-            let radix: i64 = spec.radix == 2 ? 0 : spec.radix == 8 ? 1 : spec.radix == 16 ? 3 : 2
+            let i64 radix = spec.radix == 2 ? 0 : spec.radix == 8 ? 1 : spec.radix == 16 ? 3 : 2
             let align = spec.align > 0 ? spec.align : 0
             let ct = cType(ref cc, from: ref c, for: type)
             let name = functionName(ref cc, from: ref c, for: method)
@@ -924,7 +924,7 @@ string formatWithSpec(
     }
     return formatInner(ref cc, from: ref c, for: type, at: v, by: spec, to: "w") if spec.width == 0
     // Numbers align to the end by default, everything else to the start.
-    let align: i64 = spec.align >= 0 ? spec.align : semantics.isNumeric(type) ? 1 : 0
+    let i64 align = spec.align >= 0 ? spec.align : semantics.isNumeric(type) ? 1 : 0
     // The 1024-byte cut drops a code point it would split.
     let pad = helper(
         ref cc,
@@ -1017,7 +1017,7 @@ string debug(ref CCtx cc, from ref Ctx c, for Type type, at string v, to string 
 // ── T9 copies ────────────────────────────────────────────────────────────────
 
 /// The bound statement kinds in `t9StmtNames`, `block` through `errorStmt`.
-const t9BoundStmtCount: i64 = 21
+const i64 t9BoundStmtCount = 21
 
 /// `s.GetType().Name` for `Statement`'s throw (CEmitter.cs:1461): the C# class of each bound statement kind, `block`
 /// through `errorStmt`, then of each lowered kind.

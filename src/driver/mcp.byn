@@ -5,9 +5,9 @@
 // is a usage error (exit 2). The driver has no exec, so the server runs as a child (`Io.start`, spec §13.7).
 
 /// The longest line relayed from the server's stdout: a `tools/call` reply holds at most two 64 KiB captures, escaped.
-const mcpOutLine: i64 = 16 * 1024 * 1024
+const i64 mcpOutLine = 16 * 1024 * 1024
 /// The longest line relayed from the server's stderr (its logs).
-const mcpErrLine: i64 = 1024 * 1024
+const i64 mcpErrLine = 1024 * 1024
 
 /// `bayan mcp [args]`: the server's exit code; 2 when it is not found, 1 when it cannot be started or is ended by a signal.
 i32 mcpCommand(List<string> kept) uses alloc, console, env, process, suspend {
@@ -53,7 +53,7 @@ void mcpFeed(move ChildStdin input) uses console, process, suspend {
         if chunk is null {
             break
         }
-        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the client's bytes, passed to the server unchanged"
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "the client's bytes, passed to the server unchanged"
         sink.write(bytes) catch break
     }
     sink.close()
@@ -103,7 +103,7 @@ bool mcpRelay(move ChildReader source, as bool toErr) uses alloc, console, proce
                 ok = false
                 more = false
             } else if (line is { } got) {
-                let text: string = got.trustUnchecked() because "the server's own output, passed through"
+                let string text = got.trustUnchecked() because "the server's own output, passed through"
                 if toErr {
                     Io.stderr.write($"{text}\n")
                 } else {

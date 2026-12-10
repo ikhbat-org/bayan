@@ -74,7 +74,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     let program = emitter.lower(ref compiled, to: ref l)
     let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
     let host = t5HostTarget()
-    var output: string? = null
+    var string? output = null
     if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
         output = Path.combine(
             dir,
@@ -188,12 +188,12 @@ i64 t13Index(MutantStatus s) {
 /// of a prebuilt schemata binary, up to N sites at once (`--jobs`, else `$BAYAN_MUTATE_JOBS`, else 1; `mutationRunExternal`).
 i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, process, random {
     return mutateWorker(args) if args.length > 0 && args[0] == "--mutate-worker"
-    var binary: string? = null
-    var sites: string? = null
-    var jobsText: string? = null
+    var string? binary = null
+    var string? sites = null
+    var string? jobsText = null
     var jobsName = "--jobs"
     var command = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         if args[i] == "--binary" && i + 1 < args.length {
             i += 1
@@ -262,7 +262,7 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
     let text = t13ReadAllText(in bytes)
     let map = externalSiteReadAll(text) ?? return t13BadSites(s)
     let full = Path.fullPath(b)
-    var min: i64? = null
+    var i64? min = null
     // coverage-exempt: Q1286 through `min = manifest.minMutation` needs `package.byn` in the working directory
     if Fs.fileExists("package.byn") {
         // `Manifest.Read` throws, uncaught, when the existing manifest cannot be read.
@@ -313,9 +313,9 @@ string t13DecodeUtf8(in List<u8> b, from i64 start) uses alloc {
             i += 1
             continue
         }
-        var need: i64 = 0
-        var lo: i64 = 0x80
-        var hi: i64 = 0xBF
+        var i64 need = 0
+        var i64 lo = 0x80
+        var i64 hi = 0xBF
         if c is 0xC2..=0xDF {
             need = 1
         } else if c is 0xE0..=0xEF {
@@ -335,7 +335,7 @@ string t13DecodeUtf8(in List<u8> b, from i64 start) uses alloc {
                 hi = 0x8F
             }
         }
-        var k: i64 = 1
+        var i64 k = 1
         while k <= need && i + k < b.length && i64(b[i + k]) >= lo && i64(b[i + k]) <= hi {
             k += 1
             lo = 0x80
@@ -393,7 +393,7 @@ string t13DecodeWide(in List<u8> b, from i64 start, by i64 width, as bool bigEnd
 
 /// The `width`-byte unit of `b` at `i`, in the byte order `bigEndian` names.
 i64 t13Unit(in List<u8> b, at i64 i, by i64 width, as bool bigEndian) {
-    var u: i64 = 0
+    var i64 u = 0
     for k in 0..width {
         u = u * 256 + i64(b[bigEndian ? i + k : i + width - 1 - k])
     }
@@ -525,9 +525,9 @@ MutationResult mutationRun(
     as i64 baselineMs,
     string? runId = null
 ) uses alloc, clock, console, fs, process {
-    var processes: i64 = 0
-    var time: Map<i64, i64> = []
-    var reach: Map<i64, Map<i64, bool>> = []
+    var i64 processes = 0
+    var Map<i64, i64> time = []
+    var Map<i64, Map<i64, bool>> reach = []
     var excluded = List<i64>()
     for t in tests {
         let path = Path.combine(workDir, $"reach.{t}")
@@ -545,7 +545,7 @@ MutationResult mutationRun(
             continue
         }
         time[t] = outcome.elapsedNanos
-        var ids: Map<i64, bool> = []
+        var Map<i64, bool> ids = []
         // A run that exits 0 writes the reach file at exit (CEmitter.cs:182 `atexit`); reading it fails only on an IO error the C# lets escape.
         // coverage-exempt: Q1258 through `let text = Io.readText(path)` a passing run always writes its reach file
         if Fs.fileExists(path) {
@@ -590,7 +590,7 @@ MutantResult t13Mutant(
     unless site.emitted {
         return MutantResult { site: s, status: .notEmitted }
     }
-    var runs: i64 = 0
+    var i64 runs = 0
     for t in tests {
         unless reach[t].contains(site.id) {
             continue
@@ -651,7 +651,7 @@ List<ExternalResult>? mutationRunExternal(
                 ? t13RunCommand(in command, at: site.id, by: binary, as: timeout)
                 : t13WorkerOutcome(dir, at: i))
                 ?? panic($"cannot run {command[0]}{t13WorkerErr(dir, by: jobs)}")
-            let status: MutantStatus = outcome.timedOut ? .timeout : outcome.exitCode != 0 ? .killed : site.unobservable is not null ? .marked : .survived
+            let MutantStatus status = outcome.timedOut ? .timeout : outcome.exitCode != 0 ? .killed : site.unobservable is not null ? .marked : .survived
             result = ExternalResult { site: site, status: status, seconds: f64(outcome.elapsedNanos / 100) / 1e7 }
         }
         print(externalLine(in result))
@@ -665,7 +665,7 @@ List<ExternalResult>? mutationRunExternal(
 
 /// `sh -c` text: starts `$1 mutate --mutate-worker $3 <k> $2 $4 $5 -- <command>` for k from 0 to `$2 - 1` in the background, the
 /// command being the arguments after `$5`, stdout dropped and stderr in `$3`/err-<k>, and waits for all.
-const t13WorkersScript: string = "exe=$1 n=$2 dir=$3 limit=$4 bin=$5; shift 5; k=0; while [ \"$k\" -lt \"$n\" ]; do \"$exe\" mutate --mutate-worker \"$dir\" \"$k\" \"$n\" \"$limit\" \"$bin\" -- \"$@\" >/dev/null 2>\"$dir/err-$k\" & k=$((k + 1)); done; wait"
+const string t13WorkersScript = "exe=$1 n=$2 dir=$3 limit=$4 bin=$5; shift 5; k=0; while [ \"$k\" -lt \"$n\" ]; do \"$exe\" mutate --mutate-worker \"$dir\" \"$k\" \"$n\" \"$limit\" \"$bin\" -- \"$@\" >/dev/null 2>\"$dir/err-$k\" & k=$((k + 1)); done; wait"
 
 /// The emitted `sites` run by `jobs` workers of `driver` (`mutateWorker`), each mutant within `limitMs`: their outcomes are in the
 /// returned directory, a file per site index (`t13WorkerOutcome`). The directory, under the temp path and named for this run, is the
@@ -754,7 +754,7 @@ i32 mutateWorker(List<string> args) uses alloc, clock, console, fs, process {
         return exitFailure
     }
     let lines = t11ReadAllLines(text)
-    var emitted: i64 = 0
+    var i64 emitted = 0
     for i in 0..lines.length {
         continue if lines[i] == "-"
         emitted += 1
@@ -786,7 +786,7 @@ T13Outcome? t13RunCommand(in List<string> command, at i64 mutant, by string bina
     for k in 1..command.length {
         args.append(command[k])
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_BINARY"] = binary
     env["BAYAN_MUTANT"] = $"{mutant}"
     return t13Run(command[0], by: in args, for: in env, as: limitMs)
@@ -799,7 +799,7 @@ T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? r
     var args = List<string>()
     args.append("--test")
     args.append($"{index}")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_MUTANT"] = $"{mutant}"
     env["BAYAN_SITE_REACH"] = reachPath
     if runId is not null {
@@ -878,7 +878,7 @@ List<ExternalSite>? externalSiteReadAll(string text) uses alloc {
 
 /// The nesting depth of `v` as `Utf8JsonReader` counts it against `MaxDepth`: one per object or array.
 i64 t13Depth(in json.JsonValue v) {
-    var deepest: i64 = 0
+    var i64 deepest = 0
     switch v {
         case .object(let members):
             for m in members {
@@ -922,7 +922,7 @@ ExternalSite? t13Site(in json.JsonValue s) uses alloc {
                         return null
                 }
             }
-            var unobservable: string? = null
+            var string? unobservable = null
             let u = t13Find(in members, for: "unobservable")
             if u >= 0 {
                 switch members[u].value {
@@ -952,7 +952,7 @@ ExternalSite? t13Site(in json.JsonValue s) uses alloc {
 
 /// `TryGetProperty`/`GetProperty`: the index of the last member named `key`, as `JsonDocument` reads a duplicate; -1 when none.
 i64 t13Find(in List<json.JsonMember> members, for string key) {
-    var found: i64 = -1
+    var i64 found = -1
     for i in 0..members.length {
         if members[i].key == key {
             found = i
@@ -994,7 +994,7 @@ string? t13Str(in List<json.JsonMember> members, for string key) uses alloc {
 }
 
 /// ExternalModeTests.cs:203 `TheSiteMapReaderRoundTripsSitesJson`'s source.
-const t13RoundTripSource: string = "i64 inc(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return n + 1\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n"
+const string t13RoundTripSource = "i64 inc(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return n + 1\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n"
 
 // ExternalModeTests.TheSiteMapReaderRoundTripsSitesJson.
 test "site-map: the reader reads back each site of a schemata build's sites JSON, its unobservable mark kept, and refuses version 2" {
@@ -1025,7 +1025,7 @@ test "site-map: the reader reads back each site of a schemata build's sites JSON
 }
 
 /// MutationRunnerTests.cs:14 `Fixture`.
-const t13RunnerFixture: string = "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ni64 inc(i64 n) {\n    return n + 1\n}\n\ni64 count() {\n    var i = 0\n    while i < 3 {\n        i += 1\n    }\n    return i\n}\n\ni64 hidden(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return y\n}\n\ni64 unused(i64 n) {\n    return n * 2\n}\n\ntest \"big\" {\n    assert big(9) == 1\n    assert big(2) == 0\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n\ntest \"inc again\" {\n    assert inc(2) == 3\n}\n\ntest \"count\" {\n    assert count() == 3\n}\n\ntest \"hidden\" {\n    assert hidden(4) == 4\n}\n\n"
+const string t13RunnerFixture = "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ni64 inc(i64 n) {\n    return n + 1\n}\n\ni64 count() {\n    var i = 0\n    while i < 3 {\n        i += 1\n    }\n    return i\n}\n\ni64 hidden(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return y\n}\n\ni64 unused(i64 n) {\n    return n * 2\n}\n\ntest \"big\" {\n    assert big(9) == 1\n    assert big(2) == 0\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n\ntest \"inc again\" {\n    assert inc(2) == 3\n}\n\ntest \"count\" {\n    assert count() == 3\n}\n\ntest \"hidden\" {\n    assert hidden(4) == 4\n}\n\n"
 
 /// A fresh `tmp/<name>` and `source` compiled there as `lib.test.byn`, a library with its tests.
 semantics.Ctx t13RunnerCompile(string name, by string source, at ref string dir) uses alloc, clock, fs {
@@ -1056,7 +1056,7 @@ MutantResult t13RunnerMutant(in MutationResult result, by string op, for string 
 
 /// `Processes`: the wrapper's log lines for `mutant`.
 i64 t13RunnerProcesses(in List<string> log, for i64 mutant) uses alloc {
-    var n: i64 = 0
+    var i64 n = 0
     for line in log {
         n += line.startsWith($"{mutant} ") ? 1 : 0
     }
@@ -1107,8 +1107,8 @@ test "mutation-runner: statuses, reach, the first failure, timeouts and the mark
     let survived = t13RunnerMutant(result, by: "boundary", for: "n > 5", to: "n >= 5")
     let spin = t13RunnerMutant(result, by: "statement", for: "i += 1", to: "")
     assert(killed.status == .killed && survived.status == .survived && spin.status == .timeout)
-    var unused: i64 = 0
-    var hidden: i64 = 0
+    var i64 unused = 0
+    var i64 hidden = 0
     var hiddenRan = false
     for m in result.mutants {
         if m.site.line == 26 {
@@ -1127,7 +1127,7 @@ test "mutation-runner: statuses, reach, the first failure, timeouts and the mark
     assert(t13RunnerHas(lines, for: $"{killed.site.id} 1"))
     assert(t13RunnerProcesses(lines, for: survived.site.id) == 1 && t13RunnerHas(lines, for: $"{survived.site.id} 0"))
     // Mutants not run start no process; the total is mutant 0 once per test plus every counted run.
-    var runs: i64 = 0
+    var i64 runs = 0
     for m in result.mutants {
         if m.status is .notReached or .notEmitted {
             assert(t13RunnerProcesses(lines, for: m.site.id) == 0)

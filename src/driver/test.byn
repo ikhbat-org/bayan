@@ -40,7 +40,7 @@ struct T11Options {
 /// CliApp.cs:168 `ParseBuildOptions` as `Test` calls it (CliApp.cs:641: `allowOutput: false, allowTestJson: true, allowVerbose:
 /// true`), so `-o`, `--emit-c` and `--target` are unexpected arguments here. Null after reporting.
 T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
-    var path: string? = null
+    var string? path = null
     var mode = "safe"
     var cpu = "baseline"
     var json = false
@@ -51,13 +51,13 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var mutate = false
     var coverage = false
     var nightly = false
-    var baseRef: string? = null
-    var run: string? = null
-    var package: string? = null
-    var jobs: i64? = null
+    var string? baseRef = null
+    var string? run = null
+    var string? package = null
+    var i64? jobs = null
     var only = List<string>()
     var programArgs = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--" {
@@ -144,7 +144,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         Io.stderr.write($"bayan: not found: {p}\n")
         return null
     }
-    var wanted: List<string>? = null
+    var List<string>? wanted = null
     if only.length > 0 {
         wanted = move only
     }
@@ -226,7 +226,7 @@ bool t11Matches(string name, by in List<string> wanted) {
 
 /// `GetLinePosition(span.Start).Line` (SourceText.cs:54): one plus the `\n` bytes before `offset`.
 i64 t11Line(in List<u8> text, at i64 offset) {
-    var line: i64 = 1
+    var i64 line = 1
     for k in 0..offset {
         if text[k] == 10 {
             line += 1
@@ -349,7 +349,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     let program = emitter.lower(ref compiled, to: ref l)
     let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
-    var output: string? = null
+    var string? output = null
     if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
         output = Path.combine(
             dir,
@@ -398,7 +398,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         selected = move kept3
     }
     // §20: a `@nightly` block runs only with `--nightly`; the others are counted as skipped
-    var nightlySkipped: i64 = 0
+    var i64 nightlySkipped = 0
     unless o.nightly {
         var kept4 = List<i64>()
         for i in selected {
@@ -420,9 +420,9 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     let executable = native.exe
     let buildNanos = Io.monotonicNanos() - built
-    var coverageDir: string? = null
-    var coveragePrefix: string? = null
-    var hits: Map<i64, u64> = []
+    var string? coverageDir = null
+    var string? coveragePrefix = null
+    var Map<i64, u64> hits = []
     let partial = selected.length < program.tests.length
     var unknown = partial
     if probes {
@@ -438,11 +438,11 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     let count = selected.length
     let human = !o.testJson
     let symbols = semantics.t26Symbols(d.styleOut.ascii)
-    var moduleSet: Map<string, bool> = []
+    var Map<string, bool> moduleSet = []
     for i in selected {
         moduleSet[moduleOf(in compiled, for: program.tests[i], by: entry)] = true
     }
-    var modules: i64 = 0
+    var i64 modules = 0
     for (_, _) in moduleSet {
         modules += 1
     }
@@ -469,7 +469,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var keptDirs = false
     // spec 029 T7: with workers, every block runs first and the loop below prints the results in source order (R4)
     let workers = testWorkers(in o, for: selected.length, nested: testNested())
-    var poolDir: string? = null
+    var string? poolDir = null
     var poolFailure = ""
     if workers > 0 {
         let pool = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
@@ -523,7 +523,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             details = $"timed out after {(timeout + 500) / 1000} s{captured.length > 0 ? $"\n{captured}" : ""}"
         }
         var file = ""
-        var line: i64 = 0
+        var i64 line = 0
         let f = compiled.tests[t].file
         // coverage-exempt: Q1219 every test has a location
         if f != -1 {
@@ -600,7 +600,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         if failureNames.length > 0 && failureNames.length <= 3 {
             var command = StrBuf()
             command.append("bayan test")
-            var selectable: i64 = 0
+            var i64 selectable = 0
             for k in 0..failureNames.length {
                 if failureSelectable[k] {
                     command.append($" --only {shellQuote(failureNames[k])}")
@@ -683,9 +683,9 @@ i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, f
     let exit = goldenTest(o.path, by: wanted, for: testTimeout(), to: ref results, jobs: o.jobs ?? 4, quiet: o.testJson)
     return exit if exit == exitUsage
     let totalNanos = Io.monotonicNanos() - total
-    var passed: i64 = 0
-    var failed: i64 = 0
-    var pending: i64 = 0
+    var i64 passed = 0
+    var i64 failed = 0
+    var i64 pending = 0
     // the report and its JSON pieces are freed with the arena; only the JSON text and the counts leave it (2026-11-21: 5.4 KB a case held
     // to the end of a run, for 422 bytes of JSON)
     var text = StrBuf()
@@ -888,12 +888,12 @@ test "merge-counters: an empty or truncated counter file merges nothing and is u
     let path = Path.combine(dir, "BAYAN_COVERAGE.0")
     for bad in ["", "bayan-coverage 1\n3", "bayan-coverage 1\n3 x\n", "bayan-c"] {
         Io.writeFile(path, bad.bytes) catch { panic($"cannot write {path}") }
-        var hits: Map<i64, u64> = []
+        var Map<i64, u64> hits = []
         assert(!mergeCounters(path, to: ref hits))
         assert(hits.tryGet(at: 3) is null)
     }
     Io.writeFile(path, "bayan-coverage 1\n3 2\n".bytes) catch { panic($"cannot write {path}") }
-    var good: Map<i64, u64> = []
+    var Map<i64, u64> good = []
     good[3] = 1
     assert(mergeCounters(path, to: ref good))
     assert((good.tryGet(at: 3) ?? 0) == 3)
@@ -917,7 +917,7 @@ List<string> failureDetail(string details, by bool verbose, for in semantics.T26
     // `PowerAssert.Indent` and `PowerAssert.Bar` (PowerAssert.cs:10-13).
     let indent = "       "
     var lines = List<string>()
-    var frames: i64 = 0
+    var i64 frames = 0
     var diagram = false
     for raw in details.parts(by: "\n") {
         var l = raw
@@ -1091,7 +1091,7 @@ T11Outcome runTest(string executable, at i64 index, by string? coveragePrefix, f
     var args = List<string>()
     args.append("--test")
     args.append($"{index}")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     if coveragePrefix is not null {
         env["BAYAN_COVERAGE"] = coveragePrefix
     }
@@ -1170,8 +1170,8 @@ void testRunStart(string runId) uses alloc, fs {
     Io.createDirectory("tmp") catch return
     return unless Rt.Internal.lockFile(testRunLock(runId)) ?? false
     let names = Io.listDir("tmp") catch return
-    var runs: Map<string, bool> = []
-    var entries: Map<string, bool> = []
+    var Map<string, bool> runs = []
+    var Map<string, bool> entries = []
     for name in names {
         entries[name] = true
         if (testRunOfEntry(name) is { } id) {
@@ -1261,7 +1261,7 @@ bool testNestedOf(string? worker) => worker is not null
 /// or when the background subshell (its pid passed on) is gone; it starts only when `/dev/tty` opens (a `BAYAN_TERMINAL` run with no
 /// controlling terminal draws nothing, as before). When the watcher exits before `finished` exists, `kill -TERM 0` ends the script's own
 /// process group (spec 029 T9: the workers forward SIGTERM to their test children) and `testPoolRun` fails the run.
-const testPoolScript: string = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; if [ -s \"$2/serial\" ]; then (BAYAN_TEST_WORKER=serial \"$1\" test --test-worker \"$2\" serial >/dev/null 2>>\"$2/err-serial\"; echo $? >\"$2/done-serial\"); fi; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ] && true 2>/dev/tty; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; [ -e \"$2/finished\" ] || kill -TERM 0; fi; wait"
+const string testPoolScript = "( k=0; while [ \"$k\" -lt \"$3\" ]; do (BAYAN_TEST_WORKER=\"$k\" \"$1\" test --test-worker \"$2\" \"$k\" >/dev/null 2>>\"$2/err-$k\"; echo $? >\"$2/done-$k\") & k=$((k + 1)); done; wait; if [ -s \"$2/serial\" ]; then (BAYAN_TEST_WORKER=serial \"$1\" test --test-worker \"$2\" serial >/dev/null 2>>\"$2/err-serial\"; echo $? >\"$2/done-serial\"); fi; : >\"$2/finished\" ) & pool=$!; if [ \"$4\" = tty ] && true 2>/dev/tty; then (trap '' TTOU; exec \"$1\" test --test-watch \"$2\" \"$pool\" >/dev/null) 2>/dev/tty; [ -e \"$2/finished\" ] || kill -TERM 0; fi; wait"
 
 /// Starts the pool of a run (spec 029 T7): `dir`/cases (`<block index>\t<name>` per line, in source order for `selected`), `dir`/serial (the same
 /// for the blocks `serial` marks, which `cases` leaves out: T11), `dir`/config (the test
@@ -1361,7 +1361,7 @@ i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, pro
 /// (`testing a, b`, cut to the terminal width), once the run has outlived the usual threshold; it ends when the script writes `finished` or
 /// the pool's shell `pool` is gone. It reads no input. Each tick runs in an arena; only a changed line is kept (docs/memory-leaks.md).
 i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
-    var names: Map<i64, string> = []
+    var Map<i64, string> names = []
     let pooled = Io.readText(Path.combine(dir, "cases")) catch ""
     let alone = Io.readText(Path.combine(dir, "serial")) catch ""
     for line in $"{pooled}{alone}".parts(by: "\n") {
@@ -1372,10 +1372,10 @@ i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty) 
     }
     let finished = Path.combine(dir, "finished")
     // the wait: no std sleep exists, so one `sh` per tick, which checks the pool's shell is alive, then becomes `sleep`
-    let wait: List<string> = ["-c", "kill -0 \"$1\" 2>/dev/null && exec sleep 0.1", "sh", $"{pool}"]
+    let List<string> wait = ["-c", "kill -0 \"$1\" 2>/dev/null && exec sleep 0.1", "sh", $"{pool}"]
     var p = start(in style, by: isTty, through: false, for: "")
     var last = ""
-    var drawn: i64 = 0
+    var i64 drawn = 0
     var going = true
     while going {
         var fresh = StrBuf()
@@ -1476,7 +1476,7 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         break
     }
     let claimed = (Io.readText(Path.combine(dir, $"claim-{index}")) catch "").trimmed(from: .end)
-    var owner: string? = claimed == "serial" ? claimed : null
+    var string? owner = claimed == "serial" ? claimed : null
     if (t9Digits(claimed, until: 2147483647) is { } n) {
         owner = $"{n}"
     }
@@ -1518,7 +1518,7 @@ Map<i64, u64>? readCounters(string path) uses alloc, fs {
     let text = Io.readText(path) catch return null
     let lines = t11ReadAllLines(text)
     return null if lines.length == 0 || lines[0] != "bayan-coverage 1"
-    var counts: Map<i64, u64> = []
+    var Map<i64, u64> counts = []
     for k in 1..lines.length {
         var parts = List<string>()
         for part in lines[k].parts(by: " ") {
@@ -1542,7 +1542,7 @@ GoldenOutcome t11Through(string dir, by in List<string> args) uses alloc, clock,
 }
 
 /// The one test block of `t11ReportFixture`'s package.
-const t11ReportBlock: string = "\ntest \"one plus one\" {\n    assert(1 + 1 == 2)\n}\n"
+const string t11ReportBlock = "\ntest \"one plus one\" {\n    assert(1 + 1 == 2)\n}\n"
 
 /// A work directory `root` holding the cases directory `cases` with the `run` cases `a-passes` and `b-fails` (its `.stdout` changed), and the
 /// package `pkg` with one passing test block.
@@ -1631,7 +1631,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
     let tokens = Io.readText("tests/cases/lex/bad-chars.tokens") catch { panic("tokens") }
     goldenWrite(dir, for: "lex/ok.byn", as: source)
     goldenWrite(dir, for: "lex/ok.tokens", as: tokens)
-    let refused: List<List<string>> = [
+    let List<List<string>> refused = [
         ["--coverage"],
         ["--nightly"],
         ["--cpu", "native"],
@@ -1646,7 +1646,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
         ["--diagnostics", "json"],
         ["--", "x"],
     ]
-    let named: List<string> = ["--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
+    let List<string> named = ["--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
     var exits = List<i32>()
     var names = List<string>()
     for k in 0..refused.length {

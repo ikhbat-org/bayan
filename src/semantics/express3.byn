@@ -258,8 +258,8 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     let arithmetic = !t19IsComparison(e.op)
     // C# `IsUntypedLiteral(Syntax)` for arithmetic on two untyped literals.
     let flags = arithmetic && isUntypedLiteral(in e.left) && isUntypedLiteral(in e.right) ? syntaxUntypedLiteral : 0
-    var left: BExpr = -1
-    var right: BExpr = -1
+    var BExpr left = -1
+    var BExpr right = -1
     // A string literal facing a `Symbol` binds as one (spec 008 R2), so the other operand goes first.
     if isUntypedLiteral(in e.left) && !isUntypedLiteral(in e.right)
             || !arithmetic && t19IsStringLiteral(in e.left) && !t19IsStringLiteral(in e.right) {
@@ -561,7 +561,7 @@ BExpr uptimeBinary(
         bare = k.kind == .integer && isInteger(ot)
     }
     var r = right
-    var type: Type = -1
+    var Type type = -1
     if lt == uptime && rt == uptime {
         if e.op == .sub {
             type = duration
@@ -949,8 +949,8 @@ BExpr bindRange(ref Binder b, through ref Ctx c, for in parser.RangeExpr r, to T
         )
     }
     let hint = expected != -1 && kindOf(expected) == .range ? c.rangeTypes[typeIndex(expected)] : -1
-    var start: BExpr = -1
-    var end: BExpr = -1
+    var BExpr start = -1
+    var BExpr end = -1
     if isUntypedLiteral(in r.start) && !isUntypedLiteral(in r.end) {
         end = bindExpr(ref b, through: ref c, for: in r.end, to: hint)
         start = bindExpr(ref b, through: ref c, for: in r.start, to: exprType(in c, for: end))
@@ -1336,7 +1336,7 @@ BExpr bindStructLiteral(
     from parser.Expr syntax,
     to Type expected
 ) {
-    var type: Type = -1
+    var Type type = -1
     switch s.type {
         case .none:
             if expected != -1
@@ -1365,9 +1365,9 @@ BExpr bindStructLiteral(
         from: in syntax,
     ) if isError(type)
     // `Order.paid { … }` builds a value in one state; with several states, none is named.
-    let stateType: Type = kindOf(type) == .state ? type : -1
+    let Type stateType = kindOf(type) == .state ? type : -1
     @unobservable because "Q613: statesOf is a stub; add a struct literal of a states struct when T38 lands"
-    let state: VariantId = stateType != -1
+    let VariantId state = stateType != -1
         && c.stateTypes[typeIndex(stateType)].states.length == 1 ? c.stateTypes[typeIndex(stateType)].states[0] : -1
     if stateType != -1 {
         type = makeType(.structType, at: c.stateTypes[typeIndex(stateType)].s)
@@ -1437,7 +1437,7 @@ BExpr bindStructLiteral(
         let field = findField(ref c, by: st, for: name)
         @unobservable because "Q613: statesOf is a stub; add a struct literal of a states struct when T38 lands"
         if field == -1 && state != -1 {
-            var payloadField: LocalId = -1
+            var LocalId payloadField = -1
             for pf in c.unionVariants[state].fields {
                 if c.locals[pf].name == name {
                     payloadField = pf
@@ -1491,7 +1491,7 @@ BExpr bindStructLiteral(
             at: init.name,
         )
         // The C# `FieldSymbol.Index`: the field's position among the struct's fields.
-        var index: i64 = -1
+        var i64 index = -1
         for fi in 0..c.structs[st].fields.length {
             if c.structs[st].fields[fi] == field {
                 index = fi
@@ -1656,6 +1656,6 @@ BExpr bindWith(ref Binder b, through ref Ctx c, for in parser.WithExpr w, from p
         for: addWith(ref c, from: BWith { span: w.span, target: target, updates: move updates, type: tt }),
         from: in syntax,
     )
-    let fields: List<FieldId>? = move changed
+    let List<FieldId>? fields = move changed
     return checkedValue(ref b, through: ref c, for: in syntax, by: withNode, changed: in fields)
 }

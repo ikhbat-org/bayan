@@ -26,7 +26,7 @@ string fbErrors(in Ctx c) {
 }
 
 FuncId fbNamed(in Ctx c, for string name) {
-    var found: FuncId = -1
+    var FuncId found = -1
     for i in 0..c.functions.length {
         if c.functions[i].name == name && c.functions[i].body != -1 {
             found = i

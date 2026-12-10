@@ -45,21 +45,21 @@ bool t5DirectoryExists(string path) {
 /// reporting.
 T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bool allowVerbose)
         uses alloc, console, fs {
-    var path: string? = null
-    var output: string? = null
-    var target: string? = null
-    var package: string? = null
+    var string? path = null
+    var string? output = null
+    var string? target = null
+    var string? package = null
     var mode = "safe"
     var cpu = "baseline"
     var json = false
     var all = false
     var verbose = false
     var emitC = false
-    var schemataFiles: string? = null
+    var string? schemataFiles = null
     var coverage = false
-    var counters: string? = null
+    var string? counters = null
     var programArgs = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--" {
@@ -386,7 +386,7 @@ T11CoverageMap t5Instrument(ref semantics.Ctx c, to ref T11LCtx l) uses alloc {
 i32 t5CoverageReport(ref semantics.Ctx c, by string path, for string prefix) uses alloc, console, fs {
     var l = T11LCtx {}
     let map = t5Instrument(ref c, to: ref l)
-    var hits: Map<i64, u64> = []
+    var Map<i64, u64> hits = []
     var unknown = false
     let dir = Path.directoryName(Path.fullPath(prefix)) ?? ""
     let start = $"{Path.fileName(prefix)}."
@@ -466,7 +466,7 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     let root = Path.fullPath(o.path)
     let bytes = Io.readFile(Path.combine(root, "package.byn")) catch return none
     let manifest = Hex.encode(sha256(bytes.span).span)
-    let known: Map<string, string> = []
+    let Map<string, string> known = []
     let tree = t9TreeHash(Path.combine(root, "src"), by: in known) ?? return none
     return T5Key {
         key: projectKey(head, at: root, from: manifest, by: tree),
@@ -479,7 +479,7 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
 /// Plan 026: the project `c` was compiled from the inputs `k` keyed: its `package.byn` bytes read again, and its source tree hashed
 /// again with the front end's buffers for the files it read and the disk for the rest, are unchanged. Else it is not remembered.
 bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k) uses alloc, console, fs {
-    var known: Map<string, string> = []
+    var Map<string, string> known = []
     for f in c.files {
         continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
         return false if !f.path.startsWith("src/")
@@ -625,11 +625,11 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     var sitesBuf = StrBuf()
     var storedBuf = StrBuf()
     var rowsBuf = StrBuf()
-    var rows: i64 = 0
+    var i64 rows = 0
     var holds = false
-    var parseTime: i64 = 0
-    var checkTime: i64 = 0
-    var emitTime: i64 = 0
+    var i64 parseTime = 0
+    var i64 checkTime = 0
+    var i64 emitTime = 0
     {
         using let frontend = Arena()
         provide allocator: frontend {
@@ -790,7 +790,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     // Plan 026: a project is keyed by its tree; a script by its bytes, read once here and handed to the front end.
     let project = t5ProjectKey(in o, by: "run", for: host, through: ref d)
     var key = project.key
-    var script: List<u8>? = null
+    var List<u8>? script = null
     if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
         let bytes = Io.readFile(o.path) catch List<u8>()
         if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
@@ -812,7 +812,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     var outputBuf = StrBuf()
     var hasOutput = false
     var rowsBuf = StrBuf()
-    var rows: i64 = 0
+    var i64 rows = 0
     var holds = false
     {
         using let frontend = Arena()
@@ -861,7 +861,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         }
     }
     let source = sourceBuf.finish()
-    var output: string? = null
+    var string? output = null
     if hasOutput {
         output = outputBuf.finish()
     }

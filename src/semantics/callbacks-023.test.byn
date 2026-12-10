@@ -94,7 +94,7 @@ test "callbacks task 1: BYN3223 finds a capturing lambda by its region kind, not
         }
         """
     var c = t29s1Compile(text)
-    var row: LocalId = -1
+    var LocalId row = -1
     for i in 0..c.locals.length {
         row = i if c.locals[i].name == "row"
     }

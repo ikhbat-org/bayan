@@ -272,7 +272,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
         if tk == .structType {
             let s = typeIndex(refType)
             let methods = findMethods(ref c, by: s, for: name)
-            let method: FuncId = methods.length > 0 ? methods[0] : -1
+            let FuncId method = methods.length > 0 ? methods[0] : -1
             if method != -1 && c.functions[method].isStatic {
                 checkAccess(
                     ref b,
@@ -1372,7 +1372,7 @@ BExpr t21BindValueMember(
     } else if lk == .typeParam {
         let tp = typeIndex(lookupType)
         if c.typeParams[tp].constraints.length > 0 {
-            var foundMember: FuncId = -1
+            var FuncId foundMember = -1
             for iface in copyIds(in c.typeParams[tp].constraints) {
                 foundMember = findInterfaceProperty(ref c, by: iface, for: name)
                 if foundMember == -1 {
@@ -1468,7 +1468,7 @@ BExpr t21BindValueMember(
 
     if (builtinProperty(ref c, for: targetType, by: name) is { } builtin) {
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"
-        var callType: Type = -1
+        var Type callType = -1
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"
         if kindOf(builtin.type) == .span && boundKind(target) == .staticArray {
             callType = internSpan(ref c, by: c.spanTypes[typeIndex(builtin.type)].element, readOnly: true)
@@ -1659,7 +1659,7 @@ bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan m
         )
         return true
     }
-    var renamed: string? = null
+    var string? renamed = null
     let isList = kindOf(type) == .list
     let isSpanT = kindOf(type) == .span
     let isArrayT = kindOf(type) == .array
@@ -2018,7 +2018,7 @@ BExpr bindTargetMember(ref Binder b, through ref Ctx c, for in parser.TargetMemb
     ) if tk == .unionType
     if tk == .structType {
         let methods = findMethods(ref c, by: typeIndex(target), for: name)
-        let method: FuncId = methods.length > 0 ? methods[0] : -1
+        let FuncId method = methods.length > 0 ? methods[0] : -1
         return recordSyntaxNode(
             ref c,
             for: addMethodGroup(
@@ -2080,7 +2080,7 @@ BExpr bindIndex(ref Binder b, through ref Ctx c, for in parser.IndexExpr i) {
             at: syntax,
         )
     }
-    var element: Type = -1
+    var Type element = -1
     let tk = kindOf(targetType)
     if tk == .span {
         element = c.spanTypes[typeIndex(targetType)].element
@@ -2112,7 +2112,7 @@ BExpr bindIndex(ref Binder b, through ref Ctx c, for in parser.IndexExpr i) {
     }
 
     var fromEnd = false
-    var index: BExpr = -1
+    var BExpr index = -1
     switch i.index {
         case .unaryExpr(let u):
             if u.value.op == .fromEnd {
@@ -2189,7 +2189,7 @@ BExpr bindSlice(
     by in parser.RangeExpr r,
     as Type type
 ) {
-    var start: BExpr = -1
+    var BExpr start = -1
     var startFromEnd = false
     switch r.start {
         case .unaryExpr(let u):
@@ -2204,7 +2204,7 @@ BExpr bindSlice(
             start = t18BindIndexValue(ref b, through: ref c, for: r.start)
     }
 
-    var end: BExpr = -1
+    var BExpr end = -1
     var endFromEnd = false
     switch r.end {
         case .unaryExpr(let u):

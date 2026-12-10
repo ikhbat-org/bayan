@@ -13,10 +13,10 @@
 
 import lexer
 
-const exitOk: i32      = 0
-const exitFailure: i32 = 1
-const exitUsage: i32   = 2
-const exitInput: i32   = 4
+const i32 exitOk      = 0
+const i32 exitFailure = 1
+const i32 exitUsage   = 2
+const i32 exitInput   = 4
 
 i32 usage(string message) {
     Io.stderr.write($"bayan-parse: {message}\nusage: bayan-parse [<path>|-] | --many <dir> | --time <path> | --codes\n")

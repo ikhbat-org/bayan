@@ -234,8 +234,8 @@ BExpr boolLiteral(ref Ctx c, at TextSpan span, by bool value) uses alloc {
 
 /// Lowerer.cs:142 `I64`.
 BExpr i64Literal(ref Ctx c, at TextSpan span, by i64 value) uses alloc {
-    let lo: u64 = value >= 0 ? u64(value) : ~u64(-(value + 1))
-    let hi: u64 = value >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
+    let u64 lo = value >= 0 ? u64(value) : ~u64(-(value + 1))
+    let u64 hi = value >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
     let e = semantics.addLiteral(
         ref c,
         from: BLiteral {
@@ -483,8 +483,8 @@ void lowerBecome(ref Ctx c, through ref LCtx l, for BStmt b) uses alloc {
         emitAssign(ref c, through: ref l, to: field, as: values[k])
     }
     let tag = c.unionVariants[state].tag
-    let lo: u64 = tag >= 0 ? u64(tag) : ~u64(-(tag + 1))
-    let hi: u64 = tag >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
+    let u64 lo = tag >= 0 ? u64(tag) : ~u64(-(tag + 1))
+    let u64 hi = tag >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
     let tagValue = semantics.addLiteral(
         ref c,
         from: BLiteral {
@@ -587,7 +587,7 @@ bool operands(
         )
         pres.append(move pre)
     }
-    var barrier: i64 = -1
+    var i64 barrier = -1
     for i in 0..n {
         if pres[i].length > 0 {
             barrier = i
@@ -683,7 +683,7 @@ bool sourceOperands(
     to ref List<BExpr> values
 ) uses alloc {
     var keys = List<i64>()
-    var last: i64 = -1
+    var i64 last = -1
     var sorted = true
     for k in 0..ops.length {
         let s = t2Span(c, through: l, for: ops[k])
@@ -1071,7 +1071,7 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
 /// as its normal exit does: the remaining outer cleanups run and the function returns that error (the value is
 /// dropped). A failure exit, a cancel unwind and a function that cannot fail keep the plain early exit.
 void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by TextSpan span, for i64 slot, as LocalId error) uses alloc {
-    var status: LocalId = -1
+    var LocalId status = -1
     if error == -1 && !l.canceling && c.functions[l.fn].hasFails {
         for entry in l.fiberScopes {
             if entry.slot == slot {

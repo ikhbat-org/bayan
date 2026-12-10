@@ -7,17 +7,17 @@ import lexer
 import parser
 import semantics
 
-const mutatorBoundary: string    = "boundary"
-const mutatorRelational: string  = "relational"
-const mutatorLogical: string     = "logical"
-const mutatorCondition: string   = "condition"
-const mutatorBool: string        = "bool"
-const mutatorArithmetic: string  = "arithmetic"
-const mutatorLiteral: string     = "literal"
-const mutatorNegation: string    = "negation"
-const mutatorStatement: string   = "statement"
-const mutatorEmptyReturn: string = "emptyReturn"
-const mutatorVariant: string     = "variant"
+const string mutatorBoundary    = "boundary"
+const string mutatorRelational  = "relational"
+const string mutatorLogical     = "logical"
+const string mutatorCondition   = "condition"
+const string mutatorBool        = "bool"
+const string mutatorArithmetic  = "arithmetic"
+const string mutatorLiteral     = "literal"
+const string mutatorNegation    = "negation"
+const string mutatorStatement   = "statement"
+const string mutatorEmptyReturn = "emptyReturn"
+const string mutatorVariant     = "variant"
 
 /// Mutator.cs:46 `Operators`, in the order of the table in SPEC §20.
 public List<string> mutatorOperators() uses alloc {
@@ -91,7 +91,7 @@ public Mutations find(ref Ctx c, for in List<string> skipFiles) uses alloc {
     for op in mutatorOperators() {
         w.notEmitted[op] = 0
     }
-    var walked: Map<string, bool> = []
+    var Map<string, bool> walked = []
     for k in 0..c.moduleOrder.length {
         let m = c.moduleOrder[k]
         for i in 0..c.modules[m].allFunctions.length {
@@ -174,7 +174,7 @@ void mutatorVisit(ref Ctx c, through ref MutatorWalker w, for BNode node, at BNo
     return if semantics.isPatternKind(kind)
     let i = node & 0xFFFFFFFF
     let syntax = semantics.nodeSyntax(in c, for: node)
-    var syntaxKind: semantics.NodeSyntaxKind? = null
+    var semantics.NodeSyntaxKind? syntaxKind = null
     if syntax is not null {
         syntaxKind = syntax.kind
     }
@@ -306,9 +306,9 @@ void mutatorOnBinary(ref Ctx c, through ref MutatorWalker w, for BExpr b, as sem
     let i = b & 0xFFFFFFFF
     let op = c.bBinaries[i].op
     if op is .lt or .le or .gt or .ge {
-        let boundary: parser.BinaryOp = op == .lt ? .le : op == .le ? .lt : op == .gt ? .ge : .gt
+        let parser.BinaryOp boundary = op == .lt ? .le : op == .le ? .lt : op == .gt ? .ge : .gt
         mutatorChangeOp(ref c, through: ref w, as: mutatorBoundary, for: b, by: be, to: boundary)
-        let relational: parser.BinaryOp = op == .lt ? .ge : op == .ge ? .lt : op == .gt ? .le : .gt
+        let parser.BinaryOp relational = op == .lt ? .ge : op == .ge ? .lt : op == .gt ? .le : .gt
         mutatorChangeOp(ref c, through: ref w, as: mutatorRelational, for: b, by: be, to: relational)
     } else if op is .eq or .ne {
         mutatorChangeOp(ref c, through: ref w, as: mutatorRelational, for: b, by: be, to: op == .eq ? .ne : .eq)
@@ -327,7 +327,7 @@ void mutatorOnBinary(ref Ctx c, through ref MutatorWalker w, for BExpr b, as sem
             )
         }
     } else if op is .add or .sub or .mul or .div or .rem {
-        let to: parser.BinaryOp = op == .add ? .sub : op == .sub ? .add : op == .mul ? .div : .mul
+        let parser.BinaryOp to = op == .add ? .sub : op == .sub ? .add : op == .mul ? .div : .mul
         // Two constant operands fold at compile time, where overflow and division by zero are errors.
         let type = c.bBinaries[i].type
         var folds = true
@@ -427,7 +427,7 @@ void mutatorOnLiteral(ref Ctx c, through ref MutatorWalker w, for BExpr l, at BN
     return if !semantics.isInteger(type) || value.kind != .integer
     let n = value.integer
     let e = le ?? return
-    var literal: semantics.ExprSyntax? = null
+    var semantics.ExprSyntax? literal = null
     if e.kind == .literalExpr && e.literalKind == .integer {
         literal = e
         // coverage-exempt: Q1099 through `literal = operand`
@@ -515,7 +515,7 @@ void mutatorOnAssign(ref Ctx c, through ref MutatorWalker w, for BStmt a) uses a
     // coverage-exempt: Q1099 through `let valueSpan = s.value ?? return`
     let op = c.bAssigns[i].op ?? return
     let valueSpan = s.value ?? return
-    let to: parser.BinaryOp = op == .add ? .sub : op == .sub ? .add : op == .mul ? .div : .mul
+    let parser.BinaryOp to = op == .add ? .sub : op == .sub ? .add : op == .mul ? .div : .mul
     let between = TextSpan.fromBounds(s.target.end, until: valueSpan.start)
     let opText = $"{mutatorOpText(op)}="
     let at = s.target.end + t10IndexOf(w.source.getText(between), for: opText)
@@ -722,7 +722,7 @@ bool mutatorFolds(parser.BinaryOp op, from Big l, to Big r, as Type t) {
 
 Big t10Big(i64 v) {
     // coverage-exempt: Q1099 through `return Big { lo: v >= 0 ? u64(v) : ~u64(-(v + 1)), hi: hi }`
-    let hi: u64 = v >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
+    let u64 hi = v >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
     return Big { lo: v >= 0 ? u64(v) : ~u64(-(v + 1)), hi: hi }
 }
 
@@ -733,7 +733,7 @@ bool t10BigIsNeg(Big a) => (a.hi & 0x8000000000000000) != 0
 
 Big t10BigAdd(Big a, to Big b) {
     let lo = a.lo +% b.lo
-    let carry: u64 = lo < a.lo ? 1 : 0
+    let u64 carry = lo < a.lo ? 1 : 0
     return Big { lo: lo, hi: a.hi +% b.hi +% carry }
 }
 
@@ -772,7 +772,7 @@ Big t10BigDiv(Big a, by Big b, as bool remainder) {
     let ub = nb ? t10BigNeg(b) : b
     var q = Big { lo: 0, hi: 0 }
     var r = Big { lo: 0, hi: 0 }
-    var bit: i64 = 127
+    var i64 bit = 127
     while bit >= 0 {
         let top = bit >= 64 ? (ua.hi >> u64(bit - 64)) & 1 : (ua.lo >> u64(bit)) & 1
         r = Big { lo: (r.lo << 1) | top, hi: (r.hi << 1) | (r.lo >> 63) }
@@ -797,7 +797,7 @@ Big t10BigDiv(Big a, by Big b, as bool remainder) {
 i64 t10IndexOf(string text, for string needle) {
     let t = text.bytes
     let n = needle.bytes
-    var p: i64 = 0
+    var i64 p = 0
     while p + n.length <= t.length {
         var same = true
         for k in 0..n.length {
@@ -874,7 +874,7 @@ string t10Json(string s) uses alloc {
     var sb = StrBuf()
     sb.append("\"")
     let hex = "0123456789ABCDEF"
-    var run: i64 = 0
+    var i64 run = 0
     let b = s.bytes
     for k in 0..b.length {
         let ch = b[k]
@@ -925,8 +925,8 @@ public Schema buildSchema(ref Ctx c, for in List<string> skipFiles) uses alloc, 
         )
     }
     // `bySyntax`: the emitted sites of each syntax, in order, as a chain through `next` from `heads[key]`.
-    var heads: Map<string, i64> = []
-    var tails: Map<string, i64> = []
+    var Map<string, i64> heads = []
+    var Map<string, i64> tails = []
     var next = List<i64>()
     for k in 0..sites.length {
         next.append(-1)
@@ -940,7 +940,7 @@ public Schema buildSchema(ref Ctx c, for in List<string> skipFiles) uses alloc, 
         }
         tails[key] = k
     }
-    var switches: Map<BNode, BoundMutantSwitch> = []
+    var Map<BNode, BoundMutantSwitch> switches = []
     for m in 0..c.moduleOrder.length {
         let mod = c.moduleOrder[m]
         for i in 0..c.modules[mod].allFunctions.length {

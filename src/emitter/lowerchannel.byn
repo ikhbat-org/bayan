@@ -98,7 +98,7 @@ void t81LowerAttach(ref Ctx c, through ref LCtx l, at TextSpan span, by i64 key,
 void t81NoteBindingDrops(ref Ctx c, through ref LCtx l, for BPattern p) uses alloc {
     let i = i64(p & 0xFFFFFFFF)
     var subs = List<BPattern>()
-    var bound: LocalId = -1
+    var LocalId bound = -1
     switch semantics.boundKind(p) {
         case .bindPattern: bound = c.bBindPatterns[i].local
         case .notPattern: subs.append(c.bNotPatterns[i].operand)

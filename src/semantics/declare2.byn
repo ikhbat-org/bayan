@@ -33,7 +33,7 @@ ErrorSetId validationErrorOf(ref Ctx c, for Type t) {
         of: t,
     })
     var vName = TextSpan { start: 0, length: 0 }
-    var vDoc: string? = null
+    var string? vDoc = null
     switch c.files[source].unit.members[dIdx] {
         case .errorEnumDecl(let d):
             vName = d.value.variants[0].name
@@ -74,7 +74,7 @@ ErrorSetId validationErrorOf(ref Ctx c, for Type t) {
                 var types = List<Type>()
                 types.append(enumTypeOf(c.structs[s].fieldEnum))
                 types.append(rule)
-                var k: i64 = 0
+                var i64 k = 0
                 for mIdx in 0..decl.value.members.length {
                     switch decl.value.members[mIdx] {
                         case .fieldDecl(let f):
@@ -189,7 +189,7 @@ UnionId statesOf(ref Ctx c, for StructId s) {
     // A struct with no declaration (one a harness builds) has no states.
     return -1 if dIdx < 0
     // `s.Decl.States`: a `type distinct` has none.
-    var count: i64 = 0
+    var i64 count = 0
     switch c.files[file].unit.members[dIdx] {
         case .structDecl(let node):
             count = node.value.states.length
@@ -224,7 +224,7 @@ UnionId statesOf(ref Ctx c, for StructId s) {
     switch c.files[file].unit.members[dIdx] {
         case .structDecl(let node):
             for member in node.value.members {
-                var name: string? = null
+                var string? name = null
                 switch member {
                     case .functionDecl(let f):
                         if (f.value.modifiers & 4) != 0 {
@@ -367,7 +367,7 @@ void declareInterfaceMembers(ref Ctx c, for InterfaceId i) {
                         checkValue(ref c, from: file, at: m.value.name)
                         rejectStatic(ref c, from: file, by: m.value.modifiers, at: m.value.name)
                         // C# `Decl = m`: the symbol keeps its `becomes`, `ref this` and `move this` scalars (Q656 (e)).
-                        var becomes: string? = null
+                        var string? becomes = null
                         if (m.value.becomes is { } becomesAt) {
                             becomes = t12Text(in c, from: file, at: becomesAt)
                         }
@@ -616,7 +616,7 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         if (decl.moveThis is { } mt) {
             start = mt.start
         }
-        var receiver: TextSpan? = decl.moveThis
+        var TextSpan? receiver = decl.moveThis
         if decl.receiverStates.length > 0 {
             receiver = TextSpan.fromBounds(start, until: decl.receiverStates[decl.receiverStates.length - 1].end)
         }

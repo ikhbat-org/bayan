@@ -26,9 +26,9 @@ import emitter.cprint
 type CompilationOptions = semantics.CompilationOptions
 type T26Options         = semantics.T26Options
 
-const exitOk: i32      = 0
-const exitFailure: i32 = 1
-const exitUsage: i32   = 2
+const i32 exitOk      = 0
+const i32 exitFailure = 1
+const i32 exitUsage   = 2
 
 i32 usage() {
     Io.stderr.write(
@@ -167,13 +167,13 @@ i32 main(ReadOnlySpan<string> args) {
     var ascii = false
     var mode = "safe"
     var tests = false
-    var package: string? = null
-    var many: string? = null
-    var time: string? = null
+    var string? package = null
+    var string? many = null
+    var string? time = null
     var covering = false
     var mutating = false
     var rest = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--" {

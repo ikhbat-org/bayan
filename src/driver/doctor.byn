@@ -26,7 +26,7 @@ enum T5Role {
     note
 }
 
-const t5ZigUrl: string = "https://ziglang.org"
+const string t5ZigUrl = "https://ziglang.org"
 
 /// `Style.Paint` (Style.cs:68) with the palette of `style` (`t7Prefix`) when `style.color`.
 string t5Paint(T5Role role, by DStyle style, for string text) uses alloc {

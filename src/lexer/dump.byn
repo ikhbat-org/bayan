@@ -29,7 +29,7 @@ void dump(ref LexResult result, to ref StrBuf sb) {
 /// Backtick-quoted text with line breaks, tabs and invisible characters made visible.
 public void escape(ReadOnlySpan<u8> text, to ref StrBuf sb) uses alloc {
     sb.append("`")
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < text.length {
         let d = decodeAt(text, at: pos)
         let v = d.value
@@ -110,7 +110,7 @@ void jsonOptional(string text, to ref StrBuf sb) {
 /// A JSON string: `\"` `\\` `\n` `\r` `\t`, other controls and DEL as `\u00XX`, the rest raw.
 void jsonString(ReadOnlySpan<u8> text, to ref StrBuf sb) {
     sb.append("\"")
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < text.length {
         let d = decodeAt(text, at: pos)
         let v = d.value

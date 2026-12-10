@@ -65,7 +65,7 @@ bool l023WordChar(u8 b) => b == 0x5F || b is 0x30..=0x39 || b is 0x41..=0x5A || 
 
 /// LambdaGenerator.cs:177 `Mentions`: `name` occurs in `body` between word boundaries (`\bname\b`).
 bool l023Mentions(string body, for string name) {
-    var at: i64 = 0
+    var i64 at = 0
     while at + name.length <= body.length {
         let end = at + name.length
         if body[at..end] == name
@@ -81,7 +81,7 @@ bool l023Mentions(string body, for string name) {
 /// LambdaGenerator.cs:238: `body` with every `\bp0\b` replaced by `it`.
 string l023ItForm(string body) uses alloc {
     var sb = StrBuf()
-    var at: i64 = 0
+    var i64 at = 0
     while at < body.length {
         let end = at + 2
         if end <= body.length && body[at..end] == "p0" && (at == 0 || !l023WordChar(body.bytes[at - 1]))
@@ -98,7 +98,7 @@ string l023ItForm(string body) uses alloc {
 
 /// `text` without its leading `!` characters (`TrimStart('!')`).
 string l023WithoutBangs(string text) uses alloc {
-    var at: i64 = 0
+    var i64 at = 0
     while at < text.length && text.bytes[at] == 0x21 {
         at += 1
     }
@@ -785,7 +785,7 @@ string l023Assemble(ref L023XorShift r, by List<L023Feature> features, for strin
 /// `text` split at every `\n`, the empty part after a last `\n` kept (`Split('\n')`).
 List<string> l023Split(string text) uses alloc {
     var lines = List<string>()
-    var start: i64 = 0
+    var i64 start = 0
     for i in 0..text.length {
         if text.bytes[i] == 0x0A {
             lines.append($"{text[start..i]}")
@@ -826,7 +826,7 @@ string l023Inject(string source, at i64 mainLine, for i64 kind, by i64 k, throug
         print -= 1
     }
     let at = firstBody + r.next(print - firstBody + 1)
-    var indent: i64 = 0
+    var i64 indent = 0
     while indent < lines[at].length && lines[at].bytes[indent] == 0x20 {
         indent += 1
     }
@@ -870,7 +870,7 @@ List<L023Input> l023SeedPrograms() uses alloc {
     }
     for i in 0..seeds.length {
         var r = L023XorShift { state: seeds[i] }
-        var mainLine: i64 = 0
+        var i64 mainLine = 0
         let tag = l023Padded(i, to: 3)
         programs.append(
             L023Input {
@@ -885,7 +885,7 @@ List<L023Input> l023SeedPrograms() uses alloc {
         var r = L023XorShift { state: seeds[i] }
         let tag = l023Padded(i, to: 3)
         for kind in 0..5 {
-            var mainLine: i64 = 0
+            var i64 mainLine = 0
             let source = l023Assemble(ref r, by: features, for: "errors", through: ref mainLine)
             let name = kind == 0 ? "UnknownName" : kind == 1 ? "WrongType" : kind == 2 ? "UseAfterMove" : kind == 3 ? "MissingFails" : "UnassignedRead"
             programs.append(
@@ -1050,11 +1050,11 @@ List<List<u8>> l023Mutated(List<List<u8>> bases, by u64 seed, for i64 count) use
         while mutations > 0 {
             mutations -= 1
             let at = bytes.length == 0 ? 0 : r.next(bytes.length)
-            var tokenLength: i64 = 0
+            var i64 tokenLength = 0
             let token = l023TokenAt(bytes, at: at, through: ref tokenLength)
             let choice = r.next(12)
             if choice == 0 {
-                let b: List<u8> = [u8(r.step() & 0xFF)]
+                let List<u8> b = [u8(r.step() & 0xFF)]
                 bytes = l023Splice(bytes, at: at, for: 0, by: b.span)
             } else if (choice == 1 || choice == 2) && bytes.length == 0 {
                 // `case 1 when bytes.Count > 0` and `case 2 when …` fall to `case < 11`, which does nothing on an empty input
@@ -1062,7 +1062,7 @@ List<List<u8>> l023Mutated(List<List<u8>> bases, by u64 seed, for i64 count) use
             } else if choice == 1 {
                 bytes = l023Splice(bytes, at: at, for: 1, by: List<u8>().span)
             } else if choice == 2 {
-                let b: List<u8> = [u8(r.step() & 0xFF)]
+                let List<u8> b = [u8(r.step() & 0xFF)]
                 bytes = l023Splice(bytes, at: at, for: 1, by: b.span)
             } else if choice == 3 {
                 let b = l023InvalidUtf8(r.next(6))
@@ -1073,7 +1073,7 @@ List<List<u8>> l023Mutated(List<List<u8>> bases, by u64 seed, for i64 count) use
                 let b = l023Range(bytes, from: token, as: tokenLength)
                 bytes = l023Splice(bytes, at: token, for: 0, by: b.span)
             } else if choice == 6 {
-                var nextLength: i64 = 0
+                var i64 nextLength = 0
                 let next = l023TokenAt(
                     bytes,
                     at: token + tokenLength + 1 < bytes.length ? token + tokenLength + 1 : bytes.length,
@@ -1088,7 +1088,7 @@ List<List<u8>> l023Mutated(List<List<u8>> bases, by u64 seed, for i64 count) use
                 let t = tokens[r.next(tokens.length)]
                 bytes = l023Splice(bytes, at: token, for: tokenLength, by: t.bytes)
             } else if choice < 11 {
-                var wordLength: i64 = 0
+                var i64 wordLength = 0
                 let word = l023TokenAt(
                     bytes,
                     at: bytes.length == 0 ? 0 : r.next(bytes.length),
@@ -1147,7 +1147,7 @@ string l023Many(string check, at string dir, by List<string> names, for string c
     let o = goldenChild(check, by: args, at: dir, from: List<u8>(), through: ref failure, whole: true)
     return $"L023 counterexample: {corpus}: {failure}" if failure != ""
     var last = "<none>"
-    var next: i64 = 0
+    var i64 next = 0
     for line in goldenLines(o.stdout) {
         if line.startsWith("== ") {
             last = $"{line[3..line.length]}"
@@ -1222,7 +1222,7 @@ test "L023: bayan-check --many over every golden, the 79 seed programs and their
     print(failure) if check == ""
     assert(check != "")
     let full = (Env.get("BAYAN_LAW_TIER") ?? "") == "full"
-    let size: i64 = full ? 10000 : 1000
+    let i64 size = full ? 10000 : 1000
     let root = Path.combine(Path.fullPath("tmp"), "l023-nopanic")
     var problem = ""
 
@@ -1293,7 +1293,7 @@ test "L023: bayan-check --many over every golden, the 79 seed programs and their
 
     // the CLI path (SelfhostSemanticsNoPanicLawTests.cs:100 `CheckCli`): `bayan-check --spans <path>`, each flat golden alone in its own
     // directory and each directory case's `main.byn` in a copy of the case, exits 0 or 1 with no `panic:` and no span line
-    var cli: i64 = 0
+    var i64 cli = 0
     let cliRoot = Path.combine(root, "cli")
     deleteWorkDir(cliRoot)
     var paths = List<string>()

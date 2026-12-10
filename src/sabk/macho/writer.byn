@@ -33,14 +33,14 @@ public union error MachoError {
     duplicateSymbol(string name)
 }
 
-const headerSize: i64 = 32
-const segmentSize: i64 = 72
-const sectionSize: i64 = 80
-const symtabSize: i64 = 24
-const dysymtabSize: i64 = 80
-const buildSize: i64 = 24
-const nlistSize: i64 = 16
-const relocSize: i64 = 8
+const i64 headerSize = 32
+const i64 segmentSize = 72
+const i64 sectionSize = 80
+const i64 symtabSize = 24
+const i64 dysymtabSize = 80
+const i64 buildSize = 24
+const i64 nlistSize = 16
+const i64 relocSize = 8
 
 void put32(ref List<u8> buf, as i64 value) {
     buf.append(u8(value & 0xFF))

@@ -131,7 +131,7 @@ GoldenOutcome t13JobsRun(string dir, by List<string> extra, as string? jobs) use
     for a in ["--", "/bin/sh", Path.combine(dir, "replay.sh")] {
         args.append(a)
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_MUTATE_JOBS"] = jobs
     let r = Io.run(exe, args.span, env: env) catch { panic($"cannot run {exe}") }
     var kept = StrBuf()

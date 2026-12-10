@@ -27,7 +27,7 @@ test "L019: each test of a run/*.test.byn case gives the plain build's stdout, s
     var names = Io.listDir(dir) catch List<string>()
     names.sort()
     let host = t5HostTarget()
-    var cases: i64 = 0
+    var i64 cases = 0
     var counted = false
     var mismatch = ""
     for name in names {
@@ -41,7 +41,7 @@ test "L019: each test of a run/*.test.byn case gives the plain build's stdout, s
         let scratch = Path.combine(Path.combine(Path.fullPath("tmp"), "l019"), stem)
         let source = Io.readText(input) catch ""
         var exes = List<string>()
-        var tests: i64 = 0
+        var i64 tests = 0
         for flag in ["", "--coverage", "--mutate"] {
             let root = Path.combine(scratch, flag == "" ? "plain" : flag[2..flag.length])
             deleteWorkDir(root)
@@ -60,7 +60,7 @@ test "L019: each test of a run/*.test.byn case gives the plain build's stdout, s
                 // `running <n> test(s) in ...`
                 let lines = goldenLines(goldenLf(o.stdout))
                 let line = lines.length > 0 ? lines[0] : ""
-                var end: i64 = "running ".length
+                var i64 end = "running ".length
                 while end < line.length && line.bytes[end] != 0x20 {
                     end += 1
                 }

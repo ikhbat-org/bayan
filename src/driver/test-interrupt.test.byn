@@ -7,10 +7,10 @@
 
 /// `sh -c <script> sh <want> <work> <command...>`: one line, `exit <status> ms <ms> processes <n> left <pids or none>`, where `ms` is the
 /// time from SIGINT until no recorded process runs (a zombie counts as gone).
-const intrHarness: string = "want=$1 work=$2; shift 2\npids=$work/pids; rm -rf \"$pids\"; mkdir -p \"$pids\"\nINTR_PIDS=$pids; export INTR_PIDS\nnow() { perl -MTime::HiRes=time -e 'printf \"%d\\n\", time * 1000'; }\n# a background job of a non-interactive sh starts with SIGINT ignored, which the runtime keeps (decision 016 item 3): restore it, as a\n# terminal's foreground job has it\nperl -e '$SIG{INT} = \"DEFAULT\"; $SIG{QUIT} = \"DEFAULT\"; exec { $ARGV[0] } @ARGV or exit 127' env -u BAYAN_INTERRUPT_DEPTH \"$@\" >\"$work/out\" 2>&1 &\ndrv=$!\ni=0\nwhile [ \"$(ls \"$pids\" | wc -l)\" -lt \"$want\" ]; do\n  i=$((i + 1))\n  if [ $i -gt 1200 ]; then echo \"only $(ls \"$pids\" | wc -l) of $want started\"; kill -9 $drv; exit 1; fi\n  sleep 0.05\ndone\nsleep 0.3\ntree=$(ps -A -o pid= -o ppid= | awk -v root=$drv '{ p[$1] = $2 } END { d[root] = 1; ch = 1; while (ch) { ch = 0; for (k in p) if (!(k in d) && (p[k] in d)) { d[k] = 1; ch = 1 } } for (k in d) print k }')\nall=\"$tree $(cat \"$pids\"/* 2>/dev/null)\"\nalive() { for p in $all; do s=$(ps -o stat= -p \"$p\" 2>/dev/null); case \"$s\" in ''|Z*) ;; *) printf '%s ' \"$p\" ;; esac; done; }\nstart=$(now)\nkill -INT $drv\nwhile [ -n \"$(alive)\" ] && [ $(( $(now) - start )) -lt 4000 ]; do sleep 0.02; done\ntook=$(( $(now) - start ))\nwait $drv; rc=$?\nleft=$(alive)\nfor p in $left; do kill -9 \"$p\" 2>/dev/null; done\necho \"exit $rc ms $took processes $(echo $all | wc -w) left ${left:-none}\"\n"
+const string intrHarness = "want=$1 work=$2; shift 2\npids=$work/pids; rm -rf \"$pids\"; mkdir -p \"$pids\"\nINTR_PIDS=$pids; export INTR_PIDS\nnow() { perl -MTime::HiRes=time -e 'printf \"%d\\n\", time * 1000'; }\n# a background job of a non-interactive sh starts with SIGINT ignored, which the runtime keeps (decision 016 item 3): restore it, as a\n# terminal's foreground job has it\nperl -e '$SIG{INT} = \"DEFAULT\"; $SIG{QUIT} = \"DEFAULT\"; exec { $ARGV[0] } @ARGV or exit 127' env -u BAYAN_INTERRUPT_DEPTH \"$@\" >\"$work/out\" 2>&1 &\ndrv=$!\ni=0\nwhile [ \"$(ls \"$pids\" | wc -l)\" -lt \"$want\" ]; do\n  i=$((i + 1))\n  if [ $i -gt 1200 ]; then echo \"only $(ls \"$pids\" | wc -l) of $want started\"; kill -9 $drv; exit 1; fi\n  sleep 0.05\ndone\nsleep 0.3\ntree=$(ps -A -o pid= -o ppid= | awk -v root=$drv '{ p[$1] = $2 } END { d[root] = 1; ch = 1; while (ch) { ch = 0; for (k in p) if (!(k in d) && (p[k] in d)) { d[k] = 1; ch = 1 } } for (k in d) print k }')\nall=\"$tree $(cat \"$pids\"/* 2>/dev/null)\"\nalive() { for p in $all; do s=$(ps -o stat= -p \"$p\" 2>/dev/null); case \"$s\" in ''|Z*) ;; *) printf '%s ' \"$p\" ;; esac; done; }\nstart=$(now)\nkill -INT $drv\nwhile [ -n \"$(alive)\" ] && [ $(( $(now) - start )) -lt 4000 ]; do sleep 0.02; done\ntook=$(( $(now) - start ))\nwait $drv; rc=$?\nleft=$(alive)\nfor p in $left; do kill -9 \"$p\" 2>/dev/null; done\necho \"exit $rc ms $took processes $(echo $all | wc -w) left ${left:-none}\"\n"
 
 /// The block helper of the fixtures: `sh -c "echo $$ > <INTR_PIDS>/<name>; <then>"`, timed (120 s) or not.
-const intrLib: string = "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let args: List<string> = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\n"
+const string intrLib = "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let args: List<string> = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\n"
 
 /// tmp/test-interrupt/<name> under the working directory, emptied.
 string intrDir(string name) uses alloc, fs {
@@ -28,7 +28,7 @@ void intrPackage(string dir, for string name, as string text) uses alloc, fs {
 
 /// The harness line for `command` run in `at`, once `want` pid files exist; `extra` is added to its environment.
 string intrRun(string at, for i64 want, by List<string> command, Map<string, string?>? extra = null) uses alloc, env, fs, process {
-    var args: List<string> = ["-c", intrHarness, "sh", $"{want}", Path.combine(at, "work")]
+    var List<string> args = ["-c", intrHarness, "sh", $"{want}", Path.combine(at, "work")]
     for a in command {
         args.append(a)
     }
@@ -100,7 +100,7 @@ test "interrupt: SIGINT to a golden run with --jobs 4 ends its workers and case 
     for i in 1..5 {
         goldenWrite(dir, for: $"cases/run/s{i}.byn", as: "let dir = Env.get(\"INTR_PIDS\") ?? \".\"\nlet args: List<string> = [\"-c\", $\"echo $$ > '{dir}/g1'; exec sleep 60\"]\nlet _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n".replaced("/g1'", by: $"/g{i}'"))
     }
-    var extra: Map<string, string?> = []
+    var Map<string, string?> extra = []
     extra["BAYAN_EXE"] = exe
     let line = intrRun(dir, for: 4, by: [exe, "test", Path.combine(dir, "cases"), "--jobs", "4"], extra: extra)
     print(line) unless intrClean(line)
@@ -120,7 +120,7 @@ test "interrupt: SIGINT to bayan mutate with two external workers ends them and 
     goldenWrite(dir, for: "prog", as: "")
     goldenWrite(dir, for: "prog.sites.json", as: "{ \"version\": 1, \"sites\": [ { \"id\": 1, \"file\": \"lib.byn\", \"line\": 1, \"column\": 5, \"operator\": \"arithmetic\", \"original\": \"n + 1\", \"mutated\": \"n - 1\" }, { \"id\": 2, \"file\": \"lib.byn\", \"line\": 2, \"column\": 5, \"operator\": \"arithmetic\", \"original\": \"n + 2\", \"mutated\": \"n - 2\" } ] }\n")
     goldenWrite(dir, for: "replay.sh", as: "[ \"$BAYAN_MUTANT\" = 0 ] && exit 0\necho $$ > \"$INTR_PIDS/m$BAYAN_MUTANT\"\nexec sleep 60\n")
-    let command: List<string> = [
+    let List<string> command = [
         exe,
         "mutate",
         "--binary",
@@ -150,7 +150,7 @@ test "interrupt: SIGINT reaches a nested bayan test's timed grandchild that igno
     let dir = intrDir("nested")
     intrPackage(Path.combine(dir, "inner"), for: "inner", as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let args: List<string> = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\n\ntest \"inner timed child ignores SIGTERM\" { intrChild(\"inner\", by: \"trap '' TERM INT; exec sleep 60\", timed: true) }\n")
     intrPackage(Path.combine(dir, "outer"), for: "outer", as: "test \"outer runs bayan test\" {\n    let exe = Env.get(\"BAYAN_EXE\") ?? \"bayan\"\n    let args: List<string> = [\"test\", Env.get(\"INTR_INNER\") ?? \".\"]\n    let _ = Io.run(exe, args.span, timeout: 120s) catch { panic(\"cannot run bayan\") }\n}\ntest \"outer passes\" { assert(true) }\n")
-    var extra: Map<string, string?> = []
+    var Map<string, string?> extra = []
     extra["BAYAN_EXE"] = exe
     extra["INTR_INNER"] = Path.combine(dir, "inner")
     let line = intrRun(Path.combine(dir, "outer"), for: 1, by: [exe, "test", "--jobs", "2"], extra: extra)
@@ -162,7 +162,7 @@ test "interrupt: SIGINT reaches a nested bayan test's timed grandchild that igno
 /// `script` running `command` (a `sh` text) on a new terminal, its output (carriage returns dropped) and exit code; util-linux `script -qec`
 /// on Linux, BSD `script -q /dev/null` on macOS.
 GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, process {
-    var args: List<string> = ["-qec", command, "/dev/null"]
+    var List<string> args = ["-qec", command, "/dev/null"]
     if Target.os == "macos" {
         args = ["-q", "/dev/null", "sh", "-c", command]
     }
@@ -173,7 +173,7 @@ GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, pr
 }
 
 /// Three blocks that each sleep 3 s.
-const intrSleepers: string = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"b sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"c sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\n"
+const string intrSleepers = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"b sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"c sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\n"
 
 @serial because "it reads the progress line of its own run"
 test "interrupt: a terminal run under stty tostop draws the progress line and does not stop" {

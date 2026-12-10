@@ -499,7 +499,7 @@ BExpr bindIntegerText(ref Binder b, through ref Ctx c, for in parser.CallExpr ca
 /// BinderCalls.cs:714 BindOwned: `Owned(value)` or `Owned<T>(value)`; the value's type comes from `inner`, else from the argument.
 BExpr bindOwned(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type inner) {
     var t = inner
-    var value: BExpr = -1
+    var BExpr value = -1
     if t == -1 && call.args.length == 1 && call.args[0].name is null && call.args[0].modifier == .none {
         value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         t = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
@@ -551,7 +551,7 @@ BExpr bindOwned(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as
 /// BinderCalls.cs:734 BindUntrusted: `Untrusted(value)`; the value's type comes from the argument, or from the expected `Untrusted<T>`.
 BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type inner) {
     var t = inner
-    var value: BExpr = -1
+    var BExpr value = -1
     if t == -1 && call.args.length == 1 && call.args[0].name is null && call.args[0].modifier == .none {
         value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         t = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
@@ -602,7 +602,7 @@ BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call
 
 /// BinderCalls.cs:754 BindTrust: `trust(value, reason: "…")`: `Untrusted<T>` to `T`, with a non-empty literal reason.
 BExpr bindTrust(ref Binder b, through ref Ctx c, for in parser.CallExpr call) {
-    let value: BExpr = call.args.length > 0
+    let BExpr value = call.args.length > 0
         && call.args[0].name is null ? bindExpr(ref b, through: ref c, for: in call.args[0].value) : -1
     if value == -1 || call.args.length != 2 || !t21Named(in c, from: b.file, for: in call.args[1], by: "reason") {
         bindArgumentsForRecovery(ref b, through: ref c, for: in call)
@@ -770,7 +770,7 @@ BExpr bindBuiltinMethodCall(
         b.prebound[call.args[0].span.start] = value
     }
     // `remove(at:)` takes an index or a range; a range literal or a held `Range<i64>` picks the range form.
-    var removedAt: BExpr = -1
+    var BExpr removedAt = -1
     var atRange = false
     if m.member == .listRemoveRange
             && call.args.length == 1
@@ -862,7 +862,7 @@ BExpr bindBuiltinMethodCall(
     }
     if m.member is .listCopy or .mapCopy {
         let rt = exprType(in c, for: target)
-        var held: Type = -1
+        var Type held = -1
         if m.member == .listCopy {
             held = uniquePart(ref c, for: c.listTypes[typeIndex(rt)])
         } else {
@@ -1306,7 +1306,7 @@ i64 checkConstant(ref Binder b, through ref Ctx c, at TextSpan span, by BExpr li
     var results = List<i64>()
     for r in 0..rules {
         let cond = c.checks[ci].rules[r].condition
-        var result: i64 = -1
+        var i64 result = -1
         if (evaluate(ref c, for: cond, from: in locals, by: in fields) is { } v) {
             if v.kind == .flag {
                 result = v.flag ? 1 : 0
@@ -1316,7 +1316,7 @@ i64 checkConstant(ref Binder b, through ref Ctx c, at TextSpan span, by BExpr li
         results.append(result)
     }
     var failed = List<FieldId>()
-    var all: i64 = 1
+    var i64 all = 1
     for r in 0..rules {
         let own = c.checks[ci].rules[r].field
         var skip = results[r] == 1

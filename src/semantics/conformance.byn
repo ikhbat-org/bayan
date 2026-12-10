@@ -232,7 +232,7 @@ void conform(ref Ctx c, for StructId s) {
                 }
                 continue
             }
-            var own: FuncId = -1
+            var FuncId own = -1
             let prop = findProperty(ref c, by: s, for: mName)
             if prop != -1 {
                 own = c.properties[prop].getter
@@ -618,14 +618,14 @@ void t14CheckInferredWitnesses(ref Ctx c) {
     for k in 0..c.inferredWitnesses.length {
         let witness = c.inferredWitnesses[k].witness
         let inferred = copyIds(c.functions[witness].errorSets)
-        var extra: ErrorSetId = -1
+        var ErrorSetId extra = -1
         for set in inferred {
             if !listContains(c.inferredWitnesses[k].sets, by: set) {
                 extra = set
                 break
             }
         }
-        var excluded: VariantId = -1
+        var VariantId excluded = -1
         for v in c.inferredWitnesses[k].excluded {
             if extra == -1 && excluded == -1 && listContains(inferred, by: c.errorVariants[v].set) {
                 excluded = v

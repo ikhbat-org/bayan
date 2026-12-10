@@ -72,7 +72,7 @@ Constant? foldBinary(ref Ctx c, for parser.BinaryOp op, from in Constant l, by i
                 default: return null
             }
         case .rune:
-            var order: i64 = 0
+            var i64 order = 0
             if l.rune < r.rune {
                 order = -1
             }

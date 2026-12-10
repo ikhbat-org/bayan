@@ -10,9 +10,9 @@ import emitter.ltree
 type BNode  = semantics.BNode
 type FileId = semantics.FileId
 
-const coverageLine: string      = "line"
-const coverageBranch: string    = "branch"
-const coverageErrorPath: string = "error"
+const string coverageLine      = "line"
+const string coverageBranch    = "branch"
+const string coverageErrorPath = "error"
 
 /// C# `CoverageCounter`: `kind` `line` (a statement started), `branch` (a condition had `outcome`) or `error`
 /// (`function` returned `variant` from the `origin` at the location).

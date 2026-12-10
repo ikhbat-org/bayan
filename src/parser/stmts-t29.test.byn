@@ -54,7 +54,7 @@ test "parser t29: rare statements and their fixes" {
     for text in ["void f() {\n    if (x)", "void f() {\n    @a", "void f() {\n    if (x"] {
         sb.append($"== {text}\n{t29Brief(text)}")
     }
-    let bytes: List<u8> = [' ', '\t', '\n', '\r', 0x0B, 0x0C, 'x']
+    let List<u8> bytes = [' ', '\t', '\n', '\r', 0x0B, 0x0C, 'x']
     for b in bytes {
         sb.append($"{isTrimmed(b)} ")
     }

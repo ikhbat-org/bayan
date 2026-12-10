@@ -39,9 +39,9 @@ i32 golden(in List<string> args) {
     var tests = false
     var includePath = false
     var spans = false
-    var dir: string? = null
-    var file: string? = null
-    var i: i64 = 0
+    var string? dir = null
+    var string? file = null
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--tests" {
@@ -62,8 +62,8 @@ i32 golden(in List<string> args) {
     }
     let root = dir ?? return usage()
     let path = file ?? return usage()
-    var capabilities: List<string>? = null
-    var packageName: string? = null
+    var List<string>? capabilities = null
+    var string? packageName = null
     let manifestPath = t11Combine(root, by: "package.byn")
     if t26FileExists(manifestPath) {
         // Q565: an unreadable `package.byn` reads as an empty one (BYN3100).
@@ -78,7 +78,7 @@ i32 golden(in List<string> args) {
     var sources = List<lexer.SourceText>()
     sources.append(lexer.SourceText.create(t26FileName(path), from: t11ReadAllBytes(path)))
     var c = create(from: move sources, at: root, by: in options)
-    var omitted: i64 = 0
+    var i64 omitted = 0
     Io.stdout.write(renderAll(in c, from: in c.diagnostics, by: includePath, until: noLimit, to: ref omitted))
     if spans {
         t26CheckSpans(ref c)
@@ -148,7 +148,7 @@ i32 main(ReadOnlySpan<string> args) {
     // arguments are `check`'s (R1), so a command is always given and the script branch never applies.
     var ascii = false
     var rest = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--" {
@@ -157,7 +157,7 @@ i32 main(ReadOnlySpan<string> args) {
             }
             break
         }
-        var value: string? = null
+        var string? value = null
         if a == "--ascii" {
             ascii = true
         } else if a == "--color" && i + 1 < args.length {

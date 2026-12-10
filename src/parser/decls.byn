@@ -57,7 +57,7 @@ IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
         continue if text.length > 2 && text[2] != ' ' && text[2] != '\t'
         spans.append(d.span)
         continue if spans.length > 1
-        var a: i64 = 2
+        var i64 a = 2
         while a < text.length && (text[a] == ' ' || text[a] == '\t') {
             a += 1
         }
@@ -185,7 +185,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     }
 
     let kind = p.kind()
-    var decl: Decl = .none
+    var Decl decl = .none
     if kind == .importKeyword && topLevel {
         rejectModifiers(ref p, for: modifiers, by: modifierNone, at: startIndex)
         var d = parseImport(ref p, at: start)
@@ -391,7 +391,7 @@ List<AttributeSyntax> parseAttributes(ref Parser p) {
             nameText = camel
         }
         let span = p.spanFrom(start)
-        var becauseClause: BecauseClause? = null
+        var BecauseClause? becauseClause = null
         unless bracket {
             becauseClause = parseBecause(ref p, for: $"@{nameText}", at: span)
         }
@@ -639,7 +639,7 @@ ImportDecl parseImport(ref Parser p, at i64 start) {
     while p.accept(.dot) {
         path.append(expectName(ref p, what: "a module name"))
     }
-    var alias: TextSpan? = null
+    var TextSpan? alias = null
     if p.accept(.asKeyword) {
         alias = expectName(ref p, what: "an alias")
     }
@@ -769,7 +769,7 @@ StructDecl parseStruct(ref Parser p, at i64 start, by Modifiers modifiers) {
     // The C# `rules.OrderBy(r => r.Span.Start)`: stable, so the earliest of equal starts first.
     var sorted = List<RequiresRule>()
     while rules.length > 0 {
-        var best: i64 = 0
+        var i64 best = 0
         for k in 1..rules.length {
             if rules[k].span.start < rules[best].span.start {
                 best = k
@@ -843,7 +843,7 @@ void reportStateLines(ref Parser p, from in List<Token> keywords, for in List<Un
     var ends = List<i64>()
     var all = true
     for i in 0..lines.length {
-        var end: i64 = -1
+        var i64 end = -1
         let segmentStart = segment(ref p, from: keywords[i], for: in lines[i], to: ref end)
         if segmentStart < 0 {
             all = false
@@ -937,7 +937,7 @@ bool namesAny(ref Parser p, for in RequiresRule rule, from in List<string> field
 
 /// The index of the first token starting at or after `offset`.
 i64 tokenAt(ref Parser p, at i64 offset) {
-    var lo: i64 = 0
+    var i64 lo = 0
     var hi = p.count
     while lo < hi {
         let mid = (lo + hi) / 2
@@ -969,7 +969,7 @@ RequiresRule parseRequiresRule(ref Parser p) {
             )
         }
     }
-    var field: TextSpan? = null
+    var TextSpan? field = null
     if atContextual(ref p, as: "at") && !breaksLine(ref p, at: p.pos) && p.peek(1) == .dot {
         let _ = p.advance()
         let _ = p.advance()
@@ -1017,7 +1017,7 @@ struct SignatureClause {
 
 FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, bool allowNoBody = false) {
     let nameFirst = !isFunctionStart(ref p)
-    var returnType: TypeSyntax = .none
+    var TypeSyntax returnType = .none
     unless nameFirst {
         returnType = parseType(ref p)
     }
@@ -1039,8 +1039,8 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
     let name = expectName(ref p)
     let typeParams = parseTypeParams(ref p)
     let paramsStart = p.current().end
-    var refThis: TextSpan? = null
-    var moveThis: TextSpan? = null
+    var TextSpan? refThis = null
+    var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
     let parameters = parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates)
     let paramsEnd = p.prevEnd
@@ -1049,18 +1049,18 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
     }
     var where = List<WhereClause>()
     var requiresList = List<Expr>()
-    var becomes: TextSpan? = null
+    var TextSpan? becomes = null
     // The C# `fails` clause as its span and errors, built after the shorthand is merged in.
-    var failsSpan: TextSpan? = null
+    var TextSpan? failsSpan = null
     var failsErrors = List<TypeSyntax>()
     // The errors of the `fails` clauses before the last, in source order (the C# `allFails` less the last clause's).
     var earlierFails = List<TypeSyntax>()
-    var usesClause: UsesClause? = null
+    var UsesClause? usesClause = null
     var clauses = List<SignatureClause>()
     reportRemovedEffects(ref p)
     while true {
         let keyword = p.current()
-        var rank: i64 = 0
+        var i64 rank = 0
         if atContextual(ref p, as: "where") {
             rank = 0
             var more = parseWhere(ref p)
@@ -1189,7 +1189,7 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
             let from = k == 0 ? paramsEnd : clauses[k - 1].end
             leads.append(p.lexed.source.getText(TextSpan.fromBounds(from, until: clauses[k].keyword.start)))
         }
-        var firstFails: i64 = -1
+        var i64 firstFails = -1
         for k in 0..clauses.length {
             if firstFails < 0 && clauses[k].rank == 4 {
                 firstFails = k
@@ -1256,13 +1256,13 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
         }
         failsErrors = move all
     }
-    var failsClause: FailsClause? = null
+    var FailsClause? failsClause = null
     let clauseSpan = failsSpan
     if clauseSpan is not null {
         failsClause = FailsClause { span: clauseSpan, errors: move failsErrors }
     }
-    var body: Stmt = .none
-    var expressionBody: Expr = .none
+    var Stmt body = .none
+    var Expr expressionBody = .none
     if p.kind() == .openBrace {
         // Parser.cs: ParseFunction (a body's depth counts from 0)
         let outer = p.blockDepth
@@ -1303,7 +1303,7 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
 /// `uses`, `becomes`, `fails`); the fix sorts the clauses and keeps the gaps between them.
 void reportClauseOrder(ref Parser p, for in List<SignatureClause> clauses) {
     for i in 1..clauses.length {
-        var before: i64 = -1
+        var i64 before = -1
         for k in 0..i {
             if before < 0 && clauses[k].rank > clauses[i].rank {
                 before = k
@@ -1441,8 +1441,8 @@ TypeSyntax parseNameFirstReturn(ref Parser p, for TextSpan name, at i64 paramsEn
 }
 
 List<Param> parseParams(ref Parser p) {
-    var refThis: TextSpan? = null
-    var moveThis: TextSpan? = null
+    var TextSpan? refThis = null
+    var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
     return parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates, allowRefThis: false)
 }
@@ -1517,7 +1517,7 @@ List<Param> parseParamsWith(
                         && (isVariadicArray(ref p, at: p.pos + 1) || isParamsSpan(ref p, at: p.pos + 1)) {
                     list.append(parseParamsInput(ref p, at: start))
                 } else {
-                    var particle: TextSpan? = null
+                    var TextSpan? particle = null
                     unless rest {
                         particle = parseParticle(ref p)
                     }
@@ -1531,7 +1531,7 @@ List<Param> parseParamsWith(
                     if modifier != .none {
                         let _ = p.advance()
                     }
-                    var type: TypeSyntax = .none
+                    var TypeSyntax type = .none
                     var name = TextSpan { start: 0, length: 0 }
                     var ellipsis = false
                     if isNameThenType(ref p, at: p.pos) {
@@ -1551,7 +1551,7 @@ List<Param> parseParamsWith(
                     }
                     unless ellipsis {
                         let refined = parseRefinement(ref p, from: move type, name: name)
-                        var defaultValue: Expr = .none
+                        var Expr defaultValue = .none
                         let hasDefault = p.accept(.equals)
                         if hasDefault {
                             defaultValue = parseExpression(ref p)

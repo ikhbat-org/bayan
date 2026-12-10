@@ -413,17 +413,17 @@ public void setConstant(ref Ctx c, for BExpr e, to Constant k) uses alloc {
 }
 
 /// `Syntax is LiteralExpr` (BinderExpressions.cs:94, :1496).
-const syntaxLiteral: i64        = 1
+const i64 syntaxLiteral        = 1
 /// `Syntax is UnaryExpr` (BinderExpressions.cs:1496).
-const syntaxUnary: i64          = 2
+const i64 syntaxUnary          = 2
 /// `Syntax is Expr x && IsUntypedLiteral(x)` (BinderExpressions.cs:249).
-const syntaxUntypedLiteral: i64 = 4
+const i64 syntaxUntypedLiteral = 4
 /// `Syntax is DiscardPattern` (BinderCalls.cs:1590).
-const syntaxDiscard: i64        = 8
+const i64 syntaxDiscard        = 8
 /// `Syntax is CallExpr` on a builtin method call (RegionAnalysis.cs:451: `sb.finish()`, not `sb.view`).
-const syntaxCall: i64           = 16
+const i64 syntaxCall           = 16
 /// A set arm, `IoError` or `IoError e`, from bindErrorSetPattern: the fallback arm of an extensible set (spec 026 R5).
-const syntaxErrorSet: i64       = 32
+const i64 syntaxErrorSet       = 32
 
 /// The `syntax…` bits recorded for `n` (0 when none were).
 i64 syntaxFlags(in Ctx c, for BNode n) => c.syntaxFlags.tryGet(at: n) ?? 0

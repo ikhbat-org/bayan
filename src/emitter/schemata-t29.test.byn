@@ -53,7 +53,7 @@ test "emitter t29: buildSchema's sites over the corpus" {
 }
 
 test "emitter t29: the Int128 helpers multiply and divide past 64 bits" {
-    let all: u64 = 0xFFFFFFFFFFFFFFFF
+    let u64 all = 0xFFFFFFFFFFFFFFFF
     let square = t10BigMulU64(all, by: all)
     assert square.lo == 1 && square.hi == 0xFFFFFFFFFFFFFFFE
     assert semantics.bigText(t10BigMul(t10Big(-3), by: t10Big(7))) == "-21"
@@ -101,10 +101,10 @@ test "emitter t29: mutatorOpText, mutatorEmptyText, the string searches and t10J
     assert mutatorEmptyText(semantics.prim(.string)) == "\"\""
     assert mutatorEmptyText(semantics.internOptional(ref c, by: semantics.prim(.i64))) == "null"
     assert mutatorEmptyText(semantics.prim(.void)) is null
-    var a: i64 = -1
-    var b: i64 = -1
-    var cc: i64 = -1
-    var d: i64 = -1
+    var i64 a = -1
+    var i64 b = -1
+    var i64 cc = -1
+    var i64 d = -1
     for k in 0..c.errorVariants.length {
         let n = c.errorVariants[k].name
         a = k if n == "a"
@@ -401,7 +401,7 @@ test "emitter t29: schemataMarkOf skips a mark of another file" {
     )
     assert t29Errors(in c) == ""
     let schema = buildSchema(ref c, for: in List<string>())
-    var at: i64 = -1
+    var i64 at = -1
     for k in 0..schema.sites.length {
         at = k if schema.sites[k].site.op == mutatorBoundary
     }

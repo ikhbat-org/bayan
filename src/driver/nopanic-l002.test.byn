@@ -21,7 +21,7 @@ struct L002Rng {
 }
 
 /// The corpus size (SelfhostLexerTests.cs:152 `CorpusSize`); the C# had no tiers.
-const l002CorpusSize: i64 = 10000
+const i64 l002CorpusSize = 10000
 
 /// `bytes` with `b` inserted at `at` (`op` 0), the byte at `at` removed (1) or replaced by `b` (2), SelfhostLexerTests.cs:216-222.
 List<u8> l002Mutated(List<u8> bytes, at i64 at, as i64 op, by u8 b) uses alloc {
@@ -47,7 +47,7 @@ string l002Outside(string json, until i64 size, to ref i64 count) uses alloc {
     let text = json.bytes
     let key = "\"start\":".bytes
     let mid = ",\"end\":".bytes
-    var i: i64 = 0
+    var i64 i = 0
     while i + key.length <= text.length {
         var hit = true
         for k in 0..key.length {
@@ -61,7 +61,7 @@ string l002Outside(string json, until i64 size, to ref i64 count) uses alloc {
             continue
         }
         i += key.length
-        var start: i64 = 0
+        var i64 start = 0
         while i < text.length && text[i] >= 0x30 && text[i] <= 0x39 {
             start = start * 10 + i64(text[i] - 0x30)
             i += 1
@@ -76,7 +76,7 @@ string l002Outside(string json, until i64 size, to ref i64 count) uses alloc {
         }
         continue unless after
         i += mid.length
-        var end: i64 = 0
+        var i64 end = 0
         while i < text.length && text[i] >= 0x30 && text[i] <= 0x39 {
             end = end * 10 + i64(text[i] - 0x30)
             i += 1
@@ -290,7 +290,7 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 le
         || o.exitCode != 0
         || o.stderr.contains("panic:")
     assert(failure == "" && o.exitCode == 0 && !o.stderr.contains("panic:"))
-    var seen: i64 = 0
+    var i64 seen = 0
     var outside = ""
     for line in goldenLines(o.stdout) {
         if seen < names.length && line == $"== {names[seen]}" {
@@ -303,7 +303,7 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 le
     print(outside) if outside != ""
     assert(seen == names.length && outside == "")
     // SelfhostLexerTests.cs:288-301, :376-392: `--json` on stdin, exit 0 or 1, every span in [0, length]
-    var spans: i64 = 0
+    var i64 spans = 0
     for path in stdins {
         let input = path == "" ? List<u8>() : Io.readFile(path) catch List<u8>()
         var json = List<string>()

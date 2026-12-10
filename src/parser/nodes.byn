@@ -153,16 +153,16 @@
 /// The C# `[Flags] enum Modifiers`.
 public type Modifiers = u16
 
-const modifierNone: u16     = 0
-const modifierPublic: u16   = 1
-const modifierPrivate: u16  = 2
-const modifierStatic: u16   = 4
-const modifierReadonly: u16 = 8
-const modifierRequired: u16 = 16
-const modifierConst: u16    = 32
-const modifierUnique: u16   = 64
-const modifierExtern: u16   = 128
-const modifierUnsafe: u16   = 256
+const u16 modifierNone     = 0
+const u16 modifierPublic   = 1
+const u16 modifierPrivate  = 2
+const u16 modifierStatic   = 4
+const u16 modifierReadonly = 8
+const u16 modifierRequired = 16
+const u16 modifierConst    = 32
+const u16 modifierUnique   = 64
+const u16 modifierExtern   = 128
+const u16 modifierUnsafe   = 256
 
 // ── Compilation unit and declarations ────────────────────────────────────────
 

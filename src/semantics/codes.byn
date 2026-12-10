@@ -1016,8 +1016,8 @@ List<SemaCode> allSemaCodes() {
 string format(string template, by (string a0, string a1, string a2, string a3, string a4) args) {
     var sb = StrBuf()
     let t = template.bytes
-    var i: i64 = 0
-    var run: i64 = 0
+    var i64 i = 0
+    var i64 run = 0
     while i < t.length {
         let b = t[i]
         if (b == '{' || b == '}') && i + 1 < t.length && t[i + 1] == b {

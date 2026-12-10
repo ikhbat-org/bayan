@@ -7,11 +7,11 @@ import parser
 
 test "express3 t29: operator texts" {
     var sb = StrBuf()
-    let unary: List<parser.UnaryOp> = [.notKeyword, .complement, .negate, .plus, .fromEnd]
+    let List<parser.UnaryOp> unary = [.notKeyword, .complement, .negate, .plus, .fromEnd]
     for op in unary {
         sb.append($"{t19UnaryText(op)} ")
     }
-    let binary: List<parser.BinaryOp> = [
+    let List<parser.BinaryOp> binary = [
         .add,
         .sub,
         .mul,
@@ -259,7 +259,7 @@ test "express3 t29: which types compare and which operators apply" {
         sb.append($"{c.fields[f].name}:{isEquatable(ref c, for: c.fields[f].type)} ")
     }
     sb.append("|")
-    let ops: List<parser.BinaryOp> = [.add, .addWrap, .bitAnd, .lt, .eq, .logicalAnd]
+    let List<parser.BinaryOp> ops = [.add, .addWrap, .bitAnd, .lt, .eq, .logicalAnd]
     let types = [prim(.i64), prim(.f64), prim(.bool), prim(.char), builtinType(.symbol)]
     for op in ops {
         sb.append(" ")

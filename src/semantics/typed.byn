@@ -5,7 +5,7 @@
 // two-space indent, `"key": value`, an empty array as `[]` (Q645).
 
 /// TypedDump.cs:15 `Version`.
-const typedDumpVersion: i64 = 1
+const i64 typedDumpVersion = 1
 
 /// TypedDump.cs:17 `ToJson`.
 public string typedDump(ref Ctx c) uses alloc {
@@ -98,7 +98,7 @@ i64 t26FileIndex(ref Ctx c, by ModId module, for FileId file) {
 /// TypedDump.cs:61 `WriteCaptures`: a lambda's captures, each as the type the lambda reads it as (a
 /// narrowed optional is its inner type).
 void t26WriteCaptures(ref Ctx c, for FuncId lambda, to ref StrBuf sb) {
-    var bound: BExpr = -1
+    var BExpr bound = -1
     let enclosing = c.functions[lambda].enclosing
     if enclosing >= 0 && c.functions[enclosing].body != -1 {
         for n in descendants(in c, for: c.functions[enclosing].body) {
@@ -144,8 +144,8 @@ void t26WriteSpan(ref StrBuf sb, by TextSpan span, at string indent) {
 string t26PathOf(ref Ctx c, for string path) {
     let shown = Path.isRooted(path) ? Path.relative(c.displayRoot, to: path) : path
     var sb = StrBuf()
-    var start: i64 = 0
-    var k: i64 = 0
+    var i64 start = 0
+    var i64 k = 0
     for b in shown.bytes {
         if b == 0x5C {
             sb.append(shown[start..k])
@@ -177,7 +177,7 @@ string t26JsonString(string s) {
     var sb = StrBuf()
     sb.append("\"")
     let bytes = s.bytes
-    var i: i64 = 0
+    var i64 i = 0
     while i < bytes.length {
         let d = decodeAt(bytes, at: i)
         let v = i64(d.value)
@@ -213,7 +213,7 @@ string t26JsonString(string s) {
 string t26Hex4(i64 v) {
     let digits = "0123456789ABCDEF"
     var sb = StrBuf()
-    var shift: i64 = 12
+    var i64 shift = 12
     while shift >= 0 {
         let d = (v >> shift) & 0xF
         sb.append(digits[d..d + 1])

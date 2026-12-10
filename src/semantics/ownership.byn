@@ -899,7 +899,7 @@ void lintNeverReassignedVar(ref Ctx c, for FuncId fn) {
     let body = c.functions[fn].body
     return if file == -1 || body == -1
     for node in descendants(in c, for: body) {
-        var local: LocalId = -1
+        var LocalId local = -1
         if boundKind(node) == .localDecl && c.bLocalDecls[boundIndex(node)].initializer != -1 {
             local = c.bLocalDecls[boundIndex(node)].local
         }
@@ -961,7 +961,7 @@ void lintSpanParameter(ref Ctx c, for FuncId fn) {
                     t24Written(ref candidates, through: in c, for: c.bCalls[i].receiver)
                 }
                 let callee = c.bCalls[i].function
-                var j: i64 = 0
+                var i64 j = 0
                 while j < c.bCalls[i].arguments.length && j < c.functions[callee].parameters.length {
                     if c.locals[c.functions[callee].parameters[j]].modifier != .none {
                         t24Written(ref candidates, through: in c, for: c.bCalls[i].arguments[j])
@@ -1035,7 +1035,7 @@ bool t24ReadOnlyUse(ref Ctx c, for BNode parent, by BExpr use) {
             let t = c.bConversions[i].type
             return kindOf(t) == .span && c.spanTypes[typeIndex(t)].readOnly
         case .call:
-            var at: i64 = -1
+            var i64 at = -1
             for k in 0..c.bCalls[i].arguments.length {
                 if at == -1 && c.bCalls[i].arguments[k] == use {
                     at = k

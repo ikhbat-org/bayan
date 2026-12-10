@@ -451,7 +451,7 @@ List<u8> l018Invalid(i64 k) uses alloc {
     let all = ["FF", "80", "C080", "C3", "E282", "EDA080", "F09F98", "F4908080", "F888808080"]
     let hex = all[k]
     var buf = List<u8>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < hex.length {
         let hi = hex.bytes[i]
         let lo = hex.bytes[i + 1]
@@ -624,7 +624,7 @@ string l018Check(string kind, by string prog, at string dir, for List<string> na
     return $"{kind}: {failure}" if failure != ""
     return $"{kind}: exit {o.exitCode}\n{o.stderr}" if o.exitCode != 0 && o.exitCode != 1
     return $"{kind}: panic on stderr\n{o.stderr}" if o.stderr.contains("panic:")
-    var next: i64 = 0
+    var i64 next = 0
     var current = ""
     var counted = false
     for line in o.stdout.parts(by: "\n") {
@@ -706,8 +706,8 @@ test "L018: bayan-parse --many never panics and keeps every node span inside the
     l018Write(corruptDir, by: corruptNames, from: corrupt, at: corruptStarts, until: corruptEnds)
     l018Write(randomDir, by: randomNames, from: random, at: randomStarts, until: randomEnds)
     corruptNames.sort()
-    var corruptOutside: i64 = 0
-    var randomOutside: i64 = 0
+    var i64 corruptOutside = 0
+    var i64 randomOutside = 0
     let corruptFailure = l018Check("corrupt", by: prog, at: corruptDir, for: corruptNames, to: ref corruptOutside)
     let randomFailure = l018Check("random", by: prog, at: randomDir, for: randomNames, to: ref randomOutside)
     print($"L018 corrupt: {corruptNames.length} inputs, {corruptOutside} with a child outside its parent")
