@@ -4455,12 +4455,13 @@ uint32_t byn_io_remove(byn_str path) {
     }
     if (e == EROFS) {
         /* As .NET's Unix `DeleteFile` (dotnet/runtime#22382): on a read-only file system a path that does not exist (stat
-         * fails with ENOENT, trailing separators trimmed) is no error. */
+         * fails and lstat fails with ENOENT, as `FileExists` falls back to LStat, trailing separators trimmed) is no
+         * error. A dangling symbolic link exists: its EROFS stands. */
         int64_t n = f.n;
         while (n > 1 && byn_path_sep(f.p[n - 1])) n--;
         char* t = byn_cstr((byn_str){f.p, n});
         struct stat st;
-        bool gone = stat(t, &st) != 0 && errno == ENOENT;
+        bool gone = stat(t, &st) != 0 && lstat(t, &st) != 0 && errno == ENOENT;
         free(t);
         if (gone) {
             free(f.p);
