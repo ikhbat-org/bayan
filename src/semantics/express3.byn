@@ -155,7 +155,7 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
     return result
 }
 
-/// BYN2856 when `t` is a C type (`c_int`, `c_double`, …): no operator applies to one until spec §18 says how (Q17).
+/// BYN2883 when `t` is a C type (`c_int`, `c_double`, …): no operator applies to one until spec §18 says how (Q17).
 bool t19CTypeOperand(ref Binder b, through ref Ctx c, for string op, as Type t, at TextSpan span) {
     return false unless isCType(t)
     report(

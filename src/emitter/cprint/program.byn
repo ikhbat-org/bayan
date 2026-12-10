@@ -161,7 +161,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
             || c.functions[fn].owner != -1
         let key = semantics.declKey(c.functions[fn].file, at: c.functions[fn].declIndex)
         let symbol = c.externCNames.contains(key) ? c.externCNames[key] : c.functions[fn].name
-        // BYN2857 refuses any other `@cName`; the symbol sits inside a C string literal, so check again here.
+        // BYN2884 refuses any other `@cName`; the symbol sits inside a C string literal, so check again here.
         if c.externCNames.contains(key) && !semantics.t11CIdentifier(symbol) {
             panic($"`@cName` symbol is not a C identifier: {c.functions[fn].name}")
         }

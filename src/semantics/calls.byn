@@ -397,7 +397,7 @@ i64 bitcastSize(Type t) {
     return -1
 }
 
-/// `bitcast<T>(x)` (spec §18, 023 T4.4): `x`'s bytes read as `T`, inside `unsafe` only; the sizes must match (BYN2855).
+/// `bitcast<T>(x)` (spec §18, 023 T4.4): `x`'s bytes read as `T`, inside `unsafe` only; the sizes must match (BYN2882).
 BExpr bindBitcast(ref Binder b, through ref Ctx c, for in parser.CallExpr call, by in parser.TypeSyntax target, from parser.Expr syntax) {
     unsafeOperation(ref b, through: ref c, at: call.span, by: "`bitcast`")
     let dest = resolveType(ref b, through: ref c, for: in target)
@@ -447,7 +447,7 @@ BExpr bindBitcast(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
     )
 }
 
-/// Whether `t` may be a side of a `bitcast`; BYN2854 when it may not.
+/// Whether `t` may be a side of a `bitcast`; BYN2881 when it may not.
 bool bitcastOperand(ref Binder b, through ref Ctx c, for Type t, at TextSpan span) {
     return true if bitcastSize(t) >= 0
     report(

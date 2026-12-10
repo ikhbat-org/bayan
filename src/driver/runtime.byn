@@ -620,7 +620,7 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
 BYN_INT_TYPES(BYN_DEF_ARITH)
 
 /* Spec §18: a conversion into a C integer type (`c_long(n)`) checks the range the C type has on this target; C types
-   take no arithmetic (BYN2856), so only the casts. `char`'s signedness is the target's. */
+   take no arithmetic (BYN2883), so only the casts. `char`'s signedness is the target's. */
 #define BYN_DEF_CCAST(N, T, S) \
     static inline T byn_cast_##N##_i(int64_t v, const char* f, int l) { \
         T r = (T)v; if (BYN_UNLIKELY((int64_t)r != v || (r < (T)1) != (v < 1))) bayan_trap_range(f, l); return r; } \
