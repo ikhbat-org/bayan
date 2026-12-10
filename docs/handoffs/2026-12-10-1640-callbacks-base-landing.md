@@ -1,7 +1,7 @@
 # Brief (ccc): bring feat/callbacks-base up to dev for landing
 
 Status: open
-Release: 0.5.2 (foundation order: FFI → path deps → callbacks)
+Release: unscheduled
 Sources: review of `feat/callbacks-base` at `d5a10ea320` (0 HIGH, 0 MEDIUM); owner picks in
 `docs/handoffs/2026-12-10-1415-callbacks-build-1-3.md`
 
