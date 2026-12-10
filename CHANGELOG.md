@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- `scripts/release/peak-rss.sh` reads the peak from `/usr/bin/time` (GNU `-f %M`, BSD `-l`) when it exists, so a process that exits before the first 10 ms sample no longer reports a peak of 0 KB (the `bound: a child streaming 100 MB through read(to:)` failure of CI run 48421472770); ci.yml installs GNU time on Linux runners that lack it.
+
 ## [0.5.1] - 2026-12-10
 
 The first published release of the 0.5.0 work: v0.5.0 was tagged, its release run failed, and no release was published from it. Everything listed under 0.5.0 ships in 0.5.1.
