@@ -205,7 +205,7 @@ void checkValue(ref Ctx c, from FileId f, at TextSpan name) {
 /// on all code, BYN51xx word-class lints on the public API only (J84). Math vocabulary (J70) is exempt from
 /// BYN5001 and BYN5014; typestate states are not members and are not checked.
 void checkMembers(ref Ctx c, for StructId s) {
-    let grammar = grammarOf(ref c)
+    let grammar = moduleGrammar(ref c, for: c.structs[s].module)
     checkMembersWith(ref c, for: s, by: grammar)
 }
 
@@ -365,7 +365,7 @@ void checkMembersWith(ref Ctx c, for StructId s, by in Grammar grammar) {
 void checkSignatures(ref Ctx c, for ModId module) {
     // The standard library is not checked (Q1191; user 2026-11-11), as in `checkMembersWith` and `checkDoer`.
     return if c.modules[module].directory.startsWith("<std>/")
-    let grammar = grammarOf(ref c)
+    let grammar = moduleGrammar(ref c, for: module)
     buildLexicon(ref c)
     for fn in copyIds(in c.modules[module].allFunctions) {
         // coverage-exempt: Q1200 through `|| functionIsInstance`
@@ -1125,18 +1125,34 @@ List<string> endingReplacements(string ending) => ending switch {
     _           => ["", "e"],
 }
 
+/// The project dictionary of `module`'s package (spec §5.2, §19.2: a package's words are its own, never its importer's): a
+/// module of a path dependency reads its own package's `package.byn`, once per package and compilation (`c.packageGrammars`);
+/// any other module reads the package being built's (`grammarOf`). Lowered; a copy is returned (`Grammar` is unique).
+Grammar moduleGrammar(ref Ctx c, for ModId module) {
+    let p = c.modules[module].package
+    return grammarOf(ref c) if c.packages.length == 0 || !c.packages[p].dependency
+    while c.packageGrammars.length < c.packages.length {
+        c.packageGrammars.append(Grammar {})
+        c.packageGrammarKnown.append(false)
+    }
+    if !c.packageGrammarKnown[p] {
+        c.packageGrammars[p] = readGrammar(t11Combine(c.packages[p].root, by: "package.byn"))
+        c.packageGrammarKnown[p] = true
+    }
+    return lowerGrammar(in c.packageGrammars[p])
+}
+
 /// Naming.cs:187 GrammarOf: the project dictionary from `package.byn` beside the package's sources (`displayRoot`),
 /// lowered; empty without one. Read once per compilation and kept in `c.grammarRead`, as the C# caches it (a copy is returned: `Grammar` is unique).
 Grammar grammarOf(ref Ctx c) {
     if !c.grammarKnown {
-        c.grammarRead = readGrammar(ref c)
+        c.grammarRead = readGrammar(t11Combine(c.displayRoot, by: "package.byn"))
         c.grammarKnown = true
     }
     return lowerGrammar(in c.grammarRead)
 }
 
-Grammar readGrammar(ref Ctx c) {
-    let path = t11Combine(c.displayRoot, by: "package.byn")
+Grammar readGrammar(string path) {
     // `File.Exists(path) ? Manifest.Read(path)`: a directory or a missing path is no file; a file that exists but cannot
     // be read is an empty grammar too (user 2026-11-11; Q565: an unreadable manifest reads as an empty one).
     return Grammar {} if t11DirectoryExists(path)
