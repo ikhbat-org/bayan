@@ -14689,7 +14689,7 @@ file	31dcca78497e893b8c25e3fcc8479ebf406e77f5	tests/cases/diag/lambda-effects.di
 file	7dc181c3326189e8538f5a666affacf214c06f16	tests/cases/diag/lambda-escapes-region.diag
 file	ed92144b4b330e5f2b16d7e99129f1949f698d07	tests/cases/diag/lambda-generic-inference.diag
 file	5bf094552442d2e0bcfe8c6961d954cb459e9a27	tests/cases/diag/lambda-member-not-lambda.diag
-file	c57796bbd3bd005b8fdd6451633f91ce5f7bba17	tests/cases/diag/lambda-modifier-mismatch.diag
+file	3d0de8482e6382a566d80c567660c3c91e6586ac	tests/cases/diag/lambda-modifier-mismatch.diag
 file	5434099d4994eda910a93314a7e0401eb01cb17d	tests/cases/diag/lambda-move.diag
 file	6b522d2f6f5d9ad58c2dd5322a32b3b3c4c78db7	tests/cases/diag/lambda-nested-it.diag
 file	39a0a12edd24e81eedb197ae757e364eaa39257d	tests/cases/diag/lambda-no-target-type.diag
