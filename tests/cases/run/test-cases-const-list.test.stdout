@@ -1,0 +1,31 @@
+running 8 tests in 1 module
+
+  ✗ run_test-cases-const-list.test: quantity in range (input: 0)
+      assert(inRange(input))
+             │       │
+             │       0
+             false
+      test-cases-const-list.test.byn:10
+  ◆ run_test-cases-const-list.test: quantity in range (input: 1)
+  ◆ run_test-cases-const-list.test: quantity in range (input: 100)
+
+  ✗ run_test-cases-const-list.test: quantity in range (input: 101)
+      assert(inRange(input))
+             │       │
+             │       101
+             false
+      test-cases-const-list.test.byn:10
+  ◆ run_test-cases-const-list.test: short words (word: "a")
+  ◆ run_test-cases-const-list.test: short words (word: "bc")
+
+  ✗ run_test-cases-const-list.test: short words (word: "def")
+      assert(word.length < 3)
+             │    │      │
+             │    │      false
+             │    3
+             def
+      test-cases-const-list.test.byn:15
+  ◆ run_test-cases-const-list.test: plain
+
+◆ 5 passed · ✗ 3 failed · 0 pending · Ts
+  rerun the failures: bayan test --only "quantity in range (input: 0)" --only "quantity in range (input: 101)" --only 'short words (word: "def")'

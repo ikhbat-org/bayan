@@ -1,0 +1,44 @@
+error BYN2773: `@cases` gives 1 values but the test takes 2 parameters
+
+  2 │ const words: string[2] = ["a", "b"]
+    │                           ^^^
+    │
+  help: give each case one value per parameter, in order: `(s, n)`
+
+error BYN2773: `@cases` gives 1 values but the test takes 2 parameters
+
+  2 │ const words: string[2] = ["a", "b"]
+    │                                ^^^
+    │
+  help: give each case one value per parameter, in order: `(s, n)`
+
+error BYN2774: each `@cases` value must be a constant
+
+  3 │ const mixed: i32[3] = [1, limit, 2]
+    │                           ^^^^^
+    │
+  help: write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
+
+error BYN2774: each `@cases` value must be a constant
+
+  5 │ @cases(limits)
+    │        ^^^^^^ `limits` is not a `const` list declared in this file
+    │
+  help: declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write
+        each case as a literal
+
+error BYN2774: each `@cases` value must be a constant
+
+  10 │ @cases(limit)
+     │        ^^^^^ `limit` is not a `const` list declared in this file
+     │
+  help: declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write
+        each case as a literal
+
+error BYN2774: each `@cases` value must be a constant
+
+  15 │ @cases(words, "c")
+     │        ^^^^^ a `const` list must be the only argument of `@cases`
+     │
+  help: declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write
+        each case as a literal

@@ -1,0 +1,9 @@
+error BYN2202: expected `i32`, found `string`
+
+  1 │ const words: string[2] = ["a", "b"]
+    │                           ^^^
+
+error BYN2202: expected `i32`, found `string`
+
+  1 │ const words: string[2] = ["a", "b"]
+    │                                ^^^
