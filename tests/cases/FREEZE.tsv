@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4511
-cases	diag	1315
+cases	cli	4514
+cases	diag	1319
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -17,6 +17,15 @@ cases	typed	18
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/CcRelativeTests/ARelativeBayanCcIsRefused/expected.exitcode
 file	9a3aa38c9d9153ba984dbd9e7fba06824f83263b	tests/cases/cli/CcRelativeTests/ARelativeBayanCcIsRefused/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/CcRelativeTests/ARelativeBayanCcIsRefused/expected.stdout
+file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/DepEntryManifestTests/AnEntryDirectoryNamesTheLayoutRule/expected.exitcode
+file	405614865280aad7a768d84e7f1546c5e91bac98	tests/cases/cli/DepEntryManifestTests/AnEntryDirectoryNamesTheLayoutRule/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DepEntryManifestTests/AnEntryDirectoryNamesTheLayoutRule/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/DepEntryManifestTests/ChecksAFileBesideItsLocalManifest/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DepEntryManifestTests/ChecksAFileBesideItsLocalManifest/expected.stderr
+file	0fec6f92c346fd4fbffa5d7ec6ed4b3da05a3e1f	tests/cases/cli/DepEntryManifestTests/ChecksAFileBesideItsLocalManifest/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/DepEntryManifestTests/RunsAFileBesideItsManifest/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DepEntryManifestTests/RunsAFileBesideItsManifest/expected.stderr
+file	468311a5e9c33aed783446451768572171ddab66	tests/cases/cli/DepEntryManifestTests/RunsAFileBesideItsManifest/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/DepRevTests/HeadElsewhere/expected.exitcode
 file	a9d37fb6676b87c352bd91b34d95f3ed5be1c518	tests/cases/cli/DepRevTests/HeadElsewhere/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DepRevTests/HeadElsewhere/expected.stdout
@@ -14375,6 +14384,10 @@ file	0593a5c8f8a2ee50ca4f4578e8a7c397e8def67a	tests/cases/diag/dep-capability-un
 file	3399bc85a94058879e7abe5c7706c8a85dbc555a	tests/cases/diag/dep-capability-wider/src/app/main.diag
 file	b14c8b1b6114014e5b39926c4f617a2410a294e1	tests/cases/diag/dep-cycle/src/app/main.diag
 file	3a21645e4d128aec93b5aaad5958bed0dbb9ecc5	tests/cases/diag/dep-edition-unsupported/src/app/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-entry-manifest-local-ok/demo/window/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-entry-manifest-ok/demo/window/main.diag
+file	868327b3119b783d7d2c7230275c9a72f5086798	tests/cases/diag/dep-grammar-not-widened/src/app/main.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/dep-grammar-own-ok/src/app/main.diag
 file	dbf2eb187ce79c1f8af4175f4a0a255a91857ef0	tests/cases/diag/dep-import-cycle-across/src/app/main.diag
 file	33969ffc720cd9787ba587ef9b42f86db2e6be86	tests/cases/diag/dep-local-unknown-path/src/app/main.diag
 file	3dc58ab1d425911b59ebeb805f658980383e078e	tests/cases/diag/dep-manifest-error/src/app/main.diag
