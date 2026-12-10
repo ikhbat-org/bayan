@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 # Replays the bayan-mcp transcript sessions (plan 021 T4) against the server, or rewrites their expected output.
-#   replay.sh [session...]   a session is a name under this directory or a path to a session directory; none means every
-#                            directory here that holds an in.jsonl.
+#   replay.sh [--driver] [session...]
+#                            a session is a name under this directory or a path to a session directory; none means every
+#                            directory here that holds an in.jsonl. --driver runs each session through `$BAYAN_EXE mcp` (the
+#                            driver shim) with BAYAN_MCP set to the server, instead of the server itself; first it checks that
+#                            the shim relays a reply while the client's stdin is still open (one `server/discover` written to a
+#                            FIFO held open; the first stdout line must come within 20 s), which a transcript cannot show.
 # A session directory holds:
 #   workspace/  copied (links kept) to a fresh directory under the repo tmp/, whose resolved path is always 400 bytes (padded),
 #               which is the server's working directory and so its root (optional);
 #   args        the server's flags, one per line, such as --allow-write (optional);
+#   bayan-on-path  present: the server runs with BAYAN_EXE unset and a directory holding `bayan` (a link to $BAYAN_EXE) first on
+#               PATH, so it finds its child the other way (optional);
 #   in.jsonl    the server's stdin, line by line as written, with two directives so the file stays small and LF-only:
 #                 @long N      a line of N bytes of `x`;
 #                 @crlf TEXT   TEXT ended with CR LF instead of LF;
@@ -21,6 +27,8 @@ set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 
+driver=0 via=
+if [ "${1:-}" = --driver ]; then driver=1 via=" through bayan mcp"; shift; fi
 sessions=()
 if [ $# -eq 0 ]; then
   for d in "$here"/*/; do [ -f "$d/in.jsonl" ] && sessions+=("${d%/}"); done
@@ -56,6 +64,23 @@ fi
 literal() { printf '%s' "$1" | sed -e 's/[]\/$*.^|[+?(){}]/\\&/g'; }
 
 failed=0
+if [ $driver = 1 ]; then
+  live="$scratch/.live"
+  mkdir "$live" && mkfifo "$live/in" || { echo "replay: cannot make $live/in" >&2; exit 2; }
+  (cd "$live" && BAYAN_MCP="$server" exec "$BAYAN_EXE" mcp < in > out 2> err) &
+  pid=$!
+  exec 3> "$live/in"
+  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' >&3
+  i=0
+  while [ ! -s "$live/out" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i + 1)); done
+  got="$(head -n 1 "$live/out")"
+  exec 3>&-
+  wait $pid
+  if [ -z "$got" ]; then
+    echo "replay: --driver: no reply within 20 s while stdin was open: $(head -c 300 "$live/err")" >&2
+    failed=1
+  fi
+fi
 for s in "${sessions[@]}"; do
   name="$(basename "$s")"
   dir="$scratch/$name"
@@ -83,7 +108,16 @@ for s in "${sessions[@]}"; do
   if [ -f "$s/args" ]; then
     while IFS= read -r a || [ -n "$a" ]; do [ -n "$a" ] && flags+=("$a"); done < "$s/args"
   fi
-  (cd "$ws" && "$server" ${flags[@]+"${flags[@]}"} < "$dir/in" > "$dir/raw" 2> "$dir/stderr"); code=$?
+  envs=()
+  if [ -f "$s/bayan-on-path" ]; then
+    mkdir "$dir/bin" && ln -s "$BAYAN_EXE" "$dir/bin/bayan"
+    envs=(-u BAYAN_EXE "PATH=$dir/bin:$PATH")
+  fi
+  if [ $driver = 1 ]; then
+    (cd "$ws" && env ${envs[@]+"${envs[@]}"} BAYAN_MCP="$server" "$BAYAN_EXE" mcp ${flags[@]+"${flags[@]}"} < "$dir/in" > "$dir/raw" 2> "$dir/stderr"); code=$?
+  else
+    (cd "$ws" && env ${envs[@]+"${envs[@]}"} "$server" ${flags[@]+"${flags[@]}"} < "$dir/in" > "$dir/raw" 2> "$dir/stderr"); code=$?
+  fi
   # The duration is the ` N.NNs` that ends a `◆ … · ` summary line of `bayan test`: in the JSON text the line starts after `"` or an
   # escaped newline and ends before an escaped character or `"`.
   LC_ALL=C sed -E -e "s|$(literal "$real")|<root>|g" -e "s|$(literal "$ws")|<root>|g" \
@@ -106,5 +140,5 @@ for s in "${sessions[@]}"; do
     failed=1
   fi
 done
-[ $failed = 0 ] && echo "replay: ${#sessions[@]} sessions passed" >&2
+[ $failed = 0 ] && echo "replay: ${#sessions[@]} sessions passed$via" >&2
 exit $failed
