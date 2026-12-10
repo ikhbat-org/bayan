@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4495
-cases	diag	1271
+cases	diag	1277
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	21
 cases	new	3
 cases	out	3
 cases	parse	937
-cases	run	599
+cases	run	603
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14262,6 +14262,7 @@ file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
 file	5dac55ba04bbf4ebcc712ba486df6efd590ef339	tests/cases/diag/channel-task-item.diag
+file	d5d9cedddc9a6cd5d2b16874d586569f7ee2e60e	tests/cases/diag/channel-try-send-suspend-free.diag
 file	3314143dcbb881d9784b5d1a40a08b5ce09536fc	tests/cases/diag/channel-unrelocatable-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
@@ -14321,7 +14322,7 @@ file	1bb1697a1c020145645b6dc071affadf4f17710f	tests/cases/diag/distinct-requires
 file	5259a42f4d5bdfe0f24256299dbfb62979ee7a0b	tests/cases/diag/division-by-zero.diag
 file	2d7253b227dda9b95faf916a6660d594f649904b	tests/cases/diag/doer-project-verb/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/doer-without-verb-clean.diag
-file	149ed1d0a1b1a1d98afc3e5db7faf6b46417cd04	tests/cases/diag/doer-without-verb-exempt.diag
+file	1e22039a1d21413bcd79be356af4d424d77975cc	tests/cases/diag/doer-without-verb-exempt.diag
 file	02c875c4a5a16f67db4b21773e4ccb3977de8848	tests/cases/diag/doer-without-verb.diag
 file	94e723e3a767120b362cde238c177a6330193076	tests/cases/diag/duplicate-argument.diag
 file	8c16158e239561e3b6e49cd317215f0269607ca9	tests/cases/diag/duplicate-conformance.diag
@@ -14456,14 +14457,16 @@ file	7f21974261f3e3af63b5f3a3b2bcd02f5a165c3c	tests/cases/diag/fs-set-modified-n
 file	8e7baea741d5128e2edb901312b5a8310cb9a84b	tests/cases/diag/fs-unknown-member.diag
 file	a8f2af427db914080d44b637cd04446467119685	tests/cases/diag/function-type-bare-validation-error.diag
 file	5fdb9624432111a6b205313dda73467820e3a7be	tests/cases/diag/function-type-inferred-element.diag
+file	0d76c1395b5e55b5fa7cbe0d2ae99ab9726aa971	tests/cases/diag/function-type-modifier-in-tuple.diag
 file	636cd8622d558db50db20df821f4c583bab43d6b	tests/cases/diag/function-type-placement-declarations.diag
-file	95044123930b176572215605f742af6ec52b3603	tests/cases/diag/function-type-placement.diag
+file	99f090869738bfb8ea79a7b5553d5cb3ceece2e2	tests/cases/diag/function-type-placement.diag
 file	de1186036a46e7a14e3375be919c3214de8092cf	tests/cases/diag/function-type-unknown-effect.diag
 file	90c7663f6a4d8dfd390998eea167b05e30132045	tests/cases/diag/function-type-uses-fails-display.diag
 file	9ee244e4ced46e8ec6652aa22f5165685f0df771	tests/cases/diag/function-typed-parameter-particle.diag
 file	e2f50c4bee29f6b4d1a828a0c1a15404724b9cce	tests/cases/diag/function-value-call.diag
 file	b3b1c6c2b7b9a359d97c1f7d37bd309395d4ee17	tests/cases/diag/function-value-mismatch.diag
 file	c57d7d8833b7b3cdc382db557993bd660f086b42	tests/cases/diag/function-value-not-a-function.diag
+file	5ee510f41e13ef06b847e686b6dca1e5725eb1f0	tests/cases/diag/function-value-stored-captures.diag
 file	49039611942497464049ab472839a7f1671fd398	tests/cases/diag/generator-array-spilled-part.diag
 file	8873265f339dc7967fe16a31d4a3d051835cf748	tests/cases/diag/generator-bare-yield.diag
 file	1147a3ec56440ff5eef3e55ace9fa2f1d22c9ec7	tests/cases/diag/generator-borrow-local.diag
@@ -14677,9 +14680,11 @@ file	31dcca78497e893b8c25e3fcc8479ebf406e77f5	tests/cases/diag/lambda-effects.di
 file	7dc181c3326189e8538f5a666affacf214c06f16	tests/cases/diag/lambda-escapes-region.diag
 file	ed92144b4b330e5f2b16d7e99129f1949f698d07	tests/cases/diag/lambda-generic-inference.diag
 file	5bf094552442d2e0bcfe8c6961d954cb459e9a27	tests/cases/diag/lambda-member-not-lambda.diag
+file	c57796bbd3bd005b8fdd6451633f91ce5f7bba17	tests/cases/diag/lambda-modifier-mismatch.diag
 file	5434099d4994eda910a93314a7e0401eb01cb17d	tests/cases/diag/lambda-move.diag
 file	6b522d2f6f5d9ad58c2dd5322a32b3b3c4c78db7	tests/cases/diag/lambda-nested-it.diag
 file	39a0a12edd24e81eedb197ae757e364eaa39257d	tests/cases/diag/lambda-no-target-type.diag
+file	44f07c14ca4e2164c170cabda350372f4793a450	tests/cases/diag/lambda-out-unassigned.diag
 file	11e256ee14f0cd4ff125bb57c41a41236ab4bcf0	tests/cases/diag/lambda-typed-parameter.diag
 file	5bc573a23d288756147cb8b158eed9ace0c4185b	tests/cases/diag/lambda-void-body-value.diag
 file	95fd8a52b04e167ddf9af207b97aa5da91f3948c	tests/cases/diag/let-fat-arrow-function-type.diag
@@ -14865,6 +14870,7 @@ file	13e39d6ab52679ae74a06029b475b537719b9d48	tests/cases/diag/open-range.diag
 file	2b6fbc6818b04d0cd4a3c615ae19e499f753b303	tests/cases/diag/out-not-assigned.diag
 file	095c365b88e4fa021a0203d6ca677b0428b32edc	tests/cases/diag/overload-overlap.diag
 file	b659351c09d7863b926822578852b12789ed45c6	tests/cases/diag/overload-selected-not-visible/main.diag
+file	a98120656185a8833621f4b333fb530bd43eb832	tests/cases/diag/owned-dyn.diag
 file	fd84cc48d155a12f61ab5485a545dcbbe10ec6df	tests/cases/diag/owned-escapes-arena.diag
 file	2e8c787f765e0f7fdc2786a72fb4902ab715f0fd	tests/cases/diag/owned-read-only.diag
 file	d7ffffd097ea8bf010039042c9f2148e15295e7d	tests/cases/diag/ownership-catch-never-handler.diag
@@ -27547,7 +27553,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	2167f5cc0c6485818a24c1550864fbe2357f0350	tests/cases/emit/run-c.sha256
+file	9d289df6ba190f5bd1858aa0fcee51802597c8dd	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49063,6 +49069,7 @@ file	8ff485e820c539827aba4897cb249ab7ba66f331	tests/cases/run/channel-map-from-c
 file	a63f828c3a1c75c0959789f1974dc37020510f26	tests/cases/run/channel-sender-close.stdout
 file	e68771f06d3ff06363ca9e3c07c988f06b0f7fbe	tests/cases/run/channel-streaming-bounded.stdout
 file	93d6a1a7e1d0cb36f59b9cbaec7dc6bdf9425cac	tests/cases/run/channel-three-senders.stdout
+file	8a1341bc8af6466443a3bf38e1bb478008308546	tests/cases/run/channel-try-send.stdout
 file	4629e36e72b736adc9b0817f0585afb7137340b8	tests/cases/run/channel-union-payload.stdout
 file	d97ae8642ffd77368241796e4744c2d38f8ba68e	tests/cases/run/child-combined-read.stdout
 file	33f0692f3c3adf0b9e6e7e74eecff9d1baba3c4a	tests/cases/run/child-directory-signals.stdout
@@ -49204,7 +49211,9 @@ file	0ede831897ef34e7a9533b55086ff6d11951ca6f	tests/cases/run/fs-real-path.stdou
 file	bf6f836c4c9dd53e0b5fe78078ca115235d97b4d	tests/cases/run/fs-rename.stdout
 file	b91da6a79a6483439fee752dded797b184f55a70	tests/cases/run/fs-set-modified.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-nested-fails.stdout
+file	5586660b4d4f09e0956618b260d8d632a6b8cfba	tests/cases/run/function-type-ref-out.stdout
 file	b7985b71a3480c7b88d458f87e3d9cd76dfd34b0	tests/cases/run/function-value-receiver-once.stdout
+file	f50f57d4f7ca25bdb72fe530154a9de77cbffb47	tests/cases/run/function-value-stored.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/generator-after-end.exitcode
 file	f9135db4fc094fb892ce46aab8e38cda8b1a8deb	tests/cases/run/generator-after-end.stderr
 file	09d79e659326644086c0f151b18010b46789a5f6	tests/cases/run/generator-after-end.stdout
@@ -49465,6 +49474,7 @@ file	479715d7d5cf3f98534a5f9d30c69fa98cb75ac0	tests/cases/run/overflow-fast.stde
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/overflow-fast.stdout
 file	a48cf0de7af6613887a8f33ce5957001234ac817	tests/cases/run/overload-selected-visible/main.stdout
 file	0077c8cdc0690f41792dfa3483a64d1c1b827a3e	tests/cases/run/overloads.stdout
+file	eddbd1eadd10dbe22ce9594fa334adfbaa757ff7	tests/cases/run/owned-dyn-handlers.stdout
 file	2836eec4347525769c62932fcfd7f7c097bdd625	tests/cases/run/owned-expr.stdout
 file	49019db807899bc5793047943ce0fbb1a09b2e14	tests/cases/run/owned-generic-infer.stdout
 file	8bcfee9cd645213662d7a9e6c7533e47a2ad4c7e	tests/cases/run/owned-list.stdout
