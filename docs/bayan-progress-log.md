@@ -45,6 +45,14 @@ One entry per working session, added at the end of the session. Entries are kept
   9 branch failures pass; 62 others fail on `dev`'s compiler here too (environment). Test blocks: semantics 464, parser
   70, emitter 580, cprint 521, the driver's owned-dyn bound 1. `runtime/tests/run.sh` 41 ok. `bootstrap/` not
   regenerated.
+- **2026-12-10 — Review of `feat/mcp-driver-shim` (`review/mcp-driver-shim`).**
+  Brief `docs/handoffs/2026-12-10-1840-ccc-review-mcp-driver-shim.md`; result `…-result.md`. The feat work was already on dev
+  through `land/mcp-shim`, so the merge changes no file (5 conflicts, dev's side kept in each). 1 MEDIUM fixed: the relay
+  (flush, feed cancel) had no automated test. New case `cli/McpShimTests/RelaysAReplyWhileStdinIsOpen` (Linux and macOS). The
+  driver without the flush, or without the cancel, fails it. 6 LOWs: the stray diff3 markers from 5bc552467 were removed; the
+  mixed golden commit 3121c1c43 was allow-listed; 4 went to todo, including a correction of the earlier "hang" todo line (the
+  server dies of SIGPIPE instead). Results: McpShimTests 4/4, `help:` 6/6, replay 28/28 and 28/28 `--driver`, `replay.test.sh`
+  ok, golden-commit-check clean, freeze-check ok.
 
 - **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
   Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one

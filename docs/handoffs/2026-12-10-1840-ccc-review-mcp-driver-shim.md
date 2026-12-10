@@ -1,5 +1,5 @@
 # Brief (ccc): independent review and fixes for `feat/mcp-driver-shim`
-Status: open
+Status: done (result: docs/handoffs/2026-12-10-1840-ccc-review-mcp-driver-shim-result.md)
 Release: unscheduled
 Sources: the branch's own progress-log entry and handoff lines; `work/todo.md`
 
