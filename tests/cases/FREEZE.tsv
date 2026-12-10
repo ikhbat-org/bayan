@@ -14303,11 +14303,11 @@ file	62272069aea9c21059b460a63dfcde998dd6af2a	tests/cases/diag/continue-switch.d
 file	b901c1e9cecead25b3353565722c15276bff7a1f	tests/cases/diag/count-name-exempt.diag
 file	a1b7bd9d49fc8dd8890eb819fa61f50b1a282052	tests/cases/diag/count-name.diag
 file	cbea9b102b98a8c3a359f5302c27bbc9f3e541e1	tests/cases/diag/csharp-name-declared.diag
-file	5f71f7c01c8e0f2472d8b80d0a4c3a16dce8d40f	tests/cases/diag/cstr-interior-nul.diag
+file	8c8e8fef3ee0d465777518ebf1404217c2d89d9c	tests/cases/diag/cstr-interior-nul.diag
 file	95d073b50f88d94bf025244e7961de8dd0401d41	tests/cases/diag/cstr-not-equatable.diag
 file	c6305d9474429e386ef7a4e2154f5156ce2da8ef	tests/cases/diag/cstr-not-formattable.diag
 file	1452d447e1d92fd356d539fb76403b9bcb20f14a	tests/cases/diag/cstr-reserved-type-name.diag
-file	cb6fc76a84b518e439e0bcfb281a5b8dfbe58383	tests/cases/diag/cstr-switch-pattern.diag
+file	8da9376325605145f2cb29d8ff462172badce3bf	tests/cases/diag/cstr-switch-pattern.diag
 file	e776701a8c6a3ba6c2a83de27f7032cd02237c62	tests/cases/diag/default-reads-field.diag
 file	581710529ca747cc53120dc0018416fe9124a83d	tests/cases/diag/defer-canceling-jump-out.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/defer-canceling-no-fails.diag
@@ -48949,7 +48949,7 @@ file	82340128f6b9b0ae610f128a2b1e87107ffc0333	tests/cases/parse/except-expr.ast
 file	85090c687ca87c8bab0597b4fc7418fe21c93a97	tests/cases/parse/except-in-case-left.ast
 file	a562f083739af242d1a4ed8dd1b17805d01a4539	tests/cases/parse/except-wasl.ast
 file	83ed533c738b65f404a9520b38a07e576acaa177	tests/cases/parse/expressions.ast
-file	dd3962ab72364778036b43c0647239fb39c60418	tests/cases/parse/extern-c-struct-body.ast
+file	13a344ff66b8c87b0a14f09e0995526b30cc3627	tests/cases/parse/extern-c-struct-body.ast
 file	4a0b6a63d9a36ecb931dbde1dcb0608f9ac3aabd	tests/cases/parse/extern-c.ast
 file	785d7b36a91c9707a2e3a33fab6b6cd923282f71	tests/cases/parse/fails-bare-line-end.ast
 file	8c981c1cd668d925982bfd496c549848d9ee6650	tests/cases/parse/fails-bare-then-clause.ast
