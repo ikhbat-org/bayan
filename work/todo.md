@@ -8,6 +8,8 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- `src/semantics/conversions.byn:47`: `Owned<S>` converts to `Owned<dyn I>` but not on to `Owned<dyn I>?`, so `o = Owned(Counter { … })` into an optional handler is BYN2202; a typed local first works. Ran a probe. review 2026-12-10 callbacks-landing
+- `src/emitter/lowerchannel.byn:47` (`t81NoteParameterDrops`): a by-value `Owned<dyn I>` parameter without `move` never releases its box, so `take(Owned(Counter { … }))` in a loop leaks 24 B per call (LSan: 4.8 MB over 200,000 calls). A `move` parameter releases it, as with the spec 027 handles, but Q1329 (6) does not name this case and nothing warns. Ran a probe. review 2026-12-10 callbacks-landing
 - 2026-12-10 review float-f0-f1 LOW `tests/float/oracle/oracle.zig:8-9` describes its generator (every binade +-2 ULP, then splitmix64) differently from `tools/float/check.byn` (`runRandom`, `// splitmix64; the same generator`); make the two comments say the same thing, or the streams equal. Fixing task: none yet.
 - 2026-12-10 review float-f0-f1 LOW `tests/float/literals.sh` maps a null `tryParse` to `-1.0` / `-1.0f`, so a corpus row that tryParse rejects and a literal of -1 would compare equal; print a distinct marker for null. Fixing task: none yet.
 - 2026-12-10 review float-f0-f1 LOW `docs/float.md` counts (literals 94, shortest 396) are log lines; the baseline `tests/float/known/diffs.txt` has 89 literal and 107 shortest lines (after `sort -u`). Say which is which, or reconcile (94 vs 89 is not explained). Fixing task: none yet.
