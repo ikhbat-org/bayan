@@ -93,11 +93,11 @@ test "deps t29: a branch name, a abbreviated sha and another commit fail the rev
     let root = Path.fullPath(Test.tempDir())
     depT29Fixture(root, by: ", rev: \"br\"")
     let branch = depT29Run(root, by: ["build", "midad"])
-    assert branch.exitCode == 1 && branch.stderr.contains("error BYN2864: `local/lawh` has no tag or commit `br` at `../lawh`")
+    assert branch.exitCode == 1 && branch.stderr.contains("error BYN2867: `local/lawh` has no tag or commit `br` at `../lawh`")
     let head = depT29Head(Path.combine(root, "lawh"))
     goldenWrite(root, for: "midad/package.byn", as: $"Package {{ name: \"local/midad\", version: \"0.1.0\", deps: [Dep {{ name: \"local/lawh\", path: \"../lawh\", rev: \"{head[0..7]}\" }}] }}\n")
     let abbreviated = depT29Run(root, by: ["build", "midad"])
-    assert abbreviated.exitCode == 1 && abbreviated.stderr.contains("error BYN2864:")
+    assert abbreviated.exitCode == 1 && abbreviated.stderr.contains("error BYN2867:")
     goldenWrite(root, for: "midad/package.byn", as: "Package { name: \"local/midad\", version: \"0.1.0\", deps: [Dep { name: \"local/lawh\", path: \"../lawh\", rev: \"v1\" }] }\n")
     let lawh = Path.combine(root, "lawh")
     goldenWrite(lawh, for: "src/kit/text/more.byn", as: "public i64 more() => 1\n")
@@ -105,12 +105,12 @@ test "deps t29: a branch name, a abbreviated sha and another commit fail the rev
     assert depT29Git(lawh, by: ["commit", "-qm", "two"]) == 0
     for command in ["build", "run", "test"] {
         let moved = depT29Run(root, by: [command, "midad"])
-        assert moved.exitCode == 1 && moved.stderr.contains("error BYN2865: `local/lawh` at `../lawh` is at ")
+        assert moved.exitCode == 1 && moved.stderr.contains("error BYN2868: `local/lawh` at `../lawh` is at ")
     }
     // `check` reports it and goes on to the rest of the package's diagnostics
     goldenWrite(root, for: "midad/src/app/main.byn", as: "import lawh.kit.ui\n\nlet x: i64 = \"no\"\n")
     let reportedCheck = depT29Run(root, by: ["check", "midad"])
-    assert reportedCheck.exitCode == 1 && reportedCheck.stderr.contains("error BYN2865:") && reportedCheck.stderr.contains("error BYN2202:")
+    assert reportedCheck.exitCode == 1 && reportedCheck.stderr.contains("error BYN2868:") && reportedCheck.stderr.contains("error BYN2202:")
 }
 
 test "deps t29: changed, untracked and ignored files under src or package.byn fail the rev check; others do not" {
@@ -126,7 +126,7 @@ test "deps t29: changed, untracked and ignored files under src or package.byn fa
         let old = Io.readFile(path) catch List<u8>()
         goldenWrite(lawh, for: change, as: change == "package.byn" ? "Package { name: \"local/lawh\", version: \"0.1.1\", kind: .lib }\n" : "// changed\npublic i64 changed() => 1\n")
         let dirty = depT29Run(root, by: ["build", "midad"])
-        assert dirty.exitCode == 1 && dirty.stderr.contains("error BYN2866: `local/lawh` at `../lawh` has changed, untracked or ignored files")
+        assert dirty.exitCode == 1 && dirty.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed, untracked or ignored files")
         if old.length > 0 {
             Io.writeFile(path, old.span) catch { panic("restore") }
         } else {
@@ -154,7 +154,7 @@ test "deps t29: a link at or under src, or at package.byn, fails the rev check t
     ] {
         boundSh($"cd \"$1\" && {link} && {commit}", at: lawh)
         let linked = depT29Run(root, by: ["build", "midad"])
-        assert linked.exitCode == 1 && linked.stderr.contains("error BYN2866: `local/lawh` at `../lawh` has changed, untracked or ignored files")
+        assert linked.exitCode == 1 && linked.stderr.contains("error BYN2869: `local/lawh` at `../lawh` has changed, untracked or ignored files")
         boundSh($"cd \"$1\" && {git} revert --no-edit HEAD >/dev/null && git tag -f v1 >/dev/null", at: lawh)
         assert depT29Run(root, by: ["build", "midad"]).exitCode == 0
     }
@@ -201,7 +201,7 @@ test "deps t29: a pinned dependency outside a work tree fails; --dep-unpinned an
     assert unknown.exitCode == 2 && unknown.stderr == "bayan: --dep-unpinned `local/other` names no dependency with a rev\n"
     t9DeleteTree(Path.combine(lawh, ".git")) catch { panic("remove .git") }
     let bare = depT29Run(root, by: ["build", "midad"])
-    assert bare.exitCode == 1 && bare.stderr.contains("error BYN2867: `local/lawh` pins `rev: \"v1\"`, but `../lawh` is not in a git work tree")
+    assert bare.exitCode == 1 && bare.stderr.contains("error BYN2870: `local/lawh` pins `rev: \"v1\"`, but `../lawh` is not in a git work tree")
 }
 
 test "deps t29: two pins of one package to different commits conflict; a tag and its sha agree" {
@@ -219,7 +219,7 @@ test "deps t29: two pins of one package to different commits conflict; a tag and
     goldenWrite(root, for: "midad/package.byn", as: "Package { name: \"local/midad\", version: \"0.1.0\", deps: [Dep { name: \"local/lawh\", path: \"../lawh\", rev: \"v2\" }, Dep { name: \"local/qalam\", path: \"../qalam\" }] }\n")
     let conflict = depT29Run(root, by: ["build", "midad"])
     assert conflict.exitCode == 1
-    assert conflict.stderr.contains("error BYN2863: `local/lawh` is pinned to `v2` in `package.byn` and to `v1` in")
+    assert conflict.stderr.contains("error BYN2866: `local/lawh` is pinned to `v2` in `package.byn` and to `v1` in")
     assert conflict.stderr.contains("`../qalam/package.byn`, which are different commits")
     goldenWrite(root, for: "qalam/package.byn", as: $"Package {{ name: \"local/qalam\", version: \"0.1.0\", kind: .lib, deps: [Dep {{ name: \"local/lawh\", path: \"../lawh\", rev: \"{depT29Head(lawh)}\" }}] }}\n")
     let agree = depT29Run(root, by: ["build", "midad"])
@@ -248,7 +248,7 @@ test "deps t29: --dep, BAYAN_DEPS and package.local.byn override the path, stron
     assert depT29Run(root, by: ["run", "midad"], extra: equals).stdout == "equals\n"
     // the name is still reportedCheck at the override path
     let wrong = depT29Run(root, by: ["run", "--dep", $"local/lawh={Path.combine(root, "midad")}", "midad"])
-    assert wrong.exitCode == 1 && wrong.stderr.contains("error BYN2852:")
+    assert wrong.exitCode == 1 && wrong.stderr.contains("error BYN2855:")
     let relative = depT29Run(root, by: ["run", "--dep", "local/lawh=../flag", "midad"])
     assert relative.exitCode == 2 && relative.stderr == "bayan: the --dep path for `local/lawh` must be absolute\n"
     let malformed = depT29Run(root, by: ["run", "--dep", "local/lawh", "midad"])
@@ -285,7 +285,7 @@ test "deps t29: package.local.byn must be ignored by git inside a work tree" {
     let midad = Path.combine(root, "midad")
     assert depT29Git(midad, by: ["init", "-q"]) == 0
     let tracked = depT29Run(root, by: ["run", "midad"])
-    assert tracked.exitCode == 1 && tracked.stderr.contains("error BYN2868: `package.local.byn` is not ignored by git")
+    assert tracked.exitCode == 1 && tracked.stderr.contains("error BYN2871: `package.local.byn` is not ignored by git")
     goldenWrite(midad, for: ".gitignore", as: "/package.local.byn\n")
     assert depT29Run(root, by: ["run", "midad"]).stdout == "two\n"
 }

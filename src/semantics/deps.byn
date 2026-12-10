@@ -90,7 +90,7 @@ public bool depBlocking(in DepGraph g, bool revStops = true) {
     return false
 }
 
-/// BYN2863–BYN2867, the five `depRev*` codes.
+/// BYN2866–BYN2870, the five `depRev*` codes.
 public bool depIsRevCode(string code) =>
     code == codeText(.depRevConflict) || code == codeText(.depRevNotFound) || code == codeText(.depRevMismatch)
         || code == codeText(.depRevDirty) || code == codeText(.depRevNoGit)

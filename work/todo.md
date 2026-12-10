@@ -9,7 +9,7 @@ wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
 - 2026-12-10 feat/path-deps review LOW `src/driver/deps.byn:497-505` `depsCommand`: `bayan deps` ignores the graph's diagnostics (cycle, conflict, bad override) and exits 0.
-- 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:301-309`: a graph over `depMaxPackages` is reported as BYN2860 `depCycle`, not as its own limit.
+- 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:301-309`: a graph over `depMaxPackages` is reported as BYN2863 `depCycle`, not as its own limit.
 - 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:202`: an absolute path in `package.local.byn` is used as written, not normalized with `Path.fullPath` as a relative one is.
 - 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:132-147` `depNearestManifest`: outside any repository the walk climbs up to 64 directories, and a stray ancestor `package.byn` becomes the script's package.
 - 2026-12-10 feat/path-deps review LOW `src/semantics/deps.byn:235`, `src/driver/deps.byn:467` (`--dep`): a `path` may climb with `..` anywhere on disk; only capabilities bound what it reaches.
