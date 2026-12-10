@@ -1,7 +1,8 @@
 # Brief (ccc): build local path dependencies
 
-**Status:** open · **Release:** next patch after 0.5.1 · **Sources:** `docs/design/2026-12-10-local-path-dependencies.md`
-(section *Spec text (owner picks)* and its *Questions left for the owner*, all decided 2026-12-10)
+Status: open
+Release: next patch after 0.5.1
+Sources: docs/design/2026-12-10-local-path-dependencies.md
 
 **Branch:** `feat/path-deps`, off `dev`. Push that branch only; do not merge, do not touch `dev` or `main`.
 
