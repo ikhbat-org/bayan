@@ -17,19 +17,18 @@ One entry per working session, added at the end of the session. Entries are kept
   session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
   bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
   renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
-||||||| 592196e58e
-- **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
-  Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
-  (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
-  wide multiply in Bayān yet. F1: `tools/float/check.byn` (driver), `tests/float/oracle/exact-parse.sh` (exact bc
-  oracle), `oracle.zig` (written, not run: ziglang.org is blocked from the session, so no Zig is pinned), corpus of
-  1283 parse vectors + 66 rejections + 200k f64 / 100k f32 random, `tests/float/literals.sh`; one command
-  `sh tests/float/run.sh`. Findings F1-1..F1-5 (non-shortest output at 46 f64 / 3 f32 powers of two and one f32
-  double-rounding trap; f32 literals round twice, 94/1083; `digits:` rounds a rounded product; `digits:` on f32 prints
-  f64 digits) with reproducers in `tests/float/known/`; no engine code or golden changed. Draft revisions 0030–0033
-  (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
-  run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
-  box on the base commit too (zig cache chmod), unrelated.
+
+- **2026-12-10 — `@cases(constList)`, `@pairwise`, `@nightly`, T18 part 1 (`feat/test-cases-const-list`).**
+  Per `docs/handoffs/2026-12-10-1432-test-cases-const-list.md`. `@cases(name)` reads a `const` list in the test's
+  file (`src/semantics/compile.byn` `t11CaseList`, bound by `binder.byn` `t15BindListValue`); a `const` array of tuples
+  is still BYN2229 (§3), so only single-value lists work (Q1329). `@pairwise` expands after enum members are declared
+  (`t11DeclarePairwise`, greedy all-pairs `t11PairwiseRows`: 3×2×2 gives 6 cases); BYN2851 and BYN2852 are new, and
+  misplaced `@pairwise`/`@nightly` reuse BYN2837. No nightly switch existed: `bayan test --nightly` added (Q1330).
+  Golden `.test.byn` run cases now pass their `.args` to `test`. Cases: `run/test-cases-const-list`, `run/test-pairwise`,
+  `run/test-nightly`, `run/test-nightly-run`, `diag/cases-const-list`, `diag/cases-const-list-type`,
+  `diag/pairwise-parameter`, `diag/cases-with-pairwise`, `diag/test-attribute-misplaced`; `diag/cases-not-constant`
+  relabelled. Break-checks: each of the five changes fails its case. `src/semantics` blocks 457 passed;
+  `scripts/ci/diagnostic-codes.test.sh` ok. `bootstrap/bayan.c` not regenerated; full runs not made here.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.

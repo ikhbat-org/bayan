@@ -33,6 +33,8 @@ struct T11Options {
     string?       run         = null
     string?       package     = null
     i64?          jobs        = null
+    /// `--nightly` (§20): also run the `@nightly` test blocks.
+    bool          nightly     = false
 }
 
 /// CliApp.cs:168 `ParseBuildOptions` as `Test` calls it (CliApp.cs:641: `allowOutput: false, allowTestJson: true, allowVerbose:
@@ -48,6 +50,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var verbose = false
     var mutate = false
     var coverage = false
+    var nightly = false
     var baseRef: string? = null
     var run: string? = null
     var package: string? = null
@@ -103,6 +106,8 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             run = args[i]
         } else if a == "--coverage" {
             coverage = true
+        } else if a == "--nightly" {
+            nightly = true
         } else if a == "--only" && i + 1 < args.length {
             i += 1
             only.append(args[i])
@@ -160,6 +165,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         run: run,
         package: package,
         jobs: jobs,
+        nightly: nightly,
     }
 }
 
@@ -233,6 +239,7 @@ i64 t11Line(in List<u8> text, at i64 offset) {
 /// `--cpu baseline` and a bare `--` leave `o` as without them, so they pass.
 string? t11GoldenUnsupported(in T11Options o) {
     return "--coverage" if o.coverage
+    return "--nightly" if o.nightly
     return "--cpu" if o.cpu != "baseline"
     return "--base" if o.baseRef is not null
     return "--changed" if o.changed
@@ -390,6 +397,19 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         }
         selected = move kept3
     }
+    // §20: a `@nightly` block runs only with `--nightly`; the others are counted as skipped
+    var nightlySkipped: i64 = 0
+    unless o.nightly {
+        var kept4 = List<i64>()
+        for i in selected {
+            if compiled.tests[program.tests[i]].nightly {
+                nightlySkipped += 1
+            } else {
+                kept4.append(i)
+            }
+        }
+        selected = move kept4
+    }
     let built = Io.monotonicNanos()
     var building = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: "building")
     let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
@@ -429,7 +449,14 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if human {
         let tests = count == 1 ? $"{count} test" : $"{count} tests"
         let mods = modules == 1 ? $"{modules} module" : $"{modules} modules"
-        print($"running {tests} in {mods}{o.changed ? $" ({unchanged} in unchanged modules skipped)" : ""}")
+        var skips = ""
+        if o.changed {
+            skips = $"{unchanged} in unchanged modules skipped"
+        }
+        if nightlySkipped > 0 {
+            skips = $"{skips}{skips.length > 0 ? "; " : ""}{nightlySkipped} nightly skipped, run them with --nightly"
+        }
+        print($"running {tests} in {mods}{skips.length > 0 ? $" ({skips})" : ""}")
     }
     let timeout = testTimeout()
     var results = List<TestResult>()
@@ -561,7 +588,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         mode: o.mode,
         target: host,
         elapsedNanos: totalNanos,
-        skipped: unchanged,
+        skipped: unchanged + nightlySkipped,
     }
     report.tests = move results
     let passed = testReportCount(in report, for: .passed)
@@ -1601,6 +1628,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
     goldenWrite(dir, for: "lex/ok.tokens", as: tokens)
     let refused: List<List<string>> = [
         ["--coverage"],
+        ["--nightly"],
         ["--cpu", "native"],
         ["--changed"],
         ["--base", "HEAD"],
@@ -1613,7 +1641,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
         ["--diagnostics", "json"],
         ["--", "x"],
     ]
-    let named: List<string> = ["--coverage", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
+    let named: List<string> = ["--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
     var exits = List<i32>()
     var names = List<string>()
     for k in 0..refused.length {
