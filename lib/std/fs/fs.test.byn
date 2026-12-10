@@ -148,8 +148,9 @@ test "real-path-matches-dotnet" {
     if !link($"{work}/l2", to: "real.txt") { return }
     assert link($"{work}/l1", to: "l2")
     assert link($"{work}/loop", to: "loop")
-    // A chain of links resolves to the file it ends at.
-    assert resolved($"{work}/l1") == Path.fullPath($"{work}/real.txt")
+    // A chain of links resolves to the file it ends at, under the real path of `work` (a link above it, in the working
+    // directory or `$BAYAN_SCRATCH_DIR`, resolves too, where `Path.fullPath` keeps it).
+    assert resolved($"{work}/l1") == $"{resolved(work)}/real.txt"
     // A missing path is notFound; a link cycle fails.
     assert resolved($"{work}/missing") == "notFound"
     assert resolved($"{work}/loop") == "fail"
