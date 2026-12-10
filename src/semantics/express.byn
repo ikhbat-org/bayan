@@ -1224,9 +1224,15 @@ BExpr bindLiteral(
                 ),
                 from: in l,
             )
+        case .cString:
+            return t17FromLiteral(
+                ref c,
+                for: literal(ref c, at: l.span, as: prim(.cstr), by: Constant { kind: .text, text: l.text }),
+                from: in l,
+            )
         default:
-            let name = l.kind == .cString ? "C string literals" : "UTF-16 string literals"
-            report(ref b, through: ref c, for: .unsupported, at: l.span, by: (name, "", "", "", ""))
+            // `u16"…"` has no type yet (spec §18 names none).
+            report(ref b, through: ref c, for: .unsupported, at: l.span, by: ("UTF-16 string literals", "", "", "", ""))
             return t17FromLiteral(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: l.span }), from: in l)
     }
 }

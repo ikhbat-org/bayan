@@ -75,6 +75,8 @@ public enum PrimitiveKind {
     string
     void
     neverKind
+    /// A C string (`c"…"`, spec §18): a nul-terminated `const char*`.
+    cstr
 }
 
 /// The C# `TextViewKind`.
@@ -171,6 +173,7 @@ public PrimitiveKind primKindOf(i64 i) {
         case 13: return .char
         case 14: return .string
         case 15: return .void
+        case 17: return .cstr
         default: return .neverKind
     }
 }
@@ -245,7 +248,7 @@ public Type textViewType(TextViewKind k) => makeType(.textView, at: k.ordinal)
 
 public Type builtinType(BuiltinKind k) => makeType(.builtin, at: k.ordinal)
 
-/// The C# `PrimitiveType.ByName` (all 29 names), or null.
+/// The C# `PrimitiveType.ByName` (all 29 names) and `cstr`, or null.
 Type? primitiveByName(string name) {
     switch name {
         case "i8": return prim(.i8)
@@ -265,6 +268,7 @@ Type? primitiveByName(string name) {
         case "string": return prim(.string)
         case "void": return prim(.void)
         case "never": return prim(.neverKind)
+        case "cstr": return prim(.cstr)
         case "sbyte": return prim(.i8)
         case "short": return prim(.i16)
         case "int": return prim(.i32)
@@ -301,6 +305,7 @@ public string primitiveName(PrimitiveKind k) {
         case .string: return "string"
         case .void: return "void"
         case .neverKind: return "never"
+        case .cstr: return "cstr"
     }
 }
 
@@ -324,6 +329,7 @@ public i64 primitiveBits(PrimitiveKind k) {
         case .string: return 0
         case .void: return 0
         case .neverKind: return 0
+        case .cstr: return 0
     }
 }
 

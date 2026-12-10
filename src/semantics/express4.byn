@@ -1063,7 +1063,7 @@ bool isFormattable(ref Ctx c, for Type t) {
 string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
     let i = typeIndex(t)
     switch kindOf(t) {
-        case .primitive: return !(isVoid(t) || isNever(t)) ? null : ""
+        case .primitive: return !(isVoid(t) || isNever(t) || t == prim(.cstr)) ? null : ""
         case .errorSet or .errorUnion or .enumType or .typeParam: return null
         // A unit formats as its value and its symbol (spec 028 R11).
         case .unitType: return null

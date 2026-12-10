@@ -116,7 +116,7 @@ public string escape(string text) uses alloc {
 public string constant(ref CCtx cc, from ref Ctx c, for semantics.Constant k, as Type type) uses alloc {
     switch k.kind {
         case .flag: return k.flag ? "true" : "false"
-        case .text: return stringLiteral(k.text)
+        case .text: return type == semantics.prim(.cstr) ? cString(k.text) : stringLiteral(k.text)
         case .rune: return $"UINT32_C({k.rune})"
         case .real: return t6FloatLiteral(k.real, by: type == semantics.prim(.f32))
         case .integer:

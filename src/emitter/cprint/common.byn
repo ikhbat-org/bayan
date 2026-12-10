@@ -23,6 +23,7 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .f64: return "double"
                 case .bool: return "bool"
                 case .string: return "byn_str"
+                case .cstr: return "const char*"
                 default: return "void"
             }
         // One error type for the program: every set converts to every union of sets without changing its bits.
