@@ -2718,11 +2718,22 @@ file covers that case). An override changes only where the package is read: its 
 **Checking `rev`.** For each `Dep` with a `rev`, the driver runs git in the dependency's directory:
 `git rev-parse --verify --quiet <rev>^{commit}` for a full sha, `git rev-parse --verify --quiet refs/tags/<rev>^{commit}`
 otherwise (so a branch name never matches), then `git rev-parse HEAD`, then
-`git status --porcelain --ignored -- package.byn src`. The check passes only when both commits are equal and the
-status prints nothing: a change to `package.byn` or under `src/`, an untracked file there, or a file git ignores
-under `src/` fails it, because each would be compiled or read without being part of `rev`. Changes elsewhere in the
-dependency's checkout (demos, `tests/`, scratch files) do not. Without git on `PATH`, or outside a git work tree, a
-`Dep` with `rev` fails. The check runs on every build, before the build cache is consulted.
+`git status --porcelain --ignored -- package.byn src`, and `git ls-files -v -- package.byn src`. The check passes only
+when both commits are equal, the status prints nothing, and every listed entry is tagged `H`: a change to `package.byn`
+or under `src/`, an untracked file there, or a file git ignores under `src/` fails it, because each would be compiled or
+read without being part of `rev`. An entry tagged `h` (`update-index --assume-unchanged`) or `S` (`--skip-worktree`)
+fails it too, since git would report an edit there as no change. Changes elsewhere in the dependency's checkout (demos,
+`tests/`, scratch files) do not.
+
+Links: git tracks a symbolic link, not its target, so a link at `package.byn` or anywhere under `src/` fails the check
+even when `git status` is clean, and so does a link that resolves inside the repository.
+
+Isolation: every git call runs with `--no-replace-objects` (a `refs/replace/*` ref never swaps an object git reads), with
+the `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_COMMON_DIR` and `GIT_NAMESPACE` variables
+removed from its environment, and with `core.fsmonitor=false`. `git status` runs no filter: each `filter.<name>` key the
+dependency's config names has its `clean`, `smudge` and `process` set to an empty command and `required` to `false`
+(reading the config runs nothing). Without git on `PATH`, or outside a git work tree, a `Dep` with `rev` fails. The check
+runs on every build, before the build cache is consulted.
 
 The commit a `rev` resolves to is part of the build key, and `build`, `test` and `dist` print it, one line per pinned
 dependency on stderr (`run` prints it only when the build cache misses, so a cached program's output is unchanged).
