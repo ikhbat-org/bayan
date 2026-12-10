@@ -1,0 +1,41 @@
+error BYN2854: `+` does not apply to the C type `c_int`
+
+  11 │         let a = abs(c_int(-5)) + abs(c_int(3))
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`
+
+error BYN2854: `<` does not apply to the C type `c_double`
+
+  12 │         let lt = sin(1.0) < sin(2.0)
+     │                  ^^^^^^^^^^^^^^^^^^^
+     │
+  help: convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`
+
+error BYN2854: `==` does not apply to the C type `c_size`
+
+  13 │         let eq = 1 == i64(abs(c_int(1))) && strlen(c"x") == strlen(c"y")
+     │                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`
+
+error BYN2854: `-` does not apply to the C type `c_int`
+
+  14 │         let neg = -abs(c_int(2))
+     │                   ^^^^^^^^^^^^^^
+     │
+  help: convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`
+
+error BYN2854: `+=` does not apply to the C type `c_int`
+
+  16 │         n += abs(c_int(1))
+     │         ^^^^^^^^^^^^^^^^^^
+     │
+  help: convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`
+
+error BYN2854: `&` does not apply to the C type `c_int`
+
+  17 │         let mask = abs(c_int(7)) & abs(c_int(3))
+     │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`
