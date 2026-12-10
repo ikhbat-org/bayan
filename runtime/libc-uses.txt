@@ -145,6 +145,7 @@ getenv
 getpgrp
 getpid
 getrandom
+getrlimit
 kill
 longjmp
 lstat
