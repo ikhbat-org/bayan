@@ -14,7 +14,7 @@ void main() {
     let xs = List<File>()
     unsafe because "tmpfile returns a stream" {
         let p = tmpfile()
-        let f: File? = null
-        let q: File* = p
+        let File? f = null
+        let File* q = p
     }
 }
