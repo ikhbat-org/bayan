@@ -28,11 +28,12 @@ struct T5Git {
     string stdout
 }
 
-/// `git -C <dir> -c core.fsmonitor=false <args>`, its output bounded (`Io.run` with a timeout keeps a head and tail,
-/// docs/memory-leaks.md rule 4). The repo-locating `GIT_*` variables are removed from its environment, so `dir` is the repo
-/// git inspects, and the dependency's `core.fsmonitor` never runs.
+/// `git --no-replace-objects -C <dir> -c core.fsmonitor=false <args>`, its output bounded (`Io.run` with a timeout keeps a head
+/// and tail, docs/memory-leaks.md rule 4). The repo-locating `GIT_*` variables are removed from its environment, so `dir` is
+/// the repo git inspects, and the dependency's `core.fsmonitor` never runs. `refs/replace/*` never swaps an object git reads.
 T5Git t5Git(string git, at string dir, by in List<string> args) uses alloc, process {
     var all = List<string>()
+    all.append("--no-replace-objects")
     all.append("-C")
     all.append(dir)
     all.append("-c")
@@ -50,6 +51,62 @@ T5Git t5Git(string git, at string dir, by in List<string> args) uses alloc, proc
 
 /// `git -C <dir> a b …` for a literal list.
 T5Git t5GitOf(string git, at string dir, by List<string> args) uses alloc, process => t5Git(git, at: dir, by: in args)
+
+/// `git status --porcelain --ignored -- package.byn src` in `dir`, with every filter the dependency's config names switched off:
+/// `git status` runs a `clean` filter on a file whose stat info changed, so a `filter.<name>` command in the dependency's
+/// `.git/config` would run. `-c filter.<name>.clean=` (and `smudge`, `process`, `required=false`) runs none of them and reads the
+/// bytes as they are. Code -1 when the filter names cannot be read.
+T5Git t5StatusOf(string git, at string dir) uses alloc, process {
+    let listing = t5GitOf(git, at: dir, by: ["config", "--get-regexp", "^filter\\."])
+    if listing.code != 0 && listing.code != 1 {
+        return T5Git { code: -1, stdout: "" }
+    }
+    var all = List<string>()
+    for line in listing.stdout.parts(by: "\n") {
+        let text = $"{line}"
+        let sp = t5DepIndex(text, for: 0x20)
+        let key = sp < 0 ? text : text[0..sp]
+        let dot = t5DepLastIndex(key, for: 0x2E)
+        if dot <= 7 {
+            continue
+        }
+        let name = key[7..dot]
+        for setting in ["clean=", "smudge=", "process=", "required=false"] {
+            all.append("-c")
+            all.append($"filter.{name}.{setting}")
+        }
+    }
+    all.append("status")
+    all.append("--porcelain")
+    all.append("--ignored")
+    all.append("--")
+    all.append("package.byn")
+    all.append("src")
+    return t5Git(git, at: dir, by: in all)
+}
+
+/// The index of the last byte `b` in `text`, or -1.
+i64 t5DepLastIndex(string text, for u8 b) {
+    let t = text.bytes
+    var last: i64 = -1
+    for i in 0..t.length {
+        if t[i] == b {
+            last = i
+        }
+    }
+    return last
+}
+
+/// Whether a `git ls-files -v` listing marks an entry `h` (assume-unchanged) or `S` (skip-worktree): git then reads it as
+/// unchanged whatever its bytes, so every entry must carry the plain `H` tag.
+bool t5DepHiddenEntry(string listing) uses alloc {
+    for line in listing.parts(by: "\n") {
+        let text = $"{line}"
+        continue if text == ""
+        return true if !text.startsWith("H ")
+    }
+    return false
+}
 
 /// Whether `path` is absolute on this host (`/…`, or `C:\…` and `C:/…` on Windows).
 bool t5DepAbsolute(string path) uses alloc => Path.isRooted(path)
@@ -361,9 +418,11 @@ void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> ski
             )
             continue
         }
-        let status = t5GitOf(tool, at: dir, by: ["status", "--porcelain", "--ignored", "--", "package.byn", "src"])
+        let status = t5StatusOf(tool, at: dir)
+        // `update-index --assume-unchanged` or `--skip-worktree` hide an edit from `status`; `ls-files -v` shows the tag.
+        let flags = t5GitOf(tool, at: dir, by: ["ls-files", "-v", "--", "package.byn", "src"])
         // git tracks a link, not what it points at: a link compiles bytes `rev` does not hold.
-        if status.code != 0 || status.stdout != "" || t5DepHasLink(dir) {
+        if status.code != 0 || status.stdout != "" || flags.code != 0 || t5DepHiddenEntry(flags.stdout) || t5DepHasLink(dir) {
             semantics.depReport(
                 ref g,
                 for: .depRevDirty,
