@@ -47811,7 +47811,7 @@ file	07f2e2825795521757d33be2f441c5d7f44e2376	tests/cases/manifest/valid.diag
 file	bdb6a4ad11d2feea74af3f9a2505f4c6d21239cd	tests/cases/new/app.tree
 file	80b4e2004bbbe0c577fe0706b9723bdaac9afce1	tests/cases/new/lib.tree
 file	ec030d73344be829dadd1c20884ec0515e82151a	tests/cases/new/script.tree
-file	db44aa20e86bd634e7a2a1274b7f87c02950f9e0	tests/cases/out/dist.tree
+file	69b158863ecb1e3512bbb852a9dccc2f0658201b	tests/cases/out/dist.tree
 file	1a83e05f54bb8fea25c28cdd6ffe8282c3eef191	tests/cases/out/out.tree
 file	04bf9ce1197b03578343ac6c73df73fa0661e408	tests/cases/out/results-fail.json
 file	f2afb8f176c9738adbfc9ee62d1bf6d50ceb6754	tests/cases/parse/SelfhostParserO3Tests/FieldRulesSplitAsTheCSharpParser-2/expected.ast

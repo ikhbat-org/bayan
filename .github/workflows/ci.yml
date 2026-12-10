@@ -74,6 +74,12 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'other'
         shell: bash
         run: bash scripts/ci/api-index-check.sh && bash scripts/ci/printer-boundary-check.sh && bash scripts/ci/libc-inventory-check.sh && bash scripts/ci/inventory-check.sh
+      # scripts/release/peak-rss.sh reads the peak from /usr/bin/time (GNU time) when present; a process faster than its first
+      # 10 ms sample has no other peak (run 48421472770).
+      - name: Install GNU time
+        if: runner.os == 'Linux'
+        shell: bash
+        run: command -v /usr/bin/time || { sudo apt-get update -q && sudo apt-get install -y -q time; }
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it. Windows has no cc, so zig builds stage 0.
       - name: Install zig
         shell: bash
