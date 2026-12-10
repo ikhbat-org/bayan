@@ -17,6 +17,29 @@ One entry per working session, added at the end of the session. Entries are kept
   side decided how they combine); the brief's `run/io-start` selector matches no case. Linux only: runtime/tests 46 ok,
   `interrupt:` 7, `run/` 607, `emit/`, `emit-c/` pass; 62 `cli/` failures are this host's (root, no zig), same on dev.
   macOS and wp1 runs owed.
+- **2026-12-10 — Plan 021 T4 finished: MCP audit and the `bayan mcp` shim (`feat/mcp-driver-shim`, tasklist T22).**
+  Brief `docs/handoffs/2026-12-10-1430-mcp-finish.md`. Audit of every T4 sub-bullet against `tools/mcp/`: all hold; the one
+  untested part, the server's `bayan`-on-PATH child lookup with `BAYAN_EXE` unset, got the `child-on-path` session (a
+  `bayan-on-path` marker in `replay.sh`). The brief's premise did not hold: the driver has no `bayan lsp` lookup to copy, no exec
+  and no stdout flush (Q1328). Conservative pick: `src/driver/mcp.byn` runs `$BAYAN_MCP`, else `bayan-mcp` on PATH, through
+  `Io.start`, relaying stdio in three fibers (a `CancelSource` stops the stdin feed once the server exits); an empty stderr write
+  flushes each reply. Not found: usage error, exit 2. `bayan help mcp` is marked experimental; the top-level help stays 28 lines.
+  `cli/McpShimTests/` (3 cases, EXPORT.tsv row, FREEZE.tsv rewritten by `freeze-check.sh --write`); `replay.sh --driver` runs every
+  session through the shim after a live check (a reply while stdin is open). Results (linux x64): replay 28/28, `--driver` 28/28,
+  bound 1,980 KB / 3,696 KB, 13 test blocks, 3 cli cases, 6 `help:` blocks, `replay.test.sh` ok. Break-checks: server fallback
+  renamed fails `child-on-path`; not-found exit 1 fails 2 cli cases; no flush fails the live check.
+- **2026-12-10 — Float engine F0 inventory and F1 oracles (`feat/float-f0-f1`).**
+  Per `docs/handoffs/2026-12-10-1450-float-f0-f1.md`. New `docs/float.md`: 5 float text paths, libc on format
+  (`snprintf`/`strtod`, process locale) and parse (`strtod_l`/`strtof_l`, "C" locale); no `BigInt`, `bitcast`, clz or
+  wide multiply in Bayān yet. F1: `tools/float/check.byn` (driver), `tests/float/oracle/exact-parse.sh` (exact bc
+  oracle), `oracle.zig` (written, not run: ziglang.org is blocked from the session, so no Zig is pinned), corpus of
+  1283 parse vectors + 66 rejections + 200k f64 / 100k f32 random, `tests/float/literals.sh`; one command
+  `sh tests/float/run.sh`. Findings F1-1..F1-5 (non-shortest output at 46 f64 / 3 f32 powers of two and one f32
+  double-rounding trap; f32 literals round twice, 94/1083; `digits:` rounds a rounded product; `digits:` on f32 prints
+  f64 digits) with reproducers in `tests/float/known/`; no engine code or golden changed. Draft revisions 0030–0033
+  (F-R1..F-R4); header docs now read `Revisions applied: 0001–0033` (drafts count, as 0026/0027 do). Not done: Zig
+  run, de_DE locale run (not installed), exhaustive f32, `digits:` exact oracle. `scripts/ci/env.test.sh` fails on this
+  box on the base commit too (zig cache chmod), unrelated.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**
   Text only, per `docs/handoffs/2026-12-10-1500-callbacks-pathdeps-spec-text.md`.
@@ -139,6 +162,9 @@ One entry per working session, added at the end of the session. Entries are kept
   - `conversions.byn`: `CancelSource` is unique (BYN2780 on a copy); `share()` needs `builtins.byn` (Q-W1B-7). `binder3.byn`: `provide io:` takes an `Io` value (checked, not kept). Parser: BYN1085 `spawn { … }` with a fix-it.
   - Pre-existing fixed: `effects-027.test.byn` wasm32 test missed `check()`. Seen, not fixed: zero-argument `Io.Blocking()`/`Io.Simulated()` report BYN2220.
   - Open (handoff Questions Q-W1B-1..9): diagdocs.byn regeneration, BYN1085 in the driver's golden codes list (`parse/.../CodesMatchDiagnosticCodes` fails until then), T102's trap, `share()`.
+- **2026-12-09 — spec 020 T13b: the docs group as its own uncached part (cloud session, `claude/autocompact-250000-fqu4d6`).**
+  - The shell side was on `dev` from worker commit 849021b40; this session ran its Bayān side and closed the gaps. `tools/selfhost/result-cache.byn` gains the block "the tree's never row for docs bars it: lookup docs is a barred miss and store docs records nothing (T13b)"; `scripts/test.test.sh` gains the macOS default (docs skipped, a caller's `fast docs` still split out), the Windows docs skip row and line, and a check that no docs-group file is a repo test (no test runs twice). Each break-tested.
+  - Runs (Linux container, root): test.test.sh all passed; result-cache.byn 137 of 139 (two chmod-000 cases that cannot fail as root); `test.sh` docs part pass with cache off and on, `lookup docs` a barred miss, two cache-on `--only docs` runs both ran it. Part lines, decisions D020-1 to D020-3 and what wp1 and mb1 still owe: `docs/handoffs/2026-12-09-ccc-020-t13b-docs-part.md`. T13b ticked; its words dropped from `work/todo.md`.
 
 - **2026-12-06 — plan 028 W1fix follow-up: a narrowed `take()` returns the payload (`worker-take-payload`).**
   - Owner rulings (work/todo.md, "Plan 028 W1fix follow-up (0.5)"): BYN2247 is dropped for `take()` on a narrowed optional everywhere. `t21BindValueMember` (express2.byn) marks the rebound `BBuiltinGroup` `narrowed`; the call (calls.byn) wraps the `T?` result in a `.narrow` conversion, so it has type `T` and lowers to `.value` with no check. Un-narrowed `take()` keeps `T?`; `xs.take() ?? []` on a narrowed `xs` warns BYN2248.
@@ -1275,3 +1301,16 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 ## 2026-12-10 (ccc: review of 029-interrupt)
 - Independent review of `4df7f1581c..7ab3273322` (029 T5, T6, T9): 0 HIGH, 1 MEDIUM, 8 LOW. The MEDIUM: grace by depth was tested at depth 0 only; a wrong step or depth-6 rule passed `runtime/tests`. Fixed with checks at depths 3, 5 and 6 (4e6827ea5), break-checked. The LOWs are in `work/todo.md`; the result and open points are in `docs/handoffs/2026-12-10-ccc-review-029-interrupt-result.md`. runtime/tests 20 ok / 0 failed / 15 skipped; `interrupt:` driver blocks 7 passed; `run/rt-internal-run-group` passed.
+## 2026-12-10 (cloud: review of 020 T13b)
+- Reviewed 4df7f1581c..8dc6494515 (and the 849021b40 shell side it ticks). 2 MEDIUM fixed: `quick` groups made the scripts part, which then runs docs, cacheable (a818a4d16); test.test.sh now fails when a docs-group file is also in unix or slow (63901a1e4). 4 LOWs to work/todo.md. Result: docs/handoffs/2026-12-10-ccc-review-020-t13b-result.md.
+
+## 2026-12-10 — lib/std review LOWs (`fix/lows-std`)
+
+- Went through the 17 open `work/todo.md` lines naming `lib/std/`. Fixed, each with a test that fails before the fix: `std.path` glob nested-brace memory (one pattern with removed ranges, not a copy per level) and the quadratic unclosed-`{` scan; `fs.glob` insertion sort replaced by `List.sort`; `fs.test.byn` early returns turned into failures and the realPath row taken from the work dir's real path (it failed with `$BAYAN_SCRATCH_DIR` under a link); the locked-directory glob test checks chmod's status. The `r--` entry skip and the non-UTF-8 real path skip are documented in `glob`'s doc comment. `src/semantics/stdsource.byn` regenerated from lib/std; bootstrap not regenerated.
+- Not reproducible: the regex `[[:a]b:]` line (Go rejects it too) and the CliMemoryBoundsTests row (C#, removed in 019b). Left open: budgets and skip reporting (no channel in `glob`'s result), the locked-dir restore and test skips (runner), the formatter, BYN2014 on a std dir, `importsStdTime`, the JsonError split, the evals note, and the shared brace scan (needs a public std.path API).
+- Tests: lib/std fs 17, path 68, regex 107, json 96, encoding 32, time 3, all passing; golden `diag/style-imports-qualified*` (5), `run/std-` (1), `emit/` (1) pass with the rebuilt driver; `scripts/ci/std-source.test.sh` ok.
+
+## 2026-12-10 — main fiber gets the thread-stack size
+
+- Any `spawn` made `main` run on a 1 MiB `BYN_FIBER_STACK` fiber, so deep recursion that works without `spawn` died with SIGBUS (tmp/mcp-land/debug.out). The runtime gains `byn_fiber_create_sized`, `byn_fiber_main_stack` (RLIMIT_STACK soft limit when finite and above 1 MiB, the image's stack reserve on Windows, else 8 MiB) and `byn_sched_spawn_main`, which `program.byn` now emits for `main`. Each fiber keeps its size; only 1 MiB stacks go to the cache, a main-size stack is unmapped (Windows: deleted). Spawned fibers keep 1 MiB.
+- New case `run/fiber-main-stack-deep` (256 x 8 KiB frames with an uncalled `spawn`) prints 256 and exits 0; with HEAD's runtime and call site it exits 138. Fiber/spawn/scope/channel/child run cases (75) and `runtime/tests/run.sh` pass on macOS arm64; the runtime compiles for x86_64-windows-gnu, x86_64-linux-gnu and the Fil-C stub path. bootstrap/ not regenerated.

@@ -684,7 +684,7 @@ bool byn_rt_flock_holds_on(int64_t f_type);
 
 /* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
 
-/* A fiber: its own 1 MiB stack, run by switching to it from the thread or another fiber of the same thread. On
+/* A fiber: its own 1 MiB stack (main's: the thread's stack size, byn_fiber_main_stack), run by switching to it from the thread or another fiber of the same thread. On
  * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
  * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
  * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
@@ -697,6 +697,11 @@ typedef void byn_fiber_fn(void* arg);
 /* A fiber that runs fn(arg) when first switched to; the calling fiber (or the thread) is its creator. When fn
  * returns the fiber is done and control goes back to the creator. */
 byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg);
+/* byn_fiber_create with a stack of `size` bytes; only 1 MiB stacks go to the cache. */
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size);
+/* The thread-stack size main's fiber gets: the RLIMIT_STACK soft limit (on Windows the image's stack reserve) when
+ * finite and above 1 MiB, else 8 MiB. */
+size_t byn_fiber_main_stack(void);
 /* Suspends the running fiber (or the thread) and resumes `to`, which must not be done. */
 void byn_fiber_switch(byn_fiber* to);
 /* Suspends the running fiber and resumes its creator. */
@@ -717,6 +722,8 @@ void* byn_fiber_guard(const byn_fiber* f);
 /* Queues a new fiber that runs fn(arg); it runs once byn_sched_run reaches it. When fn returns the fiber finishes
  * and the scheduler destroys it. */
 byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg);
+/* byn_sched_spawn with a byn_fiber_main_stack() stack, for the program's `main`. */
+byn_fiber* byn_sched_spawn_main(byn_fiber_fn* fn, void* arg);
 /* Puts the running fiber at the back of the ready queue and runs the next one. Returns 0, or BYN_STATUS_CANCELED
  * when a cancel is pending (then without parking). Panics outside a scheduled fiber. */
 uint32_t byn_sched_yield(void);

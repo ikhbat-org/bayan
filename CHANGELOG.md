@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- `bayan mcp [--root <dir>] [--allow-write]` (experimental) runs the MCP server `bayan-mcp` (`$BAYAN_MCP`, else `bayan-mcp` on `PATH`) over stdio; exit 2 when it is not found. `bayan help mcp` describes it.
+||||||| 592196e58e
+### Fixed
+- `std.path` `Glob.matches` (and `fs.glob`): nested `{…}` groups no longer copy the pattern once per level (4,000 nested groups: under 16 MB where they took about 320 MB), a run of unclosed `{` is scanned once instead of once per `{`, and `fs.glob` sorts its result in O(n log n). The `fs.glob` doc comment now says which directories and entries it skips without reporting them.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
@@ -48,6 +54,7 @@
 
 ### Changed
 - A plain `import std.regex` makes the module's own public types usable bare: `Regex.parse(p)`, `Base64.encode(b)`, `Glob.matches(…)`. Functions and constants stay qualified, `regex.Regex` stays legal, and `import m as x` brings in nothing bare. Lookup order: type parameters, own module, core, plain imports. A name two imports export is an error only where it is written bare (BYN2035). The opt-in lint `imports.qualified` (BYN1085) reports bare imported types and `bayan fix` qualifies them (plan 027).
+- A `BAYAN_CC` whose first word is a relative path with a directory part (`./cc`, `scripts/cc-wrap.sh`) is refused by `build`, `run`, `test` and `doctor` with exit 4: it broke builds started from another directory and its changes did not invalidate the program cache. Give an absolute path or a command name found on PATH; the C# compiler accepted it. A compiler found through a relative `PATH` entry (`.`, `bin`) is now an absolute path.
 
 ### Known limits
 - Revision 0027 concurrency is spec text and parsing only: a program that uses `scope`, `shield` or `spawn` parses but does not build yet.

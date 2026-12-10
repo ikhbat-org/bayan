@@ -71,7 +71,7 @@ matters, run `bayan build` first or read `--diagnostics json`.
 /// The commands `commandHelp` describes.
 List<string> helpCommands() uses alloc => [
     "new", "init", "build", "run", "test", "check", "types", "features", "mutate", "lex", "parse", "format", "fix", "audit",
-    "explain", "doctor", "clean", "cache", "dist",
+    "explain", "doctor", "clean", "cache", "dist", "mcp",
 ]
 
 /// The lines of `text`, split at each LF.

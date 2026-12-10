@@ -89,7 +89,7 @@ test "copy-onto-itself-fails-invalid-input" {
         assert copied($"{work}/link.txt", to: file) == "invalidInput"
         assert copied(file, to: $"{work}/link.txt") == "invalidInput"
     }
-    let text = Io.readText(file) catch { return }
+    let text = Io.readText(file) catch { panic("read of the kept file failed") }
     assert text == "kept"
 }
 
@@ -101,9 +101,9 @@ test "copy-has-a-new-write-time" {
     let old: i64 = 978307200000000000
     assert stamped(file, to: old) == "ok"
     assert copied(file, to: $"{work}/copy.txt") == "ok"
-    let source = Fs.modified(file) catch { return }
+    let source = Fs.modified(file) catch { panic("Fs.modified of the source failed") }
     assert source.nanos == old
-    let copy = Fs.modified($"{work}/copy.txt") catch { return }
+    let copy = Fs.modified($"{work}/copy.txt") catch { panic("Fs.modified of the copy failed") }
     let age = Time.now().nanos - copy.nanos
     // Written within a minute of now.
     assert age > -60000000000
@@ -148,8 +148,9 @@ test "real-path-matches-dotnet" {
     if !link($"{work}/l2", to: "real.txt") { return }
     assert link($"{work}/l1", to: "l2")
     assert link($"{work}/loop", to: "loop")
-    // A chain of links resolves to the file it ends at.
-    assert resolved($"{work}/l1") == Path.fullPath($"{work}/real.txt")
+    // A chain of links resolves to the file it ends at, under the real path of `work` (a link above it, in the working
+    // directory or `$BAYAN_SCRATCH_DIR`, resolves too, where `Path.fullPath` keeps it).
+    assert resolved($"{work}/l1") == $"{resolved(work)}/real.txt"
     // A missing path is notFound; a link cycle fails.
     assert resolved($"{work}/missing") == "notFound"
     assert resolved($"{work}/loop") == "fail"

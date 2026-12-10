@@ -1,0 +1,7 @@
+#!/usr/bin/env bayan
+// Finding F1-4 (docs/float.md#findings): `{x, digits: n}` rounds x * 10^n, an f64 product that is itself rounded,
+// so a value just below a decimal half rounds up. 0.15 is 0.1499999999999999944…, 2.55 is 2.54999999999999982…
+// Expected under either tie rule (F-R1): 0.1 and 2.5. Path: src/emitter/cprint/func.byn bynh_w_digits.
+void main() {
+    print($"{0.15, digits: 1} {2.55, digits: 1} {1.005, digits: 2} {0.285, digits: 2}")
+}

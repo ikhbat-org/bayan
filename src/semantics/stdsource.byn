@@ -280,7 +280,7 @@ test "copy-onto-itself-fails-invalid-input" {
         assert copied($"{work}/link.txt", to: file) == "invalidInput"
         assert copied(file, to: $"{work}/link.txt") == "invalidInput"
     }
-    let text = Io.readText(file) catch { return }
+    let text = Io.readText(file) catch { panic("read of the kept file failed") }
     assert text == "kept"
 }
 
@@ -292,9 +292,9 @@ test "copy-has-a-new-write-time" {
     let old: i64 = 978307200000000000
     assert stamped(file, to: old) == "ok"
     assert copied(file, to: $"{work}/copy.txt") == "ok"
-    let source = Fs.modified(file) catch { return }
+    let source = Fs.modified(file) catch { panic("Fs.modified of the source failed") }
     assert source.nanos == old
-    let copy = Fs.modified($"{work}/copy.txt") catch { return }
+    let copy = Fs.modified($"{work}/copy.txt") catch { panic("Fs.modified of the copy failed") }
     let age = Time.now().nanos - copy.nanos
     // Written within a minute of now.
     assert age > -60000000000
@@ -339,8 +339,9 @@ test "real-path-matches-dotnet" {
     if !link($"{work}/l2", to: "real.txt") { return }
     assert link($"{work}/l1", to: "l2")
     assert link($"{work}/loop", to: "loop")
-    // A chain of links resolves to the file it ends at.
-    assert resolved($"{work}/l1") == Path.fullPath($"{work}/real.txt")
+    // A chain of links resolves to the file it ends at, under the real path of `work` (a link above it, in the working
+    // directory or `$BAYAN_SCRATCH_DIR`, resolves too, where `Path.fullPath` keeps it).
+    assert resolved($"{work}/l1") == $"{resolved(work)}/real.txt"
     // A missing path is notFound; a link cycle fails.
     assert resolved($"{work}/missing") == "notFound"
     assert resolved($"{work}/loop") == "fail"
@@ -357,24 +358,22 @@ const maxDepth: i64 = 64
 /// The files whose path matches `pattern` (`**`, `*`, `?`, `[…]`, `{a,b}` as `Glob.matches` reads them), sorted by byte
 /// order, written with `/` separators and starting as `pattern` does. Directories are walked but not listed; a base
 /// directory that is missing or unreadable gives an empty list, and a directory below it that cannot be read is
-/// skipped. Directory links are followed, except one back to a directory being walked (an ancestor). Names starting with `.` are listed and dot-directories
+/// skipped, as is one whose real path is not UTF-8; neither is reported. An entry whose kind cannot be read (in a
+/// directory that can be listed but not searched, mode `r--`) is taken for a directory and skipped, so a file there is
+/// not listed. Directory links are followed, except one back to a directory being walked (an ancestor). Names starting with `.` are listed and dot-directories
 /// are entered, as any other name (the Go and Rust rule); a caller that wants them hidden filters the result. A
 /// pattern with `**` or `{` is walked 64 directory levels below its base directory; matches deeper than that are not
 /// returned.
 public List<string> glob(string pattern) uses fs, alloc {
     var found = List<string>()
     collect(pattern, to: ref found)
-    var j = 0
-    while j < found.length {
-        var k = j
-        while k > 0 && found[k] < found[k - 1] {
-            let t = found[k]
-            found[k] = found[k - 1]
-            found[k - 1] = t
-            k -= 1
-        }
-        j += 1
-    }
+    return sortedUnique(ref found)
+}
+
+/// `found` sorted by byte order (`List.sort`, O(n log n) where an insertion sort was O(n²) on input out of order), each
+/// path once; `found` is left sorted.
+List<string> sortedUnique(ref List<string> found) uses alloc {
+    found.sort()
     var kept = List<string>()
     for f in found {
         if kept.length == 0 || kept[kept.length - 1] != f {
@@ -568,13 +567,24 @@ test "glob skips a directory it cannot read, and does not list it" {
     Io.createDirectory(locked) catch { assert false }
     touch(root, at: "a.byn")
     touch(locked, at: "b.byn")
-    let lock: string[2] = ["-c", $"chmod 000 {locked}"]
+    let lock = chmod("000", at: locked)
     // No `sh` (Windows): nothing to test.
-    let _ = Io.run("sh", lock.span) catch { return }
-    let found = unreadable(locked) ? joined(glob($"{root}/**/*.byn")) : $"{root}/a.byn"
-    let unlock: string[2] = ["-c", $"chmod 755 {locked}"]
-    let _ = Io.run("sh", unlock.span) catch { panic("chmod 755 failed") }
-    assert found == $"{root}/a.byn"
+    return if lock < 0
+    // Nothing that can fail runs between the lock and the unlock. Root (or a chmod with no effect, MSYS) still reads
+    // the directory, and the block then checks only the two chmod statuses.
+    let denied = unreadable(locked)
+    let found = denied ? joined(glob($"{root}/**/*.byn")) : ""
+    let unlock = chmod("755", at: locked)
+    assert lock == 0
+    assert unlock == 0
+    assert !denied || found == $"{root}/a.byn"
+}
+
+/// The exit status of `chmod mode path` run by `sh`; -1 when there is no `sh`.
+i64 chmod(string mode, at string path) uses fs, alloc, process {
+    let args: string[2] = ["-c", $"chmod {mode} {path}"]
+    let r = Io.run("sh", args.span) catch { return -1 }
+    return r.exitCode
 }
 
 /// Whether listing `dir` fails (false when running as root, which reads it anyway).
@@ -654,6 +664,23 @@ test "the walk depth counts the `/` after the base, not those in it" {
     assert depthOf("a/b/*/x/*.byn") == 3
     assert depthOf("*.byn") == 1
     assert depthOf("a/**/*.byn") == maxDepth
+}
+
+test "the found paths are sorted in O(n log n), not O(n²), when they come out of order (`{z,…,a}` alternatives)" {
+    var found = List<string>()
+    var i = 200000
+    while i > 0 {
+        found.append($"d/{1000000 + i}.byn")
+        found.append($"d/{1000000 + i}.byn")
+        i -= 1
+    }
+    let kept = sortedUnique(ref found)
+    assert kept.length == 200000
+    assert kept[0] == "d/1000001.byn"
+    assert kept[199999] == "d/1200000.byn"
+    for k in 1..kept.length {
+        assert kept[k - 1] < kept[k]
+    }
 }
 """
 
@@ -1518,68 +1545,203 @@ public struct Glob {
     public static bool matches(string pattern, for string path) uses alloc {
         using let arena = Arena()
         provide allocator: arena {
-            return expandMatches(pattern, for: path, from: 0)
+            var removed = List<i64>()
+            return expandMatches(pattern, for: path, from: 0, through: ref removed)
         }
     }
 }
 
-/// Whether `pattern`, with its first closed `{a,b}` group (found from `scan`, outside any `[...]`; an unclosed `{` is skipped)
-/// replaced by each option in turn and expanded again until no group is
-/// left, matches `path`. Each option is built and tried in an arena freed before the next, so memory grows with the
-/// nesting depth, not the number of alternatives; an option whose leading literal text is not where `path` starts is
-/// not expanded further.
-bool expandMatches(string pattern, for string path, from i64 scan) uses alloc {
-    var open = -1
-    var close = -1
-    var starts = List<i64>()
-    var i = scan
-    while i < pattern.length && open < 0 {
-        let b = pattern.bytes[i]
-        if b == '[' && classEnd(pattern, at: i) > 0 {
-            i = classEnd(pattern, at: i)
-        } else if b == '{' {
-            var depth = 0
-            var k = i
-            starts = List<i64>()
-            starts.append(i)
-            while k < pattern.length && close < 0 {
-                let c = pattern.bytes[k]
-                if c == '[' && classEnd(pattern, at: k) > 0 {
-                    k = classEnd(pattern, at: k)
-                    continue
-                }
-                if c == '{' {
-                    depth += 1
-                } else if c == '}' {
-                    depth -= 1
-                    if depth == 0 { close = k }
-                } else if c == ',' && depth == 1 {
-                    starts.append(k)
-                }
-                k += 1
-            }
-            if close >= 0 { open = i }
-            i += 1
-        } else {
-            i += 1
+/// Whether `pattern` without the byte ranges in `removed` (pairs `from, to`: the groups already expanded, each cut down to
+/// one option), with its first closed `{a,b}` group at or after `scan` (an index of `pattern`; outside any `[...]`; an
+/// unclosed `{` is skipped) replaced by each option in turn and expanded again until no group is left, matches `path`.
+/// An option is two ranges pushed on `removed` and popped after it is tried; the text is rebuilt for each step in an arena
+/// freed before the next, so memory grows with the pattern's length plus its nesting depth, not their product. A text
+/// whose leading literal text is not where `path` starts is not expanded further. The group is found in one pass, so a
+/// run of unclosed `{` costs linear time.
+bool expandMatches(string pattern, for string path, from i64 scan, through ref List<i64> removed) uses alloc {
+    let step = locate(pattern, for: path, from: scan, by: removed)
+    return step.hit if step.open < 0
+    for k in 0..step.options {
+        // Option 0's bounds come with the group, so a group of one option (nested `{{…}}`) rebuilds the text once.
+        let from = k == 0 ? step.open : delimiterOf(pattern, by: removed, for: step, at: k)
+        let to = k == 0 ? step.first : delimiterOf(pattern, by: removed, for: step, at: k + 1)
+        removed.append(step.open)
+        removed.append(from + 1)
+        removed.append(to)
+        removed.append(step.close + 1)
+        let hit = expandMatches(pattern, for: path, from: step.open, through: ref removed)
+        for _ in 0..4 {
+            let _ = removed.removeLast()
         }
-    }
-    if close < 0 {
-        var failed = List<bool>()
-        return matchFrom(pattern, from: 0, for: path, at: 0, through: ref failed)
-    }
-    starts.append(close)
-    let head = pattern[0..open]
-    let tail = pattern[close + 1..pattern.length]
-    for k in 0..(starts.length - 1) {
-        let option = pattern[starts[k] + 1..starts[k + 1]]
-        using let arena = Arena()
-        provide allocator: arena {
-            let next = $"{head}{option}{tail}"
-            if literalFits(next, for: path) && expandMatches(next, for: path, from: open) { return true }
-        }
+        return true if hit
     }
     return false
+}
+
+/// The first closed `{a,b}` group of a pattern, as indexes of the pattern: `open` at its `{`, `close` at its `}`, `first`
+/// at the `,` or `}` that ends its first option, `options` the number of options. `open` is -1 when there is none, and
+/// `hit` then says whether the text matched.
+struct Group {
+    i64 open
+    i64 close
+    i64 first
+    i64 options
+    bool hit
+}
+
+/// The first closed group of `pattern` without `removed`, at or after `scan`; when there is none (or the leading literal
+/// text does not fit `path`), whether that text matches `path`.
+Group locate(string pattern, for string path, from i64 scan, by List<i64> removed) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        var at = List<i64>()
+        let text = kept(pattern, by: removed, to: ref at)
+        return Group { open: -1, close: -1, first: -1, options: 0, hit: false } unless literalFits(text, for: path)
+        var from = 0
+        while from < text.length && indexIn(at, at: from) < scan {
+            from += 1
+        }
+        let open = firstGroup(text, from: from)
+        if open < 0 {
+            var failed = List<bool>()
+            let hit = matchFrom(text, from: 0, for: path, at: 0, through: ref failed)
+            return Group { open: -1, close: -1, first: -1, options: 0, hit: hit }
+        }
+        let group = shapeOf(text, from: open)
+        return Group {
+            open: indexIn(at, at: open),
+            close: indexIn(at, at: group.close),
+            first: indexIn(at, at: group.first),
+            options: group.options,
+            hit: false,
+        }
+    }
+}
+
+/// The closed group whose `{` is at `open` in `text`, its fields as indexes of `text`, in one pass.
+Group shapeOf(string text, from i64 open) {
+    var depth = 0
+    var first = -1
+    var options = 1
+    var k = open
+    while k < text.length {
+        let c = text.bytes[k]
+        if c == '[' && classEnd(text, at: k) > 0 {
+            k = classEnd(text, at: k)
+            continue
+        }
+        if c == '{' {
+            depth += 1
+        } else if c == '}' {
+            depth -= 1
+        }
+        if depth == 0 || (c == ',' && depth == 1) {
+            if first < 0 { first = k }
+            if depth == 0 { return Group { open: open, close: k, first: first, options: options, hit: false } }
+            options += 1
+        }
+        k += 1
+    }
+    return Group { open: -1, close: -1, first: -1, options: 0, hit: false }
+}
+
+/// Delimiter `index` of `group` in `pattern` without `removed` (as `delimiterIn` counts them), as an index of `pattern`.
+i64 delimiterOf(string pattern, by List<i64> removed, for Group group, at i64 index) uses alloc {
+    using let arena = Arena()
+    provide allocator: arena {
+        var at = List<i64>()
+        let text = kept(pattern, by: removed, to: ref at)
+        var open = 0
+        while indexIn(at, at: open) != group.open {
+            open += 1
+        }
+        return indexIn(at, at: delimiterIn(text, from: open, at: index))
+    }
+}
+
+/// Delimiter `index` of the closed group whose `{` is at `open` in `text`: 0 is the `{`, then each `,` outside a nested
+/// group or `[...]`, then the `}`; -1 past the `}`.
+i64 delimiterIn(string text, from i64 open, at i64 index) {
+    var depth = 0
+    var n = 0
+    var k = open
+    while k < text.length {
+        let c = text.bytes[k]
+        if c == '[' && classEnd(text, at: k) > 0 {
+            k = classEnd(text, at: k)
+            continue
+        }
+        if c == '{' {
+            depth += 1
+        } else if c == '}' {
+            depth -= 1
+        }
+        if k == open || depth == 0 || (c == ',' && depth == 1) {
+            return k if n == index
+            return -1 if depth == 0
+            n += 1
+        }
+        k += 1
+    }
+    return -1
+}
+
+/// `pattern` without the byte ranges in `removed` (pairs `from, to`, which may overlap), with the index in `pattern` of
+/// each byte kept appended to `at` (nothing appended when `removed` is empty: `pattern` itself, read by `indexIn`).
+string kept(string pattern, by List<i64> removed, to ref List<i64> at) uses alloc {
+    return pattern if removed.length == 0
+    var cover = List<i64>()
+    for _ in 0..(pattern.length + 1) {
+        cover.append(0)
+    }
+    var r = 0
+    while r < removed.length {
+        cover[removed[r]] += 1
+        cover[removed[r + 1]] -= 1
+        r += 2
+    }
+    var sb = StrBuf()
+    var depth = 0
+    var run = -1
+    for i in 0..pattern.length {
+        depth += cover[i]
+        if depth == 0 {
+            at.append(i)
+            if run < 0 { run = i }
+        } else if run >= 0 {
+            sb.append(pattern[run..i])
+            run = -1
+        }
+    }
+    if run >= 0 { sb.append(pattern[run..pattern.length]) }
+    return sb.finish()
+}
+
+/// The index in the pattern of byte `i` of the text `kept` made with the indexes `at`.
+i64 indexIn(List<i64> map, at i64 i) => map.length == 0 ? i : map[i]
+
+/// The `{` of the first closed group of `text` at or after `scan`, outside any `[...]`, or -1. Each `{` is pushed and
+/// popped by the `}` that closes it; the first closed group is the lowest `{` popped, final once the stack is empty.
+i64 firstGroup(string text, from i64 scan) uses alloc {
+    var open = -1
+    var pending = List<i64>()
+    var i = scan
+    while i < text.length {
+        let b = text.bytes[i]
+        if b == '[' && classEnd(text, at: i) > 0 {
+            i = classEnd(text, at: i)
+            continue
+        }
+        if b == '{' {
+            pending.append(i)
+        } else if b == '}' && pending.length > 0 {
+            let o = pending.removeLast()
+            if open < 0 || o < open { open = o }
+            if pending.length == 0 { break }
+        }
+        i += 1
+    }
+    return open
 }
 
 /// Whether the text of `pattern` before its first `*`, `?`, `[` or `{` is where `path` starts.
@@ -1816,6 +1978,13 @@ test "a run of `*` or `**/` that cannot match fails in polynomial time" {
     assert Glob.matches($"{"**/".repeated(20)}b", for: $"{"a/".repeated(25)}b")
 }
 
+test "a run of unclosed `{` is scanned once, not once per `{` (quadratic: minutes at this length)" {
+    let open = "{".repeated(500000)
+    assert Glob.matches(open, for: open)
+    assert !Glob.matches(open, for: "x")
+    assert Glob.matches($"{open}{"[}]"}", for: $"{open}{"}"}")
+}
+
 test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert !Glob.matches("{a,b}".repeated(40), for: "x")
     assert Glob.matches("{a,b}".repeated(40), for: "ab".repeated(20))
@@ -1854,6 +2023,20 @@ test "matching many paths keeps nothing per call (audit 0.4.0 mediums review: th
     let grown = globResidentKb() - before
     print($"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB") if grown >= 40 * 1024
     assert grown < 40 * 1024
+}
+
+test "nested `{…}` groups keep one copy of the pattern, not one per level (audit 0.4.0 13 #2, the quadratic half)" {
+    return if Target.os == "windows"
+    let n = 4000
+    let pattern = $"{"x{".repeated(n)}a{"}".repeated(n)}"
+    let path = $"{"x".repeated(n)}a"
+    let before = globResidentKb()
+    assert Glob.matches(pattern, for: path)
+    assert !Glob.matches(pattern, for: $"{path}b")
+    let grown = globResidentKb() - before
+    // One copy per level is about 4000 * 12000 bytes, 46 MB, for each call.
+    print($"{n} nested groups grew the resident set by {grown} KB") if grown >= 16 * 1024
+    assert grown < 16 * 1024
 }
 """
 

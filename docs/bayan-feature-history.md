@@ -164,6 +164,14 @@ Design sources:
     Why: §6.1 stated one precedence and the parser used another (user: keep the parser, Q1).
   - `0024-numeric-conversions-and-dec.md`: §6.2 enumerates every numeric conversion pair, single-rounding rule, float-to-integer saturation and `tryFrom`, and `dec` conversions (BYN2206 on `dec(x)` for floats).
     Why: numeric pairs and rounding were unenumerated, and `dec` conversions were unspecified.
+  - `0030-float-digits.md` (draft): §6.6, `{x, digits: n}` on floats is the exact binary value rounded once to n fractional digits, ties to even, always fixed, sign kept.
+    Why: §6.6 named `digits:` without defining it for floats; the float engine handoff (F-R1) and `docs/float.md` F1-4, F1-5.
+  - `0031-float-case.md` (draft): §6.6, `case: .upper` on floats uppercases every letter.
+    Why: `case:` on floats was undefined (float engine handoff F-R2).
+  - `0032-float-notation.md` (draft): §6.6, no notation option for floats for now (parked).
+    Why: Zig exposes one; no Sūq use yet (float engine handoff F-R3).
+  - `0033-float-parse-guarantees.md` (draft): §6.2, `tryParse` has no length limit, runs in linear time, does not allocate, keeps `±0` and rounds f32 once.
+    Why: make the parse DoS bound part of the contract (float engine handoff F-R4).
 
 ### §7. Statements
 

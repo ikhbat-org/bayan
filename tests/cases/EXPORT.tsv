@@ -1,5 +1,6 @@
 class	kind	tests	cases	reason
 BuiltinResultsTests	sem	13	13	
+CcRelativeTests	cli	1	1	
 CollectionLiteralTests	emit-c	3	3	
 DiagnosticRendererTests	cli	19	19	
 DynRefEmitTests	emit-c	3	3	
@@ -17,6 +18,7 @@ L013DirectAndIndirectCallsAgreeTests	cli	2	96
 LambdaEmitTests	emit-c	2	2	
 MapKeyEmitTests	emit-c	5	5	
 MapKeyLawTests	cli	13	26	
+McpShimTests	cli	0	3	added after csharp-final (plan 021 T4, T22): `bayan help mcp` and the not-found usage error of the `mcp` shim (src/driver/mcp.byn); no C# counterpart
 MutatorTests	cli	17	17	
 SelfhostDefaultJsonCountTests	cli	1	1	
 SelfhostDefaultP2Tests	sem	3	1014	
