@@ -1,4 +1,4 @@
-// Revision 0028 item 6: `I.saturatingFrom(x)` converts a float; an integer operand is BYN2206 (Q1328), and it takes one
+// Revision 0028 item 6: `I.saturatingFrom(x)` converts a float; an integer operand is BYN2206 (Q1330), and it takes one
 // argument.
 let n: i64 = 300
 let a = u8.saturatingFrom(n)
