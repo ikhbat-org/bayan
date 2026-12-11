@@ -1,0 +1,6 @@
+Package {
+    name: "local/workers-demo",
+    version: "0.1.0",
+    kind: .app,
+    workers: Workers { io: 3, compute: 2, blocking: 5 },
+}
