@@ -97,6 +97,7 @@ reserved range, not past the highest file.
 | L051–L058 | 028 units, Duration, Uptime | proposed, owner enacts |
 | L059–L065 | 027 concurrency | proposed 2026-12-03 (T2), owner enacts |
 | L073–L075 | laws register rework | proposed 2026-12-07 (effect soundness, borrow soundness, bounded input nesting), owner enacts |
+| L076–L079 | 031 `comptime if` over the build target | proposed 2026-12-11 (no foreign code, target-independent checking, erasure, format keeps the build), owner enacts |
 
 ## Writing a law
 
