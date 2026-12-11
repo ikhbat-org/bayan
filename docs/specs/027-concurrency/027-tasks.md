@@ -848,14 +848,14 @@ by the revisions; tasks run in the order they appear, not in number order.
   token-only; `audit-t29.test.byn` covers sorted output and a package that does not compile — after: T229
 
 ### `.compute` (plan P6)
-- [ ] T233 `workers: .compute` option — files: `src/semantics/binder2.byn` (`bindScopeOptions`, line 1339),
+- [x] T233 `workers: .compute` option — files: `src/semantics/binder2.byn` (`bindScopeOptions`, line 1339),
   `tests/cases/diag/scope-workers-unknown.{byn,diag}` (new) — covers: R17 — done when: accepted as `policy:
   .collectAll` is; any other value is `.typeMismatch`, recorded — after: T200
-- [ ] T234 `.compute` spawn checks — files: `src/semantics/region2.byn` (or the spawn-argument walk, found first),
+- [x] T234 `.compute` spawn checks — files: `src/semantics/region2.byn` (or the spawn-argument walk, found first),
   `src/semantics/codes.byn` — covers: R16, R17 — done when: arguments and the call's receiver are sendable, read-only
   borrows are shareable, result type and error set are sendable, and a `ref` argument reports `ComputeRefArgument`;
   T284 proves it — after: T224, T233, T201 — lands with: T284
-- [ ] T284 `.compute` diag cases — files: `tests/cases/diag/compute-argument-not-sendable.{byn,diag}`,
+- [x] T284 `.compute` diag cases — files: `tests/cases/diag/compute-argument-not-sendable.{byn,diag}`,
   `tests/cases/diag/compute-borrow-not-shareable.{byn,diag}`, `tests/cases/diag/compute-result-not-sendable.{byn,diag}`,
   `tests/cases/diag/compute-ref-argument.{byn,diag}` (new), the `NotShareable` page (new), and the
   `ComputeRefArgument` page (new) — covers: R16, R17, R14 — done when: recorded — after: T234 — lands with: T234
