@@ -128366,78 +128366,78 @@ bynt_list_bool byn_semantics__docInside(bynt_list_str p_lines) {
             }
 #line 137 "semantics/doctest.byn"
             l10_b = t11.ptr[t12];
-#line 138 "semantics/doctest.byn"
-            l13_rest = bynh_slice_str(l3_line, (int64_t)l9_at, 0, (int64_t)l3_line.len, 0, false, byn_file_43, 138);
 #line 139 "semantics/doctest.byn"
-            l9_at = byn_add_i64(l9_at, INT64_C(1), byn_file_43, 139);
+            l13_rest = ((((l10_b == ((uint8_t)34)) || (l10_b == ((uint8_t)42))) || (l10_b == ((uint8_t)47))) ? bynh_slice_str(l3_line, (int64_t)l9_at, 0, (int64_t)l3_line.len, 0, false, byn_file_43, 139) : BYN_STR("", 0));
 #line 140 "semantics/doctest.byn"
-            if ((l8_skip > INT64_C(0))) {
+            l9_at = byn_add_i64(l9_at, INT64_C(1), byn_file_43, 140);
 #line 141 "semantics/doctest.byn"
-                l8_skip = byn_sub_i64(l8_skip, INT64_C(1), byn_file_43, 141);
-            } else {
+            if ((l8_skip > INT64_C(0))) {
 #line 142 "semantics/doctest.byn"
-                if (l1_triple) {
+                l8_skip = byn_sub_i64(l8_skip, INT64_C(1), byn_file_43, 142);
+            } else {
 #line 143 "semantics/doctest.byn"
-                    if (((l10_b == ((uint8_t)34)) && byn_str_starts_with(l13_rest, BYN_STR("\042\042\042", 3)))) {
+                if (l1_triple) {
 #line 144 "semantics/doctest.byn"
-                        l1_triple = false;
+                    if (((l10_b == ((uint8_t)34)) && byn_str_starts_with(l13_rest, BYN_STR("\042\042\042", 3)))) {
 #line 145 "semantics/doctest.byn"
+                        l1_triple = false;
+#line 146 "semantics/doctest.byn"
                         l8_skip = INT64_C(2);
                     }
                 } else {
-#line 147 "semantics/doctest.byn"
-                    if (l2_block) {
 #line 148 "semantics/doctest.byn"
-                        if (((l10_b == ((uint8_t)42)) && byn_str_starts_with(l13_rest, BYN_STR("*/", 2)))) {
+                    if (l2_block) {
 #line 149 "semantics/doctest.byn"
-                            l2_block = false;
+                        if (((l10_b == ((uint8_t)42)) && byn_str_starts_with(l13_rest, BYN_STR("*/", 2)))) {
 #line 150 "semantics/doctest.byn"
+                            l2_block = false;
+#line 151 "semantics/doctest.byn"
                             l8_skip = INT64_C(1);
                         }
                     } else {
-#line 152 "semantics/doctest.byn"
-                        if (l6_quoted) {
 #line 153 "semantics/doctest.byn"
-                            if (l7_escaped) {
+                        if (l6_quoted) {
 #line 154 "semantics/doctest.byn"
+                            if (l7_escaped) {
+#line 155 "semantics/doctest.byn"
                                 l7_escaped = false;
                             } else {
-#line 155 "semantics/doctest.byn"
-                                if ((l10_b == ((uint8_t)92))) {
 #line 156 "semantics/doctest.byn"
+                                if ((l10_b == ((uint8_t)92))) {
+#line 157 "semantics/doctest.byn"
                                     l7_escaped = true;
                                 } else {
-#line 157 "semantics/doctest.byn"
-                                    if ((l10_b == ((uint8_t)34))) {
 #line 158 "semantics/doctest.byn"
+                                    if ((l10_b == ((uint8_t)34))) {
+#line 159 "semantics/doctest.byn"
                                         l6_quoted = false;
                                     }
                                 }
                             }
                         } else {
-#line 160 "semantics/doctest.byn"
-                            if ((l10_b == ((uint8_t)34))) {
 #line 161 "semantics/doctest.byn"
-                                if (byn_str_starts_with(l13_rest, BYN_STR("\042\042\042", 3))) {
+                            if ((l10_b == ((uint8_t)34))) {
 #line 162 "semantics/doctest.byn"
-                                    l1_triple = true;
+                                if (byn_str_starts_with(l13_rest, BYN_STR("\042\042\042", 3))) {
 #line 163 "semantics/doctest.byn"
+                                    l1_triple = true;
+#line 164 "semantics/doctest.byn"
                                     l8_skip = INT64_C(2);
                                 } else {
-#line 165 "semantics/doctest.byn"
+#line 166 "semantics/doctest.byn"
                                     l6_quoted = true;
                                 }
                             } else {
-#line 167 "semantics/doctest.byn"
-                                if (((l10_b == ((uint8_t)47)) && byn_str_starts_with(l13_rest, BYN_STR("//", 2)))) {
 #line 168 "semantics/doctest.byn"
+                                if (((l10_b == ((uint8_t)47)) && byn_str_starts_with(l13_rest, BYN_STR("//", 2)))) {
+#line 169 "semantics/doctest.byn"
                                     goto break_3;
                                 } else {
-#line 169 "semantics/doctest.byn"
-                                    if (((l10_b == ((uint8_t)47)) && byn_str_starts_with(l13_rest, BYN_STR("/*", 2)))) {
 #line 170 "semantics/doctest.byn"
-                                        l2_block = true;
+                                    if (((l10_b == ((uint8_t)47)) && byn_str_starts_with(l13_rest, BYN_STR("/*", 2)))) {
 #line 171 "semantics/doctest.byn"
+                                        l2_block = true;
+#line 172 "semantics/doctest.byn"
                                         l8_skip = INT64_C(1);
                                     }
                                 }
@@ -128456,7 +128456,7 @@ bynt_list_bool byn_semantics__docInside(bynt_list_str p_lines) {
         t5 = byn_addw_i64(t5, INT64_C(1));
     }
 break_1:;
-#line 175 "semantics/doctest.byn"
+#line 176 "semantics/doctest.byn"
     return l0_inside;
 }
 #line 128463 "main.c"
@@ -128466,49 +128466,49 @@ int64_t byn_semantics__docTicks(byn_str p_s) {
     uint8_t l1_b = {0};
     bynt_span_u8 t2 = {0};
     int64_t t3 = {0};
-#line 180 "semantics/doctest.byn"
+#line 181 "semantics/doctest.byn"
     l0_n = INT64_C(0);
-#line 181 "semantics/doctest.byn"
+#line 182 "semantics/doctest.byn"
     t2 = bynh_str_bytes(p_s);
-#line 181 "semantics/doctest.byn"
+#line 182 "semantics/doctest.byn"
     t3 = INT64_C(0);
-#line 181 "semantics/doctest.byn"
+#line 182 "semantics/doctest.byn"
     for (;;) {
-#line 181 "semantics/doctest.byn"
+#line 182 "semantics/doctest.byn"
         if ((!(t3 < t2.len))) {
-#line 181 "semantics/doctest.byn"
+#line 182 "semantics/doctest.byn"
             goto break_1;
         }
-#line 181 "semantics/doctest.byn"
+#line 182 "semantics/doctest.byn"
         l1_b = t2.ptr[t3];
-#line 182 "semantics/doctest.byn"
+#line 183 "semantics/doctest.byn"
         if ((!(l1_b == ((uint8_t)96)))) {
-#line 182 "semantics/doctest.byn"
+#line 183 "semantics/doctest.byn"
             goto break_1;
         }
-#line 183 "semantics/doctest.byn"
-        l0_n = byn_add_i64(l0_n, INT64_C(1), byn_file_43, 183);
+#line 184 "semantics/doctest.byn"
+        l0_n = byn_add_i64(l0_n, INT64_C(1), byn_file_43, 184);
     continue_2:;
-#line 181 "semantics/doctest.byn"
+#line 182 "semantics/doctest.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
-#line 185 "semantics/doctest.byn"
+#line 186 "semantics/doctest.byn"
     return l0_n;
 }
 #line 128500 "main.c"
 
 bynt_opt_str byn_semantics__docPrints(byn_str p_content) {
     byn_str l0_rest = {0};
-#line 191 "semantics/doctest.byn"
+#line 192 "semantics/doctest.byn"
     if ((!byn_str_starts_with(p_content, BYN_STR("// prints:", 10)))) {
-#line 191 "semantics/doctest.byn"
+#line 192 "semantics/doctest.byn"
         return ((bynt_opt_str){0});
     }
-#line 192 "semantics/doctest.byn"
-    l0_rest = byn_str_trimmed(bynh_slice_str(p_content, (int64_t)INT64_C(10), 0, (int64_t)p_content.len, 0, false, byn_file_43, 192), ((byn_builtin_Edge)1));
 #line 193 "semantics/doctest.byn"
-    return (byn_str_starts_with(l0_rest, BYN_STR(" ", 1)) ? ((bynt_opt_str){true, bynh_slice_str(l0_rest, (int64_t)INT64_C(1), 0, (int64_t)l0_rest.len, 0, false, byn_file_43, 193)}) : ((bynt_opt_str){true, l0_rest}));
+    l0_rest = byn_str_trimmed(bynh_slice_str(p_content, (int64_t)INT64_C(10), 0, (int64_t)p_content.len, 0, false, byn_file_43, 193), ((byn_builtin_Edge)1));
+#line 194 "semantics/doctest.byn"
+    return (byn_str_starts_with(l0_rest, BYN_STR(" ", 1)) ? ((bynt_opt_str){true, bynh_slice_str(l0_rest, (int64_t)INT64_C(1), 0, (int64_t)l0_rest.len, 0, false, byn_file_43, 194)}) : ((bynt_opt_str){true, l0_rest}));
 }
 #line 128514 "main.c"
 
@@ -128525,79 +128525,79 @@ byn_str byn_semantics__docLiteral(byn_str p_text) {
     int64_t l9_lo = {0};
     bynt_span_u8 t10 = {0};
     byn_writer t11 = {0};
-#line 198 "semantics/doctest.byn"
-    l0_digits = BYN_STR("0123456789abcdef", 16);
 #line 199 "semantics/doctest.byn"
-    l1_sb = byn_strbuf_grow(byn_context);
+    l0_digits = BYN_STR("0123456789abcdef", 16);
 #line 200 "semantics/doctest.byn"
+    l1_sb = byn_strbuf_grow(byn_context);
+#line 201 "semantics/doctest.byn"
     l2_plain = ((bynt_list_u8){NULL, 0, 0, byn_context});
-#line 201 "semantics/doctest.byn"
+#line 202 "semantics/doctest.byn"
     t4 = bynh_str_bytes(p_text);
-#line 201 "semantics/doctest.byn"
+#line 202 "semantics/doctest.byn"
     t5 = INT64_C(0);
-#line 201 "semantics/doctest.byn"
+#line 202 "semantics/doctest.byn"
     for (;;) {
-#line 201 "semantics/doctest.byn"
+#line 202 "semantics/doctest.byn"
         if ((!(t5 < t4.len))) {
-#line 201 "semantics/doctest.byn"
+#line 202 "semantics/doctest.byn"
             goto break_1;
         }
-#line 201 "semantics/doctest.byn"
-        l3_b = t4.ptr[t5];
 #line 202 "semantics/doctest.byn"
-        if (((((((l3_b >= ((uint8_t)97)) && (l3_b <= ((uint8_t)122))) || ((l3_b >= ((uint8_t)65)) && (l3_b <= ((uint8_t)90)))) || ((l3_b >= ((uint8_t)48)) && (l3_b <= ((uint8_t)57)))) || (l3_b == ((uint8_t)32))) || (l3_b >= ((uint8_t)128)))) {
+        l3_b = t4.ptr[t5];
 #line 203 "semantics/doctest.byn"
-            (void)bynh_add_list_u8(&l2_plain, l3_b);
+        if (((((((l3_b >= ((uint8_t)97)) && (l3_b <= ((uint8_t)122))) || ((l3_b >= ((uint8_t)65)) && (l3_b <= ((uint8_t)90)))) || ((l3_b >= ((uint8_t)48)) && (l3_b <= ((uint8_t)57)))) || (l3_b == ((uint8_t)32))) || (l3_b >= ((uint8_t)128)))) {
 #line 204 "semantics/doctest.byn"
+            (void)bynh_add_list_u8(&l2_plain, l3_b);
+#line 205 "semantics/doctest.byn"
             goto continue_2;
         }
-#line 206 "semantics/doctest.byn"
+#line 207 "semantics/doctest.byn"
         if ((l2_plain.len > INT64_C(0))) {
-#line 207 "semantics/doctest.byn"
+#line 208 "semantics/doctest.byn"
             t6 = bynh_span_list_u8(l2_plain);
-#line 207 "semantics/doctest.byn"
+#line 208 "semantics/doctest.byn"
             (void)byn_w_str(&l1_sb, byn_semantics__getText(t6, ((bynt_lexer__TextSpan){INT64_C(0), l2_plain.len})));
-#line 208 "semantics/doctest.byn"
+#line 209 "semantics/doctest.byn"
             t7 = ((bynt_list_u8){NULL, 0, 0, byn_context});
-#line 208 "semantics/doctest.byn"
+#line 209 "semantics/doctest.byn"
             l2_plain = t7;
         }
-#line 210 "semantics/doctest.byn"
-        l8_hi = byn_div_i64(((int64_t)l3_b), INT64_C(16), byn_file_43, 210);
 #line 211 "semantics/doctest.byn"
-        l9_lo = byn_rem_i64(((int64_t)l3_b), INT64_C(16), byn_file_43, 211);
+        l8_hi = byn_div_i64(((int64_t)l3_b), INT64_C(16), byn_file_43, 211);
 #line 212 "semantics/doctest.byn"
+        l9_lo = byn_rem_i64(((int64_t)l3_b), INT64_C(16), byn_file_43, 212);
+#line 213 "semantics/doctest.byn"
         {
             byn_writer* w = &l1_sb;
             w->file = byn_file_43;
-            w->line = 212;
+            w->line = 213;
             byn_w_str(w, BYN_STR("\134u{", 3));
-            byn_w_str(w, bynh_slice_str(l0_digits, (int64_t)l8_hi, 0, (int64_t)byn_add_i64(l8_hi, INT64_C(1), byn_file_43, 212), 0, false, byn_file_43, 212));
-            byn_w_str(w, bynh_slice_str(l0_digits, (int64_t)l9_lo, 0, (int64_t)byn_add_i64(l9_lo, INT64_C(1), byn_file_43, 212), 0, false, byn_file_43, 212));
+            byn_w_str(w, bynh_slice_str(l0_digits, (int64_t)l8_hi, 0, (int64_t)byn_add_i64(l8_hi, INT64_C(1), byn_file_43, 213), 0, false, byn_file_43, 213));
+            byn_w_str(w, bynh_slice_str(l0_digits, (int64_t)l9_lo, 0, (int64_t)byn_add_i64(l9_lo, INT64_C(1), byn_file_43, 213), 0, false, byn_file_43, 213));
             byn_w_str(w, BYN_STR("}", 1));
         }
     continue_2:;
-#line 201 "semantics/doctest.byn"
+#line 202 "semantics/doctest.byn"
         t5 = byn_addw_i64(t5, INT64_C(1));
     }
 break_1:;
-#line 214 "semantics/doctest.byn"
+#line 215 "semantics/doctest.byn"
     if ((l2_plain.len > INT64_C(0))) {
-#line 215 "semantics/doctest.byn"
+#line 216 "semantics/doctest.byn"
         t10 = bynh_span_list_u8(l2_plain);
-#line 215 "semantics/doctest.byn"
+#line 216 "semantics/doctest.byn"
         (void)byn_w_str(&l1_sb, byn_semantics__getText(t10, ((bynt_lexer__TextSpan){INT64_C(0), l2_plain.len})));
     }
-#line 217 "semantics/doctest.byn"
+#line 218 "semantics/doctest.byn"
     t11 = byn_strbuf_grow(byn_context);
-#line 217 "semantics/doctest.byn"
+#line 218 "semantics/doctest.byn"
     {
         byn_writer* w = &t11;
         w->file = byn_file_43;
-        w->line = 217;
+        w->line = 218;
         byn_w_str(w, byn_strbuf_str(l1_sb));
     }
-#line 217 "semantics/doctest.byn"
+#line 218 "semantics/doctest.byn"
     return byn_strbuf_str(t11);
 }
 #line 128604 "main.c"
@@ -128647,271 +128647,271 @@ bynt_opt_str byn_semantics__doctestSource(bynt_semantics__Ctx p_c, int64_t p_f) 
     bool t41 = {0};
     byn_writer t42 = {0};
     int64_t t43 = {0};
-#line 222 "semantics/doctest.byn"
-    l0_decls = ((bynt_list_semantics__DocDecl){NULL, 0, 0, byn_context});
 #line 223 "semantics/doctest.byn"
-    (void)byn_semantics__docDecls(p_c, p_f, (*bynh_at_list_semantics__SourceFile(p_c.files, (int64_t)p_f, false, byn_file_43, 223)).unit.members, BYN_STR("", 0), &l0_decls);
+    l0_decls = ((bynt_list_semantics__DocDecl){NULL, 0, 0, byn_context});
 #line 224 "semantics/doctest.byn"
-    t2 = (*bynh_at_list_semantics__SourceFile(p_c.files, (int64_t)p_f, false, byn_file_43, 224)).text;
-#line 224 "semantics/doctest.byn"
-    t3 = bynh_span_list_u8(t2);
-#line 224 "semantics/doctest.byn"
-    l1_text = byn_semantics__getText(t3, ((bynt_lexer__TextSpan){INT64_C(0), (*bynh_at_list_semantics__SourceFile(p_c.files, (int64_t)p_f, false, byn_file_43, 224)).text.len}));
+    (void)byn_semantics__docDecls(p_c, p_f, (*bynh_at_list_semantics__SourceFile(p_c.files, (int64_t)p_f, false, byn_file_43, 224)).unit.members, BYN_STR("", 0), &l0_decls);
 #line 225 "semantics/doctest.byn"
-    l4_lines = ((bynt_list_str){NULL, 0, 0, byn_context});
+    t2 = (*bynh_at_list_semantics__SourceFile(p_c.files, (int64_t)p_f, false, byn_file_43, 225)).text;
+#line 225 "semantics/doctest.byn"
+    t3 = bynh_span_list_u8(t2);
+#line 225 "semantics/doctest.byn"
+    l1_text = byn_semantics__getText(t3, ((bynt_lexer__TextSpan){INT64_C(0), (*bynh_at_list_semantics__SourceFile(p_c.files, (int64_t)p_f, false, byn_file_43, 225)).text.len}));
 #line 226 "semantics/doctest.byn"
-    l5_starts = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    l4_lines = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 227 "semantics/doctest.byn"
+    l5_starts = ((bynt_list_i64){NULL, 0, 0, byn_context});
+#line 228 "semantics/doctest.byn"
     l6_at = INT64_C(0);
-#line 228 "semantics/doctest.byn"
-    t8 = byn_parts(l1_text, BYN_STR("\012", 1), 0, byn_file_43, 228);
-#line 228 "semantics/doctest.byn"
+#line 229 "semantics/doctest.byn"
+    t8 = byn_parts(l1_text, BYN_STR("\012", 1), 0, byn_file_43, 229);
+#line 229 "semantics/doctest.byn"
     t9 = INT64_C(0);
-#line 228 "semantics/doctest.byn"
+#line 229 "semantics/doctest.byn"
     for (;;) {
-#line 228 "semantics/doctest.byn"
+#line 229 "semantics/doctest.byn"
         if ((!byn_view_more(t8, t9, 3))) {
-#line 228 "semantics/doctest.byn"
+#line 229 "semantics/doctest.byn"
             goto break_1;
         }
-#line 228 "semantics/doctest.byn"
-        l7_raw = byn_parts_next(&t8, &t9);
 #line 229 "semantics/doctest.byn"
+        l7_raw = byn_parts_next(&t8, &t9);
+#line 230 "semantics/doctest.byn"
         (void)bynh_add_list_i64(&l5_starts, l6_at);
-#line 230 "semantics/doctest.byn"
-        t10 = l6_at;
-#line 230 "semantics/doctest.byn"
-        t11 = byn_add_i64(l7_raw.len, INT64_C(1), byn_file_43, 230);
-#line 230 "semantics/doctest.byn"
-        l6_at = byn_add_i64(t10, t11, byn_file_43, 230);
 #line 231 "semantics/doctest.byn"
-        (void)bynh_add_list_str(&l4_lines, (byn_str_ends_with(l7_raw, BYN_STR("\015", 1)) ? bynh_slice_str(l7_raw, (int64_t)INT64_C(0), 0, (int64_t)byn_sub_i64(l7_raw.len, INT64_C(1), byn_file_43, 231), 0, false, byn_file_43, 231) : l7_raw));
+        t10 = l6_at;
+#line 231 "semantics/doctest.byn"
+        t11 = byn_add_i64(l7_raw.len, INT64_C(1), byn_file_43, 231);
+#line 231 "semantics/doctest.byn"
+        l6_at = byn_add_i64(t10, t11, byn_file_43, 231);
+#line 232 "semantics/doctest.byn"
+        (void)bynh_add_list_str(&l4_lines, (byn_str_ends_with(l7_raw, BYN_STR("\015", 1)) ? bynh_slice_str(l7_raw, (int64_t)INT64_C(0), 0, (int64_t)byn_sub_i64(l7_raw.len, INT64_C(1), byn_file_43, 232), 0, false, byn_file_43, 232) : l7_raw));
     continue_2:;
     }
 break_1:;
-#line 234 "semantics/doctest.byn"
+#line 235 "semantics/doctest.byn"
     l12_inside = byn_semantics__docInside(l4_lines);
-#line 235 "semantics/doctest.byn"
+#line 236 "semantics/doctest.byn"
     t14 = INT64_C(0);
-#line 235 "semantics/doctest.byn"
+#line 236 "semantics/doctest.byn"
     t15 = l4_lines.len;
-#line 235 "semantics/doctest.byn"
+#line 236 "semantics/doctest.byn"
     for (;;) {
-#line 235 "semantics/doctest.byn"
+#line 236 "semantics/doctest.byn"
         if ((!(t14 < t15))) {
-#line 235 "semantics/doctest.byn"
+#line 236 "semantics/doctest.byn"
             goto break_3;
         }
-#line 235 "semantics/doctest.byn"
-        l13_i = t14;
 #line 236 "semantics/doctest.byn"
-        if ((*bynh_at_list_bool(l12_inside, (int64_t)l13_i, false, byn_file_43, 236))) {
+        l13_i = t14;
 #line 237 "semantics/doctest.byn"
-            (*bynh_at_list_str(l4_lines, (int64_t)l13_i, false, byn_file_43, 237)) = BYN_STR("", 0);
+        if ((*bynh_at_list_bool(l12_inside, (int64_t)l13_i, false, byn_file_43, 237))) {
+#line 238 "semantics/doctest.byn"
+            (*bynh_at_list_str(l4_lines, (int64_t)l13_i, false, byn_file_43, 238)) = BYN_STR("", 0);
         }
     continue_4:;
-#line 235 "semantics/doctest.byn"
+#line 236 "semantics/doctest.byn"
         t14 = byn_addw_i64(t14, INT64_C(1));
     }
 break_3:;
-#line 240 "semantics/doctest.byn"
+#line 241 "semantics/doctest.byn"
     l16_found = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 241 "semantics/doctest.byn"
+#line 242 "semantics/doctest.byn"
     t18 = l4_lines;
-#line 241 "semantics/doctest.byn"
+#line 242 "semantics/doctest.byn"
     t19 = INT64_C(0);
-#line 241 "semantics/doctest.byn"
+#line 242 "semantics/doctest.byn"
     for (;;) {
-#line 241 "semantics/doctest.byn"
+#line 242 "semantics/doctest.byn"
         if ((!(t19 < t18.len))) {
-#line 241 "semantics/doctest.byn"
+#line 242 "semantics/doctest.byn"
             goto break_5;
         }
-#line 241 "semantics/doctest.byn"
-        l17__ = t18.ptr[t19];
 #line 242 "semantics/doctest.byn"
+        l17__ = t18.ptr[t19];
+#line 243 "semantics/doctest.byn"
         (void)bynh_add_list_str(&l16_found, BYN_STR("", 0));
     continue_6:;
-#line 241 "semantics/doctest.byn"
+#line 242 "semantics/doctest.byn"
         t19 = byn_addw_i64(t19, INT64_C(1));
     }
 break_5:;
-#line 244 "semantics/doctest.byn"
-    l20_any = false;
 #line 245 "semantics/doctest.byn"
+    l20_any = false;
+#line 246 "semantics/doctest.byn"
     l21_i = INT64_C(0);
-#line 246 "semantics/doctest.byn"
+#line 247 "semantics/doctest.byn"
     for (;;) {
-#line 246 "semantics/doctest.byn"
+#line 247 "semantics/doctest.byn"
         if ((!(l21_i < l4_lines.len))) {
-#line 246 "semantics/doctest.byn"
+#line 247 "semantics/doctest.byn"
             goto break_7;
         }
-#line 247 "semantics/doctest.byn"
-        t22 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l21_i, false, byn_file_43, 247)));
-#line 247 "semantics/doctest.byn"
-        if ((!t22.has)) {
 #line 248 "semantics/doctest.byn"
-            l21_i = byn_add_i64(l21_i, INT64_C(1), byn_file_43, 248);
+        t22 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l21_i, false, byn_file_43, 248)));
+#line 248 "semantics/doctest.byn"
+        if ((!t22.has)) {
 #line 249 "semantics/doctest.byn"
+            l21_i = byn_add_i64(l21_i, INT64_C(1), byn_file_43, 249);
+#line 250 "semantics/doctest.byn"
             goto continue_8;
         }
-#line 252 "semantics/doctest.byn"
+#line 253 "semantics/doctest.byn"
         l23_end = l21_i;
-#line 253 "semantics/doctest.byn"
+#line 254 "semantics/doctest.byn"
         for (;;) {
-#line 253 "semantics/doctest.byn"
+#line 254 "semantics/doctest.byn"
             t25 = (l23_end < l4_lines.len);
-#line 253 "semantics/doctest.byn"
+#line 254 "semantics/doctest.byn"
             if (t25) {
-#line 253 "semantics/doctest.byn"
-                t24 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l23_end, false, byn_file_43, 253)));
-#line 253 "semantics/doctest.byn"
+#line 254 "semantics/doctest.byn"
+                t24 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l23_end, false, byn_file_43, 254)));
+#line 254 "semantics/doctest.byn"
                 t25 = (!(!t24.has));
             }
-#line 253 "semantics/doctest.byn"
+#line 254 "semantics/doctest.byn"
             if ((!t25)) {
-#line 253 "semantics/doctest.byn"
+#line 254 "semantics/doctest.byn"
                 goto break_9;
             }
-#line 254 "semantics/doctest.byn"
-            l23_end = byn_add_i64(l23_end, INT64_C(1), byn_file_43, 254);
+#line 255 "semantics/doctest.byn"
+            l23_end = byn_add_i64(l23_end, INT64_C(1), byn_file_43, 255);
         continue_10:;
         }
     break_9:;
-#line 257 "semantics/doctest.byn"
-        l26_name = BYN_STR("\077", 1);
 #line 258 "semantics/doctest.byn"
-        l27_after = ((l23_end < l4_lines.len) ? (*bynh_at_list_i64(l5_starts, (int64_t)l23_end, false, byn_file_43, 258)) : l1_text.len);
+        l26_name = BYN_STR("\077", 1);
 #line 259 "semantics/doctest.byn"
+        l27_after = ((l23_end < l4_lines.len) ? (*bynh_at_list_i64(l5_starts, (int64_t)l23_end, false, byn_file_43, 259)) : l1_text.len);
+#line 260 "semantics/doctest.byn"
         t29 = l0_decls;
-#line 259 "semantics/doctest.byn"
+#line 260 "semantics/doctest.byn"
         t30 = INT64_C(0);
-#line 259 "semantics/doctest.byn"
+#line 260 "semantics/doctest.byn"
         for (;;) {
-#line 259 "semantics/doctest.byn"
+#line 260 "semantics/doctest.byn"
             if ((!(t30 < t29.len))) {
-#line 259 "semantics/doctest.byn"
+#line 260 "semantics/doctest.byn"
                 goto break_11;
             }
-#line 259 "semantics/doctest.byn"
-            l28_d = t29.ptr[t30];
 #line 260 "semantics/doctest.byn"
-            if ((l28_d.at >= l27_after)) {
+            l28_d = t29.ptr[t30];
 #line 261 "semantics/doctest.byn"
-                l26_name = l28_d.name;
+            if ((l28_d.at >= l27_after)) {
 #line 262 "semantics/doctest.byn"
+                l26_name = l28_d.name;
+#line 263 "semantics/doctest.byn"
                 goto break_11;
             }
         continue_12:;
-#line 259 "semantics/doctest.byn"
+#line 260 "semantics/doctest.byn"
             t30 = byn_addw_i64(t30, INT64_C(1));
         }
     break_11:;
-#line 265 "semantics/doctest.byn"
-        l31_fence = INT64_C(0);
 #line 266 "semantics/doctest.byn"
+        l31_fence = INT64_C(0);
+#line 267 "semantics/doctest.byn"
         l32_k = l21_i;
-#line 267 "semantics/doctest.byn"
+#line 268 "semantics/doctest.byn"
         for (;;) {
-#line 267 "semantics/doctest.byn"
+#line 268 "semantics/doctest.byn"
             if ((!(l32_k < l23_end))) {
-#line 267 "semantics/doctest.byn"
+#line 268 "semantics/doctest.byn"
                 goto break_13;
             }
-#line 268 "semantics/doctest.byn"
-            t34 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l32_k, false, byn_file_43, 268)));
-#line 268 "semantics/doctest.byn"
-            l33_open = byn_str_trimmed((t34.has ? t34.value : BYN_STR("", 0)), ((byn_builtin_Edge)0));
 #line 269 "semantics/doctest.byn"
-            l35_ticks = byn_semantics__docTicks(l33_open);
+            t34 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l32_k, false, byn_file_43, 269)));
+#line 269 "semantics/doctest.byn"
+            l33_open = byn_str_trimmed((t34.has ? t34.value : BYN_STR("", 0)), ((byn_builtin_Edge)0));
 #line 270 "semantics/doctest.byn"
-            if ((l35_ticks < INT64_C(3))) {
+            l35_ticks = byn_semantics__docTicks(l33_open);
 #line 271 "semantics/doctest.byn"
-                l32_k = byn_add_i64(l32_k, INT64_C(1), byn_file_43, 271);
+            if ((l35_ticks < INT64_C(3))) {
 #line 272 "semantics/doctest.byn"
+                l32_k = byn_add_i64(l32_k, INT64_C(1), byn_file_43, 272);
+#line 273 "semantics/doctest.byn"
                 goto continue_14;
             }
-#line 274 "semantics/doctest.byn"
-            l31_fence = byn_add_i64(l31_fence, INT64_C(1), byn_file_43, 274);
 #line 275 "semantics/doctest.byn"
-            l36_info = byn_str_trimmed(bynh_slice_str(l33_open, (int64_t)l35_ticks, 0, (int64_t)l33_open.len, 0, false, byn_file_43, 275), 2);
-#line 277 "semantics/doctest.byn"
-            l37_close = byn_add_i64(l32_k, INT64_C(1), byn_file_43, 277);
+            l31_fence = byn_add_i64(l31_fence, INT64_C(1), byn_file_43, 275);
+#line 276 "semantics/doctest.byn"
+            l36_info = byn_str_trimmed(bynh_slice_str(l33_open, (int64_t)l35_ticks, 0, (int64_t)l33_open.len, 0, false, byn_file_43, 276), 2);
 #line 278 "semantics/doctest.byn"
+            l37_close = byn_add_i64(l32_k, INT64_C(1), byn_file_43, 278);
+#line 279 "semantics/doctest.byn"
             for (;;) {
-#line 278 "semantics/doctest.byn"
+#line 279 "semantics/doctest.byn"
                 if ((!(l37_close < l23_end))) {
-#line 278 "semantics/doctest.byn"
+#line 279 "semantics/doctest.byn"
                     goto break_15;
                 }
-#line 279 "semantics/doctest.byn"
-                t39 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l37_close, false, byn_file_43, 279)));
-#line 279 "semantics/doctest.byn"
+#line 280 "semantics/doctest.byn"
+                t39 = byn_semantics__docContent((*bynh_at_list_str(l4_lines, (int64_t)l37_close, false, byn_file_43, 280)));
+#line 280 "semantics/doctest.byn"
                 l38_t = byn_str_trimmed((t39.has ? t39.value : BYN_STR("", 0)), 2);
-#line 280 "semantics/doctest.byn"
+#line 281 "semantics/doctest.byn"
                 t41 = (byn_semantics__docTicks(l38_t) >= l35_ticks);
-#line 280 "semantics/doctest.byn"
+#line 281 "semantics/doctest.byn"
                 if (t41) {
-#line 280 "semantics/doctest.byn"
+#line 281 "semantics/doctest.byn"
                     t40 = byn_semantics__docTicks(l38_t);
-#line 280 "semantics/doctest.byn"
+#line 281 "semantics/doctest.byn"
                     t41 = (t40 == l38_t.len);
                 }
-#line 280 "semantics/doctest.byn"
+#line 281 "semantics/doctest.byn"
                 if (t41) {
-#line 280 "semantics/doctest.byn"
+#line 281 "semantics/doctest.byn"
                     goto break_15;
                 }
-#line 281 "semantics/doctest.byn"
-                l37_close = byn_add_i64(l37_close, INT64_C(1), byn_file_43, 281);
+#line 282 "semantics/doctest.byn"
+                l37_close = byn_add_i64(l37_close, INT64_C(1), byn_file_43, 282);
             continue_16:;
             }
         break_15:;
-#line 283 "semantics/doctest.byn"
+#line 284 "semantics/doctest.byn"
             if ((l37_close == l23_end)) {
-#line 285 "semantics/doctest.byn"
-                l32_k = l23_end;
 #line 286 "semantics/doctest.byn"
+                l32_k = l23_end;
+#line 287 "semantics/doctest.byn"
                 goto continue_14;
             }
-#line 288 "semantics/doctest.byn"
-            if (((l36_info.len == INT64_C(0)) || byn_str_eq(l36_info, BYN_STR("bayan", 5)))) {
 #line 289 "semantics/doctest.byn"
+            if (((l36_info.len == INT64_C(0)) || byn_str_eq(l36_info, BYN_STR("bayan", 5)))) {
+#line 290 "semantics/doctest.byn"
                 l20_any = true;
-#line 290 "semantics/doctest.byn"
+#line 291 "semantics/doctest.byn"
                 t42 = byn_strbuf_grow(byn_context);
-#line 290 "semantics/doctest.byn"
+#line 291 "semantics/doctest.byn"
                 {
                     byn_writer* w = &t42;
                     w->file = byn_file_43;
-                    w->line = 290;
+                    w->line = 291;
                     byn_w_str(w, BYN_STR("doc ", 4));
                     byn_w_str(w, l26_name);
                     byn_w_str(w, BYN_STR(" #", 2));
                     byn_w_i64(w, (int64_t)(l31_fence));
                 }
-#line 290 "semantics/doctest.byn"
+#line 291 "semantics/doctest.byn"
                 (void)byn_semantics__doctestBody(l4_lines, l32_k, l37_close, byn_strbuf_str(t42), &l16_found);
             }
-#line 292 "semantics/doctest.byn"
-            t43 = byn_add_i64(l37_close, INT64_C(1), byn_file_43, 292);
-#line 292 "semantics/doctest.byn"
+#line 293 "semantics/doctest.byn"
+            t43 = byn_add_i64(l37_close, INT64_C(1), byn_file_43, 293);
+#line 293 "semantics/doctest.byn"
             l32_k = t43;
         continue_14:;
         }
     break_13:;
-#line 294 "semantics/doctest.byn"
+#line 295 "semantics/doctest.byn"
         l21_i = l23_end;
     continue_8:;
     }
 break_7:;
-#line 296 "semantics/doctest.byn"
+#line 297 "semantics/doctest.byn"
     if ((!l20_any)) {
-#line 296 "semantics/doctest.byn"
+#line 297 "semantics/doctest.byn"
         return ((bynt_opt_str){0});
     }
-#line 297 "semantics/doctest.byn"
+#line 298 "semantics/doctest.byn"
     return ((bynt_opt_str){true, bynh_joined_list_str(l16_found, BYN_STR("\012", 1))});
 }
 #line 128918 "main.c"
@@ -128945,171 +128945,171 @@ void byn_semantics__doctestBody(bynt_list_str p_lines, int64_t p_open, int64_t p
     int64_t t25 = {0};
     byn_writer t26 = {0};
     byn_str t27 = {0};
-#line 303 "semantics/doctest.byn"
+#line 304 "semantics/doctest.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 303 "semantics/doctest.byn"
+#line 304 "semantics/doctest.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_43;
-        w->line = 303;
+        w->line = 304;
         byn_w_str(w, BYN_STR("test \042", 6));
         byn_w_str(w, byn_semantics__docLiteral(p_title));
         byn_w_str(w, BYN_STR("\042 {", 3));
     }
-#line 303 "semantics/doctest.byn"
-    l0_head = byn_strbuf_str(t1);
 #line 304 "semantics/doctest.byn"
-    l2_k = byn_add_i64(p_open, INT64_C(1), byn_file_43, 304);
+    l0_head = byn_strbuf_str(t1);
 #line 305 "semantics/doctest.byn"
+    l2_k = byn_add_i64(p_open, INT64_C(1), byn_file_43, 305);
+#line 306 "semantics/doctest.byn"
     for (;;) {
-#line 305 "semantics/doctest.byn"
+#line 306 "semantics/doctest.byn"
         if ((!(l2_k < p_close))) {
-#line 305 "semantics/doctest.byn"
+#line 306 "semantics/doctest.byn"
             goto break_1;
         }
-#line 306 "semantics/doctest.byn"
-        l3_line = (*bynh_at_list_str(p_lines, (int64_t)l2_k, false, byn_file_43, 306));
 #line 307 "semantics/doctest.byn"
+        l3_line = (*bynh_at_list_str(p_lines, (int64_t)l2_k, false, byn_file_43, 307));
+#line 308 "semantics/doctest.byn"
         t5 = byn_semantics__docContent(l3_line);
-#line 307 "semantics/doctest.byn"
+#line 308 "semantics/doctest.byn"
         l4_content = (t5.has ? t5.value : BYN_STR("", 0));
-#line 308 "semantics/doctest.byn"
+#line 309 "semantics/doctest.byn"
         t7 = l3_line.len;
-#line 308 "semantics/doctest.byn"
-        l6_slash = byn_sub_i64(t7, l4_content.len, byn_file_43, 308);
 #line 309 "semantics/doctest.byn"
-        t8 = byn_semantics__docPrints(byn_str_trimmed(l4_content, ((byn_builtin_Edge)0)));
-#line 309 "semantics/doctest.byn"
-        if ((t8.has && ((l9_first = t8.value), true))) {
+        l6_slash = byn_sub_i64(t7, l4_content.len, byn_file_43, 309);
 #line 310 "semantics/doctest.byn"
-            l10_expected = l9_first;
+        t8 = byn_semantics__docPrints(byn_str_trimmed(l4_content, ((byn_builtin_Edge)0)));
+#line 310 "semantics/doctest.byn"
+        if ((t8.has && ((l9_first = t8.value), true))) {
 #line 311 "semantics/doctest.byn"
+            l10_expected = l9_first;
+#line 312 "semantics/doctest.byn"
             l11_last = l2_k;
-#line 312 "semantics/doctest.byn"
+#line 313 "semantics/doctest.byn"
             for (;;) {
-#line 312 "semantics/doctest.byn"
-                if ((!(byn_add_i64(l11_last, INT64_C(1), byn_file_43, 312) < p_close))) {
-#line 312 "semantics/doctest.byn"
+#line 313 "semantics/doctest.byn"
+                if ((!(byn_add_i64(l11_last, INT64_C(1), byn_file_43, 313) < p_close))) {
+#line 313 "semantics/doctest.byn"
                     goto break_3;
                 }
-#line 313 "semantics/doctest.byn"
-                t12 = byn_semantics__docContent((*bynh_at_list_str(p_lines, (int64_t)byn_add_i64(l11_last, INT64_C(1), byn_file_43, 313), false, byn_file_43, 313)));
-#line 313 "semantics/doctest.byn"
+#line 314 "semantics/doctest.byn"
+                t12 = byn_semantics__docContent((*bynh_at_list_str(p_lines, (int64_t)byn_add_i64(l11_last, INT64_C(1), byn_file_43, 314), false, byn_file_43, 314)));
+#line 314 "semantics/doctest.byn"
                 t13 = byn_semantics__docPrints(byn_str_trimmed((t12.has ? t12.value : BYN_STR("", 0)), ((byn_builtin_Edge)0)));
-#line 313 "semantics/doctest.byn"
+#line 314 "semantics/doctest.byn"
                 if ((t13.has && ((l14_next = t13.value), true))) {
-#line 314 "semantics/doctest.byn"
+#line 315 "semantics/doctest.byn"
                     t15 = byn_strbuf_grow(byn_context);
-#line 314 "semantics/doctest.byn"
+#line 315 "semantics/doctest.byn"
                     {
                         byn_writer* w = &t15;
                         w->file = byn_file_43;
-                        w->line = 314;
+                        w->line = 315;
                         byn_w_str(w, l10_expected);
                         byn_w_str(w, BYN_STR("\012", 1));
                         byn_w_str(w, l14_next);
                     }
-#line 314 "semantics/doctest.byn"
-                    t16 = byn_strbuf_str(t15);
-#line 314 "semantics/doctest.byn"
-                    l10_expected = t16;
 #line 315 "semantics/doctest.byn"
-                    l11_last = byn_add_i64(l11_last, INT64_C(1), byn_file_43, 315);
+                    t16 = byn_strbuf_str(t15);
+#line 315 "semantics/doctest.byn"
+                    l10_expected = t16;
+#line 316 "semantics/doctest.byn"
+                    l11_last = byn_add_i64(l11_last, INT64_C(1), byn_file_43, 316);
                 } else {
-#line 317 "semantics/doctest.byn"
+#line 318 "semantics/doctest.byn"
                     goto break_3;
                 }
             continue_4:;
             }
         break_3:;
-#line 320 "semantics/doctest.byn"
+#line 321 "semantics/doctest.byn"
             t17 = byn_strbuf_grow(byn_context);
-#line 320 "semantics/doctest.byn"
+#line 321 "semantics/doctest.byn"
             {
                 byn_writer* w = &t17;
                 w->file = byn_file_43;
-                w->line = 320;
+                w->line = 321;
                 byn_w_str(w, BYN_STR("print(\042\134u{1}bayan-doctest ", 26));
-                byn_w_i64(w, (int64_t)(byn_add_i64(l2_k, INT64_C(1), byn_file_43, 320)));
+                byn_w_i64(w, (int64_t)(byn_add_i64(l2_k, INT64_C(1), byn_file_43, 321)));
                 byn_w_str(w, BYN_STR("\134u{2}", 5));
                 byn_w_str(w, byn_semantics__docLiteral(l10_expected));
                 byn_w_str(w, BYN_STR("\134u{1}\042)", 7));
             }
-#line 320 "semantics/doctest.byn"
+#line 321 "semantics/doctest.byn"
             t18 = byn_strbuf_str(t17);
-#line 320 "semantics/doctest.byn"
-            (*bynh_at_list_str((*p_found), (int64_t)l11_last, false, byn_file_43, 320)) = t18;
 #line 321 "semantics/doctest.byn"
-            t19 = byn_add_i64(l11_last, INT64_C(1), byn_file_43, 321);
-#line 321 "semantics/doctest.byn"
-            l2_k = t19;
+            (*bynh_at_list_str((*p_found), (int64_t)l11_last, false, byn_file_43, 321)) = t18;
 #line 322 "semantics/doctest.byn"
+            t19 = byn_add_i64(l11_last, INT64_C(1), byn_file_43, 322);
+#line 322 "semantics/doctest.byn"
+            l2_k = t19;
+#line 323 "semantics/doctest.byn"
             goto continue_2;
         }
-#line 324 "semantics/doctest.byn"
+#line 325 "semantics/doctest.byn"
         if ((byn_semantics__docHasPrints(l4_content) && byn_str_ends_with(l0_head, BYN_STR("{", 1)))) {
-#line 325 "semantics/doctest.byn"
+#line 326 "semantics/doctest.byn"
             t20 = byn_strbuf_grow(byn_context);
-#line 325 "semantics/doctest.byn"
+#line 326 "semantics/doctest.byn"
             {
                 byn_writer* w = &t20;
                 w->file = byn_file_43;
-                w->line = 325;
+                w->line = 326;
                 byn_w_str(w, l0_head);
                 byn_w_str(w, BYN_STR(" print(\042\134u{1}bayan-doctest ", 27));
-                byn_w_i64(w, (int64_t)(byn_add_i64(l2_k, INT64_C(1), byn_file_43, 325)));
+                byn_w_i64(w, (int64_t)(byn_add_i64(l2_k, INT64_C(1), byn_file_43, 326)));
                 byn_w_str(w, BYN_STR("\134u{3}\134u{1}\042)", 12));
             }
-#line 325 "semantics/doctest.byn"
+#line 326 "semantics/doctest.byn"
             t21 = byn_strbuf_str(t20);
-#line 325 "semantics/doctest.byn"
+#line 326 "semantics/doctest.byn"
             l0_head = t21;
         }
-#line 328 "semantics/doctest.byn"
+#line 329 "semantics/doctest.byn"
         l22_pad = byn_strbuf_grow(byn_context);
-#line 329 "semantics/doctest.byn"
+#line 330 "semantics/doctest.byn"
         t24 = INT64_C(0);
-#line 329 "semantics/doctest.byn"
+#line 330 "semantics/doctest.byn"
         t25 = l6_slash;
-#line 329 "semantics/doctest.byn"
+#line 330 "semantics/doctest.byn"
         for (;;) {
-#line 329 "semantics/doctest.byn"
+#line 330 "semantics/doctest.byn"
             if ((!(t24 < t25))) {
-#line 329 "semantics/doctest.byn"
+#line 330 "semantics/doctest.byn"
                 goto break_5;
             }
-#line 329 "semantics/doctest.byn"
-            l23__ = t24;
 #line 330 "semantics/doctest.byn"
+            l23__ = t24;
+#line 331 "semantics/doctest.byn"
             (void)byn_w_str(&l22_pad, BYN_STR(" ", 1));
         continue_6:;
-#line 329 "semantics/doctest.byn"
+#line 330 "semantics/doctest.byn"
             t24 = byn_addw_i64(t24, INT64_C(1));
         }
     break_5:;
-#line 332 "semantics/doctest.byn"
+#line 333 "semantics/doctest.byn"
         t26 = byn_strbuf_grow(byn_context);
-#line 332 "semantics/doctest.byn"
+#line 333 "semantics/doctest.byn"
         {
             byn_writer* w = &t26;
             w->file = byn_file_43;
-            w->line = 332;
+            w->line = 333;
             byn_w_str(w, byn_strbuf_str(l22_pad));
             byn_w_str(w, l4_content);
         }
-#line 332 "semantics/doctest.byn"
-        t27 = byn_strbuf_str(t26);
-#line 332 "semantics/doctest.byn"
-        (*bynh_at_list_str((*p_found), (int64_t)l2_k, false, byn_file_43, 332)) = t27;
 #line 333 "semantics/doctest.byn"
-        l2_k = byn_add_i64(l2_k, INT64_C(1), byn_file_43, 333);
+        t27 = byn_strbuf_str(t26);
+#line 333 "semantics/doctest.byn"
+        (*bynh_at_list_str((*p_found), (int64_t)l2_k, false, byn_file_43, 333)) = t27;
+#line 334 "semantics/doctest.byn"
+        l2_k = byn_add_i64(l2_k, INT64_C(1), byn_file_43, 334);
     continue_2:;
     }
 break_1:;
-#line 335 "semantics/doctest.byn"
-    (*bynh_at_list_str((*p_found), (int64_t)p_open, false, byn_file_43, 335)) = l0_head;
 #line 336 "semantics/doctest.byn"
-    (*bynh_at_list_str((*p_found), (int64_t)p_close, false, byn_file_43, 336)) = BYN_STR("}", 1);
+    (*bynh_at_list_str((*p_found), (int64_t)p_open, false, byn_file_43, 336)) = l0_head;
+#line 337 "semantics/doctest.byn"
+    (*bynh_at_list_str((*p_found), (int64_t)p_close, false, byn_file_43, 337)) = BYN_STR("}", 1);
 }
 #line 129115 "main.c"
 
