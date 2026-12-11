@@ -60,6 +60,22 @@ unblock. Flaw it found: the doc does not say the registry alone cannot unblock A
 
 **Meanwhile.** Lawh keeps a C-side table; P6 stays blocked.
 
+**Update (ccc design doc, dev 5d7d70dc9c): `docs/design/2026-12-11-objc-instance-state.md`.** It closes Neon's flaw: with
+(a), the key goes into an ivar (instance variable) added to the class before `objc_registerClassPair`. Example: Lawh
+builds a `LawhView` class with one pointer-sized ivar, stores the view's key there, and `drawRect:` reads it back with
+`object_getIvar`. No separate macOS spec is needed; what blocks Lawh P6 is 023 tasks 7–8 plus question 2a-1 below.
+Associated objects only for classes Bayān did not build; a Bayān side table keyed by address is rejected (a freed
+view's address gets reused). Neon (neon-think1): agrees, and it strengthens (a) for 2a. Three follow-up questions:
+
+| # | Question | Conservative | Recommended (doc) | Neon |
+|---|---|---|---|---|
+| 2a-1 | An empty ivar (NULL) read as a key | (ii) read as `u64`, `bitcast` after a zero check | (i) allow `K?` in `extern` results and `out` params, NULL arrives as `null` | (i): typed, no raw bits; the doc is unsure (ii) even passes rule 2 |
+| 2a-2 | Release a key when AppKit frees the view (`dealloc`) | (a) not now: bindings retain the view and call `UnregisterKey` | (a) | (a); `dealloc`'s thread is AppKit's choice, so a panic on a foreign thread is no fix |
+| 2a-3 | A `@threadLocal` borrow live across a re-entrant `extern` call | treat the call like a suspend point (BYN6021) | (same), decided in 027 phase 2 | conservative; it affects any shared-state design, not only (c) |
+
+Neon would change its mind on evidence that `object_getIvar` on a `^v` ivar misbehaves, or that views AppKit owns
+(nibs, host windows) are Lawh's main case.
+
 ### 2b. Reading and writing through a `T*` to a `@cLayout` struct (Lawh break (c))
 
 **Question.** Today `p` of type `State*` cannot be read, written or dereferenced (BYN2212); a `memcpy` workaround runs.
@@ -77,4 +93,4 @@ Flaw it found: `[x].span.pointer` (the doc's address-of workaround) copies `x`, 
 
 **Meanwhile.** `memcpy` workaround (runs today).
 
-**Your call:** 2a (a)/(b)/(c); 2b (a)/(b)/(c)/(a then b).
+**Your call:** 2a (a)/(b)/(c), and 2a-1 (i)/(ii), 2a-2, 2a-3; 2b (a)/(b)/(c)/(a then b).
