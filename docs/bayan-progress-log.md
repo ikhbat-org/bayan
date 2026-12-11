@@ -1792,3 +1792,17 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - `tmp/landing/land-branches.sh` keep-both awk dropped diff3 base sections; the three stray `|||||||` lines it had
   left in this log are removed.
 - New todo: function-typed struct field after another field gives BYN1001.
+
+## 2026-12-11 — watchdog: five landings into dev, Lawh break (a) verified
+
+- Merged into dev (local, unpushed): `land/test-features-1211` 77b322cc0b (property/fuzz, partial, Q1373–Q1374),
+  `fix/libc-inventory-printf` 2f5f78f956, `land/cbnull-1211` a8d3f425de (C callback types accept `T*?`/`cstr?`, Lawh
+  break (a)), `land/clayout-1211` 1125946daf (BYN2890 through arrays and optionals, Q1379). Selectors on each land
+  compiler passed (`diag/property` 2, `run/property` 3, `run/fuzz` 1, `diag/ffi` 9, `run/ffi` 4, `diag/clayout` 1,
+  `emit/run-c` 1, `diag/dec` 9, `run/dec` 11).
+- pre-push on 77b322cc0b failed `libc-inventory-check`: the property/fuzz failure printers call `printf` and `putchar`,
+  absent from `runtime/libc-uses.txt`; fixed by listing them (`Bootstrap-unchanged` trailer, nothing built reads it).
+- Clayout commits rebuilt in split order (source+spec+questions 31c17837e7, case, expected naming 31c17837e7, docs);
+  gate passed in 1 round. Its dev merge needed `docs/DIAGNOSTICS.md` regenerated and a `FREEZE.tsv` row restored.
+- Lawh verified (a) on a handoff build of a8d3f425de (sha256 61f72508…b077) and disproved (e); the owner-decisions
+  queue now lists (b)–(d).
