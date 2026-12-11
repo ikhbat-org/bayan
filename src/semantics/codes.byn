@@ -276,6 +276,7 @@ enum SemaCode {
     cLayoutPointerByRef
     externCallbackType // spec §18.1 rule 1 (023 T5)
     externCallbackCaptures
+    cLayoutFunctionField
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -637,6 +638,7 @@ string codeText(SemaCode code) => code switch {
     .cLayoutPointerByRef         => "BYN2887",
     .externCallbackType          => "BYN2888",
     .externCallbackCaptures      => "BYN2889",
+    .cLayoutFunctionField        => "BYN2890",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -998,6 +1000,7 @@ string messageFormat(SemaCode code) => code switch {
     .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
     .externCallbackType => "`{0}` cannot be a C callback in {1}: {2}",
     .externCallbackCaptures => "a lambda that captures `{0}` cannot be a C callback",
+    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot have a function type: a function value has no C layout yet",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -1117,7 +1120,7 @@ bool isWarning(SemaCode code) => code switch {
 /// The FFI codes (spec §18, 023 T4.3–T4.4): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
 bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
     or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .externCallbackType
-    or .externCallbackCaptures or .unsafeOperation
+    or .externCallbackCaptures or .cLayoutFunctionField or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {
