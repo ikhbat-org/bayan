@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1410
+cases	diag	1412
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14308,6 +14308,7 @@ file	4cb7c1f1ff2448820b6e582ffa7a8b1132756240	tests/cases/diag/assert-fails-othe
 file	5b7f0527079a64d0109272bf40d49828cb6fff91	tests/cases/diag/assert-not-bool.diag
 file	51b6bc33cc024188278dde61216202961dc98d38	tests/cases/diag/assignment-changes-state.diag
 file	6b93b72efdd60a7c1254ed4495b57d6b85f25a5a	tests/cases/diag/async-await-input.diag
+file	569041489df01d69d3447aca9e5ef6c9a35a80e7	tests/cases/diag/atomic-through-copy.diag
 file	17d8f6b0b709bdf6e926bd40b463e4c1d6174b90	tests/cases/diag/atomic-type-not-supported.diag
 file	fe0652a6301527461ea25157aa65c53cea7fbd55	tests/cases/diag/bad-binary-operands.diag
 file	b3c1e7f8acf76b4c006885d4fbe6e970c67d5b28	tests/cases/diag/bad-unary-operand.diag
@@ -14931,6 +14932,7 @@ file	97ed84a09035d60a9f3ace0f09ad6d7d21760efb	tests/cases/diag/mutex-guard-defer
 file	d9be0bceb7688e2a21c93861084762811393cdf3	tests/cases/diag/mutex-guard-escapes.diag
 file	0b4c464085ba63087611448af7c0ea232117dfbf	tests/cases/diag/mutex-guard-in-generic.diag
 file	8a3d61e390e28c717a7981eb4f73a45cfd0118ea	tests/cases/diag/mutex-guard-indirect-suspend.diag
+file	5c241ccccb35a4e95be64061de9edc7026b4b475	tests/cases/diag/mutex-guard-loop-jump.diag
 file	d80ffbe8e7a3c61a2b5f713bda0e016ea1b34020	tests/cases/diag/mutex-guard-used-after-unlock.diag
 file	03ba7e54f131cffc68d318b8fc2614f1fd4f3b85	tests/cases/diag/naming-grammar-ordinary.diag
 file	a41174e38863b632fc25593ff45bedd17d02b9ed	tests/cases/diag/naming-grammar-participles.diag
