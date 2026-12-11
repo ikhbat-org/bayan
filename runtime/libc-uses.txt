@@ -55,9 +55,9 @@ InterlockedCompareExchange64
 InterlockedCompareExchangePointer
 InterlockedDecrement64
 InterlockedExchange
-InterlockedIncrement
 InterlockedExchange64
 InterlockedExchangeAdd64
+InterlockedIncrement
 InterlockedIncrement64
 IsThreadAFiber
 LoadLibraryExW
