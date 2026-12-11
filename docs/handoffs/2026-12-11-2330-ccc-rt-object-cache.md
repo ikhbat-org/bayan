@@ -1,5 +1,5 @@
 # Brief (ccc): cache the compiled runtime object (`bayan-rt.o`)
-Status: open
+Status: not built: premise does not hold (see *Findings*, ccc 2026-12-11); owner decision open
 Release: unscheduled
 Sources: docs/handoffs/2026-12-11-2317-neon-ci-speed.md, src/driver/cc.byn
 
@@ -53,3 +53,32 @@ under a new `runtime/` folder: `<cacheData>/runtime/<key>.o`.
 ## Report (last message)
 The change, the key and the bound, test results with counts, the break-check result, the two timings, the `BAYAN_CC`
 cases found, anything left open.
+
+## Findings (ccc, 2026-12-11, `feat/rt-object-cache`; nothing built)
+Measured on Linux x64, 4 CPUs, stage 1 from `scripts/bootstrap-build.sh`, `BAYAN_CC` a wrapper that logs each call and
+runs `/usr/bin/cc` (cc, not zig: zig is not installed here).
+
+1. **The runtime object is already cached.** Every real build (`bayan build`, `run`, `test`, `dist`, `mutate`) goes
+   through `t9Build` (`src/driver/cache.byn`), which calls `t9RuntimeObject`: `<cacheData>/runtime/<rkey>/bayan-rt.o`
+   with a `.sha256`, keyed by compiler identity, command, flags and runtime text, published by directory rename and
+   evicted with the programs (`t9Evict`). `ZigOrCc.compile` (`src/driver/cc.byn`), the function this brief targets, is
+   called only by the unit tests in `src/driver/cc-t29.test.byn`. A cache there would save no CI time.
+2. **The golden `run/` class shares it.** `goldenEnv` gives every `run/` case one `BAYAN_CACHE` (`<scratch>/cache`).
+   `bayan test tests/cases --only 'run/'` (691 cases, 688 passed, 3 pending, 30.3 s): 666 program compiles, **3** runtime
+   compiles (2 debug, 1 release; cold-cache races between workers), 691 `--version` identity probes (one per process).
+   `--only 'run/a'` from an empty cache: 25 program compiles, 4 runtime compiles (all release, the race).
+3. **Where the runtime is compiled again**: cases with their own cache. `style/` (22 cases, 13.8 s): 14 runtime
+   compiles for 14 builds (`style-cache/<shape>`). `cli/` (4525 cases, 204 s): 90 runtime compiles for 420 builds
+   (exported cases with `BAYAN_CACHE=<cwd>/cache`, `goldenexport.byn`). About 104 per golden run here; one `cc` compile
+   of `bayan-rt.c` takes 2.7 s at `-O2` and 0.7 s at `-O0 -g` on this machine, so at most ~3–4 CPU-minutes, less in wall time
+   over the workers, and only if those cases may share a runtime object. Some of them test cold-cache behaviour, so
+   sharing the object could change what they check.
+   (The 117 `cli/` failures in that run come from the logging wrapper changing `BAYAN_CC`; `cli/SelfhostDriverT3Tests/`
+   without it: 34 passed, 36 pending.)
+4. The 250–500 s estimate (Neon review row 2) assumed one runtime compile per case. Rows 2 and D1 of
+   `2026-12-11-2317-neon-ci-speed.md` should be re-ranked from measurements on the CI runners (zig, Windows), as its own
+   step 1 says.
+
+Options for the owner: (a) close this brief; (b) a narrower brief: let per-case caches in `style/` and `cli/` share
+`<cacheData>/runtime/` (e.g. a `BAYAN_RT_CACHE_DIR` read by `t9Runtime()`), after checking which of those cases expect
+a cold runtime compile; (c) measure the per-process `--version` probe on the CI runners (691 per `run/` pass).
