@@ -974,6 +974,10 @@ public bool paramByPointer(ref Ctx c, by LocalId l) {
     return t276HoldsAtomic(ref c, for: c.locals[l].type, at: 0)
 }
 
+/// Whether a borrowed parameter of type `t` is passed by address (`paramByPointer`): the C of a function type's
+/// parameter follows it, so a call through a function value reaches the caller's cell too.
+public bool typeByPointer(ref Ctx c, for Type t) => t276HoldsAtomic(ref c, for: t, at: 0)
+
 /// Whether a value of type `t` holds an `Atomic<T>` cell in place, not behind a pointer (a list's or map's elements
 /// are shared by every copy of it).
 bool t276HoldsAtomic(ref Ctx c, for Type t, at i64 depth) {

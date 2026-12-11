@@ -26,6 +26,10 @@ struct T243Walk {
     List<T243Exit>      exits     = []
     // The block depth of each loop body being walked, innermost last: `break` and `continue` leave the blocks below it.
     List<i64>           loops     = []
+    // The guards alive at a `continue` and at a `break` of the innermost loop being walked: alive at its next iteration
+    // and after it.
+    List<LocalId>       continued = []
+    List<LocalId>       broken    = []
     // The `scopeOptions` key of each `scope` body being walked, innermost last.
     List<i64>           scopes    = []
     i64                 depth     = 0
@@ -232,6 +236,12 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
             w.reachable = false
         case .breakStmt or .continueStmt:
             t243RunExits(ref c, by: ref w, from: w.loops.length > 0 ? w.loops[w.loops.length - 1] : 0)
+            let alive = t243Copy(in w.alive)
+            if boundKind(node) == .continueStmt {
+                t243Union(into: ref w.continued, by: in alive)
+            } else {
+                t243Union(into: ref w.broken, by: in alive)
+            }
             w.reachable = false
         case .tryExpr:
             t243Walk(ref c, by: ref w, for: c.bTries[i].operand)
@@ -251,12 +261,12 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
             t243Branches(ref c, by: ref w, for: [c.bCatches[i].handler, -1])
         case .whileStmt:
             t243Walk(ref c, by: ref w, for: c.bWhiles[i].condition)
-            t243Loop(ref c, by: ref w, for: c.bWhiles[i].body)
+            t243Loop(ref c, by: ref w, for: c.bWhiles[i].body, from: c.bWhiles[i].condition)
         case .forStmt:
             t243Walk(ref c, by: ref w, for: c.bFors[i].iterable)
-            t243Loop(ref c, by: ref w, for: c.bFors[i].body)
+            t243Loop(ref c, by: ref w, for: c.bFors[i].body, from: -1)
         case .doWhile:
-            t243Loop(ref c, by: ref w, for: c.bDoWhiles[i].body)
+            t243Loop(ref c, by: ref w, for: c.bDoWhiles[i].body, from: -1)
             t243Walk(ref c, by: ref w, for: c.bDoWhiles[i].condition)
         case .switchStmt:
             t243Walk(ref c, by: ref w, for: c.bSwitches[i].value)
@@ -307,15 +317,34 @@ void t243Branches(ref Ctx c, by ref T243Walk w, for List<BNode> branches) uses a
     w.reachable = reachable
 }
 
-/// A loop body, walked once: a guard it may leave alive is alive after the loop, as is every guard alive before it.
-void t243Loop(ref Ctx c, by ref T243Walk w, for BStmt body) uses alloc {
+/// A loop body: a guard alive at its end or at a `continue` is alive when the next iteration starts, so the body is
+/// walked again from there (from `condition`, a `while` loop's, -1 for none) when that adds one; every guard alive before it, at its end, at a `continue` or at a
+/// `break` is alive after the loop.
+void t243Loop(ref Ctx c, by ref T243Walk w, for BStmt body, from BExpr condition) uses alloc {
     let before = t243Copy(in w.alive)
+    let outerContinued = t243Copy(in w.continued)
+    let outerBroken = t243Copy(in w.broken)
+    w.continued = List<LocalId>()
+    w.broken = List<LocalId>()
     w.loops.append(w.depth + 1)
     t243Walk(ref c, by: ref w, for: body)
+    var again = t243Copy(in before)
+    t243Union(into: ref again, by: in w.alive)
+    t243Union(into: ref again, by: in w.continued)
+    if again.length > before.length {
+        w.alive = move again
+        w.reachable = true
+        t243Walk(ref c, by: ref w, for: condition)
+        t243Walk(ref c, by: ref w, for: body)
+    }
     let _ = w.loops.removeLast()
     var after = move before
     t243Union(into: ref after, by: in w.alive)
+    t243Union(into: ref after, by: in w.continued)
+    t243Union(into: ref after, by: in w.broken)
     w.alive = move after
+    w.continued = move outerContinued
+    w.broken = move outerBroken
     w.reachable = true
 }
 
@@ -364,4 +393,72 @@ void t243Leave(ref Ctx c, by ref T243Walk w) uses alloc {
     }
     w.alive = move kept
     w.depth -= 1
+}
+
+/// Whether the place `e` is a lock guard's `value` or a place inside it: the `T` in a lock's block on the general heap
+/// (P13), as the emitter's `t246InShared` reads it.
+bool t246SharedPlace(ref Ctx c, for BExpr e) {
+    return false if e == -1
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .field: return t246SharedPlace(ref c, for: c.bFields[i].receiver)
+        case .tupleElement: return t246SharedPlace(ref c, for: c.bTupleElements[i].receiver)
+        case .index: return t246SharedPlace(ref c, for: c.bIndexes[i].target)
+        case .conversion: return t246SharedPlace(ref c, for: c.bConversions[i].operand)
+        case .builtinCall:
+            let member = c.bBuiltinCalls[i].member
+            return true if member == .guardValue
+            return member is .mapIndex or .mapIndexSet or .mapSlot or .ownedValue
+                && t246SharedPlace(ref c, for: c.bBuiltinCalls[i].receiver)
+        default: return false
+    }
+}
+
+/// P13 (review 2026-12-12 of 027-p2-w6): the emitter relocates a value into `byn_general` on each store it sees into a
+/// lock's `T` (an assignment, a built-in collection method), but not one a callee makes through a `ref` or `out`
+/// parameter or a `ref this` receiver, nor one through a mutable span: such a value stays in the storing fiber's arena
+/// and dangles once that fiber ends. Until P2W6-4 is decided, a place in the `T` whose type holds heap data (`t68Shape`
+/// not 0) is not lent that way (`SharedPlaceLent`, BYN6025).
+void checkSharedPlaceLent(ref Ctx c, for FuncId fn) uses alloc {
+    let file = c.functions[fn].file
+    return if file == -1 || c.functions[fn].body == -1
+    for node in descendants(in c, for: c.functions[fn].body) {
+        let i = boundIndex(node)
+        if boundKind(node) == .call {
+            let callee = c.bCalls[i].function
+            continue if c.functions[callee].kind == .builtin
+            let receiver = c.bCalls[i].receiver
+            if receiver != -1 && c.functions[callee].refThis is not null {
+                t246ReportLent(ref c, from: file, for: receiver, as: $"the `ref this` of `{c.functions[callee].name}`")
+            }
+            let arguments = copyIds(in c.bCalls[i].arguments)
+            for k in 0..arguments.length {
+                continue if k >= c.functions[callee].parameters.length
+                let modifier = c.locals[c.functions[callee].parameters[k]].modifier
+                if modifier == .refKeyword {
+                    t246ReportLent(ref c, from: file, for: arguments[k], as: "passed as `ref`")
+                } else if modifier == .outKeyword {
+                    t246ReportLent(ref c, from: file, for: arguments[k], as: "passed as `out`")
+                }
+            }
+        } else if boundKind(node) == .builtinCall && c.bBuiltinCalls[i].member is .listMutableSpan or .arrayMutableSpan {
+            t246ReportLent(ref c, from: file, for: c.bBuiltinCalls[i].receiver, as: "lent as a mutable span")
+        }
+    }
+}
+
+/// Reports `SharedPlaceLent` at `place` when it is in a lock's `T` and its type holds heap data.
+void t246ReportLent(ref Ctx c, from FileId file, for BExpr place, as string how) uses alloc {
+    return if !t246SharedPlace(ref c, for: place)
+    return if t68Shape(ref c, for: exprType(in c, for: place), at: 0) == 0
+    let span = nodeSpan(in c, for: place)
+    report(
+        ref c,
+        for: .sharedPlaceLent,
+        from: file,
+        at: span,
+        by: (t9Text(ref c, for: file, at: span), how, "", "", ""),
+        label: "a value stored through it would stay in this fiber's arena",
+        help: "store into it with an assignment or a built-in collection method on the guard's `value`, which move the value to the general heap",
+    )
 }
