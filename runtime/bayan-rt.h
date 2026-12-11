@@ -1204,7 +1204,8 @@ void byn_task_free_all(byn_task** list);
 
 /* Fiber.yieldNow() is byn_sched_yield and Fiber.sleep(for: d) is byn_sched_sleep(d in nanoseconds): both park and
  * return 0, or BYN_STATUS_CANCELED. Fiber.checkCanceled(): BYN_STATUS_CANCELED when the running fiber has a pending
- * cancel, else 0, without suspending (0 outside a scheduled fiber). */
+ * cancel, else 0, without suspending (0 outside a scheduled fiber); on a worker it first acts on the messages in the
+ * worker's inbox, so a cancel posted from another worker is seen (P4). */
 uint32_t byn_fiber_check_canceled(void);
 
 /* ── Shields (spec 027 T76, R7) ───────────────────────────────────────────── */

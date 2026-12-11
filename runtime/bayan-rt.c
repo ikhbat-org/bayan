@@ -11813,6 +11813,9 @@ void byn_task_free_all(byn_task** list) {
 
 uint32_t byn_fiber_check_canceled(void) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) return 0;
+    /* P4, R17: a cancel posted from another worker (a `.compute` child's) waits in this worker's inbox; a fiber that
+     * runs without suspending would never let the loop drain it, so its check drains it. */
+    byn_worker_drain();
     return byn_fiber_self()->cancel ? BYN_STATUS_CANCELED : 0;
 }
 
