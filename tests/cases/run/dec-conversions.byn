@@ -1,0 +1,36 @@
+// Spec §3.1, §6.2 (revision 0024): integers convert to `dec` exactly; `dec` to an integer truncates toward zero; to a
+// float it rounds once; `I.tryFrom(d)` is null on a fraction or out of range.
+let i: i64 = -9_223_372_036_854_775_808
+let u: u64 = 18_446_744_073_709_551_615
+let small: u8 = 200
+print($"{dec(i)} {dec(u)} {dec(small)} {dec(42)}")
+print($"{i64(-2.9dec)} {i64(2.9dec)} {u8(255.99dec)} {i8(-128.5dec)} {u64(18_446_744_073_709_551_615.9dec)}")
+print($"{f64(0.1dec)} {f32(0.1dec)} {f64(-1.50dec)} {f64(79_228_162_514_264_337_593_543_950_335dec)}")
+let whole = i64.tryFrom(2.00dec)
+let fraction = i64.tryFrom(2.5dec)
+let tooBig = u8.tryFrom(256dec)
+let negative = u32.tryFrom(-1dec)
+let edge = i8.tryFrom(-128dec)
+print($"{whole} {fraction} {tooBig} {negative} {edge}")
+let parsed = dec.tryParse("1.50")
+let negativeParsed = dec.tryParse("-0.025")
+let leadingZeros = dec.tryParse("007")
+print($"{parsed} {negativeParsed} {leadingZeros}")
+let bad1 = dec.tryParse("1e5")
+let bad2 = dec.tryParse("1.")
+let bad3 = dec.tryParse(".5")
+let bad4 = dec.tryParse("1_000")
+let bad5 = dec.tryParse(" 1")
+let bad6 = dec.tryParse("79228162514264337593543950336")
+let bad7 = dec.tryParse("0.00000000000000000000000000001")
+print($"{bad1} {bad2} {bad3} {bad4} {bad5} {bad6} {bad7}")
+// `dec.fromF64` rounds the float's exact value to `digits` places, ties to even, at scale `digits`.
+print($"{dec.fromF64(0.1, digits: 2)} {dec.fromF64(2.675, digits: 2)} {dec.fromF64(0.125, digits: 2)} {dec.fromF64(-1e20, digits: 0)}")
+let zero = 0.0
+let nan = zero / zero
+let inf = 1.0 / zero
+let fromNan = dec.tryFromF64(nan, digits: 2)
+let fromInf = dec.tryFromF64(inf, digits: 2)
+let fromHuge = dec.tryFromF64(1e29, digits: 0)
+let fromSmall = dec.tryFromF64(19.99, digits: 2)
+print($"{fromNan} {fromInf} {fromHuge} {fromSmall}")

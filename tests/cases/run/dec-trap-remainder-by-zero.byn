@@ -1,0 +1,4 @@
+// Spec §3.1: `%` by a zero `dec` traps, as division does.
+let zero = 0dec
+print("before")
+print($"{5dec % zero}")
