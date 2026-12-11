@@ -1,0 +1,14 @@
+error BYN6017: `Pipe` can't move to another thread: `Pipe.source` is `Receiver<i64>`
+
+  26 │         let first = spawn open()
+     │                           ^^^^^^ its result comes back from a `.compute` worker
+     │
+  help: return owned data instead (a `string`, a `List<T>`, a struct of them)
+
+error BYN6017: `PipeError` can't move to another thread: `PipeError.broken.source` is
+`Receiver<i64>`
+
+  27 │         let second = spawn check(1)
+     │                            ^^^^^^^^ its error comes back from a `.compute` worker
+     │
+  help: return owned data instead (a `string`, a `List<T>`, a struct of them)
