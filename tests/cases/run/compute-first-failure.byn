@@ -1,0 +1,31 @@
+// Spec 027 R3, R17 (T238): the first failure of a child of `scope(workers: .compute)` fails the scope and cancels its
+// sibling on another compute worker; the failure's payload, a string built in the child's arena, is read intact.
+union error ParseError {
+    /// A line did not parse.
+    bad(string line)
+}
+
+void spin() {
+    defer canceling { print("spin: canceled") }
+    while true {
+        Fiber.checkCanceled()
+    }
+}
+
+void parse(move string text) fails ParseError {
+    Fiber.sleep(for: 10ms)
+    fail ParseError.bad($"{text}: expected a number")
+}
+
+void run() fails ParseError {
+    scope(workers: .compute) {
+        spawn spin()
+        spawn parse("line 3")
+    }
+}
+
+void main() {
+    run() catch switch {
+        .bad(let line) => print($"scope failed: {line}"),
+    }
+}

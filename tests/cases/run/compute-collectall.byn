@@ -1,0 +1,28 @@
+// Spec 027 R3, R17 (T238): under `policy: .collectAll` a failing child of `scope(workers: .compute)` cancels no
+// sibling; each `join()` returns its own result or error, the error's payload relocated at the join.
+union error FetchError {
+    /// The item was missing.
+    missing(string name)
+}
+
+string fetch(move string name, by i64 id) fails FetchError {
+    fail FetchError.missing($"{name} #{id}") if id == 2
+    return $"{name} #{id} fetched"
+}
+
+void main() {
+    scope(workers: .compute, policy: .collectAll) {
+        let a = spawn fetch("a", by: 1)
+        let b = spawn fetch("b", by: 2)
+        let c = spawn fetch("c", by: 3)
+        let ra = a.join() catch "a failed"
+        let rb = b.join() catch switch {
+            .missing(let name) => $"missing {name}",
+        }
+        let rc = c.join() catch "c failed"
+        print(ra)
+        print(rb)
+        print(rc)
+    }
+    print("scope ended")
+}
