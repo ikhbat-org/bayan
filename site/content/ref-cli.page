@@ -95,6 +95,7 @@ created app `local/my-app` in `my-app`
 <tr><td><code>--coverage</code></td><td>Build with the counters <code>bayan test --coverage</code> inserts. The program behaves as the plain build. When <code>BAYAN_COVERAGE</code> is set to a prefix, it writes its counts at exit, a panic included, to <code>&lt;prefix&gt;.&lt;pid&gt;</code>; when it is unset or empty, it writes nothing. Not with <code>--emit-c</code>.</td></tr>
 <tr><td><code>--counters &lt;prefix&gt;</code></td><td>With <code>--coverage</code>: build nothing, add up every <code>&lt;prefix&gt;.*</code> counter file of the program's coverage build and print and write the coverage report as <code>bayan test --coverage</code> does, to <code>out/test/</code>.</td></tr>
 <tr><td><code>-v</code></td><td>Print the time each phase took and the output path.</td></tr>
+<tr><td><code>--dep</code>, <code>--dep-unpinned</code></td><td>Override a dependency's path, or skip its <code>rev</code> check. See <a href="#deps">Dependencies</a>.</td></tr>
 </table>
 <pre><code>$ bayan build -v
   parse      0.00s
@@ -131,10 +132,13 @@ running 1 test in 1 module
 <tr><td><code>--cpu</code></td><td>As for <code>build</code>. A directory of golden cases refuses <code>--cpu native</code>.</td></tr>
 <tr><td><code>--json</code></td><td>Print the results as JSON instead of text. The same JSON is always written to <code>out/test/results.json</code>.</td></tr>
 <tr><td><code>--only &lt;text&gt;</code></td><td>Run only the tests whose name contains the text. Repeat the flag to allow several.</td></tr>
+<tr><td><code>--jobs &lt;n&gt;</code></td><td>Run up to <code>n</code> test blocks at once on worker processes; the default is the CPU count, at most 8 (4 for a directory of golden cases). A progress line names each running block, and the report is in source order. A block marked <code>@serial</code> runs alone after the others. <code>--jobs 1</code> runs the blocks in the compiler's own process. On Windows and with <code>--mutate</code> the run is serial.</td></tr>
+<tr><td><code>--nightly</code></td><td>Also run the test blocks marked <code>@nightly</code>. Without it they are skipped and counted: <code>(1 nightly skipped, run them with --nightly)</code>.</td></tr>
 <tr><td><code>-v</code></td><td>Also list the passing and pending tests.</td></tr>
 <tr><td><code>--changed</code></td><td>Run only the modules with a file that differs from <code>HEAD</code>, untracked files included. A changed <code>package.byn</code> runs everything. It reads git and never writes to it, and it fails outside a git repository.</td></tr>
 <tr><td><code>--base &lt;ref&gt;</code></td><td>With <code>--changed</code>, compare with this git ref instead of <code>HEAD</code>.</td></tr>
 <tr><td><code>--coverage</code></td><td>Print line, branch and error-path coverage per file. A project can set a minimum in its manifest; a score below it exits 3.</td></tr>
+<tr><td><code>--dep</code>, <code>--dep-unpinned</code></td><td>As for <code>build</code>.</td></tr>
 <tr><td><code>--mutate</code></td><td>Change the program one small way at a time and check that the tests notice. Reports killed, survived, timed-out and not-reached mutants. Add <code>--run &lt;cmd&gt;</code> to run a command once per mutant instead of the tests, with <code>BAYAN_MUTANT</code> set (exit 0 means the mutant survived).</td></tr>
 </table>
 <pre><code>$ bayan test -v --only greets
@@ -156,7 +160,25 @@ running 1 test in 1 module
 <li><code>BUILDINFO.json</code>: package, version, compiler, mode, targets, cpu, source commit and whether the tree was dirty, and a hash of the inputs. It holds no timestamps, so the same inputs give the same file.</li>
 <li><code>dist/latest/</code>: a copy (not a symlink) of the highest version present, plus a <code>VERSION</code> file.</li>
 </ul>
+<p><code>dist</code> takes <code>--dep</code> and <code>BAYAN_DEPS</code>, checks every <code>rev</code>, and refuses to build while <code>--dep-unpinned</code>, <code>BAYAN_DEPS_UNPINNED</code> or <code>package.local.byn</code> changes a dependency of the build.</p>
 <p>A version directory never changes. <code>dist</code> refuses to rebuild one unless you pass <code>--force</code>, and tells you to bump the version instead. It refuses a dirty git tree unless you pass <code>--allow-dirty</code>. Libraries and scripts have no distributions.</p>
+
+<h3 id="deps">Dependencies</h3>
+<p>A package lists the libraries it imports in <code>deps</code> (<a href="book-11-modules.html#deps">Modules</a> teaches it): <code>Dep { name: "local/greetings", path: "../greetings", rev: "v0.1.0" }</code>. <code>build</code>, <code>run</code>, <code>check</code> and <code>test</code> take these flags and variables:</p>
+<table>
+<tr><th>Flag or variable</th><th>Meaning</th></tr>
+<tr><td><code>--dep &lt;name&gt;=&lt;path&gt;</code></td><td>Read that dependency, transitive ones included, from the absolute <code>path</code>. Repeatable. Naming a package the build does not reach is an error. Also on <code>dist</code> and <code>deps</code>.</td></tr>
+<tr><td><code>BAYAN_DEPS</code></td><td><code>name=path</code> entries separated by <code>;</code>, absolute paths. Weaker than <code>--dep</code>; an entry that matches nothing is ignored.</td></tr>
+<tr><td><code>package.local.byn</code></td><td><code>LocalPackage { deps: ["local/greetings": "../work"] }</code> beside the package's <code>package.byn</code>: the weakest override. Inside a git work tree git must ignore it (BYN2871).</td></tr>
+<tr><td><code>--dep-unpinned &lt;name&gt;</code></td><td>Skip that dependency's <code>rev</code> check, with one warning per build. Repeatable. A name with no <code>rev</code> is a usage error.</td></tr>
+<tr><td><code>BAYAN_DEPS_UNPINNED</code></td><td>Names separated by <code>;</code>, as <code>--dep-unpinned</code>; an unknown name is ignored.</td></tr>
+</table>
+<p>A <code>rev</code> is checked with git on every build: the dependency's checkout must be at that tag or full sha (BYN2868), with no changed, untracked or ignored file in its <code>package.byn</code> or <code>src/</code> (BYN2869). A <code>rev</code> git does not know is BYN2867, and a dependency outside a git work tree, or no git on <code>PATH</code>, is BYN2870. <code>build</code>, <code>test</code> and <code>dist</code> print the resolved commit on stderr, one line per pinned dependency (<code>bayan: dep local/greetings at cc20e47… (v0.1.0)</code>); <code>run</code> prints it only when it compiles.</p>
+
+<h3 id="deps-command"><code>bayan deps [&lt;path&gt;]</code></h3>
+<p>Prints each dependency of the package, transitive ones included, once, as a <code>name path rev</code> line (<code>-</code> without a <code>rev</code>), for setup scripts. A dependency whose directory is not there yet is listed and not followed, so the command can run again after each clone. It takes <code>--dep</code>.</p>
+<pre><code>$ bayan deps
+local/greetings ../greetings v0.1.0</code></pre>
 
 <h2 id="source-tools">Source tools</h2>
 
@@ -173,6 +195,9 @@ $ cat f.byn
 let a = 1
 print($"{a}")</code></pre>
 <p><code>bayan fmt</code> is not a command; its error message says <code>the formatter is `bayan format`</code>.</p>
+
+<h3 id="fix"><code>bayan fix [&lt;path&gt;…]</code></h3>
+<p>Applies every style lint's fix, whatever its severity in <code>lints</code>, to <code>.byn</code> files or directories of them (the current directory by default). It does not format; run <code>bayan format</code> for that.</p>
 
 <h3 id="audit"><code>bayan audit &lt;path&gt;</code></h3>
 <p>Lists every place the program turns off a safety check: each <code>because</code> bypass, each <code>unsafe</code> and <code>extern</code> declaration, with the reason written next to it. A project with none prints <code>0 bypasses in .</code>.</p>
@@ -208,13 +233,16 @@ print($"{a}")</code></pre>
 <h3 id="clean"><code>bayan clean [&lt;dir&gt;]</code></h3>
 <p>Removes <code>out/</code>. <code>--dist</code> also removes <code>dist/</code>, and <code>--cache</code> also empties the shared build cache. It removes only what you ask for.</p>
 
+<h3 id="mcp"><code>bayan mcp [--root &lt;dir&gt;] [--allow-write]</code></h3>
+<p>Experimental: its tools, arguments and results may change in any release. Runs the MCP server <code>bayan-mcp</code> over standard input and output, for coding agents: <code>$BAYAN_MCP</code> when set, else <code>bayan-mcp</code> on <code>PATH</code>; it exits 2 when neither is found. Every path argument must lie inside <code>--root</code> (default: the current directory). <code>--allow-write</code> adds the <code>format</code> and <code>fix</code> tools, which rewrite files.</p>
+
 <h3 id="cache"><code>bayan cache stats</code></h3>
 <p>Prints the cache's location, the number of compiled programs and scripts, and the size. One cache serves every project, worktree and process on the machine. Its place is <code>$BAYAN_CACHE</code> if set, else <code>~/Library/Caches/bayan</code> on macOS, <code>%LOCALAPPDATA%\bayan\cache</code> on Windows, and <code>$XDG_CACHE_HOME/bayan</code> or <code>~/.cache/bayan</code> elsewhere. A cache key covers the compiler version, mode, target, C compiler, flags and the emitted C, and the emitted C names files relative to the project root, so a second worktree or a moved project compiles nothing. A cached entry whose executable no longer matches its recorded SHA-256 is rebuilt.</p>
 
 <h2 id="options">Options for every command</h2>
 <table>
 <tr><th>Option</th><th>Meaning</th></tr>
-<tr><td><code>--color auto|always|never</code></td><td>Colour on a terminal. <code>auto</code> currently means no colour unless <code>BAYAN_TERMINAL</code> is set; there is no terminal detection yet. <code>FORCE_COLOR</code> turns it on and <code>TERM=dumb</code> turns it off.</td></tr>
+<tr><td><code>--color auto|always|never</code></td><td>Colour on a terminal. <code>auto</code> means colour unless the output is piped or <code>NO_COLOR</code> is set. <code>FORCE_COLOR</code> turns it on and <code>TERM=dumb</code> turns it off.</td></tr>
 <tr><td><code>--ascii</code></td><td>Use ASCII symbols instead of ◆ ✗ │. Also the default under <code>TERM=dumb</code> or a non-UTF-8 locale.</td></tr>
 </table>
 <p>For <code>check</code>, <code>types</code>, <code>build</code>, <code>run</code> and <code>test</code>:</p>

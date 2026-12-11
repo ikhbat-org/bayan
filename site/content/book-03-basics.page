@@ -68,6 +68,19 @@ template: docs
   <tr><td><code>300 0</code></td><td><code>T.tryFrom(x)</code> gives <code>null</code> when the value does not fit: 300 fits <code>i64</code>, not <code>u8</code>, so <code>??</code> supplies 0. <a href="book-06-unions.html#optionals">Chapter 6</a> explains <code>?</code> types.</td></tr>
 </table>
 
+<h3 id="float-to-int">From a float to an integer</h3>
+<p>Converting a float to an integer type drops the fraction (toward zero). When the value is <code>nan</code>, infinite, or outside the integer type's range, the conversion stops the program, in every build mode, as any narrowing does. Two other forms say what to do instead:</p>
+<example name="book-03-float-to-int"/>
+<table>
+  <tr><th>Form</th><th>Out of range or <code>nan</code></th><th>With a fraction</th></tr>
+  <tr><td><code>u8(x)</code></td><td>stops the program</td><td>drops it: <code>i64(299.99)</code> is 299</td></tr>
+  <tr><td><code>u8.saturatingFrom(x)</code></td><td>the nearest bound (255, or 0 below); <code>nan</code> gives 0</td><td>drops it</td></tr>
+  <tr><td><code>u8.tryFrom(x)</code></td><td><code>null</code></td><td><code>null</code>: <code>u8.tryFrom(255.5)</code> is <code>null</code></td></tr>
+</table>
+<p>Use <code>saturatingFrom</code> when clamping is what you mean, such as a sensor reading shown on a 0–255 scale. The plain form on <code>1e12</code> prints:</p>
+<pre><code>panic: value out of range for the target type
+  at float-trap.byn:2</code></pre>
+
 <h3 id="numeric-errors">When a number does not fit or does not match</h3>
 <p>A literal too big for its type is a compile error:</p>
 <figure class="diag">
@@ -240,7 +253,7 @@ template: docs
 <h2 id="recap">What you have now</h2>
 <ul>
   <li><code>let</code> by default, <code>var</code> when it changes, <code>const</code> for compile-time values.</li>
-  <li>Numbers have sizes; convert with the type name, and <code>T.tryFrom</code> checks.</li>
+  <li>Numbers have sizes; convert with the type name, and <code>T.tryFrom</code> checks. A float out of an integer's range stops the program; <code>T.saturatingFrom</code> clamps.</li>
   <li>Strings are UTF-8: interpolate, slice by byte offsets, iterate by rune.</li>
   <li>Conditions are <code>bool</code>; single statements can end in <code>if</code>/<code>unless</code>.</li>
   <li>Loops: <code>for</code> over ranges and collections, <code>while</code>, <code>do … while</code>, labels.</li>

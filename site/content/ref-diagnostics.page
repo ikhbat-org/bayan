@@ -18,7 +18,7 @@ template: docs
 <tr><td><a href="#g24">BYN24xx</a></td><td>Functions and returns</td></tr>
 <tr><td><a href="#g26">BYN26xx</a></td><td>Errors and failures</td></tr>
 <tr><td><a href="#g27">BYN27xx</a></td><td>Structs, unions, enums and patterns</td></tr>
-<tr><td><a href="#g28">BYN28xx</a></td><td>Interfaces and generics</td></tr>
+<tr><td><a href="#g28">BYN28xx</a></td><td>Interfaces, generics, generators, dependencies and C interop</td></tr>
 <tr><td><a href="#g30">BYN30xx</a></td><td>Memory and borrowing</td></tr>
 <tr><td><a href="#g31">BYN31xx</a></td><td>Manifests</td></tr>
 <tr><td><a href="#g32">BYN32xx</a></td><td>Values, units and overloads</td></tr>
@@ -759,6 +759,12 @@ delegate bool OrderFilter(Order order)</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1029</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn1030">BYN1030: retired: the rewrite moved to <code>bayan format</code> <code>style.primitives</code>; never reuse</h3>
+<p><strong>No longer reported.</strong> BYN1030 reported <code>int</code>, <code>long</code>, <code>short</code>, <code>byte</code>, <code>uint</code>, <code>ulong</code>, <code>float</code> and <code>double</code> written as a type. Since design round 3 §28 the compiler accepts both spellings and resolves those names to <code>i32 i64 i16 u8 u32 u64 f32 f64</code> with no diagnostic. Which spelling a project stores is <code>style.primitives</code>, and <code>bayan format</code> rewrites to it. The code stays reserved: never reuse it.</p>
+<p><strong>Fix.</strong> None needed. Run <code>bayan format</code> to respell the primitives to the project's <code>style.primitives</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">long twice(int n) =&gt; n * 2</code></pre>
+
 <h3 id="byn1031">BYN1031: <code>T!E</code> return type</h3>
 <p><strong>What.</strong> A function declared <code>T!E name(…)</code> or <code>T!(A, B) name(…)</code>.</p>
 <p><strong>Why.</strong> What a function can fail with is written once, after the parameters, with <code>fails</code>.</p>
@@ -778,6 +784,17 @@ delegate bool OrderFilter(Order order)</code></pre>
     │   │    +++++++++++++++++++++++++++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1031</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn1032">BYN1032: retired, <code>if !x</code> is no longer rewritten</h3>
+<p><strong>No longer reported.</strong> BYN1032 asked for <code>if !x { … }</code> with no <code>else</code> to be written <code>unless x { … }</code>. Design round 3 §5 dropped it: the rewrite replaced one paraphrase with another for no gain, and each boolean spelling reads well in some code. <code>!</code>/<code>&amp;&amp;</code>/<code>||</code> and <code>not</code>/<code>and</code>/<code>or</code> are both allowed. The code stays reserved: never reuse it.</p>
+<p><strong>Fix.</strong> None needed.</p>
+<p>An example:</p>
+<pre><code class="byn">if !done {
+    work()
+}
+if not done {
+    work()
+}</code></pre>
 
 <h3 id="byn1033">BYN1033: likelihood word after <code>unless</code></h3>
 <p><strong>What.</strong> <code>unless unlikely …</code> or <code>unless never …</code>.</p>
@@ -1021,6 +1038,12 @@ i64 total(i64 price) =&gt; price</code></pre>
     │   │              ++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1048</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn1049">BYN1049: retired, merged into BYN1007</h3>
+<p><strong>No longer reported.</strong> BYN1049 was never raised. A round-3 draft gave <code>stmt unless not cond</code> this code, but that is the double negative [BYN1007](BYN1007.md) already reports, so the two were merged into BYN1007. An earlier draft of the round-3 plan used BYN1049 for a return type written before the name (<code>void f()</code>). Since the 2026-10-22 revert (plan J54) that order is canonical again, and BYN1043 reports the opposite, a return written after the parameters (<code>f() -&gt; T</code>, fix <code>T f()</code>). The code stays reserved: never reuse it.</p>
+<p><strong>Fix.</strong> Write the condition with <code>if</code>: <code>return 0 if ok</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">return 0 unless not ok</code></pre>
 
 <h3 id="byn1050">BYN1050: <code>value</code> in <code>requires</code> is now <code>it</code></h3>
 <p><strong>Why.</strong> In a <code>requires</code> rule the value being checked is <code>it</code>, as in a lambda argument (spec §7.9). <code>requires value…</code> is an input form.</p>
@@ -1489,6 +1512,328 @@ print(trust(name, reason: "checked against the allow list"))</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1069</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn1072">BYN1072: early exit in a block</h3>
+<p><strong>What.</strong> An <code>if</code> without <code>else</code> or <code>unless</code>/<code>unlikely</code>/<code>never</code> whose block holds only one <code>return</code>, <code>fail</code>, <code>break</code> or <code>continue</code>.</p>
+<p><strong>Why.</strong> A postfix guard says the same on one line and keeps the exit at the left margin (spec §7.3, [style guide](../bayan-style.md)).</p>
+<p><strong>Fix.</strong> Write the exit with a postfix guard (the fix does it when the block holds the one statement and no comment):</p>
+<pre><code class="byn">fail .emptyCart if cart.lines.isEmpty</code></pre>
+<p>An example:</p>
+<pre><code class="byn">if cart.lines.isEmpty {
+    fail .emptyCart
+}</code></pre>
+
+<h3 id="byn1073">BYN1073: lambda that can use <code>it</code></h3>
+<p><strong>What.</strong> A lambda passed as an argument, with one parameter, whose body only reads a member of that parameter (<code>c =&gt; c.name</code>).</p>
+<p><strong>Why.</strong> <code>it</code> is the implicit parameter of a lambda argument (spec §3.16); naming a parameter that is used once only adds a word.</p>
+<p><strong>Fix.</strong> Write <code>it</code> and drop the parameter (the machine fix does it):</p>
+<pre><code class="byn">let names = customers.map(it.name)</code></pre>
+<p>An example:</p>
+<pre><code class="byn">let names = customers.map(c =&gt; c.name)</code></pre>
+
+<h3 id="byn1074">BYN1074: condition that wraps</h3>
+<p><strong>What.</strong> The condition of an <code>if</code>, <code>unless</code> or <code>while</code> continues on a later line than its keyword.</p>
+<p><strong>Why.</strong> A wrapped condition is a few facts read together. A name for them says what they mean at the control statement, and the <code>let</code> holds the wrapped lines on their own.</p>
+<p><strong>Fix.</strong> Name the condition with a <code>let</code>:</p>
+<pre><code class="byn">let shipsFree = order is .paid
+    &amp;&amp; order.total &gt;= freeShippingThreshold
+    &amp;&amp; customer.region.shipsFree
+
+order.shipping = .free if shipsFree</code></pre>
+<p>An example:</p>
+<pre><code class="byn">if order is .paid
+        &amp;&amp; order.total &gt;= freeShippingThreshold
+        &amp;&amp; customer.region.shipsFree {
+    order.shipping = .free
+}</code></pre>
+
+<h3 id="byn1075">BYN1075: blocks nested too deep</h3>
+<p><strong>What.</strong> A block opens more than 4 levels below the body of its function (or below the top level of a script). It is reported once for each such block, at its <code>{</code>.</p>
+<p><strong>Why.</strong> The main path of the code drifts to the right and each level adds a condition to keep in mind.</p>
+<p><strong>Fix.</strong> Leave early with <code>return</code>, <code>continue</code> or <code>break</code> (postfix guards):</p>
+<pre><code class="byn">void pack(Order order) {
+    return if order is not .paid
+    for line in order.lines {
+        continue if !line.inStock
+        continue if line.weight &lt;= 0g
+        continue if !line.fits(box)
+        stow(line)
+    }
+}</code></pre>
+<p>An example:</p>
+<pre><code class="byn">void pack(Order order) {
+    if order is .paid {
+        for line in order.lines {
+            if line.inStock {
+                if line.weight &gt; 0g {
+                    if line.fits(box) {
+                        stow(line)
+                    }
+                }
+            }
+        }
+    }
+}</code></pre>
+
+<h3 id="byn1076">BYN1076: function body too long</h3>
+<p><strong>What.</strong> A function body has more than 60 lines between its braces. The bound is fixed.</p>
+<p><strong>Why.</strong> A long body does several jobs. Named steps say what each one is, and each fits on a screen.</p>
+<p><strong>Fix.</strong> Split the body into functions named for their steps and call them in order.</p>
+
+<h3 id="byn1077">BYN1077: banner comment not filled to column 80</h3>
+<p><strong>What.</strong> A section banner (<code>// ── Title ─…</code>, alone on its line) whose <code>─</code> fill ends before or after column 80.</p>
+<p><strong>Why.</strong> Banners that end at the same column read as one ruler down the file; a ragged edge draws the eye for no reason.</p>
+<p><strong>Fix.</strong> Lengthen or shorten the fill so the line ends at column 80 (the machine fix does it). A banner with no fill after the title, or one that would keep fewer than two <code>─</code>, is left alone.</p>
+<p>An example:</p>
+<pre><code class="byn">// ── Parsing ──────</code></pre>
+
+<h3 id="byn1078">BYN1078: comparisons that one pattern says</h3>
+<p><strong>What.</strong> One operand compared with constants two or more times, joined by <code>||</code> (<code>x == A || x == B</code>) or as an inclusive range (<code>x &gt;= A &amp;&amp; x &lt;= B</code>). The operand is a name, a field path, or an index path whose every index is a name or a literal; the constants are integers, runes, strings or cases of an enum without fields, all of one kind. Qualified constants and floats are not linted.</p>
+<p><strong>Why.</strong> <code>is</code> with a pattern (spec §6.5) names the operand once and states the set; the chain repeats it and hides the shape.</p>
+<p><strong>Fix.</strong> Write one <code>is</code> pattern (the machine fix does it):</p>
+<pre><code class="byn">return c is '0'..='9'
+let yes = op is .add or .sub</code></pre>
+<p>An example:</p>
+<pre><code class="byn">return c &gt;= '0' &amp;&amp; c &lt;= '9'
+let yes = op == .add || op == .sub</code></pre>
+
+<h3 id="byn1079">BYN1079: empty literal spelled with its type</h3>
+<p><strong>What.</strong> A field default or an annotated <code>let</code> local initialised with <code>List&lt;T&gt;()</code>, <code>Map&lt;K, V&gt;()</code> or <code>T {}</code> where the declared type is the same type. Arguments and struct-literal initialisers are not linted yet.</p>
+<p><strong>Why.</strong> The declaration already names the type; writing it again on the right adds nothing.</p>
+<p><strong>Fix.</strong> Write <code>[]</code> for a list or map, <code>{}</code> for a struct (the machine fix does it; the C output is the same):</p>
+<pre><code class="byn">let names: List&lt;string&gt; = []</code></pre>
+<p>An example:</p>
+<pre><code class="byn">let names: List&lt;string&gt; = List&lt;string&gt;()</code></pre>
+
+<h3 id="byn1080">BYN1080: optional bound with <code>is { } k</code></h3>
+<p><strong>What.</strong> An <code>if</code> or <code>while</code> condition <code>X is { } k</code> that binds an optional. It is not reported inside <code>&amp;&amp;</code>, or when the result is used only on a hit and nothing leaves on a miss (unless <code>X</code> is a <code>let</code> local or a parameter).</p>
+<p><strong>Why.</strong> Bayan has a form for each use: <code>let k = X ?? exit</code> when the miss leaves, <code>x is not null</code> to narrow a name, and <code>while let</code> for a loop. The pattern form nests the hit path for no gain.</p>
+<p><strong>Fix.</strong> The machine fix writes, by case:</p>
+<p>- the miss leaves with a literal, a name, a case, <code>continue</code> or <code>break</code>: <code>let k = X ?? return 0</code>, and the hit body moves up; - the miss leaves with anything else: <code>let k = X</code>, then <code>return &lt;fallback&gt; if k is null</code>; - <code>X</code> is a <code>let</code> local or a parameter: <code>if x is not null</code>, with <code>k</code> renamed to <code>x</code>; - <code>while (X is { } k)</code>: <code>while let k = X</code>.</p>
+<pre><code class="byn">let k = find(xs, at: 3) ?? return 0
+return k * 2</code></pre>
+<p>An example:</p>
+<pre><code class="byn">if (find(xs, at: 3) is { } k) {
+    return k * 2
+} else {
+    return 0
+}</code></pre>
+
+<h3 id="byn1081">BYN1081: <code>async</code> and <code>await</code></h3>
+<p><strong>What.</strong> The words <code>async</code> and <code>await</code>.</p>
+<p><strong>Why.</strong> Bayān has no <code>async</code> functions and no <code>await</code>. A function that waits does so in place; work runs at once when it is started with <code>spawn</code> inside a <code>scope { … }</code> block, and its result is read with <code>join()</code>. <code>async</code> and <code>await</code> stay reserved so that code written for them gets this error instead of another meaning.</p>
+<p><strong>Fix.</strong> Drop <code>async</code>, start each piece of work with <code>spawn</code> inside a <code>scope</code> block, and wait for its result with <code>join()</code>:</p>
+<pre><code class="byn">i64 total() {
+    scope {
+        let a = spawn fetch(1)
+        let b = spawn fetch(2)
+        return a.join() + b.join()
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">async i64 total() {
+    let a = await fetch(1)
+    let b = await fetch(2)
+    return a + b
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1081:</span> `async` is not Bayān; run work at once with `scope { spawn … }` and `join()`
+  --&gt; main.byn:1:1
+
+<span class="gut">  1 │</span> async i64 total() {
+<span class="gut">    │</span> ^^^^^ the input form
+<span class="gut">    │</span>
+  help: start the work with `spawn` inside a `scope { … }` block and wait for it with `join()`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1081</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn1082">BYN1082: <code>#:io threaded</code></h3>
+<p><strong>What.</strong> The directive <code>#:io threaded</code>.</p>
+<p><strong>Why.</strong> <code>#:io</code> chooses the program's <code>Io</code>, and its choices are <code>evented</code> and <code>blocking</code>. <code>threaded</code> was the earlier name of the evented choice; it is read as <code>#:io evented</code> so that the rest of the file is still checked, and reported so that the old name does not stay in the code.</p>
+<p><strong>Fix.</strong> Write <code>evented</code>:</p>
+<pre><code class="byn">#!/usr/bin/env bayan
+#:io evented
+
+print("Salam, world!")</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">#!/usr/bin/env bayan
+#:io threaded
+
+print("Salam, world!")</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1082:</span> `#:io threaded` is now `#:io evented`
+  --&gt; main.byn:2:1
+
+<span class="gut">  2 │</span> #:io threaded
+<span class="gut">    │</span> ^^^^^^^^^^^^^ the input form
+<span class="gut">    │</span>
+  help: write `#:io evented`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1082</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn1083">BYN1083: unknown <code>#:io</code> choice</h3>
+<p><strong>What.</strong> A <code>#:io</code> directive whose word is not <code>evented</code> or <code>blocking</code>, or that has no word.</p>
+<p><strong>Why.</strong> <code>#:io</code> chooses the program's <code>Io</code>: <code>#:io evented</code> runs it on <code>Io.Evented(workers: 1)</code>, and <code>#:io blocking</code> on <code>Io.Blocking</code>. Any other word has no meaning, so the program has no <code>Io</code> to run on.</p>
+<p><strong>Fix.</strong> Write one of the two choices:</p>
+<pre><code class="byn">#:io evented
+
+void main() {
+    print("hi")
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">#:io threads
+
+void main() {
+    print("hi")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1083:</span> `#:io threads` is not an `Io` choice; write `evented` or `blocking`
+  --&gt; main.byn:1:1
+
+<span class="gut">  1 │</span> #:io threads
+<span class="gut">    │</span> ^^^^^^^^^^^^ not an `Io` choice
+<span class="gut">    │</span>
+  help: write `#:io evented` or `#:io blocking`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1083</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn1084">BYN1084: misplaced <code>#:io</code></h3>
+<p><strong>What.</strong> A second <code>#:io</code> directive in the entry file, or a <code>#:io</code> directive in a file that is not the entry file (a library's file, or another module's).</p>
+<p><strong>Why.</strong> <code>#:io</code> chooses the <code>Io</code> the whole program runs on, so there is one choice and it belongs to the program, not to a module it imports. A library that needs a particular <code>Io</code> cannot choose it for the program that uses it.</p>
+<p><strong>Fix.</strong> Remove the directive from the other file, and keep one <code>#:io</code> line at the top of the entry file:</p>
+<pre><code class="byn">// src/main.byn
+#:io blocking
+
+import net
+
+void main() {
+    print(net.answer())
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">// src/net/answer.byn, in the module `net`
+#:io blocking
+
+public i64 answer() =&gt; 42</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1084:</span> `#:io` chooses the program's `Io`, so it belongs once, in the entry file
+  --&gt; main.byn:2:1
+
+<span class="gut">  2 │</span> #:io blocking
+<span class="gut">    │</span> ^^^^^^^^^^^^^ not in the entry file
+<span class="gut">    │</span>
+  help: keep one `#:io` line, in the file that holds `main` or the top-level statements</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1084</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn1085">BYN1085: bare imported type</h3>
+<p><strong>What.</strong> A type of a plainly imported module written bare, such as <code>Regex</code> after <code>import regex</code>.</p>
+<p><strong>Why.</strong> Some packages want every imported type to name its module at the use, so a reader sees where it comes from without looking at the imports.</p>
+<p><strong>Fix.</strong> Qualify the type with the import's name.</p>
+<pre><code class="byn">import regex
+
+bool matches(regex.Regex r, string s) =&gt; r.isMatch(s)</code></pre>
+<p>An example:</p>
+<pre><code class="byn">import regex
+
+bool matches(Regex r, string s) =&gt; r.isMatch(s)</code></pre>
+
+<h3 id="byn1086">BYN1086: <code>if let</code> with a second condition or binding</h3>
+<p><strong>What.</strong> <code>if let x = e { … }</code> binds one value. Here the value is joined to something else at its top level: <code>&amp;&amp;</code>, <code>||</code>, <code>and</code>, <code>or</code>, or a <code>,</code> that starts a second binding.</p>
+<p><strong>Why.</strong> <code>if let</code> has one job: run the block when one value is present. A combined condition would make <code>x</code> bound on some paths and not others; that form is left for a later revision (plan 028, rule 3).</p>
+<p><strong>Fix.</strong> Test the other condition inside the block, <code>if let guest = guests.find("Aisha") { if iftarReady { … } }</code>, or bind the second value there with its own <code>if let</code>.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">if let guest = guests.find("Aisha") &amp;&amp; iftarReady { print(guest) }
+if let host = find("Aisha"), let guest = find("Bilal") { print(guest) }</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1086:</span> `if let` binds one value; `&amp;&amp;` cannot join it
+  --&gt; main.byn:1:37
+
+<span class="gut">  1 │</span> if let guest = guests.find("Aisha") &amp;&amp; iftarReady { print(guest) }
+<span class="gut">    │</span>                                     ^^ a second condition
+<span class="gut">    │</span>
+  help: test the other condition inside the block: `if let x = … { if ready { … } }`
+
+<span class="err">error BYN1086:</span> `if let` binds one value; `,` cannot join it
+  --&gt; main.byn:2:28
+
+<span class="gut">  2 │</span> if let host = find("Aisha"), let guest = find("Bilal") { print(guest) }
+<span class="gut">    │</span>                            ^ a second binding
+<span class="gut">    │</span>
+  help: bind the second value inside the block with its own `if let`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1086</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn1087">BYN1087: <code>unless let</code></h3>
+<p><strong>What.</strong> <code>unless let x = e { … }</code> is not a form. <code>if let</code> binds a value for the block that runs when it is present; with <code>unless</code> there would be no value to bind.</p>
+<p><strong>Why.</strong> The miss case is already written two ways: the <code>else</code> of an <code>if let</code>, and <code>?? return</code> (or <code>?? break</code>, <code>?? continue</code>) when the miss leaves.</p>
+<p><strong>Fix.</strong> Write <code>if let guest = guests.find("Bilal") { … } else { print("no booking") }</code>, or <code>let guest = guests.find("Bilal") ?? return</code> when the miss leaves.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">unless let guest = guests.find("Bilal") { print("no booking") }</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1087:</span> `unless let` is not Bayān; bind with `if let` or `?? return`
+  --&gt; main.byn:1:1
+
+<span class="gut">  1 │</span> unless let guest = guests.find("Bilal") { print("no booking") }
+<span class="gut">    │</span> ^^^^^^^^^^
+<span class="gut">    │</span>
+  help: write `if let x = … { … } else { … }`, or `let x = … ?? return` when a miss leaves</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1087</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn1089">BYN1089: <code>spawn</code> takes a call, not a block</h3>
+<p><strong>Why.</strong> <code>spawn</code> starts one child fiber running one call, and the task it returns has that call's result and error set. A block has neither a name nor a signature, so the checker could not say what the child borrows, what it returns or how it fails. Other languages spawn closures; Bayān spawns calls.</p>
+<p><strong>Fix.</strong> Write the call after <code>spawn</code>. A block with more than one statement becomes a function, and <code>spawn</code> calls it:</p>
+<pre><code class="byn">void work() {
+}
+
+void main() {
+    scope {
+        spawn work()
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void work() {
+}
+
+void main() {
+    scope {
+        spawn { work() }
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1089:</span> `spawn` takes a call, not a block
+  --&gt; main.byn:6:15
+
+<span class="gut">  6 │</span>         spawn { work() }
+<span class="gut">    │</span>               ^^^^^^^^^^ a block
+<span class="gut">    │</span>
+  help: write the call after `spawn`, or move the block into a function and spawn a call of it
+<span class="gut">    │</span> 6 │         spawn work()
+<span class="gut">    │</span>   │               ++++++</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1089</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn1090">BYN1090: <code>yield</code> needs a value</h3>
+<p><strong>What.</strong> A <code>yield</code> statement with no value after it.</p>
+<p><strong>Why.</strong> In a generator (a function returning <code>Seq&lt;T&gt;</code>, spec §7.4), each <code>yield e</code> hands one value to the loop that steps it; a bare <code>yield</code> has nothing to hand. Letting other fibers run is a call, <code>Fiber.yieldNow()</code>, not a statement.</p>
+<p><strong>Fix.</strong> Write the value to produce:</p>
+<pre><code class="byn">Seq&lt;i32&gt; ticks() {
+    yield 1
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; ticks() {
+    yield
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1090:</span> `yield` needs a value
+  --&gt; main.byn:2:5
+
+<span class="gut">  2 │</span>     yield
+<span class="gut">    │</span>     ^^^^^ a generator yields one value per step
+<span class="gut">    │</span>
+  help: write `yield e` to produce a value; to let other fibers run, call `Fiber.yieldNow()`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1090</code> prints the long form.</figcaption>
+</figure>
+
 <h2 id="g20">Names, modules and declarations (BYN20xx)</h2>
 <p>A name that does not exist, a declaration that clashes with another, or a module that is set up wrongly.</p>
 <h3 id="byn2001">BYN2001: undefined name</h3>
@@ -1849,6 +2194,13 @@ let x: MaybeCount? = null</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2025</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn2026">BYN2026: declaration as a statement body</h3>
+<p><strong>No longer reported.</strong> Retired in design round 2: a statement body is always a block, so a braceless body is BYN1018 before binding, and a declaration can no longer be the whole body. The code stays reserved.</p>
+<p><strong>Why (before round 2).</strong> <code>if (c) let x = 1;</code> declares a local that no code can see.</p>
+<p><strong>Fix.</strong> Use a block: <code>if ready { let x = 1; … }</code>, or declare the local before the <code>if</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">if (ready) let x = 1</code></pre>
+
 <h3 id="byn2027">BYN2027: <code>==</code> with <code>null</code></h3>
 <p><strong>What.</strong> <code>x == null</code>, <code>x != null</code> or <code>null == x</code>.</p>
 <p><strong>Why.</strong> Absence is tested with a pattern: <code>x is null</code>, <code>x is not null</code>. The pattern also narrows <code>x</code> in the branch where it is present.</p>
@@ -1958,6 +2310,54 @@ void main() {
     │   │             ++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2031</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn2032">BYN2032: unknown std module</h3>
+<p><strong>Why.</strong> <code>import std.a.b;</code> reads the std module <code>a/b/</code> shipped with the compiler (<code>lib/std/</code>), never a directory of the package; this build ships no module of that name.</p>
+<p><strong>Fix.</strong> Check the module name against the list in the help line.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">import std.nope</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2032:</span> no std module `std.nope`
+  --&gt; main.byn:1:8
+
+<span class="gut">  1 │</span> import std.nope
+<span class="gut">    │</span>        ^^^^^^^^
+<span class="gut">    │</span>
+  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.time`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2032</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2033">BYN2033: std module imports a package module</h3>
+<p><strong>Why.</strong> A std module (<code>lib/std/</code>, shipped with the compiler) is the same source in every package, so it can import only other std modules; a plain <code>import util</code> in it would read whatever <code>util/</code> the importing package happens to have.</p>
+<p><strong>Fix.</strong> Import <code>std.…</code> modules only, or move the code into the package.</p>
+<p>An example:</p>
+<pre><code class="byn">// lib/std/a/a.byn
+import util</code></pre>
+
+<h3 id="byn2034">BYN2034: circular field default</h3>
+<p><strong>Why.</strong> A field default is bound once, and a struct literal copies it. A default that builds a struct whose own default builds the first again has no end.</p>
+<p><strong>Fix.</strong> Give one of the fields a default that does not build the other struct, such as <code>null</code>, or make it <code>required</code>.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">struct A { Owned&lt;B&gt;? b = Owned(B {}) }
+struct B { Owned&lt;A&gt;? a = Owned(A {}) }</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2034:</span> the default of field `A.b` depends on itself
+  --&gt; main.byn:1:22
+
+<span class="gut">  1 │</span> struct A { Owned&lt;B&gt;? b = Owned(B {}) }
+<span class="gut">    │</span>                      ^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2034</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2035">BYN2035: bare type exported by two imports</h3>
+<p><strong>Why.</strong> A plain <code>import</code> brings the module's own <code>public</code> types in bare. When two plain imports both export a type of the same name, a bare use of that name could mean either, so Bayan does not pick one. Only a use is reported; the imports alone are not an error.</p>
+<p><strong>Fix.</strong> Qualify the use (<code>shapes.Box</code> or <code>boxes.Box</code>), or give one of the imports an <code>as</code> alias, which keeps its types qualified.</p>
+<p>An example:</p>
+<pre><code class="byn">// src/app/main.byn
+import shapes
+import boxes
+
+i64 side(Box b) =&gt; b.side</code></pre>
 
 <h2 id="g21">Bindings and initialization (BYN21xx)</h2>
 <p>Variables used before they have a value, assigned when they cannot be, or declared without enough information.</p>
@@ -2211,6 +2611,14 @@ let p = Point(1, 2)</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2112</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn2113">BYN2113: recursive struct</h3>
+<p><strong>Fix.</strong> Store the next node as <code>Owned&lt;Node&gt;?</code>, the children in a <code>List&lt;Node&gt;</code>, or refer to them by index.</p>
+<p>An example:</p>
+<pre><code class="byn">struct Node {
+    i64 value
+    Node? next
+}</code></pre>
+
 <h3 id="byn2114">BYN2114: not a struct</h3>
 <p><strong>Why.</strong> Struct literals and <code>with</code> expressions build struct values; other types have no fields to set.</p>
 <p><strong>Fix.</strong> Use a struct type.</p>
@@ -2258,6 +2666,24 @@ let m = n with { value: 1 }</code></pre>
     │   │               ++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2115</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn2116">BYN2116: operator with <code>ref this</code></h3>
+<p><strong>What.</strong> An operator (<code>+ - * / %</code>, unary <code>-</code>, <code>[]</code> or <code>compare</code>) declares <code>ref this</code>.</p>
+<p><strong>Why.</strong> Operators are <code>static</code> and build a result from their operands; <code>a + b</code> must not change <code>a</code>. A mutating form such as <code>+=</code> is derived from the operator, not written by hand.</p>
+<p><strong>Fix.</strong> Take both operands as parameters:</p>
+<pre><code class="byn">struct Version {
+    i64 major
+    i64 minor
+
+    static Ordering compare(Version a, Version b) { … }
+}</code></pre>
+<p>An example:</p>
+<pre><code class="byn">struct Version {
+    i64 major
+    i64 minor
+
+    static Ordering compare(ref this, Version other) { }
+}</code></pre>
 
 <h3 id="byn2117">BYN2117: <code>ref this</code> is not the first parameter</h3>
 <p><strong>What.</strong> <code>ref this</code> appears in a parameter list after another parameter, or twice.</p>
@@ -2656,6 +3082,12 @@ n()</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2223</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn2224">BYN2224: interpolation not allowed here</h3>
+<p><strong>Fix.</strong> None needed today. To keep text past a <code>using</code> arena, build it outside the arena's <code>context</code> or <code>.copy(to: alloc)</code> it into a longer-lived allocator.</p>
+<p>An example:</p>
+<pre><code class="byn">let n = 1
+let msg = $"total {n}"</code></pre>
+
 <h3 id="byn2225">BYN2225: not formattable</h3>
 <p><strong>What.</strong> An interpolation hole holds a value with no textual form.</p>
 <p><strong>Why.</strong> Interpolation formats primitives, errors, enums, optionals and tuples of them, and structs that define <code>formatInto(ref StrBuf)</code>. Structs have no default display (HANDOFF §13): the compiler will not guess a format for you. Spans, lists and arenas have no single textual form.</p>
@@ -2855,6 +3287,220 @@ let headers = ["Accept", "Host": "x"]</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2236</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn2237">BYN2237: unit storage type that is not an integer</h3>
+<p><strong>What.</strong> A base unit (<code>unit Name(sym): S</code>) stores its values as <code>S</code>, and <code>S</code> must be an integer type, signed or unsigned. Any other storage type, such as <code>f64</code>, <code>bool</code> or a struct, is rejected.</p>
+<p><strong>Why.</strong> Unit values are counted in whole steps of the base unit: the scales of a family are integer products and conversions between units multiply by them exactly. A floating-point storage would round those conversions.</p>
+<p><strong>Fix.</strong> Store the unit as an integer type, and pick a base unit fine enough for the values it holds.</p>
+<pre><code class="byn">unit Milligrams(mg): i64</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">unit Weight(wt): f64</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2237:</span> unit `Weight` needs an integer storage type, not `f64`
+  --&gt; main.byn:1:18
+
+<span class="gut">  1 │</span> unit Weight(wt): f64
+<span class="gut">    │</span>                  ^^^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2237</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2238">BYN2238: invalid unit scale</h3>
+<p><strong>What.</strong> A scaled unit (<code>unit Name(sym) = N sym2</code>) is <code>N</code> times coarser than the unit with symbol <code>sym2</code>. The declaration is rejected when <code>N</code> is not an integer constant above 1, when no visible unit has the symbol <code>sym2</code>, when the scale from the base unit (the product of the factors) does not fit the base unit's storage type, or when the declaration is part of a cycle (<code>unit A(a) = 2 b</code> with <code>unit B(b) = 2 a</code>).</p>
+<p><strong>Why.</strong> Each family has one base unit, its finest, and every other unit is a whole multiple of it, so a conversion to a finer unit multiplies by a scale that fits the storage type.</p>
+<p><strong>Fix.</strong> Use a factor above 1 that names a declared unit, or declare the base unit with a wider storage type.</p>
+<pre><code class="byn">unit Grams(g): i64
+unit Kilograms(kg) = 1000 g</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">unit Grams(g): i64
+unit Same(sm) = 1 g</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2238:</span> unit `Same`: the factor `1` is not an integer above 1
+  --&gt; main.byn:2:17
+
+<span class="gut">  2 │</span> unit Same(sm) = 1 g
+<span class="gut">    │</span>                 ^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2238</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2239">BYN2239: unknown unit symbol</h3>
+<p><strong>What.</strong> The suffix on an integer literal (<code>ms</code> in <code>250ms</code>) names no unit the file can see. A file sees the <code>core</code> time units (<code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>min</code>, <code>h</code>), the units of its own module, and the <code>public</code> units of the modules it imports. A unit that is not <code>public</code> is not visible outside its module.</p>
+<p><strong>Why.</strong> A unit literal takes its type from the symbol; with no unit behind it, the literal has no type.</p>
+<p><strong>Fix.</strong> Declare the unit, make it <code>public</code> in the module that declares it and import that module, or use a symbol a visible unit has.</p>
+<pre><code class="byn">unit Widgets(widgets): i64
+
+let w = 5widgets</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">let w = 5widgets</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2239:</span> no unit has the symbol `widgets`
+  --&gt; main.byn:1:10
+
+<span class="gut">  1 │</span> let w = 5widgets
+<span class="gut">    │</span>          ^^^^^^^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2239</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2240">BYN2240: unit suffix on a float literal</h3>
+<p><strong>What.</strong> A unit suffix is on a float literal (<code>1.5s</code>). A unit value is a whole number of its unit, so a unit suffix needs an integer literal. The help names the same value in the coarsest finer unit where it is whole (<code>1500ms</code>), or asks for a whole number of the unit when no finer visible unit gives one.</p>
+<p><strong>Why.</strong> Units are stored as integers; a fraction would be lost or rounded without notice.</p>
+<p><strong>Fix.</strong> Write the value as a whole number of a finer unit.</p>
+<pre><code class="byn">let t = 1500ms</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">let t = 1.5s</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2240:</span> a unit suffix needs an integer literal
+  --&gt; main.byn:1:9
+
+<span class="gut">  1 │</span> let t = 1.5s
+<span class="gut">    │</span>         ^^^^
+<span class="gut">    │</span>
+  help: write `1500ms`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2240</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2241">BYN2241: duplicate unit symbol</h3>
+<p><strong>What.</strong> A unit symbol (<code>sym</code> in <code>unit Name(sym)</code>) names one unit in each file. A declaration is rejected when its symbol is already used by a <code>core</code> time unit (<code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>min</code>, <code>h</code>), by another unit of the same module, or is a built-in literal suffix (<code>u</code>, <code>l</code>, <code>ul</code>, <code>f</code>, <code>dec</code>). <code>µs</code> and <code>μs</code> count as <code>us</code>. An <code>import</code> is rejected when it brings in a <code>public</code> unit whose symbol a unit of the importing module, or a unit from an earlier <code>import</code>, already uses.</p>
+<p><strong>Why.</strong> A literal such as <code>5s</code> or <code>5f</code> must name exactly one type; a second meaning for the symbol would make the literal ambiguous.</p>
+<p><strong>Fix.</strong> Pick a symbol no visible unit or built-in suffix uses.</p>
+<pre><code class="byn">unit Feet(ft): i64</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">unit Feet(f): i64</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2241:</span> `Feet` and `the built-in suffix `f`` both use the symbol `f`
+  --&gt; main.byn:1:11
+
+<span class="gut">  1 │</span> unit Feet(f): i64
+<span class="gut">    │</span>           ^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2241</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2242">BYN2242: <code>m</code> is not minutes</h3>
+<p><strong>What.</strong> A literal has the suffix <code>m</code> and no visible unit uses the symbol <code>m</code>. The <code>core</code> minutes unit is <code>min</code>; <code>m</code> is left free for a unit such as meters.</p>
+<p><strong>Why.</strong> Reading <code>5m</code> as minutes would clash with the common meaning of meters.</p>
+<p><strong>Fix.</strong> Write minutes as <code>min</code>, or declare and import a unit with the symbol <code>m</code>.</p>
+<pre><code class="byn">let t = 5min</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">let t = 5m</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2242:</span> no unit has the symbol `m`
+  --&gt; main.byn:1:10
+
+<span class="gut">  1 │</span> let t = 5m
+<span class="gut">    │</span>          ^
+<span class="gut">    │</span>
+  help: write minutes as `min`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2242</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2243">BYN2243: <code>d</code> is not a suffix</h3>
+<p><strong>What.</strong> A literal has the suffix <code>d</code> (<code>5d</code>, <code>1.5d</code>). There is no <code>d</code> suffix: a literal with a decimal point is already an <code>f64</code>, and no time unit uses <code>d</code>.</p>
+<p><strong>Why.</strong> <code>d</code> could read as days or as an <code>f64</code> suffix; it is neither, so it is rejected rather than guessed.</p>
+<p><strong>Fix.</strong> Write a decimal point for an <code>f64</code>.</p>
+<pre><code class="byn">let x = 5.0</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">let x = 5d</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2243:</span> `d` is not a suffix
+  --&gt; main.byn:1:10
+
+<span class="gut">  1 │</span> let x = 5d
+<span class="gut">    │</span>          ^
+<span class="gut">    │</span>
+  help: write `1.0` for a double</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2243</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2244">BYN2244: unit is not coarser</h3>
+<p><strong>What.</strong> <code>t.floor&lt;U&gt;()</code>, <code>t.ceiling&lt;U&gt;()</code> and <code>t.rounded&lt;U&gt;()</code> require <code>U</code> to be a unit strictly coarser than <code>t</code>'s unit in the same family. A call is rejected in five cases: <code>U</code> belongs to another family (<code>5g.floor&lt;Seconds&gt;()</code>), <code>U</code> is not a unit (<code>1500ms.floor&lt;i64&gt;()</code>), <code>U</code> is the same unit (<code>1500ms.floor&lt;Milliseconds&gt;()</code>), <code>U</code> is finer (<code>2s.floor&lt;Milliseconds&gt;()</code>), or <code>U</code>'s scale and <code>t</code>'s scale do not divide each other (such as <code>5tw.floor&lt;Three&gt;()</code> with <code>unit Bits(b): i64</code>, <code>unit Two(tw) = 2 b</code> and <code>unit Three(th) = 3 b</code>). A missing type argument (<code>1500ms.floor()</code>) and a receiver that is not a unit (<code>5.floor&lt;Seconds&gt;()</code>) are different errors.</p>
+<p><strong>Why.</strong> Rounding only makes sense toward a coarser unit. Converting to a finer unit is exact and implicit (<code>let t: Milliseconds = 2s</code>), and the same unit needs no rounding. Rejecting the other cases keeps every conversion factor an exact integer.</p>
+<p><strong>Fix.</strong> Convert to a finer unit implicitly, and call <code>floor</code>, <code>ceiling</code> or <code>rounded</code> only when rounding toward a coarser unit in the same family.</p>
+<pre><code class="byn">void main() {
+    let t: Milliseconds = 2s
+    let wait: Seconds = 1500ms.ceiling&lt;Seconds&gt;()
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void main() {
+    let t: Milliseconds = 2s.floor&lt;Milliseconds&gt;()
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2244:</span> `Milliseconds` is not a coarser unit in the family of `Seconds`
+  --&gt; main.byn:2:27
+
+<span class="gut">  2 │</span>     let t: Milliseconds = 2s.floor&lt;Milliseconds&gt;()
+<span class="gut">    │</span>                           ^^^^^^^^^^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: `Milliseconds` is finer than `Seconds` and converts implicitly: `let t: Milliseconds = …`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2244</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2246">BYN2246: <code>if let</code> on a value that cannot be null</h3>
+<p><strong>What.</strong> <code>if let x = e { … }</code> runs its block when <code>e</code> is non-null and binds <code>x</code> to its value. Here <code>e</code>'s declared type is not an optional (<code>T?</code>), so there is nothing to test. A path declared <code>T?</code> that a null check or an assignment has narrowed to <code>T</code> is not this error: the <code>if let</code> compiles with warning BYN2248.</p>
+<p><strong>Why.</strong> The only test <code>if let</code> makes is "is the value null?"; a value that cannot be null makes the test meaningless and the <code>else</code> branch dead.</p>
+<p><strong>Fix.</strong> Return <code>T?</code> from the source (<code>string? host()</code>) when it can miss, or bind the value once: <code>let name = host()</code>. To test a condition, write <code>if</code> with it: <code>if guests.length &gt; 0 { … }</code>.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">string host() =&gt; "Aisha"
+if let name = host() { print(name) }</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2246:</span> `if let` needs a `T?` value, got `string`
+  --&gt; main.byn:2:15
+
+<span class="gut">  2 │</span> if let name = host() { print(name) }
+<span class="gut">    │</span>               ^^^^^^
+<span class="gut">    │</span>
+  help: test it with `if` and a condition, or bind it: `let name = …`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2246</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2247">BYN2247: <code>take</code> on a narrowed optional is the optional's</h3>
+<p><strong>No longer reported.</strong> Retired in plan 028: <code>p.take()</code> on a path <code>p</code> that a null check narrowed from <code>T?</code> to <code>T</code> returns the payload <code>T</code>, so the call no longer reads as <code>T</code>'s own <code>take</code>. It is still the optional's <code>take</code>: it moves the value out and leaves <code>p</code> null, so the narrowing ends there (spec §7.2). The code stays reserved: never reuse it.</p>
+<p><strong>Why (before plan 028).</strong> The call was the optional's <code>take</code> and returned <code>T?</code>, while inside the check it read as <code>T.take</code>, which would leave an empty <code>T</code> in <code>p</code>. The warning said which one ran.</p>
+<p><strong>Fix.</strong> None needed. To empty the list and keep it present, assign one: <code>iftar.dishes = []</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">struct Iftar {
+    List&lt;string&gt;? dishes
+}
+
+void clear(ref Iftar iftar) {
+    if iftar.dishes is not null {
+        let dishes = iftar.dishes.take()
+    }
+}</code></pre>
+
+<h3 id="byn2248">BYN2248: null test on a path that always holds a value</h3>
+<p><strong>What.</strong> <code>is null</code>, <code>is not null</code>, <code>??</code>, <code>??=</code>, <code>if let</code> or <code>while let</code> tests a path declared <code>T?</code> at a point where a null check or an assignment has narrowed it to <code>T</code> (warning, spec §7.2). The test always gives the same answer: <code>is null</code> is always false, <code>is not null</code> is always true, the <code>??</code> fallback is never used, and the <code>if let</code> or <code>while let</code> always matches. A note points at the statement that narrowed the path. On a path declared <code>T</code> the test is an error instead (BYN2411, BYN2210, BYN2246, BYN2234).</p>
+<p><strong>Why.</strong> The test checks the declared type, so it compiles, but it is dead code: the narrowing already proves the value is there. Often the check is left over from before the narrowing, or the variable never needed to be optional. When the path is a <code>let</code> or <code>var</code> local that nothing in the function sets to <code>null</code> or to a <code>T?</code> value, empties with <code>take()</code>, passes as <code>ref</code> or <code>out</code>, or calls a <code>ref this</code> or <code>move this</code> method on, the help says to declare it <code>T</code>.</p>
+<p><strong>Fix.</strong> Drop the test and use the path directly: <code>print(guest)</code>. If the local is never null, declare it <code>var guest: string</code> (or <code>let guest: string</code>).</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void main() {
+    var guest: string? = "Aisha"
+    if guest is null {
+        return
+    }
+    print(guest ?? "nobody")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">warning BYN2248:</span> `guest` always holds a value here, so the `??` fallback is never used
+  --&gt; main.byn:6:11
+
+<span class="gut">  3 │</span>     if guest is null {
+<span class="gut">    │</span>        ------------- holds a value from here
+<span class="gut">    │</span>
+<span class="gut">  6 │</span>     print(guest ?? "nobody")
+<span class="gut">    │</span>           ^^^^^
+<span class="gut">    │</span>
+  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
+        drop the check
+note BYN1072: an early exit in a block can be a postfix guard
+  --&gt; main.byn:3:5
+
+<span class="gut">  3 │</span>     if guest is null {
+<span class="gut">    │</span>     ^^^^^^^^^^^^^^^^^ an early exit in a block
+<span class="gut">    │</span>
+  help: write it as a postfix guard
+<span class="gut">    │</span> 3 │     return if guest is null
+<span class="gut">    │</span>   │     +++++++++++++++++++++++</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2248</code> prints the long form.</figcaption>
+</figure>
+
 <h2 id="g23">Calls and arguments (BYN23xx)</h2>
 <p>A call that does not match the function it names.</p>
 <h3 id="byn2301">BYN2301: missing argument</h3>
@@ -2959,6 +3605,14 @@ bump(t)</code></pre>
     │   │      ++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2306</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn2307">BYN2307: arguments in the wrong order</h3>
+<p><strong>No longer reported.</strong> Retired in design round 3 (§15): particles replace the same-type naming rule. Every required parameter besides the object carries a particle, and the call writes it, so a swapped pair is a missing particle (BYN5005), with the missing particle as the fix. The code stays reserved.</p>
+<p><strong>Why (before design round 3).</strong> An argument written as a variable or field named like a parameter (<code>start</code>, <code>tok.start</code>) said which parameter it was for. When every unnamed argument did that and they didn't line up with the parameters, the call had them swapped.</p>
+<p><strong>Example (before design round 3).</strong></p>
+<p><code></code><code> i64 width(i64 start, i64 end) =&gt; end - start width(end, start) </code><code></code></p>
+<p><strong>Now.</strong> The second parameter takes a particle, and the call writes it:</p>
+<p><code></code><code> i64 width(i64 start, until i64 end) =&gt; end - start width(start, until: end) </code><code></code></p>
 
 <h3 id="byn2310">BYN2310: span parameter is never written through</h3>
 <p><strong>Why.</strong> A <code>Span&lt;T&gt;</code> parameter promises the function may change the caller's elements, so callers can't pass a <code>string</code>, <code>string.bytes</code> or another read-only view. A function that only reads should say so with <code>ReadOnlySpan&lt;T&gt;</code>; a <code>Span&lt;T&gt;</code> still converts to it implicitly.</p>
@@ -3086,6 +3740,17 @@ let paid = Order.paid { id: 0, payment: 5 }</code></pre>
   help: pass a value that meets `requires it &gt; 0`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2321</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn2322">BYN2322: retired, <code>requires</code> is checked at construction</h3>
+<p><strong>No longer reported.</strong> BYN2322 rejected <code>requires</code> on fields and distinct types while their checks were not built. Round 3 step 5.3b checks those rules at construction (revision 0006): a struct literal, <code>with</code> or <code>X(raw)</code> of a type with <code>requires</code> fails with <code>ValidationError</code> when a rule is broken. The code stays reserved: never reuse it.</p>
+<p><strong>Fix.</strong> None needed.</p>
+<p>An example:</p>
+<pre><code class="byn">struct OrderForm {
+    i32 quantity
+        requires it &gt; 0
+}
+
+let form = try OrderForm { quantity: n }</code></pre>
 
 <h2 id="g24">Functions and returns (BYN24xx)</h2>
 <p>Return values, control flow and function shape.</p>
@@ -3291,6 +3956,40 @@ if n is null { }</code></pre>
   2 │ if n is null { }
     │         ^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2411</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2412">BYN2412: <code>switch</code> over an extensible error set without a fallback arm</h3>
+<p><strong>Why.</strong> An error set marked <code>extensible</code> may gain cases in a later version. A <code>switch</code> or <code>catch switch</code> over it that names only today's cases would stop compiling when a case is added, so it needs an arm for the rest: <code>_</code>, <code>default:</code> in a statement <code>switch</code>, or an arm naming the set. When the subject is a composition such as <code>union error Both = IoError, Closed</code>, the arm names the extensible member (<code>IoError e =&gt; …</code>); a composition cannot be named in an arm, so one marked <code>extensible</code> itself needs <code>_</code> or <code>default:</code>.</p>
+<p><strong>Fix.</strong> Add a fallback arm:</p>
+<pre><code class="byn">i64 handle(i64 n) =&gt; parse(n) catch switch {
+    Fault.a =&gt; 1,
+    Fault.b =&gt; 2,
+    _ =&gt; 3
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">union error extensible Fault {
+    a
+    b
+}
+
+i64 parse(i64 n) fails Fault {
+    fail .a if n == 0
+    return n
+}
+
+i64 handle(i64 n) =&gt; parse(n) catch switch {
+    Fault.a =&gt; 1,
+    Fault.b =&gt; 2
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2412:</span> `Fault` is extensible, so this `catch switch` needs a fallback arm
+  --&gt; main.byn:11:37
+
+<span class="gut">  11 │</span> i64 handle(i64 n) =&gt; parse(n) catch switch {
+<span class="gut">     │</span>                                     ^^^^^^ no `_ =&gt; …` or `Fault e =&gt; …` arm
+<span class="gut">     │</span>
+  help: `Fault` may gain cases in a later version</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2412</code> prints the long form.</figcaption>
 </figure>
 
 <h2 id="g26">Errors and failures (BYN26xx)</h2>
@@ -3801,6 +4500,14 @@ void main() {
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2706</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn2707">BYN2707: recursive union</h3>
+<p><strong>Fix.</strong> Store the inner value as <code>Owned&lt;Expr&gt;</code>, in a <code>List</code> of the union, or as an index into one.</p>
+<p>An example:</p>
+<pre><code class="byn">union Expr {
+    number(i64 value)
+    negate(Expr operand)
+}</code></pre>
+
 <h3 id="byn2708">BYN2708: borrowed union payload</h3>
 <p><strong>Why.</strong> A union payload is stored by value; a span would borrow memory the union may outlive.</p>
 <p><strong>Fix.</strong> Store an owned <code>List</code> copied with <code>.copy(to: alloc)</code> instead.</p>
@@ -4125,6 +4832,24 @@ var x = pick&lt;i64, string&gt;(first: true, a: 1, b: 2)</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2744</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn2745">BYN2745: generic type needs itself with a larger type argument, without end</h3>
+<p><strong>Why.</strong> Instantiating a generic struct or union declares its members, and a member whose type is the same template at a larger type argument needs that instance first. When each instance needs a larger one (<code>G&lt;Owned&lt;T&gt;&gt;</code> needs <code>G&lt;Owned&lt;Owned&lt;T&gt;&gt;&gt;</code>, which needs <code>G&lt;Owned&lt;Owned&lt;Owned&lt;T&gt;&gt;&gt;&gt;</code>, and so on), there is no end to them. The checker stops after 64 nested instances and reports the template, naming the first instance and the larger one it needs. Unlike [BYN2761](BYN2761.md), <code>Owned&lt;…&gt;</code> or <code>List&lt;…&gt;</code> around the member does not help: the instances are needed whatever holds them.</p>
+<p><strong>Fix.</strong> Give the member the same type arguments as the type it is in (<code>List&lt;G&lt;T&gt;&gt; g</code>), or a type that does not name the template.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">struct G&lt;T&gt; {
+    List&lt;G&lt;Owned&lt;T&gt;&gt;&gt; g
+}
+let x = G&lt;i64&gt; {}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2745:</span> `G&lt;Owned&lt;T&gt;&gt;` needs `G&lt;Owned&lt;Owned&lt;T&gt;&gt;&gt;`, itself with a larger type argument, without
+end
+  --&gt; main.byn:1:8
+
+<span class="gut">  1 │</span> struct G&lt;T&gt; {
+<span class="gut">    │</span>        ^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2745</code> prints the long form.</figcaption>
+</figure>
+
 <h3 id="byn2760">BYN2760: invalid <code>Map</code> key</h3>
 <p><strong>Why.</strong> A <code>Map</code> hashes and compares its keys by their value, so a key must be a type with one obvious equality: an integer type, <code>rune</code>, <code>bool</code>, <code>string</code>, <code>Symbol</code>, a plain enum (one without data), or a tuple or struct whose parts are all keys. Floats (where <code>0.0 == -0.0</code> and <code>NaN != NaN</code>), optionals, enums with data, unions, collections and <code>@noEquality</code> structs are not keys. A tuple or struct with a part that is not a key is [BYN2831](BYN2831.md), which names the part.</p>
 <p><strong>Fix.</strong> Key by a value of one of the allowed types, such as an integer id, a <code>string</code> or <code>Symbol</code> name, a plain enum, or a tuple or struct of those.</p>
@@ -4165,6 +4890,24 @@ var x = pick&lt;i64, string&gt;(first: true, a: 1, b: 2)</code></pre>
   help: store the inner one as `Owned&lt;Node&gt;` (or in a `List&lt;Node&gt;`); a value cannot contain itself</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2761</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn2762">BYN2762: a <code>Map</code> cannot be copied</h3>
+<p><strong>No longer reported.</strong> Retired in spec 002: replaced by BYN2780. Every collection, <code>StrBuf</code>, <code>Owned</code> and <code>unique struct</code> is now unique, and any implicit copy of one is BYN2780, with <code>move</code> or <code>.copy(to: alloc)</code> as the fix. The code stays reserved.</p>
+<p><strong>Why (before spec 002).</strong> A <code>Map</code> (and a growable <code>StrBuf</code>) is a small header over storage on the heap. Copying the header would leave two values sharing that storage: a <code>set</code> through one can rehash, free the old arrays and leave the other pointing at freed memory. Until maps can be copied safely, storing an existing map anywhere else is rejected: in a <code>let</code> or <code>var</code>, an assignment, a struct, union or tuple, an array literal, a <code>for</code> loop variable declared with <code>var</code> (each iteration copies the element; <code>let</code> loop variables are immutable, so they are fine), a <code>with</code> that leaves a map field in place (a field it replaces is not copied), <code>List.add</code> or <code>Map.set</code>, or a <code>return</code> of anything but a local that is going out of scope. The same holds for a value that contains a map by value, through struct fields, union payloads, tuples, arrays, optionals or <code>Result</code>s. Reading the map in place is fine: calling its members, looping over it with <code>for</code>, formatting it, or passing it as an argument (read-only or by <code>ref</code>). A fresh map, from <code>Map&lt;K, V&gt;()</code> or any call, can be stored anywhere.</p>
+<p><strong>Fix.</strong> Keep one map and pass it by <code>ref</code> where it is changed:</p>
+<pre><code class="byn">void addTwenty(ref Map&lt;i64, i64&gt; m) {
+    m.set(2, 20)
+}
+
+var a = Map&lt;i64, i64&gt;()
+a.set(1, 10)
+addTwenty(ref a)</code></pre>
+<p>or build a new map and copy the entries into it with a <code>for</code> loop.</p>
+<p>An example:</p>
+<pre><code class="byn">var a = Map&lt;i64, i64&gt;()
+a.set(1, 10)
+var b = a
+b.set(2, 20)</code></pre>
 
 <h3 id="byn2770">BYN2770: unknown attribute</h3>
 <p><strong>Why.</strong> Attributes change how a declaration compiles, so a misspelled or unsupported one is an error instead of being ignored. The attributes are <code>[ExitCode(n)]</code>, on an error variant, and <code>[Cases(...)]</code>, on a test that takes parameters.</p>
@@ -4703,7 +5446,7 @@ back
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2791</code> prints the long form.</figcaption>
 </figure>
 
-<h2 id="g28">Interfaces and generics (BYN28xx)</h2>
+<h2 id="g28">Interfaces, generics, generators, dependencies and C interop (BYN28xx)</h2>
 <p>Interface declarations, conformance and generic type parameters.</p>
 <h3 id="byn2800">BYN2800: interface name must start with <code>I</code></h3>
 <p><strong>What.</strong> An <code>interface</code> is named without the <code>I</code> prefix, or the <code>I</code> is not followed by an uppercase letter.</p>
@@ -5251,28 +5994,24 @@ void main() {
 </figure>
 
 <h3 id="byn2822">BYN2822: function type not supported here</h3>
-<p><strong>Why.</strong> A function value borrows the frame that made it, so in 007 it lives only where that frame outlives it: a parameter, a local, or the target of a <code>type</code> alias naming one of those. A struct field, a return type, a type argument, or the element of an optional, span, list, map, array or tuple would carry it out of that frame.</p>
-<p><strong>Fix.</strong> Take the function as a parameter of the function that calls it: <code>Money total(Line line, Pricer pricer)</code>.</p>
+<p><strong>Why.</strong> A function value that captures nothing may be stored: a struct field, a list or array element and a map value may have a function type, and BYN3223 keeps a capturing lambda out of them. A return type, a type argument, a constant, a property, a union or error payload, a map key, and the value of an optional, span or tuple may not have one yet. A collection whose element type is inferred from a function value (<code>[f, g]</code>, <code>["a": f]</code>) needs its type written out.</p>
+<p><strong>Fix.</strong> Store the function in a field or a list, or take it as a parameter of the function that calls it: <code>Money total(Line line, Pricer pricer)</code>.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">i64 inc(i64 n) =&gt; n + 1
-
-void main() {
-    let f: i64 -&gt; i64 = inc
-    let xs = [f, f]
-    let k = 10
-    let g: i64 -&gt; i64 = n =&gt; n + k
-    let ys = [g]
-    let t = (1, g)
-    let m = ["a": f]
-    let u: (i64, i64 -&gt; i64) = (1, f)
-}</code></pre>
+<pre><code class="byn">struct Line {
+    i32 qty
+}
+struct Money {
+    i64 cents
+}
+type Pricer = Line -&gt; Money uses net
+Pricer pick() =&gt; pick()</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2822:</span> a function type is not supported as an array element yet
-  --&gt; main.byn:5:15
+<pre><span class="err">error BYN2822:</span> a function type is not supported as a return type yet
+  --&gt; main.byn:8:1
 
-  5 │     let xs = [f, f]
-    │               ^
-    │
+<span class="gut">  8 │</span> Pricer pick() =&gt; pick()
+<span class="gut">    │</span> ^^^^^^
+<span class="gut">    │</span>
   help: take the function as a parameter instead</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2822</code> prints the long form.</figcaption>
 </figure>
@@ -5388,6 +6127,966 @@ let byWeight = Map&lt;Weight, string&gt;()</code></pre>
     │ 3 │     let s: Symbol = Symbol.intern(name)
     │   │                     +++++++++++++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2832</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2833">BYN2833: an <code>Rt.Internal</code> function is internal to the compiler</h3>
+<p><strong>Why.</strong> <code>Rt.Internal.*</code> holds runtime functions the compiler's own driver needs (the path of the running executable, and later the test runner's process and lock primitives). They are not std API: they may change or go away with any compiler release. Only the package <code>bayan</code> (the compiler, <code>src/package.byn</code>) may call them.</p>
+<p><strong>Fix.</strong> Remove the call. Std modules (<code>Io</code>, <code>Fs</code>, <code>Env</code>, <code>Path</code>) cover what a program needs.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void main() {
+    let path = Rt.Internal.executablePath()
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2833:</span> `Rt.Internal.executablePath` is internal to the compiler; only the package `bayan`
+can call it
+  --&gt; main.byn:2:16
+
+<span class="gut">  2 │</span>     let path = Rt.Internal.executablePath()
+<span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^^^^^^^^^^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2833</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2837">BYN2837: <code>@serial</code>, <code>@nightly</code> or <code>@pairwise</code> goes only on a test block</h3>
+<p><strong>Why.</strong> <code>@serial</code> tells <code>bayan test</code> to run a test block alone, after the blocks that run in parallel, one at a time in source order. <code>@nightly</code> leaves a test block out of a plain <code>bayan test</code>, which runs it only with <code>--nightly</code>; <code>@pairwise</code> makes a test's cases from its <code>bool</code> and enum parameters (spec §20). They mean nothing on a function, a type or a field, and they take no arguments; the reason goes in an optional <code>because "…"</code>.</p>
+<p><strong>Fix.</strong> Move the attribute to a test block: <code>@serial</code> to the one that touches the shared state, with the reason in <code>because</code>:</p>
+<pre><code class="byn">@serial because "writes tmp/shared.txt"
+test "save writes the shared file" {
+    assert(true)
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">@serial because "writes a shared file"
+void save() { }
+
+void main() {
+    save()
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2837:</span> `@serial` goes only on a test block, with no arguments
+  --&gt; main.byn:1:1
+
+<span class="gut">  1 │</span> @serial because "writes a shared file"
+<span class="gut">    │</span> ^^^^^^^
+<span class="gut">    │</span>
+  help: put `@serial` on a test</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2837</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2838">BYN2838: a function returns <code>Seq&lt;T&gt;</code> but never yields</h3>
+<p><strong>What.</strong> A function declared to return <code>Seq&lt;T&gt;</code> whose body has no <code>yield</code> statement.</p>
+<p><strong>Why.</strong> A function is a generator when its own body contains <code>yield</code> (spec 030 R2). <code>Seq&lt;T&gt;</code> names no type a function can return otherwise, so the declaration has no meaning without a <code>yield</code>.</p>
+<p><strong>Fix.</strong> Add a <code>yield</code>, or return another type:</p>
+<pre><code class="byn">Seq&lt;i32&gt; upTo(i32 limit) {
+    for i in 0..limit {
+        yield i
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; nothing(i32 limit) {
+    return
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2838:</span> `nothing` returns `Seq&lt;i32&gt;` but never yields
+  --&gt; main.byn:1:1
+
+<span class="gut">  1 │</span> Seq&lt;i32&gt; nothing(i32 limit) {
+<span class="gut">    │</span> ^^^^^^^^
+<span class="gut">    │</span>
+  help: add a `yield`, or return another type; a function returning `Seq&lt;T&gt;` produces its values
+        with `yield`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2838</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2839">BYN2839: <code>yield</code> in a function that does not return <code>Seq&lt;T&gt;</code></h3>
+<p><strong>What.</strong> A <code>yield</code> statement in a function whose declared return type is not <code>Seq&lt;T&gt;</code>.</p>
+<p><strong>Why.</strong> <code>yield</code> makes a function a generator, and a generator declares <code>Seq&lt;T&gt;</code> as its return type (spec 030 R1, R2). The fix-it changes the return type.</p>
+<p><strong>Fix.</strong> Declare the return type <code>Seq&lt;…&gt;</code>:</p>
+<pre><code class="byn">Seq&lt;i32&gt; first(i32 limit) {
+    yield limit
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">i32 first(i32 limit) {
+    yield limit
+    return limit
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2839:</span> `yield` in `first`, which does not return `Seq&lt;T&gt;`
+  --&gt; main.byn:2:5
+
+<span class="gut">  2 │</span>     yield limit
+<span class="gut">    │</span>     ^^^^^ this makes the function a generator
+<span class="gut">    │</span>
+  help: declare the return type `Seq&lt;i32&gt;`
+<span class="gut">    │</span> 1 │ Seq&lt;i32&gt; first(i32 limit) {
+<span class="gut">    │</span>   │ ++++++++</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2839</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2840">BYN2840: the function cannot be a generator</h3>
+<p><strong>What.</strong> A generator that is generic (<code>Seq&lt;T&gt; take&lt;T&gt;(…)</code>) or an instance method.</p>
+<p><strong>Why.</strong> v1 generators are free or <code>static</code>, non-generic functions (spec 030 R1b). A method generator would hold <code>this</code>, and a generic one needs a struct per instantiation; both wait for a later version.</p>
+<p><strong>Fix.</strong> Write a generator for the concrete type, or make the method <code>static</code> and pass the value in:</p>
+<pre><code class="byn">Seq&lt;i32&gt; repeat(i32 value, by i32 count) {
+    for i in 0..count {
+        yield value
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;T&gt; repeat&lt;T&gt;(T value, by i32 count) {
+    for i in 0..count {
+        yield value
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2840:</span> `repeat` cannot be a generator: a generator cannot be generic in v1
+  --&gt; main.byn:1:8
+
+<span class="gut">  1 │</span> Seq&lt;T&gt; repeat&lt;T&gt;(T value, by i32 count) {
+<span class="gut">    │</span>        ^^^^^^
+<span class="gut">    │</span>
+  help: make it a free (top-level) or `static` function with no type parameters</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2840</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2841">BYN2841: <code>return</code> with a value in a generator</h3>
+<p><strong>What.</strong> <code>return e</code> inside a generator.</p>
+<p><strong>Why.</strong> A generator hands out values with <code>yield</code>; it ends by falling off its end or by a bare <code>return</code> (spec 030 R4). A returned value would have no place to go.</p>
+<p><strong>Fix.</strong> Yield the value, then end with a bare <code>return</code>:</p>
+<pre><code class="byn">Seq&lt;i32&gt; once(i32 n) {
+    yield n
+    return
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; once(i32 n) {
+    yield n
+    return n
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2841:</span> `return` with a value in the generator `once`
+  --&gt; main.byn:3:12
+
+<span class="gut">  3 │</span>     return n
+<span class="gut">    │</span>            ^ a generator returns no value
+<span class="gut">    │</span>
+  help: hand the value out with `yield`, then end with a bare `return`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2841</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2842">BYN2842: a parameter a generator cannot take</h3>
+<p><strong>What.</strong> A generator parameter that is <code>ref</code>, <code>out</code> or <code>rest</code>, or whose type may borrow (<code>string</code>, <code>Span&lt;T&gt;</code>, <code>ReadOnlySpan&lt;T&gt;</code>, a text view, <code>dyn ref I</code>, a function type, or a struct holding one).</p>
+<p><strong>Why.</strong> The parameters are copied into the generator's value at the call, and the value outlives the call (spec 030 R5). A borrowed parameter would dangle once its referent goes away.</p>
+<p><strong>Fix.</strong> Pass a value the generator can copy:</p>
+<pre><code class="byn">Seq&lt;i64&gt; lengths(i64 length) {
+    yield length
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i64&gt; lengths(string text) {
+    yield text.length
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2842:</span> `text` cannot be a parameter of the generator `lengths`: `string` may borrow, and the
+generator outlives the call
+  --&gt; main.byn:1:25
+
+<span class="gut">  1 │</span> Seq&lt;i64&gt; lengths(string text) {
+<span class="gut">    │</span>                         ^^^^
+<span class="gut">    │</span>
+  help: pass a value the generator can copy, such as a length or an index</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2842</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2843">BYN2843: a borrow lives across a <code>yield</code></h3>
+<p><strong>What.</strong> A local, pattern binding or <code>for</code> iterable whose type may borrow, with a <code>yield</code> after it in its scope; or a capturing lambda in a generator.</p>
+<p><strong>Why.</strong> Between two steps the generator's value may be moved, so a borrow of its own storage would dangle (spec 030 R6, the generator form of the §13 suspend-point rule).</p>
+<p><strong>Fix.</strong> Keep borrows between two <code>yield</code>s, or hold a value instead:</p>
+<pre><code class="byn">Seq&lt;i64&gt; lengths(i64 count) {
+    let length = "abc".length
+    for i in 0..count {
+        yield length + i
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i64&gt; lengths(i64 count) {
+    let text = "abc"
+    for i in 0..count {
+        yield text.length + i
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2843:</span> `text`, a `string`, may borrow, and a `yield` follows in its scope
+  --&gt; main.byn:2:9
+
+<span class="gut">  2 │</span>     let text = "abc"
+<span class="gut">    │</span>         ^^^^ a `yield` follows on line 4
+<span class="gut">    │</span>
+  help: end the borrow before the `yield` by putting it in a block of its own, or hold a value
+        instead</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2843</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2844">BYN2844: a generator holds a value that needs cleanup</h3>
+<p><strong>What.</strong> A generator parameter or local of a <code>unique</code> type, an <code>Owned&lt;T&gt;</code>, an allocator-owned collection (<code>List</code>, <code>Map</code>, …) or a handle (<code>Task</code>, <code>Channel</code>, <code>Child</code>, <code>CancelSource</code>).</p>
+<p><strong>Why.</strong> A generator abandoned before its end is dropped by doing nothing (spec 030 R7). A value that needs cleanup would leak.</p>
+<p><strong>Fix.</strong> Do the work that needs the value in the loop that steps the generator, and keep plain values in the generator.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; items(i32 count) uses alloc {
+    var list = List&lt;i32&gt;()
+    list.append(count)
+    yield list[0]
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2844:</span> `list` is a `List&lt;i32&gt;`, which a generator cannot hold in v1
+  --&gt; main.byn:2:9
+
+<span class="gut">  2 │</span>     var list = List&lt;i32&gt;()
+<span class="gut">    │</span>         ^^^^
+<span class="gut">    │</span>
+  help: do the work that needs this value in the loop that steps the generator</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2844</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2845">BYN2845: a type a generator cannot yield in v1</h3>
+<p><strong>What.</strong> <code>Seq&lt;T&gt;</code> whose <code>T</code> may borrow or needs cleanup (<code>string</code>, <code>Span&lt;T&gt;</code>, <code>List&lt;T&gt;</code>, a <code>unique</code> type, …).</p>
+<p><strong>Why.</strong> <code>current</code> hands out a copy of <code>T</code> from the generator's own storage (spec 030 R6, R7). A borrowing item would point into a value that moves; an owning one would have no owner. <code>Seq&lt;string&gt;</code> waits for a later version.</p>
+<p><strong>Fix.</strong> Yield a plain value, such as an index into data the caller holds:</p>
+<pre><code class="byn">Seq&lt;i32&gt; nameIndexes(i32 count) {
+    for i in 0..count {
+        yield i
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;string&gt; names() {
+    yield "ada"
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2845:</span> a generator cannot yield `string` in v1
+  --&gt; main.byn:1:1
+
+<span class="gut">  1 │</span> Seq&lt;string&gt; names() {
+<span class="gut">    │</span> ^^^^^^^^^^^ the item may borrow or needs cleanup
+<span class="gut">    │</span>
+  help: yield a plain value, such as an index into data the caller holds; `Seq&lt;string&gt;` waits for
+        v1.1</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2845</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2846">BYN2846: <code>yield</code> is not allowed here</h3>
+<p><strong>What.</strong> <code>yield</code> inside a lambda, an <code>if never</code> block, or a <code>provide</code>, <code>scope</code> or <code>shield</code> block.</p>
+<p><strong>Why.</strong> A lambda cannot yield for the function around it; the other blocks set up state (handlers, cancellation scopes) that a <code>yield</code> would leave behind with the C frame of <code>moveNext</code> (spec 030 R8).</p>
+<p><strong>Fix.</strong> Move the <code>yield</code> out of the block. <code>yield</code> is allowed in <code>if</code>, <code>switch</code> arms and loop bodies.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; each(i32 count) {
+    if never count &lt; 0 {
+        yield count
+    }
+    yield 1
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2846:</span> `yield` is not allowed inside an `if never` block
+  --&gt; main.byn:3:9
+
+<span class="gut">  3 │</span>         yield count
+<span class="gut">    │</span>         ^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2846</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2847">BYN2847: a generator cannot contain <code>defer</code> or <code>using</code> in v1</h3>
+<p><strong>What.</strong> Any <code>defer</code> form (<code>defer</code>, <code>defer failing</code>, <code>defer panicking</code>, <code>defer canceling</code>) or <code>using</code> in a generator body.</p>
+<p><strong>Why.</strong> A generator abandoned before its end never runs the rest of its body, so the cleanup would be skipped; <code>defer panicking</code> would also register a handler in a C frame that a <code>yield</code> leaves (spec 030 R8).</p>
+<p><strong>Fix.</strong> Do the cleanup in the loop that steps the generator:</p>
+<pre><code class="byn">for n in counted(3) {
+    print($"{n}")
+}
+print("done")</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; counted(i32 count) uses console {
+    defer print("done")
+    for i in 0..count {
+        yield i
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2847:</span> a generator cannot contain `defer` in v1
+  --&gt; main.byn:2:5
+
+<span class="gut">  2 │</span>     defer print("done")
+<span class="gut">    │</span>     ^^^^^ a generator left unfinished would never run it
+<span class="gut">    │</span>
+  help: do the cleanup in the loop that steps the generator; in v1 a generator holds no value that
+        needs it</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2847</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2848">BYN2848: a generator cannot fail</h3>
+<p><strong>What.</strong> A generator with a <code>fails</code> clause, or whose body lets an error out (<code>fail</code>, <code>try</code>, <code>for try</code>, a <code>catch</code> that handles only some cases).</p>
+<p><strong>Why.</strong> v1 generators cannot fail (spec 030 R10, D3): <code>for</code> steps a generator with a <code>moveNext</code> that returns <code>bool</code>, with no place to report an error.</p>
+<p><strong>Fix.</strong> Handle the error inside the generator with a total <code>catch</code>, or yield a value that carries the outcome (such as an optional).</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">union error ParseError { empty }
+
+Seq&lt;i32&gt; digits(i32 count) fails ParseError {
+    yield count
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2848:</span> the generator `digits` cannot fail
+  --&gt; main.byn:3:28
+
+<span class="gut">  3 │</span> Seq&lt;i32&gt; digits(i32 count) fails ParseError {
+<span class="gut">    │</span>                            ^^^^^^^^^^^^^^^^ declared here
+<span class="gut">    │</span>
+  help: remove the `fails` clause; in v1 a generator handles its errors inside its body</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2848</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2849">BYN2849: a generator's value would contain itself</h3>
+<p><strong>What.</strong> A generator whose locals hold a value of the same generator, directly or through other generators (<code>a</code> holds <code>b()</code>, <code>b</code> holds <code>a()</code>).</p>
+<p><strong>Why.</strong> A generator's value holds all its locals (spec 030 R11), so a value that contains itself would have infinite size.</p>
+<p><strong>Fix.</strong> Use an explicit stack: keep the pending work in a loop instead of a nested generator.</p>
+<pre><code class="byn">Seq&lt;i32&gt; countdown(i32 n) {
+    var k = n
+    while k &gt;= 0 {
+        yield k
+        k -= 1
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; countdown(i32 n) {
+    yield n
+    if n &gt; 0 {
+        for m in countdown(n - 1) {
+            yield m
+        }
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2849:</span> the value of the generator `countdown` would contain itself
+  --&gt; main.byn:4:18
+
+<span class="gut">  4 │</span>         for m in countdown(n - 1) {
+<span class="gut">    │</span>                  ^^^^^^^^^^^^^^^^ this holds a `Seq&lt;i32&gt; (from countdown)`
+<span class="gut">    │</span>
+  help: use an explicit stack: keep the pending work in a loop instead of a nested generator</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2849</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2850">BYN2850: <code>Seq&lt;T&gt;</code> is valid only as the return type of a generator</h3>
+<p><strong>What.</strong> <code>Seq&lt;T&gt;</code> named as the type of a parameter, field or local, or anywhere other than the return type of a generator.</p>
+<p><strong>Why.</strong> In v1 <code>Seq&lt;T&gt;</code> is not a real type (spec 030 R1): each generator's value is a struct the compiler makes for that one function, so <code>Seq&lt;i32&gt;</code> from <code>evens</code> and <code>Seq&lt;i32&gt;</code> from <code>odds</code> differ in size and layout. A parameter or field of type <code>Seq&lt;T&gt;</code> would need type erasure or <code>dyn</code>, which waits for a later version.</p>
+<p><strong>Fix.</strong> Let the type be inferred, and step the generator where it is made:</p>
+<pre><code class="byn">var values = evens(4)
+for n in evens(4) {
+    print($"{n}")
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; evens(i32 limit) {
+    var i = 0
+    while i &lt; limit {
+        yield i
+        i += 2
+    }
+}
+
+let values: Seq&lt;i32&gt; = evens(4)</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2850:</span> `Seq&lt;T&gt;` is valid only as the return type of a generator
+  --&gt; main.byn:9:13
+
+<span class="gut">  9 │</span> let values: Seq&lt;i32&gt; = evens(4)
+<span class="gut">    │</span>             ^^^^^^^^
+<span class="gut">    │</span>
+  help: let the type be inferred (`var g = gen()`), or step the generator where it is made</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2850</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2851">BYN2851: <code>@pairwise</code> parameter is not a <code>bool</code> or an enum</h3>
+<p><strong>What.</strong> A test marked <code>@pairwise</code> has a parameter whose type is not <code>bool</code> or an enum, or has no parameters at all.</p>
+<p><strong>Why.</strong> <code>@pairwise</code> makes the test's cases itself: an all-pairs covering set over the values of its parameters, the same set on every run (spec §20). It can list every value only of a <code>bool</code> (<code>false</code>, <code>true</code>) or an enum (its members); a number or a string has no such list, and a test with no parameters has nothing to combine.</p>
+<p><strong>Fix.</strong> Give the test only <code>bool</code> and enum parameters, or name its cases with <code>@cases(...)</code>:</p>
+<pre><code class="byn">@cases((false, "1"), (true, "-1"))
+test "parses" (bool negative, string text) {
+    assert(text.length &gt;= 0)
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">@pairwise
+test "parses" (bool negative, string text) {
+    assert(text.length &gt;= 0)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2851:</span> `@pairwise` combines `bool` and enum parameters; `text` is `string`
+  --&gt; main.byn:2:31
+
+<span class="gut">  2 │</span> test "parses" (bool negative, string text) {
+<span class="gut">    │</span>                               ^^^^^^
+<span class="gut">    │</span>
+  help: list this test's cases with `@cases(...)`, or give it only `bool` and enum parameters</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2851</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2852">BYN2852: <code>@cases</code> and <code>@pairwise</code> on one test</h3>
+<p><strong>What.</strong> A test carries both <code>@cases(...)</code> and <code>@pairwise</code>.</p>
+<p><strong>Why.</strong> Both say which cases a test runs: <code>@cases</code> names them, <code>@pairwise</code> chooses them from the parameter types (spec §20). Merging the two sets, or letting one win, is a choice the compiler does not make for you.</p>
+<p><strong>Fix.</strong> Keep one of them:</p>
+<pre><code class="byn">@pairwise
+test "flags" (bool a, bool b) {
+    assert(a || b || !a)
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">@pairwise
+@cases((true, false))
+test "flags" (bool a, bool b) {
+    assert(a || b || !a)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2852:</span> a test takes `@cases` or `@pairwise`, not both
+  --&gt; main.byn:1:1
+
+<span class="gut">  1 │</span> @pairwise
+<span class="gut">    │</span> ^^^^^^^^^
+<span class="gut">    │</span>
+  help: keep `@cases(...)` to name the cases, or remove it and let `@pairwise` choose them</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2852</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2853">BYN2853: lambda parameter modifier mismatch</h3>
+<p><strong>Why.</strong> A function type may take a parameter by <code>ref</code> or <code>out</code>, as <code>(ref App, i64) -&gt; void</code> does. A lambda of that type repeats the modifier on the parameter, so a reader of the lambda sees that the body changes the caller's value (<code>ref</code>) or must set it (<code>out</code>). A lambda may not add a modifier its function type does not have, or leave one out.</p>
+<p><strong>Fix.</strong> Write the parameter as the function type declares it: <code>(ref app, n) =&gt; print($"{app.total + n}")</code>.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">struct App {
+    i64 total
+}
+
+type Clicked = (ref App, i64) -&gt; void
+
+void main() {
+    let show: Clicked = (app, n) =&gt; print($"{app.total + n}")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2853:</span> the lambda parameter `app` must be written `ref app`, as `(ref App, i64) -&gt; void`
+declares it
+  --&gt; main.byn:8:26
+
+<span class="gut">  8 │</span>     let show: Clicked = (app, n) =&gt; print($"{app.total + n}")
+<span class="gut">    │</span>                          ^^^
+<span class="gut">    │</span>
+  help: write `ref app`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2853</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2854">BYN2854: no package at a dependency path</h3>
+<p><strong>Why.</strong> A <code>Dep</code> names a directory that must hold the dependency's <code>package.byn</code> (spec §19.2). Its <code>path</code> is relative to the <code>package.byn</code> that declares it.</p>
+<p><strong>Fix.</strong> Set <code>path</code> to the package's root directory, or override it for this checkout in <code>package.local.byn</code> or with <code>--dep local/lawh=&lt;absolute path&gt;</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh-typo" }],
+}</code></pre>
+
+<h3 id="byn2855">BYN2855: dependency name differs from the package found</h3>
+<p><strong>Why.</strong> The <code>name</code> of a <code>Dep</code> must equal the <code>name</code> in the <code>package.byn</code> its <code>path</code> reaches, so a moved or swapped directory is caught instead of compiled as the wrong library.</p>
+<p><strong>Fix.</strong> Write the name the package declares, or fix <code>path</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../midad" }],
+}</code></pre>
+
+<h3 id="byn2856">BYN2856: a dependency must be a library</h3>
+<p><strong>Why.</strong> Only packages with <code>kind: .lib</code> can be dependencies: an app has an entry <code>main</code>, not modules meant for import.</p>
+<p><strong>Fix.</strong> Depend on a package with <code>kind: .lib</code>, or move the shared modules of the app into one.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/tool", path: "../tool" }],
+}
+
+// ../tool/package.byn says `kind: .app`</code></pre>
+
+<h3 id="byn2857">BYN2857: dependency edition not supported</h3>
+<p><strong>Why.</strong> A dependency is compiled under its own edition. A toolchain cannot compile an edition it does not know.</p>
+<p><strong>Fix.</strong> Use a toolchain that supports that edition, or pin the dependency to an older <code>rev</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">// ../lawh/package.byn
+Package {
+    name: "local/lawh",
+    version: "0.1.0",
+    edition: 2031,
+    kind: .lib,
+}</code></pre>
+
+<h3 id="byn2858">BYN2858: dependency prefix names a library tier</h3>
+<p><strong>Why.</strong> A dependency is imported by the last segment of its name (<code>local/lawh</code> as <code>lawh.…</code>). <code>std</code>, <code>core</code> and <code>kit</code> already name the shipped library tiers, so a dependency cannot take them.</p>
+<p><strong>Fix.</strong> Use a package with another name.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "acme/std", path: "../std" }],
+}</code></pre>
+
+<h3 id="byn2859">BYN2859: two dependencies with one import prefix</h3>
+<p><strong>Why.</strong> Two dependencies whose names end in the same segment would both be imported as that prefix, so <code>import x.m</code> could not say which package it means.</p>
+<p><strong>Fix.</strong> Keep one of them.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "acme/json", path: "../acme-json" }, Dep { name: "local/json", path: "../json" }],
+}</code></pre>
+
+<h3 id="byn2860">BYN2860: dependency prefix is also a module directory</h3>
+<p><strong>Why.</strong> An import prefix must mean one thing. When <code>src/&lt;prefix&gt;/</code> of the package exists too, <code>import &lt;prefix&gt;.m</code> could name either.</p>
+<p><strong>Fix.</strong> Rename the directory. A <code>kit</code>-style symlink to the dependency's modules can go once <code>deps</code> names it.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh" }],
+}
+
+// and src/lawh/ exists in this package</code></pre>
+
+<h3 id="byn2861">BYN2861: directory beside a script differs from a dependency</h3>
+<p><strong>Why.</strong> A script beside a directory <code>&lt;prefix&gt;/</code> imports from that directory; with a dependency of the same prefix, the import would mean two directories. A symlink to the dependency's <code>src/&lt;prefix&gt;/</code> is the same directory and is allowed.</p>
+<p><strong>Fix.</strong> Remove or rename one, or replace the copy with a symlink to the dependency's <code>src/lawh/</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">// tools/lawh/ is a copy, and the nearest package.byn names
+Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh" }],
+}</code></pre>
+
+<h3 id="byn2862">BYN2862: one dependency reached at two paths</h3>
+<p><strong>Why.</strong> Every <code>Dep</code> for one name must reach one directory (compared after resolving symlinks); two copies of one package would compile as two different libraries.</p>
+<p><strong>Fix.</strong> Make every <code>Dep</code> for the package point at one directory, or override it once in <code>package.local.byn</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh" }, Dep { name: "local/midad", path: "../midad" }],
+}
+
+// ../midad/package.byn: Dep { name: "local/lawh", path: "vendor/lawh" }</code></pre>
+
+<h3 id="byn2863">BYN2863: package cycle</h3>
+<p><strong>Why.</strong> Dependencies form a graph without cycles: a package cannot depend on itself, directly or through others.</p>
+<p><strong>Fix.</strong> Move the shared modules into a package both depend on.</p>
+<p>An example:</p>
+<pre><code class="byn">// ../lawh/package.byn: Dep { name: "local/midad", path: "../midad" }
+// ../midad/package.byn: Dep { name: "local/lawh", path: "../lawh" }</code></pre>
+
+<h3 id="byn2864">BYN2864: dependency declares a capability its user does not</h3>
+<p><strong>Why.</strong> A package's <code>capabilities</code> bound what its code, dependencies included, may do. A dependency that declares more would widen that bound behind the user's back.</p>
+<p><strong>Fix.</strong> Add the capability to <code>capabilities</code> here, or drop the dependency.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh" }],
+}
+
+// this package: capabilities: [.fs]
+// ../lawh/package.byn: capabilities: [.fs, .net]</code></pre>
+
+<h3 id="byn2865">BYN2865: dependency without capabilities under a bounded package</h3>
+<p><strong>Why.</strong> When a package lists <code>capabilities</code>, every dependency must list them too; a dependency without the list is unbounded and could do anything.</p>
+<p><strong>Fix.</strong> Add a <code>capabilities</code> list to the dependency.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh" }],
+}
+
+// this package: capabilities: [.fs]
+// ../lawh/package.byn: no `capabilities`</code></pre>
+
+<h3 id="byn2866">BYN2866: one dependency pinned to two commits</h3>
+<p><strong>Why.</strong> Each package is compiled once, so every <code>rev</code> for it must resolve to the same commit.</p>
+<p><strong>Fix.</strong> Pin both to one <code>rev</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v1" }, Dep { name: "local/midad", path: "../midad" }],
+}
+
+// ../midad/package.byn: Dep { name: "local/lawh", path: "../lawh", rev: "v2" }</code></pre>
+
+<h3 id="byn2867">BYN2867: dependency rev not found</h3>
+<p><strong>Why.</strong> A <code>rev</code> is a tag or a full commit sha that must exist in the git repository at the dependency's path. A branch name or a short sha is not accepted.</p>
+<p><strong>Fix.</strong> Fetch the tag or commit there, or fix <code>rev</code>; write a sha in full.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v9" }],
+}</code></pre>
+
+<h3 id="byn2868">BYN2868: dependency checked out at another commit</h3>
+<p><strong>Why.</strong> A pinned dependency must be checked out at its <code>rev</code>, so the build compiles what the pin names.</p>
+<p><strong>Fix.</strong> Check out the <code>rev</code> there, or pass <code>--dep-unpinned local/lawh</code> while you work on both.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v1" }],
+}
+
+// ../lawh is checked out at a commit after v1</code></pre>
+
+<h3 id="byn2869">BYN2869: dependency has local changes</h3>
+<p><strong>Why.</strong> A pin names a commit; changed, untracked or ignored files in the dependency's <code>package.byn</code> or <code>src/</code> would be compiled too, so the build would not be that commit.</p>
+<p><strong>Fix.</strong> Commit or remove them, or pass <code>--dep-unpinned local/lawh</code> while you work on both.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v1" }],
+}
+
+// ../lawh/src/lawh/extra.byn is untracked</code></pre>
+
+<h3 id="byn2870">BYN2870: pinned dependency outside git</h3>
+<p><strong>Why.</strong> A <code>rev</code> is checked with git. Without a work tree at the dependency's path, or without git on <code>PATH</code>, the pin cannot be checked, and an unchecked pin is refused.</p>
+<p><strong>Fix.</strong> Build from a git checkout, or pass <code>--dep-unpinned local/lawh</code>.</p>
+<p>An example:</p>
+<pre><code class="byn">Package {
+    name: "local/app",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v1" }],
+}
+
+// ../lawh is an unpacked copy, not a git checkout</code></pre>
+
+<h3 id="byn2871">BYN2871: <code>package.local.byn</code> is not ignored by git</h3>
+<p><strong>Why.</strong> <code>package.local.byn</code> points dependencies at paths of this checkout only. Committed, it would send every other checkout to paths that are not there.</p>
+<p><strong>Fix.</strong> Add <code>/package.local.byn</code> to <code>.gitignore</code> (<code>bayan new</code> and <code>bayan init</code> do).</p>
+<p>An example:</p>
+<pre><code class="byn">LocalPackage {
+    deps: ["local/lawh": "../lawh-work"],
+}</code></pre>
+
+<h3 id="byn2872">BYN2872: <code>package.local.byn</code> points at a missing directory</h3>
+<p><strong>Why.</strong> An override in <code>package.local.byn</code> replaces a dependency's <code>path</code>; the directory it names must exist.</p>
+<p><strong>Fix.</strong> Fix the path, or remove the entry.</p>
+<p>An example:</p>
+<pre><code class="byn">LocalPackage {
+    deps: ["local/lawh": "../lawh-missing"],
+}</code></pre>
+
+<h3 id="byn2880">BYN2880: a C type usable only behind a pointer</h3>
+<p><strong>Message.</strong> "<code>{0}</code> is usable only behind a pointer"</p>
+<p><strong>What.</strong> <code>c_void</code>, or an opaque <code>struct Name</code> declared in <code>extern c</code>, named as the type of a value: a parameter, a return type, a field, a local or a type argument.</p>
+<p><strong>Why.</strong> Neither has a size Bayān knows. C's <code>void</code> has no values, and an opaque struct is defined by the C library, which hands out only pointers to it (spec §18, Q2). A value of either type could not be copied, stored or passed.</p>
+<p><strong>Fix.</strong> Put the type behind a pointer, as the C signature does:</p>
+<pre><code class="byn">extern c {
+    struct Sqlite3
+    c_int sqlite3_close(Sqlite3* db)
+}</code></pre>
+<p>A function that returns nothing returns <code>void</code>, not <code>c_void</code>. The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    struct Sqlite3
+    c_int sqlite3_close(Sqlite3 db)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2880:</span> `Sqlite3` is usable only behind a pointer
+  --&gt; main.byn:3:25
+
+<span class="gut">  3 │</span>     c_int sqlite3_close(Sqlite3 db)
+<span class="gut">    │</span>                         ^^^^^^^ not behind a pointer
+<span class="gut">    │</span>
+  help: write `Sqlite3*`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2880</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2881">BYN2881: a type that cannot cross the C boundary</h3>
+<p><strong>Message.</strong> "<code>{0}</code> cannot cross the C boundary in {1}"</p>
+<p><strong>What.</strong> An <code>extern c</code> signature names a type C has no form for, or a parameter modifier other than <code>out</code>; or <code>bitcast&lt;T&gt;(x)</code> names a type that is not a number, a C type or a pointer.</p>
+<p><strong>Why.</strong> C sees only the bits that cross the boundary. The C types (<code>c_int</code>, <code>c_double</code>, <code>c_size</code>, …), <code>cstr</code>, pointers to those, <code>bool</code> and <code>f64</code> (C <code>_Bool</code> and <code>double</code>) and a <code>@cLayout</code> struct have a layout C agrees on; a <code>string</code>, a <code>List</code>, a plain struct or a <code>u8</code> do not (spec §18). <code>out T*</code> is C's <code>T**</code> (Q3). A function type in a signature is a callback, checked by BYN2888 (spec §18.1).</p>
+<p><strong>Fix.</strong> Use the C type, and convert at the call inside <code>unsafe</code>:</p>
+<pre><code class="byn">extern c {
+    c_int puts(cstr text)
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    c_int puts(string text)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2881:</span> `string` cannot cross the C boundary in a parameter of `puts`
+  --&gt; main.byn:2:16
+
+<span class="gut">  2 │</span>     c_int puts(string text)
+<span class="gut">    │</span>                ^^^^^^
+<span class="gut">    │</span>
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2881</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2882">BYN2882: a <code>bitcast</code> that changes the size</h3>
+<p><strong>Message.</strong> "<code>bitcast</code> from <code>{0}</code> ({1} bytes) to <code>{2}</code> ({3} bytes) changes the size"</p>
+<p><strong>What.</strong> <code>bitcast&lt;T&gt;(x)</code> where <code>T</code> and the type of <code>x</code> have different sizes. A pointer is 8 bytes.</p>
+<p><strong>Why.</strong> <code>bitcast</code> keeps the bits and changes only their type (spec §18). With different sizes there would be bits to invent or to drop, so the result would not be the same bits.</p>
+<p><strong>Fix.</strong> Pick a target of the same size, or convert the value instead of reinterpreting it:</p>
+<pre><code class="byn">unsafe because "read the float's bits" {
+    let bits = bitcast&lt;u64&gt;(1.5)
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">unsafe because "read the float's bits" {
+    let bits = bitcast&lt;u32&gt;(1.5)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2882:</span> `bitcast` from `f64` (8 bytes) to `u32` (4 bytes) changes the size
+  --&gt; main.byn:2:16
+
+<span class="gut">  2 │</span>     let bits = bitcast&lt;u32&gt;(1.5)
+<span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: pick a target type of the same size, or convert the value instead</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2882</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2883">BYN2883: an operator on a C type</h3>
+<p><strong>Message.</strong> "<code>{0}</code> does not apply to the C type <code>{1}</code>"</p>
+<p><strong>What.</strong> An arithmetic, comparison, bitwise or unary operator, or a compound assignment, with an operand of a C type (<code>c_int</code>, <code>c_long</code>, <code>c_size</code>, <code>c_double</code>, …).</p>
+<p><strong>Why.</strong> Spec §18 does not yet say what these operators mean on C types, whose widths follow the platform (<code>c_long</code> is 32 bits on Windows, 64 elsewhere). Until it does, the conservative rule holds: a C value is converted to a Bayān type, whose arithmetic is defined, before any operator touches it.</p>
+<p><strong>Fix.</strong> Convert first:</p>
+<pre><code class="byn">extern c {
+    c_int abs(c_int x)
+}
+
+unsafe because "libc" {
+    let a = i64(abs(c_int(-5))) + i64(abs(c_int(3)))
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    c_int abs(c_int x)
+}
+
+unsafe because "libc" {
+    let a = abs(c_int(-5)) + abs(c_int(3))
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2883:</span> `+` does not apply to the C type `c_int`
+  --&gt; main.byn:6:13
+
+<span class="gut">  6 │</span>     let a = abs(c_int(-5)) + abs(c_int(3))
+<span class="gut">    │</span>             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2883</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2884">BYN2884: a <code>@cName</code> that is not a C identifier</h3>
+<p><strong>Message.</strong> "<code>{0}</code> does not name a C identifier"</p>
+<p><strong>What.</strong> <code>@cName("…")</code> on a function in <code>extern c</code> whose value, after its escapes are decoded, is not a C identifier (<code>[A-Za-z_][A-Za-z0-9_]*</code>). The empty string is not one either.</p>
+<p><strong>Why.</strong> The compiler binds the function to its C symbol by writing the name into the generated C (spec §18). Anything but an identifier there would be C text the program did not mean to write: a quote or a parenthesis could close the declaration and add code of its own.</p>
+<p><strong>Fix.</strong> Write the C symbol itself:</p>
+<pre><code class="byn">extern c {
+    @cName("abs")
+    c_int absolute(c_int x)
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    @cName("abs()")
+    c_int absolute(c_int x)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2884:</span> `@cName("abs()")` does not name a C identifier
+  --&gt; main.byn:2:5
+
+<span class="gut">  2 │</span>     @cName("abs()")
+<span class="gut">    │</span>     ^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: write the C symbol with ASCII letters, digits and `_`, not starting with a digit</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2884</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2885">BYN2885: a second <code>@cName</code> on one function</h3>
+<p><strong>Message.</strong> "<code>{0}</code> is a second <code>@cName</code> on one function"</p>
+<p><strong>What.</strong> A function in <code>extern c</code> carries <code>@cName</code> more than once.</p>
+<p><strong>Why.</strong> <code>@cName</code> names the one C symbol the function calls (spec §18). With two, one of them would be ignored without a word, and which one would be the compiler's choice, not yours.</p>
+<p><strong>Fix.</strong> Keep the one you mean:</p>
+<pre><code class="byn">extern c {
+    @cName("labs")
+    c_long absolute(c_long x)
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    @cName("labs")
+    @cName("llabs")
+    c_long absolute(c_long x)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2885:</span> `@cName("llabs")` is a second `@cName` on one function
+  --&gt; main.byn:3:5
+
+<span class="gut">  3 │</span>     @cName("llabs")
+<span class="gut">    │</span>     ^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: keep one `@cName`; a function binds one C symbol</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2885</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2886">BYN2886: a <code>bitcast</code> through a C type whose size depends on the target</h3>
+<p><strong>Message.</strong> "<code>bitcast</code> cannot take <code>{0}</code>, whose size depends on the target"</p>
+<p><strong>What.</strong> <code>bitcast&lt;T&gt;(x)</code> where <code>T</code> or the type of <code>x</code> is <code>c_long</code> or <code>c_ulong</code>.</p>
+<p><strong>Why.</strong> C <code>long</code> is 32 bits on Windows and 64 bits on Linux and macOS. <code>bitcast</code> keeps the bits (spec §18), so the same line would read 4 bytes on one target and 8 on another, and the checker does not know the target yet (Q1340).</p>
+<p><strong>Fix.</strong> <code>bitcast</code> through a type of fixed size, and convert outside it:</p>
+<pre><code class="byn">unsafe because "read the bits" {
+    let n = c_long(bitcast&lt;i64&gt;(1.5))
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">unsafe because "read the bits" {
+    let n = bitcast&lt;c_long&gt;(i64(1))
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2886:</span> `bitcast` cannot take `c_long`, whose size depends on the target
+  --&gt; main.byn:2:13
+
+<span class="gut">  2 │</span>     let n = bitcast&lt;c_long&gt;(i64(1))
+<span class="gut">    │</span>             ^^^^^^^^^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: use `i64`, `c_longlong` (64 bits) or `i32` (32 bits) in the `bitcast`, and convert to or
+        from `c_long` outside it</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2886</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2887">BYN2887: a <code>@cLayout</code> pointer field passed as <code>ref</code> or <code>out</code></h3>
+<p><strong>Message.</strong> "the <code>@cLayout</code> pointer field <code>{0}</code> cannot be passed as <code>{1}</code>"</p>
+<p><strong>What.</strong> A <code>T*</code>, <code>T*?</code>, <code>cstr</code> or <code>cstr?</code> field of a <code>@cLayout</code> struct, at any depth (<code>o.label</code>, <code>o.inner.name</code>), is the argument of a <code>ref</code> or <code>out</code> parameter.</p>
+<p><strong>Why.</strong> A <code>@cLayout</code> struct is laid out as C lays it out, so a nullable pointer field holds C's bare pointer, not the Bayān <code>T*?</code> value (spec §18, Q1341). Reads and writes of the field convert between the two; a <code>ref</code> or <code>out</code> parameter would point at the bare pointer as if it were the Bayān value.</p>
+<p><strong>Fix.</strong> Go through a local and assign the field from it:</p>
+<pre><code class="byn">@cLayout
+struct Outer {
+    cstr? label
+}
+
+void setLabel(ref cstr? slot, to cstr? v) {
+    slot = v
+}
+
+void main() {
+    var o = Outer { label: null }
+    var label = o.label
+    setLabel(ref label, to: c"x")
+    o.label = label
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">@cLayout
+struct Outer {
+    cstr? label
+}
+
+void setLabel(ref cstr? slot, to cstr? v) {
+    slot = v
+}
+
+void main() {
+    var o = Outer { label: null }
+    setLabel(ref o.label, to: c"x")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2887:</span> the `@cLayout` pointer field `label` cannot be passed as `ref`
+  --&gt; main.byn:12:18
+
+<span class="gut">  12 │</span>     setLabel(ref o.label, to: c"x")
+<span class="gut">     │</span>                  ^^^^^^^
+<span class="gut">     │</span>
+  help: pass a local as `ref` and assign the field from it after the call</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2887</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2888">BYN2888: a function type that cannot be a C callback</h3>
+<p><strong>Message.</strong> "<code>{0}</code> cannot be a C callback in {1}: {2}"</p>
+<p><strong>What.</strong> A function type in an <code>extern c</code> signature, or an argument of an extern function's callback parameter, that is not a C callback. The reason is one of: a parameter or the return is not a C type; a parameter is <code>ref</code> or <code>out</code>; the type is <code>fails</code> or <code>suspend</code>; or the argument is neither a named function nor a lambda, for example a function value held in a variable. A named function or lambda whose effects are beyond the parameter's <code>uses</code> is BYN6005, which applies to any call (spec §18.1 rule 18).</p>
+<p><strong>Why.</strong> A callback in an <code>extern</code> signature is a plain C function pointer (spec §18.1). C calls it with C's types and has no way to pass a Bayān error or a suspended fiber back, so its parameters and return are C types, and it is neither <code>fails</code> nor <code>suspend</code>. A function value in a variable may capture state, and C has no place to put that state, so the argument must be a named function or a lambda that captures nothing.</p>
+<p><strong>Fix.</strong> Give the callback C types only, and pass a named function or a lambda that captures nothing:</p>
+<pre><code class="byn">extern c {
+    void each((c_int) -&gt; void f)
+}
+
+void show(c_int x) {
+}
+
+void main() {
+    unsafe because "a C callback with a C type" {
+        each(show)
+    }
+}</code></pre>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    void each((string) -&gt; void f)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2888:</span> `string -&gt; void` cannot be a C callback in a parameter of `each`: a parameter is not
+a C type
+  --&gt; main.byn:2:15
+
+<span class="gut">  2 │</span>     void each((string) -&gt; void f)
+<span class="gut">    │</span>               ^^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2888</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn2889">BYN2889: a lambda that captures state, passed to an extern function</h3>
+<p><strong>Message.</strong> "a lambda that captures <code>{0}</code> cannot be a C callback"</p>
+<p><strong>What.</strong> A lambda passed as the argument of a callback parameter of an <code>extern c</code> function reads a local of the enclosing function, so it captures.</p>
+<p><strong>Why.</strong> A C callback is a plain C function pointer (spec §18.1, rule 4). Nothing is registered for it and there is no environment pointer for the lambda's captures to live in, so a capturing lambda cannot be called by C. Callbacks that need state take it from a handler object instead (spec §18.1, rules 6 to 8).</p>
+<p><strong>Fix.</strong> Pass a lambda that captures nothing, or a named function. State the callback needs goes into a handler object that is registered with <code>reserve</code>; that registry is not built yet (callbacks task 7), so until it is, a callback that needs state cannot be passed to an extern function.</p>
+<p>The diagnostic has no machine-applicable fix.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    void each((c_int) -&gt; void f)
+}
+
+void keep(c_int v) {
+}
+
+void main() {
+    let count = c_int(3)
+    unsafe because "a capturing lambda" {
+        each((x) =&gt; keep(count))
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN2889:</span> a lambda that captures `count` cannot be a C callback
+  --&gt; main.byn:11:14
+
+<span class="gut">  11 │</span>         each((x) =&gt; keep(count))
+<span class="gut">     │</span>              ^^^^^^^^^^^^^^^^^^
+<span class="gut">     │</span>
+  help: move the state into a handler object and `reserve` it</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2889</code> prints the long form.</figcaption>
 </figure>
 
 <h2 id="g30">Memory and borrowing (BYN30xx)</h2>
@@ -5618,6 +7317,48 @@ union error ShipError = CarrierError, StockError</code></pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3202</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn3203">BYN3203: bare literal for a unit</h3>
+<p><strong>What.</strong> A number without a unit symbol cannot initialize, be assigned to, be returned as, or be passed as a unit type, <code>0</code> included.</p>
+<p><strong>Why.</strong> A bare <code>500</code> given to a <code>Duration</code> could mean nanoseconds, milliseconds or seconds; writing the unit says which, and a wrong guess is a bug no type check catches.</p>
+<p><strong>Fix.</strong> Add the unit's symbol to the literal; for a unit with no symbol, wrap the number in the unit's name.</p>
+<pre><code class="byn">unit Grams(g): i64
+unit Cents: i64
+
+void main() {
+    let w: Grams = 0g
+    let d: Duration = 500ms
+    let c: Cents = Cents(0)
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">unit Grams(g): i64
+
+void main() {
+    let w: Grams = 0
+    let d: Duration = 500
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3203:</span> `0` has no unit; `Grams` needs a unit literal
+  --&gt; main.byn:4:20
+
+<span class="gut">  4 │</span>     let w: Grams = 0
+<span class="gut">    │</span>                    ^
+<span class="gut">    │</span>
+  help: write `0g`
+<span class="gut">    │</span> 4 │     let w: Grams = 0g
+<span class="gut">    │</span>   │                     +
+
+<span class="err">error BYN3203:</span> `500` has no unit; `Nanoseconds` needs a unit literal
+  --&gt; main.byn:5:23
+
+<span class="gut">  5 │</span>     let d: Duration = 500
+<span class="gut">    │</span>                       ^^^
+<span class="gut">    │</span>
+  help: write `500ns`
+<span class="gut">    │</span> 5 │     let d: Duration = 500ns
+<span class="gut">    │</span>   │                          ++</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3203</code> prints the long form.</figcaption>
+</figure>
+
 <h3 id="byn3204">BYN3204: bare literal for a distinct type</h3>
 <p><strong>Message.</strong> "<code>{0}</code> is not a <code>{1}</code>"</p>
 <p><strong>Help.</strong> "wrap it: <code>{1}({0})</code>"</p>
@@ -5642,6 +7383,30 @@ void main() {
     │ 4 │     let i: Id = Id(7)
     │   │                 +++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3204</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn3205">BYN3205: implicit conversion to a coarser unit</h3>
+<p><strong>What.</strong> A unit converts implicitly only to a finer unit of its family, one whose scale divides its own (<code>Seconds</code> to <code>Milliseconds</code>). Converting to a coarser unit (<code>Milliseconds</code> to <code>Seconds</code>) is rejected. Units of unrelated families, or two units of one family whose scales do not divide, do not convert at all (BYN2202).</p>
+<p><strong>Why.</strong> <code>500ms</code> is not a whole number of seconds; an implicit conversion would have to drop the remainder without saying so.</p>
+<p><strong>Fix.</strong> Round explicitly with <code>.floor&lt;U&gt;()</code>, <code>.ceiling&lt;U&gt;()</code> or <code>.rounded&lt;U&gt;()</code>, or keep the finer unit.</p>
+<pre><code class="byn">void main() {
+    let wait: Seconds = 500ms.ceiling&lt;Seconds&gt;()
+    let exact: Milliseconds = 500ms
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void main() {
+    let wait: Seconds = 500ms
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3205:</span> `Milliseconds` to `Seconds` loses precision
+  --&gt; main.byn:2:25
+
+<span class="gut">  2 │</span>     let wait: Seconds = 500ms
+<span class="gut">    │</span>                         ^^^^^
+<span class="gut">    │</span>
+  help: round explicitly: `500ms.floor&lt;Seconds&gt;()`, `500ms.ceiling&lt;Seconds&gt;()` or
+        `500ms.rounded&lt;Seconds&gt;()`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3205</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="byn3206">BYN3206: rule target is not a field</h3>
@@ -5747,6 +7512,12 @@ void main() {
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3209</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn3213">BYN3213: overlapping overloads</h3>
+<p><strong>Message.</strong> "<code>{0}</code> and <code>{1}</code> both accept <code>{2}</code>"</p>
+<p><strong>What.</strong> Two overloads that differ only by parameter type accept the same argument through an implicit conversion, as <code>void f(Grams g)</code> beside <code>void f(Kilograms k)</code> does when <code>Kilograms</code> converts to <code>Grams</code>.</p>
+<p><strong>Why.</strong> The overload rules are checked at the declaration so that a call never needs ambiguity resolution. Overlapping overloads would make the choice depend on conversion ranking.</p>
+<p><strong>Fix.</strong> Change a parameter type or a particle so that no argument list fits both.</p>
+
 <h3 id="byn3214">BYN3214: <code>rest</code> parameter stored</h3>
 <p><strong>Message.</strong> "<code>{0}</code> is borrowed for the call and cannot be stored"</p>
 <p><strong>Help.</strong> "copy it first: <code>{0}.copy()</code>"</p>
@@ -5771,6 +7542,12 @@ void main() {
   help: copy it first: `xs.copy()`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3214</code> prints the long form.</figcaption>
 </figure>
+
+<h3 id="byn3215">BYN3215: reference to an overloaded name</h3>
+<p><strong>Message.</strong> "<code>{0}</code> is overloaded; give the reference a function type"</p>
+<p><strong>What.</strong> An overloaded function's name is used as a value without a function type to choose the overload.</p>
+<p><strong>Why.</strong> Each overload is a different function. Without a target type there is no way to tell which one the reference means.</p>
+<p><strong>Fix.</strong> Give the reference a function type, as in <code>let f: i32 -&gt; i32 = abs</code>.</p>
 
 <h3 id="byn3216">BYN3216: field written from outside its struct</h3>
 <p><strong>Message.</strong> "<code>{0}.{1}</code> can be written only by <code>{0}</code>'s own methods or with <code>with</code>: <code>{0}</code> {2}"</p>
@@ -5802,6 +7579,30 @@ or with `with`: `HttpClientOptions` is `@sealed`
     │
   help: add a `ref this` method to `HttpClientOptions`, or build a new value with `with`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3216</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn3217">BYN3217: a channel item holds a reference</h3>
+<p><strong>Message.</strong> "<code>{0}</code> holds a reference and cannot be a channel item"</p>
+<p><strong>What.</strong> <code>Channel&lt;T&gt;.open</code> is given an item type <code>T</code> that holds a reference: a <code>Span&lt;T&gt;</code>, a <code>ReadOnlySpan&lt;T&gt;</code>, a text view, a <code>dyn ref</code>, or a tuple, <code>Untrusted</code> value or struct holding one.</p>
+<p><strong>Why.</strong> A channel carries items from one fiber to another. The receiver may run after the sender's frame, buffer or arena is gone, so a reference in the item would point into freed memory. In phase 1 a channel item may not hold a reference at all; phase 2's <code>ISendable</code> replaces this rule with one derived from the item's fields.</p>
+<p><strong>Fix.</strong> Send an owned copy of the data:</p>
+<pre><code class="byn">void send() {
+    let ends = Channel&lt;List&lt;u8&gt;&gt;.open(capacity: 1)
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void send() {
+    let ends = Channel&lt;ReadOnlySpan&lt;u8&gt;&gt;.open(capacity: 1)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3217:</span> `ReadOnlySpan&lt;u8&gt;` holds a reference and cannot be a channel item
+  --&gt; main.byn:2:16
+
+<span class="gut">  2 │</span>     let ends = Channel&lt;ReadOnlySpan&lt;u8&gt;&gt;.open(capacity: 1)
+<span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item holds a reference
+<span class="gut">    │</span>
+  help: send an owned copy instead (a `string`, a `List&lt;T&gt;`); the receiving fiber may outlive what
+        it points into</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3217</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="byn3218">BYN3218: rule under a field reads other fields</h3>
@@ -5854,12 +7655,138 @@ or with `with`: `HttpClientOptions` is `@sealed`
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3219</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn3220">BYN3220: used while a task holds <code>ref</code> to it</h3>
+<p><strong>Why.</strong> A task started with <code>spawn</code> may borrow the locals it is given, and it keeps the borrow until it is joined or its <code>scope</code> ends. A <code>ref</code> borrow is exclusive: while the task holds it, neither the parent nor a sibling task may use the local, because the task may be changing it at that moment.</p>
+<p><strong>Fix.</strong> Use the local after the <code>scope</code> block, when no task holds it any more:</p>
+<pre><code class="byn">void run() {
+    var total: i64 = 0
+    scope {
+        spawn bump(ref total)
+    }
+    print($"{total}")
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void bump(ref i64 total) {
+    total += 1
+}
+
+void run() {
+    var total: i64 = 0
+    scope {
+        spawn bump(ref total)
+        print($"{total}")
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3220:</span> `total` is used while the task `bump` holds `ref` to it
+  --&gt; main.byn:9:18
+
+<span class="gut">  9 │</span>         print($"{total}")
+<span class="gut">    │</span>                  ^^^^^ the task holds `ref` to it
+<span class="gut">    │</span>
+  help: finish with the task first by ending its `scope`, or give the task its own copy</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3220</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn3221">BYN3221: a channel item cannot be moved between fibers</h3>
+<p><strong>Message.</strong> "<code>{0}</code> cannot be moved between fibers and cannot be a channel item"</p>
+<p><strong>What.</strong> <code>Channel&lt;T&gt;.open</code> is given an item type <code>T</code> that holds no reference but cannot be relocated: an <code>Owned&lt;T&gt;</code>, a function value, a state type, a <code>Channel&lt;T&gt;</code>, or a struct, tuple, union, list or map holding one.</p>
+<p><strong>Why.</strong> <code>send</code> copies the item out of the sender's allocator into memory the channel owns, and <code>receive</code> copies it again into the receiving fiber's <code>context.allocator</code>, so the item outlives an arena the sender resets or a child that ends. The compiler can copy strings, lists, maps and unions of them, through structs, tuples, optionals and fixed arrays; it cannot copy the other kinds, so an item holding one would keep pointing into memory the sender may free.</p>
+<p><strong>Fix.</strong> Send the value itself:</p>
+<pre><code class="byn">void send() {
+    let ends = Channel&lt;string&gt;.open(capacity: 1)
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void send() {
+    let ends = Channel&lt;Owned&lt;string&gt;&gt;.open(capacity: 1)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3221:</span> `Owned&lt;string&gt;` cannot be moved between fibers and cannot be a channel item
+  --&gt; main.byn:2:16
+
+<span class="gut">  2 │</span>     let ends = Channel&lt;Owned&lt;string&gt;&gt;.open(capacity: 1)
+<span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item cannot be moved to another
+<span class="gut">    │</span>                                                         fiber's allocator
+<span class="gut">    │</span>
+  help: send the data as strings, lists, maps, structs, tuples or unions of them</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3221</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn3222">BYN3222: a name is both a declaration and an imported module</h3>
+<p><strong>Message.</strong> "<code>{0}</code> names both a function in this module and the imported module <code>{1}</code>"</p>
+<p><strong>What.</strong> A function declared in this module has the same name as an <code>import</code> in the same file, and the bare name is used with a member access (<code>text.width</code>). A method (<code>p.text.width</code>) or a module-qualified function (<code>other.text.width</code>) is not a clash and reports BYN2003. A name resolves to the module's own declaration first, so the import is hidden.</p>
+<p><strong>Why.</strong> Reading <code>text.width()</code> would mean the function <code>text</code> or the module <code>text</code> depending on a lookup order; the compiler reports the clash where the name is used instead of guessing.</p>
+<p><strong>Fix.</strong> Import the module under another name:</p>
+<pre><code class="byn">import std.regex as re</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">import std.regex
+
+string regex(i64 n) uses alloc {
+    return $"{n}"
+}
+
+void main() {
+    let r = regex.Regex.parse("a+")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3222:</span> `regex` names both a function in this module and the imported module `std.regex`
+  --&gt; main.byn:8:13
+
+<span class="gut">  8 │</span>     let r = regex.Regex.parse("a+")
+<span class="gut">    │</span>             ^^^^^
+<span class="gut">    │</span>
+  help: rename one, or write `import std.regex as &lt;alias&gt;`</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3222</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn3223">BYN3223: capturing lambda stored</h3>
+<p><strong>Why.</strong> A lambda that captures a local keeps its captures in the frame that made it. A local or parameter of a function type may hold it, because it lives no longer than that frame. A struct field, a list, array or map element is stored data: it may be copied, appended to a longer-lived table or sent away, so it holds only a function value that captures nothing (a named function, or a lambda that uses only its parameters). Closures that carry state of their own are later work.</p>
+<p><strong>Fix.</strong> Store a named function or a lambda that captures nothing, and keep the state in data: pass it to the function through a parameter (<code>type Step = (ref App, i64) -&gt; i64</code>), or put it in a struct that implements an interface and store an <code>Owned&lt;dyn I&gt;</code>.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">type Step = i64 -&gt; i64
+
+struct Row {
+    Step step
+}
+
+void main() {
+    let k = 3
+    let row = Row { step: n =&gt; n + k }
+    print($"{row.step(1)}")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3223:</span> the lambda on line 9 captures, so `row` cannot store it
+  --&gt; main.byn:9:15
+
+<span class="gut">  9 │</span>     let row = Row { step: n =&gt; n + k }
+<span class="gut">    │</span>               ^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 9 captures a local of its frame
+<span class="gut">    │</span>
+  help: store a named function or a lambda that captures nothing, and keep the state in data</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3223</code> prints the long form.</figcaption>
+</figure>
+
 <h2 id="g40">Toolchain (BYN40xx)</h2>
 <p>Failures that are not in your program.</p>
 <h3 id="byn4001">BYN4001: internal compiler error, the C compiler rejected the generated C</h3>
 <p><strong>What.</strong> <code>bayan build</code>, <code>run</code>, <code>test</code> or <code>dist</code> produced C that the C compiler (zig cc, <code>$BAYAN_CC</code> or <code>cc</code>) refused. The C compiler's own messages follow the error.</p>
 <p><strong>Why.</strong> A program that <code>bayan check</code> accepts must compile; a C compiler error that reaches you is a bug in the Bayan compiler, not in your code (spec §24). The generated C carries <code>#line</code> directives, so the C compiler's messages name the <code>.byn</code> file and line of the statement it rejected.</p>
 <p><strong>Fix.</strong> Report it with the C text and the <code>.byn</code> lines it names. <code>bayan build --emit-c</code> prints the generated C; a project's last build keeps it in <code>out/&lt;mode&gt;/&lt;target&gt;/c/main.c</code>. Meanwhile, rewriting the named statement differently may avoid the bug.</p>
+
+<h3 id="byn4002">BYN4002: internal compiler error, a bound error expression reached lowering</h3>
+<p><strong>What.</strong> <code>bayan build</code>, <code>run</code>, <code>test</code> or <code>dist</code> found an error expression in the bound program, a body or a field default, although the checker reported no error. The compiler stops before generating any C and exits 1.</p>
+<p><strong>Why.</strong> An error expression stands for a construct the checker rejected, and a rejection is always reported. With none reported, the checker is wrong, not your program (spec §24).</p>
+<p><strong>Fix.</strong> Report it with the program, or the smallest part of it that still fails. <code>bayan check</code> on the same program may show where.</p>
+
+<h3 id="byn4003">BYN4003: no suspend-counting clock on the target</h3>
+<p><strong>What.</strong> A program calls <code>Uptime.now()</code> and is built for a target other than Linux, macOS or Windows, such as <code>wasm32</code>.</p>
+<p><strong>Why.</strong> <code>Uptime</code> counts time across sleep and suspend: <code>CLOCK_BOOTTIME</code> on Linux, <code>mach_continuous_time</code> on macOS, <code>QueryInterruptTimePrecise</code> on Windows. Other targets have no such clock, and a silent fallback to one that stops during suspend would make every measured interval wrong without saying so.</p>
+<p><strong>Fix.</strong> Build for <code>linux-*</code>, <code>macos-*</code> or <code>windows-*</code>, or leave <code>Uptime.now()</code> out of a program meant for this target.</p>
+<p>An example:</p>
+<pre><code class="byn">import std.time
+
+void main() uses clock {
+    let start = Uptime.now()
+}</code></pre>
 
 <h2 id="g50">Naming rules (BYN50xx)</h2>
 <p>Names that break the naming grammar. These apply to all code.</p>
@@ -6284,6 +8211,180 @@ void copy(from Sources sources) {
   <figcaption>The compiler's message for this program. <code>bayan explain BYN5102</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn5103">BYN5103: line join not indented</h3>
+<p><strong>What.</strong> A line starting with a joining token (waṣl: <code>.</code>, <code>?.</code>, <code>??</code>, <code>&amp;&amp;</code>, <code>||</code>, <code>and</code>, <code>or</code>, <code>catch</code>, <code>except</code>, <code>fails</code>, <code>uses</code>, <code>where</code>, <code>becomes</code>, <code>expects</code>) is indented no deeper than the line its statement starts on. Not reported: <code>catch</code> after a line ending in <code>}</code> (<code>} catch</code>), a struct-level <code>requires</code> at a field's indentation, and a line after one that already continues (ending in an operator, <code>,</code>, <code>=</code>, <code>=&gt;</code> or an opening bracket).</p>
+<p><strong>Why.</strong> The joining token makes the line part of the statement above (spec §2.5), but at the same indentation it reads as a new statement. Indenting it deeper shows the join.</p>
+<p><strong>Fix.</strong> Indent the line deeper than the line its statement starts on:</p>
+<pre><code class="byn">let name = "bayan"
+let n = name
+    .length
+print($"{n}")</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">let name = "bayan"
+let n = name
+.length
+print($"{n}")</code></pre>
+<figure class="diag">
+<pre><span class="err">warning BYN5103:</span> a line starting with `.` joins the statement above; indent it deeper
+  --&gt; main.byn:3:1
+
+<span class="gut">  3 │</span> .length
+<span class="gut">    │</span> ^ joins the statement on line 2
+<span class="gut">    │</span>
+  help: indent it deeper than the line its statement starts on
+<span class="gut">    │</span> 3 │     .length
+<span class="gut">    │</span>   │ ++++</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN5103</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn5104">BYN5104: a name that does not agree in number</h3>
+<p><strong>What.</strong> Two messages, one rule: a collection is named with a plural or a collective, anything else with a singular (grammar guide §14).</p>
+<p>- "<code>{0}</code> holds a collection; name it with a plural, <code>{1}</code>": the type is a <code>List</code>, <code>Map</code>, <code>Span</code>, <code>ReadOnlySpan</code>, fixed array or text view, with <code>Untrusted</code>, <code>Owned</code> and <code>?</code> looked through (<code>Untrusted&lt;List&lt;Line&gt;&gt;</code> is a collection), and the name's last word is a known singular noun. - "<code>{0}</code> holds one <code>{1}</code>; name it with a singular noun": the type is not a collection or a number and the name's last word is a plural the checker knows (an irregular plural, a project noun's <code>forms</code> entry, or a regular plural of a known noun). Not reported: a <code>string</code> (one text that may describe several things: <code>string errors</code>), and a name whose deciding word repeats the last word of its type's name, case aside, with <code>Untrusted</code>, <code>Owned</code> and <code>?</code> looked through (<code>CompilationOptions options</code>, <code>Keywords keywords</code>). <code>string</code> is never a collection.</p>
+<p>The last word of the name decides (<code>firstLine</code>, <code>lineItems</code>), or the word before the first particle or function word (<code>linesByName</code> is decided by <code>lines</code>); a name that starts with one (<code>byPath</code>) is not checked. Collectives (<code>buffer</code>, <code>history</code>, <code>data</code>, …; the nouns for one whole made of parts, <code>path</code>, <code>text</code>, <code>payload</code>, <code>body</code>, <code>order</code> and <code>work</code>; and the project's <code>grammar.collectives</code>) name a collection without a plural. Not checked: <code>bool</code> names (states, BYN5102), numbers named with a plural (a quantity in units: <code>cents</code>, <code>grams</code>), type parameters, and a collection whose last word is not a known noun (<code>covered</code>, <code>distinct</code>). A count named like <code>numLines</code> is BYN5105, not this.</p>
+<p><strong>Why.</strong> The name tells the reader how many: <code>for line in order.lines</code> reads right, <code>order.line.append(x)</code> and <code>order.lines.price</code> do not (revision 0021 Part 4, [grammar guide](../bayan-grammar.md) §14).</p>
+<p><strong>Fix.</strong> Make the number agree (the machine fix renames the declaration when a plural or singular is known; rename the callers with it):</p>
+<pre><code class="byn">public struct Order {
+    public List&lt;Line&gt; lines
+    public Line firstLine
+    public List&lt;u8&gt; buffer        // collective: no warning
+}</code></pre>
+<p><strong>Where this comes from.</strong> Arabic nouns agree in number with what they name (al-muṭābaqa fī al-ʿadad); a collective (ism al-jamʿ) is singular in form and names a group. See the [grammar guide](../bayan-grammar.md) §14.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">public struct Line {
+    public i64 grams
+}
+
+public struct Order {
+    public List&lt;Line&gt; line
+    public Line lines
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">warning BYN5104:</span> `line` holds a collection; name it with a plural, `lines`
+  --&gt; main.byn:6:23
+
+<span class="gut">  6 │</span>     public List&lt;Line&gt; line
+<span class="gut">    │</span>                       ^^^^
+<span class="gut">    │</span>
+  help: rename it `lines`
+<span class="gut">    │</span> 6 │     public List&lt;Line&gt; lines
+<span class="gut">    │</span>   │                           +
+
+<span class="err">warning BYN5104:</span> `lines` holds one `Line`; name it with a singular noun
+  --&gt; main.byn:7:17
+
+<span class="gut">  7 │</span>     public Line lines
+<span class="gut">    │</span>                 ^^^^^
+<span class="gut">    │</span>
+  help: rename it `line`
+<span class="gut">    │</span> 7 │     public Line lines
+<span class="gut">    │</span>   │                     -</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN5104</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn5105">BYN5105: a count not named singular noun + <code>Count</code></h3>
+<p><strong>What.</strong> An integer that counts items is named <code>&lt;plural&gt;Count</code> (<code>linesCount</code>), <code>num&lt;Plural&gt;</code> (<code>numLines</code>) or <code>numberOf&lt;Plural&gt;</code> (<code>numberOfLines</code>). The plural is one the checker knows: an irregular plural, a project noun's <code>forms</code> entry, or a regular plural of a known noun. Words before it stay (<code>totalLinesCount</code> → <code>totalLineCount</code>). <code>length</code> is the size name and is not a count.</p>
+<p><strong>Why.</strong> One spelling for every count: <code>lineCount</code> reads as "the count of lines", the way <code>lineItem</code> reads as "an item of the line" (revision 0021 Part 4, [grammar guide](../bayan-grammar.md) §14).</p>
+<p><strong>Fix.</strong> Singular noun, then <code>Count</code> (the machine fix renames the declaration; rename the callers with it):</p>
+<pre><code class="byn">public struct Order {
+    public i64 lineCount
+}</code></pre>
+<p><strong>Where this comes from.</strong> A counted noun after a number word is singular in Arabic (tamyīz al-ʿadad, from eleven up), as in English "line count". See the [grammar guide](../bayan-grammar.md) §14.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">public struct Order {
+    public i64 linesCount
+    public i64 numLines
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">warning BYN5105:</span> `linesCount` counts items; name it `lineCount`
+  --&gt; main.byn:2:16
+
+<span class="gut">  2 │</span>     public i64 linesCount
+<span class="gut">    │</span>                ^^^^^^^^^^
+<span class="gut">    │</span>
+  help: rename it `lineCount`
+<span class="gut">    │</span> 2 │     public i64 linesCount
+<span class="gut">    │</span>   │                    -
+
+<span class="err">warning BYN5105:</span> `numLines` counts items; name it `lineCount`
+  --&gt; main.byn:3:16
+
+<span class="gut">  3 │</span>     public i64 numLines
+<span class="gut">    │</span>                ^^^^^^^^
+<span class="gut">    │</span>
+  help: rename it `lineCount`
+<span class="gut">    │</span> 3 │     public i64 lineCount
+<span class="gut">    │</span>   │                +++++++++</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN5105</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn5106">BYN5106: a doer type without its verb</h3>
+<p><strong>What.</strong> The last word of the type name is a doer or tool noun (<code>CsvParser</code> → <code>parser</code>), and no public member, static or instance, is named its verb or a derived form of it: <code>tryX</code>, <code>xInto</code> or <code>xOp</code>. The nouns are the built-in <code>parser</code>, <code>builder</code>, <code>reader</code>, <code>writer</code>, <code>recorder</code>, <code>encoder</code>, <code>decoder</code>, <code>scanner</code>, <code>loader</code>, <code>scheduler</code>, <code>renderer</code>, <code>formatter</code>, <code>handler</code>, <code>hasher</code> and <code>comparer</code>, each with its verb; <code>codec</code>, whose verb is <code>encode</code> or <code>decode</code> (either counts); and a noun derived from a project verb in <code>package.byn</code> by regular spelling (<code>upsert</code> → <code>upserter</code>). Irregular doer nouns, other words ending in "-er" (<code>Carrier</code>, <code>Ledger</code>, <code>Pointer</code>, <code>User</code>), function-type aliases and stored function fields are not checked.</p>
+<p><strong>Why.</strong> A type named for an act promises that act: a reader of <code>CsvParser</code> looks for <code>parse</code> (revision 0021 Part 4, [grammar guide](../bayan-grammar.md) §14).</p>
+<p><strong>Fix.</strong> Name the member for the act, or rename the type for what it is:</p>
+<pre><code class="byn">public struct Table {
+    public i64 rowCount
+}
+
+public struct CsvParser {
+    public Table parse(ref this) =&gt; Table { rowCount: 0 }
+}</code></pre>
+<p><strong>Where this comes from.</strong> An agent noun (ism al-fāʿil, <code>kātib</code> from <code>kataba</code>) names the one who does the act of its root, as "parser" names the one who parses. See the [grammar guide](../bayan-grammar.md) §14.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">public struct Table {
+    public i64 rowCount
+}
+
+public struct CsvParser {
+    public Table read(ref this) =&gt; Table { rowCount: 0 }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">warning BYN5106:</span> `CsvParser` is named for the act `parse` but has no `parse` member
+  --&gt; main.byn:5:15
+
+<span class="gut">  5 │</span> public struct CsvParser {
+<span class="gut">    │</span>               ^^^^^^^^^
+<span class="gut">    │</span>
+  help: add a member named `parse`, or rename the type for what it is</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN5106</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn5107">BYN5107: a tool that changes <code>this</code></h3>
+<p><strong>What.</strong> The last word of the type name is a tool noun, <code>hasher</code>, <code>comparer</code> or <code>codec</code>, and a public member takes <code>ref this</code>.</p>
+<p><strong>Why.</strong> A tool does the same thing every time it is used: fixed settings in fields are fine, but a call does not change it. A type fed data step by step is a doer and should be named like one (revision 0021 Part 4, [grammar guide](../bayan-grammar.md) §14).</p>
+<p><strong>Fix.</strong> Remove <code>ref this</code>, or rename the type as a doer if it is fed data step by step:</p>
+<pre><code class="byn">public struct Order {
+    public i64 total
+}
+
+public struct OrderHasher {
+    u64 seed
+    public u64 hash(Order order) =&gt; seed + u64(order.total)
+}</code></pre>
+<p><strong>Where this comes from.</strong> A noun of instrument (ism al-āla, <code>miftāḥ</code> "key" from <code>fataḥa</code>) names the thing an act is done with, not the one who does it. See the [grammar guide](../bayan-grammar.md) §14.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">public struct Order {
+    public i64 total
+}
+
+public struct OrderHasher {
+    u64 seed
+    public u64 hash(ref this, Order order) {
+        seed += 1
+        return seed
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">warning BYN5107:</span> `OrderHasher` is a tool; `hash` must not change `this`
+  --&gt; main.byn:7:16
+
+<span class="gut">  7 │</span>     public u64 hash(ref this, Order order) {
+<span class="gut">    │</span>                ^^^^
+<span class="gut">    │</span>
+  help: remove `ref this` and keep fixed settings in fields, or rename the type as a doer if it is
+        fed data step by step</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN5107</code> prints the long form.</figcaption>
+</figure>
+
 <h2 id="g60">Effects (BYN60xx)</h2>
 <p>A function does something its signature does not declare.</p>
 <h3 id="byn6001">BYN6001: <code>noalloc</code>, <code>nosuspend</code> and <code>suspends</code> are removed</h3>
@@ -6441,6 +8542,189 @@ struct Logged : IPricer {
     │
   help: choose one of the handler names; `suspend` has no handler</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN6007</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn6009">BYN6009: <code>spawn</code> outside a <code>scope</code></h3>
+<p><strong>Why.</strong> A task started with <code>spawn</code> belongs to the <code>scope</code> block it is written in, and the block does not end until every task it started has finished. A <code>spawn</code> with no <code>scope</code> around it has no block to wait for it, so it is not allowed.</p>
+<p><strong>Fix.</strong> Put the <code>spawn</code> inside a <code>scope</code> block:</p>
+<pre><code class="byn">void run() {
+    scope {
+        let task = spawn fetch(1)
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">i64 fetch(i64 id) =&gt; id
+
+void run() {
+    let task = spawn fetch(1)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN6009:</span> `spawn` is allowed only inside a `scope` block
+  --&gt; main.byn:4:16
+
+<span class="gut">  4 │</span>     let task = spawn fetch(1)
+<span class="gut">    │</span>                ^^^^^^^^^^^^^^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6009</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn6010">BYN6010: a spawned failure would be lost</h3>
+<p><strong>Why.</strong> Under <code>policy: .collectAll</code> a <code>scope</code> runs every task to the end and reports the failures it collected. A task that can fail and whose result is not kept, because <code>spawn</code> is written as a statement, has no <code>join()</code> to deliver its failure, so the failure would be lost.</p>
+<p><strong>Fix.</strong> Keep the task and <code>join()</code> it, so its failure is delivered:</p>
+<pre><code class="byn">void run() fails FetchError {
+    scope(policy: .collectAll) {
+        let task = spawn fetch(1)
+        try task.join()
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">union error FetchError { bad }
+
+void fetch(i64 id) fails FetchError {
+    fail FetchError.bad if id &lt; 0
+}
+
+void run() {
+    scope(policy: .collectAll) {
+        spawn fetch(1)
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN6010:</span> `fetch` can fail and its task is not kept, so under `.collectAll` its failure would
+be lost
+  --&gt; main.byn:9:9
+
+<span class="gut">  9 │</span>         spawn fetch(1)
+<span class="gut">    │</span>         ^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+  help: keep the task and `join()` it, or use the default policy</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6010</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn6011">BYN6011: count below one</h3>
+<p><strong>Why.</strong> <code>limit:</code> on a <code>scope</code> and <code>capacity:</code> on a channel are counts of how many tasks may run at once or how many values may wait. A count of 0 or less allows none, so the work could never start or never be sent.</p>
+<p><strong>Fix.</strong> Write a count of at least 1:</p>
+<pre><code class="byn">void run() {
+    scope(limit: 4) {
+        let task = spawn fetch(1)
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">i64 fetch(i64 id) =&gt; id
+
+void run() {
+    scope(limit: 0) {
+        let task = spawn fetch(1)
+    }
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN6011:</span> `limit` must be at least 1
+  --&gt; main.byn:4:18
+
+<span class="gut">  4 │</span>     scope(limit: 0) {
+<span class="gut">    │</span>                  ^</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6011</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn6012">BYN6012: suspending code on <code>wasm32</code></h3>
+<p><strong>What.</strong> A program is built for <code>wasm32</code>, and a function in it has the <code>suspend</code> effect, declared in its <code>uses</code> clause or inferred from its body.</p>
+<p><strong>Why.</strong> A function that suspends parks its fiber, so another fiber can run while it waits. Fibers need a stack of their own, and <code>wasm32</code> cannot switch stacks until WebAssembly stack switching ships, so a suspending function has nowhere to park.</p>
+<p><strong>Fix.</strong> Build for <code>linux-*</code>, <code>macos-*</code> or <code>windows-*</code>, or leave the suspending calls (<code>scope</code>, <code>join()</code>, channel <code>send</code> and <code>receive</code>, <code>Fiber.yieldNow()</code>, <code>Fiber.sleep(for:)</code>, <code>Io.start</code> and child and stdin streaming) out of a program meant for this target.</p>
+<p>An example:</p>
+<pre><code class="byn">void pause() {
+    Fiber.yieldNow()
+}</code></pre>
+
+<h3 id="byn6013">BYN6013: more than one worker</h3>
+<p><strong>Why.</strong> Phase 1 of the concurrency model runs every fiber on one worker thread, so <code>Io.Evented</code> takes <code>workers: 1</code> only. A constant other than 1 asks for something the runtime does not do; a value known only at run time that is not 1 traps.</p>
+<p><strong>Fix.</strong> Write one worker:</p>
+<pre><code class="byn">void run() {
+    let io = Io.Evented(workers: 1)
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">void run() {
+    let io = Io.Evented(workers: 4)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN6013:</span> phase 1 runs one worker; write `Io.Evented(workers: 1)`
+  --&gt; main.byn:2:34
+
+<span class="gut">  2 │</span>     let io = Io.Evented(workers: 4)
+<span class="gut">    │</span>                                  ^ not 1
+<span class="gut">    │</span>
+  help: write `workers: 1`; more workers come in a later phase</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6013</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn6015">BYN6015: <code>defer failing (e)</code> does not run on cancellation</h3>
+<p><strong>Why.</strong> A function that suspends can be canceled at any suspend point. Cancellation is not an error value, so a <code>defer failing (e) { … }</code> body, which needs an error to bind to <code>e</code>, runs only when the function fails, never when it is canceled. A bare <code>defer failing</code> runs on both. This is a warning: the code is correct when the cleanup is only for failures.</p>
+<p><strong>Fix.</strong> Write a bare <code>defer failing</code> when the cleanup must also run on cancellation, and keep the <code>(e)</code> form only for work that needs the error:</p>
+<pre><code class="byn">union error SaveError { full }
+
+void save() fails SaveError {
+    defer failing {
+        print("save did not finish")
+    }
+    Fiber.yieldNow()
+    fail SaveError.full
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">union error SaveError { full }
+
+void save() fails SaveError {
+    defer failing (e) {
+        print($"save failed: {e}")
+    }
+    Fiber.yieldNow()
+    fail SaveError.full
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">warning BYN6015:</span> `defer failing (e)` in `save` runs on failure only, not when `save` is canceled
+  --&gt; main.byn:4:20
+
+<span class="gut">  4 │</span>     defer failing (e) {
+<span class="gut">    │</span>                    ^ not on cancellation
+<span class="gut">    │</span>
+  help: write a bare `defer failing` to run it on failure and on cancellation</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6015</code> prints the long form.</figcaption>
+</figure>
+
+<h3 id="byn6016">BYN6016: an effectful generator does not conform to <code>IEnumerator</code></h3>
+<p><strong>What.</strong> A generator with a <code>uses</code> clause passed to generic code that needs <code>IEnumerator</code> (<code>where S : IEnumerator</code>).</p>
+<p><strong>Why.</strong> <code>IEnumerator.moveNext</code> is pure, so generic code may call it from a pure function. A generator's <code>moveNext</code> takes the generator's effects (spec 030 R9); if it conformed, the generic code would run them where no <code>uses</code> clause shows them (spec 030 R1). Only a generator without <code>uses</code> conforms.</p>
+<p><strong>Fix.</strong> Step the generator with <code>for</code> where it is made, so the loop takes its effects:</p>
+<pre><code class="byn">void count() uses console {
+    var n = 0
+    for x in loud() {
+        n += 1
+    }
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">Seq&lt;i32&gt; loud() uses console {
+    print("x")
+    yield 1
+}
+
+i64 drain&lt;S&gt;(ref S items) where S : IEnumerator {
+    var n = 0
+    for x in items {
+        n += 1
+    }
+    return n
+}
+
+void pureFn() {
+    var g = loud()
+    let _ = drain(ref g)
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN6016:</span> `Seq&lt;i32&gt; (from loud)` conforms to `IEnumerator` only when its generator is pure
+  --&gt; main.byn:16:13
+
+<span class="gut">  16 │</span>     let _ = drain(ref g)
+<span class="gut">     │</span>             ^^^^^^^^^^^^ the generic code needs this of its type arguments
+<span class="gut">     │</span>
+  help: step `loud` with `for` where it is made, or remove its `uses` clause if it needs none</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN6016</code> prints the long form.</figcaption>
 </figure>
 
 <h2 id="g70">States (BYN70xx)</h2>
@@ -6846,7 +9130,7 @@ void main() {
 void warm(Cache cache) {
     cache.load()
 }</code></pre>
-<p>There is no automatic fix: the reason is human text. This version reports <code>@allow</code>, <code>@json(expose)</code> and calls to a member ending in <code>Unchecked</code> without a reason, and any empty reason; <code>unsafe</code> is checked once <code>unsafe</code> blocks parse.</p>
+<p>There is no automatic fix: the reason is human text. This version reports <code>@allow</code>, <code>@json(expose)</code>, calls to a member ending in <code>Unchecked</code> and <code>unsafe { … }</code> blocks without a reason, and any empty reason.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">@allow(unusedValue)
 void warm(Cache cache) {
@@ -6856,9 +9140,9 @@ void warm(Cache cache) {
 <pre><span class="err">error BYN8001:</span> `@allow` bypasses a safety rule and needs `because "…"`
   --&gt; main.byn:1:1
 
-  1 │ @allow(unusedValue)
-    │ ^^^^^^^^^^^^^^^^^^^ bypasses a safety rule
-    │
+<span class="gut">  1 │</span> @allow(unusedValue)
+<span class="gut">    │</span> ^^^^^^^^^^^^^^^^^^^ bypasses a safety rule
+<span class="gut">    │</span>
   help: explain the bypass in a `because` clause</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN8001</code> prints the long form.</figcaption>
 </figure>
@@ -6906,3 +9190,35 @@ i64 fit(Name name, by i64 limit) =&gt; limit</code></pre>
 <li><strong>BYN3215</strong>: reference to an overloaded name</li>
 <li><strong>BYN3217</strong>: borrow crosses a fiber</li>
 </ul>
+
+<h3 id="byn8007">BYN8007: an operation that needs <code>unsafe</code></h3>
+<p><strong>Message.</strong> "{0} needs <code>unsafe because \"…\"</code>"</p>
+<p><strong>What.</strong> A call to an <code>extern c</code> function, a read of an extern constant, <code>bitcast&lt;T&gt;(x)</code>, or a span's <code>.pointer</code>, outside an <code>unsafe because "…" { … }</code> block.</p>
+<p><strong>Why.</strong> Each one leaves what the compiler can check: C code may write anywhere, a constant is defined by C, <code>bitcast</code> reinterprets bits, and nothing checks what is done with a pointer (spec §18). The block marks the place and names the reason, so a reviewer and <code>bayan audit</code> can find it; a library wraps it once in a safe API.</p>
+<p><strong>Fix.</strong> Put the operation in an <code>unsafe</code> block with its reason:</p>
+<pre><code class="byn">extern c {
+    c_int abs(c_int x)
+}
+
+c_int magnitude(c_int x) {
+    unsafe because "abs reads only its argument" {
+        return abs(x)
+    }
+}</code></pre>
+<p>There is no automatic fix: the reason is human text.</p>
+<p>A program that triggers it:</p>
+<pre><code class="byn">extern c {
+    c_int abs(c_int x)
+}
+
+c_int magnitude(c_int x) =&gt; abs(x)</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN8007:</span> calling the extern function `abs` needs `unsafe because "…"`
+  --&gt; main.byn:5:29
+
+<span class="gut">  5 │</span> c_int magnitude(c_int x) =&gt; abs(x)
+<span class="gut">    │</span>                             ^^^^^^ outside `unsafe`
+<span class="gut">    │</span>
+  help: wrap it in `unsafe because "…" { … }` with the reason it is safe</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN8007</code> prints the long form.</figcaption>
+</figure>

@@ -1,0 +1,32 @@
+interface IGreeting {
+    void show(ref this, string guest) uses console
+}
+
+struct Formal : IGreeting {
+    i64 count
+
+    void show(ref this, string guest) {
+        count += 1
+        print($"As-salamu alaykum, {guest} ({count})")
+    }
+}
+
+struct Casual : IGreeting {
+    void show(ref this, string guest) {
+        print($"Salam, {guest}!")
+    }
+}
+
+struct Door {
+    Owned<dyn IGreeting> greeting
+}
+
+void main() {
+    var doors = List<Door>()
+    doors.append(Door { greeting: Owned(Formal { count: 0 }) })
+    doors.append(Door { greeting: Owned(Casual {}) })
+    for i in 0..2 {
+        doors[i].greeting.show("Aisha")
+    }
+    doors[0].greeting.show("Bilal")
+}
