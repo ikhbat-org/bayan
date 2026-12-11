@@ -1692,3 +1692,15 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 - Criteria `tmp/landing/cbstateless-criteria.md`. Fix 1: `isTrivial` in `src/emitter/lower.byn` takes a lowered `.functionValue` with no environment as trivial, so a callback argument before a spilled one (`??`) stays a function value and `t7ExternCallback` no longer panics; case `run/ffi-callback-stateless-spilled-argument` (libc `ftw`). `run/function-value-stored` and `run/lambda-capture-by-copy` emit one temporary fewer (run-c hashes). Fix 2: `checkExternSignature` reports BYN2888 ("it is `out`"/"it is `ref`") for a function-typed extern parameter with either modifier; case `diag/ffi-callback-out-ref`. Fix 3: `t7CallbackThunk` traps on C NULL in each plain `cstr`/`T*` parameter with `byn_panic` at the target's line (site helper `t6Site` shared with `t6ExternWrapper`); case `run/ffi-callback-null-trap` (libc `bsearch` with a NULL key).
 - Break-check: each case fails with its source file put back to HEAD (panic; BYN2881 instead of BYN2888; "not reached" and exit 0).
+
+## 2026-12-11 — spec 031 draft: `comptime if` on the build target (`docs/031-comptime-if-target`)
+
+- Brief `docs/handoffs/2026-12-11-1300-ccc-031-comptime-if-target-spec.md`. New
+  `docs/specs/031-comptime-if-target/031-spec.md` (Status draft): R1–R18 (statement and top-level item forms,
+  target-only conditions `Target.os is .macos` / `Target.arch is .arm64`, target sets, target-independent checking,
+  availability of declarations per target set, `public` only when available everywhere, flow as a runtime `if`,
+  `extern c` and `@link(os:)` in branches, one effect set, emission of the taken branch only, host resolved at
+  compile time, cross builds, `bayan test` skips, formatter, LSP, out of scope); diagnostics D1–D8 (codes at
+  implementation); laws L1–L3; open questions OQ1–OQ9 with the conservative option marked. Row added to
+  `docs/specs/README.md`. No source changes; no question entry (the §12.4 `target` vs `Target` spelling is OQ1).
+- `scripts/ci/docs-check.sh` does not exist; not run. No tests run (docs only).
