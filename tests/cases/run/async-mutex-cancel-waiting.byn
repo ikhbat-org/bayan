@@ -1,0 +1,38 @@
+// Spec 027 R18, plan P14 (T247): `AsyncMutex.lock()` is a suspend point that unwinds on cancel. A fiber parked in its
+// queue while another holds the mutex is canceled: its `defer` runs, it leaves the queue without taking the mutex,
+// and the holder's release finds no waiter, so the parent's next `lock()` takes it at once and reads the holder's
+// store alone.
+void hold(AsyncMutex<i64> m) {
+    let g = m.lock()
+    print("holder locked")
+    Fiber.sleep(for: 20ms)
+    g.value += 1
+    print("holder releases")
+}
+
+void wait(AsyncMutex<i64> m) {
+    defer { print("waiter defer") }
+    let g = m.lock()
+    g.value += 100
+    print("waiter not reached")
+}
+
+void main() {
+    let m: AsyncMutex<i64> = AsyncMutex(0)
+    let src = CancelSource()
+    let stop = src.share()
+    scope {
+        spawn hold(m)
+        Fiber.sleep(for: 2ms)
+        scope(cancel: src) {
+            spawn wait(m)
+            Fiber.sleep(for: 2ms)
+            print("canceling")
+            stop.cancel()
+            Fiber.yieldNow()
+        }
+        print($"after scope: {src.isCanceled}")
+    }
+    let g = m.lock()
+    print($"value {g.value}")
+}

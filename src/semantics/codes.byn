@@ -358,6 +358,8 @@ enum SemaCode {
     notSendable // target: 6xxx concurrency
     sendableContractBroken // target: 6xxx concurrency
     atomicTypeNotSupported // target: 6xxx concurrency
+    guardAcrossSuspend // target: 6xxx concurrency
+    notShareable // target: 6xxx concurrency
     wrongState
     payloadNotInState
     becomeUndeclared
@@ -720,6 +722,8 @@ string codeText(SemaCode code) => code switch {
     .notSendable                 => "BYN6017",
     .sendableContractBroken      => "BYN6019",
     .atomicTypeNotSupported      => "BYN6022",
+    .guardAcrossSuspend          => "BYN6020",
+    .notShareable                => "BYN6018",
     .wrongState                  => "BYN7001",
     .payloadNotInState           => "BYN7002",
     .becomeUndeclared            => "BYN7003",
@@ -1082,6 +1086,8 @@ string messageFormat(SemaCode code) => code switch {
     .notSendable => "`{0}` can't move to another thread: `{1}` is `{2}`",
     .sendableContractBroken => "`{0}` is marked `@sendable`, but `{1}` is `{2}`",
     .atomicTypeNotSupported => "`Atomic<{0}>` holds `bool` or an integer type",
+    .guardAcrossSuspend => "the `Mutex` guard `{0}` is held across `{1}`, which suspends",
+    .notShareable => "`{0}` can't be read from another thread: `{1}` is `{2}`",
     .wrongState => "`{0}` needs `{1}` to be `.{2}`, but it is `{3}`",
     .payloadNotInState => "`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`",
     .becomeUndeclared => "`become` needs `becomes .{0}` on `{1}`",

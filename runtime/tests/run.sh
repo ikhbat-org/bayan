@@ -890,6 +890,39 @@ ok
 "
 fi
 
+# lock-threads.c (spec 027 T245, T273, P12, P14): fibers on four workers add under one Mutex (exact total, never two
+# inside); a second lock() by a Mutex's holding thread and an AsyncMutex's holding fiber panics naming the declaration
+# and the first lock (forked); AsyncMutex waiters on workers 1-3 take it in FIFO order, each on its own worker; a parked
+# waiter canceled by id leaves the queue; 200 rounds of a hand-off racing a cancel end consistent and free; (T292) 200
+# rounds of four Arc handles dropped at once on workers 0-3 run the payload's drop once a round, after every read; (T276)
+# 64-, 32- (compare-exchange loop), 16- and 8-bit atomic adds from workers 0-3 are exact.
+if [ $windows = 1 ]; then skip lock-threads.c "POSIX only (fork; worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check lock-threads "relock mutex panics:1 names-both:1
+relock async panics:1 names-both:1
+mutex total:8000 exact:1 overlap:0
+async fifo queued:3 order:123 on-home:3 free:1
+async cancel lock:canceled queue-after:0 free:1
+async race rounds:200 consistent:1
+arc drop race rounds:200 counted:1 drops:200 reads:800 early:0
+atomic add64:8000 cas32:8000 add16:8000 add8:64 exchange-old:8000 cas-miss-kept:1
+ok
+"
+fi
+
+# fiber-stays-on-worker.c (spec 027 T210, R15, L065's proof case): fibers on workers 1-3 woken from another worker by
+# a channel item, a cancel by id, their child's exit and an AsyncMutex hand-off each resume on the worker they were
+# placed on, 20 rounds each; a runtime that pushed a remote fiber onto the waker's queue fails it.
+if [ $windows = 1 ]; then skip fiber-stays-on-worker.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check fiber-stays-on-worker "channel woken:20 on-home:20
+cancel woken:20 on-home:20
+child woken:20 on-home:20
+lock woken:20 on-home:20
+ok
+"
+fi
+
 # child-table-signal.c (spec 027 T213, P7): children started on three workers are all in the process's slot table; a
 # panic on worker 0 kills them all; a sent SIGTERM is forwarded to them all; the notice names a child of worker 2 and
 # its program; SIGCHLD wakes every worker and each reaps its own child (pipes held open by a grandchild). child-signal.c

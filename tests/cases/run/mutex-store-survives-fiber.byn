@@ -1,0 +1,45 @@
+// Spec 027 R18b, plan P13 (T286): a value a child fiber builds in its own arena and stores into a `Mutex`'s content
+// is relocated into the general heap first, so it reads back intact after the child has ended and its arena is gone:
+// a list `append`, a map key and value set, a string field, a whole struct assigned, and a list in the content that
+// grows after the fiber that bound it has ended.
+struct Entry {
+    string label
+    List<string> parts
+}
+
+struct Book {
+    string title
+    List<string> lines
+    Map<string, Entry> byKey
+    Entry last
+}
+
+void write(Mutex<Book> m, as i64 n) {
+    let word = $"word{n}-{n * 7}"
+    let parts: List<string> = [$"p{n}", $"q{n}"]
+    let g = m.lock()
+    g.value.lines.append($"line {word}")
+    g.value.byKey[$"key{n}"] = Entry { label: $"entry {word}", parts: move parts }
+    g.value.title = $"title from {word}"
+    g.value.last = Entry { label: $"last {word}", parts: [$"r{n}"] }
+}
+
+void main() {
+    let m: Mutex<Book> = Mutex(Book { title: "", lines: [], byKey: [], last: Entry { label: "", parts: [] } })
+    scope {
+        spawn write(m, as: 1)
+    }
+    scope {
+        spawn write(m, as: 2)
+    }
+    let g = m.lock()
+    g.value.lines.append("from main")
+    print(g.value.title)
+    for line in g.value.lines {
+        print(line)
+    }
+    for key in ["key1", "key2"] {
+        print($"{g.value.byKey[key].label} {g.value.byKey[key].parts[0]} {g.value.byKey[key].parts[1]}")
+    }
+    print($"{g.value.last.label} {g.value.last.parts[0]}")
+}

@@ -1,0 +1,367 @@
+// Spec 027 phase 2, plan P15 (T243): the suspend-point pass. A `Mutex` guard holds an OS lock, and a fiber that
+// suspends while it holds one blocks every other fiber of its worker that asks for the same mutex (L064). So a guard
+// must not be alive at a suspend point: a call that may suspend (`callSuspends`, which reads `analyzeEffects`), a
+// `spawn` in a `scope(limit:)` (it waits for a free slot), the end of a `scope` (it waits for its children), and a
+// `defer` body or the drop of a `Child` that suspends when it runs at a block's exit. Each guard alive there is
+// `GuardAcrossSuspend` (BYN6020). A guard is alive from the `lock()` it is declared or assigned from until it is
+// moved (`g.unlock()`, which is `unlock(move this)`, or `move g`) or dropped at its block's end. A guard of
+// `AsyncMutex<T>` may be held across a suspend point (P14) and is not tracked. A branch that may leave a guard alive
+// counts as leaving it alive. The `@threadLocal` borrows of P15's second set join this walk with T252.
+
+/// A suspending drop pending at a block's exit: a `defer` (or `defer failing`) body that suspends, or a `Child` local.
+struct T243Exit {
+    i64           depth
+    // The guards alive when it was registered: those declared after it in the same block are dropped before it runs.
+    List<LocalId> held = []
+    // The suspending call inside it, or what drops, for the message.
+    string        what
+    TextSpan      span
+}
+
+struct T243Walk {
+    FuncId              fn
+    FileId              file
+    List<LocalId>       alive     = []
+    Map<LocalId, i64>   declared  = []
+    List<T243Exit>      exits     = []
+    // The block depth of each loop body being walked, innermost last: `break` and `continue` leave the blocks below it.
+    List<i64>           loops     = []
+    // The `scopeOptions` key of each `scope` body being walked, innermost last.
+    List<i64>           scopes    = []
+    i64                 depth     = 0
+    bool                reachable = true
+    // `local << 32 | span.start` of each report made, so a site reached twice (a `try`, then the block's end) reports once.
+    Map<i64, bool>      reported  = []
+}
+
+/// P15 for `fn`: reports each `Mutex` guard alive at a suspend point.
+void checkHeldAcross(ref Ctx c, for FuncId fn) uses alloc {
+    return if c.functions[fn].file == -1 || c.functions[fn].body == -1
+    return if !t243MayLock(ref c, for: c.functions[fn].body)
+    var w = T243Walk { fn: fn, file: c.functions[fn].file }
+    t243Walk(ref c, by: ref w, for: c.functions[fn].body)
+}
+
+/// Whether `body` calls `Mutex.lock` or declares a local that holds a guard: most bodies do neither, and skip the walk.
+bool t243MayLock(ref Ctx c, for BStmt body) uses alloc {
+    for node in descendants(in c, for: body) {
+        if boundKind(node) == .call && c.functions[c.bCalls[boundIndex(node)].function].builtin == .mutexLock {
+            return true
+        }
+        if boundKind(node) == .localDecl && t243HoldsGuard(ref c, for: c.locals[c.bLocalDecls[boundIndex(node)].local].type) {
+            return true
+        }
+    }
+    return false
+}
+
+/// Whether a value of `t` is a `MutexGuard<T>` (or an optional one).
+bool t243HoldsGuard(ref Ctx c, for Type t) {
+    return t243HoldsGuard(ref c, for: c.optionalTypes[typeIndex(t)]) if kindOf(t) == .optional
+    return kindOf(t) == .handle && c.handleTypes[typeIndex(t)].kind == .mutexGuard
+}
+
+/// The callee as written at `span` (`Fiber.sleep` for `Fiber.sleep(for: 1ms)`).
+string t243CallText(ref Ctx c, for FileId file, at TextSpan span) {
+    let text = t9Text(ref c, for: file, at: span)
+    if (text.position("(") is { } open) {
+        return text[..open].trimmed()
+    }
+    return text
+}
+
+/// Reports every guard of `guards` at `span`, which suspends in `what`.
+void t243Report(ref Ctx c, by ref T243Walk w, for List<LocalId> guards, at TextSpan span, as string what) uses alloc {
+    for g in guards {
+        let key = (g << 32) | span.start
+        continue if w.reported.contains(key)
+        w.reported[key] = true
+        let name = c.locals[g].name
+        report(
+            ref c,
+            for: .guardAcrossSuspend,
+            from: w.file,
+            at: span,
+            by: (name, what, "", "", ""),
+            label: $"`{name}` still holds the lock here",
+            help: $"call `{name}.unlock()` first, or use an `AsyncMutex`",
+        )
+    }
+}
+
+/// The guards of `held` still alive.
+List<LocalId> t243StillAlive(in T243Walk w, from in List<LocalId> held) {
+    var result = List<LocalId>()
+    for g in held {
+        result.append(g) if listContains(in w.alive, by: g)
+    }
+    return result
+}
+
+/// Runs the pending exits at `depth` and deeper, innermost first, as a leave of those blocks reached now.
+void t243RunExits(ref Ctx c, by ref T243Walk w, from i64 depth) uses alloc {
+    var k = w.exits.length - 1
+    while k >= 0 {
+        if w.exits[k].depth >= depth {
+            let held = t243StillAlive(in w, from: w.exits[k].held)
+            let at = w.exits[k].span
+            let what = w.exits[k].what
+            t243Report(ref c, by: ref w, for: held, at: at, as: what)
+        }
+        k -= 1
+    }
+}
+
+void t243Union(ref List<LocalId> into, by in List<LocalId> more) {
+    for g in more {
+        into.append(g) if !listContains(in into, by: g)
+    }
+}
+
+List<LocalId> t243Copy(in List<LocalId> xs) {
+    var result = List<LocalId>()
+    for x in xs {
+        result.append(x)
+    }
+    return result
+}
+
+void t243Remove(ref List<LocalId> xs, for LocalId x) {
+    var k = xs.length - 1
+    while k >= 0 {
+        if xs[k] == x {
+            xs.remove(at: k)
+        }
+        k -= 1
+    }
+}
+
+/// The first call under `body` that suspends, as written; "" when none does.
+string t243Suspends(ref Ctx c, by in T243Walk w, for BStmt body) uses alloc {
+    for node in descendants(in c, for: body) {
+        if boundKind(node) == .call && callSuspends(ref c, for: boundIndex(node)) {
+            return t243CallText(ref c, for: w.file, at: c.bCalls[boundIndex(node)].span)
+        }
+        if boundKind(node) == .block && c.scopeBodies.contains(declKey(w.file, at: nodeSpan(in c, for: node).start)) {
+            return "scope"
+        }
+    }
+    return ""
+}
+
+/// Walks `node` in evaluation order, keeping `w.alive`.
+void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
+    return if node == -1
+    let i = boundIndex(node)
+    switch boundKind(node) {
+        // A lambda's body is its own function, walked on its own.
+        case .lambda: return
+        case .call:
+            for child in children(in c, for: node) {
+                t243Walk(ref c, by: ref w, for: child)
+            }
+            let span = c.bCalls[i].span
+            let fn = c.bCalls[i].function
+            if c.spawnCalls.contains(declKey(w.file, at: span.start)) {
+                // A spawned call runs on the child; the parent waits only for a free slot under `limit:`.
+                if w.scopes.length > 0 && c.scopeOptions.contains(w.scopes[w.scopes.length - 1])
+                        && c.scopeOptions[w.scopes[w.scopes.length - 1]].limit != -1 {
+                    let alive = t243Copy(in w.alive)
+                    t243Report(ref c, by: ref w, for: alive, at: span, as: "spawn")
+                }
+            } else if callSuspends(ref c, for: i) {
+                let alive = t243Copy(in w.alive)
+                t243Report(ref c, by: ref w, for: alive, at: span, as: t243CallText(ref c, for: w.file, at: span))
+            }
+            let receiver = c.bCalls[i].receiver
+            if c.functions[fn].moveThis is not null && receiver != -1 && boundKind(receiver) == .local {
+                t243Remove(ref w.alive, for: c.bLocals[boundIndex(receiver)].local)
+            }
+        case .moveExpr:
+            let operand = c.bMoves[i].operand
+            t243Walk(ref c, by: ref w, for: operand)
+            if boundKind(operand) == .local {
+                t243Remove(ref w.alive, for: c.bLocals[boundIndex(operand)].local)
+            }
+        case .block: t243Block(ref c, by: ref w, for: node)
+        case .localDecl:
+            t243Walk(ref c, by: ref w, for: c.bLocalDecls[i].initializer)
+            let local = c.bLocalDecls[i].local
+            let type = c.locals[local].type
+            if t243HoldsGuard(ref c, for: type) && c.bLocalDecls[i].initializer != -1 {
+                w.alive.append(local)
+            }
+            w.declared[local] = w.depth
+            // P15: the drop of a running `Child` waits for the process.
+            if type == builtinType(.child) {
+                w.exits.append(
+                    T243Exit {
+                        depth: w.depth,
+                        held: t243Copy(in w.alive),
+                        what: $"the drop of `{c.locals[local].name}`",
+                        span: c.bLocalDecls[i].span,
+                    },
+                )
+            }
+        case .assign:
+            t243Walk(ref c, by: ref w, for: c.bAssigns[i].value)
+            t243Walk(ref c, by: ref w, for: c.bAssigns[i].target)
+            let target = c.bAssigns[i].target
+            if boundKind(target) == .local && t243HoldsGuard(ref c, for: exprType(in c, for: target)) {
+                let local = c.bLocals[boundIndex(target)].local
+                w.alive.append(local) if !listContains(in w.alive, by: local)
+            }
+        case .deferStmt or .errdeferStmt:
+            let body = boundKind(node) == .deferStmt ? c.bDefers[i].body : c.bErrdefers[i].body
+            let what = t243Suspends(ref c, by: in w, for: body)
+            if what != "" {
+                w.exits.append(T243Exit { depth: w.depth, held: t243Copy(in w.alive), what: what, span: nodeSpan(in c, for: node) })
+            }
+            // The body runs later, with nothing it locks itself alive yet.
+            let saved = t243Copy(in w.alive)
+            let reachable = w.reachable
+            w.alive = List<LocalId>()
+            t243Walk(ref c, by: ref w, for: body)
+            w.alive = move saved
+            w.reachable = reachable
+        case .returnStmt or .failStmt:
+            for child in children(in c, for: node) {
+                t243Walk(ref c, by: ref w, for: child)
+            }
+            t243RunExits(ref c, by: ref w, from: 0)
+            w.reachable = false
+        case .breakStmt or .continueStmt:
+            t243RunExits(ref c, by: ref w, from: w.loops.length > 0 ? w.loops[w.loops.length - 1] : 0)
+            w.reachable = false
+        case .tryExpr:
+            t243Walk(ref c, by: ref w, for: c.bTries[i].operand)
+            // A failure leaves the function here, running every pending exit.
+            t243RunExits(ref c, by: ref w, from: 0)
+        case .ifStmt:
+            t243Walk(ref c, by: ref w, for: c.bIfs[i].condition)
+            t243Branches(ref c, by: ref w, for: [c.bIfs[i].then, c.bIfs[i].elseBranch])
+        case .conditional:
+            t243Walk(ref c, by: ref w, for: c.bConditionals[i].condition)
+            t243Branches(ref c, by: ref w, for: [c.bConditionals[i].whenTrue, c.bConditionals[i].whenFalse])
+        case .coalesce:
+            t243Walk(ref c, by: ref w, for: c.bCoalesces[i].left)
+            t243Branches(ref c, by: ref w, for: [c.bCoalesces[i].right, -1])
+        case .catchExpr:
+            t243Walk(ref c, by: ref w, for: c.bCatches[i].operand)
+            t243Branches(ref c, by: ref w, for: [c.bCatches[i].handler, -1])
+        case .whileStmt:
+            t243Walk(ref c, by: ref w, for: c.bWhiles[i].condition)
+            t243Loop(ref c, by: ref w, for: c.bWhiles[i].body)
+        case .forStmt:
+            t243Walk(ref c, by: ref w, for: c.bFors[i].iterable)
+            t243Loop(ref c, by: ref w, for: c.bFors[i].body)
+        case .doWhile:
+            t243Loop(ref c, by: ref w, for: c.bDoWhiles[i].body)
+            t243Walk(ref c, by: ref w, for: c.bDoWhiles[i].condition)
+        case .switchStmt:
+            t243Walk(ref c, by: ref w, for: c.bSwitches[i].value)
+            let before = t243Copy(in w.alive)
+            var after = t243Copy(in before)
+            var reachable = false
+            let sections = c.bSwitches[i].sections.length
+            for k in 0..sections {
+                w.alive = t243Copy(in before)
+                w.reachable = true
+                t243Walk(ref c, by: ref w, for: c.bSwitches[i].sections[k].guard)
+                let body = copyIds(in c.bSwitches[i].sections[k].body)
+                w.depth += 1
+                for s in body {
+                    break if !w.reachable
+                    t243Walk(ref c, by: ref w, for: s)
+                }
+                t243Leave(ref c, by: ref w)
+                if w.reachable {
+                    t243Union(into: ref after, by: in w.alive)
+                    reachable = true
+                }
+            }
+            w.alive = move after
+            w.reachable = reachable || !c.bSwitches[i].exhaustive || sections == 0
+        default:
+            for child in children(in c, for: node) {
+                t243Walk(ref c, by: ref w, for: child)
+            }
+    }
+}
+
+/// Two branches (`b` may be -1, the branch that does nothing): the guards either leaves alive are alive after.
+void t243Branches(ref Ctx c, by ref T243Walk w, for List<BNode> branches) uses alloc {
+    let before = t243Copy(in w.alive)
+    var after = List<LocalId>()
+    var reachable = false
+    for b in branches {
+        w.alive = t243Copy(in before)
+        w.reachable = true
+        t243Walk(ref c, by: ref w, for: b)
+        if w.reachable {
+            t243Union(into: ref after, by: in w.alive)
+            reachable = true
+        }
+    }
+    w.alive = move after
+    w.reachable = reachable
+}
+
+/// A loop body, walked once: a guard it may leave alive is alive after the loop, as is every guard alive before it.
+void t243Loop(ref Ctx c, by ref T243Walk w, for BStmt body) uses alloc {
+    let before = t243Copy(in w.alive)
+    w.loops.append(w.depth + 1)
+    t243Walk(ref c, by: ref w, for: body)
+    let _ = w.loops.removeLast()
+    var after = move before
+    t243Union(into: ref after, by: in w.alive)
+    w.alive = move after
+    w.reachable = true
+}
+
+/// A block: its statements in order; at its end its pending exits run, its guards drop, and a `scope` waits for its
+/// children.
+void t243Block(ref Ctx c, by ref T243Walk w, for BStmt block) uses alloc {
+    let span = nodeSpan(in c, for: block)
+    let key = declKey(w.file, at: span.start)
+    let isScope = c.scopeBodies.contains(key)
+    let outside = t243Copy(in w.alive)
+    if isScope {
+        w.scopes.append(key)
+    }
+    w.depth += 1
+    for s in copyIds(in c.bBlocks[boundIndex(block)].statements) {
+        break if !w.reachable
+        t243Walk(ref c, by: ref w, for: s)
+    }
+    t243Leave(ref c, by: ref w)
+    if isScope {
+        let _ = w.scopes.removeLast()
+        if w.reachable {
+            // The body's own guards are dropped by now; the ones from outside it are still held while it waits.
+            let held = t243StillAlive(in w, from: outside)
+            t243Report(ref c, by: ref w, for: held, at: TextSpan { start: span.end - 1, length: 1 }, as: "scope")
+        }
+    }
+}
+
+/// Leaves the block at `w.depth`: its pending exits run (when its end is reached), its guards drop.
+void t243Leave(ref Ctx c, by ref T243Walk w) uses alloc {
+    if w.reachable {
+        t243RunExits(ref c, by: ref w, from: w.depth)
+    }
+    var k = w.exits.length - 1
+    while k >= 0 {
+        if w.exits[k].depth >= w.depth {
+            w.exits.remove(at: k)
+        }
+        k -= 1
+    }
+    var kept = List<LocalId>()
+    for g in w.alive {
+        let inner = w.declared.contains(g) && w.declared[g] >= w.depth
+        kept.append(g) if !inner
+    }
+    w.alive = move kept
+    w.depth -= 1
+}

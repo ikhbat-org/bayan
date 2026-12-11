@@ -1,0 +1,7 @@
+title from word2-14
+line word1-7
+line word2-14
+from main
+entry word1-7 p1 q1
+entry word2-14 p2 q2
+last word2-14 r2

@@ -11,6 +11,21 @@ One entry per working session, added at the end of the session. Entries are kept
   `bayan-rt.o` in `<cacheData>/runtime/<rkey>/`. `ZigOrCc.compile` is test-only. Measured with a logging `BAYAN_CC`
   (cc, Linux x64): `run/` (691 cases) compiles the runtime 3 times; `style/` 14 and `cli/` 90 times (per-case caches).
   Findings and options in the brief. No `src/` change; `bootstrap/bayan.c` untouched.
+- **2026-12-11 — Spec 027 phase 2 wave 6: locks, `Arc<T>`, `Atomic<T>` (`feat/027-p2-w6-locks`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-1700-ccc-027-p2-w6-locks.md`. Landed and ticked: T242, T285 (a guard borrows its mutex,
+  `unlock(move this)` ends borrows of `g.value`), T243, T244 (`src/semantics/heldacross.byn`: BYN6020
+  `GuardAcrossSuspend`), T245, T273, T210 (lock runtime; `lock-threads.c`, `fiber-stays-on-worker.c`), T274 (lock and
+  `Arc` contents sendable, BYN6018 `NotShareable`), T246 (`src/emitter/cprint/lock.byn`), T286, T275, T292, T291, T276.
+  Partly: T247 (three of four cases; `mutex-compute-counter` needs T238) and T282 (`arc-not-shareable` only; the two run
+  cases need T238). T246's store paths into a lock's `T` (P13), each relocated into `byn_general` by `t246Shared`
+  (`t68Relocate` to `&byn_general`): the constructor `Mutex(move v)` / `AsyncMutex(move v)` (and `Arc(move v)`);
+  an assignment or compound assignment whose target is `g.value` or a place inside it (field, tuple element, list
+  index, map index, whose key is relocated too: `func.byn` `assign`, `checkedStore`); `append` (`listAdd`); a range
+  replace (`listReplace`, through `bynh_replace_shared_*`); a map slot (`mapIndexSet`, `mapSlot`, the key). Not a
+  store path: a `ref` into the `T` passed to a user function (P2W6-4). A borrowed parameter holding an `Atomic` in
+  place (itself, a struct, tuple, fixed array or optional) is passed by address (`semantics.paramByPointer`, used by
+  the emitter only), so the callee acts on the caller's cell (P2W6-6). Tests and break-checks: the handoff's
+  *Status*. Stage 1 from `scripts/bootstrap-build.sh`; later compilers rebuilt from `src/` with the previous one.
 - **2026-12-11 — Per-instance state for an Objective-C class built from Bayān (`docs/objc-instance-state`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-1500-ccc-objc-instance-state.md`: snapshot doc
   `docs/design/2026-12-11-objc-instance-state.md`, input to owner decision 2a. Options: (a) an `^v` ivar added before
