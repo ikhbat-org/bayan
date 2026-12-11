@@ -871,14 +871,14 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [x] T271 Relocation of the new shapes — files: `src/emitter/cprint/fiber.byn` (`t68Relocate`, line 233),
   `tests/cases/run/compute-untrusted-arg.{byn,stdout}` (new) — covers: R16, R17 — done when: each shape of T270 is
   copied; the Approach example's `Untrusted<string>` arguments reach a compute child intact — after: T235, T270
-- [ ] T237 `.compute` inline — files: `runtime/bayan-rt.c` (`Io.Blocking`, `Io.Simulated`) — covers: R17 — done
+- [x] T237 `.compute` inline — files: `runtime/bayan-rt.c` (`Io.Blocking`, `Io.Simulated`) — covers: R17 — done
   when: children run inline in order, as R17 says; T281 proves it — after: T236
 - [x] T238 `.compute` run cases — files: `tests/cases/run/compute-join-string.{byn,stdout}`,
   `tests/cases/run/compute-cancel.{byn,stdout}`, `tests/cases/run/compute-first-failure.{byn,stdout}`,
   `tests/cases/run/compute-collectall.{byn,stdout}`, `tests/cases/run/compute-limit.{byn,stdout}`,
   `tests/cases/run/compute-timeout.{byn,stdout}` (new) — covers: R17 — done when: recorded and read against R17 —
   after: T235, T237
-- [ ] T281 Inline `.compute` cases — files: `tests/cases/run/compute-under-blocking.{byn,stdout}`,
+- [x] T281 Inline `.compute` cases — files: `tests/cases/run/compute-under-blocking.{byn,stdout}`,
   `tests/cases/run/simulated-compute-inline.test.{byn,stdout}`,
   `tests/cases/run/simulated-compute-virtual-time.test.{byn,stdout}` (new) — covers: R17, R12b — done when: recorded;
   children run inline in spawn order, and virtual time advances as under one worker — after: T237, T238
