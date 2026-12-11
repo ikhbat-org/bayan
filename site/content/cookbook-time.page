@@ -19,7 +19,7 @@ elapsed = time.monotonic_ns() - start</code></pre>
 <p><strong>Not in the standard library yet.</strong> Neither the spec nor the compiler defines a date type with parsing or layout strings; a date comes from a library or your code.</p>
 
 <h2 id="sleep">Sleep and run something on a timer</h2>
-<p><strong>Not in the standard library yet.</strong> No <code>sleep</code>, no ticker. The spec describes a deadline for suspending work, <code>provide timeout: d { … }</code> (§13.2), and marks async, futures and deadlines "Not in v0.1".</p>
+<p><strong>Runnable.</strong> <code>Fiber.sleep(for: 500ms)</code> waits a <code>Duration</code> and lets other tasks run meanwhile; <code>scope(timeout: 2s) { … }</code> puts a deadline on a group of tasks (<a href="book-17-concurrency.html">Concurrency</a>). <code>sleep(until:)</code> in <code>std.time</code> waits for a wall-clock time. A ticker is not in the standard library; loop over <code>Fiber.sleep</code>.</p>
 <p><strong>Durations are units.</strong> Seconds cannot be added to a bare number, and a coarser conversion names its rounding (§3.4). The time units and <code>Duration</code> need no <code>import</code>:</p>
 <pre><code class="byn">let wait: Milliseconds = 2s + 500ms         // 2500 ms
 let whole = wait.floor&lt;Seconds&gt;()          // 2 s

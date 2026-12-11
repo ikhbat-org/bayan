@@ -3,11 +3,11 @@ nav: Guides
 order: 57
 template: docs
 ---
-<p>The design uses structured concurrency: <code>scope</code> blocks and <code>spawn</code> (Revision 0019, replacing earlier <code>async</code>/<code>await</code> drafts). The compiler does not run it: every section is Planned, none runnable, and nothing compiles yet.</p>
-<note>Functions are ordinary functions without special declaration keywords.</note>
+<p>Concurrency is structured: tasks start with <code>spawn</code> inside a <code>scope</code> block, which waits for all of them. Tasks are fibers on one thread. Starting tasks, waiting, deadlines and channels work; locks are Planned. <a href="book-17-concurrency.html">Chapter 17</a> has runnable programs for each.</p>
+<note>Functions are ordinary functions without special declaration keywords; one that waits has the <code>suspend</code> effect.</note>
 
 <h2 id="spawn">Start a task</h2>
-<p><strong>Planned.</strong> <code>spawn</code> starts a child task inside a <code>scope</code> block and is valid nowhere else. The scope waits for every child, so no task outlives it. Children are canceled only on the first failure, on a <code>timeout:</code> or <code>until:</code> deadline, or by an outside cancel.</p>
+<p><strong>Runnable.</strong> <code>spawn</code> starts a child task inside a <code>scope</code> block and is valid nowhere else. The scope waits for every child, so no task outlives it. Children are canceled only on the first failure, on a <code>timeout:</code> or <code>until:</code> deadline, or by an outside cancel.</p>
 <pre><code class="byn">scope {
     let task = spawn prepareIftar("Aisha")
     let meal = try task.join()
@@ -16,7 +16,7 @@ template: docs
 <p>A function that can suspend must declare <code>uses suspend</code>; the compiler reports a suspension point in a function that does not.</p>
 
 <h2 id="wait">Wait for tasks to finish</h2>
-<p><strong>Planned.</strong> <code>join()</code> on a task handle waits for its result. The first child failure cancels siblings and propagates from the scope; without <code>join()</code>, the scope still waits for every child. A scope can set a deadline with <code>scope(timeout:)</code> or cap concurrency with <code>scope(limit:)</code>.</p>
+<p><strong>Runnable.</strong> <code>join()</code> on a task handle waits for its result. The first child failure cancels siblings and propagates from the scope; without <code>join()</code>, the scope still waits for every child. A scope can set a deadline with <code>scope(timeout:)</code> or cap concurrency with <code>scope(limit:)</code>.</p>
 <pre><code class="byn">scope(timeout: 5s) {
     let prayer = spawn checkPrayerTimes("Bilal")
     let iftar = spawn prepareIftar("Khadija")
@@ -25,12 +25,16 @@ template: docs
 }</code></pre>
 
 <h2 id="channels">Send messages between tasks</h2>
-<p><strong>Planned.</strong> Channels pass messages between tasks without shared mutable memory. Opening one returns a sender and receiver:</p>
-<pre><code class="byn">let (sender, inbox) = Channel<String>.open(capacity: 64)
-scope {
-    spawn deliverReminders(from: inbox)
-    try sender.send("Iftar at sunset")
+<p><strong>Runnable.</strong> Channels pass messages between tasks without shared mutable memory. Opening one returns a sender and receiver:</p>
+<pre><code class="byn">let ends = Channel&lt;string&gt;.open(capacity: 64)
+switch move ends {
+    case (let sender, let inbox):
+        scope {
+            spawn deliverReminders(from: move inbox)
+            try sender.send("Iftar at sunset")
+        }
 }</code></pre>
+<p><code>sender.trySend(value)</code> never waits: <code>null</code> when queued, the value back when the channel is full.</p>
 
 <h2 id="mutex">Share state with a lock</h2>
 <p><strong>Planned.</strong> Shared mutable state uses <code>Mutex&lt;T&gt;</code>, <code>AsyncMutex&lt;T&gt;</code>, atomics or channels. <code>lock()</code> returns a guard; the lock releases when the guard leaves scope, or with <code>guard.unlock()</code>. Holding a <code>Mutex</code> guard across a suspend point is a compile error; use <code>AsyncMutex&lt;T&gt;</code> for those.</p>

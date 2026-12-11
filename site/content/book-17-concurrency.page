@@ -3,74 +3,87 @@ nav: Learn
 order: 1700
 template: docs
 ---
-<p class="lede">Concurrency is designed but not in the compiler: every program in this book runs one step at a time. It shows what the compiler says today, the planned shape, and the habits that carry over.</p>
-<note>Planned: not in the compiler yet. Scopes, spawned tasks, joining, mutexes and channels.</note>
+<p class="lede">A program does several things at once by starting <em>tasks</em> inside a <code>scope</code> block. The block does not end until every task it started has ended, so a task never outlives the code that started it.</p>
 
-<h2 id="today">What happens if you try</h2>
-<p>Earlier drafts used <code>async</code> functions and <code>await</code> to wait; revision 0019 replaced that design with structured concurrency: <code>scope</code> blocks and <code>spawn</code>. Neither the old keywords nor the new design run in the compiler today; the old keywords fail to parse:</p>
-<pre><code class="byn">async i64 fetch(i64 n) {
-    return n + 1
+<h2 id="spawn">Start tasks in a scope</h2>
+<p><code>spawn f(…)</code> starts a call as a task and returns a handle; <code>join()</code> waits for its result. <code>spawn</code> is valid only inside a <code>scope</code> block (BYN6009):</p>
+<example name="book-17-spawn"/>
+<p>The soup finishes first although it was started second: while one task waits in <code>Fiber.sleep</code>, the other runs. Tasks are <em>fibers</em>: all of them run on one thread, and a fiber hands the thread over only where it waits. Those places are <em>suspend points</em>: <code>join</code>, the end of a <code>scope</code>, channel <code>send</code> and <code>receive</code>, <code>Fiber.sleep(for:)</code>, <code>Fiber.yieldNow()</code>, <code>Fiber.checkCanceled()</code>, and reads and writes of child processes and standard input.</p>
+<p>A function that reaches a suspend point has the <code>suspend</code> effect (<a href="book-14-effects.html">chapter 14</a>). A private function infers it, as above; a <code>public</code> one declares it in its <code>uses</code> clause. Any function can call one: there is no special keyword at the call.</p>
+<table>
+<tr><th>Call</th><th>What it does</th></tr>
+<tr><td><code>Fiber.sleep(for: 10ms)</code></td><td>Waits a <code>Duration</code>; other fibers run meanwhile.</td></tr>
+<tr><td><code>Fiber.yieldNow()</code></td><td>Lets the other ready fibers run, then goes on.</td></tr>
+<tr><td><code>Fiber.checkCanceled()</code></td><td>Stops this task here if it was canceled.</td></tr>
+<tr><td><code>Fiber.isCanceled()</code></td><td>Says whether a cancel is pending, without stopping.</td></tr>
+</table>
+
+<h2 id="failure">When a task fails</h2>
+<p>The first task that fails cancels its siblings and fails the scope, with that error. A <code>timeout:</code> on the scope cancels it after the time and fails it with <code>DeadlineError.exceeded</code>:</p>
+<example name="book-17-failure"/>
+<p>The bread finished in 1 ms; the oven check failed at 50 ms, so the pie, due at 2 s, was canceled and never printed. Cancellation stops a task at its next suspend point and runs its <code>defer</code> statements on the way out. It is not an error: no <code>catch</code> sees it.</p>
+<table>
+<tr><th>Option</th><th>Effect</th></tr>
+<tr><td><code>scope(timeout: 2s)</code></td><td>Cancel after the time and fail with <code>DeadlineError.exceeded</code>.</td></tr>
+<tr><td><code>scope(until: t)</code></td><td>The same at an <code>Uptime</code>.</td></tr>
+<tr><td><code>scope(limit: 4)</code></td><td>At most 4 tasks of this scope alive at once; <code>spawn</code> waits at the cap.</td></tr>
+<tr><td><code>scope(policy: .collectAll)</code></td><td>A failure cancels nothing; each <code>join()</code> returns its own result.</td></tr>
+<tr><td><code>scope(cancel: source)</code></td><td><code>source.cancel()</code> ends the scope early without failing it.</td></tr>
+</table>
+<p>Cleanup that must finish even under a cancel goes in <code>shield { … }</code>, which holds off the cancel until its block ends (5 seconds at most by default). <code>defer canceling stmt</code> runs only when the task is canceled.</p>
+
+<h2 id="borrows">Tasks borrow from their caller</h2>
+<p>A task can take <code>ref</code> to a local of the code that started it, because the scope waits for it. While it holds the borrow, nobody else may use that local:</p>
+<pre><code class="byn">void addGuests(ref List&lt;string&gt; table) {
+    Fiber.yieldNow()
+    table.append("Bilal")
 }
 
-void main() uses console {
-    print($"{await fetch(1)}")
-}</code></pre>
-    <figure class="diag">
-<pre><span class="err">error BYN1002:</span> expected an expression, found keyword `async`
-<span class="gut">  --&gt;</span> async-try.byn:1:1
-
-<span class="gut">  1 │</span> <span class="hl">async</span> i64 fetch(i64 n) {
-<span class="gut">    │</span> <span class="hl">^^^^^</span>
-
-<span class="err">error BYN1002:</span> expected an expression, found keyword `await`
-<span class="gut">  --&gt;</span> async-try.byn:6:14
-
-<span class="gut">  6 │</span>     print($"{<span class="hl">await</span> fetch(1)}")
-<span class="gut">    │</span>              <span class="hl">^^^^^</span>
-
-<span class="gut">✗ build failed: 2 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN1002</span></pre>
-      <figcaption>Real output from the compiler. The path is shortened to <code>async-try.byn</code>.</figcaption>
-    </figure>
-<p>The new design is not implemented either: <code>scope</code> and <code>spawn</code> are unrecognized, and <code>Mutex</code> and <code>Channel</code> are unknown types (BYN2002).</p>
-<p>Two parts are accepted but do nothing: <code>uses suspend</code> in a function's effect list (<a href="book-14-effects.html">chapter 14</a>) and <code>#:io evented</code> at a file's top. Nothing can suspend, so neither changes your program.</p>
-
-<h2 id="design">The planned shape</h2>
-<p>Three ideas.</p>
-<ol>
-<li><strong>Waiting is an effect.</strong> A function that can suspend says <code>uses suspend</code> in its header.</li>
-<li><strong>Tasks live in a scope.</strong> Spawn tasks inside a <code>scope</code> block with <code>spawn</code>; the scope waits for every child before it exits, so no task outlives its caller, and <code>.join()</code> waits for one. The first failure cancels the siblings, and so does a <code>timeout:</code> or <code>until:</code> deadline on the scope. Children may borrow from the caller's stack.</li>
-<li><strong>Shared data has rules.</strong> Shared mutation goes through <code>Mutex&lt;T&gt;</code>, atomics or channels; holding a mutex guard across a suspend point is a compile error, and passing <code>ref x</code> to a spawned task locks <code>x</code> in the parent until the scope ends.</li>
-</ol>
-<pre><code class="byn">// planned
-i64 prepareIftar(String host) uses suspend fails NetError {
-    return 10
-}
-
-i64 totalMeals() uses suspend fails NetError {
-    scope(timeout: 5s) {
-        let aisha = spawn prepareIftar("Aisha")
-        let bilal = spawn prepareIftar("Bilal")
-        return try aisha.join() + try bilal.join()
+void main() {
+    var table = List&lt;string&gt;()
+    table.append("Aisha")
+    scope {
+        spawn addGuests(ref table)
+        print($"{table.length}")
     }
 }</code></pre>
-<p>Treat it as a sketch, not code to copy; the <a href="cookbook-concurrency.html">concurrency cookbook</a> lists each planned form with its place in the specification.</p>
+<figure class="diag">
+<pre><span class="err">error BYN3220:</span> `table` is used while the task `addGuests` holds `ref` to it
+<span class="gut">  --&gt;</span> task-borrow.byn:11:18
 
-<h2 id="habits">Habits that already carry over</h2>
-<ul>
-<li>Keep data owned by one place and pass it by <code>move</code> or <code>ref</code> (<a href="book-13-memory.html">chapter 13</a>): the task rules build on these.</li>
-<li>Declare effects in <code>uses</code> clauses (<a href="book-14-effects.html">chapter 14</a>): waiting will be one more effect there.</li>
-<li>For parallel work today, run several processes; the <a href="cookbook-processes.html">processes cookbook</a> shows how.</li>
-</ul>
+<span class="gut">  11 │</span>         print($"{table.length}")
+<span class="gut">     │</span>                  ^^^^^ the task holds `ref` to it
+<span class="gut">     │</span>
+<span class="gut">  help: finish with the task first by ending its `scope`, or give the task its own copy</span>
+
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN3220</span></pre>
+<figcaption>Real output from the compiler.</figcaption>
+</figure>
+<p>Read the local after the <code>scope</code>, or after <code>join()</code>. A task that only reads a local may share it with others, but then nobody may change it (BYN3004).</p>
+
+<h2 id="channels">Send values through a channel</h2>
+<p><code>Channel&lt;T&gt;.open(capacity: n)</code> returns a sender and a receiver. <code>send</code> waits while the channel is full; <code>receive()</code> waits while it is empty and returns <code>null</code> once every sender is gone and the buffer is drained, so <code>while let</code> reads to the end:</p>
+<example name="book-17-channel"/>
+<p>Dropping the sender, here when <code>announce</code> returns, closes the channel. <code>send</code> fails with <code>ChannelError.closed</code> once the receiver is gone. <code>sender.share()</code> makes another sender for the same channel, so several tasks can send. <code>sender.trySend(value)</code> never waits: it returns <code>null</code> when the value is queued, and gives the value back when the channel is full.</p>
+
+<h2 id="processes">Child processes and input</h2>
+<p><code>Io.start(program, args: …)</code> starts a child process and returns a <code>Child</code>. Its stdout and stderr readers and its stdin writer can each go to a task of its own, and a read waits without holding up the other tasks. <code>Io.stdin.read(to:)</code> and <code>Io.stdin.readLine(max:)</code> do the same for standard input. Everything they return is <code>Untrusted</code> until you check it (<a href="book-14-effects.html">chapter 14</a>). Dropping a running <code>Child</code> kills it. The <a href="cookbook-processes.html">processes cookbook</a> has recipes.</p>
+<p>A script can pick how waiting works with one line at its top: <code>#:io evented</code> (the default: fibers share one thread through an event loop) or <code>#:io blocking</code> (each wait blocks the thread, and tasks run one after another).</p>
+
+<h2 id="limits">What is not built yet</h2>
+<note>Planned: not in the compiler yet. Several worker threads (every program runs its fibers on one thread), <code>Mutex</code>, <code>AsyncMutex</code> and atomics for shared state, <code>scope(workers:)</code> for computing in parallel, and sockets. A program that suspends cannot target <code>wasm32</code> (BYN6012). <code>async</code> and <code>await</code> are not keywords of Bayan: the compiler points to <code>scope { spawn … }</code> and <code>join()</code>.</note>
 
 <h2 id="quiz">Check your understanding</h2>
-<details class="quiz"><summary>1. You write <code>async i64 fetch(i64 n)</code>. What does the compiler report today?
-<ol type="a"><li>A run-time panic.</li><li>BYN1002, expected an expression, found keyword <code>async</code>.</li><li>Nothing; it runs as ordinary code.</li></ol></summary>
-<p>b. A keyword from an earlier draft, rejected by the parser: <code>scope</code> and <code>spawn</code> replaced <code>async</code> and <code>await</code>.</p></details>
-<details class="quiz"><summary>2. You add <code>uses suspend</code> to a function. Does it now run concurrently?</summary>
-<p>No: accepted in a declaration, but nothing can suspend; it only says the function may wait.</p></details>
-<details class="quiz"><summary>3. Why does the design say a task may borrow from its caller's stack?</summary>
-<p>The scope waits for every child, so no child outlives the borrow: chapter 13's rule that a borrow must not outlive what it points into.</p></details>
+<details class="quiz"><summary>1. In the first example, why does <code>soup ready</code> print before <code>dates ready</code>?
+<ol type="a"><li>Tasks run in reverse order.</li><li>Each task sleeps; the soup's 10 ms ends first, and the other fiber runs meanwhile.</li><li>The soup runs on another thread.</li></ol></summary>
+<p>b. All fibers share one thread; while the dates task sleeps, the soup task runs. There is one worker thread, so c is wrong, and spawn order decides nothing, so a is wrong.</p></details>
+<details class="quiz"><summary>2. One task fails while a sibling is still sleeping. What happens to the sibling?</summary>
+<p>It is canceled at its suspend point, runs its <code>defer</code> statements, and the scope fails with the first error. In the kitchen example the pie never prints.</p></details>
+<details class="quiz"><summary>3. You spawn a task with <code>ref table</code> and print <code>table.length</code> in the same scope. Does it compile?</summary>
+<p>No: BYN3220, the task holds <code>ref</code> to <code>table</code>. Read it after the scope ends.</p></details>
+<details class="quiz"><summary>4. How does a <code>while let guest = rx.receive()</code> loop end?</summary>
+<p><code>receive()</code> returns <code>null</code> once every sender is closed or dropped and the buffered items are read.</p></details>
 
 <div class="next-box">
   <p>Next: <a href="book-18-project-cli.html">18. Project: a grep-like command-line tool</a> builds a search tool with structs, errors, effects, capabilities and tests.</p>
