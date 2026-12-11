@@ -1021,7 +1021,7 @@ Type unitRoundingTarget(ref Binder b, through ref Ctx c, for in parser.CallExpr 
     } else if c.units[typeIndex(target)].scale == c.units[typeIndex(from)].scale {
         why = $"`{toName}` has the scale of `{fromName}`; no rounding is needed"
     } else if isFinerUnit(ref c, for: target, as: from) {
-        why = $"`{toName}` is finer than `{fromName}` and converts implicitly: `let t: {toName} = …`"
+        why = $"`{toName}` is finer than `{fromName}` and converts implicitly: `let {toName} t = …`"
     } else if !isFinerUnit(ref c, for: from, as: target) {
         why = $"neither of `{toName}` and `{fromName}` is a whole multiple of the other"
     }

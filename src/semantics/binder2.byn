@@ -1251,7 +1251,7 @@ void helpAlwaysHolds(ref Ctx c) {
         continue if local == -1 || c.locals[local].emptied || kindOf(c.locals[local].type) != .optional
         let name = c.locals[local].name
         let t = typeDisplay(ref c, by: c.optionalTypes[typeIndex(c.locals[local].type)])
-        c.diagnostics[i].help = $"`{name}` is never set to null; declare it `var {name}: {t}` (or `let {name}: {t}`) and drop the check"
+        c.diagnostics[i].help = $"`{name}` is never set to null; declare it `var {t} {name}` (or `let {t} {name}`) and drop the check"
     }
 }
 
