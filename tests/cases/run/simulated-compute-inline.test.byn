@@ -1,0 +1,19 @@
+// Spec 027 R12b, R17 (T281): a `test` block runs on `Io.Simulated`, where each child of `scope(workers: .compute)`
+// runs inline, to its end, before the parent continues: in spawn order, though the first sleeps longest.
+import std.time
+
+string step(move string name, for Duration d) {
+    Fiber.sleep(for: d)
+    print($"{name} done")
+    return $"{name}!"
+}
+
+test "compute children run inline in spawn order" {
+    scope(workers: .compute) {
+        let a = spawn step("first", for: 30ms)
+        print("test: after the first spawn")
+        let b = spawn step("second", for: 20ms)
+        let c = spawn step("third", for: 10ms)
+        print($"{a.join()} {b.join()} {c.join()}")
+    }
+}
