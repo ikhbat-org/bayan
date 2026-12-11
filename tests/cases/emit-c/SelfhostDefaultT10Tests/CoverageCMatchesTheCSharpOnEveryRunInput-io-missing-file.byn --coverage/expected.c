@@ -99,6 +99,7 @@ void byn_main__main(void);
 
 static bool bynh_eq_err(byn_err a, byn_err b);
 static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static bool bynh_eq_err(byn_err a, byn_err b) {
     if (a.code != b.code) return false;
@@ -122,6 +123,13 @@ static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out) {
     uint32_t err = byn_io_read(path, &p, &n, byn_context);
     if (err == 0 && out) *out = (bynt_list_u8){p, n, n, byn_context};
     return err;
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 byn_str byn_main__describe(byn_str p_path) {
@@ -252,7 +260,7 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 2 "io-missing-file.byn"
     return t1;
 }
-#line 256 "main.c"
+#line 264 "main.c"
 
 void byn_main__main(void) {
     bynt_list_u8 l0_bytes = {0};
@@ -287,8 +295,10 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR(" bytes", 6));
         byn_w_println(w);
     }
+#line 19 "io-missing-file.byn"
+    bynh_rel_list_u8(&l0_bytes);
 }
-#line 292 "main.c"
+#line 302 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

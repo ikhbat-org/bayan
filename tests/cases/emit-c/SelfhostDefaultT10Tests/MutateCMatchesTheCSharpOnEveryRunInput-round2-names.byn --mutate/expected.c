@@ -121,11 +121,29 @@ static void byn_mutant_read(void) {
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -199,8 +217,12 @@ void byn_main__main(void) {
     }
 #line 12 "round2-names.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l3_sb));
+#line 5 "round2-names.byn"
+    bynh_rel_map_str_i64(&l2_m);
+#line 1 "round2-names.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 204 "main.c"
+#line 226 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

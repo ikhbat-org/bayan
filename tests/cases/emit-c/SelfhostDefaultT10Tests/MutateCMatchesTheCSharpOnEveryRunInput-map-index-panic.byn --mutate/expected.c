@@ -105,6 +105,7 @@ static uint64_t bynh_hash_str(byn_str k);
 static bool bynh_keq_str(const void* a, const void* b);
 static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d);
 static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char* file, int line);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -131,6 +132,15 @@ static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char*
     return m.vals[i];
 }
 
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
 void byn_main__main(void) {
     bynt_map_str_i64 l0_stock = {0};
 #line 1 "map-index-panic.byn"
@@ -155,8 +165,10 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(bynh_index_map_str_i64(l0_stock, BYN_STR("milk", 4), byn_file_0, 4)));
         byn_w_println(w);
     }
+#line 1 "map-index-panic.byn"
+    bynh_rel_map_str_i64(&l0_stock);
 }
-#line 160 "main.c"
+#line 172 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

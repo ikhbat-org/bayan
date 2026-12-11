@@ -106,6 +106,8 @@ void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v);
 static uint64_t bynh_hash_i64(int64_t k);
 static bool bynh_keq_i64(const void* a, const void* b);
 static byn_str bynh_index_map_i64_str(bynt_map_i64_str m, int64_t k, const char* file, int line);
+static void bynh_rel_main__Bag(bynt_main__Bag* p);
+static void bynh_rel_map_i64_str(bynt_map_i64_str* p);
 static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d);
 
 static uint64_t bynh_hash_i64(int64_t k) {
@@ -120,6 +122,19 @@ static byn_str bynh_index_map_i64_str(bynt_map_i64_str m, int64_t k, const char*
     int64_t i = byn_map_find(&m.h, m.keys, (int64_t)sizeof(int64_t), &k, bynh_hash_i64(k), bynh_keq_i64);
     if (i < 0) byn_panic("key not found in map", file, line);
     return m.vals[i];
+}
+
+static void bynh_rel_main__Bag(bynt_main__Bag* p) {
+    bynh_rel_map_i64_str(&p->m);
+}
+
+static void bynh_rel_map_i64_str(bynt_map_i64_str* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_str){0};
 }
 
 static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d) {
@@ -139,7 +154,7 @@ byn_str byn_main__mk(byn_str p_s, byn_arena* p_a) {
 #line 3 "region-combo-ref-this-map-two-levels-in-time.byn"
     return byn_str_copy(p_s, byn_arena_alloc(p_a));
 }
-#line 143 "main.c"
+#line 158 "main.c"
 
 byn_str byn_main__mk2(byn_str p_s, byn_arena* p_a) {
 #line 7 "region-combo-ref-this-map-two-levels-in-time.byn"
@@ -147,7 +162,7 @@ byn_str byn_main__mk2(byn_str p_s, byn_arena* p_a) {
 #line 7 "region-combo-ref-this-map-two-levels-in-time.byn"
     return byn_main__mk(p_s, p_a);
 }
-#line 151 "main.c"
+#line 166 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -168,10 +183,12 @@ void byn_main__main(void) {
     (void)byn_cov[5]++;
 #line 23 "region-combo-ref-this-map-two-levels-in-time.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_index_map_i64_str(l1_b.m, INT64_C(1), byn_file_0, 23));
+#line 21 "region-combo-ref-this-map-two-levels-in-time.byn"
+    bynh_rel_main__Bag(&l1_b);
 #line 20 "region-combo-ref-this-map-two-levels-in-time.byn"
     byn_arena_free(l0_arena);
 }
-#line 175 "main.c"
+#line 192 "main.c"
 
 void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
 #line 14 "region-combo-ref-this-map-two-levels-in-time.byn"
@@ -179,7 +196,7 @@ void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
 #line 14 "region-combo-ref-this-map-two-levels-in-time.byn"
     (*bynh_slot_map_i64_str(&(*self).m, INT64_C(1), ((byn_str){0}))) = p_v;
 }
-#line 183 "main.c"
+#line 200 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

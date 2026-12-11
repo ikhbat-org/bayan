@@ -109,6 +109,8 @@ static uint64_t bynh_hash_sym(byn_sym k);
 static bool bynh_keq_sym(const void* a, const void* b);
 static int32_t* bynh_slot_map_sym_i32(bynt_map_sym_i32* m, byn_sym k, int32_t d);
 static byn_sym* bynh_at_list_sym(bynt_list_sym s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p);
+static void bynh_rel_list_sym(bynt_list_sym* p);
 
 static void bynh_add_list_sym(bynt_list_sym* l, byn_sym v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -140,17 +142,33 @@ static byn_sym* bynh_at_list_sym(bynt_list_sym s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_sym_i32){0};
+}
+
+static void bynh_rel_list_sym(bynt_list_sym* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_sym){0};
+}
+
 byn_sym byn_main__same(byn_sym p_a) {
 #line 7 "symbol-literals.byn"
     return p_a;
 }
-#line 148 "main.c"
+#line 166 "main.c"
 
 byn_sym byn_main__keyword(void) {
 #line 10 "symbol-literals.byn"
     return ((byn_sym){5});
 }
-#line 154 "main.c"
+#line 172 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_typed = {0};
@@ -292,8 +310,12 @@ break_1:;
         byn_w_str(w, BYN_STR("]", 1));
         byn_w_println(w);
     }
+#line 20 "symbol-literals.byn"
+    bynh_rel_map_sym_i32(&l7_keys);
+#line 19 "symbol-literals.byn"
+    bynh_rel_list_sym(&l5_names);
 }
-#line 297 "main.c"
+#line 319 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

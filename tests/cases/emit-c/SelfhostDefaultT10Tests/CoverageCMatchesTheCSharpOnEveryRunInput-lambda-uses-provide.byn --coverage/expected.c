@@ -111,6 +111,7 @@ int64_t byn_main__main__lambda1(void* env, int64_t p_n);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -123,11 +124,18 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 int64_t byn_main__build(int64_t p_n, bynt_fn1u1_i64_alloc_i64 p_f) {
 #line 1 "lambda-uses-provide.byn"
     return p_f.fn(p_f.env, p_n);
 }
-#line 131 "main.c"
+#line 139 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -179,13 +187,14 @@ void byn_main__main(void) {
 #line 4 "lambda-uses-provide.byn"
     byn_arena_free(l0_arena);
 }
-#line 183 "main.c"
+#line 191 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
     bynt_list_i64 l0_xs = {0};
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+    int64_t t4 = {0};
 #line 7 "lambda-uses-provide.byn"
     (void)byn_cov[6]++;
 #line 7 "lambda-uses-provide.byn"
@@ -217,9 +226,15 @@ break_1:;
 #line 11 "lambda-uses-provide.byn"
     (void)byn_cov[9]++;
 #line 11 "lambda-uses-provide.byn"
-    return byn_add_i64(l0_xs.len, (*bynh_at_list_i64(l0_xs, (int64_t)INT64_C(0), false, byn_file_0, 11)), byn_file_0, 11);
+    t4 = byn_add_i64(l0_xs.len, (*bynh_at_list_i64(l0_xs, (int64_t)INT64_C(0), false, byn_file_0, 11)), byn_file_0, 11);
+#line 7 "lambda-uses-provide.byn"
+    bynh_rel_list_i64(&l0_xs);
+#line 11 "lambda-uses-provide.byn"
+    return t4;
+#line 7 "lambda-uses-provide.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 223 "main.c"
+#line 238 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
