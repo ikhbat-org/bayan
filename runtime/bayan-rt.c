@@ -13289,3 +13289,36 @@ bool byn_async_mutex_held(byn_async_mutex* m) {
     byn_lock_give(&m->lock);
     return held;
 }
+
+/* ── Arc (spec 027 phase 2, plan P16; T275) ──────────────────────────────── */
+
+struct byn_arc {
+    int64_t count; /* atomic: the live handles */
+};
+
+byn_arc* byn_arc_new(int64_t size, const char* file, int line) {
+    byn_arc* a = byn_lock_block(BYN_LOCK_PAYLOAD(byn_arc), size, file, line);
+    a->count = 1;
+    return a;
+}
+
+void* byn_arc_value(byn_arc* a) {
+    return (unsigned char*)a + BYN_LOCK_PAYLOAD(byn_arc);
+}
+
+byn_arc* byn_arc_share(byn_arc* a) {
+    byn_atomic_add(&a->count, 1);
+    return a;
+}
+
+/* The counts are sequentially consistent, so every other handle's reads of the payload happen before the last drop
+ * frees it. */
+void byn_arc_drop(byn_arc* a, void (*drop)(void* value)) {
+    if (!a || byn_atomic_add(&a->count, -1) != 0) return;
+    if (drop) drop(byn_arc_value(a));
+    byn_release(&byn_general, a);
+}
+
+int64_t byn_arc_count(byn_arc* a) {
+    return byn_atomic_load(&a->count);
+}

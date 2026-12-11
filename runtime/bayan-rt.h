@@ -1460,4 +1460,17 @@ void byn_async_mutex_free(byn_async_mutex* m);
 int64_t byn_async_mutex_waiting(byn_async_mutex* m);
 bool byn_async_mutex_held(byn_async_mutex* m);
 
+/* `Arc<T>` (P16): a count and its `T` in one block on the general heap (P13), the payload at byn_arc_value. The handle
+ * is the block's address: byn_arc_share counts one more handle and returns the same address; byn_arc_drop counts one
+ * fewer, and the drop that takes the count to 0, on whichever thread it runs, calls drop (may be NULL) on the payload
+ * and frees the block. The count is atomic, so handles may be dropped on several threads at once; the payload is read
+ * only, so it needs no lock. */
+typedef struct byn_arc byn_arc;
+byn_arc* byn_arc_new(int64_t size, const char* file, int line);
+void* byn_arc_value(byn_arc* a);
+byn_arc* byn_arc_share(byn_arc* a);
+void byn_arc_drop(byn_arc* a, void (*drop)(void* value));
+/* For tests: the handles counted on a. */
+int64_t byn_arc_count(byn_arc* a);
+
 #endif
