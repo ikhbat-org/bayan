@@ -6,6 +6,20 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-12 — Release the `List`/`Map` storage list-drop missed (`feat/drop-leftovers`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-12-1000-ccc-drop-leftovers.md`; plan `docs/plans/2026-12-12-032-drop-leftovers.md`. The
+  four Q1380 leftovers other than `StrBuf`, on plan 031's release statement and moved-from clear: (1) `ownsHeap` and
+  `t25FreesStorage` walk optionals, tuples, fixed arrays and unions, so such locals release at scope end and on
+  assignment; (2) a call result read only by a borrowing use whose result is plain is held in a temporary released at
+  the end of its statement or by an early exit's cleanups (`ldMarkTemporary`, `ldTemporary`, `ldEndTemporaries`); (3)
+  `m[k] = v` and fixed-array `a[i] = v` release the replaced value (`ldStablePlace`); (4) `scope` body locals release
+  after the join (one more scope level in `t56LowerScope`); generator locals cannot hold one (R7, BYN2844). Checker: a
+  pattern binding that borrows its subject and holds such storage is a share of the subject's place, so assigning over
+  that place while the binding is used is BYN3004 (`t25NoteShare`, `t25ShareChanges`); this also closes the plan 031
+  hole `switch h { case { xs: let xs }: h.xs = …; use xs }` (ASan use after free before). Max RSS of 500 rounds of
+  800 KB lists, Linux x86-64 safe, before/after: 1,177,868/3,920 KB (optional, union, tuple), 785,804/3,152 KB
+  (temporaries), 785,488/6,224 KB (map entries, array elements), 393,864/2,560 KB (`scope` body). Stage 2 and stage 3
+  emit the same C for `src/driver`. Coordination board not reachable from this container.
 - **2026-12-12 — Review of 027 phase 2 wave 6, locks (`review/1212-027-p2-w6`, ccc; not merged).**
   Per `docs/handoffs/2026-12-12-ccc-review-027-p2-w6.md`; result in `docs/handoffs/2026-12-12-ccc-review-027-p2-w6-result.md`.
   `feat/027-p2-w6-locks` merged in (`bootstrap/bayan.c`: `dev`'s side). HIGH 1, MEDIUM 4, all fixed: lends of a lock's
