@@ -1,0 +1,6 @@
+error BYN2890: the `@exportC` function `check` cannot be `fails`
+
+  5 │ public c_int check(c_int x) fails Oops {
+    │                             ^^^^^^^^^^
+    │
+  help: handle the failure inside the function and return a C value that reports it

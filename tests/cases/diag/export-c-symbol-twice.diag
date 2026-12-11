@@ -1,0 +1,7 @@
+error BYN2892: `bayan_one` cannot be the C symbol of `two`: another `@exportC` function already
+takes it
+
+  7 │ @exportC("bayan_one")
+    │ ^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: choose another C symbol

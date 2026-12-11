@@ -1,0 +1,7 @@
+error BYN2881: `c_int -> c_int` cannot cross the C boundary in a parameter of `apply`
+
+  4 │ public c_int apply((c_int) -> c_int f, c_int x) {
+    │                    ^^^^^^^^^^^^^^^^
+    │
+  help: take a C type or a pointer; C passes a function as a bare pointer, not a Bayān function
+        value

@@ -1,0 +1,6 @@
+error BYN1067: pointer types are allowed only in `extern` declarations
+
+  7 │     public i64 get(u8* p) {
+    │                    ^^^ a pointer type
+    │
+  help: wrap the C call in an `extern` declaration

@@ -4,4 +4,4 @@ error BYN2203: 18446744073709551615 does not fit in `c_ulong`
     │               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: use a value from 0 to 4294967295, the range `c_ulong` has on every target; for all its bits
-        set, write `~c_ulong(0)`
+        set outside a constant, write `~c_ulong(0)`

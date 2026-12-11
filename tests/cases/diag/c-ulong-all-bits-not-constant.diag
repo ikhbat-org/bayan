@@ -1,0 +1,12 @@
+error BYN2219: a parameter default must be a compile-time constant
+
+  4 │ void mask(c_ulong m = ~c_ulong(0)) {
+    │                       ^^^^^^^^^^^
+
+error BYN2203: 4294967296 does not fit in `c_ulong`
+
+  7 │ void wide(c_ulong m = 4294967296) {
+    │                       ^^^^^^^^^^
+    │
+  help: use a value from 0 to 4294967295, the range `c_ulong` has on every target; for all its bits
+        set outside a constant, write `~c_ulong(0)`
