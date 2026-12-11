@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	943
-cases	run	691
+cases	run	692
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49918,6 +49918,7 @@ file	62a12b22e688cdc8256e4c11200048a7d5530069	tests/cases/run/plain-field-write.
 file	6391eca492c9333e6c96b8d9aa5bf7459402267b	tests/cases/run/positional-requires.stdout
 file	ebcee1a506db729ea7b0e0b6e9b0be36806d16bd	tests/cases/run/positional.stdout
 file	ddca7894808e76c79a6e66a5e6059fcd509a641c	tests/cases/run/postfix-modifiers.stdout
+file	bd41fff6415da3c508af6a7fff6393171c12f23f	tests/cases/run/print-flushed-at-c-exit.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/print-stderr.exitcode
 file	751196ff80dc9e05dc88becd3d467d9b21271831	tests/cases/run/print-stderr.stderr
 file	7b46182c8cd500214f6cb4a6cf68c77ed96a13ce	tests/cases/run/print-stderr.stdout
