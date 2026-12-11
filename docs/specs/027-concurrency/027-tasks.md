@@ -886,7 +886,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/run/panic-two-workers.{byn,stdout,stderr,exitcode}`, `tests/cases/run/symbol-intern-workers.{byn,stdout}`
   (new) — covers: R15, R12c — done when: recorded; the workers are compute workers — after:
   T214, T215, T216, T238
-- [ ] T232 Values across workers — files: `tests/cases/run/cancel-source-across-workers.{byn,stdout}`,
+- [x] T232 Values across workers — files: `tests/cases/run/cancel-source-across-workers.{byn,stdout}`,
   `tests/cases/run/channel-across-workers.{byn,stdout}` (new) — covers: R16 — done when: recorded and read against R16
   — after: T211, T212, T238
 - [x] T268 `Io.Evented` run cases — files: `tests/cases/run/io-evented-workers-dynamic-trap.{byn,stderr,exitcode}`,
