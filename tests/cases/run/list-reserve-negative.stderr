@@ -1,0 +1,2 @@
+panic: reserve with a negative count
+  at list-reserve-negative.byn:5
