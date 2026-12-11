@@ -2379,6 +2379,7 @@ const spawnBorrowHelp: string = "finish with the task first by ending its `scope
 void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     // The fiber rules this pass reports: a channel item that holds a reference (R9) needs no `scope` around it.
     checkChannelItems(ref r, through: ref c)
+    checkLockContents(ref r, through: ref c)
     return if c.scopeBodies.length == 0
     checkTaskEscape(ref r, through: ref c)
     let nodes = descendants(in c, for: c.functions[r.fn].body)
@@ -3081,6 +3082,50 @@ void checkChannelItems(ref Regions r, through ref Ctx c) {
             by: (typeDisplay(ref c, by: item), check.path, typeDisplay(ref c, by: check.type), "", ""),
             label: "the item would cross to another fiber or thread",
             help: "send owned data instead (a `string`, a `List<T>`, a struct of them)",
+        )
+    }
+}
+
+/// Spec 027 R16, R18, R18b (P10, T274): `Mutex(move value)` and `AsyncMutex(move value)` hand `T` to whichever thread
+/// holds the lock, so a `T` that cannot move to another thread is `NotSendable` at the call; `Arc(move value)`'s `T` is
+/// dropped by whichever thread drops the last handle and read by every holder, so it must be sendable too, else
+/// `NotSendable`, and shareable, else `NotShareable`. Each names the field path (`sendable.byn`).
+void checkLockContents(ref Regions r, through ref Ctx c) {
+    for node in descendants(in c, for: c.functions[r.fn].body) {
+        continue if boundKind(node) != .call
+        let fn = c.bCalls[boundIndex(node)].function
+        let builtin = c.functions[fn].builtin
+        continue if !(builtin is .mutexNew or .asyncMutexNew or .arcNew)
+        let handle = c.functions[fn].returnType
+        continue if kindOf(handle) != .handle
+        let item = c.handleTypes[typeIndex(handle)].item
+        let shown = typeDisplay(ref c, by: handle)
+        let check = sendableCheck(ref c, for: item)
+        if !check.ok {
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .notSendable,
+                at: nodeSpan(in c, for: node),
+                by: (typeDisplay(ref c, by: item), check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: builtin == .arcNew
+                    ? $"the last `{shown}` handle may drop it on any thread"
+                    : $"`{shown}` hands it to whichever thread holds the lock",
+                help: "keep owned data in it: no borrow and no handle bound to one worker",
+            )
+            continue
+        }
+        continue if builtin != .arcNew
+        let read = shareableCheck(ref c, for: item)
+        continue if read.ok
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .notShareable,
+            at: nodeSpan(in c, for: node),
+            by: (typeDisplay(ref c, by: item), read.path, typeDisplay(ref c, by: read.type), "", ""),
+            label: $"every `{shown}` handle reads it from its own thread",
+            help: "keep it in a `Mutex<T>` instead, which lets one thread at a time change it",
         )
     }
 }
