@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R12c, R15, P7 (T223): two compute children panic at the same time on two workers; the process aborts
 // once, with one panic report, and the parent's scope never ends.
 import std.time

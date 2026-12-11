@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R15, P3 (T223): four compute children print 200 lines each at the same time; every line reaches stdout
 // whole, never split by another worker's `print`. All lines are the same text, so a split shows as a line that differs
 // and the output does not depend on the order the children ran in.

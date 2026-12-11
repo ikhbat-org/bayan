@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R3, R17 (T238): the first failure of a child of `scope(workers: .compute)` fails the scope and cancels its
 // sibling on another compute worker; the failure's payload, a string built in the child's arena, is read intact.
 union error ParseError {

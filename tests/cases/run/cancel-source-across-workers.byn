@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R16, P4 (T232): a `CancelSource` shared into a compute child is canceled there, on another worker; the
 // I/O scope on worker 0 it is attached to is canceled, and its parked child unwinds instead of sleeping on.
 import std.time

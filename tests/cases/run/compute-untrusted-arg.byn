@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R16, R17 (T271): the plan's Approach example. Two `Untrusted<string>` arguments are moved into a child of
 // `scope(workers: .compute, timeout: 30s)`, relocated into its arena on this worker, and reach it intact; the lines it
 // builds there come back at `join()`, relocated on this worker, and are sent on.

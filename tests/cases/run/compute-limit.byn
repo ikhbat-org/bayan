@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R4, R17 (T238): `limit: 2` caps the alive children of `scope(workers: .compute)` at 2 of 20: each child
 // reads the clock when it starts and again after a 5 ms sleep, and after joining them all the parent finds at most 2
 // alive at any child's start and exactly 2 at some (a broken cap lets them all overlap; one by one gives 1). The

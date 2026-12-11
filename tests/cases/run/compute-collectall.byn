@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R3, R17 (T238): under `policy: .collectAll` a failing child of `scope(workers: .compute)` cancels no
 // sibling; each `join()` returns its own result or error, the error's payload relocated at the join.
 union error FetchError {

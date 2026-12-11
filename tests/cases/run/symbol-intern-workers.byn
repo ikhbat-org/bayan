@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R15, P8 (T223): compute children intern the same texts at the same time, each building them at run time;
 // every child gets the same symbol for a text as `main` does.
 List<Symbol> internAll(i64 seed) {

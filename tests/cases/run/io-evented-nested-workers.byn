@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R15, P1, P9 (T268): a nested `provide io: Io.Evented(workers: 4)` with a `.compute` scope inside starts
 // its own worker set, with `compute:` and `blocking:` given, and joins it when the block ends; the outer set's own
 // `.compute` scope runs before and after it.

@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R15, P9 (T222): `Io.Evented(workers: .perCore, compute: .perCore)` sizes its sets from the machine's
 // core count; the block runs, its compute children answer, and the set is joined when it ends.
 i64 twice(i64 n) => n * 2

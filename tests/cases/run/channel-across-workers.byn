@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R16, P5 (T232): three compute children send on one channel to a receiver on worker 0; every item arrives
 // once, and `receive` returns `null` once all three senders are dropped on their workers.
 void produce(move Sender<i64> sink, from i64 base) fails ChannelError {

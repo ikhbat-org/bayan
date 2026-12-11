@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R5, R17 (T238): `scope(workers: .compute, timeout: 50ms)` around a compute child that sleeps 1 s fails
 // with `DeadlineError.exceeded` no earlier than 50 ms and before 500 ms; the deadline's cancel reaches the child on
 // its compute worker, and its `defer` ran before the scope ended.

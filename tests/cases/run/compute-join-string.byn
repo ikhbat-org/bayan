@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R17 (T238): a string built by a child of `scope(workers: .compute)` in its own arena on a compute worker is
 // read intact after `join()`, which relocates it into this fiber's allocator before the arena is freed.
 string render(move string name, by i64 count) {

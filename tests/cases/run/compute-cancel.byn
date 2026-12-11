@@ -1,3 +1,4 @@
+// os: unix
 // Spec 027 R17, R6b (T238): canceling the source of a `scope(workers: .compute)` reaches its child on a compute worker
 // at the child's `Fiber.checkCanceled()`; the child runs its `defer canceling` there and the scope ends.
 void spin() {
