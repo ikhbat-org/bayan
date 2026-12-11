@@ -206,7 +206,7 @@ One entry per working session, added at the end of the session. Entries are kept
   parses it into the file's module and `doctestImports` gives it the file's imports. A `// prints:` line becomes a
   marker `print` that `doctestOutcome` (`src/driver/test.byn`) checks and strips. Gated by
   `CompilationOptions.doctests`, set only by `bayan test` (not `--mutate`). Five `cli/DoctestTests` cases; four
-  break-checks each failed their case. No fences in `src/` or `lib/std/` doc comments. Conservative choices: Q1367.
+  break-checks each failed their case. No fences in `src/` or `lib/std/` doc comments. Conservative choices: Q1368.
   `bootstrap/bayan.c` not regenerated.
 
 - **2026-12-10 — Spec text for the callback and path-deps picks (`docs/callbacks-pathdeps-text`).**

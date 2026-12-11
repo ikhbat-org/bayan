@@ -43,7 +43,7 @@ The first published release of the 0.5.0 work: v0.5.0 was tagged, its release ru
 
 ### Status changes
 - none
-- Doctests (spec §20): `bayan test` compiles and runs the fenced code blocks of `///` doc comments, each as a test named `doc <declaration> #<n>` at the fence's line. `assert` lines report as in a `test` block, a `// prints: …` line checks what the doctest printed since the previous check, and a fence tagged other than bare or `bayan` (` ```text `) is skipped (Q1367).
+- Doctests (spec §20): `bayan test` compiles and runs the fenced code blocks of `///` doc comments, each as a test named `doc <declaration> #<n>` at the fence's line. `assert` lines report as in a `test` block, a `// prints: …` line checks what the doctest printed since the previous check, and a fence tagged other than bare or `bayan` (` ```text `) is skipped (Q1368).
 
 ## [0.5.0] - 2026-12-09
 
