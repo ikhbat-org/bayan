@@ -1899,3 +1899,12 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   channels across workers (T222, T223, T232); `BAYAN_RT_TRACE_WORKERS=1` in debug builds and
   `cli/WorkersManifestTests` (T272); `BYN_RUNTIME_VERSION` 13 (T217, not ticked: P2W5-9).
 - `bootstrap/` regenerated once at the end. Not run: Windows, T260, the full `scripts/test.sh`, `emit-c/`.
+
+## 2026-12-12 — ccc: independent review of 027 phase 2 wave 5 and 4 (`review/1212-027-p2-w5`)
+
+- Per `docs/handoffs/2026-12-12-ccc-review-027-p2-w5.md`; result in `…-result.md`. `feat/027-p2-w5-compute` merged
+  in (1d3768c11; one conflict, `bootstrap/bayan.c`, the feature's side). Branch pushed, not merged.
+- 0 HIGH, 1 MEDIUM, 5 LOW. MEDIUM fixed: the 14 new run cases that place compute workers are `// os: unix`, since
+  Windows panics on a second worker thread (0bd9a69a4, re-recorded in 59f8d2cf4). LOWs in `work/todo.md`.
+- Tests: `run/` 708 passed, 3 pending; touched selectors after the fix pass; `runtime/tests/run.sh` 68 ok;
+  `src/semantics` 500 and `src/emitter` 619 blocks pass (one flaky t29 block, LOW). Not run: `sem/`, Windows, T260.
