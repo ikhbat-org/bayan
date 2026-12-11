@@ -1,0 +1,195 @@
+// Q1229, Q31 (plan docs/plans/2026-12-11-031-list-drop.md): the release of `List` and `Map` storage.
+//
+// A local or `move` parameter that owns a `List`, a `Map` or a struct holding one (through struct fields, at any depth)
+// frees that storage through the value's own allocator when its block ends (any exit: normal, `return`, `break`,
+// `continue`, a failure), through a `.releaseLocal` cleanup; under an arena the release does nothing (`byn_release`).
+// An owner change clears the old owner, so its release finds empty storage: `move x`, `return x` and a bare local in an
+// error payload read `x` and then clear it. Assigning a new value to such a place frees the old value first. What is
+// not released (the old leak stays, nothing is freed twice): `StrBuf` (a `finish()` string may outlive the buffer,
+// revision 0018, Q1380), optionals, unions, tuples, arrays and `Owned<T>` boxes holding one, temporaries never bound to
+// a local, map entries replaced by `m[k] = v`, locals of generators, and locals declared inside a `scope` body (a child
+// may still borrow them when the body's cleanups run, before the scope's exit joins it).
+
+import semantics
+import emitter.ltree
+
+type LdLFiber = ltree.LFiber
+type LdBMove  = semantics.BMove
+type LdBField = semantics.BField
+type LdBIndex = semantics.BIndex
+type LdBTupleElement = semantics.BTupleElement
+
+/// Whether a value of `type` owns `List` or `Map` storage the lowering releases (`ltree.ownsHeap`).
+public bool ldOwnsHeap(Ctx c, for Type type) => ltree.ownsHeap(c, for: type)
+
+/// Whether `local` owns its value for the release: a `let`/`var` local or an owning pattern binding (not one that
+/// borrows its subject), or a `move` parameter; never in a generator or inside a `scope` body.
+bool ldOwnedLocal(Ctx c, through in LCtx l, for LocalId local) {
+    return false if l.generator >= 0 || l.fiberScopes.length > 0
+    let k = c.locals[local].kind
+    return ((k is .letKeyword or .varKeyword or .patternVariable) && !c.locals[local].borrowsSubject)
+        || (c.locals[local].isParameter && c.locals[local].modifier == .moveKeyword)
+}
+
+/// Whether `local` is released at the end of its block.
+bool ldReleases(Ctx c, through in LCtx l, for LocalId local) =>
+    ldOwnedLocal(c, through: in l, for: local) && ldOwnsHeap(c, for: c.locals[local].type)
+
+/// Registers the release of `local` at the end of the innermost block, when it owns `List` or `Map` storage.
+void ldNoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
+    return if !ldReleases(c, through: in l, for: local)
+    l.scopes[l.scopes.length - 1].cleanups.append(.releaseLocal(span, local))
+    l.releases[local] = true
+}
+
+/// Whether a cleanup of the current function releases `local` (so a new owner must clear it).
+bool ldRegistered(in LCtx l, for LocalId local) => l.releases.contains(local)
+
+/// The releases of the function's `move` parameters that own `List` or `Map` storage, at its end.
+void ldNoteParameterDrops(Ctx c, through ref LCtx l, at TextSpan span) uses alloc {
+    for p in c.functions[l.fn].parameters {
+        continue if c.locals[p].modifier != .moveKeyword
+        ldNoteDrop(c, through: ref l, at: span, for: p)
+    }
+}
+
+/// Emits the release of what `local` owns; the helper clears it, so a second release does nothing.
+void ldRelease(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
+    let type = c.locals[local].type
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: LdLFiber { span: span, op: .release, local: local, type: type }))
+}
+
+/// Emits the clearing of `local` without a release: its value has a new owner.
+void ldForget(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
+    let type = c.locals[local].type
+    emit(
+        ref l,
+        for: ltree.addLFiber(ref l.tree, from: LdLFiber { span: span, op: .release, local: local, type: type, early: true }),
+    )
+}
+
+/// `e` without its conversions (`List<T>` to `List<T>?` and the like).
+BExpr ldStrip(in Ctx c, for BExpr e) {
+    var core = e
+    while !ltree.isLowered(core) && semantics.boundKind(core) == .conversion {
+        core = c.bConversions[i64(core & 0xFFFFFFFF)].operand
+    }
+    return core
+}
+
+/// The local `e` reads (conversions aside) when it is one this lowering releases, else -1.
+LocalId ldMovedLocal(Ctx c, through in LCtx l, for BExpr e) {
+    let core = ldStrip(in c, for: e)
+    return -1 if ltree.isLowered(core) || semantics.boundKind(core) != .local
+    let local = c.bLocals[i64(core & 0xFFFFFFFF)].local
+    return -1 if !ldRegistered(in l, for: local)
+    return local
+}
+
+/// `move x` of a local this lowering releases: `x` is read through the move (the debug checker's record of it), held in
+/// a temporary, then cleared so its release does nothing; -1 for another operand.
+BExpr ldLowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan span) uses alloc {
+    return -1 if ltree.isLowered(operand) || semantics.boundKind(operand) != .local
+    let local = c.bLocals[i64(operand & 0xFFFFFFFF)].local
+    return -1 if !ldRegistered(in l, for: local)
+    let read = lowerExpr(ref c, through: ref l, for: operand)
+    let value = spill(ref c, through: ref l, for: semantics.addMove(ref c, from: LdBMove { span: span, operand: read }))
+    ldForget(ref c, through: ref l, at: span, for: local)
+    return value
+}
+
+/// A value that hands a local over without `move` (a returned local, a bare local in an error payload): once `value`
+/// (its lowering) is held, the local is cleared. Returns the value to use.
+BExpr ldHandOver(ref Ctx c, through ref LCtx l, for BExpr source, as BExpr value, at TextSpan span) uses alloc {
+    let local = ldMovedLocal(c, through: in l, for: source)
+    return value if local == -1
+    let held = spill(ref c, through: ref l, for: value)
+    ldForget(ref c, through: ref l, at: span, for: local)
+    return held
+}
+
+/// The lowered place `e` in a form that can be named twice with the same meaning, or -1: locals, `this`, fields and
+/// tuple items of such places, and list or span elements, whose index is held in a temporary unless it is trivial.
+BExpr ldStablePlace(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+    return -1 if ltree.isLowered(e)
+    let i = i64(e & 0xFFFFFFFF)
+    switch semantics.boundKind(e) {
+        case .local:
+            let local = c.bLocals[i].local
+            return -1 if c.locals[local].isParameter && c.locals[local].modifier == .outKeyword
+            return e
+        case .thisRef: return e
+        case .field:
+            let receiver = c.bFields[i].receiver
+            let stable = ldStablePlace(ref c, through: ref l, for: receiver)
+            return -1 if stable == -1
+            return e if stable == receiver
+            return semantics.addField(
+                ref c,
+                from: LdBField { span: c.bFields[i].span, receiver: stable, field: c.bFields[i].field, type: c.bFields[i].type },
+            )
+        case .tupleElement:
+            let receiver = c.bTupleElements[i].receiver
+            let stable = ldStablePlace(ref c, through: ref l, for: receiver)
+            return -1 if stable == -1
+            return e if stable == receiver
+            return semantics.addTupleElement(
+                ref c,
+                from: LdBTupleElement {
+                    span: c.bTupleElements[i].span,
+                    receiver: stable,
+                    index: c.bTupleElements[i].index,
+                    type: c.bTupleElements[i].type,
+                },
+            )
+        case .index:
+            let target = c.bIndexes[i].target
+            return -1 if !(semantics.kindOf(t2Type(in c, through: in l, for: target)) is .list or .span)
+            let stable = ldStablePlace(ref c, through: ref l, for: target)
+            return -1 if stable == -1
+            let index = c.bIndexes[i].index
+            let held = isTrivial(in c, through: in l, for: index) ? index : spill(ref c, through: ref l, for: index)
+            return e if stable == target && held == index
+            return semantics.addIndex(
+                ref c,
+                from: LdBIndex {
+                    span: c.bIndexes[i].span,
+                    target: stable,
+                    index: held,
+                    fromEnd: c.bIndexes[i].fromEnd,
+                    type: c.bIndexes[i].type,
+                },
+            )
+        default: return -1
+    }
+}
+
+/// Before `target = value` (both lowered; `source` is the bound value): a place that owns `List` or `Map` storage
+/// releases its old value. Skipped for `x = x with { … }` and any other `with` (its new value may share the old
+/// storage), for a local that does not own its value, and for a place that cannot be named twice (the old value then
+/// stays allocated, as before). Returns the place to store into: `target`, or the same place with its index held.
+BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr source, at TextSpan span) uses alloc {
+    return target if ltree.isLowered(target) || l.generator >= 0 || l.fiberScopes.length > 0
+    return target if !ldOwnsHeap(c, for: t2Type(in c, through: in l, for: target))
+    let core = ldStrip(in c, for: source)
+    return target if !ltree.isLowered(core) && semantics.boundKind(core) == .withExpr
+    if semantics.boundKind(target) == .local {
+        let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
+        if ldRegistered(in l, for: local) {
+            ldRelease(ref c, through: ref l, at: span, for: local)
+        } else if c.locals[local].isParameter && c.locals[local].modifier == .refKeyword {
+            ldReleasePlace(ref c, through: ref l, at: span, for: target)
+        }
+        return target
+    }
+    let place = ldStablePlace(ref c, through: ref l, for: target)
+    return target if place == -1
+    ldReleasePlace(ref c, through: ref l, at: span, for: place)
+    return place
+}
+
+/// Emits the release of what the place `target` (a lowered lvalue) owns.
+void ldReleasePlace(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr target) uses alloc {
+    let type = t2Type(in c, through: in l, for: target)
+    emit(ref l, for: ltree.addLFiber(ref l.tree, from: LdLFiber { span: span, op: .release, value: target, type: type }))
+}
