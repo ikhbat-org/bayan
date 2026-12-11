@@ -929,7 +929,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   — done when: four workers; fibers woken across workers by a channel, a cancel, a child exit and an `AsyncMutex`
   hand-off each resume on `home`; a mutant that pushes a remote fiber onto the waker's queue fails it; L065's proof
   case — after: T209, T211, T212, T213, T273
-- [ ] T274 Lock and `Arc` contents — files: `src/semantics/region2.byn`, `tests/cases/diag/mutex-content-not-sendable.{byn,diag}`
+- [x] T274 Lock and `Arc` contents — files: `src/semantics/region2.byn`, `tests/cases/diag/mutex-content-not-sendable.{byn,diag}`
   (new) — covers: R16, R18, R18b — done when: `Mutex()` and `AsyncMutex()` of a non-sendable `T` are `NotSendable`,
   `Arc()` of a `T` not sendable and shareable is `NotSendable` or `NotShareable` (P10); `diag/arc-not-shareable` (T282)
   — after: T225, T234, T241, T249
