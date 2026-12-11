@@ -948,10 +948,10 @@ by the revisions; tasks run in the order they appear, not in number order.
   (P13); waiters take the lock in FIFO order under `Io.Simulated` — after: T246
 
 ### `Arc`, `Atomic`, `@threadLocal` (plan P13, P16, P17)
-- [ ] T275 `Arc<T>` runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` (`byn_arc`) — covers: R18b — done
+- [x] T275 `Arc<T>` runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` (`byn_arc`) — covers: R18b — done
   when: P16's block with the atomic count, `share()`, the last drop on any thread; T292 proves the drop race and T282
   the language side — after: T208
-- [ ] T292 `Arc<T>` drop race test — files: `runtime/tests/lock-threads.c` — covers: R18b — done when: threads
+- [x] T292 `Arc<T>` drop race test — files: `runtime/tests/lock-threads.c` — covers: R18b — done when: threads
   holding one `byn_arc` drop their handles together and the block is freed exactly once; `lock-threads.c` keeps
   T273's blocks — after: T275, T273
 - [ ] T291 `Arc<T>` lowering — files: `src/emitter/lowerexpr.byn` — covers: R18b — done when: `Arc(move value)`,
