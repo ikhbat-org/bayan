@@ -159,6 +159,12 @@ static bool bynh_keq_main__MemberKey(const void* a, const void* b);
 static bool bynh_eq_main__MemberKey(bynt_main__MemberKey a, bynt_main__MemberKey b);
 static byn_main_TokenKind* bynh_slot_map_main__MemberKey_main__TokenKind(bynt_map_main__MemberKey_main__TokenKind* m, bynt_main__MemberKey k, byn_main_TokenKind d);
 static byn_main_TokenKind bynh_index_map_main__MemberKey_main__TokenKind(bynt_map_main__MemberKey_main__TokenKind m, bynt_main__MemberKey k, const char* file, int line);
+static void bynh_rel_list_sym(bynt_list_sym* p);
+static void bynh_rel_map_main__MemberKey_main__TokenKind(bynt_map_main__MemberKey_main__TokenKind* p);
+static void bynh_rel_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* p);
+static void bynh_rel_list_map_sym_i32(bynt_list_map_sym_i32* p);
+static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p);
+static void bynh_rel_map_sym_main__TokenKind(bynt_map_sym_main__TokenKind* p);
 
 static byn_str bynh_slice_str(byn_str s, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line) {
     int64_t from, to;
@@ -312,11 +318,62 @@ static byn_main_TokenKind bynh_index_map_main__MemberKey_main__TokenKind(bynt_ma
     return m.vals[i];
 }
 
+static void bynh_rel_list_sym(bynt_list_sym* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_sym){0};
+}
+
+static void bynh_rel_map_main__MemberKey_main__TokenKind(bynt_map_main__MemberKey_main__TokenKind* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_main__MemberKey_main__TokenKind){0};
+}
+
+static void bynh_rel_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_tup2_i32_sym_i32){0};
+}
+
+static void bynh_rel_list_map_sym_i32(bynt_list_map_sym_i32* p) {
+    if (p->ptr) {
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_map_sym_i32(&p->ptr[k]);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_map_sym_i32){0};
+}
+
+static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_sym_i32){0};
+}
+
+static void bynh_rel_map_sym_main__TokenKind(bynt_map_sym_main__TokenKind* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_sym_main__TokenKind){0};
+}
+
 byn_sym byn_main__readName(byn_str p_src, int64_t p_start, int64_t p_end) {
 #line 15 "selfhost-symbol-tables.byn"
     return byn_sym_intern(bynh_slice_str(p_src, (int64_t)p_start, 0, (int64_t)p_end, 0, false, byn_file_0, 15));
 }
-#line 320 "main.c"
+#line 377 "main.c"
 
 int32_t byn_main__resolve(byn_sym p_name, bynt_list_map_sym_i32 p_scopes) {
     int64_t l0_i = {0};
@@ -342,7 +399,7 @@ break_1:;
 #line 24 "selfhost-symbol-tables.byn"
     return ((int32_t)-1);
 }
-#line 346 "main.c"
+#line 403 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_main__TokenKind l0_keywords = {0};
@@ -634,8 +691,20 @@ break_9:;
         byn_w_str(w, byn_strbuf_str(l31_line));
         byn_w_println(w);
     }
+#line 46 "selfhost-symbol-tables.byn"
+    bynh_rel_list_sym(&l12_order);
+#line 45 "selfhost-symbol-tables.byn"
+    bynh_rel_map_main__MemberKey_main__TokenKind(&l11_members);
+#line 44 "selfhost-symbol-tables.byn"
+    bynh_rel_map_tup2_i32_sym_i32(&l10_declared);
+#line 42 "selfhost-symbol-tables.byn"
+    bynh_rel_list_map_sym_i32(&l9_scopes);
+#line 32 "selfhost-symbol-tables.byn"
+    bynh_rel_list_sym(&l3_words);
+#line 28 "selfhost-symbol-tables.byn"
+    bynh_rel_map_sym_main__TokenKind(&l0_keywords);
 }
-#line 639 "main.c"
+#line 708 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

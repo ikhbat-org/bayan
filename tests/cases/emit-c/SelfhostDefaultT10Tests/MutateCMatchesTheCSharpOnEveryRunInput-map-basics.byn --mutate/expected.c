@@ -201,6 +201,12 @@ static bool bynh_keq_bool(const void* a, const void* b);
 static byn_str* bynh_slot_map_bool_str(bynt_map_bool_str* m, bool k, byn_str d);
 static byn_str bynh_index_map_bool_str(bynt_map_bool_str m, bool k, const char* file, int line);
 static void bynh_fmt_main__Inventory(byn_writer* w, bynt_main__Inventory v);
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p);
+static void bynh_rel_main__Inventory(bynt_main__Inventory* p);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
+static void bynh_rel_map_bool_str(bynt_map_bool_str* p);
+static void bynh_rel_map_rune_bool(bynt_map_rune_bool* p);
+static void bynh_rel_map_main__Suit_i32(bynt_map_main__Suit_i32* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -387,6 +393,55 @@ static void bynh_fmt_main__Inventory(byn_writer* w, bynt_main__Inventory v) {
     byn_main__Inventory__formatInto(&v, w);
 }
 
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_i64){0};
+}
+
+static void bynh_rel_main__Inventory(bynt_main__Inventory* p) {
+    bynh_rel_map_str_i64(&p->stock);
+}
+
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
+static void bynh_rel_map_bool_str(bynt_map_bool_str* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_bool_str){0};
+}
+
+static void bynh_rel_map_rune_bool(bynt_map_rune_bool* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_rune_bool){0};
+}
+
+static void bynh_rel_map_main__Suit_i32(bynt_map_main__Suit_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_main__Suit_i32){0};
+}
+
 void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n) {
     int64_t l0_have = {0};
     bynt_opt_i64 t1 = {0};
@@ -406,7 +461,7 @@ void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n)
         }
     }
 }
-#line 410 "main.c"
+#line 465 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_prices = {0};
@@ -745,6 +800,8 @@ break_11:;
         byn_w_i64(w, (int64_t)(l31_total));
         byn_w_println(w);
     }
+#line 65 "map-basics.byn"
+    bynh_rel_map_i64_i64(&l26_seen);
 #line 64 "map-basics.byn"
     byn_context = ctx0;
 #line 63 "map-basics.byn"
@@ -772,8 +829,20 @@ break_11:;
         bynh_fmt_map_str_i64(w, l0_prices);
         byn_w_println(w);
     }
+#line 55 "map-basics.byn"
+    bynh_rel_main__Inventory(&l24_inv);
+#line 49 "map-basics.byn"
+    bynh_rel_map_bool_str(&l22_answers);
+#line 46 "map-basics.byn"
+    bynh_rel_map_rune_bool(&l18_letters);
+#line 43 "map-basics.byn"
+    bynh_rel_map_i64_i64(&l13_squares);
+#line 37 "map-basics.byn"
+    bynh_rel_map_main__Suit_i32(&l7_counts);
+#line 23 "map-basics.byn"
+    bynh_rel_map_str_i64(&l0_prices);
 }
-#line 777 "main.c"
+#line 846 "main.c"
 
 void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_sb) {
 #line 13 "map-basics.byn"
@@ -794,7 +863,7 @@ void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_s
         }
     }
 }
-#line 798 "main.c"
+#line 867 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

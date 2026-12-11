@@ -1,0 +1,23 @@
+// Q1229: a list from an arena is released through the arena (a no-op), which frees everything at its end.
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..50 {
+        using let arena = Arena()
+        provide alloc: arena {
+            let xs = fill(round)
+            var h: List<List<i64>> = []
+            h.append(fill(3))
+            h[0] = fill(4)
+            total += xs.length + h[0].length
+        }
+    }
+    print($"total {total}")
+}

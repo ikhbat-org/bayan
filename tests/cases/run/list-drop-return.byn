@@ -1,0 +1,49 @@
+// mode: debug
+// Q1229: a returned local moves out, also through a conversion to an optional or inside a struct.
+struct Pair {
+    List<i64> left
+    List<i64> right
+}
+
+List<i64> make(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i * 2)
+    }
+    return xs
+}
+
+List<i64>? maybe(i64 n) {
+    return null if n == 0
+    let xs = make(n)
+    return xs
+}
+
+Pair pair(i64 n) {
+    let p = Pair { left: make(n), right: make(n + 1) }
+    return p
+}
+
+Map<i64, List<i64>> table(i64 n) {
+    var m = Map<i64, List<i64>>()
+    m[n] = make(n)
+    return m
+}
+
+i64 lengthOf(i64 n) => make(n).length
+
+void main() {
+    var total: i64 = 0
+    for round in 0..100 {
+        let xs = make(round % 6)
+        total += xs.length
+        if let ys = maybe(round % 3) {
+            total += ys.length
+        }
+        let p = pair(round % 4)
+        total += p.left.length + p.right.length
+        let m = table(round % 5)
+        total += m[round % 5].length + lengthOf(2)
+    }
+    print($"total {total}")
+}

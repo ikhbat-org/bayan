@@ -163,6 +163,10 @@ static void bynh_fmt_map_str_str(byn_writer* w, bynt_map_str_str v);
 static byn_str bynh_index_map_str_str(bynt_map_str_str m, byn_str k, const char* file, int line);
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
 static int32_t* bynh_at_span_i32(bynt_span_i32 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i32(bynt_list_i32* p);
+static void bynh_rel_map_str_str(bynt_map_str_str* p);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
+static void bynh_rel_map_str_i32(bynt_map_str_i32* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -274,6 +278,40 @@ static int32_t* bynh_at_span_i32(bynt_span_i32 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
+}
+
+static void bynh_rel_map_str_str(bynt_map_str_str* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_str){0};
+}
+
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
+static void bynh_rel_map_str_i32(bynt_map_str_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i32){0};
+}
+
 void byn_main__show(bynt_span_i32 p_xs, byn_str p_name) {
     byn_writer l0_sb = {0};
     int32_t l1_x = {0};
@@ -336,7 +374,7 @@ break_1:;
         }
     }
 }
-#line 340 "main.c"
+#line 378 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i32 l0_stock = {0};
@@ -526,8 +564,18 @@ break_2:;
     (*bynh_at_span_i32(l26_s, (int64_t)INT64_C(0), false, byn_file_0, 37)) = ((int32_t)10);
 #line 38 "collection-literals.byn"
     (void)byn_main__show(l26_s, BYN_STR("stack", 5));
+#line 26 "collection-literals.byn"
+    bynh_rel_list_i32(&l12_all);
+#line 24 "collection-literals.byn"
+    bynh_rel_list_i32(&l9_xs);
+#line 18 "collection-literals.byn"
+    bynh_rel_map_str_str(&l6_headers);
+#line 12 "collection-literals.byn"
+    bynh_rel_map_str_i64(&l5_empty);
+#line 8 "collection-literals.byn"
+    bynh_rel_map_str_i32(&l0_stock);
 }
-#line 531 "main.c"
+#line 579 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

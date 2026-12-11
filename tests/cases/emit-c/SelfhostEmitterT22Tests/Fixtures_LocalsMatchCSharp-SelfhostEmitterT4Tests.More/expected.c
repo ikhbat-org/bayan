@@ -19,7 +19,7 @@ gk:
 fromT5: 0:t1@4276 0:t2@4303 0:t3@4329 6:t 0:t4@4360 6:t 0:t5@4417 6:t 6:t 6:t 6:t 0:t6@4497 6:t 0:t7@4567 0:t8@4612
 main:
 uni: 0:a@4704 5:uw@4718 5:uq@4738 0:v@4755 5:ey@4787 0:n@4804 0:b@4827 0:c@4852 5:m@4870
-requires: 1:broken_n@0 1:violations@0 6:t
+requires: 1:broken_n@0 1:violations@0 6:t 6:t
 pay:
 pay2: 6:t
 feeOf: 0:f@466

@@ -84,6 +84,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
+    ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
@@ -153,6 +154,7 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.shieldSlots = 0
     l.generator = -1
     l.resumes = 0
+    l.releases = Map<LocalId, bool>()
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.
@@ -1062,6 +1064,8 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
         case .dropHandle(let span, let local):
             t81Drop(ref c, through: ref l, at: span, for: local)
+        case .releaseLocal(let span, let local):
+            ldRelease(ref c, through: ref l, at: span, for: local)
         case .exitIo(let span, let slot):
             emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot }))
         case .exitScope(let span, let slot):

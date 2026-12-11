@@ -199,6 +199,7 @@ static bynt_opt_main__Planet bynh_from_ordinal_main__Planet(int64_t i);
 static void bynh_fmt_opt_main__Planet(byn_writer* w, bynt_opt_main__Planet v);
 static bynt_opt_main__Planet bynh_parse_main__Planet(byn_str s);
 static void bynh_add_list_main__Token(bynt_list_main__Token* l, byn_main_Token v);
+static void bynh_rel_list_main__Token(bynt_list_main__Token* p);
 
 static bynt_opt_main__Planet bynh_from_ordinal_main__Planet(int64_t i) {
     if (i < 0 || i >= 3) return (bynt_opt_main__Planet){0};
@@ -220,6 +221,13 @@ static void bynh_add_list_main__Token(bynt_list_main__Token* l, byn_main_Token v
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(byn_main_Token), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_main__Token(bynt_list_main__Token* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Token){0};
 }
 
 double byn_main__surfaceGravity(byn_main_Planet p_p) {
@@ -277,7 +285,7 @@ double byn_main__surfaceGravity(byn_main_Planet p_p) {
 #line 20 "data-enums.byn"
     return t8;
 }
-#line 281 "main.c"
+#line 289 "main.c"
 
 byn_str byn_main__climate(byn_main_Planet p_p) {
     byn_str t0 = {0};
@@ -301,7 +309,7 @@ switch_end_1:;
 #line 22 "data-enums.byn"
     return t0;
 }
-#line 305 "main.c"
+#line 313 "main.c"
 
 void byn_main__main(void) {
     byn_main_Planet l0_p = {0};
@@ -585,8 +593,10 @@ break_5:;
         byn_w_i64(w, (int64_t)(l29_total));
         byn_w_println(w);
     }
+#line 50 "data-enums.byn"
+    bynh_rel_list_main__Token(&l28_ops);
 }
-#line 590 "main.c"
+#line 600 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

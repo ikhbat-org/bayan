@@ -112,6 +112,7 @@ static byn_str bynh_hex_encode(bynt_span_u8 bytes);
 static bynt_span_u8 bynh_str_bytes(byn_str s);
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static byn_str bynh_hex_encode(bynt_span_u8 bytes) {
     return byn_hex_encode(bytes.ptr, bytes.len, byn_context);
@@ -129,6 +130,13 @@ static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v) {
 
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l) {
     return (bynt_span_u8){l.ptr, l.len};
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 void byn_main__main(void) {
@@ -161,8 +169,10 @@ void byn_main__main(void) {
     (void)bynh_add_list_u8(&l0_raw, ((uint8_t)255));
 #line 7 "hex-encode.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_hex_encode(bynh_span_list_u8(l0_raw)));
+#line 3 "hex-encode.byn"
+    bynh_rel_list_u8(&l0_raw);
 }
-#line 166 "main.c"
+#line 176 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -72,14 +72,23 @@ bynt_list_i64 byn_main__make(void);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static void bynh_remove_range_list_i64(bynt_list_i64* l, int64_t start, int64_t end, const char* file, int line);
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
 static void bynh_remove_range_list_str(bynt_list_str* l, int64_t start, int64_t end, const char* file, int line);
+static void bynh_rel_list_str(bynt_list_str* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static void bynh_remove_range_list_i64(bynt_list_i64* l, int64_t start, int64_t end, const char* file, int line) {
@@ -98,6 +107,13 @@ static void bynh_remove_range_list_str(bynt_list_str* l, int64_t start, int64_t 
     byn_slice_check(start, end, l->len, file, line);
     if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));
     l->len -= end - start;
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 byn_str byn_main__show(bynt_list_i64 p_xs) {
@@ -151,13 +167,15 @@ break_1:;
 #line 4 "list-remove-range.byn"
     return byn_strbuf_str(t4);
 }
-#line 155 "main.c"
+#line 171 "main.c"
 
 bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 l0_xs = {0};
     int32_t l1_i = {0};
     int32_t t2 = {0};
     int32_t t3 = {0};
+    bynt_list_i64 t4 = {0};
+    bynt_list_i64 t5 = {0};
 #line 8 "list-remove-range.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 9 "list-remove-range.byn"
@@ -181,9 +199,19 @@ bynt_list_i64 byn_main__make(void) {
     }
 break_1:;
 #line 10 "list-remove-range.byn"
-    return l0_xs;
+    t4 = l0_xs;
+#line 10 "list-remove-range.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 10 "list-remove-range.byn"
+    t5 = t4;
+#line 8 "list-remove-range.byn"
+    bynh_rel_list_i64(&l0_xs);
+#line 10 "list-remove-range.byn"
+    return t5;
+#line 8 "list-remove-range.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 187 "main.c"
+#line 215 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_middle = {0};
@@ -337,8 +365,20 @@ break_3:;
         byn_w_str(w, byn_strbuf_str(l10_joined));
         byn_w_println(w);
     }
+#line 36 "list-remove-range.byn"
+    bynh_rel_list_str(&l6_words);
+#line 30 "list-remove-range.byn"
+    bynh_rel_list_i64(&l4_whole);
+#line 25 "list-remove-range.byn"
+    bynh_rel_list_i64(&l3_empty);
+#line 21 "list-remove-range.byn"
+    bynh_rel_list_i64(&l2_suffix);
+#line 17 "list-remove-range.byn"
+    bynh_rel_list_i64(&l1_prefix);
+#line 13 "list-remove-range.byn"
+    bynh_rel_list_i64(&l0_middle);
 }
-#line 342 "main.c"
+#line 382 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

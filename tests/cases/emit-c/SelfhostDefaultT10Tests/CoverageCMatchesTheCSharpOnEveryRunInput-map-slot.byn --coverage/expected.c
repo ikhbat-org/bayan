@@ -140,6 +140,8 @@ static bool bynh_keq_rune(const void* a, const void* b);
 static bynt_main__Tally* bynh_slot_map_rune_main__Tally(bynt_map_rune_main__Tally* m, uint32_t k, bynt_main__Tally d);
 static void bynh_fmt_map_rune_main__Tally(byn_writer* w, bynt_map_rune_main__Tally v);
 static void bynh_fmt_main__Tally(byn_writer* w, bynt_main__Tally v);
+static void bynh_rel_map_rune_main__Tally(bynt_map_rune_main__Tally* p);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -230,13 +232,31 @@ static void bynh_fmt_main__Tally(byn_writer* w, bynt_main__Tally v) {
     byn_main__Tally__formatInto(&v, w);
 }
 
+static void bynh_rel_map_rune_main__Tally(bynt_map_rune_main__Tally* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_rune_main__Tally){0};
+}
+
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
 void byn_main__bump(int64_t* p_n) {
 #line 33 "map-slot.byn"
     (void)byn_cov[0]++;
 #line 33 "map-slot.byn"
     (*p_n) = byn_add_i64((*p_n), INT64_C(100), byn_file_0, 33);
 }
-#line 240 "main.c"
+#line 260 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_words = {0};
@@ -504,8 +524,12 @@ break_5:;
         byn_w_i64(w, (int64_t)(l0_words.h.live));
         byn_w_println(w);
     }
+#line 38 "map-slot.byn"
+    bynh_rel_map_rune_main__Tally(&l15_tallies);
+#line 11 "map-slot.byn"
+    bynh_rel_map_str_i64(&l0_words);
 }
-#line 509 "main.c"
+#line 533 "main.c"
 
 void byn_main__Tally__formatInto(bynt_main__Tally* self, byn_writer* p_sb) {
 #line 6 "map-slot.byn"
@@ -522,7 +546,7 @@ void byn_main__Tally__formatInto(bynt_main__Tally* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 526 "main.c"
+#line 550 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

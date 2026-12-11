@@ -97,11 +97,19 @@ static void byn_cov_start(const char* test) {
 void byn_main__main(void);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
+static void bynh_rel_list_str(bynt_list_str* p);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(byn_str), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 void byn_main__main(void) {
@@ -165,8 +173,10 @@ break_1:;
         byn_w_bool(w, (l5_a == ((int64_t)((int32_t)3))));
         byn_w_println(w);
     }
+#line 1 "untrusted-trust.byn"
+    bynh_rel_list_str(&l0_names);
 }
-#line 170 "main.c"
+#line 180 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

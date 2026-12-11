@@ -122,6 +122,7 @@ int64_t byn_main__total__main__Sq(bynt_list_main__Sq p_xs);
 
 static int64_t bynh_vt_main__Sq_main__IShape_area(void* self);
 static void bynh_add_list_main__Sq(bynt_list_main__Sq* l, bynt_main__Sq v);
+static void bynh_rel_list_main__Sq(bynt_list_main__Sq* p);
 
 static const struct byn_vt_main__IShape bynh_vtab_main__Sq_main__IShape = { bynh_vt_main__Sq_main__IShape_area };
 
@@ -133,6 +134,13 @@ static void bynh_add_list_main__Sq(bynt_list_main__Sq* l, bynt_main__Sq v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_main__Sq), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_main__Sq(bynt_list_main__Sq* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Sq){0};
 }
 
 int64_t byn_main__totalDyn(bynt_list_main__Sq p_xs) {
@@ -192,7 +200,7 @@ break_1:;
 #line 24 "for-dyn-ref-list.byn"
     return (byn_mutant_is(5) ? ((int64_t){0}) : l0_sum);
 }
-#line 196 "main.c"
+#line 204 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Sq l0_xs = {0};
@@ -215,14 +223,16 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(byn_main__totalDyn(l0_xs)));
         byn_w_println(w);
     }
+#line 27 "for-dyn-ref-list.byn"
+    bynh_rel_list_main__Sq(&l0_xs);
 }
-#line 220 "main.c"
+#line 230 "main.c"
 
 int64_t byn_main__Sq__area(bynt_main__Sq* self) {
 #line 8 "for-dyn-ref-list.byn"
     return (byn_mutant_is(6) ? byn_div_i64((*self).s, (*self).s, byn_file_0, 8) : byn_mul_i64((*self).s, (*self).s, byn_file_0, 8));
 }
-#line 226 "main.c"
+#line 236 "main.c"
 
 int64_t byn_main__total__main__Sq(bynt_list_main__Sq p_xs) {
     int64_t l0_sum = {0};
@@ -278,7 +288,7 @@ break_1:;
 #line 16 "for-dyn-ref-list.byn"
     return (byn_mutant_is(11) ? ((int64_t){0}) : l0_sum);
 }
-#line 282 "main.c"
+#line 292 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

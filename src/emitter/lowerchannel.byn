@@ -124,6 +124,7 @@ void t81NoteBindingDrops(ref Ctx c, through ref LCtx l, for BPattern p) uses all
     }
     if bound != -1 && !c.locals[bound].borrowsSubject {
         t81NoteDrop(c, through: ref l, at: semantics.nodeSpan(c, for: p), for: bound)
+        ldNoteDrop(c, through: ref l, at: semantics.nodeSpan(c, for: p), for: bound)
     }
     for sub in subs {
         t81NoteBindingDrops(ref c, through: ref l, for: sub)
