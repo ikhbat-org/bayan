@@ -957,7 +957,7 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [x] T291 `Arc<T>` lowering — files: `src/emitter/lowerexpr.byn` — covers: R18b — done when: `Arc(move value)`,
   `share()` and drop lower to T275's calls; the content stored through T246's helper; T282 proves it — after: T246,
   T249, T274, T275
-- [ ] T276 `Atomic<T>` runtime and lowering — files: `runtime/bayan-rt.c`, `src/emitter/lowerexpr.byn` — covers:
+- [x] T276 `Atomic<T>` runtime and lowering — files: `runtime/bayan-rt.c`, `src/emitter/lowerexpr.byn` — covers:
   R18b — done when: P16's members, sequentially consistent, with `__atomic` builtins and `Interlocked*` on Windows;
   T282 proves it — after: T250, T208
 - [ ] T282 `Arc` and `Atomic` cases — files: `tests/cases/run/arc-shared-read.{byn,stdout}`,
