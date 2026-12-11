@@ -859,10 +859,10 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/diag/compute-borrow-not-shareable.{byn,diag}`, `tests/cases/diag/compute-result-not-sendable.{byn,diag}`,
   `tests/cases/diag/compute-ref-argument.{byn,diag}` (new), the `NotShareable` page (new), and the
   `ComputeRefArgument` page (new) — covers: R16, R17, R14 — done when: recorded — after: T234 — lands with: T234
-- [ ] T236 Compute pool — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R17 — done when: the pool,
+- [x] T236 Compute pool — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R17 — done when: the pool,
   `byn_scope_spawn_compute`, placement on compute workers, end messages carrying the arena, the pool stopped by
   `byn_worker_stop`; T295 proves a compute child — after: T209, T211, T267
-- [ ] T295 Compute child runtime test — files: `runtime/tests/fiber-scope.c` — covers: R17 — done when: the file is
+- [x] T295 Compute child runtime test — files: `runtime/tests/fiber-scope.c` — covers: R17 — done when: the file is
   extended with a compute child that ends, is cancelled, and fails — after: T236
 - [ ] T235 `.compute` lowering — files: `src/emitter/lowerfiber.byn` (`t56LowerSpawn`, line 174; `t56LowerScope`, line
   104) — covers: R17 — done when: P6: arguments relocated into the child arena at spawn, result and payload relocated
