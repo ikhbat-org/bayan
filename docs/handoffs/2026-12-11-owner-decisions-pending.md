@@ -28,4 +28,6 @@ library with callback tables shows up; reject (a). Adds: the refusal must also c
 ## 2. Lawh breaks (b)–(e): program state, `@cLayout` pointers, output at C `exit()`, try/catch
 
 Design doc runs in ccc from `docs/handoffs/2026-12-11-2100-ccc-ffi-state-pointers.md`; its options land here with
-Neon's view once it is collected.
+Neon's view once it is collected. Lawh (board, 2026-12-11): (b) or (c) blocks its P6 live-resize redraw, since a
+`drawRect:` IMP gets only `self` and cannot reach the app's node tree; any one of a module-level mutable, a context
+pointer a callback turns back into a Bayān value, or a closure-to-IMP trampoline unblocks it.
