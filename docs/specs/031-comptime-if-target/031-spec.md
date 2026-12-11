@@ -156,7 +156,7 @@ Codes are assigned at implementation, in 2000–3999 (semantics) or 1000–1999 
 | D4 `TargetVariantMismatch` | error | namesakes in disjoint branches that differ in kind or signature, pointing at both (R6) |
 | D5 `BranchNeverTaken` | warning | a branch whose set is empty (`Target.os is .wasi and Target.arch is .x64`; an inner branch excluded by its outer one) (R4) |
 | D6 `LinkNeverApplies` | error | `@link(…, os: X)` inside a branch whose set has no target with OS `X` (R9) |
-| D7 `ComptimeIfPlacement` | error (parser) | `comptime if` in a type body, around `import`, as a postfix modifier or an expression; `comptime unless`; `comptime if let`; `else comptime if` (with fix) (R1, R2) |
+| D7 `ComptimeIfPlacement` | error (parser) | `comptime if` in a type body, in a parameter list, around `import`, as a postfix modifier or an expression; `comptime unless`; `comptime if let`; `else comptime if` (with fix) (R1, R2) |
 | D8 `NoBuildTarget` | error | a build on a host with no Bayān target of a program that has a `comptime if` (R12) |
 
 ## Law candidates
