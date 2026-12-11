@@ -41,14 +41,22 @@ struct T243Walk {
 /// P15 for `fn`: reports each `Mutex` guard alive at a suspend point.
 void checkHeldAcross(ref Ctx c, for FuncId fn) uses alloc {
     return if c.functions[fn].file == -1 || c.functions[fn].body == -1
-    return if !t243MayLock(ref c, for: c.functions[fn].body)
+    return if !t243MayLock(ref c, for: fn)
     var w = T243Walk { fn: fn, file: c.functions[fn].file }
+    // A guard received as a parameter is held from the start.
+    for p in copyIds(in c.functions[fn].parameters) {
+        w.alive.append(p) if t243HoldsGuard(ref c, for: c.locals[p].type)
+    }
     t243Walk(ref c, by: ref w, for: c.functions[fn].body)
 }
 
-/// Whether `body` calls `Mutex.lock` or declares a local that holds a guard: most bodies do neither, and skip the walk.
-bool t243MayLock(ref Ctx c, for BStmt body) uses alloc {
-    for node in descendants(in c, for: body) {
+/// Whether `fn` takes a guard parameter, calls `Mutex.lock` or declares a local that holds a guard: most bodies do
+/// none, and skip the walk.
+bool t243MayLock(ref Ctx c, for FuncId fn) uses alloc {
+    for p in copyIds(in c.functions[fn].parameters) {
+        return true if t243HoldsGuard(ref c, for: c.locals[p].type)
+    }
+    for node in descendants(in c, for: c.functions[fn].body) {
         if boundKind(node) == .call && c.functions[c.bCalls[boundIndex(node)].function].builtin == .mutexLock {
             return true
         }
