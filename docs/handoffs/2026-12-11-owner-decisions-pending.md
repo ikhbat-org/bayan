@@ -121,3 +121,9 @@ Still failing after any pick: UNRESOLVED renameat/unlinkat on directory fds (a t
 **Recommended:** (b), plus a task to stop the project-root walk at the checkout instead of (c).
 
 **Your call:** (a) / (b) / (c) / (b) + root-walk task.
+
+## Answered 2026-12-11
+
+- PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.
+- `core.bare`: set to false on the main checkout (done).
+- "the current pr also has some things that are broken": the cancelled release dry run on PR #17; the CI changes (compile once per OS, nightly fix + alert, PR result cache, unchain + local preflight) follow.
