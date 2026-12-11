@@ -3092,7 +3092,7 @@ model test "cart behaves like a list" {
       return x
   }
   ```
-- Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (not in 0.5: `fuzz` and `model test` declarations).
+- **`fuzz "name" (string s) { … }`** runs generated inputs, the same every run; each input is saved before it runs, in a child of the test program, so a crash is reported with its input, and a failing input is minimized. Another parameter list is BYN2875; `@cases` or `@pairwise` on it is BYN2874. Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (partial in 0.5: the first failing and the smallest input are kept in the block's `Test.tempDir()` directory and printed, not saved into `testdata/fuzz/<test>/`, and no saved corpus is run, Q1372). (not in 0.5: `model test` declarations)
 - `bayan test --explore` enumerates interleavings for small concurrent tests; `--sanitize` builds with ASan/UBSan.
 - `snapshot(x)` with `bayan test --update`. `Io.Recording` / `Io.Replay` capture and replay traffic (untrusted fields redacted).
 - CI gates live in `package.byn` (§19.2); diff coverage is preferred over global coverage.
