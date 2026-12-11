@@ -155,6 +155,36 @@ print($"{count(xs)}")</code></pre>
 </figure>
 <p>See <a href="ref-memory.html#ownership">Memory model</a> for what moving does to the original.</p>
 
+<h2 id="order">Arguments run left to right</h2>
+<p>A call's arguments take effect left to right, the receiver first. An argument that lends a place (by <code>ref</code>, or by value with a <code>string</code>, <code>List</code>, <code>Map</code>, <code>StrBuf</code>, optional, or a struct holding one) may not be changed by a later argument of the same call:</p>
+<pre><code class="byn">void greet(string guest, by string host) {
+    print($"{host} greets {guest}")
+}
+
+string rename(ref string name) {
+    name = "Bilal"
+    return "Aisha"
+}
+
+void main() {
+    var guest = "Khadija"
+    greet(guest, by: rename(ref guest))
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3004:</span> `guest` is modified while `guest` still borrows it
+<span class="gut">  --&gt;</span> argorder.byn:12:33
+
+<span class="gut">  12 │</span>     greet(guest, by: rename(ref guest))
+<span class="gut">     │</span>                                 ^^^^^ `guest` is still passed to `greet`
+<span class="gut">     │</span>
+<span class="gut">  help: store the argument that changes `guest` in a local before the call</span>
+
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN3004</span></pre>
+<figcaption>Real output from the compiler.</figcaption>
+</figure>
+<p>Store the changing argument in a local first: <code>let host = rename(ref guest)</code>, then <code>greet(guest, by: host)</code>. The reverse order, <code>f(ref c, by: g(ref c))</code>, stays legal, and a method call whose argument changes its receiver (<code>b.m(ref b)</code>, BYN3005) follows the same rule.</p>
+
 <h2 id="out">out parameters</h2>
 <p>An <code>out</code> parameter hands a value back through the argument; the call writes <code>out</code> before the variable, after its particle. It is a required parameter, so it takes a particle unless it is the object. Prefer an optional or a tuple: <code>out</code> is for interop. <code>in</code> is accepted, ignored, and removed by the formatter.</p>
 <example name="param-out"/>

@@ -1,0 +1,13 @@
+string? seat(string guest) {
+    return guest == "Aisha" ? "table 1" : null
+}
+
+void main() {
+    for guest in ["Aisha", "Bilal"] {
+        if let place = seat(guest) {
+            print($"{guest}: {place}")
+        } else {
+            print($"{guest}: no seat yet")
+        }
+    }
+}

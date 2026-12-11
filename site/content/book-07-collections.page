@@ -264,6 +264,12 @@ template: docs
 </ol>
 <p>The report ends with a blank line: the last row ends in <code>\n</code> and <code>print</code> adds another.</p>
 
+<h2 id="generators">Make your own sequence: <code>yield</code></h2>
+<p>A function declared to return <code>Seq&lt;T&gt;</code> whose body holds <code>yield e</code> is a <em>generator</em>. Calling it runs nothing; each step of a <code>for</code> loop runs the body to the next <code>yield</code>:</p>
+<example name="book-07-generator"/>
+<p>By hand, <code>moveNext()</code> runs to the next item and returns <code>false</code> at the end, and <code>current</code> is the last item. The compiler turns the function into a struct that holds its locals, so a generator allocates nothing. A bare <code>return</code> ends the sequence.</p>
+<p>In this first version a generator is a free or <code>static</code> function, not generic, with plain by-value parameters. It cannot fail, has no <code>defer</code> or <code>using</code>, and yields items that need no cleanup and borrow nothing, so <code>Seq&lt;string&gt;</code> is refused (BYN2845). <code>Seq&lt;T&gt;</code> is only a return type: a parameter, field or annotated local of that type is BYN2850, and <code>var g = evens(3)</code> infers it. <code>yield</code> is not how a task lets others run; that is <code>Fiber.yieldNow()</code> (<a href="book-17-concurrency.html">chapter 17</a>).</p>
+
 <h2 id="planned">What is planned</h2>
 <note>Planned: not in the compiler yet. The specification lists these and the compiler rejects them today: <code>first</code>, <code>last</code>, <code>contains</code>, <code>indexOf</code>, <code>hasItems</code>, <code>removeFirst()</code>, <code>reverse()</code>, <code>sorted()</code>, <code>prepend</code> and <code>insert</code> on lists; <code>Set&lt;T&gt;</code> and <code>Deque&lt;T&gt;</code>; and every member taking a lambda (<code>where</code>, <code>select</code>, <code>any</code>, <code>all</code>, <code>removeWhere</code>, <code>sort(by)</code>). It also gives <code>removeLast()</code> the type <code>T?</code>; today it returns <code>T</code> and panics on an empty list.</note>
 <p>Write the loop yourself today, as the <a href="cookbook-collections.html">collections cookbook</a> shows. Trying one of these gives:</p>
