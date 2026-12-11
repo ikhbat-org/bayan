@@ -1037,8 +1037,15 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         }
     }
     let stored = t41BuiltinStore(member)
+    var store = stored != -1 && stored < args.length
+    // `appendAll` copies the elements: plain ones borrow nothing, so the source may die before the list.
+    if store && member == .listAppendAll {
+        let listType = exprType(in c, for: receiverExpr)
+        var seen = List<Type>()
+        store = kindOf(listType) != .list || mayBorrow(ref c, for: c.listTypes[typeIndex(listType)], by: ref seen)
+    }
     // coverage-exempt: Q746
-    if stored != -1 && stored < args.length {
+    if store {
         storeIntoBorrow(
             ref r,
             through: ref c,
