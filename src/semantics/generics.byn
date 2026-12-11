@@ -244,6 +244,8 @@ void bindAll(ref Ctx c) {
                 }
                 analyzeFlow(ref c, for: fn)
                 t42AnalyzeRegions(ref c, for: fn)
+                // Spec 027 P15 (T243): after `analyzeEffects`, so `callSuspends` is valid.
+                checkHeldAcross(ref c, for: fn)
                 lintSpanParameter(ref c, for: fn)
                 // coverage-exempt: Q746
             } else if hasBody && c.functions[fn].iface != -1 && !c.functions[fn].isAbstract {
