@@ -1318,6 +1318,51 @@ extern int64_t byn_test_index;
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
+/* ── Property tests (spec §20) ───────────────────────────────────────────── */
+
+/* `--property <index> <value>…`: the program runs one case of the property at test index `index`, its parameters the `n` decimal
+   `values` (byn_property_arg); `main` then runs the block as under `--test <index>`. Panics on a value that is not a decimal i64. */
+void byn_property_case(int n, const char* const* values);
+/* Whether this process runs one case (`--property`), so the block's body runs instead of its generated cases. */
+bool byn_property_replaying(void);
+/* The value of parameter `index` of the case being run; panics when there is none. */
+int64_t byn_property_arg(int64_t index);
+/* Runs the generated cases of the property at test index `index` with `n` parameters, parameter k from lo[k] through hi[k] and named
+   names[k], each case a child of this program (`<self> --property <index> <value>…`, its output dropped), and returns true when
+   every case passes. The cases are the same every run: first every parameter at its origin (0, or the bound nearest it), then at
+   its lowest, then at its highest value, then BYN_PROPERTY_CASES - 3 drawn from a generator seeded by the FNV-1a hash of `title`,
+   case k within 2^(k-3) of the origin until that covers the bounds. A case fails when its child exits other than 0 or is ended by
+   a signal. On the first failure the case is shrunk: each parameter in turn, and again until none moves, takes the value closest
+   to its origin that still fails (at most BYN_PROPERTY_SHRINKS more runs). Then it prints which case failed and the smallest
+   failing case, keeps that case as the one to run, and returns false: `main` runs the block's body on it, so the block fails with
+   that case's own output. Panics when a child cannot be started. */
+#define BYN_PROPERTY_CASES 100
+#define BYN_PROPERTY_SHRINKS 1000
+bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64_t* hi, const char* const* names, const char* title);
+/* After the block's body ran on the smallest failing case without failing (a flaky property): prints so and returns true, which
+   fails the block; false otherwise. */
+bool byn_property_rerun_passed(void);
+
+/* `--fuzz <index> <file>`: the program runs one input of the `fuzz` test at test index `index`, read from `path` (byn_fuzz_input);
+   `main` then runs the block as under `--test <index>`. Panics when the file cannot be read or is not UTF-8. */
+void byn_fuzz_case(const char* path);
+/* The input being run; panics when there is none. The bytes live until the process ends. */
+byn_str byn_fuzz_input(void);
+/* Runs the generated inputs of the `fuzz` test at test index `index`, each a child of this program (`<self> --fuzz <index> <file>`,
+   its output dropped), and returns true when every input passes. Each input is written to `<dir>fuzz-input` before its child
+   starts, `<dir>` the block's `Test.tempDir()` directory (`tmp/test-<run id>-<index>/`) in a `bayan test` run, else
+   `tmp/fuzz-<pid>/`. The inputs are the same every run: the empty string, then BYN_FUZZ_INPUTS - 1 UTF-8 strings drawn from a
+   generator seeded by the FNV-1a hash of `title`, input k at most min(256, 1 + k / 2) code points of ASCII, the separators and
+   escapes of common formats, NUL and other controls, and two-, three- and four-byte code points. An input fails when its child
+   exits other than 0 or is ended by a signal. The first failing input is kept as `<dir>fuzz-first`, then minimized: runs of
+   code points are removed, halves first, while it still fails (at most BYN_FUZZ_RUNS more runs), and the result is kept as
+   `<dir>fuzz-smallest`. Then it prints both, escaped, keeps the smallest as the input to run, and returns false: `main` runs the
+   block's body on it, so the block fails with that input's own output. Panics when a child cannot be started or an input
+   cannot be written. */
+#define BYN_FUZZ_INPUTS 500
+#define BYN_FUZZ_RUNS 1000
+bool byn_fuzz_check(int64_t index, const char* title);
+
 /* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
 
 /* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
@@ -8182,6 +8227,359 @@ bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32
     if (r != 0) return false;
     if (code) *code = out.exit_code;
     return true;
+}
+
+/* ── Property tests (spec §20) ─────────────────────────────────────────── */
+
+#define BYN_PROPERTY_MAX_ARGS 64
+static int64_t byn_property_values[BYN_PROPERTY_MAX_ARGS];
+static int64_t byn_property_count = -1;
+static bool byn_property_child = false;
+static bool byn_property_rerun = false;
+/* `fuzz` (spec §20): the input being run, from `--fuzz` or the smallest failing one. */
+static uint8_t* byn_fuzz_bytes = NULL;
+static int64_t byn_fuzz_len = 0;
+
+/* A decimal i64 (an optional `-`, then digits) into *out; false on anything else or overflow. */
+static bool byn_property_parse(const char* s, int64_t* out) {
+    bool neg = *s == '-';
+    if (neg) s++;
+    if (*s == 0) return false;
+    uint64_t v = 0;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9') return false;
+        uint64_t d = (uint64_t)(*s - '0');
+        if (v > (UINT64_MAX - d) / 10) return false;
+        v = v * 10 + d;
+    }
+    if (neg ? v > (uint64_t)INT64_MAX + 1 : v > (uint64_t)INT64_MAX) return false;
+    *out = neg ? (int64_t)(0 - v) : (int64_t)v;
+    return true;
+}
+
+void byn_property_case(int n, const char* const* values) {
+    if (n < 0 || n > BYN_PROPERTY_MAX_ARGS) byn_panic("--property: too many values", NULL, 0);
+    for (int i = 0; i < n; i++)
+        if (!byn_property_parse(values[i], &byn_property_values[i])) byn_panic("--property: a value is not a decimal i64", NULL, 0);
+    byn_property_count = n;
+    byn_property_child = true;
+}
+
+bool byn_property_replaying(void) { return byn_property_child; }
+
+int64_t byn_property_arg(int64_t index) {
+    if (index < 0 || index >= byn_property_count) byn_panic("a property's parameter has no generated value", NULL, 0);
+    return byn_property_values[index];
+}
+
+/* splitmix64: the next value of `*state`. */
+static uint64_t byn_property_next(uint64_t* state) {
+    uint64_t z = (*state += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+/* 0 when lo <= 0 <= hi, else the bound nearest 0. */
+static int64_t byn_property_origin(int64_t lo, int64_t hi) { return lo > 0 ? lo : hi < 0 ? hi : 0; }
+
+/* `origin` moved `by` (a distance, as unsigned) toward `up` or down, or null (false) when that leaves [lo, hi]. */
+static bool byn_property_move(int64_t origin, uint64_t by, bool up, int64_t lo, int64_t hi, int64_t* out) {
+    uint64_t room = up ? (uint64_t)hi - (uint64_t)origin : (uint64_t)origin - (uint64_t)lo;
+    if (by > room) return false;
+    *out = (int64_t)(up ? (uint64_t)origin + by : (uint64_t)origin - by);
+    return true;
+}
+
+/* Whether case `values` of the property at test index `index` fails: its child exits other than 0 or is ended by a signal. */
+static bool byn_property_fails(byn_str self, int64_t index, int64_t n, const int64_t* values) {
+    char text[BYN_PROPERTY_MAX_ARGS + 2][24];
+    byn_str args[BYN_PROPERTY_MAX_ARGS + 2];
+    args[0] = (byn_str){(const uint8_t*)"--property", 10};
+    snprintf(text[1], sizeof text[1], "%lld", (long long)index);
+    args[1] = (byn_str){(const uint8_t*)text[1], (int64_t)strlen(text[1])};
+    for (int64_t k = 0; k < n; k++) {
+        snprintf(text[k + 2], sizeof text[k + 2], "%lld", (long long)values[k]);
+        args[k + 2] = (byn_str){(const uint8_t*)text[k + 2], (int64_t)strlen(text[k + 2])};
+    }
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(self, args, n + 2, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r == BYN_IO_SIGNALED) return true;
+    if (r != 0) byn_panic("cannot run a case of the property: the test program did not start", NULL, 0);
+    return out.exit_code != 0;
+}
+
+static void byn_property_print(int64_t n, const int64_t* values, const char* const* names) {
+    printf("(");
+    for (int64_t k = 0; k < n; k++) printf("%s%s: %lld", k > 0 ? ", " : "", names[k], (long long)values[k]);
+    printf(")");
+}
+
+bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64_t* hi, const char* const* names, const char* title) {
+    if (n < 1 || n > BYN_PROPERTY_MAX_ARGS) byn_panic("a property takes 1 to 64 parameters", NULL, 0);
+    byn_str self;
+    if (!byn_rt_executable_path(&self, &byn_general)) byn_panic("cannot run a case of the property: no path to the test program", NULL, 0);
+    uint64_t seed = 0xCBF29CE484222325ull;
+    for (const unsigned char* p = (const unsigned char*)title; *p; p++) seed = (seed ^ *p) * 0x100000001B3ull;
+    uint64_t state = seed;
+    int64_t values[BYN_PROPERTY_MAX_ARGS];
+    int64_t failed = -1;
+    for (int64_t c = 0; c < BYN_PROPERTY_CASES && failed < 0; c++) {
+        for (int64_t k = 0; k < n; k++) {
+            int64_t origin = byn_property_origin(lo[k], hi[k]);
+            if (c == 0) values[k] = origin;
+            else if (c == 1) values[k] = lo[k];
+            else if (c == 2) values[k] = hi[k];
+            else {
+                uint64_t r = byn_property_next(&state);
+                bool up = (byn_property_next(&state) & 1) != 0;
+                uint64_t by = c - 3 >= 63 ? r : r % ((1ull << (c - 3)) + 1);
+                if (!byn_property_move(origin, by, up, lo[k], hi[k], &values[k])
+                    && !byn_property_move(origin, by, !up, lo[k], hi[k], &values[k])) {
+                    /* `by` overshoots both ways: a value anywhere within the bounds */
+                    uint64_t span = (uint64_t)hi[k] - (uint64_t)lo[k];
+                    values[k] = (int64_t)((uint64_t)lo[k] + (span == UINT64_MAX ? r : r % (span + 1)));
+                }
+            }
+        }
+        if (byn_property_fails(self, index, n, values)) failed = c;
+    }
+    if (failed < 0) {
+        byn_release(&byn_general, (void*)self.ptr);
+        return true;
+    }
+    int64_t first[BYN_PROPERTY_MAX_ARGS];
+    for (int64_t k = 0; k < n; k++) first[k] = values[k];
+    int64_t runs = 0;
+    int64_t shrinks = 0;
+    bool moved = true;
+    while (moved && runs < BYN_PROPERTY_SHRINKS) {
+        moved = false;
+        for (int64_t k = 0; k < n && runs < BYN_PROPERTY_SHRINKS; k++) {
+            int64_t origin = byn_property_origin(lo[k], hi[k]);
+            /* the distance to the origin, then each candidate nearer it, the nearest first: origin, half way, three quarters, … */
+            bool again = true;
+            while (again && runs < BYN_PROPERTY_SHRINKS) {
+                again = false;
+                int64_t v = values[k];
+                bool up = v >= origin;
+                uint64_t dist = up ? (uint64_t)v - (uint64_t)origin : (uint64_t)origin - (uint64_t)v;
+                for (uint64_t step = dist; step > 0 && runs < BYN_PROPERTY_SHRINKS; step /= 2) {
+                    int64_t candidate;
+                    (void)byn_property_move(origin, dist - step, up, lo[k], hi[k], &candidate);
+                    values[k] = candidate;
+                    runs++;
+                    if (byn_property_fails(self, index, n, values)) {
+                        shrinks++;
+                        moved = true;
+                        again = candidate != origin;
+                        break;
+                    }
+                    values[k] = v;
+                }
+            }
+        }
+    }
+    byn_release(&byn_general, (void*)self.ptr);
+    byn_stdout_flush();
+    printf("property failed on generated case %lld of %d ", (long long)failed + 1, BYN_PROPERTY_CASES);
+    byn_property_print(n, first, names);
+    printf("\nsmallest failing case, after %lld shrink%s: ", (long long)shrinks, shrinks == 1 ? "" : "s");
+    byn_property_print(n, values, names);
+    printf("\n");
+    fflush(stdout);
+    for (int64_t k = 0; k < n; k++) byn_property_values[k] = values[k];
+    byn_property_count = n;
+    byn_property_rerun = true;
+    return false;
+}
+
+bool byn_property_rerun_passed(void) {
+    if (!byn_property_rerun) return false;
+    byn_stdout_flush();
+    printf("the smallest failing case passed when run again: the %s depends on more than its %s\n",
+           byn_fuzz_bytes ? "fuzz test" : "property", byn_fuzz_bytes ? "input" : "parameters");
+    fflush(stdout);
+    return true;
+}
+
+
+void byn_fuzz_case(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) byn_panic("--fuzz: cannot read the input file", NULL, 0);
+    int64_t cap = 256;
+    int64_t len = 0;
+    uint8_t* bytes = (uint8_t*)malloc((size_t)cap);
+    if (!bytes) byn_panic("out of memory", NULL, 0);
+    for (;;) {
+        if (len == cap) {
+            cap *= 2;
+            uint8_t* grown = (uint8_t*)realloc(bytes, (size_t)cap);
+            if (!grown) byn_panic("out of memory", NULL, 0);
+            bytes = grown;
+        }
+        size_t got = fread(bytes + len, 1, (size_t)(cap - len), f);
+        if (got == 0) break;
+        len += (int64_t)got;
+    }
+    bool failed = ferror(f) != 0;
+    fclose(f);
+    if (failed) byn_panic("--fuzz: cannot read the input file", NULL, 0);
+    if (!byn_utf8_valid(bytes, len)) byn_panic("--fuzz: the input is not UTF-8", NULL, 0);
+    byn_fuzz_bytes = bytes;
+    byn_fuzz_len = len;
+    byn_property_child = true;
+}
+
+byn_str byn_fuzz_input(void) {
+    if (!byn_fuzz_bytes) byn_panic("a fuzz test's parameter has no input", NULL, 0);
+    return (byn_str){byn_fuzz_bytes, byn_fuzz_len};
+}
+
+/* The pieces inputs are drawn from: ASCII letters and digits are drawn apart; these are the rest. */
+static const char* const byn_fuzz_pieces[] = {
+    " ", "\n", "\r", "\t", "\"", "'", "\\", "{", "}", "[", "]", "(", ")", ",", ":", ";", "=", "-", "+", ".", "/", "#", "%", "$",
+    "<", ">", "&", "0", "-1", "\x00", "\x01", "\x1b", "\x7f", "\xc3\xa9", "\xd9\x85", "\xe2\x82\xac", "\xef\xbb\xbf",
+    "\xe2\x80\x8f", "\xf0\x9f\x98\x80",
+};
+
+/* Writes `n` bytes to `path`, replacing it; panics when it cannot. */
+static void byn_fuzz_write(const char* path, const uint8_t* p, int64_t n) {
+    FILE* f = fopen(path, "wb");
+    bool ok = f != NULL && (n == 0 || fwrite(p, 1, (size_t)n, f) == (size_t)n);
+    if (f && fclose(f) != 0) ok = false;
+    if (!ok) byn_panic("cannot write a fuzz input", NULL, 0);
+}
+
+/* Whether input `p` (`n` bytes) of the `fuzz` test at test index `index` fails; written to `path` first. */
+static bool byn_fuzz_fails(byn_str self, int64_t index, const char* path, const uint8_t* p, int64_t n) {
+    byn_fuzz_write(path, p, n);
+    char text[24];
+    snprintf(text, sizeof text, "%lld", (long long)index);
+    byn_str args[3] = {
+        {(const uint8_t*)"--fuzz", 6}, {(const uint8_t*)text, (int64_t)strlen(text)}, {(const uint8_t*)path, (int64_t)strlen(path)}};
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(self, args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r == BYN_IO_SIGNALED) return true;
+    if (r != 0) byn_panic("cannot run an input of the fuzz test: the test program did not start", NULL, 0);
+    return out.exit_code != 0;
+}
+
+/* `p` (`n` bytes) as a quoted string: `"` and `\` escaped, `\n`, `\r`, `\t`, other controls as `\u{h}`; other code points kept. */
+static void byn_fuzz_print(const uint8_t* p, int64_t n) {
+    putchar('"');
+    for (int64_t i = 0; i < n; i++) {
+        uint8_t b = p[i];
+        if (b == '"' || b == '\\') printf("\\%c", b);
+        else if (b == '\n') printf("\\n");
+        else if (b == '\r') printf("\\r");
+        else if (b == '\t') printf("\\t");
+        else if (b < 0x20 || b == 0x7f) printf("\\u{%x}", b);
+        else putchar(b);
+    }
+    putchar('"');
+}
+
+/* The length of the code point starting with byte `b` of valid UTF-8. */
+static int64_t byn_fuzz_rune_len(uint8_t b) { return b < 0x80 ? 1 : b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4; }
+
+bool byn_fuzz_check(int64_t index, const char* title) {
+    byn_str self;
+    if (!byn_rt_executable_path(&self, &byn_general)) byn_panic("cannot run an input of the fuzz test: no path to the test program", NULL, 0);
+    char dir[96];
+    const char* id = getenv("BAYAN_TEST_RUN_ID");
+    size_t idn = id ? strlen(id) : 0;
+    bool digits = idn > 0 && idn <= 32;
+    for (size_t i = 0; digits && i < idn; i++) digits = id[i] >= '0' && id[i] <= '9';
+    int dn = digits ? snprintf(dir, sizeof dir, "tmp/test-%s-%lld/", id, (long long)index)
+                    : snprintf(dir, sizeof dir, "tmp/fuzz-%lld/", (long long)byn_rt_process_id());
+    if (byn_io_create_directory((byn_str){(const uint8_t*)dir, dn}) != 0) byn_panic("cannot create the directory for fuzz inputs", NULL, 0);
+    char path[128];
+    snprintf(path, sizeof path, "%sfuzz-input", dir);
+    uint64_t state = 0xCBF29CE484222325ull;
+    for (const unsigned char* p = (const unsigned char*)title; *p; p++) state = (state ^ *p) * 0x100000001B3ull;
+    enum { BYN_FUZZ_MAX = 256 * 4 };
+    uint8_t input[BYN_FUZZ_MAX];
+    int64_t len = 0;
+    int64_t failed = -1;
+    const int64_t npieces = (int64_t)(sizeof byn_fuzz_pieces / sizeof byn_fuzz_pieces[0]);
+    for (int64_t k = 0; k < BYN_FUZZ_INPUTS && failed < 0; k++) {
+        len = 0;
+        if (k > 0) {
+            int64_t most = 1 + k / 2 < 256 ? 1 + k / 2 : 256;
+            int64_t runes = (int64_t)(byn_property_next(&state) % (uint64_t)(most + 1));
+            for (int64_t r = 0; r < runes; r++) {
+                uint64_t x = byn_property_next(&state);
+                uint64_t kind = x % 4;
+                if (kind == 0) input[len++] = (uint8_t)('a' + (x >> 8) % 26);
+                else if (kind == 1) input[len++] = (uint8_t)('0' + (x >> 8) % 10);
+                else {
+                    const char* piece = byn_fuzz_pieces[(x >> 8) % (uint64_t)npieces];
+                    /* "\x00" is one NUL byte, which strlen would read as empty */
+                    size_t pn = piece[0] == 0 ? 1 : strlen(piece);
+                    memcpy(input + len, piece, pn);
+                    len += (int64_t)pn;
+                }
+            }
+        }
+        if (byn_fuzz_fails(self, index, path, input, len)) failed = k;
+    }
+    if (failed < 0) {
+        byn_release(&byn_general, (void*)self.ptr);
+        return true;
+    }
+    char kept[128];
+    snprintf(kept, sizeof kept, "%sfuzz-first", dir);
+    byn_fuzz_write(kept, input, len);
+    int64_t firstLen = len;
+    uint8_t first[BYN_FUZZ_MAX];
+    memcpy(first, input, (size_t)len);
+    /* minimize: remove a run of `chunk` code points at each place, halving `chunk` down to 1 */
+    int64_t runs = 0;
+    int64_t removed = 0;
+    int64_t runes = 0;
+    for (int64_t i = 0; i < len; i += byn_fuzz_rune_len(input[i])) runes++;
+    for (int64_t chunk = runes / 2 > 0 ? runes / 2 : 1; chunk >= 1 && runs < BYN_FUZZ_RUNS; chunk /= 2) {
+        int64_t at = 0; /* the byte offset of the run's first code point */
+        while (at < len && runs < BYN_FUZZ_RUNS) {
+            int64_t end = at;
+            for (int64_t c = 0; c < chunk && end < len; c++) end += byn_fuzz_rune_len(input[end]);
+            uint8_t candidate[BYN_FUZZ_MAX];
+            memcpy(candidate, input, (size_t)at);
+            memcpy(candidate + at, input + end, (size_t)(len - end));
+            runs++;
+            if (byn_fuzz_fails(self, index, path, candidate, len - (end - at))) {
+                memcpy(input, candidate, (size_t)(len - (end - at)));
+                len -= end - at;
+                removed++;
+            } else {
+                at = end;
+            }
+        }
+        if (chunk == 1) break;
+    }
+    byn_release(&byn_general, (void*)self.ptr);
+    char smallest[128];
+    snprintf(smallest, sizeof smallest, "%sfuzz-smallest", dir);
+    byn_fuzz_write(smallest, input, len);
+    byn_stdout_flush();
+    printf("fuzz failed on input %lld of %d, %lld bytes, kept in %s: ", (long long)failed + 1, BYN_FUZZ_INPUTS, (long long)firstLen, kept);
+    byn_fuzz_print(first, firstLen);
+    printf("\nsmallest failing input, after %lld removal%s, %lld bytes, kept in %s: ", (long long)removed, removed == 1 ? "" : "s",
+           (long long)len, smallest);
+    byn_fuzz_print(input, len);
+    printf("\n");
+    fflush(stdout);
+    byn_fuzz_bytes = (uint8_t*)malloc(len > 0 ? (size_t)len : 1);
+    if (!byn_fuzz_bytes) byn_panic("out of memory", NULL, 0);
+    memcpy(byn_fuzz_bytes, input, (size_t)len);
+    byn_fuzz_len = len;
+    byn_property_rerun = true;
+    return false;
 }
 
 static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,

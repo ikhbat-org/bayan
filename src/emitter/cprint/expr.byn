@@ -779,6 +779,37 @@ public string call(
             )
             let program = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({program}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        // §20 `property`: the generated value of a parameter, an `i64` within the parameter type's bounds; a `type distinct` is
+        // wrapped as it is, since the generator kept to its `requires` rules.
+        case .testPropertyArg:
+            let type = c.bCalls[n].type
+            let raw = $"byn_property_arg({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+            return $"({raw} != 0)" if type == semantics.prim(.bool)
+            if semantics.kindOf(type) == .structType {
+                var layers = List<i64>()
+                var inner = type
+                while semantics.kindOf(inner) == .structType {
+                    layers.append(inner)
+                    inner = c.fields[c.structs[inner & 0xFFFFFFFF].fields[0]].type
+                }
+                var wrapped = $"({cType(ref cc, from: ref c, for: inner)}){raw}"
+                var li = layers.length - 1
+                while li >= 0 {
+                    wrapped = $"({cType(ref cc, from: ref c, for: layers[li])}){{{wrapped}}}"
+                    li -= 1
+                }
+                return wrapped
+            }
+            return $"(({cType(ref cc, from: ref c, for: type)}){raw})"
+        // §20 `fuzz`: the input being run, copied as `Test.tempDir()` is.
+        case .testFuzzInput:
+            let name = helper(
+                ref cc,
+                for: "bynh_fuzz_input",
+                from: "static byn_str bynh_fuzz_input(void)",
+                as: "{\n    return byn_str_copy(byn_fuzz_input(), byn_context);\n}\n",
+            )
+            return $"{name}()"
         case .testTempDir:
             cc.testTempDir = true
             let name = helper(
