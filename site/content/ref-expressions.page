@@ -52,8 +52,8 @@ template: docs
   <li><code>with</code> binds looser than any prefix operator: <code>move tx with { … }</code> is <code>(move tx) with { … }</code>.</li>
 </ul>
 <example name="ref-expressions-operators"/>
-<pre><code class="byn">let a: f64 = 2.5
-let b: i64 = 2
+<pre><code class="byn">let f64 a = 2.5
+let i64 b = 2
 let c = a + b</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2208:</span> `+` cannot be applied to `f64` and `i64`
@@ -111,7 +111,7 @@ print(n.toString())</code></pre>
   <li>More than one overload accepting the literal is an error, never a silent pick.</li>
 </ul>
 <pre><code class="byn">void show(i64 x) { print("i") }
-let c: i64 = .red</code></pre>
+let i64 c = .red</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2003:</span> `red` is not a member of `i64`
   --&gt; x-ambig.byn:2:15
@@ -185,7 +185,7 @@ print($"{p}")</code></pre>
   <li>Null tests with <code>is null</code> / <code>is not null</code>; <code>x == null</code> is BYN2027.</li>
   <li>Comparing a partial struct literal is a lint, since missing fields take defaults; use <code>is</code>.</li>
 </ul>
-<pre><code class="byn">let s: string? = null
+<pre><code class="byn">let string? s = null
 if s == null { print("x") }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2027:</span> compare with `is null` / `is not null`, not `==`
@@ -250,7 +250,7 @@ or a panic
 <h2 id="except">except</h2>
 <p><code>except</code> subtracts a pattern from a sequence, set or error set, patterns only. A boolean after it is BYN1052; <code>case _ except .draft</code> is BYN1051, fixed to <code>case not .draft</code>. A line starting <code>except</code> continues the previous statement.</p>
 <p>On an error set it works today (see <a href="ref-types.html#error-sets">Error sets</a>); not on a sequence.</p>
-<pre><code class="byn">let xs: List&lt;i64&gt; = [1, 2]
+<pre><code class="byn">let List&lt;i64&gt; xs = [1, 2]
 for x in xs except 1 { print("x") }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2022:</span> this expression is not supported in v0.1

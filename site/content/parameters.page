@@ -97,8 +97,8 @@ void shift(i32 a, by i32 d, to i32 e = 0) { print("by2") }</code></pre>
 <pre><code class="byn">// A swapped pair is a particle mismatch (BYN5005).
 i32 width(i32 start, until i32 end) =&gt; end - start
 
-let start: i32 = 2
-let end: i32 = 5
+let i32 start = 2
+let i32 end = 5
 print($"{width(end, start)}")
 print($"{width(start, until: end)}")</code></pre>
 <figure class="diag">
@@ -124,7 +124,7 @@ print($"{width(start, until: end)}")</code></pre>
 <pre><code class="byn">void bump(ref i32 n) {
     n += 1
 }
-var n: i32 = 1
+var i32 n = 1
 bump(n)</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2306:</span> argument for `n` must be passed as `ref`
@@ -138,7 +138,7 @@ bump(n)</code></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">i64 count(move List&lt;i32&gt; xs) =&gt; xs.length
-let xs: List&lt;i32&gt; = [1]
+let List&lt;i32&gt; xs = [1]
 print($"{count(xs)}")</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i32&gt;` is unique: it owns its storage

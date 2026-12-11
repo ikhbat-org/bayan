@@ -1,7 +1,7 @@
 # Bayān style guide
 
 Version: 0.5.1 (matches `bayan --version`)
-Revisions applied: 0001–0029
+Revisions applied: 0001–0035
 
 *Bayān (ASCII: Bayan). The CLI, package names, URLs and identifiers use `bayan`.*
 
@@ -24,7 +24,7 @@ Style is guidance, configurable per project. Layout is never compiler-enforced: 
 
 ## Declarations and bindings
 
-Not configurable: declarations are type-first and local bindings name-first ([GRAMMAR §5](bayan-grammar.md)). `bayan format` rewrites the other order (BYN1043):
+Not configurable: declarations and local bindings are type-first ([GRAMMAR §5](bayan-grammar.md)). `bayan format` rewrites the other order (BYN1043):
 
 | Before | After |
 |---|---|
@@ -32,7 +32,9 @@ Not configurable: declarations are type-first and local bindings name-first ([GR
 | `public ship(ref this, line: Line) { … }` | `public void ship(ref this, Line line) { … }` |
 | `sku: Sku` (field) | `Sku sku` |
 | `timeout(after: Duration)` (payload) | `timeout(Duration after)` |
-| `Grams w = 0g` (in a function body) | `let w: Grams = 0g` |
+| `Grams w = 0g` (in a function body) | `let Grams w = 0g` |
+| `let w: Grams = 0g` | `let Grams w = 0g` |
+| `for x: Item in xs` | `for Item x in xs` |
 
 ## Layout
 
@@ -607,7 +609,7 @@ A list made only of scalars (numbers, chars, strings of 16 columns or fewer) fil
 Do:
 
 ```bayan
-const t: u32[8] = [
+const u32[8] t = [
     0x0041, 0x005A, 0x005F, 0x005F,
     0x0061, 0x007A, 0x00AA, 0x00AA,
 ]
@@ -616,7 +618,7 @@ const t: u32[8] = [
 Don't:
 
 ```bayan
-const t: u32[8] = [
+const u32[8] t = [
     0x0041, 0x005A, 0x005F, 0x005F,
     0x0061,
     0x007A, 0x00AA,
@@ -639,7 +641,7 @@ void show(List<Sku> skus) {
     let sizes = [1, 2]
     let label = format(total)
     let done = !finished
-    let w: Grams = -weight
+    let Grams w = -weight
 }
 ```
 
@@ -654,7 +656,7 @@ void show(List< Sku > skus) {
     let sizes = [ 1, 2 ]
     let label = format( total )
     let done = ! finished
-    let w : Grams = - weight
+    let Grams w = - weight
 }
 ```
 

@@ -195,7 +195,7 @@ print("x")</code></pre>
   </tbody>
 </table></div>
 <example name="ref-declarations-because"/>
-<pre><code class="byn">let raw: Untrusted&lt;string&gt; = Untrusted("42")
+<pre><code class="byn">let Untrusted&lt;string&gt; raw = Untrusted("42")
 let s = raw.trustUnchecked()
 print(s)</code></pre>
 <figure class="diag">
