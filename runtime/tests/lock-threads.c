@@ -8,8 +8,9 @@
  * mutex or the cancel status not holding it, and the mutex ends free with an empty queue. POSIX only (fork; no worker
  * threads beyond 0 on Windows yet); (f) T292: 200 rounds of four handles to one Arc, on workers 0-3, each reading the
  * payload and then dropping its handle at once: the payload's drop runs exactly once a round, after every read, and the
- * block is freed then (ASan sees a double free or a read after it). Prints one line per scene, then "ok", else failed
- * checks. */
+ * block is freed then (ASan sees a double free or a read after it); (g) T276: fibers on workers 0-3 each add 2000 times
+ * to a 64-, 16- and 8-bit cell and add 1 to a 32-bit cell by a compare-exchange loop: every total is exact (the 8-bit
+ * one wrapped), and exchange returns the old value. Prints one line per scene, then "ok", else failed checks. */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -278,6 +279,39 @@ static void scene_f(void) {
            (long long)load(&f_drops), (long long)load(&f_reads_ok), (long long)load(&f_dropped_early));
 }
 
+/* ── (g) atomics across workers (T276) ── */
+
+static uint64_t g_add64;
+static uint32_t g_cas32;
+static uint16_t g_add16;
+static uint8_t g_add8;
+static int64_t g_done;
+
+static void atomic_adder(void* p) {
+    (void)p;
+    for (int i = 0; i < ROUNDS; i++) {
+        byn_atomic64_add(&g_add64, 1);
+        byn_atomic16_add(&g_add16, 1);
+        byn_atomic8_add(&g_add8, 1);
+        for (;;) {
+            uint32_t old = byn_atomic32_load(&g_cas32);
+            if (byn_atomic32_compare_exchange(&g_cas32, old, old + 1)) break;
+        }
+    }
+    bump(&g_done);
+}
+
+static void scene_g(void) {
+    for (int w = 1; w <= 3; w++) byn_worker_spawn(byn_worker_io(w), atomic_adder, NULL);
+    atomic_adder(NULL);
+    wait_count(&g_done, 4);
+    uint64_t old = byn_atomic64_exchange(&g_add64, 5);
+    bool kept = !byn_atomic64_compare_exchange(&g_add64, 6, 7) && byn_atomic64_load(&g_add64) == 5;
+    printf("atomic add64:%llu cas32:%u add16:%u add8:%u exchange-old:%llu cas-miss-kept:%d\n", (unsigned long long)old,
+           (unsigned)byn_atomic32_load(&g_cas32), (unsigned)byn_atomic16_load(&g_add16), (unsigned)byn_atomic8_load(&g_add8),
+           (unsigned long long)old, kept);
+}
+
 static void driver(void* p) {
     (void)p;
     scene_a();
@@ -285,6 +319,7 @@ static void driver(void* p) {
     scene_d();
     scene_e();
     scene_f();
+    scene_g();
 }
 
 int main(void) {

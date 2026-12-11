@@ -885,7 +885,8 @@ fi
 # inside); a second lock() by a Mutex's holding thread and an AsyncMutex's holding fiber panics naming the declaration
 # and the first lock (forked); AsyncMutex waiters on workers 1-3 take it in FIFO order, each on its own worker; a parked
 # waiter canceled by id leaves the queue; 200 rounds of a hand-off racing a cancel end consistent and free; (T292) 200
-# rounds of four Arc handles dropped at once on workers 0-3 run the payload's drop once a round, after every read.
+# rounds of four Arc handles dropped at once on workers 0-3 run the payload's drop once a round, after every read; (T276)
+# 64-, 32- (compare-exchange loop), 16- and 8-bit atomic adds from workers 0-3 are exact.
 if [ $windows = 1 ]; then skip lock-threads.c "POSIX only (fork; worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
 else
     check lock-threads "relock mutex panics:1 names-both:1
@@ -895,6 +896,7 @@ async fifo queued:3 order:123 on-home:3 free:1
 async cancel lock:canceled queue-after:0 free:1
 async race rounds:200 consistent:1
 arc drop race rounds:200 counted:1 drops:200 reads:800 early:0
+atomic add64:8000 cas32:8000 add16:8000 add8:64 exchange-old:8000 cas-miss-kept:1
 ok
 "
 fi
