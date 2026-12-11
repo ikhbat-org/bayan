@@ -544,7 +544,8 @@ code that makes its code live (`scripts/ci/diagnostic-codes.test.sh` needs page 
   R18, R18b, R18c, P5 — done when: the section is planned with `/plan` to the depth of phase 1 (changes by area,
   cases, tasks) and the owner has approved it — after: T141
 - [ ] T143 Phase 3 plan — files: `docs/specs/027-concurrency/027-plan.md` (Phase 3 section) — covers: R19 — done
-  when: as T142, after spec 023 #17 (`extern c`) has landed — after: T142
+  when: as T142, after spec 023 #17 (`extern c`) has landed — after: T142 (12-11: drafted on `docs/027-p3-plan` as
+  the plan's *Phase 3 — Draft (owner review pending)*; open questions 1–5 wait on the owner)
 
 ## Laws
 Enact tasks may run any time after T2. A prove task names the case `/prove` tags as the law's test.
