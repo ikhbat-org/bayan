@@ -1,0 +1,11 @@
+// Spec §18 (Q1365): only the fields of a `@cLayout` struct may be pointers; its properties, and the fields of a struct
+// without `@cLayout`, stay BYN1067.
+@cLayout
+struct Vectors {
+    c_void* base
+    c_void* first => base
+}
+
+struct Plain {
+    c_void* base
+}
