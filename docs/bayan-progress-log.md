@@ -6,6 +6,23 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-11 — Site books and reference brought up to 0.5.x (`docs/site-books-05`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-1130-ccc-site-books-05.md`. Pages now teach what `CHANGELOG.md` `[Unreleased]`, `[0.5.1]`
+  and `[0.5.0]` added, each claim checked in the spec or by running the compiler built by `scripts/bootstrap-build.sh`:
+  FFI (`book-19-c`, `ref-types#c-types`, `ref-declarations#extern`, `ref-memory#unsafe`, `ref-expressions`: `extern c`,
+  C types, `@cLayout`/`@cName`/`@link(… os:)`/`@exportC`, `T*?`/`cstr?` and the NULL trap, pointer `==`, `bitcast`,
+  `unsafe because`, stateless callbacks); path dependencies (`book-11#deps`, `ref-cli#deps`: `Dep`, `rev`, `--dep`,
+  `BAYAN_DEPS`, `package.local.byn`, `--dep-unpinned`, `bayan deps`); float-to-integer traps and `saturatingFrom`
+  (`book-03`, `ref-types`, `ref-expressions`); concurrency (`book-17` rewritten, cookbooks, `ref-effects`, `ref-std`);
+  `if let`, generators, narrowing, argument order (`book-06`, `book-07`, `ref-statements`, `parameters`); stored function
+  values and `ref`/`out` function types (`book-10`, `ref-types`); tests (`book-12`: `@cases` const list, `@pairwise`,
+  `@nightly`/`--nightly`, `@serial`, `--jobs`, `Test.tempDir`); `Owned<dyn I>` and stdin reads (`ref-std`); `bayan fix`,
+  `bayan mcp`, `--color` (`ref-cli`); start pages. `ref-diagnostics` gained the 117 codes it lacked (426 of 426), from
+  `bayan explain` text with the compiler's real output where the example compiles alone (71) and the example only where it
+  needs a package or a lint switched on (43). `site/build.sh`: exit 0, 271 examples (259 before). Break-check: a wrong
+  type in `book-19-wrap` failed the build (BYN2202), restored. Choices made without asking: `whats-new.page` left as is (a
+  brief source, versioned); no version label on `[Unreleased]` features (rule 3); `Target.os` not documented (no spec
+  text); the deps and lint-only diagnostic entries carry no figure.
 - **2026-12-10 — Path-deps landing review fixes (`feat/path-deps-land`, review by the session that reviewed 2f4dec851).**
   M1: `git status` in a dependency ran its `filter.<name>` clean filter on a stat-dirty file (reproduced on git 2.43: the
   marker appeared without `touch`ing content changes beyond the stat); the rev check now switches `clean`, `smudge`,
