@@ -1114,6 +1114,7 @@ struct byn_scope {
     const char* site_name; /* the next spawn's name and location for the deadlock panic (byn_scope_site), else NULL */
     const char* site_file;
     int site_line;
+    byn_arena* arena; /* the arena the first failure's payload points into (a `.compute` child's), or NULL */
 };
 /* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
 void byn_scope_open(byn_scope* s, int64_t limit);
@@ -1121,6 +1122,19 @@ void byn_scope_open(byn_scope* s, int64_t limit);
  * child ends. Returns 0, or BYN_STATUS_CANCELED (nothing spawned) when a cancel is pending. A child's first failure
  * is recorded and cancels the scope (owner and unfinished children); later failures are dropped, payload and all. */
 uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
+/* `scope(workers: .compute)` (spec 027 R17, P6): byn_scope_spawn of a child that runs fn(arg) with byn_context on
+ * `arena`, a byn_arena_new() the caller made and moved the arguments into. Under Io.Evented with a compute pool it is
+ * placed on the least-loaded compute worker (P2), whose thread starts on first use; the child never touches s, and its
+ * end reaches the parent's worker as a message, where the scope's bookkeeping runs. Under Io.Blocking and
+ * Io.Simulated it runs inline to its end before the parent continues (R17); with no compute pool (no worker set on
+ * this thread) it runs on this worker as a plain child does. The arena then goes where the child's values are read on
+ * the parent's thread: a first failure's payload keeps it in s->arena (the reader relocates the payload, then frees
+ * it with byn_scope_release_arena); a task's in t->arena (byn_task_release and byn_task_free_all free it, after the
+ * join relocated the result); otherwise it is freed. Returns 0, or BYN_STATUS_CANCELED (nothing spawned, the arena
+ * still the caller's) when a cancel is pending. */
+uint32_t byn_scope_spawn_compute(byn_scope* s, byn_scope_fn* fn, void* arg, byn_arena* arena);
+/* Frees s->arena, if any, and clears it. byn_scope_exit does when it returns anything but a failure. */
+void byn_scope_release_arena(byn_scope* s);
 /* Names the next child spawned into s, and its source location, for the deadlock panic (spec 027 D7). */
 void byn_scope_site(byn_scope* s, const char* name, const char* file, int line);
 /* Requests cancel of s: its owner and every unfinished child, with s as target. */
@@ -1164,20 +1178,26 @@ struct byn_task {
     byn_task** list; /* the list's head, NULL until spawned */
     byn_task* prev;
     byn_task* next;
+    byn_arena* arena; /* a `.compute` child's arena, which its result and a collected payload point into, or NULL */
 };
 /* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
  * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
 uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list);
+/* byn_scope_spawn_compute of fn(arg) into s that fills t when the child ends, on the parent's worker, as
+ * byn_scope_spawn_task does. Returns 0, or BYN_STATUS_CANCELED (nothing spawned, t not linked, the arena still the
+ * caller's). */
+uint32_t byn_scope_spawn_compute_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect,
+                                      byn_task** list, byn_arena* arena);
 /* `t.join()`, called by the owner of t's scope: parks until the child has ended. Returns BYN_STATUS_CANCELED when a
  * cancel is pending on the owner (under the default policy a child failure cancels the owner first, so the scope's
  * exit reports it), else the child's status; a collected failure's payload is in t->payload. */
 uint32_t byn_task_join(byn_task* t);
-/* After a join has read t: when its child has ended, unlinks t and frees it and its payload, so a loop that spawns and
- * joins keeps no block per round; a child still running (a join that returned the cancel status) leaves t to
- * byn_task_free_all. */
+/* After a join has read t: when its child has ended, unlinks t and frees it, its payload and its arena, so a loop
+ * that spawns and joins keeps no block per round; a child still running (a join that returned the cancel status)
+ * leaves t to byn_task_free_all. */
 void byn_task_release(byn_task* t);
-/* Frees each task left on the list at *list and its payload, then empties the list. Called after the tasks' scope has
- * exited, when every child has ended. */
+/* Frees each task left on the list at *list, its payload and its arena, then empties the list. Called after the tasks'
+ * scope has exited, when every child has ended. */
 void byn_task_free_all(byn_task** list);
 
 /* ── Fiber (spec 027 T70, R8) ────────────────────────────────────────────── */
