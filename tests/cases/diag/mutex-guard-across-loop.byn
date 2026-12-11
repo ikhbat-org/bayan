@@ -1,0 +1,53 @@
+// Spec 027 P15 (review 2026-12-12 of 027-p2-w6): a guard a loop body leaves alive, at its end or at a `continue`, is
+// alive when the next iteration starts, so a suspend point earlier in the body is BYN6020 there; a guard alive at a
+// `break` is alive after the loop. A guard the body takes and drops in one iteration is accepted.
+void lateInBody() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    var g = m.lock()
+    g.unlock()
+    for i in 0..2 {
+        Fiber.sleep(for: 1ms)
+        if i == 0 {
+            g = m.lock()
+        }
+    }
+}
+
+void atContinue() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    var g = m.lock()
+    g.unlock()
+    var i = 0
+    while i < 3 {
+        i += 1
+        Fiber.yieldNow()
+        if i == 1 {
+            g = m.lock()
+            continue
+        }
+    }
+}
+
+void atBreak() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    var g = m.lock()
+    g.unlock()
+    for k in 0..2 {
+        if k == 0 {
+            g = m.lock()
+            break
+        }
+    }
+    Fiber.yieldNow()
+}
+
+void perIteration() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    for i in 0..2 {
+        Fiber.yieldNow()
+        let g = m.lock()
+        g.value += i
+    }
+}
+
+void main() {}

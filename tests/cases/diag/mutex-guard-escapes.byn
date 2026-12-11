@@ -1,0 +1,30 @@
+// Spec 027 P12 (T242, T285): a `MutexGuard<T>` borrows its `Mutex<T>` (§9.4 rule 8), so it cannot be stored in a place
+// that outlives the mutex (BYN3002) or returned past it (BYN3003). A guard of a mutex the caller passed in may be
+// returned, as a span of a `ref` argument may.
+struct Holder {
+    MutexGuard<i64>? kept
+}
+
+MutexGuard<i64> leak() uses alloc {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    return g
+}
+
+void store(ref Holder h) uses alloc {
+    let m: Mutex<i64> = Mutex(0)
+    h.kept = m.lock()
+}
+
+MutexGuard<i64> lockIt(Mutex<i64> m) => m.lock()
+
+void main() uses alloc {
+    var outer: MutexGuard<i64>? = null
+    {
+        let inner: Mutex<i64> = Mutex(1)
+        outer = inner.lock()
+    }
+    let m: Mutex<i64> = Mutex(5)
+    let g = lockIt(m)
+    g.value += 1
+}

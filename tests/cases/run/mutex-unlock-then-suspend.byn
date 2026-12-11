@@ -1,0 +1,22 @@
+// Spec 027 R18, L064 (T286): the accepted form of L064's counterexample. The guard is released by `unlock(move this)`
+// before the fiber suspends, so no OS lock is held across the sleep; the other fibers lock the same `Mutex` while this
+// one sleeps, and the count is exact.
+void tick(Mutex<i64> m, as i64 n) {
+    for i in 0..3 {
+        let g = m.lock()
+        g.value += n
+        g.unlock()
+        Fiber.sleep(for: 1ms)
+    }
+}
+
+void main() {
+    let m: Mutex<i64> = Mutex(0)
+    scope {
+        spawn tick(m, as: 1)
+        spawn tick(m, as: 10)
+        spawn tick(m, as: 100)
+    }
+    let g = m.lock()
+    print($"total {g.value}")
+}

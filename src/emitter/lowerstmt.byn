@@ -1060,6 +1060,8 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
         case .builtinCall:
             return lowerBuiltinCall(ref c, through: ref l, for: e) if c.bBuiltinCalls[i].member is .mapIndexSet
                 or .mapSlot
+                or .guardValue
+                or .arcValue
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         case .conversion:
             // A narrowed path (spec §7.2) is written in place: its optional's value.
@@ -1088,7 +1090,8 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
         case .local or .thisRef or .index or .staticArray:
             return true
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+            // Spec 027 T276: an `Atomic` in an `Arc` is acted on in place.
+            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
         case .field:
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:
