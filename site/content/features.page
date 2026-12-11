@@ -58,17 +58,17 @@ let whole = t.floor&lt;Seconds&gt;()   // going coarser names its rounding</code
 <p>Building such a type is fallible: it needs <code>try</code> or <code>catch</code>, and the error is <code>ValidationError&lt;Box&gt;</code>. Updates go through <code>with</code>, which checks again. Function preconditions are <code>expects</code>, which panics on a violation in every build mode.</p>
 
 <h2 id="because">@attr because "…"</h2>
-<p>Anywhere code bypasses a safety rule, a written reason is required. A missing <code>because</code> is a compile error (BYN8001). <code>bayan audit &lt;path&gt;</code> lists each bypass with its reason, today only the <code>trustUnchecked() because</code> ones.</p>
+<p>Anywhere code bypasses a safety rule, a written reason is required. A missing <code>because</code> is a compile error (BYN8001). <code>bayan audit &lt;path&gt;</code> lists each bypass with its reason, and each <code>extern c</code> block.</p>
 <table>
 <tr><th>Form</th><th>Today</th></tr>
 <tr><td><code>@allow(BYN5102) because "…"</code></td><td>Planned</td></tr>
 <tr><td><code>x.trustUnchecked() because "…"</code></td><td>Works</td></tr>
-<tr><td><code>unsafe because "…" { … }</code></td><td>Planned</td></tr>
+<tr><td><code>unsafe because "…" { … }</code></td><td>Works: calls into C, <code>bitcast</code> (<a href="book-19-c.html">Talking to C</a>)</td></tr>
 </table>
 <pre><code class="byn">let name = x.trustUnchecked() because "checked by the caller"
 
-unsafe because "the C API wants a raw pointer" {
-    …
+unsafe because "labs has no preconditions" {
+    print($"{i64(labs(c_long(-7)))}")
 }</code></pre>
 
 <h2 id="postfix-if">Statement if suffixes</h2>
@@ -92,11 +92,11 @@ unsafe because "the C API wants a raw pointer" {
 <example name="reading-except"/>
 
 <h2 id="concurrency">Structured concurrency</h2>
-<p><strong>Planned.</strong> Tasks run inside a <code>scope</code> block with <code>spawn</code>. A task cannot outlive its scope: the scope waits for every child before exiting, and children may borrow the caller's stack. The first failure, a <code>timeout:</code> or <code>until:</code> deadline, or an outside cancel cancels the children, running their <code>defer failing</code> and <code>defer canceling</code> handlers:</p>
+<p>Tasks run inside a <code>scope</code> block with <code>spawn</code>. A task cannot outlive its scope: the scope waits for every child before exiting, and children may borrow the caller's stack. The first failure, a <code>timeout:</code> or <code>until:</code> deadline, or an outside cancel cancels the children, running their <code>defer failing</code> and <code>defer canceling</code> handlers:</p>
 <pre><code class="byn">scope(timeout: 5s) {
     let aisha = spawn prepareIftar("Aisha")
     let bilal = spawn prepareIftar("Bilal")
     let mealA = try aisha.join()
     let mealB = try bilal.join()
 }</code></pre>
-<p>A scope can cap concurrent children with <code>limit:</code> or set a deadline with <code>timeout:</code>. Built in 0.5.0: children are fibers on one thread.</p>
+<p>A scope can cap concurrent children with <code>limit:</code> or set a deadline with <code>timeout:</code>. Children are fibers on one thread; <a href="book-17-concurrency.html">Concurrency</a> has runnable programs. Several worker threads and <code>Mutex</code> are planned.</p>
