@@ -771,12 +771,12 @@ by the revisions; tasks run in the order they appear, not in number order.
   covers: R15, R17 — done when: a built program starts `byn_worker_start(io, compute, blocking)` from the manifest and stops
   with `byn_worker_stop` when `main` returns; `bayan run` and scripts use one I/O worker and the manifest's compute
   size; T272's `cli/` cases prove both — after: T220, T267
-- [ ] T266 `provide io:` with `workers:` — files: `src/emitter/lowerstmt.byn` (`lowerProvide`, line 169, and the
+- [x] T266 `provide io:` with `workers:` — files: `src/emitter/lowerstmt.byn` (`lowerProvide`, line 169, and the
   `provide io:` lowering of T95 and T98) — covers: R15 — done when: `.perCore` calls `byn_rt_cpu_count`, integer
   `workers:`/`compute:`/`blocking:` expressions are each evaluated once, any value below 1 traps with BYN6011's
   message, and the block starts and stops its I/O and compute worker sets and records its blocking pool size (P1, P9);
   `run/io-evented-workers-dynamic-trap` and `run/io-evented-nested-workers` (T268) prove it — after: T219, T221
-- [ ] T222 Worker run cases — files: `tests/cases/run/workers-four-main.{byn,stdout}`,
+- [x] T222 Worker run cases — files: `tests/cases/run/workers-four-main.{byn,stdout}`,
   `tests/cases/run/workers-percore.{byn,stdout}` (new) — covers: R15 — done when: recorded and read against R15;
   because plain `spawn` stays on its parent's worker, workers 1–3 never start here, so these prove acceptance and a
   clean exit while `worker-placement.c` and `worker-stop.c` prove start and join — after: T266
@@ -889,7 +889,7 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [ ] T232 Values across workers — files: `tests/cases/run/cancel-source-across-workers.{byn,stdout}`,
   `tests/cases/run/channel-across-workers.{byn,stdout}` (new) — covers: R16 — done when: recorded and read against R16
   — after: T211, T212, T238
-- [ ] T268 `Io.Evented` run cases — files: `tests/cases/run/io-evented-workers-dynamic-trap.{byn,stderr,exitcode}`,
+- [x] T268 `Io.Evented` run cases — files: `tests/cases/run/io-evented-workers-dynamic-trap.{byn,stderr,exitcode}`,
   `tests/cases/run/io-evented-nested-workers.{byn,stdout}` (new) — covers: R15 — done when: a computed 0 traps with
   BYN6011's message; a nested `provide io: Io.Evented(workers: 4)` with a `.compute` scope inside ends with its
   workers joined; `compute:` and `blocking:` overrides take effect, and a computed value below 1 for either traps the
