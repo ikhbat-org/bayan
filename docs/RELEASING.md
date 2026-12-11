@@ -90,7 +90,7 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
    133 with `filc user error: abort() called`, where it expects 134, is not a finding. The `run/extern-c-*` cases are
    excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023).
 4. **Commit** the release as one commit and merge it to `main`.
-5. **Dry run.** Run the release workflow by hand on that commit (Actions, `release`, Run workflow) with `dry_run: true`, version `X.Y.Z-rc.N`: every job but the draft. The release job refuses a `-rc` tag or dispatch (`scripts/release/refuse-draft.sh`), so no dry run drafts.
+5. **Dry run.** Run the release workflow by hand on that commit (Actions, `release`, Run workflow) with `dry_run: true`, version `X.Y.Z-rc.N`: every job but the draft. The release job refuses a `-rc` tag or dispatch (`scripts/release/refuse-draft.sh`), so no dry run drafts. Before dispatching, run `bash scripts/release/preflight.sh`: it runs on this machine by default (`--host local`; `--host wp1` runs it on wp1).
 6. **Tag** that commit `vX.Y.Z` and push the tag.
 7. **The workflow.** The tag starts `.github/workflows/release.yml`:
    - `package.sh check-tag` refuses a tag that is not `v` + `VERSION`, or a prerelease `VERSION`; `scripts/docs/check.sh` refuses a `VERSION` its mirrors do not match;
