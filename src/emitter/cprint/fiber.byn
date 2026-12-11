@@ -122,12 +122,20 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             }
         case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
         case .ioEnter:
-            // Spec 027 T95: the block runs on a new scheduler of the `Io` kind `value`.
-            let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
-            line(ref sb, by: in f, for: $"byn_io_frame byn_io{n.slot};")
-            line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{n.slot}, {value});")
+            // Spec 027 T95: the block runs on a new scheduler of the `Io` kind `value`; T266: an `Io.Evented(…)` call
+            // also starts its worker set.
+            if n.compute {
+                t266Enter(ref cc, for: ref f, from: ref c, through: in t, to: ref sb, at: n.value & 0xFFFFFFFF, by: n.slot)
+            } else {
+                let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+                line(ref sb, by: in f, for: $"byn_io_frame byn_io{n.slot};")
+                line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{n.slot}, {value});")
+            }
         case .ioExit:
             line(ref sb, by: in f, for: $"byn_io_provide_exit(&byn_io{n.slot});")
+            if n.compute {
+                line(ref sb, by: in f, for: "byn_worker_stop();")
+            }
         default: panic("cannot emit this LFiber as a statement")
     }
 }
@@ -759,4 +767,66 @@ string t235TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     launch.append("        free(k);\n        byn_arena_free(arena);\n        return NULL;\n    }\n    return k;\n}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
     return name
+}
+
+// ── `provide io: Io.Evented(workers:, compute:, blocking:)` (spec 027 P1, P9; T266) ──────────────────────────────
+
+/// The helper that traps when a size of `Io.Evented` is below 1, with BYN6011's message.
+string t266Check(ref CCtx cc) uses alloc => helper(
+    ref cc,
+    for: "bynh_io_evented",
+    from: "static void bynh_io_evented(int64_t workers, int64_t compute, int64_t blocking, const char* file, int line)",
+    as: "{\n    if (workers < 1) byn_panic(\"`workers` must be at least 1\", file, line);\n    if (compute < 1) byn_panic(\"`compute` must be at least 1\", file, line);\n    if (blocking < 1) byn_panic(\"`blocking` must be at least 1\", file, line);\n}\n",
+)
+
+/// The C of the three sizes of the `Io.Evented` call `n` (a `bCalls` index): an argument not given is the manifest's
+/// (`t221WorkerStart`'s sizes), `.perCore` (a `WorkerCount`) is `byn_rt_cpu_count()`, an integer is its expression.
+List<string> t266Sizes(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, at i64 n) uses alloc {
+    var io: i64? = null
+    var compute: i64? = null
+    var blocking: i64? = 64
+    if (c.manifest is { } m) {
+        io = m.workersIo
+        compute = m.workersCompute
+        blocking = m.workersBlocking
+    }
+    if c.oneIoWorker {
+        io = 1
+    }
+    let defaults = [t221Size(io), t221Size(compute), t221Size(blocking)]
+    var sizes = List<string>()
+    for k in 0..3 {
+        let a = c.bCalls[n].arguments[k]
+        if !ltree.isLowered(a) && semantics.boundKind(a) == .defaultValue {
+            sizes.append(defaults[k])
+            continue
+        }
+        if semantics.kindOf(ltree.typeOf(in c, through: in t, for: a)) == .enumType {
+            if !ltree.isLowered(a) && semantics.boundKind(a) == .enumMember {
+                sizes.append("byn_rt_cpu_count()")
+            } else {
+                sizes.append($"((void)({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: a)}), byn_rt_cpu_count())")
+            }
+            continue
+        }
+        sizes.append(emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: a))
+    }
+    return sizes
+}
+
+/// The entry of a `provide io:` block whose value is the `Io.Evented` call `n`: each size evaluated once, in order,
+/// into `byn_ioN_w`, `_c`, `_b`; a size below 1 traps; then the new scheduler and the block's worker set (P1), which
+/// the exit (`ioExit` with `compute`) stops and joins after the block's fibers have ended.
+void t266Enter(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, to ref StrBuf sb, at i64 n, by i64 slot)
+        uses alloc {
+    let sizes = t266Sizes(ref cc, for: ref f, from: ref c, through: in t, at: n)
+    let names = [$"byn_io{slot}_w", $"byn_io{slot}_c", $"byn_io{slot}_b"]
+    for k in 0..3 {
+        line(ref sb, by: in f, for: $"int64_t {names[k]} = {sizes[k]};")
+    }
+    let check = t266Check(ref cc)
+    line(ref sb, by: in f, for: $"{check}({names[0]}, {names[1]}, {names[2]}, {loc(in c, by: in f, at: c.bCalls[n].span)});")
+    line(ref sb, by: in f, for: $"byn_io_frame byn_io{slot};")
+    line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{slot}, BYN_IO_EVENTED);")
+    line(ref sb, by: in f, for: $"byn_worker_start({names[0]}, {names[1]}, {names[2]});")
 }

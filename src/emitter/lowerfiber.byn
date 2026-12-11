@@ -391,8 +391,16 @@ void t95LowerStatements(ref Ctx c, through ref LCtx l, at i64 block) uses alloc 
         let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i64(statement & 0xFFFFFFFF)].expr)
         let slot = l.contextSlots
         l.contextSlots += 1
-        emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value }))
-        l.scopes[l.scopes.length - 1].cleanups.append(.exitIo(span, slot))
+        // Spec 027 P1, P9 (T266): an `Io.Evented(…)` call starts a worker set, which the exit stops.
+        var workers = false
+        if !ltree.isLowered(value) && semantics.boundKind(value) == .call {
+            workers = c.functions[c.bCalls[value & 0xFFFFFFFF].function].builtin == .ioEvented
+        }
+        emit(
+            ref l,
+            for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value, compute: workers }),
+        )
+        l.scopes[l.scopes.length - 1].cleanups.append(.exitIo(span, slot, workers))
     }
     let statements = copyStmts(in c.bBlocks[block].statements)
     for k in skip..statements.length {
