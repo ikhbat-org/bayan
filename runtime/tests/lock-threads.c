@@ -1,0 +1,250 @@
+/* Locks across workers (spec 027 T245, T273, plan P12, P14): (a) fibers on workers 0-3 each add 2000 times under one
+ * Mutex, with a read, a yield-free spin and a write inside: the total is exact and no two are ever inside at once;
+ * (b) a second lock() by the thread that holds a Mutex, and by the fiber that holds an AsyncMutex, panics naming the
+ * declaration and the first lock's line (each in a forked child); (c) an AsyncMutex held on worker 0 is waited for by
+ * fibers on workers 1, 2 and 3, queued in that order: each takes it in FIFO order and resumes on its own worker;
+ * (d) a waiter parked on worker 1 canceled by id leaves the queue with the cancel status, and the mutex is free after
+ * the holder's unlock; (e) 200 rounds of a hand-off racing a cancel by id: the waiter either returns 0 holding the
+ * mutex or the cancel status not holding it, and the mutex ends free with an empty queue. POSIX only (fork; no worker
+ * threads beyond 0 on Windows yet). Prints one line per scene, then "ok", else failed checks. */
+#include "bayan-rt.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static int failed;
+
+static void fail(const char* what) {
+    printf("FAIL %s\n", what);
+    failed = 1;
+}
+
+static int64_t load(int64_t* p) {
+    return __atomic_load_n(p, __ATOMIC_SEQ_CST);
+}
+
+static void bump(int64_t* p) {
+    __atomic_add_fetch(p, 1, __ATOMIC_SEQ_CST);
+}
+
+static void wait_count(int64_t* p, int64_t n) {
+    for (int i = 0; i < 20000 && load(p) < n; i++) byn_sched_sleep(1000000);
+    if (load(p) < n) fail("a wait timed out");
+}
+
+/* ── (a) Mutex exclusion ── */
+
+#define ROUNDS 2000
+
+static int64_t a_inside, a_overlap, a_done;
+
+static void adder(void* p) {
+    byn_mutex* m = p;
+    for (int i = 0; i < ROUNDS; i++) {
+        byn_mutex_lock(m, "lock-threads.c", 50);
+        if (__atomic_add_fetch(&a_inside, 1, __ATOMIC_SEQ_CST) != 1) bump(&a_overlap);
+        int64_t* v = byn_mutex_value(m);
+        int64_t old = *v;
+        for (volatile int k = 0; k < 20; k++) {
+        }
+        *v = old + 1;
+        __atomic_sub_fetch(&a_inside, 1, __ATOMIC_SEQ_CST);
+        byn_mutex_unlock(m);
+    }
+    bump(&a_done);
+}
+
+static void scene_a(void) {
+    byn_mutex* m = byn_mutex_new(sizeof(int64_t), "lock-threads.c", 60);
+    for (int w = 1; w <= 3; w++) byn_worker_spawn(byn_worker_io(w), adder, m);
+    adder(m);
+    wait_count(&a_done, 4);
+    int64_t total = *(int64_t*)byn_mutex_value(m);
+    printf("mutex total:%lld exact:%d overlap:%lld\n", (long long)total, total == 4 * ROUNDS, (long long)a_overlap);
+    byn_mutex_free(m);
+}
+
+/* ── (b) the relock panic ── */
+
+static void relock_mutex(void* p) {
+    (void)p;
+    byn_mutex* m = byn_mutex_new(sizeof(int64_t), "main.byn", 3);
+    byn_mutex_lock(m, "main.byn", 4);
+    byn_mutex_lock(m, "main.byn", 5);
+}
+
+static void relock_async(void* p) {
+    (void)p;
+    byn_async_mutex* m = byn_async_mutex_new(sizeof(int64_t), "main.byn", 7);
+    byn_async_mutex_lock(m, "main.byn", 8);
+    byn_async_mutex_lock(m, "main.byn", 9);
+}
+
+/* Runs fn in a forked child with its own scheduler; its stderr and whether it died of a panic. */
+static void relock(const char* name, byn_fiber_fn* fn, const char* want) {
+    int fds[2];
+    if (pipe(fds) != 0) {
+        fail("pipe");
+        return;
+    }
+    fflush(stdout);
+    pid_t pid = fork();
+    if (pid == 0) {
+        dup2(fds[1], 2);
+        close(fds[0]);
+        byn_sched_spawn(fn, NULL);
+        byn_sched_run();
+        _exit(0); /* not reached: the second lock panics */
+    }
+    close(fds[1]);
+    char buf[2048];
+    size_t n = 0;
+    ssize_t r;
+    while (n < sizeof buf - 1 && (r = read(fds[0], buf + n, sizeof buf - 1 - n)) > 0) n += (size_t)r;
+    buf[n] = '\0';
+    close(fds[0]);
+    int status = 0;
+    waitpid(pid, &status, 0);
+    bool died = !(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    printf("relock %s panics:%d names-both:%d\n", name, died, strstr(buf, want) != NULL);
+    if (!strstr(buf, want)) fprintf(stderr, "relock %s stderr: %s\n", name, buf);
+}
+
+/* ── (c) AsyncMutex FIFO hand-off across workers ── */
+
+static int64_t c_order[3], c_next, c_queued, c_done, c_home_ok;
+
+typedef struct waiter_args {
+    byn_async_mutex* m;
+    int64_t who;
+} waiter_args;
+
+static void fifo_waiter(void* p) {
+    waiter_args* a = p;
+    byn_worker* home = byn_worker_current();
+    bump(&c_queued);
+    if (byn_async_mutex_lock(a->m, "lock-threads.c", 140) != 0) fail("a FIFO waiter was canceled");
+    if (byn_worker_current() == home && home == byn_worker_io(a->who)) bump(&c_home_ok);
+    c_order[c_next++] = a->who; /* under the mutex */
+    byn_async_mutex_unlock(a->m);
+    bump(&c_done);
+}
+
+static void scene_c(void) {
+    byn_async_mutex* m = byn_async_mutex_new(sizeof(int64_t), "lock-threads.c", 150);
+    if (byn_async_mutex_lock(m, "lock-threads.c", 151) != 0) fail("the first lock parked");
+    static waiter_args args[3];
+    for (int k = 0; k < 3; k++) {
+        args[k] = (waiter_args){m, k + 1};
+        byn_worker_spawn(byn_worker_io(k + 1), fifo_waiter, &args[k]);
+        for (int i = 0; i < 20000 && byn_async_mutex_waiting(m) < k + 1; i++) byn_sched_sleep(100000);
+    }
+    int64_t queued = byn_async_mutex_waiting(m);
+    byn_async_mutex_unlock(m);
+    wait_count(&c_done, 3);
+    printf("async fifo queued:%lld order:%lld%lld%lld on-home:%lld free:%d\n", (long long)queued, (long long)c_order[0],
+           (long long)c_order[1], (long long)c_order[2], (long long)c_home_ok, !byn_async_mutex_held(m));
+    byn_async_mutex_free(m);
+}
+
+/* ── (d) a parked waiter canceled ── */
+
+static int64_t d_started, d_done;
+static uint32_t d_status;
+
+static void cancel_waiter(void* p) {
+    byn_async_mutex* m = p;
+    bump(&d_started);
+    d_status = byn_async_mutex_lock(m, "lock-threads.c", 180);
+    if (d_status == 0) byn_async_mutex_unlock(m);
+    bump(&d_done);
+}
+
+static void scene_d(void) {
+    byn_async_mutex* m = byn_async_mutex_new(sizeof(int64_t), "lock-threads.c", 186);
+    byn_async_mutex_lock(m, "lock-threads.c", 187);
+    byn_scope s;
+    byn_scope_open(&s, 0);
+    uint64_t id = byn_worker_spawn(byn_worker_io(1), cancel_waiter, m);
+    wait_count(&d_started, 1);
+    for (int i = 0; i < 20000 && byn_async_mutex_waiting(m) < 1; i++) byn_sched_sleep(100000);
+    byn_scope_cancel_child(&s, byn_worker_io(1), id);
+    wait_count(&d_done, 1);
+    int64_t left = byn_async_mutex_waiting(m);
+    byn_async_mutex_unlock(m);
+    printf("async cancel lock:%s queue-after:%lld free:%d\n", d_status == BYN_STATUS_CANCELED ? "canceled" : "not-canceled",
+           (long long)left, !byn_async_mutex_held(m));
+    byn_scope_exit(&s, false);
+    byn_async_mutex_free(m);
+}
+
+/* ── (e) a hand-off racing a cancel ── */
+
+static int64_t e_parking, e_done;
+static uint32_t e_status;
+static bool e_held_after;
+
+static void race_waiter(void* p) {
+    byn_async_mutex* m = p;
+    bump(&e_parking);
+    e_status = byn_async_mutex_lock(m, "lock-threads.c", 215);
+    e_held_after = e_status == 0 && byn_async_mutex_held(m);
+    if (e_status == 0) byn_async_mutex_unlock(m);
+    bump(&e_done);
+}
+
+static void scene_e(void) {
+    int consistent = 1, got = 0, canceled = 0;
+    for (int r = 0; r < 200; r++) {
+        byn_async_mutex* m = byn_async_mutex_new(sizeof(int64_t), "lock-threads.c", 224);
+        byn_async_mutex_lock(m, "lock-threads.c", 225);
+        byn_scope s;
+        byn_scope_open(&s, 0);
+        uint64_t id = byn_worker_spawn(byn_worker_io(1), race_waiter, m);
+        wait_count(&e_parking, r + 1);
+        for (int i = 0; i < 20000 && byn_async_mutex_waiting(m) < 1; i++) byn_sched_sleep(100000);
+        for (int i = 0; i < r % 5; i++) byn_sched_yield();
+        if (r % 2) { /* odd rounds: the cancel first, with 0-2 ms to arrive before the hand-off */
+            byn_scope_cancel_child(&s, byn_worker_io(1), id);
+            if (r % 3) byn_sched_sleep((r % 3) * 1000000);
+        }
+        byn_async_mutex_unlock(m); /* hands it to the waiter if it is still queued */
+        if (r % 2 == 0) byn_scope_cancel_child(&s, byn_worker_io(1), id);
+        wait_count(&e_done, r + 1);
+        if (e_status == 0) {
+            got++;
+            consistent &= e_held_after;
+        } else {
+            canceled++;
+            consistent &= e_status == BYN_STATUS_CANCELED;
+        }
+        consistent &= !byn_async_mutex_held(m) && byn_async_mutex_waiting(m) == 0;
+        byn_scope_exit(&s, false);
+        byn_async_mutex_free(m);
+    }
+    printf("async race rounds:200 consistent:%d\n", consistent);
+    fprintf(stderr, "async race got:%d canceled:%d\n", got, canceled);
+}
+
+static void driver(void* p) {
+    (void)p;
+    scene_a();
+    scene_c();
+    scene_d();
+    scene_e();
+}
+
+int main(void) {
+    relock("mutex", relock_mutex, "`Mutex` declared at main.byn:3 is locked again by its holder, which locked it at main.byn:4");
+    relock("async", relock_async,
+           "`AsyncMutex` declared at main.byn:7 is locked again by its holder, which locked it at main.byn:8");
+    byn_worker_start(4, 0, 64);
+    byn_sched_spawn(driver, NULL);
+    byn_sched_run();
+    byn_worker_stop();
+    if (byn_worker_threads() != 0) fail("threads left after the stop");
+    if (!failed) printf("ok\n");
+    return failed;
+}
