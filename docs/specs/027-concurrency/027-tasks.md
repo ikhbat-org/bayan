@@ -954,7 +954,7 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [x] T292 `Arc<T>` drop race test — files: `runtime/tests/lock-threads.c` — covers: R18b — done when: threads
   holding one `byn_arc` drop their handles together and the block is freed exactly once; `lock-threads.c` keeps
   T273's blocks — after: T275, T273
-- [ ] T291 `Arc<T>` lowering — files: `src/emitter/lowerexpr.byn` — covers: R18b — done when: `Arc(move value)`,
+- [x] T291 `Arc<T>` lowering — files: `src/emitter/lowerexpr.byn` — covers: R18b — done when: `Arc(move value)`,
   `share()` and drop lower to T275's calls; the content stored through T246's helper; T282 proves it — after: T246,
   T249, T274, T275
 - [ ] T276 `Atomic<T>` runtime and lowering — files: `runtime/bayan-rt.c`, `src/emitter/lowerexpr.byn` — covers:
