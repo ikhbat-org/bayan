@@ -1524,10 +1524,11 @@ void t11CheckAttributeList(
         }
     }
     var hasCName = false
-    var isProperty = false
+    // §20: a `property` or `fuzz` test generates its cases; this is its keyword, else ""
+    var generates = ""
     switch decl {
         case .testDecl(let t):
-            isProperty = t.value.isProperty
+            generates = t.value.isProperty ? "property" : t.value.isFuzz ? "fuzz" : ""
         default:
             break
     }
@@ -1535,14 +1536,14 @@ void t11CheckAttributeList(
         let name = t11Text(in c, from: file, at: attributes[ai].name)
         let span = attributes[ai].span
         let bare = attributes[ai].args.length == 0 && attributes[ai].becauseKeyword is null
-        if isProperty && (name is "cases" or "pairwise") {
-            // §20: a `property` draws its cases from its parameter types; it names none and combines none
+        if generates.length > 0 && (name is "cases" or "pairwise") {
+            // §20: a `property` or `fuzz` test draws its cases from its parameter types; it names none and combines none
             report(
                 ref c,
                 for: .propertyWithCases,
                 from: file,
                 at: span,
-                by: ($"@{name}", "", "", "", ""),
+                by: (generates, $"@{name}", "", "", ""),
                 help: $"remove `@{name}`, or write a `test` to choose its cases with `@{name}`",
             )
             continue
@@ -1872,7 +1873,16 @@ void t11CheckAttributeList(
                     by: ("this property takes no parameters", "", "", "", ""),
                     help: "give the property the parameters to generate, or write it as a `test`",
                 )
-            } else if t.value.params.length > 0 && !hasCases && !hasPairwise && !t.value.isProperty {
+            } else if t.value.isFuzz && t.value.params.length == 0 {
+                report(
+                    ref c,
+                    for: .fuzzParameter,
+                    from: file,
+                    at: TextSpan { start: t.value.span.start, length: 4 },
+                    by: ("this one takes no parameters", "", "", "", ""),
+                    help: "give the `fuzz` test one `string` parameter to take each input",
+                )
+            } else if t.value.params.length > 0 && !hasCases && !hasPairwise && !t.value.isProperty && !t.value.isFuzz {
                 let span = TextSpan.fromBounds(
                     t.value.params[0].span.start,
                     until: t.value.params[t.value.params.length - 1].span.end,
@@ -2266,7 +2276,8 @@ void t11DeclareTest(
     i64 list = -1,
     i64 pairwiseAt = -1,
     i64 propertyAt = -1,
-    i64 propertyCount = 0
+    i64 propertyCount = 0,
+    bool isFuzz = false
 ) {
     let module = c.files[file].module
     // Symbols.cs:207: `ReturnType` defaults to `PrimitiveType.Void`, which DeclareTest never changes.
@@ -2297,7 +2308,14 @@ void t11DeclareTest(
     )
     c.modules[module].tests.append(testId)
     c.modules[module].allFunctions.append(fn)
-    if propertyAt >= 0 {
+    if isFuzz {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            isFuzz: true,
+        }
+    } else if propertyAt >= 0 {
         c.testBodies[fn] = TestBody {
             decl: SyntaxRef { file: file, declIndex: declIndex },
             hasValues: true,
@@ -2393,6 +2411,10 @@ void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
         case .testDecl(let t):
             if t.value.isProperty {
                 t11ExpandProperty(ref c, from: file, at: declIndex, for: t.value)
+                return
+            }
+            if t.value.isFuzz {
+                t11ExpandFuzz(ref c, from: file, at: declIndex, for: t.value)
                 return
             }
             let r = TypeResolver { file: file }
@@ -2500,6 +2522,38 @@ void t11ExpandProperty(ref Ctx c, from FileId file, at i64 declIndex, for parser
         return
     }
     t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, propertyAt: first, propertyCount: t.params.length)
+}
+
+/// §20 `fuzz` test `t`, declaration `declIndex` of `file`: one test whose one `string` parameter takes each generated input
+/// (BYN2875 for any other parameter list).
+void t11ExpandFuzz(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
+    if t.params.length > 1 {
+        report(
+            ref c,
+            for: .fuzzParameter,
+            from: file,
+            at: TextSpan.fromBounds(t.params[1].span.start, until: t.params[t.params.length - 1].span.end),
+            by: ($"this one takes {t.params.length}", "", "", "", ""),
+            help: "keep one `string` parameter; build other values from it in the body",
+        )
+        return
+    }
+    let type = resolve(ref c, through: in TypeResolver { file: file }, for: in t.params[0].type)
+    return if isError(type)
+    if type != prim(.string) {
+        let name = t11Text(in c, from: file, at: t.params[0].name)
+        report(
+            ref c,
+            for: .fuzzParameter,
+            from: file,
+            at: t8TypeSpan(in t.params[0].type),
+            by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`", "", "", "", ""),
+            help: "take the input as a `string` and build the value from it in the body, or write a `property`",
+        )
+        return
+    }
+    return if !c.includeTests
+    t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, isFuzz: true)
 }
 
 /// §20 `property`: the bounds `lo` and `hi` of the values generated for a parameter of `type`, true when it has a generator. An
@@ -3198,7 +3252,7 @@ void declareFile(ref Ctx c, for FileId file) {
                 continue
             case .testDecl(let t):
                 continue if t11InDependency(in c, for: file)
-                if t.value.isProperty {
+                if t.value.isProperty || t.value.isFuzz {
                     // §20: the bounds need every parameter type declared (`t11DeclarePairwise`); the types are checked with or
                     // without tests, as the attributes are
                     if t.value.params.length > 0 {

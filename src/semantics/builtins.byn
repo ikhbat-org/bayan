@@ -1557,6 +1557,15 @@ FuncId t9PropertyArg(ref Ctx c) {
     )
 }
 
+/// §20 `fuzz`: `Test.fuzzInput()`, the input of the running `fuzz` test, which binds its parameter to it (`bindTest`); no source
+/// names it. Made on first use, as `t9PropertyArg`.
+FuncId t9FuzzInput(ref Ctx c) {
+    let f = t9Function(ref c, for: "Test.fuzzInput")
+    return f if f >= 0
+    let m = t9Module(ref c)
+    return t9Make(ref c, by: m, for: "fuzzInput", as: .testFuzzInput, to: prim(.string), from: List<BuiltinParameter>(), at: "Test.fuzzInput")
+}
+
 /// A static member of `Test`, or -1.
 FuncId findTest(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"

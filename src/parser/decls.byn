@@ -287,7 +287,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.unitDecl(Owned(move d))
-    } else if (kind is .testKeyword or .propertyKeyword) && topLevel && modifiers == modifierNone {
+    } else if (kind is .testKeyword or .propertyKeyword or .fuzzKeyword) && topLevel && modifiers == modifierNone {
         var d = parseTest(ref p, at: start)
         d.doc = doc
         d.attributes = move attributes

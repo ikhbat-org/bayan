@@ -1334,6 +1334,26 @@ bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64
    fails the block; false otherwise. */
 bool byn_property_rerun_passed(void);
 
+/* `--fuzz <index> <file>`: the program runs one input of the `fuzz` test at test index `index`, read from `path` (byn_fuzz_input);
+   `main` then runs the block as under `--test <index>`. Panics when the file cannot be read or is not UTF-8. */
+void byn_fuzz_case(const char* path);
+/* The input being run; panics when there is none. The bytes live until the process ends. */
+byn_str byn_fuzz_input(void);
+/* Runs the generated inputs of the `fuzz` test at test index `index`, each a child of this program (`<self> --fuzz <index> <file>`,
+   its output dropped), and returns true when every input passes. Each input is written to `<dir>fuzz-input` before its child
+   starts, `<dir>` the block's `Test.tempDir()` directory (`tmp/test-<run id>-<index>/`) in a `bayan test` run, else
+   `tmp/fuzz-<pid>/`. The inputs are the same every run: the empty string, then BYN_FUZZ_INPUTS - 1 UTF-8 strings drawn from a
+   generator seeded by the FNV-1a hash of `title`, input k at most min(256, 1 + k / 2) code points of ASCII, the separators and
+   escapes of common formats, NUL and other controls, and two-, three- and four-byte code points. An input fails when its child
+   exits other than 0 or is ended by a signal. The first failing input is kept as `<dir>fuzz-first`, then minimized: runs of
+   code points are removed, halves first, while it still fails (at most BYN_FUZZ_RUNS more runs), and the result is kept as
+   `<dir>fuzz-smallest`. Then it prints both, escaped, keeps the smallest as the input to run, and returns false: `main` runs the
+   block's body on it, so the block fails with that input's own output. Panics when a child cannot be started or an input
+   cannot be written. */
+#define BYN_FUZZ_INPUTS 500
+#define BYN_FUZZ_RUNS 1000
+bool byn_fuzz_check(int64_t index, const char* title);
+
 /* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
 
 /* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,

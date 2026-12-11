@@ -741,9 +741,12 @@ EffectDecl parseEffect(ref Parser p, at i64 start, by Modifiers modifiers) {
     return EffectDecl { span: p.spanFrom(start), modifiers: modifiers, name: name, effects: move effects }
 }
 
-/// `test "name" …`, or `property "name" (T a, …) { … }` (§20), whose cases are generated from its parameter types.
+/// `test "name" …`, `property "name" (T a, …) { … }` or `fuzz "name" (string s) { … }` (§20), whose cases are generated from
+/// their parameter types.
 TestDecl parseTest(ref Parser p, at i64 start) {
-    let isProperty = p.advance().kind == .propertyKeyword
+    let keyword = p.advance().kind
+    let isProperty = keyword == .propertyKeyword
+    let isFuzz = keyword == .fuzzKeyword
     var title = ""
     if p.kind() == .stringLiteral {
         let token = p.advance()
@@ -761,7 +764,7 @@ TestDecl parseTest(ref Parser p, at i64 start) {
         parameters = parseParams(ref p)
     }
     let body = parseBlock(ref p)
-    return TestDecl { span: p.spanFrom(start), title: title, params: move parameters, body: move body, isProperty: isProperty }
+    return TestDecl { span: p.spanFrom(start), title: title, params: move parameters, body: move body, isProperty: isProperty, isFuzz: isFuzz }
 }
 
 /// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`

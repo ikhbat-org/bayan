@@ -379,6 +379,8 @@ public struct TestBody {
     public i64       propertyAt = -1
     /// §20 `property`: how many parameters it generates.
     public i64       propertyCount = 0
+    /// §20 `fuzz`: its one `string` parameter takes each generated input.
+    public bool      isFuzz = false
 }
 
 /// A `@pairwise` test (§20): declaration `declIndex` of `file`, whose cases go at `position` in `module`'s test list.
