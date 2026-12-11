@@ -122,6 +122,24 @@ Still failing after any pick: UNRESOLVED renameat/unlinkat on directory fds (a t
 
 **Your call:** (a) / (b) / (c) / (b) + root-walk task.
 
+## 4. Borrows through `dyn ref` interface calls (Lawh ask, 2026-12-12)
+
+A call through an interface method has no body, so the borrow checker assumes it may store the receiver or any argument
+into every writable argument (`src/semantics/region2.byn:428`, `t41IsBroad` `:743`, ported from C#). Lawh hit it:
+`ui.frame(through: app)` with `rows.bind(ref this, …)` leaves `ui` borrowing `app` (BYN3004 on the next change to `app`)
+because `Ui` holds a `List<string>`. A generic `uiFrame<R>(ref Ui, through ref R)` compiles, since it checks the real
+conformer. Lawh has that workaround; nothing blocks.
+
+| Option | What changes | Cost |
+|---|---|---|
+| (a) keep as is | nothing; doc the rule in spec §9 and BYN3004's page | users reach for generics when a `dyn` call takes another `ref` |
+| (b) union of every conformer's summary | whole-program: the call stores what any conformer of the interface stores | sound only while every conformer is in the build (true today; breaks with separately compiled packages or FFI conformers) |
+| (c) declared "stores nothing" on the interface method | a new modifier, checked against every conformer | new syntax; Appendix A review |
+
+**Recommended:** (a) now with the doc line; revisit (c) if a second consumer hits it.
+
+**Your call:** (a) / (b) / (c).
+
 ## Answered 2026-12-11
 
 - PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.
