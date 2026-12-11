@@ -5,8 +5,8 @@ error BYN2780: implicit copy of a unique value: `Stats` is unique because field 
      │                   ^^^^^^ `s` is a copy of the value it was bound to, so the change would be
      │                          lost
      │
-  help: act on the cell where it lives, through the collection or value the loop or pattern reads
-        (`xs[i].cell`)
+  help: call it on the cell where it lives, through the collection or value the loop or pattern
+        reads (`xs[i].cell`)
 
 error BYN2780: implicit copy of a unique value: `Atomic<i64>` is unique: it owns its storage
 
@@ -14,5 +14,5 @@ error BYN2780: implicit copy of a unique value: `Atomic<i64>` is unique: it owns
      │                                            ^ `a` is a copy of the value it was bound to, so
      │                                              the change would be lost
      │
-  help: act on the cell where it lives, through the collection or value the loop or pattern reads
-        (`xs[i].cell`)
+  help: call it on the cell where it lives, through the collection or value the loop or pattern
+        reads (`xs[i].cell`)
