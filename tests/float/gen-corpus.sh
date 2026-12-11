@@ -66,6 +66,19 @@ rm -f "$here/corpus/.curated.$$"
   for M in 0 1 2 3 8388607; do
     for d in 0 -1 1; do printf 'f32\t%s\tsubnormal midpoint (2*%s+1)*2^-150 %+d\n' "$(exact "2*$M+1" -150 "$d")" "$M" "$d"; done
   done
+  # exact midpoints, then zeros and a 1 past 850 significant digits: the parser keeps 800 (docs/float.md F2.8), so the
+  # rounding up rests on its truncation flag; and the midpoint minus 1 in its last digit, then 9s to the same length
+  for spec in f64:0:-1075 f64:4503599627370495:-1075 f64:4503599627370497:-1001 f64:6755399441055744:-700 \
+              f32:0:-150 f32:8388607:-150 f32:8388609:-101; do
+    t=${spec%%:*}; rest=${spec#*:}; M=${rest%%:*}; k=${rest#*:}
+    for d in 0 -1; do
+      exact "2*$M+1" "$k" "$d" | awk -v t="$t" -v M="$M" -v k="$k" -v d="$d" '{
+        D = $0; N = 0; if (index(D, "e-")) { N = substr(D, index(D, "e-") + 2) + 0; D = substr(D, 1, index(D, "e-") - 1) }
+        z = 850 - length(D); fill = (d == 0 ? "0" : "9"); s = ""; while (length(s) < z) s = s fill
+        printf "%s\t%s%s%se-%d\tmidpoint (2*%s+1)*2^%s %s past 800 digits\n", t, D, s, (d == 0 ? "1" : "9"), N + z + 1, M, k,
+          (d == 0 ? "+ a 1" : "- 1, then 9s") }'
+    done
+  done
 } | grep -v "${tab}-" > "$here/corpus/.gen.$$" || true
 # a -1 nudge on 0*... would give a negative integer; grep above drops any such line (none expected)
 cut -f1,2 "$here/corpus/.gen.$$" | sh "$oracle" | cut -f3,4 | paste "$here/corpus/.gen.$$" - | awk -F '\t' -v OFS='\t' '{
