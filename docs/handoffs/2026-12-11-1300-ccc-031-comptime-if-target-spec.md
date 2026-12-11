@@ -1,5 +1,9 @@
 # Brief (ccc): spec 031 — `comptime if` on the target (spec draft only)
 
+Status: open
+Release: 0.5.3 or later (owner 2026-12-11: `@link os:` first, then `comptime if`)
+Sources: owner decision 2026-12-11 (`@link os:` then `comptime if`); Lawh ask on `~/Developer/ikhbat.org/coordination.md` (per-OS key convention)
+
 **Branch:** `docs/031-comptime-if-target`, off `dev`. Push that branch only; do not merge, do not touch `dev` or `main`.
 
 ## Goal
