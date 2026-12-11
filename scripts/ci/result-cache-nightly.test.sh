@@ -100,6 +100,8 @@ cit=$(sed -n 's/^ *BAYAN_TEST_TIMEOUT_MS: *//p' "$ci" | sort -u)
 for st in "verify-golden:Verify golden \${{ matrix.shard }}/4" "verify-others:Verify bayan, parity, scripts, runtime" "record:Record the suite"; do
   step "${st%%:*}" "${st#*:}" | grep -qx "          BAYAN_TEST_TIMEOUT_MS: $cit" || fail "${st%%:*} / ${st#*:} does not set BAYAN_TEST_TIMEOUT_MS: $cit"
 done
+# a part's environment keeps only result-cache.tsv's env rows (result-record.byn childEnv, test.sh scrubbed)
+grep -qE '^env	BAYAN_TEST_TIMEOUT_MS	' "$root/scripts/selfhost/result-cache.tsv" || fail "result-cache.tsv has no env row for BAYAN_TEST_TIMEOUT_MS, so the scrub drops it"
 runs=$(awk '/^      - name:/{n=$0} /scripts\/test.sh|result-record.byn --/ && !/^ *#/ {print n}' "$wf" | sort -u | wc -l | tr -d ' ')
 [ "$runs" = 3 ] || fail "$runs steps run scripts/test.sh or result-record.byn, not the 3 whose env is checked"
 step record "Record the suite" | grep -qx '          BAYAN_TEST_KEEP_UNITS: 1' || fail "the record step does not keep units.tsv (BAYAN_TEST_KEEP_UNITS: 1)"

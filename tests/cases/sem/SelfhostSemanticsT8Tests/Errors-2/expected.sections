@@ -3,7 +3,6 @@ BYN2002 12:5 unknown type `String` help: did you mean `string`?
 BYN2002 21:5 unknown type `Foo.Bar` help: add `import Foo`; `Foo` is not an imported module
 BYN2002 24:5 unknown type `cents` help: did you mean `Cents`?
 BYN2011 1:6 type alias `Loop` refers to itself
-BYN2022 22:5 the `dec` type is not supported in v0.1
 BYN2023 14:5 `List` takes 1 type argument(s), not 2
 BYN2023 23:5 `i32` takes 0 type argument(s), not 1
 BYN2023 25:5 `Map` takes 2 type argument(s), not 1

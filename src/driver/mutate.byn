@@ -524,7 +524,7 @@ MutationResult mutationRun(
     through string workDir,
     as i64 baselineMs,
     string? runId = null
-) uses alloc, clock, console, fs, process {
+) uses alloc, clock, console, env, fs, process {
     var processes: i64 = 0
     var time: Map<i64, i64> = []
     var reach: Map<i64, Map<i64, bool>> = []
@@ -585,7 +585,7 @@ MutantResult t13Mutant(
     i64> time,
     to ref i64 processes,
     string? runId = null
-) uses alloc, clock, fs, process {
+) uses alloc, clock, env, fs, process {
     let s = externalSiteFrom(in site)
     unless site.emitted {
         return MutantResult { site: s, status: .notEmitted }
@@ -795,7 +795,7 @@ T13Outcome? t13RunCommand(in List<string> command, at i64 mutant, by string bina
 /// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed. A `runId` is
 /// its `BAYAN_TEST_RUN_ID` (spec 029 R7); the test's `Test.tempDir()` is removed after each run, so the next mutant's starts empty.
 T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? reachPath, as i64 limitMs, string? runId = null)
-        uses alloc, clock, fs, process {
+        uses alloc, clock, env, fs, process {
     var args = List<string>()
     args.append("--test")
     args.append($"{index}")

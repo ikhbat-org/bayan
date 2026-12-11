@@ -30,16 +30,17 @@ grep -qx '    uses: ./.github/workflows/laws-nightly.yml' "$root/.github/workflo
 grep -qx '          bash scripts/selfhost/pre-push-laws.sh 2>&1 | tee tmp/ci-laws.log' "$ln" || fail "laws-nightly.yml's laws step changed"
 grep -qx '          BAYAN_TEST_TIME_SCALE: 3' "$ln" && grep -qx '          BAYAN_TEST_TIMEOUT_MS: 600000' "$ln" \
   && grep -qx '          BAYAN_LAWS_LEFT: L043 L004 L011 L014' "$ln" || fail "laws-nightly.yml's laws env changed"
-grep -qx 'laws: BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT="L043 L004 L011 L014" bash scripts/selfhost/pre-push-laws.sh' <<<"$out" || fail "laws does not run laws-nightly.yml's command: $out"
+grep -qx '      PINNED_BAYAN_REF: HEAD' "$ln" || fail "laws-nightly.yml's job env no longer pins HEAD"
+grep -qx 'laws: PINNED_BAYAN_REF=HEAD BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT="L043 L004 L011 L014" bash scripts/selfhost/pre-push-laws.sh' <<<"$out" || fail "laws does not run laws-nightly.yml's command: $out"
 grep -qx '          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log' "$ln" || fail "laws-nightly.yml's modes step changed"
-grep -qx 'nightly-modes: bash scripts/ci/nightly-modes.sh --jobs 4' <<<"$out" || fail "nightly-modes does not run laws-nightly.yml's command: $out"
+grep -qx 'nightly-modes: PINNED_BAYAN_REF=HEAD bash scripts/ci/nightly-modes.sh --jobs 4' <<<"$out" || fail "nightly-modes does not run laws-nightly.yml's command: $out"
 
 # --host local in a scratch tree: each stub logs its env, then fails when FAIL_<STEP> is set.
 f="$tmp/fake"; mkdir -p "$f/scripts/release" "$f/scripts/ci" "$f/scripts/selfhost"
 cp "$p" "$f/scripts/release/"; cp "$root/scripts/ci/env.sh" "$f/scripts/ci/"
 printf '#!/bin/bash\necho "gate timeout=${BAYAN_TEST_TIMEOUT_MS-unset} scale=${BAYAN_TEST_TIME_SCALE-unset} zig=$ZIG_GLOBAL_CACHE_DIR" >> "$LOG"\n[ -z "${FAIL_GATE:-}" ]\n' > "$f/scripts/release/memory-gate.sh"
 printf '#!/bin/bash\n[ -z "${FAIL_BUILD:-}" ] || exit 1\necho /stage1\n' > "$f/scripts/bootstrap-build.sh"
-printf '#!/bin/bash\necho "laws exe=${BAYAN_EXE-unset} timeout=${BAYAN_TEST_TIMEOUT_MS-unset} scale=${BAYAN_TEST_TIME_SCALE-unset} left=${BAYAN_LAWS_LEFT-unset}" >> "$LOG"\n[ -z "${FAIL_LAWS:-}" ]\n' > "$f/scripts/selfhost/pre-push-laws.sh"
+printf '#!/bin/bash\necho "laws pin=${PINNED_BAYAN_REF-unset} exe=${BAYAN_EXE-unset} timeout=${BAYAN_TEST_TIMEOUT_MS-unset} scale=${BAYAN_TEST_TIME_SCALE-unset} left=${BAYAN_LAWS_LEFT-unset}" >> "$LOG"\n[ -z "${FAIL_LAWS:-}" ]\n' > "$f/scripts/selfhost/pre-push-laws.sh"
 printf '#!/bin/bash\necho "modes exe=${BAYAN_EXE-unset} $*" >> "$LOG"\n[ -z "${FAIL_MODES:-}" ]\n' > "$f/scripts/ci/nightly-modes.sh"
 export LOG="$tmp/log"; : > "$LOG"
 out="$(BAYAN_TEST_TIMEOUT_MS=5 BAYAN_TEST_TIME_SCALE=7 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || fail "passing steps failed: $out"
@@ -51,7 +52,7 @@ out="$("$BASH" "$f/scripts/release/preflight.sh")" || fail "the default host fai
 grep -qE '^preflight: build PASS ' <<<"$out" && grep -qE '^preflight: nightly-modes PASS ' <<<"$out" || fail "no --host is not local: $out"
 z="$f/tmp/zig-global"
 grep -qxF "gate timeout=unset scale=unset zig=$z" "$LOG" || fail "memory-gate.sh got the caller's timeout or scale, or not env.sh's cache: $(cat "$LOG")"
-grep -qxF "laws exe=/stage1 timeout=600000 scale=3 left=L043 L004 L011 L014" "$LOG" || fail "pre-push-laws.sh did not get laws-nightly.yml's env and the stage-1 driver: $(cat "$LOG")"
+grep -qxF "laws pin=HEAD exe=/stage1 timeout=600000 scale=3 left=L043 L004 L011 L014" "$LOG" || fail "pre-push-laws.sh did not get laws-nightly.yml's env and the stage-1 driver: $(cat "$LOG")"
 grep -qxF "modes exe=/stage1 --jobs 4" "$LOG" || fail "nightly-modes.sh did not get --jobs 4 and the stage-1 driver: $(cat "$LOG")"
 rc=0; out="$(FAIL_GATE=1 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || rc=$?
 [ $rc = 1 ] || fail "a failing gate exited $rc, not 1: $out"

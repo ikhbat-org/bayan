@@ -35,15 +35,15 @@ while [ $# -gt 0 ]; do
 done
 
 steps="memory-gate laws nightly-modes"
-# laws-nightly.yml's "Laws (full tier)" env, verbatim
+# laws-nightly.yml's "Laws (full tier)" env, verbatim; its job env PINNED_BAYAN_REF=HEAD holds for laws and nightly-modes
 laws_left="L043 L004 L011 L014"
 
 # cmd <step>: the command the step runs, as one line
 cmd() {
   case "$1" in
     (memory-gate) echo "env -u BAYAN_TEST_TIMEOUT_MS -u BAYAN_TEST_TIME_SCALE bash scripts/release/memory-gate.sh" ;;
-    (laws) echo "BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT=\"$laws_left\" bash scripts/selfhost/pre-push-laws.sh" ;;
-    (nightly-modes) echo "bash scripts/ci/nightly-modes.sh --jobs 4" ;;
+    (laws) echo "PINNED_BAYAN_REF=HEAD BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT=\"$laws_left\" bash scripts/selfhost/pre-push-laws.sh" ;;
+    (nightly-modes) echo "PINNED_BAYAN_REF=HEAD bash scripts/ci/nightly-modes.sh --jobs 4" ;;
   esac
 }
 
@@ -87,9 +87,9 @@ for s in $steps; do
   t0=$(date +%s)
   case "$s" in
     (memory-gate) env -u BAYAN_TEST_TIMEOUT_MS -u BAYAN_TEST_TIME_SCALE bash scripts/release/memory-gate.sh > "$log" 2>&1 ;;
-    (laws) BAYAN_EXE="$exe" BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT="$laws_left" \
+    (laws) PINNED_BAYAN_REF=HEAD BAYAN_EXE="$exe" BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT="$laws_left" \
              bash scripts/selfhost/pre-push-laws.sh > "$log" 2>&1 ;;
-    (nightly-modes) BAYAN_EXE="$exe" bash scripts/ci/nightly-modes.sh --jobs 4 > "$log" 2>&1 ;;
+    (nightly-modes) PINNED_BAYAN_REF=HEAD BAYAN_EXE="$exe" bash scripts/ci/nightly-modes.sh --jobs 4 > "$log" 2>&1 ;;
   esac
   rc=$?
   t=$(( $(date +%s) - t0 ))
