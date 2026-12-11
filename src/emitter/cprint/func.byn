@@ -158,7 +158,10 @@ public string emitFunction(ref CCtx cc, from ref Ctx c, through in ltree.LTree t
         let lt = c.locals[l].type
         continue if semantics.isVoid(lt) || semantics.isNever(lt) || f.hoisted.contains(l)
         let star = isPointerTemp(c, for: l) ? "*" : ""
-        line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)}{star} {fe.names[l]} = {{0}};")
+        // A zero-element array has no member for `{0}` to set.
+        let empty = semantics.kindOf(lt) == .array && c.arrayTypes[i64(lt & 0xFFFFFFFF)].length == 0
+        let zero = empty ? "{}" : "{0}"
+        line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)}{star} {fe.names[l]} = {zero};")
     }
     var owned = t9Copy(c.functions[fn].parameters)
     for l in f.locals {
