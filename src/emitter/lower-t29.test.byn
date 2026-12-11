@@ -236,7 +236,7 @@ List<string> t29Corpus() {
         }
 
         void all(List<Square> shapes) {
-            for x: dyn ref readonly IShape in shapes {
+            for dyn ref readonly IShape x in shapes {
                 print($"{x.area()}")
             }
         }
@@ -523,7 +523,7 @@ List<string> t29Corpus() {
             m[name(1)] += 4
             var p = Pt {}
             p.x += 2
-            var t: (i64 a, i64 b) = (1, 2)
+            var (i64 a, i64 b) t = (1, 2)
             t.a = 5
             t.b += 1
             var i64[3] arr = [1, 2, 3]
@@ -837,9 +837,9 @@ test "emitter t29: states, interface slots by ref, out, failing and never, and f
             print($"{a == b} {o == p}")
             var i = Impl {}
             useSlots(i)
-            let f: (i64 -> void) = sink
+            let (i64 -> void) f = sink
             f(3)
-            let g: (i64 -> never) = halt
+            let (i64 -> never) g = halt
             g(1) if a == b
         }
         """

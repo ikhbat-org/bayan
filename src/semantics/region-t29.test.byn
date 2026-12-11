@@ -18,7 +18,7 @@ test "region t29: a run into a bag reports there" {
             var xs = List<S>()
             xs.append(S { n: 1 })
             var i64 sum = 0
-            for x: dyn ref IThing in xs {
+            for dyn ref IThing x in xs {
                 sum += x.get()
             }
             return sum
@@ -86,7 +86,7 @@ test "region t29: a dyn ref loop over a user type holds no loan" {
             var xs = List<S>()
             xs.append(S { n: 1 })
             var i64 sum = 0
-            for x: dyn ref IThing in xs {
+            for dyn ref IThing x in xs {
                 xs.append(S { n: 2 })
                 sum += x.get()
             }
@@ -96,7 +96,7 @@ test "region t29: a dyn ref loop over a user type holds no loan" {
         i64 viaRows() {
             var rows = Rows {}
             var i64 sum = 0
-            for x: dyn ref IThing in rows {
+            for dyn ref IThing x in rows {
                 rows = Rows {}
                 sum += x.get()
             }
@@ -109,7 +109,7 @@ test "region t29: a dyn ref loop over a user type holds no loan" {
         """
     let c = t29s1Compile(text)
     assert t29s1Diags(in c) == "BYN3004 `xs` is modified while the `for` loop still borrows it\n"
-    assert c.diagnostics[0].span.start == 329
+    assert c.diagnostics[0].span.start == 327
     assert c.diagnostics[0].span.length == 21
 }
 

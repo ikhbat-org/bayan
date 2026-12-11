@@ -460,7 +460,7 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
         }
         """,
     )
-    assert fnErrors(in c) == "BYN2781 110 `xs` is used after it was moved\n"
+    assert fnErrors(in c) == "BYN2781 109 `xs` is used after it was moved\n"
     var cc = CCtx { ownershipChecks: true, packageRoot: c.packageRoot }
     var t = FnTree {}
     let f = fnLowered(in c, for: "moves")

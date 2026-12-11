@@ -277,7 +277,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
                 k = 3
             }
             let u8 ch = 'a'
-            var held: () -> i64 = () => 2
+            var (() -> i64) held = () => 2
             assert k > -5
             try touch(k)
             var pt = P {}
@@ -309,7 +309,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
         "36:5 arithmetic `k /= 2` -> `k *= 2` true",
         "37:5 arithmetic `k %= 3` -> `k *= 3` true",
         "38:13 arithmetic `2.0 * 1.5` -> `2.0 / 1.5` true",
-        "39:18 literal `7` -> `8` true",
+        "39:17 literal `7` -> `8` true",
         "43:13 relational `\"é\" == \"e\"` -> `\"é\" != \"e\"` true",
         "45:32 boundary `r > 1` -> `r >= 1` true",
         "49:17 literal `1u` -> `0u` true",

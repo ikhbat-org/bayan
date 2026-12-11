@@ -122,7 +122,7 @@ test "callbacks task 2: `Owned<dyn I>` resolves, an owned conformer converts to 
         }
 
         void main() {
-            let box: Owned<dyn ITick> = Owned(Counter { count: 0 })
+            let Owned<dyn ITick> box = Owned(Counter { count: 0 })
             box.tick(1)
         }
         """

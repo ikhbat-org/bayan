@@ -64,7 +64,7 @@ test "express4 t29: collections, stackalloc and format specs" {
         void f(i64 n) {
             let i64 a = [1, 2]
             let b = [null, null]
-            let m: Map<string, i64> = ["a": 1]
+            let Map<string, i64> m = ["a": 1]
             let e = []
             let t = (null, 1)
             let s1 = stackalloc i64[n]
@@ -161,7 +161,7 @@ test "express4 t29: maps, tuples, spreads and captures" {
             let i64 e = [1: 2]
             let h = [nope: 1, ..mm, 2: 3]
             let k = [[1]: 1, 2: 3]
-            let t: (i64 a, i64 b) = (c: 1, b: 2)
+            let (i64 a, i64 b) t = (c: 1, b: 2)
             let u = (1, null)
             let v = (nope, 1)
             let n = 1

@@ -92,7 +92,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
         }
 
         void n13() {
-            let m: Map<string, i64> = ["a": panic("a")]
+            let Map<string, i64> m = ["a": panic("a")]
         }
 
         void n14() {
@@ -469,7 +469,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let t: (i64, i64) = (1, panic("a"))
+            let (i64, i64) t = (1, panic("a"))
         }
         """,
         by: """

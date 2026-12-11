@@ -114,7 +114,7 @@ test "generics t29: constraint checks on unions, interfaces, members and every a
             """
     assert t29gnIs(
         text,
-        as: "BYN2804 1023+5 `Plain` is not an interface | BYN2022 296+1 generic methods is not supported in v0.1 | BYN2807 499+6 `U` does not conform to `IShape`: missing `area` | BYN2807 559+10 `Plain` does not conform to `IShape`: missing `area` | BYN2807 590+8 `i64` does not conform to `IShape`: missing `area` | BYN2807 619+10 `Color` does not conform to `IShape`: missing `area` | BYN2807 649+12 `Plain` does not conform to `IShape`: missing `area` | BYN2816 649+12 `IHold<Plain>` is an interface, not a type | BYN2202 716+5 expected `T`, found `Sq` | BYN2202 743+14 expected `T`, found `Plain` | BYN2807 771+6 `i32` does not conform to `IShape`: missing `area` | BYN2807 790+14 `Color` does not conform to `IShape`: missing `area` | BYN2807 1106+12 `Half` does not conform to `IShape`: missing `sides` | BYN2807 1131+12 `i32` does not conform to `IEmpty`: missing `: IEmpty` | BYN2807 1156+10 `i32` does not conform to `IDef`: missing `d` | BYN2311 646+1 `h` is never reassigned; declare it with `let`",
+        as: "BYN2804 1018+5 `Plain` is not an interface | BYN2022 296+1 generic methods is not supported in v0.1 | BYN2807 499+6 `U` does not conform to `IShape`: missing `area` | BYN2807 555+10 `Plain` does not conform to `IShape`: missing `area` | BYN2807 584+8 `i64` does not conform to `IShape`: missing `area` | BYN2807 612+10 `Color` does not conform to `IShape`: missing `area` | BYN2807 642+12 `Plain` does not conform to `IShape`: missing `area` | BYN2816 642+12 `IHold<Plain>` is an interface, not a type | BYN2202 711+5 expected `T`, found `Sq` | BYN2202 738+14 expected `T`, found `Plain` | BYN2807 766+6 `i32` does not conform to `IShape`: missing `area` | BYN2807 785+14 `Color` does not conform to `IShape`: missing `area` | BYN2807 1101+12 `Half` does not conform to `IShape`: missing `sides` | BYN2807 1126+12 `i32` does not conform to `IEmpty`: missing `: IEmpty` | BYN2807 1151+10 `i32` does not conform to `IDef`: missing `d` | BYN2311 656+1 `h` is never reassigned; declare it with `let`",
     )
 }
 
@@ -268,7 +268,7 @@ test "generics t29: a main with a declared error set, a test in the program and 
                 assert true
             }
             """
-    assert t29gnIs(text, as: "BYN2002 146+7 unknown type `Missing`")
+    assert t29gnIs(text, as: "BYN2002 143+7 unknown type `Missing`")
 }
 
 /// The diagnostics of `text` compiled as `a.byn` with `options`, or of no file at all when `text` is empty.
