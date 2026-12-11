@@ -13,8 +13,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -32,6 +32,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -41,11 +42,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -103,8 +104,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
     case 13: return (a.p.e13.limit == b.p.e13.limit);
-    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
 }
@@ -146,9 +147,9 @@ byn_err byn_main__job(int64_t p_n, int64_t* byn_out) {
 #line 9 "io-error-signaled-timeout.byn"
     if (((p_n == INT64_C(3)) ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
 #line 9 "io-error-signaled-timeout.byn"
-        t2 = ((byn_err){ .code = UINT32_C(19) });
+        t2 = ((byn_err){ .code = UINT32_C(20) });
 #line 9 "io-error-signaled-timeout.byn"
-        if ((t2.code == ((uint32_t)19))) {
+        if ((t2.code == ((uint32_t)20))) {
 #line 9 "io-error-signaled-timeout.byn"
             (void)byn_cov[11]++;
         }
@@ -161,7 +162,7 @@ byn_err byn_main__job(int64_t p_n, int64_t* byn_out) {
     *byn_out = p_n;
     return (byn_err){0};
 }
-#line 165 "main.c"
+#line 166 "main.c"
 
 void byn_main__report(int64_t p_n) {
     int64_t l0_r = {0};
@@ -221,7 +222,7 @@ void byn_main__report(int64_t p_n) {
             goto switch_end_1;
         }
 #line 23 "io-error-signaled-timeout.byn"
-        if ((((((((((((((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(1) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(2) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(3) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(4) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(5) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(6) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(7) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(8) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(9) }))) || (t3.code == ((byn_err){ .code = UINT32_C(10) }).code)) || (t3.code == ((byn_err){ .code = UINT32_C(11) }).code)) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(12) }))) || (t3.code == ((byn_err){ .code = UINT32_C(13) }).code)) && ((l7_e = t3), true))) {
+        if (((((((((((((((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(1) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(2) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(3) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(4) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(5) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(6) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(7) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(8) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(9) }))) || (t3.code == ((byn_err){ .code = UINT32_C(10) }).code)) || (t3.code == ((byn_err){ .code = UINT32_C(11) }).code)) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(12) }))) || (t3.code == ((byn_err){ .code = UINT32_C(13) }).code)) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(14) }))) && ((l7_e = t3), true))) {
 #line 24 "io-error-signaled-timeout.byn"
             (void)byn_cov[18]++;
 #line 24 "io-error-signaled-timeout.byn"
@@ -241,7 +242,7 @@ void byn_main__report(int64_t p_n) {
             goto switch_end_1;
         }
 #line 27 "io-error-signaled-timeout.byn"
-        if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(19) }))) {
+        if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) }))) {
 #line 28 "io-error-signaled-timeout.byn"
             (void)byn_cov[20]++;
 #line 28 "io-error-signaled-timeout.byn"
@@ -273,7 +274,7 @@ void byn_main__report(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 277 "main.c"
+#line 278 "main.c"
 
 void byn_main__main(void) {
 #line 35 "io-error-signaled-timeout.byn"
@@ -293,7 +294,7 @@ void byn_main__main(void) {
 #line 38 "io-error-signaled-timeout.byn"
     (void)byn_main__report(INT64_C(3));
 }
-#line 297 "main.c"
+#line 298 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

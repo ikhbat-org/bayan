@@ -23,8 +23,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -42,6 +42,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -50,11 +51,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -129,19 +130,19 @@ void byn_main__main(void) {
 #line 25 "interface-default-method.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__Square__get_kind(&l0_s));
 }
-#line 133 "main.c"
+#line 134 "main.c"
 
 int64_t byn_main__Square__area(bynt_main__Square* self) {
 #line 10 "interface-default-method.byn"
     return byn_mul_i64((*self).side, (*self).side, byn_file_0, 10);
 }
-#line 139 "main.c"
+#line 140 "main.c"
 
 int64_t byn_main__Circle__area(bynt_main__Circle* self) {
 #line 16 "interface-default-method.byn"
     return byn_mul_i64(byn_mul_i64(INT64_C(3), (*self).r, byn_file_0, 16), (*self).r, byn_file_0, 16);
 }
-#line 145 "main.c"
+#line 146 "main.c"
 
 byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
     byn_writer t0 = {0};
@@ -158,7 +159,7 @@ byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
 #line 18 "interface-default-method.byn"
     return byn_strbuf_str(t0);
 }
-#line 162 "main.c"
+#line 163 "main.c"
 
 byn_str byn_main__Square__describe(bynt_main__Square* self) {
     byn_writer t0 = {0};
@@ -175,19 +176,19 @@ byn_str byn_main__Square__describe(bynt_main__Square* self) {
 #line 3 "interface-default-method.byn"
     return byn_strbuf_str(t0);
 }
-#line 179 "main.c"
+#line 180 "main.c"
 
 byn_str byn_main__Square__get_kind(bynt_main__Square* self) {
 #line 4 "interface-default-method.byn"
     return BYN_STR("shape", 5);
 }
-#line 185 "main.c"
+#line 186 "main.c"
 
 byn_str byn_main__Circle__get_kind(bynt_main__Circle* self) {
 #line 4 "interface-default-method.byn"
     return BYN_STR("shape", 5);
 }
-#line 191 "main.c"
+#line 192 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

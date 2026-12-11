@@ -53,8 +53,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -72,6 +72,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -80,11 +81,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 int64_t byn_main__sum(bynt_list_i64 p_xs);
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count);
@@ -317,7 +318,7 @@ break_1:;
 #line 17 "unique-checker-clean.byn"
     return l0_total;
 }
-#line 321 "main.c"
+#line 322 "main.c"
 
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     bynt_list_i64 l0_ys = {0};
@@ -351,7 +352,7 @@ break_1:;
 #line 23 "unique-checker-clean.byn"
     return bynh_chk_ret_list_i64((*bynh_chk_move_list_i64(&l0_ys, &own_l0_ys, byn_file_0, 23)));
 }
-#line 355 "main.c"
+#line 356 "main.c"
 
 bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     bynt_list_i64 l0_items = {0};
@@ -390,7 +391,7 @@ break_1:;
 #line 31 "unique-checker-clean.byn"
     return bynh_chk_ret_main__Bag((*bynh_chk_move_main__Bag(&l4_bag, &own_l4_bag, byn_file_0, 31)));
 }
-#line 394 "main.c"
+#line 395 "main.c"
 
 int64_t byn_main__count(byn_main_Payload p_p) {
     int64_t t0 = {0};
@@ -415,7 +416,7 @@ switch_end_1:;
 #line 34 "unique-checker-clean.byn"
     return t0;
 }
-#line 419 "main.c"
+#line 420 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_batches = {0};
@@ -849,7 +850,7 @@ break_13:;
         byn_w_println(w);
     }
 }
-#line 853 "main.c"
+#line 854 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

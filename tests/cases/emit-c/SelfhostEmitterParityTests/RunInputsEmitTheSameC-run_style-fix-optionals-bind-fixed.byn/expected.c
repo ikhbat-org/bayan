@@ -27,8 +27,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -46,6 +46,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -54,11 +55,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_opt_i32 byn_main__find(bynt_list_i32 p_xs, int32_t p_v);
 int32_t byn_main__viaReturn(bynt_list_i32 p_xs);
@@ -110,7 +111,7 @@ break_1:;
 #line 6 "style-fix-optionals-bind-fixed.byn"
     return ((bynt_opt_i32){0});
 }
-#line 114 "main.c"
+#line 115 "main.c"
 
 int32_t byn_main__viaReturn(bynt_list_i32 p_xs) {
     int32_t l0_k = {0};
@@ -134,7 +135,7 @@ int32_t byn_main__viaReturn(bynt_list_i32 p_xs) {
 #line 12 "style-fix-optionals-bind-fixed.byn"
     return l3_doubled;
 }
-#line 138 "main.c"
+#line 139 "main.c"
 
 int32_t byn_main__viaLongReturn(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_k = {0};
@@ -148,7 +149,7 @@ int32_t byn_main__viaLongReturn(bynt_list_i32 p_xs) {
 #line 18 "style-fix-optionals-bind-fixed.byn"
     return l0_k.value;
 }
-#line 152 "main.c"
+#line 153 "main.c"
 
 int32_t byn_main__viaParameter(bynt_opt_i32 p_p) {
 #line 22 "style-fix-optionals-bind-fixed.byn"
@@ -159,7 +160,7 @@ int32_t byn_main__viaParameter(bynt_opt_i32 p_p) {
 #line 23 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)0);
 }
-#line 163 "main.c"
+#line 164 "main.c"
 
 int32_t byn_main__viaLet(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_found = {0};
@@ -173,7 +174,7 @@ int32_t byn_main__viaLet(bynt_list_i32 p_xs) {
 #line 29 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)-1);
 }
-#line 177 "main.c"
+#line 178 "main.c"
 
 int32_t byn_main__viaWhile(bynt_list_i32 p_xs) {
     int32_t l0_total = {0};
@@ -203,7 +204,7 @@ break_1:;
 #line 39 "style-fix-optionals-bind-fixed.byn"
     return l0_total;
 }
-#line 207 "main.c"
+#line 208 "main.c"
 
 int32_t byn_main__viaContinue(bynt_list_i32 p_xs) {
     int32_t l0_total = {0};
@@ -250,7 +251,7 @@ break_1:;
 #line 48 "style-fix-optionals-bind-fixed.byn"
     return l0_total;
 }
-#line 254 "main.c"
+#line 255 "main.c"
 
 int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
     int32_t l0_total = {0};
@@ -268,7 +269,7 @@ int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
 #line 55 "style-fix-optionals-bind-fixed.byn"
     return l0_total;
 }
-#line 272 "main.c"
+#line 273 "main.c"
 
 int32_t byn_main__inAnd(bynt_list_i32 p_xs, bool p_ok) {
     bynt_opt_i32 t0 = {0};
@@ -291,7 +292,7 @@ int32_t byn_main__inAnd(bynt_list_i32 p_xs, bool p_ok) {
 #line 60 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)0);
 }
-#line 295 "main.c"
+#line 296 "main.c"
 
 int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_found = {0};
@@ -311,7 +312,7 @@ int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
 #line 67 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)0);
 }
-#line 315 "main.c"
+#line 316 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -371,7 +372,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 375 "main.c"
+#line 376 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -38,8 +38,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -57,6 +57,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -65,11 +66,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__fill(byn_dyn_main__IStack p_s);
 void byn_main__report(byn_dyn_main__IStack p_s);
@@ -117,7 +118,7 @@ void byn_main__fill(byn_dyn_main__IStack p_s) {
 #line 22 "dyn-ref-unique.byn"
     (void)p_s.vt->push(p_s.data, INT64_C(3));
 }
-#line 121 "main.c"
+#line 122 "main.c"
 
 void byn_main__report(byn_dyn_main__IStack p_s) {
     int64_t t0 = {0};
@@ -134,7 +135,7 @@ void byn_main__report(byn_dyn_main__IStack p_s) {
         byn_w_println(w);
     }
 }
-#line 138 "main.c"
+#line 139 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Stack l0_s = {0};
@@ -158,25 +159,25 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 162 "main.c"
+#line 163 "main.c"
 
 int64_t byn_main__Stack__get_count(bynt_main__Stack* self) {
 #line 10 "dyn-ref-unique.byn"
     return (*self).items.len;
 }
-#line 168 "main.c"
+#line 169 "main.c"
 
 void byn_main__Stack__push(bynt_main__Stack* self, int64_t p_v) {
 #line 13 "dyn-ref-unique.byn"
     (void)bynh_add_list_i64(&(*self).items, p_v);
 }
-#line 174 "main.c"
+#line 175 "main.c"
 
 int64_t byn_main__Stack__top(bynt_main__Stack* self) {
 #line 16 "dyn-ref-unique.byn"
     return (*bynh_at_list_i64((*self).items, (int64_t)byn_sub_i64((*self).items.len, INT64_C(1), byn_file_0, 16), false, byn_file_0, 16));
 }
-#line 180 "main.c"
+#line 181 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
