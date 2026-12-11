@@ -933,7 +933,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   (new) — covers: R16, R18, R18b — done when: `Mutex()` and `AsyncMutex()` of a non-sendable `T` are `NotSendable`,
   `Arc()` of a `T` not sendable and shareable is `NotSendable` or `NotShareable` (P10); `diag/arc-not-shareable` (T282)
   — after: T225, T234, T241, T249
-- [ ] T246 Lock lowering and the shared-place helper — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn`
+- [x] T246 Lock lowering and the shared-place helper — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn`
   — covers: R18, R18b — done when: `lock()`, guard drop, and `g.unlock()`; one helper relocates a value into
   `byn_general` (P13), used by every store into a `Mutex` or `AsyncMutex` content; the list of store paths is in the
   progress log; `Arc` (T291) and module storage (T264) call the same helper; T247 and T286 prove it — after: T242,
