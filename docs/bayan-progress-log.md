@@ -6,6 +6,19 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-11 — §20 property and fuzz tests on `feat/test-features-property` (brief `docs/handoffs/2026-12-11-2000-ccc-test-features.md`; not merged).**
+  `property "name" (T a, …) { … }`: integer, `bool` and `type distinct` integer parameters whose `requires` rules are ranges
+  of `it` (bounds from the syntax at declare time, `t11PropertyBounds`); 100 cases seeded by the title, each a child
+  `--property <index> <values>` of the test program, shrunk toward each parameter's origin, the smallest rerun in the block.
+  `fuzz "name" (string s) { … }`: 500 UTF-8 inputs, each saved in the block's `Test.tempDir()` before its child
+  `--fuzz <index> <file>` runs (spec 023 R11), minimized by removing runs of code points. New BYN2873, BYN2874, BYN2875;
+  Q1371, Q1372 (nothing saved into `testdata/`). `model test` not built (spec 023 OQ11: behind an `Op<T, E>` revision);
+  `bench` not built; `@pairwise`/`@nightly` were already on `dev`. Programs without these blocks emit the same C (the
+  `emit/run-c` digests changed only by the two new cases). Tests: the touched selectors pass (`run/property-`,
+  `run/fuzz-`, `diag/property-`, `diag/fuzz-`, `parse/property`, `parse/fuzz`, `emit/run-c`; `diag/` 1384/1384 + 1
+  pending), each new case break-checked; `scripts/test.sh --only bayan`: the 17 `src/driver` failures fail the same on the
+  branch base (permission tests under root, zig, Windows paths) and one `src/emitter` failure is a race between two blocks
+  sharing `tmp/t29emi-main` (passes with `--jobs 1` and on rerun); `scripts/ci/bootstrap-check.sh` OK.
 - **2026-12-11 — Site books and reference brought up to 0.5.x (`docs/site-books-05`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-1130-ccc-site-books-05.md`. Pages now teach what `CHANGELOG.md` `[Unreleased]`, `[0.5.1]`
   and `[0.5.0]` added, each claim checked in the spec or by running the compiler built by `scripts/bootstrap-build.sh`:
