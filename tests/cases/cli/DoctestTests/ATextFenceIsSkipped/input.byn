@@ -1,0 +1,13 @@
+/// Whether `line` is a setting such as:
+///
+/// ```text
+/// key = value, which is not Bayan
+/// ```
+///
+/// and only this fence runs:
+///
+/// ```
+/// assert isSetting("a = b")
+/// assert !isSetting("a")
+/// ```
+bool isSetting(string line) => line.contains(" = ")

@@ -388,6 +388,8 @@ public struct TestSymbol {
     public bool     serial    = false
     /// §20: marked `@nightly`; a plain `bayan test` skips the block, `bayan test --nightly` runs it.
     public bool     nightly   = false
+    /// A doctest (doctest.byn): the runner checks its `// prints:` markers.
+    public bool     doctest   = false
 }
 
 public struct EnumSymbol {

@@ -61,6 +61,8 @@ public struct SourceFile {
     public bool               isEntry    = false
     /// A `tests/*.test.byn` file; the C# `FileContext.IsTestFile`.
     public bool               isTestFile = false
+    /// A doctest companion (doctest.byn): the file whose doc comments it holds as `test` blocks; -1 for a file read from disk.
+    public FileId             doctestOf  = -1
     /// The modules this file imports, by the name it uses (the C# `FileContext.Imports`).
     public Map<string, ModId> imports
     /// The `imports` keys written without `as`, in import order: their modules' `public` types are usable bare (plan 027).
@@ -649,6 +651,8 @@ public struct Ctx {
     /// C# `Options.IncludeTests` and `Options.SkipOwnershipCheck` (T11 sets them when it creates the compilation).
     public bool                  includeTests       = false
     public bool                  skipOwnershipCheck = false
+    /// `CompilationOptions.doctests`: each loaded file's doc-comment fences join its module as `test` blocks (doctest.byn).
+    public bool                  doctests           = false
     /// C# `_associatedBindings` (T12 fills it in `declareMembers`, T14 reads it): `"{s} {name}"` to the resolved `type name = …;`.
     public Map<string, Type>     associatedBindings = []
     /// C# `_baseSpans` (T12 fills it in `declareMembers`, T14 reads it): `"{s} {i}"` to where the base is listed.
