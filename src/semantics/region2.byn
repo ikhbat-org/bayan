@@ -361,6 +361,15 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     if c.functions[fn].builtin is .childReaderRead or .childRead or .ioStdinRead && arguments.length > 0 {
         result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: arguments[0], by: in args[0], at: span.end))
     }
+    // Spec 027 P12, P14 (T242): a guard borrows its mutex (§9.4 rule 8), as `list.span` borrows its list, so it cannot be
+    // stored or returned past the mutex (BYN3002, BYN3003), and `unlock(move this)` ends every borrow of its `value`
+    // (BYN3006).
+    if c.functions[fn].builtin is .mutexLock or .asyncMutexLock && recv != -1 {
+        result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: recv, by: in receiver, at: span.end))
+    }
+    if c.functions[fn].builtin is .mutexGuardUnlock or .asyncMutexGuardUnlock && recv != -1 {
+        mutateBorrow(ref r, through: ref c, for: recv, at: span, moved: true)
+    }
     // And one whose body returns a borrow of a `ref` argument's own storage, whatever the result's type (`string`, an optional).
     for pair in stores {
         if pair.target == regionResult && pair.source >= 0 && pair.source < arguments.length {
@@ -1765,6 +1774,10 @@ LocalId rootLocal(ref Ctx c, for BExpr e) {
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return rootLocal(ref c, for: c.bIndexes[i].target) if k is .array or .list
             return -1
+        // Spec 027 T242: a guard's `value` is reached through the guard, so a borrow of it ends with the guard.
+        case .builtinCall:
+            return rootLocal(ref c, for: c.bBuiltinCalls[i].receiver) if c.bBuiltinCalls[i].member == .guardValue
+            return -1
         default:
             return -1
     }
@@ -2093,6 +2106,9 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
             return isString(t)
         case .span or .list or .map or .owned or .dynRef or .textView or .function:
             return true
+        // Spec 027 T242: a guard borrows its mutex.
+        case .handle:
+            return c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard
         case .builtin:
             return t == builtinType(.strBuf) || t == builtinType(.processResult)
         case .untrusted:
