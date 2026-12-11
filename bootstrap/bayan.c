@@ -311868,7 +311868,7 @@ bynt_opt_str byn_main__commandHelp(byn_str p_command) {
 #line 250 "driver/main.byn"
     if (byn_str_eq(p_command, BYN_STR("format", 6))) {
 #line 251 "driver/main.byn"
-        l0_body = BYN_STR("Usage: bayan format [--check] [--input-forms] <path>\012\012Rewrite input forms (those with a fix-it) in a `.byn` file or a directory of\012them, and booleans and primitives to `style` in `package.byn`.\012\012Options:\012  --check              list the files, don't write them\012  --input-forms        rewrite only the BYN1043 input forms: no layout, no restyle", 342);
+        l0_body = BYN_STR("Usage: bayan format [--check] [--input-forms] <path>\012\012Rewrite input forms (those with a fix-it) in a `.byn` file or a directory of\012them, and booleans and primitives to `style` in `package.byn`.\012\012Options:\012  --check              list the files, don't write them\012  --input-forms        rewrite only the BYN1043 input forms, nothing else", 333);
 #line 250 "driver/main.byn"
         goto switch_end_1;
     }
