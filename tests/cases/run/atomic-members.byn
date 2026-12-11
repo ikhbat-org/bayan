@@ -1,0 +1,41 @@
+// Spec 027 R18b, plan P16 (T276): `Atomic<T>` is its `T` in place, and every member acts on that cell: `load`, `store`,
+// `add` (returns the old value and wraps), `exchange` (returns the old value) and `compareExchange(expect:, to:)`
+// (stores only on a match, returns whether it stored). A borrowed `Atomic` parameter reaches the caller's cell as a
+// `ref` one does; fields of `bool` and `u8` cells; and fibers adding to one `Atomic` in an `Arc` add to the same cell.
+struct Stats {
+    Atomic<u8> small
+    Atomic<bool> flag
+}
+
+void bump(Atomic<i64> a) {
+    let old = a.add(1)
+}
+
+void bumpRef(ref Atomic<i64> a) {
+    let old = a.add(10)
+}
+
+void worker(move Arc<Atomic<i64>> shared, as i64 n) {
+    let old = shared.value.add(n)
+}
+
+void main() {
+    let a: Atomic<i64> = Atomic(5)
+    bump(a)
+    var b: Atomic<i64> = Atomic(5)
+    bumpRef(ref b)
+    print($"{a.load()} {b.load()}")
+    let old = a.exchange(40)
+    print($"old {old} now {a.load()} cas {a.compareExchange(expect: 40, to: 41)} {a.compareExchange(expect: 40, to: 42)} {a.load()}")
+    a.store(-3)
+    print($"{a.add(-2)} {a.load()}")
+    let s = Stats { small: Atomic(250), flag: Atomic(false) }
+    let x = s.small.add(10)
+    print($"u8 {x} {s.small.load()} flag {s.flag.compareExchange(expect: false, to: true)} {s.flag.load()}")
+    let shared: Arc<Atomic<i64>> = Arc(Atomic(0))
+    scope {
+        spawn worker(shared.share(), as: 3)
+        spawn worker(shared.share(), as: 4)
+    }
+    print($"shared {shared.value.load()}")
+}
