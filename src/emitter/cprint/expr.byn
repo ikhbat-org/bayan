@@ -362,6 +362,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                     return $"(({cType(ref cc, from: ref c, for: ct)}){{{{.alloc = byn_context}}, NULL, NULL}})"
                 case .array:
                     let ctype = cType(ref cc, from: ref c, for: ct)
+                    // A zero-element array has no member for `{0}` to set.
+                    return $"(({ctype}){{}})" if c.arrayTypes[i64(ct & 0xFFFFFFFF)].length == 0
                     return $"(({ctype}){{0}})" if c.bCollections[i].elements.length == 0
                     var parts = List<string>()
                     for k in 0..c.bCollections[i].elements.length {
