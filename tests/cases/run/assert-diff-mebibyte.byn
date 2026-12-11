@@ -1,0 +1,13 @@
+// Spec 029 R16, R17: two 1 MiB strings that differ on every line give the header, the omitted-middle note, 40 diff
+// lines and `… N more lines`.
+string mebibyte(string tag) uses alloc {
+    var sb = StrBuf()
+    for i in 0..65536 {
+        sb.append($"{i + 10000000}-{tag}\n")
+    }
+    return $"{sb.finish()}"
+}
+
+let aisha = mebibyte("left-a")
+let bilal = mebibyte("rite-b")
+assert aisha == bilal

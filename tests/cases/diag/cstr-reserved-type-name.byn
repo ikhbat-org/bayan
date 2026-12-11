@@ -1,0 +1,4 @@
+// `cstr` is the built-in C string type (spec §18): a declaration named `cstr` says so.
+struct cstr {
+    i64 y
+}

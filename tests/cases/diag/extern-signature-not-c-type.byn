@@ -1,0 +1,19 @@
+// Spec §18: an extern signature takes C types, `cstr`, pointers to them, `bool`, `f64` and `@cLayout` structs;
+// `out` is its only parameter modifier. A function type is a callback (spec §18.1), checked by BYN2888 and BYN2889.
+// Anything else is BYN2881, as is a `bitcast` to a type C has no bits for.
+struct Plain {
+    i64 x
+}
+
+extern c {
+    string name(List<i64> xs)
+    void take(Plain p, u8 b, ref c_int r)
+    void callback((string) -> void f)
+    void strings(string* s)
+}
+
+void main() {
+    unsafe because "a bitcast to string" {
+        let s = bitcast<string>(1)
+    }
+}

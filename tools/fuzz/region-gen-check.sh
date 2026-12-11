@@ -22,8 +22,12 @@
 # run-<seed>.out/.err beside it (run-0 is unseeded). A run fails on a sanitizer report, a timeout, an exit code or
 # stdout unlike the unseeded run's, or a deadlock panic the unseeded run did not have; the unseeded run fails on a
 # sanitizer report or a timeout. Each failing case is copied to tmp/ifz-findings/fibers-<seed>-case-NNNN with a
-# line naming the seed and kind printed. Prints counts: cases, compiled (the accept rate), runs, failures per kind.
+# line naming the seed and kind printed; a run output over 1 MiB is kept as its first and last 512 KiB around a
+# `[... <n> bytes cut ...]` line. Prints counts: cases, compiled (the accept rate), runs, failures per kind.
 # Exits 1 on any failure, a build failure or a byte difference.
+# Disk (a 2,000-case run once filled 32 GB): after each case its build leaves the cache (<out>/cache/v1/programs; the
+# runtime object stays) and a passing case's run outputs are removed. A build log or run output saying `No space left
+# on device`, or under 64 MiB free under <out>, stops the run with exit 2 before the case is counted.
 set -u
 usage() {
     echo "usage: $0 <bayan> <seed> <count> [--tasks|region|narrowing|generators|fibers] [--family <f>] [--seeds <n>]" >&2
@@ -87,10 +91,28 @@ if [ "$family" = fibers ]; then
     stuck='which no running fiber can complete'
     compiled=0 runs=0 nbuild=0 nsan=0 ntime=0 nexit=0 nout=0 ndead=0 nfail=0
     firstbuild=""
+    # nospace <files...>: true when one of them reports ENOSPC or <out>'s file system has under 64 MiB free
+    nospace() {
+        grep -qs 'No space left on device' "$@" && return 0
+        free=$(df -Pk "$out" 2> /dev/null | awk 'NR == 2 { print $4 }')
+        [ -n "$free" ] && [ "$free" -lt 65536 ]
+    }
+    stop() {
+        echo "out of disk space under $out at case $i; stopping (free some space and rerun)" >&2
+        exit 2
+    }
+    # keep <file> <dir>: a copy of <file> in <dir>, its middle cut past 1 MiB
+    keep() {
+        size=$(wc -c < "$1" | tr -d ' ')
+        if [ "$size" -le 1048576 ]; then cp "$1" "$2/"; return; fi
+        { head -c 524288 "$1"; printf '\n[... %s bytes cut ...]\n' $((size - 1048576)); tail -c 524288 "$1"; } > "$2/$(basename "$1")"
+    }
     i=0
     while [ "$i" -lt "$count" ]; do
         dir=$(printf '%s/case-%04d' "$out" "$i")
         if ! (cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CFLAGS="$san" BAYAN_CACHE="$out/cache" "$bayan" build main.byn -o exe > build.log 2>&1); then
+            nospace "$dir/build.log" && stop
+            rm -rf "$out/cache/v1/programs"
             nbuild=$((nbuild + 1))
             if [ -z "$firstbuild" ]; then firstbuild="$dir/main.byn"; fi
             i=$((i + 1))
@@ -104,6 +126,7 @@ if [ "$family" = fibers ]; then
             [ "$s" -eq 0 ] && v=""
             (cd "$dir" && env BAYAN_SCHED_SEED="$v" ASAN_OPTIONS="$asan" UBSAN_OPTIONS=print_stacktrace=1 "$to" 60 ./exe > "run-$s.out" 2> "run-$s.err")
             rc=$?
+            [ "$rc" -ne 0 ] || ! cmp -s "$dir/run-$s.out" "$dir/run-0.out" && nospace "$dir/run-$s.out" "$dir/run-$s.err" && stop
             runs=$((runs + 1))
             kind=""
             if grep -qE "$sanre" "$dir/run-$s.err"; then kind=sanitizer
@@ -120,7 +143,8 @@ if [ "$family" = fibers ]; then
                 esac
                 kept=$(printf '%s/fibers-%s-case-%04d' "$findings" "$seed" "$i")
                 mkdir -p "$kept"
-                cp "$dir/main.byn" "$dir"/run-*.out "$dir"/run-*.err "$kept/" 2> /dev/null
+                cp "$dir/main.byn" "$kept/"
+                for f in "$dir"/run-*.out "$dir"/run-*.err; do [ -f "$f" ] && keep "$f" "$kept"; done
                 echo "finding: $kind under BAYAN_SCHED_SEED=${v:-unset}: $kept/main.byn"
                 bad=1
                 # An unseeded failure leaves nothing to compare the seeded runs with.
@@ -129,7 +153,9 @@ if [ "$family" = fibers ]; then
             s=$((s + 1))
         done
         [ -n "$bad" ] && nfail=$((nfail + 1))
+        [ -n "$bad" ] || rm -f "$dir"/run-*.out "$dir"/run-*.err
         rm -f "$dir/exe"
+        rm -rf "$out/cache/v1/programs"
         i=$((i + 1))
     done
     echo "family: fibers"

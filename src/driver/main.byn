@@ -12,11 +12,11 @@ const exitTestFailure: i32 = 3
 const exitToolchain: i32   = 4
 
 /// Toolchain.CompilerVersion (Toolchain.cs:33).
-const version: string = "0.5.1"
+const version: string = "0.5.2"
 
 /// `bayan --help`, `-h` and `help` (owner decision 2026-11-16): one line per command; `commandHelp` has each command's options.
 /// `mutate` and `cache` are left out to stay within 28 lines: `bayan help test` and `bayan help clean` name them, and
-/// `bayan help mutate` and `bayan help cache` describe them.
+/// `bayan help mutate` and `bayan help cache` describe them. `mcp` (experimental) is left out too; `bayan help mcp` describes it.
 const usageText: string = """
 Usage: bayan <command> [options]
 
@@ -53,6 +53,15 @@ const pathHelp: string = """
 <path> is a project directory (one with `package.byn`; the default inside a
 project), a script (a file starting with `#!`), or a file or directory of
 `.byn` files.
+"""
+
+/// The path dependency options of `build`, `run`, `check` and `test` (spec §19.2).
+const depsHelp: string = """
+  --dep <name>=<path>  read the dependency <name> from <path> (absolute)
+                       instead of its `path`; repeatable
+  --dep-unpinned <name>
+                       skip the `rev` check of <name> while you work on both;
+                       repeatable
 """
 
 /// The options of `check`, `types`, `build`, `run` and `test`, and their exit codes.
@@ -96,6 +105,7 @@ string? commandHelp(string command) uses alloc {
     var body = ""
     var compile = false
     var path = false
+    var deps = false
     switch command {
         case "new" or "init":
             let usage = command == "new" ? "new <name>" : "init [<dir>]"
@@ -104,6 +114,7 @@ string? commandHelp(string command) uses alloc {
         case "build":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan build [<path>] [options]
 
@@ -124,6 +135,7 @@ Options:
         case "run":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan run [<path>] [options] [-- <program args>]
        bayan <script>.byn [<program args>]
@@ -148,6 +160,7 @@ Options:
         case "test":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan test [<path>] [options]
 
@@ -176,6 +189,7 @@ Options:
         case "check":
             compile = true
             path = true
+            deps = true
             body = """
 Usage: bayan check [<path>] [options]
 
@@ -288,6 +302,19 @@ Usage: bayan cache stats
 Show the shared build cache's location and size (`bayan clean --cache`
 empties it).
 """
+        case "mcp":
+            body = """
+Usage: bayan mcp [--root <dir>] [--allow-write]
+
+Experimental: its tools, arguments and results may change in any release.
+Run the MCP server `bayan-mcp` over stdio (docs/tooling.md): `$BAYAN_MCP`
+when set, else `bayan-mcp` on PATH. Exit code 2 when it is not found.
+
+Options:
+  --root <dir>         every path argument must lie inside <dir> (default:
+                       the current directory)
+  --allow-write        add the `format` and `fix` tools, which rewrite files
+"""
         case "dist":
             body = """
 Usage: bayan dist [<dir>] [options]
@@ -304,12 +331,30 @@ Options:
                        (with zig cc; other C compilers get no -mcpu flag)
   --force              rebuild an existing version
   --allow-dirty        build from a dirty git tree
+  --dep <name>=<path>  read the dependency <name> from <path> (absolute); its
+                       `rev` is still checked; repeatable
+"""
+        case "deps":
+            body = """
+Usage: bayan deps [<path>] [options]
+
+Print each dependency of the package <path> is in (default: the current
+directory), transitive ones included, once, as a `name path rev` line (`-`
+without a rev), for setup scripts. A dependency whose directory is not there
+yet is listed and not followed, so it can run again after each clone.
+
+Options:
+  --dep <name>=<path>  read the dependency <name> from <path> (absolute);
+                       repeatable
 """
         default:
             return null
     }
     var text = StrBuf()
     text.append(body)
+    if deps {
+        text.append($"\n{depsHelp}")
+    }
     if compile {
         text.append($"\n{compileHelp}")
     }
@@ -330,11 +375,45 @@ i32 helpCommand(string command) {
     return exitOk
 }
 
-/// True when an argument of `kept` after the command and before any `--` is `--help` or `-h`.
-bool asksHelp(List<string> kept) {
-    for i in 1..kept.length {
+/// True when `help`, a command's help, lists `option` with a value: an option line names it, then one space and a
+/// placeholder (`-o <file>`, `--mode debug|safe|fast`); a flag is followed by two spaces, `,` or the line's end.
+bool helpTakesValue(string help, by string option) {
+    let b = help.bytes
+    var i: i64 = 0
+    while i < b.length {
+        var end = i
+        while end < b.length && b[end] != 0x0a {
+            end += 1
+        }
+        // An option line: two spaces, then its names separated by ", " (`-h, --help`).
+        var k = i + 2
+        if k < end && b[i] == 0x20 && b[i + 1] == 0x20 && b[k] == 0x2d {
+            while k < end && b[k] == 0x2d {
+                var e = k
+                while e < end && b[e] != 0x20 && b[e] != 0x2c {
+                    e += 1
+                }
+                if help[k..e] == option {
+                    return e + 1 < end && b[e] == 0x20 && b[e + 1] != 0x20
+                }
+                break if e + 1 >= end || b[e] != 0x2c || b[e + 1] != 0x20
+                k = e + 2
+            }
+        }
+        i = end + 1
+    }
+    return false
+}
+
+/// True when an argument of `kept` after the command and before any `--` is `--help` or `-h`, and not the value of an
+/// option that `help`, the command's help, lists with one (`bayan build -o -h` names the output `-h`).
+bool asksHelp(List<string> kept, by string help) {
+    var i: i64 = 1
+    while i < kept.length {
         return false if kept[i] == "--"
         return true if kept[i] is "--help" or "-h"
+        i += 1 if helpTakesValue(help, by: kept[i])
+        i += 1
     }
     return false
 }
@@ -360,7 +439,7 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
         return exitUsage
     }
     let command = kept[0]
-    if commandHelp(command) is not null && asksHelp(kept) {
+    if commandHelp(command) is not null && asksHelp(kept, by: commandHelp(command) ?? "") {
         return helpCommand(command)
     }
     switch command {
@@ -371,7 +450,8 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             // coverage-exempt: Q1219 the C# `doctor` prints its own version line (Q1112), so no row compares it
             return doctorCommand(by: in d)
         case "--help" or "-h" or "help":
-            if kept.length > 1 && command == "help" {
+            // `bayan help --help` and `bayan help -h` print the general help, as `bayan help` does.
+            if kept.length > 1 && command == "help" && !(kept[1] is "--help" or "-h") {
                 return helpCommand(kept[1])
             }
             Io.stdout.write($"{usageText}\n")
@@ -407,6 +487,10 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return scaffoldNew(newArgs.span)
         case "dist":
             return distCommand(in kept, by: ref d)
+        case "mcp":
+            return mcpCommand(kept)
+        case "deps":
+            return depsCommand(in kept, by: in d)
         case "cache":
             return cacheCommand(kept)
         case "clean":

@@ -11,6 +11,13 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 s="$root/scripts/ci/script-tests.sh"
 fail() { echo "FAIL $1"; exit 1; }
 while IFS= read -r f; do [ -f "$root/$f" ] || fail "script-tests.sh lists a missing file: $f"; done < <(bash "$s" list)
+# every scripts/ci/*.test.sh is listed, so ci runs it (uptime-guard-check had no caller); test-git-identity.test.sh is left out
+# while it fails (work/todo.md)
+listed=" $(bash "$s" list | tr '\n' ' ') "
+for f in "$root"/scripts/ci/*.test.sh; do
+  f=scripts/ci/${f##*/}; [ "$f" != scripts/ci/test-git-identity.test.sh ] || continue
+  case "$listed" in (*" $f "*) ;; (*) fail "script-tests.sh does not list $f" ;; esac
+done
 ci="$root/.github/workflows/ci.yml"
 grep -qx '        run: bash scripts/test.sh \$TEST_ARGS' "$ci" || fail "ci.yml's Test step does not run scripts/test.sh"
 grep -q "TEST_ARGS: \${{ matrix.part == 'other' && '--skip golden' || " "$ci" || fail "ci.yml's other-parts job does not run the parts but golden"

@@ -1,0 +1,26 @@
+// os: unix
+// Spec §18 (Q1341): a `cstr?` field of a `@cLayout` struct is C's bare pointer, read as `null` for NULL and written as
+// NULL for `null`. A one-pointer struct comes back from C in the register a pointer does, so `getenv` bound under
+// `@cName` returns one by value here.
+@cLayout
+struct Label {
+    cstr? text
+}
+
+extern c {
+    @cName("getenv")
+    Label labelOf(cstr name)
+}
+
+unsafe because "getenv is a libc call with no other effect" {
+    let unset = labelOf(c"BAYAN_EXTERN_C_LAYOUT_NULL_UNSET")
+    print(unset.text is null ? "unset: null" : "unset: set")
+    let path = labelOf(c"PATH")
+    print(path.text is not null ? "PATH: set" : "PATH: null")
+    var mine = Label { text: null }
+    print($"literal: {mine.text is null}")
+    mine.text = c"abcd"
+    let copy = mine
+    mine.text = null
+    print($"copy: {copy.text is not null}, cleared: {mine.text is null}")
+}

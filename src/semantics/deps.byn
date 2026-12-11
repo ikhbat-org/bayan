@@ -1,0 +1,548 @@
+// Path dependencies (spec §19.2, design docs/design/2026-12-10-local-path-dependencies.md): the package graph of a build, read
+// from the `deps` of each `package.byn`, with the overrides of `--dep`, `BAYAN_DEPS` and `package.local.byn`. The graph reads
+// files only; the `rev` check needs git, so the driver runs it on the graph this builds (src/driver/deps.byn) and adds its
+// diagnostics here with `depReport`. A compile takes the packages as `CompilationOptions.packages` (`depCtxPackages`).
+
+import lexer
+
+/// Bounds of the walk over `deps` (docs/memory-leaks.md rule 1): packages read, and directories a script's walk climbs.
+const depMaxPackages: i64 = 256
+const depMaxClimb: i64    = 64
+
+/// One package of a compilation. In `DepGraph.packages`, index 0 is the package being built; in `Ctx.packages`, index 0 is
+/// what the entry module belongs to (the package, or a script's own directory, `depCtxPackages`).
+public struct DepPackage {
+    public string           name
+    /// The first import segment its importers use: `camelOf` of the part of `name` after `/`.
+    public string           prefix       = ""
+    /// The package directory, symlinks resolved (a script's own directory for a script's entry package).
+    public string           root         = ""
+    /// Where its modules are: `<root>/src` (a script's own directory for a script's entry package).
+    public string           src          = ""
+    public List<string>?    capabilities = null
+    /// Its dependencies: prefix to index in the same list.
+    public Map<string, i64> deps         = []
+    /// A second module root, searched after `src` (a script's package `src/`, spec §19.2 *Scripts*); -1 for none.
+    public i64              fallback     = -1
+    /// A dependency of the package being built (its tests and `test` blocks are never compiled).
+    public bool             dependency   = false
+    /// The commit its `rev` resolved to, once the driver checked it; "" otherwise.
+    public string           commit       = ""
+}
+
+/// One `Dep` of some package of the graph, as declared and as resolved.
+public struct DepEdge {
+    /// The `DepGraph.packages` index of the package that declares it.
+    public i64      from
+    public string   name
+    public string?  rev
+    /// The `Dep { … }` value in the declaring `package.byn`, `file` its `DepGraph.files` index.
+    public TextSpan span
+    public i64      file
+    /// The directory read for it (an override's, else `path` against the declaring `package.byn`), full, and as messages show it.
+    public string   dir
+    public string   shown
+    /// Where `dir` came from: `package.byn`, `--dep`, `BAYAN_DEPS` or `package.local.byn`.
+    public string   source
+    /// The package it reached, or -1 when it failed.
+    public i64      to = -1
+}
+
+/// A `package.byn` or `package.local.byn` the graph read: its path as diagnostics show it and its bytes.
+public struct DepFile {
+    public string   path
+    public string   full
+    public List<u8> text
+}
+
+/// An override of the path of every `Dep` named `name` (spec §19.2 *Overriding a path*): `path` is absolute; `source` is `--dep`,
+/// `BAYAN_DEPS` or `package.local.byn` (with `file` and `span` its entry's path there).
+public struct DepOverride {
+    public string   name
+    public string   path
+    public string   source
+    public i64      file = -1
+    public TextSpan span = TextSpan { start: 0, length: 0 }
+    /// The path as written (a `package.local.byn` entry may be relative to it).
+    public string   written = ""
+}
+
+/// The packages of a build and what went wrong reading them.
+public struct DepGraph {
+    public List<DepPackage>  packages    = []
+    public List<DepEdge>     edges       = []
+    public List<DepFile>     files       = []
+    /// Their `file` is an index into `files`.
+    public List<Diag>        diagnostics = []
+    /// The overrides in force, strongest first per name (the ones the build reached are in `used`).
+    public List<DepOverride> overrides   = []
+    public List<string>      used        = []
+    /// A script's own directory when the graph is a script's nearest package (spec §19.2 *Scripts*); null for a project.
+    public string?           scriptDir   = null
+}
+
+/// Whether `g` has an error that is not a `rev` check's (the codes `check` and the language server report and go on past).
+public bool depBlocking(in DepGraph g, bool revStops = true) {
+    for d in g.diagnostics {
+        continue if d.isWarning
+        return true if revStops || !depIsRevCode(d.code)
+    }
+    return false
+}
+
+/// BYN2866–BYN2870, the five `depRev*` codes.
+public bool depIsRevCode(string code) =>
+    code == codeText(.depRevConflict) || code == codeText(.depRevNotFound) || code == codeText(.depRevMismatch)
+        || code == codeText(.depRevDirty) || code == codeText(.depRevNoGit)
+
+/// Adds `code` at `span` of graph file `file`, its help the code's `depHelpFormat`.
+public void depReport(
+    ref DepGraph g,
+    for SemaCode code,
+    at i64 file,
+    by TextSpan span,
+    through (string a0, string a1, string a2, string a3, string a4) args
+) uses alloc {
+    g.diagnostics.append(Diag {
+        code: codeText(code),
+        file: file,
+        span: span,
+        message: format(messageFormat(code), by: args),
+        help: format(depHelpFormat(code), by: args),
+        hasFix: false,
+        fixSpan: TextSpan { start: 0, length: 0 },
+        related: List<Related>(),
+    })
+}
+
+/// The import prefix of the package `name` (spec §19.2): the part after `/` in camelCase.
+public string depPrefix(string name) uses alloc {
+    let t = name.bytes
+    var slash: i64 = -1
+    for i in 0..t.length {
+        if t[i] == 0x2F {
+            slash = i
+        }
+    }
+    return camelOf(name[slash + 1..t.length])
+}
+
+/// The nearest `package.byn` at or above `dir` (full), for a file compiled outside a project: the walk stops after the first
+/// directory that holds a `.git` entry (a repository or worktree root) or at the filesystem root. Null when there is none.
+public string? depNearestManifest(string dir) uses alloc, fs {
+    var at: string? = dir
+    var climbed: i64 = 0
+    while let a = at {
+        return null if climbed >= depMaxClimb
+        let candidate = Path.combine(a, "package.byn")
+        return candidate if Fs.fileExists(candidate)
+        let git = Path.combine(a, ".git")
+        return null if Fs.fileExists(git) || t11DirectoryExists(git)
+        let up = Path.directoryName(a)
+        return null if up is null || up == a
+        at = up
+        climbed += 1
+    }
+    return null
+}
+
+/// `path` shown from `base`: relative, with `/`, when it is below or beside it; as given otherwise.
+string depShown(string base, to string path) uses alloc {
+    return path if base == ""
+    return Path.relative(base, to: path).replaced("\\", by: "/")
+}
+
+/// The real path of `dir`, or `dir` itself when it cannot be resolved.
+string depReal(string dir) uses alloc, fs {
+    let real = Fs.realPath(dir) catch return dir
+    return real
+}
+
+/// Reads `file` into the graph's files, shown from `base`; its index.
+i64 depAddFile(ref DepGraph g, from string full, by string base) uses alloc, fs {
+    for i in 0..g.files.length {
+        return i if g.files[i].full == full
+    }
+    let text = Io.readFile(full) catch List<u8>()
+    g.files.append(DepFile { path: depShown(base, to: full), full: full, text: move text })
+    return g.files.length - 1
+}
+
+/// The graph of the package at `root` (full) whose manifest `m` has no errors. `flags` (`--dep`) and `env` (`BAYAN_DEPS`) are
+/// overrides with absolute paths, strongest first; `package.local.byn` beside `root` is read when `local` is set. For a script,
+/// `scriptDir` is its own directory; paths are shown from `base` (the directory diagnostics name files from).
+public DepGraph depGraph(
+    string root,
+    from in Manifest m,
+    by in List<DepOverride> flags,
+    through in List<DepOverride> env,
+    bool local = true,
+    string? scriptDir = null,
+    string base = ""
+) uses alloc, fs {
+    var g = DepGraph { scriptDir: scriptDir }
+    let shownBase = base == "" ? root : base
+    let rootFile = depAddFile(ref g, from: Path.combine(root, "package.byn"), by: shownBase)
+    for o in flags {
+        g.overrides.append(DepOverride { name: o.name, path: o.path, source: o.source })
+    }
+    for o in env {
+        g.overrides.append(DepOverride { name: o.name, path: o.path, source: o.source })
+    }
+    let localPath = Path.combine(root, "package.local.byn")
+    if local && Fs.fileExists(localPath) {
+        let file = depAddFile(ref g, from: localPath, by: shownBase)
+        let read = localRead(localPath) catch LocalManifest {}
+        for d in read.diagnostics {
+            var copy = t10CopyDiag(in d)
+            copy.file = file
+            g.diagnostics.append(move copy)
+        }
+        for e in read.deps {
+            let path = Path.isRooted(e.path) ? e.path : Path.fullPath(Path.combine(root, e.path))
+            g.overrides.append(
+                DepOverride { name: e.name, path: path, source: "package.local.byn", file: file, span: e.span, written: e.path },
+            )
+        }
+    }
+    let real = depReal(root)
+    var caps: List<string>? = null
+    if (m.capabilities is { } c) {
+        caps = copyStrings(in c)
+    }
+    g.packages.append(
+        DepPackage { name: m.name, prefix: depPrefix(m.name), root: real, src: Path.combine(real, "src"), capabilities: move caps },
+    )
+    // Breadth first: each package's `deps` in order, each name read once.
+    var manifests = List<i64>()
+    manifests.append(rootFile)
+    var pending = List<ManifestDep>()
+    for d in m.deps {
+        pending.append(ManifestDep { name: d.name, path: d.path, rev: d.rev, span: d.span })
+    }
+    var owners = List<i64>()
+    for _ in 0..pending.length {
+        owners.append(0)
+    }
+    var k: i64 = 0
+    while k < pending.length {
+        let from = owners[k]
+        let dep = ManifestDep { name: pending[k].name, path: pending[k].path, rev: pending[k].rev, span: pending[k].span }
+        k += 1
+        let file = manifests[from]
+        let declaring = Path.directoryName(g.files[file].full) ?? root
+        // the strongest override of this name, else `path` against the declaring `package.byn`
+        var dir = Path.fullPath(Path.combine(declaring, dep.path))
+        var source = "package.byn"
+        var overrideAt: i64 = -1
+        for i in 0..g.overrides.length {
+            if g.overrides[i].name == dep.name {
+                dir = g.overrides[i].path
+                source = g.overrides[i].source
+                overrideAt = i
+                break
+            }
+        }
+        let shown = source == "package.byn" ? dep.path : dir
+        g.edges.append(
+            DepEdge {
+                from: from,
+                name: dep.name,
+                rev: dep.rev,
+                span: dep.span,
+                file: file,
+                dir: dir,
+                shown: shown,
+                source: source,
+            },
+        )
+        let edge = g.edges.length - 1
+        if overrideAt >= 0 && !listContainsString(in g.used, by: dep.name) {
+            g.used.append(dep.name)
+        }
+        let args = (a0: dep.name, a1: shown, a2: "", a3: "", a4: "")
+        if dep.name == g.packages[from].name {
+            depReport(ref g, for: .depCycle, at: file, by: dep.span, through: ($"{dep.name} → {dep.name}", "", "", "", ""))
+            continue
+        }
+        // A `package.local.byn` entry whose directory is not there is reported at the entry, not as a missing package.
+        if source == "package.local.byn" && !t11DirectoryExists(dir) {
+            let o = g.overrides[overrideAt]
+            depReport(ref g, for: .depLocalOverrideUnknownPath, at: o.file, by: o.span, through: (dep.name, o.written, "", "", ""))
+            continue
+        }
+        let manifestPath = Path.combine(dir, "package.byn")
+        unless Fs.fileExists(manifestPath) {
+            depReport(ref g, for: .depNotFound, at: file, by: dep.span, through: args)
+            continue
+        }
+        let realDir = depReal(dir)
+        var known: i64 = -1
+        for i in 0..g.packages.length {
+            if g.packages[i].name == dep.name {
+                known = i
+            }
+        }
+        if known >= 0 {
+            if g.packages[known].root != realDir {
+                depReport(
+                    ref g,
+                    for: .depTwoPaths,
+                    at: file,
+                    by: dep.span,
+                    through: (dep.name, depShown(shownBase, to: g.packages[known].root), depShown(shownBase, to: realDir), "", ""),
+                )
+                continue
+            }
+            g.edges[edge].to = known
+            depLink(ref g, at: edge)
+            continue
+        }
+        if g.packages.length >= depMaxPackages {
+            depReport(
+                ref g,
+                for: .depCycle,
+                at: file,
+                by: dep.span,
+                through: ($"more than {depMaxPackages} packages", "", "", "", ""),
+            )
+            break
+        }
+        let depFile = depAddFile(ref g, from: manifestPath, by: shownBase)
+        let read = manifestRead(manifestPath) catch manifestParse(lexer.SourceText.create("package.byn", from: List<u8>()))
+        if (read.editionWritten is { } edition) {
+            depReport(ref g, for: .depEditionUnsupported, at: file, by: dep.span, through: (dep.name, $"{edition}", "", "", ""))
+            continue
+        }
+        if manifestErrorCount(in read) > 0 {
+            for d in read.diagnostics {
+                var copy = t10CopyDiag(in d)
+                copy.file = depFile
+                g.diagnostics.append(move copy)
+            }
+            continue
+        }
+        if read.name != dep.name {
+            depReport(ref g, for: .depNameMismatch, at: file, by: dep.span, through: (dep.name, shown, read.name, "", ""))
+            continue
+        }
+        if read.kind != .lib {
+            depReport(ref g, for: .depNotLibrary, at: file, by: dep.span, through: args)
+            continue
+        }
+        var depCaps: List<string>? = null
+        if (read.capabilities is { } listed) {
+            depCaps = copyStrings(in listed)
+        }
+        g.packages.append(
+            DepPackage {
+                name: read.name,
+                prefix: depPrefix(read.name),
+                root: realDir,
+                src: Path.combine(realDir, "src"),
+                capabilities: move depCaps,
+                dependency: true,
+            },
+        )
+        manifests.append(depFile)
+        let index = g.packages.length - 1
+        g.edges[edge].to = index
+        depLink(ref g, at: edge)
+        for d in read.deps {
+            pending.append(ManifestDep { name: d.name, path: d.path, rev: d.rev, span: d.span })
+            owners.append(index)
+        }
+    }
+    depCheckPrefixes(ref g)
+    depCheckCycles(ref g)
+    return g
+}
+
+/// Records edge `e` in its package's `deps` and checks the capability bound (spec §14): the dependency's list within the
+/// importer's, and no unbounded dependency below a bounded importer.
+void depLink(ref DepGraph g, at i64 e) uses alloc {
+    let from = g.edges[e].from
+    let to = g.edges[e].to
+    let prefix = g.packages[to].prefix
+    unless g.packages[from].deps.contains(prefix) {
+        g.packages[from].deps[prefix] = to
+    }
+    var bound = List<string>()
+    if (g.packages[from].capabilities is { } caps) {
+        bound = copyStrings(in caps)
+    } else {
+        return
+    }
+    let file = g.edges[e].file
+    let span = g.edges[e].span
+    if (g.packages[to].capabilities is { } theirs) {
+        for cap in theirs {
+            unless listContainsString(in bound, by: cap) {
+                depReport(
+                    ref g,
+                    for: .depCapabilityWider,
+                    at: file,
+                    by: span,
+                    through: (g.packages[to].name, cap, g.packages[from].name, "", ""),
+                )
+            }
+        }
+    } else {
+        depReport(
+            ref g,
+            for: .depUnbounded,
+            at: file,
+            by: span,
+            through: (g.packages[to].name, g.packages[from].name, "", "", ""),
+        )
+    }
+}
+
+/// The prefix rules of spec §19.2 for every package's own `deps`: not a library tier, one package per prefix, and not a top-level
+/// directory of the package's `src/` (for a script's package, nor of the script's directory).
+void depCheckPrefixes(ref DepGraph g) uses alloc, fs {
+    var seen: Map<string, string> = []
+    for e in 0..g.edges.length {
+        let from = g.edges[e].from
+        let name = g.edges[e].name
+        let prefix = depPrefix(name)
+        let file = g.edges[e].file
+        let span = g.edges[e].span
+        // A package that lists itself is a cycle (reported), not a prefix.
+        continue if name == g.packages[from].name
+        if prefix is "std" or "core" or "kit" {
+            depReport(ref g, for: .depPrefixReserved, at: file, by: span, through: (name, prefix, "", "", ""))
+            continue
+        }
+        let key = $"{from} {prefix}"
+        if seen.contains(key) {
+            if seen[key] != name {
+                depReport(ref g, for: .depPrefixDuplicate, at: file, by: span, through: (prefix, seen[key], name, "", ""))
+            }
+            continue
+        }
+        seen[key] = name
+        let own = Path.combine(g.packages[from].src, prefix)
+        if t11DirectoryExists(own) {
+            let shown = depShown(g.packages[from].root, to: own)
+            depReport(ref g, for: .depPrefixShadowsModule, at: file, by: span, through: (name, prefix, $"{shown}/", "", ""))
+            continue
+        }
+        if from == 0 {
+            if (g.scriptDir is { } dir) {
+                let beside = Path.combine(dir, prefix)
+                if t11DirectoryExists(beside) {
+                    let shown = depShown(g.packages[0].root, to: beside)
+                    depReport(
+                        ref g,
+                        for: .depPrefixShadowsModule,
+                        at: file,
+                        by: span,
+                        through: (name, prefix, $"{shown}/", "", ""),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/// A cycle of packages (spec §19.2 *Transitive dependencies*), reported once at the `Dep` that closes it, naming the chain.
+void depCheckCycles(ref DepGraph g) uses alloc {
+    // 0 unvisited, 1 on the path, 2 done
+    var state = List<i64>()
+    for _ in 0..g.packages.length {
+        state.append(0)
+    }
+    var path = List<i64>()
+    depVisit(ref g, at: 0, to: ref state, through: ref path)
+}
+
+void depVisit(ref DepGraph g, at i64 p, to ref List<i64> state, through ref List<i64> path) uses alloc {
+    state[p] = 1
+    path.append(p)
+    for e in 0..g.edges.length {
+        continue if g.edges[e].from != p || g.edges[e].to < 0
+        let q = g.edges[e].to
+        if state[q] == 1 {
+            var chain = StrBuf()
+            var started = false
+            for x in path {
+                started = started || x == q
+                if started {
+                    chain.append(g.packages[x].name)
+                    chain.append(" → ")
+                }
+            }
+            chain.append(g.packages[q].name)
+            depReport(ref g, for: .depCycle, at: g.edges[e].file, by: g.edges[e].span, through: ($"{chain.finish()}", "", "", "", ""))
+        } else if state[q] == 0 {
+            depVisit(ref g, at: q, to: ref state, through: ref path)
+        }
+    }
+    let _ = path.removeLast()
+    state[p] = 2
+}
+
+/// The packages a compile resolves imports by (`CompilationOptions.packages`): the graph's, or for a script a package of its own
+/// directory first (unbounded, the nearest package's prefixes, that package's `src/` as its fallback), the graph's after it.
+public List<DepPackage> depCtxPackages(in DepGraph g) uses alloc {
+    var list = List<DepPackage>()
+    let shift: i64 = g.scriptDir is null ? 0 : 1
+    if (g.scriptDir is { } dir) {
+        var deps: Map<string, i64> = []
+        for (prefix, at) in g.packages[0].deps {
+            deps[prefix] = at + 1
+        }
+        list.append(DepPackage { name: "", root: dir, src: dir, deps: move deps, fallback: 1 })
+    }
+    for p in g.packages {
+        var deps: Map<string, i64> = []
+        for (prefix, at) in p.deps {
+            deps[prefix] = at + shift
+        }
+        var caps: List<string>? = null
+        if (p.capabilities is { } c) {
+            caps = copyStrings(in c)
+        }
+        list.append(
+            DepPackage {
+                name: p.name,
+                prefix: p.prefix,
+                root: p.root,
+                src: p.src,
+                capabilities: move caps,
+                deps: move deps,
+                dependency: p.dependency,
+            },
+        )
+    }
+    return list
+}
+
+/// A copy of `packages` (`CompilationOptions` is copied for `withFile`).
+public List<DepPackage> depCopyPackages(in List<DepPackage> packages) uses alloc {
+    var list = List<DepPackage>()
+    for p in packages {
+        var deps: Map<string, i64> = []
+        for (prefix, at) in p.deps {
+            deps[prefix] = at
+        }
+        var caps: List<string>? = null
+        if (p.capabilities is { } c) {
+            caps = copyStrings(in c)
+        }
+        list.append(
+            DepPackage {
+                name: p.name,
+                prefix: p.prefix,
+                root: p.root,
+                src: p.src,
+                capabilities: move caps,
+                deps: move deps,
+                fallback: p.fallback,
+                dependency: p.dependency,
+            },
+        )
+    }
+    return list
+}

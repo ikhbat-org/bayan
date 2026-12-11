@@ -29,6 +29,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
     switch member {
         case .stringLength or .spanLength or .listLength or .strBufLength:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len"
+        // Spec §18: the span's data pointer, as the `T*` or `readonly T*` it was bound to.
+        case .spanPointer:
+            return $"(({cType(ref cc, from: ref c, for: bType)}){t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.ptr)"
         case .stringIsEmpty or .spanIsEmpty or .listIsEmpty:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len == 0)"
         case .stringRuneCount:
@@ -457,6 +460,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .resultIsOk:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.err.code == 0)"
         case .ownedValue:
+            // Callbacks task 2: an `Owned<dyn I>` is already the fat pointer its `dyn I` is.
+            let receiverType = ltree.typeOf(in c, through: in t, for: r)
+            return t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r) if semantics.isOwnedDyn(ref c, for: receiverType)
             return $"(*{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .resultValue or .resultError:
             let value = member == .resultValue
@@ -621,7 +627,9 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
             return $"byn_mul_{n}({v}, {scale}, {loc(in c, by: in f, at: span)})"
         default: {}
     }
-    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .numericCast
+    // `I(x)` from a float traps on `nan` and out of range; `I.saturatingFrom(x)` clamps (revision 0028 item 6).
+    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .saturatingCast
+    return $"byn_f2ic_{intSuffix(to)}((double){v}, {loc(in c, by: in f, at: span)})" if kind == .numericCast
         && semantics.isInteger(to)
         && semantics.isFloat(from)
     if (kind is .numericCast or .charToInteger) && semantics.isInteger(to) {
@@ -652,6 +660,24 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
                 as: c.dynRefTypes[i64(to & 0xFFFFFFFF)].iface,
             )
             return $"(({ct}){{&{v}, &{vt}}})"
+        // Spec §18: the bytes copied through a temporary with `memcpy`, so no pointer is read as another type.
+        case .bitcast:
+            let ft = cType(ref cc, from: ref c, for: from)
+            let tt = cType(ref cc, from: ref c, for: to)
+            let name = helper(
+                ref cc,
+                for: $"bynh_bitcast_{key(ref c, for: from)}_{key(ref c, for: to)}",
+                from: $"static {tt} bynh_bitcast_{key(ref c, for: from)}_{key(ref c, for: to)}({ft} x)",
+                as: $"{{\n    {tt} r;\n    memcpy(&r, &x, sizeof r);\n    return r;\n}}\n",
+            )
+            return $"{name}({v})"
+        // Callbacks task 2: the box of an `Owned<S>` with `S`'s owned vtable.
+        case .toOwnedDyn:
+            let ct = cType(ref cc, from: ref c, for: to)
+            let element = c.ownedTypes[i64(from & 0xFFFFFFFF)]
+            let target = c.dynRefTypes[i64(c.ownedTypes[i64(to & 0xFFFFFFFF)] & 0xFFFFFFFF)]
+            let vt = ownedVtable(ref cc, from: ref c, for: i64(element & 0xFFFFFFFF), as: target.iface)
+            return $"(({ct}){{(void*)({v}), &{vt}}})"
         // coverage-exempt: Q812
         default: panic($"cannot emit conversion {csName($"{kind}")}")
     }

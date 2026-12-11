@@ -3,7 +3,7 @@
 # pre-merge-commit hook that calls it, as the global hook does. golden-commit-check.sh and bootstrap-fresh.sh are the real ones;
 # freeze-check.sh and docs/check.sh are stubs that record their arguments and fail when the merged tree has a file `bad-<name>`.
 # A clean merge into dev commits; a branch with a source+golden commit, a stale bootstrap, a failing freeze or docs check is
-# refused with the merge left in progress; a merge into another branch is not checked; a usage error exits 2.
+# refused with the merge left in progress, in an octopus merge whichever head it is; a merge into another branch is not checked; a usage error exits 2.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -57,6 +57,11 @@ git merge --abort
 branch stale "feat: source only|src/s.byn"
 merge stale && fail "a compiler change without a bootstrap regeneration merged"
 grep -q 'bootstrap-fresh' "$t/err" || fail "the refusal does not name bootstrap-fresh"
+git merge --abort
+# an octopus merge: each head is checked, so a source+golden head and a stale-bootstrap head are both named
+rc=0; git merge -q --no-ff -m "merge: octopus" mixed stale > /dev/null 2> "$t/err" || rc=$?
+[ $rc != 0 ] || fail "an octopus merge of two refused heads merged"
+grep -q 'golden-commit-check' "$t/err" && grep -q 'bootstrap-fresh' "$t/err" || fail "the octopus refusal does not name both heads' checks: $(cat "$t/err")"
 git merge --abort
 
 branch freeze "chore: marker|bad-freeze"

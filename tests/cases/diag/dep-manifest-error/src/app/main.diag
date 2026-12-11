@@ -1,0 +1,5 @@
+error BYN3102: `version` must be a semantic version string, e.g. `"0.1.0"`
+  --> pkgs/lawh/package.byn:3:14
+
+  3 │     version: "one",
+    │              ^^^^^

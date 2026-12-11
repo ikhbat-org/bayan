@@ -336,6 +336,8 @@ bool isTrivial(in Ctx c, through in LCtx l, for BExpr e) {
         let i = ltree.lIndexOf(e)
         switch ltree.lKindOf(e) {
             case .voidValue: return true
+            // A function with no environment is a constant; an extern callback argument must stay one (spec §18.1 rule 4).
+            case .functionValue: return l.tree.functionValues[i].env == -1
             case .optionalValue: return isTrivial(in c, through: in l, for: l.tree.optionalValues[i].optional)
             case .unionTag: return isTrivial(in c, through: in l, for: l.tree.unionTags[i].unionValue)
             case .unionField: return isTrivial(in c, through: in l, for: l.tree.unionFields[i].unionValue)

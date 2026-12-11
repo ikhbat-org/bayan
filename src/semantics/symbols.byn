@@ -136,6 +136,7 @@ public enum BuiltinFunction {
     channelOpen
     taskJoin
     senderSend
+    senderTrySend
     senderShare
     senderClose
     receiverReceive
@@ -149,6 +150,7 @@ public enum BuiltinFunction {
     childReaderRead
     childRead
     rtInternalProcessId
+    rtInternalRunGroup
     testTempDir
 }
 
@@ -326,6 +328,8 @@ public struct ConstSymbol {
     public Constant?      value         = null
     public BExpr          bound         = -1
     public List<Constant> elements      = []
+    /// Declared in `extern c` (`c_int kFoo`, spec §18): defined by C, no initializer, read by its C name.
+    public bool           isExtern      = false
 }
 
 public struct ErrorSetSymbol {
@@ -367,6 +371,8 @@ public struct TestSymbol {
     public i64      declIndex = -1
     /// spec 029 R8: marked `@serial`; the block runs alone, after the pool.
     public bool     serial    = false
+    /// §20: marked `@nightly`; a plain `bayan test` skips the block, `bayan test --nightly` runs it.
+    public bool     nightly   = false
 }
 
 public struct EnumSymbol {

@@ -382,7 +382,7 @@ Map<string, string> scaffoldFiles(ScaffoldNames n, for ScaffoldOptions o) uses a
     files["README.md"] = (lib
         ? scaffoldReadmeLib
         : scaffoldReadmeApp).replaced("{kebab}", by: n.kebab).replaced("{module}", by: n.module)
-    files[".gitignore"] = "/out/\n/dist/\n/gen/\n"
+    files[".gitignore"] = "/out/\n/dist/\n/gen/\n/package.local.byn\n"
     files[".gitattributes"] = "* text=auto eol=lf\n*.byn linguist-language=C#\n"
     files[".editorconfig"] = scaffoldEditorconfig
     if lib {

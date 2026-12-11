@@ -1,0 +1,8 @@
+#!/usr/bin/env bayan
+// Finding F1-5 (docs/float.md#findings): `{x, digits: n}` on an f32 whose scaled value is out of the fast range
+// falls back to byn_w_f64 on the widened value, so it prints f64 digits (1.0000000200408773e20) where SPEC §6.6's f32
+// text is 1e20. Path: src/emitter/cprint/func.byn bynh_w_digits (takes a double), handoff F0.4.
+void main() {
+    let x = f32(1e20)
+    print($"{x} {x, digits: 2}")
+}

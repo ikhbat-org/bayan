@@ -1,0 +1,7 @@
+error BYN2004: no module `lawh`
+  --> src/app/main.byn:1:8
+
+  1 │ import lawh
+    │        ^^^^
+    │
+  help: import a module under it, such as `lawh.lawh`

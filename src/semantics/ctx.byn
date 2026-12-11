@@ -75,6 +75,8 @@ public struct Mod {
     public string                    directory    = ""
     /// The name used in emitted C identifiers (the C# `ModuleSymbol.CName`).
     public string                    cName        = ""
+    /// Its package: an index into `Ctx.packages` (spec §19.2); 0 when the compile has none.
+    public i64                       package      = 0
     /// Named types by their declared name (the C# `ModuleSymbol.Types`).
     public Map<string, Type>         types        = []
     /// Functions by name; one name may be overloaded (the C# `ModuleSymbol.Functions`).
@@ -245,6 +247,8 @@ public struct SpanData {
 public struct DynRefData {
     public InterfaceId iface
     public bool        readOnly
+    /// Callbacks task 2: the `dyn I` of an `Owned<dyn I>`, which owns its conformer; only `Owned` holds one.
+    public bool        owned    = false
 }
 
 /// The key and value of a `Map<K, V>`.
@@ -289,6 +293,8 @@ public struct FunctionData {
     public List<string>     marked = []
     /// The sets `marked` covers.
     public List<ErrorSetId> markedSets = []
+    /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `parameters`; empty when every one is plain.
+    public List<parser.ParamModifier> modifiers = []
 }
 
 /// The value and error of a `Result<T, E>`.
@@ -339,6 +345,18 @@ public struct TestBody {
     public SyntaxRef decl
     public bool      hasValues = false
     public SyntaxRef caseArgument
+    /// §20 `@cases(constList)`: `caseArgument` names element `itemIndex` of the `const` declared at `declIndex`.
+    public bool      fromList  = false
+    /// §20 `@pairwise`: where this case's values start in `Ctx.pairwiseValues`, one per parameter; -1 for other tests.
+    public i64       pairwiseAt = -1
+}
+
+/// A `@pairwise` test (§20): declaration `declIndex` of `file`, whose cases go at `position` in `module`'s test list.
+public struct PairwiseSlot {
+    public ModId  module    = -1
+    public i64    position  = 0
+    public FileId file      = -1
+    public i64    declIndex = -1
 }
 
 /// A parser's `TypedLint` in its file, with every binding of its operand (the C# `_lintOperands` entry).
@@ -424,6 +442,8 @@ public struct Ctx {
     public List<StateData>        stateTypes      = []
     public List<ErrorUnionData>   errorUnionTypes = []
     public List<HandleData>       handleTypes     = []
+    /// `T*` / `readonly T*`: the pointee and whether C may not write through it.
+    public List<SpanData>         pointerTypes    = []
 
     // ── T3: interning caches (one `Map` per constructed kind) ────────────────
     public Map<string, i64> optionalIntern   = []
@@ -441,6 +461,7 @@ public struct Ctx {
     public Map<string, i64> stateIntern      = []
     public Map<string, i64> errorUnionIntern = []
     public Map<string, i64> handleIntern     = []
+    public Map<string, i64> pointerIntern    = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -474,6 +495,14 @@ public struct Ctx {
     public Map<i64, ScopeOptions> shieldOptions = []
     /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
     public Map<i64, i64> serial              = []
+    /// §20: the test declarations marked `@nightly`, by `declKey`; `bayan test` runs them only with `--nightly`.
+    public Map<i64, i64> nightly             = []
+    /// §20: the test declarations marked `@pairwise` that passed the attribute checks, by `declKey`.
+    public Map<i64, i64> pairwise            = []
+    /// §20: each `@pairwise` test's place in its module's test list, expanded once enum members are declared.
+    public List<PairwiseSlot> pairwiseSlots  = []
+    /// §20: the values of every `@pairwise` case (`TestBody.pairwiseAt`), a `bool` as 0 or 1, an enum as its member's id.
+    public List<i64> pairwiseValues          = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
@@ -603,6 +632,8 @@ public struct Ctx {
     // ── T11 state
     /// C# `PackageRoot`: imports resolve under it.
     public string                   packageRoot     = ""
+    /// The packages of a compile with path dependencies (spec §19.2, `CompilationOptions.packages`); empty outside a package.
+    public List<DepPackage>         packages        = []
     /// C# `DisplayRoot`: imported files are named relative to it.
     public string                   displayRoot     = ""
     /// A project's `src/<entry>/`: `import <entry>` resolves to the entry module, not a second copy of it.
@@ -625,6 +656,10 @@ public struct Ctx {
     public List<AliasId>            aliasOrder      = []
     /// C# `_testCases`: the accepted cases of each test with `@cases`, by `declKey(file, declIndex)`.
     public Map<i64, TestCases>      testCases       = []
+    /// `@cName("sym")` of each extern function, by `declKey(file, declIndex)` (spec §18): the C symbol it calls.
+    public Map<i64, string>         externCNames    = []
+    /// The `@link` of every `extern c` block, deduplicated in declaration order: `m`, or `framework:AppKit`.
+    public List<string>             cLinks          = []
     /// C# `_wheres` and `_associatedTypes` (key `"<owner> <name>"`).
     public List<Work>               wheres          = []
     public Map<string, TypeParamId> associatedTypes = []
@@ -746,6 +781,9 @@ public struct Ctx {
     /// The C# `Naming.Grammars` cache (one `Grammar` per `Compilation`): the project dictionary `grammarOf` read, once `grammarKnown`. `Grammar` is unique, so `grammarOf` hands out copies.
     public Grammar grammarRead  = {}
     public bool    grammarKnown = false
+    /// The dictionaries of the path dependencies' own `package.byn` files, by `packages` index (spec §19.2), once `packageGrammarKnown`.
+    public List<Grammar> packageGrammars     = []
+    public List<bool>    packageGrammarKnown = []
     // ── Spec 030 state (generators.byn)
     /// Every generator's synthesized parts, in declaration order.
     public List<Generator>    generators       = []
@@ -832,6 +870,8 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>            targets
     public i64                         deferDepth     = 0
+    /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
+    public i64                         unsafeDepth    = 0
     /// The `scope` blocks the statement being bound sits inside.
     public i64                         scopeDepth     = 0
     /// Whether the innermost `scope` block has `policy: .collectAll`.

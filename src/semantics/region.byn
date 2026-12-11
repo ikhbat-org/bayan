@@ -5,6 +5,8 @@ struct Region {
     i64    depth
     string name
     i64    source = regionNoSource
+    /// Set on a capturing lambda's environment: BYN3223 finds it by this, not by the wording of `name`.
+    bool   isLambda = false
 }
 
 /// C# `NoSource`.
@@ -956,9 +958,11 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             let environment = Region {
                 depth: r.iteration > 1 ? r.iteration : 1,
                 name: $"the lambda on line {lineOf(ref r, through: ref c, at: span)}",
+                isLambda: true,
             }
             t25AddRegion(to: ref r.environments, by: environment)
-            let own = t25Region(environment.depth, as: environment.name)
+            var own = t25None()
+            own.regions.append(environment)
             return unionBorrow(in captures, by: in own)
         default:
             var result = t25None()

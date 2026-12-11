@@ -1,0 +1,28 @@
+const limit: i32 = 3
+const words: string[2] = ["a", "b"]
+const mixed: i32[3] = [1, limit, 2]
+
+@cases(limits)
+test "unknown list" (i32 n) {
+    assert(n > 0)
+}
+
+@cases(limit)
+test "not a list" (i32 n) {
+    assert(n > 0)
+}
+
+@cases(words, "c")
+test "list and literal" (string s) {
+    assert(s.length > 0)
+}
+
+@cases(words)
+test "too few values" (string s, i32 n) {
+    assert(n > 0)
+}
+
+@cases(mixed)
+test "element not a literal" (i32 n) {
+    assert(n > 0)
+}

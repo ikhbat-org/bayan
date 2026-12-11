@@ -1,0 +1,21 @@
+// Spec §18 (Q1341): two pointers of one type compare with `==`/`!=` by address; pointers of different types do not
+// compare (BYN2208), and `null` is tested with `is null` on a `T*?` (BYN2027).
+extern c {
+    c_void* malloc(c_size n)
+    u8* bytes()
+    c_int* ints()
+    c_int*? maybe()
+}
+
+void main() {
+    unsafe because "testing pointer comparisons" {
+        let a = malloc(c_size(8))
+        let b = bytes()
+        let c = ints()
+        let same = a == malloc(c_size(8))
+        let mixed = a == b
+        let other = b != c
+        let m = maybe()
+        let tested = m is null
+    }
+}

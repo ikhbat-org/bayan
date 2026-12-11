@@ -3,7 +3,8 @@
 # idempotent; a committed edit, an uncommitted edit, a removed file, a file with no row, a digest-only manifest edit, a cases
 # count off by one, a duplicate row, an EXPORT.tsv count or missing class, a pending DIVERGENCES row and a run-c.sha256 edit are
 # refused; an edit with its --write row passes; a path with spaces and a CRLF file under eol=lf work; the frozen set is the
-# golden-commit-check.sh is_expected set plus run-c.sha256; the tag row is compared only when the tag resolves.
+# golden-commit-check.sh is_expected set plus run-c.sha256; the tag row is compared only when the tag resolves; a DIVERGENCES row
+# naming a package by its main file gets a note; a SHA-256 repository passes.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -134,6 +135,8 @@ printf 'run/pk\tQ5\tdriver\tr\n' >> tests/cases/DIVERGENCES.tsv; git commit -qam
 expect "package case by its directory" 0 "ok"
 printf 'run/pq\tQ6\tdriver\tr\n' >> tests/cases/DIVERGENCES.tsv; git commit -qam pqrow
 expect "unknown package case" 1 "run/pq is no case of a manifest row"
+git checkout -q HEAD~1 -- tests/cases/DIVERGENCES.tsv; printf 'run/pk/main\tQ7\tdriver\tr\n' >> tests/cases/DIVERGENCES.tsv; git commit -qam mainrow
+expect "package case by its main file" 0 "freeze-check: note: DIVERGENCES.tsv line 5: run/pk/main names a package case by its main file, so it exempts nothing; name it run/pk"
 git rm -rq tests/cases/run; git checkout -q "$start" -- tests; git commit -qm back
 
 # 12 run-c.sha256 is frozen
@@ -176,4 +179,14 @@ run a b; [ "$rc" = 2 ] || fail "two arguments exit $rc"
 run --nope; [ "$rc" = 2 ] || fail "unknown flag exit $rc"
 run no-such-rev; [ "$rc" = 2 ] || fail "unknown rev exit $rc"
 run "$tagsha"; [ "$rc" = 1 ] && grep -q "no tests/cases/FREEZE.tsv" <<<"$out" || fail "no manifest: exit $rc: $out"
+# a SHA-256 repository: 64-hex ids in ls-tree and the manifest
+if git init -q --object-format=sha256 -b main "$t/s256" 2>/dev/null; then
+  (cd "$t/s256" && mkdir -p tests/cases/lex && echo a > tests/cases/lex/a.tokens && git add -A && git commit -qm base \
+    && printf 'tag\tv0\t%s\nexport\tx\t%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD)" > tests/cases/FREEZE.tsv \
+    && bash "$fc" --write > /dev/null && git add -A && git commit -qm freeze) || fail "the SHA-256 fixture"
+  rc=0; out="$(cd "$t/s256" && bash "$fc" HEAD 2>&1)" || rc=$?
+  [ "$rc" = 0 ] || fail "a SHA-256 repository was refused: $out"
+  grep -q "file$tab$(cd "$t/s256" && git rev-parse HEAD:tests/cases/lex/a.tokens)${tab}tests/cases/lex/a.tokens" "$t/s256/tests/cases/FREEZE.tsv" \
+    || fail "the SHA-256 manifest row is not the 64-hex blob id: $(cat "$t/s256/tests/cases/FREEZE.tsv")"
+fi
 echo "freeze-check.test: ok"

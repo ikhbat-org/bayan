@@ -178,3 +178,23 @@ test "builtins 027 T32: a `fails` set names the new errors and a `switch` covers
     let c = t29s1Compile(text)
     assert t29s1Diags(in c) == ""
 }
+
+test "callbacks rule 22: `Sender<T>.trySend` returns `T?`, takes `ref this`, fails `ChannelError` and does not suspend" {
+    let text = """
+        i32? offer(ref Sender<i32> s) uses alloc fails ChannelError {
+            let back = try s.trySend(1)
+            return back
+        }
+
+        void main() {}
+        """
+    var c = t29s1Compile(text)
+    let diags = t29s1Diags(in c)
+    assert diags == ""
+    let sender = internHandle(ref c, by: .sender, for: prim(.i32))
+    assert t028LocalType(in c, for: "back") == internOptional(ref c, by: prim(.i32))
+    let trySend = t9Member(ref c, for: sender, by: "trySend")
+    assert c.functions[trySend].isMutating && c.functions[trySend].refThis is not null
+    assert c.functions[trySend].hasFails
+    assert c.functions[trySend].builtin == .senderTrySend
+}

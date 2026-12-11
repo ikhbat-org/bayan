@@ -144,7 +144,9 @@ getcwd
 getenv
 getpgrp
 getpid
+getppid
 getrandom
+getrlimit
 kill
 longjmp
 lstat
@@ -162,6 +164,7 @@ mkdir
 mmap
 mprotect
 munmap
+nanosleep
 newlocale
 open
 opendir
@@ -177,6 +180,7 @@ posix_spawnattr_setpgroup
 posix_spawnattr_setsigdefault
 posix_spawnattr_setsigmask
 posix_spawnp
+prctl
 qsort
 raise
 read
@@ -192,6 +196,8 @@ sigaction
 sigaddset
 sigemptyset
 sigfillset
+sigismember
+sigpending
 sigprocmask
 snprintf
 stat
@@ -204,6 +210,7 @@ strtof_l
 sysconf
 unlink
 utimensat
+waitid
 waitpid
 wcschr
 wcscmp

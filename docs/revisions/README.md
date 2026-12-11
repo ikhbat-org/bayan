@@ -1,6 +1,6 @@
 # Revisions
 
-Version: 0.5.1 (matches `bayan --version`)
+Version: 0.5.2 (matches `bayan --version`)
 
 After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-grammar.md` and `docs/bayan-style.md` change only through a numbered revision here (HANDOFF round 3 §32).
 
@@ -21,3 +21,7 @@ After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-gr
 | [0026](0026-units-duration-uptime.md) | Units, `Duration` and `Uptime` | draft |
 | [0027](0027-concurrency.md) | Concurrency: `scope`, `spawn`, cancellation, streamed child processes | draft |
 | [0029](0029-generators.md) | Generators (`yield` iterators), v1 | done |
+| [0030](0030-float-digits.md) | `digits:` on floats | draft |
+| [0031](0031-float-case.md) | `case:` on floats | draft |
+| [0032](0032-float-notation.md) | A notation option for floats | draft |
+| [0033](0033-float-parse-guarantees.md) | Float parse guarantees | draft |

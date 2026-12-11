@@ -4,7 +4,7 @@ error BYN2022: the suffix `dec` is not supported in v0.1
   2 │ let floats = [3.14, 1e5, 2.5e-3, 1.50dec]
     │                                      ^^^
 
-error BYN2022: C string literals is not supported in v0.1
+error BYN2202: expected `string`, found `cstr`
   --> input.byn:4:24
 
   4 │ let strings = ["text", c"cstr", u16"wide", "esc\t\"q\""]

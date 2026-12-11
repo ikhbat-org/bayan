@@ -1,0 +1,13 @@
+error BYN2203: a `c"…"` literal holding `\0` does not fit in `cstr`
+
+  3 │     let a = c"ab\0cd"
+    │             ^^^^^^^^^
+    │
+  help: remove the `\0` or pass the bytes another way; C would stop at it
+
+error BYN2203: a `c"…"` literal holding `\0` does not fit in `cstr`
+
+  4 │     let b = c"\0"
+    │             ^^^^^
+    │
+  help: remove the `\0` or pass the bytes another way; C would stop at it

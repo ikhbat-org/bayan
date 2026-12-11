@@ -1,0 +1,5 @@
+// Revision 0028 item 6: `u64(x)` traps in every build mode when `x` is 18446744073709551616.0 (nan, infinite or out of range after truncation).
+let x: f64 = 18446744073709551616.0
+print("before")
+let n = u64(x)
+print($"{n}")

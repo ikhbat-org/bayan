@@ -32,6 +32,9 @@ struct T5Options {
     bool         coverage      = false
     /// `--counters <prefix>` with `--coverage`: no build, the report of every `<prefix>.*` counter file, as `bayan test --coverage`.
     string?      counters      = null
+    /// `--dep <name>=<path>` and `--dep-unpinned <name>`, each repeatable (spec §19.2), as given.
+    List<string> deps          = []
+    List<string> unpinned      = []
 }
 
 /// The C# `Directory.Exists`: `path` lists.
@@ -59,6 +62,8 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
     var coverage = false
     var counters: string? = null
     var programArgs = List<string>()
+    var deps = List<string>()
+    var unpinned = List<string>()
     var i: i64 = 0
     while i < args.length {
         let a = args[i]
@@ -67,6 +72,12 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
                 programArgs.append(args[k])
             }
             i = args.length
+        } else if a == "--dep" && i + 1 < args.length {
+            i += 1
+            deps.append(args[i])
+        } else if a == "--dep-unpinned" && i + 1 < args.length {
+            i += 1
+            unpinned.append(args[i])
         } else if a == "--mode" && i + 1 < args.length {
             // Toolchain.cs:68 `TryParseMode`.
             i += 1
@@ -173,6 +184,8 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
         schemataFiles: schemataFiles,
         coverage: coverage,
         counters: counters,
+        deps: move deps,
+        unpinned: move unpinned,
     }
 }
 
@@ -236,7 +249,8 @@ semantics.Ctx t5Compile(
     i64 width = 100,
     bool isTty = false,
     bool styleLints = false,
-    in List<u8>? script = null
+    in List<u8>? script = null,
+    in semantics.DepGraph? deps = null
 ) uses alloc, clock, console, env, fs {
     let style = DStyle { ascii: ascii, width: width }
     var progress = start(in style, by: isTty, through: o.json, for: "compiling")
@@ -288,16 +302,33 @@ semantics.Ctx t5Compile(
             through: ref ok,
             includeTests: includeTests,
             styleLints: styleLints,
+            deps: in deps,
         )
         done(ref progress)
         return compiled
     }
-    // The path branch, here rather than in `t26Compile`, so that `--target` reaches `CompilationOptions` (Q1018).
-    let options = T5CompilationOptions { includeTests: includeTests, target: o.target }
+    // The path branch, here rather than in `t26Compile`, so that `--target` reaches `CompilationOptions` (Q1018). A file outside a
+    // project resolves imports by its nearest `package.byn` too (spec §19.2 *Scripts*): the graph `t5Deps` checked, else one read here.
+    var options = T5CompilationOptions { includeTests: includeTests, target: o.target }
+    var depsFailed = false
+    if (deps is { } g) {
+        semantics.t26ReportDeps(in o26, by: in symbols, for: in g, to: ref reported)
+        depsFailed = semantics.depBlocking(in g)
+        options.packages = semantics.depCtxPackages(in g)
+    } else if o.package is null {
+        if (t5DepsPlain(o.path) is { } plain) {
+            semantics.t26ReportDeps(in o26, by: in symbols, for: in plain, to: ref reported)
+            if semantics.depBlocking(in plain) {
+                done(ref progress)
+                return semantics.t26EmptyCtx()
+            }
+            options.packages = semantics.depCtxPackages(in plain)
+        }
+    }
     var c = t5FromPath(o.path, by: in options, from: in script)
     done(ref progress)
     semantics.t26Report(in o26, by: in symbols, for: ref c, to: ref reported)
-    ok = !t5HasErrors(in c)
+    ok = !t5HasErrors(in c) && !depsFailed
     if styleLints && ok {
         let full = Path.fullPath(o.path)
         ok = semantics.t26StyleLints(
@@ -450,14 +481,19 @@ struct T5Key {
     string manifest = ""
     /// `t9TreeHash` of `<root>/src` before the front end.
     string tree     = ""
+    /// The dependencies' part of the key (deps.byn `t5DepKey`); "" without dependencies.
+    string deps     = ""
 }
 
 /// Plan 026: the key of the project `o` names; none (`key` "") for `--emit-c`, `--diagnostics json`, `--coverage`,
 /// `--schemata-files`, `--counters` or `--package`, whose output is more than the executable, for a path that is not a project, an
 /// unknown compiler build, an unreadable `package.byn` or a source tree with no key.
-T5Key t5ProjectKey(in T5Options o, by string command, for string target, through ref DCtx d)
+T5Key t5ProjectKey(in T5Options o, by string command, for string target, through ref DCtx d, string deps = "")
         uses alloc, clock, console, env, fs, random {
     let none = T5Key {}
+    // A dependency tree with no hash (`?`): the build is not keyed.
+    return none if deps == "?"
+    let depKey = deps
     return none if o.emitC || o.json || o.coverage || (o.schemataFiles is not null) || (o.counters is not null)
     return none if o.package is not null
     return none if !(t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn")))
@@ -469,24 +505,32 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     let known: Map<string, string> = []
     let tree = t9TreeHash(Path.combine(root, "src"), by: in known) ?? return none
     return T5Key {
-        key: projectKey(head, at: root, from: manifest, by: tree),
+        key: projectKey(head, at: root, from: depKey == "" ? manifest : $"{manifest} deps {depKey}", by: tree),
         root: root,
         manifest: manifest,
         tree: tree,
+        deps: depKey,
     }
 }
 
 /// Plan 026: the project `c` was compiled from the inputs `k` keyed: its `package.byn` bytes read again, and its source tree hashed
 /// again with the front end's buffers for the files it read and the disk for the rest, are unchanged. Else it is not remembered.
-bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k) uses alloc, console, fs {
+bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k, in T5Deps? deps = null) uses alloc, console, fs {
     var known: Map<string, string> = []
     for f in c.files {
         continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
+        // A dependency's files are keyed by its tree, hashed again below (spec §19.2).
+        continue if c.packages.length > 0 && c.modules[f.module].package != 0
         return false if !f.path.startsWith("src/")
         known[f.path[4..f.path.length]] = Hex.encode(sha256(f.text.span).span)
     }
     let bytes = Io.readFile(Path.combine(k.root, "package.byn")) catch return false
     return false if Hex.encode(sha256(bytes.span).span) != k.manifest
+    if (deps is { } s) {
+        if (s.graph is { } g) {
+            return false if (t5DepKey(in g, by: in s) ?? "-") != k.deps
+        }
+    }
     return (t9TreeHash(Path.combine(k.root, "src"), by: in known) ?? "") == k.tree
 }
 
@@ -576,6 +620,10 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     let args = t2Rest(kept)
     let o = t5ParseBuildOptions(in args, by: true, for: true) ?? return exitUsage
     let symbols = t19Symbols(in d.styleErr)
+    // Spec §19.2: the `rev` check runs on every build, before the build cache is consulted.
+    let deps = t5Deps(o.path, by: in o.deps, through: in o.unpinned, for: "build", as: t5T26(in o), to: in symbols, package: o.package)
+    return deps.exit if deps.exit >= 0
+    t5DepPrint(in deps)
     if o.emitC {
         var reported = List<semantics.T26Reported>()
         var ok = false
@@ -587,6 +635,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             ascii: d.styleErr.ascii,
             width: d.styleErr.width,
             isTty: d.stderrTty,
+            deps: in deps.graph,
         )
         unless ok {
             return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
@@ -597,7 +646,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     }
     let target = o.target ?? t5HostTarget()
     // Plan 026: a project keyed before the front end; a hit copies the cached executable to `-o` or the stored output.
-    let project = t5ProjectKey(in o, by: "build", for: target, through: ref d)
+    let project = t5ProjectKey(in o, by: "build", for: target, through: ref d, deps: deps.key ?? "?")
     if project.key != "" {
         if (t5Recall(project.key, by: t5ProgramName(o.target), to: o.output, for: true, through: ref d) is { } hit) {
             if o.verbose {
@@ -643,6 +692,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
                 ascii: d.styleErr.ascii,
                 width: d.styleErr.width,
                 isTty: d.stderrTty,
+                deps: in deps.graph,
             )
             unless ok {
                 return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
@@ -681,7 +731,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             // writes; that C's row makes a hit hold only beside it. A `-o` build writes neither: it stores no output and no row, so
             // only another `-o` build (`t5Recall`'s `given`) hits it.
             if project.key != "" && reported.length == 0 {
-                holds = t5ProjectHolds(in compiled, by: in project)
+                holds = t5ProjectHolds(in compiled, by: in project, deps: in deps)
                 if o.output is null {
                     let outDir = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
                     let main = Path.fullPath(Path.combine(Path.combine(outDir, "c"), "main.c"))
@@ -787,16 +837,31 @@ string t5Phase(string name, by string value) uses alloc {
 i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
     let o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
     let host = t5HostTarget()
+    let deps = t5Deps(
+        o.path,
+        by: in o.deps,
+        through: in o.unpinned,
+        for: "run",
+        as: t5T26(in o),
+        to: in t19Symbols(in d.styleErr),
+        package: o.package,
+    )
+    return deps.exit if deps.exit >= 0
+    // Spec §19.2: `run` prints the pinned commits only when the build cache misses, so a cached program's output is unchanged.
+    t5DepPrint(in deps, pins: false)
     // Plan 026: a project is keyed by its tree; a script by its bytes, read once here and handed to the front end.
-    let project = t5ProjectKey(in o, by: "run", for: host, through: ref d)
+    let project = t5ProjectKey(in o, by: "run", for: host, through: ref d, deps: deps.key ?? "?")
     var key = project.key
     var script: List<u8>? = null
     if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
         let bytes = Io.readFile(o.path) catch List<u8>()
         if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
             let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d, cc: false, cpu: o.cpu)
-            if head != "" {
-                key = t9ScriptOuterKey(head, from: bytes.span, by: o.mode, at: o.path, through: ref d)
+            if head != "" && deps.key is not null {
+                // Spec §19.2: the dependencies' commits and trees are part of the key.
+                let depKey = deps.key ?? ""
+                let keyed = depKey == "" ? head : $"{head} deps {depKey}"
+                key = t9ScriptOuterKey(keyed, from: bytes.span, by: o.mode, at: o.path, through: ref d)
             }
             script = move bytes
         }
@@ -806,6 +871,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             return t5Start(hit.exe, by: in o.programArgs)
         }
     }
+    t5DepPrint(in deps, warnings: false)
     let symbols = t19Symbols(in d.styleErr)
     // Q31 (plan 015): as in `buildCommand`, the frontend's memory ends before the C compiler starts.
     var sourceBuf = StrBuf()
@@ -828,6 +894,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
                 width: d.styleErr.width,
                 isTty: d.stderrTty,
                 script: in script,
+                deps: in deps.graph,
             )
             unless ok {
                 return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
@@ -836,9 +903,16 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             // Plan 026: only a build that reported nothing is remembered.
             if key != "" && reported.length == 0 {
                 if project.key != "" {
-                    holds = t5ProjectHolds(in compiled, by: in project)
+                    holds = t5ProjectHolds(in compiled, by: in project, deps: in deps)
                 } else {
                     holds = t5ScriptRows(in compiled, at: Path.fullPath(o.path), to: ref rowsBuf, through: ref rows)
+                    // Spec §19.2: a script's key gains its nearest `package.byn`, each dependency's and `package.local.byn`.
+                    if (deps.graph is { } g) {
+                        for f in g.files {
+                            t9Row(ref rowsBuf, for: "file", at: f.full, by: Hex.encode(sha256(f.text.span).span))
+                            rows += 1
+                        }
+                    }
                 }
             }
             let source = t5EmitC(ref compiled, by: o.mode)

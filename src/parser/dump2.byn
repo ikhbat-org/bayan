@@ -282,7 +282,7 @@ void dumpType(in TypeSyntax t, from ref Parser p, to ref StrBuf sb) {
             }
             sb.append(")")
         case .functionTypeSyntax(let n):
-            var paren = n.value.params.length != 1
+            var paren = n.value.params.length != 1 || n.value.modifiers.length > 0
             if !paren {
                 for tp in n.value.params {
                     if tp is .tupleType(_) || tp is .functionTypeSyntax(_) {
@@ -294,11 +294,20 @@ void dumpType(in TypeSyntax t, from ref Parser p, to ref StrBuf sb) {
                 sb.append("(")
             }
             var first = true
+            var k: i64 = 0
             for tp in n.value.params {
                 if !first {
                     sb.append(", ")
                 }
                 first = false
+                if k < n.value.modifiers.length {
+                    switch n.value.modifiers[k] {
+                        case .refKeyword: sb.append("ref ")
+                        case .outKeyword: sb.append("out ")
+                        default: {}
+                    }
+                }
+                k += 1
                 dumpType(in tp, from: ref p, to: ref sb)
             }
             if paren {

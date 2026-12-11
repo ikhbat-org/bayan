@@ -48,8 +48,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     # About twice the estimate: a golden shard 25-26 min, the other parts 27 min on Linux (bayan 464 s, parity 122 s, scripts
     # 366 s, runtime 7 s, the build and the bootstrap check), about 15 on Windows (bayan only); the slow script tests about
-    # 22 min on Linux (1679 - 366 s in run 45407079983), macOS unmeasured.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && matrix.part == 'other' && 30 || 55 }}
+    # 22 min on Linux (1679 - 366 s in run 45407079983), macOS unmeasured. Windows other parts outgrew 30 min: 29 min in run
+    # 48681459512 (src/driver 694 s), cancelled at 30 in run 48701239370 (src/driver 911 s), so it shares the 55.
+    timeout-minutes: 55
     # Ported tools and SourcesAreFormatted run on the pinned bayan; a CI checkout has no local `dev`, so pin the commit under test.
     env:
       PINNED_BAYAN_REF: HEAD

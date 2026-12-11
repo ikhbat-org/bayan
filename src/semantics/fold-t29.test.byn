@@ -123,6 +123,8 @@ test "fold t29: NaN orders below every number and equals itself" {
     )
 }
 
+// Float to integer leaves `nan` and out of range to the run-time trap (null), and `foldSaturating` clamps them (revision
+// 0028 item 6).
 test "fold t29: casts of constants" {
     var c = t2Ctx()
     var sb = StrBuf()
@@ -153,7 +155,22 @@ test "fold t29: casts of constants" {
     sb.append(t29s0K(foldCast(ref c, for: in t29s0Int(1), from: prim(.i64), to: makeType(.error, at: 0))))
     assert t29s0Same(
         $"{sb.finish()}",
-        as: "integer:65 integer:65 real:65 real:65 rune:A integer:65 ;null integer:300 real:300 real:300 rune:Ĭ integer:300 ;null integer:-1 real:-1 real:-1 null integer:-1 ;null integer:55296 real:55296 real:55296 null integer:55296 ;null integer:1114112 real:1114112 real:1114112 null integer:1114112 ;integer:1 integer:1 real:1.25 real:1.25 null real:1.25 ;integer:0 integer:0 real:NaN real:NaN null real:NaN ;integer:0 integer:-9223372036854775808 real:-1.0000000150474662E+30 real:-1E+30 null real:-1E+30 ;integer:255 integer:9223372036854775807 real:1.0000000150474662E+30 real:1E+30 null real:1E+30 ;integer:65 integer:65 null null null rune:A ;null integer:256 null null null rune:Ā ;null null null null null flag:true ;null null null null null text:\"a\" ;null",
+        as: "integer:65 integer:65 real:65 real:65 rune:A integer:65 ;null integer:300 real:300 real:300 rune:Ĭ integer:300 ;null integer:-1 real:-1 real:-1 null integer:-1 ;null integer:55296 real:55296 real:55296 null integer:55296 ;null integer:1114112 real:1114112 real:1114112 null integer:1114112 ;integer:1 integer:1 real:1.25 real:1.25 null real:1.25 ;null null real:NaN real:NaN null real:NaN ;null null real:-1.0000000150474662E+30 real:-1E+30 null real:-1E+30 ;null null real:1.0000000150474662E+30 real:1E+30 null real:1E+30 ;integer:65 integer:65 null null null rune:A ;null integer:256 null null null rune:Ā ;null null null null null flag:true ;null null null null null text:\"a\" ;null",
+    )
+}
+
+test "fold t29: saturating casts of float constants" {
+    let z = 0.0
+    let nan = z / z
+    var sb = StrBuf()
+    let values: List<Constant> = [t6Real(nan), t6Real(-1e30), t6Real(1e30), t6Real(-0.5), t6Real(255.9), t29s0Int(7)]
+    for v in values {
+        sb.append($"{t29s0K(foldSaturating(in v, to: prim(.u8)))} {t29s0K(foldSaturating(in v, to: prim(.i64)))} ;")
+    }
+    sb.append(t29s0K(foldSaturating(in t6Real(1.5), to: prim(.f64))))
+    assert t29s0Same(
+        $"{sb.finish()}",
+        as: "integer:0 integer:0 ;integer:0 integer:-9223372036854775808 ;integer:255 integer:9223372036854775807 ;integer:0 integer:0 ;integer:255 integer:255 ;null null ;null",
     )
 }
 

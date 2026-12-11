@@ -50,7 +50,7 @@
 48 ((uint8_t)(l2_u & l3_v))
 49 ((int64_t)l2_u)
 50 byn_cast_u8_i((int64_t)l0_a, byn_file_0, 91)
-51 byn_f2i_i64((double)l4_x)
+51 byn_f2ic_i64((double)l4_x, byn_file_0, 92)
 52 byn_int_string((int64_t)l2_u, 8, false, ((byn_builtin_Radix)2), byn_context)
 53 bynh_eq_err(l0_e, ((byn_err){ .code = UINT32_C(20) }))
 54 (l0_e.code == ((byn_err){ .code = UINT32_C(19) }).code)

@@ -1,0 +1,11 @@
+// Spec §18: an extern constant is read-only on the Bayān side (BYN2106), even though C declares it without `const`
+// so the library may write it.
+extern c {
+    c_int optind
+}
+
+void main() {
+    unsafe because "getopt reads optind" {
+        optind = c_int(1)
+    }
+}

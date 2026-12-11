@@ -1,0 +1,6 @@
+// Spec §18, revision 0028 item 6: a float converts into a C integer type as into any integer: toward zero, at run time.
+void main() {
+    let x: f64 = -2.75
+    let y: f64 = 65535.5
+    print($"{i64(c_int(x))} {u64(c_ushort(y))} {i64(c_long(x))}")
+}

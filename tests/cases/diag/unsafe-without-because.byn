@@ -1,0 +1,8 @@
+void main() {
+    unsafe {
+        print("no reason")
+    }
+    unsafe because "" {
+        print("empty reason")
+    }
+}

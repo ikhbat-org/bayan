@@ -1,0 +1,24 @@
+// Spec §18: a `@cLayout` struct keeps C's layout and is returned by value: libc's `div_t` and `ldiv_t`.
+@cLayout
+struct DivT {
+    c_int quot
+    c_int rem
+}
+
+@cLayout
+struct LdivT {
+    c_long quot
+    c_long rem
+}
+
+extern c {
+    DivT div(c_int a, c_int b)
+    LdivT ldiv(c_long a, c_long b)
+}
+
+unsafe because "div and ldiv are pure libc functions" {
+    let d = div(c_int(17), b: c_int(5))
+    print($"{i64(d.quot)} {i64(d.rem)}")
+    let l = ldiv(c_long(-100003), b: c_long(10))
+    print($"{i64(l.quot)} {i64(l.rem)}")
+}

@@ -177,6 +177,54 @@ deleted directory, empty PATH entry: 0 code 0
 "
 fi
 
+# interrupt.c (spec 029 T5, T6): interrupt forwarding, POSIX only; the PR_SET_PDEATHSIG line is Linux only. Then the
+# timed-out-unreaped check, against a runtime whose SIGKILL on the timeout path always fails (the child stays unreaped).
+if [ $windows = 1 ]; then skip interrupt.c "POSIX only"
+else
+    want='ok depth table
+ok SIGINT forwarded
+ok SIGTERM forwarded
+ok SIGHUP forwarded
+ok SIGQUIT forwarded
+ok child depth 1
+ok ignored signal killed after the grace
+ok grace at depth 3
+ok grace at depth 5
+ok grace at depth 6
+ok second signal kills at once
+ok leader reaped elsewhere
+ok inherited SIGINT ignore stays
+ok finished child, empty list
+'
+    [ "$(uname -s)" != Linux ] || want="${want}ok SIGKILL parent takes its timed child
+"
+    check interrupt "${want}ok runGroup child gets SIGTERM
+"
+    kill9='int group = kill(-pid, SIGKILL), self = kill(pid, SIGKILL);'
+    if [ "$(grep -cF "$kill9" "$rt/bayan-rt.c")" != 1 ]; then bad "interrupt.c unreaped" "no single timeout SIGKILL line to replace"
+    else
+        mkdir -p "$work/unreaped"
+        cp "$rt/bayan-rt.h" "$work/unreaped/"
+        awk -v t="$kill9" '{ i = index($0, t); if (i) $0 = substr($0, 1, i - 1) "int group = -1, self = -1;" substr($0, i + length(t)); print }' "$rt/bayan-rt.c" >"$work/unreaped/bayan-rt.c"
+        if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$work/unreaped" "$here/interrupt.c" "$work/unreaped/bayan-rt.c" \
+            -o "$work/interrupt-unreaped.exe" $lib >"$work/interrupt-unreaped.build" 2>&1; then
+            "$work/interrupt-unreaped.exe" unreaped >"$work/iu.out" 2>/dev/null
+            rc=$?
+            out=$(cat "$work/iu.out")
+            if [ $rc -eq 0 ] && [ "$out" = "ok timed out unreaped, empty list" ]; then ok "interrupt.c unreaped"
+            else bad "interrupt.c unreaped" "exit $rc: $out"; fi
+        else bad "interrupt.c unreaped" "build failed: $(cat "$work/interrupt-unreaped.build")"; fi
+    fi
+fi
+
+# interrupt-windows.c (spec 029 T6): a timed child's Job object ends its grandchild with the parent, and the child sees
+# BAYAN_INTERRUPT_DEPTH 1. Windows only.
+if [ $windows = 0 ]; then skip interrupt-windows.c "Windows only"
+else check interrupt-windows "ok child depth 1
+ok grandchild ends with the parent
+"
+fi
+
 # wait-status.c: a real SIGKILL status exists on POSIX only.
 want="failed raw 0: 5 code -1 detail -1
 query failed raw 259: 5 code -1 detail -1
@@ -203,19 +251,19 @@ end: err 0 got 0 ""
 closed: failed 1 got -1
 '
 
-# io-read-release.c: the heap is measured on macOS and glibc only, elsewhere the driver prints "unsupported".
+# io-read-release.c: the heap is measured on macOS and glibc 2.33+ only; elsewhere the driver prints "unsupported".
 mkdir -p "$work/io"
 if build io-read-release; then
     "$work/io-read-release.exe" "$work/io/invalid.bin" "$work/io" >"$work/irr.out" 2>"$work/irr.err"
     rc=$?
     tr -d '\r' <"$work/irr.out" >"$work/irr.lf"
     out=$(cat "$work/irr.lf")
-    musl=0
-    ls /lib/ld-musl-* >/dev/null 2>&1 && musl=1
+    # "unsupported" comes only from a build whose libc has no heap probe (the driver picks it at compile time), so it
+    # is a skip whatever the host: a static musl build (zig cc -target x86_64-linux-musl) runs on a glibc Linux too.
     if [ $rc -ne 0 ]; then bad io-read-release.c "exit $rc"
     elif [ "$out" = "file 3 leaked 0, stdin 3 leaked 0, dir failed 1 leaked 0, dir stdin failed 1 leaked 0" ]; then ok io-read-release.c
-    elif [ "$out" = unsupported ] && { [ $windows = 1 ] || { [ "$(uname -s)" != Darwin ] && [ "$(uname -s)" != Linux ]; } || [ $musl = 1 ]; }; then
-        skip io-read-release.c "no heap introspection on this platform"
+    elif [ "$out" = unsupported ]; then
+        skip io-read-release.c "no heap introspection in this build's libc"
     else bad io-read-release.c "unexpected output: $out"; fi
 else bad io-read-release.c "build failed: $(cat "$work/io-read-release.build")"; fi
 
@@ -228,6 +276,26 @@ if build io-read-presize; then
     elif [ "$out" = "file 0 resizes 1 same 1" ]; then ok io-read-presize.c
     else bad io-read-presize.c "unexpected output: $out"; fi
 else bad io-read-presize.c "build failed: $(cat "$work/io-read-presize.build")"; fi
+
+# bayan-rt.c itself compiles with no unused static function on this OS (todo LOW 011 P2 fix 2: the path case helpers that
+# only ignore-case platforms call). The case-table driver includes bayan-rt.c and calls them on every OS.
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -Werror=unused-function -c "$rt/bayan-rt.c" -o "$work/rt-unused.o" \
+    >"$work/rt-unused.log" 2>&1; then ok bayan-rt.c-unused-function
+else bad bayan-rt.c-unused-function "$(grep -m1 'unused' "$work/rt-unused.log")"; fi
+
+# io-remove-erofs.c (todo LOW 012 T20 review r1): on a read-only file system a missing path is no error, as .NET's Unix
+# DeleteFile. The driver stubs unlink to fail with EROFS.
+if [ $windows = 1 ]; then skip io-remove-erofs.c "POSIX only"
+else
+    check io-remove-erofs "missing 0
+missing-parent 0
+missing-trailing 0
+present 5
+directory 5
+dangling-link 5
+ok
+"
+fi
 
 # fs-size.c: the size of a 12345-byte file, and notFound (code 1) for a missing path.
 if build fs-size; then
@@ -256,6 +324,10 @@ check runtime-properties "ok
 
 # executable-path.c: byn_rt_executable_path names the driver itself, as an absolute path.
 check executable-path "ok
+"
+
+# extern-layout.c (spec §18): the emitted `@cLayout` struct text has div_t's, ldiv_t's and timespec's size, alignment and offsets.
+check extern-layout "ok
 "
 
 # rt-internal.c: the cpu count, the exclusive create, a lock a child holds refusing the parent, an unknown statfs type.
@@ -442,7 +514,8 @@ ok
 "
 
 # fiber-channel.c (spec 027 T85): channels: three shared senders into capacity 2, closed by the receiver's drop,
-# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel.
+# parked send and receive canceled, close of one sender, parked senders in order, a handoff before a cancel, and
+# try_send (callbacks rule 22).
 check fiber-channel "three-senders received:15 max-buffered:2
 closed receiver-drops parked-send:9 later-send:9 dropped-sum:3
 cancel receive-canceled send-canceled exit:42 buffered:1 kept:5 rc-null
@@ -450,6 +523,7 @@ close-one close-first second-sends got:11@20 second-drops null@30
 fifo park:1 park:2 park:3 recv:0 recv:1 recv:2 recv:3 sent:1 sent:2 sent:3
 handoff-then-cancel race-recv:21 race-send:0
 destructor-drops-last-sender destructor-dropped:1
+try-send queued:1 full:1 count:1 recv:1 woke:1 recv:3 closed:9
 ok
 "
 
@@ -544,6 +618,19 @@ ok
 "
 fi
 
+# child-drop-notice.c (todo 2026-12-04 027 T110 review): the line a drop prints when its child outlives the kill-wait
+# says what happens to it: nothing reaps it under Io.Blocking, only a later event-loop poll in a fiber. Stubs kill.
+if [ $windows = 1 ]; then skip child-drop-notice.c "POSIX only"
+else
+    check child-drop-notice "blocking: child process N did not exit within 50 ms of its kill; it is not reaped
+blocking unreaped:yes
+fiber: child process N did not exit within 50 ms of its kill; it is reaped only if the event loop polls again
+fiber registered:1
+fiber registered after poll:0
+ok
+"
+fi
+
 # child-read-into.c (spec 027 T162): chunk reads into a caller buffer: Child's combined read with its stream, a
 # ChildReader after a readLine, Io.stdin, 4 MiB streamed with no heap growth (glibc), an empty buffer traps.
 if [ $windows = 1 ]; then skip child-read-into.c "POSIX only (Windows child I/O: T123)"
@@ -620,6 +707,118 @@ else
 ok
 "
 fi
+
+# assert-diff.c: byn_assert_diff (spec 029 T15a–T15c), under AddressSanitizer (leaks included on Linux) where the compiler links it;
+# elsewhere plainly, with a skip line for the sanitizer. Then the R17 bound without ASan: the 1 MiB pair grows the peak RSS
+# by under 64 MiB (POSIX; Windows prints 0) and takes under 2 s; the width test of R11 on two 32 MiB sides keeps the same
+# bound; a struct's debug lines keep their `\\` as written (`fields`).
+printf 'int main(void) { return 0; }\n' >"$work/asan-probe.c"
+if "${cc[@]}" -fsanitize=address "$work/asan-probe.c" -o "$work/asan-probe.exe" >/dev/null 2>&1; then
+    if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address -I "$rt" \
+            "$here/assert-diff.c" "$rt/bayan-rt.c" -o "$work/assert-diff-asan.exe" $lib >"$work/assert-diff-asan.build" 2>&1; then
+        # LeakSanitizer runs on Linux only: elsewhere (macOS clang) `detect_leaks=1` is a fatal ASan error, so ASan runs there
+        # without the leak check.
+        leaks=0; [ "$(uname -s)" = Linux ] && leaks=1
+        out=$(ASAN_OPTIONS=detect_leaks=$leaks "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
+        [ "$out" = ok ] && ok "assert-diff.c (asan)" || bad "assert-diff.c (asan)" "$out"
+    else bad "assert-diff.c (asan)" "build failed: $(cat "$work/assert-diff-asan.build")"; adfail=1; fi
+else
+    skip "assert-diff.c (asan)" "no AddressSanitizer"
+    check assert-diff "ok
+"
+    [ -e "$work/assert-diff.exe" ] || adfail=1  # check already reported the build failure
+fi
+if [ "${adfail:-0}" = 1 ]; then :  # the build failure is already reported above
+elif build assert-diff; then
+    read -r _ kib _ ms <<<"$("$work/assert-diff.exe" rss | tr -d '\r')"
+    if [ -n "$kib" ] && [ "$kib" -lt 65536 ] && [ "$ms" -lt 2000 ]; then ok "assert-diff.c rss"
+    else bad "assert-diff.c rss" "rss ${kib:-?} KiB, ${ms:-?} ms"; fi
+    # R11's width test on two 32 MiB one-line sides stays under the same 64 MiB bound (Windows prints 0).
+    read -r _ kib <<<"$("$work/assert-diff.exe" wide | tr -d '\r')"
+    if [ -n "$kib" ] && [ "$kib" -lt 65536 ]; then ok "assert-diff.c wide"
+    else bad "assert-diff.c wide" "rss ${kib:-?} KiB"; fi
+    out=$("$work/assert-diff.exe" fields 2>&1 | tr -d '\r')
+    [ "$out" = ok ] && ok "assert-diff.c fields" || bad "assert-diff.c fields" "$out"
+else bad assert-diff.c "build failed: $(cat "$work/assert-diff.build")"; fi
+# owned-box.c (callbacks task 2): an Owned box released with the allocator that made it, whatever byn_context is.
+check owned-box "fixed requests 1
+ok
+"
+
+# callbacks-registry.c (callbacks task 6, §18.1 rules 6, 9, 10, 13, 14): every state transition, generation advance, stale
+# release a no-op, draining and tombstone; then the three panics of rule 13, each on stderr with nothing on stdout.
+# callbacks-key-32.c is built with BYN_CB_NARROW_KEYS (the 16 + 16 layout, §18.1 rule 12): retirement at the maximum
+# generation, and `callback registry full` past the capacity. callbacks-close-at-exit.c (rule 20): the leak report on
+# stderr, no handler run at exit. The panic cases exit non-zero with `panic: <message>` as the first stderr line.
+check callbacks-registry "reserve live idx 0 gen 1 key 1 bits 32
+call 1
+begin-close 1 closing
+closing-call 1
+release free drops 1 gen 2
+stale-release free drops 1 gen 2 begin-close 0
+reuse idx 0 gen 2 key 2
+draining draining depth 1 drops 1
+handler during drain 2
+reserve-while-draining idx 1 live key 4294967297
+exit free drops 2
+tombstone begin 1 made 1 tombstone drops 3
+once-call -1 free
+tombstone-release free drops 4 begin-close 0
+tombstone-in-call 1 draining depth 1
+tombstone-in-call-exit free drops 5
+nested depth 2 drops 5
+nested-released draining depth 2 drops 5
+nested-inner-exit draining depth 1 drops 5 alive 8
+nested-outer-exit free depth 0 drops 6
+ok
+"
+cb_panic() { # <exe> <mode> <message>: a panic exits non-zero, prints nothing on stdout, and names the panic first on stderr
+    ("$work/$1.exe" "$2" >"$work/$1-$2.out" 2>"$work/$1-$2.err") 2>/dev/null; local rc=$?
+    # a close on abort prints the leak report before the panic line (rule 20), so the panic line may follow other lines
+    if [ $rc -ne 0 ] && [ ! -s "$work/$1-$2.out" ] && tr -d '\r' <"$work/$1-$2.err" | grep -qxF "panic: $3"; then ok "$1 $2 panics"
+    else bad "$1 $2" "exit $rc, stdout $(head -c 80 "$work/$1-$2.out"), stderr: $(head -n 3 "$work/$1-$2.err" | tr -d '\r' | tr '\n' '|')"; fi
+}
+if build callbacks-registry; then
+    cb_panic callbacks-registry stale "callback on a released registration"
+    cb_panic callbacks-registry reentered "callback re-entered"
+    if [ $windows = 1 ]; then skip "callbacks-registry foreign" "POSIX threads"
+    else
+        if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" -pthread "$here/callbacks-registry.c" \
+                "$rt/bayan-rt.c" -o "$work/callbacks-registry.exe" $lib >"$work/callbacks-registry.build" 2>&1; then
+            cb_panic callbacks-registry foreign "callback on a foreign thread"
+        else bad "callbacks-registry foreign" "build failed: $(cat "$work/callbacks-registry.build")"; fi
+    fi
+else bad callbacks-registry.c "build failed: $(cat "$work/callbacks-registry.build")"; fi
+# callbacks-panic-close.c (rule 20): a panic closes the registry before its hook runs, so the hook's call gets the else value
+# (0) and the handler does not run; the debug leak report comes on stderr before the panic line.
+if build callbacks-panic-close; then
+    ("$work/callbacks-panic-close.exe" >"$work/cpc.out" 2>"$work/cpc.err") 2>/dev/null; rc=$?
+    tr -d '\r' <"$work/cpc.out" >"$work/cpc.lf"; tr -d '\r' <"$work/cpc.err" >"$work/cpc.ef"
+    if [ $rc -ne 0 ] && [ "$(cat "$work/cpc.lf")" = "hook-enter 0" ] &&
+        [ "$(cat "$work/cpc.ef")" = "$(printf 'callback leak: reserved at main.byn:5\npanic: boom\n  at main.byn:9')" ]; then ok callbacks-panic-close.c
+    else bad callbacks-panic-close.c "exit $rc: $(cat "$work/cpc.lf") / $(cat "$work/cpc.ef")"; fi
+else bad callbacks-panic-close.c "build failed: $(cat "$work/callbacks-panic-close.build")"; fi
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -DBYN_CB_NARROW_KEYS -I "$rt" "$here/callbacks-key-32.c" \
+        "$rt/bayan-rt.c" -o "$work/callbacks-key-32.exe" $lib >"$work/callbacks-key-32.build" 2>&1; then
+    check_key32=$("$work/callbacks-key-32.exe" 2>&1 | tr -d '\r'); want_key32='key 1 index 0 gen 1 bits 16 fits32 1
+before-max index 0 gen 65534 drops 65533
+retired 1 drops 65534
+next index 1 gen 1
+ok'
+    [ "$check_key32" = "$want_key32" ] && ok callbacks-key-32.c || bad callbacks-key-32.c "unexpected: $check_key32"
+    cb_panic callbacks-key-32 full "callback registry full"
+else bad callbacks-key-32.c "build failed: $(cat "$work/callbacks-key-32.build")"; fi
+# The close-at-exit report: stdout is the trace, stderr the leak lines of a debug build, one per live or closing slot
+# and tombstone in slot order.
+if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" "$here/callbacks-close-at-exit.c" \
+        "$rt/bayan-rt.c" -o "$work/callbacks-close-at-exit.exe" $lib >"$work/callbacks-close-at-exit.build" 2>&1; then
+    "$work/callbacks-close-at-exit.exe" >"$work/cae.out" 2>"$work/cae.err"; rc=$?
+    tr -d '\r' <"$work/cae.out" >"$work/cae.lf"; tr -d '\r' <"$work/cae.err" >"$work/cae.ef"
+    printf 'before-close drops 2\nafter-close drops 2 enter 0\nok\n' >"$work/cae.want"
+    printf 'callback leak: reserved at main.byn:12\ncallback leak: reserved at main.byn:14\ncallback tombstone: reserved at main.byn:16\n' >"$work/cae.ewant"
+    if [ $rc -eq 0 ] && cmp -s "$work/cae.lf" "$work/cae.want" && cmp -s "$work/cae.ef" "$work/cae.ewant"; then ok callbacks-close-at-exit.c
+    else bad callbacks-close-at-exit.c "exit $rc: $(cat "$work/cae.lf") / $(cat "$work/cae.ef")"; fi
+else bad callbacks-close-at-exit.c "build failed: $(cat "$work/callbacks-close-at-exit.build")"; fi
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it

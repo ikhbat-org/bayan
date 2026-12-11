@@ -41,6 +41,7 @@
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#include <sys/prctl.h>
 #include <sys/random.h>
 #include <sys/vfs.h>
 #else
@@ -74,7 +75,7 @@ static void byn_stdio_binary(void) {
 /* ── Panics ──────────────────────────────────────────────────────────────── */
 
 /* The panic in progress: its message (copied, since it may live in the panicking frame the handlers jump over) and
- * location. A second panic while it is set comes from a handler or `Panic.onPanic`, and aborts at once with both. */
+ * location. A second panic while it is set comes from a handler or `Panic.handler`, and aborts at once with both. */
 static _Thread_local bool byn_panicking;
 static _Thread_local char byn_panic_text[1024];
 static _Thread_local byn_panic_info byn_panic_now;
@@ -100,7 +101,18 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
 
 static void byn_shield_drop_all(void);
 
+/* The last message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, never freed (byn_panic_raise_as);
+ * held here so it stays reachable. */
+static _Thread_local uint8_t* byn_panic_long;
+
+static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
+
 static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const char* file, int line) {
+    byn_panic_raise_as(msg, len, file, line, NULL);
+}
+
+/* With `owned` (malloc'd `msg`), the message is kept whole instead of copied and cut. */
+static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned) {
     if (byn_panicking) {
         byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if a flush below never returns */
         byn_stdout_flush();
@@ -113,6 +125,15 @@ static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const c
     byn_stdout_flush();
     byn_panicking = true;
     byn_shield_drop_all();
+    if (owned) {
+        /* Not freed: another fiber's panic may still show the previous one (byn_fiber_swap_state keeps its pointer),
+         * and a panic is not recovered, so at most one per panicking fiber is kept. */
+        byn_panic_long = owned;
+        byn_panic_now.message = (byn_str){owned, (int64_t)len};
+        byn_panic_file = file;
+        byn_panic_line = line;
+        byn_panic_resume();
+    }
     if (len > sizeof byn_panic_text) {
         // Cut at a code-point boundary: while the first byte dropped is a continuation byte, drop one more.
         len = sizeof byn_panic_text;
@@ -128,6 +149,7 @@ static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const c
 byn_panic_info byn_panic_current(void) { return byn_panic_now; }
 
 void byn_panic_resume(void) {
+    byn_cb_close_at_exit(); /* rule 20: on abort the registry closes before any handler, the hook or a flush runs */
 #ifndef __wasi__
     byn_panic_handler* h = byn_panic_handlers;
     if (h) {
@@ -1492,6 +1514,212 @@ void byn_release(byn_alloc* from, void* p) {
     free(p);
 }
 
+/* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
+ * alignment. */
+typedef struct byn_owned_head {
+    byn_alloc* from;
+    int64_t size;
+} byn_owned_head;
+
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from) {
+    if (size < 0 || size > INT64_MAX - (int64_t)sizeof(byn_owned_head)) byn_panic("out of memory", NULL, 0);
+    byn_owned_head* h = from->resize(from, NULL, 0, (int64_t)sizeof *h + size);
+    h->from = from;
+    h->size = size;
+    if (size > 0) memcpy(h + 1, v, (size_t)size);
+    return h + 1;
+}
+
+void byn_owned_release(void* p) {
+    if (!p) return;
+#ifdef BYN_DEBUG
+    /* The box's storage is gone: the ownership checker forgets it, or a later box at the same address would be a
+     * second owner. */
+    byn_own_release(p);
+#endif
+    byn_owned_head* h = (byn_owned_head*)p - 1;
+    byn_alloc* from = h->from;
+    h->from = NULL;
+    byn_release(from, h);
+}
+
+/* ── Stored callbacks: the registry ───────────────────────────────────────── */
+
+/* Fails to compile when the registry has more slots than keys can index. */
+typedef char byn_cb_slots_fit_keys[(BYN_CB_CAP <= ((uint64_t)1 << BYN_CB_KEY_BITS)) ? 1 : -1];
+
+typedef struct byn_cb_slot {
+    uint64_t gen;
+    byn_cb_state state;
+    int64_t depth;
+    const void* thread; /* the registering worker: rule 15, and rule 13's foreign-thread check */
+    void* ptr;
+    void (*drop)(void* ptr);
+    byn_alloc* alloc;
+    bool permanent;
+    const char* file;
+    int line;
+} byn_cb_slot;
+
+static byn_cb_slot byn_cb_slots[BYN_CB_CAP];
+static bool byn_cb_closed;
+/* Its address names the calling thread; it is never read. */
+static _Thread_local int byn_cb_thread_anchor;
+#define BYN_CB_THIS_THREAD ((const void*)&byn_cb_thread_anchor)
+
+static uint64_t byn_cb_key_index(void* key) { return (uint64_t)(uintptr_t)key >> BYN_CB_KEY_BITS; }
+static uint64_t byn_cb_key_gen(void* key) { return (uint64_t)(uintptr_t)key & BYN_CB_GEN_MAX; }
+uint64_t byn_cb_index_of(void* key) { return byn_cb_key_index(key); }
+
+static void* byn_cb_make_key(uint64_t index, uint64_t gen) {
+    return (void*)(uintptr_t)((index << BYN_CB_KEY_BITS) | gen);
+}
+
+/* The slot a key names, or NULL for a key that cannot name one (out of range, or generation 0, which no slot has once
+ * reserved). The slot may hold another generation: callers compare. */
+static byn_cb_slot* byn_cb_slot_of(void* key) {
+    uint64_t index = byn_cb_key_index(key);
+    if (index >= BYN_CB_CAP || byn_cb_key_gen(key) == 0) return NULL;
+    return &byn_cb_slots[index];
+}
+
+/* The generation the key's slot holds now (0 for a key that names no slot). */
+uint64_t byn_cb_generation_of(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s ? s->gen : 0;
+}
+
+/* A key names a current registration: its slot has the same generation. */
+static byn_cb_slot* byn_cb_current(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s && s->gen == byn_cb_key_gen(key) ? s : NULL;
+}
+
+/* Ends a slot's use: free, or retired once its generation has reached the maximum. */
+static void byn_cb_finish(byn_cb_slot* s) {
+    s->state = s->gen >= BYN_CB_GEN_MAX ? BYN_CB_RETIRED : BYN_CB_FREE;
+    s->depth = 0;
+    s->ptr = NULL;
+    s->drop = NULL;
+    s->alloc = NULL;
+}
+
+/* Drops the handler through its vtable, then frees it with the allocator that made it. */
+static void byn_cb_drop_handler(byn_cb_slot* s) {
+    void* p = s->ptr;
+    void (*hook)(void* ptr) = s->drop;
+    byn_alloc* alloc = s->alloc;
+    s->ptr = NULL;
+    if (hook) hook(p);
+    byn_release(alloc, p);
+}
+
+void* byn_cb_reserve(byn_cb_handler h, const char* file, int line) {
+    for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
+        byn_cb_slot* s = &byn_cb_slots[i];
+        if (s->state != BYN_CB_FREE) continue;
+        if (s->gen == 0) s->gen = 1;
+        s->state = BYN_CB_LIVE;
+        s->depth = 0;
+        s->thread = BYN_CB_THIS_THREAD;
+        s->ptr = h.ptr;
+        s->drop = h.drop;
+        s->alloc = h.alloc;
+        s->permanent = h.permanent;
+        s->file = file;
+        s->line = line;
+        return byn_cb_make_key(i, s->gen);
+    }
+    byn_panic("callback registry full", file, line);
+}
+
+void byn_cb_release(void* key) {
+    byn_cb_slot* s = byn_cb_current(key);
+    if (!s) return; /* rule 10: a stale key does nothing, in every build mode */
+    s->gen++;
+    if (s->state == BYN_CB_TOMBSTONE) { /* the handler was dropped when it became a tombstone */
+        byn_cb_finish(s);
+        return;
+    }
+    if (s->depth > 0) {
+        s->state = BYN_CB_DRAINING; /* rule 14: the drop waits for the outermost return */
+        return;
+    }
+    byn_cb_drop_handler(s);
+    byn_cb_finish(s);
+}
+
+bool byn_cb_begin_close(void* key) {
+    byn_cb_slot* s = byn_cb_current(key);
+    if (!s || (s->state != BYN_CB_LIVE && s->state != BYN_CB_CLOSING)) return false;
+    s->state = BYN_CB_CLOSING;
+    return true;
+}
+
+bool byn_cb_tombstone(void* key) {
+    byn_cb_slot* s = byn_cb_current(key);
+    if (!s || s->state != BYN_CB_CLOSING) return false;
+    if (s->depth > 0) { /* the call in progress is the one C makes: release at its return (rule 11) */
+        s->gen++;
+        s->state = BYN_CB_DRAINING;
+        return true;
+    }
+    byn_cb_drop_handler(s);
+    s->state = BYN_CB_TOMBSTONE;
+    return true;
+}
+
+bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, int line) {
+    if (byn_cb_closed) return false; /* rule 13: registry closed */
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    if (s && s->state == BYN_CB_TOMBSTONE && s->gen == byn_cb_key_gen(key)) {
+        /* rule 13: C's one call. The key goes stale, and the slot is free for reuse. */
+        s->gen++;
+        byn_cb_finish(s);
+        return false;
+    }
+    if (!s || s->gen != byn_cb_key_gen(key)) byn_panic("callback on a released registration", file, line);
+    if (s->thread != BYN_CB_THIS_THREAD) byn_panic("callback on a foreign thread", file, line);
+    if (ref_this && s->depth > 0) byn_panic("callback re-entered", file, line);
+    s->depth++;
+    *handler = s->ptr;
+    return true;
+}
+
+void byn_cb_exit(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    if (!s || s->depth <= 0) return;
+    if (--s->depth == 0 && s->state == BYN_CB_DRAINING) {
+        byn_cb_drop_handler(s);
+        byn_cb_finish(s);
+    }
+}
+
+void byn_cb_close_at_exit(void) {
+    if (byn_cb_closed) return; /* once: a panic's resume calls it for each handler it runs */
+    byn_cb_closed = true;
+#ifdef BYN_DEBUG
+    for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
+        byn_cb_slot* s = &byn_cb_slots[i];
+        const char* where_file = s->file ? s->file : "?";
+        if ((s->state == BYN_CB_LIVE || s->state == BYN_CB_CLOSING) && !s->permanent)
+            fprintf(stderr, "callback leak: reserved at %s:%d\n", where_file, s->line);
+        else if (s->state == BYN_CB_TOMBSTONE)
+            fprintf(stderr, "callback tombstone: reserved at %s:%d\n", where_file, s->line);
+    }
+#endif
+}
+
+byn_cb_state byn_cb_state_of(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s ? s->state : BYN_CB_FREE;
+}
+
+int64_t byn_cb_depth_of(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s ? s->depth : 0;
+}
+
 typedef struct byn_chunk {
     struct byn_chunk* next;
     int64_t size;
@@ -2307,6 +2535,11 @@ static bool byn_path_roots_equal(const uint16_t* a, const uint16_t* b, int64_t n
     }
     return true;
 #else
+    /* The ignore-case helpers stay compiled for std-path-case-tables-cases.c, which includes this file on every OS;
+     * naming them here keeps a case-sensitive build free of unused-function warnings. */
+    (void)byn_path_high;
+    (void)byn_path_upper_ordinal_unit;
+    (void)byn_path_upper_scalar_of;
     return memcmp(a, b, sizeof(uint16_t) * (size_t)n) == 0;
 #endif
 }
@@ -3318,6 +3551,21 @@ uint32_t byn_io_remove(byn_str path) {
         free(f.p);
         return missing ? BYN_IO_NOT_FOUND : 0;
     }
+    if (e == EROFS) {
+        /* As .NET's Unix `DeleteFile` (dotnet/runtime#22382): on a read-only file system a path that does not exist (stat
+         * fails and lstat fails with ENOENT, as `FileExists` falls back to LStat, trailing separators trimmed) is no
+         * error. A dangling symbolic link exists: its EROFS stands. */
+        int64_t n = f.n;
+        while (n > 1 && byn_path_sep(f.p[n - 1])) n--;
+        char* t = byn_cstr((byn_str){f.p, n});
+        struct stat st;
+        bool gone = stat(t, &st) != 0 && lstat(t, &st) != 0 && errno == ENOENT;
+        free(t);
+        if (gone) {
+            free(f.p);
+            return 0;
+        }
+    }
     free(f.p);
     if (e == EISDIR) return BYN_IO_PERMISSION_DENIED;
     return byn_io_error(e);
@@ -3820,6 +4068,52 @@ int64_t byn_rt_process_id(void) {
 #else
     return (int64_t)getpid();
 #endif
+}
+
+int byn_rt_interrupt_depth_of(const char* s) {
+    if (!s || !s[0]) return 0;
+    size_t n = strlen(s);
+    for (size_t i = 0; i < n; i++)
+        if (s[i] < '0' || s[i] > '9') return 0;
+    size_t i = 0;
+    while (i < n && s[i] == '0') i++;
+    if (i == n) return 0;
+    if (n - i > 1) return 6; /* compared as digits, never converted: no overflow */
+    int d = s[i] - '0';
+    return d > 6 ? 6 : d;
+}
+
+static int byn_interrupt_depth_read = -1;
+
+int byn_rt_interrupt_depth(void) {
+    if (byn_interrupt_depth_read < 0) byn_interrupt_depth_read = byn_rt_interrupt_depth_of(getenv("BAYAN_INTERRUPT_DEPTH"));
+    return byn_interrupt_depth_read;
+}
+
+/* The `BAYAN_INTERRUPT_DEPTH` value every child gets: min(depth + 1, 6), one digit. */
+static byn_str byn_interrupt_child_value(void) {
+    static const char digits[7] = {'0', '1', '2', '3', '4', '5', '6'};
+    int d = byn_rt_interrupt_depth() + 1;
+    return (byn_str){(const uint8_t*)&digits[d > 6 ? 6 : d], 1};
+}
+
+#ifdef _WIN32
+int byn_rt_interrupt_groups(void) {
+    return 0; /* Windows lists nothing: a Job object per timed child (decision 2026-12-03-016 item 6) */
+}
+#endif
+
+static bool byn_is_depth_name(byn_str k) {
+    static const char name[] = "BAYAN_INTERRUPT_DEPTH";
+    if (k.len != (int64_t)sizeof name - 1) return false;
+    for (int64_t i = 0; i < k.len; i++) {
+        uint8_t c = k.ptr[i];
+#ifdef _WIN32
+        if (c >= 'a' && c <= 'z') c = (uint8_t)(c - 32); /* Windows names match in any ASCII case */
+#endif
+        if (c != (uint8_t)name[i]) return false;
+    }
+    return true;
 }
 
 int64_t byn_test_index = -1;
@@ -4468,14 +4762,155 @@ static int byn_resolve_program(const char* name, char** path) {
 #define BYN_NSIG 65
 #endif
 
+/* ── Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017) ──
+ * The process groups this process created and has not reaped (timed children, `Rt.Internal.runGroup` children), each
+ * entry written with the forwarded signals blocked from before the start, and removed, again blocked, with the reap.
+ * The handler forwards a signal to every listed group, waits for them (SIGKILL after the grace of this depth, or at once on
+ * a second signal), then exits by that signal. 0.x runs one child at a time, plus a `runGroup` child. */
+#define BYN_GROUPS_MAX 8
+typedef struct byn_group_entry {
+    pid_t group; /* 0: free */
+    bool run_group;
+    bool reaped;
+} byn_group_entry;
+static volatile byn_group_entry byn_groups[BYN_GROUPS_MAX];
+static const int byn_forwarded[4] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+static bool byn_forward_installed = false;
+
+static void byn_forward_set(sigset_t* set) {
+    sigemptyset(set);
+    for (int i = 0; i < 4; i++) sigaddset(set, byn_forwarded[i]);
+}
+
+static int64_t byn_handler_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+/* Step 2 of the handler, one pass: reaps what it can (ECHILD counts as reaped) and probes reaped groups; true when every
+ * entry's leader is reaped and its group empty. `done` marks the entries finished. */
+static bool byn_handler_poll(bool* done) {
+    bool all = true;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+        pid_t g = byn_groups[i].group;
+        if (g == 0 || done[i]) continue;
+        if (!byn_groups[i].reaped) {
+            int status;
+            pid_t r = waitpid(g, &status, WNOHANG);
+            if (r == g || (r < 0 && errno == ECHILD)) byn_groups[i].reaped = true;
+        }
+        if (byn_groups[i].reaped && kill(-g, 0) != 0 && errno == ESRCH) done[i] = true;
+        else all = false;
+    }
+    return all;
+}
+
+/* Polls every 10 ms until every entry is done, `until_ms` passes, or (when `second`) a forwarded signal is pending. */
+static bool byn_handler_wait(bool* done, int64_t until_ms, bool second) {
+    for (;;) {
+        if (byn_handler_poll(done)) return true;
+        if (byn_handler_ms() >= until_ms) return false;
+        if (second) {
+            sigset_t pending;
+            sigpending(&pending);
+            for (int i = 0; i < 4; i++)
+                if (sigismember(&pending, byn_forwarded[i])) return false;
+        }
+        struct timespec tick = {0, 10000000};
+        nanosleep(&tick, NULL);
+    }
+}
+
+static void byn_forward_handler(int sig) {
+    int saved = errno;
+    bool done[BYN_GROUPS_MAX] = {false};
+    bool any = false;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+        pid_t g = byn_groups[i].group;
+        if (g == 0) continue;
+        any = true;
+        kill(-g, byn_groups[i].run_group ? SIGTERM : sig);
+    }
+    if (any) {
+        int depth = byn_rt_interrupt_depth();
+        int64_t grace = depth >= 6 ? 0 : 1500 - 250 * (int64_t)depth;
+        if (depth < 6 && grace < 150) grace = 150;
+        if (!byn_handler_wait(done, byn_handler_ms() + grace, true)) {
+            for (int i = 0; i < BYN_GROUPS_MAX; i++)
+                if (byn_groups[i].group != 0 && !done[i]) kill(-byn_groups[i].group, SIGKILL);
+            byn_handler_wait(done, byn_handler_ms() + 100, false);
+        }
+    }
+    struct sigaction dfl;
+    memset(&dfl, 0, sizeof dfl);
+    dfl.sa_handler = SIG_DFL;
+    sigemptyset(&dfl.sa_mask);
+    sigaction(sig, &dfl, NULL);
+    sigset_t one;
+    sigemptyset(&one);
+    sigaddset(&one, sig);
+    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    raise(sig);
+    errno = saved;
+    _exit(128 + sig);
+}
+
+/* Installs the handler for each forwarded signal whose disposition is not SIG_IGN (an inherited ignore stays), once. */
+static void byn_forward_install(void) {
+    if (byn_forward_installed) return;
+    byn_forward_installed = true;
+    (void)byn_rt_interrupt_depth(); /* read before the handler can need it */
+    for (int i = 0; i < 4; i++) {
+        struct sigaction old;
+        if (sigaction(byn_forwarded[i], NULL, &old) != 0 || old.sa_handler == SIG_IGN) continue;
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_forward_handler;
+        byn_forward_set(&sa.sa_mask);
+        sigaction(byn_forwarded[i], &sa, NULL);
+    }
+}
+
+/* Called with the forwarded signals blocked. A free slot's index, or -1 when the list is full (the spawn is refused). */
+static int byn_group_free(void) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group == 0) return i;
+    return -1;
+}
+
+/* Called with the forwarded signals blocked. */
+static void byn_group_add(int slot, pid_t group, bool run_group) {
+    byn_groups[slot].run_group = run_group;
+    byn_groups[slot].reaped = false;
+    byn_groups[slot].group = group;
+    byn_forward_install();
+}
+
+/* Called with the forwarded signals blocked. */
+static void byn_group_remove(pid_t group) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group == group) byn_groups[i].group = 0;
+}
+
+int byn_rt_interrupt_groups(void) {
+    int n = 0;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group != 0) n++;
+    return n;
+}
+
 /* posix_spawn has no portable working-directory action (`addchdir_np` is missing under -std=c11 on macOS and before
  * glibc 2.29), so a child with a directory is forked: the program is resolved here first (byn_resolve_program), then
- * the child moves its streams into place, changes directory and execs the resolved path,
+ * the child moves its streams into place, changes directory (when `dir` is not NULL) and execs the resolved path,
  * reporting a failure before exec through a close-on-exec pipe; with `group` it first starts its own process group.
  * With `defaults` (`Io.start`, spec 027 R10) every signal is blocked across the fork, and the child sets each
  * disposition to SIG_DFL and empties its mask before exec, whatever we ignore, handle or block.
+ * The child first puts a forwarded signal this process handles back to SIG_DFL; with `pdeath` (Linux) it asks for SIGKILL
+ * when this process dies and exits 127 if it already has; with `mask` it restores that signal mask just before exec.
  * Returns 0 (`*pid` set) or an errno value. */
-static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, bool defaults, int in, int out, int err, pid_t* pid) {
+static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, bool defaults, bool pdeath, const sigset_t* mask, int in,
+                         int out, int err, pid_t* pid) {
     char* file = NULL;
     int resolved = byn_resolve_program(argv[0], &file);
     if (resolved != 0) return resolved;
@@ -4492,6 +4927,7 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     sigfillset(&all);
     sigemptyset(&none);
     if (defaults) sigprocmask(SIG_SETMASK, &all, &old);
+    pid_t parent = getpid();
     pid_t p = fork();
     if (p < 0) {
         int e = errno;
@@ -4510,7 +4946,26 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
             for (int sig = 1; sig < BYN_NSIG; sig++)
                 if (sig != SIGKILL && sig != SIGSTOP) sigaction(sig, &dfl, NULL); /* EINVAL past the last: harmless */
         }
-        if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0 && chdir(dir) == 0) {
+        for (int i = 0; i < 4 && byn_forward_installed && !defaults; i++) {
+            struct sigaction old;
+            if (sigaction(byn_forwarded[i], NULL, &old) == 0 && old.sa_handler == byn_forward_handler) {
+                struct sigaction dfl;
+                memset(&dfl, 0, sizeof dfl);
+                dfl.sa_handler = SIG_DFL;
+                sigemptyset(&dfl.sa_mask);
+                sigaction(byn_forwarded[i], &dfl, NULL);
+            }
+        }
+#ifdef __linux__
+        if (pdeath) {
+            if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 || getppid() != parent) _exit(127);
+        }
+#else
+        (void)pdeath;
+        (void)parent;
+#endif
+        if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0
+            && (!dir || chdir(dir) == 0) && (!mask || sigprocmask(SIG_SETMASK, mask, NULL) == 0)) {
             environ = envp;
             if (defaults) sigprocmask(SIG_SETMASK, &none, NULL);
             /* `file` has a `/`, so execvp searches nothing; it still runs a script without `#!` through sh. */
@@ -4537,6 +4992,28 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     return 0;
 }
 #endif
+
+/* `env_keys` … `nenv` as given, less any entry named BAYAN_INTERRUPT_DEPTH, plus that variable set to the child's depth
+ * (decision 2026-12-03-017 item 2), in three arrays from malloc (`*keys` owns them; free each). */
+static int64_t byn_env_with_depth(const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv, byn_str** keys,
+                                  byn_str** vals, bool** unset) {
+    *keys = (byn_str*)malloc(sizeof(byn_str) * (size_t)(nenv + 1));
+    *vals = (byn_str*)malloc(sizeof(byn_str) * (size_t)(nenv + 1));
+    *unset = (bool*)malloc(sizeof(bool) * (size_t)(nenv + 1));
+    if (!*keys || !*vals || !*unset) byn_panic("out of memory", NULL, 0);
+    int64_t m = 0;
+    for (int64_t i = 0; env_keys && i < nenv; i++) {
+        if (byn_is_depth_name(env_keys[i])) continue;
+        (*keys)[m] = env_keys[i];
+        (*unset)[m] = env_unset && env_unset[i];
+        (*vals)[m] = (*unset)[m] ? (byn_str){NULL, 0} : env_vals[i];
+        m++;
+    }
+    (*keys)[m] = (byn_str){(const uint8_t*)"BAYAN_INTERRUPT_DEPTH", 21};
+    (*vals)[m] = byn_interrupt_child_value();
+    (*unset)[m] = false;
+    return m + 1;
+}
 
 /* `Io.run`'s and `Io.start`'s refusals before any lookup: an empty program or one with a NUL is `notFound`, a NUL in an
  * argument `other`; a directory or variable that cannot be passed exactly is `invalidInput` (an empty name, `=` in a
@@ -4597,7 +5074,14 @@ static uint32_t byn_spawn_prepare(byn_str program, const byn_str* args, int64_t 
     for (int64_t i = 0; i < nargs; i++) byn_quote_arg(&line, args[i]);
     a->line = byn_wide(line.ptr, line.len);
     free(line.ptr);
-    a->env = env_keys ? byn_env_block(env_keys, env_vals, env_unset, nenv) : NULL;
+    byn_str* dkeys;
+    byn_str* dvals;
+    bool* dunset;
+    int64_t dn = byn_env_with_depth(env_keys, env_vals, env_unset, nenv, &dkeys, &dvals, &dunset);
+    a->env = byn_env_block(dkeys, dvals, dunset, dn);
+    free(dkeys);
+    free(dvals);
+    free(dunset);
     return 0;
 }
 #else
@@ -4631,7 +5115,15 @@ static uint32_t byn_spawn_prepare(byn_str program, const byn_str* args, int64_t 
     a->argv[0] = byn_cstr(program);
     for (int64_t i = 0; i < nargs; i++) a->argv[i + 1] = byn_cstr(args[i]);
     a->argv[nargs + 1] = NULL;
-    if (env_keys) a->envp = byn_env_with(env_keys, env_vals, env_unset, nenv, &a->kept);
+    /* Every child gets BAYAN_INTERRUPT_DEPTH (decision 2026-12-03-017 item 2), so envp is always built. */
+    byn_str* dkeys;
+    byn_str* dvals;
+    bool* dunset;
+    int64_t dn = byn_env_with_depth(env_keys, env_vals, env_unset, nenv, &dkeys, &dvals, &dunset);
+    a->envp = byn_env_with(dkeys, dvals, dunset, dn, &a->kept);
+    free(dkeys);
+    free(dvals);
+    free(dunset);
     return 0;
 }
 
@@ -4646,21 +5138,24 @@ static void byn_spawn_free(byn_spawn_args* a) {
 }
 
 /* Starts the prepared program with `in` (< 0: our stdin), `out` and `err` as its streams: through byn_fork_exec when it
- * has a directory, else posix_spawnp (which looks the program up in our PATH). With `group` the child leads a new process
- * group; with `defaults` it starts with every signal at SIG_DFL and an empty mask (POSIX_SPAWN_SETSIGDEF over a full set,
- * POSIX_SPAWN_SETSIGMASK with an empty one). Returns 0 (`*pid` set) or an errno value. */
-static int byn_spawn_posix(const byn_spawn_args* a, bool group, bool defaults, int in, int out, int err, pid_t* pid) {
-    if (a->dir) return byn_fork_exec(a->argv, a->envp, a->dir, group, defaults, in, out, err, pid);
+ * has a directory or `fork_path` is set, else posix_spawnp (which looks the program up in our PATH). With `group` the
+ * child leads a new process group; with `defaults` it starts with every signal at SIG_DFL and an empty mask
+ * (POSIX_SPAWN_SETSIGDEF over a full set, POSIX_SPAWN_SETSIGMASK with an empty one); with `mask` (and no `defaults`)
+ * it starts with that mask; `pdeath` is byn_fork_exec's (fork path only). Returns 0 (`*pid` set) or an errno value. */
+static int byn_spawn_posix(const byn_spawn_args* a, bool fork_path, bool group, bool defaults, bool pdeath, const sigset_t* mask, int in,
+                           int out, int err, pid_t* pid) {
+    if (a->dir || fork_path) return byn_fork_exec(a->argv, a->envp, a->dir, group, defaults, pdeath, mask, in, out, err, pid);
     posix_spawn_file_actions_t actions;
     posix_spawn_file_actions_init(&actions);
     if (in >= 0) posix_spawn_file_actions_adddup2(&actions, in, 0);
     posix_spawn_file_actions_adddup2(&actions, out, 1);
     posix_spawn_file_actions_adddup2(&actions, err, 2);
     posix_spawnattr_t attr;
-    bool use = group || defaults;
+    bool use = group || defaults || mask;
     int rc = use ? posix_spawnattr_init(&attr) : 0;
     if (use && rc == 0) {
-        rc = posix_spawnattr_setflags(&attr, (short)((group ? POSIX_SPAWN_SETPGROUP : 0) | (defaults ? POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK : 0)));
+        rc = posix_spawnattr_setflags(&attr, (short)((group ? POSIX_SPAWN_SETPGROUP : 0) | (defaults ? POSIX_SPAWN_SETSIGDEF : 0)
+                                                  | (defaults || mask ? POSIX_SPAWN_SETSIGMASK : 0)));
         if (rc == 0 && group) rc = posix_spawnattr_setpgroup(&attr, 0);
         if (rc == 0 && defaults) {
             sigset_t all, none;
@@ -4668,7 +5163,7 @@ static int byn_spawn_posix(const byn_spawn_args* a, bool group, bool defaults, i
             sigemptyset(&none);
             rc = posix_spawnattr_setsigdefault(&attr, &all);
             if (rc == 0) rc = posix_spawnattr_setsigmask(&attr, &none);
-        }
+        } else if (rc == 0 && mask) rc = posix_spawnattr_setsigmask(&attr, mask);
         if (rc == 0) rc = posix_spawnp(pid, a->argv[0], &actions, &attr, a->argv, a->envp);
         int destroyed = posix_spawnattr_destroy(&attr);
         /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
@@ -4683,9 +5178,30 @@ uint32_t byn_io_run(byn_str program, const byn_str* args, int64_t nargs, byn_pro
     return byn_io_run_with(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, out, detail, alloc);
 }
 
+static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                                int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                int64_t timeout_ms, bool run_group, byn_process* out, int64_t* detail, byn_alloc* alloc);
+
 uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
                          int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                          int64_t timeout_ms, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+    return byn_io_run_impl(program, args, nargs, directory, input, ninput, env_keys, env_vals, env_unset, nenv, timeout_ms, false, out, detail,
+                           alloc);
+}
+
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code) {
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r != 0) return false;
+    if (code) *code = out.exit_code;
+    return true;
+}
+
+static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                                int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                int64_t timeout_ms, bool run_group, byn_process* out, int64_t* detail, byn_alloc* alloc) {
     uint32_t refused = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);
     if (refused != 0) return refused;
     int64_t keep = timeout_ms >= 0 ? BYN_RUN_KEEP : -1;
@@ -4696,6 +5212,7 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
     uint32_t err = byn_spawn_prepare(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv, &a);
     if (err != 0) return err;
 #ifdef _WIN32
+    (void)run_group; /* Windows runs are serial (spec 029 R3): an untimed child, as Io.run */
     err = byn_win_spawn(a.app, a.line, a.dir, a.env, input, ninput, timeout_ms, streams, &outcome, &raw);
     free(a.dir);
     free(a.env);
@@ -4723,9 +5240,32 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
         }
         int in = npipes == 3 ? pipes[2][0] : -1;
         /* With a timeout the child leads its own process group, so the kill reaches its children too; without one it
-         * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN). */
-        bool group = timeout_ms >= 0;
-        int rc = byn_spawn_posix(&a, group, false, in, pipes[0][1], pipes[1][1], &pid);
+         * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN).
+         * A `runGroup` child leads its own group too, with no timeout. Either group is listed for forwarding: the
+         * forwarded signals are blocked from before the start until the entry is written, and the child gets the mask
+         * back (fork path: before exec; spawn path: POSIX_SPAWN_SETSIGMASK). A full list refuses the start. */
+        bool group = timeout_ms >= 0 || run_group;
+        sigset_t forward;
+        sigset_t mask;
+        byn_forward_set(&forward);
+        int slot = 0;
+        if (group) {
+            sigprocmask(SIG_BLOCK, &forward, &mask);
+            slot = byn_group_free();
+        }
+        int rc;
+#ifdef __linux__
+        /* Linux: a timed child always forks, for PR_SET_PDEATHSIG (decision 2026-12-03-016 item 4). */
+        bool fork_path = group;
+#else
+        bool fork_path = run_group;
+#endif
+        if (slot < 0) rc = EAGAIN;
+        else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, group ? &mask : NULL, in, pipes[0][1], pipes[1][1], &pid);
+        if (group) {
+            if (rc == 0) byn_group_add(slot, pid, run_group);
+            sigprocmask(SIG_SETMASK, &mask, NULL);
+        }
         close(pipes[0][1]);
         close(pipes[1][1]);
         if (in >= 0) close(in);
@@ -4810,10 +5350,19 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
      * every few milliseconds, expiring as above; once the last deadline passes the child is left unreaped (it could not
      * be killed) and the call is still `timeout`. Without a timeout a blocking wait reaps it. */
     int status = 0;
+    sigset_t forward;
+    sigset_t mask;
+    byn_forward_set(&forward);
+    /* The reap and the removal of the group's entry are one step with the forwarded signals blocked, so the handler never
+     * sees an entry whose leader is reaped and whose id may be free. */
     while (timeout_ms >= 0) {
+        sigprocmask(SIG_BLOCK, &forward, &mask);
         pid_t done = waitpid(pid, &status, WNOHANG);
+        int e = errno;
+        if (done == pid) byn_group_remove(pid);
+        sigprocmask(SIG_SETMASK, &mask, NULL);
         if (done == pid) break;
-        if (done < 0 && errno != EINTR) {
+        if (done < 0 && e != EINTR) {
             outcome = BYN_WAIT_FAILED;
             break;
         }
@@ -4827,8 +5376,30 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
         /* A sleep: no descriptors, so it returns 0 when the time is up or -1 (EINTR) earlier, and either way we look again. */
         (void)poll(NULL, 0, ms > 10 ? 10 : (int)ms);
     }
+    if (timeout_ms >= 0) {
+        /* Left unreaped (it could not be killed) or a failed wait: the entry goes all the same. */
+        sigprocmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(pid);
+        sigprocmask(SIG_SETMASK, &mask, NULL);
+    }
     if (stage > 0 && outcome != BYN_WAIT_FAILED) outcome = BYN_WAIT_TIMED_OUT;
-    while (timeout_ms < 0 && waitpid(pid, &status, 0) < 0) {
+    if (timeout_ms < 0 && run_group) {
+        /* The leader stays a zombie (holding its id) until the entry is removed, blocked, with the reap. */
+        siginfo_t info;
+        bool failed = false;
+        while (waitid(P_PID, (id_t)pid, &info, WEXITED | WNOWAIT) != 0)
+            if (errno != EINTR) {
+                failed = true;
+                break;
+            }
+        sigprocmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(pid);
+        while (!failed && waitpid(pid, &status, 0) < 0)
+            if (errno != EINTR) failed = true;
+        sigprocmask(SIG_SETMASK, &mask, NULL);
+        if (failed) outcome = BYN_WAIT_FAILED;
+    }
+    while (timeout_ms < 0 && !run_group && waitpid(pid, &status, 0) < 0) {
         if (errno != EINTR) {
             outcome = BYN_WAIT_FAILED;
             break;
@@ -4949,6 +5520,9 @@ byn_time byn_time_now(void) {
 /* ── Fibers ──────────────────────────────────────────────────────────────── */
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
+/* The main fiber's least stack, also when the thread's own size is unknown or unlimited: reserved, not committed, so a
+   deep recursion (the checker on a type that expands without end, BYN2745) reaches its own limit before the guard page. */
+#define BYN_FIBER_MAIN_STACK ((size_t)64 << 20)
 
 #if defined(_WIN32)
 #define BYN_FIBER_WINDOWS
@@ -4957,6 +5531,7 @@ byn_time byn_time_now(void) {
    (scripts/hardening/filc.sh) builds every case and lists the fiber cases as unchecked until a Fil-C backend exists. */
 #define BYN_FIBER_ASM
 #include <sys/mman.h>
+#include <sys/resource.h>
 #ifndef MAP_ANON
 #define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
 #endif
@@ -5003,6 +5578,7 @@ struct byn_fiber {
     byn_fiber_fn* fn;
     void* arg;
     bool done;
+    size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
     byn_fiber* next; /* the next cached fiber */
     BYN_FIBER_SCHED_FIELDS
 };
@@ -5014,8 +5590,8 @@ static _Thread_local int byn_fiber_cached;
 
 #elif defined(BYN_FIBER_ASM)
 
-/* A fiber lives at the top of its mapping: one guard page, then BYN_FIBER_STACK bytes of stack with this struct at
- * their top. mmap reserves the stack; its pages are committed as the fiber first touches them. */
+/* A fiber lives at the top of its mapping: one guard page, then `size` bytes of stack with this struct at their top.
+ * mmap reserves the stack; its pages are committed as the fiber first touches them. */
 struct byn_fiber {
     void* sp; /* the saved stack pointer, with the callee-saved registers pushed below the return address */
     byn_fiber* creator;
@@ -5023,6 +5599,7 @@ struct byn_fiber {
     void* arg;
     bool done;
     char* base;
+    size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
     BYN_FIBER_SCHED_FIELDS
 };
 
@@ -5137,7 +5714,9 @@ static byn_fiber* byn_fiber_self(void) {
 static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     byn_fiber_saved* s = &from->saved;
     s->panicking = byn_panicking;
-    if (byn_panicking) memcpy(s->panic_text, byn_panic_text, (size_t)byn_panic_now.message.len);
+    /* A message kept whole (byn_panic_raise_as `owned`) is not in byn_panic_text: its pointer is saved as it is. */
+    if (byn_panicking && byn_panic_now.message.ptr == (const uint8_t*)byn_panic_text)
+        memcpy(s->panic_text, byn_panic_text, (size_t)byn_panic_now.message.len);
     s->panic_now = byn_panic_now;
     s->panic_file = byn_panic_file;
     s->panic_line = byn_panic_line;
@@ -5145,7 +5724,8 @@ static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     s->context = byn_context;
     s = &to->saved;
     byn_panicking = s->panicking;
-    if (s->panicking) memcpy(byn_panic_text, s->panic_text, (size_t)s->panic_now.message.len);
+    if (s->panicking && s->panic_now.message.ptr == (const uint8_t*)byn_panic_text)
+        memcpy(byn_panic_text, s->panic_text, (size_t)s->panic_now.message.len);
     byn_panic_now = s->panic_now;
     byn_panic_file = s->panic_file;
     byn_panic_line = s->panic_line;
@@ -5182,20 +5762,28 @@ static void WINAPI byn_fiber_main(void* p) {
     }
 }
 
-byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+size_t byn_fiber_main_stack(void) {
+    IMAGE_DOS_HEADER* dos = (IMAGE_DOS_HEADER*)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)((char*)dos + dos->e_lfanew);
+    size_t reserve = (size_t)nt->OptionalHeader.SizeOfStackReserve;
+    return reserve > BYN_FIBER_MAIN_STACK ? reserve : BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     if (!byn_fiber_thread.handle) {
         byn_fiber_thread.handle = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiberEx(NULL, FIBER_FLAG_FLOAT_SWITCH);
         if (!byn_fiber_thread.handle) byn_panic("cannot make the thread a fiber", NULL, 0);
     }
-    byn_fiber* f = byn_fiber_cache;
+    byn_fiber* f = size == BYN_FIBER_STACK ? byn_fiber_cache : NULL;
     if (f) {
         byn_fiber_cache = f->next;
         byn_fiber_cached--;
     } else {
         f = calloc(1, sizeof *f);
         if (!f) byn_panic("out of memory", NULL, 0);
-        f->handle = CreateFiberEx(0, BYN_FIBER_STACK, FIBER_FLAG_FLOAT_SWITCH, byn_fiber_main, f);
+        f->handle = CreateFiberEx(0, size, FIBER_FLAG_FLOAT_SWITCH, byn_fiber_main, f);
         if (!f->handle) byn_panic("out of memory", NULL, 0);
+        f->size = size;
     }
     f->creator = byn_fiber_self();
     f->fn = fn;
@@ -5221,7 +5809,7 @@ void byn_fiber_switch(byn_fiber* to) {
 
 void byn_fiber_destroy(byn_fiber* f) {
     if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
-    if (f->done && byn_fiber_cached < BYN_FIBER_CACHE_MAX) {
+    if (f->done && f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) {
         f->next = byn_fiber_cache;
         byn_fiber_cache = f;
         byn_fiber_cached++;
@@ -5245,17 +5833,24 @@ static void byn_fiber_start(byn_fiber* f) {
     abort(); /* a done fiber is never resumed */
 }
 
-byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+size_t byn_fiber_main_stack(void) {
+    struct rlimit rl;
+    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur > BYN_FIBER_MAIN_STACK)
+        return ((size_t)rl.rlim_cur + byn_fiber_page() - 1) & ~(byn_fiber_page() - 1);
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     size_t page = byn_fiber_page();
     char* base;
-    if (byn_fiber_cached > 0) base = byn_fiber_cache[--byn_fiber_cached];
+    if (size == BYN_FIBER_STACK && byn_fiber_cached > 0) base = byn_fiber_cache[--byn_fiber_cached];
     else {
-        base = mmap(NULL, page + BYN_FIBER_STACK, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        base = mmap(NULL, page + size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
         if (base == MAP_FAILED) byn_panic("out of memory", NULL, 0);
         if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
     }
-    byn_fiber* f = (byn_fiber*)(base + page + BYN_FIBER_STACK - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
-    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .saved.context = byn_context};
+    byn_fiber* f = (byn_fiber*)(base + page + size - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
+    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .size = size, .saved.context = byn_context};
     uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
     memset(sp, 0, BYN_FIBER_FRAME);
 #if defined(__x86_64__)
@@ -5283,8 +5878,8 @@ void byn_fiber_switch(byn_fiber* to) {
 
 void byn_fiber_destroy(byn_fiber* f) {
     if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
-    if (byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
-    else munmap(f->base, byn_fiber_page() + BYN_FIBER_STACK);
+    if (f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
+    else munmap(f->base, byn_fiber_page() + f->size);
 }
 
 void* byn_fiber_guard(const byn_fiber* f) {
@@ -5293,9 +5888,14 @@ void* byn_fiber_guard(const byn_fiber* f) {
 
 #else
 
-byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+size_t byn_fiber_main_stack(void) {
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     (void)fn;
     (void)arg;
+    (void)size;
     byn_panic("fibers are not supported on this target", NULL, 0);
 }
 
@@ -5314,6 +5914,10 @@ void* byn_fiber_guard(const byn_fiber* f) {
 }
 
 #endif
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    return byn_fiber_create_sized(fn, arg, BYN_FIBER_STACK);
+}
 
 /* ── Scheduler ───────────────────────────────────────────────────────────── */
 
@@ -5582,8 +6186,8 @@ static void byn_sched_live_unlink(byn_fiber* f) {
     f->live_prev = f->live_next = NULL;
 }
 
-byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
-    byn_fiber* f = byn_fiber_create(fn, arg);
+static byn_fiber* byn_sched_spawn_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+    byn_fiber* f = byn_fiber_create_sized(fn, arg, size);
     f->sched = byn_sched_state_now();
     f->site_name = f->site_file = NULL;
     f->site_line = 0;
@@ -5591,6 +6195,14 @@ byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
     byn_sched_live_link(f);
     byn_sched_push(f);
     return f;
+}
+
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
+    return byn_sched_spawn_sized(fn, arg, BYN_FIBER_STACK);
+}
+
+byn_fiber* byn_sched_spawn_main(byn_fiber_fn* fn, void* arg) {
+    return byn_sched_spawn_sized(fn, arg, byn_fiber_main_stack());
 }
 
 void byn_sched_site(byn_fiber* f, const char* name, const char* file, int line) {
@@ -5942,7 +6554,8 @@ static void byn_loop_unpark(byn_fiber* f) {
 }
 
 /* Gives up a registered child no fiber waits for: dropped now when already reaped, else marked so that the sweep that
- * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later). */
+ * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later, which happens only
+ * when byn_loop_poll runs again, i.e. while some fiber waits on a descriptor, a child or a timer). */
 static void byn_sched_child_forget(int pid) {
     int64_t i = byn_loop_find_child(pid);
     if (byn_loop_children[i].exited) byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
@@ -6751,7 +7364,7 @@ static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
             fcntl(p[i][0], F_SETFD, FD_CLOEXEC);
             fcntl(p[i][1], F_SETFD, FD_CLOEXEC);
         }
-        int rc = byn_spawn_posix(a, false, true, p[0][0], p[1][1], p[2][1], &pid);
+        int rc = byn_spawn_posix(a, false, false, true, false, NULL, p[0][0], p[1][1], p[2][1], &pid);
         if (rc != 0) err = byn_io_error(rc);
     }
     for (int i = 0; i < made; i++) {
@@ -7135,7 +7748,14 @@ void byn_child_drop(byn_child* c) {
     if (!exited) {
         byn_stdout_flush();
         byn_stdio_binary();
-        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; it is reaped later\n", c->pid, (long long)ms);
+        /* POSIX: in a fiber the orphan is reaped only by a later event-loop poll (a fiber waiting on a descriptor, a
+         * child or a timer); under Io.Blocking nothing reaps it. Windows keeps no zombie: its handle is just closed. */
+#ifdef _WIN32
+        const char* after = "it is left running";
+#else
+        const char* after = c->sched ? "it is reaped only if the event loop polls again" : "it is not reaped";
+#endif
+        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; %s\n", c->pid, (long long)ms, after);
         fflush(stderr);
     }
     byn_child_free(c);
@@ -8556,6 +9176,23 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
     return closed_code; /* only the receiver's drop wakes a sender without sending */
 }
 
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
+    *queued = false;
+    if (ch->receiver_gone) return closed_code;
+    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    int64_t i = (ch->head + ch->count) % ch->capacity;
+    if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
+    ch->count++;
+    *queued = true;
+    if (ch->receiver) {
+        byn_fiber* r = ch->receiver;
+        ch->receiver = NULL;
+        r->chan = NULL;
+        byn_sched_push(r);
+    }
+    return 0;
+}
+
 uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got) {
     *got = false;
     if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;
@@ -8617,4 +9254,476 @@ void byn_channel_receiver_drop(byn_channel* ch, void (*byn_drop_item)(void* item
 
 int64_t byn_channel_count(const byn_channel* ch) {
     return ch->count;
+}
+
+/* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
+
+/* The text under a failed `assert a == b` (byn_assert_diff, bayan-rt.h). Every line starts with BYN_DIFF_INDENT,
+ * PowerAssert's `Indent`, so the diff sits under the statement after `panic: ` and `bayan test` moves it left with
+ * the diagram. Lines are compared with their `\n`, so a side that lacks the last one differs on that line. */
+#define BYN_DIFF_INDENT "       "
+#define BYN_DIFF_SHOWN 40          /* R16: diff lines printed */
+#define BYN_DIFF_MAX_EDITS 1000    /* plan: past this edit distance the rest is one replaced block */
+#define BYN_DIFF_CUT (128 * 1024)  /* R17: a side over this is diffed on its ends */
+#define BYN_DIFF_END (64 * 1024)   /* R17: the length of each end */
+#define BYN_DIFF_LABEL 60          /* R12: a longer source label is shortened */
+#define BYN_DIFF_CONTEXT 3         /* unchanged lines kept around a change (D029-3) */
+
+typedef struct byn_diff_line {
+    const uint8_t* ptr;
+    int64_t len; /* with the `\n`, when there is one */
+    uint64_t hash;
+} byn_diff_line;
+
+typedef struct byn_diff_lines {
+    byn_diff_line* at;
+    int64_t n;
+} byn_diff_lines;
+
+/* An edit: '=' (a[ai] is b[bi]), '-' (a[ai] removed), '+' (b[bi] added). */
+typedef struct byn_diff_op {
+    char kind;
+    int32_t ai, bi;
+} byn_diff_op;
+
+typedef struct byn_diff_ops {
+    byn_diff_op* at;
+    int64_t n, cap;
+} byn_diff_ops;
+
+/* Text from malloc, grown with realloc (a GROW writer needs a byn_alloc and keeps each outgrown block). */
+typedef struct byn_diff_text {
+    uint8_t* buf;
+    int64_t len, cap;
+} byn_diff_text;
+
+static void byn_diff_put(byn_diff_text* t, const void* p, int64_t n) {
+    if (t->len + n > t->cap) {
+        int64_t cap = t->cap ? t->cap * 2 : 256;
+        while (cap < t->len + n) cap *= 2;
+        uint8_t* buf = (uint8_t*)realloc(t->buf, (size_t)cap);
+        if (!buf) byn_panic("out of memory", NULL, 0);
+        t->buf = buf;
+        t->cap = cap;
+    }
+    if (n > 0) memcpy(t->buf + t->len, p, (size_t)n);
+    t->len += n;
+}
+
+static void byn_diff_puts(byn_diff_text* t, const char* s) { byn_diff_put(t, s, (int64_t)strlen(s)); }
+
+static void byn_diff_put_i64(byn_diff_text* t, int64_t v) {
+    char d[24];
+    int n = snprintf(d, sizeof d, "%lld", (long long)v);
+    byn_diff_put(t, d, n);
+}
+
+static void* byn_diff_alloc(size_t n) {
+    void* p = malloc(n ? n : 1);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    return p;
+}
+
+static void byn_diff_push(byn_diff_ops* ops, char kind, int64_t ai, int64_t bi) {
+    if (ops->n == ops->cap) {
+        int64_t cap = ops->cap ? ops->cap * 2 : 64;
+        byn_diff_op* at = (byn_diff_op*)realloc(ops->at, (size_t)cap * sizeof *at);
+        if (!at) byn_panic("out of memory", NULL, 0);
+        ops->at = at;
+        ops->cap = cap;
+    }
+    ops->at[ops->n++] = (byn_diff_op){kind, (int32_t)ai, (int32_t)bi};
+}
+
+/* The bytes of `s` from `from` to `to`, each line with its `\n`, appended to `out` (sized by the caller). */
+static void byn_diff_split(const uint8_t* s, int64_t from, int64_t to, byn_diff_lines* out) {
+    int64_t start = from;
+    for (int64_t i = from; i < to; i++) {
+        if (s[i] != '\n' && i + 1 < to) continue;
+        int64_t end = i + 1;
+        uint64_t h = UINT64_C(14695981039346656037);
+        for (int64_t k = start; k < end; k++) h = (h ^ s[k]) * UINT64_C(1099511628211);
+        out->at[out->n++] = (byn_diff_line){s + start, end - start, h};
+        start = end;
+    }
+}
+
+static int64_t byn_diff_count(const uint8_t* s, int64_t from, int64_t to) {
+    int64_t n = from < to ? 1 : 0;
+    for (int64_t i = from; i < to - 1; i++) n += s[i] == '\n';
+    return n;
+}
+
+/* R17: the part of side `s` that is diffed, as its lines: all of it, or its first and its last BYN_DIFF_END bytes, the
+ * head cut back after its last `\n` and the tail started after its first one (at a code point when there is none). */
+static byn_diff_lines byn_diff_side(byn_str s, bool* cut, int64_t* head_end, int64_t* tail_start) {
+    int64_t h = s.len, t = s.len;
+    *cut = s.len > BYN_DIFF_CUT;
+    if (*cut) {
+        h = BYN_DIFF_END;
+        while (h > 0 && (s.ptr[h] & 0xC0) == 0x80) h--;
+        int64_t nl = h;
+        while (nl > 0 && s.ptr[nl - 1] != '\n') nl--;
+        if (nl > 0) h = nl;
+        t = s.len - BYN_DIFF_END;
+        while (t < s.len && (s.ptr[t] & 0xC0) == 0x80) t++;
+        int64_t first = t;
+        while (first < s.len && s.ptr[first - 1] != '\n') first++;
+        if (first < s.len) t = first;
+    }
+    *head_end = h;
+    *tail_start = t;
+    byn_diff_lines lines = {NULL, 0};
+    int64_t n = byn_diff_count(s.ptr, 0, h) + (*cut ? byn_diff_count(s.ptr, t, s.len) : 0);
+    lines.at = (byn_diff_line*)byn_diff_alloc((size_t)n * sizeof *lines.at);
+    byn_diff_split(s.ptr, 0, h, &lines);
+    if (*cut) byn_diff_split(s.ptr, t, s.len, &lines);
+    return lines;
+}
+
+static bool byn_diff_same(const byn_diff_line* a, const byn_diff_line* b) {
+    return a->hash == b->hash && a->len == b->len && memcmp(a->ptr, b->ptr, (size_t)a->len) == 0;
+}
+
+/* Myers' greedy diff of a[a0..a1) and b[b0..b1), at most BYN_DIFF_MAX_EDITS edits; past that, every line of the
+ * region is removed and every line of the other added (one replaced block). Time O((n+m)·D), memory O(D²). */
+static void byn_diff_myers(const byn_diff_lines* a, int64_t a0, int64_t a1, const byn_diff_lines* b, int64_t b0,
+                           int64_t b1, byn_diff_ops* ops) {
+    int64_t n = a1 - a0, m = b1 - b0, max = n + m < BYN_DIFF_MAX_EDITS ? n + m : BYN_DIFF_MAX_EDITS;
+    /* v[d*d + k + d]: the furthest x on diagonal k after d edits. */
+    int32_t* v = (int32_t*)byn_diff_alloc((size_t)(max + 1) * (size_t)(max + 1) * sizeof *v);
+    int64_t found = -1;
+    for (int64_t d = 0; d <= max && found < 0; d++) {
+        int32_t* vd = v + d * d + d;
+        int32_t* vp = d > 0 ? v + (d - 1) * (d - 1) + (d - 1) : NULL;
+        for (int64_t k = -d; k <= d; k += 2) {
+            int64_t x;
+            if (d == 0) x = 0;
+            else if (k == -d || (k != d && vp[k - 1] < vp[k + 1])) x = vp[k + 1];
+            else x = vp[k - 1] + 1;
+            int64_t y = x - k;
+            while (x < n && y < m && byn_diff_same(&a->at[a0 + x], &b->at[b0 + y])) x++, y++;
+            vd[k] = (int32_t)x;
+            if (x >= n && y >= m) { found = d; break; }
+        }
+    }
+    if (found < 0) {
+        for (int64_t i = a0; i < a1; i++) byn_diff_push(ops, '-', i, -1);
+        for (int64_t j = b0; j < b1; j++) byn_diff_push(ops, '+', -1, j);
+        free(v);
+        return;
+    }
+    /* Back from (n, m): each step is a snake after one edit; the ops come out reversed. */
+    int64_t start = ops->n, x = n, y = m;
+    for (int64_t d = found; d > 0; d--) {
+        int32_t* vp = v + (d - 1) * (d - 1) + (d - 1);
+        int64_t k = x - y;
+        int64_t pk = (k == -d || (k != d && vp[k - 1] < vp[k + 1])) ? k + 1 : k - 1;
+        int64_t px = vp[pk], py = px - pk;
+        int64_t sx = pk == k + 1 ? px : px + 1; /* where the snake starts */
+        while (x > sx) x--, y--, byn_diff_push(ops, '=', a0 + x, b0 + y);
+        if (pk == k + 1) byn_diff_push(ops, '+', -1, b0 + py);
+        else byn_diff_push(ops, '-', a0 + px, -1);
+        x = px, y = py;
+    }
+    while (x > 0) x--, y--, byn_diff_push(ops, '=', a0 + x, b0 + y);
+    for (int64_t i = start, j = ops->n - 1; i < j; i++, j--) {
+        byn_diff_op t = ops->at[i];
+        ops->at[i] = ops->at[j];
+        ops->at[j] = t;
+    }
+    free(v);
+}
+
+/* Code point at s[*i] (advancing *i), U+FFFD for a byte that starts no valid sequence. */
+static uint32_t byn_diff_rune(const uint8_t* s, int64_t len, int64_t* i) {
+    uint8_t c = s[*i];
+    int n = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 0;
+    if (n == 0 || *i + n > len) { (*i)++; return 0xFFFD; }
+    uint32_t r = n == 1 ? c : n == 2 ? (c & 0x1Fu) : n == 3 ? (c & 0x0Fu) : (c & 0x07u);
+    for (int k = 1; k < n; k++) {
+        if ((s[*i + k] & 0xC0) != 0x80) { (*i)++; return 0xFFFD; }
+        r = (r << 6) | (s[*i + k] & 0x3Fu);
+    }
+    *i += n;
+    return r;
+}
+
+static bool byn_diff_in(uint32_t r, const uint32_t (*ranges)[2], size_t n) {
+    for (size_t k = 0; k < n; k++)
+        if (r >= ranges[k][0] && r <= ranges[k][1]) return true;
+    return false;
+}
+
+/* R15: display columns of code point `r`: 0 for combining marks and format characters, 2 for East Asian wide and
+ * fullwidth characters and emoji, else 1 (D029-5). */
+static int byn_diff_width(uint32_t r) {
+    static const uint32_t zero[][2] = {
+        {0x0300, 0x036F}, {0x0483, 0x0489}, {0x0591, 0x05BD}, {0x05BF, 0x05BF}, {0x05C1, 0x05C2}, {0x05C4, 0x05C5},
+        {0x05C7, 0x05C7}, {0x0610, 0x061A}, {0x061C, 0x061C}, {0x064B, 0x065F}, {0x0670, 0x0670}, {0x06D6, 0x06DC},
+        {0x06DF, 0x06E4}, {0x06E7, 0x06E8}, {0x06EA, 0x06ED}, {0x0711, 0x0711}, {0x0730, 0x074A}, {0x07A6, 0x07B0},
+        {0x07EB, 0x07F3}, {0x0816, 0x082D}, {0x0859, 0x085B}, {0x0898, 0x089F}, {0x08CA, 0x0903}, {0x093A, 0x093C},
+        {0x0941, 0x0948}, {0x094D, 0x094D}, {0x0951, 0x0957}, {0x0E31, 0x0E31}, {0x0E34, 0x0E3A}, {0x0E47, 0x0E4E},
+        {0x1AB0, 0x1AFF}, {0x1DC0, 0x1DFF}, {0x200B, 0x200F}, {0x202A, 0x202E}, {0x2060, 0x2064}, {0x2066, 0x206F},
+        {0x20D0, 0x20FF}, {0xFE00, 0xFE0F}, {0xFE20, 0xFE2F}, {0xFEFF, 0xFEFF}, {0xE0100, 0xE01EF},
+    };
+    static const uint32_t wide[][2] = {
+        {0x1100, 0x115F}, {0x231A, 0x231B}, {0x2329, 0x232A}, {0x23E9, 0x23EC}, {0x23F0, 0x23F0}, {0x23F3, 0x23F3},
+        {0x25FD, 0x25FE}, {0x2614, 0x2615}, {0x2648, 0x2653}, {0x267F, 0x267F}, {0x2693, 0x2693}, {0x26A1, 0x26A1},
+        {0x26AA, 0x26AB}, {0x26BD, 0x26BE}, {0x26C4, 0x26C5}, {0x26CE, 0x26CE}, {0x26D4, 0x26D4}, {0x26EA, 0x26EA},
+        {0x26F2, 0x26F3}, {0x26F5, 0x26F5}, {0x26FA, 0x26FA}, {0x26FD, 0x26FD}, {0x2705, 0x2705}, {0x270A, 0x270B},
+        {0x2728, 0x2728}, {0x274C, 0x274C}, {0x274E, 0x274E}, {0x2753, 0x2755}, {0x2757, 0x2757}, {0x2795, 0x2797},
+        {0x27B0, 0x27B0}, {0x27BF, 0x27BF}, {0x2B1B, 0x2B1C}, {0x2B50, 0x2B50}, {0x2B55, 0x2B55}, {0x2E80, 0x303E},
+        {0x3041, 0x33FF}, {0x3400, 0x4DBF}, {0x4E00, 0x9FFF}, {0xA000, 0xA4CF}, {0xA960, 0xA97F}, {0xAC00, 0xD7A3},
+        {0xF900, 0xFAFF}, {0xFE10, 0xFE19}, {0xFE30, 0xFE6F}, {0xFF00, 0xFF60}, {0xFFE0, 0xFFE6}, {0x16FE0, 0x16FE4},
+        {0x17000, 0x18CFF}, {0x1B000, 0x1B2FF}, {0x1F004, 0x1F004}, {0x1F0CF, 0x1F0CF}, {0x1F18E, 0x1F18E},
+        {0x1F191, 0x1F19A}, {0x1F200, 0x1F251}, {0x1F300, 0x1F64F}, {0x1F680, 0x1F6FF}, {0x1F7E0, 0x1F7EB},
+        {0x1F90C, 0x1F9FF}, {0x1FA70, 0x1FAFF}, {0x20000, 0x2FFFD}, {0x30000, 0x3FFFD},
+    };
+    if (byn_diff_in(r, zero, sizeof zero / sizeof *zero)) return 0;
+    if (byn_diff_in(r, wide, sizeof wide / sizeof *wide)) return 2;
+    return 1;
+}
+
+/* R15: whether `r` is a right-to-left letter (Hebrew, Arabic, Syriac, Thaana, N'Ko and the scripts and presentation
+ * forms after them, and the right-to-left supplementary blocks). */
+static bool byn_diff_rtl(uint32_t r) {
+    static const uint32_t rtl[][2] = {
+        {0x0590, 0x08FF}, {0xFB1D, 0xFDFF}, {0xFE70, 0xFEFF}, {0x10800, 0x10FFF}, {0x1E800, 0x1EFFF},
+    };
+    return byn_diff_in(r, rtl, sizeof rtl / sizeof *rtl) && byn_diff_width(r) != 0 && r != 0xFEFF;
+}
+
+/* R14: line `l` as printed: its `\n` dropped; `\` as `\\` (with `backslash`: a string side; a struct's lines come
+ * from the debug view, which has escaped it already), `\r` as `\r`, a tab as `\t`, another control character as
+ * `\u{X}` (the escapes of a log line, byn_log), and each trailing space as `\u{20}`. */
+static void byn_diff_escaped(byn_diff_text* w, const byn_diff_line* l, bool backslash) {
+    int64_t len = l->len;
+    if (len > 0 && l->ptr[len - 1] == '\n') len--;
+    int64_t trail = len;
+    while (trail > 0 && l->ptr[trail - 1] == ' ') trail--;
+    for (int64_t i = 0; i < len; i++) {
+        uint8_t b = l->ptr[i];
+        if (i >= trail) byn_diff_puts(w, "\\u{20}");
+        else if (b == '\\' && backslash) byn_diff_puts(w, "\\\\");
+        else if (b == '\r') byn_diff_puts(w, "\\r");
+        else if (b == '\t') byn_diff_puts(w, "\\t");
+        else if (b == '\n') byn_diff_puts(w, "\\n");
+        else if (b < 0x20 || b == 0x7F) {
+            char hex[16];
+            int n = snprintf(hex, sizeof hex, "\\u{%X}", b);
+            byn_diff_put(w, hex, n);
+        } else byn_diff_put(w, &b, 1);
+    }
+}
+
+/* R12: `- left: <source>`, or bare `left` when the source is longer than BYN_DIFF_LABEL columns or spans lines. */
+static void byn_diff_label(byn_diff_text* w, const char* side, byn_str label) {
+    byn_diff_puts(w, side);
+    int64_t cols = 0;
+    bool fits = label.len > 0;
+    for (int64_t i = 0; i < label.len && fits;) {
+        uint32_t r = byn_diff_rune(label.ptr, label.len, &i);
+        if (r == '\n' || r == '\r') fits = false;
+        cols += byn_diff_width(r);
+    }
+    if (!fits || cols > BYN_DIFF_LABEL) return;
+    byn_diff_puts(w, ": ");
+    byn_diff_put(w, label.ptr, label.len);
+}
+
+/* One printed row: a line of `a` or `b` with its mark, the caret or column row (R15), or a gap of unchanged lines. */
+typedef struct byn_diff_row {
+    char kind; /* ' ', '-', '+', '^' (caret), '#' (column text), '.' (gap) */
+    int64_t at; /* the line, or the caret's column */
+} byn_diff_row;
+
+typedef struct byn_diff_rows {
+    byn_diff_row* at;
+    int64_t n, cap;
+} byn_diff_rows;
+
+static void byn_diff_row_push(byn_diff_rows* rows, char kind, int64_t at) {
+    if (rows->n == rows->cap) {
+        int64_t cap = rows->cap ? rows->cap * 2 : 64;
+        byn_diff_row* p = (byn_diff_row*)realloc(rows->at, (size_t)cap * sizeof *p);
+        if (!p) byn_panic("out of memory", NULL, 0);
+        rows->at = p;
+        rows->cap = cap;
+    }
+    rows->at[rows->n++] = (byn_diff_row){kind, at};
+}
+
+/* R15: the first differing display column of the printed lines `a` and `b`, and whether either holds right-to-left
+ * text. */
+static int64_t byn_diff_column(const byn_diff_line* a, const byn_diff_line* b, bool backslash, bool* rtl) {
+    byn_diff_text wa = {NULL, 0, 0}, wb = {NULL, 0, 0};
+    byn_diff_escaped(&wa, a, backslash);
+    byn_diff_escaped(&wb, b, backslash);
+    int64_t same = 0;
+    while (same < wa.len && same < wb.len && wa.buf[same] == wb.buf[same]) same++;
+    *rtl = false;
+    int64_t cols = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        byn_diff_text* w = pass ? &wb : &wa;
+        for (int64_t i = 0; i < w->len;) {
+            uint32_t r = byn_diff_rune(w->buf, w->len, &i);
+            if (byn_diff_rtl(r)) *rtl = true;
+            /* The prefix is whole code points: count up to the code point the first difference falls in. */
+            if (pass == 0 && i <= same) cols += byn_diff_width(r);
+        }
+    }
+    free(wa.buf);
+    free(wb.buf);
+    return cols;
+}
+
+/* byn_assert_diff, with `backslash` false for sides printed by the debug view (a struct one field per line). */
+static byn_str byn_diff_run(byn_str left, byn_str right, byn_str left_label, byn_str right_label, bool backslash) {
+    bool lcut, rcut;
+    int64_t lh, lt, rh, rt;
+    byn_diff_lines a = byn_diff_side(left, &lcut, &lh, &lt);
+    byn_diff_lines b = byn_diff_side(right, &rcut, &rh, &rt);
+
+    /* The common head and tail are matched at once; Myers runs on what lies between. */
+    byn_diff_ops ops = {NULL, 0, 0};
+    int64_t p = 0;
+    while (p < a.n && p < b.n && byn_diff_same(&a.at[p], &b.at[p])) p++;
+    int64_t s = 0;
+    while (s < a.n - p && s < b.n - p && byn_diff_same(&a.at[a.n - 1 - s], &b.at[b.n - 1 - s])) s++;
+    for (int64_t i = 0; i < p; i++) byn_diff_push(&ops, '=', i, i);
+    byn_diff_myers(&a, p, a.n - s, &b, p, b.n - s, &ops);
+    for (int64_t i = s; i > 0; i--) byn_diff_push(&ops, '=', a.n - i, b.n - i);
+
+    /* Rows: each run of changes with its removed and added lines paired (`-` then `+`), the rest of the longer side
+     * after; BYN_DIFF_CONTEXT unchanged lines on each side of a change, one gap row for the unchanged lines between. */
+    byn_diff_rows rows = {NULL, 0, 0};
+    bool changed = false;
+    int64_t i = 0;
+    while (i < ops.n) {
+        if (ops.at[i].kind == '=') {
+            int64_t j = i;
+            while (j < ops.n && ops.at[j].kind == '=') j++;
+            bool before = i > 0, after = j < ops.n;
+            int64_t head = before ? BYN_DIFF_CONTEXT : 0, tail = after ? BYN_DIFF_CONTEXT : 0;
+            if (before || after) {
+                if (j - i <= head + tail) head = j - i, tail = 0;
+                for (int64_t k = i; k < i + head; k++) byn_diff_row_push(&rows, ' ', ops.at[k].ai);
+                if (j - i > head + tail) byn_diff_row_push(&rows, '.', 0);
+                for (int64_t k = j - tail; k < j; k++) byn_diff_row_push(&rows, ' ', ops.at[k].ai);
+            }
+            i = j;
+            continue;
+        }
+        changed = true;
+        int64_t j = i, dels = 0, adds = 0;
+        while (j < ops.n && ops.at[j].kind != '=') (ops.at[j].kind == '-' ? dels++ : adds++), j++;
+        int64_t* del = (int64_t*)byn_diff_alloc((size_t)(dels + adds) * sizeof *del);
+        int64_t* add = del + dels;
+        int64_t nd = 0, na = 0;
+        for (int64_t k = i; k < j; k++) {
+            if (ops.at[k].kind == '-') del[nd++] = ops.at[k].ai;
+            else add[na++] = ops.at[k].bi;
+        }
+        for (int64_t k = 0; k < dels || k < adds; k++) {
+            if (k < dels) byn_diff_row_push(&rows, '-', del[k]);
+            if (k < adds) byn_diff_row_push(&rows, '+', add[k]);
+        }
+        free(del);
+        i = j;
+    }
+    /* R15: two single-line sides that differ get a caret under the first differing column, or its number when either
+     * line holds right-to-left text. */
+    if (changed && !lcut && !rcut && a.n == 1 && b.n == 1) {
+        bool rtl;
+        int64_t col = byn_diff_column(&a.at[0], &b.at[0], backslash, &rtl);
+        byn_diff_row_push(&rows, rtl ? '#' : '^', col);
+    }
+
+    byn_diff_text w = {NULL, 0, 0};
+    if (changed || lcut || rcut) {
+        byn_diff_puts(&w, BYN_DIFF_INDENT "diff (");
+        byn_diff_label(&w, "- left", left_label);
+        byn_diff_puts(&w, ", ");
+        byn_diff_label(&w, "+ right", right_label);
+        byn_diff_puts(&w, "):");
+        if (lcut || rcut) {
+            const char* note = changed
+                ? "\n" BYN_DIFF_INDENT "… the middle of each side over 128 KiB is omitted: its first and last 64 KiB are diffed"
+                : "\n" BYN_DIFF_INDENT "… the difference lies in the omitted middle: each side over 128 KiB is diffed on its first and last 64 KiB";
+            byn_diff_puts(&w, note);
+        }
+        for (int64_t r = 0; r < rows.n && r < BYN_DIFF_SHOWN; r++) {
+            byn_diff_row row = rows.at[r];
+            byn_diff_puts(&w, "\n" BYN_DIFF_INDENT);
+            if (row.kind == '.') byn_diff_puts(&w, "  …");
+            else if (row.kind == '^') {
+                for (int64_t k = 0; k < row.at + 2; k++) byn_diff_puts(&w, " ");
+                byn_diff_puts(&w, "^");
+            } else if (row.kind == '#') {
+                byn_diff_puts(&w, "  first difference at column ");
+                byn_diff_put_i64(&w, row.at + 1);
+            } else {
+                uint8_t mark[2] = {(uint8_t)row.kind, ' '};
+                byn_diff_put(&w, mark, 2);
+                byn_diff_escaped(&w, row.kind == '+' ? &b.at[row.at] : &a.at[row.at], backslash);
+            }
+        }
+        if (rows.n > BYN_DIFF_SHOWN) {
+            byn_diff_puts(&w, "\n" BYN_DIFF_INDENT "… ");
+            byn_diff_put_i64(&w, rows.n - BYN_DIFF_SHOWN);
+            byn_diff_puts(&w, " more lines");
+        }
+    }
+    free(a.at);
+    free(b.at);
+    free(ops.at);
+    free(rows.at);
+    return (byn_str){w.buf, w.len};
+}
+
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label) {
+    return byn_diff_run(left, right, left_label, right_label, true);
+}
+
+void byn_assert_diff_free(byn_str diff) { free((void*)diff.ptr); }
+
+/* R11: a diff is printed when either side, as the power-assert tree would print it, has more than one line or is
+ * wider than 80 columns, escaped as a diff line (R14, byn_diff_escaped). The columns are counted in place, up to the
+ * 81st, so the cost is bounded for a side of any length (R17). */
+static bool byn_diff_wanted(byn_str side, bool backslash) {
+    for (int64_t i = 0; i + 1 < side.len; i++)
+        if (side.ptr[i] == '\n') return true;
+    int64_t len = side.len;
+    if (len > 0 && side.ptr[len - 1] == '\n') len--;
+    int64_t trail = len;
+    while (trail > 0 && side.ptr[trail - 1] == ' ') trail--;
+    int64_t cols = 0;
+    for (int64_t i = 0; i < len && cols <= 80;) {
+        uint8_t b = side.ptr[i];
+        if (i >= trail) cols += 6, i++;                                  /* \u{20} */
+        else if (b == '\\') cols += backslash ? 2 : 1, i++;
+        else if (b == '\r' || b == '\t') cols += 2, i++;
+        else if (b < 0x20 || b == 0x7F) cols += b < 0x10 ? 5 : 6, i++; /* \u{X}, \u{XX} */
+        else cols += byn_diff_width(byn_diff_rune(side.ptr, len, &i));
+    }
+    return cols > 80;
+}
+
+void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                         byn_str left_label, byn_str right_label, const char* file, int line) {
+    /* A string side is its own view (cprint diffPanic passes it twice); a struct's view and lines are debug text. */
+    bool backslash = left.ptr == left_view.ptr && left.len == left_view.len;
+    if (!byn_diff_wanted(left_view, backslash) && !byn_diff_wanted(right_view, backslash)) byn_panic_str(message, file, line);
+    byn_str d = byn_diff_run(left, right, left_label, right_label, backslash);
+    if (d.len == 0) {
+        byn_assert_diff_free(d);
+        byn_panic_str(message, file, line);
+    }
+    byn_diff_text t = {NULL, 0, 0};
+    byn_diff_put(&t, message.ptr, message.len);
+    byn_diff_puts(&t, "\n");
+    byn_diff_put(&t, d.ptr, d.len);
+    byn_assert_diff_free(d);
+    byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
 }

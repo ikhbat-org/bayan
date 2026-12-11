@@ -1,4 +1,3 @@
 # Current
 
-- Spec 027 (concurrency): T1–T23 merged into dev (5e78c7456); next T24 per-fiber state inventory, then T25 fiber stacks and T26 scheduler (`docs/specs/027-concurrency/027-tasks.md`).
-- Alongside: spec 029 (21 tasks open) and spec 025 (19 tasks open).
+- **T1 — Release 0.5.1** (`work/tasklist.md`): PR #12 (`chore/release-0.5.1`) open; CI run 48421472770 on ae341a576e running, `linux-x64 other parts` failed (log readable once the run ends). The owner merges and tags v0.5.1; then install, `bayan --version`, `bayan doctor`.

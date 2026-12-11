@@ -1,0 +1,29 @@
+// Revision 0028 item 6: `I(x)` from a float truncates toward zero; each value is at the edge of `I`'s range or past it by
+// less than one, and `-0.0` gives `0`. Every operand is a variable, so the run-time conversion is the one under test.
+let i8Max: f64 = 127.9
+let i8Min: f64 = -128.9
+let u8Max: f64 = 255.9
+let u8Min: f64 = -0.9
+let negZero: f64 = -0.0
+print($"{i8(i8Max)} {i8(i8Min)} {u8(u8Max)} {u8(u8Min)} {u8(negZero)} {i32(negZero)}")
+let i16Max: f64 = 32767.5
+let i16Min: f64 = -32768.5
+let u16Max: f64 = 65535.5
+print($"{i16(i16Max)} {i16(i16Min)} {u16(u16Max)}")
+let i32Max: f64 = 2147483647.9
+let i32Min: f64 = -2147483648.9
+let u32Max: f64 = 4294967295.9
+print($"{i32(i32Max)} {i32(i32Min)} {u32(u32Max)}")
+let i64Max: f64 = 9223372036854774784.0
+let i64Min: f64 = -9223372036854775808.0
+let u64Max: f64 = 18446744073709549568.0
+print($"{i64(i64Max)} {i64(i64Min)} {u64(u64Max)}")
+print($"{isize(i64Max)} {isize(i64Min)} {usize(u64Max)}")
+let f32I32Max: f32 = 2147483520.0
+let f32I32Min: f32 = -2147483648.0
+let f32U8: f32 = 255.5
+let f32I64Max: f32 = 9223371487098961920.0
+let f32U64Max: f32 = 18446742974197923840.0
+print($"{i32(f32I32Max)} {i32(f32I32Min)} {u8(f32U8)} {i64(f32I64Max)} {u64(f32U64Max)}")
+let frac: f64 = -3.99
+print($"{i64(frac)} {i64(3.99)} {i64(-3.99)}")

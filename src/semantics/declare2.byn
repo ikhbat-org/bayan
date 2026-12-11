@@ -641,6 +641,9 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         )
     }
     declareParameters(ref c, for: fn, from: in decl.params, by: file, through: in types)
+    if isExternModifier(i64(decl.modifiers)) {
+        checkExternSignature(ref c, for: fn, from: in decl, by: file)
+    }
     finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
     if (decl.failsKeyword is { } clause) {
         c.functions[fn].hasFails = true
@@ -719,7 +722,10 @@ void declareParameters(
     through in TypeResolver types
 ) {
     for p in parameters {
-        checkValue(ref c, from: file, at: p.name)
+        // An extern parameter is a C name: no casing lint (spec §18).
+        if !isExternModifier(c.functions[fn].modifiers) {
+            checkValue(ref c, from: file, at: p.name)
+        }
         let name = t12Text(in c, from: file, at: p.name)
         let sym = newLocal(ref c, by: LocalSymbol {
             name: name,
@@ -740,6 +746,159 @@ void declareParameters(
         c.functions[fn].parameters.append(sym)
     }
     checkParticles(ref c, from: file, for: fn)
+}
+
+/// Spec §18: what an `extern c` signature may carry by value. The C types, `cstr`, a pointer, a `@cLayout` struct, and
+/// `i32`/`u32`/`i64`/`u64`/`f64`/`bool` (C `int32_t` … `double`, `_Bool`). A function type is a callback, checked by
+/// `checkExternCallback` (spec §18.1), not here.
+bool isExternValueType(in Ctx c, for Type t) {
+    return true if isError(t) || kindOf(t) == .pointer || isCType(t) || t == prim(.cstr)
+    return true if t == prim(.i32) || t == prim(.u32) || t == prim(.i64) || t == prim(.u64)
+    return true if t == prim(.f64) || t == prim(.bool)
+    return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
+}
+
+/// `T*` or `cstr` when `t` is `T*?` or `cstr?`, C's nullable pointer (spec §18, Q1341); else null.
+public Type? nullablePointee(in Ctx c, for Type t) {
+    return null if kindOf(t) != .optional
+    let inner = c.optionalTypes[typeIndex(t)]
+    return kindOf(inner) == .pointer || inner == prim(.cstr) ? inner : null
+}
+
+/// Whether field `f` is a `T*`, `T*?`, `cstr` or `cstr?` field of a `@cLayout` struct: C's bare pointer, which is not
+/// the Bayān value in memory, so it has no place to pass as `ref` or `out` (spec §18, Q1341, BYN2887).
+public bool isCLayoutPointerField(in Ctx c, for FieldId f) {
+    let s = c.fields[f].owner
+    return false if s == -1 || !listContainsString(in c.structs[s].attributes, by: "cLayout")
+    let t = c.fields[f].type
+    return nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr)
+}
+
+/// What a pointer may point at: an extern value type, any number type (`u8* buf`), `c_void` or an opaque struct.
+bool isExternPointee(in Ctx c, for Type t) {
+    return true if isExternValueType(in c, for: t) || isNumeric(t) || t == prim(.cVoid)
+    return kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
+}
+
+/// BYN2881 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
+/// parameter modifiers other than `out` (Q3) are rejected the same way.
+void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) {
+    let name = c.functions[fn].name
+    let returns = c.functions[fn].returnType
+    if !isVoid(returns) {
+        checkExternType(ref c, for: returns, from: file, at: t8TypeSpan(in decl.returnType), as: $"the return type of `{name}`")
+    }
+    let ps = copyIds(in c.functions[fn].parameters)
+    var i: i64 = -1
+    for p in decl.params {
+        i += 1
+        let site = $"a parameter of `{name}`"
+        // Spec §18.1 rule 4: a callback is a C function pointer by value; `out` or `ref` would drop the `*`.
+        let t = c.locals[ps[i]].type
+        if kindOf(t) == .function && (p.modifier == .outKeyword || p.modifier == .refKeyword) {
+            let by = p.modifier == .outKeyword ? "out" : "ref"
+            report(
+                ref c,
+                for: .externCallbackType,
+                from: file,
+                at: p.span,
+                by: (typeDisplay(ref c, by: t), site, $"it is `{by}`", "", ""),
+                help: "give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)",
+            )
+            continue
+        }
+        var modifier = ""
+        if p.modifier == .refKeyword {
+            modifier = "ref"
+        } else if p.modifier == .moveKeyword {
+            modifier = "move"
+        } else if p.modifier == .inKeyword {
+            modifier = "in"
+        } else if p.rest {
+            modifier = "rest"
+        } else if (p.particle is { } particle) {
+            modifier = t12Text(in c, from: file, at: particle)
+        }
+        if modifier != "" {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: p.span,
+                by: (modifier, site, "", "", ""),
+                help: "remove it; an extern parameter takes `out` only, for C's `T**`",
+            )
+            continue
+        }
+        checkExternType(ref c, for: c.locals[ps[i]].type, from: file, at: t8TypeSpan(in p.type), as: site)
+    }
+}
+
+/// A C type for a callback's parameter or return: as `checkExternType`, a pointer's element must be a C pointee too, so
+/// `(string*) -> void` is refused as `string*` is in a direct parameter.
+bool isExternCallbackValue(in Ctx c, for Type t) {
+    return false if !isExternValueType(in c, for: t)
+    return kindOf(t) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(t)].element)
+}
+
+/// Spec §18.1 rules 1 and 4: a function type in an `extern` signature is a C function pointer. Its parameters and return
+/// are C types, it takes no `ref` or `out` parameter, and it is neither `fails` nor `suspend`. BYN2888 otherwise.
+void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
+    let ft = typeIndex(t)
+    var reason = ""
+    for p in c.functionTypes[ft].parameters {
+        if reason == "" && !isExternCallbackValue(in c, for: p) {
+            reason = "a parameter is not a C type"
+        }
+    }
+    for m in c.functionTypes[ft].modifiers {
+        if reason == "" && m != .none {
+            reason = "a parameter is `ref` or `out`"
+        }
+    }
+    let ret = c.functionTypes[ft].ret
+    if reason == "" && !isVoid(ret) && !isExternCallbackValue(in c, for: ret) {
+        reason = "its return is not a C type"
+    }
+    if reason == "" && (c.functionTypes[ft].errorSets.length > 0 || c.functionTypes[ft].marked.length > 0) {
+        reason = "it is `fails`"
+    }
+    for e in c.functionTypes[ft].effects {
+        if reason == "" && e == "suspend" {
+            reason = "it is `suspend`"
+        }
+    }
+    return if reason == ""
+    report(
+        ref c,
+        for: .externCallbackType,
+        from: file,
+        at: span,
+        by: (typeDisplay(ref c, by: t), site, reason, "", ""),
+        help: "give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)",
+    )
+}
+
+void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
+    if kindOf(t) == .function {
+        checkExternCallback(ref c, for: t, from: file, at: span, as: site)
+        return
+    }
+    // Spec §18 (Q1341): `T*?` and `cstr?` are C's nullable pointer; C NULL crosses as `null`.
+    let inner = nullablePointee(in c, for: t) ?? t
+    var bad = !isExternValueType(in c, for: inner)
+    if kindOf(inner) == .pointer {
+        bad = !isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
+    }
+    return if !bad
+    report(
+        ref c,
+        for: .notCType,
+        from: file,
+        at: span,
+        by: (typeDisplay(ref c, by: t), site, "", "", ""),
+        help: "use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct",
+    )
 }
 
 // ── Compilation.cs:1290 CheckStructShape ─────────────────────────────────────
@@ -763,8 +922,8 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 panic("a field is declared by a `StructDecl` or a `type distinct`")
         }
         let type = c.fields[f].type
-        continue if functionTypeNotHere(ref c, for: type, from: file, at: span, as: "a field")
-        if isBorrow(ref c, by: type) {
+        // Callbacks task 1 (option C): a field may hold a function value that captures nothing (BYN3223 otherwise).
+        if isBorrow(ref c, by: type) && kindOf(type) != .function {
             let help = isString(
                 type,
             ) ? "store an index or an owned copy instead; storing borrows in structs arrives in a later version" : "store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version"

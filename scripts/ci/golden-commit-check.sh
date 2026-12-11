@@ -12,9 +12,10 @@
 #     (.tokens .ast .diag .jsonl .types .stdout .stderr .exitcode .tree .color .plain .ascii), tests/cases/out/results-fail.json,
 #     or any expected.* file of an exported case directory (T17c: expected.golden, expected.sections, expected.c, ...).
 #   manifest: tests/cases/FREEZE.tsv (it may not exist yet).
-#   cause: the message holds a 7-40 hex commit sha containing a digit, a question number Q### or Q####, or a task reference T<digits>
+#   cause: the message holds a 7-40 hex commit sha containing a digit (all digits only when it names a commit here), a question number Q### or Q####, or a task reference T<digits>
 #     with an optional lowercase suffix (T21, T41b, T123).
 # Exit 0 clean, 1 refused (sha, subject and reason on stderr), 2 usage or git error.
+#   scripts/ci/golden-commit-check.sh --supports-refs   (exit 0; an older copy exits 2)
 #   scripts/ci/golden-commit-check.sh --expected-paths
 # reads repo-relative paths on stdin and prints those a golden-update commit may hold (expected files and the manifest):
 # the split rule of `worker.js` auto-commits (.claude/worker.json splitCommand), so both use this one definition.
@@ -29,6 +30,8 @@ is_expected() {
   esac
   return 1
 }
+# --supports-refs exits 0: pre-push.sh probes it before passing refs after the range (a copy without it exits 2, usage).
+[ "${1-}" = --supports-refs ] && [ $# -eq 1 ] && exit 0
 if [ "${1-}" = --expected-paths ]; then
   [ $# -eq 1 ] || { echo "usage: scripts/ci/golden-commit-check.sh --expected-paths < paths" >&2; exit 2; }
   while IFS= read -r f || [ -n "$f" ]; do
@@ -42,8 +45,14 @@ range="$1"; shift
 has_cause() {
   local tok
   git log -1 --format=%B "$1" | grep -Eq '(^|[^[:alnum:]])(Q[0-9]{3,4}|T[0-9]+[a-z]*)([^[:alnum:]]|$)' && return 0
-  for tok in $(git log -1 --format=%B "$1" | grep -oE '(^|[^[:alnum:]])[0-9a-f]{7,40}([^[:alnum:]]|$)' | tr -c '0-9a-f\n' ' '); do
-    case "$tok" in (*[0-9]*) return 0 ;; esac
+  # split into words first: a grep -o boundary match ate the separator, so a sha right after another hex word was skipped
+  for tok in $(git log -1 --format=%B "$1" | tr -c '[:alnum:]' '\n' | grep -xE '[0-9a-f]{7,40}'); do
+    case "$tok" in
+      (*[a-f]*[0-9]*|*[0-9]*[a-f]*) return 0 ;;
+      (*[a-f]*) ;;
+      # digits only (a date such as 20261117): a cause only when it names a commit here
+      (*) git rev-parse -q --verify "$tok^{commit}" >/dev/null 2>&1 && return 0 ;;
+    esac
   done
   return 1
 }

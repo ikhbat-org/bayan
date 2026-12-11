@@ -7,8 +7,9 @@
 #     the C units <dir>/*.c have only extension tokens that are rows of 011-c-inventory.md, and their direct library calls
 #     are the `- `name`` lines of that file, no more and no fewer. A direct call is a called name that is not the runtime's
 #     (byn_, BYN_, bynt_, bayan_, __builtin_), not a keyword, type or *_C macro, and not defined at column 0 of its unit.
-#     Nothing here emits the C: the C# test emitted every tests/cases/run input in debug, safe and fast mode (019 T30d).
-# A called name is an identifier not after `.`, `->` or a word character, then white space and `(`, in the text with
+#     Nothing here emits the C: scripts/ci/nightly-modes.sh --mode libc emits every tests/cases/run input in debug, safe and
+#     fast mode and runs this on it (019 T30d, laws-nightly.yml).
+# A called name is an identifier not after `.`, `->` or a word character (`a >f(x)` is a call), then white space and `(`, in the text with
 # comments, string and character literals blanked. Exit 1 prints one line per violation; 2 on a usage or file error.
 set -uo pipefail
 emitted=""
@@ -47,13 +48,15 @@ calls() {
         start = pos + RSTART; name = substr(rest, RSTART, RLENGTH)
         pos += RSTART + RLENGTH - 1; rest = substr(rest, RSTART + RLENGTH)
         if (name ~ /^[0-9]/) continue
-        if (start > 1 && substr(l, start - 1, 1) ~ /[.>]/) continue
+        if (start > 1 && substr(l, start - 1, 1) == ".") continue
+        if (start > 2 && substr(l, start - 2, 2) == "->") continue
         if (rest ~ /^[ \t\r\f\v]*\(/) print "C " f " " name
         else if (rest ~ /^[ \t\r\f\v]*$/) { pending = name; pfile = f; pdef = (def_open == name) }
       }
       def_open = ""
     }
-    FNR == 1 { if (NR > 1 && out != "") emit_line(out, prev); state = 0; out = "" }
+    # a new file: the last one'"'"'s open name and definition do not carry over to its first line
+    FNR == 1 { if (NR > 1 && out != "") emit_line(out, prev); state = 0; out = ""; pending = ""; pdef = 0; def_open = "" }
     {
       prev = FILENAME; l = $0; n = length(l)
       for (i = 1; i <= n; i++) {

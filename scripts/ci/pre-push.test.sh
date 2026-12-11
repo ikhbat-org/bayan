@@ -95,4 +95,18 @@ grep -q 'api-index-check: stale' <<<"$out" || fail "the refusal does not show th
 leftover || fail "the checkout is left after a failed static check"
 git commit -qam "test: fresh api index"
 rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a commit passing api-index-check exited $rc: $out"
+# the golden script is asked whether it takes refs (--supports-refs), not grepped: a reworded usage comment keeps the exclusion
+git checkout -q -b probe; rm -f tmp/pre-push/passed
+sed 's/<head> \[<ref>\.\.\.\]/<head> [<published ref>...]/' "$root/scripts/ci/golden-commit-check.sh" > scripts/ci/golden-commit-check.sh
+git commit -qam "test: reworded golden usage"
+git checkout -q -b pubmix; echo r > tests/cases/diag/a.diag; echo r > file; git commit -qam "test: published mixed 2"
+git update-ref refs/remotes/origin/main HEAD
+git checkout -q probe; for i in 3 4 5; do git commit -q --allow-empty -m "test: dev $i"; done; git update-ref refs/remotes/origin/dev HEAD
+git merge -q --no-ff pubmix -m "test: merge published"  # nearer to origin/dev: the mixed commit is in the range, left out by the ref
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a reworded golden usage dropped the published-ref exclusion: $out"
+# bootstrap-fresh runs as of the base: a pushed commit that loosens the script is still judged by the published one
+rm -f tmp/pre-push/passed; git update-ref refs/remotes/origin/dev HEAD
+printf 'exit 0\n' > scripts/ci/bootstrap-fresh.sh; echo y > src/driver/a.byn; git commit -qam "test: loosen fresh, compiler change"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a loosened bootstrap-fresh.sh judged its own commit"
+grep -q 'FAILED bootstrap-fresh' <<<"$out" || fail "the loosened-script refusal does not name bootstrap-fresh: $out"
 echo "pre-push.test: all passed"

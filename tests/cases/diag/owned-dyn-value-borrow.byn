@@ -1,0 +1,26 @@
+// Callbacks task 2: an `Owned<dyn I>` has no `.value`. The `dyn I` it gave was the box itself, unowned and untracked:
+// passed as `dyn ref readonly I` it failed in the C compiler, and a copy outlived the box once its owner was
+// reassigned (a use after free). Methods are called on the `Owned<dyn I>` itself.
+interface ITick {
+    void tick(ref this, i64 n)
+}
+
+struct Counter : ITick {
+    i64 count
+
+    void tick(ref this, i64 n) {
+        count += n
+    }
+}
+
+void show(dyn ref readonly ITick t) {
+}
+
+void main() {
+    var h: Owned<dyn ITick> = Owned(Counter { count: 0 })
+    show(h.value)
+    let v = h.value
+    h = Owned(Counter { count: 7 })
+    v.tick(1)
+    h.tick(1)
+}

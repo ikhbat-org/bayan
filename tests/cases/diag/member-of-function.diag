@@ -1,0 +1,7 @@
+error BYN2003: `width` is not a member of `f`
+
+  4 │     let w = f.width()
+    │               ^^^^^
+    │
+  help: `f` is a function and has no members; if you meant a module, a function here with the same
+        name hides it

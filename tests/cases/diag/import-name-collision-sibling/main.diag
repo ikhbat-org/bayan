@@ -1,0 +1,7 @@
+error BYN3222: `text` names both a function in this module and the imported module `text`
+  --> ui/ui.byn:4:13
+
+  4 │     let w = text.width()
+    │             ^^^^
+    │
+  help: rename one, or write `import text as <alias>`

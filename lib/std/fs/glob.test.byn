@@ -65,13 +65,24 @@ test "glob skips a directory it cannot read, and does not list it" {
     Io.createDirectory(locked) catch { assert false }
     touch(root, at: "a.byn")
     touch(locked, at: "b.byn")
-    let lock: string[2] = ["-c", $"chmod 000 {locked}"]
+    let lock = chmod("000", at: locked)
     // No `sh` (Windows): nothing to test.
-    let _ = Io.run("sh", lock.span) catch { return }
-    let found = unreadable(locked) ? joined(glob($"{root}/**/*.byn")) : $"{root}/a.byn"
-    let unlock: string[2] = ["-c", $"chmod 755 {locked}"]
-    let _ = Io.run("sh", unlock.span) catch { panic("chmod 755 failed") }
-    assert found == $"{root}/a.byn"
+    return if lock < 0
+    // Nothing that can fail runs between the lock and the unlock. Root (or a chmod with no effect, MSYS) still reads
+    // the directory, and the block then checks only the two chmod statuses.
+    let denied = unreadable(locked)
+    let found = denied ? joined(glob($"{root}/**/*.byn")) : ""
+    let unlock = chmod("755", at: locked)
+    assert lock == 0
+    assert unlock == 0
+    assert !denied || found == $"{root}/a.byn"
+}
+
+/// The exit status of `chmod mode path` run by `sh`; -1 when there is no `sh`.
+i64 chmod(string mode, at string path) uses fs, alloc, process {
+    let args: string[2] = ["-c", $"chmod {mode} {path}"]
+    let r = Io.run("sh", args.span) catch { return -1 }
+    return r.exitCode
 }
 
 /// Whether listing `dir` fails (false when running as root, which reads it anyway).
@@ -151,4 +162,21 @@ test "the walk depth counts the `/` after the base, not those in it" {
     assert depthOf("a/b/*/x/*.byn") == 3
     assert depthOf("*.byn") == 1
     assert depthOf("a/**/*.byn") == maxDepth
+}
+
+test "the found paths are sorted in O(n log n), not O(n²), when they come out of order (`{z,…,a}` alternatives)" {
+    var found = List<string>()
+    var i = 200000
+    while i > 0 {
+        found.append($"d/{1000000 + i}.byn")
+        found.append($"d/{1000000 + i}.byn")
+        i -= 1
+    }
+    let kept = sortedUnique(ref found)
+    assert kept.length == 200000
+    assert kept[0] == "d/1000001.byn"
+    assert kept[199999] == "d/1200000.byn"
+    for k in 1..kept.length {
+        assert kept[k - 1] < kept[k]
+    }
 }

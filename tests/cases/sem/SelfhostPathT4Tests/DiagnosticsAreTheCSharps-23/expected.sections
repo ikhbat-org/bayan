@@ -1,3 +1,5 @@
 == diags.log-function
 BYN2009 1:6 `Log` must be camelCase
   help rename it `log`; only types are PascalCase
+BYN2003 5:9 `debug` is not a member of `Log`
+  help `Log` is a function and has no members; if you meant a module, a function here with the same name hides it

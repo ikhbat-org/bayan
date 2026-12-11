@@ -1,0 +1,11 @@
+error BYN2869: `local/lawh` at `../lawh` has changed, untracked or ignored files in `package.byn` or
+`src/`, so it is not exactly `v1`
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v1" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: commit or remove them, or pass `--dep-unpinned local/lawh` while you work on both
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN2869

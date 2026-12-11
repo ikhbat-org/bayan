@@ -1,0 +1,19 @@
+// Spec 029 R18: sides that are one short line each, or of a type with no diff, keep the power-assert output unchanged.
+struct Point {
+    i64 x
+    i64 y
+}
+
+test "short strings" {
+    assert "Salam, world!" == "Salam, world?"
+}
+
+test "a short struct" {
+    let p = Point { x: 1, y: 2 }
+    assert p == Point { x: 1, y: 3 }
+}
+
+test "integers" {
+    let n: i64 = 41
+    assert n == 42
+}

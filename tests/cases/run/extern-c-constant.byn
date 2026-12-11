@@ -1,0 +1,9 @@
+// os: unix
+// Spec §18: an extern constant is a C global, read inside `unsafe`: POSIX `optind`, 1 until `getopt` runs.
+extern c {
+    c_int optind
+}
+
+unsafe because "nothing calls getopt" {
+    print($"{i64(optind)}")
+}

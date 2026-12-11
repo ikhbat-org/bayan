@@ -1,6 +1,6 @@
 # BYN2822: function type not supported here
 
-**Why.** A function value borrows the frame that made it, so in 007 it lives only where that frame outlives it: a parameter, a local, or the target of a `type` alias naming one of those. A struct field, a return type, a type argument, or the element of an optional, span, list, map, array or tuple would carry it out of that frame.
+**Why.** A function value that captures nothing may be stored: a struct field, a list or array element and a map value may have a function type, and BYN3223 keeps a capturing lambda out of them. A return type, a type argument, a constant, a property, a union or error payload, a map key, and the value of an optional, span or tuple may not have one yet. A collection whose element type is inferred from a function value (`[f, g]`, `["a": f]`) needs its type written out.
 
 **Example.**
 
@@ -12,9 +12,7 @@ struct Money {
     i64 cents
 }
 type Pricer = Line -> Money uses net
-struct Shop {
-    Pricer pricer
-}
+Pricer pick() => pick()
 ```
 
-**Fix.** Take the function as a parameter of the function that calls it: `Money total(Line line, Pricer pricer)`.
+**Fix.** Store the function in a field or a list, or take it as a parameter of the function that calls it: `Money total(Line line, Pricer pricer)`.

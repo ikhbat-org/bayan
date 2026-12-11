@@ -426,6 +426,17 @@ public struct Indexer {
 
     bool identAt(ReadOnlySpan<lexer.Token> line, at i64 j) => j < line.length && line[j].kind is .ident
 
+    /// A name as the parser's `isName` takes one: an identifier, or a contextual keyword (`isContextualKeyword`, spec §2.4) the
+    /// server lexes as a keyword.
+    bool nameAt(ReadOnlySpan<lexer.Token> line, at i64 j) {
+        return false if j >= line.length
+        return true if line[j].kind is .ident
+        for word in ["error", "flags", "unit", "distinct", "open", "extensible", "set", "type", "law", "derivation", "attribute", "embed", "effect"] {
+            return true if isWord(line[j], as: word)
+        }
+        return false
+    }
+
     bool wordAt(ReadOnlySpan<lexer.Token> line, at i64 j, as string v) => j < line.length && isWord(line[j], as: v)
 
     void declare(ref this, ReadOnlySpan<lexer.Token> line, at i64 k) uses alloc {
@@ -447,10 +458,10 @@ public struct Indexer {
                 j += 1
             }
             // `union error extensible { … }` declares a set named `extensible`.
-            if isError && wordAt(line, at: j, as: "extensible") && identAt(line, at: j + 1) {
+            if isError && wordAt(line, at: j, as: "extensible") && nameAt(line, at: j + 1) {
                 j += 1
             }
-            return if !identAt(line, at: j)
+            return if !nameAt(line, at: j)
             var kind: SymbolKind = .interfaceType
             if equalsAscii(w, to: "struct") {
                 kind = .structType

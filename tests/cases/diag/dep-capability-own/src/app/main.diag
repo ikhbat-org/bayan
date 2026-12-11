@@ -1,0 +1,7 @@
+error BYN6004: `list` uses `process`, which package `local/lawh` does not declare in `capabilities`
+  --> pkgs/lawh/src/kit/ui/ui.byn:7:20
+
+  7 │ public void list() uses process, alloc {
+    │                    ^^^^^^^^^^^^^^^^^^^ uses `process`
+    │
+  help: add `.process` to `capabilities`, or remove the use

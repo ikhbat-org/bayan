@@ -117,8 +117,9 @@ i64? wholeMember(ReadOnlySpan<JsonMember> members, for string key) {
     while i >= 0 {
         if members[i].key == key {
             if members[i].value is .number(let v, _) {
-                let n = i64(v)
-                return f64(n) == v && n >= 0 ? n : null
+                // `i64(v)` traps on a value beyond `i64` (revision 0028 item 6); `tryFrom` is null there and on a fraction.
+                let n = i64.tryFrom(v) ?? return null
+                return n >= 0 ? n : null
             }
             return null
         }
@@ -1513,4 +1514,16 @@ i32 main(ReadOnlySpan<string> argv) {
         },
     }
     return 0
+}
+
+test "wholeMember: a count beyond i64, a fraction or a negative is null, without a trap" {
+    var m = List<JsonMember>()
+    m.append(JsonMember { key: "huge", value: .number(value: 1e300, text: "1e300") })
+    m.append(JsonMember { key: "half", value: .number(value: 2.5, text: "2.5") })
+    m.append(JsonMember { key: "negative", value: .number(value: -1.0, text: "-1") })
+    m.append(JsonMember { key: "two", value: .number(value: 2.0, text: "2") })
+    assert wholeMember(m.span, for: "huge") is null
+    assert wholeMember(m.span, for: "half") is null
+    assert wholeMember(m.span, for: "negative") is null
+    assert wholeMember(m.span, for: "two") == 2
 }

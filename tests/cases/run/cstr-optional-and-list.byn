@@ -1,0 +1,12 @@
+// A `c"…"` constant stays a C string inside an optional and a list (its own constant kind, not `.text`).
+cstr? maybe(bool give) => give ? c"some" : null
+
+void main() {
+    let a: cstr? = c"direct"
+    let b = maybe(give: true)
+    let names = [c"one", c"two"]
+    if a is not null {
+        print("held")
+    }
+    print($"{names.length}")
+}

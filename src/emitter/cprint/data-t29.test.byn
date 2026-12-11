@@ -47,3 +47,14 @@ test "cprint t29: constant of an integer as a float type and of 2^63 as i64" {
     let min = T29Constant { kind: .integer, integer: T29Big { lo: 0x8000000000000000, hi: 0xFFFFFFFFFFFFFFFF } }
     assert constant(ref cc, from: ref c, for: min, as: semantics.prim(.i64)) == "INT64_MIN"
 }
+
+test "cprint: a C string constant is a C string literal at any type, a text constant a byn_str" {
+    var c = t29Ctx("void main() {}\n")
+    var cc = CCtx {}
+    let optional = semantics.internOptional(ref c, by: semantics.prim(.cstr))
+    let ctext = T29Constant { kind: .cText, text: "a?" }
+    assert constant(ref cc, from: ref c, for: ctext, as: semantics.prim(.cstr)) == "\"a\\077\""
+    assert constant(ref cc, from: ref c, for: ctext, as: optional) == "\"a\\077\""
+    let text = T29Constant { kind: .text, text: "a?" }
+    assert constant(ref cc, from: ref c, for: text, as: semantics.prim(.string)) == "BYN_STR(\"a\\077\", 2)"
+}

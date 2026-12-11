@@ -1,0 +1,6 @@
+import b.b
+import c.c
+
+// `Token` made in `b` is the `Token` of `c` here: `c` is compiled once.
+let t: c.Token = b.make()
+print(c.show(t))

@@ -1,0 +1,45 @@
+// Callbacks task 1 (owner Q3): a function type takes `ref` and `out` parameters, and a lambda of that type repeats
+// the modifier. The handler table keeps no state of its own: it reaches the app through the `ref` parameter.
+struct App {
+    i64 total
+    List<Row> rows
+}
+
+type Clicked = (ref App, i64) -> void uses console
+
+type Reset = (out i64) -> void
+
+struct Row {
+    string label
+    Clicked clicked
+    i64 amount
+}
+
+void add(ref App app, by i64 n) {
+    app.total += n
+    print($"Salam, Aisha! {app.total}")
+}
+
+void main() {
+    var app = App { total: 0, rows: List<Row>() }
+    app.rows.append(Row { label: "add", clicked: add, amount: 2 })
+    app.rows.append(Row {
+        label: "triple",
+        clicked: (ref a, n) => {
+            a.total += 3 * n
+            print($"Salam, Bilal! {a.total}")
+        },
+        amount: 5,
+    })
+    for i in 0..app.rows.length {
+        let row = app.rows[i]
+        row.clicked(ref app, row.amount)
+    }
+    print($"total {app.total}")
+    let reset: Reset = (out n) => {
+        n = 7
+    }
+    var k: i64 = 0
+    reset(out k)
+    print($"reset {k}")
+}

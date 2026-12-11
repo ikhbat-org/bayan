@@ -2,7 +2,7 @@
 # Tests scripts/ci/env.sh: unset, ZIG_GLOBAL_CACHE_DIR is <root>/tmp/zig-global; a set one is passed through; the default's o/,
 # past 2000 entries, loses an old main.o-only entry and keeps one holding libcompiler_rt.a; its tmp/ loses the entries older than a
 # day and keeps a fresh one; sourcing it twice, under the caller's
-# set -euo pipefail, changes nothing and leaves none of its variables. A copy under $tmp/fake makes the default $tmp/fake/tmp/zig-global,
+# set -euo pipefail (in a bash of its own: a $( ) left of `||` runs with errexit off), changes nothing and leaves none of its variables. A copy under $tmp/fake makes the default $tmp/fake/tmp/zig-global,
 # so the checkout's own cache is not touched.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -28,7 +28,8 @@ mkdir -p "$z/o" "$tmp/own/o"
 (cd "$tmp/own/o" && seq 1 2001 | xargs mkdir && touch -t 202001010000 *)
 mkdir -p "$z/h"; printf '0 1 2 abc /w/tmp/x/main.c\n' > "$z/h/prog.txt"; printf '0 1 2 abc /zig/lib/compiler_rt.zig\n' > "$z/h/rt.txt"
 mkdir -p "$z/tmp/old" "$z/tmp/young"; touch "$z/tmp/old/f" "$z/tmp/stale"; touch -t 202001010000 "$z/tmp/old" "$z/tmp/stale"
-left="$(unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh"; . "$env_sh"; set | grep -E '^zig_(o|h|keep|gone|e|other|tmp)=' || true)" \
+# a bash of its own: errexit is off in a $( ) and in anything left of `||`, so only a new process sources it under -e
+left="$(env -u ZIG_GLOBAL_CACHE_DIR "$BASH" -c 'set -euo pipefail; . "$1"; . "$1"; set | grep -E "^zig_(o|h|keep|gone|e|other|tmp)=" || true' _ "$env_sh")" \
   || fail "sourcing twice under set -euo pipefail failed"
 [ -z "$left" ] || fail "env.sh left its variables set: $left"
 [ "$(ls -A "$z/o" | wc -l | tr -d ' ')" = 1502 ] || fail "the default o/ has $(ls -A "$z/o" | wc -l | tr -d ' ') entries, not 1502"
@@ -46,7 +47,7 @@ left="$(unset ZIG_GLOBAL_CACHE_DIR; . "$env_sh"; . "$env_sh"; set | grep -E '^zi
 mkdir -p "$tmp/fake2/scripts/ci"; cp "$env_sh" "$tmp/fake2/scripts/ci/"; l="$tmp/fake2/tmp/zig-global"; mkdir -p "$l/o"
 (cd "$l/o" && seq 1 2001 | xargs mkdir && seq 1 2001 | sed 's#$#/main.o#' | xargs touch && touch -t 202001010000 * && touch -t 201901010000 1)
 chmod 555 "$l/o/1"
-got="$(set -euo pipefail; unset ZIG_GLOBAL_CACHE_DIR; . "$tmp/fake2/scripts/ci/env.sh"; echo after)" || got="failed"
+got="$(env -u ZIG_GLOBAL_CACHE_DIR "$BASH" -c 'set -euo pipefail; . "$1"; echo after' _ "$tmp/fake2/scripts/ci/env.sh")" || got="failed"
 chmod 755 "$l/o/1"
 [ "$got" = after ] || fail "an entry rm could not remove failed the caller under set -e: $got"
 [ "$(ls -A "$l/o" | wc -l | tr -d ' ')" = 1501 ] || fail "the trim stopped at the entry it could not remove: $(ls -A "$l/o" | wc -l | tr -d ' ') left"

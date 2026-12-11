@@ -1,0 +1,6 @@
+Package {
+    name: "local/lawh",
+    version: "0.1.0",
+    kind: .lib,
+    edition: 2031,
+}

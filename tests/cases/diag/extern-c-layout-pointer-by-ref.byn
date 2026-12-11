@@ -1,0 +1,37 @@
+// Spec §18 (Q1341): a pointer field of a `@cLayout` struct holds C's bare pointer, so it is not passed as `ref` or
+// `out`, at any depth (BYN2887); the struct itself, and a local, are. The same holds for a `T*`/`T*?` field once
+// pointers may be `@cLayout` fields (today BYN1067 refuses them where they are declared).
+@cLayout
+struct Inner {
+    cstr? name
+}
+
+@cLayout
+struct Outer {
+    Inner inner
+    cstr? label
+    cstr plain
+}
+
+void setLabel(ref cstr? slot, to cstr? v) {
+    slot = v
+}
+
+void fill(out cstr slot) {
+    slot = c"x"
+}
+
+void clear(ref Inner inner) {
+    inner.name = null
+}
+
+void main() {
+    var o = Outer { inner: Inner { name: null }, label: null, plain: c"p" }
+    setLabel(ref o.label, to: null)
+    setLabel(ref o.inner.name, to: c"n")
+    fill(out o.plain)
+    clear(ref o.inner)
+    var label = o.label
+    setLabel(ref label, to: c"l")
+    o.label = label
+}

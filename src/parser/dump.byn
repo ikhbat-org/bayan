@@ -578,6 +578,13 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
                 at: depth,
                 to: ref sb,
             )
+        case .externBlockDecl(let d):
+            doc(d.value.doc, at: depth, to: ref sb)
+            attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
+            line($"ExternBlock {nameText(ref p, at: d.value.abi)}", at: depth, to: ref sb)
+            for member in d.value.members {
+                decl(in member, at: depth + 1, from: ref p, to: ref sb)
+            }
         case .unitDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
@@ -806,6 +813,15 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
         case .shieldStmt(let s):
             line($"Shield{optionsText(in s.value.options, from: ref p)}", at: depth, to: ref sb)
             stmt(in s.value.body, at: depth + 1, from: ref p, to: ref sb)
+        case .unsafeStmt(let s):
+            var head = StrBuf()
+            head.append("Unsafe")
+            if (s.value.becauseKeyword is { } clause) {
+                head.append(" because ")
+                lexer.escape(clause.reason.bytes, to: ref head)
+            }
+            line($"{head.finish()}", at: depth, to: ref sb)
+            stmt(in s.value.body, at: depth + 1, from: ref p, to: ref sb)
         case .emptyStmt(_):
             line("Empty", at: depth, to: ref sb)
         case .errorStmt(_):
@@ -877,6 +893,8 @@ void stmtAttributes(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf
         case .scopeStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .shieldStmt(let s):
+            attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
+        case .unsafeStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .emptyStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)

@@ -1,0 +1,29 @@
+// Revision 0028 item 6: `I.saturatingFrom(x)` truncates toward zero, clamps to `I`'s bounds (`0` for negative inputs to
+// unsigned types) and maps `nan` to `0`. Variables test the run-time form; the last line, literals, the folded one.
+let nan: f64 = 0.0 / 0.0
+let inf: f64 = 1.0 / 0.0
+let ninf: f64 = -1.0 / 0.0
+print($"{i8.saturatingFrom(nan)} {u8.saturatingFrom(nan)} {i64.saturatingFrom(nan)} {u64.saturatingFrom(nan)}")
+print($"{i8.saturatingFrom(inf)} {i8.saturatingFrom(ninf)} {u8.saturatingFrom(inf)} {u8.saturatingFrom(ninf)}")
+print($"{i64.saturatingFrom(inf)} {i64.saturatingFrom(ninf)} {u64.saturatingFrom(inf)} {u64.saturatingFrom(ninf)}")
+print($"{isize.saturatingFrom(inf)} {usize.saturatingFrom(ninf)} {i16.saturatingFrom(inf)} {u16.saturatingFrom(inf)}")
+let i32Above: f64 = 2147483648.0
+let i32Below: f64 = -2147483649.0
+let i32Max: f64 = 2147483647.9
+let u32Above: f64 = 4294967296.0
+let negative: f64 = -0.5
+let negZero: f64 = -0.0
+print(
+    $"{i32.saturatingFrom(i32Above)} {i32.saturatingFrom(i32Below)} {i32.saturatingFrom(i32Max)} {u32.saturatingFrom(u32Above)}",
+)
+print($"{u32.saturatingFrom(negative)} {u8.saturatingFrom(negZero)} {i32.saturatingFrom(negative)}")
+let i64Above: f64 = 9223372036854775808.0
+let i64Below: f64 = -9223372036854777856.0
+let u64Above: f64 = 18446744073709551616.0
+print($"{i64.saturatingFrom(i64Above)} {i64.saturatingFrom(i64Below)} {u64.saturatingFrom(u64Above)}")
+let small: f32 = 300.75
+let smallNan: f32 = 0.0 / 0.0
+print($"{u8.saturatingFrom(small)} {i16.saturatingFrom(small)} {i32.saturatingFrom(smallNan)}")
+print(
+    $"{u8.saturatingFrom(300.7)} {i8.saturatingFrom(-1e10)} {u8.saturatingFrom(-2.5)} {i32.saturatingFrom(1.0 / 0.0)}",
+)

@@ -34,6 +34,8 @@ public struct Parser {
     public List<bool>        inGroup
     /// Whether the declaration being parsed carries `extern`, where pointer types are allowed (BYN1067).
     public bool              inExtern
+    /// Whether an `unsafe because` block is being parsed, where pointer types are allowed (BYN1067).
+    public bool              inUnsafe
     /// Whether a name or `( … )` before `=>` is not a lambda: in a pattern, an arm's guard or an `expects` condition.
     public bool              noLambda
     /// Set while type arguments are scanned inside an expression, where `=>` is never a type's arrow (`a < b => c > (x)`).
@@ -47,6 +49,11 @@ public struct Parser {
     /// rules only once every field of the struct is known (Q819), so `parseFieldOrProperty` leaves the field here unwrapped.
     public bool              collectField             = false
     public List<FieldDecl>   collectedFields          = []
+    /// Set by the semantics loader (spec §18, Q6): an `extern c` block's members follow it as top-level declarations,
+    /// keeping `modifierExtern`, and the block keeps no members. A node is read-only once wrapped in `Owned`, so the
+    /// split happens here; `parseCompilationUnit` appends `externMembers` after the block. The parse dump leaves it off.
+    public bool              spliceExtern             = false
+    public List<Decl>        externMembers            = []
     /// Set by `typeNames` and `calleeAndReceiverNames` (dump2.byn) around a dump: the C# `Writer.TypeNames` and `Writer.CalleeNames` side lists (Q1143).
     public bool              collectNames             = false
     public List<TextSpan>    collectedTypeNames       = []
@@ -93,6 +100,7 @@ public struct Parser {
             conditionStart: -1,
             inGroup: move inGroup,
             inExtern: false,
+            inUnsafe: false,
             noLambda: false,
             exprTypeArgs: false,
             argumentStarts: move argumentStarts,

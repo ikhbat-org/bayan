@@ -1,6 +1,6 @@
 # Bayān — Language Specification
 
-Version: 0.5.1 (matches `bayan --version`)
+Version: 0.5.2 (matches `bayan --version`)
 Revisions applied: 0001–0029
 
 > **Status:** normative for `bayan 0.5` unless a section says otherwise. It describes the language as designed; a `(not in 0.5)` or `(partial in 0.5: …)` tag marks what `bayan 0.5` does not implement yet.
@@ -1941,6 +1941,8 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
 
 **Package capabilities are an upper bound:** `package.byn` declares `capabilities: [.fs, .net, .process, .env, .ffi]`. A package without `.net` cannot contain any function that `uses net`, transitively (BYN6004). An update that adds a capability is flagged in the lockfile diff.
 
+A dependency's `capabilities` must be a subset of those of every package that lists it in `deps` (§19.2), so the package being built bounds its whole dependency graph. A dependency with no `capabilities` list is unbounded, and only a package with no list may depend on it. An empty list is a list: a package with `capabilities: []` is bounded to no capability effects. The dependency's own functions are then checked against its own list (BYN6004), which is within the importer's.
+
 > Round 2 §10, carried over: manifest fields use `:`.
 
 > Round 3 §13: three mechanisms (`noalloc`, `nosuspend`, capabilities) for one idea become one checked clause, and the default is the cheapest promise. Codes: BYN6001, BYN6002, BYN6003, BYN6004, BYN6005, BYN6006.
@@ -2560,6 +2562,9 @@ struct Timespec {
 public c_int settleC(…) { … }
 ```
 
+- C types: `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_float`, `c_double`, `c_void` (only behind a pointer) and `cstr`; `c_size`, `c_float` and `c_double` stay by the owner's decision of 2026-12-10 (spec 023 OQ10).
+- `@link("m")` on an `extern c` block links a library (`-lm`); a macOS framework is `@link(framework: "AppKit")` there, refused for a target that is not macOS (owner, 2026-12-10, spec 023 FFI Q5). A second, named argument `os: .linux`, `.macos`, `.windows` or `.wasi` (`@link("m", os: .linux)`, `@link(framework: "AppKit", os: .macos)`) links the library only when building for that OS and ignores it otherwise; a framework limited to `.macos` is then not refused elsewhere. `os:` follows the one string literal, and any other argument shape is BYN1016. `comptime if` (§12.4) is the later general mechanism (owner, 2026-12-11).
+- A pointer type `T*` holds a non-null address; `T*?` is C's nullable pointer and may appear wherever `T*` may in an `extern c` signature or `@cLayout` field. C NULL crosses as `null`. A NULL crossing into a plain `T*` (return, `out T*`, or `@cLayout` field read) traps in every build mode. Two pointers of the same type compare with `==`/`!=` by address. The same rule covers `cstr` and `cstr?` (owner, 2026-12-10, Q1341).
 - Pointer types are postfix: `T*` (`Sqlite3* db`, `u8* buf`). A pointer C must not write through is `readonly T*` (C `const char*` is `readonly u8*`). The prefix forms `*T`, `*mut T` and `*const T` are input forms (BYN1066).
 - Pointer types are allowed only in `extern` declarations and as a private `T*` field of a `struct unique` with `dispose(move this)`, touched only in `unsafe` (BYN1067, revision 0019); `unsafe because` blocks extend the rule when they first parse (not in 0.5).
 - `comptime CImport("header.h")` translates headers.
@@ -2569,6 +2574,109 @@ public c_int settleC(…) { … }
 - Callbacks from C onto fibers switch to the thread stack. A panic in a callback aborts.
 - `cstr` → `string` validates UTF-8; non-validating conversion only in `unsafe`. Exported signatures use C-compatible types; handing pointers to C requires `unsafe`.
 - Nul-terminated UTF-16 strings (Windows APIs) follow the same form as `cstr`: the conversion to `string` validates, and the non-validating one needs `unsafe`. `s.utf16` (§3.2) is the view for UTF-16 code units.
+
+### 18.1 Callbacks from C
+
+Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter); the registry, key types, `trySend` and `Io.Hosted` (rules 2, 3, 5–17, 19–24) are not built yet.
+
+1. A function type may be the type of a parameter of an `extern c` function. Its parameters and return are C types or
+   key types; it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
+   captures nothing (§9.4 rule 7).
+2. A key type (`ScopedKey<I>`, `UnregisterKey<I>`, `NotifyKey<I>`, `OnceKey<I>`, `PermanentKey<I>`, `PostKey<P>`) is
+   pointer-sized, is C `void*` and is never null. `I` is the handler's interface. Only the registry makes a key. A key
+   has no operators and converts only through `bitcast` in `unsafe`. A key type may appear only in an `extern`
+   signature, in a trampoline's parameters, and in `std.ffi`.
+3. An `extern` function with a function-typed parameter that mentions a key type has exactly one parameter of that same
+   key type: the user data. It has exactly one `CallbackNotify` parameter when the key is a `NotifyKey`, and none
+   otherwise (a `PostKey<P>` included).
+4. A function-typed parameter that mentions no key type is stateless: nothing is registered and nothing is owned.
+5. `CallbackNotify` is C `void (*)(void*)`. Its only value is `Callbacks.notify`. It is not optional.
+6. The program has one registry, owned by the runtime. Slots never move and are not allocated from
+   `context.allocator`. A slot holds a generation, a state, the registering worker thread, a call depth, the handler
+   and the handler's allocator. Its state is one of: `free`; `live`; `closing` (its `Registration` is being dropped,
+   and C may still call); `tombstone` (a `OnceKey` whose handler is dropped, waiting for C's one call); `draining`
+   (released at depth above 0, handler alive until the outermost return); `retired`.
+7. `Callbacks.reserve(move handler)` moves an `Owned<dyn I>` into a `free` slot, makes it `live`, and returns a
+   `unique` `Reserved` carrying the key. Dropping a `Reserved` releases its slot.
+8. Arming consumes a `Reserved`:
+   - For `UnregisterKey`, `NotifyKey` and `PostKey<P>` it takes a plain value `U` and a stored function `U -> void`
+     (the C unregister) and returns a `unique` `Registration<U>`.
+   - For `OnceKey` the unregister function is optional (a cancel).
+   - `permanent()` consumes a `Reserved` of a `PermanentKey` and returns nothing.
+   - A `ScopedKey` is never armed.
+9. Dropping a `Registration` whose key is stale does nothing. Otherwise the slot becomes `closing`, the unregister
+   function is called with `U`, and then by shape:
+   - `UnregisterKey`, `PostKey<P>`: the slot is released, and queued posts are discarded.
+   - `NotifyKey`: nothing more; `Callbacks.notify` releases it, which may already have happened inside the unregister
+     call.
+   - `OnceKey` with a cancel function: the slot is released.
+   - `OnceKey` without one: the handler is dropped and the slot becomes a `tombstone` until C calls once.
+
+   A `closing` slot still dispatches calls to its handler, because C may call back during the unregister (GLib runs
+   the destroy-notify inside `g_source_remove`).
+10. Release is the only operation that drops a handler. Once per generation it adds one to the generation, so the old
+    key is stale from then on. Then, at depth 0, it drops the handler through its vtable `drop`, frees it with the
+    recorded allocator and makes the slot `free`. At depth above 0 it makes the slot `draining` instead (rule 14).
+    Releasing a stale key does nothing, in every build mode.
+11. `Callbacks.notify` releases its key. A `OnceKey` slot is released when its call returns.
+12. Key layout: on a 64-bit target a 32-bit index and a 32-bit generation; on a 32-bit target 16 and 16. The
+    generation starts at 1. A slot whose generation reaches the maximum becomes `retired` and is never reused. A
+    `reserve` with no slot left panics `callback registry full`.
+13. A trampoline reaches its handler only through `Callbacks.call(key, else: v, h => …)`. In every build mode it
+    checks, in order:
+    - Registry closed: returns `v`.
+    - `tombstone`: returns `v`, and frees the slot.
+    - Generation mismatch: panics `callback on a released registration`.
+    - Calling thread is not the slot's thread: panics `callback on a foreign thread`.
+    - Depth above 0 and the method takes `ref this`: panics `callback re-entered`.
+
+    It then adds one to the depth, calls `h` with the handler, and subtracts one. A method with a read-only `this` may
+    re-enter.
+14. A release at depth above 0 defers the handler drop until the depth returns to 0, at which point the slot becomes
+    `free`. The unregister call of rule 9 is not deferred.
+15. `Reserved` and `Registration<U>` are not `ISendable`, and are dropped on the registering worker. Release runs only
+    on that worker.
+16. A `PostKey<P>` handler implements `IPost<P>` (`void receive(ref this, P value)`). Its trampoline is supplied by the
+    runtime. `P` is a `@cLayout` struct with no pointer field. On any thread, the trampoline reads the slot's
+    generation atomically, copies `P` into the owning worker's inbox, wakes the scheduler (`byn_sched_wake`), and
+    returns to C the constant given at `reserve`.
+    - The inbox capacity is given at `reserve`. A post to a full inbox is dropped and counted in
+      `registration.dropped`.
+    - The handler runs on the owning worker, in arrival order.
+    - A queued post whose key is stale is discarded. The inbox belongs to the slot and is never freed while the
+      registry is open, so a post that races a release is queued and discarded, or refused, and never touches freed
+      memory.
+17. A handler never runs on a thread other than its slot's thread.
+18. An `extern` call that passes a function has the `uses` of that parameter's function type, and the passed
+    function's effects must be within it (BYN6005). A panic in a callback aborts (§18).
+19. `Reserved` and `Registration<U>` borrow the region of the handler's allocator (§9.4 rules 3, 6 and 8): they cannot
+    outlive an arena, and `arena.reset()` is an error while one is live. `permanent()` requires a handler whose
+    allocator lives as long as the program. `Owned<T>` records the allocator that made it, and release frees with it
+    whatever `context.allocator` is at the time (as §16.1 rule 9).
+20. At exit, and on abort, the registry closes before anything else is torn down. No unregister function and no
+    handler `dispose` runs at exit. In debug builds and tests, each live slot that is not permanent is reported as a
+    leak with its `reserve` location (a test with one fails, §9.2); tombstones are reported separately.
+21. `registration.replace(move handler)` drops the slot's handler and puts the new one in the same slot, under the
+    same key and generation. It calls no C function. At depth above 0 the old handler's drop is deferred as in rule 14.
+    The handler type must be the registration's `I`. For a C setter that replaces the previous callback
+    (`glfwSetKeyCallback`, `sqlite3_trace_v2`), `replace` is the way to change handlers. Assigning a new
+    `Registration` to a variable that holds one registers the new callback first and then drops the old one, whose
+    unregister clears the new callback. This is a hazard the compiler does not catch.
+22. `sender.trySend(move value)` returns `T?`. It returns `null` when the value is queued, and gives the value back
+    when the channel is full. It fails `ChannelError.closed` when the receiver is gone. It never parks, is not a
+    suspend point, and may be called outside a fiber on the worker that owns the channel's receiver, which is where a
+    callback runs (§18: callbacks switch to the thread stack). It wakes a parked receiver.
+23. `provide io: Io.Hosted(by: host) { … }` runs fibers only inside `Io.turn()`. `host` implements `IHost`
+    (`void wake(this)`).
+    - `host.wake()` may be called from any thread, and makes the host loop call `Io.turn()` on the owning thread.
+    - `Io.turn()` never blocks. It runs runnable fibers up to a budget, and calls `host.wake()` if any remain.
+    - The runtime's operating-system wait (descriptors and timers) runs on a runtime helper thread, which calls
+      `host.wake()` when a descriptor is ready, a timer is due, or `byn_sched_wake` is posted. Nobody polls.
+24. Under `Io.Hosted`, and whenever a registration is live, the every-fiber-parked panic of §13.1 does not fire.
+
+Limits stated in the spec: a C API with no user-data argument takes only stateless functions (rule 4); a foreign-thread
+API that reports teardown only by destroy-notify cannot be bound (rule 3); a handler cannot be read from safe code
+except through what it sends (rule 22).
 
 > Round 2 §10: manifest fields use `:`.
 
@@ -2586,6 +2694,9 @@ public c_int settleC(…) { … }
 
 ### 19.1 Modules
 A directory is a module (`src/orders/` → `app.orders`). `import app.orders` / `import app.users as u`. No circular imports. An import names a module, never a single declaration.
+
+A dependency's modules are imported under its package prefix (§19.2): `import lawh.kit.ui` reads `src/kit/ui/` of
+the package `local/lawh`.
 
 **Bare imported types.** A plain `import <mod>` makes every `public` type declared in `<mod>` itself usable by its bare name in the importing file; functions and constants keep the prefix, and `<mod>.T` is always legal.
 
@@ -2627,7 +2738,7 @@ Package {
     kind: .app,
     codes: "TLY",
     capabilities: [.fs],
-    deps: [],
+    deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v0.4.0" }],
     test: Tests { lines: 100, branches: 100, errorPaths: 100, mutation: 75, nightly: [.fuzz] },
     style: Style {
         indent: 4,
@@ -2652,6 +2763,111 @@ Package {
 
 `capabilities` is an upper bound on the effects of every function in the package (§14). `Tests` holds the CI gates (§20): `lines` and `branches` (minimum percentages), `errorPaths`, `mutation`, `nightly`, and `summary` (bool, default `true`; `false` turns off the default coverage summary). `diffCoverage` is accepted and not enforced yet. A run below a minimum fails and names what is missing. `style` holds the project's formatting choices (defaults in `docs/bayan-style.md`); `bayan format` reads it. Layout is never compiler-enforced; idiom lints are diagnostics, `.suggestion` by default, with severity set per lint in `lints`. Grammar rules (§5) cannot be configured here. The `style` knobs are a closed set: `indent` (spaces per level, default 4), `width` (the column lists and chains wrap at, default 120), `align` (`.runs` aligns name columns, `=>` and trailing comments within a run; `.none` aligns nothing; default `.runs`), `trailingCommas` (`.multiline` puts a comma after the last item of a wrapped argument list or literal; `.never` drops it; default `.multiline`; a wrapped parameter list never takes one, the grammar has none), `booleans`, `primitives` and `lints`. An old knob (`braces`, `maxLine`, a bool `trailingCommas`) is a manifest error that names its replacement; `{` always ends its line and has no knob. `lints` maps a lint name to `.none`, `.suggestion`, `.warning` or `.error`: `guards.postfix` (BYN1072), `lambdas.it` (BYN1073), `conditions.named` (BYN1074), `nesting.depth` (BYN1075), `functions.length` (BYN1076, off by default, fixed bound of 60 lines), `sections.banner` (BYN1077), `conditions.patterns` (BYN1078), `literals.empty` (BYN1079) `optionals.bind` (BYN1080) and `imports.qualified` (BYN1085, off by default, §19.1); the rest default to `.suggestion`. `grammar` is the project dictionary (§5.2): domain words the checker does not know, as `verbs`, `nouns`, `adjectives` and `collectives` (nouns for a group that read as singular, such as `ledger`), with irregular derived spellings in `forms` (read by the word's class: the `-ed` spelling for a verb, the plural for a noun); a word may be in more than one list only as verb plus noun, any other overlap is a manifest error (BYN3102); it is merged with the built-in word list and adds words, never exemptions. The `bayan new` templates use the same `:` syntax. `bayan format` lays code out by these knobs, rewrites input forms and applies the BYN5103 fix; `bayan fix` applies the style-lint fixes.
 
+**Path dependencies** (partial in 0.5: only `path` sources). `deps` lists the packages this one imports from, each a
+`Dep { name: …, path: …, rev: … }`, at most one `Dep` per `name`.
+
+- `name` is the dependency's package name (`local/lawh`). The directory `path` names must hold a `package.byn`
+  whose `name` is the same and whose `kind` is `.lib`; an `.app` cannot be a dependency.
+- `path` is relative, with `/` separators, and resolved against the directory that holds this `package.byn`, never a
+  working directory (Bayan has none).
+- `rev` (optional) is a tag or a full commit sha (40 or 64 hex digits). The build checks that the dependency's
+  checkout is at it (below). Without `rev`, the build uses the directory as it is.
+- The field name `as` is reserved for a later prefix alias; a `Dep` with `as` is an error.
+
+**Import prefix.** A dependency's modules are imported under its *prefix*: the part of its `name` after `/`, in
+camelCase, which is also the dependency's own entry module name (`local/lawh` → `lawh`, `acme/date-time` → `dateTime`).
+`import lawh.kit.ui` reads `src/kit/ui/` of the dependency; the segments after the prefix are the dependency's own
+spelling, so inside Lawh the same module is `import kit.ui`. An import of the prefix alone (`import lawh`) names no
+module and is an error; the dependency's entry module is `lawh.lawh`. A package's own `src/` keeps its short root
+names. Every module under a dependency's `src/` can be imported; `public` is the only barrier.
+
+A prefix must not be `std`, `core` or `kit` (the library tiers), must differ from every other dependency's prefix in
+the same `deps`, and must not be a top-level directory of the package's own `src/` (for a script, also of the
+directory beside it). Each of these is an error at the `Dep`, so no first segment has two meanings and an update
+never changes what an import means (§19.1). Two packages with one short name (`acme/ui`, `local/ui`) cannot both be
+dependencies.
+
+**Resolution.** The first segment of an import resolves in this order: `std`; a dependency prefix of the importing
+file's package; a module directory of that package. A dependency's files resolve their imports under its own `src/`
+and its own `deps`, never the importer's; they are checked against their own `edition` (§19.4) and their own
+`capabilities`, bounded by the importer's (§14). A dependency whose `edition` this toolchain does not support is an
+error at the `Dep`, as it is for the package itself. Its `tests/`, `*.test.byn` files and `test` blocks are never
+compiled.
+
+**Transitive dependencies.** Dependencies are not re-exported: a package imports only the prefixes in its own `deps`.
+When two packages in one build depend on one `name`, both must reach the same directory (compared after symlinks
+are resolved), and it is compiled once; two directories for one `name` is an error naming both. Their `rev`s must
+resolve to the same commit; two that do not are an error naming both manifests, reported before either checkout is
+compared with its `rev`. A cycle of packages (`local/a` → `local/b` → `local/a`, or a package that lists itself) is an
+error naming the chain. An import cycle that runs through a dependency stays BYN2010.
+
+**Overriding a path.** Three sources can replace the `path` of every `Dep` with a given `name` in the build,
+transitive ones included. From strongest to weakest:
+
+1. `--dep <name>=<path>`, repeatable, on `build`, `run`, `check`, `test` and `dist`. The path must be absolute. A
+   `--dep` naming a package the build does not reach is an error.
+2. The environment variable `BAYAN_DEPS`: entries `<name>=<path>` separated by `;`. Each entry is split at its first
+   `=`; the path must be absolute and must not contain `;`. An entry that matches nothing is ignored, so one variable
+   can serve several projects.
+3. The local file `package.local.byn` beside the `package.byn` of the package being built (only that one, never a
+   dependency's). It is data checked against `LocalPackage`, with one field, a map from package name to path:
+   `LocalPackage { deps: ["local/lawh": "../../lawh"] }`. A path is absolute, or relative with `/` separators to the
+   directory holding `package.local.byn`. An entry that matches nothing is ignored. The file must be ignored by git:
+   inside a git work tree, a `package.local.byn` that git does not ignore is an error, so it is never committed.
+
+Then `package.byn`. `build`, `run`, `check`, `test` and the language server read all three (the language server reads
+`BAYAN_DEPS` from its own environment, which an editor started from a desktop launcher may not pass on; the local
+file covers that case). An override changes only where the package is read: its `name`, `kind` and the `rev` of every
+`Dep` that names it are checked as before. `dist` takes `--dep` and `BAYAN_DEPS`, and refuses to build when
+`package.local.byn` overrides any dependency of the build.
+
+**Checking `rev`.** For each `Dep` with a `rev`, the driver runs git in the dependency's directory:
+`git rev-parse --verify --quiet <rev>^{commit}` for a full sha, `git rev-parse --verify --quiet refs/tags/<rev>^{commit}`
+otherwise (so a branch name never matches), then `git rev-parse HEAD`, then
+`git status --porcelain --ignored -- package.byn src`, and `git ls-files -v -- package.byn src`. The check passes only
+when both commits are equal, the status prints nothing, and every listed entry is tagged `H`: a change to `package.byn`
+or under `src/`, an untracked file there, or a file git ignores under `src/` fails it, because each would be compiled or
+read without being part of `rev`. An entry tagged `h` (`update-index --assume-unchanged`) or `S` (`--skip-worktree`)
+fails it too, since git would report an edit there as no change. Changes elsewhere in the dependency's checkout (demos,
+`tests/`, scratch files) do not.
+
+Links: git tracks a symbolic link, not its target, so a link at `package.byn` or anywhere under `src/` fails the check
+even when `git status` is clean, and so does a link that resolves inside the repository.
+
+Isolation: every git call runs with `--no-replace-objects` (a `refs/replace/*` ref never swaps an object git reads), with
+the `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY`, `GIT_COMMON_DIR` and `GIT_NAMESPACE` variables
+removed from its environment, and with `core.fsmonitor=false`. `git status` runs no filter: each `filter.<name>` key the
+dependency's config names has its `clean`, `smudge` and `process` set to an empty command and `required` to `false`
+(reading the config runs nothing). Without git on `PATH`, or outside a git work tree, a `Dep` with `rev` fails. The check
+runs on every build, before the build cache is consulted.
+
+The commit a `rev` resolves to is part of the build key, and `build`, `test` and `dist` print it, one line per pinned
+dependency on stderr (`run` prints it only when the build cache misses, so a cached program's output is unchanged).
+A tag can be moved or re-created locally, so only a full sha is an exact pin; the printed and keyed commit shows what
+a tag resolved to.
+
+A failed `rev` check stops `build`, `run`, `test` and `dist`. For `check` and the language server it is an error at
+the `Dep`, and the compile continues with the dependency's directory as it is, so the rest of the package's
+diagnostics still appear.
+
+**Working on both packages.** `--dep-unpinned <name>` (repeatable, on `build`, `run`, `check` and `test`) and the
+environment variable `BAYAN_DEPS_UNPINNED` (names separated by `;`) skip the `rev` check for those dependencies,
+after their path is overridden or not. Each build prints one warning per skipped dependency on stderr. A name that
+matches no `Dep` with a `rev` is an error for the flag and ignored for the variable. `dist` refuses to build while
+either names a dependency of the build. The `rev` in `package.byn` stays as written, so a live edit never needs the
+pin removed.
+
+**Scripts.** A file compiled outside a project (`bayan run demo/x.byn`) uses the nearest `package.byn` at or above its
+directory, if any. The walk stops after the first directory that holds a `.git` entry (the repository root, a
+worktree's root included) or at the filesystem root. Its imports resolve `std`, then that package's dependency
+prefixes, then the script's own directory, then that package's `src/`. A top-level directory beside the script with
+the name of a `src/` module is an error unless both are the same directory (a symlink to it). Errors in that
+`package.byn` are reported and stop the compile, as for a project. The script is not bounded by that package's
+`capabilities`, as before; the package's own functions are still checked against its list.
+
+**Lockfile.** None in this release; `rev` is the pin. The lockfile's name and format come with registry dependencies
+(§19.3).
+
 > Round 2 §10, §18: `package.byn` is a Bayan struct literal, so it uses `:` like every literal; style is per-project data. Codes: BYN3104.
 
 > Round 3 §8, §13, §28: both boolean spellings and both primitive spellings are canonical; `style.booleans` and `style.primitives` pick one per project and `bayan format` rewrites the other; capabilities bound effects instead of standing beside them. Codes: BYN6004.
@@ -2663,7 +2879,8 @@ Package {
 The registry publishes JSON metadata, and `bayan pkg export --json` exists, so outside tools never parse Bayan.
 
 ### 19.3 Dependencies and supply chain
-- Minimal version selection (Go). Lockfile with content hashes.
+- Minimal version selection (Go). Lockfile with content hashes. Path dependencies (§19.2) take no part in version
+  selection and write no lockfile; `rev` pins them.
 - An update that adds a public type can make a bare type name ambiguous (§19.1). The update command rewrites each such use to the module it resolved to before the update, so unchanged code keeps building and the rewrite shows in the diff.
 - Verified namespaces (domain or handle). Private registries scoped by namespace.
 - **Isnād:** each version carries a signed provenance chain (author → source commit → reproducible build → registry), graded by strength.
@@ -2720,10 +2937,32 @@ model test "cart behaves like a list" {
            │    { cents: 500 }
            Cart { lines: [CartLine { sku: "A-1", qty: 2, … }], coupon: null }
   ```
+- **A diff under a failed `==`:** when `assert a == b` fails, both sides have one type that is a string or a struct
+  (lists and maps once they have `==`), and either side, printed on one line, spans more lines or is wider than 80
+  columns, a diff follows the tree. Strings diff by line, structs one `field: value` per line, so one changed field is
+  one `-`/`+` pair; unchanged lines are indented, three are kept around each change and the rest shown as `…`. The header
+  names each side by its source text, or bare `left` / `right` when that is over 60 columns or spans lines. `\r`, tabs,
+  `\`, other control characters and trailing spaces are escaped; two single-line sides get a caret under the first
+  differing display column, or `first difference at column N` when right-to-left text is present. At most 40 diff lines
+  are printed, then `… N more lines`. A side over 128 KiB is diffed on its first and last 64 KiB, with a note that the
+  middle was omitted, or that the difference lies there when the ends agree. Other assertions are unchanged.
+  ```
+    assert render(order) == expected
+    …
+    diff (- left: render(order), + right: expected):
+      Aisha
+      2 × dates  4.00
+    - 1 × laban 1.25
+    + 1 × laban 1.50
+    - Total 5.25
+    + Total 5.50
+  ```
 - **`assert f() fails E.case`** checks that the call fails with that case; `assert f() fails E` accepts any case of `E`. When the call succeeds or fails with another case, the output is the power-assert tree of the call and what it returned or failed with. The call must be able to fail (BYN2605), and the pattern must match its error set (BYN2411).
 - **No fluent assertion API** in the standard library; plain expressions plus power output cover it.
-- **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (not in 0.5: `@cases(constList)`)
-- **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial` anywhere but on a test block, or with arguments, is BYN2837.
+- **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (partial in 0.5: a const list holds single values and is declared in the test's own file, Q1329)
+- **`@pairwise`** on a test whose parameters are all `bool`s or enums runs an all-pairs covering set of their values, the same set every run; each combination is a case, reported like a `@cases` case. Another parameter type is BYN2851; `@pairwise` with `@cases` is BYN2852 (Q1330).
+- **`@nightly`** on a test block leaves it out of `bayan test`, which reports it skipped; `bayan test --nightly` runs it (Q1330).
+- **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial`, `@pairwise` or `@nightly` anywhere but on a test block, or with arguments, is BYN2837.
 - **Doctests:** fenced code in `///` comments is compiled and run by `bayan test`. `assert` lines are checked; a `// prints: …` comment is compared with the output (not in 0.5).
 - **Benchmarks:** `bench "name" { measure expr }` reports time per op, allocations per op and variance, with seeded randomness. `bench` and `measure` are contextual words (not in 0.5).
 - **`property`** tests generate inputs from the parameter types' `requires` rules (§7.9) and shrink failures into `testdata/` (not in 0.5).
@@ -2762,7 +3001,7 @@ model test "cart behaves like a list" {
       return x
   }
   ```
-- Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (not in 0.5: `fuzz` and `model test` declarations, `@pairwise`, `@nightly`).
+- Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (not in 0.5: `fuzz` and `model test` declarations).
 - `bayan test --explore` enumerates interleavings for small concurrent tests; `--sanitize` builds with ASan/UBSan.
 - `snapshot(x)` with `bayan test --update`. `Io.Recording` / `Io.Replay` capture and replay traffic (untrusted fields redacted).
 - CI gates live in `package.byn` (§19.2); diff coverage is preferred over global coverage.
@@ -2837,13 +3076,13 @@ Incremental rebuild under 100 ms on a reference project; cold-build budget track
 
 ### 21.4 Projects, outputs and VCS
 
-**Projects.** `bayan new <name>` creates an app: `package.byn`, `README.md`, `.gitignore` (`/out/`, `/dist/`, `/gen/`; `package.lock.byn` stays committed; not in 0.5: no lockfile is written), `.gitattributes` (LF; `*.byn linguist-language=C#`), `.editorconfig`, `src/app/main.byn`, `tests/app.test.byn`, `testdata/` and `docs/`. `--lib` puts the code in `src/<name>/<name>.byn` and tests in `tests/<name>.test.byn`; `--script` writes a single `<name>.byn` starting with `#!/usr/bin/env bayan` and no `#:io` line (§23), with no manifest and no git. `bayan init` does the same in an existing directory, adding only missing files and listing the ones it skipped; it refuses a directory that has a `package.byn`. `--ci github` adds `.github/workflows/bayan.yml`. A fresh project builds and passes its tests with no edits.
+**Projects.** `bayan new <name>` creates an app: `package.byn`, `README.md`, `.gitignore` (`/out/`, `/dist/`, `/gen/`, `/package.local.byn`; `package.lock.byn` stays committed; not in 0.5: no lockfile is written), `.gitattributes` (LF; `*.byn linguist-language=C#`), `.editorconfig`, `src/app/main.byn`, `tests/app.test.byn`, `testdata/` and `docs/`. `--lib` puts the code in `src/<name>/<name>.byn` and tests in `tests/<name>.test.byn`; `--script` writes a single `<name>.byn` starting with `#!/usr/bin/env bayan` and no `#:io` line (§23), with no manifest and no git. `bayan init` does the same in an existing directory, adding only missing files and listing the ones it skipped; it refuses a directory that has a `package.byn`. `--ci github` adds `.github/workflows/bayan.yml`. A fresh project builds and passes its tests with no edits.
 
 **Names.** A project directory is named in kebab-case (`my-app`) or camelCase (`myApp`). The package name is `local/<kebab-case>` until published; a library's module is the camelCase form, so it can be imported.
 
 **Layout.** In a project, `src/` holds the modules (`src/orders/` is `import orders`), the entry module is `src/app/` for an app and `src/<name>/` for a library, and in test builds every `tests/*.test.byn` joins the entry module. Commands given no path use the current directory when it has a `package.byn`. A library has no program, so `bayan build` and `bayan run` on one are usage errors. A file starting with `#!` is a script and compiles alone, and `bayan <file>.byn` runs it.
 
-**Outputs.** In a project, `bayan build`, `run` and `test` write to `out/<mode>/<target>/` (the binary, the test binary `<name>-test`, and the emitted C in `c/` for inspection), and `bayan test` writes `out/test/results.json`, the same JSON that `bayan test --json` prints. `out/` is disposable. `--target` takes `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`, `windows-x64`, `windows-arm64`, `wasm32` (not in 0.5: the runtime does not build for it, so `--target all` fails) or `host`; any target other than the host needs zig. `bayan dist` builds the targets in `dist.targets` (or `--target`, `all` for every one) into `dist/<version>/<target>/`, with `SHA256SUMS` (`sha256sum` format) and `BUILDINFO.json` (package, version, compiler, mode, targets, cpu, source commit and dirtiness, a hash of the inputs; no timestamps). A version directory is immutable: `bayan dist` refuses to rebuild one without `--force` and says to bump the version. It refuses a dirty git tree without `--allow-dirty`. `dist/latest/` is a copy (not a symlink) of the highest semantic version present, plus a `VERSION` file. Libraries get distributions once FFI export exists; scripts have none. `bayan clean` removes `out/`, and `dist/` or the cache only when asked.
+**Outputs.** In a project, `bayan build`, `run` and `test` write to `out/<mode>/<target>/` (the binary, the test binary `<name>-test`, and the emitted C in `c/` for inspection), and `bayan test` writes `out/test/results.json`, the same JSON that `bayan test --json` prints. `out/` is disposable. `--target` takes `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`, `windows-x64`, `windows-arm64`, `wasm32` (not in 0.5: the runtime does not build for it, so `--target all` fails) or `host`; any target other than the host needs zig. `bayan dist` builds the targets in `dist.targets` (or `--target`, `all` for every one) into `dist/<version>/<target>/`, with `SHA256SUMS` (`sha256sum` format) and `BUILDINFO.json` (package, version, compiler, mode, targets, cpu, source commit and dirtiness, a hash of the inputs; no timestamps). A version directory is immutable: `bayan dist` refuses to rebuild one without `--force` and says to bump the version. It refuses a dirty git tree without `--allow-dirty`. With path dependencies, `dist` requires a `rev` on every `Dep` of the build, transitive ones included, and `BUILDINFO.json` records each dependency's `name`, `rev` and resolved commit beside the source commit. It refuses an unpinned dependency, an override from `package.local.byn`, and a `rev` check skipped by `--dep-unpinned` or `BAYAN_DEPS_UNPINNED`. `--allow-dirty` does not relax these. `dist/latest/` is a copy (not a symlink) of the highest semantic version present, plus a `VERSION` file. Libraries get distributions once FFI export exists; scripts have none. `bayan clean` removes `out/`, and `dist/` or the cache only when asked.
 
 **Cache.** Compiled programs live in one cache per machine, shared by every project, worktree and process: `$BAYAN_CACHE`, else `%LOCALAPPDATA%\bayan\cache` (Windows), `~/Library/Caches/bayan` (macOS), `$XDG_CACHE_HOME/bayan` or `~/.cache/bayan` (elsewhere). Keys hash the compiler version, mode, target, C compiler, flags and the emitted C, and the emitted C names files relative to the project root, so a second worktree or a moved project compiles nothing. An entry is built in a private directory and renamed into place with no lock; one whose executable no longer matches its recorded SHA-256 is rebuilt. `bayan run script.byn` remembers the program for the script's path, exact bytes, mode, `--package` root and compiler version and starts it directly next time; a script that imports a module of its own (not `std`) is compiled on every run, its C compile still coming from the cache. `out/` stays per worktree. `bayan cache stats` reports the location, entry count and size; `bayan clean --cache` empties it.
 

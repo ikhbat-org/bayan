@@ -79,7 +79,8 @@ test "driver t29: t9Intact and t9DirectoryExists on entries that cannot be read"
     let locked = Path.combine(dir, "locked")
     t29CacheRun("mkdir", by: [locked])
     t29CacheRun("chmod", by: ["000", locked])
-    assert t9DirectoryExists(locked) && t9DirectoryExists(Path.combine(locked, "inner"))
+    // `Directory.Exists`: the 000 directory exists; a path under it, which cannot be searched, does not (todo 017 T9 LOW row 9)
+    assert t9DirectoryExists(locked) && !t9DirectoryExists(Path.combine(locked, "inner"))
     t29CacheRun("chmod", by: ["755", locked])
     deleteWorkDir(dir)
 }

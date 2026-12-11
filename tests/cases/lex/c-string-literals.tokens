@@ -1,0 +1,65 @@
+1:1 LetKeyword `let`
+1:5 Identifier `a`
+1:7 Equals `=`
+1:9 CStringLiteral `c"text"`
+2:1 LetKeyword `let`
+2:5 Identifier `b`
+2:7 Equals `=`
+2:9 CStringLiteral `c""`
+3:1 LetKeyword `let`
+3:5 Identifier `d`
+3:7 Equals `=`
+3:9 CStringLiteral `c"esc \"q\" \\ \n \0 \u{48}"`
+4:1 LetKeyword `let`
+4:5 Identifier `e`
+4:7 Equals `=`
+4:9 CStringLiteral `c"é ✓"`
+5:1 LetKeyword `let`
+5:5 Identifier `f`
+5:7 Equals `=`
+5:9 U16StringLiteral `u16"wide"`
+6:1 LetKeyword `let`
+6:5 Identifier `g`
+6:7 Equals `=`
+6:9 U16StringLiteral `u16""`
+7:1 LetKeyword `let`
+7:5 Identifier `h`
+7:7 Equals `=`
+7:9 Identifier `c`
+7:11 StringLiteral `"spaced"`
+7:20 Identifier `u16`
+7:24 StringLiteral `"spaced"`
+8:1 LetKeyword `let`
+8:5 Identifier `i`
+8:7 Equals `=`
+8:9 Identifier `C`
+8:10 StringLiteral `"upper"`
+8:18 Identifier `cc`
+8:20 StringLiteral `"two"`
+8:26 Identifier `u8`
+8:28 StringLiteral `"eight"`
+8:36 Identifier `abc`
+8:39 StringLiteral `"name"`
+9:1 LetKeyword `let`
+9:5 Identifier `j`
+9:7 Equals `=`
+9:9 CStringLiteral `c"bad \q escape"`
+10:1 LetKeyword `let`
+10:5 Identifier `k`
+10:7 Equals `=`
+10:9 CStringLiteral `c"open`
+11:1 EndOfFile
+
+error BYN0006: invalid escape sequence `\q`
+
+  9 │ let j = c"bad \q escape"
+    │               ^^
+    │
+  help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
+
+error BYN0003: unterminated string literal
+
+  10 │ let k = c"open
+     │         ^^^^^^ string ends at the end of the line
+     │
+  help: close it with `"`; for text spanning lines use a raw `"""` string

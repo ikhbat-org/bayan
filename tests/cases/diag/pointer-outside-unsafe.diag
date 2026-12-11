@@ -1,0 +1,34 @@
+error BYN8007: calling the extern function `abs` needs `unsafe because "…"`
+
+  9 │     let a = abs(c_int(4))
+    │             ^^^^^^^^^^^^^ outside `unsafe`
+    │
+  help: wrap it in `unsafe because "…" { … }` with the reason it is safe
+
+error BYN8007: reading the extern constant `kFoo` needs `unsafe because "…"`
+
+  10 │     let k = kFoo
+     │             ^^^^ outside `unsafe`
+     │
+  help: wrap it in `unsafe because "…" { … }` with the reason it is safe
+
+error BYN8007: `bitcast` needs `unsafe because "…"`
+
+  11 │     let bits = bitcast<u64>(1.5)
+     │                ^^^^^^^^^^^^^^^^^ outside `unsafe`
+     │
+  help: wrap it in `unsafe because "…" { … }` with the reason it is safe
+
+error BYN8007: taking a span's `.pointer` needs `unsafe because "…"`
+
+  13 │     let p = xs.span.pointer
+     │             ^^^^^^^^^^^^^^^ outside `unsafe`
+     │
+  help: wrap it in `unsafe because "…" { … }` with the reason it is safe
+
+error BYN8007: calling the extern function `abs` needs `unsafe because "…"`
+
+  14 │     let f: c_int -> c_int = x => abs(x)
+     │                                  ^^^^^^ outside `unsafe`
+     │
+  help: wrap it in `unsafe because "…" { … }` with the reason it is safe

@@ -45,6 +45,17 @@ case_in_subst() {
       }
       if (end <= n) { skip[at] = eol(end); hnext = eol(end) + 1 }
     }
+    # arith(i): s[i] starts "((" of $(( … )) or a (( … )) command: the index of its last ")". Nothing inside is a heredoc
+    # (a shift $((1 << n)) with a later line `n` hid the arms up to it) or a case arm.
+    function arith(i,   p, c) {
+      for (p = 0; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (c == "(") p++
+        else if (c == ")" && --p == 0) return i
+      }
+      return i
+    }
+    function arithat(i) { return substr(s, i, 2) == "((" && (i == 1 || substr(s, i - 1, 1) ~ /[$ \t\n;|&]/) }
     function arms(i, f) {  # i just past "case": check every arm up to esac, return the index past esac
       while (i <= n && !word(i, "in")) i++
       i = skipws(i + 2)
@@ -67,6 +78,7 @@ case_in_subst() {
         if (c == "\"") { q = q == "\"" ? "" : "\""; continue }
         if (q != "") continue
         if (comment(i)) { i = eol(i); continue }
+        if (arithat(i)) { i = arith(i); continue }
         if (c == "<" && substr(s, i + 1, 1) == "<") { i = lt(i); continue }
         if (c == ";" && substr(s, i + 1, 1) == ";") { i = skipws(i + 2); if (substr(s, i, 1) == "&") i = skipws(i + 1); return i }
         if (c == ";" && substr(s, i + 1, 1) == "&") return skipws(i + 2)
@@ -84,6 +96,7 @@ case_in_subst() {
         if (c == "\\") { i++; continue }
         if (q[d] == "" && c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[ \t\n;]/)) { while (i <= n && substr(s, i, 1) != "\n") i++; continue }
         if (q[d] == "" && c == "\047") { q[d] = c; continue }
+        if (q[d] == "" && arithat(i)) { i = arith(i); continue }
         if (q[d] == "" && c == "<" && substr(s, i + 1, 1) == "<") { i = lt(i); continue }
         if (c == "\"") { q[d] = q[d] == "\"" ? "" : (q[d] == "" ? "\"" : q[d]); continue }
         if ((c == "$" || (q[d] == "" && (c == "<" || c == ">"))) && substr(s, i + 1, 1) == "(" && substr(s, i + 2, 1) != "(") {
@@ -111,12 +124,13 @@ printf '%s\n' 'case "$b" in HEAD|dev) continue ;; esac  # not in a substitution'
 printf '%s\n' "x=\$(cat <<'E'" "don't" 'E' ')' 'y=$(case a in b) c;; esac)' > "$t/heredoc.sh"
 printf '%s\n' 'x=$(case a in (b) case q in r) s;; esac;; esac)' > "$t/nested.sh"
 printf '%s\n' 'echo $((1 << 2)); ((x <<= 1))' 'y=$(case a in b) c;; esac)' > "$t/shift.sh"
+printf '%s\n' 'echo $((1 << n)); ((x <<= m))' 'y=$(case a in b) c;; esac)' 'n' 'm' > "$t/shift-word.sh"
 printf '%s\n' 'x=$(case a in (b) cat <<E ;;' "don't" 'E' '  c) d;; esac)' > "$t/arm-heredoc.sh"
 printf '%s\n' 'x=$(case a in (b) echo esacs;; (c) d;; esac)' 'x=$(case a in' '  # an arm comment' '  (b) c;; esac)' \
   'y=$(cat <<-EOF' "	it's" '	EOF' ')' 'z=$(tr a b <<< "q")' \
   'x=$(case a in (b) cat <<E ;;' "it's" 'E' '  (c) d;; esac)' > "$t/fine2.sh"
-got="$(cd "$t" && case_in_subst loop.sh first.sh second-arm.sh procsub.sh fine.sh heredoc.sh nested.sh shift.sh arm-heredoc.sh fine2.sh || true)"
-want="$(printf '%s\n' loop.sh:1 first.sh:1 second-arm.sh:2 procsub.sh:1 heredoc.sh:5 nested.sh:1 shift.sh:2 arm-heredoc.sh:4)"
+got="$(cd "$t" && case_in_subst loop.sh first.sh second-arm.sh procsub.sh fine.sh heredoc.sh nested.sh shift.sh shift-word.sh arm-heredoc.sh fine2.sh || true)"
+want="$(printf '%s\n' loop.sh:1 first.sh:1 second-arm.sh:2 procsub.sh:1 heredoc.sh:5 nested.sh:1 shift.sh:2 shift-word.sh:2 arm-heredoc.sh:4)"
 [ "$got" = "$want" ] || { printf 'FAIL: the case-in-substitution check on its fixtures\nwant:\n%s\ngot:\n%s\n' "$want" "$got"; exit 1; }
 
 bad=0

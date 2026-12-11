@@ -11,6 +11,9 @@
 # log/unbuilt.txt), cases that stopped at the runtime's "fibers are not supported" stub (also in log/unchecked.txt); logs in the
 # cell dir. Exits 0 when every case built, ran and none is a finding, 3 when a case is a finding, did not build or is unchecked,
 # 1 on harness failure, 2 on usage.
+# Excluded (spec 023, docs/RELEASING.md): the run/extern-c-* cases. Their C binds each extern function or constant to the
+# raw C symbol with an asm label (`__asm__("abs")`), and Fil-C gives the code it checks symbol names of its own, so the
+# label links past Fil-C's checks or not at all. They are named on an `excluded` line and left out of every count.
 # --compiler (owner 2026-12-08, option A, nightly on wp1): checks the compiler itself instead. scripts/bootstrap-build.sh with
 # CC=<Fil-C clang> builds bootstrap/bayan.c under Fil-C (stage 0), and stage 0 builds src/driver (stage 1, the compiler compiling
 # itself under Fil-C); then stage 0 runs the golden suite (--only filter, default every case) with the system C compiler for the
@@ -86,16 +89,21 @@ echo "filc: audit ${audit:-0} lines (see $dir/log/audit.txt)"
 (cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
     "$BAYAN_EXE" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1
 rc=$?
-gp=$(grep -c '^passed ' "$dir/log/golden.txt")
-gf=$(grep -c '^failed \|^timed out ' "$dir/log/golden.txt")
+excluded='run/extern-c-'
+gp=$(grep '^passed ' "$dir/log/golden.txt" | grep -vc " $excluded")
+gf=$(grep '^failed \|^timed out ' "$dir/log/golden.txt" | grep -vc " $excluded")
 if [ "$gp" = 0 ] && [ "$gf" = 0 ] && [ $rc != 0 ]; then
     echo "filc: the golden runner did not run (exit $rc), see $dir/log/golden.txt"; tail -n 3 "$dir/log/golden.txt"
     exit 1
 fi
 selected="$dir/selected.txt"
 mkdir -p "$dir/rec" "$dir/out" "$dir/run" "$dir/run-build"
+: >"$dir/log/excluded.txt"
 list_cases | LC_ALL=C sort | while read -r n f; do
-    case "run/$n" in *"$only"*) head -n 2 "$f" | tr -d '\r' | grep -qx '// os: windows' || echo "$n $f" ;; esac
+    case "run/$n" in
+        "$excluded"*) case "run/$n" in *"$only"*) echo "run/$n" >>"$dir/log/excluded.txt" ;; esac ;;
+        *"$only"*) head -n 2 "$f" | tr -d '\r' | grep -qx '// os: windows' || echo "$n $f" ;;
+    esac
 done >"$selected"
 env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
     xargs -n 2 -P 4 bash "$root/scripts/hardening/differential.sh" --case "$dir" <"$selected"
@@ -123,7 +131,9 @@ awk -F'\t' '$2 == "build" { print $1 }' "$dir/records.tsv" >"$dir/log/unbuilt.tx
 unbuilt=$(wc -l <"$dir/log/unbuilt.txt" | tr -d ' ')
 unchecked=$(wc -l <"$dir/log/unchecked.txt" | tr -d ' ')
 echo "filc: golden $gp passed, $gf failed; findings $findings; did not build $unbuilt; fibers unchecked $unchecked"
-sed -nE "s/^(failed|timed out) /  golden \1 /p" "$dir/log/golden.txt"
+echo "filc: excluded $(wc -l <"$dir/log/excluded.txt" | tr -d ' ') (extern C asm labels, see the header)"
+grep -v " $excluded" "$dir/log/golden.txt" | sed -nE "s/^(failed|timed out) /  golden \1 /p"
+sed 's/^/  excluded /' "$dir/log/excluded.txt"
 sed 's/^/  finding /' "$dir/log/findings.txt"
 sed 's/^/  unbuilt /' "$dir/log/unbuilt.txt"
 sed 's/^/  unchecked /' "$dir/log/unchecked.txt"

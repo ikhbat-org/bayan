@@ -1,0 +1,6 @@
+error BYN1083: `#:io` is not an `Io` choice; write `evented` or `blocking`
+
+  1 │ #:io
+    │ ^^^^ not an `Io` choice
+    │
+  help: write `#:io evented` or `#:io blocking`

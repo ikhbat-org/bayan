@@ -1,4 +1,4 @@
-// `T(x)` is a checked conversion; `T.tryFrom(x)` gives `null` when the value does not fit.
+// `T(x)` is a checked conversion; `T.tryFrom(x)` gives `null` when the value does not fit or has a fraction.
 let big: i64 = 300
 let small: i64 = 7
 let neg: i64 = -1

@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 8
+#define BYN_RUNTIME_VERSION 11
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -74,7 +74,7 @@ static inline BYN_NORETURN BYN_COLD void bayan_trap_scalar(const char* file, int
 
 /* ── Panic handlers ──────────────────────────────────────────────────────── */
 
-/* What a `defer panicking` handler and `Panic.onPanic` receive. The message stays valid until the process aborts. */
+/* What a `defer panicking` handler and `Panic.handler` receive. The message stays valid until the process aborts. */
 typedef struct byn_panic_info {
     byn_str message;
 } byn_panic_info;
@@ -98,7 +98,7 @@ typedef struct byn_panic_handler {
 #endif
 
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
-/* Set by `Panic.onPanic = f;`, the first statement of `main`; runs after the handlers and before the trace. */
+/* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
 /* Null unless an instrumented build sets it; runs once, just before a panic aborts. */
 extern void (*byn_cov_flush)(void);
@@ -113,7 +113,7 @@ static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h-
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
- * (byn_kill_all_children), then runs `Panic.onPanic`, prints the trace and aborts. */
+ * (byn_kill_all_children), then runs `Panic.handler`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
@@ -300,8 +300,76 @@ struct byn_alloc {
 extern byn_alloc byn_general;
 /* `context.allocator`; set by `context (allocator: …)`. */
 extern byn_alloc* byn_context;
-/* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. */
+/* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
+ * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
+ * leaks under it. */
 void byn_release(byn_alloc* from, void* p);
+/* An `Owned<T>` box (callbacks task 2): size bytes copied from v into a block of `from`, behind a header that records
+ * `from`, so byn_owned_release frees with that allocator whatever `context.allocator` is then (spec §16.1 rule 9). */
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from);
+/* Frees an `Owned<T>` box with the allocator recorded in it (an arena's block stays until its reset); NULL does
+ * nothing. */
+void byn_owned_release(void* p);
+
+/* ── Stored callbacks: the registry (§18.1 rules 6, 10, 12–14, 20) ───────── */
+
+/* A key is a slot index in the high bits and the slot's generation in the low bits: 32 + 32 on a 64-bit target, 16 + 16
+ * on a 32-bit one, or when a build defines BYN_CB_NARROW_KEYS to test the 16 + 16 layout on a 64-bit host. The generation
+ * starts at 1, so no key is null. */
+#if defined(BYN_CB_NARROW_KEYS) || SIZE_MAX <= 0xFFFFFFFFu
+#define BYN_CB_KEY_BITS 16
+#else
+#define BYN_CB_KEY_BITS 32
+#endif
+/* A slot whose generation reaches this value is retired: the value is never issued, so the slot is never reused. */
+#define BYN_CB_GEN_MAX (((uint64_t)1 << BYN_CB_KEY_BITS) - 1)
+/* Slots in the one registry. They are static, so they never move and never come from context.allocator. */
+#ifndef BYN_CB_CAP
+#define BYN_CB_CAP 4096
+#endif
+
+typedef enum byn_cb_state {
+    BYN_CB_FREE,
+    BYN_CB_LIVE,
+    BYN_CB_CLOSING,   /* its Registration is being dropped; C may still call */
+    BYN_CB_TOMBSTONE, /* a OnceKey whose handler is dropped, waiting for C's one call */
+    BYN_CB_DRAINING,  /* released at depth above 0; the handler lives until the outermost return */
+    BYN_CB_RETIRED,   /* generation reached BYN_CB_GEN_MAX; never reused */
+} byn_cb_state;
+
+/* What a reserve hands to the registry: the handler object, its vtable drop, and the allocator that made it (freed with
+ * that allocator after the drop). `permanent` marks a handler that lives as long as the program (rule 20). */
+typedef struct byn_cb_handler {
+    void* ptr;
+    void (*drop)(void* ptr);
+    byn_alloc* alloc;
+    bool permanent;
+} byn_cb_handler;
+
+/* Moves a handler into a free slot and returns its key. Panics `callback registry full` when no slot is free. */
+void* byn_cb_reserve(byn_cb_handler h, const char* file, int line);
+/* Release (rule 10): a stale key does nothing. Otherwise the generation advances; at depth 0 the handler is dropped and
+ * freed, above 0 the slot becomes draining. */
+void byn_cb_release(void* key);
+/* Dropping a Registration (rule 9): live → closing. False when the key is stale or the slot is not live. */
+bool byn_cb_begin_close(void* key);
+/* Rule 9, OnceKey without a cancel: drops the handler and makes the slot a tombstone. At depth above 0 the call in
+ * progress is the last one (rule 11), so this is a release that waits for the return. */
+bool byn_cb_tombstone(void* key);
+/* Callbacks.call (rule 13). True: run *handler, then call byn_cb_exit with the same key. False: return the else value.
+ * Panics name `file`:`line`. `ref_this` is a method that takes `ref this`. */
+bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, int line);
+void byn_cb_exit(void* key);
+/* Rule 20: at exit and on abort. Closes the registry (every later enter returns its else value) and runs no unregister and
+ * no handler. Debug builds report each live or closing slot that is not permanent as `callback leak: reserved at F:L`,
+ * and each tombstone as `callback tombstone: reserved at F:L`, both on stderr. */
+void byn_cb_close_at_exit(void);
+
+byn_cb_state byn_cb_state_of(void* key);
+int64_t byn_cb_depth_of(void* key);
+/* The slot a key names, and the generation that slot holds now (0 when the key names no slot). */
+uint64_t byn_cb_index_of(void* key);
+uint64_t byn_cb_generation_of(void* key);
 
 typedef struct byn_arena byn_arena;
 byn_arena* byn_arena_new(void);
@@ -358,10 +426,12 @@ byn_str byn_path_combine(byn_str a, byn_str b, byn_alloc* to);
    last rooted part restarts the result. */
 byn_str byn_path_combine_span(const byn_str* p, int64_t n, byn_alloc* to);
 /* `Path.fullPath(p)`: .NET `Path.GetFullPath(p)` on this OS, copied into `to`; a relative path is made full against the working
-   directory. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`. */
+   directory. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`; for a relative path, also
+   when the working directory cannot be read or (POSIX) is not valid UTF-8. */
 byn_str byn_path_full_path(byn_str p, byn_alloc* to, const char* file, int line);
 /* `Path.relative(from, to)`: .NET `Path.GetRelativePath(from, to)` on this OS, copied into `to`; both paths are made full against
-   the working directory first. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`. */
+   the working directory first. Panics on an empty path or one with a NUL byte, where .NET throws `ArgumentException`, and as
+   byn_path_full_path on the working directory. */
 byn_str byn_path_relative(byn_str from, byn_str path, byn_alloc* to, const char* file, int line);
 
 /* Makes room for `need` elements: grows *ptr (capacity *cap) through alloc. */
@@ -464,8 +534,9 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc);
 uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc);
 /* `Io.stdin.readAll`: the same bytes as text; `BYN_IO_INVALID_UTF8` if they are not UTF-8. */
 uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc);
-/* `Io.stdin.read(to:)`: one read of at most `len` bytes from standard input into `ptr`, bytes as-is, after flushing
- * stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
+/* No Bayan code calls this (`Io.stdin.read(to:)` is byn_io_stdin_read below); kept for the runtime C tests
+ * (io-read-some.c, stdin-read.c, stdin-read-win.c). One read of at most `len` bytes from standard input into `ptr`,
+ * bytes as-is, after flushing stdout; blocks until at least one byte is available. Writes the count to `*got` (may be NULL): 0 at end of input or
  * when `len` is 0. Returns 0 or an `IoError` code. */
 uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got);
 /* Spec 027 T104, R11: the suspending stdin reads. Every stdin read, these and the three above, drains one shared
@@ -613,9 +684,36 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
         if (v != v) return 0; \
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_f2ic_##N(double v, const char* f, int l) { \
+        if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
         return (T)v; }
 
 BYN_INT_TYPES(BYN_DEF_ARITH)
+
+/* Spec §18: a conversion into a C integer type (`c_long(n)`) checks the range the C type has on this target; C types
+   take no arithmetic (BYN2883), so only the casts. `char`'s signedness is the target's. */
+#define BYN_DEF_CCAST(N, T, S) \
+    static inline T byn_cast_##N##_i(int64_t v, const char* f, int l) { \
+        T r = (T)v; if (BYN_UNLIKELY((int64_t)r != v || (r < (T)1) != (v < 1))) bayan_trap_range(f, l); return r; } \
+    static inline T byn_cast_##N##_u(uint64_t v, const char* f, int l) { \
+        T r = (T)v; if (BYN_UNLIKELY((uint64_t)r != v || r < (T)0)) bayan_trap_range(f, l); return r; } \
+    static inline T byn_f2i_##N(double v) { \
+        if (v != v) return 0; \
+        if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+        if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_f2ic_##N(double v, const char* f, int l) { \
+        if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
+        return (T)v; }
+
+#define BYN_C_INT_TYPES(X) \
+    X(c_char, char, ((char)-1 < 0)) X(c_schar, signed char, 1) X(c_uchar, unsigned char, 0) \
+    X(c_short, short, 1) X(c_ushort, unsigned short, 0) X(c_int, int, 1) X(c_uint, unsigned int, 0) \
+    X(c_long, long, 1) X(c_ulong, unsigned long, 0) X(c_longlong, long long, 1) X(c_ulonglong, unsigned long long, 0) \
+    X(c_size, size_t, 0)
+
+BYN_C_INT_TYPES(BYN_DEF_CCAST)
 
 /* `Env.get`: .NET `Environment.GetEnvironmentVariable`, the value copied into `*out` as .NET decodes it: each lone invalid byte, and each well-formed sequence cut short, as one U+FFFD.
    False, where .NET returns null, when the variable is not set. */
@@ -624,7 +722,8 @@ bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to);
 /* `Fs.fileExists`: .NET `File.Exists`; false for a directory, a missing entry, an empty path, a path with a NUL, and a path ending in a separator. */
 bool byn_fs_file_exists(byn_str path);
 
-/* `Io.remove`: as .NET `File.Delete`: a missing file is not an error, a directory is `permissionDenied`; a missing directory is `notFound`. */
+/* `Io.remove`: as .NET `File.Delete`: a missing file is not an error, a directory is `permissionDenied`; a missing directory is `notFound`.
+   On a read-only file system (POSIX EROFS) a path that does not exist is not an error, its parent missing or not. */
 uint32_t byn_io_remove(byn_str path);
 
 /* `Io.createDirectory`: as .NET `Directory.CreateDirectory`: missing parents are made, an existing directory is not an error, an existing file (or a file as a parent) is. */
@@ -684,7 +783,7 @@ bool byn_rt_flock_holds_on(int64_t f_type);
 
 /* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
 
-/* A fiber: its own 1 MiB stack, run by switching to it from the thread or another fiber of the same thread. On
+/* A fiber: its own 1 MiB stack (main's: the thread's stack size, byn_fiber_main_stack), run by switching to it from the thread or another fiber of the same thread. On
  * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
  * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
  * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
@@ -697,6 +796,11 @@ typedef void byn_fiber_fn(void* arg);
 /* A fiber that runs fn(arg) when first switched to; the calling fiber (or the thread) is its creator. When fn
  * returns the fiber is done and control goes back to the creator. */
 byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg);
+/* byn_fiber_create with a stack of `size` bytes; only 1 MiB stacks go to the cache. */
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size);
+/* The thread-stack size main's fiber gets: the RLIMIT_STACK soft limit (on Windows the image's stack reserve) when
+ * finite and above 1 MiB, else 8 MiB. */
+size_t byn_fiber_main_stack(void);
 /* Suspends the running fiber (or the thread) and resumes `to`, which must not be done. */
 void byn_fiber_switch(byn_fiber* to);
 /* Suspends the running fiber and resumes its creator. */
@@ -717,6 +821,8 @@ void* byn_fiber_guard(const byn_fiber* f);
 /* Queues a new fiber that runs fn(arg); it runs once byn_sched_run reaches it. When fn returns the fiber finishes
  * and the scheduler destroys it. */
 byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg);
+/* byn_sched_spawn with a byn_fiber_main_stack() stack, for the program's `main`. */
+byn_fiber* byn_sched_spawn_main(byn_fiber_fn* fn, void* arg);
 /* Puts the running fiber at the back of the ready queue and runs the next one. Returns 0, or BYN_STATUS_CANCELED
  * when a cancel is pending (then without parking). Panics outside a scheduled fiber. */
 uint32_t byn_sched_yield(void);
@@ -1087,6 +1193,10 @@ void byn_channel_share(byn_channel* ch);
  * waits, with nothing sent; BYN_STATUS_CANCELED, nothing sent, when a cancel is pending on entry or wakes it. A send
  * that must park outside a scheduled fiber panics. */
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code);
+/* Sender.trySend (callbacks rule 22): copies item_size bytes from item into a slot and sets *queued when one is free
+ * and no sender is parked; otherwise returns 0 with *queued false (the channel is full). Returns closed_code when the
+ * receiver is gone. Never parks and checks no cancel, so it runs outside a fiber too; wakes a parked receiver. */
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued);
 /* Receiver.receive: copies the oldest item into item and sets *got, parking while the channel is empty and a sender
  * lives. With the channel empty and every sender dropped it returns 0 with *got false (the `null`). Returns
  * BYN_STATUS_CANCELED (*got false, nothing taken) when a cancel is pending on entry or wakes it. */
@@ -1101,6 +1211,25 @@ int64_t byn_channel_count(const byn_channel* ch);
 /* `Rt.Internal.processId`: this process's id. */
 int64_t byn_rt_process_id(void);
 
+/* Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017). A Bayān process's depth: `s` (the inherited
+   `BAYAN_INTERRUPT_DEPTH`) read as ASCII digits only, leading zeros allowed, clamped to 0–6; NULL, empty or anything not a
+   plain run of digits is 0. */
+int byn_rt_interrupt_depth_of(const char* s);
+/* This process's depth, read from `BAYAN_INTERRUPT_DEPTH` once (at the first call; the runtime never sets it). Every child
+   the runtime starts gets min(depth + 1, 6) in that variable, over an inherited value or one given in `env:`. Off Windows,
+   a process that receives SIGINT, SIGTERM, SIGHUP or SIGQUIT while it has listed groups (timed children, `runGroup`
+   children) forwards the signal to each (SIGTERM to a `runGroup` group), waits until each leader is reaped and its group
+   empty, sends SIGKILL after max(150 ms, 1500 ms - 250 ms x depth) (none at depth 6) or at once on a second signal, polls
+   at most 100 ms more, then exits by the signal. An inherited ignore stays: no handler for an ignored signal. */
+int byn_rt_interrupt_depth(void);
+/* The groups listed for forwarding now (0 on Windows); for the runtime's tests. */
+int byn_rt_interrupt_groups(void);
+/* `Rt.Internal.runGroup`: `program` with `args`, as `Io.run` with no named argument, except that off Windows the child leads
+   a process group of its own, listed for forwarding (SIGTERM on an interrupt). Its streams are captured and dropped. True with
+   `*code` (may be NULL) set to its exit code; false when it did not start, the wait failed, a signal ended it or its output
+   was not UTF-8 (`Io.run`'s `invalidUtf8`: the code is not kept). */
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code);
+
 /* The index of the test block this process runs (`main` sets it under `--test <index>` when the program calls `Test.tempDir`),
    else -1. */
 extern int64_t byn_test_index;
@@ -1109,5 +1238,24 @@ extern int64_t byn_test_index;
    `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
+
+/* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
+
+/* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
+   entry or field per line) and their source text: a header naming the sides (R12), the R17 note when a side is over
+   128 KiB, at most 40 diff lines (unchanged lines as `  x`, removed `- x`, added `+ x`, a run of unchanged lines left
+   out as `  …`) and `… N more lines`; lines escaped (R14), a caret or column under two single-line sides (R15). Each
+   line starts with PowerAssert's indent; no trailing newline. Empty (len 0) when the printed sides have no line that
+   differs and neither was cut. The bytes are from malloc: free them with byn_assert_diff_free. */
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label);
+void byn_assert_diff_free(byn_str diff);
+/* A failed `assert a == b` whose sides qualify (R11, decided at compile time by type): panics with `message` (the
+   power-assert text) and, when either side's one-line view (`left_view`, `right_view`: the string itself, or a struct's
+   debug view) has more than one line or is over 80 columns, the diff of `left` and `right` (the sides one field per
+   line) under it. A string side is passed as its own view (the same bytes): its `\` is escaped as byn_assert_diff
+   escapes it; a struct's view and lines are debug text, whose `\` is escaped already, so it is not escaped again. The
+   message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
+BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                                      byn_str left_label, byn_str right_label, const char* file, int line);
 
 #endif

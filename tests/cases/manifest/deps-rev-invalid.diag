@@ -1,0 +1,5 @@
+error BYN3102: `deps.rev` must be a tag name or a full commit sha (40 or 64 hex digits), e.g.
+`"v0.4.0"`
+
+  4 │     deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v0.4..1" }],
+    │                                                            ^^^^^^^^^

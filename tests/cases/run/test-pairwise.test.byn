@@ -1,0 +1,15 @@
+enum Currency {
+    usd
+    eur
+    gbp
+}
+
+@pairwise
+test "parses across currencies" (Currency c, bool negative, bool fractional) {
+    assert(c != .gbp || !negative)
+}
+
+@pairwise
+test "one flag" (bool on) {
+    assert(on || !on)
+}

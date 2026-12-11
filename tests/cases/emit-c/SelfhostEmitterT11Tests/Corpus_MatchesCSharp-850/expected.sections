@@ -1,6 +1,6 @@
 == helpers
 bynh_own_main__Node static bynt_main__Node* bynh_own_main__Node(bynt_main__Node v) | static bynt_main__Node* bynh_own_main__Node(bynt_main__Node v) {
-    return (bynt_main__Node*)byn_copy_bytes(&v, (int64_t)sizeof v, byn_context);
+    return (bynt_main__Node*)byn_owned_new(&v, (int64_t)sizeof v, byn_context);
 }
 bynh_eq_main__Node static bool bynh_eq_main__Node(bynt_main__Node a, bynt_main__Node b) | static bool bynh_eq_main__Node(bynt_main__Node a, bynt_main__Node b) {
     return (a.item == b.item)

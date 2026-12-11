@@ -1,0 +1,9 @@
+// Spec §18.1 rule 4: a callback crosses as a C function pointer by value. `out` or `ref` on it would pass a pointer to
+// one, so BYN2888 at the declaration.
+extern c {
+    void takeOut(out (c_int) -> void cb)
+    void takeRef(ref (c_int) -> void cb)
+}
+
+void main() {
+}

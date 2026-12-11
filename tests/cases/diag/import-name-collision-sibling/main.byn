@@ -1,0 +1,5 @@
+import ui
+
+void main() {
+    ui.run()
+}

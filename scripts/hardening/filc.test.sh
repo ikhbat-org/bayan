@@ -10,7 +10,7 @@ check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1));
 
 cat >"$tmp/driver" <<'F'
 #!/bin/sh
-if [ "$1" = test ]; then echo "passed run/fake"; exit 0; fi
+if [ "$1" = test ]; then echo "passed run/fake"; echo "failed run/extern-c-abs"; exit 0; fi
 # build --mode <m> -o <out> <src>
 out=$5; src=$6
 case "${src##*/}" in
@@ -49,6 +49,11 @@ out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/fi
 [ $rc = 3 ]; check "a case expecting 134 that stopped at the fiber stub exits 3, not through the abort exemption" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-pass 2>&1); rc=$?
 [ $rc = 0 ]; check "filc.sh exits 0 when every case built and none is a finding" $?
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/extern-c- 2>&1); rc=$?
+grep -qx '  excluded run/extern-c-abs' <<<"$out"; check "an extern C case is named as excluded" $?
+grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "an excluded case's golden result is not counted" $?
+grep -q 'golden failed run/extern-c-abs\|unbuilt run/extern-c-\|finding run/extern-c-' <<<"$out"; [ $? != 0 ]
+check "an excluded case is neither a golden failure, unbuilt nor a finding" $?
 
 # --compiler: a fake Fil-C clang writes a fake stage 0 whose behaviour $FAKE picks.
 cat >"$tmp/filc-cc" <<'F'

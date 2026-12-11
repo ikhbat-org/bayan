@@ -1,0 +1,18 @@
+// Spec §18: an extern call, an extern constant read, `bitcast` and a span's `.pointer` need `unsafe because "…"`
+// (BYN8007); a lambda written outside the block is outside it too.
+extern c {
+    c_int abs(c_int x)
+    c_int kFoo
+}
+
+void main() {
+    let a = abs(c_int(4))
+    let k = kFoo
+    let bits = bitcast<u64>(1.5)
+    let xs = [1, 2, 3]
+    let p = xs.span.pointer
+    let f: c_int -> c_int = x => abs(x)
+    unsafe because "the lambda is called here, but written outside" {
+        let _ = f(c_int(1))
+    }
+}

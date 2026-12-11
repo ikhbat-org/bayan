@@ -1,0 +1,18 @@
+@nightly
+void helper() {
+}
+
+@nightly("x")
+test "nightly with arguments" {
+    assert(true)
+}
+
+@pairwise(2)
+test "pairwise with arguments" (bool b) {
+    assert(b || !b)
+}
+
+@pairwise
+struct Point {
+    i32 x
+}

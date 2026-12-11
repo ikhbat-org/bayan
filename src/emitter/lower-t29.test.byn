@@ -1148,3 +1148,13 @@ test "emitter t29: a generator passed by value is copied before a later argument
     assert emitted.contains("    t3 = l2_h;\n")
     assert emitted.contains("byn_main__remaining__main__0Seq__after(t3, byn_main__0Seq__after__moveNext(&l2_h))")
 }
+
+test "emitter t29: an extern constant is declared in C without `const`, bound by its asm label" {
+    // Spec §18: the library may write it (`optind` after `getopt`), so C must not treat it as read-only.
+    let emitted = t29Emit("extern c {\n    c_int optind\n}\n\nvoid main() {\n    unsafe because \"t\" {\n        print($\"{i64(optind)}\")\n    }\n}\n")
+    var decls = StrBuf()
+    for line in emitted.lines {
+        decls.append($"{line}\n") if line.contains("__optind __asm__")
+    }
+    assert decls.finish() == "extern int byn_main__optind __asm__(BYN_CSYM(\"optind\"));\n"
+}

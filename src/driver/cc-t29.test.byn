@@ -118,3 +118,83 @@ test "driver t29: ZigOrCc reports a runtime object it cannot write" {
     assert failed.rejected && !failed.succeeded && failed.errors.startsWith("C compiler failed (exit 1):\n")
     deleteWorkDir(dir)
 }
+
+test "driver t29: ccIsRelative refuses a relative path with a directory part and nothing else" {
+    for word in ["scripts/hardening/cc-wrap.sh", "./cc", "../cc"] {
+        assert ccIsRelative(boundList([word]), for: null)
+    }
+    assert !ccIsRelative(boundList(["/abs/cc"]), for: null)
+    assert !ccIsRelative(boundList(["clang"]), for: null)
+    assert !ccIsRelative(boundList(["zig", "cc"]), for: null)
+    assert !ccIsRelative(boundList(["cc", "-Ifoo/bar"]), for: null)
+    assert !ccIsRelative(boundList([]), for: null)
+}
+
+test "driver t29: ccIsRelative on a Windows target also refuses a backslash and a drive-relative path" {
+    assert ccIsRelative(boundList(["a\\b"]), for: "windows-x64")
+    assert ccIsRelative(boundList(["C:cc.exe"]), for: "windows-x64")
+    assert !ccIsRelative(boundList(["C:\\x\\cc.exe"]), for: "windows-x64")
+}
+
+test "driver t29: ccRelativeMessage names BAYAN_CC and the value" {
+    t29Same(
+        ccRelativeMessage(boundList(["./cc", "-O2"])),
+        as: "BAYAN_CC is a relative path (`./cc -O2`); give an absolute path or a command name found on PATH",
+    )
+}
+
+test "driver t29: ccPathCandidate makes a file found through a relative PATH entry absolute" {
+    for dir in [".", "bin"] {
+        let found = ccPathCandidate(dir, for: "cc", by: Target.os)
+        assert Path.isRooted(found)
+        assert found == Path.fullPath(Path.combine(dir, "cc"))
+    }
+    t29Same(ccPathCandidate("/usr/bin", for: "cc", by: Target.os), as: Path.combine("/usr/bin", "cc"))
+}
+
+test "driver t29: ccPathCandidate on Windows treats a drive-relative entry as relative and a drive path as rooted" {
+    t29Same(ccPathCandidate("C:\\bin", for: "cc.exe", by: "windows"), as: Path.combine("C:\\bin", "cc.exe"))
+    // `C:bin` is relative to the drive's working directory: it goes through `Path.fullPath`, as a relative entry does
+    t29Same(ccPathCandidate("C:bin", for: "cc.exe", by: "windows"), as: Path.fullPath(Path.combine("C:bin", "cc.exe")))
+    assert ccPathCandidate("C:bin", for: "cc.exe", by: "windows") != Path.combine("C:bin", "cc.exe")
+}
+
+test "driver t29: ZigOrCc passes the @link libraries and refuses a framework off macOS" {
+    var z = ZigOrCc {}
+    let dir = t29CcDir("link")
+    let off = targetHost() == "linux-x64" ? "linux-arm64" : "linux-x64"
+    let framework = z.compile(dir, from: "/* t29 */\n/* bayan-link-framework: AppKit */\n", to: Path.combine(dir, "a"), by: "safe", for: off)
+    t29Same(framework.errors, as: $"`@link(framework: \"AppKit\")` needs a macOS target; this build is for {off}")
+    // a library no system has: the link fails only if `-lbayan_t29_missing` reached the compiler
+    goldenWrite(dir, for: "main.byn", as: "@link(\"bayan_t29_missing\")\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n")
+    var c = semantics.fromPath(Path.combine(dir, "main.byn"), by: T5CompilationOptions {}, wholeDirectory: false)
+    let linked = z.compile(dir, from: t5EmitC(ref c, by: "safe"), to: Path.combine(dir, "linked"), by: "safe", for: null)
+    assert linked.rejected && linked.errors.contains("bayan_t29_missing")
+    deleteWorkDir(dir)
+}
+
+string t29Joined(List<string> items) uses alloc {
+    var text = ""
+    for item in items {
+        text = $"{text}{item} "
+    }
+    return text
+}
+
+test "driver t29: t9LinkArguments keeps an @os link only for that target OS, and a dropped framework is not refused" {
+    let src = "/* t29 */\n/* bayan-link@linux: m */\n/* bayan-link-framework@macos: AppKit */\n/* bayan-link: z */\n"
+    t29Same(t29Joined(t9LinkArguments(src, for: "linux-x64")), as: "-lm -lz ")
+    t29Same(t29Joined(t9LinkArguments(src, for: "macos-arm64")), as: "-framework AppKit -lz ")
+    t29Same(t29Joined(t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64")), as: "")
+    t29Same(t9FrameworkRefusal(t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64"), for: "linux-x64"), as: "")
+    assert t9FrameworkRefusal(t9LinkArguments("/* t29 */\n/* bayan-link-framework: AppKit */\n", for: "linux-x64"), for: "linux-x64") != ""
+}
+
+test "driver t29: @link with os: is emitted as a bayan-link@<os> line" {
+    let dir = t29CcDir("linkos")
+    goldenWrite(dir, for: "main.byn", as: "@link(\"m\", os: .linux)\n@link(framework: \"AppKit\", os: .macos)\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n")
+    var c = semantics.fromPath(Path.combine(dir, "main.byn"), by: T5CompilationOptions {}, wholeDirectory: false)
+    let emitted = t5EmitC(ref c, by: "safe")
+    assert emitted.contains("/* bayan-link@linux: m */\n/* bayan-link-framework@macos: AppKit */\n")
+    deleteWorkDir(dir)
+}

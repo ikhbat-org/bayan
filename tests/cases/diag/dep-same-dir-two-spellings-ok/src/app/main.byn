@@ -1,0 +1,4 @@
+import lawh.kit.ui
+
+let b = Button { label: "ok" }
+let _ = ui.width(b)

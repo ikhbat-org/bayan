@@ -26,6 +26,8 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
             return $"byn_str_eq({a}, {b})" if semantics.isString(t)
             return $"({a} == {b})"
         case .enumType: return $"({a} == {b})"
+        // Spec §18: two pointers of one type compare by address.
+        case .pointer: return $"({a} == {b})"
         // A unit compares as its storage integer (spec 028 D-OQ1).
         case .unitType: return $"({a} == {b})"
         case .builtin:

@@ -1,1 +1,6 @@
 == tests/cases/diag/number-agreement-forms
+438..449 globalStatement
+438..449 exprStmt
+438..449 callExpr
+444..448 literalExpr string
+438..449 callExpr

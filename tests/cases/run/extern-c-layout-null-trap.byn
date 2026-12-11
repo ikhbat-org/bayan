@@ -1,0 +1,17 @@
+// os: unix
+// Spec §18 (Q1341): a C NULL read from a plain `cstr` (or `T*`) field of a `@cLayout` struct traps in every build mode.
+@cLayout
+struct Label {
+    cstr text
+}
+
+extern c {
+    @cName("getenv")
+    Label labelOf(cstr name)
+}
+
+unsafe because "getenv of an unset variable returns NULL" {
+    let unset = labelOf(c"BAYAN_EXTERN_C_LAYOUT_NULL_UNSET")
+    let text = unset.text
+    print("not reached")
+}

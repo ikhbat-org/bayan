@@ -35,7 +35,7 @@ job bar | grep -q 'GIT_CONFIG_KEY_0=http[.]\$GITHUB_SERVER_URL/[.]extraheader' |
 [ "$(grep -o 'http[^ "]*extraheader' <<< "$code" | grep -vc '^http[.]\$GITHUB_SERVER_URL/[.]extraheader$' || true)" = 0 ] || fail "an extraheader key in the workflow is not URL-scoped"
 step bar "Commit the bar rows" | grep -qx '          GH_TOKEN: ${{ github.token }}' || fail "the Commit the bar rows step has no GH_TOKEN of its own"
 grep -qE 'GIT_CONFIG_KEY_\$n=http[.]\$GITHUB_SERVER_URL/[.]extraheader' "$bar" || fail "result-cache-bar.sh does not set the URL-scoped extraheader itself"
-grep -qE '^[^#]*gh pr create --base "\$branch" --head "\$pr"' "$bar" || fail "result-cache-bar.sh does not open a PR against the branch"
+grep -qE '^[^#]*gh pr create ([^#]* )?--base "\$branch" --head "\$pr"' "$bar" || fail "result-cache-bar.sh does not open a PR against the branch"
 step bar "Checkout dev" | grep -q 'origin "\$TESTED"$' && step bar "Checkout dev" | grep -qx '          TESTED: ${{ needs.gate.outputs.sha }}' || fail "the bar job's checkout is not the tested commit the gate named"
 ! step bar "Checkout dev" | grep -q 'fetch.* dev$' || fail "the bar job's checkout is dev's tip, so result-cache-bar.sh runs from it"
 grep -qE '^lists=scripts/selfhost/result-cache.tsv$' "$bar" || fail "result-cache-bar.sh does not name result-cache.tsv"

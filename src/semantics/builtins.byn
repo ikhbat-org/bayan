@@ -690,6 +690,18 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Rt.Internal.processId",
     )
+    // `runGroup` (spec 029 T6): `Io.run` with no named argument whose child leads a process group of its own, listed for the
+    // runtime's interrupt forwarding (SIGTERM to the group); its streams are dropped. The exit code, or null when it did not start,
+    // the wait failed, a signal ended it or its output was not UTF-8. Windows runs it as `Io.run` does.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "runGroup",
+        as: .rtInternalRunGroup,
+        to: internOptional(ref c, by: prim(.i32)),
+        from: t9Two("program", as: prim(.string), for: "args", to: roStrings),
+        at: "Rt.Internal.runGroup",
+    )
     // `Test.tempDir()` (spec 029 R7): the running test block's own directory, `tmp/test-<runid>-<n>/`, created on the first call.
     let _ = t9Make(
         ref c,
@@ -882,6 +894,15 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                         case "send": return T9Member {
                             kind: .senderSend,
                             returns: prim(.void),
+                            parameterName: "value",
+                            parameter: item,
+                            refThis: true,
+                            channelFails: true,
+                        }
+                        // Callbacks rule 22: never parks; the value comes back when the channel is full.
+                        case "trySend": return T9Member {
+                            kind: .senderTrySend,
+                            returns: internOptional(ref c, by: item),
                             parameterName: "value",
                             parameter: item,
                             refThis: true,
@@ -1381,6 +1402,7 @@ FuncId findRtInternal(ref Ctx c, for string name) {
         case "lockFile": return t9Function(ref c, for: "Rt.Internal.lockFile")
         case "tryLockFile": return t9Function(ref c, for: "Rt.Internal.tryLockFile")
         case "processId": return t9Function(ref c, for: "Rt.Internal.processId")
+        case "runGroup": return t9Function(ref c, for: "Rt.Internal.runGroup")
     }
     return -1
 }
@@ -1498,6 +1520,10 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
             switch name {
                 case "length": return t9Property(.spanLength, as: prim(.i64))
                 case "isEmpty": return t9Property(.spanIsEmpty, as: prim(.bool))
+                // Spec §18 (Lawh item 9): a read-only span gives `readonly T*`; BYN8007 outside `unsafe` (express2.byn).
+                case "pointer":
+                    let element = c.spanTypes[i].element
+                    return t9Property(.spanPointer, as: internPointer(ref c, by: element, readOnly: c.spanTypes[i].readOnly))
             }
         case .list:
             switch name {
@@ -1566,7 +1592,9 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                 case "err": return t9Property(.resultError, as: c.resultTypes[i].error)
             }
         case .owned:
-            return t9Property(.ownedValue, as: c.ownedTypes[i]) if name == "value"
+            // Callbacks task 2: an `Owned<dyn I>` has no `.value`: the `dyn I` it gives is the box itself, unowned and
+            // untracked, so a copy of it outlived the box (a use after free once the owner was reassigned).
+            return t9Property(.ownedValue, as: c.ownedTypes[i]) if name == "value" && !isOwnedDyn(ref c, for: type)
         case .enumType:
             switch name {
                 case "name": return t9Property(.enumName, as: prim(.string))

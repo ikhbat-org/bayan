@@ -1,4 +1,5 @@
-// A float converts when it truncates into range; 0 marks null. Each pair is the bound and the next float past it.
+// A float converts when it is whole and in range; 0 marks null. Each pair is the bound and the next float past it; the
+// last pair has a fraction, so it is null though it truncates into range (revision 0024 item 5).
 let minI64: f64 = -9223372036854775808.0
 let belowI64: f64 = -9223372036854777856.0
 let maxI64: f64 = 9223372036854774784.0
