@@ -151,6 +151,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-11 tempdir fix LOW: src/driver/test-tempdir.test.byn the new absolute-BAYAN_SCRATCH_DIR test's name says the failed block's directory is "reported", which the test does not assert.
 - src/driver/deps-t29.test.byn:43 `depT29Git` fails on a machine whose global `core.hooksPath` refuses commits to `main` (the fixture repo's default branch); pass `-c core.hooksPath=/dev/null` with the other `-c` settings.
 - runtime/tests interrupt.c failed once (`exit 1`) in 4 wp1 WSL runs on 2026-12-11 while a full suite loaded the box; 3 later runs clean. Timing-sensitive under load; look for a fixed wait.
+- Runtime object cache (ccc `feat/rt-object-cache`, 2026-12-11): `t9Build` already caches `bayan-rt.o`; only `style/` and `cli/` cases with their own `BAYAN_CACHE` recompile it (~104 per golden run, ≤3–4 CPU-min). Option: a `BAYAN_RT_CACHE_DIR` read by `t9Runtime()` shared by those cases, after checking which expect a cold runtime compile. Re-rank Neon rows 2/D1 (`docs/handoffs/2026-12-11-2317-neon-ci-speed.md`) from CI-runner measurements.
+- Measure the per-process `cc --version` identity probe on the CI runners (691 per `run/` pass on Linux; zig and Windows untimed).
 
 ## Later
 
