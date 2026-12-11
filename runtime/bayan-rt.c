@@ -5767,10 +5767,18 @@ void byn_test_temp_dir(byn_str* out, byn_alloc* alloc) {
     bool digits = n > 0 && n <= 32;
     for (size_t i = 0; digits && i < n; i++) digits = id[i] >= '0' && id[i] <= '9';
     if (!digits || byn_test_index < 0) byn_panic("Test.tempDir() runs only in a test block of a `bayan test` run", NULL, 0);
-    char path[80];
-    int len = snprintf(path, sizeof path, "tmp/test-%s-%lld/", id, (long long)byn_test_index);
+    /* Under $BAYAN_SCRATCH_DIR/bayan-scratch when it is set, absolute and not empty (as `scratchOf`), else tmp/. */
+    const char* scratch = getenv("BAYAN_SCRATCH_DIR");
+    size_t sn = scratch ? strlen(scratch) : 0;
+    bool use = sn > 0 && byn_path_is_rooted((byn_str){(const uint8_t*)scratch, (int64_t)sn});
+    size_t cap = (use ? sn : 0) + 80;
+    char* path = (char*)malloc(cap);
+    if (!path) byn_panic("out of memory", NULL, 0);
+    int len = use ? snprintf(path, cap, "%s%sbayan-scratch/test-%s-%lld/", scratch, byn_path_sep((uint8_t)scratch[sn - 1]) ? "" : "/", id, (long long)byn_test_index)
+                  : snprintf(path, cap, "tmp/test-%s-%lld/", id, (long long)byn_test_index);
     if (byn_io_create_directory((byn_str){(const uint8_t*)path, len}) != 0) byn_panic("Test.tempDir(): cannot create the directory", NULL, 0);
     *out = byn_str_copy((byn_str){(const uint8_t*)path, len}, alloc);
+    free(path);
 }
 
 static void byn_bytes_add(byn_bytes* b, const void* p, int64_t n) {
