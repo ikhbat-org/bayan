@@ -1,13 +1,12 @@
-// `Target.os` and `Target.arch` are compile-time strings naming the host; the output does not depend on which host.
-let oses = ["linux", "macos", "windows"]
-let arches = ["x64", "arm64"]
+// `Target.os` and `Target.arch` are cases of the builtin enums `Os` and `Arch` naming the host (spec 031 R19, R20);
+// the output does not depend on which host.
 var osKnown = false
-for name in oses {
-    if Target.os == name { osKnown = true }
+for os in Os.values {
+    if Target.os == os { osKnown = true }
 }
 var archKnown = false
-for name in arches {
-    if Target.arch == name { archKnown = true }
+for arch in Arch.values {
+    if Target.arch == arch { archKnown = true }
 }
 print($"os known: {osKnown}")
 print($"arch known: {archKnown}")

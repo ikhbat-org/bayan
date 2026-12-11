@@ -11,7 +11,7 @@ i32 main(ReadOnlySpan<string> args) {
     return serve() if args.length > 0 && args[0] == "serve"
     let exe = Env.get("BAYAN_EXE") ?? ""
     let self = args.length > 0 ? args[0] : ""
-    let server = Path.combine(Path.directoryName(self) ?? ".", Target.os == "windows" ? "server.exe" : "server")
+    let server = Path.combine(Path.directoryName(self) ?? ".", Target.os is .windows ? "server.exe" : "server")
     let built = Io.run(exe, args: ["build", self, "-o", server]) catch {
         print("client: build failed to start")
         return 1
