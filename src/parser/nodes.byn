@@ -533,6 +533,7 @@ public struct TestDecl {
     public Stmt        body
     public bool        isProperty = false
     public bool        isFuzz     = false
+    public i64         keywordStart = 0
     public string?     doc = null
     public List<AttributeSyntax> attributes = []
 }

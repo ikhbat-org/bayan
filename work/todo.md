@@ -2141,3 +2141,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 53092ffc..70451348d9): `~` on a C integer type (`c_ulong`) is no longer constant-folded (src/emitter/fold.byn:34, src/semantics/express.byn:753).
 - LOW (review 53092ffc..70451348d9): `isUnsignedInteger` does not count the unsigned C types (src/semantics/express3.byn:162).
 - LOW (review 53092ffc..70451348d9): `_Alignof` is emitted for a void or incomplete pointee (src/emitter/builtin.byn:41).
+- LOW (review feat/test-features-property, 2026-12-11): `byn_property_print` prints bool as 0/1 (runtime/bayan-rt.c ~5427).
+- LOW (review feat/test-features-property, 2026-12-11): property/fuzz child cases run with no timeout (`byn_io_run_impl(..., -1 ...)`), so an infinite loop hangs the block.
+- LOW (review feat/test-features-property, 2026-12-11): `byn_fuzz_bytes` buffer is never freed (check docs/memory-leaks.md).

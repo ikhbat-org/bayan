@@ -786,8 +786,19 @@ public string call(
             let raw = $"byn_property_arg({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
             return $"({raw} != 0)" if type == semantics.prim(.bool)
             if semantics.kindOf(type) == .structType {
-                let value = c.fields[c.structs[type & 0xFFFFFFFF].fields[0]].type
-                return $"(({cType(ref cc, from: ref c, for: type)}){{({cType(ref cc, from: ref c, for: value)}){raw}}})"
+                var layers = List<i64>()
+                var inner = type
+                while semantics.kindOf(inner) == .structType {
+                    layers.append(inner)
+                    inner = c.fields[c.structs[inner & 0xFFFFFFFF].fields[0]].type
+                }
+                var wrapped = $"({cType(ref cc, from: ref c, for: inner)}){raw}"
+                var li = layers.length - 1
+                while li >= 0 {
+                    wrapped = $"({cType(ref cc, from: ref c, for: layers[li])}){{{wrapped}}}"
+                    li -= 1
+                }
+                return wrapped
             }
             return $"(({cType(ref cc, from: ref c, for: type)}){raw})"
         // §20 `fuzz`: the input being run, copied as `Test.tempDir()` is.

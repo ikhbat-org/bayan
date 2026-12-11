@@ -1869,7 +1869,7 @@ void t11CheckAttributeList(
                     ref c,
                     for: .propertyParameter,
                     from: file,
-                    at: TextSpan { start: t.value.span.start, length: 8 },
+                    at: TextSpan { start: t.value.keywordStart, length: 8 },
                     by: ("this property takes no parameters", "", "", "", ""),
                     help: "give the property the parameters to generate, or write it as a `test`",
                 )
@@ -1878,7 +1878,7 @@ void t11CheckAttributeList(
                     ref c,
                     for: .fuzzParameter,
                     from: file,
-                    at: TextSpan { start: t.value.span.start, length: 4 },
+                    at: TextSpan { start: t.value.keywordStart, length: 4 },
                     by: ("this one takes no parameters", "", "", "", ""),
                     help: "give the `fuzz` test one `string` parameter to take each input",
                 )
