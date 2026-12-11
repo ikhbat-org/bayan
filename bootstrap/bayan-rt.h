@@ -1309,6 +1309,51 @@ extern int64_t byn_test_index;
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
+/* ── Property tests (spec §20) ───────────────────────────────────────────── */
+
+/* `--property <index> <value>…`: the program runs one case of the property at test index `index`, its parameters the `n` decimal
+   `values` (byn_property_arg); `main` then runs the block as under `--test <index>`. Panics on a value that is not a decimal i64. */
+void byn_property_case(int n, const char* const* values);
+/* Whether this process runs one case (`--property`), so the block's body runs instead of its generated cases. */
+bool byn_property_replaying(void);
+/* The value of parameter `index` of the case being run; panics when there is none. */
+int64_t byn_property_arg(int64_t index);
+/* Runs the generated cases of the property at test index `index` with `n` parameters, parameter k from lo[k] through hi[k] and named
+   names[k], each case a child of this program (`<self> --property <index> <value>…`, its output dropped), and returns true when
+   every case passes. The cases are the same every run: first every parameter at its origin (0, or the bound nearest it), then at
+   its lowest, then at its highest value, then BYN_PROPERTY_CASES - 3 drawn from a generator seeded by the FNV-1a hash of `title`,
+   case k within 2^(k-3) of the origin until that covers the bounds. A case fails when its child exits other than 0 or is ended by
+   a signal. On the first failure the case is shrunk: each parameter in turn, and again until none moves, takes the value closest
+   to its origin that still fails (at most BYN_PROPERTY_SHRINKS more runs). Then it prints which case failed and the smallest
+   failing case, keeps that case as the one to run, and returns false: `main` runs the block's body on it, so the block fails with
+   that case's own output. Panics when a child cannot be started. */
+#define BYN_PROPERTY_CASES 100
+#define BYN_PROPERTY_SHRINKS 1000
+bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64_t* hi, const char* const* names, const char* title);
+/* After the block's body ran on the smallest failing case without failing (a flaky property): prints so and returns true, which
+   fails the block; false otherwise. */
+bool byn_property_rerun_passed(void);
+
+/* `--fuzz <index> <file>`: the program runs one input of the `fuzz` test at test index `index`, read from `path` (byn_fuzz_input);
+   `main` then runs the block as under `--test <index>`. Panics when the file cannot be read or is not UTF-8. */
+void byn_fuzz_case(const char* path);
+/* The input being run; panics when there is none. The bytes live until the process ends. */
+byn_str byn_fuzz_input(void);
+/* Runs the generated inputs of the `fuzz` test at test index `index`, each a child of this program (`<self> --fuzz <index> <file>`,
+   its output dropped), and returns true when every input passes. Each input is written to `<dir>fuzz-input` before its child
+   starts, `<dir>` the block's `Test.tempDir()` directory (`tmp/test-<run id>-<index>/`) in a `bayan test` run, else
+   `tmp/fuzz-<pid>/`. The inputs are the same every run: the empty string, then BYN_FUZZ_INPUTS - 1 UTF-8 strings drawn from a
+   generator seeded by the FNV-1a hash of `title`, input k at most min(256, 1 + k / 2) code points of ASCII, the separators and
+   escapes of common formats, NUL and other controls, and two-, three- and four-byte code points. An input fails when its child
+   exits other than 0 or is ended by a signal. The first failing input is kept as `<dir>fuzz-first`, then minimized: runs of
+   code points are removed, halves first, while it still fails (at most BYN_FUZZ_RUNS more runs), and the result is kept as
+   `<dir>fuzz-smallest`. Then it prints both, escaped, keeps the smallest as the input to run, and returns false: `main` runs the
+   block's body on it, so the block fails with that input's own output. Panics when a child cannot be started or an input
+   cannot be written. */
+#define BYN_FUZZ_INPUTS 500
+#define BYN_FUZZ_RUNS 1000
+bool byn_fuzz_check(int64_t index, const char* title);
+
 /* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
 
 /* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
