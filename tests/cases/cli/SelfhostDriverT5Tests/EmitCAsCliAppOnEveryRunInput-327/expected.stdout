@@ -22,8 +22,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -56,17 +57,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_str byn_main__describe(bynt_span_u8 p_bytes);
 byn_err byn_main__main(void);
@@ -110,14 +115,14 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
     {
         int64_t detail = 0;
         t1 = (byn_err){ .code = bynh_utf8_decode(p_bytes, &t2, &detail) };
-        if (t1.code == UINT32_C(12)) t1.p.e12.at = (int64_t)detail;
+        if (t1.code == UINT32_C(14)) t1.p.e14.at = (int64_t)detail;
     }
 #line 4 "utf8-decode.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
 #line 4 "utf8-decode.byn"
         t3 = t1;
 #line 5 "utf8-decode.byn"
-        if (((t3.code == ((uint32_t)12)) && ((l5_at = t3.p.e12.at), true))) {
+        if (((t3.code == ((uint32_t)14)) && ((l5_at = t3.p.e14.at), true))) {
 #line 5 "utf8-decode.byn"
             t6 = byn_strbuf_grow(byn_context);
 #line 5 "utf8-decode.byn"
@@ -166,7 +171,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
 #line 9 "utf8-decode.byn"
     return byn_strbuf_str(t10);
 }
-#line 170 "main.c"
+#line 175 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr2_u8 l0_hi = {0};
@@ -202,14 +207,14 @@ byn_err byn_main__main(void) {
     {
         int64_t detail = 0;
         t5 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l3_lone.v, 3}), &t6, &detail) };
-        if (t5.code == UINT32_C(12)) t5.p.e12.at = (int64_t)detail;
+        if (t5.code == UINT32_C(14)) t5.p.e14.at = (int64_t)detail;
     }
 #line 21 "utf8-decode.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
 #line 21 "utf8-decode.byn"
         t7 = t5;
 #line 22 "utf8-decode.byn"
-        if (((t7.code == ((uint32_t)12)) && ((l9_e = t7), true))) {
+        if (((t7.code == ((uint32_t)14)) && ((l9_e = t7), true))) {
 #line 22 "utf8-decode.byn"
             t10 = byn_strbuf_grow(byn_context);
 #line 22 "utf8-decode.byn"
@@ -218,7 +223,7 @@ byn_err byn_main__main(void) {
                 w->file = byn_file_0;
                 w->line = 22;
                 byn_w_str(w, BYN_STR("whole value: at ", 16));
-                byn_w_i64(w, (int64_t)(l9_e.p.e12.at));
+                byn_w_i64(w, (int64_t)(l9_e.p.e14.at));
             }
 #line 22 "utf8-decode.byn"
             t8 = byn_strbuf_str(t10);
@@ -239,7 +244,7 @@ byn_err byn_main__main(void) {
     {
         int64_t detail = 0;
         t11 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l0_hi.v, 2}), &t12, &detail) };
-        if (t11.code == UINT32_C(12)) t11.p.e12.at = (int64_t)detail;
+        if (t11.code == UINT32_C(14)) t11.p.e14.at = (int64_t)detail;
     }
 #line 25 "utf8-decode.byn"
     if ((!(t11.code == ((uint32_t)0)))) {
@@ -250,7 +255,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), t12);
     return (byn_err){0};
 }
-#line 254 "main.c"
+#line 259 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

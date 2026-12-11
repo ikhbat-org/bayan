@@ -1,0 +1,6 @@
+Package {
+    name: "local/midad",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/core", path: "pkgs/core" }],
+}

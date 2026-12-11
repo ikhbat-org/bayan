@@ -1,7 +1,7 @@
 ---
 id: L048
 title: Eval references pass
-status: enacted
+status: retired
 enacted: 2026-11-18
 release: unscheduled
 sources: spec 025 R8, R29
@@ -20,3 +20,6 @@ A task id and the first of the four results its reference does not get, with the
 
 ## Proof notes
 Mutation: indented one line of evals/llm/tasks/small-001-zakat-due/reference/solution.byn by two more spaces; L048 failed 39 passed, 1 failed: `FAIL L048: small-001-zakat-due: reference scores four true (got '0 true true true false "pass"')`, then `small-001-zakat-due: formatStable false reference/solution.byn` and `would format .../solution.byn`.
+
+## History
+retired 2026-12-07: the content check (every seed reference scores four true) already runs in ci.yml smoke (scripts/ci/llm-eval-smoke.sh) and llm-eval-nightly.yml; not a behavioural law

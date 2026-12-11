@@ -1,11 +1,11 @@
 # Self-hosted mutate: free each mutant's re-bind (arena per rebind)
 
-Status: done (bd3421b6).
+Status: done (82c446bb).
 Release: 0.3.0
 Sources: Q29, Q31
 
 ## Context
-The vm2 shard slot died from an OOM kill (VM journal: `shard-cab40762-2.service: Failed with result 'oom-kill'`, process `program` at 4,433,536 kB). The process was the `SelfhostDefaultT10Tests.SitesJsonMatchesTheCSharpOnEveryRunInput` harness running self-hosted `mutate` over all 333 `tests/cases/run` inputs.
+The vm2 shard slot died from an OOM kill (VM journal: `shard-37dde5e5-2.service: Failed with result 'oom-kill'`, process `program` at 4,433,536 kB). The process was the `SelfhostDefaultT10Tests.SitesJsonMatchesTheCSharpOnEveryRunInput` harness running self-hosted `mutate` over all 333 `tests/cases/run` inputs.
 
 Measured on mb1 with the cached harness:
 

@@ -3,7 +3,8 @@
 # dropped row with no reason, also with the 8th column memberdata set, case count below the test count (alone, and with an
 # EXPORT.tsv reason whose leading count names too few tests), frozen row in csharp-internals,
 # a flat-case target naming a missing case or none, a golden folder's exported <Class>/ subfolder counted as
-# a case, a nightly row whose script is missing or not in laws-nightly.yml), and the skip without EXPORT.tsv.
+# a case, a nightly row whose script is missing or not in laws-nightly.yml), and the skip without EXPORT.tsv; with no C# tree (a)
+# says it is skipped, and a compound disposition row is named as not counted.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
@@ -29,6 +30,12 @@ good
 expect "clean, no export" 0 "skip case counts: no tests/cases/EXPORT.tsv"
 grep -q "inventory-check: ok" <<<"$out" || fail "clean: no ok: $out"
 
+! grep -q 'skip (a)' <<<"$out" || fail "clean: (a) skipped with a C# tree: $out"
+# no C# tree (spec 019b): (a) says it is skipped; a compound disposition is named, not passed silently
+rm -rf "$t/csharp" "$t/src"; printf 'ZetaTests\tz\tcli\t2\tgolden + cli\ttests/cases/cli\tr\n' >> "$t/tests/inventory-019.tsv"
+expect "no C# tree" 0 "skip (a) classes without a row: no csharp/tests or src/tests"
+grep -q 'skip rows with a compound disposition, not counted: ZetaTests (golden + cli)$' <<<"$out" || fail "the compound row is not named: $out"
+good
 printf 'public class DeltaTests { [Theory] public void A() {} }\n' > "$t/src/tests/DeltaTests.cs"
 expect "class with no row" 1 "class DeltaTests has no row"
 good

@@ -1,0 +1,23 @@
+// Spec 027 R9, R14 (T89): the channel holds at most `capacity` items: a fast producer parks once 2 items wait, so it
+// is never more than 2 items ahead of a slow consumer.
+void produce(move Sender<string> sink, by i64 n) fails ChannelError {
+    for i in 0..n {
+        try sink.send($"item {i}")
+        print($"sent {i}")
+    }
+}
+
+void main() fails ChannelError {
+    let ends = Channel<string>.open(capacity: 2)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn produce(move tx, by: 6)
+                Fiber.sleep(for: 5ms)
+                while let item = rx.receive() {
+                    print($"got {item}")
+                    Fiber.sleep(for: 1ms)
+                }
+            }
+    }
+}

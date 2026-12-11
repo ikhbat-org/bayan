@@ -3,10 +3,12 @@
 # copy passes in every mode; an altered .stdout of the copy fails mutate and coverage naming the case; a stand-in driver that
 # drops `build --coverage` fails coverage on the missing counter file, naming the case; a case expecting exit 137 (SIGKILL) passes
 # coverage with no counter file; a stand-in driver whose `--emit-c` adds
-# `byn_own` fails ownership naming the case; a stand-in driver whose `--emit-c` adds a call to an unlisted function fails libc
-# naming the case; a hanging program and a hanging driver are killed at their limits, failing the case as timed out; libc with no --limit runs the corpus check, which the three cases alone fail; bound runs the golden runner
+# `byn_own` fails ownership naming the case, one adding `byn_owned_new` passes; a <dir>/main.byn case with a package.byn naming
+# `bayan` passes coverage, mutate and ownership; a stand-in driver whose `--emit-c` adds a call to an unlisted function fails libc
+# naming the case; an .exitcode of 0 passes; a CRLF expected file passes and a lone CR fails; a second run is refused while one
+# holds the lock; a hanging program and a hanging driver (its child too) are killed at their limits, failing the case as timed out; libc with no --limit runs the corpus check, which the three cases alone fail; bound runs the golden runner
 # bound block through a stand-in driver over the full tree with a 5 hour timeout and fails on a failed or pending block; an
-# unknown mode is a usage error.
+# unknown mode is a usage error; bound alone needs no tests/cases/run.
 # BAYAN_EXE: the self-hosted driver; unset, bootstrap/bayan.c is built with cc into tmp/. bash 3.2, no dotnet.
 set -euo pipefail
 
@@ -43,6 +45,24 @@ grep -qx 'nightly-modes: FAIL coverage run/arithmetic.byn: BAYAN_COVERAGE unset:
   || fail "the altered case was not named under coverage" "$(cat "$tmp/out")"
 grep -q '^nightly-modes: coverage 2 ok, 1 failed' "$tmp/out" || fail "the coverage counts did not show the failure" "$(cat "$tmp/out")"
 cp "$root/tests/cases/run/arithmetic.stdout" "$tmp/cases/run/"
+# an .exitcode file saying 0 is a pass, as no file is
+echo 0 > "$tmp/cases/run/arithmetic.exitcode"
+[ "$(run "$bayan" --mode mutate --only arithmetic)" = pass ] || fail "an .exitcode of 0 failed" "$(cat "$tmp/out")"
+rm "$tmp/cases/run/arithmetic.exitcode"
+# a lone CR in the expected stdout is compared, only CRLF counts as LF
+cp "$tmp/cases/run/arithmetic.stdout" "$tmp/arith.stdout"
+LC_ALL=C sed $'1s/$/\r/' "$tmp/arith.stdout" > "$tmp/cases/run/arithmetic.stdout"
+[ "$(run "$bayan" --mode mutate --only arithmetic)" = pass ] || fail "a CRLF expected file failed" "$(cat "$tmp/out")"
+LC_ALL=C sed $'1s/^/\r/' "$tmp/arith.stdout" > "$tmp/cases/run/arithmetic.stdout"
+[ "$(run "$bayan" --mode mutate --only arithmetic)" = fail ] || fail "a lone CR in the expected file was dropped" "$(cat "$tmp/out")"
+cp "$tmp/arith.stdout" "$tmp/cases/run/arithmetic.stdout"
+# a second run while one holds the lock is refused; a lock whose owner is gone is taken over
+mkdir -p "$tmp/repo/tmp/nightly-modes.lock"; echo $$ > "$tmp/repo/tmp/nightly-modes.lock/pid"
+[ "$(run "$bayan" --mode mutate --only arithmetic)" = fail ] && grep -q 'another run (pid '$$') holds' "$tmp/out" \
+  || fail "a run while another holds the lock was not refused" "$(cat "$tmp/out")"
+sh -c 'echo $$' > "$tmp/repo/tmp/nightly-modes.lock/pid"
+[ "$(run "$bayan" --mode mutate --only arithmetic)" = pass ] || fail "a stale lock was not taken over" "$(cat "$tmp/out")"
+[ ! -e "$tmp/repo/tmp/nightly-modes.lock" ] || fail "the lock is left after a run"
 
 # a stand-in driver: the real one, with `build --coverage` built as a plain build, so its program writes no counter file
 printf '#!/usr/bin/env bash\nif [ "${1:-}" = build ]; then a=(); for x in "$@"; do [ "$x" = --coverage ] || a+=("$x"); done; set -- "${a[@]}"; fi\nexec "%s" "$@"\n' "$bayan" > "$tmp/stand-in"
@@ -63,6 +83,14 @@ chmod +x "$tmp/stand-in"
 [ "$(run "$tmp/stand-in" --mode ownership --only arithmetic)" = fail ] || fail "byn_own in the C passed" "$(cat "$tmp/out")"
 grep -qx 'nightly-modes: FAIL ownership run/arithmetic.byn: --mode safe: the C holds byn_own' "$tmp/out" \
   || fail "the case whose C holds byn_own was not named" "$(cat "$tmp/out")"
+# the Owned<T> box (`byn_owned_new`, `byn_owned_release`) is in the C of every mode and is not the checker
+printf '#!/usr/bin/env bash\n"%s" "$@"; s=$?\n[ "${1:-} ${2:-}" != "build --emit-c" ] || echo "void* byn_owned_new(void);"\nexit $s\n' "$bayan" > "$tmp/stand-in"
+[ "$(run "$tmp/stand-in" --mode ownership --only arithmetic)" = pass ] || fail "byn_owned_new in the C failed ownership" "$(cat "$tmp/out")"
+
+# a <dir>/main.byn case whose package.byn names the package `bayan` builds as that package (run/rt-internal-run-group)
+mkdir -p "$tmp/pkg/run"; cp -R "$root/tests/cases/run/rt-internal-run-group" "$tmp/pkg/run/"
+BAYAN_EXE=$bayan bash "$tmp/repo/scripts/ci/nightly-modes.sh" --cases "$tmp/pkg/run" --mode coverage --mode mutate --mode ownership > "$tmp/out" 2>&1 \
+  || fail "a <dir>/main.byn case with a package.byn failed" "$(cat "$tmp/out")"
 
 # a stand-in driver: the real one, with a call to a function 011-c-inventory.md does not list added to `build --emit-c`
 printf '#!/usr/bin/env bash\n"%s" "$@"; s=$?\n[ "${1:-} ${2:-}" != "build --emit-c" ] || printf "    zzz_seeded(0);\\n"\nexit $s\n' "$bayan" > "$tmp/stand-in"
@@ -82,7 +110,7 @@ grep -q '^nightly-modes: libc 3 ok, 0 failed' "$tmp/out" || fail "a case failed 
 cat > "$tmp/stand-in" <<'STUB'
 #!/usr/bin/env bash
 [ "${1:-}" = build ] || exit 2
-[ -z "${HANG_DRIVER:-}" ] || exec sleep 30
+[ -z "${HANG_DRIVER:-}" ] || { sleep 30 & echo $! > "$HANG_DRIVER"; wait; exit 0; }
 p=""; for x in "$@"; do [ "$p" != -o ] || o=$x; p=$x; done
 printf '#!/bin/sh\nexec sleep 30\n' > "$o"; chmod +x "$o"
 STUB
@@ -90,9 +118,12 @@ chmod +x "$tmp/stand-in"
 [ "$(BAYAN_TEST_TIME_SCALE=0.01 run "$tmp/stand-in" --mode mutate --only arithmetic)" = fail ] || fail "a hanging program passed" "$(cat "$tmp/out")"
 grep -qx 'nightly-modes: FAIL mutate run/arithmetic.byn: prog timed out after 2 s' "$tmp/out" \
   || fail "the case whose program hangs was not named" "$(cat "$tmp/out")"
-[ "$(HANG_DRIVER=1 BAYAN_CC_TIMEOUT_S=2 run "$tmp/stand-in" --mode coverage --only arithmetic)" = fail ] || fail "a hanging driver passed" "$(cat "$tmp/out")"
+[ "$(HANG_DRIVER="$tmp/child" BAYAN_CC_TIMEOUT_S=2 run "$tmp/stand-in" --mode coverage --only arithmetic)" = fail ] || fail "a hanging driver passed" "$(cat "$tmp/out")"
 grep -qx "nightly-modes: FAIL coverage run/arithmetic.byn: the driver's \`build\` timed out after 2 s" "$tmp/out" \
   || fail "the case whose driver hangs was not named" "$(cat "$tmp/out")"
+sleep 1; case $(ps -o stat= -p "$(cat "$tmp/child")" 2>/dev/null) in  # gone, or a zombie no init has reaped yet
+  (''|Z*) ;; (*) kill "$(cat "$tmp/child")"; fail "the timed-out driver's child outlived it" ;;
+esac
 
 # bound: a stand-in driver logs its environment and arguments and reports what BOUND_SAYS says
 cat > "$tmp/stand-in" <<'STUB'
@@ -116,6 +147,10 @@ grep -qx 'nightly-modes: bound: full tree: runner 9000 KB, largest worker 9100 K
 grep -q '^nightly-modes: FAIL bound: exit 3: ' "$tmp/out" && grep -qx 'nightly-modes: bound failed' "$tmp/out" || fail "the failed bound was not named" "$(cat "$tmp/out")"
 [ "$(bound pending)" = fail ] || fail "a pending bound passed" "$(cat "$tmp/out")"
 grep -qx 'nightly-modes: FAIL bound: the block reported pending' "$tmp/out" || fail "the pending bound was not named" "$(cat "$tmp/out")"
+# bound alone needs no case directory: from a checkout with no tests/cases/run it runs, with no cd error
+BOUND_SAYS=pass BOUND_LOG="$tmp/bound-args" BAYAN_EXE="$tmp/stand-in" bash "$tmp/repo/scripts/ci/nightly-modes.sh" --mode bound > "$tmp/out" 2>&1 \
+  || fail "bound alone without tests/cases/run failed" "$(cat "$tmp/out")"
+! grep -q 'cd:\|No such file' "$tmp/out" || fail "bound alone printed a cd error" "$(cat "$tmp/out")"
 
 [ "$(run "$bayan" --mode bad)" = fail ] && grep -q "unknown mode 'bad'" "$tmp/out" || fail "an unknown mode was not a usage error" "$(cat "$tmp/out")"
 echo "nightly-modes.test: ok"

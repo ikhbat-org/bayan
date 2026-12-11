@@ -1,0 +1,75 @@
+import semantics
+import lexer
+
+// T29: fiber.byn's `t68Writable` and `t68OwnArena` on a bound program (w1a-fix4: a channel or sender keeps a child in the
+// parent's memory, since `send` copies the item shallowly into memory the parent reads).
+
+type FbOptions = semantics.CompilationOptions
+
+Ctx fbCompile(string source) {
+    var bytes = List<u8>()
+    for b in source.bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create("fb.byn", from: move bytes))
+    let options = FbOptions { includeTests: false }
+    return semantics.create(from: move sources, at: Path.fullPath("tmp"), by: in options)
+}
+
+string fbErrors(in Ctx c) {
+    var sb = StrBuf()
+    for d in c.diagnostics {
+        sb.append($"{d.code} {d.span.start} {d.message}\n") if !d.isWarning
+    }
+    return sb.finish()
+}
+
+FuncId fbNamed(in Ctx c, for string name) {
+    var found: FuncId = -1
+    for i in 0..c.functions.length {
+        if c.functions[i].name == name && c.functions[i].body != -1 {
+            found = i
+        }
+    }
+    return found
+}
+
+test "fiber t29: t68Writable is true for a channel and a sender handle and false for a task" {
+    var c = fbCompile("void main() {}\n")
+    assert fbErrors(in c) == ""
+    let text = semantics.prim(.string)
+    let channel = semantics.internHandle(ref c, by: .channel, for: text)
+    let sender = semantics.internHandle(ref c, by: .sender, for: text)
+    let task = semantics.internHandle(ref c, by: .task, for: semantics.prim(.i32))
+    assert t68Writable(ref c, for: channel, at: 0)
+    assert t68Writable(ref c, for: sender, at: 0)
+    assert !t68Writable(ref c, for: task, at: 0)
+}
+
+test "fiber t29: a child with a channel or sender parameter, by value or ref, gets no arena of its own" {
+    let text = """
+        void sendValue(move Sender<string> s) {}
+
+        void sendRef(ref Sender<string> s) {}
+
+        void channelValue(move Channel<string> ch) {}
+
+        void channelRef(ref Channel<string> ch) {}
+
+        void receiveRef(ref Receiver<string> r) {}
+
+        void taskValue(move Task<i32> t) {}
+
+        void main() {}
+        """
+    var c = fbCompile(text)
+    assert fbErrors(in c) == ""
+    var cc = CCtx {}
+    assert !t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "sendValue"))
+    assert !t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "sendRef"))
+    assert !t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "channelValue"))
+    assert !t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "channelRef"))
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "receiveRef"))
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "taskValue"))
+}

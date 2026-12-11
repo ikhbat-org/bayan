@@ -1,0 +1,28 @@
+union error E {
+    bad
+}
+
+i64 parseIt(string s) fails E {
+    fail .bad if s == ""
+    return 1
+}
+
+i64 rename(ref string s) {
+    s = "Bilal"
+    return 1
+}
+
+void greet(string name, by i64 n) {
+    print($"{name} {n}")
+}
+
+void main() {
+    var guest: string = "Aisha"
+    for s in ["", "x"] {
+        greet(guest, by: parseIt(s) catch {
+            let _ = rename(ref guest)
+            continue
+        })
+    }
+    print(guest)
+}

@@ -1,0 +1,15 @@
+i64 inc(ref i64 k) {
+    k = k + 1
+    return 0
+}
+
+void use(ref i64 slot, by i64 z) {
+    slot = slot + 100
+}
+
+void main() {
+    var o: List<i64> = [10, 20]
+    var k: i64 = 0
+    use(ref o[k], by: inc(ref k))
+    print($"{o[0]} {o[1]} {k}")
+}

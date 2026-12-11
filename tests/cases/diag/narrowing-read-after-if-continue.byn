@@ -1,0 +1,58 @@
+interface IClearable {
+    void clear(ref this)
+}
+
+struct Box : IClearable {
+    List<string>? guests
+
+    void clear(ref this) {
+        guests = null
+    }
+}
+
+struct Iter : IEnumerator {
+    type Item = i64
+    List<string>? items
+    i64 left
+
+    bool moveNext(ref this) {
+        return false if left == 0
+        left -= 1
+        items = null
+        return true
+    }
+
+    i64 current => left
+}
+
+void enumerated() {
+    var it = Iter { items: ["a"], left: 1 }
+    if it.items is not null {
+        for i in 0..2 {
+            if i == 0 {
+                for _ in it {}
+                continue
+            }
+            it.items.append("b") // i == 1: the enumerator emptied it.items
+        }
+    }
+}
+
+void borrowed() {
+    var box = Box { guests: ["a"] }
+    if box.guests is not null {
+        for i in 0..2 {
+            if i == 0 {
+                let d: dyn ref IClearable = box
+                d.clear()
+                continue
+            }
+            box.guests.append("b") // i == 1: d cleared box.guests
+        }
+    }
+}
+
+void main() {
+    enumerated()
+    borrowed()
+}

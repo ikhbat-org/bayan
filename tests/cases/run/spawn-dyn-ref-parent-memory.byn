@@ -1,0 +1,37 @@
+// Spec 027 R2 (T68): a child given a writable `dyn ref I` runs in the parent's memory, so the strings it stores
+// through it outlive its arena and survive later children's churn.
+interface IAdd { void add(ref this, string s) uses alloc }
+struct Box : IAdd {
+    List<string> items
+    void add(ref this, string s) { items.append(s) }
+}
+
+void fill(dyn ref IAdd w) {
+    for i in 0..4 {
+        w.add($"value {i} with a long enough payload to live in the arena")
+    }
+}
+
+i64 churn(i64 n) {
+    var total: i64 = 0
+    for i in 0..n {
+        let s = $"churn {i} {i * 7} {i * 13} padding padding padding padding"
+        total += s.length
+    }
+    return total
+}
+
+void main() {
+    var b = Box { items: List<string>() }
+    scope {
+        spawn fill(b)
+    }
+    scope {
+        let c = spawn churn(3000)
+        let d = spawn churn(3000)
+        print($"{c.join() + d.join() > 0}")
+    }
+    for s in b.items {
+        print(s)
+    }
+}

@@ -29,19 +29,31 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var path: string? = null
     var targetArg: string? = null
     var modeArg: string? = null
+    var cpu = "baseline"
     var force = false
     var allowDirty = false
     var json = false
+    var depFlags = List<string>()
+    var unpinned = List<string>()
     let args = t2Rest(kept)
     var i: i64 = 0
     while i < args.length {
         let a = args[i]
-        if a == "--target" && i + 1 < args.length {
+        if a == "--dep" && i + 1 < args.length {
+            i += 1
+            depFlags.append(args[i])
+        } else if a == "--dep-unpinned" && i + 1 < args.length {
+            i += 1
+            unpinned.append(args[i])
+        } else if a == "--target" && i + 1 < args.length {
             i += 1
             targetArg = args[i]
         } else if a == "--mode" && i + 1 < args.length {
             i += 1
             modeArg = args[i]
+        } else if a == "--cpu" && i + 1 < args.length {
+            i += 1
+            cpu = args[i]
         } else if a == "--force" {
             force = true
         } else if a == "--allow-dirty" {
@@ -52,7 +64,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         } else if a.startsWith("-") || path is not null {
             Io.stderr.write($"bayan: unexpected argument `{a}`\n")
             Io.stderr.write(
-                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--force] [--allow-dirty]\n",
+                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--cpu baseline|native] [--force] [--allow-dirty]\n",
             )
             return exitUsage
         } else {
@@ -70,9 +82,19 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         Io.stderr.write($"bayan: unknown mode `{mode}` (expected debug, safe or fast)\n")
         return exitUsage
     }
+    if cpu != "baseline" && cpu != "native" {
+        Io.stderr.write($"bayan: unknown cpu `{cpu}` (expected baseline or native)\n")
+        return exitUsage
+    }
 
     let o = T5Options { path: dir, mode: mode, json: json }
     let symbols = t19Symbols(in d.styleErr)
+    let deps = t5Deps(dir, by: in depFlags, through: in unpinned, for: "dist", as: t5T26(in o), to: in symbols)
+    return deps.exit if deps.exit >= 0
+    if (deps.graph is { } g) {
+        return exitUsage unless distDepsPinned(in g, by: in deps)
+    }
+    t5DepPrint(in deps)
     var reported = List<semantics.T26Reported>()
     var ok = false
     var compiled = t5Compile(
@@ -83,6 +105,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         ascii: d.styleErr.ascii,
         width: d.styleErr.width,
         isTty: d.stderrTty,
+        deps: in deps.graph,
     )
     unless ok {
         return exitFailure
@@ -106,6 +129,16 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         }
     }
     let targets = distResolveTargets(targetArg, by: in distTargets) ?? return exitUsage
+    for t in targets {
+        if cpu == "native" && t != targetHost() {
+            if targetArg is null {
+                Io.stderr.write($"bayan: --cpu native builds for this machine; the manifest's dist.targets lists {t}\n")
+            } else {
+                Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n")
+            }
+            return exitUsage
+        }
+    }
 
     let root = Path.fullPath(compiled.displayRoot)
     let source = distReadSource(root)
@@ -134,7 +167,9 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         root: root,
         version: version,
         mode: mode,
+        cpu: cpu,
         json: json,
+        deps: distDepsRecord(in deps),
     }
     let code = distBuild(
         cSource,
@@ -150,14 +185,17 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     return code
 }
 
-/// What `Run` has settled when it reaches the builds: the package name and its short name, the project root, the version, the mode and `--diagnostics json`.
+/// What `Run` has settled when it reaches the builds: the package name and its short name, the project root, the version, the mode, `--cpu` and `--diagnostics json`.
 struct DistPlan {
     string name
     string program
     string root
     string version
     string mode
+    string cpu = "baseline"
     bool   json
+    /// The `deps` lines of `BUILDINFO.json` (spec §21.4), "" without dependencies.
+    string deps = ""
 }
 
 /// Dist.cs:83-106 from `EmitC` on: the builds into the staging directory, `SHA256SUMS`, `BUILDINFO.json`, the move into place and `latest/`.
@@ -182,7 +220,7 @@ i32 distBuild(
         let output = Path.combine(staging, exe)
         try Io.createDirectory(Path.combine(staging, target))
         var progress = start(in d.styleErr, by: d.stderrTty, through: plan.json, for: "building")
-        let built = t9Build(cSource, by: plan.mode, to: output, for: target, through: ref d)
+        let built = t9Build(cSource, by: plan.mode, to: output, for: target, through: ref d, cpu: plan.cpu)
         done(ref progress)
         unless built.result.succeeded {
             t5ReportToolchain(built.result, by: plan.json, for: symbols)
@@ -207,7 +245,16 @@ i32 distBuild(
     let inputs = hashed
     try Io.writeFile(
         Path.combine(staging, "BUILDINFO.json"),
-        distBuildInfo(plan.name, by: plan.version, for: plan.mode, to: in targets, from: source, through: inputs).bytes,
+        distBuildInfo(
+            plan.name,
+            by: plan.version,
+            for: plan.mode,
+            to: in targets,
+            from: source,
+            through: inputs,
+            cpu: plan.cpu,
+            deps: plan.deps,
+        ).bytes,
     )
     if t5DirectoryExists(versionDir) {
         t3RemoveEntry(versionDir)
@@ -217,13 +264,69 @@ i32 distBuild(
     let latest = try distRefreshLatest(distDir, through: ref copied)
     return exitFailure if copied.over
     Io.stdout.write(
-        $"built {plan.name} {plan.version} ({plan.mode}) for {t5Join(in targets)} in dist/{plan.version}/\n",
+        $"built {plan.name} {plan.version} ({plan.mode}{plan.cpu == "native" ? ", cpu native" : ""}) for {t5Join(in targets)} in dist/{plan.version}/\n",
     )
     // coverage-exempt: Q1153 `RefreshLatest` returns null only when `dist/` holds no semantic-version directory, and the one just published is named by a validated version (Dist.cs:201)
     if latest is not null {
         Io.stdout.write($"dist/latest/ is {latest}\n")
     }
     return exitOk
+}
+
+/// Spec §21.4: `dist` needs a `rev` on every `Dep` of the build, transitive ones included, no `package.local.byn` override of
+/// any of them (a `--dep` for the same name does not lift that), and no skipped `rev` check. False after printing why.
+bool distDepsPinned(in semantics.DepGraph g, by in T5Deps s) uses alloc, console {
+    for e in g.edges {
+        if e.rev is null {
+            Io.stderr.write($"bayan: dist: `{e.name}` has no rev; dist needs every dependency pinned\n")
+            return false
+        }
+    }
+    for o in g.overrides {
+        continue if o.source != "package.local.byn"
+        for e in g.edges {
+            if e.name == o.name {
+                Io.stderr.write($"bayan: dist: `{e.name}` is overridden by package.local.byn; remove the entry\n")
+                return false
+            }
+        }
+    }
+    for n in s.skipped {
+        Io.stderr.write($"bayan: dist: the rev check of `{n}` is skipped (--dep-unpinned or BAYAN_DEPS_UNPINNED)\n")
+        return false
+    }
+    return true
+}
+
+/// The `deps` member of `BUILDINFO.json`: each pinned dependency's `name`, `rev` and resolved `commit`, sorted by name.
+string distDepsRecord(in T5Deps s) uses alloc {
+    if (s.graph is { } g) {
+        return distDepsLines(in g)
+    }
+    return ""
+}
+
+string distDepsLines(in semantics.DepGraph g) uses alloc {
+    return "" if g.packages.length <= 1
+    var names = List<string>()
+    for q in 1..g.packages.length {
+        names.append(g.packages[q].name)
+    }
+    names.sort()
+    var sb = StrBuf()
+    sb.append("  \"deps\": [\n")
+    for i in 0..names.length {
+        for q in 1..g.packages.length {
+            continue if g.packages[q].name != names[i]
+            let rev = t5DepRev(in g, by: names[i])
+            let comma = i + 1 < names.length ? "," : ""
+            sb.append(
+                $"    {{ \"name\": \"{names[i]}\", \"rev\": \"{rev}\", \"commit\": \"{g.packages[q].commit}\" }}{comma}\n",
+            )
+        }
+    }
+    sb.append("  ],\n")
+    return sb.finish()
 }
 
 /// Dist.cs:110 `ResolveTargets`: `--target` (a name, `host` or `all`), else `dist.targets`, else the host. Null after reporting.
@@ -400,7 +503,9 @@ string distBuildInfo(
     for string mode,
     to in List<string> targets,
     from DistSource? source,
-    through string inputs
+    through string inputs,
+    string cpu = "baseline",
+    string deps = ""
 ) uses alloc {
     var sb = StrBuf()
     sb.append("{\n")
@@ -413,6 +518,7 @@ string distBuildInfo(
         sb.append($"    \"{targets[i]}\"{i + 1 < targets.length ? "," : ""}\n")
     }
     sb.append("  ],\n")
+    sb.append($"  \"cpu\": \"{cpu}\",\n")
     if source is not null {
         sb.append("  \"source\": {\n")
         if (source.commit is { } commit) {
@@ -425,6 +531,7 @@ string distBuildInfo(
     } else {
         sb.append("  \"source\": null,\n")
     }
+    sb.append(deps)
     sb.append($"  \"inputs\": \"{inputs}\"\n")
     sb.append("}\n")
     return $"{sb.finish()}"
@@ -502,6 +609,7 @@ void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i
 
 // OutputTests.LatestTakesTheOrdinalFirstOfEqualVersions: among equal versions the ordinal first is `latest`, whatever the
 // file system's directory order: each set created in both orders.
+@serial because "tmp/output, which goldenTest empties when it ends"
 test "dist: latest takes the ordinal first of equal versions" {
     let sets: List<List<string>> = [
         ["1.0.0-rc.2", "1.0.0-rc.2+meta", "1.0.0-rc.2+a"],
@@ -527,6 +635,7 @@ test "dist: latest takes the ordinal first of equal versions" {
 }
 
 // OutputTests.TheInputsHashCoversSourcesOnly.
+@serial because "tmp/output, which goldenTest empties when it ends"
 test "dist: the inputs hash covers sources only" {
     let p = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "dist-inputs")
     deleteWorkDir(p)

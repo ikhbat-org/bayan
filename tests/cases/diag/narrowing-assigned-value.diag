@@ -1,0 +1,29 @@
+error BYN2202: expected `string`, found `Guest`
+
+  16 │     let guest: string = seat.guest
+     │                         ^^^^^^^^^^
+
+error BYN2202: expected `string`, found `i64`
+
+  22 │     let plates: string = seat.plates
+     │                          ^^^^^^^^^^^
+
+error BYN2211: `name` is not a member of `Guest?`; the value may be null
+
+  27 │         seat.guest = find("Bilal")
+     │         -------------------------- assigned here, which ends the narrowing
+     │
+  28 │         print(seat.guest.name)
+     │                          ^^^^
+     │
+  help: check it first: `if let value = seat.guest { … value.name … }`
+
+error BYN2211: `name` is not a member of `Guest?`; the value may be null
+
+  34 │     seat.guest = null
+     │     ----------------- assigned here, which ends the narrowing
+     │
+  35 │     print(seat.guest.name)
+     │                      ^^^^
+     │
+  help: check it first: `if let value = seat.guest { … value.name … }`

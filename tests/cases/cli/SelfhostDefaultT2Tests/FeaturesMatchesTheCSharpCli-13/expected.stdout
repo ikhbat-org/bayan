@@ -169,6 +169,7 @@
     "Utf8TryDecode"
   ],
   "diagnostics": [
+    "BYN2248",
     "BYN2311",
     "BYN5014",
     "BYN5106"

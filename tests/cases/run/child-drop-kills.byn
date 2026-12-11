@@ -1,0 +1,44 @@
+// Law=L061. Spec 027 T117, R10, plan Decision 4: a function that starts a child and returns without `wait()`
+// drops the `Child` at its end: the child is killed and reaped before the caller resumes, so `kill -0` on its pid
+// finds no process. Leaving an inner block drops it the same way.
+string startAndLeave(string name) {
+    let child = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
+        return "start failed"
+    }
+    let output = child.takeStdout() ?? return "no stdout"
+    let pid = output.readLine(max: 32) catch {
+        return "read failed"
+    }
+    if pid is null { return "no pid" }
+    print($"{name}: started")
+    let s: string = pid.trustUnchecked() because "the test's own child"
+    return s
+}
+
+string probe(string pid) {
+    let result = Io.run("sh", args: ["-c", $"kill -0 {pid} 2>/dev/null && echo alive || echo gone"]) catch {
+        return "probe failed"
+    }
+    return result.stdout.trimmed()
+}
+
+void main() {
+    let pid = startAndLeave("returned")
+    print($"after the return: {probe(pid)}")
+    var inner = ""
+    {
+        let child = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
+            print("start failed")
+            return
+        }
+        let output = child.takeStdout() ?? return
+        let line = output.readLine(max: 32) catch {
+            print("read failed")
+            return
+        }
+        if line is null { return }
+        inner = line.trustUnchecked() because "the test's own child"
+        print($"inside the block: {probe(inner)}")
+    }
+    print($"after the block: {probe(inner)}")
+}

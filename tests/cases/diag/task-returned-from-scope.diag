@@ -1,0 +1,20 @@
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `leak` returns
+
+  8 │         return t
+    │                ^ the task borrows its `scope`
+    │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `leakDirect` returns
+
+  14 │         return spawn work(2)
+     │                ^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3002: the `scope` block does not live as long as `held`, which borrows it
+
+  21 │         held = spawn work(3)
+     │                ^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it

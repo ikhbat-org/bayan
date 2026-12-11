@@ -132,8 +132,8 @@ test "parser t29: rare declaration bodies" {
 }
 
 /// The parsed `unit` declaration from `text`, one line per field, then a `[code start+length]` line per
-/// diagnostic; the short form the T4 test compares. `parseUnit` has no `Decl` arm yet (T5), so it is
-/// driven directly.
+/// diagnostic; the short form the T4 test compares. `parseUnit` is driven directly, so only the `unit` declaration
+/// is parsed.
 string t29Unit(string text, Modifiers modifiers = modifierNone) uses alloc {
     var p = t3ParserOf(text)
     let d = parseUnit(ref p, at: p.current().start, by: modifiers)

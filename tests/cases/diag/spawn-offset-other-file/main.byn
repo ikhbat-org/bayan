@@ -1,0 +1,15 @@
+import other
+
+void bump(ref i64 total) {
+    total += 1
+}
+
+void main() {
+    var total: i64 = 0
+    scope {
+        spawn bump(ref total)
+        // padding so the scope body outlasts the other file's use
+        // padding so the scope body outlasts the other file's use
+    }
+    other.mian()
+}

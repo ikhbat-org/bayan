@@ -250,16 +250,16 @@ case tries:2:tryFrom
   result conv(toOptional;local(b):u8@2561+1):opt_u8@2550+13
   temps 0
 case tries:3:tryFrom
-  result cond(binary(logicalAnd;binary(ge;local(d):f64@2589+1;r-2147483648.0:f64@2577+14):bool@2577+14;binary(lt;local(d):f64@2589+1;r2147483648.0:f64@2577+14):bool@2577+14):bool@2577+14;conv(toOptional;conv(numericCast;local(d):f64@2589+1):i64@2577+14):opt_i64@2577+14;default:opt_i64@2577+14):opt_i64@2577+14
+  result cond(binary(logicalAnd;binary(logicalAnd;binary(ge;local(d):f64@2589+1;r-2147483648.0:f64@2577+14):bool@2577+14;binary(lt;local(d):f64@2589+1;r2147483648.0:f64@2577+14):bool@2577+14):bool@2577+14;binary(eq;conv(numericCast;conv(numericCast;local(d):f64@2589+1):i64@2577+14):f64@2577+14;local(d):f64@2589+1):bool@2577+14):bool@2577+14;conv(toOptional;conv(numericCast;local(d):f64@2589+1):i64@2577+14):opt_i64@2577+14;default:opt_i64@2577+14):opt_i64@2577+14
   temps 0
 case tries:4:tryFrom
-  result cond(binary(logicalAnd;binary(gt;local(d):f64@2617+1;r0.-2147483649:f64@2605+14):bool@2605+14;binary(lt;local(d):f64@2617+1;r0.2147483648:f64@2605+14):bool@2605+14):bool@2605+14;conv(toOptional;conv(numericCast;local(d):f64@2617+1):i32@2605+14):opt_i32@2605+14;default:opt_i32@2605+14):opt_i32@2605+14
+  result cond(binary(logicalAnd;binary(logicalAnd;binary(gt;local(d):f64@2617+1;r0.-2147483649:f64@2605+14):bool@2605+14;binary(lt;local(d):f64@2617+1;r0.2147483648:f64@2605+14):bool@2605+14):bool@2605+14;binary(eq;conv(numericCast;conv(numericCast;local(d):f64@2617+1):i32@2605+14):f64@2605+14;local(d):f64@2617+1):bool@2605+14):bool@2605+14;conv(toOptional;conv(numericCast;local(d):f64@2617+1):i32@2605+14):opt_i32@2605+14;default:opt_i32@2605+14):opt_i32@2605+14
   temps 0
 case tries:5:tryFrom
-  result cond(binary(logicalAnd;binary(ge;local(f):f32@2645+1;r0.-2147483648:f32@2633+14):bool@2633+14;binary(lt;local(f):f32@2645+1;r0.2147483648:f32@2633+14):bool@2633+14):bool@2633+14;conv(toOptional;conv(numericCast;local(f):f32@2645+1):i32@2633+14):opt_i32@2633+14;default:opt_i32@2633+14):opt_i32@2633+14
+  result cond(binary(logicalAnd;binary(logicalAnd;binary(ge;local(f):f32@2645+1;r0.-2147483648:f32@2633+14):bool@2633+14;binary(lt;local(f):f32@2645+1;r0.2147483648:f32@2633+14):bool@2633+14):bool@2633+14;binary(eq;conv(numericCast;conv(numericCast;local(f):f32@2645+1):i32@2633+14):f32@2633+14;local(f):f32@2645+1):bool@2633+14):bool@2633+14;conv(toOptional;conv(numericCast;local(f):f32@2645+1):i32@2633+14):opt_i32@2633+14;default:opt_i32@2633+14):opt_i32@2633+14
   temps 0
 case tries:6:tryFrom
-  result cond(binary(logicalAnd;binary(gt;local(d):f64@2673+1;r0.-1:f64@2661+14):bool@2661+14;binary(lt;local(d):f64@2673+1;r4294967296.0:f64@2661+14):bool@2661+14):bool@2661+14;conv(toOptional;conv(numericCast;local(d):f64@2673+1):u64@2661+14):opt_u64@2661+14;default:opt_u64@2661+14):opt_u64@2661+14
+  result cond(binary(logicalAnd;binary(logicalAnd;binary(gt;local(d):f64@2673+1;r0.-1:f64@2661+14):bool@2661+14;binary(lt;local(d):f64@2673+1;r4294967296.0:f64@2661+14):bool@2661+14):bool@2661+14;binary(eq;conv(numericCast;conv(numericCast;local(d):f64@2673+1):u64@2661+14):f64@2661+14;local(d):f64@2673+1):bool@2661+14):bool@2661+14;conv(toOptional;conv(numericCast;local(d):f64@2673+1):u64@2661+14):opt_u64@2661+14;default:opt_u64@2661+14):opt_u64@2661+14
   temps 0
 case tries:7:tryFrom
   result conv(toOptional;conv(numericCast;local(b):u8@2701+1):i64@2689+14):opt_i64@2689+14
@@ -275,7 +275,7 @@ case tries:10:tryFrom
   out assign(local(temp):i64@2786+5;call(id;-;local(k):i64@2789+1;):i64@2786+5)
   temps 1
 case tries:11:tryFrom
-  result cond(binary(logicalAnd;binary(gt;local(f):f32@2818+1;r0.-1:f32@2807+13):bool@2807+13;binary(lt;local(f):f32@2818+1;r0.256:f32@2807+13):bool@2807+13):bool@2807+13;conv(toOptional;conv(numericCast;local(f):f32@2818+1):u8@2807+13):opt_u8@2807+13;default:opt_u8@2807+13):opt_u8@2807+13
+  result cond(binary(logicalAnd;binary(logicalAnd;binary(gt;local(f):f32@2818+1;r0.-1:f32@2807+13):bool@2807+13;binary(lt;local(f):f32@2818+1;r0.256:f32@2807+13):bool@2807+13):bool@2807+13;binary(eq;conv(numericCast;conv(numericCast;local(f):f32@2818+1):u8@2807+13):f32@2807+13;local(f):f32@2818+1):bool@2807+13):bool@2807+13;conv(toOptional;conv(numericCast;local(f):f32@2818+1):u8@2807+13):opt_u8@2807+13;default:opt_u8@2807+13):opt_u8@2807+13
   temps 0
 case tries:12:switch
   result local(temp):i32@2834+29

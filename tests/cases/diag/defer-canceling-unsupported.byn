@@ -1,5 +1,0 @@
-// `defer canceling` is BYN2022 until cancellation lands (spec 027 T43); it is not bound as a panic defer.
-void main() {
-    defer canceling print("canceling ran")
-    panic("boom")
-}

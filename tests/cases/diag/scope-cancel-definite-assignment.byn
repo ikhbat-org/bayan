@@ -1,0 +1,13 @@
+void main() {
+    let source = CancelSource()
+    var plain: i64
+    var cut: i64
+    scope {
+        plain = 1
+    }
+    scope(cancel: source) {
+        cut = 2
+    }
+    print($"{plain}")
+    print($"{cut}")
+}

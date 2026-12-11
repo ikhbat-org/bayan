@@ -1,0 +1,13 @@
+error BYN3003: cannot return a borrow of `buffer`, which is freed when `escapes` returns
+
+  10 │     return chunk
+     │            ^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3003: cannot return a borrow of `buffer`, which is freed when `escapesWithStream` returns
+
+  18 │     return chunk
+     │            ^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

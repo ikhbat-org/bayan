@@ -2,7 +2,7 @@
 # Builds the self-hosted compiler from the bootstrap with no .NET (spec 019 R24, T40).
 #   bash scripts/bootstrap-build.sh [--out DIR]
 # Stage 0: bootstrap/bayan.c + bootstrap/bayan-rt.c with a C compiler ($CC, else cc, else zig cc), the flags of README.md
-#          (the `safe` ones of src/driver/cc.byn); -lshell32 instead of -lm on Windows, as runtime/tests/run.sh.
+#          (the `safe` ones of src/driver/cc.byn, with zig's -mcpu=baseline); -lshell32 instead of -lm on Windows, as runtime/tests/run.sh.
 # Stage 1: stage 0 builds src/driver: `<stage0> build --mode safe --package src -o <stage1> src/driver`, as scripts/test.sh.
 # DIR (default <root>/tmp/bootstrap-build) gets bayan-stage0 and bayan-stage1 (.exe on Windows) and the stage logs. Prints
 # the stage-1 path on success; exit 1 names the failed stage, 2 is a usage error or no C compiler. bash 3.2.
@@ -27,6 +27,9 @@ elif command -v zig >/dev/null 2>&1; then cc=(zig cc)
 elif command -v cc >/dev/null 2>&1; then cc=(cc)
 else echo "bootstrap-build.sh: no C compiler: set CC, or install cc or zig" >&2; exit 2
 fi
+# zig cc tunes for the build machine unless told otherwise; a compiler other machines run must not (Q1322, CI run 47534062117).
+ccname="${cc[0]##*/}"; ccname="$(printf '%s' "${ccname##*\\}" | tr 'A-Z' 'a-z')"
+case "${ccname%.exe}" in (zig) cc+=(-mcpu=baseline) ;; esac
 
 mkdir -p "$out" || exit 2
 s0="$out/bayan-stage0$exe"; s1="$out/bayan-stage1$exe"

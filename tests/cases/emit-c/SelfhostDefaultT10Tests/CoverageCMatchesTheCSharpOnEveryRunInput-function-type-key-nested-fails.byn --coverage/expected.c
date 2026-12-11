@@ -26,8 +26,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
+        struct { int64_t limit; } e13;
         struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -53,18 +54,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
-    BYN_STR("bad", 3),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
+    BYN_STR("bad", 3),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 15) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -132,7 +137,7 @@ int64_t byn_main__g(bynt_fn0_fn0f_i64 p_f) {
 #line 4 "function-type-key-nested-fails.byn"
     return t2;
 }
-#line 136 "main.c"
+#line 141 "main.c"
 
 int64_t byn_main__h(bynt_fn0f_fn0_i64 p_f) {
     bynt_fn0_i64 l0_inner = {0};
@@ -159,7 +164,7 @@ int64_t byn_main__h(bynt_fn0f_fn0_i64 p_f) {
 #line 8 "function-type-key-nested-fails.byn"
     return l1_got.fn(l1_got.env);
 }
-#line 163 "main.c"
+#line 168 "main.c"
 
 void byn_main__main(void) {
 #line 11 "function-type-key-nested-fails.byn"
@@ -183,21 +188,21 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 187 "main.c"
+#line 192 "main.c"
 
 int64_t byn_main__h__lambda1(void* env) {
     (void)env;
 #line 6 "function-type-key-nested-fails.byn"
     return INT64_C(9);
 }
-#line 194 "main.c"
+#line 199 "main.c"
 
 bynt_fn0f_i64 byn_main__main__lambda1(void* env) {
     (void)env;
 #line 11 "function-type-key-nested-fails.byn"
     return ((bynt_fn0f_i64){byn_main__main__lambda1__lambda1, NULL});
 }
-#line 201 "main.c"
+#line 206 "main.c"
 
 byn_err byn_main__main__lambda1__lambda1(void* env, int64_t* byn_out) {
     (void)env;
@@ -205,7 +210,7 @@ byn_err byn_main__main__lambda1__lambda1(void* env, int64_t* byn_out) {
     *byn_out = INT64_C(1);
     return (byn_err){0};
 }
-#line 209 "main.c"
+#line 214 "main.c"
 
 byn_err byn_main__main__lambda2(void* env, bynt_fn0_i64* byn_out) {
     (void)env;
@@ -213,14 +218,14 @@ byn_err byn_main__main__lambda2(void* env, bynt_fn0_i64* byn_out) {
     *byn_out = ((bynt_fn0_i64){byn_main__main__lambda2__lambda1, NULL});
     return (byn_err){0};
 }
-#line 217 "main.c"
+#line 222 "main.c"
 
 int64_t byn_main__main__lambda2__lambda1(void* env) {
     (void)env;
 #line 12 "function-type-key-nested-fails.byn"
     return INT64_C(2);
 }
-#line 224 "main.c"
+#line 229 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

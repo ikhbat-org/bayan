@@ -1,0 +1,3 @@
+stdout 300000 bytes, stderr 300000 bytes, exit 0
+while the child stays open: one message
+the child was dropped

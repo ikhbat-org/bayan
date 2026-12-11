@@ -508,6 +508,15 @@ warning BYN2311: `v11` is never reassigned; declare it with `let`
       │ 660 │             let v11: List<i64>? = move v7
       │     │             +++
 
+warning BYN2248: `v2` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-2-debug/main.byn:679:18
+
+  677 │     v2 = fresh(7)
+      │     ------------- holds a value from here
+      │
+  679 │         print($"{v2 is null}")
+      │                  ^^
+
 warning BYN2311: `v21` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-2-debug/main.byn:687:13
 
@@ -517,6 +526,15 @@ warning BYN2311: `v21` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 687 │         let v21: List<i64>? = move v8
       │     │         +++
+
+warning BYN2248: `v2` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-2-debug/main.byn:689:14
+
+  677 │     v2 = fresh(7)
+      │     ------------- holds a value from here
+      │
+  689 │     print($"{v2 is null}")
+      │              ^^
 
 warning BYN2311: `v22` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-2-debug/main.byn:690:9
@@ -957,6 +975,18 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
        │ 1205 │     let v7 = Ledger { items: fresh(8) }
        │      │     +++
+
+warning BYN2248: `v5` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-2-debug/main.byn:1214:14
+
+  1210 │     v5 = fresh(1)
+       │     ------------- holds a value from here
+       │
+  1214 │     print($"{v5 is null}")
+       │              ^^
+       │
+  help: `v5` is never set to null; declare it `var v5: List<i64>` (or `let v5: List<i64>`) and drop
+        the check
 
 warning BYN2311: `v9` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-2-debug/main.byn:1215:9

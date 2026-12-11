@@ -1,0 +1,12 @@
+// 027 T43: `defer canceling` is accepted in a function that does not fail.
+void close() { }
+
+void serve() {
+    defer canceling close()
+    defer canceling {
+        close()
+    }
+    close()
+}
+
+serve()

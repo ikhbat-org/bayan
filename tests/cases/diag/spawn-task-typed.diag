@@ -1,0 +1,9 @@
+error BYN2202: expected `string`, found `Task<i32>`
+
+  11 │         let u: string = t
+     │                         ^
+
+error BYN2202: expected `string`, found `i32`
+
+  13 │         let w: string = try v.join()
+     │                         ^^^^^^^^^^^^

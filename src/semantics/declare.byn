@@ -532,6 +532,20 @@ void declareEnumMembers(ref Ctx c, for EnumId e) {
         })
         c.enums[e].members.append(sym)
     }
+    // Q1370: a `static` function or constant named after a member is BYN2006.
+    var statics = List<Location>()
+    for f in c.enums[e].statics {
+        statics.append(loc(c.functions[f].file, at: c.functions[f].nameSpan))
+    }
+    for k in c.enums[e].constants {
+        statics.append(loc(c.consts[k].file, at: c.consts[k].nameSpan))
+    }
+    for s in statics {
+        let existing = findEnumMember(ref c, by: e, for: t12Text(in c, from: s.file, at: s.span))
+        if existing >= 0 {
+            reportDuplicate(ref c, from: s.file, at: s.span, as: loc(file, at: c.enumMembers[existing].nameSpan))
+        }
+    }
     if c.enums[e].members.length == 0 {
         report(
             ref c,
@@ -556,19 +570,18 @@ void declareEnumMembers(ref Ctx c, for EnumId e) {
         access: .publicKeyword,
         isStatic: true,
     })
-    c.functions[fromOrdinal].parameters.append(
-        newLocal(
-            ref c,
-            by: LocalSymbol {
-                name: "ordinal",
-                type: prim(.i64),
-                kind: .parameter,
-                isParameter: true,
-                modifier: .none,
-                ordinal: 0,
-            },
-        ),
+    let ordinal = newLocal(
+        ref c,
+        by: LocalSymbol {
+            name: "ordinal",
+            type: prim(.i64),
+            kind: .parameter,
+            isParameter: true,
+            modifier: .none,
+            ordinal: 0,
+        },
     )
+    c.functions[fromOrdinal].parameters.append(ordinal)
     c.enums[e].fromOrdinal = fromOrdinal
     let parse = newFunction(ref c, by: FunctionSymbol {
         name: "parse",
@@ -582,19 +595,18 @@ void declareEnumMembers(ref Ctx c, for EnumId e) {
         access: .publicKeyword,
         isStatic: true,
     })
-    c.functions[parse].parameters.append(
-        newLocal(
-            ref c,
-            by: LocalSymbol {
-                name: "name",
-                type: prim(.string),
-                kind: .parameter,
-                isParameter: true,
-                modifier: .none,
-                ordinal: 0,
-            },
-        ),
+    let name = newLocal(
+        ref c,
+        by: LocalSymbol {
+            name: "name",
+            type: prim(.string),
+            kind: .parameter,
+            isParameter: true,
+            modifier: .none,
+            ordinal: 0,
+        },
     )
+    c.functions[parse].parameters.append(name)
     c.enums[e].parse = parse
 }
 
@@ -668,35 +680,33 @@ void declareEnumFields(ref Ctx c, for EnumId e) {
                             help: "rename the parameter",
                         )
                     } else {
-                        c.enums[e].fields.append(
-                            newEnumField(
-                                ref c,
-                                by: EnumFieldSymbol {
-                                    name: text,
-                                    nameSpan: pName,
-                                    span: pName,
-                                    owner: e,
-                                    type: type,
-                                    index: c.enums[e].fields.length,
-                                },
-                            ),
-                        )
-                        continue
-                    }
-                    // Kept with an error type so the arguments still line up and report nothing more.
-                    c.enums[e].fields.append(
-                        newEnumField(
+                        let field = newEnumField(
                             ref c,
                             by: EnumFieldSymbol {
                                 name: text,
                                 nameSpan: pName,
                                 span: pName,
                                 owner: e,
-                                type: errorType(),
+                                type: type,
                                 index: c.enums[e].fields.length,
                             },
-                        ),
+                        )
+                        c.enums[e].fields.append(field)
+                        continue
+                    }
+                    // Kept with an error type so the arguments still line up and report nothing more.
+                    let field = newEnumField(
+                        ref c,
+                        by: EnumFieldSymbol {
+                            name: text,
+                            nameSpan: pName,
+                            span: pName,
+                            owner: e,
+                            type: errorType(),
+                            index: c.enums[e].fields.length,
+                        },
                     )
+                    c.enums[e].fields.append(field)
                 }
             }
         case .structDecl(_):
@@ -878,7 +888,8 @@ void checkOverloads(ref Ctx c, for ModId module) {
     var keys = List<string>()
     for f in copyIds(in c.modules[module].allFunctions) {
         let n = c.functions[f].name
-        if c.functions[f].kind == .function && !listContainsString(in keys, by: n) {
+        // An enum's `static` function (Q1370) is not in `functions`: it is reached only as `E.name`.
+        if c.functions[f].kind == .function && c.functions[f].enumOwner < 0 && !listContainsString(in keys, by: n) {
             keys.append(n)
         }
     }

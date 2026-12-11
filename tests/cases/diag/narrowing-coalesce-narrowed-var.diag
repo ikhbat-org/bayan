@@ -1,0 +1,21 @@
+warning BYN2248: `guest` always holds a value here, so the `??` fallback is never used
+
+  3 │     return if guest is null
+    │               ------------- holds a value from here
+    │
+  4 │     print(guest ?? "nobody")
+    │           ^^^^^
+    │
+  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
+        drop the check
+
+warning BYN2248: `guest` always holds a value here, so the `??` fallback is never used
+
+  3 │     return if guest is null
+    │               ------------- holds a value from here
+    │
+  5 │     guest ??= "Fatima"
+    │     ^^^^^
+    │
+  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
+        drop the check

@@ -1,0 +1,5 @@
+count 2 ran
+first scope ended
+body ended
+fetch -1 ran
+scope failed: bad

@@ -131,6 +131,7 @@ string t2NodeName(semantics.NodeSyntaxKind kind) {
         case .name: return "Name"
         case .param: return "Param"
         case .argument: return "Argument"
+        case .yieldStmt: return "YieldStmt"
     }
 }
 
@@ -207,6 +208,9 @@ void t2Declarations(in List<parser.Decl> decls, to ref List<string> nodes) uses 
                 t2Attributes(in n.value.attributes, to: ref nodes)
             case .unitDecl(let n):
                 t2Add("UnitDecl", to: ref nodes)
+                t2Attributes(in n.value.attributes, to: ref nodes)
+            case .externBlockDecl(let n):
+                t2Add("ExternBlockDecl", to: ref nodes)
                 t2Attributes(in n.value.attributes, to: ref nodes)
             case .testDecl(let n):
                 t2Add("TestDecl", to: ref nodes)

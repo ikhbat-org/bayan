@@ -1,0 +1,6 @@
+error BYN2840: `repeat` cannot be a generator: a generator cannot be generic in v1
+
+  1 │ Seq<T> repeat<T>(T value, by i32 count) {
+    │        ^^^^^^
+    │
+  help: make it a free (top-level) or `static` function with no type parameters

@@ -133,8 +133,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -155,17 +156,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -633,7 +638,7 @@ switch_end_2:;
         byn_w_println(w);
     }
 }
-#line 637 "main.c"
+#line 642 "main.c"
 
 void byn_main__Pair__i64__str__formatInto(bynt_main__Pair__i64__str* self, byn_writer* p_sb) {
 #line 11 "generics-types.byn"
@@ -650,7 +655,7 @@ void byn_main__Pair__i64__str__formatInto(bynt_main__Pair__i64__str* self, byn_w
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 654 "main.c"
+#line 659 "main.c"
 
 void byn_main__Pair__str__i64__formatInto(bynt_main__Pair__str__i64* self, byn_writer* p_sb) {
 #line 11 "generics-types.byn"
@@ -667,31 +672,31 @@ void byn_main__Pair__str__i64__formatInto(bynt_main__Pair__str__i64* self, byn_w
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 671 "main.c"
+#line 676 "main.c"
 
 bynt_main__Pair__i64__str byn_main__Pair__str__i64__swap(bynt_main__Pair__str__i64* self, int64_t p_first, byn_str p_second) {
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__i64__str){p_first, p_second});
 }
-#line 677 "main.c"
+#line 682 "main.c"
 
 bool byn_main__Pair__str__i64__sameFirst(bynt_main__Pair__str__i64* self, bynt_main__Pair__str__i64 p_other) {
 #line 16 "generics-types.byn"
     return byn_str_eq((*self).a, p_other.a);
 }
-#line 683 "main.c"
+#line 688 "main.c"
 
 bynt_main__Pair__str__i64 byn_main__Pair__i64__str__swap(bynt_main__Pair__i64__str* self, byn_str p_first, int64_t p_second) {
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__str__i64){p_first, p_second});
 }
-#line 689 "main.c"
+#line 694 "main.c"
 
 bool byn_main__Pair__i64__str__sameFirst(bynt_main__Pair__i64__str* self, bynt_main__Pair__i64__str p_other) {
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 695 "main.c"
+#line 700 "main.c"
 
 void byn_main__Pair__main__Suit__bool__formatInto(bynt_main__Pair__main__Suit__bool* self, byn_writer* p_sb) {
 #line 11 "generics-types.byn"
@@ -708,7 +713,7 @@ void byn_main__Pair__main__Suit__bool__formatInto(bynt_main__Pair__main__Suit__b
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 712 "main.c"
+#line 717 "main.c"
 
 void byn_main__Pair__bool__main__Suit__formatInto(bynt_main__Pair__bool__main__Suit* self, byn_writer* p_sb) {
 #line 11 "generics-types.byn"
@@ -725,37 +730,37 @@ void byn_main__Pair__bool__main__Suit__formatInto(bynt_main__Pair__bool__main__S
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 729 "main.c"
+#line 734 "main.c"
 
 bynt_main__Pair__main__Suit__bool byn_main__Pair__bool__main__Suit__swap(bynt_main__Pair__bool__main__Suit* self, byn_main_Suit p_first, bool p_second) {
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__main__Suit__bool){p_first, p_second});
 }
-#line 735 "main.c"
+#line 740 "main.c"
 
 bool byn_main__Pair__bool__main__Suit__sameFirst(bynt_main__Pair__bool__main__Suit* self, bynt_main__Pair__bool__main__Suit p_other) {
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 741 "main.c"
+#line 746 "main.c"
 
 bynt_main__Pair__bool__main__Suit byn_main__Pair__main__Suit__bool__swap(bynt_main__Pair__main__Suit__bool* self, bool p_first, byn_main_Suit p_second) {
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__bool__main__Suit){p_first, p_second});
 }
-#line 747 "main.c"
+#line 752 "main.c"
 
 bool byn_main__Pair__main__Suit__bool__sameFirst(bynt_main__Pair__main__Suit__bool* self, bynt_main__Pair__main__Suit__bool p_other) {
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 753 "main.c"
+#line 758 "main.c"
 
 byn_main_Option2__str byn_main__wrap__str(byn_str p_x) {
 #line 49 "generics-types.byn"
     return ((byn_main_Option2__str){.tag = 0, .u.some = {p_x}});
 }
-#line 759 "main.c"
+#line 764 "main.c"
 
 byn_str byn_main__show__i64(byn_main_Option2__i64 p_o) {
     byn_str t0 = {0};
@@ -791,7 +796,7 @@ switch_end_1:;
 #line 44 "generics-types.byn"
     return t0;
 }
-#line 795 "main.c"
+#line 800 "main.c"
 
 byn_str byn_main__show__str(byn_main_Option2__str p_o) {
     byn_str t0 = {0};
@@ -827,7 +832,7 @@ switch_end_1:;
 #line 44 "generics-types.byn"
     return t0;
 }
-#line 831 "main.c"
+#line 836 "main.c"
 
 void byn_main__Pair__i64__i64__formatInto(bynt_main__Pair__i64__i64* self, byn_writer* p_sb) {
 #line 11 "generics-types.byn"
@@ -844,19 +849,19 @@ void byn_main__Pair__i64__i64__formatInto(bynt_main__Pair__i64__i64* self, byn_w
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 848 "main.c"
+#line 853 "main.c"
 
 bynt_main__Pair__i64__i64 byn_main__Pair__i64__i64__swap(bynt_main__Pair__i64__i64* self, int64_t p_first, int64_t p_second) {
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__i64__i64){p_first, p_second});
 }
-#line 854 "main.c"
+#line 859 "main.c"
 
 bool byn_main__Pair__i64__i64__sameFirst(bynt_main__Pair__i64__i64* self, bynt_main__Pair__i64__i64 p_other) {
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 860 "main.c"
+#line 865 "main.c"
 
 void byn_main__Box__str__replace(bynt_main__Box__str* self, byn_str p_old, byn_str p_next) {
 #line 34 "generics-types.byn"
@@ -868,7 +873,7 @@ void byn_main__Box__str__replace(bynt_main__Box__str* self, byn_str p_old, byn_s
 #line 35 "generics-types.byn"
     (*self).value = p_next;
 }
-#line 872 "main.c"
+#line 877 "main.c"
 
 int64_t byn_main__total__main__Suit(bynt_map_main__Suit_i64 p_m) {
     int64_t l0_sum = {0};
@@ -913,7 +918,7 @@ break_1:;
 #line 54 "generics-types.byn"
     return l0_sum;
 }
-#line 917 "main.c"
+#line 922 "main.c"
 
 int64_t byn_main__total__str(bynt_map_str_i64 p_m) {
     int64_t l0_sum = {0};
@@ -958,7 +963,7 @@ break_1:;
 #line 54 "generics-types.byn"
     return l0_sum;
 }
-#line 962 "main.c"
+#line 967 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

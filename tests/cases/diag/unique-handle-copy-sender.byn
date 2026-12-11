@@ -1,0 +1,9 @@
+// A `Sender<T>` is unique: copying it is refused (BYN2780). `share()` makes a second sender.
+void fork(move Sender<i32> s) uses suspend, alloc {
+    let other = s
+    other.close()
+    s.close()
+}
+
+void main() {
+}

@@ -1,0 +1,9 @@
+error BYN2202: expected `string`, found `string?`
+
+  5 │         print(guest)
+    │               ^^^^^
+    │
+  6 │         guest = null
+    │         ------------ assigned here, which ends the narrowing before the loop repeats
+    │
+  help: test it first: `while guest is not null { … }`, or `guest ?? break`

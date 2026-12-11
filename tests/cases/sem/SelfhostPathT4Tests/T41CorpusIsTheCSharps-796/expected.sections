@@ -1,3 +1,4 @@
 == diags.diag/var-not-narrowed
 BYN2211 10:16 `v` is not a member of `Box?`; the value may be null
-  help check it first: `if (b is { } value) { … value.v … }`
+  help check it first: `if let value = b { … value.v … }`
+  related 9:5-9:15 assigned here, which ends the narrowing

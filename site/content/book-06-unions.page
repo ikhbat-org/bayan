@@ -127,6 +127,9 @@ template: docs
   <li><code>if a is not null { … }</code> narrows <code>a</code> to a <code>string</code> inside, so <code>a.length</code> works.</li>
   <li><code>b is null</code> tests for absence; <code>b switch { null =&gt; …, _ =&gt; … }</code> also works.</li>
 </ul>
+<p>To use the value only when it is there, bind it with <code>if let</code>. The name holds the plain value inside the first block; <code>else if</code> and <code>else</code> work as on any <code>if</code>:</p>
+<example name="book-06-if-let"/>
+<p><code>if let</code> takes one binding and does not combine with <code>&amp;&amp;</code> or <code>||</code>, and there is no <code>unless let</code>. When the miss should leave the function, <code>let place = seat(guest) ?? return</code> is shorter. <code>while let</code> is the loop form.</p>
 <p>An optional is not the plain type: assigning it, or using a member unchecked, is refused:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `string`, found `string?`
@@ -135,7 +138,7 @@ template: docs
 <span class="gut">  6 │</span> let name: string = findName(2)
 <span class="gut">    │</span>                    ^^^^^^^^^^^
 <span class="gut">    │</span>
-<span class="gut">  help: unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent</span>
+<span class="gut">  help: unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2202</span></pre>
@@ -148,13 +151,13 @@ template: docs
 <span class="gut">  2 │</span> print($"{name.length}")
 <span class="gut">    │</span>               ^^^^^^
 <span class="gut">    │</span>
-<span class="gut">  help: check it first: `if (name is { } value) { … value.length … }`</span>
+<span class="gut">  help: check it first: `if let value = name { … value.length … }`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2211</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check optionalmember.byn</code>). The path is shortened to <code>optionalmember.byn</code>.</figcaption>
 </figure>
-<p>Both help texts suggest <code>is { } v</code>, which does not compile; use <code>??</code>, <code>is not null</code>, or <code>switch</code>. <code>==</code> is refused too (chapter 3).</p>
+<p>Both help texts name a fix: <code>??</code>, or <code>if let</code> to bind the value. <code>is not null</code> and <code>switch</code> work too. <code>==</code> is refused too (chapter 3).</p>
 <note>Planned: not in the compiler yet. The safe-navigation form <code>name?.length</code> is not available.</note>
 <pre><code class="byn">let n = name?.length   // i64?, null when name is null</code></pre>
 

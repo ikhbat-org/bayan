@@ -1,0 +1,14 @@
+error BYN2847: a generator cannot contain `defer panicking` in v1
+
+  12 │         defer panicking {
+     │         ^^^^^ a generator left unfinished would never run it
+     │
+  help: do the cleanup in the loop that steps the generator; in v1 a generator holds no value that
+        needs it
+
+error BYN2846: `yield` is not allowed inside an `if never` block
+
+  23 │             yield 1
+     │             ^^^^^^^
+     │
+  help: move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies

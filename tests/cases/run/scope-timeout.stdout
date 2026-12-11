@@ -1,0 +1,3 @@
+child: defer
+main: deadline exceeded
+main: at least 50 ms true, under 500 ms true

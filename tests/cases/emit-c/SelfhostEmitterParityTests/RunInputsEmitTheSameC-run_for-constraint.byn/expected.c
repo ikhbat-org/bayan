@@ -22,8 +22,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -39,17 +40,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__main(void);
 int64_t byn_main__Digits__get_count(bynt_main__Digits* self);
@@ -86,25 +91,25 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 90 "main.c"
+#line 95 "main.c"
 
 int64_t byn_main__Digits__get_count(bynt_main__Digits* self) {
 #line 4 "for-constraint.byn"
     return INT64_C(3);
 }
-#line 96 "main.c"
+#line 101 "main.c"
 
 int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index) {
 #line 5 "for-constraint.byn"
     return byn_mul_i64(p_index, INT64_C(10), byn_file_0, 5);
 }
-#line 102 "main.c"
+#line 107 "main.c"
 
 int64_t byn_main__Ints__get_current(bynt_main__Ints* self) {
 #line 11 "for-constraint.byn"
     return (*self).at;
 }
-#line 108 "main.c"
+#line 113 "main.c"
 
 bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
 #line 13 "for-constraint.byn"
@@ -112,7 +117,7 @@ bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
 #line 14 "for-constraint.byn"
     return ((*self).at < INT64_C(2));
 }
-#line 116 "main.c"
+#line 121 "main.c"
 
 int64_t byn_main__steps__main__Digits(bynt_main__Digits p_items) {
     int64_t l0_s = {0};
@@ -144,7 +149,7 @@ break_1:;
 #line 23 "for-constraint.byn"
     return l0_s;
 }
-#line 148 "main.c"
+#line 153 "main.c"
 
 int64_t byn_main__moves__main__Ints(bynt_main__Ints* p_items) {
     int64_t l0_s = {0};
@@ -168,7 +173,7 @@ break_1:;
 #line 31 "for-constraint.byn"
     return l0_s;
 }
-#line 172 "main.c"
+#line 177 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

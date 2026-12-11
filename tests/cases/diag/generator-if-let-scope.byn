@@ -1,0 +1,27 @@
+// Spec 030 R6: a `yield` inside an `if let` block runs while the binding is live; one after the `if` or in its `else`
+// does not.
+string? maybe() => "abc"
+
+Seq<i64> inThen() {
+    if let s = maybe() {
+        yield 1
+        yield s.length
+    }
+}
+
+Seq<i64> after() {
+    if let s = maybe() {
+        let _ = s.length
+    }
+    yield 1
+}
+
+Seq<i64> inElse() {
+    if let s = maybe() {
+        let _ = s.length
+    } else {
+        yield 1
+    }
+}
+
+let n = 1

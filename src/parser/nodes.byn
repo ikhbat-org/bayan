@@ -49,6 +49,7 @@
 //   UnionDecl              UnionDecl, Decl.unionDecl
 //   TypeAliasDecl          TypeAliasDecl, Decl.typeAliasDecl
 //   UnitDecl               UnitDecl, Decl.unitDecl
+//   ExternBlockDecl        ExternBlockDecl, Decl.externBlockDecl
 //   EffectDecl             EffectDecl, Decl.effectDecl
 //   TestDecl               TestDecl, Decl.testDecl
 //   TypeSyntax             union TypeSyntax
@@ -69,6 +70,7 @@
 //   IncDecStmt             IncDecStmt, Stmt.incDecStmt
 //   ReturnStmt             ReturnStmt, Stmt.returnStmt
 //   FailStmt               FailStmt, Stmt.failStmt
+//   YieldStmt              YieldStmt, Stmt.yieldStmt (spec 030 R3; no C# counterpart)
 //   BreakStmt              BreakStmt, Stmt.breakStmt
 //   ContinueStmt           ContinueStmt, Stmt.continueStmt
 //   BecomeStmt             BecomeStmt, Stmt.becomeStmt
@@ -89,6 +91,7 @@
 //   ContextStmt            ContextStmt, Stmt.contextStmt
 //   ScopeStmt              ScopeStmt, Stmt.scopeStmt
 //   ShieldStmt             ShieldStmt, Stmt.shieldStmt
+//   UnsafeStmt             UnsafeStmt, Stmt.unsafeStmt
 //   EmptyStmt              EmptyStmt, Stmt.emptyStmt
 //   ErrorStmt              ErrorStmt, Stmt.errorStmt
 //   Expr                   union Expr
@@ -221,7 +224,19 @@ public union Decl {
     effectDecl(Owned<EffectDecl> node)
     unitDecl(Owned<UnitDecl> node)
     testDecl(Owned<TestDecl> node)
+    externBlockDecl(Owned<ExternBlockDecl> node)
     none
+}
+
+/// `extern c { … }` (spec §18): C function signatures, each with its own attributes (`@blocking`), and opaque
+/// `struct Name`s; each member carries `modifierExtern`.
+public struct ExternBlockDecl {
+    public TextSpan              span
+    /// The `c` after `extern`.
+    public TextSpan              abi
+    public List<Decl>            members
+    public string?               doc        = null
+    public List<AttributeSyntax> attributes = []
 }
 
 public struct ImportDecl {
@@ -238,6 +253,8 @@ public struct GlobalStatement {
     public Stmt     statement
     public string?  doc = null
     public List<AttributeSyntax> attributes = []
+    /// `public` or `private` on an enum's constant (Q1370); none elsewhere.
+    public Modifiers modifiers = 0
 }
 
 public enum ParamModifier {
@@ -438,6 +455,10 @@ public struct EnumDecl {
     public TextSpan              name
     public List<Param>?          params
     public List<EnumMember>      members
+    /// Q1370: the `static` functions (`functionDecl`) and constants (`globalStatement` holding a `const`) after the
+    /// members. The semantics loader moves them after the enum at the top level (`spliceExtern`), keeping their count.
+    public List<Decl>            statics     = []
+    public i64                   staticCount = 0
     public List<TypeSyntax>      bases      = []
     public List<WhereClause>     where      = []
     public string?               doc        = null
@@ -509,12 +530,16 @@ public struct EffectDecl {
     public List<AttributeSyntax> attributes = []
 }
 
-/// `test "name" { … }`, or `test "name" (T a, U b) { … }`.
+/// `test "name" { … }`, or `test "name" (T a, U b) { … }`; with `isProperty` set, `property "name" (T a, U b) { … }`, with `isFuzz`
+/// set, `fuzz "name" (string s) { … }` (§20).
 public struct TestDecl {
     public TextSpan    span
     public string      title
     public List<Param> params
     public Stmt        body
+    public bool        isProperty = false
+    public bool        isFuzz     = false
+    public i64         keywordStart = 0
     public string?     doc = null
     public List<AttributeSyntax> attributes = []
 }
@@ -556,6 +581,8 @@ public struct TupleTypeElement {
     public TextSpan   span
     public TypeSyntax type
     public TextSpan?  name
+    /// Callbacks task 1: `ref` or `out` before a function type's parameter, `(ref App, i64) -> void`.
+    public ParamModifier modifier = .none
 }
 
 public struct TupleType {
@@ -570,6 +597,8 @@ public struct FunctionTypeSyntax {
     public TypeSyntax       returnKeyword
     public FailsClause?     failsKeyword
     public UsesClause?      usesKeyword
+    /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `params`; empty when every one is plain.
+    public List<ParamModifier> modifiers = []
 }
 
 /// `dyn ref I`, `dyn ref readonly I`, or `dyn I`; `inner` is a `namedType`.
@@ -604,6 +633,7 @@ public union Stmt {
     incDecStmt(Owned<IncDecStmt> node)
     returnStmt(Owned<ReturnStmt> node)
     failStmt(Owned<FailStmt> node)
+    yieldStmt(Owned<YieldStmt> node)
     breakStmt(Owned<BreakStmt> node)
     continueStmt(Owned<ContinueStmt> node)
     becomeStmt(Owned<BecomeStmt> node)
@@ -621,6 +651,7 @@ public union Stmt {
     contextStmt(Owned<ContextStmt> node)
     scopeStmt(Owned<ScopeStmt> node)
     shieldStmt(Owned<ShieldStmt> node)
+    unsafeStmt(Owned<UnsafeStmt> node)
     emptyStmt(Owned<EmptyStmt> node)
     errorStmt(Owned<ErrorStmt> node)
     none
@@ -698,6 +729,13 @@ public struct FailStmt {
     public List<AttributeSyntax> attributes = []
 }
 
+/// `yield e` in a generator (spec 030 R3). `value` is `.none` only after the bare-`yield` error (BYN1090).
+public struct YieldStmt {
+    public TextSpan span
+    public Expr     value
+    public List<AttributeSyntax> attributes = []
+}
+
 public struct BreakStmt {
     public TextSpan  span
     public TextSpan? label
@@ -732,6 +770,8 @@ public struct IfStmt {
     public Stmt       elseKeyword
     public Likelihood likelihood = .none
     public List<AttributeSyntax> attributes = []
+    /// `if let x = e { … }`: the name `x`, with `e` in `condition`; empty for a plain `if`.
+    public TextSpan   variable   = TextSpan { start: 0, length: 0 }
 }
 
 public struct UnlessStmt {
@@ -864,6 +904,14 @@ public struct ScopeStmt {
 public struct ShieldStmt {
     public TextSpan              span
     public List<NamedArg>        options
+    public Stmt                  body
+    public List<AttributeSyntax> attributes = []
+}
+
+/// `unsafe because "…" { … }` (spec §4.4, §18); `becauseKeyword` is null when the reason is missing (BYN8001).
+public struct UnsafeStmt {
+    public TextSpan              span
+    public BecauseClause?        becauseKeyword
     public Stmt                  body
     public List<AttributeSyntax> attributes = []
 }
@@ -1222,6 +1270,8 @@ public struct LambdaExpr {
     public List<TextSpan> params
     public Expr           body
     public Stmt           block
+    /// Callbacks task 1: `ref` or `out` repeated from the function type, parallel to `params`; empty when none has one.
+    public List<ParamModifier> modifiers = []
 }
 
 /// `stackalloc T[n]`.

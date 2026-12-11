@@ -8,8 +8,9 @@
 #   3. tmp/stage1/bayan build --emit-c --mode safe --package src src/driver  (bootstrap/README.md: how bayan.c is made)
 #   4. the bytes of 3 against bootstrap/bayan.c; a difference names its first differing line
 #   5. each law id in scripts/ci/ddc-laws.txt (the laws amended under R18 to rest on the frozen compiler; T31 fills it, one id
-#      per line, # comments) runs in the frozen tree as laws-nightly.yml runs laws: BAYAN_LAW_TIER=full dotnet test -v q
-#      --filter "Law=<id>". An empty list runs nothing and passes.
+#      per line, # comments) runs in the frozen tree as that tree ran its laws, through its C# tests:
+#      BAYAN_LAW_TIER=full dotnet test -v q --filter "Law=<id>" (laws-nightly.yml runs today's laws by
+#      scripts/selfhost/pre-push-laws.sh, not by dotnet test). An empty list runs nothing and passes.
 # The tree is removed when every step passes and kept for inspection otherwise. Exit 0 when all hold, 1 when a step
 # fails, 2 on a usage error or an unknown REF. Tests only: DDC_DOTNET replaces `dotnet`, DDC_RID the rid picked from the host.
 # The build needs a C compiler (zig or cc), as the C# `build` does. bash 3.2.

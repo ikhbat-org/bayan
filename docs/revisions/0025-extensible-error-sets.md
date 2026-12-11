@@ -2,11 +2,11 @@
 
 Status: done (accepted: owner 2026-11-17, Rule 1 for `IoError` and Rule 2 for closed sets; text written 2026-11-28)
 Release: unscheduled
-Sources: owner 2026-11-17; spec 026 (`docs/specs/026-extensible-error-sets/026-spec.md` R1–R18, R27); SPEC §3.13 and §8 as they stood at revision 0024; spec 023 item #6; commits fe0ef3f1 and 11b3ca88
+Sources: owner 2026-11-17; spec 026 (`docs/specs/026-extensible-error-sets/026-spec.md` R1–R18, R27); SPEC §3.13 and §8 as they stood at revision 0024; spec 023 item #6; commits 6fdbf256 and 18fb5caa
 
 ## Problem
 
-1. A `catch switch` over an error set must name every case (BYN2410). Adding a case to a set therefore breaks every program that switches over it without a fallback arm. `IoError` mirrors what the operating system reports, so it gains cases: commit fe0ef3f1 added `IoError.alreadyExists` and was reverted by 11b3ca88 because it broke `tests/cases/run/io-missing-file.byn`, which names all eleven cases.
+1. A `catch switch` over an error set must name every case (BYN2410). Adding a case to a set therefore breaks every program that switches over it without a fallback arm. `IoError` mirrors what the operating system reports, so it gains cases: commit 6fdbf256 added `IoError.alreadyExists` and was reverted by 18fb5caa because it broke `tests/cases/run/io-missing-file.byn`, which names all eleven cases.
 2. §3.13 already says that sets are closed unless marked `extensible`, which forces a fallback case, but no declaration form parses the marker: `union error extensible Fault { … }` is BYN1001.
 3. §8 says user error variants are numbered from 13. `ParseError` takes 13 and 14, so user variants start at 15.
 4. §8 does not say what is promised about error code numbers.

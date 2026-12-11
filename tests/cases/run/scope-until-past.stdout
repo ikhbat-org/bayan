@@ -1,0 +1,7 @@
+run: body starts
+run: defer
+main: past exceeded
+run: body starts
+run: defer
+main: now exceeded
+main: under 500 ms true

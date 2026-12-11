@@ -1,0 +1,8 @@
+void main() {
+    var xs: List<i64>? = [1, 2]
+    return if xs is null
+    {
+        let _ = xs.take()
+    }
+    print($"{xs.length}")
+}

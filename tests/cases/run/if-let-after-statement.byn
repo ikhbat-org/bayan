@@ -1,0 +1,22 @@
+// `if let` on the line after an assignment, a call or a `ref` call starts a new statement (N1).
+string? pick(string s) => s
+
+void touch(ref string? s) {
+    s = pick("e")
+}
+
+void main() {
+    var s: string? = null
+    s = pick("c")
+    if let v = s {
+        print(v)
+    }
+    print("x")
+    if let v = s {
+        print(v)
+    }
+    touch(ref s)
+    if let v = s {
+        print(v)
+    }
+}

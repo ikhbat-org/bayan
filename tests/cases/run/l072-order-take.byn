@@ -1,0 +1,10 @@
+void show(i64 n, by List<i64> xs) {
+    print($"{n} {xs.length}")
+}
+
+i64 count(List<i64> xs) => xs.length
+
+void main() {
+    var xs: List<i64> = [1, 2, 3]
+    show(count(xs.take()), by: xs)
+}

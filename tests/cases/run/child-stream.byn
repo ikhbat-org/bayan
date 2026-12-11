@@ -1,0 +1,88 @@
+// Spec 027 T131, T165, R10, R11, R14: a long-lived child's stdout streamed through `ChildReader.read(to:)` into one
+// 64 KiB stack buffer, then through `readLine(max:)` (1 MiB, the line size the docs use) with each line's string in an
+// arena reset after it; prints the byte and line counts. The child is `yes` cut by `head -c <bytes>`: lines of 64
+// bytes, the last one cut short. `.args` gives 1 MiB; the `bound: ` blocks "a child streaming 100 MB through …" in
+// src/driver/bounds.byn give 100 MB and one mode, `read` or `lines`, and check the program's peak resident set.
+void readChunks(string size) {
+    let child = Io.start(
+        "sh",
+        args: ["-c", $"yes 0123456789012345678901234567890123456789012345678901234567890 | head -c {size}"],
+    ) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let buffer = Untrusted(stackalloc u8[65536])
+    var total: i64 = 0
+    while true {
+        let chunk = output.read(to: buffer) catch {
+            print("read failed")
+            return
+        }
+        if chunk is null {
+            break
+        }
+        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "only the length is used"
+        total += bytes.length
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"read(to:): {total} bytes, exit {code}")
+}
+
+/// One line's length in bytes without its end, -1 at the end, -2 on a failed read. The line is a string in
+/// `context.allocator`, which the caller resets after each line.
+i64 lineLength(ref ChildReader output) {
+    let line = output.readLine(max: 1048576) catch {
+        return -2
+    }
+    if line is null {
+        return -1
+    }
+    let text: string = line.trustUnchecked() because "only the length is used"
+    return text.length
+}
+
+void readLines(string size) {
+    let child = Io.start(
+        "sh",
+        args: ["-c", $"yes 0123456789012345678901234567890123456789012345678901234567890 | head -c {size}"],
+    ) catch {
+        print("start failed")
+        return
+    }
+    var output = child.takeStdout() ?? return
+    var lines: i64 = 0
+    var total: i64 = 0
+    using var arena = Arena()
+    while true {
+        var length: i64 = -1
+        provide alloc: arena {
+            length = lineLength(ref output)
+        }
+        arena.reset()
+        if length == -2 {
+            print("read failed")
+            return
+        }
+        if length < 0 {
+            break
+        }
+        lines += 1
+        total += length
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"readLine: {lines} lines, {total} bytes without line ends, exit {code}")
+}
+
+void main(ReadOnlySpan<string> args) {
+    let size = args[0]
+    let mode = args.length > 1 ? args[1] : "both"
+    readChunks(size) if mode != "lines"
+    readLines(size) if mode != "read"
+}

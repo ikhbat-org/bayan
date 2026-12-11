@@ -1,0 +1,27 @@
+struct Party {
+    string host
+}
+
+i64 rename(ref string s) {
+    s = "Bilal"
+    return 1
+}
+
+i64 reset(ref Party p) {
+    p = Party { host: "Bilal" }
+    return 1
+}
+
+void greet(Party p, by i64 n) {
+    print($"{p.host} {n}")
+}
+
+void greetHost(string host, by i64 n) {
+    print($"{host} {n}")
+}
+
+void main() {
+    var party = Party { host: "Aisha" }
+    greet(party, by: rename(ref party.host))
+    greetHost(party.host, by: reset(ref party))
+}

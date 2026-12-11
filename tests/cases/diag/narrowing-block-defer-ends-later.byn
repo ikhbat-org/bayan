@@ -1,0 +1,10 @@
+void main() {
+    var s: string? = null
+    {
+        defer {
+            s = null
+        }
+        s = "a"
+    }
+    print($"{s.length}")
+}

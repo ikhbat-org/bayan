@@ -1,0 +1,34 @@
+string? pick(bool on) => on ? "Aisha" : null
+
+void assigned() {
+    var s = pick(on: false)
+    s = "Fatima"
+    if let v = s {
+        print(v)
+    }
+}
+
+void afterCheck(string? s) {
+    if s is null {
+        return
+    }
+    while let v = s {
+        print(v)
+        break
+    }
+}
+
+void reset(string? s) {
+    return if s is null
+    var t: string? = s
+    while let v = t {
+        print(v)
+        t = null
+    }
+}
+
+void main() {
+    assigned()
+    afterCheck(pick(on: true))
+    reset(pick(on: false))
+}

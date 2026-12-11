@@ -1,8 +1,9 @@
 // Keywords, primitive type names and built-in members, from the C# server's Keywords.cs. Lists are in the order the C# server's
-// frozen collections enumerate them, which completion shows.
+// frozen collections enumerate them, which completion shows; `extensible` (spec §3.13, plan 026) came after the C# server and
+// is last.
 
 /// Keywords in enumeration order.
-const names: string[70] = [
+const names: string[71] = [
     "if",
     "switch",
     "break",
@@ -73,10 +74,11 @@ const names: string[70] = [
     "public",
     "case",
     "static",
+    "extensible",
 ]
 
 /// The hover doc of each keyword in `names`.
-const docs: string[70] = [
+const docs: string[71] = [
     "Conditional. No parentheses; braces required. Postfix form: `stmt if cond`.",
     "Pattern switch; exhaustive over unions and states.",
     "Leaves the loop.",
@@ -147,6 +149,7 @@ const docs: string[70] = [
     "Visible outside the module (default visibility is module).",
     "A union case, or a `switch` arm.",
     "Type-level member.",
+    "`union error extensible Name { … }` marks an error set that may gain cases; a `switch` over it needs a fallback arm.",
 ]
 
 /// Primitive type names in enumeration order.
@@ -233,6 +236,13 @@ public List<Member> stringMembers() uses alloc {
     list.append(Member { name: "replaced", signature: "string replaced(string value, by: string) uses alloc", doc: "Copy with every literal match replaced.", isMethod: true })
     list.append(Member { name: "repeated", signature: "string repeated(i64 times) uses alloc", doc: "Copy repeated `times` times.", isMethod: true })
     list.append(Member { name: "copy", signature: "string copy(to: Allocator = alloc) uses alloc", doc: "Owned copy of a borrowed string.", isMethod: true })
+    return list
+}
+
+/// Members of `Test`, for test blocks.
+public List<Member> testMembers() uses alloc {
+    var list = List<Member>()
+    list.append(Member { name: "tempDir", signature: "string tempDir()", doc: "The running test block's own directory, `tmp/test-<run id>-<block>/`, created on the first call. Kept when the block fails; removed when it passes.", isMethod: true })
     return list
 }
 

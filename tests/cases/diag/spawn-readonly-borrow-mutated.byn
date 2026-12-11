@@ -1,0 +1,11 @@
+void show(List<i64> items) {
+    print($"{items.length}")
+}
+
+void main() {
+    var items = List<i64>()
+    scope {
+        spawn show(items)
+        items.append(1)
+    }
+}

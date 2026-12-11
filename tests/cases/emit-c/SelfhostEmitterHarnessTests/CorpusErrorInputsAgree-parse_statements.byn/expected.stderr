@@ -94,7 +94,8 @@ error BYN2606: `defer failing` in a function that cannot fail
   42 │     defer failing rollback()
      │     ^^^^^^^^^^^^^
      │
-  help: remove `failing` to run it on every exit, or add a `fails` clause to the function
+  help: remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation,
+        or add a `fails` clause to the function
 
 error BYN2001: `rollback` is not defined
   --> input.byn:42:19
@@ -108,7 +109,8 @@ error BYN2606: `defer failing` in a function that cannot fail
   43 │     defer failing (e) { log(e) }
      │     ^^^^^^^^^^^^^^^^^
      │
-  help: remove `failing` to run it on every exit, or add a `fails` clause to the function
+  help: remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation,
+        or add a `fails` clause to the function
 
 error BYN2007: `e` is already a local here
   --> input.byn:43:20

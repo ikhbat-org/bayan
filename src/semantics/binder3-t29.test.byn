@@ -121,7 +121,7 @@ test "binder3 t29: fail with an ambiguous, inferred, undeclared or non-error val
             """
     assert t29b3Is(
         text,
-        as: "BYN2227 106+2 `.x` is ambiguous; it exists in `A`, `B` | BYN2603 130+2 `.q` is not in the `fails` clause of `f1` | BYN2228 168+5 `nope` is not a variant of `the inferred error set` | BYN2603 211+3 `B` is not in the `fails` clause of `f3` | BYN2202 252+1 expected `an error`, found `i32` | BYN2610 362+0 `break` cannot leave a `defer` or `defer failing` body",
+        as: "BYN2227 106+2 `.x` is ambiguous; it exists in `A`, `B` | BYN2603 130+2 `.q` is not in the `fails` clause of `f1` | BYN2228 168+5 `nope` is not a variant of `the inferred error set` | BYN2603 211+3 `B` is not in the `fails` clause of `f3` | BYN2202 252+1 expected `an error`, found `i32` | BYN2610 362+0 `break` cannot leave a `defer`, `defer failing` or `defer canceling` body",
     )
 }
 
@@ -208,7 +208,7 @@ test "binder3 t29: provide with only other handlers" {
             """
     assert t29b3Is(
         text,
-        as: "BYN2022 36+3 the `net` handler is not supported in v0.1 | BYN6007 48+7 `suspend` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log` | BYN6007 64+3 `foo` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`",
+        as: "BYN2022 36+3 the `net` handler is not supported in v0.1 | BYN6007 48+7 `suspend` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io` | BYN6007 64+3 `foo` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`",
     )
 }
 

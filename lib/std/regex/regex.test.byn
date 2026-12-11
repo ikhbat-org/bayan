@@ -112,7 +112,7 @@ test "findAll, find and matches agree with RE2" (string pattern, string text, st
     assert allOf(pattern, for: text) == expected
     let re = compiled(pattern)
     let first = re.find(text)
-    if (first is { } m) {
+    if let m = first {
         assert expected.startsWith(describe(m))
     } else {
         assert expected == ""

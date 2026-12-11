@@ -1,4 +1,4 @@
-error BYN2208: `+` cannot be applied to `i64?` and `i64`
+error BYN2014: the program has no entry point
 
-  5 │     return p + 1
-    │            ^^^^^
+  1 │ i64 next(i64? p) {
+    │ ^

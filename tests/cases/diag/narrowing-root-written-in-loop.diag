@@ -1,0 +1,10 @@
+error BYN2202: expected `string`, found `string?`
+
+  10 │         print(guest.plusOne)
+     │               ^^^^^^^^^^^^^
+     │
+  11 │         guest = Seat { plusOne: null }
+     │         ------------------------------ assigned here, which ends the narrowing before the
+     │                                        loop repeats
+     │
+  help: test it first: `while guest.plusOne is not null { … }`, or `guest.plusOne ?? break`

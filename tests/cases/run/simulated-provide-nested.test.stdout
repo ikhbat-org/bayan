@@ -1,0 +1,12 @@
+running 1 test in 1 module
+  ◆ run_simulated-provide-nested.test: a nested provide io
+      a 0
+      b 0
+      a 1
+      b 1
+      block: done
+      after the block, virtual clock at 0 ms
+      outer woke after 5 ms
+      test: done
+
+◆ 1 passed · Ts

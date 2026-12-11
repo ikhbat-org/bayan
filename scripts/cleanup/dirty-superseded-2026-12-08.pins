@@ -1,0 +1,9 @@
+# 12-08 (d): superseded or merged branches whose worktrees hold uncommitted changes (tmp/027/dirty-detail.sh, 12-08).
+# Each worktree's changes are saved as a patch before removal; the fix-divergences todo note is on dev already.
+# Use with: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh --pinned <this file> --save-dirty DIR [--delete-worktree-scratch] [-e]
+chore/worker-020-t16 12af2c49fe72661ec60ae1989cdfbbca2ac92cd6
+chore/worker-byn3004-lent-take 331c93a126baa85f7aa983023a3df80b3cf4954e
+docs/020-t6a-report 70f20f47995b836f4e4b97ab37d9aa8eb95be7fc
+docs/027-028-tasks c526c87043ff038fb72e3997abc28ee3c48c8e77
+feat/019-dotnet-exit a5ad7dcafc852a6c83d008ec1ab5c4760eba056a
+feat/028-units be06a177244931e9f66e86c0bea2cbc656828b6c

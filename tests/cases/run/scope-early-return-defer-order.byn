@@ -1,0 +1,25 @@
+// Spec 027 decision 7B: an outer `defer` runs exactly once, after the inner scope's exit, when the early exit fails.
+union error NetError { timeout }
+
+void verify() fails NetError {
+    fail NetError.timeout
+}
+
+i32 check() fails NetError {
+    defer { print("outer defer") }
+    scope {
+        spawn verify()
+        defer {
+            Fiber.yieldNow()
+            print("inner defer")
+        }
+        return 7
+    }
+}
+
+void main() {
+    let n = check() catch switch {
+        NetError e => -1,
+    }
+    print($"result {n}")
+}

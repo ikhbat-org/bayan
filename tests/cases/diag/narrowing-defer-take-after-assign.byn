@@ -1,0 +1,10 @@
+void main() {
+    var guests: List<string>? = null
+    if guests is null {
+        defer {
+            let _ = guests.take()
+        }
+        guests = ["Aisha"]
+    }
+    guests.append("Bilal")
+}

@@ -1,0 +1,48 @@
+// Spec 027 R3: a task passed to a call is stored only into a `ref` argument or `ref this` receiver whose type can hold a
+// task, so a `ref i64`, a `ref List<i64>` or a `Counter` reports nothing, while a `ref List<Task<i32>>` declared outside
+// the `scope` reports BYN3002.
+i32 work(i32 n) => n
+
+void add(ref i64 n, from move Task<i32> t) {
+    n += i64(t.join())
+}
+
+void peekList(ref List<i64> xs, by Task<i32> t) {
+    xs.append(i64(t.join()))
+}
+
+void keep(ref List<Task<i32>> ts, by move Task<i32> t) {
+    ts.append(move t)
+}
+
+struct Counter {
+    i64 n = 0
+    void add(ref this, from move Task<i32> t) {
+        this.n += i64(t.join())
+    }
+}
+
+void counts() {
+    var n: i64 = 0
+    var xs = List<i64>()
+    var counter = Counter {}
+    scope {
+        let t = spawn work(1)
+        add(ref n, from: move t)
+        peekList(ref xs, by: spawn work(2))
+        counter.add(from: spawn work(4))
+    }
+    print($"{n} {xs.length} {counter.n}")
+}
+
+void kept() {
+    var ts = List<Task<i32>>()
+    scope {
+        keep(ref ts, by: spawn work(3))
+    }
+}
+
+void main() {
+    counts()
+    kept()
+}

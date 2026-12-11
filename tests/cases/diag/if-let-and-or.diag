@@ -1,0 +1,13 @@
+error BYN1086: `if let` binds one value; `&&` cannot join it
+
+  4 │ if let guest = findGuest("Aisha") && iftarReady {
+    │                                   ^^ a second condition
+    │
+  help: test the other condition inside the block: `if let x = … { if ready { … } }`
+
+error BYN1086: `if let` binds one value; `||` cannot join it
+
+  7 │ if let guest = findGuest("Bilal") || iftarReady {
+    │                                   ^^ a second condition
+    │
+  help: test the other condition inside the block: `if let x = … { if ready { … } }`

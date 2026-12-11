@@ -1,0 +1,12 @@
+// Neon 030 #3: the `for` keeps its rvalue `Bag` in a lowering temp across the `yield`; as a `let` local it is BYN2844.
+struct Bag : IIndexable {
+    type Item = i32
+    List<i32> items
+    i64 count => items.length
+    i32 get(i64 i) => items[i]
+}
+Bag makeBag() uses alloc => Bag { items: [10, 20, 30] }
+Seq<i32> gen() uses alloc {
+    for x in makeBag() { yield x }
+}
+for x in gen() { print($"{x}") }

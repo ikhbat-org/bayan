@@ -1,0 +1,21 @@
+union error ReadError { broken }
+
+struct Rows {
+    i64 at
+    i64 limit
+
+    i64? next(ref this) fails ReadError {
+        if at < 0 { fail .broken }
+        if at >= limit { return null }
+        at += 1
+        return at
+    }
+}
+
+Seq<i64> rows(i64 limit) {
+    for try row in (Rows { at: 0, limit: limit }) {
+        yield row
+    }
+}
+
+let n = 1

@@ -1,0 +1,5 @@
+// Spec §18: an exported parameter is a C type or a pointer by value; `out` is for an `extern c` function's `T**`.
+@exportC("bayan_fill")
+public void fill(out i64 x) {
+    x = 1
+}

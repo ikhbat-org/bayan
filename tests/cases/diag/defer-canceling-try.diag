@@ -1,0 +1,20 @@
+error BYN2601: `try` is not allowed in `defer`
+
+  11 │     defer canceling try flush()
+     │                     ^^^^^^^^^^^
+     │
+  help: handle the error here with `catch`; cleanup cannot fail
+
+error BYN2601: `try` is not allowed in `defer`
+
+  16 │         try flush()
+     │         ^^^^^^^^^^^
+     │
+  help: handle the error here with `catch`; cleanup cannot fail
+
+error BYN2604: `serve` cannot fail, so it cannot pass on `IoError`
+
+  16 │         try flush()
+     │         ^^^^^^^^^^^
+     │
+  help: handle the error with `catch`, or declare `fails IoError`

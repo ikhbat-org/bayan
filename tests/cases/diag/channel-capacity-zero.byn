@@ -1,0 +1,3 @@
+void main() {
+    let pair = Channel<i32>.open(capacity: 0)
+}

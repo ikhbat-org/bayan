@@ -1,4 +1,4 @@
-error BYN2610: `fail` cannot leave a `defer` or `defer failing` body
+error BYN2610: `fail` cannot leave a `defer`, `defer failing` or `defer canceling` body
   --> input.byn:7:9
 
   7 │         fail ParseError.empty

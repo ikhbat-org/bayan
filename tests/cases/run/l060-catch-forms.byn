@@ -1,0 +1,101 @@
+// Law=L060: Cancellation is caught only by its own scope
+// Spec 027 R6, R6b: no `catch` form stops a cancel unwind. Children of a `scope(cancel: src)` and its body each park
+// in a call that can fail, under one catch form each: a `catch` block on the suspended call (a channel send parked on
+// a full buffer, as in the law's counterexample, and a sleep), `catch` with a value, `catch switch` with a binding
+// arm, `catch return`, and `catch (E.v)`. When a sibling cancels the source, every one of them unwinds (its `defer`
+// prints) and none prints a "must not print" line; the unwind ends at the scope's boundary and control continues
+// after the block.
+union error ReadError {
+    empty
+    late
+}
+
+i32 slowRead() fails ReadError {
+    Fiber.sleep(for: 2000ms)
+    fail ReadError.empty
+}
+
+i32 report(ReadError e) {
+    print($"switch: caught {e}, must not print")
+    return -1
+}
+
+void slowWait() fails ReadError {
+    Fiber.sleep(for: 2000ms)
+    fail ReadError.late
+}
+
+void sendBlocked(move Sender<i32> sender) {
+    defer { print("send: unwound") }
+    sender.send(0) catch { panic("the buffer has room") }
+    sender.send(1) catch {
+        print("send: caught, must not print")
+    }
+    print("send: continued, must not print")
+}
+
+void blockForm() {
+    defer { print("block: unwound") }
+    slowWait() catch {
+        print("block: caught, must not print")
+    }
+    print("block: continued, must not print")
+}
+
+void valueForm() {
+    defer { print("value: unwound") }
+    let n = slowRead() catch 42
+    print($"value: caught {n}, must not print")
+}
+
+void switchForm() {
+    defer { print("switch: unwound") }
+    let n = slowRead() catch switch {
+        ReadError e => report(e),
+    }
+    print($"switch: continued {n}, must not print")
+}
+
+void returnInner() {
+    defer { print("return: unwound") }
+    let n = slowRead() catch return
+    print($"return: read {n}, must not print")
+}
+
+void returnForm() {
+    returnInner()
+    print("return: caught by `catch return`, must not print")
+}
+
+void someForm() fails ReadError {
+    defer { print("some: unwound") }
+    let n = slowRead() catch (ReadError.empty) 7
+    print($"some: caught {n}, must not print")
+}
+
+void cancelLater(move CancelSource src) {
+    Fiber.sleep(for: 10ms)
+    print("canceling")
+    src.cancel()
+}
+
+void main() fails ReadError {
+    let src = CancelSource()
+    let channel = Channel<i32>.open(capacity: 1)
+    switch move channel {
+        case (let sender, let receiver):
+            scope(cancel: src) {
+                spawn sendBlocked(move sender)
+                spawn blockForm()
+                spawn valueForm()
+                spawn switchForm()
+                spawn returnForm()
+                spawn someForm()
+                spawn cancelLater(src.share())
+                defer { print("body: unwound") }
+                let n = slowRead() catch 0
+                print($"body: caught {n}, must not print")
+            }
+            print($"after scope: canceled {src.isCanceled}")
+    }
+}

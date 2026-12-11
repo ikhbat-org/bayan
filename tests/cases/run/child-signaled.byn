@@ -1,0 +1,48 @@
+// os: unix
+// Spec 027 T117, R10: a child killed by a signal fails `wait()` with `IoError.signaled(signal)` and two empty strings:
+// one that kills itself with `SIGKILL`, one the parent kills with `SIGTERM` while it sleeps.
+void report(string name, from i64 code) {
+    print($"{name}: exit {code}")
+}
+
+i64 waitFor(move Child child) fails IoError {
+    return i64(try child.wait())
+}
+
+void show(string name, from move Child child) {
+    let code = waitFor(move child) catch switch {
+        .signaled(let signal, let output, let errors) => {
+            print($"{name}: signaled {signal}, stdout [{output}], stderr [{errors}]")
+            return
+        },
+        _ => {
+            print($"{name}: another error")
+            return
+        },
+    }
+    report(name, from: code)
+}
+
+void main() {
+    let itself = Io.start("sh", args: ["-c", "kill -9 $$"]) catch {
+        print("start failed")
+        return
+    }
+    show("itself", from: move itself)
+    let sleeper = Io.start("sh", args: ["-c", "echo $$; exec sleep 30"]) catch {
+        print("start failed")
+        return
+    }
+    let output = sleeper.takeStdout() ?? return
+    let pid = output.readLine(max: 32) catch {
+        print("read failed")
+        return
+    }
+    if pid is null { return }
+    let s: string = pid.trustUnchecked() because "the test's own child"
+    let _ = Io.run("kill", args: ["-TERM", s]) catch {
+        print("kill failed")
+        return
+    }
+    show("killed", from: move sleeper)
+}

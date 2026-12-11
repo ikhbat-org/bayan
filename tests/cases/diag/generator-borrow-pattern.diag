@@ -1,0 +1,15 @@
+error BYN2843: `shape`, a `Shape`, may borrow, and a `yield` follows in its scope
+
+  7 │     let shape = Shape.blank
+    │         ^^^^^ a `yield` follows on line 9
+    │
+  help: end the borrow before the `yield` by putting it in a block of its own, or hold a value
+        instead
+
+error BYN2843: `name`, a `string`, may borrow, and a `yield` follows in its scope
+
+  8 │     if shape is .named(let name) {
+    │                            ^^^^ a `yield` follows on line 9
+    │
+  help: end the borrow before the `yield` by putting it in a block of its own, or hold a value
+        instead

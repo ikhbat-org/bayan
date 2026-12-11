@@ -517,6 +517,7 @@ test "map model: L003 generated key type matches model" (i64 seed) {
     assert(o.stdout == expected.finish())
 }
 
+@serial because "tmp/map-model/l003-index, which each of its @cases rows writes and runs"
 @cases(
     ("m[3] = 30", "m[3]", true),
     ("m[3] = 30\nm[3] = 31", "m[3]", true),

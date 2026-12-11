@@ -1,7 +1,7 @@
 ---
 id: L024
 title: Emitter equivalence
-status: enacted
+status: retired
 release: 0.2.0
 sources: Q890
 kind: property
@@ -51,3 +51,6 @@ change inside the law test, which then fails.
 Enacted by the agent under the standing self-host authorization (2026-10-21; decisions 2026-11-03: the agent enacts L024/L025 after proof; spec 011 T17), with T14's proof passing: `dotnet test -v q --filter "Law=L024"` 1 passed (`SelfhostEmitterEquivalenceLawTests.BayanEmitEqualsTheCSharpBackendOnSeedsAndRunInputs`) on 2026-11-04, 47 s test time (55 s wall; both include rebuilding `bayan-emit`, quick tier). The app `CacheTests.cs:192` passes to `--emit-c` (the `bayan new` template) is not in this law's corpus, which is only the generator seeds and the `tests/cases/run/` inputs (Q890).
 
 Proof 2026-11-20 (spec 019 T31): the proof is the `emit/run-c` case, `goldenEmit` in src/driver/golden.byn (tagged L024): the C of each of the 353 `tests/cases/run/` inputs in its `// mode:`, hashed and compared with tests/cases/emit/run-c.sha256. `emit/` does not match `emit-c/`; a selector that matches nothing exits 2. The check printed `1 passed · 0 test blocks, 1 golden case`. Broke it by dropping the blank line after the `#include` lines (src/emitter/cprint/program.byn:78, `<stdlib.h>\n\n` to `<stdlib.h>\n`), driver rebuilt by stage 1: `emit/run-c` failed at `expected line 1: f53fac6f…  run/alias-field-default-import/main.byn`, `actual line 1: 7399cc69…`; the file was restored from HEAD.
+
+## History
+retired 2026-12-07: the C#/.NET oracle is gone since spec 019b; the frozen goldens it replayed (tests/cases emit/) are gated by the ci.yml golden shards

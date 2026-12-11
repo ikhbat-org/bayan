@@ -1,0 +1,8 @@
+void host(ref string? guest) {
+    if guest is null {
+        return
+    }
+    defer {
+        print(guest)
+    }
+}

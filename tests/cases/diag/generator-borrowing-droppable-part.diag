@@ -1,0 +1,6 @@
+error BYN2844: the `for` iterable is a `Holder`, which a generator cannot hold in v1
+
+  16 │     for x in makeHolder().bag {
+     │              ^^^^^^^^^^^^^^^^
+     │
+  help: do the work that needs this value in the loop that steps the generator

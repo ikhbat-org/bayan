@@ -1,2 +1,2 @@
 bayan: unexpected argument `--target`
-usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--force] [--allow-dirty]
+usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--cpu baseline|native] [--force] [--allow-dirty]

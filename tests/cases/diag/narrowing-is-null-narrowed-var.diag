@@ -1,0 +1,10 @@
+warning BYN2248: `guest` always holds a value here, so `is null` is always false
+
+  3 │     return if guest is null
+    │               ------------- holds a value from here
+    │
+  4 │     if guest is null {
+    │        ^^^^^
+    │
+  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
+        drop the check

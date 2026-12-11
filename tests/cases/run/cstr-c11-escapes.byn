@@ -1,0 +1,13 @@
+// C11-safe `c"…"` emission: `??` never forms a trigraph, and an escaped byte never runs into a following hex digit.
+cstr trigraph() => c"a??/b??="
+
+cstr accented() => c"é\u{1F600}"
+
+cstr escapedThenHex() => c"\t1F\u{7f}ab\u{e9}cafe\u{1}7"
+
+void main() {
+    let a = trigraph()
+    let b = accented()
+    let c = escapedThenHex()
+    print("emitted")
+}

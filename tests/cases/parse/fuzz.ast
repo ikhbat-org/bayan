@@ -1,0 +1,8 @@
+CompilationUnit
+  Fuzz `reading never crashes` (string text)
+    Block
+      Assert (paren (>= (. text length) 0))
+  Attribute @nightly
+  Fuzz `nightly` (string s)
+    Block
+      Assert (paren (== s s))

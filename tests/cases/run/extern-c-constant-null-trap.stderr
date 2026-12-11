@@ -1,0 +1,2 @@
+panic: extern constant `optarg` read C NULL into `cstr`; declare it `cstr?`
+  at extern-c-constant-null-trap.byn:9

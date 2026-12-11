@@ -73,6 +73,11 @@ public enum ParseCode {
     ioThreadedInput // target: 19xx input form
     unknownIoDirective // target: 0xxx project
     ioDirectiveMisplaced // target: 0xxx project
+    spawnBlockOperand // target: 19xx input form
+    bareYield // spec 030 R3
+    enumBodyItem // Q1370
+    ifLetOneValue
+    unlessLet
     duplicateDeclaration
     refThisNotFirst
     requiresMixesFields
@@ -150,6 +155,11 @@ string codeText(ParseCode code) => code switch {
     .ioThreadedInput            => "BYN1082",
     .unknownIoDirective         => "BYN1083",
     .ioDirectiveMisplaced       => "BYN1084",
+    .spawnBlockOperand          => "BYN1089",
+    .bareYield                  => "BYN1090",
+    .enumBodyItem               => "BYN1091",
+    .ifLetOneValue              => "BYN1086",
+    .unlessLet                  => "BYN1087",
     .duplicateDeclaration       => "BYN2006",
     .refThisNotFirst            => "BYN2117",
     .requiresMixesFields        => "BYN3218",
@@ -221,13 +231,18 @@ string messageFormat(ParseCode code) => code switch {
     .payloadNeedsName => "payload `{0}` of `.{1}` needs a name",
     .clauseOrder => "`{0}` must come before `{1}`; the order is `where`, `expects`, `uses`, `becomes`, `fails`",
     .prefixPointerInput => "`{0}` is an input form; write `{1}`",
-    .pointerOutsideExtern => "pointer types are allowed only in `extern` declarations",
+    .pointerOutsideExtern => "pointer types are allowed only in `extern` declarations and `@cLayout` struct fields",
     .compactFormatSpec => "`{0}` is an input form; write `{1}`",
     .statementAttribute => "attribute `{0}` is not allowed before a statement",
     .asyncAwaitInput => "`{0}` is not Bayān; run work at once with `scope {{ spawn … }}` and `join()`",
     .ioThreadedInput => "`#:io threaded` is now `#:io evented`",
-    .unknownIoDirective => "`#:io {0}` is not an `Io` choice; write `evented` or `blocking`",
+    .unknownIoDirective => "`#:io{0}` is not an `Io` choice; write `evented` or `blocking`",
     .ioDirectiveMisplaced => "`#:io` chooses the program's `Io`, so it belongs once, in the entry file",
+    .spawnBlockOperand => "`spawn` takes a call, not a block",
+    .bareYield => "`yield` needs a value",
+    .enumBodyItem => "an enum body cannot hold {0}",
+    .ifLetOneValue => "`if let` binds one value; `{0}` cannot join it",
+    .unlessLet => "`unless let` is not Bayān; bind with `if let` or `?? return`",
     .duplicateDeclaration => "`{0}` is declared twice",
     .refThisNotFirst => "`ref this` must be the first parameter",
     .requiresMixesFields => "this `requires` reads `it` and other fields",

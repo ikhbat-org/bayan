@@ -1,0 +1,26 @@
+struct Seat {
+    string name
+    i64 plates
+}
+
+struct Table {
+    Seat? guest
+    List<string> served
+
+    void serve(ref this, string name) {
+        served.append(name)
+    }
+}
+
+struct Iftar {
+    Table table
+}
+
+void host(ref Iftar iftar, for List<string> guests) {
+    if iftar.table.guest is not null {
+        for name in guests {
+            print(iftar.table.guest.name)
+            iftar.table.guest = null
+        }
+    }
+}

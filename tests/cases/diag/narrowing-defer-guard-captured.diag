@@ -1,0 +1,6 @@
+error BYN2211: `length` is not a member of `List<string>?`; the value may be null
+
+  3 │     defer print($"{guests.length}") if guests is not null
+    │                           ^^^^^^
+    │
+  help: check it first: `if let value = guests { … value.length … }`

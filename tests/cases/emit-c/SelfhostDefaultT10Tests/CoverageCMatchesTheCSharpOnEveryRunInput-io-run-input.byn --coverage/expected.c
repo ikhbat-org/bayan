@@ -22,8 +22,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -90,17 +91,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -113,7 +118,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[58];
+static uint64_t byn_cov[66];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -294,20 +299,30 @@ byn_err byn_main__main(void) {
             (void)byn_cov[13]++;
         }
 #line 6 "io-run-input.byn"
+        if ((t3.code == ((uint32_t)12))) {
+#line 6 "io-run-input.byn"
+            (void)byn_cov[14]++;
+        }
+#line 6 "io-run-input.byn"
+        if ((t3.code == ((uint32_t)13))) {
+#line 6 "io-run-input.byn"
+            (void)byn_cov[15]++;
+        }
+#line 6 "io-run-input.byn"
         return t3;
     }
 #line 6 "io-run-input.byn"
     (void)byn_print(((byn_builtin_Stream)0), t4.out);
 #line 8 "io-run-input.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov[16]++;
 #line 8 "io-run-input.byn"
     l5_none = ((bynt_list_u8){NULL, 0, 0, byn_context});
 #line 9 "io-run-input.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov[17]++;
 #line 9 "io-run-input.byn"
     l6_count = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("wc -c | tr -d ' '", 17)}});
 #line 10 "io-run-input.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov[18]++;
 #line 10 "io-run-input.byn"
     t7 = ((bynt_span_str){l6_count.v, 2});
 #line 10 "io-run-input.byn"
@@ -326,57 +341,67 @@ byn_err byn_main__main(void) {
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)1))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[17]++;
+            (void)byn_cov[19]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)2))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov[20]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)3))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov[21]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)4))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov[22]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)5))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov[23]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)6))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov[24]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)7))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov[25]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)8))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov[26]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)9))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov[27]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)10))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov[28]++;
         }
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)11))) {
 #line 10 "io-run-input.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov[29]++;
+        }
+#line 10 "io-run-input.byn"
+        if ((t8.code == ((uint32_t)12))) {
+#line 10 "io-run-input.byn"
+            (void)byn_cov[30]++;
+        }
+#line 10 "io-run-input.byn"
+        if ((t8.code == ((uint32_t)13))) {
+#line 10 "io-run-input.byn"
+            (void)byn_cov[31]++;
         }
 #line 10 "io-run-input.byn"
         return t8;
@@ -384,11 +409,11 @@ byn_err byn_main__main(void) {
 #line 10 "io-run-input.byn"
     (void)byn_print(((byn_builtin_Stream)0), t9.out);
 #line 12 "io-run-input.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov[32]++;
 #line 12 "io-run-input.byn"
     l10_big = ((bynt_list_u8){NULL, 0, 0, byn_context});
 #line 13 "io-run-input.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov[33]++;
 #line 13 "io-run-input.byn"
     t12 = ((int32_t)0);
 #line 13 "io-run-input.byn"
@@ -403,7 +428,7 @@ byn_err byn_main__main(void) {
 #line 13 "io-run-input.byn"
         l11__ = t12;
 #line 13 "io-run-input.byn"
-        (void)byn_cov[30]++;
+        (void)byn_cov[34]++;
 #line 13 "io-run-input.byn"
         (void)bynh_add_list_u8(&l10_big, ((uint8_t)120));
     continue_2:;
@@ -412,11 +437,11 @@ byn_err byn_main__main(void) {
     }
 break_1:;
 #line 14 "io-run-input.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov[35]++;
 #line 14 "io-run-input.byn"
     l14_busy = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("yes 2>/dev/null | head -c 300000; yes e 2>/dev/null | head -c 300000 >&2; wc -c | tr -d ' ' >&2", 95)}});
 #line 15 "io-run-input.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov[36]++;
 #line 15 "io-run-input.byn"
     t16 = ((bynt_span_str){l14_busy.v, 2});
 #line 15 "io-run-input.byn"
@@ -435,57 +460,67 @@ break_1:;
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)1))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[33]++;
+            (void)byn_cov[37]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)2))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[34]++;
+            (void)byn_cov[38]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)3))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[35]++;
+            (void)byn_cov[39]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)4))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[36]++;
+            (void)byn_cov[40]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)5))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[37]++;
+            (void)byn_cov[41]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)6))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[38]++;
+            (void)byn_cov[42]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)7))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov[43]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)8))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov[44]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)9))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov[45]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)10))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov[46]++;
         }
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)11))) {
 #line 15 "io-run-input.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov[47]++;
+        }
+#line 15 "io-run-input.byn"
+        if ((t17.code == ((uint32_t)12))) {
+#line 15 "io-run-input.byn"
+            (void)byn_cov[48]++;
+        }
+#line 15 "io-run-input.byn"
+        if ((t17.code == ((uint32_t)13))) {
+#line 15 "io-run-input.byn"
+            (void)byn_cov[49]++;
         }
 #line 15 "io-run-input.byn"
         return t17;
@@ -493,7 +528,7 @@ break_1:;
 #line 15 "io-run-input.byn"
     l15_r = t18;
 #line 16 "io-run-input.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov[50]++;
 #line 16 "io-run-input.byn"
     t19 = l15_r.exit_code;
 #line 16 "io-run-input.byn"
@@ -513,11 +548,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 18 "io-run-input.byn"
-    (void)byn_cov[45]++;
+    (void)byn_cov[51]++;
 #line 18 "io-run-input.byn"
     l21_quit = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("exit 4", 6)}});
 #line 19 "io-run-input.byn"
-    (void)byn_cov[46]++;
+    (void)byn_cov[52]++;
 #line 19 "io-run-input.byn"
     t22 = ((bynt_span_str){l21_quit.v, 2});
 #line 19 "io-run-input.byn"
@@ -536,57 +571,67 @@ break_1:;
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)1))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[47]++;
+            (void)byn_cov[53]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)2))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[48]++;
+            (void)byn_cov[54]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)3))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[49]++;
+            (void)byn_cov[55]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)4))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[50]++;
+            (void)byn_cov[56]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)5))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[51]++;
+            (void)byn_cov[57]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)6))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[52]++;
+            (void)byn_cov[58]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)7))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[53]++;
+            (void)byn_cov[59]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)8))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[54]++;
+            (void)byn_cov[60]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)9))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[55]++;
+            (void)byn_cov[61]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)10))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[56]++;
+            (void)byn_cov[62]++;
         }
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)11))) {
 #line 19 "io-run-input.byn"
-            (void)byn_cov[57]++;
+            (void)byn_cov[63]++;
+        }
+#line 19 "io-run-input.byn"
+        if ((t23.code == ((uint32_t)12))) {
+#line 19 "io-run-input.byn"
+            (void)byn_cov[64]++;
+        }
+#line 19 "io-run-input.byn"
+        if ((t23.code == ((uint32_t)13))) {
+#line 19 "io-run-input.byn"
+            (void)byn_cov[65]++;
         }
 #line 19 "io-run-input.byn"
         return t23;
@@ -602,7 +647,7 @@ break_1:;
     }
     return (byn_err){0};
 }
-#line 606 "main.c"
+#line 651 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

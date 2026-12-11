@@ -1,0 +1,15 @@
+struct Seat {
+    string name
+}
+
+string clearAndName(ref Seat? s) {
+    s = null
+    return "Bilal"
+}
+
+void main() {
+    var s: Seat? = Seat { name: "Aisha" }
+    if s is not null {
+        s.name = clearAndName(ref s)
+    }
+}

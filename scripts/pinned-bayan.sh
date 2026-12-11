@@ -4,7 +4,7 @@
 # decision T2), so a broken compiler change cannot disable the gate meant to catch it. The compiler's own tests still use
 # the working tree. A failed build exits 1 naming the commit and the build log; there is no fallback.
 # Usage: pinned-bayan.sh
-#   PINNED_BAYAN_REF  the ref to pin (default dev; CI's mutation run, checked out at the dev commit it measures, passes HEAD)
+#   PINNED_BAYAN_REF  the ref to pin (default dev, or origin/dev when the clone has no local dev; CI's mutation run, checked out at the dev commit it measures, passes HEAD)
 #   PINNED_BAYAN      tests only: the binary to print instead; it must be executable
 set -euo pipefail
 
@@ -13,6 +13,9 @@ if [ -n "${PINNED_BAYAN:-}" ]; then
   echo "$PINNED_BAYAN"; exit 0
 fi
 ref="${PINNED_BAYAN_REF:-dev}"
+# a clone made with --branch <x> has origin/dev but no local dev: the default then pins origin/dev; an explicit
+# PINNED_BAYAN_REF is used as given
+if [ -z "${PINNED_BAYAN_REF:-}" ] && ! git rev-parse -q --verify "dev^{commit}" > /dev/null; then ref=origin/dev; fi
 sha="$(git rev-parse -q --verify "$ref^{commit}")" || { echo "pinned-bayan: no commit for '$ref'" >&2; exit 1; }
 main="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"  # shared by every worktree of the repo
 cache="$main/.cache/bayan/$sha"

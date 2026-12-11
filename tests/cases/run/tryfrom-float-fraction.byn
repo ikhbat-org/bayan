@@ -1,0 +1,18 @@
+// Revision 0024 item 5, spec §6.2: `I.tryFrom(x)` from a float is `null` on `nan`, `±inf`, out of range or a nonzero
+// fraction; a whole value in range converts, `-0.0` to `0`. `-99` marks null.
+let half: f64 = 2.5
+let negHalf: f64 = -2.5
+let tiny: f64 = 0.5
+let negZero: f64 = -0.0
+let whole: f64 = 3.0
+let nan: f64 = 0.0 / 0.0
+let inf: f64 = 1.0 / 0.0
+print(
+    $"{i32.tryFrom(half) ?? -99} {i32.tryFrom(negHalf) ?? -99} {i32.tryFrom(tiny) ?? -99} {i32.tryFrom(negZero) ?? -99}",
+)
+print($"{i32.tryFrom(whole) ?? -99} {i32.tryFrom(nan) ?? -99} {i32.tryFrom(inf) ?? -99} {i32.tryFrom(-inf) ?? -99}")
+let single: f32 = 1.5
+let singleWhole: f32 = 16777216.0
+print($"{i32.tryFrom(single) ?? -99} {i32.tryFrom(singleWhole) ?? -99} {u8.tryFrom(negZero) ?? 99}")
+let big: f64 = 10000000000000000000.0
+print($"{u64.tryFrom(big) ?? 0} {i64.tryFrom(big) ?? 0}")

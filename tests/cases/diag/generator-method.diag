@@ -1,0 +1,7 @@
+error BYN2840: `upTo` cannot be a generator: a generator cannot be an instance method in v1, since
+its value would hold `this`
+
+  4 │     Seq<i32> upTo() {
+    │              ^^^^
+    │
+  help: make it a free (top-level) or `static` function with no type parameters

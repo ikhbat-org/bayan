@@ -1,0 +1,73 @@
+struct Guest {
+    string name
+    i64 age
+}
+
+struct Seat {
+    Guest? guest
+    i64? plates
+}
+
+struct Iftar {
+    List<string>? dishes
+}
+
+void ensure(ref Seat seat) {
+    // Both paths reach the print with a guest.
+    if seat.guest is null {
+        seat.guest = Guest { name: "Aisha", age: 30 }
+    }
+    print(seat.guest.name)
+}
+
+void count(ref Seat seat) {
+    seat.plates = 2
+    seat.plates += 1
+    seat.plates++
+    print($"{seat.plates * 10} plates")
+}
+
+void host(Seat seat) {
+    if seat.guest is null {
+        print("an empty seat")
+    } else {
+        print(seat.guest.name)
+    }
+    if seat.guest is not null && seat.guest.age >= 18 {
+        print($"{seat.guest.name} is an adult")
+    }
+    if seat.guest is null || seat.guest.age < 18 { return }
+    print($"{seat.guest.name} may fast")
+}
+
+void seatAll(List<Seat> seats) {
+    for s in seats {
+        if s.guest is null { continue }
+        print($"seat {s.guest.name}")
+    }
+}
+
+void seatOne(Seat seat) {
+    if seat.guest is null { panic("no guest") }
+    print($"one {seat.guest.name}")
+}
+
+void serve(ref Iftar iftar) {
+    if iftar.dishes is not null {
+        iftar.dishes.append("dates")
+        iftar.dishes.append("water")
+        print($"{iftar.dishes.length} dishes")
+    }
+}
+
+void main() {
+    var seat = Seat { guest: null, plates: null }
+    ensure(ref seat)
+    count(ref seat)
+    host(seat)
+    host(Seat { guest: Guest { name: "Bilal", age: 9 }, plates: null })
+    seatAll([Seat { guest: null, plates: null }, Seat { guest: Guest { name: "Umar", age: 40 }, plates: 1 }])
+    seatOne(seat)
+    var iftar = Iftar { dishes: [] }
+    serve(ref iftar)
+}

@@ -1,0 +1,10 @@
+void show(List<i64>? a, by List<i64> ys) {
+    print($"{a is null} {ys.length}")
+}
+
+void main() {
+    var ys: List<i64>? = [1, 2, 3]
+    if ys is not null {
+        show(ys.take(), by: ys)
+    }
+}

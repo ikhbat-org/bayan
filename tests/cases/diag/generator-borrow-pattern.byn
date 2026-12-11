@@ -1,0 +1,14 @@
+union Shape {
+    named(string name)
+    blank
+}
+
+Seq<i64> sizes(i64 count) {
+    let shape = Shape.blank
+    if shape is .named(let name) {
+        yield name.length
+        yield count
+    }
+}
+
+let n = 1

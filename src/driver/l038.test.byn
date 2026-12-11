@@ -67,7 +67,7 @@ string l038FirstDifference(string a, as string b) uses alloc {
 string l038Check(string exe, for string name, as string style, to ref i64 pairs, through ref string failure)
         uses alloc, clock, env, fs, process {
     let source = Io.readText(Path.combine(Path.fullPath("tests/cases/run"), name)) catch ""
-    let scratch = Path.combine(Path.combine(Path.fullPath("tmp"), "l038"), name[0..name.length - ".byn".length])
+    let scratch = Path.combine(Path.fullPath(Test.tempDir()), name[0..name.length - ".byn".length])
     let original = Path.combine(scratch, "original")
     let formatted = Path.combine(scratch, "formatted")
     let file = $"src/app/{name}"

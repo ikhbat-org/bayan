@@ -1,0 +1,44 @@
+// Spec 030 R6, R7: state payloads and error payloads count as part of the value.
+struct Doc {
+    i64 id
+    states {
+        open
+        named(string title)
+    }
+}
+
+struct Order {
+    i64 id
+    states {
+        draft
+        paid(List<i32> items)
+    }
+}
+
+union error Named {
+    missing(string name)
+}
+
+union error Bag {
+    full(List<i32> items)
+}
+
+Seq<i64> ids(Doc d) {
+    yield d.id
+    yield d.id
+}
+
+Seq<Order> orders() uses alloc {
+    let o: Order = Order.paid { id: 1, items: [1, 2] }
+    yield o
+}
+
+Seq<i64> named(Named e) {
+    yield 1
+}
+
+Seq<i64> bagged(Result<i64, Bag> r) {
+    yield 1
+}
+
+let n = 1

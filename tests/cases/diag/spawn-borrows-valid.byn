@@ -1,0 +1,24 @@
+void peek(i64 total) {}
+
+void take(move List<i64> items) {}
+
+void bump(ref i64 total) {
+    total += 1
+}
+
+void main() {
+    var total: i64 = 0
+    var items = List<i64>()
+    items.append(1)
+    scope {
+        spawn peek(total)
+        spawn peek(total)
+        spawn take(move items)
+    }
+    print($"{total}")
+    scope {
+        spawn bump(ref total)
+    }
+    total += 1
+    print($"{total}")
+}

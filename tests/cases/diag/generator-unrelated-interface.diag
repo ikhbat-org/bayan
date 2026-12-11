@@ -1,0 +1,6 @@
+error BYN2807: `Seq<i32> (from loud)` does not conform to `IFoo`: missing `bar`
+
+  13 │ useFoo(loud())
+     │ ^^^^^^^^^^^^^^ the generic code needs this of its type arguments
+     │
+  help: add `: IFoo` to `Seq<i32> (from loud)` and provide `bar`

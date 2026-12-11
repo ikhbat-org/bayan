@@ -1,0 +1,15 @@
+// Spec 027 R3: only the operands that make a value carry its task, so a task joined in the condition of `?:` is not
+// stored by `o = cond ? move t : null`; `t` is from the outer `scope`, which `o` does not outlive, so nothing is reported.
+i32 work(i32 n) => n
+
+void main() {
+    scope {
+        let t = spawn work(1)
+        var o: Task<i32>? = null
+        scope {
+            let u = spawn work(2)
+            o = u.join() > 0 ? move t : null
+        }
+        let _ = move o
+    }
+}

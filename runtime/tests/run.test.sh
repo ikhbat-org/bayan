@@ -47,6 +47,11 @@ if [ -f "$f.in" ]; then
     cp "$t/in" "$f.in" && cp "$t/expected" "$f.expected"
 fi
 
+# A libc with no heap probe (musl, also a static zig cc -target x86_64-linux-musl build on a glibc host): the driver
+# prints "unsupported" and run.sh skips it; BYN_TEST_NO_HEAP_PROBE builds it so on any host.
+CC="${CC:-cc} -DBYN_TEST_NO_HEAP_PROBE" run >/dev/null
+check "io-read-release without a heap probe is skipped" "$(grep -c '^skip io-read-release.c' "$t/out")" 1
+
 rm "$t/cases/$os/batch-cmdline.in"
 check "missing fixture fails" "$([ "$(run)" != 0 ] && echo nonzero)" nonzero
 check "missing fixture is a failure, not a skip" "$(grep -c '^FAIL batch-cmdline-cases.c: no fixture' "$t/out")" 1

@@ -1,0 +1,29 @@
+// Spec 027 T113, R10: a child's line that is not UTF-8 fails `IoError.invalidUtf8` and is consumed, so the next
+// `readLine` returns the next line.
+void main() {
+    let child = Io.start("printf", args: ["good\\n\\377bad\\nafter\\n"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    while true {
+        let line = output.readLine(max: 64) catch switch {
+            .invalidUtf8 => {
+                print("invalidUtf8")
+                continue
+            },
+            _ => {
+                print("read failed")
+                return
+            },
+        }
+        if line is null { break }
+        let s: string = line.trustUnchecked() because "the test's own child"
+        print($"line: {s}")
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}")
+}

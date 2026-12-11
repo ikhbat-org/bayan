@@ -2,6 +2,8 @@
 # Tests 2026-11-03-history-rewrite.sh on throwaway repos under tmp/: the real run end to end, the printed undo,
 # and a refusal after the rewrite began (exit 3 with the undo). Prints PASS or the failures.
 set -u
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 ROOT=$(cd "$HERE/../.." && pwd -P)
 FX=$ROOT/tmp/history-rewrite-test

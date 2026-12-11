@@ -1,0 +1,23 @@
+// Spec 030 R6: a `switch` section is the scope of its locals; one that yields after a borrowing local is rejected, and a
+// borrowing local in one section does not live across a `yield` in another (`other` is accepted).
+Seq<i64> g(i32 k) {
+    switch k {
+        case 0:
+            let text = "abc"
+            yield text.length
+        default:
+            yield 0
+    }
+}
+
+Seq<i64> other(i32 k) {
+    switch k {
+        case 0:
+            let text = "abc"
+            let _ = text.length
+        default:
+            yield k
+    }
+}
+
+let n = 1

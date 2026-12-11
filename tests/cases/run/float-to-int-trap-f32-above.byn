@@ -1,0 +1,5 @@
+// Revision 0028 item 6: `i32(x)` from an `f32` traps the same way; `2147483648.0` is the first `f32` past `i32`'s maximum.
+let x: f32 = 2147483648.0
+print("before")
+let n = i32(x)
+print($"{n}")

@@ -1,0 +1,7 @@
+error BYN6010: `fetch` can fail and its task is not kept, so under `.collectAll` its failure would
+be lost
+
+  9 │         spawn fetch(1)
+    │         ^^^^^^^^^^^^^^
+    │
+  help: keep the task and `join()` it, or use the default policy

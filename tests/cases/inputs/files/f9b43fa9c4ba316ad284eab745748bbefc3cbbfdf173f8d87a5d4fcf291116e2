@@ -1,0 +1,14 @@
+@link("m")
+extern c {
+    c_double cbrt(c_double x)
+}
+
+@link("pthread")
+@link("m")
+extern c {
+    c_int abs(c_int x)
+}
+
+unsafe because "libm and libc" {
+    print($"{f64(cbrt(8.0))} {i64(abs(c_int(-1)))}")
+}

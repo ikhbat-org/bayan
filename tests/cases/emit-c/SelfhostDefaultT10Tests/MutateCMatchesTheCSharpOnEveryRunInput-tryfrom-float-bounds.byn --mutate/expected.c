@@ -24,8 +24,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -41,17 +42,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -150,19 +155,19 @@ void byn_main__main(void) {
 #line 5 "tryfrom-float-bounds.byn"
     l3_aboveI64 = (9.223372036854776E+18);
 #line 6 "tryfrom-float-bounds.byn"
-    t4 = (((l0_minI64 >= (-9.223372036854776E+18)) && (l0_minI64 < (9.223372036854776E+18))) ? ((bynt_opt_i64){true, byn_f2i_i64((double)l0_minI64)}) : ((bynt_opt_i64){0}));
+    t4 = ((((l0_minI64 >= (-9.223372036854776E+18)) && (l0_minI64 < (9.223372036854776E+18))) && (((double)byn_f2ic_i64((double)l0_minI64, byn_file_0, 6)) == l0_minI64)) ? ((bynt_opt_i64){true, byn_f2ic_i64((double)l0_minI64, byn_file_0, 6)}) : ((bynt_opt_i64){0}));
 #line 6 "tryfrom-float-bounds.byn"
     t8 = (t4.has ? t4.value : INT64_C(0));
 #line 6 "tryfrom-float-bounds.byn"
-    t5 = (((l1_belowI64 >= (-9.223372036854776E+18)) && (l1_belowI64 < (9.223372036854776E+18))) ? ((bynt_opt_i64){true, byn_f2i_i64((double)l1_belowI64)}) : ((bynt_opt_i64){0}));
+    t5 = ((((l1_belowI64 >= (-9.223372036854776E+18)) && (l1_belowI64 < (9.223372036854776E+18))) && (((double)byn_f2ic_i64((double)l1_belowI64, byn_file_0, 6)) == l1_belowI64)) ? ((bynt_opt_i64){true, byn_f2ic_i64((double)l1_belowI64, byn_file_0, 6)}) : ((bynt_opt_i64){0}));
 #line 6 "tryfrom-float-bounds.byn"
     t9 = (t5.has ? t5.value : INT64_C(0));
 #line 6 "tryfrom-float-bounds.byn"
-    t6 = (((l2_maxI64 >= (-9.223372036854776E+18)) && (l2_maxI64 < (9.223372036854776E+18))) ? ((bynt_opt_i64){true, byn_f2i_i64((double)l2_maxI64)}) : ((bynt_opt_i64){0}));
+    t6 = ((((l2_maxI64 >= (-9.223372036854776E+18)) && (l2_maxI64 < (9.223372036854776E+18))) && (((double)byn_f2ic_i64((double)l2_maxI64, byn_file_0, 6)) == l2_maxI64)) ? ((bynt_opt_i64){true, byn_f2ic_i64((double)l2_maxI64, byn_file_0, 6)}) : ((bynt_opt_i64){0}));
 #line 6 "tryfrom-float-bounds.byn"
     t10 = (t6.has ? t6.value : INT64_C(0));
 #line 6 "tryfrom-float-bounds.byn"
-    t7 = (((l3_aboveI64 >= (-9.223372036854776E+18)) && (l3_aboveI64 < (9.223372036854776E+18))) ? ((bynt_opt_i64){true, byn_f2i_i64((double)l3_aboveI64)}) : ((bynt_opt_i64){0}));
+    t7 = ((((l3_aboveI64 >= (-9.223372036854776E+18)) && (l3_aboveI64 < (9.223372036854776E+18))) && (((double)byn_f2ic_i64((double)l3_aboveI64, byn_file_0, 6)) == l3_aboveI64)) ? ((bynt_opt_i64){true, byn_f2ic_i64((double)l3_aboveI64, byn_file_0, 6)}) : ((bynt_opt_i64){0}));
 #line 6 "tryfrom-float-bounds.byn"
     {
         uint8_t wb[256];
@@ -186,19 +191,19 @@ void byn_main__main(void) {
 #line 10 "tryfrom-float-bounds.byn"
     l14_aboveF32 = ((float)2147483648.0);
 #line 11 "tryfrom-float-bounds.byn"
-    t15 = (((l11_minF32 >= ((float)-2147483648.0)) && (l11_minF32 < ((float)2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l11_minF32)}) : ((bynt_opt_i32){0}));
+    t15 = ((((l11_minF32 >= ((float)-2147483648.0)) && (l11_minF32 < ((float)2147483648.0))) && (((float)byn_f2ic_i32((double)l11_minF32, byn_file_0, 11)) == l11_minF32)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l11_minF32, byn_file_0, 11)}) : ((bynt_opt_i32){0}));
 #line 11 "tryfrom-float-bounds.byn"
     t19 = (t15.has ? t15.value : ((int32_t)0));
 #line 11 "tryfrom-float-bounds.byn"
-    t16 = (((l12_belowF32 >= ((float)-2147483648.0)) && (l12_belowF32 < ((float)2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l12_belowF32)}) : ((bynt_opt_i32){0}));
+    t16 = ((((l12_belowF32 >= ((float)-2147483648.0)) && (l12_belowF32 < ((float)2147483648.0))) && (((float)byn_f2ic_i32((double)l12_belowF32, byn_file_0, 11)) == l12_belowF32)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l12_belowF32, byn_file_0, 11)}) : ((bynt_opt_i32){0}));
 #line 11 "tryfrom-float-bounds.byn"
     t20 = (t16.has ? t16.value : ((int32_t)0));
 #line 11 "tryfrom-float-bounds.byn"
-    t17 = (((l13_maxF32 >= ((float)-2147483648.0)) && (l13_maxF32 < ((float)2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l13_maxF32)}) : ((bynt_opt_i32){0}));
+    t17 = ((((l13_maxF32 >= ((float)-2147483648.0)) && (l13_maxF32 < ((float)2147483648.0))) && (((float)byn_f2ic_i32((double)l13_maxF32, byn_file_0, 11)) == l13_maxF32)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l13_maxF32, byn_file_0, 11)}) : ((bynt_opt_i32){0}));
 #line 11 "tryfrom-float-bounds.byn"
     t21 = (t17.has ? t17.value : ((int32_t)0));
 #line 11 "tryfrom-float-bounds.byn"
-    t18 = (((l14_aboveF32 >= ((float)-2147483648.0)) && (l14_aboveF32 < ((float)2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l14_aboveF32)}) : ((bynt_opt_i32){0}));
+    t18 = ((((l14_aboveF32 >= ((float)-2147483648.0)) && (l14_aboveF32 < ((float)2147483648.0))) && (((float)byn_f2ic_i32((double)l14_aboveF32, byn_file_0, 11)) == l14_aboveF32)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l14_aboveF32, byn_file_0, 11)}) : ((bynt_opt_i32){0}));
 #line 11 "tryfrom-float-bounds.byn"
     {
         uint8_t wb[256];
@@ -222,19 +227,19 @@ void byn_main__main(void) {
 #line 15 "tryfrom-float-bounds.byn"
     l25_aboveF64 = (2147483648.0);
 #line 16 "tryfrom-float-bounds.byn"
-    t26 = (((l22_minF64 > (-2147483649.0)) && (l22_minF64 < (2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l22_minF64)}) : ((bynt_opt_i32){0}));
+    t26 = ((((l22_minF64 > (-2147483649.0)) && (l22_minF64 < (2147483648.0))) && (((double)byn_f2ic_i32((double)l22_minF64, byn_file_0, 16)) == l22_minF64)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l22_minF64, byn_file_0, 16)}) : ((bynt_opt_i32){0}));
 #line 16 "tryfrom-float-bounds.byn"
     t30 = (t26.has ? t26.value : ((int32_t)0));
 #line 16 "tryfrom-float-bounds.byn"
-    t27 = (((l23_belowF64 > (-2147483649.0)) && (l23_belowF64 < (2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l23_belowF64)}) : ((bynt_opt_i32){0}));
+    t27 = ((((l23_belowF64 > (-2147483649.0)) && (l23_belowF64 < (2147483648.0))) && (((double)byn_f2ic_i32((double)l23_belowF64, byn_file_0, 16)) == l23_belowF64)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l23_belowF64, byn_file_0, 16)}) : ((bynt_opt_i32){0}));
 #line 16 "tryfrom-float-bounds.byn"
     t31 = (t27.has ? t27.value : ((int32_t)0));
 #line 16 "tryfrom-float-bounds.byn"
-    t28 = (((l24_maxF64 > (-2147483649.0)) && (l24_maxF64 < (2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l24_maxF64)}) : ((bynt_opt_i32){0}));
+    t28 = ((((l24_maxF64 > (-2147483649.0)) && (l24_maxF64 < (2147483648.0))) && (((double)byn_f2ic_i32((double)l24_maxF64, byn_file_0, 16)) == l24_maxF64)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l24_maxF64, byn_file_0, 16)}) : ((bynt_opt_i32){0}));
 #line 16 "tryfrom-float-bounds.byn"
     t32 = (t28.has ? t28.value : ((int32_t)0));
 #line 16 "tryfrom-float-bounds.byn"
-    t29 = (((l25_aboveF64 > (-2147483649.0)) && (l25_aboveF64 < (2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l25_aboveF64)}) : ((bynt_opt_i32){0}));
+    t29 = ((((l25_aboveF64 > (-2147483649.0)) && (l25_aboveF64 < (2147483648.0))) && (((double)byn_f2ic_i32((double)l25_aboveF64, byn_file_0, 16)) == l25_aboveF64)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l25_aboveF64, byn_file_0, 16)}) : ((bynt_opt_i32){0}));
 #line 16 "tryfrom-float-bounds.byn"
     {
         uint8_t wb[256];
@@ -254,11 +259,11 @@ void byn_main__main(void) {
 #line 18 "tryfrom-float-bounds.byn"
     l34_truncMax = (2147483647.5);
 #line 19 "tryfrom-float-bounds.byn"
-    t35 = (((l33_truncMin > (-2147483649.0)) && (l33_truncMin < (2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l33_truncMin)}) : ((bynt_opt_i32){0}));
+    t35 = ((((l33_truncMin > (-2147483649.0)) && (l33_truncMin < (2147483648.0))) && (((double)byn_f2ic_i32((double)l33_truncMin, byn_file_0, 19)) == l33_truncMin)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l33_truncMin, byn_file_0, 19)}) : ((bynt_opt_i32){0}));
 #line 19 "tryfrom-float-bounds.byn"
     t37 = (t35.has ? t35.value : ((int32_t)0));
 #line 19 "tryfrom-float-bounds.byn"
-    t36 = (((l34_truncMax > (-2147483649.0)) && (l34_truncMax < (2147483648.0))) ? ((bynt_opt_i32){true, byn_f2i_i32((double)l34_truncMax)}) : ((bynt_opt_i32){0}));
+    t36 = ((((l34_truncMax > (-2147483649.0)) && (l34_truncMax < (2147483648.0))) && (((double)byn_f2ic_i32((double)l34_truncMax, byn_file_0, 19)) == l34_truncMax)) ? ((bynt_opt_i32){true, byn_f2ic_i32((double)l34_truncMax, byn_file_0, 19)}) : ((bynt_opt_i32){0}));
 #line 19 "tryfrom-float-bounds.byn"
     {
         uint8_t wb[256];
@@ -270,7 +275,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 274 "main.c"
+#line 279 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,22 @@
+running 2 tests in 1 module
+  ◆ run_simulated-interleave.test: yields take turns
+      a 0
+      b 0
+      c 0
+      a 1
+      b 1
+      c 1
+      a 2
+      b 2
+      c 2
+      done
+  ◆ run_simulated-interleave.test: equal wakes keep their order
+      ten woke 0
+      also ten woke 0
+      twenty woke 0
+      ten woke 1
+      also ten woke 1
+      twenty woke 1
+      done
+
+◆ 2 passed · Ts

@@ -1,0 +1,8 @@
+[one] 3
+[two] 3
+[] 0
+[12345678] 8
+too long: 8
+[9abc] 4
+[last] 4
+end

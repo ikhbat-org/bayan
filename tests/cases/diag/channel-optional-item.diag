@@ -1,0 +1,14 @@
+error BYN2024: `i32??` is already optional
+
+  2 │ void sends(ref Sender<i32?> s) {
+    │                       ^^^^
+
+error BYN2024: `string??` is already optional
+
+  5 │ void receives(ref Receiver<string?> r) {
+    │                            ^^^^^^^
+
+error BYN2024: `i32??` is already optional
+
+  12 │     let ends = Channel<i32?>.open(capacity: 1)
+     │                        ^^^^

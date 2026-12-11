@@ -1,0 +1,8 @@
+Seq<i64> lengths(i32 count) {
+    let text = "abc"
+    for i in 0..count {
+        yield text.length + i64(i)
+    }
+}
+
+let n = 1

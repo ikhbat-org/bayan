@@ -8,7 +8,7 @@
 6 (p_flag ? p_k : l0_a)
 7 ((byn_main_Color)0)
 8 ((byn_main_U){.tag = 1})
-9 ((byn_err){ .code = UINT32_C(13), .p.e13 = { p_k } })
+9 ((byn_err){ .code = UINT32_C(19), .p.e19 = { p_k } })
 10 p_fv.fn(p_fv.env, p_k)
 10 call p_fv.fn(p_fv.env, p_k)
 10 call-result p_fv.fn(p_fv.env, p_k, R)
@@ -40,7 +40,7 @@
 22 ((bynt_main__Q){p_k})
 23 ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL})
 24 ((bynt_opt_i64){0})
-25 ((byn_err){ .code = UINT32_C(14) })
+25 ((byn_err){ .code = UINT32_C(20) })
 26 bynh_strbuf(l28_buf, byn_file_0, 86)
 26 call bynh_strbuf(l28_buf, byn_file_0, 86)
 26 call-result bynh_strbuf(l28_buf, byn_file_0, 86)
@@ -188,7 +188,7 @@
 94 l13_lst.ptr[l0_a]
 95 l17_arr.v[l0_a]
 96 byn_str_next(l16_str, &l0_a)
-97 l9_er.p.e13.code
+97 l9_er.p.e19.code
 98 l65_ua.u.a.v
 99 ((bynt_fn1_i64_i64){byn_main__g__lambda1, NULL})
 100 ((bynt_fn1_i64_i64){byn_main__g__lambda1, &l0_a})

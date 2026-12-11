@@ -68,8 +68,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -91,17 +92,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -249,7 +254,7 @@ void byn_main__visitDyn(byn_dyn_main__INode p_node) {
         }
     }
 }
-#line 253 "main.c"
+#line 258 "main.c"
 
 bynt_list_main__Token byn_main__lex(void) {
     bynt_list_main__Token l0_tokens = {0};
@@ -298,7 +303,7 @@ bynt_list_main__Token byn_main__lex(void) {
 #line 85 "self-hosting-shape.byn"
     return l0_tokens;
 }
-#line 302 "main.c"
+#line 307 "main.c"
 
 void byn_main__main(void) {
     bynt_main__TokenList l0_list = {0};
@@ -494,19 +499,19 @@ break_3:;
         }
     }
 }
-#line 498 "main.c"
+#line 503 "main.c"
 
 int64_t byn_main__TokenList__get_count(bynt_main__TokenList* self) {
 #line 17 "self-hosting-shape.byn"
     return (*self).tokens.len;
 }
-#line 504 "main.c"
+#line 509 "main.c"
 
 bynt_main__Token byn_main__TokenList__get(bynt_main__TokenList* self, int64_t p_index) {
 #line 19 "self-hosting-shape.byn"
     return (*bynh_at_list_main__Token((*self).tokens, (int64_t)p_index, false, byn_file_0, 19));
 }
-#line 510 "main.c"
+#line 515 "main.c"
 
 bool byn_main__TokenStream__moveNext(bynt_main__TokenStream* self) {
     int64_t t0 = {0};
@@ -532,19 +537,19 @@ bool byn_main__TokenStream__moveNext(bynt_main__TokenStream* self) {
 #line 30 "self-hosting-shape.byn"
     return (byn_mutant_is(55) ? ((bool){0}) : (byn_mutant_is(56) ? ((*self).at <= (*self).tokens.len) : (byn_mutant_is(57) ? ((*self).at >= (*self).tokens.len) : ((*self).at < (*self).tokens.len))));
 }
-#line 536 "main.c"
+#line 541 "main.c"
 
 bynt_main__Token byn_main__TokenStream__get_current(bynt_main__TokenStream* self) {
 #line 33 "self-hosting-shape.byn"
     return (*bynh_at_list_main__Token((*self).tokens, (int64_t)(*self).at, false, byn_file_0, 33));
 }
-#line 542 "main.c"
+#line 547 "main.c"
 
 int64_t byn_main__Num__eval(bynt_main__Num* self) {
 #line 45 "self-hosting-shape.byn"
     return (*self).value;
 }
-#line 548 "main.c"
+#line 553 "main.c"
 
 byn_str byn_main__Num__get_name(bynt_main__Num* self) {
     byn_writer t0 = {0};
@@ -561,13 +566,13 @@ byn_str byn_main__Num__get_name(bynt_main__Num* self) {
 #line 47 "self-hosting-shape.byn"
     return byn_strbuf_str(t0);
 }
-#line 565 "main.c"
+#line 570 "main.c"
 
 int64_t byn_main__Add__eval(bynt_main__Add* self) {
 #line 54 "self-hosting-shape.byn"
     return (byn_mutant_is(58) ? byn_sub_i64((*self).left, (*self).right, byn_file_0, 54) : byn_add_i64((*self).left, (*self).right, byn_file_0, 54));
 }
-#line 571 "main.c"
+#line 576 "main.c"
 
 byn_str byn_main__Add__get_name(bynt_main__Add* self) {
     byn_writer t0 = {0};
@@ -586,13 +591,13 @@ byn_str byn_main__Add__get_name(bynt_main__Add* self) {
 #line 56 "self-hosting-shape.byn"
     return byn_strbuf_str(t0);
 }
-#line 590 "main.c"
+#line 595 "main.c"
 
 int64_t byn_main__Mul__eval(bynt_main__Mul* self) {
 #line 63 "self-hosting-shape.byn"
     return (byn_mutant_is(59) ? byn_div_i64((*self).left, (*self).right, byn_file_0, 63) : byn_mul_i64((*self).left, (*self).right, byn_file_0, 63));
 }
-#line 596 "main.c"
+#line 601 "main.c"
 
 byn_str byn_main__Mul__get_name(bynt_main__Mul* self) {
     byn_writer t0 = {0};
@@ -611,7 +616,7 @@ byn_str byn_main__Mul__get_name(bynt_main__Mul* self) {
 #line 65 "self-hosting-shape.byn"
     return byn_strbuf_str(t0);
 }
-#line 615 "main.c"
+#line 620 "main.c"
 
 byn_str byn_main__Mul__describe(bynt_main__Mul* self) {
     byn_writer t0 = {0};
@@ -632,7 +637,7 @@ byn_str byn_main__Mul__describe(bynt_main__Mul* self) {
 #line 67 "self-hosting-shape.byn"
     return byn_strbuf_str(t0);
 }
-#line 636 "main.c"
+#line 641 "main.c"
 
 byn_str byn_main__Num__describe(bynt_main__Num* self) {
     byn_writer t0 = {0};
@@ -653,7 +658,7 @@ byn_str byn_main__Num__describe(bynt_main__Num* self) {
 #line 39 "self-hosting-shape.byn"
     return byn_strbuf_str(t0);
 }
-#line 657 "main.c"
+#line 662 "main.c"
 
 byn_str byn_main__Add__describe(bynt_main__Add* self) {
     byn_writer t0 = {0};
@@ -674,7 +679,7 @@ byn_str byn_main__Add__describe(bynt_main__Add* self) {
 #line 39 "self-hosting-shape.byn"
     return byn_strbuf_str(t0);
 }
-#line 678 "main.c"
+#line 683 "main.c"
 
 void byn_main__visitStatic__main__Num(bynt_main__Num p_node) {
 #line 71 "self-hosting-shape.byn"
@@ -693,7 +698,7 @@ void byn_main__visitStatic__main__Num(bynt_main__Num p_node) {
         }
     }
 }
-#line 697 "main.c"
+#line 702 "main.c"
 
 void byn_main__visitStatic__main__Add(bynt_main__Add p_node) {
 #line 71 "self-hosting-shape.byn"
@@ -712,7 +717,7 @@ void byn_main__visitStatic__main__Add(bynt_main__Add p_node) {
         }
     }
 }
-#line 716 "main.c"
+#line 721 "main.c"
 
 void byn_main__visitStatic__main__Mul(bynt_main__Mul p_node) {
 #line 71 "self-hosting-shape.byn"
@@ -731,7 +736,7 @@ void byn_main__visitStatic__main__Mul(bynt_main__Mul p_node) {
         }
     }
 }
-#line 735 "main.c"
+#line 740 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

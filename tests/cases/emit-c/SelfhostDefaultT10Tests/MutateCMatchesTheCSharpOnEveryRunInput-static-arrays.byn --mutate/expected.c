@@ -43,8 +43,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -77,17 +78,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -223,13 +228,13 @@ break_1:;
 #line 18 "static-arrays.byn"
     return (byn_mutant_is(19) ? ((int64_t){0}) : ((byn_mutant_is(20) ? ((byn_mutant_is(21) ? (l0_lo <= p_table.len) : (byn_mutant_is(22) ? (l0_lo >= p_table.len) : (l0_lo < p_table.len))) || (byn_mutant_is(23) ? (!((*bynh_at_span_u32(p_table, (int64_t)l0_lo, false, byn_file_0, 18)) == p_key)) : ((*bynh_at_span_u32(p_table, (int64_t)l0_lo, false, byn_file_0, 18)) == p_key))) : ((byn_mutant_is(21) ? (l0_lo <= p_table.len) : (byn_mutant_is(22) ? (l0_lo >= p_table.len) : (l0_lo < p_table.len))) && (byn_mutant_is(23) ? (!((*bynh_at_span_u32(p_table, (int64_t)l0_lo, false, byn_file_0, 18)) == p_key)) : ((*bynh_at_span_u32(p_table, (int64_t)l0_lo, false, byn_file_0, 18)) == p_key)))) ? l0_lo : (byn_mutant_is(24) ? INT64_C(0) : (byn_mutant_is(25) ? INT64_C(-2) : INT64_C(-1)))));
 }
-#line 227 "main.c"
+#line 232 "main.c"
 
 bynt_span_u32 byn_main__head(void) {
 #line 21 "static-arrays.byn"
     return bynh_slice_arr12_u32(&(*(bynt_arr12_u32*)&byn_main__primes), (int64_t)(byn_mutant_is(26) ? INT64_C(1) : (byn_mutant_is(27) ? INT64_C(-1) : INT64_C(0))), 0, (int64_t)(byn_mutant_is(28) ? INT64_C(4) : (byn_mutant_is(29) ? INT64_C(2) : INT64_C(3))), 0, false, byn_file_0, 21);
 }
-#line 233 "main.c"
+#line 238 "main.c"
 
 void byn_main__main(void) {
     bynt_arr6_u32 l0_keys = {0};
@@ -363,7 +368,7 @@ break_3:;
         byn_w_println(w);
     }
 }
-#line 367 "main.c"
+#line 372 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

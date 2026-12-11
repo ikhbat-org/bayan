@@ -1,0 +1,9 @@
+void main() {
+    var s: string? = null
+    {
+        {
+            s = "ab"
+        }
+    }
+    print($"{s.length}")
+}

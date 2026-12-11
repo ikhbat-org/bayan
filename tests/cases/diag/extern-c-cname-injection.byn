@@ -1,0 +1,12 @@
+// Spec §18: a `@cName` symbol is printed inside `__asm__("…")` of the emitted C, so a value that is not a C identifier
+// (quotes, parentheses, C code) is BYN2884, not text pasted into the C.
+extern c {
+    @cName("abs\")); int evil(void) __attribute__((constructor)); int x __asm__(\"abs")
+    c_int one(c_int x)
+    @cName("abs()")
+    c_int two(c_int x)
+    @cName("ab s")
+    c_int three(c_int x)
+}
+
+void main() {}

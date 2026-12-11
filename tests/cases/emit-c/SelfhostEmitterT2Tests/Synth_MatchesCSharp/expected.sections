@@ -14,7 +14,7 @@ i32 668 3 false false false true true true true effect=1 spill=1 temps=1 same=fa
 i64 842 5 false false true false true false false effect=1 spill=1 temps=1 same=false
 rune 800 3 false false false true true false false effect=1 spill=1 temps=1 same=false
 i64 942 11 false false false false true false false effect=0 spill=0 temps=0 same=true
-fn0_i64 891 1 false false false false true false false effect=1 spill=1 temps=1 same=false
+fn0_i64 891 1 true true false false true false false effect=0 spill=1 temps=1 same=false
 void 719 3 true true false false true false false effect=0 spill=0 temps=0 same=true
 i64 719 3 true true true false true false false effect=0 spill=1 temps=1 same=false
 i64 741 1 true false false false true false false effect=0 spill=1 temps=1 same=false
@@ -48,7 +48,7 @@ operands true BoundAssign temps=1 true false
 operands true BoundAssign temps=1 false true false
 operands true temps=0 false false
 operands true BoundAssign temps=1 false true false
-type iostream bynt_iostream
+type iostream int32_t
 type iostream bynt_iostream
 type iostream bynt_iostream
 type iostream int32_t

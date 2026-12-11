@@ -1,0 +1,9 @@
+void f(List<i64> a, by ref List<i64> b) {
+    for i in 0..100 { b.append(i) }
+    print($"{a[0]}")
+}
+void main() {
+    var xs: List<i64> = [1]
+    let a: List<i64>? = null
+    f(a ?? xs, by: ref xs)
+}

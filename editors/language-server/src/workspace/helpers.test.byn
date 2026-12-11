@@ -1,0 +1,18 @@
+// Test helpers of workspace.byn's tests. They run `ln`, `rm` and `mkdir`, so they need `process`, which the bayan-lsp package
+// does not declare; in a test file they are compiled only for `bayan test`.
+
+/// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows).
+bool linked(string link, to string target) uses fs, alloc, process {
+    return false if Target.os == "windows"
+    let args: string[3] = ["-s", target, link]
+    let _ = Io.run("ln", args.span) catch { return false }
+    return true
+}
+
+/// Makes `dir` an empty directory with `rm` and `mkdir`; none on Windows, where the leftovers stay.
+void freshDir(string dir) uses fs, alloc, process {
+    let rm: string[2] = ["-rf", dir]
+    let _ = Io.run("rm", rm.span) catch { return }
+    let mk: string[2] = ["-p", dir]
+    let _ = Io.run("mkdir", mk.span) catch { return }
+}

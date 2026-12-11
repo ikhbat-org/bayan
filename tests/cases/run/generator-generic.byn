@@ -1,0 +1,19 @@
+// Spec 030 R1: a pure generator conforms to `IEnumerator`, so generic code steps it.
+Seq<i64> odds(i64 limit) {
+    var i: i64 = 1
+    while i < limit {
+        yield i
+        i += 2
+    }
+}
+
+i64 total<S>(ref S items) where S : IEnumerator {
+    var n: i64 = 0
+    for x in items {
+        n += 1
+    }
+    return n
+}
+
+var g = odds(10)
+print($"{total(ref g)}")

@@ -1,0 +1,6 @@
+error BYN2850: `Seq<T>` is valid only as the return type of a generator
+
+  9 │ i32 sum(Seq<i32> values) {
+    │         ^^^^^^^^
+    │
+  help: let the type be inferred (`var g = gen()`), or step the generator where it is made

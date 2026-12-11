@@ -1,0 +1,24 @@
+union error E {
+    bad
+}
+
+i64 failIt() fails E {
+    fail .bad
+}
+
+i64 tick(ref i64 n) {
+    n += 1
+    return n
+}
+
+void bump(ref i64 n, by i64 m) {
+    n += m
+}
+
+void main() {
+    var xs: List<i64> = [1]
+    var calls: i64 = 0
+    let s = xs.mutableSpan()
+    bump(ref s[0], by: failIt() catch tick(ref calls))
+    print($"{xs[0]} {calls}")
+}

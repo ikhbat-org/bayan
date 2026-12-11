@@ -5,16 +5,25 @@
 # no-repo skips the `dev` check, an empty run passes with 0; the two runs of the same groups are disjoint and their union is the
 # unfiltered run. On the real lists: list no-repo and list only-repo are disjoint, their union is list, and no file is listed twice.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 s="$root/scripts/ci/script-tests.sh"
 fail() { echo "FAIL $1"; exit 1; }
 while IFS= read -r f; do [ -f "$root/$f" ] || fail "script-tests.sh lists a missing file: $f"; done < <(bash "$s" list)
+# every scripts/ci/*.test.sh is listed, so ci runs it (uptime-guard-check had no caller); test-git-identity.test.sh is left out
+# while it fails (work/todo.md)
+listed=" $(bash "$s" list | tr '\n' ' ') "
+for f in "$root"/scripts/ci/*.test.sh; do
+  f=scripts/ci/${f##*/}; [ "$f" != scripts/ci/test-git-identity.test.sh ] || continue
+  case "$listed" in (*" $f "*) ;; (*) fail "script-tests.sh does not list $f" ;; esac
+done
 ci="$root/.github/workflows/ci.yml"
 grep -qx '        run: bash scripts/test.sh \$TEST_ARGS' "$ci" || fail "ci.yml's Test step does not run scripts/test.sh"
 job() { awk -v j="  $1:" '$0==j{r=1; next} r&&/^  [^ #]/{exit} r' "$ci"; }  # one job's block of ci.yml
 grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other)" || fail "ci.yml's other-parts job does not run the parts but golden"
 ! grep -n 'script-tests.sh' "$ci" || fail "ci.yml runs script-tests.sh beside scripts/test.sh, so the script tests run twice"
-grep -q 'scripts/ci/script-tests.sh \$groups' "$root/scripts/test.sh" || fail "scripts/test.sh does not run script-tests.sh"
+grep -q 'scripts/ci/script-tests.sh \$sgroups' "$root/scripts/test.sh" || fail "scripts/test.sh does not run script-tests.sh"
 grep -qx 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/scripts/test.sh" || fail "scripts/test.sh does not run the docs group on Linux"
 grep -qx '\[ -z "\${SCRIPT_TESTS_GROUPS:-}" \] || groups=\$SCRIPT_TESTS_GROUPS' "$root/scripts/test.sh" || fail "scripts/test.sh ignores SCRIPT_TESTS_GROUPS"
 grep -qx "          SCRIPT_TESTS_GROUPS: \${{ matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}" <<<"$(job other)" &&

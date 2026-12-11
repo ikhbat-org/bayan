@@ -1,0 +1,9 @@
+void f(List<i64> a, by ref Map<string, List<i64>> m) {
+    m.clear()
+    for i in 0..100 { m[$"{i}"] = [i] }
+    print($"{a[0]}")
+}
+void main() {
+    var m: Map<string, List<i64>> = ["a": [1]]
+    f(m["a"], by: ref m)
+}

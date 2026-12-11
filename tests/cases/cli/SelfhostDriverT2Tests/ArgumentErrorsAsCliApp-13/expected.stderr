@@ -227,6 +227,90 @@ error BYN1084: `#:io` chooses the program's `Io`, so it belongs once, in the ent
     │
   help: keep one `#:io` line, in the file that holds `main` or the top-level statements
 
+error BYN1005: expected a line break after the statement
+  --> <repo>/tests/cases/lex/c-string-literals.byn:7:10
+
+  7 │ let h = c "spaced" u16 "spaced"
+    │          ^ found a string literal
+    │
+  help: put the next statement on its own line
+    │ 7 │ let h = c
+    │ 8 │ "spaced" u16 "spaced"
+
+error BYN1012: this expression does nothing as a statement
+  --> <repo>/tests/cases/lex/c-string-literals.byn:7:11
+
+  7 │ let h = c "spaced" u16 "spaced"
+    │           ^^^^^^^^ the value is computed and discarded
+    │
+  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
+        alone
+
+error BYN1005: expected a line break after the statement
+  --> <repo>/tests/cases/lex/c-string-literals.byn:7:19
+
+  7 │ let h = c "spaced" u16 "spaced"
+    │                   ^ found `u16`
+    │
+  help: put the next statement on its own line
+    │ 7 │ let h = c "spaced"
+    │ 8 │ u16 "spaced"
+
+error BYN1005: expected a line break after the statement
+  --> <repo>/tests/cases/lex/c-string-literals.byn:8:10
+
+  8 │ let i = C"upper" cc"two" u8"eight" abc"name"
+    │          ^ found a string literal
+    │
+  help: put the next statement on its own line
+    │ 8 │ let i = C
+    │ 9 │ "upper" cc"two" u8"eight" abc"name"
+
+error BYN1005: expected a line break after the statement
+  --> <repo>/tests/cases/lex/c-string-literals.byn:8:17
+
+  8 │ let i = C"upper" cc"two" u8"eight" abc"name"
+    │                 ^ found `cc`
+    │
+  help: put the next statement on its own line
+    │ 8 │ let i = C"upper"
+    │ 9 │ cc"two" u8"eight" abc"name"
+
+error BYN1012: this expression does nothing as a statement
+  --> <repo>/tests/cases/lex/c-string-literals.byn:8:18
+
+  8 │ let i = C"upper" cc"two" u8"eight" abc"name"
+    │                  ^^ the value is computed and discarded
+    │
+  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
+        alone
+
+error BYN1005: expected a line break after the statement
+  --> <repo>/tests/cases/lex/c-string-literals.byn:8:20
+
+  8 │ let i = C"upper" cc"two" u8"eight" abc"name"
+    │                    ^ found a string literal
+    │
+  help: put the next statement on its own line
+    │ 8 │ let i = C"upper" cc
+    │ 9 │ "two" u8"eight" abc"name"
+
+error BYN0006: invalid escape sequence `\q`
+  --> <repo>/tests/cases/lex/c-string-literals.byn:9:15
+
+  9 │ let j = c"bad \q escape"
+    │               ^^
+    │
+  help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
+
+error BYN0003: unterminated string literal
+  --> <repo>/tests/cases/lex/c-string-literals.byn:10:9
+
+  10 │ let k = c"open
+     │         ^^^^^^ string ends at the end of the line
+     │
+  help: close it with `"`; for text spanning lines use a raw `"""` string
+
 error BYN1012: this expression does nothing as a statement
   --> <repo>/tests/cases/lex/chars.byn:1:1
 
@@ -633,5 +717,5 @@ error BYN0004: unterminated block comment
     │
   help: close it with `*/`
 
-✗ build failed: 77 errors, 1 warning
+✗ build failed: 86 errors, 1 warning
   explain: bayan explain BYN0007

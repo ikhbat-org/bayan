@@ -1,0 +1,20 @@
+struct Seat {
+    i64 plates
+
+    void show(Seat taken) {
+        print($"{plates} {taken.plates}")
+    }
+}
+
+Seat clear(ref Seat? s) {
+    let t = s ?? Seat { plates: 7 }
+    s = null
+    return t
+}
+
+void main() {
+    var s: Seat? = Seat { plates: 42 }
+    if s is not null {
+        s.show(clear(ref s))
+    }
+}

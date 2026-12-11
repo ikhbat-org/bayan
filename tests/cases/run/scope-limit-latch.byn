@@ -1,0 +1,69 @@
+// Law=L062. Spec 027 R4 (T151, owner R5-4): under `limit: 3`, six children each arrive at a latch and wait there
+// while counted, so the cap is reached and held. A coordinator in the outer scope takes the arrivals, sees exactly 3
+// in each round and no fourth within 20 ms while they wait (a cap that lets 4 in shows a fourth), then opens the
+// latch. A round that never reaches 3 (a cap that runs children one by one) stops at the 2 s timeout instead of
+// hanging. Siblings share no counter in phase 1 (BYN3220), so each child sends its own latch sender to the
+// coordinator, and phase 1 runs every fiber on one worker.
+import std.time
+
+void worker(move Sender<Sender<i64>> arrive) fails ChannelError {
+    let ends = Channel<i64>.open(capacity: 1)
+    switch move ends {
+        case (let open, let latch):
+            try arrive.send(move open)
+            Fiber.yieldNow()
+            let released = latch.receive() ?? 0
+            Fiber.yieldNow() if released == 0
+    }
+}
+
+void collect(ref List<Sender<i64>> held, from ref Receiver<Sender<i64>> arrivals, until i64 n, for Duration wait)
+        fails DeadlineError {
+    scope(timeout: wait) {
+        while held.length < n {
+            let s = arrivals.receive() ?? return
+            held.append(move s)
+        }
+    }
+}
+
+void coordinator(move Receiver<Sender<i64>> source) fails ChannelError {
+    let n: i64 = 3
+    var arrivals = move source
+    for r in 1..3 {
+        var held = List<Sender<i64>>()
+        collect(ref held, from: ref arrivals, until: n, for: 2000ms) catch switch {
+            .exceeded => {
+                print($"round {r}: only {held.length} alive after 2 s")
+                return
+            },
+        }
+        collect(ref held, from: ref arrivals, until: n + 1, for: 20ms) catch switch {
+            .exceeded => {},
+        }
+        if held.length > n {
+            print($"round {r}: {held.length} alive, over the limit")
+        } else {
+            print($"round {r}: {held.length} alive, no more within 20 ms")
+        }
+        for s in held {
+            try s.send(1)
+        }
+    }
+}
+
+void main() fails ChannelError {
+    let ends = Channel<Sender<i64>>.open(capacity: 8)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn coordinator(move rx)
+                scope(limit: 3) {
+                    for _ in 0..6 {
+                        spawn worker(tx.share())
+                    }
+                }
+            }
+    }
+    print("all children done")
+}

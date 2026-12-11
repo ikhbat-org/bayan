@@ -1,0 +1,214 @@
+// Spec 030 T6: a generator lowers to three functions over its state struct (`semantics/generators.byn`). The generator
+// itself only fills a value with its arguments (state 0, nothing yielded); `moveNext` runs the body behind a jump table
+// on `state`, each `yield` storing the item, the next state and returning `true` before its resume label, and the end
+// storing state -1 and returning `false`; `current` panics before the first item (R12) and reads the last one. The
+// body's locals and temporaries live in fields of the value (`LoweredFunction.hoisted`), except pointer temporaries
+// and values that may borrow, which R6 keeps from living across a `yield`.
+
+import semantics
+import emitter.ltree
+
+type GenLPanic = ltree.LPanic
+
+/// The three functions of generator `fn`; `moveNext` first, as it adds the fields the others fill.
+void lowerGenerator(ref Ctx c, through ref LCtx l, for FuncId fn, to ref List<LoweredFunction> functions) uses alloc {
+    let g = semantics.generatorIndex(in c, for: fn)
+    functions.append(lowerGeneratorStep(ref c, through: ref l, by: g))
+    functions.append(lowerGeneratorItem(ref c, through: ref l, by: g))
+    functions.append(lowerGeneratorMake(ref c, through: ref l, by: g))
+}
+
+/// `this.<field>` in a member of generator `g`'s struct.
+BExpr generatorField(ref Ctx c, by i64 g, for FieldId field, at TextSpan span) uses alloc {
+    let s = c.generators[g].state
+    let self = semantics.addThis(ref c, from: BThis { span: span, type: semantics.structTypeOf(s) })
+    return semantics.addField(
+        ref c,
+        from: T3BField { span: span, receiver: self, field: field, type: c.fields[field].type },
+    )
+}
+
+/// `this.state == k`.
+BExpr generatorStateIs(ref Ctx c, by i64 g, at TextSpan span, for i64 k) uses alloc {
+    return semantics.addBinary(
+        ref c,
+        from: BBinary {
+            span: span,
+            op: .eq,
+            left: generatorField(ref c, by: g, for: c.generators[g].stateField, at: span),
+            right: i64Literal(ref c, at: span, by: k),
+            type: semantics.prim(.bool),
+        },
+    )
+}
+
+string resumeLabel(i64 k) uses alloc => $"resume{k}"
+
+/// R4: `this.state = -1; return false`, the end of the sequence.
+void generatorEnd(ref Ctx c, through ref LCtx l, at TextSpan span) uses alloc {
+    let g = l.generator
+    emitAssign(
+        ref c,
+        through: ref l,
+        to: generatorField(ref c, by: g, for: c.generators[g].stateField, at: span),
+        as: i64Literal(ref c, at: span, by: -1),
+    )
+    emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: false) }))
+}
+
+/// `yield e`: `this.item = e; this.ready = true; this.state = k; return true; resume<k>:`.
+void lowerYield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
+    let i = i64(s & 0xFFFFFFFF)
+    let span = c.bYields[i].span
+    let g = l.generator
+    let value = lowerExpr(ref c, through: ref l, for: c.bYields[i].value)
+    return if isNeverExpr(value)
+    emitAssign(ref c, through: ref l, to: generatorField(ref c, by: g, for: c.generators[g].itemField, at: span), as: value)
+    emitAssign(
+        ref c,
+        through: ref l,
+        to: generatorField(ref c, by: g, for: c.generators[g].readyField, at: span),
+        as: boolLiteral(ref c, at: span, by: true),
+    )
+    l.resumes += 1
+    let k = l.resumes
+    emitAssign(
+        ref c,
+        through: ref l,
+        to: generatorField(ref c, by: g, for: c.generators[g].stateField, at: span),
+        as: i64Literal(ref c, at: span, by: k),
+    )
+    emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: true) }))
+    t3Label(ref l, at: span, for: resumeLabel(k))
+}
+
+/// `bool moveNext(ref this)`: the jump table, then the body.
+LoweredFunction lowerGeneratorStep(ref Ctx c, through ref LCtx l, by i64 g) uses alloc {
+    let fn = c.generators[g].function
+    beginFunction(ref l, for: fn)
+    l.generator = g
+    let body = c.functions[fn].body
+    let span = semantics.nodeSpan(in c, for: body)
+    l.scopes.append(LScope {})
+    for s in copyStmts(in c.bBlocks[i64(body & 0xFFFFFFFF)].statements) {
+        lowerStatement(ref c, through: ref l, for: s)
+    }
+    emitCleanups(ref c, through: ref l, at: 0, for: -1)
+    l.scopes.remove(at: 0)
+    generatorEnd(ref c, through: ref l, at: span)
+    let lowered = l.outs.removeLast()
+    l.outs.append(List<BStmt>())
+    var stop = List<BStmt>()
+    stop.append(ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: false) }))
+    emit(
+        ref l,
+        for: semantics.addIf(
+            ref c,
+            from: BIf {
+                span: span,
+                condition: generatorStateIs(ref c, by: g, at: span, for: -1),
+                then: block(ref c, at: span, for: move stop),
+            },
+        ),
+    )
+    for k in 1..=l.resumes {
+        t3GotoIf(ref c, through: ref l, at: span, for: generatorStateIs(ref c, by: g, at: span, for: k), to: resumeLabel(k))
+    }
+    var statements = l.outs.removeLast()
+    for x in lowered {
+        statements.append(x)
+    }
+    l.generator = -1
+    var hoisted = Map<LocalId, FieldId>()
+    let parameters = copyStmts(in c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        hoisted[parameters[k]] = c.generators[g].parameterFields[k]
+    }
+    var locals = List<LocalId>()
+    var n: i64 = 0
+    for x in l.locals {
+        locals.append(x)
+        let t = c.locals[x].type
+        let temp = c.locals[x].kind == .temp
+        let name = temp ? $"t{n}" : $"l{n}_{c.locals[x].name}"
+        n += 1
+        continue if semantics.isVoid(t) || semantics.isNever(t)
+        // A pointer temporary (`hoistLvalue`) lives within one statement.
+        continue if temp && c.locals[x].modifier == .refKeyword
+        continue if !semantics.generatorMayHold(ref c, for: t)
+        hoisted[x] = semantics.addGeneratorField(ref c, by: g, for: name, as: t)
+    }
+    return LoweredFunction {
+        symbol: c.generators[g].advance,
+        locals: move locals,
+        contextSlots: l.contextSlots,
+        panicSlots: l.panicSlots,
+        body: block(ref c, at: span, for: move statements),
+        hoisted: move hoisted,
+    }
+}
+
+/// The `current` getter: R12 panics before the first item.
+LoweredFunction lowerGeneratorItem(ref Ctx c, through ref LCtx l, by i64 g) uses alloc {
+    let fn = c.generators[g].function
+    beginFunction(ref l, for: c.generators[g].item)
+    let span = c.functions[fn].nameSpan
+    let ready = generatorField(ref c, by: g, for: c.generators[g].readyField, at: span)
+    var trap = List<BStmt>()
+    trap.append(
+        ltree.addLPanic(
+            ref l.tree,
+            from: GenLPanic { span: span, message: $"`current` of `{c.functions[fn].name}` read before its first item" },
+        ),
+    )
+    emit(
+        ref l,
+        for: semantics.addIf(
+            ref c,
+            from: BIf { span: span, condition: notExpr(ref c, through: in l, for: ready), then: block(ref c, at: span, for: move trap) },
+        ),
+    )
+    let item = generatorField(ref c, by: g, for: c.generators[g].itemField, at: span)
+    emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: item }))
+    return LoweredFunction {
+        symbol: c.generators[g].item,
+        locals: [],
+        contextSlots: 0,
+        panicSlots: 0,
+        body: block(ref c, at: span, for: l.outs.removeLast()),
+    }
+}
+
+/// The generator itself: a value with its arguments, at state 0, no item yet, every other field zero.
+LoweredFunction lowerGeneratorMake(ref Ctx c, through ref LCtx l, by i64 g) uses alloc {
+    let fn = c.generators[g].function
+    beginFunction(ref l, for: fn)
+    let span = c.functions[fn].nameSpan
+    let s = c.generators[g].state
+    let parameters = copyStmts(in c.functions[fn].parameters)
+    var values = List<BExpr>()
+    for f in copyStmts(in c.structs[s].fields) {
+        var value = semantics.addDefault(ref c, from: BDefault { span: span, type: c.fields[f].type })
+        if f == c.generators[g].stateField {
+            value = i64Literal(ref c, at: span, by: 0)
+        }
+        for k in 0..parameters.length {
+            if c.generators[g].parameterFields[k] == f {
+                value = localExpr(ref c, at: span, for: parameters[k])
+            }
+        }
+        values.append(value)
+    }
+    let made = semantics.addStructLiteral(
+        ref c,
+        from: BStructLiteral { span: span, structId: s, fields: move values, type: semantics.structTypeOf(s) },
+    )
+    emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: made }))
+    return LoweredFunction {
+        symbol: fn,
+        locals: [],
+        contextSlots: 0,
+        panicSlots: 0,
+        body: block(ref c, at: span, for: l.outs.removeLast()),
+    }
+}

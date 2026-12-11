@@ -3,6 +3,8 @@
 # time; the seed under evals/llm/tasks is only read. With a law id (L048, L049, L050) it runs only that law's cases.
 #   bash scripts/evals/llm-eval.test.sh [<law id>]
 set -uo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 cd "$(dirname "$0")/../.."
 # One pin for the whole run: the stamp checks compare commits read at different times, and `dev` can move in between.
 PINNED_BAYAN_REF=$(git rev-parse --verify "${PINNED_BAYAN_REF:-dev}^{commit}") || exit 2
@@ -283,6 +285,8 @@ summary 2 2 0 > "$root/report-pass"
 head -c 60 "$root/report-pass" > "$root/report-cut"
 summary 3 3 1 > "$root/report-skipped"
 summary 0 0 0 > "$root/report-none"
+# A count beyond i64 is no whole number: not read, and the scoring does not trap on it (I(x) traps since revision 0028 item 6).
+summary 1e300 1e300 0 > "$root/report-huge"
 cat > "$fake/scripts/evals/llm-sandbox.sh" <<EOF
 o="" s="" prev=""
 for a in "\$@"; do [ "\$prev" = --stdout ] && o=\$a; [ "\$prev" = --status ] && s=\$a; prev=\$a; done
@@ -291,7 +295,7 @@ case " \$* " in
 esac
 exec bash "$fake/scripts/evals/llm-sandbox-real.sh" "\$@"
 EOF
-for r in pass empty cut skipped none; do
+for r in pass empty cut skipped none huge; do
   echo "$root/report-$r" > "$root/report-which"
   PINNED_BAYAN=$(bash scripts/pinned-bayan.sh) bash "$fake/scripts/bayan-tool.sh" llm-eval score "$seed/contracts-001-date-portion" \
     "$root/cand/pending.byn" --out "$root/out/report-$r" > "$root/rec/report-$r" 2> "$root/rec/report-$r.err"
@@ -301,6 +305,7 @@ check "an empty report does not pass" "$(get report-empty compiles) $(get report
 check "a cut report does not pass" "$(get report-cut compiles) $(get report-cut passes)" "true false"
 check "a report with a skipped test does not pass" "$(get report-skipped compiles) $(get report-skipped passes)" "true false"
 check "a report with no tests does not pass" "$(get report-none compiles) $(get report-none passes)" "true false"
+check "a report with a count beyond i64 does not pass" "$(get report-huge compiles) $(get report-huge passes)" "true false"
 # The launcher's outputs are outside the sample (0.4.0 audit 16 #1): none in work/, every one in results/.
 check "step outputs in results/, none in the sample" \
   "$(ls "$root/out/pending/work/contracts-001-date-portion/1" | grep -c 'stdout\|json') $(ls "$root/out/pending/results/contracts-001-date-portion/1" | grep -c 'test.json')" "0 2"

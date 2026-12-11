@@ -1,3 +1,5 @@
+import parser
+
 // T3: Symbols/Types.cs plus interning; `range` returns ctx.byn's `Big`.
 //
 // A `Type` is `(TypeKind << 32) | index` (ctx.byn). Primitives, `ErrorType`, `NullType`, the four
@@ -52,6 +54,10 @@ public enum TypeKind {
     alias
     /// A declared `unit` type (spec 028); its index is its `Ctx.units` entry.
     unitType
+    /// A `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>` (spec 027); its index is its `Ctx.handleTypes` entry.
+    handle
+    /// A C pointer `T*` / `readonly T*` (spec §18); its index is its `Ctx.pointerTypes` entry.
+    pointer
 }
 
 /// The C# `PrimitiveKind`; `never` is a keyword, so `Never` is `neverKind`.
@@ -73,6 +79,27 @@ public enum PrimitiveKind {
     string
     void
     neverKind
+    /// A C string (`c"…"`, spec §18): a nul-terminated `const char*`.
+    cstr
+    /// The C types of spec §18 (OQ10, plus `c_size`, `c_float`, `c_double`): each distinct from every Bayān type (Q9).
+    cChar
+    cSchar
+    cUchar
+    cShort
+    cUshort
+    cInt
+    cUint
+    cLong
+    cUlong
+    cLonglong
+    cUlonglong
+    cSize
+    cFloat
+    cDouble
+    cVoid
+    /// `dec` (spec §3.1, revision 0024): a 96-bit coefficient, a sign and a scale `0..=28`; not numeric for
+    /// `isNumeric`, so each operation that takes it names it.
+    dec
 }
 
 /// The C# `TextViewKind`.
@@ -104,6 +131,13 @@ public enum BuiltinKind {
     uptime
     rt
     rtInternal
+    fiber
+    cancelSource
+    child
+    childStdin
+    childReader
+    childChunk
+    testing
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -139,6 +173,8 @@ public TypeKind kindOf(Type t) {
         case 24: return .errorSet
         case 25: return .alias
         case 26: return .unitType
+        case 27: return .handle
+        case 28: return .pointer
         default: return .alias
     }
 }
@@ -161,6 +197,24 @@ public PrimitiveKind primKindOf(i64 i) {
         case 13: return .char
         case 14: return .string
         case 15: return .void
+        case 16: return .neverKind
+        case 17: return .cstr
+        case 18: return .cChar
+        case 19: return .cSchar
+        case 20: return .cUchar
+        case 21: return .cShort
+        case 22: return .cUshort
+        case 23: return .cInt
+        case 24: return .cUint
+        case 25: return .cLong
+        case 26: return .cUlong
+        case 27: return .cLonglong
+        case 28: return .cUlonglong
+        case 29: return .cSize
+        case 30: return .cFloat
+        case 31: return .cDouble
+        case 32: return .cVoid
+        case 33: return .dec
         default: return .neverKind
     }
 }
@@ -194,6 +248,13 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 16: return .uptime
         case 17: return .rt
         case 18: return .rtInternal
+        case 19: return .fiber
+        case 20: return .cancelSource
+        case 21: return .child
+        case 22: return .childStdin
+        case 23: return .childReader
+        case 24: return .childChunk
+        case 25: return .testing
         default: return .path
     }
 }
@@ -228,7 +289,7 @@ public Type textViewType(TextViewKind k) => makeType(.textView, at: k.ordinal)
 
 public Type builtinType(BuiltinKind k) => makeType(.builtin, at: k.ordinal)
 
-/// The C# `PrimitiveType.ByName` (all 29 names), or null.
+/// The C# `PrimitiveType.ByName` (all 29 names) and `cstr`, or null.
 Type? primitiveByName(string name) {
     switch name {
         case "i8": return prim(.i8)
@@ -248,6 +309,23 @@ Type? primitiveByName(string name) {
         case "string": return prim(.string)
         case "void": return prim(.void)
         case "never": return prim(.neverKind)
+        case "cstr": return prim(.cstr)
+        case "c_char": return prim(.cChar)
+        case "c_schar": return prim(.cSchar)
+        case "c_uchar": return prim(.cUchar)
+        case "c_short": return prim(.cShort)
+        case "c_ushort": return prim(.cUshort)
+        case "c_int": return prim(.cInt)
+        case "c_uint": return prim(.cUint)
+        case "c_long": return prim(.cLong)
+        case "c_ulong": return prim(.cUlong)
+        case "c_longlong": return prim(.cLonglong)
+        case "c_ulonglong": return prim(.cUlonglong)
+        case "c_size": return prim(.cSize)
+        case "c_float": return prim(.cFloat)
+        case "c_double": return prim(.cDouble)
+        case "c_void": return prim(.cVoid)
+        case "dec": return prim(.dec)
         case "sbyte": return prim(.i8)
         case "short": return prim(.i16)
         case "int": return prim(.i32)
@@ -284,6 +362,23 @@ public string primitiveName(PrimitiveKind k) {
         case .string: return "string"
         case .void: return "void"
         case .neverKind: return "never"
+        case .cstr: return "cstr"
+        case .cChar: return "c_char"
+        case .cSchar: return "c_schar"
+        case .cUchar: return "c_uchar"
+        case .cShort: return "c_short"
+        case .cUshort: return "c_ushort"
+        case .cInt: return "c_int"
+        case .cUint: return "c_uint"
+        case .cLong: return "c_long"
+        case .cUlong: return "c_ulong"
+        case .cLonglong: return "c_longlong"
+        case .cUlonglong: return "c_ulonglong"
+        case .cSize: return "c_size"
+        case .cFloat: return "c_float"
+        case .cDouble: return "c_double"
+        case .cVoid: return "c_void"
+        case .dec: return "dec"
     }
 }
 
@@ -307,6 +402,24 @@ public i64 primitiveBits(PrimitiveKind k) {
         case .string: return 0
         case .void: return 0
         case .neverKind: return 0
+        case .cstr: return 0
+        case .cChar: return 8
+        case .cSchar: return 8
+        case .cUchar: return 8
+        case .cShort: return 16
+        case .cUshort: return 16
+        case .cInt: return 32
+        case .cUint: return 32
+        // LP64 (Linux, macOS); `c_long`/`c_ulong` are 32 bits on Win64, which emit (T4.5) follows.
+        case .cLong: return 64
+        case .cUlong: return 64
+        case .cLonglong: return 64
+        case .cUlonglong: return 64
+        case .cSize: return 64
+        case .cFloat: return 32
+        case .cDouble: return 64
+        case .cVoid: return 0
+        case .dec: return 128
     }
 }
 
@@ -325,21 +438,31 @@ public bool isString(Type t) => t == prim(.string)
 public bool isInteger(Type t) {
     return false if kindOf(t) != .primitive
     let i = typeIndex(t)
-    return i is 0..=9
+    return i is 0..=9 or 18..=29
 }
 
 public bool isFloat(Type t) {
     return false if kindOf(t) != .primitive
     let i = typeIndex(t)
-    return i is 10 or 11
+    return i is 10 or 11 or 30 or 31
 }
 
 public bool isNumeric(Type t) => isInteger(t) || isFloat(t)
 
+/// `dec` (spec §3.1, revision 0024).
+public bool isDecimal(Type t) => t == prim(.dec)
+
 public bool isSignedInteger(Type t) {
     return false if kindOf(t) != .primitive
     let i = typeIndex(t)
-    return i is 0 or 1 or 2 or 3 or 8
+    // `c_char` counts as signed (macOS, x86-64); C leaves its signedness to the platform.
+    return i is 0 or 1 or 2 or 3 or 8 or 18 or 19 or 21 or 23 or 25 or 27
+}
+
+/// One of the C types of spec §18 (`c_char` … `c_void`); `cstr` is not one of them here.
+public bool isCType(Type t) {
+    return false if kindOf(t) != .primitive
+    return typeIndex(t) is 18..=32
 }
 
 public bool isUnsignedInteger(Type t) => isInteger(t) && !isSignedInteger(t)
@@ -358,6 +481,8 @@ public bool isBorrow(ref Ctx c, by Type t) {
             }
             return false
         case .result: return isBorrow(ref c, by: c.resultTypes[typeIndex(t)].value)
+        // Spec 027 T163: a chunk read's `Untrusted<ReadOnlySpan<u8>>` borrows the caller's buffer (Needs decision 2 (c)).
+        case .untrusted: return isBorrow(ref c, by: c.untrustedTypes[typeIndex(t)])
         case .builtin: return builtinKindOf(typeIndex(t)) == .strBuf
         default: return false
     }
@@ -384,8 +509,22 @@ public TypeRange range(PrimitiveKind k) {
         case .u32: return TypeRange { min: bigMin(32, signed: false), max: bigMax(32, signed: false) }
         case .u64: return TypeRange { min: bigMin(64, signed: false), max: bigMax(64, signed: false) }
         case .usize: return TypeRange { min: bigMin(64, signed: false), max: bigMax(64, signed: false) }
+        case .cChar or .cSchar or .cShort or .cInt or .cLong or .cLonglong:
+            let bits = primitiveBits(k)
+            return TypeRange { min: bigMin(bits, signed: true), max: bigMax(bits, signed: true) }
+        case .cUchar or .cUshort or .cUint or .cUlong or .cUlonglong or .cSize:
+            let bits = primitiveBits(k)
+            return TypeRange { min: bigMin(bits, signed: false), max: bigMax(bits, signed: false) }
         default: return TypeRange { min: bigZero(), max: bigZero() }
     }
+}
+
+/// The range a constant of kind `k` must fit: `range(k)`, except `c_long`/`c_ulong`, whose constants keep to 32 bits,
+/// the width C `long` has on every supported target (LLP64 Windows included) until a target-aware check exists (Q1340).
+public TypeRange constantRange(PrimitiveKind k) {
+    return TypeRange { min: bigMin(32, signed: true), max: bigMax(32, signed: true) } if k == .cLong
+    return TypeRange { min: bigMin(32, signed: false), max: bigMax(32, signed: false) } if k == .cUlong
+    return range(k)
 }
 
 // ── Copy and key helpers ─────────────────────────────────────────────────────
@@ -481,6 +620,23 @@ public Type internDynRef(ref Ctx c, by InterfaceId iface, bool readOnly) uses al
     return makeType(.dynRef, at: id)
 }
 
+/// Callbacks task 2: the `dyn I` an `Owned<dyn I>` holds (option B).
+public Type internDynOwned(ref Ctx c, by InterfaceId iface) uses alloc {
+    let key = $"{iface},owned"
+    let found = c.dynRefIntern.tryGet(at: key)
+    return makeType(.dynRef, at: found) if found is not null
+    let id = c.dynRefTypes.length
+    c.dynRefTypes.append(DynRefData { iface: iface, readOnly: false, owned: true })
+    c.dynRefIntern[key] = id
+    return makeType(.dynRef, at: id)
+}
+
+/// Callbacks task 2: whether `t` is the `dyn I` of an `Owned<dyn I>`.
+public bool isDynOwned(ref Ctx c, for Type t) => kindOf(t) == .dynRef && c.dynRefTypes[typeIndex(t)].owned
+
+/// Callbacks task 2: whether `t` is an `Owned<dyn I>`.
+public bool isOwnedDyn(ref Ctx c, for Type t) => kindOf(t) == .owned && isDynOwned(ref c, for: c.ownedTypes[typeIndex(t)])
+
 public Type internList(ref Ctx c, by Type element) uses alloc {
     let key = string(element)
     let found = c.listIntern.tryGet(at: key)
@@ -519,6 +675,74 @@ public Type internUntrusted(ref Ctx c, by Type inner) uses alloc {
     c.untrustedTypes.append(inner)
     c.untrustedIntern[key] = id
     return makeType(.untrusted, at: id)
+}
+
+/// The `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>` or phase 2 lock, `Arc` or `Atomic` handle of `item`
+/// (spec 027).
+public Type internHandle(ref Ctx c, by HandleKind kind, for Type item) uses alloc {
+    let key = $"{kind.ordinal},{item}"
+    let found = c.handleIntern.tryGet(at: key)
+    return makeType(.handle, at: found) if found is not null
+    let id = c.handleTypes.length
+    c.handleTypes.append(HandleData { kind: kind, item: item })
+    c.handleIntern[key] = id
+    return makeType(.handle, at: id)
+}
+
+/// The pointer `T*`, or `readonly T*` with `readOnly` (spec §18).
+public Type internPointer(ref Ctx c, by Type pointee, bool readOnly) uses alloc {
+    let key = $"{pointee},{readOnly}"
+    let found = c.pointerIntern.tryGet(at: key)
+    return makeType(.pointer, at: found) if found is not null
+    let id = c.pointerTypes.length
+    c.pointerTypes.append(SpanData { element: pointee, readOnly: readOnly })
+    c.pointerIntern[key] = id
+    return makeType(.pointer, at: id)
+}
+
+/// Spec 027 phase 2: the handle kind a built-in lock, `Arc` or `Atomic` type name names, or null.
+HandleKind? t241SyncKind(string name) {
+    switch name {
+        case "Mutex": return .mutex
+        case "MutexGuard": return .mutexGuard
+        case "AsyncMutex": return .asyncMutex
+        case "AsyncMutexGuard": return .asyncMutexGuard
+        case "Arc": return .arc
+        case "Atomic": return .atomic
+    }
+    return null
+}
+
+/// Spec 027 P16 (T287): whether `Atomic<item>` can be built: `item` is `bool` or an integer type.
+bool t287AtomicItem(Type item) => isError(item) || isBool(item) || isInteger(item)
+
+/// Spec 027 P16 (T287): `AtomicTypeNotSupported` at `span`, where `Atomic<item>`'s argument is written or inferred.
+void t287ReportAtomicItem(ref Ctx c, from FileId file, at TextSpan span, for Type item) {
+    report(
+        ref c,
+        for: .atomicTypeNotSupported,
+        from: file,
+        at: span,
+        by: (typeDisplay(ref c, by: item), "", "", "", ""),
+        label: "not `bool` or an integer",
+        help: "keep other values in a `Mutex<T>`",
+    )
+}
+
+/// The type name of a handle kind.
+public string handleName(HandleKind k) {
+    switch k {
+        case .task: return "Task"
+        case .channel: return "Channel"
+        case .sender: return "Sender"
+        case .receiver: return "Receiver"
+        case .mutex: return "Mutex"
+        case .mutexGuard: return "MutexGuard"
+        case .asyncMutex: return "AsyncMutex"
+        case .asyncMutexGuard: return "AsyncMutexGuard"
+        case .arc: return "Arc"
+        case .atomic: return "Atomic"
+    }
 }
 
 public Type internArray(ref Ctx c, by Type element, at i64 length) uses alloc {
@@ -581,13 +805,51 @@ public Type internMarkedFunction(
     from in List<string> marked,
     through in List<ErrorSetId> markedSets
 ) uses alloc {
+    let plain = List<parser.ParamModifier>()
+    return internModifiedFunction(
+        ref c,
+        for: in parameters,
+        to: ret,
+        by: in errorSets,
+        as: in effects,
+        from: in marked,
+        through: in markedSets,
+        at: in plain,
+    )
+}
+
+/// internMarkedFunction with each parameter's `ref` or `out` (callbacks task 1): `(ref App, i64) -> void` is another
+/// type than `(App, i64) -> void`. `modifiers` is parallel to `parameters`, or empty when every one is plain.
+public Type internModifiedFunction(
+    ref Ctx c,
+    for in List<Type> parameters,
+    to Type ret,
+    by in List<ErrorSetId> errorSets,
+    as in List<string> effects,
+    from in List<string> marked,
+    through in List<ErrorSetId> markedSets,
+    at in List<parser.ParamModifier> modifiers
+) uses alloc {
+    var mods = List<parser.ParamModifier>()
+    var modText = StrBuf()
+    var anyModifier = false
+    for k in 0..parameters.length {
+        let m = k < modifiers.length ? modifiers[k] : parser.ParamModifier.none
+        anyModifier = anyModifier || m != .none
+        mods.append(m)
+        modText.append(m == .refKeyword ? "r" : m == .outKeyword ? "o" : "-")
+    }
+    let modKey = anyModifier ? $";mod {modText.finish()}" : ""
+    if !anyModifier {
+        mods = List<parser.ParamModifier>()
+    }
     var sortedFails = copyIds(in errorSets)
     sortedFails.sort()
     var sortedUses = copyStrings(in effects)
     sortedUses.sort()
     let names = marked.joined(by: ",")
     let mark = marked.length > 0 ? $";extensible {names}|{joinIds(in markedSets)}" : ""
-    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}{mark}"
+    let key = $"{joinIds(in parameters)};{ret};{joinIds(in sortedFails)};{joinUses(in sortedUses)}{mark}{modKey}"
     let found = c.functionIntern.tryGet(at: key)
     return makeType(.function, at: found) if found is not null
     let id = c.functionTypes.length
@@ -600,6 +862,7 @@ public Type internMarkedFunction(
             effects: move sortedUses,
             marked: copyStrings(in marked),
             markedSets: copyIds(in markedSets),
+            modifiers: move mods,
         },
     )
     c.functionIntern[key] = id
@@ -701,6 +964,13 @@ string builtinName(BuiltinKind k) {
         case .uptime: return "Uptime"
         case .rt: return "Rt"
         case .rtInternal: return "Rt.Internal"
+        case .fiber: return "Fiber"
+        case .cancelSource: return "CancelSource"
+        case .child: return "Child"
+        case .childStdin: return "ChildStdin"
+        case .childReader: return "ChildReader"
+        case .childChunk: return "ChildChunk"
+        case .testing: return "Test"
         default: return "Path"
     }
 }
@@ -730,7 +1000,9 @@ string functionDisplay(ref Ctx c, by i64 idx) {
     let flen = c.functionTypes[idx].errorSets.length
     let ulen = c.functionTypes[idx].effects.length
     var sb = StrBuf()
+    let mods = c.functionTypes[idx].modifiers.length
     if plen == 1
+            && mods == 0
             && kindOf(c.functionTypes[idx].parameters[0]) != .tuple
             && kindOf(c.functionTypes[idx].parameters[0]) != .function {
         sb.append(typeDisplay(ref c, by: c.functionTypes[idx].parameters[0]))
@@ -739,6 +1011,13 @@ string functionDisplay(ref Ctx c, by i64 idx) {
         for i in 0..plen {
             if i > 0 {
                 sb.append(", ")
+            }
+            if i < mods {
+                switch c.functionTypes[idx].modifiers[i] {
+                    case .refKeyword: sb.append("ref ")
+                    case .outKeyword: sb.append("out ")
+                    default: {}
+                }
             }
             sb.append(typeDisplay(ref c, by: c.functionTypes[idx].parameters[i]))
         }
@@ -827,6 +1106,7 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .dynRef:
             let d = c.dynRefTypes[typeIndex(t)]
             let inner = interfaceDisplayName(ref c, by: d.iface)
+            return $"dyn {inner}" if d.owned
             return d.readOnly ? $"dyn ref readonly {inner}" : $"dyn ref {inner}"
         case .list: return $"List<{typeDisplay(ref c, by: c.listTypes[typeIndex(t)])}>"
         case .map:
@@ -838,6 +1118,10 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
             let a = c.arrayTypes[typeIndex(t)]
             return $"{typeDisplay(ref c, by: a.element)}[{a.length}]"
         case .range: return $"Range<{typeDisplay(ref c, by: c.rangeTypes[typeIndex(t)])}>"
+        case .pointer:
+            let ptr = c.pointerTypes[typeIndex(t)]
+            let inner = typeDisplay(ref c, by: ptr.element)
+            return ptr.readOnly ? $"readonly {inner}*" : $"{inner}*"
         case .tuple: return tupleDisplay(ref c, by: typeIndex(t))
         case .function: return functionDisplay(ref c, by: typeIndex(t))
         case .result:
@@ -846,13 +1130,18 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .state: return stateDisplay(ref c, by: typeIndex(t))
         case .builtin: return builtinName(builtinKindOf(typeIndex(t)))
         case .errorUnion: return errorUnionDisplay(ref c, by: typeIndex(t))
-        case .structType: return structDisplayName(ref c, by: typeIndex(t))
+        case .structType:
+            let g = generatorStructIndex(in c, for: typeIndex(t))
+            return g >= 0 ? generatorDisplay(ref c, by: g) : structDisplayName(ref c, by: typeIndex(t))
         case .interfaceType: return interfaceDisplayName(ref c, by: typeIndex(t))
         case .enumType: return enumDisplayName(ref c, by: typeIndex(t))
         case .unionType: return unionDisplayName(ref c, by: typeIndex(t))
         case .errorSet: return errorSetDisplayName(ref c, by: typeIndex(t))
         case .alias: return c.aliases[typeIndex(t)].name
         case .unitType: return c.units[typeIndex(t)].name
+        case .handle:
+            let h = c.handleTypes[typeIndex(t)]
+            return $"{handleName(h.kind)}<{typeDisplay(ref c, by: h.item)}>"
     }
 }
 
@@ -1014,6 +1303,7 @@ bool occurs(ref Ctx c, by Type t) {
             return occurs(ref c, by: c.functionTypes[typeIndex(t)].ret)
         case .interfaceType: return interfaceIsGeneric(ref c, by: typeIndex(t))
         case .dynRef: return interfaceIsGeneric(ref c, by: c.dynRefTypes[typeIndex(t)].iface)
+        case .handle: return occurs(ref c, by: c.handleTypes[typeIndex(t)].item)
         default: return false
     }
 }

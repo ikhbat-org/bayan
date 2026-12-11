@@ -1,0 +1,7 @@
+// Spec 030 R9: a generator never infers its effects; without `uses` it is pure.
+Seq<i32> quiet(i32 n) {
+    print("step")
+    yield n
+}
+
+let x = 1

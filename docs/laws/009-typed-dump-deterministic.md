@@ -5,7 +5,7 @@ status: enacted
 release: 0.1.0
 sources: none recorded
 kind: property
-scope: csharp/Bayan.Semantics/Binding/TypedDump.cs
+scope: src/semantics/typed.byn
 proof: src/driver/golden.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only 'typed/' --only 'typed-dump/'
 enacted: 2026-10-21

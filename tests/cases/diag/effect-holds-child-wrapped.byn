@@ -1,0 +1,12 @@
+// A `Child` held in a `Map`, `Owned`, `Untrusted` or `Task` is dropped with its holder (spec 027 R8b).
+public void byValue(move Map<string, Child> m) {
+}
+
+public void owned(move Owned<Child> o) {
+}
+
+public void untrusted(move Untrusted<Child> u) {
+}
+
+public void task(move Task<Child> t) {
+}

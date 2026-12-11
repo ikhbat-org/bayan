@@ -1,0 +1,13 @@
+union error FetchError { bad }
+
+void fetch(i64 id) fails FetchError {
+    fail FetchError.bad if id < 0
+}
+
+void main() fails DeadlineError {
+    scope(policy: .collectAll) {
+        let run: () -> void = () => {
+            spawn fetch(1)
+        }
+    }
+}

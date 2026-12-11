@@ -29,8 +29,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
+        struct { int64_t limit; } e13;
         struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -46,18 +47,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
-    BYN_STR("missing", 7),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
+    BYN_STR("missing", 7),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 15) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_opt_i64 byn_main__find(int64_t p_n);
 bynt_opt_main__Box byn_main__box(int64_t p_n);
@@ -76,13 +81,13 @@ bynt_opt_i64 byn_main__find(int64_t p_n) {
 #line 9 "null-narrowing.byn"
     return ((p_n > INT64_C(0)) ? ((bynt_opt_i64){true, p_n}) : ((bynt_opt_i64){0}));
 }
-#line 80 "main.c"
+#line 85 "main.c"
 
 bynt_opt_main__Box byn_main__box(int64_t p_n) {
 #line 11 "null-narrowing.byn"
     return ((p_n > INT64_C(0)) ? ((bynt_opt_main__Box){true, ((bynt_main__Box){p_n})}) : ((bynt_opt_main__Box){0}));
 }
-#line 86 "main.c"
+#line 91 "main.c"
 
 int64_t byn_main__inc(bynt_opt_i64 p_p) {
 #line 15 "null-narrowing.byn"
@@ -93,7 +98,7 @@ int64_t byn_main__inc(bynt_opt_i64 p_p) {
 #line 18 "null-narrowing.byn"
     return INT64_C(0);
 }
-#line 97 "main.c"
+#line 102 "main.c"
 
 int64_t byn_main__tenfold(bynt_opt_i64 p_p) {
 #line 23 "null-narrowing.byn"
@@ -104,7 +109,7 @@ int64_t byn_main__tenfold(bynt_opt_i64 p_p) {
 #line 24 "null-narrowing.byn"
     return byn_mul_i64(p_p.value, INT64_C(10), byn_file_0, 24);
 }
-#line 108 "main.c"
+#line 113 "main.c"
 
 int64_t byn_main__add(bynt_opt_i64 p_a, bynt_opt_i64 p_b) {
 #line 29 "null-narrowing.byn"
@@ -116,7 +121,7 @@ int64_t byn_main__add(bynt_opt_i64 p_a, bynt_opt_i64 p_b) {
         return byn_add_i64(p_a.value, p_b.value, byn_file_0, 32);
     }
 }
-#line 120 "main.c"
+#line 125 "main.c"
 
 byn_err byn_main__lookup(int64_t p_n, int64_t* byn_out) {
     int64_t l0_v = {0};
@@ -131,7 +136,7 @@ byn_err byn_main__lookup(int64_t p_n, int64_t* byn_out) {
         t3 = t1.value;
     } else {
 #line 37 "null-narrowing.byn"
-        t2 = ((byn_err){ .code = UINT32_C(13) });
+        t2 = ((byn_err){ .code = UINT32_C(19) });
 #line 37 "null-narrowing.byn"
         return t2;
     }
@@ -141,7 +146,7 @@ byn_err byn_main__lookup(int64_t p_n, int64_t* byn_out) {
     *byn_out = l0_v;
     return (byn_err){0};
 }
-#line 145 "main.c"
+#line 150 "main.c"
 
 int64_t byn_main__quiet(int64_t p_n) {
     int64_t l0_v = {0};
@@ -162,7 +167,7 @@ int64_t byn_main__quiet(int64_t p_n) {
 #line 43 "null-narrowing.byn"
     return byn_mul_i64(l0_v, INT64_C(2), byn_file_0, 43);
 }
-#line 166 "main.c"
+#line 171 "main.c"
 
 int64_t byn_main__untilMissing(void) {
     int64_t l0_total = {0};
@@ -209,7 +214,7 @@ break_1:;
 #line 52 "null-narrowing.byn"
     return l0_total;
 }
-#line 213 "main.c"
+#line 218 "main.c"
 
 int64_t byn_main__skipMissing(void) {
     int64_t l0_total = {0};
@@ -256,7 +261,7 @@ break_1:;
 #line 61 "null-narrowing.byn"
     return l0_total;
 }
-#line 260 "main.c"
+#line 265 "main.c"
 
 void byn_main__show(int64_t p_n) {
     int64_t l0_v = {0};
@@ -284,7 +289,7 @@ void byn_main__show(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 288 "main.c"
+#line 293 "main.c"
 
 void byn_main__main(void) {
     bynt_opt_main__Box l0_b = {0};
@@ -399,7 +404,7 @@ void byn_main__main(void) {
 #line 81 "null-narrowing.byn"
     (void)byn_main__show(INT64_C(0));
 }
-#line 403 "main.c"
+#line 408 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

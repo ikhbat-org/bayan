@@ -1,0 +1,22 @@
+// Spec 030 R7: a droppable spilled part under a borrowing one is still held: `makeHolder()` under the `Bag` it holds.
+struct Bag : IIndexable {
+    type Item = i32
+    string label
+    i64 count => 1
+    i32 get(i64 i) => 1
+}
+
+struct unique Holder {
+    Bag bag
+}
+
+Holder makeHolder() => Holder { bag: Bag { label: "a" } }
+
+Seq<i32> gen() {
+    for x in makeHolder().bag {
+        let _ = x
+    }
+    yield 1
+}
+
+let n = 1

@@ -1,0 +1,16 @@
+i64 grow(ref List<i64> xs) {
+    for i in 0..100 {
+        xs.append(i)
+    }
+    return 0
+}
+
+void use(ref i64 slot, by List<i64> xs) {
+    print($"{slot} {xs[0]} {xs.length}")
+}
+
+void main() {
+    var o: List<i64> = [1]
+    var xs: List<i64> = [2]
+    use(ref o[grow(ref xs)], by: xs)
+}

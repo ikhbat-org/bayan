@@ -1,0 +1,33 @@
+// Spec 027 R6, T161: in a function that suspends, `defer failing (e)` runs on failure only, not on cancellation.
+union error SaveError { full }
+
+void save() fails SaveError {
+    defer failing (e) {
+        print("save failed")
+    }
+    Fiber.yieldNow()
+    fail SaveError.full
+}
+
+// No suspend: no warning.
+void store() fails SaveError {
+    defer failing (e) {
+        print("store failed")
+    }
+    fail SaveError.full
+}
+
+// A bare `defer failing` covers both: no warning.
+void keep() fails SaveError {
+    defer failing {
+        print("keep did not finish")
+    }
+    Fiber.yieldNow()
+    fail SaveError.full
+}
+
+void main() fails SaveError {
+    try save()
+    try store()
+    try keep()
+}

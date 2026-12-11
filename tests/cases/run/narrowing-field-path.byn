@@ -1,0 +1,45 @@
+struct Seat {
+    string name
+    i64 plates
+}
+
+struct Table {
+    Seat? guest
+    List<string> served
+
+    void serve(ref this, string name) {
+        served.append(name)
+    }
+}
+
+struct Iftar {
+    Table table
+}
+
+void rename(ref Seat seat, to string name) {
+    seat.name = name
+}
+
+void main() {
+    var iftar = Iftar { table: Table { guest: Seat { name: "Aisha", plates: 1 }, served: [] } }
+    // A field path narrows like a local; writing a longer path keeps it.
+    if iftar.table.guest is not null {
+        iftar.table.guest.plates = 2
+        iftar.table.guest.plates += 1
+        iftar.table.guest.plates++
+        print($"{iftar.table.guest.name} {iftar.table.guest.plates}")
+        rename(ref iftar.table.guest, to: "Bilal")
+        if iftar.table.guest is not null {
+            iftar.table.serve(iftar.table.guest.name)
+        }
+    }
+    // An early exit narrows the rest of the block.
+    if iftar.table.guest is null { return }
+    print(iftar.table.guest.name)
+    var guests: i64? = 2
+    if guests is not null {
+        guests += 1
+        guests = 7
+    }
+    print($"{guests ?? 0} {iftar.table.served.length}")
+}

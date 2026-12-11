@@ -6,7 +6,8 @@
 #                                                       [--jobs N] [--cases DIR]
 # The cases are those of RunTests (`*.byn` at the top of DIR, default tests/cases/run, and `<dir>/main.byn`), ordinal order; --only
 # keeps the names holding TEXT, --limit the first N of each mode. A flat case is built from a copy alone in a directory, as
-# golden.byn does, since the driver compiles every file of a file's directory; a `*.test.byn` case is a one-module package.
+# golden.byn does, since the driver compiles every file of a file's directory; a `*.test.byn` case is a one-module package; a
+# `<dir>/main.byn` case is built in place, with `--package <dir>` when <dir> holds a package.byn (golden.byn goldenBuildArgs).
 #   mutate     MutantZeroIsThePlainProgram: `build --schemata-files <every file of the case>`, run with BAYAN_MUTANT unset, `0` and
 #              `x1` in an empty work directory with the case's .args and .stdin, against its .stdout, .stderr and .exitcode (a case
 #              whose `// os:` line names the other OS is skipped). MutantZeroIsThePlainTestBinary: each test (`--test i`) of the
@@ -16,7 +17,8 @@
 #              `cov.<pid>` counter file, a panic's too. CoverageBuildIsThePlainTestBinary: each test of the `test --coverage`
 #              binary with BAYAN_COVERAGE unset and set against the plain one.
 #   ownership  SafeAndFastCHaveNoChecker: the C of `build --emit-c` (a test case: `out/<mode>/<host>/c/main.c` of `test`) in
-#              `safe` and `fast` holds no `byn_own`.
+#              `safe` and `fast` holds no `byn_own_` (the debug checker's names, spec 003 R8; `byn_owned_new` and
+#              `byn_owned_release` are the `Owned<T>` box of every mode, docs/design/2026-12-10-closures-on-owned-dyn.md).
 #   libc       EmittedCHasOnlyInventoryExtensionTokens and EmittedCDirectLibcCallsAreListed: the C of `build --emit-c` in `debug`,
 #              `safe` and `fast` (a test case: `out/safe/<host>/c/main.c` of `test`, the C# default mode) passes
 #              `scripts/ci/libc-inventory-check.sh --emitted`, but for its "no emitted unit calls it" lines, which hold only for the
@@ -55,31 +57,61 @@ done
 [ ${#modes[@]} -gt 0 ] || modes=(coverage mutate ownership libc)
 [ -n "${BAYAN_EXE:-}" ] && [ -x "$BAYAN_EXE" ] || { echo "nightly-modes.sh: BAYAN_EXE names no driver ('${BAYAN_EXE:-}')" >&2; exit 2; }
 exe=$(cd "$(dirname "$BAYAN_EXE")" && pwd)/$(basename "$BAYAN_EXE")
-cases=$(cd "$cases" && pwd)
+# bound alone reads no case directory (--cases does not apply to it), so a checkout without tests/cases/run is fine
+case " ${modes[*]} " in
+  (" bound ") ;;
+  (*) [ -d "$cases" ] || usage "no case directory '$cases'"; cases=$(cd "$cases" && pwd) ;;
+esac
 kind=$(basename "$cases")
 x=""; other="// os: windows"
 case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) x=.exe; other="// os: unix" ;; esac
 out="$root/tmp/nightly-modes"
+# one run at a time: each run starts by removing tmp/nightly-modes/, so a second one would delete the first's work under it.
+# The lock holds the owner's pid; one whose owner is gone is taken over.
+lock="$root/tmp/nightly-modes.lock"
+mkdir -p "$root/tmp" || exit 2
+if ! mkdir "$lock" 2>/dev/null; then
+  owner=$(cat "$lock/pid" 2>/dev/null)
+  if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+    echo "nightly-modes.sh: another run (pid $owner) holds $lock; wait for it or remove the lock if it is stale" >&2; exit 2
+  fi
+  rm -rf "$lock"; mkdir "$lock" || exit 2
+fi
+echo $$ > "$lock/pid"
+trap 'rm -rf "$lock"' EXIT
+trap 'exit 130' INT TERM
 rm -rf "$out"; mkdir -p "$out/result" || exit 2
 # the time limits in seconds: a program run (120 s scaled, rounded up; TestTime.cs: 1 when unset or not positive), a driver run
 run_s=$(awk -v f="${BAYAN_TEST_TIME_SCALE:-1}" 'BEGIN { f += 0; if (f <= 0) f = 1; s = 120 * f; c = int(s); if (c < s) c++; print c }')
 case ${BAYAN_CC_TIMEOUT_S:-} in (''|*[!0-9]*|0) driver_s=600 ;; (*) driver_s=$BAYAN_CC_TIMEOUT_S ;; esac
 
+# kills the process $1 and every process under it (a timed-out driver's cc or zig): stopped first, so it starts no new child
+# while its children are read from ps (Git Bash's ps has no -o: the process alone is killed there)
+killtree() {
+  local c
+  kill -STOP "$1" 2>/dev/null
+  for c in $(ps -A -o pid= -o ppid= 2>/dev/null | awk -v p="$1" '$2 == p { print $1 }'); do killtree "$c"; done
+  kill -KILL "$1" 2>/dev/null
+}
+
 # waits for the process $1, killed after $2 s (no GNU timeout on macOS): a watchdog polls each second and, at the limit,
-# writes "$4 timed out after $2 s" to $3 and kills it; returns its status
+# writes "$4 timed out after $2 s" to $3 and kills it with its children; returns its status
 watch() {
   local pid=$1 s=$2 mark=$3 what=$4 w code
   ( i=0
     while [ $i -lt "$s" ]; do sleep 1; kill -0 "$pid" 2>/dev/null || exit 0; i=$((i + 1)); done
-    echo "$what timed out after $s s" > "$mark"; kill -KILL "$pid" ) > /dev/null 2>&1 &
+    echo "$what timed out after $s s" > "$mark"; killtree "$pid" ) > /dev/null 2>&1 &
   w=$!
   wait "$pid"; code=$?
   kill "$w" 2>/dev/null; wait "$w" 2>/dev/null
   return $code
 }
 
+# stdin to stdout with each CRLF as LF, a lone CR kept (the C# compare dropped only "\r\n")
+lf() { LC_ALL=C sed $'s/\r$//'; }
+
 # runs $1 in the fresh work directory $2 with BAYAN_MUTANT $3 and BAYAN_COVERAGE $4 (`-` unset), the stdin file $5 and the
-# argument file $6 (each skipped when "" or absent), then the arguments after them; leaves $2.o, $2.e (CR dropped) and $2.c,
+# argument file $6 (each skipped when "" or absent), then the arguments after them; leaves $2.o, $2.e (CRLF as LF) and $2.c,
 # and $2.timeout when it was killed at run_s
 run() {
   local bin=$1 work=$2 mut=$3 cov=$4 stdin=$5 argf=$6 l code; shift 6
@@ -96,7 +128,7 @@ run() {
   watch $! "$run_s" "$work.timeout" "$(basename "$bin")"; code=$?
   # PanicExit.Portable: the Windows fail-fast status is the 134 of an abort
   case $code in (3221226505) code=134 ;; esac
-  tr -d '\r' < "$work.out" > "$work.o"; tr -d '\r' < "$work.err" > "$work.e"; echo "$code" > "$work.c"
+  lf < "$work.out" > "$work.o"; lf < "$work.err" > "$work.e"; echo "$code" > "$work.c"
 }
 
 # the driver with `$@` in the directory $1, BAYAN_MUTANT and BAYAN_COVERAGE unset; stdout to $2.out, stderr to $2.err, and
@@ -172,11 +204,15 @@ program() {
   mkdir -p "$1/src/$kind" && cp "$2" "$1/src/$kind/" && echo "$1/src/$kind/$(basename "$2")"
 }
 
+# the directory of the program file $1 when it is a `<dir>/main.byn` case with a package.byn, which it is built as (`--package`), as
+# golden.byn `goldenBuildArgs` builds it (`Rt.Internal.*` needs the compiler's package name: run/rt-internal-run-group); else nothing
+package_dir() { case $1 in ("$cases"/*/main.byn) [ ! -f "$(dirname "$1")/package.byn" ] || dirname "$1" ;; esac; }
+
 # the program half of mutate or coverage ($4) for the case $2 in the scratch directory $1: the failure, or nothing. mutate runs the
 # `--schemata-files` build with BAYAN_MUTANT unset, `0` and `x1`; coverage the `--coverage` build with BAYAN_COVERAGE unset and
 # set, which must write a counter file
 program_case() {
-  local d=$1 src=$2 name=$3 mode=$4 m files v base want got s at
+  local d=$1 src=$2 name=$3 mode=$4 m files v base want got s at p
   local flags=(--coverage) runs=(- "$d/counters/cov")
   m=$(mode_of "$src")
   src=$(program "$d" "$src" "$name") || { echo "cannot copy to $d/src"; return; }
@@ -184,7 +220,8 @@ program_case() {
     files=$(find "$(dirname "$src")" -name '*.byn' | LC_ALL=C sort | paste -sd, -)
     flags=(--schemata-files "$files"); runs=(- 0 x1)
   fi
-  if ! driver "$root" "$d/build" build --mode "$m" "${flags[@]}" -o "$d/prog$x" "$src"; then
+  p=$(package_dir "$src")
+  if ! driver "$root" "$d/build" build --mode "$m" ${p:+--package "$p"} "${flags[@]}" -o "$d/prog$x" "$src"; then
     echo "the $([ "$mode" = mutate ] && echo schemata || echo coverage) build failed: $(said "$d/build")"; return
   fi
   base="$cases/${name%.byn}"
@@ -196,34 +233,38 @@ program_case() {
       at="BAYAN_COVERAGE $([ "$v" = - ] && echo unset || echo set)"; run "$d/prog$x" "$d/w" - "$v" "$base.stdin" "$base.args"
     fi
     for s in stdout:o stderr:e; do
-      if [ -f "$base.${s%:*}" ]; then tr -d '\r' < "$base.${s%:*}" > "$d/want"; else : > "$d/want"; fi
+      if [ -f "$base.${s%:*}" ]; then lf < "$base.${s%:*}" > "$d/want"; else : > "$d/want"; fi
       cmp -s "$d/want" "$d/w.${s#*:}" || { echo "$at: ${s%:*} differs from $kind/${name%.byn}.${s%:*}"; return; }
     done
     want=""; [ ! -f "$base.exitcode" ] || want=$(tr -d ' \t\r\n' < "$base.exitcode")
+    [ "$want" != 0 ] || want=""
     got=$(cat "$d/w.c"); [ "$got" != 0 ] || got=""
     [ "$want" = "$got" ] || { echo "$at: exit code '${got}', $kind/${name%.byn}.exitcode says '${want}'"; return; }
   done
   # a panic writes them too (bayan-rt.c `byn_cov_flush`); a case that expects 137 is SIGKILLed (run/io-stdin-flush,
   # run/io-stdin-bytes-flush), so nothing can write them
-  if [ "$mode" = coverage ] && [ "$want" != 137 ] && ! ls "$d/counters" | grep -q '^cov\.'; then
+  if [ "$mode" = coverage ] && [ "$want" != 137 ] && ! ls "$d/counters" | grep '^cov\.' >/dev/null; then
     echo "BAYAN_COVERAGE set: no counter file cov.<pid>"
   fi
 }
 
 # ownership for the case $2 in the scratch directory $1: the failure, or nothing
 ownership() {
-  local d=$1 src=$2 m c
+  local d=$1 src=$2 m c p
   if [ "${src%.test.byn}" = "$src" ]; then src=$(program "$d" "$src" "$3") || { echo "cannot copy to $d/src"; return; }; fi
+  p=$(package_dir "$src")
   for m in safe fast; do
     if [ "${src%.test.byn}" != "$src" ]; then
       package "$d/$m" "$src" "$m"
       c=$(built "$d/$m" "$m" c/main.c) || { echo "--mode $m: \`test\` left no C: $(said "$d/$m.log")"; return; }
     else
       c="$d/$m.c"
-      if ! driver "$root" "$d/$m" build --emit-c --mode "$m" "$src"; then echo "--mode $m: build --emit-c failed: $(said "$d/$m")"; return; fi
+      if ! driver "$root" "$d/$m" build --emit-c --mode "$m" ${p:+--package "$p"} "$src"; then
+        echo "--mode $m: build --emit-c failed: $(said "$d/$m")"; return
+      fi
       cp "$d/$m.out" "$c"
     fi
-    if grep -q byn_own "$c"; then echo "--mode $m: the C holds byn_own"; return; fi
+    if grep -q byn_own_ "$c"; then echo "--mode $m: the C holds byn_own"; return; fi
   done
 }
 
@@ -248,7 +289,7 @@ libc() {
 }
 
 # the cases: the top-level *.byn, then each <dir>/main.byn, in ordinal order
-names=$( (cd "$cases" && { ls | grep '\.byn$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done
+names=""; [ " ${modes[*]} " = " bound " ] || names=$( (cd "$cases" && { ls | grep '\.byn$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done
   for f in */main.byn; do [ -f "$f" ] && echo "$f"; done; }) | LC_ALL=C sort)
 
 # the units, `<mode> <name>`; cases a mode leaves out are counted in left_<mode>
@@ -277,7 +318,7 @@ worker() {
       if [ "$mode" = ownership ]; then r=$(ownership "$d" "$src" "$name")
       elif [ "$mode" = libc ]; then r=$(libc "$d" "$src" "$name")
       elif [ "${name%.test.byn}" != "$name" ]; then r=$(test_binary "$d" "$src" "$mode")
-      elif head -2 "$src" | tr -d '\r' | grep -qxF "$other"; then r=skip
+      elif head -2 "$src" | tr -d '\r' | grep -xF "$other" >/dev/null; then r=skip
       else r=$(program_case "$d" "$src" "$name" "$mode")
       fi
       # a run killed at its time limit fails the case, whatever its output compared as

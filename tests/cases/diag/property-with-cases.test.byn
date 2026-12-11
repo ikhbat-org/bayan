@@ -1,0 +1,9 @@
+@cases(1, 2)
+property "cased" (i64 x) {
+    assert(x == x)
+}
+
+@pairwise
+property "paired" (bool on) {
+    assert(on || !on)
+}

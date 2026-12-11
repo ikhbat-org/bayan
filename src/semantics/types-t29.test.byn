@@ -38,6 +38,11 @@ test "types t29: borrows, displays and tuple indexes" {
     let tuple = internTuple(ref c, for: in plain)
     assert !isBorrow(ref c, by: tuple)
     assert isBorrow(ref c, by: internResult(ref c, by: textViewType(.lines), to: prim(.i64)))
+    // Spec 027 T163: an untrusted chunk is a borrow of its buffer; an untrusted string is not.
+    let chunk = internUntrusted(ref c, by: internSpan(ref c, by: prim(.u8), readOnly: true))
+    assert isBorrow(ref c, by: chunk)
+    assert isBorrow(ref c, by: internOptional(ref c, by: chunk))
+    assert !isBorrow(ref c, by: internUntrusted(ref c, by: prim(.string)))
     var params = List<Type>()
     params.append(tuple)
     let none = List<ErrorSetId>()

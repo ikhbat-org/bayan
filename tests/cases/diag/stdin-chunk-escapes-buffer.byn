@@ -1,0 +1,12 @@
+// Q1326 (a), T121, T164: a chunk of `Io.stdin.read(to:)` borrows the caller's buffer, so returning it past the `stackalloc`
+// buffer it borrows is BYN3003.
+Untrusted<ReadOnlySpan<u8>>? escapes() {
+    let buffer = Untrusted(stackalloc u8[64])
+    let chunk = Io.stdin.read(to: buffer) catch {
+        return null
+    }
+    return chunk
+}
+
+void main() {
+}

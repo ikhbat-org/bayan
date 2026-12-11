@@ -1,0 +1,7 @@
+error BYN2864: `local/lawh` declares `.net`, which `local/midad` does not
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: add `.net` to `capabilities` here, or drop the dependency

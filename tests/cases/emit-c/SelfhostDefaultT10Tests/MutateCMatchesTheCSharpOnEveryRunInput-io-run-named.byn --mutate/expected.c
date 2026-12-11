@@ -13,9 +13,9 @@ typedef struct bynt_map_str_opt_str bynt_map_str_opt_str;
 typedef struct bynt_opt_str bynt_opt_str;
 typedef struct bynt_list_u8 bynt_list_u8;
 typedef struct bynt_span_str bynt_span_str;
+typedef struct bynt_opt_map_str_opt_str bynt_opt_map_str_opt_str;
 typedef struct bynt_span_u8 bynt_span_u8;
 typedef struct bynt_opt_span_u8 bynt_opt_span_u8;
-typedef struct bynt_opt_map_str_opt_str bynt_opt_map_str_opt_str;
 typedef struct bynt_opt_i64 bynt_opt_i64;
 
 struct byn_err {
@@ -23,8 +23,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -63,6 +64,11 @@ struct bynt_span_str {
     int64_t len;
 };
 
+struct bynt_opt_map_str_opt_str {
+    bool has;
+    bynt_map_str_opt_str value;
+};
+
 struct bynt_span_u8 {
     uint8_t* ptr;
     int64_t len;
@@ -71,11 +77,6 @@ struct bynt_span_u8 {
 struct bynt_opt_span_u8 {
     bool has;
     bynt_span_u8 value;
-};
-
-struct bynt_opt_map_str_opt_str {
-    bool has;
-    bynt_map_str_opt_str value;
 };
 
 struct bynt_opt_i64 {
@@ -95,17 +96,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -238,21 +243,23 @@ byn_err byn_main__main(void) {
     byn_err t16 = {0};
     byn_process t17 = {0};
     bynt_span_str t18 = {0};
-    byn_err t19 = {0};
-    byn_process t20 = {0};
-    bynt_span_str t21 = {0};
-    bynt_opt_str t22 = {0};
-    byn_err t23 = {0};
-    byn_process t24 = {0};
-    bynt_span_str t25 = {0};
-    bynt_opt_str t26 = {0};
-    byn_err t27 = {0};
-    byn_process t28 = {0};
-    bynt_arr2_str l29_plain = {0};
-    byn_err t30 = {0};
-    byn_process t31 = {0};
+    bynt_opt_map_str_opt_str t19 = {0};
+    byn_err t20 = {0};
+    byn_process t21 = {0};
+    bynt_span_str t22 = {0};
+    bynt_opt_map_str_opt_str t23 = {0};
+    byn_err t24 = {0};
+    byn_process t25 = {0};
+    bynt_span_str t26 = {0};
+    bynt_opt_str t27 = {0};
+    bynt_opt_map_str_opt_str t28 = {0};
+    byn_err t29 = {0};
+    byn_process t30 = {0};
+    bynt_arr2_str l31_plain = {0};
     byn_err t32 = {0};
     byn_process t33 = {0};
+    byn_err t34 = {0};
+    byn_process t35 = {0};
 #line 5 "io-run-named.byn"
     t0 = (byn_err){ .code = byn_io_create_directory(BYN_STR("sub", 3)) };
 #line 5 "io-run-named.byn"
@@ -374,23 +381,25 @@ byn_err byn_main__main(void) {
 #line 16 "io-run-named.byn"
             t18 = ((bynt_span_str){l3_script.v, 2});
 #line 16 "io-run-named.byn"
+            t19 = ((bynt_opt_map_str_opt_str){true, l5_env});
+#line 16 "io-run-named.byn"
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t19 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t18, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l7_none)}), ((bynt_opt_map_str_opt_str){true, l5_env}), ((bynt_opt_i64){0}), &proc, &detail) };
-                if (t19.code == 0) t20 = proc;
-                if (t19.code == UINT32_C(10)) t19.p.e10.signal = (int32_t)detail;
-                if (t19.code == UINT32_C(10)) { t19.p.e10.stdout_ = proc.out; t19.p.e10.stderr_ = proc.err; }
-                if (t19.code == UINT32_C(11)) t19.p.e11.after = (int64_t)detail;
-                if (t19.code == UINT32_C(11)) { t19.p.e11.stdout_ = proc.out; t19.p.e11.stderr_ = proc.err; }
+                t20 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t18, ((bynt_opt_str){0}), ((bynt_opt_span_u8){true, bynh_span_list_u8(l7_none)}), t19, ((bynt_opt_i64){0}), &proc, &detail) };
+                if (t20.code == 0) t21 = proc;
+                if (t20.code == UINT32_C(10)) t20.p.e10.signal = (int32_t)detail;
+                if (t20.code == UINT32_C(10)) { t20.p.e10.stdout_ = proc.out; t20.p.e10.stderr_ = proc.err; }
+                if (t20.code == UINT32_C(11)) t20.p.e11.after = (int64_t)detail;
+                if (t20.code == UINT32_C(11)) { t20.p.e11.stdout_ = proc.out; t20.p.e11.stderr_ = proc.err; }
             }
 #line 16 "io-run-named.byn"
-            if ((!(t19.code == ((uint32_t)0)))) {
+            if ((!(t20.code == ((uint32_t)0)))) {
 #line 16 "io-run-named.byn"
-                return t19;
+                return t20;
             }
 #line 16 "io-run-named.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t20.out);
+            (void)byn_print(((byn_builtin_Stream)0), t21.out);
         }
     }
 #line 17 "io-run-named.byn"
@@ -398,27 +407,27 @@ byn_err byn_main__main(void) {
     } else {
         {
 #line 17 "io-run-named.byn"
-            t21 = ((bynt_span_str){l3_script.v, 2});
+            t22 = ((bynt_span_str){l3_script.v, 2});
 #line 17 "io-run-named.byn"
-            t22 = ((bynt_opt_str){true, BYN_STR("sub", 3)});
+            t23 = ((bynt_opt_map_str_opt_str){true, l5_env});
 #line 17 "io-run-named.byn"
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t23 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t21, t22, ((bynt_opt_span_u8){true, ((bynt_span_u8){l4_input.v, 2})}), ((bynt_opt_map_str_opt_str){true, l5_env}), ((bynt_opt_i64){0}), &proc, &detail) };
-                if (t23.code == 0) t24 = proc;
-                if (t23.code == UINT32_C(10)) t23.p.e10.signal = (int32_t)detail;
-                if (t23.code == UINT32_C(10)) { t23.p.e10.stdout_ = proc.out; t23.p.e10.stderr_ = proc.err; }
-                if (t23.code == UINT32_C(11)) t23.p.e11.after = (int64_t)detail;
-                if (t23.code == UINT32_C(11)) { t23.p.e11.stdout_ = proc.out; t23.p.e11.stderr_ = proc.err; }
+                t24 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t22, ((bynt_opt_str){true, BYN_STR("sub", 3)}), ((bynt_opt_span_u8){true, ((bynt_span_u8){l4_input.v, 2})}), t23, ((bynt_opt_i64){0}), &proc, &detail) };
+                if (t24.code == 0) t25 = proc;
+                if (t24.code == UINT32_C(10)) t24.p.e10.signal = (int32_t)detail;
+                if (t24.code == UINT32_C(10)) { t24.p.e10.stdout_ = proc.out; t24.p.e10.stderr_ = proc.err; }
+                if (t24.code == UINT32_C(11)) t24.p.e11.after = (int64_t)detail;
+                if (t24.code == UINT32_C(11)) { t24.p.e11.stdout_ = proc.out; t24.p.e11.stderr_ = proc.err; }
             }
 #line 17 "io-run-named.byn"
-            if ((!(t23.code == ((uint32_t)0)))) {
+            if ((!(t24.code == ((uint32_t)0)))) {
 #line 17 "io-run-named.byn"
-                return t23;
+                return t24;
             }
 #line 17 "io-run-named.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t24.out);
+            (void)byn_print(((byn_builtin_Stream)0), t25.out);
         }
     }
 #line 18 "io-run-named.byn"
@@ -426,31 +435,33 @@ byn_err byn_main__main(void) {
     } else {
         {
 #line 18 "io-run-named.byn"
-            t25 = ((bynt_span_str){l3_script.v, 2});
+            t26 = ((bynt_span_str){l3_script.v, 2});
 #line 18 "io-run-named.byn"
-            t26 = ((bynt_opt_str){true, BYN_STR("sub", 3)});
+            t27 = ((bynt_opt_str){true, BYN_STR("sub", 3)});
+#line 18 "io-run-named.byn"
+            t28 = ((bynt_opt_map_str_opt_str){true, l5_env});
 #line 18 "io-run-named.byn"
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t27 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t25, t26, ((bynt_opt_span_u8){true, ((bynt_span_u8){l4_input.v, 2})}), ((bynt_opt_map_str_opt_str){true, l5_env}), ((bynt_opt_i64){0}), &proc, &detail) };
-                if (t27.code == 0) t28 = proc;
-                if (t27.code == UINT32_C(10)) t27.p.e10.signal = (int32_t)detail;
-                if (t27.code == UINT32_C(10)) { t27.p.e10.stdout_ = proc.out; t27.p.e10.stderr_ = proc.err; }
-                if (t27.code == UINT32_C(11)) t27.p.e11.after = (int64_t)detail;
-                if (t27.code == UINT32_C(11)) { t27.p.e11.stdout_ = proc.out; t27.p.e11.stderr_ = proc.err; }
+                t29 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), t26, t27, ((bynt_opt_span_u8){true, ((bynt_span_u8){l4_input.v, 2})}), t28, ((bynt_opt_i64){0}), &proc, &detail) };
+                if (t29.code == 0) t30 = proc;
+                if (t29.code == UINT32_C(10)) t29.p.e10.signal = (int32_t)detail;
+                if (t29.code == UINT32_C(10)) { t29.p.e10.stdout_ = proc.out; t29.p.e10.stderr_ = proc.err; }
+                if (t29.code == UINT32_C(11)) t29.p.e11.after = (int64_t)detail;
+                if (t29.code == UINT32_C(11)) { t29.p.e11.stdout_ = proc.out; t29.p.e11.stderr_ = proc.err; }
             }
 #line 18 "io-run-named.byn"
-            if ((!(t27.code == ((uint32_t)0)))) {
+            if ((!(t29.code == ((uint32_t)0)))) {
 #line 18 "io-run-named.byn"
-                return t27;
+                return t29;
             }
 #line 18 "io-run-named.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t28.out);
+            (void)byn_print(((byn_builtin_Stream)0), t30.out);
         }
     }
 #line 19 "io-run-named.byn"
-    l29_plain = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("printf '[%s]' \042$BAYAN_T5_NAMED\042", 31)}});
+    l31_plain = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("printf '[%s]' \042$BAYAN_T5_NAMED\042", 31)}});
 #line 20 "io-run-named.byn"
     if (byn_mutant_is(14)) {
     } else {
@@ -459,20 +470,20 @@ byn_err byn_main__main(void) {
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t30 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l29_plain.v, 2}), ((bynt_opt_str){true, BYN_STR("sub", 3)}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){0}), &proc, &detail) };
-                if (t30.code == 0) t31 = proc;
-                if (t30.code == UINT32_C(10)) t30.p.e10.signal = (int32_t)detail;
-                if (t30.code == UINT32_C(10)) { t30.p.e10.stdout_ = proc.out; t30.p.e10.stderr_ = proc.err; }
-                if (t30.code == UINT32_C(11)) t30.p.e11.after = (int64_t)detail;
-                if (t30.code == UINT32_C(11)) { t30.p.e11.stdout_ = proc.out; t30.p.e11.stderr_ = proc.err; }
+                t32 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l31_plain.v, 2}), ((bynt_opt_str){true, BYN_STR("sub", 3)}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){0}), ((bynt_opt_i64){0}), &proc, &detail) };
+                if (t32.code == 0) t33 = proc;
+                if (t32.code == UINT32_C(10)) t32.p.e10.signal = (int32_t)detail;
+                if (t32.code == UINT32_C(10)) { t32.p.e10.stdout_ = proc.out; t32.p.e10.stderr_ = proc.err; }
+                if (t32.code == UINT32_C(11)) t32.p.e11.after = (int64_t)detail;
+                if (t32.code == UINT32_C(11)) { t32.p.e11.stdout_ = proc.out; t32.p.e11.stderr_ = proc.err; }
             }
 #line 20 "io-run-named.byn"
-            if ((!(t30.code == ((uint32_t)0)))) {
+            if ((!(t32.code == ((uint32_t)0)))) {
 #line 20 "io-run-named.byn"
-                return t30;
+                return t32;
             }
 #line 20 "io-run-named.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t31.out);
+            (void)byn_print(((byn_builtin_Stream)0), t33.out);
         }
     }
 #line 21 "io-run-named.byn"
@@ -483,25 +494,25 @@ byn_err byn_main__main(void) {
             {
                 int64_t detail = 0;
                 byn_process proc = {0};
-                t32 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l29_plain.v, 2}), ((bynt_opt_str){true, BYN_STR("sub", 3)}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){true, l5_env}), ((bynt_opt_i64){0}), &proc, &detail) };
-                if (t32.code == 0) t33 = proc;
-                if (t32.code == UINT32_C(10)) t32.p.e10.signal = (int32_t)detail;
-                if (t32.code == UINT32_C(10)) { t32.p.e10.stdout_ = proc.out; t32.p.e10.stderr_ = proc.err; }
-                if (t32.code == UINT32_C(11)) t32.p.e11.after = (int64_t)detail;
-                if (t32.code == UINT32_C(11)) { t32.p.e11.stdout_ = proc.out; t32.p.e11.stderr_ = proc.err; }
+                t34 = (byn_err){ .code = bynh_io_run_with(BYN_STR("sh", 2), ((bynt_span_str){l31_plain.v, 2}), ((bynt_opt_str){true, BYN_STR("sub", 3)}), ((bynt_opt_span_u8){0}), ((bynt_opt_map_str_opt_str){true, l5_env}), ((bynt_opt_i64){0}), &proc, &detail) };
+                if (t34.code == 0) t35 = proc;
+                if (t34.code == UINT32_C(10)) t34.p.e10.signal = (int32_t)detail;
+                if (t34.code == UINT32_C(10)) { t34.p.e10.stdout_ = proc.out; t34.p.e10.stderr_ = proc.err; }
+                if (t34.code == UINT32_C(11)) t34.p.e11.after = (int64_t)detail;
+                if (t34.code == UINT32_C(11)) { t34.p.e11.stdout_ = proc.out; t34.p.e11.stderr_ = proc.err; }
             }
 #line 21 "io-run-named.byn"
-            if ((!(t32.code == ((uint32_t)0)))) {
+            if ((!(t34.code == ((uint32_t)0)))) {
 #line 21 "io-run-named.byn"
-                return t32;
+                return t34;
             }
 #line 21 "io-run-named.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t33.out);
+            (void)byn_print(((byn_builtin_Stream)0), t35.out);
         }
     }
     return (byn_err){0};
 }
-#line 505 "main.c"
+#line 516 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

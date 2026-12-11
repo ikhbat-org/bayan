@@ -1,7 +1,7 @@
 # Bayān feature history
 
-Version: 0.4.4-dev (matches `bayan --version`)
-Revisions applied: 0001–0028
+Version: 0.5.1 (matches `bayan --version`)
+Revisions applied: 0001–0029
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -11,11 +11,11 @@ Rejected features are under "Not built" at the end.
 
 - **From:** where the section came from.
   All 26 numbered sections were in the first spec, commit `62b0a4ec` (2026-10-20, "docs: add Bayan spec and v0.1 handoff").
-  It came with `docs/bayan-handoff.md` ("HANDOFF — Bayan v0.1 bootstrap compiler"), added in the same commit `62b0a4ec` and deleted by the docs split (`3c7f8b69`); read it with `git show 62b0a4ec:docs/bayan-handoff.md`.
+  It came with `docs/bayan-handoff.md` ("HANDOFF — Bayan v0.1 bootstrap compiler"), added in the same commit `62b0a4ec` and deleted by the docs split (`720ad4b7`); read it with `git show 62b0a4ec:docs/bayan-handoff.md`.
   The design rounds named after it are the ones the section's own `> Round …` notes cite.
 - **Built:** the release that built the section, with its source.
   A `(not in 0.3)` or `(partial in 0.3: …)` tag in the spec marks what `bayan 0.3.0` does not implement.
-  The tags were added as `(not in 0.2)` by revision 0020 and retagged to 0.3 on 2026-11-14 (commit `263a17ae`).
+  The tags were added as `(not in 0.2)` by revision 0020 and retagged to 0.3 on 2026-11-14 (commit `b692f9c6`).
 - **Changes:** one line per revision: the file, what changed, and why.
   "In v0.1.0" means the revision file is in that tag's tree.
 
@@ -128,6 +128,8 @@ Design sources:
     Why: version the spec.
   - `0024-numeric-conversions-and-dec.md`: §4.3 `Duration.fromHours` example marked proposed.
     Why: `h * 3600s` multiplies an `f64` by an `i64`-backed unit with no conversion rule.
+  - `0034-concurrency-phase-2.md`: §4.2 specifies module-level `var` storage: `@threadLocal`, `Atomic<T>` and `Mutex<T>` (`Mutex(<constant>)`, static) with constant initializers in any module; any other top-level `var` outside the entry module is BYN6023 (was BYN2015).
+    Why: the rule had nothing to check, Bayān had no module storage (spec 027 T248; owner, Needs decision 12 (a)).
 
 ### §5. Naming and morphology (ishtiqāq)
 
@@ -164,6 +166,14 @@ Design sources:
     Why: §6.1 stated one precedence and the parser used another (user: keep the parser, Q1).
   - `0024-numeric-conversions-and-dec.md`: §6.2 enumerates every numeric conversion pair, single-rounding rule, float-to-integer saturation and `tryFrom`, and `dec` conversions (BYN2206 on `dec(x)` for floats).
     Why: numeric pairs and rounding were unenumerated, and `dec` conversions were unspecified.
+  - `0030-float-digits.md` (draft): §6.6, `{x, digits: n}` on floats is the exact binary value rounded once to n fractional digits, ties to even, always fixed, sign kept.
+    Why: §6.6 named `digits:` without defining it for floats; the float engine handoff (F-R1) and `docs/float.md` F1-4, F1-5.
+  - `0031-float-case.md` (draft): §6.6, `case: .upper` on floats uppercases every letter.
+    Why: `case:` on floats was undefined (float engine handoff F-R2).
+  - `0032-float-notation.md` (draft): §6.6, no notation option for floats for now (parked).
+    Why: Zig exposes one; no Sūq use yet (float engine handoff F-R3).
+  - `0033-float-parse-guarantees.md` (draft): §6.2, `tryParse` has no length limit, runs in linear time, does not allocate, keeps `±0` and rounds f32 once.
+    Why: make the parse DoS bound part of the contract (float engine handoff F-R4).
 
 ### §7. Statements
 
@@ -187,6 +197,8 @@ Design sources:
     Why: contract clauses had no purity rule.
   - `0023-syntax-freeze-provisional-sections.md`: §7.7 `io:` tagged `not in 0.x`.
     Why: tagged text describes a design, not a promise, and 0.x has no fibers.
+  - `0029-generators.md`: §7.4 gains a **Generators** block (a function whose body has `yield` returns an `IEnumerator`); companion edits in §2.4 (`yield`), §3.15 (which types conform to `IEnumerator`) and §9.4 (BYN2843, no borrow across a `yield`).
+    Why: `yield` was a keyword with no meaning, and spec 023 OQ8 left the borrow rule across a `yield` open.
 
 ### §8. Errors
 
@@ -195,7 +207,7 @@ Design sources:
   No status tag.
 - Changes:
   - `0025-extensible-error-sets.md`: `IoError` is extensible, `ParseError` is 13 and 14, user variants are numbered from 15, and what is and is not promised about error code numbers.
-    Why: §8 said user variants start at 13, and adding a case to `IoError` broke every program and moved every code (commit 11b3ca88).
+    Why: §8 said user variants start at 13, and adding a case to `IoError` broke every program and moved every code (commit 18fb5caa).
   - `0028-approvals-2026-12-04.md`: `try` is a prefix operator over its postfix chain (each failing operand needs its own `try`; BYN1054 narrows), `never f() fails E` (Q1287 (b)), and the float-to-integer conversion traps (`saturatingFrom` saturates, §6.2); also §3.3 and §19.1 (your module wins over `core`), §10 (particle or the parameter's own name as label), §14 (`uses E` on a function parameter), §9.2 (`Arena` is `unique`).
     Why: the owner approved these on 2026-12-04; two Appendix A settlements (particles, `try` scope) were reopened.
 
@@ -276,6 +288,8 @@ Design sources:
     Why: the body still specified `async`/`await`, `Io.group` and fibers in the present tense (AUDIT A20).
   - `0027-concurrency.md`: §13 rewritten as §13.1–§13.8 for phase 1: the three `Io` implementations and `#:io`, `scope`/`spawn`/`join` with `limit:`, `timeout:`, `until:`, `policy: .collectAll` and `cancel:`, cancellation and `CancelSource`, `shield` and the implicit `defer` shield, `Fiber`, channels, streamed child processes and incremental stdin, the abort rule and the `wasm32` rule (BYN1081–BYN1084, BYN3220, BYN6009–BYN6013; BYN3217 live). Companion edits in §1, §2.4, §5.2, §7.6, §7.7, §8 (built-in error numbers 1–18, user variants from 19), §9.2, §9.4, §14, §15.1, §16.5, §20, §21.4, §23 and Appendix A.
     Why: spec 027 builds phase 1 for 0.5.0, and the placeholder pointed to a design, not normative text.
+  - `0034-concurrency-phase-2.md`: phase 2 of spec 027: workers and placement (`Io.Evented(workers:, compute:, blocking:)`, `.perCore`, `package.byn` `workers:`), new §13.9 *Sending and sharing* (derived `ISendable`/`IShareable`, `@sendable`, `scope(workers: .compute)`) and §13.10 *Locks and shared state* (`Mutex`, `AsyncMutex`, `Arc`, `Atomic`, `@threadLocal`, the suspend rule, the debug watchdog); BYN6017–BYN6024; BYN6013, BYN3217 and BYN3221 retired. Companion edits in §1, §4.2 (module-level `var` storage), §5.2, §9.4, §14, §15.1, §23 and Appendix A.
+    Why: spec 027 phase 2 builds them after 0.5.0 (owner approval of the phase 2 plan, 2026-12-08).
 
 ### §14. Effects and capabilities
 
@@ -345,7 +359,7 @@ Design sources:
 ### §18. FFI (not in 0.3)
 
 - From: first spec; round 3 §2, §5, §6, §27; Q120 (postfix pointers, decided 2026-10-24).
-- Built: not built. The `(not in 0.3)` heading tag was added on 2026-11-14 (commit `263a17ae`); no revision records it.
+- Built: not built. The `(not in 0.3)` heading tag was added on 2026-11-14 (commit `b692f9c6`); no revision records it.
 - Changes:
   - `0001-round-3-pointers-line-freeze.md`: pointers are postfix `T*`; prefix `*T` is input form BYN1066.
     Why: §18 and the Sūq drafts spelled pointers two ways (Q120).

@@ -171,13 +171,13 @@ test "builtin t29: a float remainder by width, and a float operator that is not 
 test "builtin t29: a payload case written bare on either side, and one with its payload on the left" {
     var c = btCompile(btSource())
     var cc = CCtx { packageRoot: c.packageRoot }
-    assert btEmit(ref cc, from: ref c, for: "badIs") == "(((byn_err){ .code = UINT32_C(13) }).code == p_e.code)"
-    assert btEmit(ref cc, from: ref c, for: "isBad") == "(p_e.code == ((byn_err){ .code = UINT32_C(13) }).code)"
+    assert btEmit(ref cc, from: ref c, for: "badIs") == "(((byn_err){ .code = UINT32_C(19) }).code == p_e.code)"
+    assert btEmit(ref cc, from: ref c, for: "isBad") == "(p_e.code == ((byn_err){ .code = UINT32_C(19) }).code)"
     assert btEmit(
         ref cc,
         from: ref c,
         for: "isBadOne",
-    ) == "bynh_eq_err(((byn_err){ .code = UINT32_C(13), .p.e13 = { INT64_C(1) } }), p_e)"
+    ) == "bynh_eq_err(((byn_err){ .code = UINT32_C(19), .p.e19 = { INT64_C(1) } }), p_e)"
 }
 
 test "builtin t29: a signed integer to char, and a null to an optional" {

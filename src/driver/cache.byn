@@ -1,6 +1,8 @@
 // `bayan cache stats` and `bayan clean` of the self-hosted driver (spec 017 T3). Ports `CliApp.cs` :595 `Cache`,
 // `Toolchain.cs` :44-88 (`CacheDirectory`, `CacheData`, `Programs`, `Scripts`) and :643 `Stats`, and `Dist.cs` :226 `Clean`, :259 `Remove`.
 
+import semantics
+
 /// What `bayan cache stats` reports (Toolchain.cs:21 `CacheStats`).
 struct CacheStats {
     string directory = ""
@@ -306,20 +308,23 @@ string t9FileStamp(string word) uses alloc, env, fs {
     return ""
 }
 
-/// Toolchain.cs:296: the key of a program, from the compiler version, mode, target, C compiler and its identity, flags, runtime
-/// and C source. `target` is `target ?? Targets.Host`, which `string.Join` writes empty when null.
+/// Toolchain.cs:296: the key of a program, from the compiler version, mode, `--cpu` (Q1322), target, C compiler and its identity,
+/// flags, runtime and C source. `target` is `target ?? Targets.Host`, which `string.Join` writes empty when null.
 string t9Key(
     string mode,
     for string? target,
     by in List<string> compiler,
     as string identity,
     through in List<string> flags,
-    from string cSource
+    from string cSource,
+    string cpu = "baseline"
 ) uses alloc {
     var sb = StrBuf()
     sb.append(version)
     sb.append("\0")
     sb.append(t9ModeName(mode))
+    sb.append("\0")
+    sb.append(cpu)
     sb.append("\0")
     sb.append(target ?? "")
     sb.append("\0")
@@ -349,10 +354,23 @@ struct T9Built {
     string      key    = ""
 }
 
-/// Toolchain.cs:258 `Build`: an IO error of `BuildCached` is the `cannot write the build output or cache` failure.
-T9Built t9Build(string cSource, by string mode, to string? output, for string? target, through ref DCtx d)
-        uses alloc, clock, env, fs, process, random {
-    let built = t9BuildCached(cSource, by: mode, to: output, for: target ?? targetHost(), through: ref d) catch switch {
+/// Toolchain.cs:258 `Build`: an IO error of `BuildCached` is the `cannot write the build output or cache` failure. `cpu` is `--cpu`.
+T9Built t9Build(
+    string cSource,
+    by string mode,
+    to string? output,
+    for string? target,
+    through ref DCtx d,
+    string cpu = "baseline"
+) uses alloc, clock, env, fs, process, random {
+    let built = t9BuildCached(
+        cSource,
+        by: mode,
+        to: output,
+        for: target ?? targetHost(),
+        through: ref d,
+        cpu: cpu,
+    ) catch switch {
         IoError e => return T9Built {
             result: NativeBuild { errors: $"cannot write the build output or cache ({cacheDirectory()}): {e}" },
         },
@@ -361,10 +379,17 @@ T9Built t9Build(string cSource, by string mode, to string? output, for string? t
 }
 
 /// Toolchain.cs:270 `BuildCached`; the refusals are cc.byn `ccRefusal`.
-T9Built t9BuildCached(string cSource, by string mode, to string? output, for string? target, through ref DCtx d)
-        uses alloc, clock, env, fs, process, random
-        fails IoError {
+T9Built t9BuildCached(
+    string cSource,
+    by string mode,
+    to string? output,
+    for string? target,
+    through ref DCtx d,
+    string cpu = "baseline"
+) uses alloc, clock, env, fs, process, random fails IoError {
     sweepOnce(ref d)
+    let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource, for: target), for: target)
+    return T9Built { result: NativeBuild { errors: frameworkRefusal } } if frameworkRefusal != ""
     let cross = target != targetHost()
     let compiler = t5FindCompiler()
     let refusal = ccRefusal(in compiler, for: target)
@@ -376,9 +401,9 @@ T9Built t9BuildCached(string cSource, by string mode, to string? output, for str
     if cross {
         triple = targetTriple(target ?? "")
     }
-    let flags = ccFlags(mode, for: triple)
+    let flags = ccFlags(mode, for: triple, by: in compiler, cpu: cpu)
     let identity = t9CompilerIdentity(in compiler, through: ref d)
-    let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource)
+    let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
     let hit = (try lookup(key, by: exeName, through: ref d)) is not null
     unless hit {
         // Toolchain.cs:302-304.
@@ -395,6 +420,7 @@ T9Built t9BuildCached(string cSource, by string mode, to string? output, for str
             until: runtime.path,
             at: targetOs.startsWith("windows"),
             through: ref d,
+            linkTarget: target,
         )
         unless failure.succeeded {
             return T9Built { result: failure }
@@ -471,13 +497,19 @@ string? t9LookupEntry(string dir, by string file, from string sumName, through r
 }
 
 /// `Directory.Exists`, which has no builtin (`Fs.fileExists` is `File.Exists`): a directory `Io.listDir` reads, or one it may not
-/// read, as a 0300 directory that `Directory.Exists` holds to exist. Unlike `Directory.Exists`, a path under a parent that cannot be
-/// searched counts too (Q1113).
+/// read but can `stat` (`Fs.modified`), as a 0300 directory that `Directory.Exists` holds to exist. A path under a parent that
+/// cannot be searched fails both, and is missing as for `Directory.Exists` (Q1113 recorded the divergence this closes).
 bool t9DirectoryExists(string dir) uses alloc, fs {
     let _ = Io.listDir(dir) catch switch {
-        IoError.permissionDenied => return true,
+        IoError.permissionDenied => return t9Stats(dir),
         IoError e => return false,
     }
+    return true
+}
+
+/// True when `path` can be `stat`ed: its parents can be searched and it exists.
+bool t9Stats(string path) uses alloc, fs {
+    let _ = Fs.modified(path) catch return false
     return true
 }
 
@@ -491,12 +523,77 @@ List<rune> t9Whitespace() uses alloc {
     return ws
 }
 
-/// `File.ReadAllText(path).Trim()`: the text without a leading UTF-8 byte order mark, trimmed of `char.IsWhiteSpace`.
+/// `File.ReadAllText(path).Trim()`: the text decoded by its byte order mark as `ReadAllText` detects one (UTF-16 or UTF-32,
+/// either byte order: `t9WideText`; UTF-8, dropped; none: UTF-8), trimmed of `char.IsWhiteSpace`.
 string t9ReadTrimmed(string path) uses alloc, fs fails IoError {
+    let ws = t9Whitespace()
+    let bytes = try Io.readFile(path)
+    if (t9WideText(bytes) is { } wide) {
+        return wide.trimmed(by: ws.span).copy()
+    }
     let text = try Io.readText(path)
     let body = text.startsWith("\u{FEFF}") ? text.runes.skip(1) : text
-    let ws = t9Whitespace()
     return body.trimmed(by: ws.span).copy()
+}
+
+/// Appends code point `cp` to `sb`, or U+FFFD when it is a surrogate or past U+10FFFF (.NET's replacement decoding).
+void t9PutScalar(u32 cp, to ref StrBuf sb) uses alloc {
+    if cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) {
+        sb.append("\u{FFFD}")
+        return
+    }
+    sb.append($"{rune(cp)}")
+}
+
+/// The text of `bytes` after a UTF-32 (`FF FE 00 00`, `00 00 FE FF`) or UTF-16 (`FF FE`, `FE FF`) byte order mark, decoded as
+/// `StreamReader` detects and decodes them (an invalid unit, a lone surrogate or a partial unit at the end as U+FFFD); null
+/// without such a mark.
+string? t9WideText(List<u8> bytes) uses alloc {
+    let n = bytes.length
+    var width: i64 = 0
+    var big = false
+    if n >= 4 && bytes[0] == 0xff && bytes[1] == 0xfe && bytes[2] == 0 && bytes[3] == 0 {
+        width = 4
+    } else if n >= 4 && bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0xfe && bytes[3] == 0xff {
+        width = 4
+        big = true
+    } else if n >= 2 && bytes[0] == 0xff && bytes[1] == 0xfe {
+        width = 2
+    } else if n >= 2 && bytes[0] == 0xfe && bytes[1] == 0xff {
+        width = 2
+        big = true
+    }
+    return null if width == 0
+    var sb = StrBuf()
+    var high: u32 = 0
+    var i = width
+    while i + width <= n {
+        var u: u32 = 0
+        for k in 0..width {
+            u = (u << 8) | u32(bytes[big ? i + k : i + width - 1 - k])
+        }
+        i += width
+        if width == 4 {
+            t9PutScalar(u, to: ref sb)
+            continue
+        }
+        if high != 0 {
+            if u >= 0xDC00 && u <= 0xDFFF {
+                t9PutScalar(0x10000 + ((high - 0xD800) << 10) + (u - 0xDC00), to: ref sb)
+                high = 0
+                continue
+            }
+            sb.append("\u{FFFD}")
+            high = 0
+        }
+        if u >= 0xD800 && u <= 0xDBFF {
+            high = u
+            continue
+        }
+        t9PutScalar(u, to: ref sb)
+    }
+    sb.append("\u{FFFD}") if high != 0 || i < n
+    return sb.finish()
 }
 
 /// `File.ReadAllText(sum).Trim() == HashFile(exe)` of `Lookup`: false on an `IOException`, a failure on a permission error.
@@ -632,7 +729,8 @@ NativeBuild t9Compile(
     as string exeName,
     until string runtime,
     at bool windows,
-    through ref DCtx d
+    through ref DCtx d,
+    string? linkTarget = null
 ) uses alloc, clock, env, fs, process, random fails IoError {
     tagCacheDirectory(ref d)
     let work = Path.combine(t9Staging(), $"{key[0..16]}-{t9Unique(ref d)}")
@@ -647,6 +745,7 @@ NativeBuild t9Compile(
         until: runtime,
         at: windows,
         to: ref d,
+        linkTarget: linkTarget,
     ) catch switch {
         IoError e => {
             try t9DiscardLeft(work, through: ref d)
@@ -664,6 +763,54 @@ void t9DiscardLeft(string work, through ref DCtx d) uses alloc, clock, env, fs, 
     }
 }
 
+/// Spec §18: a framework is a macOS library; elsewhere no `-framework` exists to pass. The refusal for the first framework
+/// of `linkArgs` (`t9LinkArguments`) when `target` (null: the host) is not macOS, else "".
+string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc {
+    return "" if (target ?? Target.os).startsWith("macos")
+    for i in 0..linkArgs.length {
+        if linkArgs[i] == "-framework" {
+            return $"`@link(framework: \"{linkArgs[i + 1]}\")` needs a macOS target; this build is for {target ?? Target.os}"
+        }
+    }
+    return ""
+}
+
+/// The `@link` libraries of `cSource` as compiler arguments, in order: the emitter's `/* bayan-link: m */` lines become
+/// `-lm`, `/* bayan-link-framework: AppKit */` lines `-framework AppKit` (spec §18, Q15). A line `bayan-link@<os>` or
+/// `bayan-link-framework@<os>` counts only when `<os>` is the OS of `target` (null: the host). They follow the first line.
+List<string> t9LinkArguments(string cSource, for string? target) uses alloc {
+    var args = List<string>()
+    let targetOs = target is { } t ? semantics.hostTargetSplit(t).os : Target.os
+    var at = (cSource.position("\n") ?? cSource.length) + 1
+    while at < cSource.length {
+        let end = cSource.position("\n", from: at) ?? cSource.length
+        let line = cSource[at..end]
+        return args if !line.startsWith("/* bayan-link") || !line.endsWith(" */")
+        var rest = $"{line[13..line.length - 3]}"
+        var framework = false
+        if rest.startsWith("-framework") {
+            framework = true
+            rest = $"{rest[10..rest.length]}"
+        }
+        var keep = true
+        if rest.startsWith("@") {
+            let colon = rest.position(": ") ?? rest.length
+            keep = $"{rest[1..colon]}" == targetOs
+            rest = $"{rest[colon..rest.length]}"
+        }
+        return args if !rest.startsWith(": ")
+        let name = $"{rest[2..rest.length]}"
+        if keep && framework {
+            args.append("-framework")
+            args.append(name)
+        } else if keep {
+            args.append($"-l{name}")
+        }
+        at = end + 1
+    }
+    return args
+}
+
 /// The `try` body of `Compile` (Toolchain.cs:429-465) in `work`, linking the prebuilt `runtime`. `Io.run` has no working directory
 /// (Q1009): the files are named by absolute path. The compile is killed after `t9CompileTimeout`, as the C# `Exec` with `limit`.
 NativeBuild t9CompileIn(
@@ -675,7 +822,8 @@ NativeBuild t9CompileIn(
     as string exeName,
     until string runtime,
     at bool windows,
-    to ref DCtx d
+    to ref DCtx d,
+    string? linkTarget = null
 ) uses alloc, clock, env, fs, process, random fails IoError {
     try Io.writeFile(Path.combine(work, "bayan-rt.h"), runtimeHeader.bytes)
     try Io.writeFile(Path.combine(work, "main.c"), cSource.bytes)
@@ -697,6 +845,9 @@ NativeBuild t9CompileIn(
     args.append(exe)
     // `CommandLineToArgvW` (program arguments) is in shell32.
     args.append(windows ? "-lshell32" : "-lm")
+    for a in t9LinkArguments(cSource, for: linkTarget) {
+        args.append(a)
+    }
     let limit = t9CompileTimeout() / 1000000
     let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
         // Toolchain.cs:486-497.
@@ -1173,11 +1324,18 @@ void t9Field(ref StrBuf sb, as string text) uses alloc {
 }
 
 /// Plan 026: the fields every build key starts with: the command (`build` or `run`), `version`, `compilerBuild`, the C compiler
-/// command and its stamp (`t9CompilerStamp`, as `t9Key` reads it), the mode, the target and `--all`. "" when the compiler build is
+/// command and its stamp (`t9CompilerStamp`, as `t9Key` reads it), the mode, `--cpu`, the target and `--all`. "" when the compiler build is
 /// unknown (`t9BuildOf`), which keys nothing. A script's head (`cc` false) leaves the C compiler out: its manifest keeps it in a
 /// `cc` row instead (`t9CompilerHolds`), as Toolchain.cs:585-588 kept it beside the script pointer.
-string t9KeyHead(string command, by string mode, for string target, as bool all, through ref DCtx d, bool cc = true)
-        uses alloc, clock, env, fs, random {
+string t9KeyHead(
+    string command,
+    by string mode,
+    for string target,
+    as bool all,
+    through ref DCtx d,
+    bool cc = true,
+    string cpu = "baseline"
+) uses alloc, clock, env, fs, random {
     let build = compilerBuild(through: ref d)
     return "" if build.contains("+unknown-")
     var sb = StrBuf()
@@ -1190,6 +1348,7 @@ string t9KeyHead(string command, by string mode, for string target, as bool all,
         t9Field(ref sb, as: t9CompilerStamp(in compiler))
     }
     t9Field(ref sb, as: t9ModeName(mode))
+    t9Field(ref sb, as: cpu)
     t9Field(ref sb, as: target)
     t9Field(ref sb, as: all ? "all" : "")
     return sb.finish()

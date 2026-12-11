@@ -1,0 +1,28 @@
+// os: unix
+// Spec §18 (Q1341): `T*?` and `cstr?` are C's nullable pointers, C NULL crosses as `null` both ways (a result, an
+// argument, an `out`), and two pointers of one type compare by address.
+extern c {
+    cstr? getenv(cstr name)
+    c_void* malloc(c_size n)
+    void free(c_void*? p)
+    c_long strtol(cstr s, out cstr? end, c_int base)
+    c_size strlen(cstr s)
+}
+
+unsafe because "getenv, malloc, free and strtol are libc calls with no other effect" {
+    let unset = getenv(c"BAYAN_EXTERN_C_NULL_UNSET")
+    print(unset is null ? "unset is null" : "unset is set")
+    let path = getenv(c"PATH")
+    print(path is not null ? "PATH is set" : "PATH is null")
+    let shown = getenv(c"BAYAN_EXTERN_C_NULL_UNSET") ?? c"fallback"
+    print($"fallback length {u64(strlen(shown))}")
+    let a = malloc(c_size(8))
+    let b = malloc(c_size(8))
+    print($"{a == a} {a == b} {a != b}")
+    free(a)
+    free(b)
+    free(null)
+    var end: cstr? = null
+    let n = strtol(c"42x", out end, c_int(10))
+    print($"{i64(n)} {end is not null}")
+}

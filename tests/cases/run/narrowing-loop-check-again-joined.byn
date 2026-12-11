@@ -1,0 +1,40 @@
+struct Iter : IEnumerator {
+    type Item = i64
+    List<string>? items
+    i64 left
+
+    bool moveNext(ref this) {
+        items = null
+        return false if left == 0
+        left -= 1
+        return true
+    }
+
+    i64 current => left
+}
+
+// The loop checks it.items again after the enumerator emptied it: the reads under that check are not reads of the
+// narrowing the loop started from.
+void main(ReadOnlySpan<string> args) {
+    var it = Iter { items: null, left: 5 }
+    var s: string? = null
+    if args.length < 5 {
+        s = "x"
+        it.items = ["a"]
+    } else {
+        it.items = ["b"]
+    }
+    for i in 0..2 {
+        for _ in it {}
+        if it.items is not null {
+            if i == 1 {
+            } else {
+                for _ in it {}
+                it.items = ["c"]
+            }
+            it.items.append("d")
+        }
+        it.items = ["e"]
+    }
+    print($"{(it.items ?? []).length}")
+}

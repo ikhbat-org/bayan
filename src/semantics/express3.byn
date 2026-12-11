@@ -60,6 +60,15 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
         setSyntaxFlags(ref c, for: n, to: flags)
         return n
     }
+    if t19CTypeOperand(ref b, through: ref c, for: t19UnaryText(u.op), as: t, at: u.span) {
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: u.span }),
+            at: syntaxOfUnary(ref c, from: in u),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
     if kindOf(t) == .typeParam {
         let n = recordSyntaxNode(
             ref c,
@@ -74,7 +83,7 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
     let storage = kindOf(t) == .unitType ? c.units[typeIndex(t)].storage : t
     let ok = (u.op == .notKeyword && isBool(t))
         || (u.op == .complement && isInteger(t))
-        || (u.op == .negate && (isSignedInteger(storage) || isFloat(t)))
+        || (u.op == .negate && (isSignedInteger(storage) || isFloat(t) || isDecimal(t)))
         || (u.op == .plus && isNumeric(t))
     if !ok && kindOf(t) == .unitType && u.op == .negate && isUnsignedInteger(storage) {
         // Spec 028 R10: negating an unsigned unit is BYN2208, not BYN2207, in its unary form.
@@ -146,6 +155,22 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
     return result
 }
 
+/// BYN2883 when `t` is a C type (`c_int`, `c_double`, …): no operator applies to one until spec §18 says how (Q17).
+/// `~` applies to an unsigned C integer (`c_ulong`, `c_uint`, `c_size`, …) as it does to `u64` (spec §18).
+bool t19CTypeOperand(ref Binder b, through ref Ctx c, for string op, as Type t, at TextSpan span) {
+    return false unless isCType(t)
+    return false if op == "~" && isUnsignedInteger(t)
+    report(
+        ref b,
+        through: ref c,
+        for: .cTypeOperator,
+        at: span,
+        by: (op, typeDisplay(ref c, by: t), "", "", ""),
+        help: "convert it to a Bayān type first, e.g. `i64(x)` or `f64(x)`",
+    )
+    return true
+}
+
 string t19UnaryText(parser.UnaryOp op) {
     switch op {
         case .notKeyword: return "!"
@@ -213,14 +238,33 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
         case .logicalAnd or .logicalOr:
             let l = bindConverted(ref b, through: ref c, for: in e.left, to: prim(.bool))
             @unobservable because "Q613: bindPattern is a stub, so narrowing facts never form; add an is-pattern narrowing case when T34 lands"
+            let mark = b.nonNullPaths.length
             let scope = narrowedBegin(ref b, through: ref c, for: l, whenTrue: e.op == .logicalAnd)
             let r = bindConverted(ref b, through: ref c, for: in e.right, to: prim(.bool))
+            // A narrowing the left operand proved and the right ended stays ended where both ran.
+            var gone = List<NonNullPath>()
+            for k in mark..b.nonNullPaths.length {
+                if b.nonNullPaths[k].ended {
+                    gone.append(NonNullPath {
+                        scope: b.nonNullPaths[k].scope,
+                        local: b.nonNullPaths[k].local,
+                        fields: b.nonNullPaths[k].fields.copy(),
+                        ended: true,
+                        end: b.nonNullPaths[k].end,
+                        endedBy: b.nonNullPaths[k].endedBy,
+                        from: b.nonNullPaths[k].from,
+                    })
+                }
+            }
             let _ = narrowedEnd(ref b, through: ref c, by: move scope)
             let result = recordSyntaxNode(
                 ref c,
                 for: addBinary(ref c, from: BBinary { span: e.span, op: e.op, left: l, right: r, type: prim(.bool) }),
                 at: syntaxOfBinary(ref c, from: in e),
             )
+            if gone.length > 0 {
+                c.rightEnds[result] = move gone
+            }
             if (exprConstant(in c, for: l) is { } lc) {
                 if (exprConstant(in c, for: r) is { } rc) {
                     if (foldBinary(ref c, for: e.op, from: in lc, by: in rc, as: prim(.bool)) is { } k) {
@@ -276,6 +320,7 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
         noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in e.right), by: right)
     }
     // `x is null` is valid only on an optional `x`: for `null == null` or a non-optional operand BYN2208 reports alone.
+    var nullReported = false
     if nullTested != 0 {
         let testedIsNull = nullTested == 1 ? leftNull : rightNull
         if !testedIsNull && kindOf(exprType(in c, for: nullTested == 1 ? left : right)) == .optional {
@@ -292,9 +337,21 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
                 fixSpan: e.span,
                 fixReplacement: nullTest,
             )
+            nullReported = true
         }
     }
     if isError(exprType(in c, for: left)) || isError(exprType(in c, for: right)) {
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
+            at: syntaxOfBinary(ref c, from: in e),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
+    // Spec §18 leaves C-type arithmetic open (Q17): until it is specified, an operand of a C type is an error.
+    if t19CTypeOperand(ref b, through: ref c, for: binaryText(e.op), as: exprType(in c, for: left), at: e.span)
+            || t19CTypeOperand(ref b, through: ref c, for: binaryText(e.op), as: exprType(in c, for: right), at: e.span) {
         let n = recordSyntaxNode(
             ref c,
             for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
@@ -422,8 +479,17 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     // A bare case compares by code (Q312), so it needs no payload equality (Q344).
     let byCode = (e.op is .eq or .ne) && (kindOf(common) == .errorSet || kindOf(common) == .errorUnion)
         && (t19IsBareCase(in c, for: left) || t19IsBareCase(in c, for: right))
-    return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if !byCode
-        && !operatorApplies(ref c, for: e.op, as: common)
+    if !byCode && !operatorApplies(ref c, for: e.op, as: common) {
+        // `p == null` on a `T*?` (Q1341) is BYN2027 alone: the input form says all there is to say.
+        return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if !nullReported
+        let n = recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
+            at: syntaxOfBinary(ref c, from: in e),
+        )
+        setSyntaxFlags(ref c, for: n, to: flags)
+        return n
+    }
     left = convert(ref b, through: ref c, for: left, to: common, at: parser.exprSpan(in e.left), constrains: false)
     right = convert(ref b, through: ref c, for: right, to: common, at: parser.exprSpan(in e.right), constrains: false)
     let type = t19IsComparison(e.op) ? prim(.bool) : common
@@ -731,17 +797,19 @@ bool t19IsBareCase(in Ctx c, for BExpr e) {
 
 bool operatorApplies(ref Ctx c, for parser.BinaryOp op, as Type t) {
     switch op {
-        case .add or .sub or .mul or .div or .rem: return isNumeric(t)
+        case .add or .sub or .mul or .div or .rem: return isNumeric(t) || isDecimal(t)
         case .addWrap or .subWrap or .mulWrap or .addSat or .subSat or .mulSat: return isInteger(t)
         case .bitAnd or .bitOr or .bitXor: return isInteger(t) || isBool(t)
         case .lt
             or .gt
             or .le
             or .ge: return isNumeric(t)
+            || isDecimal(t)
             || t == prim(.char)
             || isString(t)
             || t == builtinType(.symbol)
-        case .eq or .ne: return isEquatable(ref c, for: t)
+        // Spec §18 (Q1341): two pointers of one type compare by address; nothing else takes a pointer.
+        case .eq or .ne: return isEquatable(ref c, for: t) || kindOf(t) == .pointer
         default: return false
     }
 }
@@ -757,7 +825,7 @@ bool t19IsEquatable(ref Ctx c, for Type t, by ref List<i64> seen) {
     switch kindOf(t) {
         case .primitive:
             let k = primKindOf(i)
-            return k != .void && k != .neverKind
+            return k != .void && k != .neverKind && k != .cstr
         case .optional: return t19IsEquatable(ref c, for: c.optionalTypes[i], by: ref seen)
         case .result:
             return t19IsEquatable(ref c, for: c.resultTypes[i].value, by: ref seen)
@@ -851,12 +919,13 @@ BExpr t19BadOperands(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e
 }
 
 BExpr bindCoalesce(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to Type expected) {
-    let left = bindExpr(
+    let bound = bindExpr(
         ref b,
         through: ref c,
         for: in e.left,
         to: expected == -1 ? -1 : internOptional(ref c, by: expected),
     )
+    let left = testedRead(ref b, through: ref c, for: bound, by: "the `??` fallback is never used")
     let lt = exprType(in c, for: left)
     if isError(lt) {
         let _ = bindExpr(ref b, through: ref c, for: in e.right)
@@ -1061,13 +1130,18 @@ BExpr bindIn(ref Binder b, through ref Ctx c, for in parser.InExpr i) {
 
 BExpr bindConditional(ref Binder b, through ref Ctx c, for in parser.ConditionalExpr cond, to Type expected) {
     let condition = bindCondition(ref b, through: ref c, for: in cond.condition)
+    let start = branchStart(in b)
+    var after = branchStart(in b)
     var whenTrue = bindExpr(ref b, through: ref c, for: in cond.whenTrue, to: expected)
+    branchDone(ref b, from: in start, to: ref after, exits: false)
     var whenFalse = bindExpr(
         ref b,
         through: ref c,
         for: in cond.whenFalse,
         to: expected != -1 ? expected : exprType(in c, for: whenTrue),
     )
+    branchDone(ref b, from: in start, to: ref after, exits: false)
+    branchesJoined(ref b, from: in after)
     let at = exprType(in c, for: whenTrue)
     let bt = exprType(in c, for: whenFalse)
     let type = expected != -1
@@ -1158,7 +1232,12 @@ BExpr t21BindConversion(
     from in parser.Expr operandSyntax,
     as i64 syntax
 ) {
-    let operand = bindExpr(ref b, through: ref c, for: in operandSyntax, to: isNumeric(target) ? -1 : target)
+    let operand = bindExpr(
+        ref b,
+        through: ref c,
+        for: in operandSyntax,
+        to: isNumeric(target) || isDecimal(target) ? -1 : target,
+    )
     let ot = exprType(in c, for: operand)
     return recordSyntaxNode(
         ref c,
@@ -1179,6 +1258,25 @@ BExpr t21BindConversion(
             && (hasSyntax(in c, for: operand, by: syntaxLiteral) || hasSyntax(in c, for: operand, by: syntaxUnary)) {
         // `u8(300)` is a compile-time error rather than a runtime trap.
         return convert(ref b, through: ref c, for: operand, to: target, at: span)
+    }
+    if isDecimal(target) && (ot == prim(.f32) || ot == prim(.f64)) {
+        // Spec §3.1, §6.2 (revision 0024 Q1, Q1274): no `dec(x)` from a float. A float literal takes the `dec` suffix;
+        // a run-time float names its decimal places through `dec.fromF64`.
+        let text = t15Text(in c, from: b.file, at: parser.exprSpan(in operandSyntax))
+        let literal = t21IsFloatLiteral(operandSyntax)
+        let fix = literal ? $"{text}dec" : $"dec.fromF64({text}, digits: n)"
+        report(
+            ref b,
+            through: ref c,
+            for: .invalidCast,
+            at: span,
+            by: (typeDisplay(ref c, by: ot), "dec", "", "", ""),
+            help: literal ? $"write the `dec` literal `{fix}`" : $"write `{fix}` with the decimal places `n` to keep",
+            hasFix: true,
+            fixSpan: span,
+            fixReplacement: fix,
+        )
+        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
     }
     if (explicit(ref c, from: ot, to: target) is not { } kind) {
         report(
@@ -1203,12 +1301,34 @@ BExpr t21BindConversion(
         at: syntax,
     )
     if (exprConstant(in c, for: operand) is { } k) {
+        if k.kind == .integer && (target == prim(.cLong) || target == prim(.cUlong))
+                && !fits(k.integer, for: primKindOf(typeIndex(target))) {
+            // A constant `c_long`/`c_ulong` keeps to 32 bits on every target, which a run-time check here would not.
+            report(
+                ref b,
+                through: ref c,
+                for: .literalOutOfRange,
+                at: span,
+                by: (bigText(k.integer), $"`{typeDisplay(ref c, by: target)}`", "", "", ""),
+                help: t17RangeHelp(primKindOf(typeIndex(target))),
+            )
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
+        }
         if (foldCast(ref c, for: in k, from: ot, to: target) is { } folded) {
             setConstant(ref c, for: conv, to: folded)
             return conv
         }
     }
     return conv
+}
+
+/// An unsuffixed float literal, negated or not: `dec(0.1)` and `dec(-0.1)` take the fix-it `0.1dec`, `-0.1dec`.
+bool t21IsFloatLiteral(parser.Expr e) {
+    switch e {
+        case .literalExpr(let l): return l.value.suffix is null && l.value.kind == .floatKeyword
+        case .unaryExpr(let u): return u.value.op == .negate && t21IsFloatLiteral(u.value.operand)
+        default: return false
+    }
 }
 
 /// `U(x)` and `T(u)` (spec 028 R9, D-U6): an `x` that converts implicitly to `U`'s storage wraps, a coarser unit of

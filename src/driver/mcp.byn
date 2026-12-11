@@ -1,0 +1,126 @@
+// The command `mcp` (plan 021 T4, experimental): runs the MCP server `bayan-mcp` (tools/mcp/) with the arguments after `mcp`, and
+// relays standard input to it and its standard output and error back, line by line as they come, until it exits; its exit code is
+// the command's. The server is `$BAYAN_MCP` when that is set and not empty (the variable tests/tooling/mcp/replay.sh and bound.sh
+// read), else `bayan-mcp` on PATH: the server's own rule for the `bayan` it runs (`$BAYAN_EXE`, else `bayan` on PATH). Not found
+// is a usage error (exit 2). The driver has no exec, so the server runs as a child (`Io.start`, spec §13.7).
+
+/// The longest line relayed from the server's stdout: a `tools/call` reply holds at most two 64 KiB captures, escaped.
+const mcpOutLine: i64 = 16 * 1024 * 1024
+/// The longest line relayed from the server's stderr (its logs).
+const mcpErrLine: i64 = 1024 * 1024
+
+/// `bayan mcp [args]`: the server's exit code; 2 when it is not found, 1 when it cannot be started or is ended by a signal.
+i32 mcpCommand(List<string> kept) uses alloc, console, env, process, suspend {
+    let args = t2Rest(kept)
+    let set = Env.get("BAYAN_MCP") ?? ""
+    let server = set.length > 0 ? set : "bayan-mcp"
+    let child = Io.start(server, args: args.span) catch switch {
+        .notFound => {
+            Io.stderr.write(
+                $"bayan: the MCP server `{server}` was not found; put `bayan-mcp` on PATH or set BAYAN_MCP (docs/tooling.md)\n",
+            )
+            Io.stderr.write("usage: bayan mcp [--root <dir>] [--allow-write]\n")
+            return exitUsage
+        },
+        IoError e => {
+            Io.stderr.write($"bayan: cannot start the MCP server `{server}`: {e}\n")
+            return exitFailure
+        },
+    }
+    let input = child.takeStdin() ?? return exitFailure
+    let output = child.takeStdout() ?? return exitFailure
+    let errors = child.takeStderr() ?? return exitFailure
+    // The feed parks in a stdin read until the client closes it; once the server has exited, `mcpEnd` cancels it.
+    let stop = CancelSource()
+    let other = stop.share()
+    var code = exitFailure
+    scope {
+        let ended = spawn mcpEnd(move child, from: move output, to: move errors, by: move other)
+        scope(cancel: stop) {
+            spawn mcpFeed(move input)
+        }
+        code = ended.join()
+    }
+    return code
+}
+
+/// Copies stdin to the server's stdin as it arrives, in reads of at most 64 KiB into one buffer; closes it at end of input.
+void mcpFeed(move ChildStdin input) uses console, process, suspend {
+    let sink = move input
+    let buffer = Untrusted(stackalloc u8[65536])
+    while true {
+        let chunk = Io.stdin.read(to: buffer) catch break
+        if chunk is null {
+            break
+        }
+        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the client's bytes, passed to the server unchanged"
+        sink.write(bytes) catch break
+    }
+    sink.close()
+}
+
+/// Relays the server's stdout and stderr until both end, waits for it and cancels the feed; the server's exit code.
+i32 mcpEnd(move Child child, from move ChildReader output, to move ChildReader errors, by move CancelSource stop)
+        uses alloc, console, process, suspend {
+    var outFailed = false
+    scope {
+        let o = spawn mcpRelay(move output, as: false)
+        spawn mcpRelay(move errors, as: true)
+        outFailed = !o.join()
+    }
+    let code = child.wait() catch switch {
+        .signaled(let s, _, _) => {
+            Io.stderr.write($"bayan: the MCP server was ended by signal {s}\n")
+            stop.cancel()
+            return exitFailure
+        },
+        IoError e => {
+            Io.stderr.write($"bayan: the MCP server could not be waited for: {e}\n")
+            stop.cancel()
+            return exitFailure
+        },
+    }
+    stop.cancel()
+    return outFailed && code == exitOk ? exitFailure : code
+}
+
+/// Copies each line of `source` to stderr (`toErr`) or stdout as it comes; false when a line was too long or not UTF-8, which ends
+/// the copy. A write to stderr flushes stdout (runtime/bayan-rt.c `byn_io_write`), so a reply is not held in stdout's buffer while
+/// the feed waits for the client's next line; the empty write is that flush.
+bool mcpRelay(move ChildReader source, as bool toErr) uses alloc, console, process, suspend {
+    let r = move source
+    while true {
+        // each line is read, written and dropped inside its own arena
+        using let arena = Arena()
+        var more = true
+        var ok = true
+        provide allocator: arena {
+            var failed = false
+            let line = r.readLine(max: toErr ? mcpErrLine : mcpOutLine) catch switch {
+                IoError e => mcpUnrelayed(e, as: toErr, through: ref failed),
+            }
+            if failed {
+                ok = false
+                more = false
+            } else if (line is { } got) {
+                let text: string = got.trustUnchecked() because "the server's own output, passed through"
+                if toErr {
+                    Io.stderr.write($"{text}\n")
+                } else {
+                    Io.stdout.write($"{text}\n")
+                    Io.stderr.write("")
+                }
+            } else {
+                more = false
+            }
+        }
+        return ok if !more
+    }
+}
+
+/// A line of the server's stdout or stderr (`toErr`) that could not be read: reported, `failed` set; no line.
+Untrusted<string>? mcpUnrelayed(IoError e, as bool toErr, through ref bool failed) uses alloc, console {
+    Io.stderr.write($"bayan: an MCP server {toErr ? "stderr" : "stdout"} line was not relayed: {e}\n")
+    failed = true
+    return null
+}

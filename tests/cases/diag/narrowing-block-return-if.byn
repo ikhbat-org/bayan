@@ -1,0 +1,7 @@
+void main() {
+    let s: string? = "a"
+    {
+        return if s is null
+    }
+    print($"{s.length}")
+}

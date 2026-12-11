@@ -138,6 +138,46 @@ test "mutate t29: a worker writes each of its sites' outcomes and stops at a bad
     assert(badId == exitUsage && noStart == exitFailure && noWrite == exitFailure)
 }
 
+test "mutate t29: the workers' directory is a new bayan-mutate-* name under the temp path, which sweepStale covers" {
+    let a = t13WorkersDir()
+    let b = t13WorkersDir()
+    assert(a != b)
+    assert(Path.directoryName(a) == Path.directoryName(Path.combine(t9TempPath(), "x")))
+    assert(Path.fileName(a).startsWith("bayan-mutate-jobs-"))
+    // the clocks and 64 random bits: a fourth `-` part, so the name is not one a monotonic reading alone gives
+    var parts = List<string>()
+    for p in Path.fileName(a)["bayan-mutate-jobs-".length..Path.fileName(a).length].parts(by: "-") {
+        parts.append(p)
+    }
+    assert(parts.length == 3)
+}
+
+test "mutate t29: a worker touches its directory before each mutant, so a sweep does not take it mid-run" {
+    if Target.os == "windows" {
+        todo("the command is a `sh` script")
+    }
+    let dir = t29Fixture("mutate-t29-worker-touch")
+    let work = Path.combine(dir, "work")
+    Io.createDirectory(work) catch { panic($"cannot create {work}") }
+    goldenWrite(work, for: "sites", as: "1\n")
+    let seen = Path.combine(dir, "seen")
+    goldenWrite(
+        dir,
+        for: "w.sh",
+        as: $"[ -n \"$(find '{work}' -maxdepth 0 -mmin -5)\" ] && echo fresh > '{seen}'\nexit 0\n",
+    )
+    Fs.setModified(
+        work,
+        to: Time.fromNanos(Time.now().nanos - 3 * 60 * 60 * 1000000000),
+    ) catch { panic($"cannot age {work}") }
+    let ran = mutateWorker(
+        ["--mutate-worker", work, "0", "1", "30000", "b", "--", "/bin/sh", Path.combine(dir, "w.sh")],
+    )
+    let fresh = Io.readText(seen) catch ""
+    deleteWorkDir(dir)
+    assert(ran == exitOk && fresh == "fresh\n")
+}
+
 test "mutate t29: a worker's outcome file is read back, null when missing or not three numbers" {
     let dir = Path.combine(Path.fullPath("tmp"), "mutate-t29-outcome")
     deleteWorkDir(dir)

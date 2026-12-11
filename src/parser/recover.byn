@@ -539,7 +539,7 @@ bool isStatementKeyword(TokenKind kind) => kind switch {
     .letKeyword or .varKeyword or .constKeyword or .ifKeyword or
         .unlessKeyword or .whileKeyword or .doKeyword or .forKeyword or
         .foreachKeyword or .switchKeyword or .returnKeyword or .failKeyword or .breakKeyword or
-        .continueKeyword or .deferKeyword or .errdeferKeyword or .usingKeyword or
+        .continueKeyword or .deferKeyword or .errdeferKeyword or .usingKeyword or .yieldKeyword or
         .contextKeyword or .provideKeyword or .becomeKeyword or .structKeyword or .publicKeyword or .privateKeyword or
         .importKeyword or .errorKeyword or .testKeyword or .typeKeyword or
         .staticKeyword or .readonlyKeyword or .requiredKeyword or .uniqueKeyword or

@@ -1,0 +1,4 @@
+error BYN6009: `spawn` is allowed only inside a `scope` block
+
+  4 │     let task = spawn fetch(1)
+    │                ^^^^^^^^^^^^^^

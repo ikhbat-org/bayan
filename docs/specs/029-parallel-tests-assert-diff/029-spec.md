@@ -80,7 +80,8 @@ separate processes, and must not add public API that 027's `spawn` makes redunda
   are own writes of the same test part. The runner removes it when the block passes and keeps it when the block
   fails or times out; each run holds an OS file lock on `tmp/test-<runid>.lock` for its whole life, and the next
   `bayan test` run in the same package removes, before it starts, every kept directory whose run's lock is not
-  held (a concurrent run's directories stay). Kept directories therefore last until the next run starts. Two blocks in the same or in concurrent runs never get the same
+  held (a concurrent run's directories stay); an entry named like a block directory with no lock file of its run beside it
+  was not made by a run (a run's lock file outlasts its directories) and stays. Kept directories therefore last until the next run starts. Two blocks in the same or in concurrent runs never get the same
   directory. `Io.Simulated` (§20) is not built yet: test blocks write the real file system, which is the case R7
   and R8 exist for. When `Io.Simulated` lands, its spec decides where the directory lives.
 - R8 A block marked `@serial because "…"` never runs at the same time as any other block. Serial blocks run alone,

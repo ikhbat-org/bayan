@@ -1,0 +1,9 @@
+// Callbacks rule 22: `trySend` is not a suspend point, so a function without `suspend` may call it; `send` there is
+// still BYN6002.
+public i32? offers(ref Sender<i32> s) uses alloc fails ChannelError {
+    return try s.trySend(1)
+}
+
+public void sends(ref Sender<i32> s) uses alloc fails ChannelError {
+    try s.send(1)
+}

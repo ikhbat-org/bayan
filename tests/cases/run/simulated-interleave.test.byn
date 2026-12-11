@@ -1,0 +1,36 @@
+// Spec 027 R12b, R8 (T99): a `test` block runs under `Io.Simulated`, one deterministic scheduler: fibers that yield
+// take turns in spawn order, and sleepers that wake at the same virtual time wake in the order their sleeps began,
+// so the output is the same on every run.
+import std.time
+
+void worker(string name) {
+    for i in 0..3 {
+        print($"{name} {i}")
+        Fiber.yieldNow()
+    }
+}
+
+void napper(string name, for Duration d) {
+    for i in 0..2 {
+        Fiber.sleep(for: d)
+        print($"{name} woke {i}")
+    }
+}
+
+test "yields take turns" {
+    scope {
+        spawn worker("a")
+        spawn worker("b")
+        spawn worker("c")
+    }
+    print("done")
+}
+
+test "equal wakes keep their order" {
+    scope {
+        spawn napper("ten", for: 10ms)
+        spawn napper("twenty", for: 20ms)
+        spawn napper("also ten", for: 10ms)
+    }
+    print("done")
+}

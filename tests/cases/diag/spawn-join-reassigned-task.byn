@@ -1,0 +1,23 @@
+// Spec 027 R3: a task local that is reassigned does not take its initializer's error sets: `t` holds `steady()`'s
+// task at `join()`, which cannot fail (Question 2's set-less `join`).
+union error FetchError { bad }
+
+i32 fetch(i32 id) fails FetchError {
+    fail FetchError.bad if id < 0
+    return id
+}
+
+i32 steady() => 2
+
+void collect() {
+    scope(policy: .collectAll) {
+        var t = spawn fetch(1)
+        t = spawn steady()
+        let n = t.join()
+        print($"{n}")
+    }
+}
+
+void main() {
+    collect()
+}

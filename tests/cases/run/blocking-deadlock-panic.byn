@@ -1,0 +1,26 @@
+#:io blocking
+// Spec 027 R12, D7 (T94): under `Io.Blocking` `first` runs inline and waits on a `receive` that only its later sibling
+// `second` could complete, so the run panics at once naming `first`, where it was spawned and its `receive`, instead
+// of hanging.
+void first(move Receiver<i64> source) {
+    while let v = source.receive() {
+        print($"first got {v}")
+    }
+}
+
+void second(move Sender<i64> sink) fails ChannelError {
+    try sink.send(1)
+}
+
+void main() fails ChannelError {
+    let ends = Channel<i64>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                print("main: spawning first")
+                spawn first(move rx)
+                print("main: not reached")
+                spawn second(move tx)
+            }
+    }
+}

@@ -1,0 +1,17 @@
+// Spec 027 R4 (T64): a `limit:` known only at run time that is below 1 traps when the scope opens.
+i64 width(i64 n) => n - 3
+
+void work() {
+    Fiber.yieldNow()
+}
+
+void main() {
+    scope(limit: width(4)) {
+        spawn work()
+    }
+    print("limit 1 ran")
+    scope(limit: width(3)) {
+        spawn work()
+    }
+    print("not reached")
+}

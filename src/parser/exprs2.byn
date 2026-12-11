@@ -96,17 +96,30 @@ Expr literal(LiteralKind kind, at TextSpan span, as string text) =>
     Expr.literalExpr(Owned(LiteralExpr { span: span, kind: kind, text: text, suffix: null }))
 
 /// `x => body`, `(a, b) => body` or `() => body`; the body is a block on `{`, else an expression. A
-/// parameter is a name only: a type, a modifier, a particle or a default is an error.
+/// parameter is a name only, or `ref` or `out` and a name (callbacks task 1, repeating the function type's modifier):
+/// a type, another modifier, a particle or a default is an error.
 Expr parseLambda(ref Parser p) {
     let start = p.current().start
     var parameters = List<TextSpan>()
+    var modifiers = List<ParamModifier>()
     if p.kind() != .openParen {
         parameters.append(spanOf(p.advance()))
+        modifiers.append(.none)
     } else {
         let close = matchingClose(ref p, at: p.pos)
         let _ = p.advance()
         while p.pos < close {
             if isName(p.kind()) && (p.peek(1) == .comma || p.peek(1) == .closeParen) {
+                parameters.append(spanOf(p.advance()))
+                modifiers.append(.none)
+                if p.pos < close {
+                    let _ = p.advance()
+                }
+                continue
+            }
+            if (p.kind() is .refKeyword or .outKeyword) && isName(p.peek(1))
+                    && (p.peek(2) == .comma || p.peek(2) == .closeParen) {
+                modifiers.append(p.advance().kind == .refKeyword ? ParamModifier.refKeyword : ParamModifier.outKeyword)
                 parameters.append(spanOf(p.advance()))
                 if p.pos < close {
                     let _ = p.advance()
@@ -158,18 +171,37 @@ Expr parseLambda(ref Parser p) {
         }
     }
     let _ = p.expect(.fatArrow)
+    var anyModifier = false
+    for m in modifiers {
+        anyModifier = anyModifier || m != .none
+    }
+    if !anyModifier || modifiers.length != parameters.length {
+        modifiers = List<ParamModifier>()
+    }
     if p.kind() == .openBrace {
         // The C# takes the span before it parses the block, so it ends at `=>` (work/todo.md).
         let span = p.spanFrom(start)
         let block = parseBlock(ref p)
         return Expr.lambdaExpr(
-            Owned(LambdaExpr { span: span, params: move parameters, body: .none, block: move block }),
+            Owned(LambdaExpr {
+                span: span,
+                params: move parameters,
+                body: .none,
+                block: move block,
+                modifiers: move modifiers,
+            }),
         )
     }
     let body = parseExpression(ref p)
     let span = p.spanFrom(start)
     lintItLambda(ref p, at: span, for: parameters, by: body, from: tokenAt(ref p, at: start))
-    return Expr.lambdaExpr(Owned(LambdaExpr { span: span, params: move parameters, body: move body, block: .none }))
+    return Expr.lambdaExpr(Owned(LambdaExpr {
+        span: span,
+        params: move parameters,
+        body: move body,
+        block: .none,
+        modifiers: move modifiers,
+    }))
 }
 
 /// The contextual `pattern` followed on its line by a type name; `pattern` is a name everywhere else,

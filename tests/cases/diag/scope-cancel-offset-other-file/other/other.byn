@@ -1,0 +1,10 @@
+// pp
+
+public void mian() {
+    // 123456789012345678901234
+    var cut: i64
+                          {
+        cut = 1
+    }
+    let seen = cut
+}

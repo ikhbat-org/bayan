@@ -1,0 +1,6 @@
+error BYN2603: `FetchError` is not in the `fails` clause of `main$lambda1`
+
+  10 │             spawn fetch(1)
+     │                   ^^^^^^^^
+     │
+  help: add it to the signature: `fails FetchError`

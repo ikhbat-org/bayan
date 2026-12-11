@@ -1,0 +1,9 @@
+error BYN2211: `append` is not a member of `List<string>?`; the value may be null
+
+  21 │     wipeRef(ref d)
+     │             ----- passed on as a writable `dyn ref` here, which ends the narrowing
+     │
+  22 │     box.guests.append("b") // wipeRef cleared box.guests through d
+     │                ^^^^^^
+     │
+  help: check it first: `if let value = box.guests { … value.append … }`

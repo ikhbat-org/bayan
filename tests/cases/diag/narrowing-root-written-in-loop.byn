@@ -1,0 +1,13 @@
+struct Seat {
+    string? plusOne
+}
+
+void host(ref Seat guest) {
+    if guest.plusOne is null {
+        return
+    }
+    for i in 0..3 {
+        print(guest.plusOne)
+        guest = Seat { plusOne: null }
+    }
+}

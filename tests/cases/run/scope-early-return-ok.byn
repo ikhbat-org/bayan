@@ -1,0 +1,18 @@
+// Spec 027 decision 7B regression guard: a `return` out of a scope with no failed child still returns the value.
+union error NetError { timeout }
+
+void fine() fails NetError {
+    Fiber.yieldNow()
+}
+
+i32 check() fails NetError {
+    scope {
+        spawn fine()
+        return 7
+    }
+}
+
+void main() {
+    let n = check() catch -1
+    print($"result {n}")
+}

@@ -1,0 +1,7 @@
+void main() {
+    {
+        var t: string? = null
+        t = "a"
+    }
+    print($"{t.length}")
+}

@@ -1,0 +1,8 @@
+error BYN2009: `sqlite3_finalize` must be camelCase
+
+  10 │ c_int sqlite3_finalize(c_int x) => x
+     │       ^^^^^^^^^^^^^^^^
+     │
+  help: rename it `sqlite3Finalize`
+     │ 10 │ c_int sqlite3Finalize(c_int x) => x
+     │    │              +

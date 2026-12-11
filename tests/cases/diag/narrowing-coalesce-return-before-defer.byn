@@ -1,0 +1,13 @@
+void main() {
+    let host: string? = "Aisha"
+    var guest: string? = "Fatima"
+    let name = guest ?? return
+    return if host is null
+    return if guest is null
+    defer {
+        print(name)
+        print(host)
+        print(guest)
+    }
+    guest = null
+}

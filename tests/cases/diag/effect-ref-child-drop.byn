@@ -1,0 +1,20 @@
+// A `ref` parameter or `ref this` that holds a `Child` may drop it in place, so the function suspends (spec 027 R8b).
+struct Slot {
+    Child? child
+
+    public void empty(ref this) {
+        this.child = null
+    }
+}
+
+public void clearSlot(ref Child? slot) {
+    slot = null
+}
+
+public void clearAll(ref List<Child> xs) {
+    xs.clear()
+}
+
+public void popOne(ref List<Child> xs) {
+    let _ = xs.removeLast()
+}

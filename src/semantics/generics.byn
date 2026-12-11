@@ -109,7 +109,7 @@ Binder t13NewBinder(FileId file, FuncId fn = -1, StructId owner = -1) => Binder 
     pending: [],
     constraints: [],
     peers: [],
-    nonNullLocals: [],
+    nonNullPaths: [],
     stateFacts: [],
     errorNarrowed: [],
 }
@@ -252,6 +252,7 @@ void bindAll(ref Ctx c) {
             }
         }
     }
+    helpAlwaysHolds(ref c)
     // coverage-exempt: Q746
     if !t13HasErrors(in c) && c.instantiationErrors.length > 0 {
         // coverage-exempt: Q746
@@ -349,6 +350,7 @@ void instantiatingEnd(ref Ctx c, by InstantiatingScope scope, FuncId instance = 
             || code == codeText(.keyPartNotHashable)
             || code == codeText(.badBinaryOperands)
             || code == codeText(.notFormattable) || code == codeText(.constraintNotSatisfied)
+            || code == codeText(.generatorNotPure)
         let unlessReported = code == codeText(.functionTypeNotHere)
             || code == codeText(.unsupported)
             || code == codeText(.implicitCopy)
@@ -520,6 +522,7 @@ FuncId instantiateFunction(ref Ctx c, for FuncId template, by in List<Type> args
         declIndex: c.functions[template].declIndex,
         memberIndex: c.functions[template].memberIndex,
         owner: owner,
+        enumOwner: c.functions[template].enumOwner,
         isStatic: c.functions[template].isStatic,
         template: template,
         typeArgs: move typeArgs,
@@ -686,6 +689,20 @@ bool t13CheckBound(
             return false if t13Conforms(in c, for: arg, to: i)
             let missing = t13MissingMember(ref c, for: arg, to: i)
             let shown = typeDisplay(ref c, by: resolved)
+            let gen = kindOf(arg) == .structType ? generatorStructIndex(in c, for: typeIndex(arg)) : -1
+            if gen >= 0 && !c.generators[gen].pure && i == findInterface(ref c, for: "IEnumerator") {
+                // Spec 030 R1: `IEnumerator.moveNext` is pure, so generic code would run the generator's effects unseen.
+                let name = c.functions[c.generators[gen].function].name
+                report(
+                    ref c,
+                    for: .generatorNotPure,
+                    from: file,
+                    at: n.value.span,
+                    by: (typeDisplay(ref c, by: arg), shown, "", "", ""),
+                    help: $"step `{name}` with `for` where it is made, or remove its `uses` clause if it needs none",
+                )
+                return true
+            }
             var help = $"pass a struct that conforms to `{shown}`; only structs conform to interfaces"
             switch kindOf(arg) {
                 case .structType:
@@ -877,6 +894,8 @@ Type instantiateType(ref Ctx c, for Type template, by in List<Type> args, from F
             let members = instantiatingBegin(ref c, from: site, at: span)
             c.declaringInstances.append((template, instance))
             declareMembers(ref c, for: id)
+            // Its states too, here in `General`: built lazily, a read in the region analysis's arena would leave them there.
+            let _ = statesOf(ref c, for: id)
             let _ = c.declaringInstances.removeLast()
             instantiatingEnd(ref c, by: members)
             if conformancesChecked(ref c) {
@@ -1214,6 +1233,8 @@ List<(LocalId, Type)>? t13BindBody(ref Ctx c, for FuncId fn, by in List<(LocalId
         case .function or .method:
             // `when fn.Decl is { } decl`
             return null if d == -1
+            // An `extern c` function is declared by C: no body to bind (spec §18).
+            return null if isExternModifier(c.functions[fn].modifiers)
         case .getter:
             if (t13Handle(c.functions[fn].iface) is { } _) {
                 // `_interfaceGetters[fn]`: the getter's own member of the interface.
@@ -1333,6 +1354,19 @@ void inferErrorSets(ref Ctx c) {
             }
             changes += c.functions[fn].errorSets.length - before
         }
+        // A `task.join()` of a function whose `fails` is inferred fails with that function's sets.
+        var joins = List<(i64, i64)>()
+        for (join, spawned) in c.inferredJoins {
+            joins.append((join, spawned))
+        }
+        for (join, spawned) in joins {
+            let sets = copyIds(in c.functions[spawned].errorSets)
+            for set in sets {
+                continue if t13Contains(in c.functions[join].errorSets, for: set)
+                c.functions[join].errorSets.append(set)
+                changes += 1
+            }
+        }
     }
     for fn in inferred {
         let kind = c.functions[fn].kind
@@ -1448,12 +1482,17 @@ FuncId invokeSymbol(ref Ctx c, for Type type) {
     let data = typeIndex(type)
     var parameters = List<LocalId>()
     for i in 0..c.functionTypes[data].parameters.length {
+        // Callbacks task 1: a `ref` or `out` parameter of the function type is one of the call too.
+        var modifier = parser.ParamModifier.none
+        if i < c.functionTypes[data].modifiers.length {
+            modifier = c.functionTypes[data].modifiers[i]
+        }
         parameters.append(newLocal(ref c, by: LocalSymbol {
             name: $"_{i}",
             type: c.functionTypes[data].parameters[i],
             kind: .parameter,
             isParameter: true,
-            modifier: .none,
+            modifier: modifier,
             ordinal: i,
         }))
     }

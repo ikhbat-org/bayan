@@ -1,0 +1,46 @@
+// Spec 027 T68: a child's `Map` result and payload-union result are relocated out of the child's arena into the
+// parent's allocator before the arena is freed, so the parent reads them after `join()`.
+union Reply {
+    words(List<string> items)
+    note(string text)
+    none
+}
+
+Map<string, string> buildMap(string prefix) {
+    var m = Map<string, string>()
+    for i in 0..4 {
+        m[$"{prefix}{i}"] = $"value {i * 10}"
+    }
+    return m
+}
+
+Reply buildReply(i64 kind) {
+    if kind == 0 {
+        var items = List<string>()
+        for i in 0..3 {
+            items.append($"word{i}")
+        }
+        return Reply.words(move items)
+    }
+    return kind == 1 ? Reply.note($"note {kind}") : Reply.none
+}
+
+string show(Reply r) => r switch {
+    .words(let items) => $"words {items.length} {items[0]} {items[2]}",
+    .note(let text) => $"note {text}",
+    .none => "none",
+}
+
+void main() {
+    scope {
+        let mt = spawn buildMap("k")
+        let m = mt.join()
+        print($"map {m.length} k0={m.tryGet(at: "k0") ?? "?"} k3={m.tryGet(at: "k3") ?? "?"}")
+        let a = spawn buildReply(0)
+        let b = spawn buildReply(1)
+        let c = spawn buildReply(2)
+        print(show(a.join()))
+        print(show(b.join()))
+        print(show(c.join()))
+    }
+}

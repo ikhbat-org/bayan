@@ -44,6 +44,15 @@ BExpr constantRef(ref Binder b, through ref Ctx c, at TextSpan span, for ConstId
 /// `constantRef` that records `syntax` as the C# `Syntax` of the node it returns (Q849).
 BExpr t21ConstantRef(ref Binder b, through ref Ctx c, at TextSpan span, for ConstId k, from i64 syntax) {
     bindConstant(ref c, for: k)
+    if c.consts[k].isExtern {
+        // An extern constant is a C global: a read-only place, like a `const` array, read inside `unsafe` only.
+        unsafeOperation(ref b, through: ref c, at: span, by: $"reading the extern constant `{c.consts[k].name}`")
+        return recordSyntaxNode(
+            ref c,
+            for: addStaticArray(ref c, from: BStaticArray { span: span, constId: k, type: c.consts[k].type }),
+            at: syntax,
+        )
+    }
     return recordSyntaxNode(
         ref c,
         for: addStaticArray(ref c, from: BStaticArray { span: span, constId: k, type: c.consts[k].type }),
@@ -55,6 +64,21 @@ BExpr t21ConstantRef(ref Binder b, through ref Ctx c, at TextSpan span, for Cons
         at: syntax,
     ) if !(c.consts[k].value is { } value)
     return t21ConstantLiteral(ref c, at: span, as: c.consts[k].type, by: in value, from: syntax)
+}
+
+/// Spec §18: an extern call, a pointer read, a `bitcast` and an extern constant are allowed inside `unsafe because`
+/// only (BYN8007).
+void unsafeOperation(ref Binder b, through ref Ctx c, at TextSpan span, by string what) {
+    return if b.unsafeDepth > 0
+    report(
+        ref b,
+        through: ref c,
+        for: .unsafeOperation,
+        at: span,
+        by: (what, "", "", "", ""),
+        label: "outside `unsafe`",
+        help: "wrap it in `unsafe because \"…\" { … }` with the reason it is safe",
+    )
 }
 
 BExpr constantLiteral(ref Ctx c, at TextSpan span, as Type type, by in Constant value) =>
@@ -207,6 +231,25 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
     let name = t18Text(in c, from: b.file, at: m.member)
     let bk = boundKind(target)
     return target if bk == .errorExpr
+    var bareName = false
+    switch m.target {
+        case .nameExpr(let n): bareName = true
+        default: bareName = false
+    }
+    if bk == .methodGroup && bareName && c.bMethodGroups[boundIndex(target)].receiver == -1 {
+        let fnName = c.functions[c.bMethodGroups[boundIndex(target)].function].name
+        if (c.files[b.file].imports.tryGet(at: fnName) is { } clash) {
+            report(
+                ref b,
+                through: ref c,
+                for: .importNameCollision,
+                at: parser.exprSpan(in m.target),
+                by: (fnName, c.modules[clash].name, "", "", ""),
+                help: $"rename one, or write `import {c.modules[clash].name} as <alias>`",
+            )
+            return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
+        }
+    }
     return t18BindModuleMember(
         ref b,
         through: ref c,
@@ -289,6 +332,18 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             )
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
         }
+        // `Channel<T>.open(capacity: n)` (spec 027).
+        if tk == .handle && c.handleTypes[typeIndex(refType)].kind == .channel && name == "open" {
+            let open = channelOpen(ref c, for: c.handleTypes[typeIndex(refType)].item)
+            return recordSyntaxNode(
+                ref c,
+                for: addMethodGroup(
+                    ref c,
+                    from: BMethodGroup { span: m.span, receiver: -1, function: open, typeArgs: List<TextSpan>() },
+                ),
+                at: syntax,
+            )
+        }
         if tk == .builtin {
             let bKind = builtinKindOf(typeIndex(refType))
             if bKind == .io {
@@ -311,6 +366,10 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                             "stdout",
                             "stderr",
                             "stdin",
+                            "start",
+                            "Evented",
+                            "Blocking",
+                            "Simulated",
                         ],
                     )
                     let help = near is { } ? $"did you mean `{near}`?" : ""
@@ -344,6 +403,8 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                 ) if c.functions[member].builtin is .ioStdout
                     or .ioStderr
                     or .ioStdin
+                    or .ioBlocking
+                    or .ioSimulated
                 return recordSyntaxNode(
                     ref c,
                     for: addMethodGroup(
@@ -564,6 +625,62 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                     at: syntax,
                 )
             }
+            if bKind == .fiber {
+                let member = findFiber(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["yieldNow", "sleep", "checkCanceled", "isCanceled"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
+            if bKind == .testing {
+                let member = findTest(ref c, for: name)
+                if member == -1 {
+                    let near = suggest(name, by: in ["tempDir"])
+                    let help = near is { } ? $"did you mean `{near}`?" : ""
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .unknownMember,
+                        at: m.member,
+                        by: (name, builtinName(bKind), "", "", ""),
+                        help: help,
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: member, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
             if bKind == .uptime {
                 let member = findUptime(ref c, for: name)
                 if member == -1 {
@@ -613,7 +730,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             if bKind == .rtInternal {
                 let member = findRtInternal(ref c, for: name)
                 if member == -1 {
-                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile"])
+                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile", "processId", "runGroup"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,
@@ -838,9 +955,35 @@ BExpr t18BindEnumStatic(ref Binder b, through ref Ctx c, for parser.MemberExpr m
                 at: syntax,
             )
         default:
+            // Q1370: a `static` function or constant of the enum's body.
+            for f in copyIds(in c.enums[e].statics) {
+                if c.functions[f].name == name {
+                    t18CheckEnumStaticAccess(ref b, through: ref c, for: e, by: c.functions[f].access, at: m.member)
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addMethodGroup(
+                            ref c,
+                            from: BMethodGroup { span: m.span, receiver: -1, function: f, typeArgs: List<TextSpan>() },
+                        ),
+                        at: syntax,
+                    )
+                }
+            }
+            for k in copyIds(in c.enums[e].constants) {
+                if c.consts[k].name == name {
+                    t18CheckEnumStaticAccess(ref b, through: ref c, for: e, by: c.consts[k].access, at: m.member)
+                    return t21ConstantRef(ref b, through: ref c, at: m.span, for: k, from: syntax)
+                }
+            }
             var candidates = List<string>()
             for mem in c.enums[e].members {
                 candidates.append(c.enumMembers[mem].name)
+            }
+            for f in c.enums[e].statics {
+                candidates.append(c.functions[f].name)
+            }
+            for k in c.enums[e].constants {
+                candidates.append(c.consts[k].name)
             }
             candidates.append("count")
             candidates.append("values")
@@ -858,6 +1001,31 @@ BExpr t18BindEnumStatic(ref Binder b, through ref Ctx c, for parser.MemberExpr m
             )
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
     }
+}
+
+/// Q1370: `E.name` for a `static` function or constant of enum `e`. `private` is visible in `e`'s own static functions
+/// and in its file's constant initializers (a constant has no enclosing function); `public` and no modifier as on a
+/// struct's static members.
+void t18CheckEnumStaticAccess(ref Binder b, through ref Ctx c, for EnumId e, by Accessibility access, at TextSpan name) {
+    if access == .privateKeyword {
+        var fn = b.fn
+        while fn >= 0 && c.functions[fn].enumOwner < 0 && c.functions[fn].kind == .lambda {
+            fn = c.functions[fn].enclosing
+        }
+        let inside = fn >= 0 ? c.functions[fn].enumOwner == e : b.file == c.enums[e].file
+        return if inside
+        let nameText = t18Text(in c, from: b.file, at: name)
+        report(
+            ref b,
+            through: ref c,
+            for: .notVisible,
+            at: name,
+            by: (nameText, "", "", "", ""),
+            label: $"`private` to `{c.enums[e].name}`",
+        )
+        return
+    }
+    checkAccess(ref b, through: ref c, for: access, from: -1, by: c.enums[e].module, at: name)
 }
 
 BExpr t18BindModuleMember(
@@ -1005,6 +1173,23 @@ BExpr t21BindValueMember(
     from i64 syntax
 ) {
     let name = t18Text(in c, from: b.file, at: member)
+    if name == "take" {
+        markEmptied(ref c, for: target)
+    }
+    // A method of the optional itself (`take`) on a narrowed path calls it on the optional, which it leaves absent; the
+    // call returns the payload (spec §7.2).
+    if boundKind(target) == .conversion
+            && c.bConversions[boundIndex(target)].kind == .narrow
+            && hasMethod(ref c, for: exprType(in c, for: c.bConversions[boundIndex(target)].operand), by: name) {
+        let optional = c.bConversions[boundIndex(target)].operand
+        dropNarrowedRead(ref b, for: target)
+        endNarrowing(ref b, through: ref c, for: optional, at: span, by: $"`{name}` empties it here")
+        let group = t21BindValueMember(ref b, through: ref c, at: span, for: optional, by: member, from: syntax)
+        if boundKind(group) == .builtinGroup {
+            c.bBuiltinGroups[boundIndex(group)].narrowed = true
+        }
+        return group
+    }
     let targetType = exprType(in c, for: target)
     var lookupType = targetType
     if kindOf(targetType) == .state {
@@ -1025,7 +1210,7 @@ BExpr t21BindValueMember(
                 by: c.structs[s].module,
                 at: member,
             )
-            return recordSyntaxNode(
+            let read = recordSyntaxNode(
                 ref c,
                 for: addField(
                     ref c,
@@ -1033,6 +1218,7 @@ BExpr t21BindValueMember(
                 ),
                 at: syntax,
             )
+            return narrowRead(ref b, through: ref c, for: read, at: syntax)
         }
 
         let foundProp = findProperty(ref c, by: s, for: name)
@@ -1235,11 +1421,28 @@ BExpr t21BindValueMember(
                 for: .memberOfOptional,
                 at: member,
                 by: (name, typeDisplay(ref c, by: lookupType), "", "", ""),
-                help: $"check it first: `if ({targetText} is {{ }} value) {{ … value.{name} … }}`",
+                help: $"check it first: `if let value = {targetText} {{ … value.{name} … }}`",
             )
+            noteNarrowingEnd(ref b, through: ref c, for: target)
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
     } else if lk == .error {
+        if boundKind(target) == .methodGroup {
+            let fnName = c.functions[c.bMethodGroups[boundIndex(target)].function].name
+            var help = $"`{fnName}` is a function and has no members"
+            if c.bMethodGroups[boundIndex(target)].receiver == -1
+                && t18Text(in c, from: b.file, at: nodeSpan(in c, for: target)) == fnName {
+                help = $"`{fnName}` is a function and has no members; if you meant a module, a function here with the same name hides it"
+            }
+            report(
+                ref b,
+                through: ref c,
+                for: .unknownMember,
+                at: member,
+                by: (name, fnName, "", "", ""),
+                help: help,
+            )
+        }
         return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
     } else if lk == .typeParam {
         let tp = typeIndex(lookupType)
@@ -1339,6 +1542,9 @@ BExpr t21BindValueMember(
     }
 
     if (builtinProperty(ref c, for: targetType, by: name) is { } builtin) {
+        if builtin.member == .spanPointer {
+            unsafeOperation(ref b, through: ref c, at: span, by: "taking a span's `.pointer`")
+        }
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"
         var callType: Type = -1
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"
@@ -1549,9 +1755,8 @@ bool reportRenamed(ref Binder b, through ref Ctx c, for Type type, at TextSpan m
     } else if isArrayT && name == "toList" {
         renamed = "span.copy"
     }
-    return false if renamed is null
+    let ren = renamed ?? return false
     let call = (name is "asString" or "toList") ? "()" : ""
-    let ren = renamed ?? ""
     report(
         ref b,
         through: ref c,

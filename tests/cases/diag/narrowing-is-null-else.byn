@@ -1,0 +1,15 @@
+struct Guest {
+    string name
+}
+
+struct Seat {
+    Guest? guest
+}
+
+void host(Seat seat) {
+    if seat.guest is null {
+        print("an empty seat")
+    } else {
+        let guest: string = seat.guest
+    }
+}

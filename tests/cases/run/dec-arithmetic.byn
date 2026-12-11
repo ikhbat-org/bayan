@@ -1,0 +1,21 @@
+// Spec §3.1 (revision 0024): `+ -` keep the larger scale, `*` adds scales, `/` takes the quotient's own scale, all
+// capped at 28 and rounded once to nearest, ties to even; `%` takes the dividend's sign.
+let a = 1.50dec
+let b = 2.125dec
+print($"{a + b} {a - b} {a * b} {-a}")
+print($"{10dec / 4dec} {1.00dec / 1dec} {1dec / 0.5dec} {1dec / 3dec} {2dec / 3dec} {10dec / 3dec}")
+print($"{-7.5dec % 2dec} {7.5dec % -2dec} {1.50dec % 0.4dec}")
+// 1e-28 * 0.5 is a tie at scale 28 and goes to the even 0; 0.6 rounds up to 1e-28.
+let unit = 0.0000000000000000000000000001dec
+print($"{unit * 0.5dec} {unit * 0.6dec} {unit * 1.5dec}")
+print($"{1.1111111111111111111111111111dec * 1.1111111111111111111111111111dec}")
+// Past 96 bits of coefficient, fractional digits go first.
+print($"{79_228_162_514_264_337_593_543_950_335dec / 10dec}")
+print($"{7_922_816_251_426_433_759_354_395_033.5dec + 0.25dec}")
+var total = 0.00dec
+total += 2.5dec
+total -= 0.75dec
+total *= 2dec
+total /= 4dec
+print($"{total}")
+print($"{1.5dec < 1.50001dec} {2dec <= 2.00dec} {-1dec > -1.1dec} {3dec >= 3.01dec}")

@@ -1,0 +1,14 @@
+// Spec §3.1 (revision 0024): a `dec` literal keeps its written scale, and `string(d)` and a hole print it.
+let a = 1.50dec
+let b = 85dec
+let c = 0.025dec
+let d = -0.10dec
+let e = 1_000.000_1dec
+let zero = 0.00dec
+let negativeZero = -0.0dec
+let max = 79_228_162_514_264_337_593_543_950_335dec
+let tiny = 0.0000000000000000000000000001dec
+print($"{a} {b} {c} {d} {e}")
+print($"{zero} {negativeZero} {max} {tiny}")
+print(string(a))
+print($"{1.50dec == 1.5dec} {1.50dec != 1.5dec} {-0.0dec == 0dec}")

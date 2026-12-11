@@ -11,6 +11,8 @@ import parser
 /// The C# `CompilationOptions` record.
 public struct CompilationOptions {
     public bool             includeTests       = false
+    /// With `includeTests`: the fenced code of `///` comments runs as tests (spec §20, doctest.byn); only `bayan test` sets it.
+    public bool             doctests           = false
     public bool             library            = false
     public bool             skipOwnershipCheck = false
     public List<string>?    capabilities       = null
@@ -18,6 +20,8 @@ public struct CompilationOptions {
     public string?          target             = null
     /// Test-only: the std files `import std.…` reads; null for the shipped ones (`stdShippedSources`, stdsource.byn).
     public List<StdSource>? std                = null
+    /// The packages imports resolve by (spec §19.2, deps.byn `depCtxPackages`); empty for a compile outside any package.
+    public List<DepPackage> packages           = []
 }
 
 // ── StdLibrary.cs ────────────────────────────────────────────────────────────
@@ -120,10 +124,12 @@ void checkUptimeTarget(ref Ctx c) uses alloc {
 public struct TestCases {
     public i64       attribute
     public List<i64> args
+    /// §20 `@cases(constList)`: the declaration index of the `const` in the test's file whose elements `args` index, or -1.
+    public i64       list = -1
 }
 
 /// The identity of top-level declaration `declIndex` of `file` (the C# `Decl` reference, as a map key).
-i64 declKey(FileId file, at i64 declIndex) => (file << 32) | declIndex
+public i64 declKey(FileId file, at i64 declIndex) => (file << 32) | declIndex
 
 // ── Compilation.cs:69 FromPath ───────────────────────────────────────────────
 
@@ -241,11 +247,13 @@ CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
     }
     return CompilationOptions {
         includeTests: o.includeTests,
+        doctests: o.doctests,
         library: o.library,
         skipOwnershipCheck: o.skipOwnershipCheck,
         capabilities: move capabilities,
         packageName: o.packageName,
         target: o.target,
+        packages: depCopyPackages(in o.packages),
     }
 }
 
@@ -278,8 +286,10 @@ Ctx t2Create(
         entryDir: entryDir,
         includeTests: options.includeTests,
         skipOwnershipCheck: options.skipOwnershipCheck,
+        doctests: options.includeTests && options.doctests,
     }
     c.options = t2CopyOptions(in options)
+    c.packages = depCopyPackages(in options.packages)
     for f in entryFiles {
         c.entryFiles.append(t2CopySource(in f))
     }
@@ -293,6 +303,7 @@ Ctx t2Create(
     var clock = Io.monotonicNanos()
     c.entryModule = loadModule(ref c, for: "main", at: packageRoot, from: move entryFiles, by: -1)
     t11OrderModules(ref c)
+    doctestImports(ref c)
     for f in copyIds(in c.modules[c.entryModule].files) {
         c.files[f].isEntry = true
     }
@@ -304,16 +315,32 @@ Ctx t2Create(
     // C# `Lexicon` is static (Lexicon.cs:9), built before anything reads it.
     buildLexicon(ref c)
     declare(ref c)
+    t227CheckSendable(ref c)
     bindAll(ref c)
+    checkGenerators(ref c)
     checkUptimeTarget(ref c)
     confirmTypedLints(ref c)
     // Each case binds and checks the same body; report what it finds there once.
     // (blocked: Q573) Untested: no current path produces a repeated diagnostic until T12's `checkOverloads` lands.
-    if c.testCases.length > 0 {
+    if c.testCases.length > 0 || c.pairwise.length > 0 {
         removeRepeats(ref c)
     }
     c.checkTime = Io.monotonicNanos() - clock
     return c
+}
+
+/// Spec §20: a doctest companion sees what its file imports (doctest.byn); after `t11OrderModules`, so the ModIds are final.
+void doctestImports(ref Ctx c) uses alloc {
+    for f in 0..c.files.length {
+        let origin = c.files[f].doctestOf
+        continue if origin < 0
+        var imports = Map<string, ModId>()
+        for (alias, m) in c.files[origin].imports {
+            imports[alias] = m
+        }
+        c.files[f].imports = move imports
+        c.files[f].plainImports = copyStrings(in c.files[origin].plainImports)
+    }
 }
 
 /// Spec 027 R12: `#:io` chooses the program's `Io`, so every `#:io` but the first in the entry file reports BYN1084. The
@@ -385,11 +412,12 @@ bool t11HasErrors(in Ctx c) {
 
 // ── Compilation.cs:117 ModuleFiles ───────────────────────────────────────────
 
-/// The `.byn` files of `dir` (without `.test.byn` unless `includeTests`), as `dir/name`, in ordinal order.
+/// The `.byn` files of `dir` (without `.test.byn` unless `includeTests`), as `dir/name`, in ordinal order. A manifest
+/// (`package.byn`, `package.local.byn`, spec §19.2) is never a module source, wherever it sits.
 List<string> t11ModuleFiles(string dir, bool includeTests) {
     var files = List<string>()
     for name in t11ListFiles(dir) {
-        continue if !name.endsWith(".byn")
+        continue if !name.endsWith(".byn") || name == "package.byn" || name == "package.local.byn"
         let f = t11Combine(dir, by: name)
         // `Directory.EnumerateFiles` lists files only.
         continue if t11DirectoryExists(f)
@@ -453,7 +481,8 @@ ModId loadModule(
     for string name,
     at string dir,
     from move List<lexer.SourceText> sources,
-    by ModId importer
+    by ModId importer,
+    i64 package = 0
 ) {
     // `a.b` and `a_b`, two Arabic names of one length, or an imported `main` share a C name: a later one gets `_{k}`.
     let base = t11CNameOf(name)
@@ -470,7 +499,7 @@ ModId loadModule(
             cName = $"{base}_{k}"
         }
     }
-    c.modules.append(Mod { name: name, files: List<FileId>(), directory: dir, cName: cName })
+    c.modules.append(Mod { name: name, files: List<FileId>(), directory: dir, cName: cName, package: package })
     let module = c.modules.length - 1
     c.modulesByDir[dir] = module
     // `t11OrderModules` rebuilds the map from `directory`, so this second key lives only while modules load.
@@ -482,19 +511,25 @@ ModId loadModule(
     c.loading.append(module)
     var pending = move sources
     var inOrder = List<lexer.SourceText>()
+    // per `inOrder` entry: -1 for a file, else the file a doctest companion (doctest.byn) comes from
+    var origins = List<FileId>()
     while pending.length > 0 {
         inOrder.append(pending.removeLast())
+        origins.append(-1)
     }
+    let std = dir.startsWith("<std>/")
     // Whether each file's tree has an error (the C# `f.Tree.Diagnostics.Any(d => d.IsError)`).
     var broken = List<bool>()
     while inOrder.length > 0 {
         let source = inOrder.removeLast()
+        let origin = origins.removeLast()
         let path = source.path
         var text = List<u8>()
         for b in source.bytes {
             text.append(b)
         }
         var p = parser.Parser.create(lexer.lex(move source, by: lexer.Keywords.build()))
+        p.spliceExtern = true
         let unit = parser.parseCompilationUnit(ref p)
         // SyntaxTree.cs: Parse (Parser.cs: Parse, after the unit).
         parser.lintBanners(ref p)
@@ -521,8 +556,9 @@ ModId loadModule(
             })
             hasError = true
         }
-        // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics.
+        // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics; a doctest companion has no lints.
         for d in parser.lintLineJoins(ref p) {
+            continue if origin >= 0
             addDiag(ref c, by: Diag {
                 code: d.code,
                 file: fileId,
@@ -538,7 +574,7 @@ ModId loadModule(
             })
         }
         // Compilation.cs: LoadModule. The style lints (BYN1072–BYN1076) are kept apart for `bayan check`; the standard library has none.
-        unless dir.startsWith("<std>/") {
+        if !std && origin < 0 {
             for d in p.styleLints {
                 c.styleLints.append(Diag {
                     code: d.code,
@@ -574,9 +610,21 @@ ModId loadModule(
             isTestFile: path.endsWith(".test.byn"),
             imports: Map<string, ModId>(),
             plainImports: List<string>(),
+            doctestOf: origin,
         })
         c.modules[module].files.append(fileId)
         broken.append(hasError)
+        // spec §20: the file's doc-comment fences, as a companion of the same path parsed next (doctest.byn)
+        if c.doctests && !std && origin < 0 && !hasError {
+            if (doctestSource(c, from: fileId) is { } companion) {
+                var bytes = List<u8>()
+                for b in companion.bytes {
+                    bytes.append(b)
+                }
+                inOrder.append(lexer.SourceText.create(path, from: move bytes))
+                origins.append(fileId)
+            }
+        }
     }
     let files = copyIds(in c.modules[module].files)
     for i in 0..files.length {
@@ -603,6 +651,9 @@ ModId loadModule(
     return module
 }
 
+/// The parser's `modifierExtern` (128): a declaration inside `extern c` (spec §18).
+public bool isExternModifier(i64 modifiers) => (modifiers & 128) != 0
+
 /// Compilation.cs:163-181 `LoadModule`: `Modules.Add(module)` (:180) runs after `ResolveImport` (:177), so `Modules`
 /// lists an imported module before its importer, and every pass over `Modules` (field defaults, Compilation.cs:1418-1423)
 /// sees a dependency first. `loadModule` numbers a module on append (:147), before its imports load, so once the entry
@@ -626,6 +677,7 @@ void t11OrderModules(ref Ctx c) {
                 files: copyIds(in c.modules[m].files),
                 directory: c.modules[m].directory,
                 cName: c.modules[m].cName,
+                package: c.modules[m].package,
             },
         )
         byDir[c.modules[m].directory] = modules.length - 1
@@ -691,6 +743,55 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
     let name = $"{nameBuf.finish()}"
     // `std.a.b` is the shipped module `a/b/` (spec 016); the package's own `std/` is never read for it.
     let std = parts[1] == "std"
+    // Spec §19.2: with packages, the first segment is a dependency prefix of the importing file's package, else a module of
+    // that package (for a script, its own directory, then its package's `src/`).
+    var package: i64 = 0
+    var depHelp = ""
+    if !std && c.packages.length > 0 && !c.modules[c.files[file].module].directory.startsWith("<std>/") {
+        let at = TextSpan.fromBounds(decl.path[0].start, until: decl.path[decl.path.length - 1].end)
+        let importer = c.modules[c.files[file].module].package
+        package = importer
+        if c.packages[importer].deps.contains(parts[1]) {
+            let q = c.packages[importer].deps[parts[1]]
+            if decl.path.length == 1 {
+                report(
+                    ref c,
+                    for: .unknownModule,
+                    from: file,
+                    at: at,
+                    by: (name, "", "", "", ""),
+                    help: $"import a module under it, such as `{parts[1]}.{c.packages[q].prefix}`",
+                )
+                return
+            }
+            package = q
+            parts[0] = c.packages[q].src
+            parts.remove(at: 1)
+            depHelp = c.packages[q].name
+        } else {
+            parts[0] = c.packages[importer].src
+            let fallback = c.packages[importer].fallback
+            if fallback >= 0 {
+                let own = Path.combine(c.packages[importer].src, parts[1])
+                let other = Path.combine(c.packages[fallback].src, parts[1])
+                if t11DirectoryExists(own) && t11DirectoryExists(other) && t11Real(own) != t11Real(other) {
+                    report(
+                        ref c,
+                        for: .depPrefixShadowsScriptDir,
+                        from: file,
+                        at: at,
+                        by: (parts[1], c.packages[fallback].name, "", "", ""),
+                        help: format(depHelpFormat(.depPrefixShadowsScriptDir), by: (parts[1], c.packages[fallback].name, "", "", "")),
+                    )
+                    return
+                }
+                if !t11DirectoryExists(own) && t11DirectoryExists(other) {
+                    package = fallback
+                    parts[0] = c.packages[fallback].src
+                }
+            }
+        }
+    }
     var stdPathBuf = StrBuf()
     for i in 2..parts.length {
         if i > 2 {
@@ -777,18 +878,23 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
         module = loadModule(ref c, for: name, at: dir, from: move sources, by: c.files[file].module)
     } else {
         var files = List<string>()
+        let tests = c.includeTests && !(c.packages.length > 0 && c.packages[package].dependency)
         if t11DirectoryExists(dir) {
-            files = t11ModuleFiles(dir, includeTests: c.includeTests)
+            files = t11ModuleFiles(dir, includeTests: tests)
         }
         if files.length == 0 {
-            report(
-                ref c,
-                for: .unknownModule,
-                from: file,
-                at: span,
-                by: (name, "", "", "", ""),
-                help: $"put the module's `.byn` files in `{t11RelativePath(c.packageRoot, to: dir)}/` next to the entry file; a module is a directory",
-            )
+            // one separator in the path: `Path.relative` joins with `\` on Windows and the help ends the directory with `/`
+            let shown = Target.os == "windows" ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(c.packageRoot, to: dir)
+            var help = $"put the module's `.byn` files in `{shown}/` next to the entry file; a module is a directory"
+            if depHelp == "" && c.packages.length > 0 && c.packages[package].dependency {
+                depHelp = c.packages[package].name
+            }
+            if depHelp != "" {
+                help = $"`{depHelp}` has no module directory `{t11RelativePath(c.packages[package].src, to: dir).replaced("\\", by: "/")}/` under its `src/`"
+            } else if c.packages.length > 0 {
+                help = $"{help}; or declare the package that has it in `deps`"
+            }
+            report(ref c, for: .unknownModule, from: file, at: span, by: (name, "", "", "", ""), help: help)
             return
         }
         var sources = List<lexer.SourceText>()
@@ -801,7 +907,7 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
                 sources.append(lexer.SourceText.create(path, from: t11ReadAllBytes(f)))
             }
         }
-        module = loadModule(ref c, for: name, at: dir, from: move sources, by: c.files[file].module)
+        module = loadModule(ref c, for: name, at: dir, from: move sources, by: c.files[file].module, package: package)
     }
     if c.files[file].imports.contains(alias) {
         report(ref c, for: .duplicateDeclaration, from: file, at: span, by: (alias, "", "", "", ""))
@@ -847,6 +953,9 @@ void declare(ref Ctx c) {
     t9RunTimeoutIsDuration(ref c)
     t11DeclareBuiltinVariants(ref c, for: "IoError")
     t11DeclareBuiltinVariants(ref c, for: "Utf8Error")
+    t11DeclareBuiltinVariants(ref c, for: "ParseError")
+    t11DeclareBuiltinVariants(ref c, for: "DeadlineError")
+    t11DeclareBuiltinVariants(ref c, for: "ChannelError")
     for m in copyIds(in c.moduleOrder) {
         for f in copyIds(in c.modules[m].files) {
             declareFile(ref c, for: f)
@@ -867,7 +976,6 @@ void declare(ref Ctx c) {
             declareVariants(ref c, for: set)
         }
     }
-    t11DeclareBuiltinVariants(ref c, for: "ParseError")
     // Bounds are resolved once every type is declared, so `where T : IOrder<T>` can name `T` and later types.
     for i in 0..c.wheres.length {
         let work = t11CopyWork(in c.wheres[i])
@@ -901,6 +1009,7 @@ void declare(ref Ctx c) {
             declareEnumMembers(ref c, for: e)
         }
     }
+    t11DeclarePairwise(ref c)
     // `Range<i64>` is not a type name, so `Rule`'s cases are declared here rather than resolved.
     let rule = typeIndex(t9Type(ref c, for: "Rule"))
     let ruleFile = c.unions[rule].file
@@ -1085,7 +1194,7 @@ void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
 }
 
 /// The variants of the builtin error set `name`. `IoError` is numbered first, so the runtime can return its codes 1
-/// to 11 directly; `Utf8Error` follows (12). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
+/// to 13 directly; `Utf8Error` follows (14). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
 /// `ErrorVariantSymbol` takes the next code (Q572).
 void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
     let set = typeIndex(t9Type(ref c, for: name))
@@ -1293,6 +1402,13 @@ void t11CheckAttributes(ref Ctx c, from FileId file, for in parser.Decl decl, at
             at: declIndex,
         )
         case .unitDecl(_): return
+        case .externBlockDecl(let n): t11CheckAttributeList(
+            ref c,
+            from: file,
+            for: in n.value.attributes,
+            by: in decl,
+            at: declIndex,
+        )
         case .testDecl(let n): t11CheckAttributeList(
             ref c,
             from: file,
@@ -1301,6 +1417,64 @@ void t11CheckAttributes(ref Ctx c, from FileId file, for in parser.Decl decl, at
             at: declIndex,
         )
         case .none: return
+    }
+}
+
+/// A `@link` name that cannot be one compiler argument or sit inside a C comment: empty, a space or control byte, `*/`.
+bool t11BadLinkName(string name) {
+    return true if name.length == 0 || name.contains("*/")
+    for b in name.bytes {
+        return true if b <= 0x20 || b == 0x7F
+    }
+    return false
+}
+
+/// A C identifier, `[A-Za-z_][A-Za-z0-9_]*`: the only `@cName` symbol the emitter prints.
+public bool t11CIdentifier(string name) {
+    return false if name.length == 0
+    var first = true
+    for b in name.bytes {
+        let letter = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || b == '_'
+        return false if !letter && (first || b < '0' || b > '9')
+        first = false
+    }
+    return true
+}
+
+/// The value of the one string literal an attribute takes (`@link("m")`, `@cName("sym")`), which the caller checked.
+string t11StringArg(in parser.AttributeSyntax a) {
+    switch a.args[0].value {
+        case .literalExpr(let l): return $"{l.value.text}"
+        default: return ""
+    }
+}
+
+/// The OS of an `@link("m", os: .linux)`: "" when `os:` is absent, "?" when the arguments are not one string literal
+/// (positional or `framework:`) optionally followed by `os: .linux|.macos|.windows|.wasi`.
+string t11LinkOs(in Ctx c, from FileId file, for in parser.AttributeSyntax a) {
+    return "?" if a.args.length == 0 || a.args.length > 2
+    return "?" if !(a.becauseKeyword is null) || a.args[0].modifier != .none
+    switch a.args[0].value {
+        case .literalExpr(let l):
+            return "?" if l.value.kind != .string
+        default:
+            return "?"
+    }
+    if (a.args[0].name is { } n) {
+        return "?" if t11Text(in c, from: file, at: n) != "framework"
+    }
+    return "" if a.args.length == 1
+    return "?" if a.args[1].modifier != .none || !(a.args[1].name is { })
+    if (a.args[1].name is { } osName) {
+        return "?" if t11Text(in c, from: file, at: osName) != "os"
+    }
+    switch a.args[1].value {
+        case .targetMemberExpr(let t):
+            let os = t11Text(in c, from: file, at: t.value.member)
+            return os if os is "linux" or "macos" or "windows" or "wasi"
+            return "?"
+        default:
+            return "?"
     }
 }
 
@@ -1315,20 +1489,86 @@ void t11CheckAttributeList(
     var isTest = false
     var isStruct = false
     var hasStates = false
+    var isFunction = false
+    var isExternFunction = false
+    var isExternBlock = false
+    // Spec 027 P11: a nominal type declaration, which `@sendable` may mark: its name, else null.
+    var nominal: TextSpan? = null
     switch decl {
         case .testDecl(_):
             isTest = true
         case .structDecl(let s):
-            isStruct = true
+            isStruct = !isExternModifier(i64(s.value.modifiers))
             hasStates = s.value.states.length > 0
+            nominal = s.value.name
+        case .functionDecl(let f):
+            isExternFunction = isExternModifier(i64(f.value.modifiers))
+            isFunction = !isExternFunction
+        case .externBlockDecl(_):
+            isExternBlock = true
+        case .unionDecl(let u): nominal = u.value.name
+        case .enumDecl(let e): nominal = e.value.name
+        case .typeAliasDecl(let a):
+            if a.value.distinct {
+                nominal = a.value.name
+            }
         default:
             break
     }
     var hasCases = false
+    var hasPairwise = false
+    var anyCases = false
+    for a in attributes {
+        if t11Text(in c, from: file, at: a.name) == "cases" {
+            anyCases = true
+        }
+    }
+    var hasCName = false
+    // §20: a `property` or `fuzz` test generates its cases; this is its keyword, else ""
+    var generates = ""
+    switch decl {
+        case .testDecl(let t):
+            generates = t.value.isProperty ? "property" : t.value.isFuzz ? "fuzz" : ""
+        default:
+            break
+    }
     for ai in 0..attributes.length {
         let name = t11Text(in c, from: file, at: attributes[ai].name)
         let span = attributes[ai].span
         let bare = attributes[ai].args.length == 0 && attributes[ai].becauseKeyword is null
+        if generates.length > 0 && (name is "cases" or "pairwise") {
+            // §20: a `property` or `fuzz` test draws its cases from its parameter types; it names none and combines none
+            report(
+                ref c,
+                for: .propertyWithCases,
+                from: file,
+                at: span,
+                by: (generates, $"@{name}", "", "", ""),
+                help: $"remove `@{name}`, or write a `test` to choose its cases with `@{name}`",
+            )
+            continue
+        }
+        if name is "pairwise" or "nightly" {
+            t11CheckTestFlag(ref c, from: file, for: in attributes[ai], by: in decl, at: declIndex, as: anyCases)
+            // a rejected `@pairwise` on a test still names its parameters' cases: no BYN1016 for them as well
+            hasPairwise = hasPairwise || name == "pairwise" && isTest
+            continue
+        }
+        // `@link("m")`, `@link(framework: "AppKit")`, `@cName("sym")`, `@exportC("sym")`: one string literal.
+        var stringArg = false
+        var argName = ""
+        if attributes[ai].args.length == 1 && attributes[ai].becauseKeyword is null
+                && attributes[ai].args[0].modifier == .none {
+            switch attributes[ai].args[0].value {
+                case .literalExpr(let l):
+                    stringArg = l.value.kind == .string
+                default:
+                    break
+            }
+            if (attributes[ai].args[0].name is { } n) {
+                argName = t11Text(in c, from: file, at: n)
+            }
+        }
         if name == "cases" && isTest {
             if hasCases {
                 report(
@@ -1342,15 +1582,9 @@ void t11CheckAttributeList(
             } else {
                 switch decl {
                     case .testDecl(let t):
-                        c.testCases[declKey(
-                            file,
-                            at: declIndex,
-                        )] = TestCases { attribute: ai, args: t11CheckCases(
-                            ref c,
-                            from: file,
-                            for: in t.value,
-                            by: in attributes[ai],
-                        ) }
+                        var list: i64 = -1
+                        let args = t11CheckCases(ref c, from: file, for: in t.value, by: in attributes[ai], through: ref list)
+                        c.testCases[declKey(file, at: declIndex)] = TestCases { attribute: ai, args: move args, list: list }
                     default:
                         panic("`isTest` holds only for a `TestDecl`")
                 }
@@ -1423,6 +1657,200 @@ void t11CheckAttributeList(
             )
         } else if name == "positional" {
             c.positional[declKey(file, at: declIndex)] = 1
+        } else if name == "serial" && !isTest {
+            report(
+                ref c,
+                for: .misplacedSerial,
+                from: file,
+                at: span,
+                by: ("@serial", "", "", "", ""),
+                help: "put `@serial` on a test",
+            )
+        } else if name == "serial" && attributes[ai].args.length > 0 {
+            report(
+                ref c,
+                for: .misplacedSerial,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@serial` with no arguments, and an optional `because \"…\"`",
+            )
+        } else if name == "serial" {
+            c.serial[declKey(file, at: declIndex)] = 1
+        } else if name == "cLayout" && !isStruct {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@cLayout", "", "", "", ""),
+                help: "put `@cLayout` on a struct declared outside `extern c`",
+            )
+        } else if name == "cLayout" && !bare {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@cLayout` with no arguments and no `because`",
+            )
+        } else if name == "cLayout" {
+            continue
+        } else if name == "link" && !isExternBlock {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@link", "", "", "", ""),
+                help: "put `@link` on the `extern c` block",
+            )
+        } else if name == "link" && t11LinkOs(in c, from: file, for: in attributes[ai]) == "?" {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@link(\"m\")` or `@link(framework: \"AppKit\")` with one string literal, optionally followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)",
+            )
+        } else if name == "link" && t11BadLinkName(t11StringArg(in attributes[ai])) {
+            // The name becomes one `-l`/`-framework` argument and a `/* bayan-link: … */` line of the emitted C.
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "name a library with no spaces, no control characters and no `*/`",
+            )
+        } else if name == "link" {
+            var isFramework = false
+            if (attributes[ai].args[0].name is { } n0) {
+                isFramework = t11Text(in c, from: file, at: n0) == "framework"
+            }
+            var link = isFramework ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
+            // an OS-specific link is `<os>\n<link>`: names have no control characters
+            let linkOs = t11LinkOs(in c, from: file, for: in attributes[ai])
+            if linkOs != "" {
+                link = $"{linkOs}\n{link}"
+            }
+            if !listContainsString(in c.cLinks, by: link) {
+                c.cLinks.append(link)
+            }
+        } else if name == "blocking" && !isExternFunction {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@blocking", "", "", "", ""),
+                help: "put `@blocking` on a function inside `extern c`",
+            )
+        } else if name == "blocking" && !bare {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@blocking` with no arguments and no `because`",
+            )
+        } else if name == "blocking" {
+            continue
+        } else if name == "cName" && !isExternFunction {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@cName", "", "", "", ""),
+                help: "put `@cName` on a function inside `extern c`",
+            )
+        } else if name == "exportC" && !isFunction {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@exportC", "", "", "", ""),
+                help: "put `@exportC` on a function declared outside `extern c`",
+            )
+        } else if (name == "cName" || name == "exportC") && bare {
+            // A bare `@exportC` names no symbol: say that, not that the attribute is misplaced.
+            report(
+                ref c,
+                for: .missingArgument,
+                from: file,
+                at: span,
+                by: ("symbol", $"@{name}", "", "", ""),
+                help: $"write `@{name}(\"symbol\")` with the C symbol as one string literal",
+            )
+        } else if (name == "cName" || name == "exportC") && (!stringArg || argName != "") {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: $"write `@{name}(\"symbol\")` with one string literal, the C symbol",
+            )
+        } else if name == "cName" && hasCName {
+            report(
+                ref c,
+                for: .duplicateCName,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "keep one `@cName`; a function binds one C symbol",
+            )
+        } else if name == "cName" && !t11CIdentifier(t11StringArg(in attributes[ai])) {
+            // The symbol is printed inside `__asm__("…")` of the emitted C: only an identifier may reach it.
+            hasCName = true
+            report(
+                ref c,
+                for: .cNameNotIdentifier,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write the C symbol with ASCII letters, digits and `_`, not starting with a digit",
+            )
+        } else if name == "cName" {
+            hasCName = true
+            c.externCNames[declKey(file, at: declIndex)] = t11StringArg(in attributes[ai])
+        } else if name == "exportC" && !t11CIdentifier(t11StringArg(in attributes[ai])) {
+            // The symbol is the exported C name: only an identifier may be one (as for `@cName`, BYN2884).
+            report(
+                ref c,
+                for: .cNameNotIdentifier,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write the C symbol with ASCII letters, digits and `_`, not starting with a digit",
+            )
+        } else if name == "exportC" {
+            continue
+        } else if name == "sendable" && nominal is null {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@sendable", "", "", "", ""),
+                help: "put `@sendable` on a struct, union, enum or `type distinct`",
+            )
+        } else if name == "sendable" && attributes[ai].args.length > 0 {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@sendable` with no arguments, and an optional `because \"…\"`",
+            )
+        } else if name == "sendable" && (nominal is { } typeName) {
+            c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
         } else {
             report(
                 ref c,
@@ -1436,7 +1864,25 @@ void t11CheckAttributeList(
     }
     switch decl {
         case .testDecl(let t):
-            if t.value.params.length > 0 && !hasCases {
+            if t.value.isProperty && t.value.params.length == 0 {
+                report(
+                    ref c,
+                    for: .propertyParameter,
+                    from: file,
+                    at: TextSpan { start: t.value.keywordStart, length: 8 },
+                    by: ("this property takes no parameters", "", "", "", ""),
+                    help: "give the property the parameters to generate, or write it as a `test`",
+                )
+            } else if t.value.isFuzz && t.value.params.length == 0 {
+                report(
+                    ref c,
+                    for: .fuzzParameter,
+                    from: file,
+                    at: TextSpan { start: t.value.keywordStart, length: 4 },
+                    by: ("this one takes no parameters", "", "", "", ""),
+                    help: "give the `fuzz` test one `string` parameter to take each input",
+                )
+            } else if t.value.params.length > 0 && !hasCases && !hasPairwise && !t.value.isProperty && !t.value.isFuzz {
                 let span = TextSpan.fromBounds(
                     t.value.params[0].span.start,
                     until: t.value.params[t.value.params.length - 1].span.end,
@@ -1455,16 +1901,196 @@ void t11CheckAttributeList(
             for m in s.value.members {
                 t11CheckAttributes(ref c, from: file, for: in m, at: declIndex)
             }
+        case .externBlockDecl(let e):
+            for m in e.value.members {
+                t11CheckAttributes(ref c, from: file, for: in m, at: declIndex)
+            }
         default:
             break
     }
 }
 
+/// §20 `@pairwise` and `@nightly` on `decl`: on a test block, with no arguments (an optional `because`), else BYN2837. An accepted
+/// `@nightly` marks the test; an accepted `@pairwise` needs parameters (BYN2851) and no `@cases` (`anyCases`, BYN2852). The
+/// parameter types are checked once enum members are declared (`t11DeclarePairwise`).
+void t11CheckTestFlag(
+    ref Ctx c,
+    from FileId file,
+    for in parser.AttributeSyntax a,
+    by in parser.Decl decl,
+    at i64 declIndex,
+    as bool anyCases
+) {
+    let name = t11Text(in c, from: file, at: a.name)
+    let help = name == "nightly" ? "put `@nightly` on a test block that runs only in nightly builds"
+        : "put `@pairwise` on a test whose parameters are `bool`s or enums"
+    var params: i64 = -1
+    switch decl {
+        case .testDecl(let t):
+            params = t.value.params.length
+        default:
+            break
+    }
+    if params < 0 {
+        report(ref c, for: .misplacedSerial, from: file, at: a.span, by: ($"@{name}", "", "", "", ""), help: help)
+        return
+    }
+    if a.args.length > 0 {
+        report(
+            ref c,
+            for: .misplacedSerial,
+            from: file,
+            at: a.span,
+            by: (t11Text(in c, from: file, at: a.span), "", "", "", ""),
+            help: $"write `@{name}` with no arguments, and an optional `because \"…\"`",
+        )
+        return
+    }
+    if name == "nightly" {
+        c.nightly[declKey(file, at: declIndex)] = 1
+        return
+    }
+    if anyCases {
+        report(
+            ref c,
+            for: .casesWithPairwise,
+            from: file,
+            at: a.span,
+            by: ("", "", "", "", ""),
+            help: "keep `@cases(...)` to name the cases, or remove it and let `@pairwise` choose them",
+        )
+        return
+    }
+    if params == 0 {
+        report(
+            ref c,
+            for: .pairwiseParameter,
+            from: file,
+            at: a.span,
+            by: ("this test takes no parameters", "", "", "", ""),
+            help: "give the test the `bool` or enum parameters to combine, or remove `@pairwise`",
+        )
+        return
+    }
+    c.pairwise[declKey(file, at: declIndex)] = 1
+}
+
+// ── Spec 027 P11: `@sendable` ─────────────────────────────────────────────────
+
+/// Spec 027 P11 (T227, T228): each type marked `@sendable`. Bare, the derivation must hold: where it does not is
+/// `SendableContractBroken` at the attribute, with the field path. With `because "…"` the type is sendable whatever
+/// thread-bound handles its fields hold (`sendable.byn` reads `sendableBecause`), but they must still hold no borrow
+/// and be relocatable: a field that is not is `NotSendable` at the attribute. An empty reason is the parser's BYN8001,
+/// and marks nothing. On a generic type (Q1367), bare `@sendable` is checked with each type parameter taken as
+/// sendable, and `because` is `ModifierNotAllowed`. Runs after `declare`, when the fields have their types, and before
+/// anything asks the derivation.
+void t227CheckSendable(ref Ctx c) {
+    var types = List<Type>()
+    for k in 0..c.sendableMarks.length {
+        let mark = c.sendableMarks[k]
+        let module = c.files[mark.file].module
+        var t = c.modules[module].types.tryGet(at: t11Text(in c, from: mark.file, at: mark.name)) ?? -1
+        let reason = t227Because(in c, for: mark) ?? ""
+        if t != -1 && !reason.trimmed().isEmpty {
+            if t227Generic(in c, for: mark) {
+                report(
+                    ref c,
+                    for: .modifierNotAllowed,
+                    from: mark.file,
+                    at: t227AttributeSpan(in c, for: mark),
+                    by: ("because", "", "", "", ""),
+                    help: "`because` can't vouch for a generic type: mark it bare, or vouch for a non-generic wrapper",
+                )
+                t = -1
+            } else {
+                c.sendableBecause[t] = reason
+            }
+        }
+        types.append(t)
+    }
+    for k in 0..types.length {
+        let t = types[k]
+        continue if t == -1
+        let mark = c.sendableMarks[k]
+        let span = t227AttributeSpan(in c, for: mark)
+        let check = t227Generic(in c, for: mark) ? sendableTemplateCheck(ref c, for: t) : sendableCheck(ref c, for: t)
+        continue if check.ok
+        let shown = typeDisplay(ref c, by: t)
+        if c.sendableBecause.contains(t) {
+            report(
+                ref c,
+                for: .notSendable,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "`because` vouches for thread safety, not for a borrow or an `Owned`",
+                help: "hold owned data in the field: no borrow and no `Owned<T>`",
+            )
+        } else {
+            report(
+                ref c,
+                for: .sendableContractBroken,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "the type can't move to another thread",
+                help: "change the field, or write `@sendable because \"…\"` if the handle is safe to move",
+            )
+        }
+    }
+}
+
+/// The span of `mark`'s `@sendable` attribute.
+TextSpan t227AttributeSpan(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.attributes[mark.attribute].span
+        case .unionDecl(let u): return u.value.attributes[mark.attribute].span
+        case .enumDecl(let e): return e.value.attributes[mark.attribute].span
+        case .typeAliasDecl(let a): return a.value.attributes[mark.attribute].span
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// Whether `mark`'s type declares type parameters (Q1367).
+bool t227Generic(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.typeParams.length > 0
+        case .unionDecl(let u): return u.value.typeParams.length > 0
+        default: return false
+    }
+}
+
+/// The reason of `mark`'s `because`, or null when it has none.
+string? t227Because(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return t227Reason(in s.value.attributes[mark.attribute])
+        case .unionDecl(let u): return t227Reason(in u.value.attributes[mark.attribute])
+        case .enumDecl(let e): return t227Reason(in e.value.attributes[mark.attribute])
+        case .typeAliasDecl(let a): return t227Reason(in a.value.attributes[mark.attribute])
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// `a`'s `because` reason, or null.
+string? t227Reason(in parser.AttributeSyntax a) {
+    if (a.becauseKeyword is { } b) {
+        return b.reason
+    }
+    return null
+}
+
 // ── Compilation.cs:322 CheckCases ────────────────────────────────────────────
 
 /// The cases of `@cases(...)` that fit `test`: a tuple per case, or a bare value when it takes one parameter, with
-/// one literal per parameter (BYN2773, BYN2774). Each case is the index of its argument in `a.args`.
-List<i64> t11CheckCases(ref Ctx c, from FileId file, for in parser.TestDecl t, by in parser.AttributeSyntax a) {
+/// one literal per parameter (BYN2773, BYN2774). Each case is the index of its argument in `a.args`; for `@cases(constList)`
+/// (§20) it is the index of an element of the list, and `list` is set to the list's declaration index.
+List<i64> t11CheckCases(
+    ref Ctx c,
+    from FileId file,
+    for in parser.TestDecl t,
+    by in parser.AttributeSyntax a,
+    through ref i64 list
+) {
     var cases = List<i64>()
     var names = StrBuf()
     for i in 0..t.params.length {
@@ -1484,50 +2110,113 @@ List<i64> t11CheckCases(ref Ctx c, from FileId file, for in parser.TestDecl t, b
                 break
         }
         if named {
-            report(
-                ref c,
-                for: .casesNotConstant,
-                from: file,
-                at: value,
-                by: ("", "", "", "", ""),
-                label: "cases from a const list are not supported yet",
-                help: "write each case as a tuple literal, such as `@cases((0, false), (1, true))`",
-            )
-            continue
-        }
-        let count = t11CaseValueCount(in a.args[ai].value)
-        if count != t.params.length {
-            let help = t.params.length == 1 ? "give one value per case: `@cases(1, 2, 3)`"
-                : $"give each case one value per parameter, in order: `({joined})`"
-            report(
-                ref c,
-                for: .casesArity,
-                from: file,
-                at: value,
-                by: (string(count), string(t.params.length), "", "", ""),
-                help: help,
-            )
-            continue
-        }
-        var constant = true
-        for k in 0..count {
-            if !t11CaseValueIsLiteral(in a.args[ai].value, at: k) {
+            let found = a.args.length == 1 ? t11CaseList(in c, from: file, for: in a.args[ai].value) : -1
+            if found < 0 {
                 report(
                     ref c,
                     for: .casesNotConstant,
                     from: file,
-                    at: t11CaseValueSpan(in a.args[ai].value, at: k),
+                    at: value,
                     by: ("", "", "", "", ""),
-                    help: "write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`",
+                    label: a.args.length == 1 ? $"`{t11Text(in c, from: file, at: value)}` is not a `const` list declared in this file"
+                        : "a `const` list must be the only argument of `@cases`",
+                    help: "declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write each case as a literal",
                 )
-                constant = false
+                continue
             }
+            list = found
+            switch c.files[file].unit.members[found] {
+                case .globalStatement(let g):
+                    switch g.value.statement {
+                        case .localDecl(let k):
+                            switch k.value.init {
+                                case .collectionExpr(let items):
+                                    for ei in 0..items.value.elements.length {
+                                        if t11CheckCase(ref c, from: file, for: in items.value.elements[ei], by: t.params.length, as: joined) {
+                                            cases.append(ei)
+                                        }
+                                    }
+                                default:
+                                    panic("`t11CaseList` finds only a collection literal")
+                            }
+                        default:
+                            panic("`t11CaseList` finds only a `const`")
+                    }
+                default:
+                    panic("`t11CaseList` finds only a top-level statement")
+            }
+            continue
         }
-        if constant {
+        if t11CheckCase(ref c, from: file, for: in a.args[ai].value, by: t.params.length, as: joined) {
             cases.append(ai)
         }
     }
     return cases
+}
+
+/// Whether case `e` (a literal argument of `@cases` or an element of its `const` list) gives one literal per parameter of a test
+/// with `params` parameters named `joined`; reports BYN2773 or BYN2774 when not.
+bool t11CheckCase(ref Ctx c, from FileId file, for in parser.Expr e, by i64 params, as string joined) {
+    let count = t11CaseValueCount(in e)
+    if count != params {
+        let help = params == 1 ? "give one value per case: `@cases(1, 2, 3)`"
+            : $"give each case one value per parameter, in order: `({joined})`"
+        report(
+            ref c,
+            for: .casesArity,
+            from: file,
+            at: parser.exprSpan(in e),
+            by: (string(count), string(params), "", "", ""),
+            help: help,
+        )
+        return false
+    }
+    var constant = true
+    for k in 0..count {
+        if !t11CaseValueIsLiteral(in e, at: k) {
+            report(
+                ref c,
+                for: .casesNotConstant,
+                from: file,
+                at: t11CaseValueSpan(in e, at: k),
+                by: ("", "", "", "", ""),
+                help: "write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`",
+            )
+            constant = false
+        }
+    }
+    return constant
+}
+
+/// §20 `@cases(constList)`: the declaration index of the top-level `const` of `file` that `name` (a bare name) names when its
+/// value is a collection literal, else -1. Only the test's own file is searched, so its elements bind and report in that file.
+i64 t11CaseList(in Ctx c, from FileId file, for in parser.Expr name) {
+    var text = ""
+    switch name {
+        case .nameExpr(let n):
+            return -1 if n.value.typeArgs.length > 0
+            text = t11Text(in c, from: file, at: n.value.name)
+        default:
+            return -1
+    }
+    for d in 0..c.files[file].unit.members.length {
+        switch c.files[file].unit.members[d] {
+            case .globalStatement(let g):
+                switch g.value.statement {
+                    case .localDecl(let k):
+                        continue if k.value.kind != .constKeyword || t11Text(in c, from: file, at: k.value.name) != text
+                        switch k.value.init {
+                            case .collectionExpr(_): return d
+                            default: return -1
+                        }
+                    default:
+                        continue
+                }
+            default:
+                continue
+        }
+    }
+    return -1
 }
 
 /// The C# `values.Length` of a case: a tuple's element count, else 1.
@@ -1583,7 +2272,12 @@ void t11DeclareTest(
     by TextSpan span,
     for string title,
     as i64 attribute,
-    to i64 arg
+    to i64 arg,
+    i64 list = -1,
+    i64 pairwiseAt = -1,
+    i64 propertyAt = -1,
+    i64 propertyCount = 0,
+    bool isFuzz = false
 ) {
     let module = c.files[file].module
     // Symbols.cs:207: `ReturnType` defaults to `PrimitiveType.Void`, which DeclareTest never changes.
@@ -1601,15 +2295,53 @@ void t11DeclareTest(
     )
     let testId = newTest(
         ref c,
-        by: TestSymbol { title: title, span: span, function: fn, file: file, declIndex: declIndex },
+        by: TestSymbol {
+            title: title,
+            span: span,
+            function: fn,
+            file: file,
+            declIndex: declIndex,
+            serial: c.serial.contains(declKey(file, at: declIndex)),
+            nightly: c.nightly.contains(declKey(file, at: declIndex)),
+            doctest: c.files[file].doctestOf >= 0,
+        },
     )
     c.modules[module].tests.append(testId)
     c.modules[module].allFunctions.append(fn)
-    if attribute < 0 {
+    if isFuzz {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            isFuzz: true,
+        }
+    } else if propertyAt >= 0 {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            propertyAt: propertyAt,
+            propertyCount: propertyCount,
+        }
+    } else if pairwiseAt >= 0 {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            pairwiseAt: pairwiseAt,
+        }
+    } else if attribute < 0 {
         c.testBodies[fn] = TestBody {
             decl: SyntaxRef { file: file, declIndex: declIndex },
             hasValues: false,
             caseArgument: SyntaxRef {},
+        }
+    } else if list >= 0 {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef { file: file, declIndex: list, itemIndex: arg },
+            fromList: true,
         }
     } else {
         c.testBodies[fn] = TestBody {
@@ -1618,6 +2350,483 @@ void t11DeclareTest(
             caseArgument: SyntaxRef { file: file, declIndex: declIndex, memberIndex: attribute, itemIndex: arg },
         }
     }
+}
+
+/// The title of case `arg` of a `@cases` test: an argument of attribute `attribute`, or, when `list` is not -1, element `arg`
+/// of the `const` list declared at `list` (§20).
+string t11CaseTitleOf(in Ctx c, from FileId file, for in parser.TestDecl t, by i64 attribute, at i64 arg, as i64 list) {
+    return t11CaseTitle(in c, from: file, for: in t, by: in t.attributes[attribute].args[arg].value) if list < 0
+    switch c.files[file].unit.members[list] {
+        case .globalStatement(let g):
+            switch g.value.statement {
+                case .localDecl(let k):
+                    switch k.value.init {
+                        case .collectionExpr(let items):
+                            return t11CaseTitle(in c, from: file, for: in t, by: in items.value.elements[arg])
+                        default:
+                            break
+                    }
+                default:
+                    break
+            }
+        default:
+            break
+    }
+    panic("a `@cases` list is a `const` collection literal (`t11CaseList`)")
+}
+
+// ── §20 @pairwise ────────────────────────────────────────────────────────────
+
+/// §20 `@pairwise`: declares the cases of every accepted `@pairwise` test at its place in its module's test list, once enum
+/// members are declared (`declareFile` leaves a `PairwiseSlot` there).
+void t11DeclarePairwise(ref Ctx c) {
+    return if c.pairwiseSlots.length == 0
+    for m in copyIds(in c.moduleOrder) {
+        var slots = List<i64>()
+        for i in 0..c.pairwiseSlots.length {
+            if c.pairwiseSlots[i].module == m {
+                slots.append(i)
+            }
+        }
+        continue if slots.length == 0
+        let old = copyIds(in c.modules[m].tests)
+        c.modules[m].tests = []
+        var k: i64 = 0
+        for p in 0..(old.length + 1) {
+            while k < slots.length && c.pairwiseSlots[slots[k]].position == p {
+                t11ExpandPairwise(ref c, from: c.pairwiseSlots[slots[k]].file, at: c.pairwiseSlots[slots[k]].declIndex)
+                k += 1
+            }
+            if p < old.length {
+                c.modules[m].tests.append(old[p])
+            }
+        }
+    }
+}
+
+/// The cases of `@pairwise` test `declIndex` of `file`: each parameter must be a `bool` or an enum (BYN2851); each row of
+/// `t11PairwiseRows` is one test, titled with its values like a `@cases` case: `parse (c: .eur, negative: true)`.
+void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
+    switch c.files[file].unit.members[declIndex] {
+        case .testDecl(let t):
+            if t.value.isProperty {
+                t11ExpandProperty(ref c, from: file, at: declIndex, for: t.value)
+                return
+            }
+            if t.value.isFuzz {
+                t11ExpandFuzz(ref c, from: file, at: declIndex, for: t.value)
+                return
+            }
+            let r = TypeResolver { file: file }
+            var sizes = List<i64>()
+            var types = List<Type>()
+            var ok = true
+            for i in 0..t.value.params.length {
+                let type = resolve(ref c, through: in r, for: in t.value.params[i].type)
+                types.append(type)
+                if isError(type) {
+                    ok = false
+                } else if type == prim(.bool) {
+                    sizes.append(2)
+                } else if kindOf(type) == .enumType {
+                    sizes.append(c.enums[typeIndex(type)].members.length)
+                } else {
+                    let name = t11Text(in c, from: file, at: t.value.params[i].name)
+                    report(
+                        ref c,
+                        for: .pairwiseParameter,
+                        from: file,
+                        at: t8TypeSpan(in t.value.params[i].type),
+                        by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`", "", "", "", ""),
+                        help: "list this test's cases with `@cases(...)`, or give it only `bool` and enum parameters",
+                    )
+                    ok = false
+                }
+            }
+            return if !ok || !c.includeTests
+            let n = sizes.length
+            let rows = t11PairwiseRows(in sizes)
+            var at: i64 = 0
+            while at < rows.length {
+                let first = c.pairwiseValues.length
+                var sb = StrBuf()
+                sb.append(t.value.title)
+                sb.append(" (")
+                for i in 0..n {
+                    if i > 0 {
+                        sb.append(", ")
+                    }
+                    sb.append(t11Text(in c, from: file, at: t.value.params[i].name))
+                    sb.append(": ")
+                    let v = rows[at + i]
+                    if types[i] == prim(.bool) {
+                        c.pairwiseValues.append(v)
+                        sb.append(v == 1 ? "true" : "false")
+                    } else {
+                        let member = c.enums[typeIndex(types[i])].members[v]
+                        c.pairwiseValues.append(member)
+                        sb.append($".{c.enumMembers[member].name}")
+                    }
+                }
+                sb.append(")")
+                let title = $"{sb.finish()}"
+                t11DeclareTest(ref c, from: file, at: declIndex, by: t.value.span, for: title, as: -1, to: -1, pairwiseAt: first)
+                at += n
+            }
+        default:
+            panic("a `@pairwise` slot names a test")
+    }
+}
+
+// ── §20 property ─────────────────────────────────────────────────────────────
+
+/// §20 `property` test `t`, declaration `declIndex` of `file`: one test whose parameters are generated when it runs. Each parameter
+/// needs a generator (BYN2873): its bounds go to `Ctx.propertyBounds`, two per parameter, and the test to its module's list.
+void t11ExpandProperty(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
+    let r = TypeResolver { file: file }
+    let first = c.propertyBounds.length
+    var ok = true
+    for i in 0..t.params.length {
+        let type = resolve(ref c, through: in r, for: in t.params[i].type)
+        if isError(type) {
+            ok = false
+            continue
+        }
+        var lo = 0
+        var hi = 0
+        var why = ""
+        if !t11PropertyBounds(ref c, for: type, to: ref lo, as: ref hi, by: ref why) {
+            let name = t11Text(in c, from: file, at: t.params[i].name)
+            report(
+                ref c,
+                for: .propertyParameter,
+                from: file,
+                at: t8TypeSpan(in t.params[i].type),
+                by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`, {why}", "", "", "", ""),
+                help: "give the parameter an integer or `bool` type, or a `type distinct` over an integer whose `requires` rules bound `it`; or write a `test` with `@cases(...)`",
+            )
+            ok = false
+            continue
+        }
+        c.propertyBounds.append(lo)
+        c.propertyBounds.append(hi)
+        c.propertyNames.append(t11Text(in c, from: file, at: t.params[i].name))
+    }
+    if !ok || !c.includeTests {
+        while c.propertyBounds.length > first {
+            let _ = c.propertyBounds.removeLast()
+        }
+        while c.propertyNames.length > first / 2 {
+            let _ = c.propertyNames.removeLast()
+        }
+        return
+    }
+    t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, propertyAt: first, propertyCount: t.params.length)
+}
+
+/// §20 `fuzz` test `t`, declaration `declIndex` of `file`: one test whose one `string` parameter takes each generated input
+/// (BYN2875 for any other parameter list).
+void t11ExpandFuzz(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
+    if t.params.length > 1 {
+        report(
+            ref c,
+            for: .fuzzParameter,
+            from: file,
+            at: TextSpan.fromBounds(t.params[1].span.start, until: t.params[t.params.length - 1].span.end),
+            by: ($"this one takes {t.params.length}", "", "", "", ""),
+            help: "keep one `string` parameter; build other values from it in the body",
+        )
+        return
+    }
+    let type = resolve(ref c, through: in TypeResolver { file: file }, for: in t.params[0].type)
+    return if isError(type)
+    if type != prim(.string) {
+        let name = t11Text(in c, from: file, at: t.params[0].name)
+        report(
+            ref c,
+            for: .fuzzParameter,
+            from: file,
+            at: t8TypeSpan(in t.params[0].type),
+            by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`", "", "", "", ""),
+            help: "take the input as a `string` and build the value from it in the body, or write a `property`",
+        )
+        return
+    }
+    return if !c.includeTests
+    t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, isFuzz: true)
+}
+
+/// §20 `property`: the bounds `lo` and `hi` of the values generated for a parameter of `type`, true when it has a generator. An
+/// integer type gives its range (a 64-bit unsigned one up to `i64.max`); a `bool` 0 and 1; a `type distinct` over an integer its
+/// target's range narrowed by each of its `requires` rules, which must be ranges of `it` (`t11NarrowBounds`). False with `why`
+/// set otherwise.
+bool t11PropertyBounds(ref Ctx c, for Type type, to ref i64 lo, as ref i64 hi, by ref string why) {
+    if type == prim(.bool) {
+        lo = 0
+        hi = 1
+        return true
+    }
+    if kindOf(type) == .primitive && typeIndex(type) is 0..=9 {
+        let i = typeIndex(type)
+        let bits = i is 0 or 4 ? 8 : i is 1 or 5 ? 16 : i is 2 or 6 ? 32 : 64
+        let signed = i is 0..=3 or 8
+        lo = signed ? bigToI64(bigMin(bits, signed: true)) : 0
+        hi = !signed && bits == 64 ? 9223372036854775807 : bigToI64(bigMax(bits, signed: signed))
+        return true
+    }
+    if kindOf(type) == .structType && c.distinct.contains(typeIndex(type)) {
+        let s = typeIndex(type)
+        let file = c.structs[s].file
+        switch c.files[file].unit.members[c.structs[s].declIndex] {
+            case .typeAliasDecl(let a):
+                let target = resolve(ref c, through: in TypeResolver { file: file }, for: in a.value.target)
+                if target == prim(.bool) || !t11PropertyBounds(ref c, for: target, to: ref lo, as: ref hi, by: ref why) {
+                    why = $"a `type distinct` over `{typeDisplay(ref c, by: target)}`, which has no generator"
+                    return false
+                }
+                for rule in a.value.requiresClauses {
+                    unless t11NarrowBounds(ref c, from: file, for: in rule.condition, to: ref lo, as: ref hi) {
+                        why = $"whose rule `{t11Text(in c, from: file, at: parser.exprSpan(in rule.condition))}` is not a range of `it`"
+                        return false
+                    }
+                }
+                if lo > hi {
+                    why = "whose `requires` rules allow no value"
+                    return false
+                }
+                return true
+            default:
+                panic("a `type distinct` is declared by a `TypeAliasDecl`")
+        }
+    }
+    why = "which has no generator"
+    return false
+}
+
+/// §20 `property`: narrows `lo` and `hi` by rule `e` of a `type distinct` in `file`, true when `e` is a range of `it`: `it in a..=b`,
+/// `it in a..b` (either end may be left out), a comparison of `it` with an integer literal (`it > 0`, `100 >= it`), a parenthesized
+/// rule or two joined by `&&`. Any other rule is false (no generator is guessed for it).
+bool t11NarrowBounds(ref Ctx c, from FileId file, for parser.Expr e, to ref i64 lo, as ref i64 hi) {
+    switch e {
+        case .parenExpr(let p):
+            return t11NarrowBounds(ref c, from: file, for: p.value.inner, to: ref lo, as: ref hi)
+        case .binaryExpr(let b):
+            if b.value.op == .logicalAnd {
+                return t11NarrowBounds(ref c, from: file, for: b.value.left, to: ref lo, as: ref hi)
+                    && t11NarrowBounds(ref c, from: file, for: b.value.right, to: ref lo, as: ref hi)
+            }
+            return false unless b.value.op is .lt or .le or .gt or .ge
+            var op = b.value.op
+            var bound: i64? = null
+            if t11IsIt(in c, from: file, for: b.value.left) {
+                bound = t11PropertyLiteral(b.value.right)
+            } else if t11IsIt(in c, from: file, for: b.value.right) {
+                bound = t11PropertyLiteral(b.value.left)
+                // `n < it` is `it > n`
+                op = op switch {
+                    .lt => .gt,
+                    .le => .ge,
+                    .gt => .lt,
+                    _ => .le,
+                }
+            }
+            let n = bound ?? return false
+            switch op {
+                case .lt:
+                    t11Below(n, to: ref lo, as: ref hi, inclusive: false)
+                case .le:
+                    t11Below(n, to: ref lo, as: ref hi, inclusive: true)
+                case .gt:
+                    t11Above(n, to: ref lo, as: ref hi, inclusive: false)
+                default:
+                    t11Above(n, to: ref lo, as: ref hi, inclusive: true)
+            }
+            return true
+        case .inExpr(let x):
+            return false unless t11IsIt(in c, from: file, for: x.value.value)
+            switch x.value.range {
+                case .rangeExpr(let r):
+                    var start: i64? = null
+                    var end: i64? = null
+                    switch r.value.start {
+                        case .none:
+                            break
+                        default:
+                            start = t11PropertyLiteral(r.value.start) ?? return false
+                    }
+                    switch r.value.end {
+                        case .none:
+                            break
+                        default:
+                            end = t11PropertyLiteral(r.value.end) ?? return false
+                    }
+                    if (start is { } a) {
+                        t11Above(a, to: ref lo, as: ref hi, inclusive: true)
+                    }
+                    if (end is { } z) {
+                        t11Below(z, to: ref lo, as: ref hi, inclusive: r.value.inclusive)
+                    }
+                    return true
+                default:
+                    return false
+            }
+        default:
+            return false
+    }
+}
+
+/// Whether `e` is the name `it`.
+bool t11IsIt(in Ctx c, from FileId file, for parser.Expr e) {
+    switch e {
+        case .nameExpr(let n):
+            return n.value.typeArgs.length == 0 && t11Text(in c, from: file, at: n.value.name) == "it"
+        default:
+            return false
+    }
+}
+
+/// An integer literal with no suffix, optionally negated, that fits `i64`; else null.
+i64? t11PropertyLiteral(parser.Expr e) {
+    switch e {
+        case .unaryExpr(let u):
+            return null if u.value.op != .negate
+            return t11PropertyInteger(u.value.operand, negate: true)
+        default:
+            return t11PropertyInteger(e, negate: false)
+    }
+}
+
+/// An integer literal with no suffix, negated when `negate`, that fits `i64`; else null.
+i64? t11PropertyInteger(parser.Expr e, bool negate) {
+    switch e {
+        case .literalExpr(let l):
+            return null if l.value.kind != .integer || l.value.suffix is not null
+            var n = parseInteger(l.value.text)
+            if negate {
+                n = bigNeg(n)
+            }
+            return null unless bigFits(n, to: 64, signed: true)
+            return bigToI64(n)
+        default:
+            return null
+    }
+}
+
+/// `it < n` (`it <= n` when `inclusive`): `hi` drops to the bound; `it < i64.min` leaves no value (`lo > hi`, which no later rule
+/// undoes).
+void t11Below(i64 n, to ref i64 lo, as ref i64 hi, bool inclusive) {
+    if !inclusive && n == -9223372036854775807 - 1 {
+        lo = 1
+        hi = 0
+        return
+    }
+    let top = inclusive ? n : n - 1
+    hi = top if top < hi
+}
+
+/// `it > n` (`it >= n` when `inclusive`): `lo` rises to the bound; `it > i64.max` leaves no value (`lo > hi`).
+void t11Above(i64 n, to ref i64 lo, as ref i64 hi, bool inclusive) {
+    if !inclusive && n == 9223372036854775807 {
+        lo = 1
+        hi = 0
+        return
+    }
+    let bottom = inclusive ? n : n + 1
+    lo = bottom if bottom > lo
+}
+
+/// An all-pairs covering set over parameters with `sizes` values each, flat, `sizes.length` values per row: every value pair of
+/// every two parameters is in some row. Greedy and deterministic: each row starts from the first pair not yet covered (by
+/// parameter, then value) and fills each other parameter, in order, with the value covering the most new pairs with the values
+/// already chosen, the lowest on a tie. One parameter gives each value once; a parameter with no values gives no rows.
+/// 3×2×2 gives 6 rows, the size of the largest pair of parameters.
+List<i64> t11PairwiseRows(in List<i64> sizes) {
+    var rows = List<i64>()
+    let n = sizes.length
+    for size in sizes {
+        return rows if size == 0
+    }
+    if n == 1 {
+        for v in 0..sizes[0] {
+            rows.append(v)
+        }
+        return rows
+    }
+    var bases = List<i64>()
+    var total: i64 = 0
+    for i in 0..n {
+        for j in 0..n {
+            if i < j {
+                bases.append(total)
+                total += sizes[i] * sizes[j]
+            } else {
+                bases.append(-1)
+            }
+        }
+    }
+    var covered = List<bool>()
+    for _ in 0..total {
+        covered.append(false)
+    }
+    var left = total
+    var first: i64 = 0
+    while left > 0 {
+        while covered[first] {
+            first += 1
+        }
+        var row = List<i64>()
+        for _ in 0..n {
+            row.append(-1)
+        }
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let base = bases[i * n + j]
+                if first >= base && first < base + sizes[i] * sizes[j] {
+                    row[i] = (first - base) / sizes[j]
+                    row[j] = (first - base) % sizes[j]
+                }
+            }
+        }
+        for k in 0..n {
+            continue if row[k] >= 0
+            var best: i64 = 0
+            var bestGain: i64 = -1
+            for v in 0..sizes[k] {
+                var gain: i64 = 0
+                for m in 0..n {
+                    continue if m == k || row[m] < 0
+                    if !covered[t11PairIndex(in bases, by: in sizes, at: k, as: v, to: m, from: row[m])] {
+                        gain += 1
+                    }
+                }
+                if gain > bestGain {
+                    best = v
+                    bestGain = gain
+                }
+            }
+            row[k] = best
+        }
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let p = t11PairIndex(in bases, by: in sizes, at: i, as: row[i], to: j, from: row[j])
+                if !covered[p] {
+                    covered[p] = true
+                    left -= 1
+                }
+            }
+        }
+        for v in row {
+            rows.append(v)
+        }
+    }
+    return rows
+}
+
+/// The index in `t11PairwiseRows`' `covered` of the pair (parameter `i` = value `a`, parameter `j` = value `b`), `i != j`.
+i64 t11PairIndex(in List<i64> bases, by in List<i64> sizes, at i64 i, as i64 a, to i64 j, from i64 b) {
+    let n = sizes.length
+    return bases[j * n + i] + b * sizes[i] + a if j < i
+    return bases[i * n + j] + a * sizes[j] + b
 }
 
 // ── Compilation.cs:371 CaseTitle ─────────────────────────────────────────────
@@ -1644,7 +2853,14 @@ string t11CaseTitle(in Ctx c, from FileId file, for in parser.TestDecl t, by in 
 void declareFile(ref Ctx c, for FileId file) {
     let module = c.files[file].module
     var mainStatements = List<SyntaxRef>()
+    // Q1370: the enum whose `static` functions and constants follow it (`EnumDecl.staticCount`), and how many are left.
+    var staticOwner: EnumId = -1
+    var staticsLeft: i64 = 0
     for d in 0..c.files[file].unit.members.length {
+        let enumOwner = staticsLeft > 0 ? staticOwner : -1
+        if staticsLeft > 0 {
+            staticsLeft -= 1
+        }
         let decl = t8TakeDecl(ref c, from: file, at: d, by: .none)
         t11CheckAttributes(ref c, from: file, for: in decl, at: d)
         let _ = t8TakeDecl(ref c, from: file, at: d, by: move decl)
@@ -1670,7 +2886,10 @@ void declareFile(ref Ctx c, for FileId file) {
                 if addType(ref c, from: file, at: s.value.name, as: structTypeOf(sym)) {
                     c.modules[module].structs.append(sym)
                 }
-                checkType(ref c, from: file, at: s.value.name)
+                // A name in `extern c` is a C name: the casing and grammar lints skip it (spec §18).
+                if !isExternModifier(i64(s.value.modifiers)) {
+                    checkType(ref c, from: file, at: s.value.name)
+                }
                 var needsFields = s.value.rules.length > 0
                 for m in s.value.members {
                     switch m {
@@ -1747,6 +2966,8 @@ void declareFile(ref Ctx c, for FileId file) {
                     c.modules[module].enums.append(sym)
                 }
                 checkType(ref c, from: file, at: e.value.name)
+                staticOwner = sym
+                staticsLeft = e.value.staticCount
                 t11RejectBases(ref c, from: file, for: in e.value.bases, by: name, as: "an enum")
                 c.wheres.append(
                     Work {
@@ -1947,8 +3168,11 @@ void declareFile(ref Ctx c, for FileId file) {
                     becomes: becomes,
                     refThis: f.value.refThis,
                     moveThis: f.value.moveThis,
+                    enumOwner: enumOwner,
                 })
-                checkValue(ref c, from: file, at: f.value.name)
+                if !isExternModifier(i64(f.value.modifiers)) {
+                    checkValue(ref c, from: file, at: f.value.name)
+                }
                 var into = List<TypeParamId>()
                 let map = declareTypeParameters(ref c, from: file, for: in f.value.typeParams, to: ref into)
                 c.functions[sym].typeParams = move into
@@ -1965,6 +3189,13 @@ void declareFile(ref Ctx c, for FileId file) {
                         declIndex: d,
                     },
                 )
+                if enumOwner >= 0 {
+                    if t11AddEnumStatic(ref c, for: enumOwner, from: file, at: f.value.name) {
+                        c.enums[enumOwner].statics.append(sym)
+                    }
+                    c.modules[module].allFunctions.append(sym)
+                    continue
+                }
                 if name == "main" && module == c.entryModule {
                     if c.modules[module].main >= 0 {
                         report(ref c, for: .duplicateMain, from: file, at: f.value.name, by: ("", "", "", "", ""))
@@ -1989,9 +3220,16 @@ void declareFile(ref Ctx c, for FileId file) {
                                     module: module,
                                     file: file,
                                     declIndex: d,
+                                    enumOwner: enumOwner,
+                                    access: accessOf(g.value.modifiers),
                                 },
                             )
-                            if checkUnique(ref c, from: file, at: k.value.name) {
+                            if enumOwner >= 0 {
+                                if t11AddEnumStatic(ref c, for: enumOwner, from: file, at: k.value.name) {
+                                    c.enums[enumOwner].constants.append(sym)
+                                }
+                                c.modules[module].allConstants.append(sym)
+                            } else if checkUnique(ref c, from: file, at: k.value.name) {
                                 c.modules[module].constants[name] = sym
                                 c.modules[module].allConstants.append(sym)
                             }
@@ -2013,20 +3251,58 @@ void declareFile(ref Ctx c, for FileId file) {
                         mainStatements.append(SyntaxRef { file: file, declIndex: d })
                     }
                 }
+            case .fieldDecl(let f):
+                // An extern constant (`c_int kFoo` in `extern c`): a C name, so no casing lint (spec §18).
+                continue if !isExternModifier(i64(f.value.modifiers))
+                let name = t11Text(in c, from: file, at: f.value.name)
+                let sym = newConst(
+                    ref c,
+                    by: ConstSymbol {
+                        name: name,
+                        nameSpan: f.value.name,
+                        span: f.value.name,
+                        module: module,
+                        file: file,
+                        declIndex: d,
+                        isExtern: true,
+                    },
+                )
+                if checkUnique(ref c, from: file, at: f.value.name) {
+                    c.modules[module].constants[name] = sym
+                    c.modules[module].allConstants.append(sym)
+                }
+            case .externBlockDecl(_):
+                // Its members follow it at the top level (`spliceExtern`).
+                continue
             case .testDecl(let t):
+                continue if t11InDependency(in c, for: file)
+                if t.value.isProperty || t.value.isFuzz {
+                    // §20: the bounds need every parameter type declared (`t11DeclarePairwise`); the types are checked with or
+                    // without tests, as the attributes are
+                    if t.value.params.length > 0 {
+                        c.pairwiseSlots.append(
+                            PairwiseSlot { module: module, position: c.modules[module].tests.length, file: file, declIndex: d },
+                        )
+                    }
+                    continue
+                }
+                if c.pairwise.contains(declKey(file, at: d)) {
+                    // §20: the cases need the parameters' enum members, declared after every file (`t11DeclarePairwise`); the
+                    // parameter types are checked with or without tests, as the attributes are
+                    c.pairwiseSlots.append(
+                        PairwiseSlot { module: module, position: c.modules[module].tests.length, file: file, declIndex: d },
+                    )
+                    continue
+                }
                 continue if !c.includeTests
                 if t.value.params.length == 0 {
                     t11DeclareTest(ref c, from: file, at: d, by: t.value.span, for: t.value.title, as: -1, to: -1)
                 } else if c.testCases.contains(declKey(file, at: d)) {
                     let attribute = c.testCases[declKey(file, at: d)].attribute
+                    let list = c.testCases[declKey(file, at: d)].list
                     for arg in copyIds(in c.testCases[declKey(file, at: d)].args) {
-                        let title = t11CaseTitle(
-                            in c,
-                            from: file,
-                            for: in t.value,
-                            by: in t.value.attributes[attribute].args[arg].value,
-                        )
-                        t11DeclareTest(ref c, from: file, at: d, by: t.value.span, for: title, as: attribute, to: arg)
+                        let title = t11CaseTitleOf(in c, from: file, for: in t.value, by: attribute, at: arg, as: list)
+                        t11DeclareTest(ref c, from: file, at: d, by: t.value.span, for: title, as: attribute, to: arg, list: list)
                     }
                 }
             default:
@@ -2106,6 +3382,7 @@ TextSpan t11DeclSpan(in parser.Decl d) {
         case .typeAliasDecl(let x): return x.value.span
         case .effectDecl(let x): return x.value.span
         case .unitDecl(let x): return x.value.span
+        case .externBlockDecl(let x): return x.value.span
         case .testDecl(let x): return x.value.span
         case .none: panic("a declaration has a span")
     }
@@ -2282,6 +3559,38 @@ bool addType(ref Ctx c, from FileId file, at TextSpan name, as Type type) {
 }
 
 // ── Compilation.cs:645 AddFunction ───────────────────────────────────────────
+
+/// Q1370: whether the `static` function or constant `name` of enum `e` is new: a second static or constant of the name,
+/// or one named after a generated member (`count`, `values`, `fromOrdinal`, `parse`), is BYN2006. A clash with a member
+/// is reported once the members are declared (`declareEnumMembers`).
+bool t11AddEnumStatic(ref Ctx c, for EnumId e, from FileId file, at TextSpan name) {
+    let text = t11Text(in c, from: file, at: name)
+    if text is "count" or "values" or "fromOrdinal" or "parse" {
+        report(
+            ref c,
+            for: .duplicateDeclaration,
+            from: file,
+            at: name,
+            by: (text, "", "", "", ""),
+            label: "every enum has it",
+            help: "rename it",
+        )
+        return false
+    }
+    for f in copyIds(in c.enums[e].statics) {
+        if c.functions[f].name == text {
+            reportDuplicate(ref c, from: file, at: name, as: loc(c.functions[f].file, at: c.functions[f].nameSpan))
+            return false
+        }
+    }
+    for k in copyIds(in c.enums[e].constants) {
+        if c.consts[k].name == text {
+            reportDuplicate(ref c, from: file, at: name, as: loc(c.consts[k].file, at: c.consts[k].nameSpan))
+            return false
+        }
+    }
+    return true
+}
 
 void addFunction(ref Ctx c, from FileId file, at TextSpan name, for FuncId f) {
     // Another function of the name is an overload, kept if its signature cannot overlap (CheckOverloads, J65).
@@ -2468,6 +3777,16 @@ List<string> t11ListFiles(string dir) {
 string t11DirectoryName(string path) {
     return Path.directoryName(path) ?? panic("t11DirectoryName: no directory name")
 }
+
+/// `path` with its symlinks resolved, or `path` when it cannot be.
+string t11Real(string path) {
+    let real = Fs.realPath(path) catch return path
+    return real
+}
+
+/// Whether `file` belongs to a dependency of the package being built (spec §19.2: its `test` blocks are never compiled).
+bool t11InDependency(in Ctx c, for FileId file) =>
+    c.packages.length > 0 && c.packages[c.modules[c.files[file].module].package].dependency
 
 /// The C# `Path.GetFullPath`.
 string t11FullPath(string path) {

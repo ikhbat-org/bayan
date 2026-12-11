@@ -1,0 +1,6 @@
+error BYN2844: `list` is a `List<i32>`, which a generator cannot hold in v1
+
+  2 │     var list = List<i32>()
+    │         ^^^^
+    │
+  help: do the work that needs this value in the loop that steps the generator

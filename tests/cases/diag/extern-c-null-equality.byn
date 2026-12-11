@@ -1,0 +1,15 @@
+// Spec §4, §18 (Q1341): `p == null` on a `T*?` or `cstr?` is the input form of `p is null`: BYN2027 with its fix,
+// and nothing else (no BYN2208 beside it).
+extern c {
+    c_int*? maybe()
+    cstr? getenv(cstr name)
+}
+
+void main() {
+    unsafe because "testing null comparisons" {
+        let p = maybe()
+        let s = getenv(c"HOME")
+        let a = p == null
+        let b = s != null
+    }
+}

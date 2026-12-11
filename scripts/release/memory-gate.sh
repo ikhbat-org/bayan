@@ -4,7 +4,8 @@
 # .github/workflows/editor-gate.yml on every push to dev and by release.yml before a release: no manual step.
 # Every command in the doc's *Release gate* block runs here; memory-gate.test.sh fails when the two drift apart.
 # Exit 0 only when all of them pass; every failing command is named.
-# Steps: the bayan-lsp bound blocks; the driver's `bound: ` blocks; the T12 inputs-hash cases; the pinned-bayan cache test; the
+# Steps: the bayan-lsp bound blocks; the driver's `bound: ` blocks (the spec 027 ones named: fiber stacks, child arenas and
+# pipes, streaming); the T12 inputs-hash cases; the pinned-bayan cache test; the
 # result-store (R22) blocks; the bayan-mcp bound (tests/tooling/mcp/bound.sh, the server built and run with BAYAN_EXE: 2,000
 # requests under its peak RSS bound); the golden runner bound.
 # BAYAN_EXE  the self-hosted driver the golden runner bound runs; unset, the gate builds src/driver with the pinned bayan
@@ -50,11 +51,22 @@ case "$(uname -s)" in
   *) if grep -qE '(^|[^0-9])[1-9][0-9]* pending' "$log"; then failed+=("bayan-lsp bound blocks reported pending")
      elif grep -qE '(^|[^0-9])0 passed' "$log"; then failed+=("bayan-lsp bound blocks did not run (none passed)"); fi ;;
 esac
-run "$BAYAN_EXE" test --package src src/driver --only 'bound: '
+run "$BAYAN_EXE" test -v --package src src/driver --only 'bound: '
 # The bound blocks of src/driver/bounds.byn are pending only on Windows; anywhere else none passing means they did not run.
+# Spec 027 R14 (T132): the fiber, child and streaming bounds must each have passed (`-v` lists every passing block as
+# `  ◆ driver: <title>`, painted when FORCE_COLOR is set), so a renamed, removed or pending one fails the gate.
+spec027_bounds=(
+  "bound: 10,000 spawns under limit: 8 stay under 10 MB"
+  "bound: a child streaming 100 MB through read(to:) stays under 10 MB"
+  "bound: a child streaming 100 MB through readLine stays under 10 MB"
+  "bound: stdin streamed through main stays under 10 MB"
+)
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
-  *) if grep -qE '(^|[^0-9])0 passed' "$log"; then failed+=("the bound: blocks did not run (none passed)"); fi ;;
+  *) if grep -qE '(^|[^0-9])0 passed' "$log"; then failed+=("the bound: blocks did not run (none passed)"); fi
+     for t in "${spec027_bounds[@]}"; do
+       sed $'s/\033\\[[0-9;]*m//g' "$log" | grep -qxF "  ◆ driver: $t" || failed+=("the spec 027 bound did not pass: $t")
+     done ;;
 esac
 run "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks
 # The selector also selects TheInputsHashDoesNotFollowLinks-2 (`--only` matches by substring): both cases must have passed.

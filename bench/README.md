@@ -38,6 +38,23 @@ bayan run bench/micro/main.byn
 
 Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`); the micro sweep and `--dir` refusal in `bench/baseline.test.sh`.
 
+## IDE ping (spec 027 P1)
+
+`bench/programs/ide-ping/main.byn` measures P1's reply time: the program started as `ide-ping serve <self>` is the server (one fiber keeps a child running, the program itself started as `<self> sleep 30`, which sleeps with `Fiber.sleep`, so the bench needs no Unix command; another answers `ping N` stdin lines with `pong N`); started with a server command it is the client, which waits for the server's `ready`, sends `--warmup` (default 100) unmeasured and `--runs` (default 1000) measured pings one at a time, times each from the write to the reply's line, and prints a `tools/bench/runner.byn`-style row `ide-ping\tmedian_ns\tiqr_ns\truns` and a microsecond summary. A wrong reply, a server that does not start or a non-zero server exit makes it exit 1; a bad argument exits 2. P1's bound is a median of at most 10 ms.
+
+```
+bayan build bench/programs/ide-ping/main.byn --mode fast -o tmp/bench/ide-ping
+tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve tmp/bench/ide-ping
+```
+
+| OS | Machine | Samples | Median reply | p90 | Commit |
+| --- | --- | --- | --- | --- | --- |
+| Linux x86-64 | cloud container, 4 CPUs, load 0.28 | 5 runs × 1000 pings (100 warmup each) | 27–29 µs per run (median of medians 29 µs) | 31–36 µs | a9cf7d6a6 (`--mode fast`) |
+| macOS arm64 | Apple M1 Max, 10 CPUs, load ~8 (busy working machine, not unloaded) | 5 runs × 1000 pings (100 warmup each) | 8 µs every run | 10–11 µs | 5ba058fa26 (`--mode fast`) |
+| Windows x86-64 | wlt1, AMD Family 25 Model 80, 16 CPUs | 5 runs × 1000 pings (100 warmup each) | 26–27 µs per run (median of medians 27 µs) | 32–33 µs | a5dafb4a6 = 5ba058fa26 + row script (`--mode fast`) |
+
+All three medians are under 0.3% of the 10 ms bound, so P1's 1 MiB fiber stack (Decision 1) stands.
+
 ## Go column
 
 `bench/programs/go/hash.go` and `parse.go` do the same work as the C versions and print the same checksums. `go build` is run with no flags. Without `go`, the cells say `n/a (no go)`.
@@ -50,10 +67,10 @@ Tests: `bayan test tools/bench/runner.byn` (median, IQR and `--diff`); the micro
 - Gate: a run fails when Bayan/C on `hash` or `parse` is more than 10% worse than the baseline for that OS. Raw times are printed, never gated. The baseline is fixed: the first run on an OS stores it, and only a dispatch with `rebaseline` checked replaces it (after an accepted slowdown, or to clear a red night). A failed run stores nothing.
 - Baseline job: a third job (`baseline`, `ubuntu-latest`, at most 60 minutes) runs `bench/baseline.sh` and gates its TSV with `bench/baseline.sh --diff` against the stored one, with the same fixed-baseline, `rebaseline` and skip rules in its own cache entry. The TSV and text are an artifact kept 14 days.
 
-Sample table (a local run at `c7bb68e0f`, with the Go column):
+Sample table (a local run at `fdf03ac78`, with the Go column):
 
 ```
-bayan bench c7bb68e0f (Darwin arm64, median of 5 runs, ratio to C, lower is better)
+bayan bench fdf03ac78 (Darwin arm64, median of 5 runs, ratio to C, lower is better)
 benchmark bayan                    c                        rust                     zig                      go                       checksum
 hash     174.2 ms (1.01x)         173.0 ms (1.00x)         176.8 ms (1.02x)         172.8 ms (1.00x)         175.3 ms (1.01x)         12143377579992967301
 parse    30.5 ms (0.66x)          46.2 ms (1.00x)          21.9 ms (0.47x)          69.5 ms (1.50x)          34.4 ms (0.75x)          14091657157103084200

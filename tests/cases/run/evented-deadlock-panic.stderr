@@ -1,0 +1,2 @@
+panic: fiber `waiter` (evented-deadlock-panic.byn:17) waits on `receive`, which no running fiber can complete
+  also parked: fiber `main` (evented-deadlock-panic.byn:11) on `scope`

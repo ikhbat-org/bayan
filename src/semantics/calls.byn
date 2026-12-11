@@ -37,6 +37,17 @@ BExpr bindCall(
             help: "explain the bypass in a `because` clause",
         )
     }
+    if (calleeName is { } bc) && bc == "bitcast" && t15Lookup(ref b, for: "bitcast") == -1
+            && !c.modules[c.files[b.file].module].functions.contains("bitcast") {
+        switch call.callee {
+            case .nameExpr(let ne):
+                if ne.value.typeArgs.length == 1 && call.args.length == 1 {
+                    return bindBitcast(ref b, through: ref c, for: in call, by: in ne.value.typeArgs[0], from: syntax)
+                }
+            default:
+                break
+        }
+    }
     switch call.callee {
         case .memberExpr(let me):
             if !me.value.nullConditional {
@@ -59,6 +70,16 @@ BExpr bindCall(
                         ) if member == "tryFrom"
                             && (primitiveByName(target) is { } tf)
                             && isNumeric(tf)
+                        return bindDecimalStatic(ref b, through: ref c, for: call, by: member) if target == "dec"
+                            && (member is "tryParse" or "fromF64" or "tryFromF64")
+                        return bindSaturatingFrom(
+                            ref b,
+                            through: ref c,
+                            for: in call,
+                            to: primKindOf(typeIndex(ts)),
+                        ) if member == "saturatingFrom"
+                            && (primitiveByName(target) is { } ts)
+                            && isInteger(ts)
                         if member == "tryParse"
                                 && (primitiveByName(target) is { } tt)
                                 && (isInteger(tt) || isFloat(tt)) {
@@ -172,7 +193,8 @@ BExpr bindCall(
                     ref b,
                     through: ref c,
                     for: in call,
-                    as: expected != -1 && kindOf(expected) == .owned ? c.ownedTypes[typeIndex(expected)] : -1,
+                    // Callbacks task 2: `Owned(x)` for an `Owned<dyn I>` boxes `x` as its own type; the call converts after.
+                    as: expected != -1 && kindOf(expected) == .owned && !isOwnedDyn(ref c, for: expected) ? c.ownedTypes[typeIndex(expected)] : -1,
                 )
             case .untrustedNew:
                 @unobservable because "Q616: bindOwned and bindUntrusted are stubs; add Owned and Untrusted constructor cases when T21 lands"
@@ -184,6 +206,8 @@ BExpr bindCall(
                 )
             case .trust:
                 return bindTrust(ref b, through: ref c, for: in call)
+            case .mutexNew or .asyncMutexNew or .arcNew or .atomicNew:
+                return t241BindSyncNew(ref b, through: ref c, for: in call, by: c.functions[fn].builtin, as: expected)
             default:
                 break
         }
@@ -280,7 +304,38 @@ BExpr bindCall(
             at: syntax,
         ) if name == "read"
             && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
-        return bindBuiltinMethodCall(ref b, through: ref c, for: in call, from: c.bBuiltinGroups[i].receiver, by: name)
+        // `Io.stdin.readLine(max: n)` fails the same way.
+        return bindFunctionCall(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: t9Function(ref c, for: "Io.stdin.readLine"),
+            from: -1,
+            at: syntax,
+        ) if name == "readLine"
+            && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
+        // The spec 027 members (`task.join()`, `sender.send(v)`, `child.wait()`, …) keep their receiver.
+        let receiverType = exprType(in c, for: c.bBuiltinGroups[i].receiver)
+        var spawned = t9Member(ref c, for: receiverType, by: name)
+        if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
+            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
+        }
+        return bindFunctionCall(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: spawned,
+            from: c.bBuiltinGroups[i].receiver,
+            at: syntax,
+        ) if spawned >= 0
+        let n = bindBuiltinMethodCall(ref b, through: ref c, for: in call, from: c.bBuiltinGroups[i].receiver, by: name)
+        // `take` on a narrowed optional path returns the payload it moved out (spec §7.2): the call is typed as the payload,
+        // one node as the C# tree has it; the lowerer reads the payload out of the optional it takes.
+        let taken = exprType(in c, for: n)
+        if c.bBuiltinGroups[i].narrowed && kindOf(taken) == .optional && boundKind(n) == .builtinCall {
+            c.bBuiltinCalls[boundIndex(n)].type = c.optionalTypes[typeIndex(taken)]
+        }
+        return n
     }
     return bindConstruction(ref b, through: ref c, for: in call, as: c.bTypeRefs[i].referenced) if kind == .typeRef
     if kind == .variantGroup {
@@ -345,6 +400,77 @@ bool t20HasArgument(Ctx c, from FileId f, for parser.CallExpr call, by string na
     for a in call.args {
         return true if (a.name is { } n) && t15Text(in c, from: f, at: n) == name
     }
+    return false
+}
+
+/// The byte size `bitcast` compares: a number, a C type or a pointer (64-bit targets); -1 for anything else.
+i64 bitcastSize(Type t) {
+    return 8 if kindOf(t) == .pointer
+    return primitiveBits(primKindOf(typeIndex(t))) / 8 if isNumeric(t)
+    return -1
+}
+
+/// `bitcast<T>(x)` (spec §18, 023 T4.4): `x`'s bytes read as `T`, inside `unsafe` only; the sizes must match (BYN2882).
+BExpr bindBitcast(ref Binder b, through ref Ctx c, for in parser.CallExpr call, by in parser.TypeSyntax target, from parser.Expr syntax) {
+    unsafeOperation(ref b, through: ref c, at: call.span, by: "`bitcast`")
+    let dest = resolveType(ref b, through: ref c, for: in target)
+    let value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    let source = exprType(in c, for: value)
+    var ok = !isError(dest) && !isError(source)
+    if ok {
+        ok = bitcastOperand(ref b, through: ref c, for: source, at: parser.exprSpan(in call.args[0].value))
+            && bitcastOperand(ref b, through: ref c, for: dest, at: typeSyntaxSpan(in target))
+    }
+    // C `long` is 32 bits on Windows and 64 elsewhere, so a `bitcast` through it has no single size (Q1340).
+    let targetSized = source == prim(.cLong) || source == prim(.cUlong) ? source : dest
+    if ok && (targetSized == prim(.cLong) || targetSized == prim(.cUlong)) {
+        let name = typeDisplay(ref c, by: targetSized)
+        report(
+            ref b,
+            through: ref c,
+            for: .bitcastTargetSize,
+            at: call.span,
+            by: (name, "", "", "", ""),
+            help: $"use `i64`, `c_longlong` (64 bits) or `i32` (32 bits) in the `bitcast`, and convert to or from `{name}` outside it",
+        )
+        ok = false
+    }
+    if ok && bitcastSize(source) != bitcastSize(dest) {
+        report(
+            ref b,
+            through: ref c,
+            for: .bitcastSizeMismatch,
+            at: call.span,
+            by: (
+                typeDisplay(ref c, by: source),
+                $"{bitcastSize(source)}",
+                typeDisplay(ref c, by: dest),
+                $"{bitcastSize(dest)}",
+                ""
+            ),
+            help: "pick a target type of the same size, or convert the value instead",
+        )
+        ok = false
+    }
+    return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }), from: in syntax) if !ok
+    return recordSyntax(
+        ref c,
+        for: addConversion(ref c, from: BConversion { span: call.span, operand: value, type: dest, kind: .bitcast }),
+        from: in syntax,
+    )
+}
+
+/// Whether `t` may be a side of a `bitcast`; BYN2881 when it may not.
+bool bitcastOperand(ref Binder b, through ref Ctx c, for Type t, at TextSpan span) {
+    return true if bitcastSize(t) >= 0
+    report(
+        ref b,
+        through: ref c,
+        for: .notCType,
+        at: span,
+        by: (typeDisplay(ref c, by: t), "a `bitcast`", "", "", ""),
+        help: "give `bitcast` a number, a C type or a pointer",
+    )
     return false
 }
 
@@ -475,7 +601,8 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
         at: syntaxOfCall(ref c, from: in call),
     ) if isError(type)
-    if !isNumeric(type) {
+    // `I.tryFrom(d)` of a `dec` (spec §6.2): integer targets only; floats and C types take no `dec`.
+    if !isNumeric(type) && !(isDecimal(type) && isInteger(prim(target)) && !isCType(prim(target))) {
         report(
             ref b,
             through: ref c,
@@ -498,6 +625,138 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         ),
         at: syntaxOfCall(ref c, from: in call),
     )
+}
+
+/// `dec.tryParse(text)` (`dec?`), `dec.fromF64(x, digits: n)` (`dec`) and `dec.tryFromF64(x, digits: n)` (`dec?`), spec
+/// §3.1. The parameters are new locals, as in `bindTryParse` (Q619).
+BExpr bindDecimalStatic(ref Binder b, through ref Ctx c, for parser.CallExpr call, by string member) {
+    var ps = List<LocalId>()
+    let parse = member == "tryParse"
+    ps.append(
+        newLocal(
+            ref c,
+            by: LocalSymbol {
+                name: parse ? "text" : "x",
+                type: parse ? prim(.string) : prim(.f64),
+                kind: .parameter,
+                isParameter: true,
+                modifier: .none,
+                ordinal: 0,
+            },
+        ),
+    )
+    if !parse {
+        ps.append(
+            newLocal(
+                ref c,
+                by: LocalSymbol {
+                    name: "digits",
+                    type: prim(.i64),
+                    kind: .parameter,
+                    isParameter: true,
+                    modifier: .none,
+                    ordinal: 1,
+                },
+            ),
+        )
+    }
+    let args = bindArguments(
+        ref b,
+        through: ref c,
+        for: in call,
+        by: in ps,
+        as: -1,
+        enforceNames: false,
+        displayName: $"dec.{member}",
+    )
+    return recordSyntaxNode(
+        ref c,
+        for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+        at: syntaxOfCall(ref c, from: in call),
+    ) if args.length != ps.length
+    for a in args {
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        ) if isError(exprType(in c, for: a))
+    }
+    var rest = List<BExpr>()
+    if !parse {
+        rest.append(args[1])
+    }
+    let kind: BuiltinMember = parse ? .decimalTryParse : member == "fromF64" ? .decimalFromF64 : .decimalTryFromF64
+    return recordSyntaxNode(
+        ref c,
+        for: addBuiltinCall(
+            ref c,
+            from: BBuiltinCall {
+                span: call.span,
+                member: kind,
+                receiver: args[0],
+                arguments: move rest,
+                type: member == "fromF64" ? prim(.dec) : internOptional(ref c, by: prim(.dec)),
+            },
+        ),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+}
+
+/// `I.saturatingFrom(x)` (revision 0028 item 6): a float truncated toward zero and clamped to integer `I`'s bounds,
+/// `nan` to `0`. Only a float operand converts; any other is BYN2206, as the spec lists `saturatingFrom` on `f32` and
+/// `f64` alone (Q1333).
+BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to PrimitiveKind target) {
+    if call.args.length != 1 || call.args[0].name is not null {
+        report(
+            ref b,
+            through: ref c,
+            for: .tooManyArguments,
+            at: parser.exprSpan(in call.callee),
+            by: ($"{typeDisplay(ref c, by: prim(target))}.saturatingFrom", "1", "", "", ""),
+        )
+        bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    let operand = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    let type = exprType(in c, for: operand)
+    return recordSyntaxNode(
+        ref c,
+        for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+        at: syntaxOfCall(ref c, from: in call),
+    ) if isError(type)
+    if !isFloat(type) {
+        report(
+            ref b,
+            through: ref c,
+            for: .invalidCast,
+            at: parser.exprSpan(in call.args[0].value),
+            by: (typeDisplay(ref c, by: type), typeDisplay(ref c, by: prim(target)), "", "", ""),
+            help: $"`saturatingFrom` converts `f32` and `f64`; write `{typeDisplay(ref c, by: prim(target))}(x)` or `{typeDisplay(ref c, by: prim(target))}.tryFrom(x)`",
+        )
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    let conv = recordSyntaxNode(
+        ref c,
+        for: addConversion(
+            ref c,
+            from: BConversion { span: call.span, operand: operand, type: prim(target), kind: .saturatingCast },
+        ),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+    if (exprConstant(in c, for: operand) is { } k) {
+        if (foldSaturating(in k, to: prim(target)) is { } folded) {
+            setConstant(ref c, for: conv, to: folded)
+        }
+    }
+    return conv
 }
 
 /// BinderCalls.cs:146 BindTryParse: `i64.tryParse(text, as: radix)`, an integer read from text in a `Radix`, `.decimal` by
@@ -708,8 +967,10 @@ BExpr bindParse(
 /// BinderCalls.cs:174-178, :239-243: inside a `try` operand an unhandled failing call is collected in `covered` (Q731),
 /// elsewhere reported. The C# passes the `CallExpr`, so `structLiteral` (`c is StructLiteralExpr`) is false.
 void t20Unhandled(ref Binder b, through ref Ctx c, at TextSpan span, by string name) {
-    if b.covered is not null {
-        var covered = b.covered.take() ?? List<CoveredCall>()
+    // `take` before a null check; `b.covered.append` once the seed narrows fields.
+    let collecting = b.covered is not null
+    var covered = b.covered.take() ?? List<CoveredCall>()
+    if collecting {
         covered.append(CoveredCall { span: span, name: name, structLiteral: false })
         b.covered = move covered
     } else {
@@ -728,7 +989,7 @@ void bindArgumentListForRecovery(ref Binder b, through ref Ctx c, for in List<pa
         continue if t20IsLambda(a.value)
             || t20IsInterpolated(a.value)
             || t20MentionedIt(c, from: b.file, for: a.value) is not null
-        continue if b.prebound.remove(a.span.start)
+        continue if b.prebound.remove(a.span.start) || b.preboundArgs.remove(a.span.start)
         let _ = bindExprOrType(ref b, through: ref c, for: in a.value)
     }
 }
@@ -773,11 +1034,18 @@ BExpr bindFunctionCall(
         }
         target = instance
     }
+    if isExternModifier(c.functions[target].modifiers) {
+        unsafeOperation(ref b, through: ref c, at: call.span, by: $"calling the extern function `{c.functions[target].name}`")
+    }
     let outer = b.printArgument
     let outerSink = b.sinkArgument
     let builtin = c.functions[target].builtin
     b.printArgument = builtin is .print or .log
+    // `Io.start` keeps `Io.run`'s rules: its program and arguments are a sink (spec 027 R10).
     b.sinkArgument = builtin == .ioRun ? "Io.run" : builtin == .ioRunBatch ? "Io.runBatch" : null
+    if builtin == .ioStart {
+        b.sinkArgument = "Io.start"
+    }
     // An invoke symbol's parameters have no names or particles, so a call through a value is positional (R9).
     let kind = c.functions[target].kind
     let name = kind == .invoke ? t15Text(
@@ -797,6 +1065,7 @@ BExpr bindFunctionCall(
     )
     b.printArgument = outer
     b.sinkArgument = outerSink
+    checkExternCallbackArguments(ref b, through: ref c, for: target, by: in args) if isExternModifier(c.functions[target].modifiers)
     var recv = receiver
     if recv != -1 {
         let wanted = receiverStates(ref b, through: ref c, for: target)
@@ -837,6 +1106,35 @@ BExpr bindFunctionCall(
                 help: $"take `{param}` by `move` and return the new state as a value",
             )
         }
+    }
+    // A `ref this` or `move this` call ends the narrowing of its receiver's path (spec §7.2).
+    if recv != -1 && (c.functions[target].refThis is not null || c.functions[target].moveThis is not null) {
+        markEmptied(ref c, for: recv)
+    }
+    if recv != -1 && c.functions[target].refThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `ref this` here")
+    } else if recv != -1 && c.functions[target].moveThis is not null {
+        endNarrowing(ref b, through: ref c, for: recv, at: call.span, by: $"`{name}` takes `move this` here")
+    }
+    // Through a writable `dyn ref` the call may change any path borrowed as one (spec §7.2).
+    if recv != -1
+            && (c.functions[target].refThis is not null || c.functions[target].moveThis is not null)
+            && kindOf(exprType(in c, for: recv)) == .dynRef {
+        let what = c.functions[target].refThis is not null ? "ref this" : "move this"
+        for k in 0..b.dynRefOwners.length {
+            let fields = b.dynRefOwners[k].fields.copy()
+            endPath(
+                ref b,
+                for: b.dynRefOwners[k].local,
+                by: in fields,
+                at: call.span,
+                as: $"`{name}` takes `{what}` here",
+            )
+        }
+    }
+    // A function value may have captured a writable `dyn ref`, so calling it may change any path borrowed as one.
+    if kind == .invoke {
+        endDynRefOwners(ref b, at: call.span, as: $"`{name}` is called here and may write through a `dyn ref`")
     }
     // A `ref this` call on `map[key]` changes the stored value in place.
     if recv != -1 && c.functions[target].isMutating {
@@ -978,8 +1276,18 @@ FuncId t20Instantiate(
     var conflict = false
     var positional: i64 = 0
     var sawNamed = false
+    var targets = List<LocalId>()
+    // A `rest` tail takes every positional argument from its place on, as `t21BindArgumentList` binds it.
+    var rest: i64 = -1
+    for x in fps {
+        if rest == -1 && (t20Param(c, for: x).syntax is { } s) && s.isRest && kindOf(c.locals[x].type) == .span {
+            rest = c.locals[x].ordinal
+        }
+    }
+    var collected = List<bool>()
     for arg in call.args {
         var p: LocalId = -1
+        collected.append(arg.name is null && rest != -1 && positional >= rest)
         if (arg.name is { } n) {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
@@ -992,13 +1300,38 @@ FuncId t20Instantiate(
             p = fps[positional]
             positional += 1
         }
-        continue if p == -1 || !occurs(ref c, by: c.locals[p].type) || b.prebound.contains(arg.span.start)
+        targets.append(p)
+    }
+    // The last argument bound here for inference: the arguments before it whose parameter is not generic are bound first,
+    // once, in source order (spec §7.2), unless the `rest` tail collects them or a builtin's flags decide how they bind.
+    var last: i64 = -1
+    for ai in 0..call.args.length {
+        if t20Infers(ref b, through: ref c, for: call.args[ai], by: targets[ai]) {
+            last = ai
+        }
+    }
+    if c.functions[fn].builtin != .none {
+        last = -1
+    }
+    // An argument not bound here binds later, at its place: a narrowing it ends makes an argument after it read here stale.
+    var skipped = false
+    var ai: i64 = -1
+    for arg in call.args {
+        ai += 1
+        let p = targets[ai]
+        if ai < last && p != -1 && !collected[ai] && !occurs(ref c, by: c.locals[p].type)
+                && !b.preboundArgs.contains(arg.span.start) {
+            b.preboundArgs[arg.span.start] = t20BindArgument(ref b, through: ref c, for: arg, by: p, as: name)
+            continue
+        }
+        if !t20Infers(ref b, through: ref c, for: arg, by: p) {
+            if !b.prebound.contains(arg.span.start) && !b.preboundArgs.contains(arg.span.start) {
+                skipped = true
+            }
+            continue
+        }
         let pt = c.locals[p].type
-        // A lambda or `it` argument never contributes to inference (R12).
-        continue if t20IsLambda(arg.value)
-        continue if kindOf(pt) == .function
-            && c.functionTypes[typeIndex(pt)].parameters.length == 1
-            && t20MentionedIt(c, from: b.file, for: arg.value) is not null
+        let reads = b.narrowedReads.length
         let value = kindOf(
             pt,
         ) == .function ? bindExprFor(
@@ -1008,6 +1341,21 @@ FuncId t20Instantiate(
             to: pt,
         ) : bindExpr(ref b, through: ref c, for: in arg.value)
         b.prebound[arg.span.start] = value
+        // A `ref` or `out` argument ends its narrowing here, before the arguments after it read the path (spec §7.2).
+        if c.locals[p].modifier is .refKeyword or .outKeyword {
+            endNarrowing(
+                ref b,
+                through: ref c,
+                for: value,
+                at: arg.span,
+                by: c.locals[p].modifier == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
+            )
+        }
+        if skipped {
+            b.preboundReads[arg.span.start] = (reads, b.narrowedReads.length)
+        } else {
+            let _ = b.preboundReads.remove(arg.span.start)
+        }
         // A known-state local passed `ref` or `out` is inferred from its declared type, as `BindArgument` passes it (Q295).
         // A module function named for a function-typed parameter is inferred from its signature (R12).
         var type = exprType(in c, for: value)
@@ -1072,6 +1420,17 @@ FuncId t20Instantiate(
         }
     }
     return instantiateFunction(ref c, for: fn, by: in args, from: b.file, at: call.span)
+}
+
+/// Whether `t20Instantiate` binds `arg`, for parameter `p` (-1 for none), to infer from it: a generic parameter's, unless it
+/// was bound already or is a lambda or `it` argument, which never contributes to inference (R12).
+bool t20Infers(ref Binder b, through ref Ctx c, for parser.Argument arg, by LocalId p) {
+    return false if p == -1 || !occurs(ref c, by: c.locals[p].type) || b.prebound.contains(arg.span.start)
+    let pt = c.locals[p].type
+    return false if t20IsLambda(arg.value)
+    return !(kindOf(pt) == .function
+        && c.functionTypes[typeIndex(pt)].parameters.length == 1
+        && t20MentionedIt(c, from: b.file, for: arg.value) is not null)
 }
 
 /// BinderCalls.cs:312 Unify: matches a parameter type against an argument type, binding the type parameters of `fn`;
@@ -1376,6 +1735,26 @@ List<BExpr> t21BindArgumentList(
     for ai in 0..args.length {
         let argSpan = args[ai].span
         var p: LocalId = -1
+        // The tail binds before a named argument after it, in source order, unless a positional argument after that joins it:
+        // a narrowing it ends is ended there (spec §7.2).
+        var joined = false
+        for x in ai..args.length {
+            if args[x].name is null {
+                joined = true
+            }
+        }
+        if args[ai].name is not null && tail.length > 0 && !joined && !given[c.locals[rest].ordinal] {
+            result[c.locals[rest].ordinal] = t20BindRestTail(
+                ref b,
+                through: ref c,
+                for: in args,
+                at: span,
+                by: rest,
+                from: tail,
+                to: syntax,
+            )
+            given[c.locals[rest].ordinal] = true
+        }
         if args[ai].name is null && rest != -1 && positional >= c.locals[rest].ordinal {
             tail.append(ai)
             continue
@@ -1461,8 +1840,8 @@ List<BExpr> t21BindArgumentList(
                     fixSpan: TextSpan { start: argSpan.start, length: 0 },
                     fixReplacement: $"{pname}: ",
                 )
-            } else if fn != -1 && c.functions[fn].builtin == .ioRun && c.locals[p].ordinal >= 2 {
-                // `Io.run`'s options after `args` are named only (015 S6).
+            } else if fn != -1 && (c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2 {
+                // `Io.run`'s and `Io.start`'s options after `args` are named only (015 S6).
                 report(
                     ref b,
                     through: ref c,
@@ -1486,9 +1865,21 @@ List<BExpr> t21BindArgumentList(
                 by: (label(ref c, for: p), "", "", "", ""),
             )
             let _ = b.prebound.remove(argSpan.start)
+            let _ = b.preboundArgs.remove(argSpan.start)
             continue
         }
-        result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
+        // `t20Instantiate` bound it already, in source order.
+        if (b.preboundArgs.tryGet(at: argSpan.start) is { } early) {
+            let _ = b.preboundArgs.remove(argSpan.start)
+            result[o] = early
+            given[o] = true
+            continue
+        }
+        if fn != -1 && c.functions[fn].builtin == .ioEvented {
+            result[o] = t218BindWorkerSize(ref b, through: ref c, for: args[ai], as: name)
+        } else {
+            result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
+        }
         given[o] = true
     }
     if rest != -1 && !given[c.locals[rest].ordinal] {
@@ -1530,7 +1921,11 @@ List<BExpr> t21BindArgumentList(
             )
             continue
         }
-        if fn != -1 && c.functions[fn].builtin == .ioRun && c.locals[p].ordinal >= 2 {
+        // Spec 027 P9 (T218): an `Io.Evented` size not given is the manifest's, else `.perCore` (64 for `blocking:`),
+        // which the lowering supplies.
+        if fn != -1
+                && (((c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2)
+                || c.functions[fn].builtin == .ioEvented) {
             result[i] = recordSyntaxNode(
                 ref c,
                 for: addDefault(ref c, from: BDefault { span: span, type: c.locals[p].type }),
@@ -1656,7 +2051,11 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
         )
     }
     if wanted is .refKeyword or .outKeyword {
-        let early = b.prebound.tryGet(at: arg.span.start)
+        var early = b.prebound.tryGet(at: arg.span.start)
+        if early is not null && preboundStale(in b, at: arg.span.start) {
+            let _ = b.prebound.remove(arg.span.start)
+            early = null
+        }
         var place: BExpr = -1
         if early is not null {
             let _ = b.prebound.remove(arg.span.start)
@@ -1665,6 +2064,30 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             place = bindExpr(ref b, through: ref c, for: in arg.value, to: ptype)
         }
         return place if isError(exprType(in c, for: place))
+        // A narrowed path goes as its declared type when the parameter's is that, or to `out`; either way the narrowing ends
+        // (spec §7.2).
+        if boundKind(place) == .conversion && c.bConversions[boundIndex(place)].kind == .narrow {
+            let operand = c.bConversions[boundIndex(place)].operand
+            if wanted == .outKeyword || exprType(in c, for: operand) == ptype {
+                dropNarrowedRead(ref b, for: place)
+                place = operand
+            }
+        }
+        endNarrowing(
+            ref b,
+            through: ref c,
+            for: place,
+            at: arg.span,
+            by: wanted == .refKeyword ? "passed as `ref` here" : "passed as `out` here",
+        )
+        markEmptied(ref c, for: place)
+        // The callee can write through a writable `dyn ref`, so any path borrowed as one may change (spec §7.2).
+        let borrowed = exprType(in c, for: place)
+        if kindOf(borrowed) == .dynRef && !c.dynRefTypes[typeIndex(borrowed)].readOnly {
+            endDynRefOwners(ref b, at: arg.span, as: "passed on as a writable `dyn ref` here")
+        } else if kindOf(borrowed) == .function {
+            endDynRefOwners(ref b, at: arg.span, as: "passed on as a function that may write through a `dyn ref` here")
+        }
         // A local whose state is known is passed as its declared type. A `ref` callee keeps the state (revision 0010); an `out`
         // callee supplies a new value, so its state is no longer known.
         if boundKind(place) == .local && knownState(ref b, for: c.bLocals[boundIndex(place)].local) != -1 {
@@ -1692,6 +2115,23 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
                 at: valueSpan,
                 by: (typeDisplay(ref c, by: placeType), typeDisplay(ref c, by: ptype), "", "", ""),
                 help: "give a `ref` or `out` argument exactly the parameter's type",
+            )
+            return recordSyntax(
+                ref c,
+                for: addErrorExpr(ref c, from: BErrorExpr { span: valueSpan }),
+                from: in arg.value,
+            )
+        }
+        // Spec §18 (Q1341): a `@cLayout` pointer field is C's bare pointer, not the Bayān value, so it has no place to lend.
+        if boundKind(place) == .field && isCLayoutPointerField(in c, for: c.bFields[boundIndex(place)].field) {
+            let keyword = wanted == .refKeyword ? "ref" : "out"
+            report(
+                ref b,
+                through: ref c,
+                for: .cLayoutPointerByRef,
+                at: valueSpan,
+                by: (c.fields[c.bFields[boundIndex(place)].field].name, keyword, "", "", ""),
+                help: $"pass a local as `{keyword}` and assign the field from it after the call",
             )
             return recordSyntax(
                 ref c,
@@ -1733,6 +2173,70 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
     return t20BindArgumentValue(ref b, through: ref c, for: arg, as: ptype, by: callee)
 }
 
+/// Whether an argument bound early, for inference, read a narrowing that an argument before it in source order has
+/// since ended (spec §7.2): it is bound again in its place, as a read of the `T?`.
+bool preboundStale(in Binder b, at i64 start) {
+    return false if !b.preboundReads.contains(start)
+    let range = b.preboundReads[start]
+    for k in range.item1..range.item2 {
+        let at = b.narrowedReads[k].item2
+        if at >= 0 && at < b.nonNullPaths.length && b.nonNullPaths[at].ended && b.nonNullPaths[at].end.start < start {
+            return true
+        }
+    }
+    return false
+}
+
+/// Spec 027 P9 (T218): a size of `Io.Evented` is an `i64` or a `WorkerCount`, one parameter checked as either rather
+/// than two overloads. `.perCore` binds against `WorkerCount`; any other value binds alone, stays a `WorkerCount` if it
+/// is one, and is converted to `i64` otherwise, so another type is `.typeMismatch` against `i64`.
+BExpr t218BindWorkerSize(ref Binder b, through ref Ctx c, for parser.Argument arg, as string callee) {
+    let workerCount = t9Type(ref c, for: "WorkerCount")
+    switch arg.value {
+        case .targetMemberExpr(let _):
+            return t20BindArgumentValue(ref b, through: ref c, for: arg, as: workerCount, by: callee)
+        default: break
+    }
+    let value = t20BindArgumentValue(ref b, through: ref c, for: arg, as: -1, by: callee)
+    let type = exprType(in c, for: value)
+    return value if type == workerCount || isError(type)
+    return convert(ref b, through: ref c, for: value, to: prim(.i64), at: parser.exprSpan(in arg.value), argument: true)
+}
+
+/// Spec §18.1 rules 1 and 4 at a call of extern function `fn`: a function-typed argument is a named function, or a lambda
+/// that captures nothing. A capture is BYN2889; any other value is BYN2888. A `fails` function does not convert (BYN2202).
+void checkExternCallbackArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
+    let ps = copyIds(in c.functions[fn].parameters)
+    for k in 0..args.length {
+        continue if k >= ps.length || kindOf(c.locals[ps[k]].type) != .function
+        let arg = args[k]
+        let span = nodeSpan(in c, for: arg)
+        let site = $"an argument of `{c.functions[fn].name}`"
+        let kind = boundKind(arg)
+        if kind == .lambda && c.bLambdas[boundIndex(arg)].captures.length > 0 {
+            let captured = c.bLambdas[boundIndex(arg)].captures[0]
+            let name = c.bLocals[boundIndex(captured)].local
+            report(
+                ref b,
+                through: ref c,
+                for: .externCallbackCaptures,
+                at: span,
+                by: (c.locals[name].name, "", "", "", ""),
+                help: "move the state into a handler object and `reserve` it",
+            )
+        } else if kind != .lambda && kind != .functionRef && kind != .errorExpr {
+            report(
+                ref b,
+                through: ref c,
+                for: .externCallbackType,
+                at: span,
+                by: (typeDisplay(ref c, by: c.locals[ps[k]].type), site, "the argument is not a named function or a lambda", "", ""),
+                help: "pass a named function or a lambda that captures nothing (spec §18.1)",
+            )
+        }
+    }
+}
+
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.
 BExpr t20BindArgumentValue(
     ref Binder b,
@@ -1742,7 +2246,11 @@ BExpr t20BindArgumentValue(
     by string? callee = null
 ) {
     let valueSpan = parser.exprSpan(in arg.value)
-    let early = b.prebound.tryGet(at: arg.span.start)
+    var early = b.prebound.tryGet(at: arg.span.start)
+    if early is not null && preboundStale(in b, at: arg.span.start) {
+        let _ = b.prebound.remove(arg.span.start)
+        early = null
+    }
     var value: BExpr = -1
     if early is not null {
         let _ = b.prebound.remove(arg.span.start)
@@ -1805,6 +2313,7 @@ BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan 
     var ps = List<TextSpan>()
     ps.append(it)
     let noBlock: parser.BlockStmt? = null
+    let plain = List<parser.ParamModifier>()
     let lambda = recordSyntaxNode(
         ref c,
         for: bindLambda(
@@ -1815,6 +2324,7 @@ BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan 
             from: in e,
             by: in noBlock,
             to: type,
+            as: in plain,
         ),
         at: syntaxNode(ref c, from: in e),
     )

@@ -1,0 +1,6 @@
+// Spec 030 R7: no value has type `never`, so a generator cannot hold one as its item.
+Seq<never> endless() {
+    yield panic("stop")
+}
+
+let g = endless()

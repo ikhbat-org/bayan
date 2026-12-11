@@ -1,0 +1,14 @@
+void clear(ref string? guest) {
+    guest = "Fatima"
+}
+
+void main() {
+    var guests: List<string>? = ["Aisha"]
+    return if guests is null
+    print($"{(guests ?? []).length}")
+    let _ = guests.take()
+    var guest: string? = "Aisha"
+    return if guest is null
+    print(guest ?? "nobody")
+    clear(ref guest)
+}

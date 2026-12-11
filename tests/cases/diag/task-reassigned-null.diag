@@ -1,0 +1,6 @@
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `stillHeld` returns
+
+  16 │         return t
+     │                ^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it

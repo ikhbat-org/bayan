@@ -1,0 +1,227 @@
+// Law=L063: Sibling borrows are exclusive
+// Spec 027 R2: while a child holds `ref` to a parent local, neither the parent nor a sibling may use it (BYN3220,
+// BYN3004 for a sibling write, BYN3006 for a move), and while a child holds a read-only borrow neither may mutate it
+// (BYN3004), until the child's task is joined or the scope ends. One function per row; each reports at the use.
+struct Counter {
+    i64 total = 0
+
+    void add(ref this, i64 amount) {
+        total += amount
+    }
+
+    i64 read() {
+        return total
+    }
+}
+
+void bump(ref i64 n) {
+    n += 1
+}
+
+void peek(i64 n) {}
+
+i64 value(i64 n) {
+    return n
+}
+
+void show(List<i64> items) {}
+
+void appendOne(ref List<i64> items) {
+    items.append(1)
+}
+
+void take(move List<i64> items) {}
+
+// ── a child holds `ref`: the parent may not use the local ──
+
+void r01ParentReads() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        print($"{n}")
+    }
+}
+
+void r02ParentAssigns() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        n = 1
+    }
+}
+
+void r03ParentCompoundAssigns() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        n += 1
+    }
+}
+
+void r04ParentPassesByRef() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        bump(ref n)
+    }
+}
+
+void r05ParentPassesByValue() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        let m = value(n)
+    }
+}
+
+void r06ParentMoves() {
+    var items = List<i64>()
+    scope {
+        spawn appendOne(ref items)
+        take(move items)
+    }
+}
+
+void r07ParentReadsReceiver() {
+    var counter = Counter {}
+    scope {
+        spawn counter.add(1)
+        print($"{counter.total}")
+    }
+}
+
+void r08ParentReadsInInnerScope() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        scope {
+            print($"{n}")
+        }
+    }
+}
+
+void r09ParentReadsAfterSkippableJoin(bool b) {
+    var n: i64 = 0
+    scope {
+        let t = spawn bump(ref n)
+        if b {
+            t.join()
+        }
+        print($"{n}")
+    }
+}
+
+// ── a child holds `ref`: a sibling may not use the local ──
+
+void r10SiblingReads() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        spawn peek(n)
+    }
+}
+
+void r11SiblingWrites() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        spawn bump(ref n)
+    }
+}
+
+void r12SiblingReadsReceiver() {
+    var counter = Counter {}
+    scope {
+        spawn counter.add(1)
+        spawn counter.read()
+    }
+}
+
+void r13SiblingOfEarlierIteration() {
+    var n: i64 = 0
+    scope {
+        for i in 0..3 {
+            spawn bump(ref n)
+        }
+    }
+}
+
+void r14SiblingInInnerScope() {
+    var n: i64 = 0
+    scope {
+        spawn bump(ref n)
+        scope {
+            spawn peek(n)
+        }
+    }
+}
+
+// ── a child holds a read-only borrow: neither the parent nor a sibling may mutate the local ──
+
+void r15ParentAssignsWhileRead() {
+    var n: i64 = 0
+    scope {
+        spawn peek(n)
+        n = 1
+    }
+}
+
+void r16ParentCompoundAssignsWhileRead() {
+    var n: i64 = 0
+    scope {
+        spawn peek(n)
+        n += 1
+    }
+}
+
+void r17ParentPassesByRefWhileRead() {
+    var n: i64 = 0
+    scope {
+        spawn peek(n)
+        bump(ref n)
+    }
+}
+
+void r18ParentMutatesWhileRead() {
+    var items = List<i64>()
+    scope {
+        spawn show(items)
+        items.append(1)
+    }
+}
+
+void r19ParentMovesWhileRead() {
+    let items = List<i64>()
+    scope {
+        spawn show(items)
+        take(move items)
+    }
+}
+
+void r20SiblingWritesWhileRead() {
+    var n: i64 = 0
+    scope {
+        spawn peek(n)
+        spawn bump(ref n)
+    }
+}
+
+void r21SiblingMutatesWhileRead() {
+    var items = List<i64>()
+    scope {
+        spawn show(items)
+        spawn appendOne(ref items)
+    }
+}
+
+void r22SiblingRefThisWhileRead() {
+    var counter = Counter {}
+    scope {
+        spawn counter.read()
+        spawn counter.add(1)
+    }
+}
+
+void main() {
+    r01ParentReads()
+}

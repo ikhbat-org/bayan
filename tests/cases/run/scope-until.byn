@@ -1,0 +1,27 @@
+// Spec 027 R5 (T72): `scope(until: t)`, `t` 50 ms after an `Uptime` reading, around a child that sleeps 1 s fails with
+// `DeadlineError.exceeded` no earlier than 50 ms and before 500 ms, and the child's `defer` ran.
+import std.time
+
+void sleeper() {
+    defer { print("child: defer") }
+    Fiber.sleep(for: 1000ms)
+    print("child: not reached")
+}
+
+void run(Uptime deadline) fails DeadlineError {
+    scope(until: deadline) {
+        spawn sleeper()
+        Fiber.sleep(for: 1000ms)
+        print("run: body not reached")
+    }
+    print("run: not reached")
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run(start + 50ms) catch switch {
+        .exceeded => print("main: deadline exceeded"),
+    }
+    let elapsed = Uptime.now() - start
+    print($"main: at least 50 ms {elapsed >= 50ms}, under 500 ms {elapsed < 500ms}")
+}

@@ -1,0 +1,14 @@
+struct Box {
+    List<i64> items
+}
+i64 swap(ref Owned<Box> b) {
+    b = Owned(Box { items: [7] })
+    return 0
+}
+void f(List<i64> a, by i64 n) {
+    print($"{a[0]}")
+}
+void main() {
+    var o = Owned(Box { items: [1] })
+    f(o.items, by: swap(ref o))
+}

@@ -1,0 +1,4 @@
+# Session workspaces hold bin/, dist/ and tmp/ directories on purpose (nested-bin-dist-tmp-indexed); the root .gitignore drops them.
+!bin/
+!dist/
+!tmp/

@@ -17,8 +17,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -34,17 +35,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -103,13 +108,13 @@ int64_t byn_main__shift(int64_t p_x, int64_t p_d) {
 #line 10 "overloads.byn"
     return (byn_mutant_is(1) ? byn_sub_i64(p_x, p_d, byn_file_0, 10) : byn_add_i64(p_x, p_d, byn_file_0, 10));
 }
-#line 107 "main.c"
+#line 112 "main.c"
 
 int64_t byn_main__shift__o1(int64_t p_x, int64_t p_a, int64_t p_b) {
 #line 11 "overloads.byn"
     return (byn_mutant_is(2) ? byn_sub_i64((byn_mutant_is(3) ? byn_add_i64(p_x, p_a, byn_file_0, 11) : byn_sub_i64(p_x, p_a, byn_file_0, 11)), p_b, byn_file_0, 11) : byn_add_i64((byn_mutant_is(3) ? byn_add_i64(p_x, p_a, byn_file_0, 11) : byn_sub_i64(p_x, p_a, byn_file_0, 11)), p_b, byn_file_0, 11));
 }
-#line 113 "main.c"
+#line 118 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Pos l0_p = {0};
@@ -142,19 +147,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 146 "main.c"
+#line 151 "main.c"
 
 bynt_main__Pos byn_main__Pos__plus(bynt_main__Pos* self, int64_t p_d) {
 #line 6 "overloads.byn"
     return ((bynt_main__Pos){(byn_mutant_is(6) ? byn_sub_i64((*self).x, p_d, byn_file_0, 6) : byn_add_i64((*self).x, p_d, byn_file_0, 6))});
 }
-#line 152 "main.c"
+#line 157 "main.c"
 
 bynt_main__Pos byn_main__Pos__plus__o1(bynt_main__Pos* self, int64_t p_a, int64_t p_b) {
 #line 7 "overloads.byn"
     return ((bynt_main__Pos){(byn_mutant_is(7) ? byn_sub_i64((byn_mutant_is(8) ? byn_add_i64((*self).x, p_a, byn_file_0, 7) : byn_sub_i64((*self).x, p_a, byn_file_0, 7)), p_b, byn_file_0, 7) : byn_add_i64((byn_mutant_is(8) ? byn_add_i64((*self).x, p_a, byn_file_0, 7) : byn_sub_i64((*self).x, p_a, byn_file_0, 7)), p_b, byn_file_0, 7))});
 }
-#line 158 "main.c"
+#line 163 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

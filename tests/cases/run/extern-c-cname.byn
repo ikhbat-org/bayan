@@ -1,0 +1,10 @@
+// os: unix
+// Spec §18: two signatures share the C symbol `labs` through `@cName`; `long` is 64 bits on every Unix target.
+extern c {
+    @cName("labs") c_long labsLong(c_long x)
+    @cName("labs") i64 labsI64(i64 x)
+}
+
+unsafe because "labs is a pure libc function" {
+    print($"{i64(labsLong(c_long(-42)))} {labsI64(-9000000000)}")
+}

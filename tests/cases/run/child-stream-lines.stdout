@@ -1,0 +1,14 @@
+first line: ready
+after the write: out ping
+after the close: done
+then: (null)
+exit 0
+taken twice: true
+stdout: out line 0
+stdout: out line 1
+stdout: out line 2
+stdout: end
+stderr: err line 0
+stderr: err line 1
+stderr: err line 2
+exit 0

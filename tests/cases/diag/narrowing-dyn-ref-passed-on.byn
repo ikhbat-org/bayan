@@ -1,0 +1,37 @@
+interface IClearable {
+    void clear(ref this)
+}
+
+struct Box : IClearable {
+    List<string>? guests
+
+    void clear(ref this) {
+        guests = null
+    }
+}
+
+void wipe(dyn ref IClearable c) {
+    c.clear()
+}
+
+void passed() {
+    var box = Box { guests: ["a"] }
+    let d: dyn ref IClearable = box
+    return if box.guests is null
+    wipe(d)
+    box.guests.append("b") // wipe cleared box.guests through d
+}
+
+void captured() {
+    var box = Box { guests: ["a"] }
+    let d: dyn ref IClearable = box
+    return if box.guests is null
+    let f: () -> void = () => d.clear()
+    f()
+    box.guests.append("b") // f cleared box.guests through d
+}
+
+void main() {
+    passed()
+    captured()
+}

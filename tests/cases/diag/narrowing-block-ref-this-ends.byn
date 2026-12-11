@@ -1,0 +1,16 @@
+struct Holder {
+    string? label
+
+    void clear(ref this) {
+        label = null
+    }
+}
+
+void main() {
+    var h = Holder { label: "l" }
+    return if h.label is null
+    {
+        h.clear()
+    }
+    print($"{h.label.length}")
+}

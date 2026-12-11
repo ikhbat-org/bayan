@@ -1,0 +1,61 @@
+// Spec 027 T122, R10, R11 (Needs decision 2 (c)): `child.read(to:)` reads whichever of stdout and stderr has bytes
+// into the caller's buffer and says which, so one reader of both full pipes does not deadlock: the child writes
+// 300,000 bytes to each at once, more than a pipe holds. `ChildReader.read(to:)` returns what a child sent while the
+// child stays open: one message, without waiting for the end; the child is then dropped (killed).
+void combined() {
+    let child = Io.start("sh", args: ["-c", "head -c 300000 /dev/zero >&2 & head -c 300000 /dev/zero; wait"]) catch {
+        print("start failed")
+        return
+    }
+    let buffer = Untrusted(stackalloc u8[4096])
+    var outBytes: i64 = 0
+    var errBytes: i64 = 0
+    while true {
+        let chunk = child.read(to: buffer) catch {
+            print("read failed")
+            return
+        }
+        if chunk is null { break }
+        switch chunk {
+            case (let from, let bytes):
+                let span: ReadOnlySpan<u8> = bytes.trustUnchecked() because "only the length is used"
+                let n = span.length
+                if from == .stdout {
+                    outBytes += n
+                } else {
+                    errBytes += n
+                }
+        }
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"stdout {outBytes} bytes, stderr {errBytes} bytes, exit {code}")
+}
+
+void message() {
+    let child = Io.start("sh", args: ["-c", "printf 'one message'; exec sleep 30"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let buffer = Untrusted(stackalloc u8[64])
+    let chunk = output.read(to: buffer) catch {
+        print("read failed")
+        return
+    }
+    if chunk is null {
+        print("null")
+        return
+    }
+    let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "the test's own child"
+    let text = Utf8.decode(bytes, invalid: .replace)
+    print($"while the child stays open: {text}")
+}
+
+void main() {
+    combined()
+    message()
+    print("the child was dropped")
+}

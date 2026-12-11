@@ -13,6 +13,12 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 export LC_ALL=C
 fail() { echo "FAIL $1"; exit 1; }
+# no-live-code-reuses-a-reserved-number, its facts half first: it needs no driver, so diagnostic-codes-dup.test.sh reaches it
+# before any other check can fail
+facts="${BAYAN_FACTS:-scripts/docs/data/csharp-facts.tsv}"
+reserved="$(awk -F'\t' '$1 == "round4" { print $2 }' "$facts")"
+[ -n "$reserved" ] || fail "no-live-code-reuses-a-reserved-number: no round4 rows in $facts"
+[ -z "$(sort <<<"$reserved" | uniq -d)" ] || fail "no-live-code-reuses-a-reserved-number: a reserved number twice"
 bayan="${BAYAN_EXE:-}"
 if [ -z "$bayan" ]; then
   bayan="$root/tmp/diagnostic-codes-bayan"
@@ -24,10 +30,15 @@ work="$root/tmp/diagnostic-codes"; rm -rf "$work"; mkdir -p "$work"
 # The C# skip lists (DiagnosticCodesTests.cs UncompilableExamples, StructuralExamples, AllowedExtras, CompleteFixBlocks); the reasons
 # are in the C# file.
 uncompilable="BYN0001 BYN0005 BYN0015 BYN0016 BYN1030 BYN1032 BYN1049 BYN2005 BYN2006 BYN2010 BYN2011 BYN1072 BYN1073 BYN1074 BYN1075
-  BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2015 BYN2026 BYN2033 BYN2035 BYN2113 BYN2116 BYN2224 BYN2307 BYN2322 BYN2707 BYN2762 BYN2787 BYN3100
-  BYN3101 BYN3102 BYN3103 BYN3104 BYN3201 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN6004"
+  BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2015 BYN2026 BYN2033 BYN2035 BYN2113 BYN2116 BYN2224 BYN2247 BYN2307 BYN2322 BYN2707 BYN2762 BYN2787 BYN3100
+  BYN3101 BYN3102 BYN3103 BYN3104 BYN3201 BYN3213 BYN3215 BYN3217 BYN3221 BYN4001 BYN4002 BYN4003 BYN6004 BYN6012 BYN6013
+  BYN2854 BYN2855 BYN2856 BYN2857 BYN2858 BYN2859 BYN2860 BYN2861 BYN2862 BYN2863 BYN2864 BYN2865 BYN2866 BYN2867 BYN2868 BYN2869 BYN2870 BYN2871 BYN2872"
+# Bayan only: BYN2854-BYN2872 (path dependencies, spec §19.2-19.3) need a package.byn and other directories, which a lone example file has not.
+# Bayan only: BYN2247 is retired (plan 028, `take` on a narrowed optional returns the payload), so its example no longer reports it.
+# Bayan only: BYN3221 (now NotSendable, BYN6017) and BYN6013 (027 T218-T219) are retired by phase 2 of the concurrency model.
 structural="BYN0001 BYN0005 BYN0015 BYN0016 BYN1072 BYN1073 BYN1074 BYN1075 BYN1076 BYN1077 BYN1078 BYN1079 BYN1080 BYN1085 BYN2005 BYN2010
-  BYN2015 BYN2033 BYN3100 BYN3101 BYN3102 BYN3103 BYN3104 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN6004"
+  BYN2015 BYN2033 BYN3100 BYN3101 BYN3102 BYN3103 BYN3104 BYN3213 BYN3215 BYN3217 BYN4001 BYN4002 BYN4003 BYN6004 BYN6012
+  BYN2854 BYN2855 BYN2856 BYN2857 BYN2858 BYN2859 BYN2860 BYN2861 BYN2862 BYN2863 BYN2864 BYN2865 BYN2866 BYN2867 BYN2868 BYN2869 BYN2870 BYN2871 BYN2872"
 extras="BYN1066/BYN1016 BYN5004/BYN5006 BYN5006/BYN5004"
 # Bayan only (BYN2745, Decision 2026-11-19): its doc example `G<i64> {}` also leaves the field `g` unset (BYN2109).
 extras="$extras BYN2745/BYN2109"
@@ -84,10 +95,6 @@ done
 [ -z "$missing" ] || fail "every-code-appears-in-a-golden-case: no golden case for$missing"
 
 # no-live-code-reuses-a-reserved-number
-facts="${BAYAN_FACTS:-scripts/docs/data/csharp-facts.tsv}"
-reserved="$(awk -F'\t' '$1 == "round4" { print $2 }' "$facts")"
-[ -n "$reserved" ] || fail "no-live-code-reuses-a-reserved-number: no round4 rows in $facts"
-[ -z "$(sort <<<"$reserved" | uniq -d)" ] || fail "no-live-code-reuses-a-reserved-number: a reserved number twice"
 reuse="$(comm -12 <(sort -u <<<"$reserved") <(sort -u <<<"$registered"))"
 [ -z "$reuse" ] || fail "no-live-code-reuses-a-reserved-number: $reuse"
 

@@ -37,7 +37,7 @@ No content changes in 1 and 2, so every file is a 100% rename and a `.byn` file 
 - Rewrite order, word-bounded: `src/runtime/` → `runtime/`, `tests/native/` → `runtime/tests/`, `tests/Bayan.Tests/Selfhost` → `src/tests/Selfhost`, `tests/Bayan.Tests` → `csharp/tests/Bayan.Tests`, `src/` → `csharp/`, then `selfhost/` → `src/`. The word `selfhost` without a slash (namespaces, class names, prose) stays.
 
 ## Clean slate (before the move)
-- Every branch with work not on dev was checked with `git cherry`: 59 of 75 add nothing; the one finished fix (`mutate-batch.sh` Windows glob) is merged (93cfe60e). Unfinished mutation work (`chore/worker-mut-perfn`, `*-mut-schemata-progress`), scratch, probe and "Not done" worker branches stay as they are.
+- Every branch with work not on dev was checked with `git cherry`: 59 of 75 add nothing; the one finished fix (`mutate-batch.sh` Windows glob) is merged (2a03286e). Unfinished mutation work (`chore/worker-mut-perfn`, `*-mut-schemata-progress`), scratch, probe and "Not done" worker branches stay as they are.
 - `scripts/cleanup/2026-11-15-clean-slate.sh` (written, not run): removes every worktree, puts the main checkout on dev, deletes the branches whose patches are all on dev (`--delete-branches`).
 
 ## Verification

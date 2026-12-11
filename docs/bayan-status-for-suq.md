@@ -129,7 +129,7 @@ Evidence: `CliTests.cs`, `ScaffoldTests.cs`, `OutputTests.cs`, `tests/cases/styl
 | `@` attributes, `because` | Not started | `[ExitCode(2)]`, `[Cases(…)]` (`parse/attributes`, `diag/unknown-attribute`); `@` is an error |
 | `//` only | Not started | `/* */` still accepted |
 | `///` doc comments | Implemented (as error/variant summaries) | `run/errors-catch` (`$"{e}"` prints the summary) |
-| Doctests | Not started | — |
+| Doctests | Implemented (spec §20, Q1368): `bayan test` runs bare and `bayan` fences of `///` comments, checks `assert` and own-line `// prints:` | `cli/DoctestTests` |
 | Booleans: both spellings, `style.booleans` | Not started | `&&`, `||`, `!` only; `and`/`or`/`not` are pattern combinators (`run/switch`) |
 | Postfix `if`/`unless` | Implemented | `return 0 if n == 0;` (`run/postfix-modifiers`, `parse/postfix`) |
 | Block `unless` | Implemented; `else` after `unless` is rejected (BYN1006, `diag/unless-else`), `unless (!x)` rejected (`diag/unless-negated`) | `unless ready { … }` |

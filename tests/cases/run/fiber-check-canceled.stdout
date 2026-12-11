@@ -1,0 +1,7 @@
+main: canceled false
+stopper: fails
+child: canceled true
+crunch: summed 499500, canceled true
+crunch: defer canceling
+child: defer
+scope failed

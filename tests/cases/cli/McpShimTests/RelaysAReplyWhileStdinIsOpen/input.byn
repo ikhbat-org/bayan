@@ -1,0 +1,88 @@
+// `bayan mcp` relays a server's reply while the client's stdin to it is still open (plan 021 T4, Q1328 (d) and (f)), and passes
+// the server's exit code through. The program is both ends: run with its own path it is the client, which builds itself as
+// `server` beside that path (`bayan run` holds a program's output until it exits, so it cannot be the server) and starts
+// `$BAYAN_EXE mcp serve` with BAYAN_MCP set to `server`.
+// The client writes one line and reads the reply with the shim's stdin open, waiting at most 20 s: a shim that holds the reply
+// in its stdout buffer until its input ends prints `(no reply)` there. Then it writes `quit`, which ends the server, and with
+// the shim's stdin still open reads the end of its output and its exit code, each within 20 s: a shim whose stdin feed is not
+// stopped when the server exits prints `(no end)` or `no exit`.
+
+i32 main(ReadOnlySpan<string> args) {
+    return serve() if args.length > 0 && args[0] == "serve"
+    let exe = Env.get("BAYAN_EXE") ?? ""
+    let self = args.length > 0 ? args[0] : ""
+    let server = Path.combine(Path.directoryName(self) ?? ".", Target.os == "windows" ? "server.exe" : "server")
+    let built = Io.run(exe, args: ["build", self, "-o", server]) catch {
+        print("client: build failed to start")
+        return 1
+    }
+    if built.exitCode != 0 {
+        print($"client: build exited {built.exitCode}")
+        return 1
+    }
+    var child = Io.start(exe, args: ["mcp", "serve"], env: ["BAYAN_MCP": server]) catch {
+        print("client: start failed")
+        return 1
+    }
+    let input = child.takeStdin() ?? return 1
+    var output = child.takeStdout() ?? return 1
+    input.write("ping 1\n".bytes) catch {
+        print("client: write failed")
+        return 1
+    }
+    let reply = firstLine(ref output) catch "(no reply)"
+    print($"client: {reply}, stdin open")
+    input.write("ping 2\nquit\n".bytes) catch {
+        print("client: write failed")
+        return 1
+    }
+    print($"client: {line(ref output)}")
+    // the server has exited and the shim's stdin is still open: the shim's stdin feed must stop for it to exit
+    print($"client: {firstLine(ref output) catch "(no end)"}, stdin open")
+    let code = exitOf(ref child) catch {
+        print("client: no exit")
+        return 1
+    }
+    print($"client: exit {code}, stdin open")
+    input.close()
+    return 0
+}
+
+// `line`, failing when it has not come within 20 s.
+string firstLine(ref ChildReader r) fails DeadlineError {
+    scope(timeout: 20s) {
+        return line(ref r)
+    }
+}
+
+// The exit code of `c`, failing when it has not exited within 20 s.
+i32 exitOf(ref Child c) fails DeadlineError, IoError {
+    scope(timeout: 20s) {
+        return try c.wait()
+    }
+}
+
+string line(ref ChildReader r) {
+    let got = r.readLine(max: 1024) catch {
+        return "(read failed)"
+    }
+    if got is null { return "(end)" }
+    let s: string = got.trustUnchecked() because "the test's own child"
+    return s
+}
+
+// Answers `ping N` with `pong N`; the next stdin read writes the reply out of stdout's buffer. Exits 7 on `quit`, 1 at the end
+// of input.
+i32 serve() {
+    while true {
+        let request = Io.stdin.readLine(max: 1024) catch {
+            return 1
+        }
+        if request is null {
+            return 1
+        }
+        let s: string = request.trustUnchecked() because "the test's own input"
+        return 7 if s == "quit"
+        print($"pong {s[5..s.length]}")
+    }
+}

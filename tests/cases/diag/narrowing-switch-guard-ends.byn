@@ -1,0 +1,14 @@
+bool clear(ref List<string>? xs) {
+    xs = null
+    return false
+}
+void f(i64 k) {
+    var xs: List<string>? = ["Aisha"]
+    if xs is not null {
+        switch k {
+            case 1 when clear(ref xs): return
+        }
+        xs.append("Bilal") // clear() returned false and left xs null
+    }
+}
+void main() { f(1) }

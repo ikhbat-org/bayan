@@ -1,0 +1,28 @@
+error BYN2006: `count` is declared twice
+
+  6 │     static i64 count() => 1
+    │                ^^^^^ every enum has it
+    │
+  help: rename it
+
+error BYN2006: `circle` is declared twice
+
+  7 │     static i64 circle() => 2
+    │                ^^^^^^ already declared on line 3
+
+error BYN2006: `sides` is declared twice
+
+  9 │     static i64 sides() => 3
+    │                ^^^^^ already declared on line 8
+
+error BYN2005: `hidden` is not visible here
+
+  16 │     print($"{Shape.hidden} {Shape.sidez} {Shape.inside()}")
+     │                    ^^^^^^ `private` to `Shape`
+
+error BYN2720: `sidez` is not a member of `Shape`
+
+  16 │     print($"{Shape.hidden} {Shape.sidez} {Shape.inside()}")
+     │                                   ^^^^^
+     │
+  help: did you mean `sides`?

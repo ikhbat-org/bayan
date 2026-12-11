@@ -1,0 +1,54 @@
+// Spec 027 R3, §9.4 rule 8: a `Task<T>` cannot escape its `scope` inside a tuple, struct, conditional, outer list,
+// outer aggregate, or field of a moved local.
+i32 work(i32 n) => n
+
+struct Box {
+    Task<i32>? t = null
+}
+
+(Task<i32>, i32) returnTuple() {
+    scope {
+        return (spawn work(1), 0)
+    }
+}
+
+Box returnStruct() {
+    scope {
+        return Box { t: spawn work(1) }
+    }
+}
+
+Task<i32> returnConditional(bool b) {
+    scope {
+        return b ? spawn work(1) : spawn work(2)
+    }
+}
+
+void appendOuter() {
+    var outerList = List<Task<i32>>()
+    scope {
+        outerList.append(spawn work(1))
+    }
+}
+
+void storeTuple() {
+    var outer: (Task<i32>, i32)? = null
+    scope {
+        outer = (spawn work(1), 0)
+    }
+}
+
+void storeMovedBox() {
+    var outer: Box? = null
+    scope {
+        var localBox = Box {}
+        localBox.t = spawn work(1)
+        outer = move localBox
+    }
+}
+
+void main() {
+    appendOuter()
+    storeTuple()
+    storeMovedBox()
+}

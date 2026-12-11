@@ -1,0 +1,21 @@
+struct Iter : IEnumerator {
+    type Item = i64
+    List<string>? items
+    i64 left
+    bool moveNext(ref this) {
+        return false if left == 0
+        left -= 1
+        items = null
+        return true
+    }
+    i64 current => left
+}
+void main() {
+    var it = Iter { items: ["a"], left: 1 }
+    if it.items is not null {
+        for _ in it {
+            it.items.append("b")
+            print($"{it.items.length}")
+        }
+    }
+}

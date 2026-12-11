@@ -1,0 +1,12 @@
+// Neon #6: `a` holds `b()`, `b` holds `a()`.
+Seq<i32> a() {
+    let x = b()
+    yield 1
+}
+
+Seq<i32> b() {
+    let y = a()
+    yield 2
+}
+
+let n = 1

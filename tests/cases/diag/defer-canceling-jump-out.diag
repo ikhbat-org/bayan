@@ -1,0 +1,9 @@
+error BYN2610: `return` cannot leave a `defer`, `defer failing` or `defer canceling` body
+
+  4 │         return
+    │         ^^^^^^
+
+error BYN2610: `break` cannot leave a `defer`, `defer failing` or `defer canceling` body
+
+  11 │             break
+     │             ^

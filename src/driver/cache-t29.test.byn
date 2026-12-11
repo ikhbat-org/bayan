@@ -79,7 +79,8 @@ test "driver t29: t9Intact and t9DirectoryExists on entries that cannot be read"
     let locked = Path.combine(dir, "locked")
     t29CacheRun("mkdir", by: [locked])
     t29CacheRun("chmod", by: ["000", locked])
-    assert t9DirectoryExists(locked) && t9DirectoryExists(Path.combine(locked, "inner"))
+    // `Directory.Exists`: the 000 directory exists; a path under it, which cannot be searched, does not (todo 017 T9 LOW row 9)
+    assert t9DirectoryExists(locked) && !t9DirectoryExists(Path.combine(locked, "inner"))
     t29CacheRun("chmod", by: ["755", locked])
     deleteWorkDir(dir)
 }
@@ -564,4 +565,13 @@ test "driver t29: t9CompileIn drops a directory the compiler left beside the pro
     assert !t9DirectoryExists(Path.combine(entry, "a.out.dSYM")) && !t9DirectoryExists(Path.combine(work, "a.out.dSYM"))
     deleteWorkDir(entry)
     deleteWorkDir(work)
+}
+
+test "driver t29: t9Key of a baseline and a native build differ even when the flags are the same (Q1322)" {
+    let cc = boundList(["/usr/bin/cc"])
+    let flags = ccFlags("safe", for: null, by: in cc)
+    let baseline = t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "int main(void) { return 0; }")
+    let native = t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "int main(void) { return 0; }", cpu: "native")
+    assert baseline != native
+    t29Same(t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "", cpu: "baseline"), as: t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: ""))
 }

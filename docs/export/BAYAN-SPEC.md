@@ -1,8 +1,8 @@
-Commit 821afa40, 2026-11-09. Snapshot of `docs/bayan-spec.md` with revisions 0001-0019 applied in place; changed rules are tagged (rev NNNN).
+Commit f2d6998b, 2026-11-09. Snapshot of `docs/bayan-spec.md` with revisions 0001-0019 applied in place; changed rules are tagged (rev NNNN).
 
 # Bayān — Language Specification (draft 0.1) (rev 0016)
 
-Snapshot: 2026-11-09 (821afa40); not maintained. Current text: docs/bayan-spec.md
+Snapshot: 2026-11-09 (f2d6998b); not maintained. Current text: docs/bayan-spec.md
 
 > **Status:** design complete enough to build v0.1. This document is normative unless a section says otherwise.
 > **Source files:** `.byn` · **CLI:** `bayan` · **Manifest:** `package.byn` · **Build script:** `build.byn`

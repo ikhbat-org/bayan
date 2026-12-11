@@ -64,6 +64,7 @@ string t29s1Options(List<string> args, bool allowSpans) uses alloc, console, fs 
     return $"{o.path} {o.json} {o.all} {o.spans}"
 }
 
+@serial because "tmp/t29s1-cli, which every cli t29 block rewrites"
 test "cli t29: option parsing" {
     t29s1Fixtures()
     let ok = "tmp/t29s1-cli/dir/a.byn"
@@ -96,6 +97,7 @@ test "cli t29: option parsing" {
     assert !t26IsScript("tmp/t29s1-cli/hash.txt")
 }
 
+@serial because "tmp/t29s1-cli, which every cli t29 block rewrites"
 test "cli t29: compiles outside and inside projects" {
     t29s1Fixtures()
     let symbols = t26Symbols(ascii: true)
@@ -143,6 +145,7 @@ test "cli t29: compiles outside and inside projects" {
     assert codes.finish() == "BYN2202 BYN3102 BYN3103 BYN2202 "
 }
 
+@serial because "tmp/t29s1-cli, which every cli t29 block rewrites"
 test "cli t29: style lints in JSON, past the cap and from a lint root" {
     t29s1Fixtures()
     let symbols = t26Symbols(ascii: true)
@@ -167,6 +170,7 @@ test "cli t29: style lints in JSON, past the cap and from a lint root" {
     assert none.length == 21
 }
 
+@serial because "tmp/t29s1-cli, which every cli t29 block rewrites"
 test "cli t29: types, check and the failure footer" {
     t29s1Fixtures()
     let symbols = t26Symbols(ascii: true)
@@ -191,6 +195,7 @@ test "cli t29: types, check and the failure footer" {
     assert t26Seconds(1234000000) == "1.23s"
 }
 
+@serial because "tmp/t29s1-cli, which every cli t29 block rewrites"
 test "cli t29: the span check skips fileless diagnostics" {
     t29s1Fixtures()
     let symbols = t26Symbols(ascii: true)

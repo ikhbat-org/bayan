@@ -1,0 +1,6 @@
+error BYN6016: `Seq<i32> (from loud)` conforms to `IEnumerator` only when its generator is pure
+
+  17 │     let _ = drain(ref g)
+     │             ^^^^^^^^^^^^ the generic code needs this of its type arguments
+     │
+  help: step `loud` with `for` where it is made, or remove its `uses` clause if it needs none

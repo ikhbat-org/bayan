@@ -1,0 +1,47 @@
+// Storing a field that is a `T` in a narrowed path inside a loop keeps the narrowing (spec §7.2).
+struct Plate {
+    i64 dates
+}
+
+struct Table {
+    Plate plate
+    string host
+}
+
+void fromLocal() {
+    var x: i64? = 1
+    var n = 0
+    let p = Plate { dates: 3 }
+    let t = Table { plate: Plate { dates: 7 }, host: "Aisha" }
+    if x is not null {
+        while n < 2 {
+            print($"{x + 1}")
+            x = p.dates
+            n += 1
+        }
+        while n < 4 {
+            print($"{x + 2}")
+            x = t.plate.dates
+            n += 1
+        }
+        print($"{x}")
+    }
+}
+
+void fromParameter(ref Table t) {
+    var s: string? = "Bilal"
+    var n = 0
+    if s is not null {
+        while n < 2 {
+            print(s)
+            s = t.host
+            n += 1
+        }
+    }
+}
+
+void main() {
+    fromLocal()
+    var t = Table { plate: Plate { dates: 1 }, host: "Khadija" }
+    fromParameter(ref t)
+}

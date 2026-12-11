@@ -95,6 +95,8 @@ public enum BoundKind {
     methodGroup
     variantGroup
     builtinGroup
+    /// Spec 030 R3, after the C# records so their ordinals stay.
+    yieldStmt
 }
 
 /// C# `BuiltinMember`, in C# order.
@@ -205,6 +207,25 @@ public enum BuiltinMember {
     unitFloor
     unitCeiling
     unitRounded
+    cancelSourceIsCanceled
+    childChunkFrom
+    childChunkBytes
+    /// `span.pointer` (spec §18, inside `unsafe` only): the address of the first element, as `T*`.
+    spanPointer
+    // Spec 027 P12, P14 (Needs decision 5 (a)): a guard's `value`, a `ref` to its `T`; P16: an `Arc<T>`'s read-only
+    // `value`.
+    guardValue
+    arcValue
+    /// `d.rounded(digits: n)`, `d.floor()`, `d.ceiling()` on a `dec` (spec §3.1, revision 0024).
+    decimalRounded
+    decimalFloor
+    decimalCeiling
+    /// `dec.tryParse(text)`, `dec.fromF64(x, digits: n)`, `dec.tryFromF64(x, digits: n)`: the receiver is the text or `x`.
+    decimalTryParse
+    decimalFromF64
+    decimalTryFromF64
+    /// `I.tryFrom(d)` of a `dec`, made when `T.tryFrom` is lowered.
+    decimalTryInt
 }
 
 /// C# `ConversionKind`, in C# order.
@@ -225,8 +246,14 @@ public enum ConversionKind {
     narrow
     toFunction
     toDynRef
+    /// Callbacks task 2: `Owned<S>` to `Owned<dyn I>`, `S : I`; the box is kept, the vtable added.
+    toOwnedDyn
     /// A coarser unit to a finer one of its family (spec 028 R7, D-U4).
     toFinerUnit
+    /// `bitcast<T>(x)` (spec §18, 023 T4.4): the same bytes read as `T`, which has `x`'s size.
+    bitcast
+    /// `I.saturatingFrom(x)`: a float to integer `I`, clamped to `I`'s bounds, `nan` to `0` (revision 0028 item 6).
+    saturatingCast
 }
 
 /// C# `IterationKind`.
@@ -244,6 +271,10 @@ public enum ConstantKind {
     flag
     text
     rune
+    /// A `c"…"` literal: emitted as a C string, never as a `byn_str`.
+    cText
+    /// A `dec` literal (spec §3.1): `integer` is the coefficient, `flag` the sign, `rune` the scale. Never folded.
+    decimal
 }
 
 /// C# `ConstantValue`: only the field named by `kind` is meaningful.
@@ -263,8 +294,20 @@ string constantText(in Constant k) {
         case .real: return realText(k.real)
         case .flag: return k.flag ? "true" : "false"
         case .text: return $"\"{k.text}\""
+        case .cText: return $"c\"{k.text}\""
+        case .decimal: return $"{decimalText(k)}dec"
         case .rune: return $"{rune(k.rune)}"
     }
+}
+
+/// A `dec` constant's digits, `.` before its scale's fractional digits (`1.50`, `-0.025`).
+public string decimalText(Constant k) uses alloc {
+    let digits = bigText(k.integer)
+    let scale = i64(k.rune)
+    let padded = digits.length > scale ? digits : $"{"0".repeated(scale + 1 - digits.length)}{digits}"
+    let whole = padded[0..padded.length - scale]
+    let sign = k.flag ? "-" : ""
+    return scale == 0 ? $"{sign}{whole}" : $"{sign}{whole}.{padded[padded.length - scale..]}"
 }
 
 /// C#'s `double.ToString()` under the invariant culture: the shortest round-trip digits, in exponent form
@@ -735,6 +778,8 @@ public enum NodeSyntaxKind {
     name
     param
     argument
+    /// Spec 030 R3; after the C# cases, so their ordinals stay.
+    yieldStmt
 }
 
 /// A recorded non-`Expr` syntax node: its case and span, and what `Mutator` reads from an `AssignStmt` (`Op`,
@@ -807,6 +852,8 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
             return recordReturnSyntax(ref c, for: n, from: in x.value)
         case .failStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .failStmt, at: span)
+        case .yieldStmt(_):
+            return recordNodeSyntax(ref c, for: n, as: .yieldStmt, at: span)
         case .breakStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .breakStmt, at: span)
         case .continueStmt(_):
@@ -837,8 +884,8 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
             return recordNodeSyntax(ref c, for: n, as: .assertStmt, at: span)
         case .contextStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .contextStmt, at: span)
-        case .scopeStmt(_) or .shieldStmt(_):
-            // No parser builds them until 027 T10, and no syntax kind names them yet.
+        case .scopeStmt(_) or .shieldStmt(_) or .unsafeStmt(_):
+            // No syntax kind names them yet.
             return recordNodeSyntax(ref c, for: n, as: .errorStmt, at: span)
         case .emptyStmt(_):
             return recordNodeSyntax(ref c, for: n, as: .emptyStmt, at: span)
@@ -1213,6 +1260,12 @@ public struct BFail {
     public BExpr    error
 }
 
+/// `yield e` in a generator (spec 030): `value` already converted to the generator's `T`.
+public struct BYield {
+    public TextSpan span
+    public BExpr    value
+}
+
 public struct BBecome {
     public TextSpan    span
     public VariantId   state
@@ -1236,6 +1289,8 @@ public struct BIf {
     public BStmt    elseBranch = -1
     public bool     isNever    = false
     public bool     guarded    = false
+    /// `if let`: the binding's scope ends with the first block.
+    public bool     letBinding = false
 }
 
 public struct BWhile {
@@ -1404,6 +1459,8 @@ public struct BBuiltinGroup {
     public TextSpan span
     public BExpr    receiver
     public string   name
+    /// `take` on a narrowed optional path: the call returns the payload (spec §7.2).
+    public bool     narrowed = false
 }
 
 public struct BSwitchArm {
@@ -1745,6 +1802,11 @@ public BStmt addFail(ref Ctx c, from move BFail n) uses alloc {
     return makeBound(.failStmt, at: c.bFails.length - 1)
 }
 
+public BStmt addYield(ref Ctx c, from move BYield n) uses alloc {
+    c.bYields.append(move n)
+    return makeBound(.yieldStmt, at: c.bYields.length - 1)
+}
+
 public BStmt addBecome(ref Ctx c, from move BBecome n) uses alloc {
     c.bBecomes.append(move n)
     return makeBound(.becomeStmt, at: c.bBecomes.length - 1)
@@ -2005,6 +2067,7 @@ public TextSpan nodeSpan(in Ctx c, for BNode n) {
         case .assign: return c.bAssigns[i].span
         case .returnStmt: return c.bReturns[i].span
         case .failStmt: return c.bFails[i].span
+        case .yieldStmt: return c.bYields[i].span
         case .becomeStmt: return c.bBecomes[i].span
         case .breakStmt: return c.bBreaks[i].span
         case .continueStmt: return c.bContinues[i].span
@@ -2195,6 +2258,8 @@ public List<BNode> children(in Ctx c, for BNode n) uses alloc {
             }
         case .failStmt:
             result.append(c.bFails[i].error)
+        case .yieldStmt:
+            result.append(c.bYields[i].value)
         case .becomeStmt:
             for x in c.bBecomes[i].payload {
                 result.append(x)

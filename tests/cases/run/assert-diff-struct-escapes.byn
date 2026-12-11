@@ -1,0 +1,10 @@
+// Spec 029 R13, R14: a struct diffs one `field: value` per line as the debug view prints it; its `\` stays as written
+// there, and a tab, which the debug view leaves raw, is escaped.
+struct Row {
+    string path
+    string note
+}
+
+let aisha = Row { path: "C:\\Users\\Aisha\tq", note: "Salam, world! Salam, world! Salam, world! Salam, world!" }
+let bilal = Row { path: "C:\\Users\\Bilal\tq", note: "Salam, world! Salam, world! Salam, world! Salam, world!" }
+assert aisha == bilal

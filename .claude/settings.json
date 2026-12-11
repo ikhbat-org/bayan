@@ -1,5 +1,18 @@
 {
   "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git config user.name 'Syed Beparey' && git config user.email syed@beparey.com",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "mcp__semble__search",

@@ -1,0 +1,33 @@
+// Spec 027 R5 (T74): a child's failure before the deadline wins: the scope fails with the child's error, not
+// `DeadlineError.exceeded`, and the sleeping sibling is canceled at once.
+import std.time
+
+union error StepError {
+    broke
+}
+
+void sleeper() {
+    defer { print("sleeper: defer") }
+    Fiber.sleep(for: 1000ms)
+}
+
+void breaker() fails StepError {
+    Fiber.sleep(for: 10ms)
+    fail StepError.broke
+}
+
+void run() fails StepError, DeadlineError {
+    scope(timeout: 200ms) {
+        spawn sleeper()
+        spawn breaker()
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run() catch switch {
+        .broke => print("main: child failure wins"),
+        .exceeded => print("main: deadline, wrong"),
+    }
+    print($"main: before the deadline {Uptime.now() - start < 200ms}")
+}

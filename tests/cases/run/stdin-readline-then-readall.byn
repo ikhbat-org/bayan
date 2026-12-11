@@ -1,0 +1,27 @@
+// Spec 027 T107, R11: `readAll()` after `readLine(max:)` loses no bytes: the bytes `readLine` read past its line wait in
+// the one stdin read-ahead, which every stdin read drains first.
+void main() {
+    for i in 0..2 {
+        let line = Io.stdin.readLine(max: 64) catch {
+            print("readLine failed")
+            return
+        }
+        if line is null {
+            print("no line")
+            return
+        }
+        let s: string = line.trustUnchecked() because "test output"
+        print($"line {i}: {s}")
+    }
+    let rest = Io.stdin.readAll()
+    if !rest.isOk {
+        print("readAll failed")
+        return
+    }
+    let text = rest.value
+    var lines: i64 = 0
+    for b in text.bytes {
+        if b == 0x0A { lines += 1 }
+    }
+    print($"rest: {text.length} bytes, {lines} lines, starts with {text.bytes[0]}")
+}

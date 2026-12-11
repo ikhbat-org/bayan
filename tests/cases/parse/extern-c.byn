@@ -1,0 +1,10 @@
+// `extern c { … }` declares C signatures and opaque structs (spec §18).
+@link("sqlite3")
+extern c {
+    struct Sqlite3
+    /// Opens a database.
+    c_int sqlite3_open(cstr path, out Sqlite3* db)
+    @blocking
+    c_int sqlite3_close(Sqlite3* db)
+    f64 sqrt(f64 x)
+}

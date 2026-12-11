@@ -1,0 +1,10 @@
+// Spec §18: an `extern c` function is a direct C call through its prototype: libc's `abs` and `labs`.
+extern c {
+    c_int abs(c_int x)
+    c_long labs(c_long x)
+}
+
+unsafe because "abs and labs are pure libc functions" {
+    print($"{i64(abs(c_int(-5)))} {i64(abs(c_int(7)))}")
+    print($"{i64(labs(c_long(-1234567)))}")
+}

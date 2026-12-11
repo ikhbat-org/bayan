@@ -1,0 +1,24 @@
+// Spec 027 R9, D8 (T87; the w1a-fix4 regression for `t68Writable`): a child builds a heap `string` (60+ chars) and
+// sends it over a `Sender<string>` to the parent, which receives and prints it after the child has ended and its
+// memory is gone: the item was relocated into the channel's slot, then into the parent's allocator.
+void build(move Sender<string> sink, by i64 n) fails ChannelError {
+    var text = StrBuf()
+    for i in 0..n {
+        text.append($"segment-{i};")
+    }
+    try sink.send(text.finish())
+}
+
+void main() fails ChannelError {
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn build(move tx, by: 8)
+            }
+            print("child ended")
+            while let text = rx.receive() {
+                print($"{text.length}: {text}")
+            }
+    }
+}

@@ -1,0 +1,21 @@
+// In source order the read follows the take, though the parameter and field it fills come first (Q1324).
+struct Pair {
+    i64 n
+    List<i64>? xs
+}
+
+void g(to i64 n, from List<i64>? xs) {
+    print($"{n} {(xs ?? []).length}")
+}
+
+void main() {
+    var xs: List<i64>? = [1, 2, 3]
+    if xs is not null {
+        let p = Pair { xs: xs.take(), n: xs.length }
+        print($"{p.n}")
+    }
+    var ys: List<i64>? = [1, 2, 3]
+    if ys is not null {
+        g(from: ys.take(), to: ys.length)
+    }
+}

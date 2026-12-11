@@ -8,9 +8,10 @@ bynh_eq_err static bool bynh_eq_err(byn_err a, byn_err b) | static bool bynh_eq_
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
     case 14: return (a.p.e14.at == b.p.e14.at);
-    case 16: return (a.p.e16.at == b.p.e16.at);
+    case 15: return (a.p.e15.at == b.p.e15.at);
+    case 20: return (a.p.e20.at == b.p.e20.at);
     }
     return true;
 }

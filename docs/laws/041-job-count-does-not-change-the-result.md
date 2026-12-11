@@ -1,7 +1,7 @@
 ---
 id: L041
 title: Job count does not change the result
-status: enacted
+status: retired
 enacted: 2026-11-18
 release: unscheduled
 sources: spec 019 R4
@@ -19,3 +19,6 @@ A cases directory, N and M, and the first line where the two masked reports diff
 
 ## Proof notes
 2026-11-18, test block "L041: --jobs N and --jobs M print the same masked report…" at the end of src/driver/golden.byn (30 seeded lex/parse directories mixing passing, changed-line and missing-expected cases; pairs 1/4, 2/16, 1/2, 3/8; 15.3 s). Mutation: `detail: text[at + 1..text.length]` → `text[at..text.length]` in the `goldenJobs` result loop (golden.byn:816), stage 1 rebuilt from it: the test failed at golden.byn:2851 with "L041 counterexample: seed 0 (…/tmp/golden-l041-0), --jobs 1 vs --jobs 4, line 5: failed parse/catch-switch |     ". Restored by reverting that edit.
+
+## History
+retired 2026-12-07: merged into L040

@@ -1,0 +1,27 @@
+error BYN3005: `c` is passed by `ref` and again in the same call
+
+  15 │     link(ref c, to: ref c)
+     │              ^ `c` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `c` is passed by `ref` and again in the same call
+
+  15 │     link(ref c, to: ref c)
+     │                         ^ `c` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `c` is passed by `ref` and again in the same call
+
+  16 │     copyX(ref c, to: ref c.x)
+     │               ^ `c` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3005: `c` is passed by `ref` and again in the same call
+
+  16 │     copyX(ref c, to: ref c.x)
+     │                          ^^^ `c` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls

@@ -1,0 +1,56 @@
+error BYN2881: `string` cannot cross the C boundary in the return type of `name`
+
+  9 │     string name(List<i64> xs)
+    │     ^^^^^^
+    │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN2881: `List<i64>` cannot cross the C boundary in a parameter of `name`
+
+  9 │     string name(List<i64> xs)
+    │                 ^^^^^^^^^
+    │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN2881: `Plain` cannot cross the C boundary in a parameter of `take`
+
+  10 │     void take(Plain p, u8 b, ref c_int r)
+     │               ^^^^^
+     │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN2881: `u8` cannot cross the C boundary in a parameter of `take`
+
+  10 │     void take(Plain p, u8 b, ref c_int r)
+     │                        ^^
+     │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN2881: `ref` cannot cross the C boundary in a parameter of `take`
+
+  10 │     void take(Plain p, u8 b, ref c_int r)
+     │                              ^^^^^^^^^^^
+     │
+  help: remove it; an extern parameter takes `out` only, for C's `T**`
+
+error BYN2888: `string -> void` cannot be a C callback in a parameter of `callback`: a parameter is
+not a C type
+
+  11 │     void callback((string) -> void f)
+     │                   ^^^^^^^^^^^^^^^^
+     │
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
+
+error BYN2881: `string*` cannot cross the C boundary in a parameter of `strings`
+
+  12 │     void strings(string* s)
+     │                  ^^^^^^^
+     │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN2881: `string` cannot cross the C boundary in a `bitcast`
+
+  17 │         let s = bitcast<string>(1)
+     │                         ^^^^^^
+     │
+  help: give `bitcast` a number, a C type or a pointer

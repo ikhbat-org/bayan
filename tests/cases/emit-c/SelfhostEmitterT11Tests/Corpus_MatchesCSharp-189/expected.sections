@@ -5,7 +5,7 @@
 3 (p_n == INT64_C(4))
 4 (p_n == INT64_C(5))
 5 byn_mul_i64(p_n, INT64_C(100), byn_file_0, 25)
-6 bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(16) }))
-7 bynh_eq_err(l3_e, ((byn_err){ .code = UINT32_C(13) }))
+6 bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(22) }))
+7 bynh_eq_err(l3_e, ((byn_err){ .code = UINT32_C(19) }))
 8 ((int64_t)l0_i)
 count 9

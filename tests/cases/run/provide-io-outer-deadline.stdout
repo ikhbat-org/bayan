@@ -1,0 +1,3 @@
+block: exit
+main: deadline exceeded
+main: at least 50 ms true, well before the 5 s sleep true

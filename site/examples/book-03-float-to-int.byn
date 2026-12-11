@@ -1,0 +1,7 @@
+let price: f64 = 299.99
+print($"{i64(price)} {i64(-2.9)}")
+let reading: f64 = 1e12
+print($"{u8.saturatingFrom(reading)} {i32.saturatingFrom(-reading)}")
+let nothing: f64 = 0.0 / 0.0
+print($"{u8.saturatingFrom(nothing)}")
+print($"{u8.tryFrom(255.0)} {u8.tryFrom(255.5)} {u8.tryFrom(reading)}")

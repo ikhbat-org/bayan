@@ -1,0 +1,14 @@
+// Callbacks task 1 (owner Q3): an `out` parameter of a lambda must be assigned on every path, as a function's is.
+type Reset = (out i64) -> void
+
+void main() {
+    let big = true
+    let unset: Reset = (out n) => {
+        if big {
+            n = 1
+        }
+    }
+    var k: i64 = 0
+    unset(out k)
+    print($"{k}")
+}

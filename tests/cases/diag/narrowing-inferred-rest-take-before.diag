@@ -1,0 +1,37 @@
+error BYN2740: cannot infer type argument `T` of `pickRest`
+
+  10 │         let n = pickRest(xs.take(), by: xs.length) // the first argument empties xs before the second reads it
+     │                 ^^^^^^^^
+     │
+  help: pass an argument it can be read from, or write it out: `pickRest<T>(…)`
+
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  10 │         let n = pickRest(xs.take(), by: xs.length) // the first argument empties xs before the second reads it
+     │                                            ^^^^^^
+     │                          ------- `take` empties it here, which ends the narrowing
+     │
+  help: check it first: `if let value = xs { … value.length … }`
+
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  16 │         print($"{zs.length}")
+     │                     ^^^^^^
+     │
+  help: check it first: `if let value = zs { … value.length … }`
+
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  20 │         let m = pickTail(us.take(), by: us.length) // the `rest` tail binds before the named argument after it
+     │                                            ^^^^^^
+     │                          ------- `take` empties it here, which ends the narrowing
+     │
+  help: check it first: `if let value = us { … value.length … }`
+
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  25 │         print($"{count(vs.take(), by: vs.length)}")
+     │                                          ^^^^^^
+     │                        ------- `take` empties it here, which ends the narrowing
+     │
+  help: check it first: `if let value = vs { … value.length … }`

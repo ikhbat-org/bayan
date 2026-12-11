@@ -27,8 +27,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
+        struct { int64_t limit; } e13;
         struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -86,18 +87,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
-    BYN_STR("an item is heavier than the largest box can hold", 48),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
+    BYN_STR("an item is heavier than the largest box can hold", 48),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 15) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_main__BoxSize byn_main__boxSizes(int64_t p_i);
 int32_t byn_main__findSmallestBox(int64_t p_grams);
@@ -174,7 +179,7 @@ switch_end_1:;
 #line 19 "suq-packing.byn"
     return t0;
 }
-#line 178 "main.c"
+#line 183 "main.c"
 
 int32_t byn_main__findSmallestBox(int64_t p_grams) {
     int32_t l0_i = {0};
@@ -209,7 +214,7 @@ break_1:;
 #line 35 "suq-packing.byn"
     return ((int32_t)-1);
 }
-#line 213 "main.c"
+#line 218 "main.c"
 
 byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, bynt_span_main__PackedBox p_boxes, int32_t* byn_out) {
     int64_t l0_n = {0};
@@ -329,7 +334,7 @@ break_3:;
 #line 66 "suq-packing.byn"
         if ((l18_size < ((int32_t)0))) {
 #line 66 "suq-packing.byn"
-            t19 = ((byn_err){ .code = UINT32_C(13) });
+            t19 = ((byn_err){ .code = UINT32_C(19) });
 #line 66 "suq-packing.byn"
             return t19;
         }
@@ -384,7 +389,7 @@ break_7:;
     *byn_out = l12_count;
     return (byn_err){0};
 }
-#line 388 "main.c"
+#line 393 "main.c"
 
 void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order) {
     int64_t l0_i = {0};
@@ -463,7 +468,7 @@ break_1:;
     }
 break_3:;
 }
-#line 467 "main.c"
+#line 472 "main.c"
 
 uint8_t byn_main__computeCheckDigit(byn_str p_text) {
     uint32_t l0_h = {0};
@@ -496,7 +501,7 @@ break_1:;
 #line 105 "suq-packing.byn"
     return byn_cast_u8_u((uint64_t)byn_rem_u32(l0_h, ((uint32_t)10), byn_file_0, 105), byn_file_0, 105);
 }
-#line 500 "main.c"
+#line 505 "main.c"
 
 void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     bynt_span_i32 l0_order = {0};
@@ -579,7 +584,7 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     }
 break_1:;
 }
-#line 583 "main.c"
+#line 588 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__PackItem l0_mixed = {0};
@@ -755,13 +760,13 @@ break_3:;
         byn_w_println(w);
     }
 }
-#line 759 "main.c"
+#line 764 "main.c"
 
 bool byn_main__PackItem__comesAfter(bynt_main__PackItem* self, bynt_main__PackItem p_other) {
 #line 10 "suq-packing.byn"
     return (((*self).aisle > p_other.aisle) || (((*self).aisle == p_other.aisle) && ((*self).bay > p_other.bay)));
 }
-#line 765 "main.c"
+#line 770 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

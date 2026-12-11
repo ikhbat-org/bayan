@@ -1,0 +1,7 @@
+child body
+defer start, canceled false
+sibling fails
+defer middle, canceled false
+defer end
+scope failed
+at least 200 ms true, under 500 ms true

@@ -1,0 +1,13 @@
+error BYN6002: `run` uses `console` but does not declare it
+
+  9 │     provide io: Io.Evented(workers: count()) {
+    │                                     ^^^^^^^ uses `console`
+    │
+  help: add `console` to the `uses` clause, or remove the call
+    │ 8 │ public void run() uses console {
+    │   │                  +++++++++++++
+
+error BYN6011: `workers` must be at least 1
+
+  14 │     provide io: Io.Evented(workers: 0) {
+     │                                     ^

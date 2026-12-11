@@ -1,0 +1,7 @@
+request: child running
+canceler: canceling the request
+request: defer canceling ran
+main: the request's scope ended, canceled true
+main: the child is gone, within 100 ms: true
+ticker: 20 ticks, canceled false
+main: done

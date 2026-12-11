@@ -1,0 +1,47 @@
+// Spec 027 R2 (T62): `break`, `continue` and `try` out of a scope each cancel its running children and wait for them
+// (their `defer`s ran) before control leaves the block.
+union error StepError {
+    stop
+}
+
+void child(string name, by i64 ms) {
+    defer { print($"{name} ended") }
+    Fiber.sleep(for: Nanoseconds(ms * 1_000_000))
+    print($"{name} slept")
+}
+
+void step(i32 n) fails StepError {
+    fail StepError.stop if n > 0
+}
+
+void viaTry() fails StepError {
+    scope {
+        spawn child("try child", by: 2000)
+        Fiber.yieldNow()
+        try step(1)
+        print("try not reached")
+    }
+}
+
+void main() {
+    for i in 0..3 {
+        scope {
+            spawn child($"break child {i}", by: i == 1 ? 2000 : 1)
+            Fiber.yieldNow()
+            break if i == 1
+        }
+        print($"round {i} done")
+    }
+    print("after break")
+    for i in 0..2 {
+        scope {
+            spawn child($"continue child {i}", by: i == 0 ? 2000 : 1)
+            Fiber.yieldNow()
+            continue if i == 0
+        }
+        print($"round {i} reached the end")
+    }
+    print("after continue")
+    viaTry() catch { print("try failed") }
+    print("done")
+}

@@ -1,0 +1,9 @@
+// Neon #4: `defer panicking` registers a handler in the C frame of `moveNext`.
+Seq<i32> g() uses console {
+    defer panicking {
+        print("p")
+    }
+    yield 1
+}
+
+let n = 1

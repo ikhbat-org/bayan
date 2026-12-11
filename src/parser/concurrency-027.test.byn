@@ -54,7 +54,7 @@ test "parser 027: `#:io threaded` reports BYN1082 and another word BYN1083, at t
     assert t3Diags(ref threads) == " [BYN1083 0+12 `#:io threads` is not an `Io` choice; write `evented` or `blocking`]"
     var bare = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io\n")), by: Keywords.build()))
     let _ = parseCompilationUnit(ref bare)
-    assert t3Diags(ref bare) == " [BYN1083 0+4 `#:io ` is not an `Io` choice; write `evented` or `blocking`]"
+    assert t3Diags(ref bare) == " [BYN1083 0+4 `#:io` is not an `Io` choice; write `evented` or `blocking`]"
     var two = Parser.create(
         lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io blocking\n#:io threaded\n")), by: Keywords.build()),
     )

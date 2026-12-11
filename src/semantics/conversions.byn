@@ -44,7 +44,17 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
         return .stringToBytes if isString(a) && span.readOnly && span.element == prim(.u8)
     }
     // A conforming value is borrowed as `dyn ref I`; a writable `dyn ref` may be read through a read-only one.
-    if kindOf(t) == .dynRef {
+    // Callbacks task 2: an owned conformer becomes an owned dynamic value.
+    if kindOf(t) == .owned && kindOf(a) == .owned && isDynOwned(ref c, for: c.ownedTypes[typeIndex(t)]) {
+        let iface = c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(t)])].iface
+        let element = c.ownedTypes[typeIndex(a)]
+        if kindOf(element) == .structType {
+            for id in c.structs[typeIndex(element)].conformances {
+                return .toOwnedDyn if c.conformances[id].iface == iface
+            }
+        }
+    }
+    if kindOf(t) == .dynRef && !c.dynRefTypes[typeIndex(t)].owned {
         let dyn = c.dynRefTypes[typeIndex(t)]
         return .identity if kindOf(a) == .dynRef && c.dynRefTypes[typeIndex(a)].iface == dyn.iface && dyn.readOnly
         if kindOf(a) == .structType {
@@ -96,6 +106,9 @@ bool sameUnmarked(ref Ctx c, by Type a, as Type b) {
     return false if c.functionTypes[fa].errorSets.length != c.functionTypes[fb].errorSets.length
     return false if c.functionTypes[fa].effects.length != c.functionTypes[fb].effects.length
     for i in 0..c.functionTypes[fa].parameters.length {
+        return false if functionTypeModifier(ref c, for: a, at: i) != functionTypeModifier(ref c, for: b, at: i)
+    }
+    for i in 0..c.functionTypes[fa].parameters.length {
         return false if !sameUnmarkedType(ref c, by: c.functionTypes[fa].parameters[i], as: c.functionTypes[fb].parameters[i])
     }
     for i in 0..c.functionTypes[fa].errorSets.length {
@@ -123,7 +136,8 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
     let parameters = copyIds(in c.functions[fn].parameters)
     return null if parameters.length != c.functionTypes[ft].parameters.length
     for i in 0..parameters.length {
-        return null if c.locals[parameters[i]].modifier != .none
+        // Callbacks task 1: `ref` and `out` must match the function type's; `move` and `in` never do.
+        return null if c.locals[parameters[i]].modifier != functionTypeModifier(ref c, for: t, at: i)
         return null if !sameUnmarkedType(ref c, by: c.locals[parameters[i]].type, as: c.functionTypes[ft].parameters[i])
     }
     return null if !sameUnmarkedType(ref c, by: c.functions[fn].returnType, as: c.functionTypes[ft].ret)
@@ -136,6 +150,13 @@ ConversionKind? implicitFunction(ref Ctx c, from FuncId fn, to Type t) {
     return .toFunction
 }
 
+/// Callbacks task 1: the `ref` or `out` of parameter `i` of function type `t`, else `.none`.
+public parser.ParamModifier functionTypeModifier(ref Ctx c, for Type t, at i64 i) {
+    let ft = typeIndex(t)
+    return .none if i >= c.functionTypes[ft].modifiers.length
+    return c.functionTypes[ft].modifiers[i]
+}
+
 /// Unit `f` is finer than unit `u` (spec 028 D-U4): one family, and `f`'s scale divides `u`'s and differs from it.
 bool isFinerUnit(ref Ctx c, for Type f, as Type u) {
     return false if kindOf(f) != .unitType || kindOf(u) != .unitType
@@ -146,6 +167,8 @@ bool isFinerUnit(ref Ctx c, for Type f, as Type u) {
 
 /// Lossless numeric widening; 64-bit `isize`/`usize` are assumed.
 bool isWidening(Type a, to Type t) {
+    // A C type converts to and from every other type explicitly only (Q9).
+    return false if isCType(a) || isCType(t)
     if isInteger(a) && isInteger(t) {
         let ab = primitiveBits(primKindOf(typeIndex(a)))
         let tb = primitiveBits(primKindOf(typeIndex(t)))
@@ -165,6 +188,9 @@ ConversionKind? explicit(ref Ctx c, from Type a, to Type t) {
         return k
     }
     return .numericCast if isNumeric(a) && isNumeric(t)
+    // `dec` (spec §6.2): from a Bayān integer, and to a Bayān integer or float; never from a float (BYN2206) or a C type.
+    return .numericCast if isDecimal(t) && isInteger(a) && !isCType(a)
+    return .numericCast if isDecimal(a) && (isInteger(t) || isFloat(t)) && !isCType(t)
     return .charToInteger if a == prim(.char) && isInteger(t)
     return .integerToChar if isInteger(a) && t == prim(.char)
     return null
@@ -201,6 +227,16 @@ Type common(ref Ctx c, for Type a, as Type b) {
 /// generic body, and anything holding one of these by value.
 public bool isUnique(ref Ctx c, for Type t) uses alloc => uniquePart(ref c, for: t) != -1
 
+/// A `StrBuf`, `Task<T>`, `Sender<T>`, `Receiver<T>`, `Child`, `ChildStdin`, `ChildReader` or `CancelSource`: the
+/// built-in types that own a resource. `t9IsUnique` shares this list. A `CancelSource` is `unique` so a second handle
+/// comes only from `share()` (spec 027 R6b, L16).
+bool isUniqueHandle(ref Ctx c, for Type t) {
+    let i = typeIndex(t)
+    return builtinKindOf(i) is .strBuf or .child or .childStdin or .childReader or .cancelSource if kindOf(t) == .builtin
+    return c.handleTypes[i].kind != .channel if kindOf(t) == .handle
+    return false
+}
+
 /// The innermost unique type `t` holds by value (`t` itself for a `List`), or -1.
 Type uniquePart(ref Ctx c, for Type t) {
     var seen = List<Type>()
@@ -229,11 +265,11 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
     switch kindOf(t) {
         case .list or .map or .owned:
             return T6Unique { part: t, why: $"`{typeDisplay(ref c, by: t)}` is unique: it owns its storage" }
-        case .builtin:
+        case .builtin or .handle:
             return T6Unique {
                 part: t,
                 why: $"`{typeDisplay(ref c, by: t)}` is unique: it owns its storage",
-            } if builtinKindOf(typeIndex(t)) == .strBuf
+            } if isUniqueHandle(ref c, for: t)
             return null
         case .typeParam:
             return T6Unique {

@@ -1,0 +1,89 @@
+// Spec 027 T112, R10, R8b: lines stream from a running child. The child prints `ready` and then waits for a line on
+// its stdin, so the parent's `readLine` returns `ready` while the child still runs, and the answer arrives only after
+// the parent wrote. Then the split handles work from separate fibers: one writes the child's stdin and closes it, one
+// reads its stdout and one its stderr; each reader returns what it read, printed after the joins.
+void stream() {
+    let child = Io.start("sh", args: ["-c", "echo ready; read l; echo \"out $l\"; read l; echo done"]) catch {
+        print("start failed")
+        return
+    }
+    let input = child.takeStdin() ?? return
+    var output = child.takeStdout() ?? return
+    print($"first line: {next(ref output)}")
+    input.write("ping\n".bytes) catch {
+        print("write failed")
+        return
+    }
+    print($"after the write: {next(ref output)}")
+    input.close()
+    print($"after the close: {next(ref output)}")
+    print($"then: {next(ref output)}")
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}")
+}
+
+string next(ref ChildReader r) {
+    let line = r.readLine(max: 1024) catch {
+        return "(read failed)"
+    }
+    if line is null { return "(null)" }
+    let s: string = line.trustUnchecked() because "the test's own child"
+    return s
+}
+
+void writer(move ChildStdin input) {
+    for i in 0..3 {
+        input.write($"line {i}\n".bytes) catch {
+            print("write failed")
+            return
+        }
+        Fiber.yieldNow()
+    }
+    input.close()
+}
+
+List<string> reader(move ChildReader source) {
+    var r = move source
+    var lines = List<string>()
+    while true {
+        let s = next(ref r)
+        if s == "(null)" { break }
+        lines.append(s)
+    }
+    return lines
+}
+
+void split() {
+    let child = Io.start("sh", args: ["-c", "while read l; do echo \"out $l\"; echo \"err $l\" >&2; done; echo end"]) catch {
+        print("start failed")
+        return
+    }
+    let input = child.takeStdin() ?? return
+    let output = child.takeStdout() ?? return
+    let errors = child.takeStderr() ?? return
+    print($"taken twice: {child.takeStdout() is null}")
+    scope {
+        spawn writer(move input)
+        let o = spawn reader(move output)
+        let e = spawn reader(move errors)
+        for s in o.join() {
+            print($"stdout: {s}")
+        }
+        for s in e.join() {
+            print($"stderr: {s}")
+        }
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}")
+}
+
+void main() {
+    stream()
+    split()
+}

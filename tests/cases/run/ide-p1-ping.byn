@@ -1,0 +1,69 @@
+// os: unix
+// Spec 027 T134, P1, R11: an IDE-style server answers a ping while another fiber's child is still running. `runner`
+// starts a child that says `started`, sleeps 2 s and says `finished`; it tells the server once the child runs, then
+// parks on the child's next line. `server` reads one framed request per stdin line and writes each reply at once.
+// The replies come before `runner` prints the child's last line, so they were written while the child still ran (a
+// server that awaited the child first, or a read that blocked the one worker, would print them after it).
+void runner(move Sender<string> ready) {
+    let child = Io.start("sh", args: ["-c", "echo started; sleep 2; echo finished"]) catch {
+        print("runner: start failed")
+        return
+    }
+    var output = child.takeStdout() ?? return
+    print($"runner: child {line(ref output)}")
+    ready.send("running") catch {
+        print("runner: send failed")
+        return
+    }
+    print($"runner: child {line(ref output)}")
+    let code = child.wait() catch {
+        print("runner: wait failed")
+        return
+    }
+    print($"runner: exit {code}")
+}
+
+string line(ref ChildReader r) {
+    let got = r.readLine(max: 1024) catch {
+        return "(read failed)"
+    }
+    if got is null { return "(end)" }
+    let s: string = got.trustUnchecked() because "the test's own child"
+    return s
+}
+
+void server(move Receiver<string> ready) {
+    let state = ready.receive() ?? "(closed)"
+    print($"server: child is {state}")
+    while true {
+        let request = Io.stdin.readLine(max: 1024) catch {
+            print("server: read failed")
+            return
+        }
+        if request is null {
+            print("server: end of input")
+            return
+        }
+        let s: string = request.trustUnchecked() because "the test's own input"
+        if s.startsWith("ping ") {
+            print($"server: reply pong {s[5..s.length]}")
+        } else if s == "quit" {
+            print("server: quit")
+            return
+        } else {
+            print($"server: unknown request {s}")
+        }
+    }
+}
+
+void main() {
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn runner(move tx)
+                spawn server(move rx)
+            }
+    }
+    print("main: done")
+}

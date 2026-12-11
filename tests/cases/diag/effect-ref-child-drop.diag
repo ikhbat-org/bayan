@@ -1,0 +1,35 @@
+error BYN6002: `empty` uses `suspend` but does not declare it
+
+  5 │     public void empty(ref this) {
+    │                       ^^^^^^^^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 5 │     public void empty(ref this) uses suspend {
+    │   │                                +++++++++++++
+
+error BYN6002: `clearSlot` uses `suspend` but does not declare it
+
+  10 │ public void clearSlot(ref Child? slot) {
+     │                                  ^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 10 │ public void clearSlot(ref Child? slot) uses suspend {
+     │    │                                       +++++++++++++
+
+error BYN6002: `clearAll` uses `suspend` but does not declare it
+
+  14 │ public void clearAll(ref List<Child> xs) {
+     │                                      ^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 14 │ public void clearAll(ref List<Child> xs) uses suspend {
+     │    │                                         +++++++++++++
+
+error BYN6002: `popOne` uses `suspend` but does not declare it
+
+  18 │ public void popOne(ref List<Child> xs) {
+     │                                    ^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 18 │ public void popOne(ref List<Child> xs) uses suspend {
+     │    │                                       +++++++++++++

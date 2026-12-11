@@ -1,0 +1,26 @@
+// Spec 027 R5 (T73): `scope(timeout: 0ms)` and a negative timeout cancel at once: the body runs to its first suspend
+// point and unwinds there, no child starts, and the scope fails with `DeadlineError.exceeded`.
+import std.time
+
+void child() {
+    print("child: not reached")
+}
+
+void run(Duration d) fails DeadlineError {
+    scope(timeout: d) {
+        print("run: body starts")
+        spawn child()
+        print("run: not reached")
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run(0ms) catch switch {
+        .exceeded => print("main: zero exceeded"),
+    }
+    run(-5ms) catch switch {
+        .exceeded => print("main: negative exceeded"),
+    }
+    print($"main: under 500 ms {Uptime.now() - start < 500ms}")
+}

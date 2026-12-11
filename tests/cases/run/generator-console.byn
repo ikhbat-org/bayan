@@ -1,0 +1,16 @@
+// Spec 030 R9: a `uses console` generator; the loop that steps it takes the effect.
+Seq<i32> loud(i32 n) uses console {
+    for i in 0..n {
+        print($"making {i}")
+        yield i
+    }
+    print("done")
+}
+
+void show() uses console {
+    for x in loud(2) {
+        print($"got {x}")
+    }
+}
+
+show()

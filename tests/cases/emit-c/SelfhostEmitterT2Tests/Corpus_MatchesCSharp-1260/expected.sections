@@ -13,7 +13,7 @@ map_str_i64 bynt_map_str_i64
 strbuf byn_writer
 strbuf byn_writer
 list_i64 bynt_list_i64
-opt_list_i64 bynt_opt_list_i64
+list_i64 bynt_list_i64
 opt_list_i64 bynt_opt_list_i64
 list_list_i64 bynt_list_list_i64
 list_i64 bynt_list_i64

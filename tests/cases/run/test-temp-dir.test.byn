@@ -1,0 +1,12 @@
+test "first" {
+    let p = Path.combine(Test.tempDir(), "a.txt")
+    Io.writeFile(p, "first".bytes) catch { panic("cannot write") }
+    print(Test.tempDir())
+    print(p)
+}
+
+test "second" {
+    let p = Path.combine(Test.tempDir(), "a.txt")
+    assert(!Fs.fileExists(p))
+    print(Test.tempDir())
+}

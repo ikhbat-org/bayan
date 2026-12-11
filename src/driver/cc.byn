@@ -81,6 +81,18 @@ List<string> ccFindCompiler() uses alloc, env, fs {
     return found
 }
 
+/// `file` in the `PATH` entry `dir`; made absolute (lexically, no links resolved) when `dir` is relative (`.`, `bin`, `C:bin`), so the compiler found does not depend on the working directory (#88).
+string ccPathCandidate(string dir, for string file, by string os) uses alloc, env, fs {
+    let candidate = Path.combine(dir, file)
+    // on Windows `Path.isRooted` is true for `C:bin` too, which is relative to the drive's working directory: rooted is `\x`, `/x` or `C:\x`
+    var rooted = Path.isRooted(dir)
+    if os == "windows" {
+        let sep = dir.startsWith("\\") || dir.startsWith("/")
+        rooted = sep || (dir.length >= 3 && dir[1..2] == ":" && (dir[2..3] == "\\" || dir[2..3] == "/"))
+    }
+    return rooted ? candidate : Path.fullPath(candidate)
+}
+
 /// Toolchain.cs:239 `FindOnPath`: `PATH` split on its separator, `name` plus each extension (`.exe`, `.cmd`, `.bat` on Windows, as :241, not PATHEXT; Q977) in each directory, the first file that exists. `os` is `Target.os`.
 string? ccFindOnPath(string name, for string os) uses alloc, env, fs {
     var exts = List<string>()
@@ -95,7 +107,7 @@ string? ccFindOnPath(string name, for string os) uses alloc, env, fs {
     for dir in path.parts(by: os == "windows" ? ";" : ":") {
         continue if dir.length == 0
         for ext in exts {
-            let candidate = Path.combine(dir, $"{name}{ext}")
+            let candidate = ccPathCandidate(dir, for: $"{name}{ext}", by: os)
             return candidate if Fs.fileExists(candidate)
         }
     }
@@ -115,9 +127,13 @@ string ccJoin(in List<string> compiler) {
 }
 
 /// The `Toolchain.cs:277-282` refusals of `BuildCached`, in its order; an empty string when the compiler can build for `target` (null: the host has no target and `--target` was not given).
-string ccRefusal(in List<string> compiler, for string? target) {
+string ccRefusal(in List<string> compiler, for string? target) uses alloc, env {
     if compiler.length == 0 {
         return "no C compiler found: install zig (https://ziglang.org) or set BAYAN_CC"
+    }
+    // Only a `BAYAN_CC` value can be relative: `ccFindCompiler` gives an absolute path (`ccPathCandidate` makes a relative `PATH` entry absolute) or a bare name (Toolchain.cs has no such check).
+    if (Env.get("BAYAN_CC") ?? "").length > 0 && ccIsRelative(in compiler, for: target) {
+        return ccRelativeMessage(in compiler)
     }
     let cross = target != targetHost()
     var known = false
@@ -135,13 +151,36 @@ string ccRefusal(in List<string> compiler, for string? target) {
         }
         return $"unknown target `{target ?? ""}`; targets are {all.finish()}"
     }
-    if cross
-            && !(compiler.length > 1
-            && compiler[1] == "cc"
-            && ccWithoutExtension(Path.fileName(compiler[0])) == "zig") {
+    if cross && !ccIsZig(in compiler) {
         return $"building for {target ?? ""} on this machine needs zig (https://ziglang.org); the C compiler is `{ccJoin(in compiler)}`"
     }
     return ""
+}
+
+/// `compiler[0]` is not rooted and has a directory part (`/`; on a Windows target or host also `\`, or a `:` that is not a drive path, as in `C:cc.exe`), so it depends on the working directory. A bare name and a rooted path do not.
+bool ccIsRelative(in List<string> compiler, for string? target) {
+    return false if compiler.length == 0
+    let word = compiler[0]
+    let windows = Target.os == "windows" || (target ?? "").startsWith("windows")
+    if windows {
+        // decided before `Path.isRooted`, which on a Windows host calls the drive-relative `C:cc.exe` rooted; a drive path
+        // (`C:\x\cc.exe`), a UNC path and a path from the drive's root are rooted, which another host's `Path.isRooted` does not know
+        return false if word.startsWith("\\") || word.startsWith("/")
+        return false if word.length >= 3 && word[1..2] == ":" && (word[2..3] == "\\" || word[2..3] == "/")
+        return word.contains("/") || word.contains("\\") || word.contains(":")
+    }
+    return false if Path.isRooted(word)
+    return word.contains("/")
+}
+
+/// The refusal of a relative `BAYAN_CC` (`ccIsRelative`), shared by `ccRefusal` and `bayan doctor`.
+string ccRelativeMessage(in List<string> compiler) {
+    return $"BAYAN_CC is a relative path (`{ccJoin(in compiler)}`); give an absolute path or a command name found on PATH"
+}
+
+/// `compiler` is `zig cc` (Toolchain.cs:281).
+bool ccIsZig(in List<string> compiler) {
+    return compiler.length > 1 && compiler[1] == "cc" && ccWithoutExtension(Path.fileName(compiler[0])) == "zig"
 }
 
 /// `Path.GetFileNameWithoutExtension` of a file name (Toolchain.cs:281).
@@ -151,11 +190,15 @@ string ccWithoutExtension(string fileName) {
 }
 
 /// Toolchain.cs:285-294: the flags every build takes, then the mode's (`debug`, else `safe` or `fast`); `triple` is null for the host.
-List<string> ccFlags(string mode, for string? triple) {
+/// A host build with `zig cc` names its CPU, `--cpu` (Q1322): `baseline`, any CPU of the host's arch, unless `native`, the build machine;
+/// told nothing, zig tunes for the build machine (CI run 47534062117: Illegal instruction on other runners). Other compilers get no flag.
+List<string> ccFlags(string mode, for string? triple, by in List<string> compiler, string cpu = "baseline") {
     var flags = List<string>()
     if triple is not null {
         flags.append("-target")
         flags.append(triple)
+    } else if ccIsZig(in compiler) {
+        flags.append($"-mcpu={cpu}")
     }
     flags.append("-std=c11")
     flags.append("-fwrapv")
@@ -172,7 +215,7 @@ List<string> ccFlags(string mode, for string? triple) {
     return flags
 }
 
-/// `compiler[1..]` and the flags of `mode` for `target` (Toolchain.cs:285-294, :392-393, :433-434).
+/// `compiler[1..]` and the flags of `mode` for `target` (Toolchain.cs:285-294, :392-393, :433-434), for the baseline CPU.
 List<string> ccCommon(in List<string> compiler, by string mode, through string? target) {
     var args = List<string>()
     for i in 1..compiler.length {
@@ -184,7 +227,7 @@ List<string> ccCommon(in List<string> compiler, by string mode, through string? 
             triple = targetTriple(target)
         }
     }
-    let flags = ccFlags(mode, for: triple)
+    let flags = ccFlags(mode, for: triple, by: in compiler)
     for f in flags {
         args.append(f)
     }
@@ -247,11 +290,18 @@ struct ZigOrCc : ICCompiler {
         by string mode,
         for string? target
     ) {
+        // Spec §18: the `@link` libraries of `source` follow the arguments of `ccArguments`, as in `t9CompileIn`.
+        let linkArgs = t9LinkArguments(source, for: target)
+        let frameworkRefusal = t9FrameworkRefusal(linkArgs, for: target)
+        return NativeBuild { errors: frameworkRefusal } if frameworkRefusal != ""
         let compiler = t5FindCompiler()
         let resolved = target ?? targetHost()
         let refusal = ccRefusal(in compiler, for: resolved)
         return NativeBuild { errors: refusal } if refusal != ""
-        let args = ccArguments(in compiler, for: dir, to: output, by: mode, through: resolved)
+        var args = ccArguments(in compiler, for: dir, to: output, by: mode, through: resolved)
+        for a in linkArgs {
+            args.append(a)
+        }
         // Toolchain.cs:390-391, :431-432: the runtime and the generated C, where the compiler reads them.
         var names = List<string>()
         names.append("bayan-rt.h")

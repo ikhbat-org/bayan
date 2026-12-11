@@ -1,0 +1,15 @@
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  14 │         let p = Pair { xs: xs.take(), n: xs.length }
+     │                                             ^^^^^^
+     │                            ------- `take` empties it here, which ends the narrowing
+     │
+  help: check it first: `if let value = xs { … value.length … }`
+
+error BYN2211: `length` is not a member of `List<i64>?`; the value may be null
+
+  19 │         g(from: ys.take(), to: ys.length)
+     │                                   ^^^^^^
+     │                 ------- `take` empties it here, which ends the narrowing
+     │
+  help: check it first: `if let value = ys { … value.length … }`

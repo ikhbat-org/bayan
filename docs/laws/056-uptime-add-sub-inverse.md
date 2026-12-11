@@ -1,7 +1,7 @@
 ---
 id: L056
 title: `Uptime` addition and subtraction inverse
-status: enacted
+status: retired
 enacted: 2026-12-01
 release: unscheduled
 sources: spec 028 R15
@@ -28,3 +28,6 @@ a pair where either comparison is `false`.
 
 ## Proof notes
 Mutation: bound every `Uptime ± Duration` in `uptimeBinary` (src/semantics/express3.byn) as `+`; run/l056-uptime-inverse failed at its first nonzero row, `row 1: d 1 ns, (t + d) - t 1 ns, (t + d) - d == t false`, and later rows trapped on overflow.
+
+## History
+retired 2026-12-07: merged into L055

@@ -1,0 +1,8 @@
+error BYN2839: `yield` in `first`, which does not return `Seq<T>`
+
+  2 │     yield limit
+    │     ^^^^^ this makes the function a generator
+    │
+  help: declare the return type `Seq<i32>`
+    │ 1 │ Seq<i32> first(i32 limit) {
+    │   │ ++++++++

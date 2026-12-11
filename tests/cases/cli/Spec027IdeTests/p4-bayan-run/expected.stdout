@@ -1,0 +1,9 @@
+runner: child started
+server: child is running
+server: reply pong 1
+server: reply pong 2
+server: reply pong 3
+server: quit
+runner: child finished
+runner: exit 0
+main: done

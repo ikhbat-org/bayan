@@ -1,0 +1,6 @@
+error BYN2843: the `for` iterable, a `Span<Counter>`, may borrow, and a `yield` follows in its scope
+
+  18 │     for x in arr.mutableSpan()[0] {
+     │              ^^^^^^^^^^^^^^^^^^^^ the loop body yields
+     │
+  help: step an index instead (`for i in 0..n`) and read the element inside the loop

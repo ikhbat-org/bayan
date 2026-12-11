@@ -1,0 +1,9 @@
+// Spec §18.1 rule 1: a callback's `T*?` and `cstr?` follow the pointee rules of `T*`. `(c_void*?, cstr?) -> c_void*?` is
+// clean; `(string*?) -> void` is BYN2888 as `(string*) -> void` is.
+extern c {
+    void fine((c_void*?, cstr?) -> c_void*? f)
+    void each((string*?) -> void f)
+}
+
+void main() {
+}

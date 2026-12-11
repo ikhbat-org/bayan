@@ -1,0 +1,26 @@
+// The main fiber gets the thread-stack size, not the 1 MiB of a spawned fiber: an uncalled `spawn` still runs `main`
+// on a fiber, and 256 frames of 8 KiB (2 MiB) fit.
+i64 deep(i64 n, from ReadOnlySpan<u8> prev) {
+    let b = stackalloc u8[8192]
+    b[0] = prev[0]
+    if n == 0 {
+        return 0
+    }
+    return deep(n - 1, from: b) + b[0]
+}
+
+void work() {
+    Fiber.yieldNow()
+}
+
+void unused() {
+    scope {
+        spawn work()
+    }
+}
+
+void main() {
+    let seed = stackalloc u8[1]
+    seed[0] = 1
+    print($"{deep(256, from: seed)}")
+}

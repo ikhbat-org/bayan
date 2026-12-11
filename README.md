@@ -165,7 +165,7 @@ listed there yet.
 |---|---|
 | `bayan new`, `bayan init` | Create an app, library (`--lib`) or script (`--script`), new or existing directory |
 | `bayan run` | Compile and run a project, script or file |
-| `bayan build` | Compile to an executable; `--mode debug\|safe\|fast`, `--target`, `--emit-c` |
+| `bayan build` | Compile to an executable; `--mode debug\|safe\|fast`, `--cpu baseline\|native` (default `baseline`: any CPU of the platform), `--target`, `--emit-c` |
 | `bayan test` | One process per test; `--coverage` (lines, branches, error paths); `--mutate` (mutation testing); `--changed` (modules touched since `HEAD`); `--json` |
 | `bayan check` | Report diagnostics without building; `--diagnostics json` for tools |
 | `bayan format` | Rewrite input forms and apply the `style` in `package.byn`; `--check` writes nothing |
@@ -490,14 +490,14 @@ cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstr
 `bash scripts/test.sh` runs the suite (golden cases, `test` blocks, CLI parity, script tests, runtime C
 tests); `--only <part>` runs one part.
 
-The compiler looks for a C compiler in this order: `BAYAN_CC`, then `zig cc`, then `cc`.
+The compiler looks for a C compiler in this order: `BAYAN_CC` (an absolute path or a command name on PATH), then `zig cc`, then `cc`.
 
 Local builds go in `dist/` (gitignored); `scripts/dist.sh` writes `dist/<target>/<version>/` plus a
 per-target `latest/` that every build replaces, while `bayan dist` writes `dist/<version>/` and one
 `dist/latest/`.
 
 ```sh
-scripts/dist.sh                                # this host: dist/macos-arm64/0.4.4-dev/bayan
+scripts/dist.sh                                # this host: dist/macos-arm64/0.5.1/bayan
 scripts/dist.sh --rid linux-x64                # another target, cross-built through zig
 ```
 

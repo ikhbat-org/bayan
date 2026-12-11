@@ -29,3 +29,15 @@ test "driver t29: t5FindCompiler is the words of BAYAN_CC when set, else the fou
     assert ccJoin(in found) == ccJoin(in expected)
     assert found.length == expected.length
 }
+
+test "driver t29: t5CCompilerCheck reports a relative BAYAN_CC as broken" {
+    let check = t5CCompilerCheck(boundList(["./cc"]), fromEnv: true)
+    assert check.level == .broken
+    assert check.detail == ccRelativeMessage(boundList(["./cc"]))
+    assert check.fix == "give BAYAN_CC an absolute path or a command name found on PATH"
+}
+
+test "driver t29: t5CCompilerCheck does not report a relative compiler that did not come from BAYAN_CC" {
+    let check = t5CCompilerCheck(boundList(["./cc"]), fromEnv: false)
+    assert check.detail != ccRelativeMessage(boundList(["./cc"]))
+}

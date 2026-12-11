@@ -1,0 +1,22 @@
+// Spec 027 T56: whether a scope keeps tasks is per function: `run`'s scope 0 holds a bare spawn while `work`'s
+// scope 0 keeps a task.
+i64 helper() {
+    return 7
+}
+
+void work() {
+    scope {
+        let t = spawn helper()
+        print($"joined {t.join()}")
+    }
+}
+
+void run() {
+    scope {
+        spawn work()
+    }
+}
+
+void main() {
+    run()
+}

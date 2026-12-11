@@ -1,0 +1,10 @@
+struct Box { List<string>? guests }
+
+void touch<T, U>(ref T box, by List<U> guests) {}
+
+void main() {
+    var box = Box { guests: ["a"] }
+    if box.guests is not null {
+        touch(ref box, by: box.guests) // `ref box` ends the narrowing of box.guests before the second argument reads it
+    }
+}

@@ -562,7 +562,8 @@ BExpr bindLambda(
     for in List<TextSpan> parameters,
     from in parser.Expr? body,
     by in parser.BlockStmt? block,
-    to Type expected
+    to Type expected,
+    as in List<parser.ParamModifier> modifiers
 ) {
     if expected == -1 {
         report(
@@ -611,6 +612,26 @@ BExpr bindLambda(
         )
         return addErrorExpr(ref c, from: BErrorExpr { span: span })
     }
+    // Callbacks task 1 (owner Q3): a lambda repeats each `ref` or `out` of its function type, and adds none.
+    var mismatched = false
+    for i in 0..count {
+        let wanted = functionTypeModifier(ref c, for: expected, at: i)
+        let written = i < modifiers.length ? modifiers[i] : parser.ParamModifier.none
+        continue if wanted == written
+        mismatched = true
+        let name = t15Text(in c, from: b.file, at: parameters[i])
+        let word = wanted == .refKeyword ? "ref" : wanted == .outKeyword ? "out" : ""
+        let form = wanted == .none ? $"`{name}`, with no modifier" : $"`{word} {name}`"
+        report(
+            ref b,
+            through: ref c,
+            for: .lambdaModifierMismatch,
+            at: parameters[i],
+            by: (name, form, typeDisplay(ref c, by: expected), "", ""),
+            help: $"write {form}",
+        )
+    }
+    return addErrorExpr(ref c, from: BErrorExpr { span: span }) if mismatched
     // Numbered in the order the enclosing function's lambdas are bound, which is source order (L009).
     let ordinal = (b.lambdaCount.tryGet(at: b.fn) ?? 0) + 1
     b.lambdaCount[b.fn] = ordinal
@@ -665,7 +686,7 @@ BExpr bindLambda(
             kind: .parameter,
             id: b.nextLocalId,
             isParameter: true,
-            modifier: .none,
+            modifier: functionTypeModifier(ref c, for: expected, at: i),
             ordinal: i,
         })
         b.nextLocalId += 1
@@ -681,6 +702,8 @@ BExpr bindLambda(
         c.functions[lambda].parameters.append(l)
     }
     var lambdaBody: BStmt = -1
+    // The enclosing function's field-path narrowings do not hold in a lambda body.
+    let held = holdChangingNarrowings(ref b, through: ref c, fieldPaths: true)
     if (block is { } blk) {
         lambdaBody = bindBlock(ref b, through: ref c, for: in blk)
     } else if (body is { } e) {
@@ -694,6 +717,16 @@ BExpr bindLambda(
     }
     c.functions[lambda].body = lambdaBody
     popScope(ref b)
+    for i in held {
+        b.nonNullPaths[i].ended = false
+    }
+    // A lambda ends the narrowing of each path rooted at a local it captures (spec §7.2).
+    for l in copyIds(in c.functions[lambda].captures) {
+        endPath(ref b, for: l, by: in List<FieldId>(), at: span, as: "captured by a lambda here")
+        if kindOf(c.locals[l].type) == .dynRef && !c.dynRefTypes[typeIndex(c.locals[l].type)].readOnly {
+            endDynRefOwners(ref b, at: span, as: "captured as a writable `dyn ref` here")
+        }
+    }
     var captures = List<BExpr>()
     switch b.lambdas[b.lambdas.length - 1] {
         case (let _, let caps):
@@ -753,7 +786,8 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
             case .inKeyword: m = "in"
             case .none: m = "none"
         }
-        reason = $"it is a `{m}` parameter"
+        let article = (m is "out" or "in") ? "an" : "a"
+        reason = $"it is {article} `{m}` parameter"
         help = "pass it as a plain parameter"
     } else if localIsMutable(ref c, by: local) {
         reason = "it is a `var`"
@@ -1051,7 +1085,7 @@ bool isFormattable(ref Ctx c, for Type t) {
 string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
     let i = typeIndex(t)
     switch kindOf(t) {
-        case .primitive: return !(isVoid(t) || isNever(t)) ? null : ""
+        case .primitive: return !(isVoid(t) || isNever(t) || t == prim(.cstr)) ? null : ""
         case .errorSet or .errorUnion or .enumType or .typeParam: return null
         // A unit formats as its value and its symbol (spec 028 R11).
         case .unitType: return null

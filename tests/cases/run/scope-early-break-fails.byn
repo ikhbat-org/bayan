@@ -1,0 +1,24 @@
+// Spec 027 decision 7B: a `break` that leaves a scope whose child failed fails the function with the child's error.
+union error NetError { timeout }
+
+void verify() fails NetError {
+    fail NetError.timeout
+}
+
+i32 check() fails NetError {
+    for i in 0..3 {
+        scope {
+            spawn verify()
+            defer { Fiber.yieldNow() }
+            break
+        }
+    }
+    return 5
+}
+
+void main() {
+    let n = check() catch switch {
+        NetError e => -1,
+    }
+    print($"result {n}")
+}

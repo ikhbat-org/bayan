@@ -5,7 +5,7 @@ Category: effects
 Tier: 1
 Split: dev
 Revision: 0023
-Checked: bayan 0.3.3-dev (commit 0530e92ea69c)
+Checked: bayan 0.3.3-dev (commit b9c8ad286067)
 Check: tests
 
 ## Files

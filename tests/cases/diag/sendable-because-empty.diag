@@ -1,0 +1,6 @@
+error BYN8001: `@sendable` bypasses a safety rule and needs `because "…"`
+
+  3 │ @sendable because ""
+    │ ^^^^^^^^^ bypasses a safety rule
+    │
+  help: explain the bypass in a `because` clause

@@ -4,13 +4,13 @@ Snapshot: 2026-12-04; not maintained. Current text: `docs/DIAGNOSTICS.md`
 
 Status: proposal to the owner (Q1319 follow-up, owner 2026-12-04: codes grouped like HTTP status codes). Nothing is renumbered.
 
-Audit of branch `dev` at `53cd510368` (2026-12-04). Read-only. Scratch data (inventory, mapping TSV, grep output) was in `tmp/codes/work/` (not committed).
+Audit of branch `dev` at `15abd92baf` (2026-12-04). Read-only. Scratch data (inventory, mapping TSV, grep output) was in `tmp/codes/work/` (not committed).
 
 Sources: `docs/DIAGNOSTICS.md` (generated: 381 codes, of which 347 live, 15 plan, 9 reserved, 10 retired), `docs/diagnostics-allocated.txt`, `src/{lexer/diagnostics,parser/codes,semantics/codes}.byn`, revisions 0005 and 0017, `AGENTS.md`, spec §5.2, §19.2, §21 and Appendix A.
 
 Two facts shape everything below:
 
-- **Q1319 is on `dev`** (`docs/bayan-questions.md:274`, merged in `ff143a7` with revision 0028 and the 5 new plan codes BYN1088, BYN2834, BYN2835, BYN2836, BYN6014). The mapping includes those 5 and marks them. (Corrected 2026-12-04 night: the audit ran against a stale view.)
+- **Q1319 is on `dev`** (`docs/bayan-questions.md:274`, merged in `869aecb` with revision 0028 and the 5 new plan codes BYN1088, BYN2834, BYN2835, BYN2836, BYN6014). The mapping includes those 5 and marks them. (Corrected 2026-12-04 night: the audit ran against a stale view.)
 - **Two settled rules already speak about numbers.** Spec Appendix A says "BYN50xx rules cover all code, BYN51xx the public API". Spec §5.2 (line 769) says "errors `BYN50xx`, lints `BYN51xx`, which never block builds". Revision 0017 (done) sets the thousands areas, says `x00` is the generic code, and puts "x900–x999 in every area: style and lints, including input forms". The proposal below has to change some of these (see §2).
 
 ## 1. Current state
@@ -543,7 +543,7 @@ Notes on the mapping:
 - The grep found no suppression logic for `@allow(BYN####)` in `src/`: `src/parser/decls.byn:407` checks only that `because` is present. So an old code in `@allow` changes no behavior today. That is inferred from grep, not from running the compiler.
 - Spec §3 (line 725) documents `@allow(BYN5102)`. Once suppression is built, old numbers in user source would matter.
 - The 118 collisions mean an old number cannot always be resolved without knowing its era: `bayan explain BYN1001` would be ambiguous.
-- **Recommendation:** for `@allow` and `bayan explain`, no number-level alias. Instead publish the old→new table (this mapping) as a page, and keep old docs URLs as redirects (paths are distinct, so redirects have no collision problem). Alternatively, a lookup that applies only under the old edition. Either way, the project is pre-1.0 (0.4.4-dev) and 0017 step 5 freezes codes at 1.0.
+- **Recommendation:** for `@allow` and `bayan explain`, no number-level alias. Instead publish the old→new table (this mapping) as a page, and keep old docs URLs as redirects (paths are distinct, so redirects have no collision problem). Alternatively, a lookup that applies only under the old edition. Either way, the project is pre-1.0 (0.4) and 0017 step 5 freezes codes at 1.0.
 
 ## 5. Q1319 under the proposal
 

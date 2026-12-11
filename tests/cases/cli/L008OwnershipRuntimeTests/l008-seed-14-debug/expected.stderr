@@ -98,6 +98,18 @@ warning BYN2311: `v19` is never reassigned; declare it with `let`
       │ 147 │             let v19 = pass(move v15)
       │     │             +++
 
+warning BYN2248: `v14` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-14-debug/main.byn:153:14
+
+  140 │     v14 = fresh(0)
+      │     -------------- holds a value from here
+      │
+  153 │     print($"{v14 is null}")
+      │              ^^^
+      │
+  help: `v14` is never set to null; declare it `var v14: List<i64>` (or `let v14: List<i64>`) and
+        drop the check
+
 warning BYN2311: `v0` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-14-debug/main.byn:164:17
 

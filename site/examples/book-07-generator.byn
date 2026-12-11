@@ -1,0 +1,17 @@
+Seq<i64> evens(i64 limit) {
+    var n: i64 = 0
+    while n < limit {
+        yield n
+        n += 2
+    }
+}
+
+void main() {
+    for n in evens(10) {
+        print($"{n}")
+    }
+    var g = evens(3)
+    while g.moveNext() {
+        print($"next: {g.current}")
+    }
+}

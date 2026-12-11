@@ -1,0 +1,13 @@
+error BYN3002: the `scope` block does not live as long as `outer`, which borrows it
+
+  10 │             outer = move t
+     │                     ^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3002: the `scope` block does not live as long as `outer`, which borrows it
+
+  22 │             outer = move t
+     │                     ^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it

@@ -1,0 +1,35 @@
+// Spec 030 R6, R7: an index the lowering steps on a spilled target (an rvalue array, a span) holds that temp across the
+// `yield`, as a `let` local would; an index into a local array is stepped in place.
+struct Bag : IIndexable {
+    type Item = i32
+    List<i32> items
+    i64 count => items.length
+    i32 get(i64 i) => items[i]
+}
+
+struct Trio : IIndexable {
+    type Item = i64
+    i64 a
+    i64 b
+    i64 c
+    i64 count => 3
+    i64 get(i64 i) => i == 0 ? a : i == 1 ? b : c
+}
+
+Bag[1] makeBags() uses alloc => [Bag { items: [10, 20, 30] }]
+
+Seq<i32> bags() uses alloc {
+    for x in makeBags()[0] { yield x }
+}
+
+Seq<i64> sliced() {
+    let arr = [Trio { a: 10, b: 20, c: 30 }]
+    for x in arr[0..1][0] { yield x }
+}
+
+Seq<i64> local() {
+    let arr = [Trio { a: 10, b: 20, c: 30 }]
+    for x in arr[0] { yield x }
+}
+
+let n = 1

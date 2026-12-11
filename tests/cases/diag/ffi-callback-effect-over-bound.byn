@@ -1,0 +1,17 @@
+// Spec §18.1 rule 18: an extern call that passes a function has the `uses` of that parameter's function type, and the
+// passed function's effects must be within it. `writes` uses `alloc`, which the first parameter does not allow, so
+// BYN6005; the second parameter allows `alloc`, so its call is fine.
+extern c {
+    void each((c_int) -> void f)
+    void eachAlloc((c_int) -> void uses alloc f)
+}
+
+void writes(c_int x) uses alloc {
+}
+
+void main() {
+    unsafe because "two callbacks" {
+        each(writes)
+        eachAlloc(writes)
+    }
+}

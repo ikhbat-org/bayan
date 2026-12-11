@@ -96,7 +96,10 @@ run_case() {
         if [ "${input##*/}" != main.byn ] || [ "$name" = main ]; then
             mkdir -p "$build/run"; cp "$input" "$build/run/"; src="$build/run/${input##*/}"
         fi
-        if (cd "$root" && "$BAYAN_EXE" build --mode "$mode" -o "$build/$flat" "$src") >"$e" 2>&1 </dev/null; then
+        # a subdirectory case with a package.byn builds as that package, as goldenRunOutcome does (run/rt-internal-run-group)
+        local pkg=()
+        [ "$src" = "$input" ] && [ "${input##*/}" = main.byn ] && [ -f "${input%/*}/package.byn" ] && pkg=(--package "${input%/*}")
+        if (cd "$root" && "$BAYAN_EXE" build --mode "$mode" ${pkg[@]+"${pkg[@]}"} -o "$build/$flat" "$src") >"$e" 2>&1 </dev/null; then
             local args=() line stdin=/dev/null
             if [ -f "${input%.byn}.args" ]; then
                 while IFS= read -r line || [ -n "$line" ]; do args+=("${line%$'\r'}"); done <"${input%.byn}.args"

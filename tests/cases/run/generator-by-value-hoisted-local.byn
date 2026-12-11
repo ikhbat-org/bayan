@@ -1,0 +1,34 @@
+// Spec 030, L072: a generator value passed by value is copied before a later argument steps it, whatever its hoisted
+// locals hold (a `Duration` here) and whether the generator is declared before or after the call. The copy holds items
+// 0, 1, 2 and 9.
+Seq<i64> before() {
+    let d: Duration = 250ms
+    for i in 0..3 {
+        yield i
+    }
+    yield d == 250ms ? 9 : 8
+}
+
+i64 remaining<T>(move T a, by bool stepped) where T : IEnumerator {
+    var copy = move a
+    var n: i64 = 0
+    while copy.moveNext() {
+        n += 1
+    }
+    return stepped ? n : -1
+}
+
+void main() {
+    var g = before()
+    print($"{remaining(g, by: g.moveNext())}")
+    var h = after()
+    print($"{remaining(h, by: h.moveNext())}")
+}
+
+Seq<i64> after() {
+    let d: Duration = 250ms
+    for i in 0..3 {
+        yield i
+    }
+    yield d == 250ms ? 9 : 8
+}

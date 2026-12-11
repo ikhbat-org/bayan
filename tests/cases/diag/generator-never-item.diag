@@ -1,0 +1,6 @@
+error BYN2845: a generator cannot yield `never` in v1
+
+  2 │ Seq<never> endless() {
+    │ ^^^^^^^^^^ no value has this type
+    │
+  help: declare the type of the values the generator yields

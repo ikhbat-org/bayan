@@ -1,0 +1,7 @@
+error BYN2847: a generator cannot contain `defer` in v1
+
+  2 │     defer print("done")
+    │     ^^^^^ a generator left unfinished would never run it
+    │
+  help: do the cleanup in the loop that steps the generator; in v1 a generator holds no value that
+        needs it

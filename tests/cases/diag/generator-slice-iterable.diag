@@ -1,0 +1,7 @@
+error BYN2843: the `for` iterable, a `ReadOnlySpan<i32>`, may borrow, and a `yield` follows in its
+scope
+
+  4 │     for x in a[0..3] {
+    │              ^^^^^^^ the loop body yields
+    │
+  help: step an index instead (`for i in 0..n`) and read the element inside the loop

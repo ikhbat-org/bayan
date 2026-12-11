@@ -1,0 +1,44 @@
+// Spec 027 R6, R8 (T55): a call through `dyn ref` may reach a conformer that suspends, so a cancel unwinds the caller
+// after it; the caller never reads the result the canceled method did not write.
+union error ReadError { closed }
+
+interface ISource {
+    i64 read() uses suspend fails ReadError
+}
+
+struct Slow : ISource {
+    i64 value
+
+    i64 read() fails ReadError {
+        Fiber.sleep(for: 2000ms)
+        return value
+    }
+}
+
+void consume(dyn ref readonly ISource s) {
+    defer { print("consume unwound") }
+    let n = s.read() catch -1
+    print($"read {n}, not reached")
+}
+
+void child() {
+    let s = Slow { value: 42 }
+    consume(s)
+    print("child not reached")
+}
+
+void failing() fails ReadError {
+    Fiber.sleep(for: 1ms)
+    fail ReadError.closed
+}
+
+void run() fails ReadError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}

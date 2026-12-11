@@ -1,0 +1,2 @@
+inner defer
+after outer: outer true, inner true

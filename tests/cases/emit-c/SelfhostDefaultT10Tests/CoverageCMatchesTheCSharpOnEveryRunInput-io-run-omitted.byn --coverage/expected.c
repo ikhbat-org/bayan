@@ -20,8 +20,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -77,17 +78,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -100,7 +105,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[32];
+static uint64_t byn_cov[36];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -280,28 +285,38 @@ byn_err byn_main__main(void) {
             (void)byn_cov[12]++;
         }
 #line 7 "io-run-omitted.byn"
+        if ((t2.code == ((uint32_t)12))) {
+#line 7 "io-run-omitted.byn"
+            (void)byn_cov[13]++;
+        }
+#line 7 "io-run-omitted.byn"
+        if ((t2.code == ((uint32_t)13))) {
+#line 7 "io-run-omitted.byn"
+            (void)byn_cov[14]++;
+        }
+#line 7 "io-run-omitted.byn"
         return t2;
     }
 #line 7 "io-run-omitted.byn"
     l1_bounded = t3;
 #line 8 "io-run-omitted.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov[15]++;
 #line 8 "io-run-omitted.byn"
     l4_s = l1_bounded.out;
 #line 9 "io-run-omitted.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov[16]++;
 #line 9 "io-run-omitted.byn"
     t6 = bynh_position(byn_str_position(l4_s, BYN_STR("\012", 1), 0, byn_file_0, 9));
 #line 9 "io-run-omitted.byn"
     l5_first = (t6.has ? t6.value : INT64_C(-1));
 #line 10 "io-run-omitted.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov[17]++;
 #line 10 "io-run-omitted.byn"
     t8 = bynh_position(byn_str_last_position(l4_s, BYN_STR("\012", 1)));
 #line 10 "io-run-omitted.byn"
     l7_last = (t8.has ? t8.value : INT64_C(-1));
 #line 11 "io-run-omitted.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov[18]++;
 #line 11 "io-run-omitted.byn"
     t9 = l1_bounded.exit_code;
 #line 11 "io-run-omitted.byn"
@@ -323,13 +338,13 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 12 "io-run-omitted.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov[19]++;
 #line 12 "io-run-omitted.byn"
     t11 = bynh_str_bytes(l4_s);
 #line 12 "io-run-omitted.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_utf8_decode_replace(bynh_slice_span_u8(t11, (int64_t)byn_add_i64(l5_first, INT64_C(1), byn_file_0, 12), 0, (int64_t)l7_last, 0, false, byn_file_0, 12)));
 #line 13 "io-run-omitted.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov[20]++;
 #line 13 "io-run-omitted.byn"
     {
         uint8_t wb[256];
@@ -340,7 +355,7 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 14 "io-run-omitted.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov[21]++;
 #line 14 "io-run-omitted.byn"
     {
         int64_t detail = 0;
@@ -357,57 +372,67 @@ byn_err byn_main__main(void) {
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)1))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov[22]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)2))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov[23]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)3))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov[24]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)4))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov[25]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)5))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov[26]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)6))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov[27]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)7))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov[28]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)8))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov[29]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)9))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov[30]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)10))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[29]++;
+            (void)byn_cov[31]++;
         }
 #line 14 "io-run-omitted.byn"
         if ((t13.code == ((uint32_t)11))) {
 #line 14 "io-run-omitted.byn"
-            (void)byn_cov[30]++;
+            (void)byn_cov[32]++;
+        }
+#line 14 "io-run-omitted.byn"
+        if ((t13.code == ((uint32_t)12))) {
+#line 14 "io-run-omitted.byn"
+            (void)byn_cov[33]++;
+        }
+#line 14 "io-run-omitted.byn"
+        if ((t13.code == ((uint32_t)13))) {
+#line 14 "io-run-omitted.byn"
+            (void)byn_cov[34]++;
         }
 #line 14 "io-run-omitted.byn"
         return t13;
@@ -415,7 +440,7 @@ byn_err byn_main__main(void) {
 #line 14 "io-run-omitted.byn"
     l12_whole = t14;
 #line 15 "io-run-omitted.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov[35]++;
 #line 15 "io-run-omitted.byn"
     {
         uint8_t wb[256];
@@ -428,7 +453,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 432 "main.c"
+#line 457 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,58 @@
+// Callbacks task 2 (option B): a handler that holds state is an `Owned<dyn I>`. `Owned(x)` of a conformer converts to
+// it; a list of rows holds handlers of different types; `ref this` methods run through a list element and change the
+// handler's own state. A local releases its box when its block ends; one moved into the table is kept there.
+interface IClick {
+    void click(ref this, i64 n) uses console
+    i64 total()
+}
+
+struct Counter : IClick {
+    string name
+    i64 count
+
+    void click(ref this, i64 n) {
+        count += n
+        print($"Salam, {name}! {count}")
+    }
+
+    i64 total() => count
+}
+
+struct Doubler : IClick {
+    i64 sum
+
+    void click(ref this, i64 n) {
+        sum += 2 * n
+        print($"doubled {sum}")
+    }
+
+    i64 total() => sum
+}
+
+struct Row {
+    string label
+    Owned<dyn IClick> handler
+}
+
+void fire(ref List<Row> rows, by i64 n) {
+    for i in 0..rows.length {
+        rows[i].handler.click(n)
+    }
+}
+
+void main() {
+    var rows = List<Row>()
+    rows.append(Row { label: "count", handler: Owned(Counter { name: "Bilal", count: 0 }) })
+    rows.append(Row { label: "double", handler: Owned(Doubler { sum: 0 }) })
+    let kept: Owned<dyn IClick> = Owned(Counter { name: "Aisha", count: 10 })
+    rows.append(Row { label: "kept", handler: move kept })
+    fire(ref rows, by: 1)
+    fire(ref rows, by: 2)
+    for row in rows {
+        print($"{row.label}: {row.handler.total()}")
+    }
+    for i in 0..3 {
+        let local: Owned<dyn IClick> = Owned(Doubler { sum: i })
+        local.click(1)
+    }
+}

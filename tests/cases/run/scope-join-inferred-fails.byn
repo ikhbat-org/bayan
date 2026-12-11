@@ -1,0 +1,19 @@
+// Spec 027 R3: `join()` of a task spawned from a function whose `fails` is inferred fails with the inferred set.
+union error BuildError {
+    rejected(string reason)
+}
+
+void work(string name) fails {
+    Fiber.yieldNow()
+    fail BuildError.rejected($"bad {name}")
+}
+
+void main() {
+    scope(policy: .collectAll) {
+        let t = spawn work("alpha")
+        t.join() catch switch {
+            BuildError.rejected(let reason) => print($"caught {reason}"),
+            _ => print("other"),
+        }
+    }
+}

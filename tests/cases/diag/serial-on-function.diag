@@ -1,0 +1,6 @@
+error BYN2837: `@serial` goes only on a test block, with no arguments
+
+  1 │ @serial because "writes a shared file"
+    │ ^^^^^^^
+    │
+  help: put `@serial` on a test

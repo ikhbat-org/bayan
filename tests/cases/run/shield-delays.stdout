@@ -1,0 +1,5 @@
+shield start
+sibling fails
+shield end, canceled false
+scope failed: late
+at least 200 ms true, under 500 ms true

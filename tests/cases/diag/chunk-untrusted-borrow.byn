@@ -1,0 +1,24 @@
+// Spec 027 T163 (Needs decision 2 (c)): a chunk read's `Untrusted<ReadOnlySpan<u8>>` borrows the caller's buffer, so
+// `isBorrow` sees through `Untrusted`: a struct field holding a chunk is BYN3001 and a union payload holding one is
+// BYN2708, as for a bare `ReadOnlySpan<u8>`. Without the `.untrusted` arm of `isBorrow` neither reports, and a chunk
+// kept in a field outlives the buffer the next read overwrites.
+struct Message {
+    Untrusted<ReadOnlySpan<u8>> chunk
+    i64 index
+}
+
+union Event {
+    received(Untrusted<ReadOnlySpan<u8>>? chunk)
+    ended
+}
+
+i64 keep(ref ChildReader r) {
+    let buffer = Untrusted(stackalloc u8[64])
+    let chunk = r.read(to: buffer) catch {
+        return 0
+    }
+    if chunk is null { return 0 }
+    let m = Message { chunk: chunk, index: 1 }
+    let e = Event.received(chunk)
+    return m.index
+}

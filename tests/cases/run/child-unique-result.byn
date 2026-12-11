@@ -1,0 +1,92 @@
+// Spec 027 R2 (T68, T69): each child allocates from its own arena, freed when it ends; a `unique` result with `string`
+// fields (and a list of strings) is relocated into the parent's allocator first, so it reads intact after `join()`,
+// also after later children have reused the freed memory. A failure's `string` payload is relocated the same way. A
+// child with a `ref` argument runs in the parent's allocator, so the strings it stores through it stay valid.
+union error BuildError {
+    rejected(string reason)
+}
+
+struct unique Report {
+    string title
+    List<string> lines
+}
+
+Report build(string name, by i64 n) {
+    var lines = List<string>()
+    for i in 0..n {
+        lines.append($"{name} line {i}")
+    }
+    Fiber.yieldNow()
+    return Report { title: $"report of {name}", lines: move lines }
+}
+
+i64 churn(i64 n) {
+    var total: i64 = 0
+    for i in 0..n {
+        let s = $"churn {i} {i * 7} {i * 13} padding padding padding"
+        total += s.length
+    }
+    return total
+}
+
+i64 check(string name) fails BuildError {
+    Fiber.yieldNow()
+    fail BuildError.rejected($"{name} is not allowed here") if name.length > 3
+    return name.length
+}
+
+i64 churnAgain() {
+    scope {
+        let t = spawn churn(2000)
+        return t.join()
+    }
+}
+
+string verdict(string name) {
+    scope(policy: .collectAll) {
+        let t = spawn check(name)
+        let n = t.join() catch switch {
+            .rejected(let reason) => {
+                return $"rejected: {reason}"
+            },
+        }
+        return $"accepted {n}"
+    }
+}
+
+void collect(ref List<string> into, as string tag) {
+    for i in 0..3 {
+        into.append($"{tag} {i}")
+    }
+}
+
+void main() {
+    scope(policy: .collectAll) {
+        let a = spawn build("alpha", by: 3)
+        let b = spawn build("beta", by: 2)
+        let ra = a.join()
+        let rb = b.join()
+        let c1 = spawn churn(2000)
+        let c2 = spawn churn(2000)
+        let total = c1.join() + c2.join()
+        print($"churned {total > 0}")
+        print(ra.title)
+        for line in ra.lines {
+            print(line)
+        }
+        print(rb.title)
+        for line in rb.lines {
+            print(line)
+        }
+    }
+    let first = verdict("gamma")
+    print(churnAgain() > 0 ? first : "")
+    print(verdict("abc"))
+    var tags = List<string>()
+    scope {
+        spawn collect(ref tags, as: "tag")
+    }
+    for t in tags {
+        print(t)
+    }
+}

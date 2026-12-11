@@ -1,0 +1,6 @@
+// Spec §18 (BYN1067): `@exportC` opens pointer types in its signature only; a pointer in its body is still refused.
+@exportC("bayan_body")
+public i64 body(i64 a) {
+    u8* p = null
+    return a
+}

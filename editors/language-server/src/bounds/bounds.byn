@@ -72,12 +72,16 @@ List<string> names(ref workspace.Workspace ws) uses alloc {
 /// The live memory of this process in KB. On Linux (and other Unix), `ps -o rss`; on macOS, `vmmap --summary`'s
 /// `Physical footprint` (which counts compressed pages, unlike `ps -o rss`) minus freed allocator caches
 /// (`MALLOC_LARGE (empty)` dirty+swapped and `MALLOC ZONE` `FRAG SIZE`, which `libmalloc` retains instead of unmapping).
+/// The awk program `residentKb` runs over `vmmap --summary` on macOS: the physical footprint less the empty MALLOC_LARGE pages and
+/// the FRAG SIZE of each malloc zone row. The TOTAL row under the zones repeats their sum, so it is skipped.
+const footprintAwk: string = "function kb(s,u,v){u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"B\")return v/1024;if(u==\"K\")return v;if(u==\"M\")return v*1024;if(u==\"G\")return v*1024*1024;return 0}/^Physical footprint:[ \\t]/{fp=kb($3);seen=1}/^MALLOC_LARGE \\(empty\\)[ \\t]/{empty+=kb($5)+kb($6)}/^MALLOC ZONE[ \\t]/{zones=1;next}zones&&$1!=\"TOTAL\"&&NF>=8&&$(NF-1)~/%$/{frag+=kb($(NF-2))}END{if(!seen)exit 1;v=int(fp-empty-frag+0.5);if(v<0)v=0;printf \"%d\\n\",v}"
+
 i64 residentKb() uses alloc, process {
     var args = List<string>()
     args.append("-c")
     if Target.os == "macos" {
         args.append(
-            "vmmap --summary $PPID | awk 'function kb(s,u,v){u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"B\")return v/1024;if(u==\"K\")return v;if(u==\"M\")return v*1024;if(u==\"G\")return v*1024*1024;return 0}/^Physical footprint:[ \\t]/{fp=kb($3);seen=1}/^MALLOC_LARGE \\(empty\\)[ \\t]/{empty+=kb($5)+kb($6)}/^MALLOC ZONE[ \\t]/{zones=1;next}zones&&NF>=8&&$(NF-1)~/%$/{frag+=kb($(NF-2))}END{if(!seen)exit 1;v=int(fp-empty-frag+0.5);if(v<0)v=0;printf \"%d\\n\",v}'",
+            $"vmmap --summary $PPID | awk '{footprintAwk}'",
         )
     } else {
         args.append("ps -o rss= -p $PPID")
@@ -92,6 +96,40 @@ i64 residentKb() uses alloc, process {
         kb = kb * 10 + i64(b - '0')
     }
     return kb
+}
+
+test "the macOS footprint awk subtracts each malloc zone's FRAG SIZE once, not again for the TOTAL row of two zones" {
+    if Target.os == "windows" {
+        todo("`sh` and `awk` run the program; Windows has neither")
+    }
+    let dir = fresh("footprint-awk")
+    let fixture = Path.combine(dir, "vmmap.txt")
+    let text = """
+        Physical footprint:         100.0M
+        Physical footprint (peak):  120.0M
+
+        REGION TYPE                        SIZE     SIZE     SIZE     SIZE
+        MALLOC_LARGE (empty)               8192K    1024K    1024K       0K       0K       0K       0K        3
+
+                                          VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION
+        MALLOC ZONE                          SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+        ===========                       =======  =========  =========  =========  =========  =========  =========  ======  ======
+        DefaultMallocZone_0x100b98000      128.0M      10.1M       9.9M         0K      61230      6458K      3072K      33%      12
+        MallocHelperZone_0x100b84000        32.0M       2.0M       2.0M         0K       1200       1024K      1024K      50%       4
+        ===========                       =======  =========  =========  =========  =========  =========  =========  ======  ======
+        TOTAL                              160.0M      12.1M      11.9M         0K      62430      7482K      4096K      35%      16
+
+        """
+    Io.writeFile(fixture, text.bytes) catch { panic($"cannot write {fixture}") }
+    var args = List<string>()
+    args.append("-c")
+    args.append($"awk '{footprintAwk}' '{fixture}'")
+    let r = Io.run("sh", args.span) catch { panic("cannot run sh") }
+    deleteTree(dir)
+    assert(r.exitCode == 0)
+    // 102,400 KB less the empty MALLOC_LARGE pages ($5 + $6: 1024K + 0K) and the FRAG of the two zones (3072K + 1024K); with the
+    // TOTAL row counted too it would read 4096 KB lower.
+    assert(r.stdout.trimmed() == "97280")
 }
 
 /// `Dense` of LanguageServerLeakTests: about `chars` characters of structs and functions with locals.
@@ -212,7 +250,7 @@ test "the character count stays exact over open, full and incremental changes, a
     assert(ws.charCount == 7)
     ws.apply(at: at, from: 0, by: 1, to: 0, through: 3, as: "XYZW".utf16.copy().span)
     assert(ws.charCount == 9 && ws.docs[at].text.length == 9)
-    ws.replace("12".utf16.copy(), at: at)
+    ws.replace("12", at: at)
     assert(ws.charCount == 2)
     Io.writeFile(a, "disk text\n".bytes) catch { panic($"cannot write {a}") }
     ws.close(u)
@@ -623,6 +661,34 @@ test "40 incremental changes to a 1 MiB document in one didChange do not grow th
     print($"resident set {before} KB to {after} KB")
     assert(ws.charCount == text.length)
     // A change that kept its text in the message arena would add about 2 MiB each, over 70 MiB for the 36 measured.
+    assert(after - before < 8192)
+}
+
+test "40 full changes to a 1 MiB document in one didChange do not grow the resident set: no change keeps its UTF-16 copy" {
+    if Target.os == "windows" {
+        todo("`sh` and `ps` read the resident set; Windows has neither")
+    }
+    var ws = workspace.Workspace.create()
+    let text = dense(1 << 19)
+    let other = $"{text}x"
+    let at = ws.open("file:///full-changes.byn", from: text.utf16.copy(), at: 1)
+    var before: i64 = 0
+    var after: i64 = 0
+    // As `run` handles one didChange with many full `contentChanges`: the texts are already in the message, all in one arena.
+    using let arena = Arena()
+    provide allocator: arena {
+        for i in 0..40 {
+            // After a warm-up.
+            if i == 4 {
+                before = residentKb()
+            }
+            ws.replace(i % 2 == 0 ? other : text, at: at)
+        }
+        after = residentKb()
+    }
+    print($"resident set {before} KB to {after} KB")
+    assert(ws.charCount == text.length)
+    // A change that kept its UTF-16 copy in the message arena would add about 1 MiB each, over 36 MiB for the 36 measured.
     assert(after - before < 8192)
 }
 

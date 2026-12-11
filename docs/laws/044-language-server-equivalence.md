@@ -1,7 +1,7 @@
 ---
 id: L044
 title: Language server equivalence
-status: enacted
+status: retired
 enacted: 2026-11-18
 release: unscheduled
 sources: spec 019 R21
@@ -23,3 +23,4 @@ Mutation: server.byn:1184 writeMarkup kind "markdown" -> "plaintext"; L044 faile
 
 ## History
 Amended 2026-11-18 (spec 019 D13) to "the recorded replies". Enact when T37 lands.
+retired 2026-12-07: the C# language server oracle is gone since spec 019b; the recorded sessions it replayed are gated by scripts/release/editor-gate.sh (editor-gate.yml, every push to dev)

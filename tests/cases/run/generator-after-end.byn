@@ -1,0 +1,14 @@
+// Spec 030 R4, R12: after the end `moveNext` stays false and `current` keeps the last item; reading `current`
+// before the first item panics.
+Seq<i32> two() {
+    yield 1
+    yield 2
+}
+
+var g = two()
+print($"{g.moveNext()} {g.current}")
+print($"{g.moveNext()} {g.current}")
+print($"{g.moveNext()} {g.current}")
+print($"{g.moveNext()} {g.current}")
+let fresh = two()
+print($"{fresh.current}")

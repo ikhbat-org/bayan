@@ -1,0 +1,14 @@
+struct Box {
+    List<i64> xs
+    i64 n
+
+    i64 m(ref this, ref Box other) {
+        other.xs.append(1)
+        return this.xs.length
+    }
+}
+
+void main() {
+    var b = Box { xs: [7], n: 1 }
+    print($"{b.m(ref b)}")
+}

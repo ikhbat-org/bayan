@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://@WS@/a.test.byn","languageId":"bayan","version":1,"text":"test \"writes\" {\n    let d = Test.\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/completion","params":{"textDocument":{"uri":"file://@WS@/a.test.byn"},"position":{"line":1,"character":17}}}
+{"jsonrpc":"2.0","id":3,"method":"shutdown","params":null}
+{"jsonrpc":"2.0","method":"exit","params":null}

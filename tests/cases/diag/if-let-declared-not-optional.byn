@@ -1,0 +1,17 @@
+string host() => "Aisha"
+
+void main() {
+    let name: string = "Fatima"
+    if let v = host() {
+        print(v)
+    }
+    if let v = name {
+        print(v)
+    }
+    while let v = host() {
+        print(v)
+    }
+    while let v = name {
+        print(v)
+    }
+}

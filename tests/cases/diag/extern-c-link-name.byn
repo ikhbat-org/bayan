@@ -1,0 +1,11 @@
+// Spec §18: a `@link` name is one compiler argument and a line of the emitted C: empty, with a space or a control
+// character, or holding `*/`, it is BYN1016.
+@link("")
+@link("two words")
+@link("m*/x")
+@link(framework: "App\tKit")
+extern c {
+    c_int abs(c_int x)
+}
+
+void main() {}

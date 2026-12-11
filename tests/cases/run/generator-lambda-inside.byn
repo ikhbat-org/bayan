@@ -1,0 +1,15 @@
+// Spec 030 R6: a lambda used between two `yield`s stays on the stack of the step.
+Seq<i32> scaled(i32 n, by i32 k) {
+    for i in 0..n {
+        var v = 0
+        {
+            let times: i32 -> i32 = x => x * k
+            v = times(i)
+        }
+        yield v
+    }
+}
+
+for x in scaled(4, by: 3) {
+    print($"{x}")
+}

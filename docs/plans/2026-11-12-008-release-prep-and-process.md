@@ -1,6 +1,6 @@
 # 008 — 0.3.0 release prep, faster landing, docs drift
 
-Status: done (9653928b).
+Status: done (37ea8298).
 Release: 0.3.0
 Sources: Q31, Q1216, Q1217, Q1218, Q1227, Q1229, Q1247, Q1262, Q1263, Q1264, Q1265, Q1267, Q1270, Q1272, Q1273, Q1274
 
@@ -53,7 +53,7 @@ Dispatcher notes (2026-11-12, after the W3 writer's reply):
 
 ## W6 — Linux full-suite failures (found by the bayan-test01 run, 2026-11-12)
 
-The full suite of dev 5664419b on bayan-test01 (Ubuntu, ext4, non-root, zig 0.17.0 on PATH) fails 7 tests that pass on macOS and wp1. Linux is a release target, so each is fixed at its cause, never by skipping on Linux:
+The full suite of dev d45676af on bayan-test01 (Ubuntu, ext4, non-root, zig 0.17.0 on PATH) fails 7 tests that pass on macOS and wp1. Linux is a release target, so each is fixed at its cause, never by skipping on Linux:
 1. **Mutation `timing:` line, 5 tests** (`SelfhostDriverT1Tests.MutateEncodedSiteMapsAsCliAppDoes` (several encodings), `SelfhostDriverTests.TestPathsAsCSharpCli`, `SelfhostDriverGoldenTests.MutateBinaryAsCSharpCli` and `MutationGatesAsCSharpCli`): one side prints `mean 0 s and max 0 s`, the other `mean <t> s and max <t> s`. The test normalisation masks a nonzero time as `<t>` but leaves `0`, so on a fast host one run rounds to 0 and the other does not. Normalise every timing value on that line (zero included) in the shared normaliser, so the comparison no longer depends on speed. The mutation output itself does not change.
 2. **`SelfhostDriverT1Tests.AuditWalksLinksAsCliApp(file-link)`**: on ext4, the C# reports `main.byn:1:1` and stage 2 reports `alias.byn:1:1` (a file and a link to it). Directory order differs between file systems, so one side depends on readdir order. Find which, and make both sides walk in the same defined order (the C#'s order is the oracle; if the C# itself depends on readdir order, sort in both and say so). Add a test that does not depend on the host's directory order.
 3. **`SelfhostDefaultT12Tests.LatestIsTheHighestVersionNotTheNewestBuild`**: the C# prints `dist/latest/ is 1.0.0-rc.2+meta` and stage 2 prints `dist/latest/ is 1.0.0-rc.2`. Find why stage 2 drops the build metadata on Linux only (directory order between `1.0.0-rc.2` and `1.0.0-rc.2+meta`, which are equal in precedence, is the likely cause) and make stage 2 match the C#; if the C#'s choice itself depends on readdir order, define the tie-break in both and say so.

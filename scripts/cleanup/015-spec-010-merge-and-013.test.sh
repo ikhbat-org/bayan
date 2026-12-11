@@ -2,11 +2,13 @@
 # Dry run of 015 on a fixture repo: a branch at dev's tip and an unmerged branch are kept, a merged branch whose
 # worktree path holds a space is listed for removal, and nothing is removed.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/cleanup-015-test"
 rm -rf "$r" && mkdir -p "$r" && cd "$r"
 export GIT_ALLOW_PROTECTED=1  # fixture repo: its dev branch is the subject under test
-git init -q -b dev && git config user.email t@t && git config user.name t
+git init -q -b dev
 git commit -q --allow-empty -m base
 git branch merged && git switch -q merged && git commit -q --allow-empty -m m && git switch -q dev && git merge -q --no-ff merged -m mm
 git branch fresh

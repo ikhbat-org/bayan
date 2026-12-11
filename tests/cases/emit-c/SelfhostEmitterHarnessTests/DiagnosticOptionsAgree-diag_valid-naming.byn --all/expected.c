@@ -20,8 +20,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
+        struct { int64_t limit; } e13;
         struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -42,18 +43,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
-    BYN_STR("empty", 5),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
+    BYN_STR("empty", 5),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 15) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__main(void);
 void byn_main__Track__sort(bynt_main__Track* self);
@@ -80,91 +85,91 @@ void byn_main__main(void) {
 #line 63 "valid-naming.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("ok", 2));
 }
-#line 84 "main.c"
+#line 89 "main.c"
 
 void byn_main__Track__sort(bynt_main__Track* self) {
 #line 11 "valid-naming.byn"
     (*self).speed = INT64_C(0);
 }
-#line 90 "main.c"
+#line 95 "main.c"
 
 bynt_main__Track byn_main__Track__sorted(bynt_main__Track* self) {
 #line 14 "valid-naming.byn"
     return ((bynt_main__Track){(*self).speed, (*self).seed, (*self).done});
 }
-#line 96 "main.c"
+#line 101 "main.c"
 
 void byn_main__Track__reverse(bynt_main__Track* self) {
 #line 17 "valid-naming.byn"
     (*self).seed = INT64_C(0);
 }
-#line 102 "main.c"
+#line 107 "main.c"
 
 bynt_main__Track byn_main__Track__get_reversed(bynt_main__Track* self) {
 #line 20 "valid-naming.byn"
     return ((bynt_main__Track){(*self).seed, (*self).speed, (*self).done});
 }
-#line 108 "main.c"
+#line 113 "main.c"
 
 int64_t byn_main__Track__need(bynt_main__Track* self) {
 #line 23 "valid-naming.byn"
     return (*self).speed;
 }
-#line 114 "main.c"
+#line 119 "main.c"
 
 int64_t byn_main__Track__red(bynt_main__Track* self) {
 #line 25 "valid-naming.byn"
     return INT64_C(0);
 }
-#line 120 "main.c"
+#line 125 "main.c"
 
 int64_t byn_main__Track__get_bed(bynt_main__Track* self) {
 #line 27 "valid-naming.byn"
     return INT64_C(0);
 }
-#line 126 "main.c"
+#line 131 "main.c"
 
 int64_t byn_main__Track__hundred(bynt_main__Track* self) {
 #line 29 "valid-naming.byn"
     return INT64_C(100);
 }
-#line 132 "main.c"
+#line 137 "main.c"
 
 void byn_main__Track__fix(bynt_main__Track* self) {
 #line 33 "valid-naming.byn"
     (*self).speed = INT64_C(1);
 }
-#line 138 "main.c"
+#line 143 "main.c"
 
 bool byn_main__Track__get_isEmpty(bynt_main__Track* self) {
 #line 36 "valid-naming.byn"
     return ((*self).speed == INT64_C(0));
 }
-#line 144 "main.c"
+#line 149 "main.c"
 
 bool byn_main__Track__hasSeed(bynt_main__Track* self) {
 #line 38 "valid-naming.byn"
     return (!((*self).seed == INT64_C(0)));
 }
-#line 150 "main.c"
+#line 155 "main.c"
 
 bool byn_main__Track__get_canRun(bynt_main__Track* self) {
 #line 40 "valid-naming.byn"
     return (!(*self).done);
 }
-#line 156 "main.c"
+#line 161 "main.c"
 
 bool byn_main__Track__contains(bynt_main__Track* self, int64_t p_x) {
 #line 42 "valid-naming.byn"
     return (p_x == (*self).speed);
 }
-#line 162 "main.c"
+#line 167 "main.c"
 
 bool byn_main__Track__matchesAll(bynt_main__Track* self) {
 #line 44 "valid-naming.byn"
     return true;
 }
-#line 168 "main.c"
+#line 173 "main.c"
 
 bool byn_main__Track__advance(bynt_main__Track* self) {
 #line 48 "valid-naming.byn"
@@ -172,26 +177,26 @@ bool byn_main__Track__advance(bynt_main__Track* self) {
 #line 49 "valid-naming.byn"
     return true;
 }
-#line 176 "main.c"
+#line 181 "main.c"
 
 byn_err byn_main__Track__parse(bynt_main__Track* self, int64_t* byn_out) {
 #line 53 "valid-naming.byn"
     *byn_out = (*self).speed;
     return (byn_err){0};
 }
-#line 183 "main.c"
+#line 188 "main.c"
 
 bynt_opt_i64 byn_main__Track__tryParse(bynt_main__Track* self) {
 #line 56 "valid-naming.byn"
     return ((bynt_opt_i64){0});
 }
-#line 189 "main.c"
+#line 194 "main.c"
 
 void byn_main__Track__reset(bynt_main__Track* self) {
 #line 59 "valid-naming.byn"
     (*self).speed = INT64_C(0);
 }
-#line 195 "main.c"
+#line 200 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,6 @@
+error BYN3004: `xs` is modified while `xs` still borrows it
+
+  7 │     show(xs, by: xs.take())
+    │                  ^^^^^^^^^ `xs` is still passed to `show`
+    │
+  help: store the argument that changes `xs` in a local before the call

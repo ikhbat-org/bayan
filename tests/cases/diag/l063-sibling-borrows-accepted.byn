@@ -1,0 +1,98 @@
+// Law=L063: Sibling borrows are exclusive
+// Spec 027 R2: the rows the law accepts, so the case expects no diagnostic: read-while-read by siblings and the
+// parent, distinct locals, and a use after the child's task is joined or after its scope ends.
+struct Counter {
+    i64 total = 0
+
+    void add(ref this, i64 amount) {
+        total += amount
+    }
+
+    i64 read() {
+        return total
+    }
+}
+
+void bump(ref i64 n) {
+    n += 1
+}
+
+void peek(i64 n) {}
+
+void show(List<i64> items) {}
+
+void a01SiblingsAndParentRead() {
+    let n: i64 = 0
+    let items = List<i64>()
+    scope {
+        spawn peek(n)
+        spawn peek(n)
+        spawn show(items)
+        spawn show(items)
+        print($"{n} {items.length}")
+    }
+}
+
+void a02SiblingsReadReceiver() {
+    let counter = Counter {}
+    scope {
+        spawn counter.read()
+        spawn counter.read()
+        print($"{counter.total}")
+    }
+}
+
+void a03ReadInLoop() {
+    let n: i64 = 0
+    scope {
+        for i in 0..3 {
+            spawn peek(n)
+        }
+        print($"{n}")
+    }
+}
+
+void a04DistinctLocals() {
+    var a: i64 = 0
+    var b: i64 = 0
+    scope {
+        spawn bump(ref a)
+        spawn bump(ref b)
+    }
+}
+
+void a05AfterScope() {
+    var n: i64 = 0
+    var counter = Counter {}
+    scope {
+        spawn bump(ref n)
+        spawn counter.add(1)
+    }
+    n += 1
+    counter.add(n)
+    scope {
+        spawn peek(n)
+    }
+    n = 2
+}
+
+void a06AfterJoin() {
+    var n: i64 = 0
+    scope {
+        let t = spawn bump(ref n)
+        t.join()
+        n += 1
+        let u = spawn peek(n)
+        u.join()
+        n = 2
+    }
+}
+
+void main() {
+    a01SiblingsAndParentRead()
+    a02SiblingsReadReceiver()
+    a03ReadInLoop()
+    a04DistinctLocals()
+    a05AfterScope()
+    a06AfterJoin()
+}

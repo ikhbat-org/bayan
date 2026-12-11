@@ -1,0 +1,7 @@
+error BYN2838: `nothing` returns `Seq<i32>` but never yields
+
+  1 │ Seq<i32> nothing(i32 limit) {
+    │ ^^^^^^^^
+    │
+  help: add a `yield`, or return another type; a function returning `Seq<T>` produces its values
+        with `yield`

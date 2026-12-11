@@ -1,0 +1,62 @@
+// Spec 027 R4 (T63, L062): `limit: 4` caps the scope's direct children alive at once (running or parked) at 4 of
+// 1,000, and they overlap: each child reads the clock when it starts and again after a 1 ms sleep while it counts, and
+// after joining them all the parent finds at most 4 alive at any child's start and exactly 4 at some (a broken cap
+// lets all 1,000 overlap; a cap that runs them one by one gives 1). Siblings share no counter in phase 1 (a shared
+// `ref` is BYN3220), so the intervals come back through `join()`. Then a `spawn` parked at the cap sees the cancel a
+// failing sibling starts, and the scope fails without spawning it.
+import std.time
+
+struct Interval {
+    Uptime start
+    Uptime end
+}
+
+Interval child() {
+    let start = Uptime.now()
+    Fiber.sleep(for: 1ms)
+    return Interval { start: start, end: Uptime.now() }
+}
+
+union error StepError {
+    broke
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 1ms)
+    fail StepError.broke
+}
+
+void idle() {
+    print("never spawned, not reached")
+}
+
+void capped() fails StepError {
+    scope(limit: 1) {
+        spawn failing()
+        spawn idle()
+        print("spawn at the cap returned, not reached")
+    }
+}
+
+void main() {
+    var spans = List<Interval>()
+    scope(limit: 4) {
+        var tasks = List<Task<Interval>>()
+        for _ in 0..1000 {
+            tasks.append(spawn child())
+        }
+        for t in tasks {
+            spans.append(t.join())
+        }
+    }
+    var peak = 0
+    for a in spans {
+        var alive = 0
+        for b in spans {
+            alive += 1 if b.start <= a.start && a.start < b.end
+        }
+        peak = alive if alive > peak
+    }
+    print($"{spans.length} children, peak {peak}")
+    capped() catch { print("capped scope failed") }
+}

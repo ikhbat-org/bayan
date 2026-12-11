@@ -1,0 +1,56 @@
+// Spec 027 R3, §9.4 rule 8: a `t = null` written directly in the loop body runs before the next iteration, so it
+// clears the task for that iteration even though `t` is declared outside the loop. A `continue` or `break` that only
+// leaves a nested loop does not skip it.
+i32 work(i32 n) => n
+
+void f() {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for i in 0..2 {
+            outer = move t
+            t = spawn work(i)
+            t = null
+        }
+    }
+}
+
+void nestedJumps() {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for i in 0..2 {
+            outer = move t
+            t = spawn work(i)
+            for j in 0..2 {
+                continue if j == 1
+                print("{j}")
+            }
+            var k = 0
+            while true {
+                k += 1
+                break if k > 1
+            }
+            t = null
+        }
+    }
+}
+
+void destructuring() {
+    let m: Map<i32, i32> = [1: 2]
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = null
+        for (k, v) in m {
+            outer = move t
+            t = spawn work(k + v)
+            t = null
+        }
+    }
+}
+
+void main() {
+    f()
+    nestedJumps()
+    destructuring()
+}

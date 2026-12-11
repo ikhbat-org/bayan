@@ -33,6 +33,8 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
+#include <sched.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/file.h>
@@ -41,6 +43,7 @@
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#include <sys/prctl.h>
 #include <sys/random.h>
 #include <sys/vfs.h>
 #else
@@ -71,10 +74,55 @@ static void byn_stdio_binary(void) {
 #endif
 }
 
+/* ── Atomics and runtime locks (spec 027 phase 2) ────────────────────────── */
+
+/* Sequentially consistent unless named otherwise. A runtime lock is never held across a fiber switch. */
+#if defined(_MSC_VER) && !defined(__clang__)
+static inline int64_t byn_atomic_load(int64_t* p) { return InterlockedCompareExchange64((volatile LONG64*)p, 0, 0); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { InterlockedExchange64((volatile LONG64*)p, v); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return InterlockedExchangeAdd64((volatile LONG64*)p, v) + v; }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return InterlockedExchange64((volatile LONG64*)p, v); }
+#ifdef BYN_ALLOC_STATS
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return byn_atomic_add(p, v); }
+#endif
+#else
+static inline int64_t byn_atomic_load(int64_t* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
+static inline void byn_atomic_store(int64_t* p, int64_t v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_add(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_SEQ_CST); }
+static inline int64_t byn_atomic_exchange(int64_t* p, int64_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
+#ifdef BYN_ALLOC_STATS
+static inline int64_t byn_atomic_add_relaxed(int64_t* p, int64_t v) { return __atomic_add_fetch(p, v, __ATOMIC_RELAXED); }
+#endif
+#endif
+
+#ifdef _WIN32
+typedef SRWLOCK byn_lock;
+#define BYN_LOCK_INIT SRWLOCK_INIT
+static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
+static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
+static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
+static void byn_lock_fini(byn_lock* l) { (void)l; }
+#else
+typedef pthread_mutex_t byn_lock;
+#define BYN_LOCK_INIT PTHREAD_MUTEX_INITIALIZER
+static void byn_lock_take(byn_lock* l) {
+    if (pthread_mutex_lock(l) != 0) abort();
+}
+static void byn_lock_give(byn_lock* l) {
+    if (pthread_mutex_unlock(l) != 0) abort();
+}
+static void byn_lock_init(byn_lock* l) {
+    if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
+}
+static void byn_lock_fini(byn_lock* l) {
+    pthread_mutex_destroy(l);
+}
+#endif
+
 /* ── Panics ──────────────────────────────────────────────────────────────── */
 
 /* The panic in progress: its message (copied, since it may live in the panicking frame the handlers jump over) and
- * location. A second panic while it is set comes from a handler or `Panic.onPanic`, and aborts at once with both. */
+ * location. A second panic while it is set comes from a handler or `Panic.handler`, and aborts at once with both. */
 static _Thread_local bool byn_panicking;
 static _Thread_local char byn_panic_text[1024];
 static _Thread_local byn_panic_info byn_panic_now;
@@ -98,16 +146,68 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
     else fputc('\n', stderr);
 }
 
+static void byn_shield_drop_all(void);
+
+/* The last message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, never freed (byn_panic_raise_as);
+ * held here so it stays reachable. */
+static _Thread_local uint8_t* byn_panic_long;
+
+static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
+/* Set by the first panic of the process, on whichever worker (spec 027 P7). */
+static int64_t byn_aborting;
+/* Set on the thread whose panic set byn_aborting: its other fibers' panics run as before instead of waiting. */
+static _Thread_local bool byn_aborting_here;
+
+/* A second worker's panic: parks this thread until the first one's abort ends the process. */
+static BYN_NORETURN void byn_abort_wait(void) {
+    for (;;) {
+#ifdef _WIN32
+        Sleep(INFINITE);
+#else
+        pause();
+#endif
+    }
+}
+
+int64_t byn_panic_aborting(void) {
+    return byn_atomic_load(&byn_aborting);
+}
+
 static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const char* file, int line) {
-    byn_stdout_flush();
+    byn_panic_raise_as(msg, len, file, line, NULL);
+}
+
+/* With `owned` (malloc'd `msg`), the message is kept whole instead of copied and cut. */
+static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned) {
     if (byn_panicking) {
+        byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if a flush below never returns */
+        byn_stdout_flush();
         byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
         byn_panic_print("panic in a panic handler: ", msg, len, file, line);
         fflush(stderr);
         byn_cov_flush_once();
         abort();
     }
+    /* One abort for the process (spec 027 P7, R12c): the first worker to panic sets the flag and goes on; a worker
+     * that panics meanwhile runs none of its handlers and waits for that abort. Another fiber of the first worker
+     * (its `defer` handler may suspend) goes on as in phase 1. */
+    if (byn_atomic_exchange(&byn_aborting, 1)) {
+        if (!byn_aborting_here) byn_abort_wait();
+    } else {
+        byn_aborting_here = true;
+    }
+    byn_stdout_flush();
     byn_panicking = true;
+    byn_shield_drop_all();
+    if (owned) {
+        /* Not freed: another fiber's panic may still show the previous one (byn_fiber_swap_state keeps its pointer),
+         * and a panic is not recovered, so at most one per panicking fiber is kept. */
+        byn_panic_long = owned;
+        byn_panic_now.message = (byn_str){owned, (int64_t)len};
+        byn_panic_file = file;
+        byn_panic_line = line;
+        byn_panic_resume();
+    }
     if (len > sizeof byn_panic_text) {
         // Cut at a code-point boundary: while the first byte dropped is a continuation byte, drop one more.
         len = sizeof byn_panic_text;
@@ -123,6 +223,7 @@ static BYN_NORETURN void byn_panic_raise(const uint8_t* msg, size_t len, const c
 byn_panic_info byn_panic_current(void) { return byn_panic_now; }
 
 void byn_panic_resume(void) {
+    byn_cb_close_at_exit(); /* rule 20: on abort the registry closes before any handler, the hook or a flush runs */
 #ifndef __wasi__
     byn_panic_handler* h = byn_panic_handlers;
     if (h) {
@@ -130,6 +231,7 @@ void byn_panic_resume(void) {
         longjmp(h->jump, 1);
     }
 #endif
+    byn_kill_all_children(); /* R12c: no streamed child outlives the abort, even if the hook or a flush never returns */
     void (*hook)(byn_panic_info) = byn_on_panic;
     byn_on_panic = NULL;
     if (hook) hook(byn_panic_now);
@@ -285,13 +387,23 @@ void byn_own_forget(const void* lo, const void* hi) {
 
 /* ── Output ──────────────────────────────────────────────────────────────── */
 
+/* The stdout buffer, the process's: every worker writes it under byn_out_lock, held for one `print` (its text and its
+ * newline) or one flush, so no call's bytes are split by another worker's (spec 027 P7). Never held across a switch. */
 static uint8_t byn_out_buf[1 << 14];
 static int64_t byn_out_len;
+static byn_lock byn_out_lock = BYN_LOCK_INIT;
 
-static void byn_out(const uint8_t* p, int64_t n) {
+static void byn_stdout_flush_locked(void) {
+    byn_stdio_binary();
+    if (byn_out_len > 0) fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout);
+    byn_out_len = 0;
+    fflush(stdout);
+}
+
+static void byn_out_locked(const uint8_t* p, int64_t n) {
     if (n <= 0) return; /* an empty string has a null pointer; memcpy(NULL, 0) is undefined */
     if (byn_out_len + n > (int64_t)sizeof byn_out_buf) {
-        byn_stdout_flush();
+        byn_stdout_flush_locked();
         if (n > (int64_t)sizeof byn_out_buf) {
             fwrite(p, 1, (size_t)n, stdout);
             return;
@@ -301,11 +413,24 @@ static void byn_out(const uint8_t* p, int64_t n) {
     byn_out_len += n;
 }
 
+static void byn_out(const uint8_t* p, int64_t n) {
+    byn_lock_take(&byn_out_lock);
+    byn_out_locked(p, n);
+    byn_lock_give(&byn_out_lock);
+}
+
+/* p then a newline, as one write to the buffer. */
+static void byn_out_line(const uint8_t* p, int64_t n) {
+    byn_lock_take(&byn_out_lock);
+    byn_out_locked(p, n);
+    byn_out_locked((const uint8_t*)"\n", 1);
+    byn_lock_give(&byn_out_lock);
+}
+
 void byn_stdout_flush(void) {
-    byn_stdio_binary();
-    if (byn_out_len > 0) fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout);
-    byn_out_len = 0;
-    fflush(stdout);
+    byn_lock_take(&byn_out_lock);
+    byn_stdout_flush_locked();
+    byn_lock_give(&byn_out_lock);
 }
 
 static void byn_err(const uint8_t* p, int64_t n) {
@@ -320,8 +445,7 @@ void byn_print(byn_builtin_Stream stream, byn_str s) {
         fflush(stderr);
         return;
     }
-    byn_out(s.ptr, s.len);
-    byn_out((const uint8_t*)"\n", 1);
+    byn_out_line(s.ptr, s.len);
 }
 
 void byn_report_error(byn_str summary) {
@@ -407,8 +531,7 @@ void byn_w_println(byn_writer* w) {
         byn_err((const uint8_t*)"\n", 1);
         fflush(stderr);
     } else {
-        byn_out(w->buf, w->len);
-        byn_out((const uint8_t*)"\n", 1);
+        byn_out_line(w->buf, w->len);
     }
     w->len = 0;
 }
@@ -432,6 +555,1508 @@ void byn_w_i64(byn_writer* w, int64_t v) {
     } else {
         byn_w_u64(w, (uint64_t)v);
     }
+}
+
+/* ── Float text engine: binary <-> decimal by unrounded scaling (docs/float.md F2) ─────────────────────────────────
+ * A port of Go's src/internal/strconv (uscale.go, ftoa.go, atof.go, decimal.go; golang/go commit 24e8bc0b481e,
+ * BSD-3-Clause, Copyright 2009-2026 The Go Authors; licence text in docs/float.md), after Russ Cox, "Floating-Point
+ * Printing and Parsing Can Be Simple And Fast", https://research.swtch.com/fp. One primitive, uscale, serves shortest
+ * printing, `digits:` printing and parsing; the decimal buffer serves the long cases of the last two. No libc, no
+ * allocation, no float arithmetic in a conversion (only the interim `digits:` notation gate repeats the old helper's f64
+ * product); every constant is integer arithmetic. f32 and f64 share the code,
+ * parameterized by mantissa and exponent widths. */
+
+/* The 128-bit product of x and y: returns the high word, stores the low one. BYN_FP_PORTABLE_MUL (the engine tests
+ * build both) takes the 32-bit-halves form that targets with no 128-bit integer use. */
+static inline uint64_t byn_fp_mul64(uint64_t x, uint64_t y, uint64_t* lo) {
+#if defined(__SIZEOF_INT128__) && !defined(BYN_FP_PORTABLE_MUL)
+    unsigned __int128 p = (unsigned __int128)x * y;
+    *lo = (uint64_t)p;
+    return (uint64_t)(p >> 64);
+#else
+    uint64_t x0 = x & 0xFFFFFFFFu, x1 = x >> 32, y0 = y & 0xFFFFFFFFu, y1 = y >> 32;
+    uint64_t w0 = x0 * y0;
+    uint64_t t = x1 * y0 + (w0 >> 32);
+    uint64_t w1 = (t & 0xFFFFFFFFu) + x0 * y1;
+    *lo = x * y;
+    return x1 * y1 + (t >> 32) + (w1 >> 32);
+#endif
+}
+
+/* The number of bits needed to write x: 0 for 0. */
+static inline int byn_fp_len64(uint64_t x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return x == 0 ? 0 : 64 - __builtin_clzll(x);
+#else
+    int n = 0;
+    while (x != 0) {
+        x >>= 1;
+        n++;
+    }
+    return n;
+#endif
+}
+
+/* floor(v / 2^s), for any sign of v (Go's arithmetic >> on int). */
+static inline int byn_fp_floor_shift(int64_t v, int s) {
+    return (int)(v >= 0 ? v >> s : -((-v + ((int64_t)1 << s) - 1) >> s));
+}
+
+/* ⌊x · log10 2⌋ (log10 2 ≈ 78913 / 2^18) and ⌊x · log2 10⌋ (log2 10 ≈ 108853 / 2^15); the tests check both against
+ * exact values for every exponent the engine reaches. */
+static inline int byn_fp_log10_pow2(int x) { return byn_fp_floor_shift((int64_t)x * 78913, 18); }
+static inline int byn_fp_log2_pow10(int x) { return byn_fp_floor_shift((int64_t)x * 108853, 15); }
+/* ⌊log10 (3/4 · 2^e)⌋, the decimal footprint of a power of two's skewed interval. */
+static inline int byn_fp_skewed(int e) { return byn_fp_floor_shift((int64_t)e * 631305 - 261663, 21); }
+
+/* An unrounded value: the integer in the high 62 bits, then a half bit, then a sticky bit (set when anything nonzero
+ * lies below the half). */
+typedef uint64_t byn_fp_unrounded;
+static inline uint64_t byn_fp_floor(byn_fp_unrounded u) { return u >> 2; }
+static inline uint64_t byn_fp_round(byn_fp_unrounded u) { return (u + 1 + ((u >> 2) & 1)) >> 2; } /* ties to even */
+static inline uint64_t byn_fp_round_half_up(byn_fp_unrounded u) { return (u + 2) >> 2; }
+static inline uint64_t byn_fp_ceil(byn_fp_unrounded u) { return (u + 3) >> 2; }
+static inline byn_fp_unrounded byn_fp_nudge(byn_fp_unrounded u, int delta) { return u + (uint64_t)(int64_t)delta; }
+static inline byn_fp_unrounded byn_fp_div(byn_fp_unrounded u, uint64_t d) {
+    return u / d | (u & 1) | (uint64_t)(u % d != 0);
+}
+static inline byn_fp_unrounded byn_fp_rsh(byn_fp_unrounded u, int s) {
+    return u >> s | (u & 1) | (uint64_t)((u & (((uint64_t)1 << s) - 1)) != 0);
+}
+/* The least unrounded value that rounds to x. */
+static inline byn_fp_unrounded byn_fp_unmin(uint64_t x) { return (x << 2) - 2; }
+
+/* `{x, digits: n}` rounds exact ties to even (draft revision 0030, F-R1 question 1). The one switch: false rounds them
+ * away from zero, in the fast path and in the decimal buffer alike. */
+static const bool byn_fp_digits_ties_even = true;
+
+static inline uint64_t byn_fp_round_digits(byn_fp_unrounded u) {
+    return byn_fp_digits_ties_even ? byn_fp_round(u) : byn_fp_round_half_up(u);
+}
+
+static const uint64_t byn_fp_pow10_u64[20] = {
+    1u, 10u, 100u, 1000u, 10000u, 100000u, 1000000u, 10000000u, 100000000u, 1000000000u, 10000000000u,
+    100000000000u, 1000000000000u, 10000000000000u, 100000000000000u, 1000000000000000u, 10000000000000000u,
+    100000000000000000u, 1000000000000000000u, 10000000000000000000u,
+};
+
+/* BYN_POW10 begin. Generated by tools/float/gen-pow10.sh (sha256 85302ce68e15ce5d); do not edit. */
+#define BYN_POW10_MIN (-348)
+#define BYN_POW10_MAX 347
+/* 10^p as pmHi * 2^64 - pmLo, scaled so the high bit is set; index p - BYN_POW10_MIN. */
+static const uint64_t byn_pow10_tab[696][2] = {
+    {0xfa8fd5a0081c0289, 0xe8cd3796329f1bac}, /* 1e-348 * 2^1284 */
+    {0x9c99e58405118196, 0xf18042bddfa3714b}, /* 1e-347 * 2^1280 */
+    {0xc3c05ee50655e1fb, 0xade0536d578c4d9e}, /* 1e-346 * 2^1277 */
+    {0xf4b0769e47eb5a79, 0x19586848ad6f6106}, /* 1e-345 * 2^1274 */
+    {0x98ee4a22ecf3188c, 0x6fd7412d6c659ca3}, /* 1e-344 * 2^1270 */
+    {0xbf29dcaba82fdeaf, 0x8bcd1178c77f03cc}, /* 1e-343 * 2^1267 */
+    {0xeef453d6923bd65b, 0xeec055d6f95ec4c0}, /* 1e-342 * 2^1264 */
+    {0x9558b4661b6565f9, 0xb53835a65bdb3af8}, /* 1e-341 * 2^1260 */
+    {0xbaaee17fa23ebf77, 0xa286430ff2d209b6}, /* 1e-340 * 2^1257 */
+    {0xe95a99df8ace6f54, 0x0b27d3d3ef868c23}, /* 1e-339 * 2^1254 */
+    {0x91d8a02bb6c10595, 0x86f8e46475b41796}, /* 1e-338 * 2^1250 */
+    {0xb64ec836a47146fa, 0x68b71d7d93211d7b}, /* 1e-337 * 2^1247 */
+    {0xe3e27a444d8d98b8, 0x02e4e4dcf7e964da}, /* 1e-336 * 2^1244 */
+    {0x8e6d8c6ab0787f73, 0x01cf0f0a1af1df08}, /* 1e-335 * 2^1240 */
+    {0xb208ef855c969f50, 0x4242d2cca1ae56ca}, /* 1e-334 * 2^1237 */
+    {0xde8b2b66b3bc4724, 0x52d3877fca19ec7d}, /* 1e-333 * 2^1234 */
+    {0x8b16fb203055ac77, 0xb3c434afde5033ce}, /* 1e-332 * 2^1230 */
+    {0xaddcb9e83c6b1794, 0x20b541dbd5e440c2}, /* 1e-331 * 2^1227 */
+    {0xd953e8624b85dd79, 0x28e29252cb5d50f2}, /* 1e-330 * 2^1224 */
+    {0x87d4713d6f33aa6c, 0x798d9b73bf1a5297}, /* 1e-329 * 2^1220 */
+    {0xa9c98d8ccb009507, 0x97f10250aee0e73d}, /* 1e-328 * 2^1217 */
+    {0xd43bf0effdc0ba49, 0xfded42e4da99210d}, /* 1e-327 * 2^1214 */
+    {0x84a57695fe98746e, 0xfeb449cf089fb4a8}, /* 1e-326 * 2^1210 */
+    {0xa5ced43b7e3e9189, 0xbe615c42cac7a1d2}, /* 1e-325 * 2^1207 */
+    {0xcf42894a5dce35eb, 0xadf9b3537d798a46}, /* 1e-324 * 2^1204 */
+    {0x818995ce7aa0e1b3, 0x8cbc10142e6bf66c}, /* 1e-323 * 2^1200 */
+    {0xa1ebfb4219491a20, 0xefeb14193a06f407}, /* 1e-322 * 2^1197 */
+    {0xca66fa129f9b60a7, 0x2be5d91f8888b109}, /* 1e-321 * 2^1194 */
+    {0xfd00b897478238d1, 0x76df4f676aaadd4b}, /* 1e-320 * 2^1191 */
+    {0x9e20735e8cb16383, 0xaa4b91a0a2aaca4f}, /* 1e-319 * 2^1187 */
+    {0xc5a890362fddbc63, 0x14de7608cb557ce2}, /* 1e-318 * 2^1184 */
+    {0xf712b443bbd52b7c, 0x5a16138afe2adc1b}, /* 1e-317 * 2^1181 */
+    {0x9a6bb0aa55653b2e, 0xb84dcc36dedac991}, /* 1e-316 * 2^1177 */
+    {0xc1069cd4eabe89f9, 0x66613f4496917bf5}, /* 1e-315 * 2^1174 */
+    {0xf148440a256e2c77, 0x3ff98f15bc35daf2}, /* 1e-314 * 2^1171 */
+    {0x96cd2a865764dbcb, 0xc7fbf96d95a1a8d7}, /* 1e-313 * 2^1167 */
+    {0xbc807527ed3e12bd, 0x39faf7c8fb0a130d}, /* 1e-312 * 2^1164 */
+    {0xeba09271e88d976c, 0x0879b5bb39cc97d1}, /* 1e-311 * 2^1161 */
+    {0x93445b8731587ea4, 0x854c1195041fdee2}, /* 1e-310 * 2^1157 */
+    {0xb8157268fdae9e4d, 0xa69f15fa4527d69b}, /* 1e-309 * 2^1154 */
+    {0xe61acf033d1a45e0, 0x9046db78d671cc42}, /* 1e-308 * 2^1151 */
+    {0x8fd0c16206306bac, 0x5a2c492b86071fa9}, /* 1e-307 * 2^1147 */
+    {0xb3c4f1ba87bc8697, 0x70b75b766788e793}, /* 1e-306 * 2^1144 */
+    {0xe0b62e2929aba83d, 0xcce53254016b2178}, /* 1e-305 * 2^1141 */
+    {0x8c71dcd9ba0b4926, 0x600f3f7480e2f4eb}, /* 1e-304 * 2^1137 */
+    {0xaf8e5410288e1b70, 0xf8130f51a11bb226}, /* 1e-303 * 2^1134 */
+    {0xdb71e91432b1a24b, 0x3617d32609629eaf}, /* 1e-302 * 2^1131 */
+    {0x892731ac9faf056f, 0x41cee3f7c5dda32d}, /* 1e-301 * 2^1127 */
+    {0xab70fe17c79ac6cb, 0x92429cf5b7550bf9}, /* 1e-300 * 2^1124 */
+    {0xd64d3d9db981787e, 0xf6d34433252a4ef7}, /* 1e-299 * 2^1121 */
+    {0x85f0468293f0eb4f, 0xda440a9ff73a715a}, /* 1e-298 * 2^1117 */
+    {0xa76c582338ed2622, 0x50d50d47f5090db1}, /* 1e-297 * 2^1114 */
+    {0xd1476e2c07286fab, 0xe50a5099f24b511e}, /* 1e-296 * 2^1111 */
+    {0x82cca4db847945cb, 0xaf267260376f12b2}, /* 1e-295 * 2^1107 */
+    {0xa37fce126597973d, 0x1af00ef8454ad75f}, /* 1e-294 * 2^1104 */
+    {0xcc5fc196fefd7d0d, 0xe1ac12b6569d8d37}, /* 1e-293 * 2^1101 */
+    {0xff77b1fcbebcdc50, 0xda171763ec44f085}, /* 1e-292 * 2^1098 */
+    {0x9faacf3df73609b2, 0x884e6e9e73ab1653}, /* 1e-291 * 2^1094 */
+    {0xc795830d75038c1e, 0x2a620a461095dbe8}, /* 1e-290 * 2^1091 */
+    {0xf97ae3d0d2446f26, 0xb4fa8cd794bb52e2}, /* 1e-289 * 2^1088 */
+    {0x9becce62836ac578, 0xb11c9806bcf513cd}, /* 1e-288 * 2^1084 */
+    {0xc2e801fb244576d6, 0xdd63be086c3258c0}, /* 1e-287 * 2^1081 */
+    {0xf3a20279ed56d48b, 0x94bcad8a873eeef0}, /* 1e-286 * 2^1078 */
+    {0x9845418c345644d7, 0x7cf5ec7694875556}, /* 1e-285 * 2^1074 */
+    {0xbe5691ef416bd60d, 0xdc33679439a92aac}, /* 1e-284 * 2^1071 */
+    {0xedec366b11c6cb90, 0xd340417948137557}, /* 1e-283 * 2^1068 */
+    {0x94b3a202eb1c3f3a, 0x840828ebcd0c2956}, /* 1e-282 * 2^1064 */
+    {0xb9e08a83a5e34f08, 0x250a3326c04f33ac}, /* 1e-281 * 2^1061 */
+    {0xe858ad248f5c22ca, 0x2e4cbff070630097}, /* 1e-280 * 2^1058 */
+    {0x91376c36d99995bf, 0xdceff7f6463de05e}, /* 1e-279 * 2^1054 */
+    {0xb58547448ffffb2e, 0x542bf5f3d7cd5875}, /* 1e-278 * 2^1051 */
+    {0xe2e69915b3fff9fa, 0xe936f370cdc0ae93}, /* 1e-277 * 2^1048 */
+    {0x8dd01fad907ffc3c, 0x51c2582680986d1c}, /* 1e-276 * 2^1044 */
+    {0xb1442798f49ffb4b, 0x6632ee3020be8863}, /* 1e-275 * 2^1041 */
+    {0xdd95317f31c7fa1e, 0xbfbfa9bc28ee2a7c}, /* 1e-274 * 2^1038 */
+    {0x8a7d3eef7f1cfc53, 0xb7d7ca159994da8d}, /* 1e-273 * 2^1034 */
+    {0xad1c8eab5ee43b67, 0x25cdbc9afffa1130}, /* 1e-272 * 2^1031 */
+    {0xd863b256369d4a41, 0x6f412bc1bff8957d}, /* 1e-271 * 2^1028 */
+    {0x873e4f75e2224e69, 0xa588bb5917fb5d6e}, /* 1e-270 * 2^1024 */
+    {0xa90de3535aaae203, 0x8eeaea2f5dfa34c9}, /* 1e-269 * 2^1021 */
+    {0xd3515c2831559a84, 0xf2a5a4bb3578c1fc}, /* 1e-268 * 2^1018 */
+    {0x8412d9991ed58092, 0x17a786f5016b793d}, /* 1e-267 * 2^1014 */
+    {0xa5178fff668ae0b7, 0x9d9168b241c6578d}, /* 1e-266 * 2^1011 */
+    {0xce5d73ff402d98e4, 0x04f5c2ded237ed70}, /* 1e-265 * 2^1008 */
+    {0x80fa687f881c7f8f, 0x831999cb4362f466}, /* 1e-264 * 2^1004 */
+    {0xa139029f6a239f73, 0xe3e0003e143bb17f}, /* 1e-263 * 2^1001 */
+    {0xc987434744ac874f, 0x5cd8004d994a9ddf}, /* 1e-262 * 2^998 */
+    {0xfbe9141915d7a923, 0xb40e0060ff9d4557}, /* 1e-261 * 2^995 */
+    {0x9d71ac8fada6c9b6, 0x9088c03c9fc24b56}, /* 1e-260 * 2^991 */
+    {0xc4ce17b399107c23, 0x34aaf04bc7b2de2c}, /* 1e-259 * 2^988 */
+    {0xf6019da07f549b2c, 0x81d5ac5eb99f95b7}, /* 1e-258 * 2^985 */
+    {0x99c102844f94e0fc, 0xd1258bbb3403bd92}, /* 1e-257 * 2^981 */
+    {0xc0314325637a193a, 0x056eeeaa0104acf7}, /* 1e-256 * 2^978 */
+    {0xf03d93eebc589f89, 0x86caaa548145d835}, /* 1e-255 * 2^975 */
+    {0x96267c7535b763b6, 0xb43eaa74d0cba721}, /* 1e-254 * 2^971 */
+    {0xbbb01b9283253ca3, 0x614e551204fe90e9}, /* 1e-253 * 2^968 */
+    {0xea9c227723ee8bcc, 0xb9a1ea56863e3523}, /* 1e-252 * 2^965 */
+    {0x92a1958a76751760, 0xf405327613e6e136}, /* 1e-251 * 2^961 */
+    {0xb749faed14125d37, 0x31067f1398e09984}, /* 1e-250 * 2^958 */
+    {0xe51c79a85916f485, 0x7d481ed87f18bfe5}, /* 1e-249 * 2^955 */
+    {0x8f31cc0937ae58d3, 0x2e4d13474f6f77ef}, /* 1e-248 * 2^951 */
+    {0xb2fe3f0b8599ef08, 0x79e05819234b55ea}, /* 1e-247 * 2^948 */
+    {0xdfbdcece67006aca, 0x98586e1f6c1e2b65}, /* 1e-246 * 2^945 */
+    {0x8bd6a141006042be, 0x1f3744d3a392db1f}, /* 1e-245 * 2^941 */
+    {0xaecc49914078536e, 0xa70516088c7791e7}, /* 1e-244 * 2^938 */
+    {0xda7f5bf590966849, 0x50c65b8aaf957661}, /* 1e-243 * 2^935 */
+    {0x888f99797a5e012e, 0x927bf936adbd69fc}, /* 1e-242 * 2^931 */
+    {0xaab37fd7d8f58179, 0x371af784592cc47c}, /* 1e-241 * 2^928 */
+    {0xd5605fcdcf32e1d7, 0x04e1b5656f77f59b}, /* 1e-240 * 2^925 */
+    {0x855c3be0a17fcd27, 0xa30d115f65aaf980}, /* 1e-239 * 2^921 */
+    {0xa6b34ad8c9dfc070, 0x0bd055b73f15b7e1}, /* 1e-238 * 2^918 */
+    {0xd0601d8efc57b08c, 0x0ec46b250edb25d9}, /* 1e-237 * 2^915 */
+    {0x823c12795db6ce58, 0x893ac2f72948f7a7}, /* 1e-236 * 2^911 */
+    {0xa2cb1717b52481ee, 0xab8973b4f39b3591}, /* 1e-235 * 2^908 */
+    {0xcb7ddcdda26da269, 0x566bd0a2308202f6}, /* 1e-234 * 2^905 */
+    {0xfe5d54150b090b03, 0x2c06c4cabca283b3}, /* 1e-233 * 2^902 */
+    {0x9efa548d26e5a6e2, 0x3b843afeb5e59250}, /* 1e-232 * 2^898 */
+    {0xc6b8e9b0709f109b, 0xca6549be635ef6e4}, /* 1e-231 * 2^895 */
+    {0xf867241c8cc6d4c1, 0x3cfe9c2dfc36b49d}, /* 1e-230 * 2^892 */
+    {0x9b407691d7fc44f9, 0x861f219cbda230e2}, /* 1e-229 * 2^888 */
+    {0xc21094364dfb5637, 0x67a6ea03ed0abd1b}, /* 1e-228 * 2^885 */
+    {0xf294b943e17a2bc5, 0xc190a484e84d6c62}, /* 1e-227 * 2^882 */
+    {0x979cf3ca6cec5b5b, 0x58fa66d3113063bd}, /* 1e-226 * 2^878 */
+    {0xbd8430bd08277232, 0xaf390087d57c7cac}, /* 1e-225 * 2^875 */
+    {0xece53cec4a314ebe, 0x5b0740a9cadb9bd7}, /* 1e-224 * 2^872 */
+    {0x940f4613ae5ed137, 0x78e4886a1ec94166}, /* 1e-223 * 2^868 */
+    {0xb913179899f68585, 0xd71daa84a67b91c0}, /* 1e-222 * 2^865 */
+    {0xe757dd7ec07426e6, 0xcce51525d01a7630}, /* 1e-221 * 2^862 */
+    {0x9096ea6f38489850, 0xc00f2d37a21089de}, /* 1e-220 * 2^858 */
+    {0xb4bca50b065abe64, 0xf012f8858a94ac56}, /* 1e-219 * 2^855 */
+    {0xe1ebce4dc7f16dfc, 0x2c17b6a6ed39d76b}, /* 1e-218 * 2^852 */
+    {0x8d3360f09cf6e4be, 0x9b8ed228544426a3}, /* 1e-217 * 2^848 */
+    {0xb080392cc4349ded, 0x427286b26955304c}, /* 1e-216 * 2^845 */
+    {0xdca04777f541c568, 0x130f285f03aa7c5f}, /* 1e-215 * 2^842 */
+    {0x89e42caaf9491b61, 0x0be9793b624a8dbb}, /* 1e-214 * 2^838 */
+    {0xac5d37d5b79b623a, 0xcee3d78a3add312a}, /* 1e-213 * 2^835 */
+    {0xd77485cb25823ac8, 0x829ccd6cc9947d74}, /* 1e-212 * 2^832 */
+    {0x86a8d39ef77164bd, 0x51a20063fdfcce68}, /* 1e-211 * 2^828 */
+    {0xa8530886b54dbdec, 0x260a807cfd7c0203}, /* 1e-210 * 2^825 */
+    {0xd267caa862a12d67, 0x2f8d209c3cdb0284}, /* 1e-209 * 2^822 */
+    {0x8380dea93da4bc61, 0xbdb83461a608e192}, /* 1e-208 * 2^818 */
+    {0xa46116538d0deb79, 0xad26417a0f8b19f7}, /* 1e-207 * 2^815 */
+    {0xcd795be870516657, 0x986fd1d8936de074}, /* 1e-206 * 2^812 */
+    {0x806bd9714632dff7, 0xff45e3275c24ac49}, /* 1e-205 * 2^808 */
+    {0xa086cfcd97bf97f4, 0x7f175bf1332dd75b}, /* 1e-204 * 2^805 */
+    {0xc8a883c0fdaf7df1, 0x9edd32ed7ff94d32}, /* 1e-203 * 2^802 */
+    {0xfad2a4b13d1b5d6d, 0x86947fa8dff7a07e}, /* 1e-202 * 2^799 */
+    {0x9cc3a6eec6311a64, 0x341ccfc98bfac44f}, /* 1e-201 * 2^795 */
+    {0xc3f490aa77bd60fd, 0x412403bbeef97563}, /* 1e-200 * 2^792 */
+    {0xf4f1b4d515acb93c, 0x116d04aaeab7d2bb}, /* 1e-199 * 2^789 */
+    {0x991711052d8bf3c6, 0x8ae422ead2b2e3b5}, /* 1e-198 * 2^785 */
+    {0xbf5cd54678eef0b7, 0x2d9d2ba5875f9ca2}, /* 1e-197 * 2^782 */
+    {0xef340a98172aace5, 0x7904768ee93783cb}, /* 1e-196 * 2^779 */
+    {0x9580869f0e7aac0f, 0x2ba2ca1951c2b25f}, /* 1e-195 * 2^775 */
+    {0xbae0a846d2195713, 0x768b7c9fa6335ef6}, /* 1e-194 * 2^772 */
+    {0xe998d258869facd8, 0xd42e5bc78fc036b4}, /* 1e-193 * 2^769 */
+    {0x91ff83775423cc07, 0x849cf95cb9d82230}, /* 1e-192 * 2^765 */
+    {0xb67f6455292cbf09, 0xe5c437b3e84e2abd}, /* 1e-191 * 2^762 */
+    {0xe41f3d6a7377eecb, 0xdf3545a0e261b56c}, /* 1e-190 * 2^759 */
+    {0x8e938662882af53f, 0xab814b848d7d1163}, /* 1e-189 * 2^755 */
+    {0xb23867fb2a35b28e, 0x16619e65b0dc55bc}, /* 1e-188 * 2^752 */
+    {0xdec681f9f4c31f32, 0x9bfa05ff1d136b2b}, /* 1e-187 * 2^749 */
+    {0x8b3c113c38f9f37f, 0x217c43bf722c22fb}, /* 1e-186 * 2^745 */
+    {0xae0b158b4738705f, 0x69db54af4eb72bba}, /* 1e-185 * 2^742 */
+    {0xd98ddaee19068c77, 0xc45229db2264f6a8}, /* 1e-184 * 2^739 */
+    {0x87f8a8d4cfa417ca, 0x1ab35a28f57f1a29}, /* 1e-183 * 2^735 */
+    {0xa9f6d30a038d1dbd, 0xa16030b332dee0b3}, /* 1e-182 * 2^732 */
+    {0xd47487cc8470652c, 0x89b83cdfff9698e0}, /* 1e-181 * 2^729 */
+    {0x84c8d4dfd2c63f3c, 0xd613260bffbe1f8c}, /* 1e-180 * 2^725 */
+    {0xa5fb0a17c777cf0a, 0x0b97ef8effada76f}, /* 1e-179 * 2^722 */
+    {0xcf79cc9db955c2cd, 0x8e7deb72bf99114b}, /* 1e-178 * 2^719 */
+    {0x81ac1fe293d599c0, 0x390eb327b7bfaacf}, /* 1e-177 * 2^715 */
+    {0xa21727db38cb0030, 0x47525ff1a5af9583}, /* 1e-176 * 2^712 */
+    {0xca9cf1d206fdc03c, 0x5926f7ee0f1b7ae3}, /* 1e-175 * 2^709 */
+    {0xfd442e4688bd304b, 0x6f70b5e992e2599c}, /* 1e-174 * 2^706 */
+    {0x9e4a9cec15763e2f, 0x65a671b1fbcd7801}, /* 1e-173 * 2^702 */
+    {0xc5dd44271ad3cdbb, 0xbf100e1e7ac0d602}, /* 1e-172 * 2^699 */
+    {0xf7549530e188c129, 0x2ed411a619710b83}, /* 1e-171 * 2^696 */
+    {0x9a94dd3e8cf578ba, 0x7d448b07cfe6a731}, /* 1e-170 * 2^692 */
+    {0xc13a148e3032d6e8, 0x1c95adc9c3e050fe}, /* 1e-169 * 2^689 */
+    {0xf18899b1bc3f8ca2, 0x23bb193c34d8653e}, /* 1e-168 * 2^686 */
+    {0x96f5600f15a7b7e6, 0xd654efc5a1073f46}, /* 1e-167 * 2^682 */
+    {0xbcb2b812db11a5df, 0x8bea2bb709490f18}, /* 1e-166 * 2^679 */
+    {0xebdf661791d60f57, 0xeee4b6a4cb9b52de}, /* 1e-165 * 2^676 */
+    {0x936b9fcebb25c996, 0x354ef226ff4113cb}, /* 1e-164 * 2^672 */
+    {0xb84687c269ef3bfc, 0xc2a2aeb0bf1158bd}, /* 1e-163 * 2^669 */
+    {0xe65829b3046b0afb, 0xf34b5a5ceed5aeed}, /* 1e-162 * 2^666 */
+    {0x8ff71a0fe2c2e6dd, 0xb80f187a15458d54}, /* 1e-161 * 2^662 */
+    {0xb3f4e093db73a094, 0xa612de989a96f0a9}, /* 1e-160 * 2^659 */
+    {0xe0f218b8d25088b9, 0xcf97963ec13cacd3}, /* 1e-159 * 2^656 */
+    {0x8c974f7383725574, 0xe1bebde738c5ec04}, /* 1e-158 * 2^652 */
+    {0xafbd2350644eead0, 0x1a2e6d6106f76705}, /* 1e-157 * 2^649 */
+    {0xdbac6c247d62a584, 0x20ba08b948b540c6}, /* 1e-156 * 2^646 */
+    {0x894bc396ce5da773, 0x94744573cd71487c}, /* 1e-155 * 2^642 */
+    {0xab9eb47c81f51150, 0xf99156d0c0cd9a9b}, /* 1e-154 * 2^639 */
+    {0xd686619ba27255a3, 0x37f5ac84f1010142}, /* 1e-153 * 2^636 */
+    {0x8613fd0145877586, 0x42f98bd316a0a0c9}, /* 1e-152 * 2^632 */
+    {0xa798fc4196e952e8, 0xd3b7eec7dc48c8fb}, /* 1e-151 * 2^629 */
+    {0xd17f3b51fca3a7a1, 0x08a5ea79d35afb3a}, /* 1e-150 * 2^626 */
+    {0x82ef85133de648c5, 0x6567b28c2418dd04}, /* 1e-149 * 2^622 */
+    {0xa3ab66580d5fdaf6, 0x3ec19f2f2d1f1445}, /* 1e-148 * 2^619 */
+    {0xcc963fee10b7d1b4, 0xce7206faf866d957}, /* 1e-147 * 2^616 */
+    {0xffbbcfe994e5c620, 0x020e88b9b6808fad}, /* 1e-146 * 2^613 */
+    {0x9fd561f1fd0f9bd4, 0x01491574121059cc}, /* 1e-145 * 2^609 */
+    {0xc7caba6e7c5382c9, 0x019b5ad11694703f}, /* 1e-144 * 2^606 */
+    {0xf9bd690a1b68637c, 0xc20231855c398c4f}, /* 1e-143 * 2^603 */
+    {0x9c1661a651213e2e, 0xf9415ef359a3f7b1}, /* 1e-142 * 2^599 */
+    {0xc31bfa0fe5698db9, 0xb791b6b0300cf59d}, /* 1e-141 * 2^596 */
+    {0xf3e2f893dec3f127, 0xa576245c3c103305}, /* 1e-140 * 2^593 */
+    {0x986ddb5c6b3a76b8, 0x0769d6b9a58a1fe3}, /* 1e-139 * 2^589 */
+    {0xbe89523386091466, 0x09444c680eeca7dc}, /* 1e-138 * 2^586 */
+    {0xee2ba6c0678b5980, 0x8b955f8212a7d1d3}, /* 1e-137 * 2^583 */
+    {0x94db483840b717f0, 0x573d5bb14ba8e323}, /* 1e-136 * 2^579 */
+    {0xba121a4650e4ddec, 0x6d0cb29d9e931bec}, /* 1e-135 * 2^576 */
+    {0xe896a0d7e51e1567, 0x884fdf450637e2e8}, /* 1e-134 * 2^573 */
+    {0x915e2486ef32cd61, 0xf531eb8b23e2edd1}, /* 1e-133 * 2^569 */
+    {0xb5b5ada8aaff80b9, 0xf27e666decdba945}, /* 1e-132 * 2^566 */
+    {0xe3231912d5bf60e7, 0xef1e000968129396}, /* 1e-131 * 2^563 */
+    {0x8df5efabc5979c90, 0x3572c005e10b9c3e}, /* 1e-130 * 2^559 */
+    {0xb1736b96b6fd83b4, 0x42cf7007594e834d}, /* 1e-129 * 2^556 */
+    {0xddd0467c64bce4a1, 0x53834c092fa22421}, /* 1e-128 * 2^553 */
+    {0x8aa22c0dbef60ee5, 0x94320f85bdc55694}, /* 1e-127 * 2^549 */
+    {0xad4ab7112eb3929e, 0x793e93672d36ac39}, /* 1e-126 * 2^546 */
+    {0xd89d64d57a607745, 0x178e3840f8845748}, /* 1e-125 * 2^543 */
+    {0x87625f056c7c4a8c, 0xeeb8e3289b52b68d}, /* 1e-124 * 2^539 */
+    {0xa93af6c6c79b5d2e, 0x2a671bf2c2276430}, /* 1e-123 * 2^536 */
+    {0xd389b4787982347a, 0xb500e2ef72b13d3c}, /* 1e-122 * 2^533 */
+    {0x843610cb4bf160cc, 0x31208dd5a7aec645}, /* 1e-121 * 2^529 */
+    {0xa54394fe1eedb8ff, 0x3d68b14b119a77d7}, /* 1e-120 * 2^526 */
+    {0xce947a3da6a9273f, 0x8cc2dd9dd60115cd}, /* 1e-119 * 2^523 */
+    {0x811ccc668829b888, 0xf7f9ca82a5c0ada0}, /* 1e-118 * 2^519 */
+    {0xa163ff802a3426a9, 0x35f83d234f30d908}, /* 1e-117 * 2^516 */
+    {0xc9bcff6034c13053, 0x03764c6c22fd0f4a}, /* 1e-116 * 2^513 */
+    {0xfc2c3f3841f17c68, 0x4453df872bbc531d}, /* 1e-115 * 2^510 */
+    {0x9d9ba7832936edc1, 0x2ab46bb47b55b3f2}, /* 1e-114 * 2^506 */
+    {0xc5029163f384a932, 0xf56186a19a2b20ee}, /* 1e-113 * 2^503 */
+    {0xf64335bcf065d37e, 0xb2b9e84a00b5e92a}, /* 1e-112 * 2^500 */
+    {0x99ea0196163fa42f, 0xafb4312e4071b1ba}, /* 1e-111 * 2^496 */
+    {0xc06481fb9bcf8d3a, 0x1ba13d79d08e1e29}, /* 1e-110 * 2^493 */
+    {0xf07da27a82c37089, 0xa2898cd844b1a5b3}, /* 1e-109 * 2^490 */
+    {0x964e858c91ba2656, 0xc595f8072aef0790}, /* 1e-108 * 2^486 */
+    {0xbbe226efb628afeb, 0x76fb7608f5aac974}, /* 1e-107 * 2^483 */
+    {0xeadab0aba3b2dbe6, 0xd4ba538b33157bd1}, /* 1e-106 * 2^480 */
+    {0x92c8ae6b464fc970, 0xc4f47436ffed6d62}, /* 1e-105 * 2^476 */
+    {0xb77ada0617e3bbcc, 0xf6319144bfe8c8bb}, /* 1e-104 * 2^473 */
+    {0xe55990879ddcaabe, 0x33bdf595efe2faea}, /* 1e-103 * 2^470 */
+    {0x8f57fa54c2a9eab7, 0x6056b97db5eddcd2}, /* 1e-102 * 2^466 */
+    {0xb32df8e9f3546565, 0xb86c67dd23695406}, /* 1e-101 * 2^463 */
+    {0xdff9772470297ebe, 0xa68781d46c43a908}, /* 1e-100 * 2^460 */
+    {0x8bfbea76c619ef37, 0xa814b124c3aa49a5}, /* 1e-99 * 2^456 */
+    {0xaefae51477a06b04, 0x1219dd6df494dc0e}, /* 1e-98 * 2^453 */
+    {0xdab99e59958885c5, 0x16a054c971ba1312}, /* 1e-97 * 2^450 */
+    {0x88b402f7fd75539c, 0xee2434fde7144beb}, /* 1e-96 * 2^446 */
+    {0xaae103b5fcd2a882, 0x29ad423d60d95ee6}, /* 1e-95 * 2^443 */
+    {0xd59944a37c0752a3, 0xb41892ccb90fb6a0}, /* 1e-94 * 2^440 */
+    {0x857fcae62d8493a6, 0x908f5bbff3a9d224}, /* 1e-93 * 2^436 */
+    {0xa6dfbd9fb8e5b88f, 0x34b332aff09446ad}, /* 1e-92 * 2^433 */
+    {0xd097ad07a71f26b3, 0x81dfff5becb95858}, /* 1e-91 * 2^430 */
+    {0x825ecc24c8737830, 0x712bff9973f3d737}, /* 1e-90 * 2^426 */
+    {0xa2f67f2dfa90563c, 0x8d76ff7fd0f0cd05}, /* 1e-89 * 2^423 */
+    {0xcbb41ef979346bcb, 0xb0d4bf5fc52d0046}, /* 1e-88 * 2^420 */
+    {0xfea126b7d78186bd, 0x1d09ef37b6784057}, /* 1e-87 * 2^417 */
+    {0x9f24b832e6b0f437, 0xf2263582d20b2836}, /* 1e-86 * 2^413 */
+    {0xc6ede63fa05d3144, 0x6eafc2e3868df244}, /* 1e-85 * 2^410 */
+    {0xf8a95fcf88747d95, 0x8a5bb39c68316ed5}, /* 1e-84 * 2^407 */
+    {0x9b69dbe1b548ce7d, 0x36795041c11ee545}, /* 1e-83 * 2^403 */
+    {0xc24452da229b021c, 0x0417a45231669e97}, /* 1e-82 * 2^400 */
+    {0xf2d56790ab41c2a3, 0x051d8d66bdc0463c}, /* 1e-81 * 2^397 */
+    {0x97c560ba6b0919a6, 0x2332786036982be5}, /* 1e-80 * 2^393 */
+    {0xbdb6b8e905cb6010, 0xabff1678443e36df}, /* 1e-79 * 2^390 */
+    {0xed246723473e3814, 0xd6fedc16554dc497}, /* 1e-78 * 2^387 */
+    {0x9436c0760c86e30c, 0x065f498df5509ade}, /* 1e-77 * 2^383 */
+    {0xb94470938fa89bcf, 0x07f71bf172a4c196}, /* 1e-76 * 2^380 */
+    {0xe7958cb87392c2c3, 0x49f4e2edcf4df1fb}, /* 1e-75 * 2^377 */
+    {0x90bd77f3483bb9ba, 0x4e390dd4a190b73d}, /* 1e-74 * 2^373 */
+    {0xb4ecd5f01a4aa829, 0xe1c75149c9f4e50c}, /* 1e-73 * 2^370 */
+    {0xe2280b6c20dd5233, 0xda39259c3c721e4f}, /* 1e-72 * 2^367 */
+    {0x8d590723948a5360, 0xa863b781a5c752f1}, /* 1e-71 * 2^363 */
+    {0xb0af48ec79ace838, 0xd27ca5620f3927ae}, /* 1e-70 * 2^360 */
+    {0xdcdb1b2798182245, 0x071bceba9307719a}, /* 1e-69 * 2^357 */
+    {0x8a08f0f8bf0f156c, 0xe47161349be4a700}, /* 1e-68 * 2^353 */
+    {0xac8b2d36eed2dac6, 0x1d8db981c2ddd0c0}, /* 1e-67 * 2^350 */
+    {0xd7adf884aa879178, 0xa4f127e2339544f0}, /* 1e-66 * 2^347 */
+    {0x86ccbb52ea94baeb, 0x6716b8ed603d4b16}, /* 1e-65 * 2^343 */
+    {0xa87fea27a539e9a6, 0xc0dc6728b84c9ddb}, /* 1e-64 * 2^340 */
+    {0xd29fe4b18e88640f, 0x711380f2e65fc552}, /* 1e-63 * 2^337 */
+    {0x83a3eeeef9153e8a, 0xe6ac3097cffbdb53}, /* 1e-62 * 2^333 */
+    {0xa48ceaaab75a8e2c, 0xa0573cbdc3fad228}, /* 1e-61 * 2^330 */
+    {0xcdb02555653131b7, 0xc86d0bed34f986b2}, /* 1e-60 * 2^327 */
+    {0x808e17555f3ebf12, 0x1d442774411bf42f}, /* 1e-59 * 2^323 */
+    {0xa0b19d2ab70e6ed7, 0xa49531515162f13b}, /* 1e-58 * 2^320 */
+    {0xc8de047564d20a8c, 0x0dba7da5a5bbad8a}, /* 1e-57 * 2^317 */
+    {0xfb158592be068d2f, 0x11291d0f0f2a98ed}, /* 1e-56 * 2^314 */
+    {0x9ced737bb6c4183e, 0xaab9b229697a9f94}, /* 1e-55 * 2^310 */
+    {0xc428d05aa4751e4d, 0x55681eb3c3d94779}, /* 1e-54 * 2^307 */
+    {0xf53304714d9265e0, 0x2ac22660b4cf9957}, /* 1e-53 * 2^304 */
+    {0x993fe2c6d07b7fac, 0x1ab957fc7101bfd6}, /* 1e-52 * 2^300 */
+    {0xbf8fdb78849a5f97, 0x2167adfb8d422fcc}, /* 1e-51 * 2^297 */
+    {0xef73d256a5c0f77d, 0x69c1997a7092bbbf}, /* 1e-50 * 2^294 */
+    {0x95a8637627989aae, 0x2218ffec865bb557}, /* 1e-49 * 2^290 */
+    {0xbb127c53b17ec15a, 0xaa9f3fe7a7f2a2ad}, /* 1e-48 * 2^287 */
+    {0xe9d71b689dde71b0, 0x55470fe191ef4b59}, /* 1e-47 * 2^284 */
+    {0x9226712162ab070e, 0x354c69ecfb358f17}, /* 1e-46 * 2^280 */
+    {0xb6b00d69bb55c8d2, 0xc29f84683a02f2dd}, /* 1e-45 * 2^277 */
+    {0xe45c10c42a2b3b06, 0x734765824883af95}, /* 1e-44 * 2^274 */
+    {0x8eb98a7a9a5b04e4, 0x880c9f716d524dbd}, /* 1e-43 * 2^270 */
+    {0xb267ed1940f1c61d, 0xaa0fc74dc8a6e12c}, /* 1e-42 * 2^267 */
+    {0xdf01e85f912e37a4, 0x9493b9213ad09977}, /* 1e-41 * 2^264 */
+    {0x8b61313bbabce2c7, 0xdcdc53b4c4c25fea}, /* 1e-40 * 2^260 */
+    {0xae397d8aa96c1b78, 0x541368a1f5f2f7e5}, /* 1e-39 * 2^257 */
+    {0xd9c7dced53c72256, 0x691842ca736fb5de}, /* 1e-38 * 2^254 */
+    {0x881cea14545c7576, 0x81af29be8825d1ab}, /* 1e-37 * 2^250 */
+    {0xaa242499697392d3, 0x221af42e2a2f4616}, /* 1e-36 * 2^247 */
+    {0xd4ad2dbfc3d07788, 0x6aa1b139b4bb179b}, /* 1e-35 * 2^244 */
+    {0x84ec3c97da624ab5, 0x42a50ec410f4eec1}, /* 1e-34 * 2^240 */
+    {0xa6274bbdd0fadd62, 0x134e527515322a71}, /* 1e-33 * 2^237 */
+    {0xcfb11ead453994bb, 0x9821e7125a7eb50d}, /* 1e-32 * 2^234 */
+    {0x81ceb32c4b43fcf5, 0x7f15306b788f3128}, /* 1e-31 * 2^230 */
+    {0xa2425ff75e14fc32, 0x5eda7c8656b2fd72}, /* 1e-30 * 2^227 */
+    {0xcad2f7f5359a3b3f, 0xf6911ba7ec5fbccf}, /* 1e-29 * 2^224 */
+    {0xfd87b5f28300ca0e, 0x74356291e777ac03}, /* 1e-28 * 2^221 */
+    {0x9e74d1b791e07e49, 0x88a15d9b30aacb82}, /* 1e-27 * 2^217 */
+    {0xc612062576589ddb, 0x6ac9b501fcd57e62}, /* 1e-26 * 2^214 */
+    {0xf79687aed3eec552, 0xc57c22427c0addfb}, /* 1e-25 * 2^211 */
+    {0x9abe14cd44753b53, 0x3b6d95698d86cabd}, /* 1e-24 * 2^207 */
+    {0xc16d9a0095928a28, 0x8a48fac3f0e87d6c}, /* 1e-23 * 2^204 */
+    {0xf1c90080baf72cb2, 0xacdb3974ed229cc7}, /* 1e-22 * 2^201 */
+    {0x971da05074da7bef, 0x2c0903e91435a1fc}, /* 1e-21 * 2^197 */
+    {0xbce5086492111aeb, 0x770b44e359430a7b}, /* 1e-20 * 2^194 */
+    {0xec1e4a7db69561a6, 0xd4ce161c2f93cd1a}, /* 1e-19 * 2^191 */
+    {0x9392ee8e921d5d08, 0xc500cdd19dbc6030}, /* 1e-18 * 2^187 */
+    {0xb877aa3236a4b44a, 0xf6410146052b783d}, /* 1e-17 * 2^184 */
+    {0xe69594bec44de15c, 0xb3d141978676564c}, /* 1e-16 * 2^181 */
+    {0x901d7cf73ab0acda, 0xf062c8feb409f5ef}, /* 1e-15 * 2^177 */
+    {0xb424dc35095cd810, 0xac7b7b3e610c736b}, /* 1e-14 * 2^174 */
+    {0xe12e13424bb40e14, 0xd79a5a0df94f9046}, /* 1e-13 * 2^171 */
+    {0x8cbccc096f5088cc, 0x06c07848bbd1ba2c}, /* 1e-12 * 2^167 */
+    {0xafebff0bcb24aaff, 0x0870965aeac628b7}, /* 1e-11 * 2^164 */
+    {0xdbe6fecebdedd5bf, 0x4a8cbbf1a577b2e4}, /* 1e-10 * 2^161 */
+    {0x89705f4136b4a598, 0xce97f577076acfcf}, /* 1e-9 * 2^157 */
+    {0xabcc77118461cefd, 0x023df2d4c94583c2}, /* 1e-8 * 2^154 */
+    {0xd6bf94d5e57a42bd, 0xc2cd6f89fb96e4b3}, /* 1e-7 * 2^151 */
+    {0x8637bd05af6c69b6, 0x59c065b63d3e4ef0}, /* 1e-6 * 2^147 */
+    {0xa7c5ac471b478424, 0xf0307f23cc8de2ac}, /* 1e-5 * 2^144 */
+    {0xd1b71758e219652c, 0x2c3c9eecbfb15b57}, /* 1e-4 * 2^141 */
+    {0x83126e978d4fdf3c, 0x9ba5e353f7ced916}, /* 1e-3 * 2^137 */
+    {0xa3d70a3d70a3d70b, 0xc28f5c28f5c28f5c}, /* 1e-2 * 2^134 */
+    {0xcccccccccccccccd, 0x3333333333333333}, /* 1e-1 * 2^131 */
+    {0x8000000000000000, 0x0000000000000000}, /* 1e0 * 2^127 */
+    {0xa000000000000000, 0x0000000000000000}, /* 1e1 * 2^124 */
+    {0xc800000000000000, 0x0000000000000000}, /* 1e2 * 2^121 */
+    {0xfa00000000000000, 0x0000000000000000}, /* 1e3 * 2^118 */
+    {0x9c40000000000000, 0x0000000000000000}, /* 1e4 * 2^114 */
+    {0xc350000000000000, 0x0000000000000000}, /* 1e5 * 2^111 */
+    {0xf424000000000000, 0x0000000000000000}, /* 1e6 * 2^108 */
+    {0x9896800000000000, 0x0000000000000000}, /* 1e7 * 2^104 */
+    {0xbebc200000000000, 0x0000000000000000}, /* 1e8 * 2^101 */
+    {0xee6b280000000000, 0x0000000000000000}, /* 1e9 * 2^98 */
+    {0x9502f90000000000, 0x0000000000000000}, /* 1e10 * 2^94 */
+    {0xba43b74000000000, 0x0000000000000000}, /* 1e11 * 2^91 */
+    {0xe8d4a51000000000, 0x0000000000000000}, /* 1e12 * 2^88 */
+    {0x9184e72a00000000, 0x0000000000000000}, /* 1e13 * 2^84 */
+    {0xb5e620f480000000, 0x0000000000000000}, /* 1e14 * 2^81 */
+    {0xe35fa931a0000000, 0x0000000000000000}, /* 1e15 * 2^78 */
+    {0x8e1bc9bf04000000, 0x0000000000000000}, /* 1e16 * 2^74 */
+    {0xb1a2bc2ec5000000, 0x0000000000000000}, /* 1e17 * 2^71 */
+    {0xde0b6b3a76400000, 0x0000000000000000}, /* 1e18 * 2^68 */
+    {0x8ac7230489e80000, 0x0000000000000000}, /* 1e19 * 2^64 */
+    {0xad78ebc5ac620000, 0x0000000000000000}, /* 1e20 * 2^61 */
+    {0xd8d726b7177a8000, 0x0000000000000000}, /* 1e21 * 2^58 */
+    {0x878678326eac9000, 0x0000000000000000}, /* 1e22 * 2^54 */
+    {0xa968163f0a57b400, 0x0000000000000000}, /* 1e23 * 2^51 */
+    {0xd3c21bcecceda100, 0x0000000000000000}, /* 1e24 * 2^48 */
+    {0x84595161401484a0, 0x0000000000000000}, /* 1e25 * 2^44 */
+    {0xa56fa5b99019a5c8, 0x0000000000000000}, /* 1e26 * 2^41 */
+    {0xcecb8f27f4200f3a, 0x0000000000000000}, /* 1e27 * 2^38 */
+    {0x813f3978f8940985, 0xc000000000000000}, /* 1e28 * 2^34 */
+    {0xa18f07d736b90be6, 0xb000000000000000}, /* 1e29 * 2^31 */
+    {0xc9f2c9cd04674edf, 0x5c00000000000000}, /* 1e30 * 2^28 */
+    {0xfc6f7c4045812297, 0xb300000000000000}, /* 1e31 * 2^25 */
+    {0x9dc5ada82b70b59e, 0x0fe0000000000000}, /* 1e32 * 2^21 */
+    {0xc5371912364ce306, 0x93d8000000000000}, /* 1e33 * 2^18 */
+    {0xf684df56c3e01bc7, 0x38ce000000000000}, /* 1e34 * 2^15 */
+    {0x9a130b963a6c115d, 0xc380c00000000000}, /* 1e35 * 2^11 */
+    {0xc097ce7bc90715b4, 0xb460f00000000000}, /* 1e36 * 2^8 */
+    {0xf0bdc21abb48db21, 0xe1792c0000000000}, /* 1e37 * 2^5 */
+    {0x96769950b50d88f5, 0xecebbb8000000000}, /* 1e38 * 2^1 */
+    {0xbc143fa4e250eb32, 0xe826aa6000000000}, /* 1e39 * 2^-2 */
+    {0xeb194f8e1ae525fe, 0xa23054f800000000}, /* 1e40 * 2^-5 */
+    {0x92efd1b8d0cf37bf, 0xa55e351b00000000}, /* 1e41 * 2^-9 */
+    {0xb7abc627050305ae, 0x0eb5c261c0000000}, /* 1e42 * 2^-12 */
+    {0xe596b7b0c643c71a, 0x926332fa30000000}, /* 1e43 * 2^-15 */
+    {0x8f7e32ce7bea5c70, 0x1b7dffdc5e000000}, /* 1e44 * 2^-19 */
+    {0xb35dbf821ae4f38c, 0x225d7fd375800000}, /* 1e45 * 2^-22 */
+    {0xe0352f62a19e306f, 0x2af4dfc852e00000}, /* 1e46 * 2^-25 */
+    {0x8c213d9da502de46, 0xbad90bdd33cc0000}, /* 1e47 * 2^-29 */
+    {0xaf298d050e4395d7, 0x698f4ed480bf0000}, /* 1e48 * 2^-32 */
+    {0xdaf3f04651d47b4d, 0xc3f32289a0eec000}, /* 1e49 * 2^-35 */
+    {0x88d8762bf324cd10, 0x5a77f59604953800}, /* 1e50 * 2^-39 */
+    {0xab0e93b6efee0054, 0x7115f2fb85ba8600}, /* 1e51 * 2^-42 */
+    {0xd5d238a4abe98069, 0x8d5b6fba67292780}, /* 1e52 * 2^-45 */
+    {0x85a36366eb71f042, 0xb85925d48079b8b0}, /* 1e53 * 2^-49 */
+    {0xa70c3c40a64e6c52, 0x666f6f49a09826dc}, /* 1e54 * 2^-52 */
+    {0xd0cf4b50cfe20766, 0x000b4b1c08be3093}, /* 1e55 * 2^-55 */
+    {0x82818f1281ed44a0, 0x40070ef18576de5b}, /* 1e56 * 2^-59 */
+    {0xa321f2d7226895c8, 0x5008d2ade6d495f2}, /* 1e57 * 2^-62 */
+    {0xcbea6f8ceb02bb3a, 0x640b07596089bb6f}, /* 1e58 * 2^-65 */
+    {0xfee50b7025c36a09, 0xfd0dc92fb8ac2a4b}, /* 1e59 * 2^-68 */
+    {0x9f4f2726179a2246, 0xfe289dbdd36b9a6f}, /* 1e60 * 2^-72 */
+    {0xc722f0ef9d80aad7, 0xbdb2c52d4846810a}, /* 1e61 * 2^-75 */
+    {0xf8ebad2b84e0d58c, 0x2d1f76789a58214d}, /* 1e62 * 2^-78 */
+    {0x9b934c3b330c8578, 0x9c33aa0b607714d0}, /* 1e63 * 2^-82 */
+    {0xc2781f49ffcfa6d6, 0xc340948e3894da04}, /* 1e64 * 2^-85 */
+    {0xf316271c7fc3908b, 0x7410b9b1c6ba1085}, /* 1e65 * 2^-88 */
+    {0x97edd871cfda3a57, 0x688a740f1c344a53}, /* 1e66 * 2^-92 */
+    {0xbde94e8e43d0c8ed, 0xc2ad1112e3415ce8}, /* 1e67 * 2^-95 */
+    {0xed63a231d4c4fb28, 0xb35855579c11b422}, /* 1e68 * 2^-98 */
+    {0x945e455f24fb1cf9, 0x70173556c18b1095}, /* 1e69 * 2^-102 */
+    {0xb975d6b6ee39e437, 0x4c1d02ac71edd4bb}, /* 1e70 * 2^-105 */
+    {0xe7d34c64a9c85d45, 0x9f2443578e6949e9}, /* 1e71 * 2^-108 */
+    {0x90e40fbeea1d3a4b, 0x4376aa16b901ce32}, /* 1e72 * 2^-112 */
+    {0xb51d13aea4a488de, 0x9454549c674241be}, /* 1e73 * 2^-115 */
+    {0xe264589a4dcdab15, 0x396969c38112d22e}, /* 1e74 * 2^-118 */
+    {0x8d7eb76070a08aed, 0x03e1e21a30abc35d}, /* 1e75 * 2^-122 */
+    {0xb0de65388cc8ada9, 0xc4da5aa0bcd6b434}, /* 1e76 * 2^-125 */
+    {0xdd15fe86affad913, 0xb610f148ec0c6141}, /* 1e77 * 2^-128 */
+    {0x8a2dbf142dfcc7ac, 0x91ca96cd9387bcc8}, /* 1e78 * 2^-132 */
+    {0xacb92ed9397bf997, 0xb63d3c80f869abfb}, /* 1e79 * 2^-135 */
+    {0xd7e77a8f87daf7fc, 0x23cc8ba1368416f9}, /* 1e80 * 2^-138 */
+    {0x86f0ac99b4e8dafe, 0x965fd744c2128e5c}, /* 1e81 * 2^-142 */
+    {0xa8acd7c0222311bd, 0x3bf7cd15f29731f3}, /* 1e82 * 2^-145 */
+    {0xd2d80db02aabd62c, 0x0af5c05b6f3cfe6f}, /* 1e83 * 2^-148 */
+    {0x83c7088e1aab65dc, 0x86d9983925861f05}, /* 1e84 * 2^-152 */
+    {0xa4b8cab1a1563f53, 0xa88ffe476ee7a6c7}, /* 1e85 * 2^-155 */
+    {0xcde6fd5e09abcf27, 0x12b3fdd94aa19079}, /* 1e86 * 2^-158 */
+    {0x80b05e5ac60b6179, 0xabb07ea7cea4fa4b}, /* 1e87 * 2^-162 */
+    {0xa0dc75f1778e39d7, 0x969c9e51c24e38de}, /* 1e88 * 2^-165 */
+    {0xc913936dd571c84d, 0xfc43c5e632e1c716}, /* 1e89 * 2^-168 */
+    {0xfb5878494ace3a60, 0xfb54b75fbf9a38dc}, /* 1e90 * 2^-171 */
+    {0x9d174b2dcec0e47c, 0x9d14f29bd7c06389}, /* 1e91 * 2^-175 */
+    {0xc45d1df942711d9b, 0xc45a2f42cdb07c6b}, /* 1e92 * 2^-178 */
+    {0xf5746577930d6501, 0x3570bb13811c9b86}, /* 1e93 * 2^-181 */
+    {0x9968bf6abbe85f21, 0x816674ec30b1e134}, /* 1e94 * 2^-185 */
+    {0xbfc2ef456ae276e9, 0x61c012273cde5981}, /* 1e95 * 2^-188 */
+    {0xefb3ab16c59b14a3, 0x3a3016b10c15efe1}, /* 1e96 * 2^-191 */
+    {0x95d04aee3b80ece6, 0x445e0e2ea78db5ed}, /* 1e97 * 2^-195 */
+    {0xbb445da9ca612820, 0xd57591ba51712368}, /* 1e98 * 2^-198 */
+    {0xea1575143cf97227, 0x0ad2f628e5cd6c42}, /* 1e99 * 2^-201 */
+    {0x924d692ca61be759, 0xa6c3d9d98fa063a9}, /* 1e100 * 2^-205 */
+    {0xb6e0c377cfa2e12f, 0x9074d04ff3887c93}, /* 1e101 * 2^-208 */
+    {0xe498f455c38b997b, 0xf4920463f06a9bb8}, /* 1e102 * 2^-211 */
+    {0x8edf98b59a373fed, 0xb8db42be7642a153}, /* 1e103 * 2^-215 */
+    {0xb2977ee300c50fe8, 0xa712136e13d349a8}, /* 1e104 * 2^-218 */
+    {0xdf3d5e9bc0f653e2, 0xd0d6984998c81c12}, /* 1e105 * 2^-221 */
+    {0x8b865b215899f46d, 0x42861f2dff7d118b}, /* 1e106 * 2^-225 */
+    {0xae67f1e9aec07188, 0x1327a6f97f5c55ee}, /* 1e107 * 2^-228 */
+    {0xda01ee641a708dea, 0x17f190b7df336b6a}, /* 1e108 * 2^-231 */
+    {0x884134fe908658b3, 0xcef6fa72eb802322}, /* 1e109 * 2^-235 */
+    {0xaa51823e34a7eedf, 0x42b4b90fa6602bea}, /* 1e110 * 2^-238 */
+    {0xd4e5e2cdc1d1ea97, 0x9361e7538ff836e5}, /* 1e111 * 2^-241 */
+    {0x850fadc09923329f, 0xfc1d309439fb224f}, /* 1e112 * 2^-245 */
+    {0xa6539930bf6bff46, 0x7b247cb94879eae3}, /* 1e113 * 2^-248 */
+    {0xcfe87f7cef46ff17, 0x19ed9be79a98659c}, /* 1e114 * 2^-251 */
+    {0x81f14fae158c5f6f, 0xb0348170c09f3f81}, /* 1e115 * 2^-255 */
+    {0xa26da3999aef774a, 0x1c41a1ccf0c70f62}, /* 1e116 * 2^-258 */
+    {0xcb090c8001ab551d, 0xa3520a402cf8d33a}, /* 1e117 * 2^-261 */
+    {0xfdcb4fa002162a64, 0x8c268cd038370809}, /* 1e118 * 2^-264 */
+    {0x9e9f11c4014dda7f, 0xd798180223226505}, /* 1e119 * 2^-268 */
+    {0xc646d63501a1511e, 0x4d7e1e02abeafe47}, /* 1e120 * 2^-271 */
+    {0xf7d88bc24209a566, 0xe0dda58356e5bdd9}, /* 1e121 * 2^-274 */
+    {0x9ae7575969460760, 0xcc8a8772164f96a7}, /* 1e122 * 2^-278 */
+    {0xc1a12d2fc3978938, 0xffad294e9be37c51}, /* 1e123 * 2^-281 */
+    {0xf209787bb47d6b85, 0x3f9873a242dc5b65}, /* 1e124 * 2^-284 */
+    {0x9745eb4d50ce6333, 0x07bf484569c9b91f}, /* 1e125 * 2^-288 */
+    {0xbd176620a501fc00, 0x49af1a56c43c2767}, /* 1e126 * 2^-291 */
+    {0xec5d3fa8ce427b00, 0x5c1ae0ec754b3141}, /* 1e127 * 2^-294 */
+    {0x93ba47c980e98ce0, 0x3990cc93c94efec8}, /* 1e128 * 2^-298 */
+    {0xb8a8d9bbe123f018, 0x47f4ffb8bba2be7b}, /* 1e129 * 2^-301 */
+    {0xe6d3102ad96cec1e, 0x59f23fa6ea8b6e1a}, /* 1e130 * 2^-304 */
+    {0x9043ea1ac7e41393, 0x783767c8529724d0}, /* 1e131 * 2^-308 */
+    {0xb454e4a179dd1878, 0xd64541ba673cee04}, /* 1e132 * 2^-311 */
+    {0xe16a1dc9d8545e95, 0x0bd69229010c2985}, /* 1e133 * 2^-314 */
+    {0x8ce2529e2734bb1e, 0xe7661b59a0a799f3}, /* 1e134 * 2^-318 */
+    {0xb01ae745b101e9e5, 0xa13fa23008d18070}, /* 1e135 * 2^-321 */
+    {0xdc21a1171d42645e, 0x898f8abc0b05e08c}, /* 1e136 * 2^-324 */
+    {0x899504ae72497ebb, 0x95f9b6b586e3ac57}, /* 1e137 * 2^-328 */
+    {0xabfa45da0edbde6a, 0xfb782462e89c976d}, /* 1e138 * 2^-331 */
+    {0xd6f8d7509292d604, 0xba562d7ba2c3bd49}, /* 1e139 * 2^-334 */
+    {0x865b86925b9bc5c3, 0xf475dc6d45ba564d}, /* 1e140 * 2^-338 */
+    {0xa7f26836f282b733, 0x719353889728ebe1}, /* 1e141 * 2^-341 */
+    {0xd1ef0244af236500, 0xcdf8286abcf326d9}, /* 1e142 * 2^-344 */
+    {0x8335616aed761f20, 0x80bb1942b617f847}, /* 1e143 * 2^-348 */
+    {0xa402b9c5a8d3a6e8, 0xa0e9df93639df659}, /* 1e144 * 2^-351 */
+    {0xcd036837130890a2, 0xc92457783c8573f0}, /* 1e145 * 2^-354 */
+    {0x802221226be55a65, 0x3db6b6ab25d36876}, /* 1e146 * 2^-358 */
+    {0xa02aa96b06deb0fe, 0x0d246455ef484293}, /* 1e147 * 2^-361 */
+    {0xc83553c5c8965d3e, 0x906d7d6b6b1a5338}, /* 1e148 * 2^-364 */
+    {0xfa42a8b73abbf48d, 0x3488dcc645e0e806}, /* 1e149 * 2^-367 */
+    {0x9c69a97284b578d8, 0x00d589fbebac9104}, /* 1e150 * 2^-371 */
+    {0xc38413cf25e2d70e, 0x010aec7ae697b545}, /* 1e151 * 2^-374 */
+    {0xf46518c2ef5b8cd2, 0x814da799a03da296}, /* 1e152 * 2^-377 */
+    {0x98bf2f79d5993803, 0x10d088c00426859e}, /* 1e153 * 2^-381 */
+    {0xbeeefb584aff8604, 0x5504aaf005302705}, /* 1e154 * 2^-384 */
+    {0xeeaaba2e5dbf6785, 0x6a45d5ac067c30c7}, /* 1e155 * 2^-387 */
+    {0x952ab45cfa97a0b3, 0x226ba58b840d9e7c}, /* 1e156 * 2^-391 */
+    {0xba756174393d88e0, 0x6b068eee6511061b}, /* 1e157 * 2^-394 */
+    {0xe912b9d1478ceb18, 0x85c832a9fe5547a2}, /* 1e158 * 2^-397 */
+    {0x91abb422ccb812ef, 0x539d1faa3ef54cc5}, /* 1e159 * 2^-401 */
+    {0xb616a12b7fe617ab, 0xa8846794ceb29ff6}, /* 1e160 * 2^-404 */
+    {0xe39c49765fdf9d95, 0x12a5817a025f47f4}, /* 1e161 * 2^-407 */
+    {0x8e41ade9fbebc27e, 0xeba770ec417b8cf8}, /* 1e162 * 2^-411 */
+    {0xb1d219647ae6b31d, 0xa6914d2751da7037}, /* 1e163 * 2^-414 */
+    {0xde469fbd99a05fe4, 0x9035a07126510c44}, /* 1e164 * 2^-417 */
+    {0x8aec23d680043bef, 0xda218446b7f2a7ab}, /* 1e165 * 2^-421 */
+    {0xada72ccc20054aea, 0x50a9e55865ef5195}, /* 1e166 * 2^-424 */
+    {0xd910f7ff28069da5, 0xe4d45eae7f6b25fb}, /* 1e167 * 2^-427 */
+    {0x87aa9aff79042287, 0x6f04bb2d0fa2f7bd}, /* 1e168 * 2^-431 */
+    {0xa99541bf57452b29, 0xcac5e9f8538bb5ac}, /* 1e169 * 2^-434 */
+    {0xd3fa922f2d1675f3, 0xbd776476686ea317}, /* 1e170 * 2^-437 */
+    {0x847c9b5d7c2e09b8, 0x966a9eca014525ee}, /* 1e171 * 2^-441 */
+    {0xa59bc234db398c26, 0xbc05467c81966f6a}, /* 1e172 * 2^-444 */
+    {0xcf02b2c21207ef2f, 0x6b06981ba1fc0b44}, /* 1e173 * 2^-447 */
+    {0x8161afb94b44f57e, 0xe2e41f11453d870a}, /* 1e174 * 2^-451 */
+    {0xa1ba1ba79e1632dd, 0x9b9d26d5968ce8cd}, /* 1e175 * 2^-454 */
+    {0xca28a291859bbf94, 0x8284708afc302301}, /* 1e176 * 2^-457 */
+    {0xfcb2cb35e702af79, 0xa3258cadbb3c2bc1}, /* 1e177 * 2^-460 */
+    {0x9defbf01b061adac, 0xc5f777ec95059b58}, /* 1e178 * 2^-464 */
+    {0xc56baec21c7a1917, 0xf77555e7ba47022f}, /* 1e179 * 2^-467 */
+    {0xf6c69a72a3989f5c, 0x7552ab61a8d8c2ba}, /* 1e180 * 2^-470 */
+    {0x9a3c2087a63f639a, 0xc953ab1d098779b4}, /* 1e181 * 2^-474 */
+    {0xc0cb28a98fcf3c80, 0x7ba895e44be95822}, /* 1e182 * 2^-477 */
+    {0xf0fdf2d3f3c30ba0, 0x9a92bb5d5ee3ae2a}, /* 1e183 * 2^-480 */
+    {0x969eb7c47859e744, 0x609bb51a5b4e4cda}, /* 1e184 * 2^-484 */
+    {0xbc4665b596706115, 0x78c2a260f221e011}, /* 1e185 * 2^-487 */
+    {0xeb57ff22fc0c795a, 0x56f34af92eaa5815}, /* 1e186 * 2^-490 */
+    {0x9316ff75dd87cbd9, 0xf6580edbbd2a770d}, /* 1e187 * 2^-494 */
+    {0xb7dcbf5354e9becf, 0xf3ee1292ac7514d0}, /* 1e188 * 2^-497 */
+    {0xe5d3ef282a242e82, 0x70e9973757925a05}, /* 1e189 * 2^-500 */
+    {0x8fa475791a569d11, 0x0691fe8296bb7843}, /* 1e190 * 2^-504 */
+    {0xb38d92d760ec4456, 0xc8367e233c6a5653}, /* 1e191 * 2^-507 */
+    {0xe070f78d3927556b, 0x7a441dac0b84ebe8}, /* 1e192 * 2^-510 */
+    {0x8c469ab843b89563, 0x6c6a928b87331371}, /* 1e193 * 2^-514 */
+    {0xaf58416654a6babc, 0xc785372e68ffd84d}, /* 1e194 * 2^-517 */
+    {0xdb2e51bfe9d0696b, 0xf96684fa033fce61}, /* 1e195 * 2^-520 */
+    {0x88fcf317f22241e3, 0xbbe0131c4207e0fc}, /* 1e196 * 2^-524 */
+    {0xab3c2fddeeaad25b, 0x2ad817e35289d93c}, /* 1e197 * 2^-527 */
+    {0xd60b3bd56a5586f2, 0x758e1ddc272c4f8b}, /* 1e198 * 2^-530 */
+    {0x85c7056562757457, 0x0978d2a9987bb1b6}, /* 1e199 * 2^-534 */
+    {0xa738c6bebb12d16d, 0x4bd70753fe9a9e24}, /* 1e200 * 2^-537 */
+    {0xd106f86e69d785c8, 0x1eccc928fe4145ad}, /* 1e201 * 2^-540 */
+    {0x82a45b450226b39d, 0x133ffdb99ee8cb8c}, /* 1e202 * 2^-544 */
+    {0xa34d721642b06085, 0xd80ffd2806a2fe6f}, /* 1e203 * 2^-547 */
+    {0xcc20ce9bd35c78a6, 0xce13fc72084bbe0b}, /* 1e204 * 2^-550 */
+    {0xff290242c83396cf, 0x8198fb8e8a5ead8e}, /* 1e205 * 2^-553 */
+    {0x9f79a169bd203e42, 0xf0ff9d39167b2c79}, /* 1e206 * 2^-557 */
+    {0xc75809c42c684dd2, 0xad3f84875c19f797}, /* 1e207 * 2^-560 */
+    {0xf92e0c3537826146, 0x588f65a93320757d}, /* 1e208 * 2^-563 */
+    {0x9bbcc7a142b17ccc, 0x77599f89bff4496e}, /* 1e209 * 2^-567 */
+    {0xc2abf989935ddbff, 0x9530076c2ff15bca}, /* 1e210 * 2^-570 */
+    {0xf356f7ebf83552ff, 0xfa7c09473bedb2bc}, /* 1e211 * 2^-573 */
+    {0x98165af37b2153df, 0x3c8d85cc85748fb5}, /* 1e212 * 2^-577 */
+    {0xbe1bf1b059e9a8d7, 0x8bb0e73fa6d1b3a3}, /* 1e213 * 2^-580 */
+    {0xeda2ee1c7064130d, 0xee9d210f9086208c}, /* 1e214 * 2^-583 */
+    {0x9485d4d1c63e8be8, 0x752234a9ba53d457}, /* 1e215 * 2^-587 */
+    {0xb9a74a0637ce2ee2, 0x926ac1d428e8c96d}, /* 1e216 * 2^-590 */
+    {0xe8111c87c5c1ba9a, 0x370572493322fbc8}, /* 1e217 * 2^-593 */
+    {0x910ab1d4db9914a1, 0xe263676dbff5dd5d}, /* 1e218 * 2^-597 */
+    {0xb54d5e4a127f59c9, 0xdafc41492ff354b4}, /* 1e219 * 2^-600 */
+    {0xe2a0b5dc971f303b, 0xd1bb519b7bf029e2}, /* 1e220 * 2^-603 */
+    {0x8da471a9de737e25, 0xa31513012d761a2d}, /* 1e221 * 2^-607 */
+    {0xb10d8e1456105dae, 0x8bda57c178d3a0b8}, /* 1e222 * 2^-610 */
+    {0xdd50f1996b947519, 0x2ed0edb1d70888e6}, /* 1e223 * 2^-613 */
+    {0x8a5296ffe33cc930, 0x7d42948f26655590}, /* 1e224 * 2^-617 */
+    {0xace73cbfdc0bfb7c, 0x9c9339b2effeaaf4}, /* 1e225 * 2^-620 */
+    {0xd8210befd30efa5b, 0xc3b8081fabfe55b1}, /* 1e226 * 2^-623 */
+    {0x8714a775e3e95c79, 0x9a530513cb7ef58e}, /* 1e227 * 2^-627 */
+    {0xa8d9d1535ce3b397, 0x80e7c658be5eb2f2}, /* 1e228 * 2^-630 */
+    {0xd31045a8341ca07d, 0xe121b7eeedf65faf}, /* 1e229 * 2^-633 */
+    {0x83ea2b892091e44e, 0x6cb512f554b9fbcd}, /* 1e230 * 2^-637 */
+    {0xa4e4b66b68b65d61, 0x07e257b2a9e87ac0}, /* 1e231 * 2^-640 */
+    {0xce1de40642e3f4ba, 0xc9daed9f54629971}, /* 1e232 * 2^-643 */
+    {0x80d2ae83e9ce78f4, 0x3e28d48394bd9fe6}, /* 1e233 * 2^-647 */
+    {0xa1075a24e4421731, 0x4db309a479ed07e0}, /* 1e234 * 2^-650 */
+    {0xc94930ae1d529cfd, 0x211fcc0d986849d8}, /* 1e235 * 2^-653 */
+    {0xfb9b7cd9a4a7443d, 0xe967bf10fe825c4e}, /* 1e236 * 2^-656 */
+    {0x9d412e0806e88aa6, 0x71e0d76a9f1179b1}, /* 1e237 * 2^-660 */
+    {0xc491798a08a2ad4f, 0x0e590d4546d5d81d}, /* 1e238 * 2^-663 */
+    {0xf5b5d7ec8acb58a3, 0x51ef5096988b4e24}, /* 1e239 * 2^-666 */
+    {0x9991a6f3d6bf1766, 0x5335925e1f5710d6}, /* 1e240 * 2^-670 */
+    {0xbff610b0cc6edd40, 0xe802f6f5a72cd50c}, /* 1e241 * 2^-673 */
+    {0xeff394dcff8a948f, 0x2203b4b310f80a4f}, /* 1e242 * 2^-676 */
+    {0x95f83d0a1fb69cda, 0xb54250efea9b0671}, /* 1e243 * 2^-680 */
+    {0xbb764c4ca7a44410, 0x6292e52be541c80e}, /* 1e244 * 2^-683 */
+    {0xea53df5fd18d5514, 0x7b379e76de923a12}, /* 1e245 * 2^-686 */
+    {0x92746b9be2f8552d, 0xcd02c30a4b1b644b}, /* 1e246 * 2^-690 */
+    {0xb7118682dbb66a78, 0xc04373ccdde23d5e}, /* 1e247 * 2^-693 */
+    {0xe4d5e82392a40516, 0xf05450c0155accb5}, /* 1e248 * 2^-696 */
+    {0x8f05b1163ba6832e, 0xd634b2780d58bff1}, /* 1e249 * 2^-700 */
+    {0xb2c71d5bca9023f9, 0x8bc1df1610aeefed}, /* 1e250 * 2^-703 */
+    {0xdf78e4b2bd342cf7, 0x6eb256db94daabe9}, /* 1e251 * 2^-706 */
+    {0x8bab8eefb6409c1b, 0xe52f76493d08ab71}, /* 1e252 * 2^-710 */
+    {0xae9672aba3d0c321, 0x5e7b53db8c4ad64e}, /* 1e253 * 2^-713 */
+    {0xda3c0f568cc4f3e9, 0x361a28d26f5d8be1}, /* 1e254 * 2^-716 */
+    {0x8865899617fb1872, 0x81d05983859a776d}, /* 1e255 * 2^-720 */
+    {0xaa7eebfb9df9de8e, 0x22446fe467011548}, /* 1e256 * 2^-723 */
+    {0xd51ea6fa85785632, 0xaad58bdd80c15a9a}, /* 1e257 * 2^-726 */
+    {0x8533285c936b35df, 0x2ac5776a7078d8a0}, /* 1e258 * 2^-730 */
+    {0xa67ff273b8460357, 0x7576d5450c970ec8}, /* 1e259 * 2^-733 */
+    {0xd01fef10a657842d, 0xd2d48a964fbcd27a}, /* 1e260 * 2^-736 */
+    {0x8213f56a67f6b29c, 0x63c4d69df1d6038c}, /* 1e261 * 2^-740 */
+    {0xa298f2c501f45f43, 0x7cb60c456e4b8470}, /* 1e262 * 2^-743 */
+    {0xcb3f2f7642717714, 0xdbe38f56c9de658c}, /* 1e263 * 2^-746 */
+    {0xfe0efb53d30dd4d8, 0x12dc732c7c55feef}, /* 1e264 * 2^-749 */
+    {0x9ec95d1463e8a507, 0x0bc9c7fbcdb5bf55}, /* 1e265 * 2^-753 */
+    {0xc67bb4597ce2ce49, 0x4ebc39fac1232f2a}, /* 1e266 * 2^-756 */
+    {0xf81aa16fdc1b81db, 0x226b4879716bfaf5}, /* 1e267 * 2^-759 */
+    {0x9b10a4e5e9913129, 0x35830d4be6e37cd9}, /* 1e268 * 2^-763 */
+    {0xc1d4ce1f63f57d73, 0x02e3d09ee09c5c0f}, /* 1e269 * 2^-766 */
+    {0xf24a01a73cf2dcd0, 0x439cc4c698c37313}, /* 1e270 * 2^-769 */
+    {0x976e41088617ca02, 0x2a41fafc1f7a27ec}, /* 1e271 * 2^-773 */
+    {0xbd49d14aa79dbc83, 0xb4d279bb2758b1e7}, /* 1e272 * 2^-776 */
+    {0xec9c459d51852ba3, 0x22071829f12ede61}, /* 1e273 * 2^-779 */
+    {0x93e1ab8252f33b46, 0x35446f1a36bd4afc}, /* 1e274 * 2^-783 */
+    {0xb8da1662e7b00a18, 0xc2958ae0c46c9dbc}, /* 1e275 * 2^-786 */
+    {0xe7109bfba19c0c9e, 0xf33aed98f587c52b}, /* 1e276 * 2^-789 */
+    {0x906a617d450187e3, 0xd804d47f9974db3a}, /* 1e277 * 2^-793 */
+    {0xb484f9dc9641e9db, 0x4e06099f7fd21209}, /* 1e278 * 2^-796 */
+    {0xe1a63853bbd26452, 0xa1878c075fc6968c}, /* 1e279 * 2^-799 */
+    {0x8d07e33455637eb3, 0x24f4b7849bdc1e17}, /* 1e280 * 2^-803 */
+    {0xb049dc016abc5e60, 0x6e31e565c2d3259d}, /* 1e281 * 2^-806 */
+    {0xdc5c5301c56b75f8, 0x89be5ebf3387ef04}, /* 1e282 * 2^-809 */
+    {0x89b9b3e11b6329bb, 0x5616fb378034f562}, /* 1e283 * 2^-813 */
+    {0xac2820d9623bf42a, 0xab9cba05604232bb}, /* 1e284 * 2^-816 */
+    {0xd732290fbacaf134, 0x5683e886b852bf6a}, /* 1e285 * 2^-819 */
+    {0x867f59a9d4bed6c1, 0xb61271543333b7a2}, /* 1e286 * 2^-823 */
+    {0xa81f301449ee8c71, 0xa3970da94000a58b}, /* 1e287 * 2^-826 */
+    {0xd226fc195c6a2f8d, 0x8c7cd1139000ceee}, /* 1e288 * 2^-829 */
+    {0x83585d8fd9c25db8, 0x37ce02ac3a008154}, /* 1e289 * 2^-833 */
+    {0xa42e74f3d032f526, 0x45c183574880a1aa}, /* 1e290 * 2^-836 */
+    {0xcd3a1230c43fb270, 0xd731e42d1aa0ca14}, /* 1e291 * 2^-839 */
+    {0x80444b5e7aa7cf86, 0x867f2e9c30a47e4c}, /* 1e292 * 2^-843 */
+    {0xa0555e361951c367, 0x281efa433ccd9de0}, /* 1e293 * 2^-846 */
+    {0xc86ab5c39fa63441, 0x7226b8d40c010558}, /* 1e294 * 2^-849 */
+    {0xfa856334878fc151, 0x4eb067090f0146ae}, /* 1e295 * 2^-852 */
+    {0x9c935e00d4b9d8d3, 0x912e4065a960cc2c}, /* 1e296 * 2^-856 */
+    {0xc3b8358109e84f08, 0xf579d07f13b8ff37}, /* 1e297 * 2^-859 */
+    {0xf4a642e14c6262c9, 0x32d8449ed8a73f05}, /* 1e298 * 2^-862 */
+    {0x98e7e9cccfbd7dbe, 0x7fc72ae347688763}, /* 1e299 * 2^-866 */
+    {0xbf21e44003acdd2d, 0x1fb8f59c1942a93c}, /* 1e300 * 2^-869 */
+    {0xeeea5d5004981479, 0xe7a733031f93538b}, /* 1e301 * 2^-872 */
+    {0x95527a5202df0ccc, 0xf0c87fe1f3bc1437}, /* 1e302 * 2^-876 */
+    {0xbaa718e68396cffe, 0x2cfa9fda70ab1945}, /* 1e303 * 2^-879 */
+    {0xe950df20247c83fe, 0xb83947d10cd5df96}, /* 1e304 * 2^-882 */
+    {0x91d28b7416cdd27f, 0xb323cce2a805abbe}, /* 1e305 * 2^-886 */
+    {0xb6472e511c81471e, 0x1fecc01b520716ad}, /* 1e306 * 2^-889 */
+    {0xe3d8f9e563a198e6, 0xa7e7f0222688dc59}, /* 1e307 * 2^-892 */
+    {0x8e679c2f5e44ff90, 0xa8f0f615581589b7}, /* 1e308 * 2^-896 */
+    {0xb201833b35d63f74, 0xd32d339aae1aec25}, /* 1e309 * 2^-899 */
+    {0xde81e40a034bcf50, 0x07f8808159a1a72e}, /* 1e310 * 2^-902 */
+    {0x8b112e86420f6192, 0x04fb5050d805087d}, /* 1e311 * 2^-906 */
+    {0xadd57a27d29339f7, 0x863a24650e064a9c}, /* 1e312 * 2^-909 */
+    {0xd94ad8b1c7380875, 0xe7c8ad7e5187dd43}, /* 1e313 * 2^-912 */
+    {0x87cec76f1c830549, 0x70dd6c6ef2f4ea4a}, /* 1e314 * 2^-916 */
+    {0xa9c2794ae3a3c69b, 0x4d14c78aafb224dd}, /* 1e315 * 2^-919 */
+    {0xd433179d9c8cb842, 0xa059f96d5b9eae14}, /* 1e316 * 2^-922 */
+    {0x849feec281d7f329, 0x24383be459432ccc}, /* 1e317 * 2^-926 */
+    {0xa5c7ea73224deff4, 0xed464add6f93f7ff}, /* 1e318 * 2^-929 */
+    {0xcf39e50feae16bf0, 0x2897dd94cb78f5ff}, /* 1e319 * 2^-932 */
+    {0x81842f29f2cce376, 0x195eea7cff2b99bf}, /* 1e320 * 2^-936 */
+    {0xa1e53af46f801c54, 0x9fb6a51c3ef6802f}, /* 1e321 * 2^-939 */
+    {0xca5e89b18b602369, 0xc7a44e634eb4203b}, /* 1e322 * 2^-942 */
+    {0xfcf62c1dee382c43, 0xb98d61fc2261284a}, /* 1e323 * 2^-945 */
+    {0x9e19db92b4e31baa, 0x93f85d3d957cb92e}, /* 1e324 * 2^-949 */
+    {0xc5a05277621be294, 0x38f6748cfadbe77a}, /* 1e325 * 2^-952 */
+    {0xf70867153aa2db39, 0x473411b03992e158}, /* 1e326 * 2^-955 */
+    {0x9a65406d44a5c904, 0x8c808b0e23fbccd7}, /* 1e327 * 2^-959 */
+    {0xc0fe908895cf3b45, 0xafa0add1acfac00d}, /* 1e328 * 2^-962 */
+    {0xf13e34aabb430a16, 0x9b88d94618397010}, /* 1e329 * 2^-965 */
+    {0x96c6e0eab509e64e, 0xa13587cbcf23e60a}, /* 1e330 * 2^-969 */
+    {0xbc789925624c5fe1, 0x4982e9bec2ecdf8d}, /* 1e331 * 2^-972 */
+    {0xeb96bf6ebadf77d9, 0x1be3a42e73a81770}, /* 1e332 * 2^-975 */
+    {0x933e37a534cbaae8, 0x716e469d08490ea6}, /* 1e333 * 2^-979 */
+    {0xb80dc58e81fe95a2, 0x8dc9d8444a5b524f}, /* 1e334 * 2^-982 */
+    {0xe61136f2227e3b0a, 0x313c4e555cf226e3}, /* 1e335 * 2^-985 */
+    {0x8fcac257558ee4e7, 0xdec5b0f55a17584e}, /* 1e336 * 2^-989 */
+    {0xb3bd72ed2af29e20, 0x56771d32b09d2e62}, /* 1e337 * 2^-992 */
+    {0xe0accfa875af45a8, 0x6c14e47f5cc479fa}, /* 1e338 * 2^-995 */
+    {0x8c6c01c9498d8b89, 0x438d0ecf99facc3c}, /* 1e339 * 2^-999 */
+    {0xaf87023b9bf0ee6b, 0x1470528380797f4b}, /* 1e340 * 2^-1002 */
+    {0xdb68c2ca82ed2a06, 0x598c67246097df1e}, /* 1e341 * 2^-1005 */
+    {0x892179be91d43a44, 0x77f7c076bc5eeb73}, /* 1e342 * 2^-1009 */
+    {0xab69d82e364948d5, 0x95f5b0946b76a64f}, /* 1e343 * 2^-1012 */
+    {0xd6444e39c3db9b0a, 0x7b731cb986544fe3}, /* 1e344 * 2^-1015 */
+    {0x85eab0e41a6940e6, 0x0d27f1f3f3f4b1ee}, /* 1e345 * 2^-1019 */
+    {0xa7655d1d21039120, 0x9071ee70f0f1de6a}, /* 1e346 * 2^-1022 */
+    {0xd13eb46469447568, 0xb48e6a0d2d2e5604}, /* 1e347 * 2^-1025 */
+};
+/* BYN_POW10 end */
+
+/* The scaling constants for x · 2^e · 10^p: the table entry and the shift. lp must be log2_pow10(p). */
+typedef struct byn_fp_scaler {
+    uint64_t pm_hi;
+    uint64_t pm_lo;
+    int s;
+} byn_fp_scaler;
+
+static inline byn_fp_scaler byn_fp_prescale(int e, int p, int lp) {
+#ifdef BYN_DEBUG
+    if (p < BYN_POW10_MIN || p > BYN_POW10_MAX) byn_panic("float engine: a power of ten outside the table", NULL, 0);
+#endif
+    byn_fp_scaler c;
+    c.pm_hi = byn_pow10_tab[p - BYN_POW10_MIN][0];
+    c.pm_lo = byn_pow10_tab[p - BYN_POW10_MIN][1];
+    c.s = -(e + lp + 3);
+    return c;
+}
+
+/* unround(x · 2^e · 10^p) for the prescaled (e, p); x is left-justified (its high bit set) and c.s < 64. The table
+ * entry is pm_hi · 2^64 − pm_lo with pm_hi rounded up: the low product can only matter when the low s bits of hi are
+ * all zero, and then it is subtracted with its borrow. The guard is only correct with this convention. */
+static inline byn_fp_unrounded byn_fp_uscale(uint64_t x, byn_fp_scaler c) {
+    uint64_t mid;
+    uint64_t hi = byn_fp_mul64(x, c.pm_hi, &mid);
+    int s = c.s & 63;
+    if (hi >> s << s != hi) return hi >> s | 1;
+    uint64_t lo;
+    uint64_t mid2 = byn_fp_mul64(x, c.pm_lo, &lo);
+    hi -= (uint64_t)(mid < mid2);
+    return hi >> s | (uint64_t)(mid - mid2 > 1);
+}
+
+/* The number of decimal digits of d >= 1. */
+static inline int byn_fp_num_digits(uint64_t d) {
+    int nd = byn_fp_log10_pow2(byn_fp_len64(d));
+    return nd + (d >= byn_fp_pow10_u64[nd]);
+}
+
+/* A float's parameters: f64 (52, 11, -1023, -1085) or f32 (23, 8, -127, -189). min_exp is the exponent of the least
+ * normal value written as a left-justified 64-bit mantissa. */
+typedef struct byn_fp_kind {
+    int mant_bits;
+    int exp_bits;
+    int bias;
+    int min_exp;
+} byn_fp_kind;
+
+static const byn_fp_kind byn_fp_f64 = {52, 11, -1023, -1085};
+static const byn_fp_kind byn_fp_f32 = {23, 8, -127, -189};
+
+/* A finite float split into sign, the mantissa with its implicit bit, and the exponent with the bias removed (value =
+ * mant · 2^(exp − mant_bits)). Returns false for nan and ±inf. */
+typedef struct byn_fp_parts {
+    bool neg;
+    bool nan;
+    uint64_t mant;
+    int exp;
+} byn_fp_parts;
+
+static bool byn_fp_split(uint64_t bits, const byn_fp_kind* k, byn_fp_parts* out) {
+    int top = k->exp_bits + k->mant_bits;
+    out->neg = (bits >> top & 1) != 0;
+    int exp = (int)(bits >> k->mant_bits) & ((1 << k->exp_bits) - 1);
+    uint64_t mant = bits & (((uint64_t)1 << k->mant_bits) - 1);
+    out->nan = exp == (1 << k->exp_bits) - 1 && mant != 0;
+    if (exp == (1 << k->exp_bits) - 1) return false;
+    if (exp == 0) exp++;
+    else mant |= (uint64_t)1 << k->mant_bits;
+    out->mant = mant;
+    out->exp = exp + k->bias;
+    return true;
+}
+
+/* The shortest digits d (with p, value = d · 10^p) that read back as m · 2^e, m left-justified (Go's shortFloat). Of
+ * equally short candidates, the correctly rounded one (ties to even); a candidate ending in zero is taken when one
+ * exists. d may end in zeros. */
+static uint64_t byn_fp_short(uint64_t m, int e, const byn_fp_kind* k, int* p_out) {
+    int z = 63 - k->mant_bits, p;
+    uint64_t lo, hi;
+    int odd;
+    if (m == (uint64_t)1 << 63 && e > k->min_exp) {
+        p = -byn_fp_skewed(e + z);
+        lo = m - ((uint64_t)1 << (z - 2)); /* m − 1/4 · 2^(e+z): a power of two's lower neighbour is closer */
+        hi = m + ((uint64_t)1 << (z - 1));
+    } else {
+        if (e < k->min_exp) z += k->min_exp - e;
+        p = -byn_fp_log10_pow2(e + z);
+        lo = m - ((uint64_t)1 << (z - 1));
+        hi = m + ((uint64_t)1 << (z - 1));
+    }
+    odd = (int)(m >> z) & 1;
+    byn_fp_scaler c = byn_fp_prescale(e, p, byn_fp_log2_pow10(p));
+    uint64_t dmin = byn_fp_ceil(byn_fp_nudge(byn_fp_uscale(lo, c), +odd));
+    uint64_t dmax = byn_fp_floor(byn_fp_nudge(byn_fp_uscale(hi, c), -odd));
+    uint64_t d = dmax / 10;
+    if (d * 10 >= dmin) {
+        *p_out = -(p - 1);
+        return d;
+    }
+    d = dmin;
+    if (d < dmax) d = byn_fp_round(byn_fp_uscale(m, c));
+    *p_out = -p;
+    return d;
+}
+
+/* m · 2^e rounded to n significant digits (n <= 18) as d · 10^-p (Go's fixedWidthFloat). With fixed, n is an upper
+ * bound on the digits and digits are dropped until p == prec: the value rounded to prec fractional digits. */
+static uint64_t byn_fp_fixed_width(uint64_t m, int e, int n, int prec, bool fixed, int* p_out) {
+    int p = n - 1 - byn_fp_log10_pow2(e + 63);
+    byn_fp_unrounded u = byn_fp_uscale(m, byn_fp_prescale(e, p, byn_fp_log2_pow10(p)));
+    if (u >= byn_fp_unmin(byn_fp_pow10_u64[n])) {
+        u = byn_fp_div(u, 10);
+        p--;
+    }
+    if (fixed) {
+        while (p > prec) {
+            u = byn_fp_div(u, 10);
+            p--;
+        }
+    }
+    *p_out = p;
+    return byn_fp_round_digits(u);
+}
+
+/* ── The decimal buffer (Go's decimal.go): a multiprecision decimal for the exact `digits:` path and the parse
+ * fallback. 800 digits hold every finite f64 exactly (at most 767 significant digits), so formatting never truncates;
+ * a parse input keeps its first 800 significant digits and a sticky flag for any nonzero digit past them. */
+#define BYN_FP_DEC_DIGITS 800
+typedef struct byn_fp_dec {
+    uint8_t d[BYN_FP_DEC_DIGITS]; /* digits, most significant first, as '0'..'9' */
+    int nd;                      /* digits in use */
+    int dp;                      /* the decimal point: value = 0.d[0]d[1]… · 10^dp */
+    bool neg;
+    bool trunc; /* nonzero digits were dropped past d[nd - 1] */
+} byn_fp_dec;
+
+static void byn_fp_dec_trim(byn_fp_dec* a) {
+    while (a->nd > 0 && a->d[a->nd - 1] == '0') a->nd--;
+    if (a->nd == 0) a->dp = 0;
+}
+
+static void byn_fp_dec_assign(byn_fp_dec* a, uint64_t v) {
+    uint8_t buf[24];
+    int n = 0;
+    while (v > 0) {
+        uint64_t v1 = v / 10;
+        buf[n++] = (uint8_t)('0' + (v - 10 * v1));
+        v = v1;
+    }
+    a->nd = 0;
+    for (n--; n >= 0; n--) a->d[a->nd++] = buf[n];
+    a->dp = a->nd;
+    byn_fp_dec_trim(a);
+}
+
+#define BYN_FP_MAX_SHIFT 60 /* 9 << k must fit a uint64_t */
+
+static void byn_fp_dec_rshift(byn_fp_dec* a, unsigned k) {
+    int r = 0, w = 0;
+    uint64_t n = 0;
+    for (; n >> k == 0; r++) {
+        if (r >= a->nd) {
+            if (n == 0) {
+                a->nd = 0;
+                return;
+            }
+            while (n >> k == 0) {
+                n *= 10;
+                r++;
+            }
+            break;
+        }
+        n = n * 10 + (uint64_t)(a->d[r] - '0');
+    }
+    a->dp -= r - 1;
+    uint64_t mask = ((uint64_t)1 << k) - 1;
+    for (; r < a->nd; r++) {
+        uint64_t c = a->d[r];
+        uint64_t dig = n >> k;
+        n &= mask;
+        a->d[w++] = (uint8_t)(dig + '0');
+        n = n * 10 + c - '0';
+    }
+    while (n > 0) {
+        uint64_t dig = n >> k;
+        n &= mask;
+        if (w < BYN_FP_DEC_DIGITS) a->d[w++] = (uint8_t)(dig + '0');
+        else if (dig > 0) a->trunc = true;
+        n *= 10;
+    }
+    a->nd = w;
+    byn_fp_dec_trim(a);
+}
+
+/* For a left shift by k: the digits it adds, one fewer when the number is below the cutoff (the leading digits of
+ * 5^k). Copied from Go's leftcheats. */
+static const struct {
+    int delta;
+    const char* cutoff;
+} byn_fp_left_cheats[BYN_FP_MAX_SHIFT + 1] = {
+    {0, ""},
+    {1, "5"},
+    {1, "25"},
+    {1, "125"},
+    {2, "625"},
+    {2, "3125"},
+    {2, "15625"},
+    {3, "78125"},
+    {3, "390625"},
+    {3, "1953125"},
+    {4, "9765625"},
+    {4, "48828125"},
+    {4, "244140625"},
+    {4, "1220703125"},
+    {5, "6103515625"},
+    {5, "30517578125"},
+    {5, "152587890625"},
+    {6, "762939453125"},
+    {6, "3814697265625"},
+    {6, "19073486328125"},
+    {7, "95367431640625"},
+    {7, "476837158203125"},
+    {7, "2384185791015625"},
+    {7, "11920928955078125"},
+    {8, "59604644775390625"},
+    {8, "298023223876953125"},
+    {8, "1490116119384765625"},
+    {9, "7450580596923828125"},
+    {9, "37252902984619140625"},
+    {9, "186264514923095703125"},
+    {10, "931322574615478515625"},
+    {10, "4656612873077392578125"},
+    {10, "23283064365386962890625"},
+    {10, "116415321826934814453125"},
+    {11, "582076609134674072265625"},
+    {11, "2910383045673370361328125"},
+    {11, "14551915228366851806640625"},
+    {12, "72759576141834259033203125"},
+    {12, "363797880709171295166015625"},
+    {12, "1818989403545856475830078125"},
+    {13, "9094947017729282379150390625"},
+    {13, "45474735088646411895751953125"},
+    {13, "227373675443232059478759765625"},
+    {13, "1136868377216160297393798828125"},
+    {14, "5684341886080801486968994140625"},
+    {14, "28421709430404007434844970703125"},
+    {14, "142108547152020037174224853515625"},
+    {15, "710542735760100185871124267578125"},
+    {15, "3552713678800500929355621337890625"},
+    {15, "17763568394002504646778106689453125"},
+    {16, "88817841970012523233890533447265625"},
+    {16, "444089209850062616169452667236328125"},
+    {16, "2220446049250313080847263336181640625"},
+    {16, "11102230246251565404236316680908203125"},
+    {17, "55511151231257827021181583404541015625"},
+    {17, "277555756156289135105907917022705078125"},
+    {17, "1387778780781445675529539585113525390625"},
+    {18, "6938893903907228377647697925567626953125"},
+    {18, "34694469519536141888238489627838134765625"},
+    {18, "173472347597680709441192448139190673828125"},
+    {19, "867361737988403547205962240695953369140625"},
+};
+
+static bool byn_fp_prefix_less(const byn_fp_dec* a, const char* s) {
+    for (int i = 0; s[i] != 0; i++) {
+        if (i >= a->nd) return true;
+        if (a->d[i] != (uint8_t)s[i]) return a->d[i] < (uint8_t)s[i];
+    }
+    return false;
+}
+
+static void byn_fp_dec_lshift(byn_fp_dec* a, unsigned k) {
+    int delta = byn_fp_left_cheats[k].delta;
+    if (byn_fp_prefix_less(a, byn_fp_left_cheats[k].cutoff)) delta--;
+    int r = a->nd, w = a->nd + delta;
+    uint64_t n = 0;
+    for (r--; r >= 0; r--) {
+        n += (uint64_t)(a->d[r] - '0') << k;
+        uint64_t quo = n / 10, rem = n - 10 * quo;
+        w--;
+        if (w < BYN_FP_DEC_DIGITS) a->d[w] = (uint8_t)(rem + '0');
+        else if (rem != 0) a->trunc = true;
+        n = quo;
+    }
+    while (n > 0) {
+        uint64_t quo = n / 10, rem = n - 10 * quo;
+        w--;
+        if (w < BYN_FP_DEC_DIGITS) a->d[w] = (uint8_t)(rem + '0');
+        else if (rem != 0) a->trunc = true;
+        n = quo;
+    }
+    a->nd += delta;
+    if (a->nd >= BYN_FP_DEC_DIGITS) a->nd = BYN_FP_DEC_DIGITS;
+    a->dp += delta;
+    byn_fp_dec_trim(a);
+}
+
+/* Multiplies by 2^k (k > 0) or divides by 2^-k. */
+static void byn_fp_dec_shift(byn_fp_dec* a, int k) {
+    if (a->nd == 0) return;
+    if (k > 0) {
+        for (; k > BYN_FP_MAX_SHIFT; k -= BYN_FP_MAX_SHIFT) byn_fp_dec_lshift(a, BYN_FP_MAX_SHIFT);
+        byn_fp_dec_lshift(a, (unsigned)k);
+    } else if (k < 0) {
+        for (; k < -BYN_FP_MAX_SHIFT; k += BYN_FP_MAX_SHIFT) byn_fp_dec_rshift(a, BYN_FP_MAX_SHIFT);
+        byn_fp_dec_rshift(a, (unsigned)-k);
+    }
+}
+
+/* Whether cutting at nd digits rounds up; an exact half follows ties_even (else it rounds up), a truncated tail makes
+ * a recorded half more than half. */
+static bool byn_fp_dec_round_up(const byn_fp_dec* a, int nd, bool ties_even) {
+    if (nd < 0 || nd >= a->nd) return false;
+    if (a->d[nd] == '5' && nd + 1 == a->nd) {
+        if (a->trunc || !ties_even) return true;
+        return nd > 0 && (a->d[nd - 1] - '0') % 2 != 0;
+    }
+    return a->d[nd] >= '5';
+}
+
+/* Rounds to nd digits (or fewer); nd == 0 rounds just left of the digits, as 0.09 to 0.1. */
+static void byn_fp_dec_round(byn_fp_dec* a, int nd, bool ties_even) {
+    if (nd < 0 || nd >= a->nd) return;
+    if (!byn_fp_dec_round_up(a, nd, ties_even)) {
+        a->nd = nd;
+        byn_fp_dec_trim(a);
+        return;
+    }
+    for (int i = nd - 1; i >= 0; i--) {
+        if (a->d[i] < '9') {
+            a->d[i]++;
+            a->nd = i + 1;
+            return;
+        }
+    }
+    a->d[0] = '1';
+    a->nd = 1;
+    a->dp++;
+}
+
+/* The integer part, rounded to nearest, ties to even (parse rounding is always IEEE's). */
+static uint64_t byn_fp_dec_rounded_integer(const byn_fp_dec* a) {
+    if (a->dp > 20) return UINT64_MAX;
+    int i;
+    uint64_t n = 0;
+    for (i = 0; i < a->dp && i < a->nd; i++) n = n * 10 + (uint64_t)(a->d[i] - '0');
+    for (; i < a->dp; i++) n *= 10;
+    if (byn_fp_dec_round_up(a, a->dp, true)) n++;
+    return n;
+}
+
+/* ── Writing. Digits go out two at a time from a 200-byte table. */
+static const char byn_fp_digit_pairs[201] =
+    "00010203040506070809101112131415161718192021222324252627282930313233343536373839"
+    "40414243444546474849505152535455565758596061626364656667686970717273747576777879"
+    "8081828384858687888990919293949596979899";
+
+/* Writes d's nd decimal digits (leading zeros included) into out[0..nd). */
+static void byn_fp_put_digits(uint8_t* out, uint64_t d, int nd) {
+    int i = nd;
+    while (i >= 2) {
+        uint64_t q = d / 100;
+        int r = (int)(d - q * 100);
+        out[--i] = (uint8_t)byn_fp_digit_pairs[2 * r + 1];
+        out[--i] = (uint8_t)byn_fp_digit_pairs[2 * r];
+        d = q;
+    }
+    if (i == 1) out[0] = (uint8_t)('0' + d % 10);
+}
+
+/* The longest shortest-mode text: sign, 17 digits, point, `e-308` (`-1.2345678901234567e-308`), or the fixed
+ * `-0.000010000000000000003` (bits bee4f8b588e368f2): 24 bytes either way; the tests assert it. */
+#define BYN_FP_SHORT_MAX 24
+
+/* Lays out sign, digits (nd > 0, no trailing zero) and the decimal exponent of the first digit as SPEC §6.6 does:
+ * fixed for -5 <= exp < 15, else d.ddde<exp>. Returns the length written into out[BYN_FP_SHORT_MAX]. */
+static int byn_fp_layout(uint8_t* out, bool neg, const uint8_t* dig, int nd, int exp) {
+    int len = 0;
+    if (neg) out[len++] = '-';
+    if (exp >= 15 || exp < -5) {
+        out[len++] = dig[0];
+        if (nd > 1) {
+            out[len++] = '.';
+            for (int k = 1; k < nd; k++) out[len++] = dig[k];
+        }
+        out[len++] = 'e';
+        int x = exp;
+        if (x < 0) {
+            out[len++] = '-';
+            x = -x;
+        }
+        int xn = x >= 100 ? 3 : x >= 10 ? 2 : 1;
+        byn_fp_put_digits(out + len, (uint64_t)x, xn);
+        len += xn;
+    } else if (exp < 0) {
+        out[len++] = '0';
+        out[len++] = '.';
+        for (int k = 0; k < -exp - 1; k++) out[len++] = '0';
+        for (int k = 0; k < nd; k++) out[len++] = dig[k];
+    } else {
+        for (int k = 0; k <= exp || k < nd; k++) {
+            if (k == exp + 1) out[len++] = '.';
+            out[len++] = k < nd ? dig[k] : '0';
+        }
+    }
+    return len;
+}
+
+/* The shortest text of the float with these bits (f32 when single) into out; returns its length. */
+static int byn_fp_short_text(uint8_t* out, uint64_t bits, bool single) {
+    const byn_fp_kind* k = single ? &byn_fp_f32 : &byn_fp_f64;
+    byn_fp_parts f;
+    if (!byn_fp_split(bits, k, &f)) {
+        if (f.nan) {
+            memcpy(out, "nan", 3);
+            return 3;
+        }
+        if (f.neg) {
+            memcpy(out, "-inf", 4);
+            return 4;
+        }
+        memcpy(out, "inf", 3);
+        return 3;
+    }
+    if (f.mant == 0) {
+        if (f.neg) {
+            memcpy(out, "-0", 2);
+            return 2;
+        }
+        out[0] = '0';
+        return 1;
+    }
+    int s = 64 - byn_fp_len64(f.mant), p;
+    uint64_t d = byn_fp_short(f.mant << s, f.exp - s - k->mant_bits, k, &p);
+    uint8_t dig[20];
+    int nd = byn_fp_num_digits(d);
+    byn_fp_put_digits(dig, d, nd);
+    int exp = nd + p - 1;
+    while (nd > 1 && dig[nd - 1] == '0') nd--;
+    return byn_fp_layout(out, f.neg, dig, nd, exp);
+}
+
+void byn_fp_w_short(byn_writer* w, uint64_t bits, bool single) {
+    uint8_t out[BYN_FP_SHORT_MAX];
+    byn_w_bytes(w, out, byn_fp_short_text(out, bits, single));
+}
+
+static void byn_fp_w_zeros(byn_writer* w, int64_t n) {
+    static const uint8_t zeros[64] = "0000000000000000000000000000000000000000000000000000000000000000";
+    for (; n > 0; n -= 64) byn_w_bytes(w, zeros, n < 64 ? n : 64);
+}
+
+/* Writes sign, the integer part and `digits` fractional digits of 0.dig[0..nd) · 10^dp; digits past nd are zeros. */
+static void byn_fp_w_fixed(byn_writer* w, bool neg, const uint8_t* dig, int nd, int dp, int64_t digits) {
+    if (neg) byn_w_bytes(w, (const uint8_t*)"-", 1);
+    if (dp <= 0) byn_w_bytes(w, (const uint8_t*)"0", 1);
+    else {
+        int have = dp < nd ? dp : nd;
+        byn_w_bytes(w, dig, have);
+        byn_fp_w_zeros(w, dp - have);
+    }
+    if (digits == 0) return;
+    byn_w_bytes(w, (const uint8_t*)".", 1);
+    /* fractional digit i is dig[dp + i] */
+    int64_t lead = dp < 0 ? -(int64_t)dp : 0;
+    if (lead > digits) lead = digits;
+    byn_fp_w_zeros(w, lead);
+    int64_t from = dp + lead, take = nd - from;
+    if (take < 0) take = 0;
+    if (take > digits - lead) take = digits - lead;
+    if (take > 0) byn_w_bytes(w, dig + from, take);
+    byn_fp_w_zeros(w, digits - lead - take);
+}
+
+/* `{x, digits: n}` notation until draft revision 0030 (F-R1 question 2) is decided: the behaviour F0 recorded, where
+ * |x · 10^n| >= 9e15 in f64 arithmetic (or nan, inf) prints the shortest text instead of fixed digits. */
+static bool byn_fp_digits_as_short(uint64_t bits, bool single, int64_t digits) {
+    double v;
+    if (single) {
+        uint32_t b = (uint32_t)bits;
+        float f;
+        memcpy(&f, &b, sizeof f);
+        v = f;
+    } else memcpy(&v, &bits, sizeof v);
+    double p = 1;
+    for (int64_t i = 0; i < digits && i < 400; i++) p *= 10;
+    double s = v * p;
+    return !(s > -9.0e15 && s < 9.0e15);
+}
+
+/* The value rounded to `digits` fractional digits, written fixed. exact forces the decimal-buffer path (the tests'
+ * fast-vs-exact differential). Go's ftoa 'f': the fast path when the estimated significant digits are at most 18. */
+static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_t digits, bool exact) {
+    const byn_fp_kind* k = single ? &byn_fp_f32 : &byn_fp_f64;
+    byn_fp_parts f;
+    byn_fp_split(bits, k, &f);
+    if (f.mant == 0) {
+        byn_fp_w_fixed(w, f.neg, NULL, 0, 0, digits);
+        return;
+    }
+    /* An upper bound on the significant digits: the integer digits plus `digits`. At most 0 means the value is below
+     * half a unit in the last place: all zeros. */
+    int64_t sig = f.exp >= 0 ? 1 + byn_fp_log10_pow2(1 + f.exp) + digits : 1 + digits - byn_fp_log10_pow2(-f.exp);
+    if (!exact && sig <= 18) {
+        uint8_t dig[20];
+        int nd = 0, dp = 0;
+        if (sig > 0) {
+            int s = 64 - byn_fp_len64(f.mant), p;
+            uint64_t d = byn_fp_fixed_width(f.mant << s, f.exp - s - k->mant_bits, (int)sig, (int)digits, true, &p);
+            if (d != 0) {
+                nd = byn_fp_num_digits(d);
+                byn_fp_put_digits(dig, d, nd);
+                dp = nd - p;
+            }
+        }
+        byn_fp_w_fixed(w, f.neg, dig, nd, dp, digits);
+        return;
+    }
+    byn_fp_dec a;
+    a.neg = f.neg;
+    a.trunc = false;
+    byn_fp_dec_assign(&a, f.mant);
+    byn_fp_dec_shift(&a, f.exp - k->mant_bits);
+    /* Every digit of the exact value is at a fractional place <= 1074 (f32: 149): a larger `digits` rounds nothing. */
+    int64_t cut = (int64_t)a.dp + digits;
+    if (cut < a.nd) byn_fp_dec_round(&a, (int)cut, byn_fp_digits_ties_even);
+    byn_fp_w_fixed(w, f.neg, a.d, a.nd, a.dp, digits);
+}
+
+void byn_fp_w_digits(byn_writer* w, uint64_t bits, bool single, int64_t digits) {
+    if (byn_fp_digits_as_short(bits, single, digits)) byn_fp_w_short(w, bits, single);
+    else byn_fp_w_digits_by(w, bits, single, digits, false);
+}
+
+/* ── Parsing. */
+
+/* d · 10^p (d >= 1, at most 19 digits) rounded once to the nearest float of kind k, ties to even, with the sign
+ * bit. Overflow gives ±inf, underflow ±0 or a subnormal (Go's parseFloat64 / parseFloat32). */
+static uint64_t byn_fp_parse_short(uint64_t d, int p, uint64_t sign, const byn_fp_kind* k) {
+    int b = byn_fp_len64(d), lp = byn_fp_log2_pow10(p);
+    int bits = k->mant_bits + 1, max_shift = k->mant_bits - k->bias - 1; /* 53 and 1074, 24 and 149 */
+    int e = bits - b - lp;
+    if (e > max_shift) e = max_shift;
+    byn_fp_scaler c = byn_fp_prescale(e - (64 - b), p, lp);
+    if (c.s >= 64) return sign;
+    byn_fp_unrounded u = byn_fp_uscale(d << (64 - b), c);
+    int s = u >= byn_fp_unmin((uint64_t)1 << bits);
+    u = byn_fp_rsh(u, s);
+    e -= s;
+    uint64_t m = byn_fp_round(u);
+    /* pack: m has bits + 1 bits only after rounding up past the top; then the exponent field absorbs it */
+    if ((m & ((uint64_t)1 << k->mant_bits)) == 0) return sign | m;
+    int field = k->mant_bits - k->bias - e; /* the biased exponent: 1075 − e for f64 */
+    if (field >= (1 << k->exp_bits) - 1) return sign | (uint64_t)((1 << k->exp_bits) - 1) << k->mant_bits;
+    return sign | (m & ~((uint64_t)1 << k->mant_bits)) | (uint64_t)field << k->mant_bits;
+}
+
+/* Saturating decimal exponent arithmetic: no input length or exponent can wrap (Go caps at 10000, which a long run of
+ * zeros can outweigh; this cap cannot be reached by a string that fits in memory). */
+#define BYN_FP_EXP_CAP ((int64_t)1 << 60)
+static inline int64_t byn_fp_exp_clamp(int64_t v) {
+    return v > BYN_FP_EXP_CAP ? BYN_FP_EXP_CAP : v < -BYN_FP_EXP_CAP ? -BYN_FP_EXP_CAP : v;
+}
+
+/* Reads the exponent after `e` at s[i..): sign and digits, saturating at the cap. */
+static int64_t byn_fp_read_exp(byn_str s, int64_t i) {
+    int64_t sign = 1, e = 0;
+    if (s.ptr[i] == '+') i++;
+    else if (s.ptr[i] == '-') {
+        sign = -1;
+        i++;
+    }
+    for (; i < s.len; i++) {
+        e = e <= (BYN_FP_EXP_CAP - 9) / 10 ? e * 10 + (s.ptr[i] - '0') : BYN_FP_EXP_CAP;
+    }
+    return sign * byn_fp_exp_clamp(e);
+}
+
+/* The decimal buffer from a grammar-checked input: the first 800 significant digits, trunc for any nonzero digit past
+ * them, the point placed by the (saturated) exponent. */
+static void byn_fp_dec_set(byn_fp_dec* a, byn_str s) {
+    int64_t i = 0, dp = 0, nd = 0;
+    bool dot = false;
+    a->neg = s.ptr[0] == '-';
+    if (a->neg) i++;
+    a->nd = 0;
+    a->trunc = false;
+    for (; i < s.len; i++) {
+        uint8_t c = s.ptr[i];
+        if (c == '.') {
+            dot = true;
+            dp = nd;
+            continue;
+        }
+        if (c < '0' || c > '9') break;
+        if (c == '0' && a->nd == 0) {
+            dp--;
+            continue;
+        }
+        nd++;
+        if (a->nd < BYN_FP_DEC_DIGITS) a->d[a->nd++] = c;
+        else if (c != '0') a->trunc = true;
+    }
+    if (!dot) dp = nd;
+    if (i < s.len) dp = byn_fp_exp_clamp(dp + byn_fp_read_exp(s, i + 1));
+    /* past ±400 the result is decided (inf or 0); keep dp in int range */
+    a->dp = dp > 100000 ? 100000 : dp < -100000 ? -100000 : (int)dp;
+}
+
+/* The decimal buffer to the nearest float of kind k (Go's floatBits). */
+static uint64_t byn_fp_dec_bits(byn_fp_dec* a, const byn_fp_kind* k) {
+    static const int powtab[] = {1, 3, 6, 9, 13, 16, 19, 23, 26};
+    int exp = 0;
+    uint64_t mant = 0;
+    if (a->nd == 0 || a->dp < -330) {
+        exp = k->bias;
+        goto out;
+    }
+    if (a->dp > 310) goto overflow;
+    while (a->dp > 0) {
+        int n = a->dp >= 9 ? 27 : powtab[a->dp];
+        byn_fp_dec_shift(a, -n);
+        exp += n;
+    }
+    while (a->dp < 0 || (a->dp == 0 && a->d[0] < '5')) {
+        int n = -a->dp >= 9 ? 27 : powtab[-a->dp];
+        byn_fp_dec_shift(a, n);
+        exp -= n;
+    }
+    exp--; /* [0.5, 1) to [1, 2) */
+    if (exp < k->bias + 1) {
+        int n = k->bias + 1 - exp;
+        byn_fp_dec_shift(a, -n);
+        exp += n;
+    }
+    if (exp - k->bias >= (1 << k->exp_bits) - 1) goto overflow;
+    byn_fp_dec_shift(a, 1 + k->mant_bits);
+    mant = byn_fp_dec_rounded_integer(a);
+    if (mant == (uint64_t)2 << k->mant_bits) {
+        mant >>= 1;
+        exp++;
+        if (exp - k->bias >= (1 << k->exp_bits) - 1) goto overflow;
+    }
+    if ((mant & ((uint64_t)1 << k->mant_bits)) == 0) exp = k->bias;
+    goto out;
+overflow:
+    mant = 0;
+    exp = (1 << k->exp_bits) - 1 + k->bias;
+out:;
+    uint64_t bits = mant & (((uint64_t)1 << k->mant_bits) - 1);
+    bits |= (uint64_t)((exp - k->bias) & ((1 << k->exp_bits) - 1)) << k->mant_bits;
+    if (a->neg) bits |= (uint64_t)1 << (k->mant_bits + k->exp_bits);
+    return bits;
+}
+
+static bool byn_float_form(byn_str s);
+
+/* The bits of the nearest float of kind k to a grammar-checked input. ≤19 significant digits: one uscale. More: the
+ * first 19, and the same plus one in the last place; equal results decide. Else the decimal buffer. */
+static uint64_t byn_fp_parse_bits(byn_str s, const byn_fp_kind* k, bool exact) {
+    int64_t i = 0, nd = 0, nd_mant = 0, dp = 0;
+    uint64_t d = 0;
+    bool neg = s.ptr[0] == '-', trunc = false, dot = false;
+    if (neg) i++;
+    for (; i < s.len; i++) {
+        uint8_t c = s.ptr[i];
+        if (c == '.') {
+            dot = true;
+            dp = nd;
+            continue;
+        }
+        if (c < '0' || c > '9') break;
+        if (c == '0' && nd == 0) {
+            dp--;
+            continue;
+        }
+        nd++;
+        if (nd_mant < 19) {
+            d = d * 10 + (uint64_t)(c - '0');
+            nd_mant++;
+        } else if (c != '0') trunc = true;
+    }
+    if (!dot) dp = nd;
+    if (i < s.len) dp = byn_fp_exp_clamp(dp + byn_fp_read_exp(s, i + 1));
+    int top = k->mant_bits + k->exp_bits;
+    uint64_t sign = (uint64_t)neg << top;
+    if (d == 0) return sign;
+    int64_t p = dp - nd_mant;
+    bool single = k->mant_bits == 23;
+    if (p > (single ? 40 : 310)) return sign | (uint64_t)((1 << k->exp_bits) - 1) << k->mant_bits;
+    if (p < (single ? -70 : -345)) return sign;
+    if (!exact) {
+        uint64_t r = byn_fp_parse_short(d, (int)p, sign, k);
+        if (!trunc) return r;
+        if (byn_fp_parse_short(d + 1, (int)p, sign, k) == r) return r;
+    }
+    byn_fp_dec a;
+    byn_fp_dec_set(&a, s);
+    return byn_fp_dec_bits(&a, k);
+}
+
+bool byn_fp_parse(byn_str s, bool single, double* out) {
+    if (!byn_float_form(s)) return false;
+    if (single) {
+        uint32_t b = (uint32_t)byn_fp_parse_bits(s, &byn_fp_f32, false);
+        float f;
+        memcpy(&f, &b, sizeof f);
+        *out = f;
+    } else {
+        uint64_t b = byn_fp_parse_bits(s, &byn_fp_f64, false);
+        memcpy(out, &b, sizeof *out);
+    }
+    return true;
 }
 
 /* Shortest text that reads back as the same value: fixed notation for 1e-5 <= |v| < 1e15
@@ -1439,8 +3064,15 @@ size_t malloc_size(const void* p); /* <malloc/malloc.h>, which does not build un
 size_t malloc_usable_size(void* p); /* <malloc.h> (glibc, musl) */
 #define byn_stats_block_size(p) ((int64_t)malloc_usable_size(p))
 #endif
+/* Process totals, added to by every worker with relaxed atomics (spec 027 P7); the peak by a compare-exchange. */
 static int64_t byn_stats_alloc_calls, byn_stats_alloc_bytes, byn_stats_live, byn_stats_peak, byn_stats_arena_calls, byn_stats_arena_bytes;
-static bool byn_stats_hooked;
+static int64_t byn_stats_hooked;
+
+static void byn_stats_live_add(int64_t d) {
+    int64_t live = byn_atomic_add_relaxed(&byn_stats_live, d);
+    int64_t peak = __atomic_load_n(&byn_stats_peak, __ATOMIC_RELAXED);
+    while (live > peak && !__atomic_compare_exchange_n(&byn_stats_peak, &peak, live, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {}
+}
 
 static void byn_stats_write(void) {
     const char* path = getenv("BYN_ALLOC_STATS_OUT");
@@ -1451,8 +3083,7 @@ static void byn_stats_write(void) {
 }
 
 static void byn_stats_hook(void) {
-    if (byn_stats_hooked) return;
-    byn_stats_hooked = true;
+    if (__atomic_load_n(&byn_stats_hooked, __ATOMIC_ACQUIRE) || byn_atomic_exchange(&byn_stats_hooked, 1)) return;
     atexit(byn_stats_write);
 }
 #endif
@@ -1462,28 +3093,233 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
     (void)old_size;
 #ifdef BYN_ALLOC_STATS
     byn_stats_hook();
-    byn_stats_alloc_calls++;
-    byn_stats_alloc_bytes += new_size;
-    if (old) byn_stats_live -= byn_stats_block_size(old);
+    byn_atomic_add_relaxed(&byn_stats_alloc_calls, 1);
+    byn_atomic_add_relaxed(&byn_stats_alloc_bytes, new_size);
+    if (old) byn_stats_live_add(-byn_stats_block_size(old));
 #endif
     void* p = realloc(old, (size_t)new_size);
     if (!p) byn_panic("out of memory", NULL, 0);
 #ifdef BYN_ALLOC_STATS
-    byn_stats_live += byn_stats_block_size(p);
-    if (byn_stats_live > byn_stats_peak) byn_stats_peak = byn_stats_live;
+    byn_stats_live_add(byn_stats_block_size(p));
 #endif
     return p;
 }
 
 byn_alloc byn_general = {byn_general_resize};
-byn_alloc* byn_context = &byn_general;
+_Thread_local byn_alloc* byn_context = &byn_general;
 
 void byn_release(byn_alloc* from, void* p) {
     if (from != &byn_general) return;
 #ifdef BYN_ALLOC_STATS
-    if (p) byn_stats_live -= byn_stats_block_size(p);
+    if (p) byn_atomic_add_relaxed(&byn_stats_live, -byn_stats_block_size(p));
 #endif
     free(p);
+}
+
+/* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
+ * alignment. */
+typedef struct byn_owned_head {
+    byn_alloc* from;
+    int64_t size;
+} byn_owned_head;
+
+void* byn_owned_new(const void* v, int64_t size, byn_alloc* from) {
+    if (size < 0 || size > INT64_MAX - (int64_t)sizeof(byn_owned_head)) byn_panic("out of memory", NULL, 0);
+    byn_owned_head* h = from->resize(from, NULL, 0, (int64_t)sizeof *h + size);
+    h->from = from;
+    h->size = size;
+    if (size > 0) memcpy(h + 1, v, (size_t)size);
+    return h + 1;
+}
+
+void byn_owned_release(void* p) {
+    if (!p) return;
+#ifdef BYN_DEBUG
+    /* The box's storage is gone: the ownership checker forgets it, or a later box at the same address would be a
+     * second owner. */
+    byn_own_release(p);
+#endif
+    byn_owned_head* h = (byn_owned_head*)p - 1;
+    byn_alloc* from = h->from;
+    h->from = NULL;
+    byn_release(from, h);
+}
+
+/* ── Stored callbacks: the registry ───────────────────────────────────────── */
+
+/* Fails to compile when the registry has more slots than keys can index. */
+typedef char byn_cb_slots_fit_keys[(BYN_CB_CAP <= ((uint64_t)1 << BYN_CB_KEY_BITS)) ? 1 : -1];
+
+typedef struct byn_cb_slot {
+    uint64_t gen;
+    byn_cb_state state;
+    int64_t depth;
+    const void* thread; /* the registering worker: rule 15, and rule 13's foreign-thread check */
+    void* ptr;
+    void (*drop)(void* ptr);
+    byn_alloc* alloc;
+    bool permanent;
+    const char* file;
+    int line;
+} byn_cb_slot;
+
+static byn_cb_slot byn_cb_slots[BYN_CB_CAP];
+static bool byn_cb_closed;
+/* Its address names the calling thread; it is never read. */
+static _Thread_local int byn_cb_thread_anchor;
+#define BYN_CB_THIS_THREAD ((const void*)&byn_cb_thread_anchor)
+
+static uint64_t byn_cb_key_index(void* key) { return (uint64_t)(uintptr_t)key >> BYN_CB_KEY_BITS; }
+static uint64_t byn_cb_key_gen(void* key) { return (uint64_t)(uintptr_t)key & BYN_CB_GEN_MAX; }
+uint64_t byn_cb_index_of(void* key) { return byn_cb_key_index(key); }
+
+static void* byn_cb_make_key(uint64_t index, uint64_t gen) {
+    return (void*)(uintptr_t)((index << BYN_CB_KEY_BITS) | gen);
+}
+
+/* The slot a key names, or NULL for a key that cannot name one (out of range, or generation 0, which no slot has once
+ * reserved). The slot may hold another generation: callers compare. */
+static byn_cb_slot* byn_cb_slot_of(void* key) {
+    uint64_t index = byn_cb_key_index(key);
+    if (index >= BYN_CB_CAP || byn_cb_key_gen(key) == 0) return NULL;
+    return &byn_cb_slots[index];
+}
+
+/* The generation the key's slot holds now (0 for a key that names no slot). */
+uint64_t byn_cb_generation_of(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s ? s->gen : 0;
+}
+
+/* A key names a current registration: its slot has the same generation. */
+static byn_cb_slot* byn_cb_current(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s && s->gen == byn_cb_key_gen(key) ? s : NULL;
+}
+
+/* Ends a slot's use: free, or retired once its generation has reached the maximum. */
+static void byn_cb_finish(byn_cb_slot* s) {
+    s->state = s->gen >= BYN_CB_GEN_MAX ? BYN_CB_RETIRED : BYN_CB_FREE;
+    s->depth = 0;
+    s->ptr = NULL;
+    s->drop = NULL;
+    s->alloc = NULL;
+}
+
+/* Drops the handler through its vtable, then frees it with the allocator that made it. */
+static void byn_cb_drop_handler(byn_cb_slot* s) {
+    void* p = s->ptr;
+    void (*hook)(void* ptr) = s->drop;
+    byn_alloc* alloc = s->alloc;
+    s->ptr = NULL;
+    if (hook) hook(p);
+    byn_release(alloc, p);
+}
+
+void* byn_cb_reserve(byn_cb_handler h, const char* file, int line) {
+    for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
+        byn_cb_slot* s = &byn_cb_slots[i];
+        if (s->state != BYN_CB_FREE) continue;
+        if (s->gen == 0) s->gen = 1;
+        s->state = BYN_CB_LIVE;
+        s->depth = 0;
+        s->thread = BYN_CB_THIS_THREAD;
+        s->ptr = h.ptr;
+        s->drop = h.drop;
+        s->alloc = h.alloc;
+        s->permanent = h.permanent;
+        s->file = file;
+        s->line = line;
+        return byn_cb_make_key(i, s->gen);
+    }
+    byn_panic("callback registry full", file, line);
+}
+
+void byn_cb_release(void* key) {
+    byn_cb_slot* s = byn_cb_current(key);
+    if (!s) return; /* rule 10: a stale key does nothing, in every build mode */
+    s->gen++;
+    if (s->state == BYN_CB_TOMBSTONE) { /* the handler was dropped when it became a tombstone */
+        byn_cb_finish(s);
+        return;
+    }
+    if (s->depth > 0) {
+        s->state = BYN_CB_DRAINING; /* rule 14: the drop waits for the outermost return */
+        return;
+    }
+    byn_cb_drop_handler(s);
+    byn_cb_finish(s);
+}
+
+bool byn_cb_begin_close(void* key) {
+    byn_cb_slot* s = byn_cb_current(key);
+    if (!s || (s->state != BYN_CB_LIVE && s->state != BYN_CB_CLOSING)) return false;
+    s->state = BYN_CB_CLOSING;
+    return true;
+}
+
+bool byn_cb_tombstone(void* key) {
+    byn_cb_slot* s = byn_cb_current(key);
+    if (!s || s->state != BYN_CB_CLOSING) return false;
+    if (s->depth > 0) { /* the call in progress is the one C makes: release at its return (rule 11) */
+        s->gen++;
+        s->state = BYN_CB_DRAINING;
+        return true;
+    }
+    byn_cb_drop_handler(s);
+    s->state = BYN_CB_TOMBSTONE;
+    return true;
+}
+
+bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, int line) {
+    if (byn_cb_closed) return false; /* rule 13: registry closed */
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    if (s && s->state == BYN_CB_TOMBSTONE && s->gen == byn_cb_key_gen(key)) {
+        /* rule 13: C's one call. The key goes stale, and the slot is free for reuse. */
+        s->gen++;
+        byn_cb_finish(s);
+        return false;
+    }
+    if (!s || s->gen != byn_cb_key_gen(key)) byn_panic("callback on a released registration", file, line);
+    if (s->thread != BYN_CB_THIS_THREAD) byn_panic("callback on a foreign thread", file, line);
+    if (ref_this && s->depth > 0) byn_panic("callback re-entered", file, line);
+    s->depth++;
+    *handler = s->ptr;
+    return true;
+}
+
+void byn_cb_exit(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    if (!s || s->depth <= 0) return;
+    if (--s->depth == 0 && s->state == BYN_CB_DRAINING) {
+        byn_cb_drop_handler(s);
+        byn_cb_finish(s);
+    }
+}
+
+void byn_cb_close_at_exit(void) {
+    if (byn_cb_closed) return; /* once: a panic's resume calls it for each handler it runs */
+    byn_cb_closed = true;
+#ifdef BYN_DEBUG
+    for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
+        byn_cb_slot* s = &byn_cb_slots[i];
+        const char* where_file = s->file ? s->file : "?";
+        if ((s->state == BYN_CB_LIVE || s->state == BYN_CB_CLOSING) && !s->permanent)
+            fprintf(stderr, "callback leak: reserved at %s:%d\n", where_file, s->line);
+        else if (s->state == BYN_CB_TOMBSTONE)
+            fprintf(stderr, "callback tombstone: reserved at %s:%d\n", where_file, s->line);
+    }
+#endif
+}
+
+byn_cb_state byn_cb_state_of(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s ? s->state : BYN_CB_FREE;
+}
+
+int64_t byn_cb_depth_of(void* key) {
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    return s ? s->depth : 0;
 }
 
 typedef struct byn_chunk {
@@ -1504,8 +3340,8 @@ static void* byn_arena_take(byn_arena* a, int64_t n) {
     n = (n + 15) & ~(int64_t)15;
 #ifdef BYN_ALLOC_STATS
     byn_stats_hook();
-    byn_stats_arena_calls++;
-    byn_stats_arena_bytes += n;
+    byn_atomic_add_relaxed(&byn_stats_arena_calls, 1);
+    byn_atomic_add_relaxed(&byn_stats_arena_bytes, n);
 #endif
     byn_chunk* c = a->chunks;
     if (!c || n > c->size - c->used) {
@@ -1620,17 +3456,33 @@ bool byn_int_parse(byn_str s, int32_t bits, bool is_signed, byn_builtin_Radix ra
 /* The "C" locale, created once, so a float's `.` never depends on the process locale. */
 #ifdef _WIN32
 static _locale_t byn_c_locale(void) {
-    static _locale_t c;
-    if (!c) c = _create_locale(LC_ALL, "C");
-    if (!c) byn_panic("out of memory", NULL, 0);
-    return c;
+    static _locale_t volatile c;
+    _locale_t got = c;
+    if (got) return got;
+    got = _create_locale(LC_ALL, "C");
+    if (!got) byn_panic("out of memory", NULL, 0);
+    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
+    _locale_t had = InterlockedCompareExchangePointer((void* volatile*)&c, got, NULL);
+    if (had) {
+        _free_locale(got);
+        return had;
+    }
+    return got;
 }
 #else
 static locale_t byn_c_locale(void) {
     static locale_t c;
-    if (!c) c = newlocale(LC_ALL_MASK, "C", (locale_t)0);
-    if (!c) byn_panic("out of memory", NULL, 0);
-    return c;
+    locale_t got = __atomic_load_n(&c, __ATOMIC_ACQUIRE);
+    if (got) return got;
+    got = newlocale(LC_ALL_MASK, "C", (locale_t)0);
+    if (!got) byn_panic("out of memory", NULL, 0);
+    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
+    locale_t had = NULL;
+    if (!__atomic_compare_exchange_n(&c, &had, got, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+        freelocale(got);
+        return had;
+    }
+    return got;
 }
 #endif
 
@@ -2301,6 +4153,11 @@ static bool byn_path_roots_equal(const uint16_t* a, const uint16_t* b, int64_t n
     }
     return true;
 #else
+    /* The ignore-case helpers stay compiled for std-path-case-tables-cases.c, which includes this file on every OS;
+     * naming them here keeps a case-sensitive build free of unused-function warnings. */
+    (void)byn_path_high;
+    (void)byn_path_upper_ordinal_unit;
+    (void)byn_path_upper_scalar_of;
     return memcmp(a, b, sizeof(uint16_t) * (size_t)n) == 0;
 #endif
 }
@@ -2615,13 +4472,22 @@ byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to) {
 /* ── Symbols ─────────────────────────────────────────────────────────────── */
 
 /* Texts and their hashes by ID, an open-addressed index of IDs (UINT32_MAX empty, twice the capacity), and the chunk new
- * texts are copied into. All from the general allocator, never freed. */
+ * texts are copied into. All from the general allocator, never freed. Shared by every worker (spec 027 P8):
+ * byn_sym_intern runs under byn_sym_lock; byn_sym_text takes none, so `texts` is never resized in place: a grown array
+ * is a fresh one, published with a release store, and the old one is kept on byn_sym_kept until exit (a reader may
+ * still hold it; together they total at most the final size again). */
 static byn_str* byn_sym_texts;
 static uint64_t* byn_sym_hashes;
 static uint32_t* byn_sym_index;
 static uint32_t byn_sym_len, byn_sym_cap;
 static uint8_t* byn_sym_chunk;
 static int64_t byn_sym_room;
+static byn_lock byn_sym_lock = BYN_LOCK_INIT;
+typedef struct byn_sym_old {
+    struct byn_sym_old* next;
+    byn_str* texts;
+} byn_sym_old;
+static byn_sym_old* byn_sym_kept;
 
 static void byn_sym_place(uint32_t id) {
     uint64_t mask = (uint64_t)byn_sym_cap * 2 - 1;
@@ -2630,12 +4496,20 @@ static void byn_sym_place(uint32_t id) {
     byn_sym_index[s] = id;
 }
 
+/* Under byn_sym_lock. */
 static uint32_t byn_sym_add(byn_str s, uint64_t hash) {
     if (byn_sym_len == byn_sym_cap) {
         uint32_t cap = byn_sym_cap < 64 ? 64 : byn_sym_cap * 2;
         if (cap > UINT32_MAX / 4) byn_panic("symbol table too large", __FILE__, __LINE__);
         byn_alloc* a = &byn_general;
-        byn_sym_texts = a->resize(a, byn_sym_texts, byn_sym_cap * (int64_t)sizeof(byn_str), cap * (int64_t)sizeof(byn_str));
+        byn_str* texts = a->resize(a, NULL, 0, cap * (int64_t)sizeof(byn_str));
+        if (byn_sym_len > 0) memcpy(texts, byn_sym_texts, (size_t)byn_sym_len * sizeof(byn_str));
+        if (byn_sym_texts) {
+            byn_sym_old* old = a->resize(a, NULL, 0, (int64_t)sizeof(byn_sym_old));
+            *old = (byn_sym_old){byn_sym_kept, byn_sym_texts};
+            byn_sym_kept = old;
+        }
+        __atomic_store_n(&byn_sym_texts, texts, __ATOMIC_RELEASE);
         byn_sym_hashes = a->resize(a, byn_sym_hashes, byn_sym_cap * (int64_t)sizeof(uint64_t), cap * (int64_t)sizeof(uint64_t));
         byn_sym_index = a->resize(a, byn_sym_index, byn_sym_cap * 2 * (int64_t)sizeof(uint32_t), cap * 2 * (int64_t)sizeof(uint32_t));
         byn_sym_cap = cap;
@@ -2650,16 +4524,22 @@ static uint32_t byn_sym_add(byn_str s, uint64_t hash) {
 }
 
 void byn_sym_init(const byn_str* lits, uint32_t n) {
+    byn_lock_take(&byn_sym_lock);
     for (uint32_t i = 0; i < n; i++) byn_sym_add(lits[i], byn_hash_bytes(lits[i].ptr, lits[i].len));
+    byn_lock_give(&byn_sym_lock);
 }
 
 byn_sym byn_sym_intern(byn_str s) {
     uint64_t hash = byn_hash_bytes(s.ptr, s.len);
+    byn_lock_take(&byn_sym_lock);
     if (byn_sym_cap > 0) {
         uint64_t mask = (uint64_t)byn_sym_cap * 2 - 1;
         for (uint64_t i = hash & mask; byn_sym_index[i] != UINT32_MAX; i = (i + 1) & mask) {
             uint32_t id = byn_sym_index[i];
-            if (byn_sym_hashes[id] == hash && byn_str_eq(byn_sym_texts[id], s)) return (byn_sym){id};
+            if (byn_sym_hashes[id] == hash && byn_str_eq(byn_sym_texts[id], s)) {
+                byn_lock_give(&byn_sym_lock);
+                return (byn_sym){id};
+            }
         }
     }
     if (s.len > byn_sym_room) {
@@ -2671,11 +4551,13 @@ byn_sym byn_sym_intern(byn_str s) {
     byn_str text = {byn_sym_chunk, s.len};
     byn_sym_chunk += s.len;
     byn_sym_room -= s.len;
-    return (byn_sym){byn_sym_add(text, hash)};
+    uint32_t id = byn_sym_add(text, hash);
+    byn_lock_give(&byn_sym_lock);
+    return (byn_sym){id};
 }
 
 byn_str byn_sym_text(byn_sym s) {
-    return byn_sym_texts[s.id];
+    return __atomic_load_n(&byn_sym_texts, __ATOMIC_ACQUIRE)[s.id];
 }
 
 /* ── Program entry ───────────────────────────────────────────────────────── */
@@ -2871,6 +4753,13 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
     return 0;
 }
 
+static int64_t byn_stdin_drain(uint8_t* dst, int64_t n);
+static uint32_t byn_stdin_read_fd(bool sched, uint8_t* buf, int64_t want, int64_t* n);
+#ifdef _WIN32
+static bool byn_stdin_win_started(void);
+static void byn_stdin_win_cancel(void);
+#endif
+
 uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc) {
     /* As in byn_io_read_stdin_some: a prompt printed before the read must not wait in the buffer while it blocks. */
     byn_stdout_flush();
@@ -2887,6 +4776,24 @@ uint32_t byn_io_read_stdin_bytes(uint8_t** ptr, int64_t* len, byn_alloc* alloc) 
             buf = (uint8_t*)alloc->resize(alloc, buf, cap, grown);
             cap = grown;
         }
+        int64_t ahead = byn_stdin_drain(buf + n, cap - n); /* T104: a line read's read-ahead first */
+        if (ahead > 0) {
+            n += ahead;
+            continue;
+        }
+#ifdef _WIN32
+        if (byn_stdin_win_started()) { /* T105: the reader thread is then the only caller of ReadFile on stdin */
+            int64_t more = 0;
+            uint32_t st = byn_stdin_read_fd(false, buf + n, cap - n, &more);
+            if (st) {
+                byn_release(alloc, buf);
+                return st;
+            }
+            n += more;
+            if (more == 0) break;
+            continue;
+        }
+#endif
         size_t got = fread(buf + n, 1, (size_t)(cap - n), stdin);
         n += (int64_t)got;
         if (got == 0) break;
@@ -2918,21 +4825,18 @@ uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc) {
 uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got) {
     /* A reply written before the read must not wait in the buffer while this read blocks. */
     byn_stdout_flush();
-    int64_t n = 0;
-    if (len > 0) {
+    int64_t n = len > 0 ? byn_stdin_drain(ptr, len) : 0; /* T104: what a line read took ahead comes first */
+    if (len > 0 && n == 0) {
 #ifdef _WIN32
-        static bool binary;
-        if (!binary) {
-            binary = true;
-            _setmode(0, _O_BINARY);
-        }
-        n = _read(0, ptr, len > INT_MAX ? INT_MAX : (unsigned)len);
+        /* Blocking even in a fiber, as on POSIX; through the reader thread once it runs (T105). */
+        uint32_t st = byn_stdin_read_fd(false, ptr, len, &n);
+        if (st) return st;
 #else
         size_t want = len > SSIZE_MAX ? (size_t)SSIZE_MAX : (size_t)len;
         do n = read(0, ptr, want);
         while (n < 0 && errno == EINTR);
-#endif
         if (n < 0) return byn_io_error(errno);
+#endif
     }
     if (got) *got = n;
     return 0;
@@ -3070,7 +4974,25 @@ static byn_str byn_env_decode(const uint8_t* p, int64_t n, byn_alloc* to) {
 }
 #endif
 
+/* `BAYAN_TEST_RUN_ID` belongs to the test runner (decision 2026-12-03-015): `Env.get` never finds it, only `Test.tempDir` reads it.
+   The name as the lookup would see it: up to a NUL, and on Windows in any ASCII case. */
+static bool byn_env_hidden(byn_str name) {
+    static const char hidden[] = "BAYAN_TEST_RUN_ID";
+    int64_t n = 0;
+    while (n < name.len && name.ptr[n] != 0) n++;
+    if (n != (int64_t)sizeof hidden - 1) return false;
+    for (int64_t i = 0; i < n; i++) {
+        uint8_t c = name.ptr[i];
+#ifdef _WIN32
+        if (c >= 'a' && c <= 'z') c = (uint8_t)(c - 'a' + 'A');
+#endif
+        if (c != (uint8_t)hidden[i]) return false;
+    }
+    return true;
+}
+
 bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to) {
+    if (byn_env_hidden(name)) return false;
 #ifdef _WIN32
     wchar_t* w = byn_wide(name.ptr, name.len);
     DWORD n = 128;
@@ -3271,6 +5193,21 @@ uint32_t byn_io_remove(byn_str path) {
         }
         free(f.p);
         return missing ? BYN_IO_NOT_FOUND : 0;
+    }
+    if (e == EROFS) {
+        /* As .NET's Unix `DeleteFile` (dotnet/runtime#22382): on a read-only file system a path that does not exist (stat
+         * fails and lstat fails with ENOENT, as `FileExists` falls back to LStat, trailing separators trimmed) is no
+         * error. A dangling symbolic link exists: its EROFS stands. */
+        int64_t n = f.n;
+        while (n > 1 && byn_path_sep(f.p[n - 1])) n--;
+        char* t = byn_cstr((byn_str){f.p, n});
+        struct stat st;
+        bool gone = stat(t, &st) != 0 && lstat(t, &st) != 0 && errno == ENOENT;
+        free(t);
+        if (gone) {
+            free(f.p);
+            return 0;
+        }
     }
     free(f.p);
     if (e == EISDIR) return BYN_IO_PERMISSION_DENIED;
@@ -3768,6 +5705,74 @@ int byn_rt_lock_file(byn_str path, bool wait) {
 #endif
 }
 
+int64_t byn_rt_process_id(void) {
+#ifdef _WIN32
+    return (int64_t)GetCurrentProcessId();
+#else
+    return (int64_t)getpid();
+#endif
+}
+
+int byn_rt_interrupt_depth_of(const char* s) {
+    if (!s || !s[0]) return 0;
+    size_t n = strlen(s);
+    for (size_t i = 0; i < n; i++)
+        if (s[i] < '0' || s[i] > '9') return 0;
+    size_t i = 0;
+    while (i < n && s[i] == '0') i++;
+    if (i == n) return 0;
+    if (n - i > 1) return 6; /* compared as digits, never converted: no overflow */
+    int d = s[i] - '0';
+    return d > 6 ? 6 : d;
+}
+
+static int byn_interrupt_depth_read = -1;
+
+int byn_rt_interrupt_depth(void) {
+    if (byn_interrupt_depth_read < 0) byn_interrupt_depth_read = byn_rt_interrupt_depth_of(getenv("BAYAN_INTERRUPT_DEPTH"));
+    return byn_interrupt_depth_read;
+}
+
+/* The `BAYAN_INTERRUPT_DEPTH` value every child gets: min(depth + 1, 6), one digit. */
+static byn_str byn_interrupt_child_value(void) {
+    static const char digits[7] = {'0', '1', '2', '3', '4', '5', '6'};
+    int d = byn_rt_interrupt_depth() + 1;
+    return (byn_str){(const uint8_t*)&digits[d > 6 ? 6 : d], 1};
+}
+
+#ifdef _WIN32
+int byn_rt_interrupt_groups(void) {
+    return 0; /* Windows lists nothing: a Job object per timed child (decision 2026-12-03-016 item 6) */
+}
+#endif
+
+static bool byn_is_depth_name(byn_str k) {
+    static const char name[] = "BAYAN_INTERRUPT_DEPTH";
+    if (k.len != (int64_t)sizeof name - 1) return false;
+    for (int64_t i = 0; i < k.len; i++) {
+        uint8_t c = k.ptr[i];
+#ifdef _WIN32
+        if (c >= 'a' && c <= 'z') c = (uint8_t)(c - 32); /* Windows names match in any ASCII case */
+#endif
+        if (c != (uint8_t)name[i]) return false;
+    }
+    return true;
+}
+
+int64_t byn_test_index = -1;
+
+void byn_test_temp_dir(byn_str* out, byn_alloc* alloc) {
+    const char* id = getenv("BAYAN_TEST_RUN_ID");
+    size_t n = id ? strlen(id) : 0;
+    bool digits = n > 0 && n <= 32;
+    for (size_t i = 0; digits && i < n; i++) digits = id[i] >= '0' && id[i] <= '9';
+    if (!digits || byn_test_index < 0) byn_panic("Test.tempDir() runs only in a test block of a `bayan test` run", NULL, 0);
+    char path[80];
+    int len = snprintf(path, sizeof path, "tmp/test-%s-%lld/", id, (long long)byn_test_index);
+    if (byn_io_create_directory((byn_str){(const uint8_t*)path, len}) != 0) byn_panic("Test.tempDir(): cannot create the directory", NULL, 0);
+    *out = byn_str_copy((byn_str){(const uint8_t*)path, len}, alloc);
+}
+
 static void byn_bytes_add(byn_bytes* b, const void* p, int64_t n) {
     byn_bytes_reserve(b, n);
     memcpy(b->ptr + b->len, p, (size_t)n);
@@ -4174,6 +6179,9 @@ static uint32_t byn_win_spawn(wchar_t* app, wchar_t* wline, const wchar_t* dir, 
     si.hStdError = writes[1];
     PROCESS_INFORMATION pi;
     DWORD flags = (env ? CREATE_UNICODE_ENVIRONMENT : 0) | (job ? CREATE_SUSPENDED : 0);
+    /* A child inheriting our synchronous stdin pipe would block on GetFileType while the reader thread sits in ReadFile;
+     * aborting the pending read lets the child run uncontested, and a parked parent reader restarts once Io.run returns. */
+    if (npipes == 2) byn_stdin_win_cancel();
     BOOL started = CreateProcessW(app, wline, NULL, NULL, TRUE, flags, env, dir, &si, &pi);
     DWORD e = GetLastError();
     free(app);
@@ -4390,12 +6398,162 @@ static int byn_resolve_program(const char* name, char** path) {
     return found;
 }
 
+/* One past the highest signal number; NSIG is not POSIX and macOS hides it under _POSIX_C_SOURCE. */
+#ifdef NSIG
+#define BYN_NSIG NSIG
+#else
+#define BYN_NSIG 65
+#endif
+
+/* ── Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017) ──
+ * The process groups this process created and has not reaped (timed children, `Rt.Internal.runGroup` children), each
+ * entry written with the forwarded signals blocked from before the start, and removed, again blocked, with the reap.
+ * The handler forwards a signal to every listed group, waits for them (SIGKILL after the grace of this depth, or at once on
+ * a second signal), then exits by that signal. 0.x runs one child at a time, plus a `runGroup` child. */
+#define BYN_GROUPS_MAX 8
+typedef struct byn_group_entry {
+    pid_t group; /* 0: free */
+    bool run_group;
+    bool reaped;
+} byn_group_entry;
+static volatile byn_group_entry byn_groups[BYN_GROUPS_MAX];
+static const int byn_forwarded[4] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+static bool byn_forward_installed = false;
+
+static void byn_forward_set(sigset_t* set) {
+    sigemptyset(set);
+    for (int i = 0; i < 4; i++) sigaddset(set, byn_forwarded[i]);
+}
+
+static int64_t byn_handler_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+/* Step 2 of the handler, one pass: reaps what it can (ECHILD counts as reaped) and probes reaped groups; true when every
+ * entry's leader is reaped and its group empty. `done` marks the entries finished. */
+static bool byn_handler_poll(bool* done) {
+    bool all = true;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+        pid_t g = byn_groups[i].group;
+        if (g == 0 || done[i]) continue;
+        if (!byn_groups[i].reaped) {
+            int status;
+            pid_t r = waitpid(g, &status, WNOHANG);
+            if (r == g || (r < 0 && errno == ECHILD)) byn_groups[i].reaped = true;
+        }
+        if (byn_groups[i].reaped && kill(-g, 0) != 0 && errno == ESRCH) done[i] = true;
+        else all = false;
+    }
+    return all;
+}
+
+/* Polls every 10 ms until every entry is done, `until_ms` passes, or (when `second`) a forwarded signal is pending. */
+static bool byn_handler_wait(bool* done, int64_t until_ms, bool second) {
+    for (;;) {
+        if (byn_handler_poll(done)) return true;
+        if (byn_handler_ms() >= until_ms) return false;
+        if (second) {
+            sigset_t pending;
+            sigpending(&pending);
+            for (int i = 0; i < 4; i++)
+                if (sigismember(&pending, byn_forwarded[i])) return false;
+        }
+        struct timespec tick = {0, 10000000};
+        nanosleep(&tick, NULL);
+    }
+}
+
+static void byn_forward_handler(int sig) {
+    int saved = errno;
+    bool done[BYN_GROUPS_MAX] = {false};
+    bool any = false;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+        pid_t g = byn_groups[i].group;
+        if (g == 0) continue;
+        any = true;
+        kill(-g, byn_groups[i].run_group ? SIGTERM : sig);
+    }
+    if (any) {
+        int depth = byn_rt_interrupt_depth();
+        int64_t grace = depth >= 6 ? 0 : 1500 - 250 * (int64_t)depth;
+        if (depth < 6 && grace < 150) grace = 150;
+        if (!byn_handler_wait(done, byn_handler_ms() + grace, true)) {
+            for (int i = 0; i < BYN_GROUPS_MAX; i++)
+                if (byn_groups[i].group != 0 && !done[i]) kill(-byn_groups[i].group, SIGKILL);
+            byn_handler_wait(done, byn_handler_ms() + 100, false);
+        }
+    }
+    struct sigaction dfl;
+    memset(&dfl, 0, sizeof dfl);
+    dfl.sa_handler = SIG_DFL;
+    sigemptyset(&dfl.sa_mask);
+    sigaction(sig, &dfl, NULL);
+    sigset_t one;
+    sigemptyset(&one);
+    sigaddset(&one, sig);
+    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    raise(sig);
+    errno = saved;
+    _exit(128 + sig);
+}
+
+/* Installs the handler for each forwarded signal whose disposition is not SIG_IGN (an inherited ignore stays), once. */
+static void byn_forward_install(void) {
+    if (byn_forward_installed) return;
+    byn_forward_installed = true;
+    (void)byn_rt_interrupt_depth(); /* read before the handler can need it */
+    for (int i = 0; i < 4; i++) {
+        struct sigaction old;
+        if (sigaction(byn_forwarded[i], NULL, &old) != 0 || old.sa_handler == SIG_IGN) continue;
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = byn_forward_handler;
+        byn_forward_set(&sa.sa_mask);
+        sigaction(byn_forwarded[i], &sa, NULL);
+    }
+}
+
+/* Called with the forwarded signals blocked. A free slot's index, or -1 when the list is full (the spawn is refused). */
+static int byn_group_free(void) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group == 0) return i;
+    return -1;
+}
+
+/* Called with the forwarded signals blocked. */
+static void byn_group_add(int slot, pid_t group, bool run_group) {
+    byn_groups[slot].run_group = run_group;
+    byn_groups[slot].reaped = false;
+    byn_groups[slot].group = group;
+    byn_forward_install();
+}
+
+/* Called with the forwarded signals blocked. */
+static void byn_group_remove(pid_t group) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group == group) byn_groups[i].group = 0;
+}
+
+int byn_rt_interrupt_groups(void) {
+    int n = 0;
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        if (byn_groups[i].group != 0) n++;
+    return n;
+}
+
 /* posix_spawn has no portable working-directory action (`addchdir_np` is missing under -std=c11 on macOS and before
  * glibc 2.29), so a child with a directory is forked: the program is resolved here first (byn_resolve_program), then
- * the child moves its streams into place, changes directory and execs the resolved path,
+ * the child moves its streams into place, changes directory (when `dir` is not NULL) and execs the resolved path,
  * reporting a failure before exec through a close-on-exec pipe; with `group` it first starts its own process group.
+ * With `defaults` (`Io.start`, spec 027 R10) every signal is blocked across the fork, and the child sets each
+ * disposition to SIG_DFL and empties its mask before exec, whatever we ignore, handle or block.
+ * The child first puts a forwarded signal this process handles back to SIG_DFL; with `pdeath` (Linux) it asks for SIGKILL
+ * when this process dies and exits 127 if it already has; with `mask` it restores that signal mask just before exec.
  * Returns 0 (`*pid` set) or an errno value. */
-static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, int in, int out, int err, pid_t* pid) {
+static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, bool defaults, bool pdeath, const sigset_t* mask, int in,
+                         int out, int err, pid_t* pid) {
     char* file = NULL;
     int resolved = byn_resolve_program(argv[0], &file);
     if (resolved != 0) return resolved;
@@ -4407,17 +6565,52 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     }
     fcntl(report[0], F_SETFD, FD_CLOEXEC);
     fcntl(report[1], F_SETFD, FD_CLOEXEC);
+    /* Blocked across the fork, so no handler of ours runs in the child before its dispositions are reset. */
+    sigset_t all, none, old;
+    sigfillset(&all);
+    sigemptyset(&none);
+    if (defaults) sigprocmask(SIG_SETMASK, &all, &old);
+    pid_t parent = getpid();
     pid_t p = fork();
     if (p < 0) {
         int e = errno;
+        if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
         close(report[0]);
         close(report[1]);
         free(file);
         return e;
     }
     if (p == 0) {
-        if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0 && chdir(dir) == 0) {
+        if (defaults) {
+            struct sigaction dfl;
+            memset(&dfl, 0, sizeof dfl);
+            dfl.sa_handler = SIG_DFL;
+            sigemptyset(&dfl.sa_mask);
+            for (int sig = 1; sig < BYN_NSIG; sig++)
+                if (sig != SIGKILL && sig != SIGSTOP) sigaction(sig, &dfl, NULL); /* EINVAL past the last: harmless */
+        }
+        for (int i = 0; i < 4 && byn_forward_installed && !defaults; i++) {
+            struct sigaction old;
+            if (sigaction(byn_forwarded[i], NULL, &old) == 0 && old.sa_handler == byn_forward_handler) {
+                struct sigaction dfl;
+                memset(&dfl, 0, sizeof dfl);
+                dfl.sa_handler = SIG_DFL;
+                sigemptyset(&dfl.sa_mask);
+                sigaction(byn_forwarded[i], &dfl, NULL);
+            }
+        }
+#ifdef __linux__
+        if (pdeath) {
+            if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 || getppid() != parent) _exit(127);
+        }
+#else
+        (void)pdeath;
+        (void)parent;
+#endif
+        if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0
+            && (!dir || chdir(dir) == 0) && (!mask || sigprocmask(SIG_SETMASK, mask, NULL) == 0)) {
             environ = envp;
+            if (defaults) sigprocmask(SIG_SETMASK, &none, NULL);
             /* `file` has a `/`, so execvp searches nothing; it still runs a script without `#!` through sh. */
             execvp(file, argv);
         }
@@ -4426,6 +6619,7 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
         (void)put;
         _exit(127);
     }
+    if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
     close(report[1]);
     free(file);
     int e = 0;
@@ -4442,13 +6636,33 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
 }
 #endif
 
-uint32_t byn_io_run(byn_str program, const byn_str* args, int64_t nargs, byn_process* out, int64_t* detail, byn_alloc* alloc) {
-    return byn_io_run_with(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, out, detail, alloc);
+/* `env_keys` … `nenv` as given, less any entry named BAYAN_INTERRUPT_DEPTH, plus that variable set to the child's depth
+ * (decision 2026-12-03-017 item 2), in three arrays from malloc (`*keys` owns them; free each). */
+static int64_t byn_env_with_depth(const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv, byn_str** keys,
+                                  byn_str** vals, bool** unset) {
+    *keys = (byn_str*)malloc(sizeof(byn_str) * (size_t)(nenv + 1));
+    *vals = (byn_str*)malloc(sizeof(byn_str) * (size_t)(nenv + 1));
+    *unset = (bool*)malloc(sizeof(bool) * (size_t)(nenv + 1));
+    if (!*keys || !*vals || !*unset) byn_panic("out of memory", NULL, 0);
+    int64_t m = 0;
+    for (int64_t i = 0; env_keys && i < nenv; i++) {
+        if (byn_is_depth_name(env_keys[i])) continue;
+        (*keys)[m] = env_keys[i];
+        (*unset)[m] = env_unset && env_unset[i];
+        (*vals)[m] = (*unset)[m] ? (byn_str){NULL, 0} : env_vals[i];
+        m++;
+    }
+    (*keys)[m] = (byn_str){(const uint8_t*)"BAYAN_INTERRUPT_DEPTH", 21};
+    (*vals)[m] = byn_interrupt_child_value();
+    (*unset)[m] = false;
+    return m + 1;
 }
 
-uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
-                         int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
-                         int64_t timeout_ms, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+/* `Io.run`'s and `Io.start`'s refusals before any lookup: an empty program or one with a NUL is `notFound`, a NUL in an
+ * argument `other`; a directory or variable that cannot be passed exactly is `invalidInput` (an empty name, `=` in a
+ * name, NUL in a name or set value). Returns 0 or the code. */
+static uint32_t byn_spawn_refuse(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                                 const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv) {
     if (program.len == 0 || memchr(program.ptr, 0, (size_t)program.len)) return BYN_IO_NOT_FOUND;
     for (int64_t i = 0; i < nargs; i++)
         if (memchr(args[i].ptr, 0, (size_t)args[i].len)) return BYN_IO_OTHER;
@@ -4460,61 +6674,549 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
             || (set && memchr(env_vals[i].ptr, 0, (size_t)env_vals[i].len)))
             return BYN_IO_INVALID_INPUT;
     }
-    int64_t keep = timeout_ms >= 0 ? BYN_RUN_KEEP : -1;
-    byn_capture streams[2] = {{{NULL, 0, 0}, NULL, 0, 0, 0, keep}, {{NULL, 0, 0}, NULL, 0, 0, 0, keep}};
-    int outcome = BYN_WAIT_DONE;
-    uint32_t raw = 0;
+    return 0;
+}
+
 #ifdef _WIN32
-    wchar_t* wdir = NULL;
+/* What CreateProcessW needs for `Io.run` and `Io.start`, each from malloc: the program found by byn_find_program, its
+ * quoted command line, the working directory (NULL: ours) and the environment block (NULL: ours). */
+typedef struct byn_spawn_args {
+    wchar_t* app;
+    wchar_t* line;
+    wchar_t* dir;
+    wchar_t* env;
+} byn_spawn_args;
+
+/* Checks the directory (missing, or `notADirectory`), finds the program (`notFound`; a batch file is
+ * `permissionDenied`, since cmd.exe would re-parse the arguments) and builds the rest. Returns 0 or the code, with
+ * nothing left allocated. */
+static uint32_t byn_spawn_prepare(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                                  const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                  byn_spawn_args* a) {
+    *a = (byn_spawn_args){NULL, NULL, NULL, NULL};
     if (directory) {
-        wdir = byn_wide(directory->ptr, directory->len);
-        DWORD attrs = GetFileAttributesW(wdir);
+        a->dir = byn_wide(directory->ptr, directory->len);
+        DWORD attrs = GetFileAttributesW(a->dir);
         uint32_t bad = attrs == INVALID_FILE_ATTRIBUTES ? byn_win_error(GetLastError())
             : !(attrs & FILE_ATTRIBUTE_DIRECTORY) ? BYN_IO_NOT_A_DIRECTORY : 0;
         if (bad != 0) {
-            free(wdir);
+            free(a->dir);
             return bad;
         }
     }
-    wchar_t* app = byn_find_program(program);
+    a->app = byn_find_program(program);
     /* CreateProcessW runs a batch file through cmd.exe, which re-parses the arguments (BatBadBut). */
-    if (!app || byn_is_batch(app, wcslen(app))) {
-        free(wdir);
-        free(app);
-        return app ? BYN_IO_PERMISSION_DENIED : BYN_IO_NOT_FOUND;
+    if (!a->app || byn_is_batch(a->app, wcslen(a->app))) {
+        uint32_t bad = a->app ? BYN_IO_PERMISSION_DENIED : BYN_IO_NOT_FOUND;
+        free(a->dir);
+        free(a->app);
+        return bad;
     }
     byn_bytes line = {NULL, 0, 0};
     byn_quote_arg(&line, program);
     for (int64_t i = 0; i < nargs; i++) byn_quote_arg(&line, args[i]);
-    wchar_t* wline = byn_wide(line.ptr, line.len);
+    a->line = byn_wide(line.ptr, line.len);
     free(line.ptr);
-    wchar_t* env = env_keys ? byn_env_block(env_keys, env_vals, env_unset, nenv) : NULL;
-    uint32_t err = byn_win_spawn(app, wline, wdir, env, input, ninput, timeout_ms, streams, &outcome, &raw);
-    free(wdir);
-    free(env);
-    if (err != 0) return err;
+    byn_str* dkeys;
+    byn_str* dvals;
+    bool* dunset;
+    int64_t dn = byn_env_with_depth(env_keys, env_vals, env_unset, nenv, &dkeys, &dvals, &dunset);
+    a->env = byn_env_block(dkeys, dvals, dunset, dn);
+    free(dkeys);
+    free(dvals);
+    free(dunset);
+    return 0;
+}
 #else
-    char* dir = NULL;
+/* What a POSIX start needs for `Io.run` and `Io.start`: the working directory (NULL: ours), argv, and envp (environ, or
+ * from malloc with its strings from `kept` on from malloc too). */
+typedef struct byn_spawn_args {
+    char* dir;
+    char** argv;
+    int64_t nargs;
+    char** envp;
+    int64_t kept;
+} byn_spawn_args;
+
+/* Checks the directory (missing, or `notADirectory`) and builds argv and envp. Returns 0 or the code, with nothing left
+ * allocated. */
+static uint32_t byn_spawn_prepare(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                                  const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                  byn_spawn_args* a) {
+    *a = (byn_spawn_args){NULL, NULL, nargs, environ, 0};
     if (directory) {
-        dir = byn_cstr(*directory);
+        a->dir = byn_cstr(*directory);
         struct stat st;
-        uint32_t bad = stat(dir, &st) != 0 ? byn_io_error(errno) : !S_ISDIR(st.st_mode) ? BYN_IO_NOT_A_DIRECTORY : 0;
+        uint32_t bad = stat(a->dir, &st) != 0 ? byn_io_error(errno) : !S_ISDIR(st.st_mode) ? BYN_IO_NOT_A_DIRECTORY : 0;
         if (bad != 0) {
-            free(dir);
+            free(a->dir);
             return bad;
         }
     }
-    char** argv = (char**)malloc(sizeof(char*) * (size_t)(nargs + 2));
-    if (!argv) byn_panic("out of memory", NULL, 0);
-    argv[0] = byn_cstr(program);
-    for (int64_t i = 0; i < nargs; i++) argv[i + 1] = byn_cstr(args[i]);
-    argv[nargs + 1] = NULL;
-    int64_t kept = 0;
-    char** envp = env_keys ? byn_env_with(env_keys, env_vals, env_unset, nenv, &kept) : environ;
+    a->argv = (char**)malloc(sizeof(char*) * (size_t)(nargs + 2));
+    if (!a->argv) byn_panic("out of memory", NULL, 0);
+    a->argv[0] = byn_cstr(program);
+    for (int64_t i = 0; i < nargs; i++) a->argv[i + 1] = byn_cstr(args[i]);
+    a->argv[nargs + 1] = NULL;
+    /* Every child gets BAYAN_INTERRUPT_DEPTH (decision 2026-12-03-017 item 2), so envp is always built. */
+    byn_str* dkeys;
+    byn_str* dvals;
+    bool* dunset;
+    int64_t dn = byn_env_with_depth(env_keys, env_vals, env_unset, nenv, &dkeys, &dvals, &dunset);
+    a->envp = byn_env_with(dkeys, dvals, dunset, dn, &a->kept);
+    free(dkeys);
+    free(dvals);
+    free(dunset);
+    return 0;
+}
+
+static void byn_spawn_free(byn_spawn_args* a) {
+    for (int64_t i = 0; i <= a->nargs; i++) free(a->argv[i]);
+    free(a->argv);
+    if (a->envp != environ) {
+        for (int64_t i = a->kept; a->envp[i]; i++) free(a->envp[i]);
+        free(a->envp);
+    }
+    free(a->dir);
+}
+
+/* Starts the prepared program with `in` (< 0: our stdin), `out` and `err` as its streams: through byn_fork_exec when it
+ * has a directory or `fork_path` is set, else posix_spawnp (which looks the program up in our PATH). With `group` the
+ * child leads a new process group; with `defaults` it starts with every signal at SIG_DFL and an empty mask
+ * (POSIX_SPAWN_SETSIGDEF over a full set, POSIX_SPAWN_SETSIGMASK with an empty one); with `mask` (and no `defaults`)
+ * it starts with that mask; `pdeath` is byn_fork_exec's (fork path only). Returns 0 (`*pid` set) or an errno value. */
+static int byn_spawn_posix(const byn_spawn_args* a, bool fork_path, bool group, bool defaults, bool pdeath, const sigset_t* mask, int in,
+                           int out, int err, pid_t* pid) {
+    if (a->dir || fork_path) return byn_fork_exec(a->argv, a->envp, a->dir, group, defaults, pdeath, mask, in, out, err, pid);
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    if (in >= 0) posix_spawn_file_actions_adddup2(&actions, in, 0);
+    posix_spawn_file_actions_adddup2(&actions, out, 1);
+    posix_spawn_file_actions_adddup2(&actions, err, 2);
+    posix_spawnattr_t attr;
+    bool use = group || defaults || mask;
+    int rc = use ? posix_spawnattr_init(&attr) : 0;
+    if (use && rc == 0) {
+        rc = posix_spawnattr_setflags(&attr, (short)((group ? POSIX_SPAWN_SETPGROUP : 0) | (defaults ? POSIX_SPAWN_SETSIGDEF : 0)
+                                                  | (defaults || mask ? POSIX_SPAWN_SETSIGMASK : 0)));
+        if (rc == 0 && group) rc = posix_spawnattr_setpgroup(&attr, 0);
+        if (rc == 0 && defaults) {
+            sigset_t all, none;
+            sigfillset(&all);
+            sigemptyset(&none);
+            rc = posix_spawnattr_setsigdefault(&attr, &all);
+            if (rc == 0) rc = posix_spawnattr_setsigmask(&attr, &none);
+        } else if (rc == 0 && mask) rc = posix_spawnattr_setsigmask(&attr, mask);
+        if (rc == 0) rc = posix_spawnp(pid, a->argv[0], &actions, &attr, a->argv, a->envp);
+        int destroyed = posix_spawnattr_destroy(&attr);
+        /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
+        if (destroyed != 0 && rc == 0 && *pid == 0) rc = destroyed;
+    } else if (rc == 0) rc = posix_spawnp(pid, a->argv[0], &actions, NULL, a->argv, a->envp);
+    posix_spawn_file_actions_destroy(&actions);
+    return rc;
+}
+#endif
+
+uint32_t byn_io_run(byn_str program, const byn_str* args, int64_t nargs, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+    return byn_io_run_with(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, out, detail, alloc);
+}
+
+static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                                int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                int64_t timeout_ms, bool run_group, byn_process* out, int64_t* detail, byn_alloc* alloc);
+
+uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                         int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                         int64_t timeout_ms, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+    return byn_io_run_impl(program, args, nargs, directory, input, ninput, env_keys, env_vals, env_unset, nenv, timeout_ms, false, out, detail,
+                           alloc);
+}
+
+bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32_t* code) {
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(program, args, nargs, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r != 0) return false;
+    if (code) *code = out.exit_code;
+    return true;
+}
+
+/* ── Property tests (spec §20) ─────────────────────────────────────────── */
+
+#define BYN_PROPERTY_MAX_ARGS 64
+static int64_t byn_property_values[BYN_PROPERTY_MAX_ARGS];
+static int64_t byn_property_count = -1;
+static bool byn_property_child = false;
+static bool byn_property_rerun = false;
+/* `fuzz` (spec §20): the input being run, from `--fuzz` or the smallest failing one. */
+static uint8_t* byn_fuzz_bytes = NULL;
+static int64_t byn_fuzz_len = 0;
+
+/* A decimal i64 (an optional `-`, then digits) into *out; false on anything else or overflow. */
+static bool byn_property_parse(const char* s, int64_t* out) {
+    bool neg = *s == '-';
+    if (neg) s++;
+    if (*s == 0) return false;
+    uint64_t v = 0;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9') return false;
+        uint64_t d = (uint64_t)(*s - '0');
+        if (v > (UINT64_MAX - d) / 10) return false;
+        v = v * 10 + d;
+    }
+    if (neg ? v > (uint64_t)INT64_MAX + 1 : v > (uint64_t)INT64_MAX) return false;
+    *out = neg ? (int64_t)(0 - v) : (int64_t)v;
+    return true;
+}
+
+void byn_property_case(int n, const char* const* values) {
+    if (n < 0 || n > BYN_PROPERTY_MAX_ARGS) byn_panic("--property: too many values", NULL, 0);
+    for (int i = 0; i < n; i++)
+        if (!byn_property_parse(values[i], &byn_property_values[i])) byn_panic("--property: a value is not a decimal i64", NULL, 0);
+    byn_property_count = n;
+    byn_property_child = true;
+}
+
+bool byn_property_replaying(void) { return byn_property_child; }
+
+int64_t byn_property_arg(int64_t index) {
+    if (index < 0 || index >= byn_property_count) byn_panic("a property's parameter has no generated value", NULL, 0);
+    return byn_property_values[index];
+}
+
+/* splitmix64: the next value of `*state`. */
+static uint64_t byn_property_next(uint64_t* state) {
+    uint64_t z = (*state += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+/* 0 when lo <= 0 <= hi, else the bound nearest 0. */
+static int64_t byn_property_origin(int64_t lo, int64_t hi) { return lo > 0 ? lo : hi < 0 ? hi : 0; }
+
+/* `origin` moved `by` (a distance, as unsigned) toward `up` or down, or null (false) when that leaves [lo, hi]. */
+static bool byn_property_move(int64_t origin, uint64_t by, bool up, int64_t lo, int64_t hi, int64_t* out) {
+    uint64_t room = up ? (uint64_t)hi - (uint64_t)origin : (uint64_t)origin - (uint64_t)lo;
+    if (by > room) return false;
+    *out = (int64_t)(up ? (uint64_t)origin + by : (uint64_t)origin - by);
+    return true;
+}
+
+/* Whether case `values` of the property at test index `index` fails: its child exits other than 0 or is ended by a signal. */
+static bool byn_property_fails(byn_str self, int64_t index, int64_t n, const int64_t* values) {
+    char text[BYN_PROPERTY_MAX_ARGS + 2][24];
+    byn_str args[BYN_PROPERTY_MAX_ARGS + 2];
+    args[0] = (byn_str){(const uint8_t*)"--property", 10};
+    snprintf(text[1], sizeof text[1], "%lld", (long long)index);
+    args[1] = (byn_str){(const uint8_t*)text[1], (int64_t)strlen(text[1])};
+    for (int64_t k = 0; k < n; k++) {
+        snprintf(text[k + 2], sizeof text[k + 2], "%lld", (long long)values[k]);
+        args[k + 2] = (byn_str){(const uint8_t*)text[k + 2], (int64_t)strlen(text[k + 2])};
+    }
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(self, args, n + 2, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r == BYN_IO_SIGNALED) return true;
+    if (r != 0) byn_panic("cannot run a case of the property: the test program did not start", NULL, 0);
+    return out.exit_code != 0;
+}
+
+static void byn_property_print(int64_t n, const int64_t* values, const char* const* names) {
+    printf("(");
+    for (int64_t k = 0; k < n; k++) printf("%s%s: %lld", k > 0 ? ", " : "", names[k], (long long)values[k]);
+    printf(")");
+}
+
+bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64_t* hi, const char* const* names, const char* title) {
+    if (n < 1 || n > BYN_PROPERTY_MAX_ARGS) byn_panic("a property takes 1 to 64 parameters", NULL, 0);
+    byn_str self;
+    if (!byn_rt_executable_path(&self, &byn_general)) byn_panic("cannot run a case of the property: no path to the test program", NULL, 0);
+    uint64_t seed = 0xCBF29CE484222325ull;
+    for (const unsigned char* p = (const unsigned char*)title; *p; p++) seed = (seed ^ *p) * 0x100000001B3ull;
+    uint64_t state = seed;
+    int64_t values[BYN_PROPERTY_MAX_ARGS];
+    int64_t failed = -1;
+    for (int64_t c = 0; c < BYN_PROPERTY_CASES && failed < 0; c++) {
+        for (int64_t k = 0; k < n; k++) {
+            int64_t origin = byn_property_origin(lo[k], hi[k]);
+            if (c == 0) values[k] = origin;
+            else if (c == 1) values[k] = lo[k];
+            else if (c == 2) values[k] = hi[k];
+            else {
+                uint64_t r = byn_property_next(&state);
+                bool up = (byn_property_next(&state) & 1) != 0;
+                uint64_t by = c - 3 >= 63 ? r : r % ((1ull << (c - 3)) + 1);
+                if (!byn_property_move(origin, by, up, lo[k], hi[k], &values[k])
+                    && !byn_property_move(origin, by, !up, lo[k], hi[k], &values[k])) {
+                    /* `by` overshoots both ways: a value anywhere within the bounds */
+                    uint64_t span = (uint64_t)hi[k] - (uint64_t)lo[k];
+                    values[k] = (int64_t)((uint64_t)lo[k] + (span == UINT64_MAX ? r : r % (span + 1)));
+                }
+            }
+        }
+        if (byn_property_fails(self, index, n, values)) failed = c;
+    }
+    if (failed < 0) {
+        byn_release(&byn_general, (void*)self.ptr);
+        return true;
+    }
+    int64_t first[BYN_PROPERTY_MAX_ARGS];
+    for (int64_t k = 0; k < n; k++) first[k] = values[k];
+    int64_t runs = 0;
+    int64_t shrinks = 0;
+    bool moved = true;
+    while (moved && runs < BYN_PROPERTY_SHRINKS) {
+        moved = false;
+        for (int64_t k = 0; k < n && runs < BYN_PROPERTY_SHRINKS; k++) {
+            int64_t origin = byn_property_origin(lo[k], hi[k]);
+            /* the distance to the origin, then each candidate nearer it, the nearest first: origin, half way, three quarters, … */
+            bool again = true;
+            while (again && runs < BYN_PROPERTY_SHRINKS) {
+                again = false;
+                int64_t v = values[k];
+                bool up = v >= origin;
+                uint64_t dist = up ? (uint64_t)v - (uint64_t)origin : (uint64_t)origin - (uint64_t)v;
+                for (uint64_t step = dist; step > 0 && runs < BYN_PROPERTY_SHRINKS; step /= 2) {
+                    int64_t candidate;
+                    (void)byn_property_move(origin, dist - step, up, lo[k], hi[k], &candidate);
+                    values[k] = candidate;
+                    runs++;
+                    if (byn_property_fails(self, index, n, values)) {
+                        shrinks++;
+                        moved = true;
+                        again = candidate != origin;
+                        break;
+                    }
+                    values[k] = v;
+                }
+            }
+        }
+    }
+    byn_release(&byn_general, (void*)self.ptr);
+    byn_stdout_flush();
+    printf("property failed on generated case %lld of %d ", (long long)failed + 1, BYN_PROPERTY_CASES);
+    byn_property_print(n, first, names);
+    printf("\nsmallest failing case, after %lld shrink%s: ", (long long)shrinks, shrinks == 1 ? "" : "s");
+    byn_property_print(n, values, names);
+    printf("\n");
+    fflush(stdout);
+    for (int64_t k = 0; k < n; k++) byn_property_values[k] = values[k];
+    byn_property_count = n;
+    byn_property_rerun = true;
+    return false;
+}
+
+bool byn_property_rerun_passed(void) {
+    if (!byn_property_rerun) return false;
+    byn_stdout_flush();
+    printf("the smallest failing case passed when run again: the %s depends on more than its %s\n",
+           byn_fuzz_bytes ? "fuzz test" : "property", byn_fuzz_bytes ? "input" : "parameters");
+    fflush(stdout);
+    return true;
+}
+
+
+void byn_fuzz_case(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) byn_panic("--fuzz: cannot read the input file", NULL, 0);
+    int64_t cap = 256;
+    int64_t len = 0;
+    uint8_t* bytes = (uint8_t*)malloc((size_t)cap);
+    if (!bytes) byn_panic("out of memory", NULL, 0);
+    for (;;) {
+        if (len == cap) {
+            cap *= 2;
+            uint8_t* grown = (uint8_t*)realloc(bytes, (size_t)cap);
+            if (!grown) byn_panic("out of memory", NULL, 0);
+            bytes = grown;
+        }
+        size_t got = fread(bytes + len, 1, (size_t)(cap - len), f);
+        if (got == 0) break;
+        len += (int64_t)got;
+    }
+    bool failed = ferror(f) != 0;
+    fclose(f);
+    if (failed) byn_panic("--fuzz: cannot read the input file", NULL, 0);
+    if (!byn_utf8_valid(bytes, len)) byn_panic("--fuzz: the input is not UTF-8", NULL, 0);
+    byn_fuzz_bytes = bytes;
+    byn_fuzz_len = len;
+    byn_property_child = true;
+}
+
+byn_str byn_fuzz_input(void) {
+    if (!byn_fuzz_bytes) byn_panic("a fuzz test's parameter has no input", NULL, 0);
+    return (byn_str){byn_fuzz_bytes, byn_fuzz_len};
+}
+
+/* The pieces inputs are drawn from: ASCII letters and digits are drawn apart; these are the rest. */
+static const char* const byn_fuzz_pieces[] = {
+    " ", "\n", "\r", "\t", "\"", "'", "\\", "{", "}", "[", "]", "(", ")", ",", ":", ";", "=", "-", "+", ".", "/", "#", "%", "$",
+    "<", ">", "&", "0", "-1", "\x00", "\x01", "\x1b", "\x7f", "\xc3\xa9", "\xd9\x85", "\xe2\x82\xac", "\xef\xbb\xbf",
+    "\xe2\x80\x8f", "\xf0\x9f\x98\x80",
+};
+
+/* Writes `n` bytes to `path`, replacing it; panics when it cannot. */
+static void byn_fuzz_write(const char* path, const uint8_t* p, int64_t n) {
+    FILE* f = fopen(path, "wb");
+    bool ok = f != NULL && (n == 0 || fwrite(p, 1, (size_t)n, f) == (size_t)n);
+    if (f && fclose(f) != 0) ok = false;
+    if (!ok) byn_panic("cannot write a fuzz input", NULL, 0);
+}
+
+/* Whether input `p` (`n` bytes) of the `fuzz` test at test index `index` fails; written to `path` first. */
+static bool byn_fuzz_fails(byn_str self, int64_t index, const char* path, const uint8_t* p, int64_t n) {
+    byn_fuzz_write(path, p, n);
+    char text[24];
+    snprintf(text, sizeof text, "%lld", (long long)index);
+    byn_str args[3] = {
+        {(const uint8_t*)"--fuzz", 6}, {(const uint8_t*)text, (int64_t)strlen(text)}, {(const uint8_t*)path, (int64_t)strlen(path)}};
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(self, args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r == BYN_IO_SIGNALED) return true;
+    if (r != 0) byn_panic("cannot run an input of the fuzz test: the test program did not start", NULL, 0);
+    return out.exit_code != 0;
+}
+
+/* `p` (`n` bytes) as a quoted string: `"` and `\` escaped, `\n`, `\r`, `\t`, other controls as `\u{h}`; other code points kept. */
+static void byn_fuzz_print(const uint8_t* p, int64_t n) {
+    putchar('"');
+    for (int64_t i = 0; i < n; i++) {
+        uint8_t b = p[i];
+        if (b == '"' || b == '\\') printf("\\%c", b);
+        else if (b == '\n') printf("\\n");
+        else if (b == '\r') printf("\\r");
+        else if (b == '\t') printf("\\t");
+        else if (b < 0x20 || b == 0x7f) printf("\\u{%x}", b);
+        else putchar(b);
+    }
+    putchar('"');
+}
+
+/* The length of the code point starting with byte `b` of valid UTF-8. */
+static int64_t byn_fuzz_rune_len(uint8_t b) { return b < 0x80 ? 1 : b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4; }
+
+bool byn_fuzz_check(int64_t index, const char* title) {
+    byn_str self;
+    if (!byn_rt_executable_path(&self, &byn_general)) byn_panic("cannot run an input of the fuzz test: no path to the test program", NULL, 0);
+    char dir[96];
+    const char* id = getenv("BAYAN_TEST_RUN_ID");
+    size_t idn = id ? strlen(id) : 0;
+    bool digits = idn > 0 && idn <= 32;
+    for (size_t i = 0; digits && i < idn; i++) digits = id[i] >= '0' && id[i] <= '9';
+    int dn = digits ? snprintf(dir, sizeof dir, "tmp/test-%s-%lld/", id, (long long)index)
+                    : snprintf(dir, sizeof dir, "tmp/fuzz-%lld/", (long long)byn_rt_process_id());
+    if (byn_io_create_directory((byn_str){(const uint8_t*)dir, dn}) != 0) byn_panic("cannot create the directory for fuzz inputs", NULL, 0);
+    char path[128];
+    snprintf(path, sizeof path, "%sfuzz-input", dir);
+    uint64_t state = 0xCBF29CE484222325ull;
+    for (const unsigned char* p = (const unsigned char*)title; *p; p++) state = (state ^ *p) * 0x100000001B3ull;
+    enum { BYN_FUZZ_MAX = 256 * 4 };
+    uint8_t input[BYN_FUZZ_MAX];
+    int64_t len = 0;
+    int64_t failed = -1;
+    const int64_t npieces = (int64_t)(sizeof byn_fuzz_pieces / sizeof byn_fuzz_pieces[0]);
+    for (int64_t k = 0; k < BYN_FUZZ_INPUTS && failed < 0; k++) {
+        len = 0;
+        if (k > 0) {
+            int64_t most = 1 + k / 2 < 256 ? 1 + k / 2 : 256;
+            int64_t runes = (int64_t)(byn_property_next(&state) % (uint64_t)(most + 1));
+            for (int64_t r = 0; r < runes; r++) {
+                uint64_t x = byn_property_next(&state);
+                uint64_t kind = x % 4;
+                if (kind == 0) input[len++] = (uint8_t)('a' + (x >> 8) % 26);
+                else if (kind == 1) input[len++] = (uint8_t)('0' + (x >> 8) % 10);
+                else {
+                    const char* piece = byn_fuzz_pieces[(x >> 8) % (uint64_t)npieces];
+                    /* "\x00" is one NUL byte, which strlen would read as empty */
+                    size_t pn = piece[0] == 0 ? 1 : strlen(piece);
+                    memcpy(input + len, piece, pn);
+                    len += (int64_t)pn;
+                }
+            }
+        }
+        if (byn_fuzz_fails(self, index, path, input, len)) failed = k;
+    }
+    if (failed < 0) {
+        byn_release(&byn_general, (void*)self.ptr);
+        return true;
+    }
+    char kept[128];
+    snprintf(kept, sizeof kept, "%sfuzz-first", dir);
+    byn_fuzz_write(kept, input, len);
+    int64_t firstLen = len;
+    uint8_t first[BYN_FUZZ_MAX];
+    memcpy(first, input, (size_t)len);
+    /* minimize: remove a run of `chunk` code points at each place, halving `chunk` down to 1 */
+    int64_t runs = 0;
+    int64_t removed = 0;
+    int64_t runes = 0;
+    for (int64_t i = 0; i < len; i += byn_fuzz_rune_len(input[i])) runes++;
+    for (int64_t chunk = runes / 2 > 0 ? runes / 2 : 1; chunk >= 1 && runs < BYN_FUZZ_RUNS; chunk /= 2) {
+        int64_t at = 0; /* the byte offset of the run's first code point */
+        while (at < len && runs < BYN_FUZZ_RUNS) {
+            int64_t end = at;
+            for (int64_t c = 0; c < chunk && end < len; c++) end += byn_fuzz_rune_len(input[end]);
+            uint8_t candidate[BYN_FUZZ_MAX];
+            memcpy(candidate, input, (size_t)at);
+            memcpy(candidate + at, input + end, (size_t)(len - end));
+            runs++;
+            if (byn_fuzz_fails(self, index, path, candidate, len - (end - at))) {
+                memcpy(input, candidate, (size_t)(len - (end - at)));
+                len -= end - at;
+                removed++;
+            } else {
+                at = end;
+            }
+        }
+        if (chunk == 1) break;
+    }
+    byn_release(&byn_general, (void*)self.ptr);
+    char smallest[128];
+    snprintf(smallest, sizeof smallest, "%sfuzz-smallest", dir);
+    byn_fuzz_write(smallest, input, len);
+    byn_stdout_flush();
+    printf("fuzz failed on input %lld of %d, %lld bytes, kept in %s: ", (long long)failed + 1, BYN_FUZZ_INPUTS, (long long)firstLen, kept);
+    byn_fuzz_print(first, firstLen);
+    printf("\nsmallest failing input, after %lld removal%s, %lld bytes, kept in %s: ", (long long)removed, removed == 1 ? "" : "s",
+           (long long)len, smallest);
+    byn_fuzz_print(input, len);
+    printf("\n");
+    fflush(stdout);
+    byn_fuzz_bytes = (uint8_t*)malloc(len > 0 ? (size_t)len : 1);
+    if (!byn_fuzz_bytes) byn_panic("out of memory", NULL, 0);
+    memcpy(byn_fuzz_bytes, input, (size_t)len);
+    byn_fuzz_len = len;
+    byn_property_rerun = true;
+    return false;
+}
+
+static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
+                                int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                                int64_t timeout_ms, bool run_group, byn_process* out, int64_t* detail, byn_alloc* alloc) {
+    uint32_t refused = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);
+    if (refused != 0) return refused;
+    int64_t keep = timeout_ms >= 0 ? BYN_RUN_KEEP : -1;
+    byn_capture streams[2] = {{{NULL, 0, 0}, NULL, 0, 0, 0, keep}, {{NULL, 0, 0}, NULL, 0, 0, 0, keep}};
+    int outcome = BYN_WAIT_DONE;
+    uint32_t raw = 0;
+    byn_spawn_args a;
+    uint32_t err = byn_spawn_prepare(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv, &a);
+    if (err != 0) return err;
+#ifdef _WIN32
+    (void)run_group; /* Windows runs are serial (spec 029 R3): an untimed child, as Io.run */
+    err = byn_win_spawn(a.app, a.line, a.dir, a.env, input, ninput, timeout_ms, streams, &outcome, &raw);
+    free(a.dir);
+    free(a.env);
+    if (err != 0) return err;
+#else
     /* stdout, stderr, and with `input` stdin; [i][0] reads, [i][1] writes. */
     int npipes = ninput >= 0 ? 3 : 2;
     int pipes[3][2];
-    uint32_t err = 0;
     int made = 0;
     for (; made < npipes; made++)
         if (pipe(pipes[made]) != 0) {
@@ -4534,27 +7236,31 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
         }
         int in = npipes == 3 ? pipes[2][0] : -1;
         /* With a timeout the child leads its own process group, so the kill reaches its children too; without one it
-         * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN). */
-        bool group = timeout_ms >= 0;
+         * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN).
+         * A `runGroup` child leads its own group too, with no timeout. Either group is listed for forwarding: the
+         * forwarded signals are blocked from before the start until the entry is written, and the child gets the mask
+         * back (fork path: before exec; spawn path: POSIX_SPAWN_SETSIGMASK). A full list refuses the start. */
+        bool group = timeout_ms >= 0 || run_group;
+        sigset_t forward;
+        sigset_t mask;
+        byn_forward_set(&forward);
+        int slot = 0;
+        if (group) {
+            sigprocmask(SIG_BLOCK, &forward, &mask);
+            slot = byn_group_free();
+        }
         int rc;
-        if (dir) rc = byn_fork_exec(argv, envp, dir, group, in, pipes[0][1], pipes[1][1], &pid);
-        else {
-            posix_spawn_file_actions_t actions;
-            posix_spawn_file_actions_init(&actions);
-            if (in >= 0) posix_spawn_file_actions_adddup2(&actions, in, 0);
-            posix_spawn_file_actions_adddup2(&actions, pipes[0][1], 1);
-            posix_spawn_file_actions_adddup2(&actions, pipes[1][1], 2);
-            posix_spawnattr_t attr;
-            rc = group ? posix_spawnattr_init(&attr) : 0;
-            if (group && rc == 0) {
-                rc = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
-                if (rc == 0) rc = posix_spawnattr_setpgroup(&attr, 0);
-                if (rc == 0) rc = posix_spawnp(&pid, argv[0], &actions, &attr, argv, envp);
-                int destroyed = posix_spawnattr_destroy(&attr);
-                /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
-                if (destroyed != 0 && rc == 0 && pid == 0) rc = destroyed;
-            } else if (rc == 0) rc = posix_spawnp(&pid, argv[0], &actions, NULL, argv, envp);
-            posix_spawn_file_actions_destroy(&actions);
+#ifdef __linux__
+        /* Linux: a timed child always forks, for PR_SET_PDEATHSIG (decision 2026-12-03-016 item 4). */
+        bool fork_path = group;
+#else
+        bool fork_path = run_group;
+#endif
+        if (slot < 0) rc = EAGAIN;
+        else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, group ? &mask : NULL, in, pipes[0][1], pipes[1][1], &pid);
+        if (group) {
+            if (rc == 0) byn_group_add(slot, pid, run_group);
+            sigprocmask(SIG_SETMASK, &mask, NULL);
         }
         close(pipes[0][1]);
         close(pipes[1][1]);
@@ -4566,13 +7272,7 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
             if (npipes == 3) close(pipes[2][1]);
         }
     }
-    for (int64_t i = 0; i <= nargs; i++) free(argv[i]);
-    free(argv);
-    if (envp != environ) {
-        for (int64_t i = kept; envp[i]; i++) free(envp[i]);
-        free(envp);
-    }
-    free(dir);
+    byn_spawn_free(&a);
     if (err != 0) return err;
     /* Drain both pipes and feed stdin together, so a child that fills one while we block on another cannot deadlock.
      * A child that exits without reading all its input must not kill us with SIGPIPE: the write fails instead. */
@@ -4646,10 +7346,19 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
      * every few milliseconds, expiring as above; once the last deadline passes the child is left unreaped (it could not
      * be killed) and the call is still `timeout`. Without a timeout a blocking wait reaps it. */
     int status = 0;
+    sigset_t forward;
+    sigset_t mask;
+    byn_forward_set(&forward);
+    /* The reap and the removal of the group's entry are one step with the forwarded signals blocked, so the handler never
+     * sees an entry whose leader is reaped and whose id may be free. */
     while (timeout_ms >= 0) {
+        sigprocmask(SIG_BLOCK, &forward, &mask);
         pid_t done = waitpid(pid, &status, WNOHANG);
+        int e = errno;
+        if (done == pid) byn_group_remove(pid);
+        sigprocmask(SIG_SETMASK, &mask, NULL);
         if (done == pid) break;
-        if (done < 0 && errno != EINTR) {
+        if (done < 0 && e != EINTR) {
             outcome = BYN_WAIT_FAILED;
             break;
         }
@@ -4663,8 +7372,30 @@ uint32_t byn_io_run_with(byn_str program, const byn_str* args, int64_t nargs, co
         /* A sleep: no descriptors, so it returns 0 when the time is up or -1 (EINTR) earlier, and either way we look again. */
         (void)poll(NULL, 0, ms > 10 ? 10 : (int)ms);
     }
+    if (timeout_ms >= 0) {
+        /* Left unreaped (it could not be killed) or a failed wait: the entry goes all the same. */
+        sigprocmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(pid);
+        sigprocmask(SIG_SETMASK, &mask, NULL);
+    }
     if (stage > 0 && outcome != BYN_WAIT_FAILED) outcome = BYN_WAIT_TIMED_OUT;
-    while (timeout_ms < 0 && waitpid(pid, &status, 0) < 0) {
+    if (timeout_ms < 0 && run_group) {
+        /* The leader stays a zombie (holding its id) until the entry is removed, blocked, with the reap. */
+        siginfo_t info;
+        bool failed = false;
+        while (waitid(P_PID, (id_t)pid, &info, WEXITED | WNOWAIT) != 0)
+            if (errno != EINTR) {
+                failed = true;
+                break;
+            }
+        sigprocmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(pid);
+        while (!failed && waitpid(pid, &status, 0) < 0)
+            if (errno != EINTR) failed = true;
+        sigprocmask(SIG_SETMASK, &mask, NULL);
+        if (failed) outcome = BYN_WAIT_FAILED;
+    }
+    while (timeout_ms < 0 && !run_group && waitpid(pid, &status, 0) < 0) {
         if (errno != EINTR) {
             outcome = BYN_WAIT_FAILED;
             break;
@@ -4731,13 +7462,13 @@ int64_t byn_io_monotonic_nanos(void) {
 }
 
 #if defined(__linux__)
-int64_t byn_uptime_now(void) {
+static int64_t byn_uptime_os(void) {
     struct timespec ts;
     if (clock_gettime(CLOCK_BOOTTIME, &ts) != 0) byn_panic("cannot read the uptime clock", NULL, 0);
     return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
 }
 #elif defined(__APPLE__)
-int64_t byn_uptime_now(void) {
+static int64_t byn_uptime_os(void) {
     /* The timebase is read on each call, so there is no shared state to initialize. */
     mach_timebase_info_data_t tb;
     if (mach_timebase_info(&tb) != KERN_SUCCESS || tb.denom == 0) byn_panic("cannot read the uptime clock", NULL, 0);
@@ -4745,7 +7476,7 @@ int64_t byn_uptime_now(void) {
     return (int64_t)(t / tb.denom * tb.numer + t % tb.denom * tb.numer / tb.denom);
 }
 #elif defined(_WIN32)
-int64_t byn_uptime_now(void) {
+static int64_t byn_uptime_os(void) {
     /* Looked up at run time from System32: x86_64-windows-gnu links it only with -lapi-ms-win-core-realtime-l1-1-1. */
     typedef VOID WINAPI byn_interrupt_time_fn(PULONGLONG t);
     HMODULE realtime = LoadLibraryExW(L"api-ms-win-core-realtime-l1-1-1.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -4754,6 +7485,18 @@ int64_t byn_uptime_now(void) {
     ULONGLONG t;
     byn_query_interrupt_time(&t);
     return (int64_t)t * 100;
+}
+#endif
+
+#if defined(__linux__) || defined(__APPLE__) || defined(_WIN32)
+static int64_t byn_sched_virtual_uptime(bool* simulated);
+
+/* Under Io.Simulated the scheduler's virtual clock (spec 027 R12b), so `scope(until: Uptime.now() + d)` and
+ * `Fiber.sleep` read one clock. */
+int64_t byn_uptime_now(void) {
+    bool simulated;
+    int64_t t = byn_sched_virtual_uptime(&simulated);
+    return simulated ? t : byn_uptime_os();
 }
 #endif
 
@@ -4768,4 +7511,5576 @@ byn_time byn_time_now(void) {
     if (clock_gettime(CLOCK_REALTIME, &ts) != 0) byn_panic("the wall clock cannot be read", NULL, 0);
     return (byn_time){(int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec};
 #endif
+}
+
+/* ── Fibers ──────────────────────────────────────────────────────────────── */
+
+#define BYN_FIBER_STACK ((size_t)1 << 20)
+/* The main fiber's least stack, also when the thread's own size is unknown or unlimited: reserved, not committed, so a
+   deep recursion (the checker on a type that expands without end, BYN2745) reaches its own limit before the guard page. */
+#define BYN_FIBER_MAIN_STACK ((size_t)64 << 20)
+
+#if defined(_WIN32)
+#define BYN_FIBER_WINDOWS
+#elif (defined(__x86_64__) || defined(__aarch64__)) && !defined(__FILC__)
+/* Fil-C rejects inline assembly and has no ucontext: under it the runtime falls to the stub below, so the Fil-C gate
+   (scripts/hardening/filc.sh) builds every case and lists the fiber cases as unchecked until a Fil-C backend exists. */
+#define BYN_FIBER_ASM
+#include <sys/mman.h>
+#include <sys/resource.h>
+#ifndef MAP_ANON
+#define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
+#endif
+#endif
+
+/* The 027 T24 per-fiber items, kept in a fiber (or the thread) while it is switched out. The panic text is copied
+ * only while a panic is in flight, as nothing reads it otherwise. */
+typedef struct byn_fiber_saved {
+    bool panicking;
+    char panic_text[sizeof byn_panic_text];
+    byn_panic_info panic_now;
+    const char* panic_file;
+    int panic_line;
+    byn_panic_handler* panic_handlers;
+    byn_alloc* context;
+} byn_fiber_saved;
+
+/* What the scheduler keeps in each fiber: its per-fiber items, its link in the ready queue, its wake time and
+ * sleep sequence number while it is in the timer heap, where it is parked (BYN_PARK_*), its pending cancel's target
+ * (NULL when none) and its innermost open scope, else the scope it was spawned into. */
+#define BYN_FIBER_SCHED_FIELDS \
+    byn_fiber_saved saved; \
+    byn_fiber* queued; \
+    byn_timer timer; \
+    int parked; \
+    byn_scope* cancel; \
+    byn_scope* scope; \
+    byn_shield* shield; \
+    byn_channel* chan; \
+    void* chan_wait; \
+    struct byn_sched_state* sched; /* the scheduler whose queue it is made ready on, NULL for the current one */ \
+    const char* site_name; /* the deadlock panic's fiber name and source location (spec 027 D7), NULL when unnamed */ \
+    const char* site_file; \
+    int site_line; \
+    const char* waits_on; /* the operation it is parked on, for that panic */ \
+    byn_fiber* live_prev; /* its scheduler's live list */ \
+    byn_fiber* live_next; \
+    uint64_t id; /* unique in the process, never 0; set by byn_sched_spawn (spec 027 P1) */ \
+    struct byn_worker* home; /* the worker it was placed on and never leaves (L065), NULL outside a worker set */ \
+    uint64_t park_seq; /* counts its parks, so a cross-worker wake applies only to the park it settled */ \
+    uint64_t wake_seq; /* atomic: the park a cross-worker wake settled (byn_sched_wake_at) */ \
+    int64_t wake_posted; /* atomic: a wake message for it is in its home's inbox, so no second one is posted */
+
+#if defined(BYN_FIBER_WINDOWS)
+
+struct byn_fiber {
+    void* handle;
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
+    byn_fiber* next; /* the next cached fiber */
+    BYN_FIBER_SCHED_FIELDS
+};
+
+/* A cached Windows fiber is the whole fiber, as one cannot be given a new entry: its entry loops, each pass running
+ * the fn it was given last. A fiber destroyed before it is done is deleted, never cached. */
+static _Thread_local byn_fiber* byn_fiber_cache;
+static _Thread_local int byn_fiber_cached;
+
+#elif defined(BYN_FIBER_ASM)
+
+/* A fiber lives at the top of its mapping: one guard page, then `size` bytes of stack with this struct at their top.
+ * mmap reserves the stack; its pages are committed as the fiber first touches them. */
+struct byn_fiber {
+    void* sp; /* the saved stack pointer, with the callee-saved registers pushed below the return address */
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    char* base;
+    size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
+    BYN_FIBER_SCHED_FIELDS
+};
+
+static _Thread_local char* byn_fiber_cache[BYN_FIBER_CACHE_MAX];
+static _Thread_local int byn_fiber_cached;
+
+/* byn_fiber_swap(&from->sp, to->sp) saves the callee-saved registers on the running stack, stores its stack pointer
+ * and resumes the stack `to`, which either byn_fiber_swap or byn_fiber_create left. A new fiber's frame returns into
+ * byn_fiber_entry, which calls its start function (x86-64 r13, AArch64 x20) with the fiber (r12, x19). */
+void byn_fiber_swap(void** save, void* to);
+void byn_fiber_entry(void);
+
+#ifdef __APPLE__
+#define BYN_ASM_FN(name) ".globl _" #name "\n.p2align 4\n_" #name ":\n"
+#else
+#define BYN_ASM_FN(name) ".globl " #name "\n.type " #name ", %function\n.p2align 4\n" #name ":\n"
+#endif
+
+#if defined(__x86_64__)
+/* SysV: rbx, rbp, r12-r15 and rsp, the MXCSR control bits and the x87 control word are callee-saved. */
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap) /* x86-64 */
+        "pushq %rbp\n"
+        "pushq %rbx\n"
+        "pushq %r12\n"
+        "pushq %r13\n"
+        "pushq %r14\n"
+        "pushq %r15\n"
+        "subq $8, %rsp\n"
+        "stmxcsr (%rsp)\n"
+        "fnstcw 4(%rsp)\n"
+        "movq %rsp, (%rdi)\n"
+        "movq %rsi, %rsp\n"
+        "ldmxcsr (%rsp)\n"
+        "fldcw 4(%rsp)\n"
+        "addq $8, %rsp\n"
+        "popq %r15\n"
+        "popq %r14\n"
+        "popq %r13\n"
+        "popq %r12\n"
+        "popq %rbx\n"
+        "popq %rbp\n"
+        "ret\n"
+        BYN_ASM_FN(byn_fiber_entry)
+        "movq %r12, %rdi\n"
+        "callq *%r13\n"
+        "ud2\n");
+#define BYN_FIBER_FRAME 80 /* the 64 bytes byn_fiber_swap pops, then 16 so the call in byn_fiber_entry is aligned */
+#else
+/* AAPCS64: x19-x28, fp (x29), lr (x30), sp and the low halves of v8-v15 (d8-d15) are callee-saved. */
+__asm__(".text\n" BYN_ASM_FN(byn_fiber_swap) /* AArch64 */
+        "sub sp, sp, #160\n"
+        "stp x19, x20, [sp, #0]\n"
+        "stp x21, x22, [sp, #16]\n"
+        "stp x23, x24, [sp, #32]\n"
+        "stp x25, x26, [sp, #48]\n"
+        "stp x27, x28, [sp, #64]\n"
+        "stp x29, x30, [sp, #80]\n"
+        "stp d8, d9, [sp, #96]\n"
+        "stp d10, d11, [sp, #112]\n"
+        "stp d12, d13, [sp, #128]\n"
+        "stp d14, d15, [sp, #144]\n"
+        "mov x9, sp\n"
+        "str x9, [x0]\n"
+        "mov sp, x1\n"
+        "ldp x19, x20, [sp, #0]\n"
+        "ldp x21, x22, [sp, #16]\n"
+        "ldp x23, x24, [sp, #32]\n"
+        "ldp x25, x26, [sp, #48]\n"
+        "ldp x27, x28, [sp, #64]\n"
+        "ldp x29, x30, [sp, #80]\n"
+        "ldp d8, d9, [sp, #96]\n"
+        "ldp d10, d11, [sp, #112]\n"
+        "ldp d12, d13, [sp, #128]\n"
+        "ldp d14, d15, [sp, #144]\n"
+        "add sp, sp, #160\n"
+        "ret\n"
+        BYN_ASM_FN(byn_fiber_entry)
+        "mov x0, x19\n"
+        "blr x20\n"
+        "brk #0\n");
+#define BYN_FIBER_FRAME 160
+#endif
+
+static size_t byn_fiber_page(void) {
+    static size_t page; /* every thread stores the same value, so a relaxed race is harmless (spec 027 P7) */
+    size_t got = __atomic_load_n(&page, __ATOMIC_RELAXED);
+    if (!got) {
+        long n = sysconf(_SC_PAGESIZE);
+        got = n > 0 ? (size_t)n : 4096;
+        __atomic_store_n(&page, got, __ATOMIC_RELAXED);
+    }
+    return got;
+}
+
+#else
+
+struct byn_fiber {
+    byn_fiber* creator;
+    bool done;
+    BYN_FIBER_SCHED_FIELDS
+};
+
+#endif
+
+/* The thread itself, as the creator of the fibers it creates; byn_fiber_now is NULL while it runs. */
+static _Thread_local byn_fiber byn_fiber_thread;
+static _Thread_local byn_fiber* byn_fiber_now;
+
+static byn_fiber* byn_fiber_self(void) {
+    return byn_fiber_now ? byn_fiber_now : &byn_fiber_thread;
+}
+
+/* Saves the per-fiber items into `from` and restores them from `to`; every switch calls it just before it moves. */
+static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
+    byn_fiber_saved* s = &from->saved;
+    s->panicking = byn_panicking;
+    /* A message kept whole (byn_panic_raise_as `owned`) is not in byn_panic_text: its pointer is saved as it is. */
+    if (byn_panicking && byn_panic_now.message.ptr == (const uint8_t*)byn_panic_text)
+        memcpy(s->panic_text, byn_panic_text, (size_t)byn_panic_now.message.len);
+    s->panic_now = byn_panic_now;
+    s->panic_file = byn_panic_file;
+    s->panic_line = byn_panic_line;
+    s->panic_handlers = byn_panic_handlers;
+    s->context = byn_context;
+    s = &to->saved;
+    byn_panicking = s->panicking;
+    if (s->panicking && s->panic_now.message.ptr == (const uint8_t*)byn_panic_text)
+        memcpy(byn_panic_text, s->panic_text, (size_t)s->panic_now.message.len);
+    byn_panic_now = s->panic_now;
+    byn_panic_file = s->panic_file;
+    byn_panic_line = s->panic_line;
+    byn_panic_handlers = s->panic_handlers;
+    byn_context = s->context;
+}
+
+void byn_fiber_return(void) {
+    byn_fiber* f = byn_fiber_self();
+    if (!f->creator) byn_panic("fiber return outside a fiber", NULL, 0);
+    byn_fiber_switch(f->creator);
+}
+
+bool byn_fiber_done(const byn_fiber* f) {
+    return f->done;
+}
+
+int byn_fiber_cache_count(void) {
+#if defined(BYN_FIBER_WINDOWS) || defined(BYN_FIBER_ASM)
+    return byn_fiber_cached;
+#else
+    return 0;
+#endif
+}
+
+#if defined(BYN_FIBER_WINDOWS)
+
+static void WINAPI byn_fiber_main(void* p) {
+    byn_fiber* f = p;
+    for (;;) {
+        f->fn(f->arg);
+        f->done = true;
+        byn_fiber_return();
+    }
+}
+
+size_t byn_fiber_main_stack(void) {
+    IMAGE_DOS_HEADER* dos = (IMAGE_DOS_HEADER*)GetModuleHandleW(NULL);
+    IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)((char*)dos + dos->e_lfanew);
+    size_t reserve = (size_t)nt->OptionalHeader.SizeOfStackReserve;
+    return reserve > BYN_FIBER_MAIN_STACK ? reserve : BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+    if (!byn_fiber_thread.handle) {
+        byn_fiber_thread.handle = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiberEx(NULL, FIBER_FLAG_FLOAT_SWITCH);
+        if (!byn_fiber_thread.handle) byn_panic("cannot make the thread a fiber", NULL, 0);
+    }
+    byn_fiber* f = size == BYN_FIBER_STACK ? byn_fiber_cache : NULL;
+    if (f) {
+        byn_fiber_cache = f->next;
+        byn_fiber_cached--;
+    } else {
+        f = calloc(1, sizeof *f);
+        if (!f) byn_panic("out of memory", NULL, 0);
+        f->handle = CreateFiberEx(0, size, FIBER_FLAG_FLOAT_SWITCH, byn_fiber_main, f);
+        if (!f->handle) byn_panic("out of memory", NULL, 0);
+        f->size = size;
+    }
+    f->creator = byn_fiber_self();
+    f->fn = fn;
+    f->arg = arg;
+    f->done = false;
+    f->next = NULL;
+    f->saved = (byn_fiber_saved){.context = byn_context};
+    f->queued = NULL;
+    f->parked = 0;
+    f->cancel = NULL;
+    f->scope = NULL;
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_swap_state(from, to);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    SwitchToFiber(to->handle);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    if (f->done && f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) {
+        f->next = byn_fiber_cache;
+        byn_fiber_cache = f;
+        byn_fiber_cached++;
+        return;
+    }
+    DeleteFiber(f->handle);
+    free(f);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
+#elif defined(BYN_FIBER_ASM)
+
+static void byn_fiber_start(byn_fiber* f) {
+    f->fn(f->arg);
+    f->done = true;
+    byn_fiber_return();
+    abort(); /* a done fiber is never resumed */
+}
+
+size_t byn_fiber_main_stack(void) {
+    struct rlimit rl;
+    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur > BYN_FIBER_MAIN_STACK)
+        return ((size_t)rl.rlim_cur + byn_fiber_page() - 1) & ~(byn_fiber_page() - 1);
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+    size_t page = byn_fiber_page();
+    char* base;
+    if (size == BYN_FIBER_STACK && byn_fiber_cached > 0) base = byn_fiber_cache[--byn_fiber_cached];
+    else {
+        base = mmap(NULL, page + size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        if (base == MAP_FAILED) byn_panic("out of memory", NULL, 0);
+        if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
+    }
+    byn_fiber* f = (byn_fiber*)(base + page + size - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
+    *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .size = size, .saved.context = byn_context};
+    uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
+    memset(sp, 0, BYN_FIBER_FRAME);
+#if defined(__x86_64__)
+    sp[0] = 0x1F80 | (uint64_t)0x037F << 32; /* the default MXCSR, then the default x87 control word */
+    sp[3] = (uint64_t)(uintptr_t)byn_fiber_start; /* r13 */
+    sp[4] = (uint64_t)(uintptr_t)f; /* r12 */
+    sp[7] = (uint64_t)(uintptr_t)byn_fiber_entry; /* the return address */
+#else
+    sp[0] = (uint64_t)(uintptr_t)f; /* x19 */
+    sp[1] = (uint64_t)(uintptr_t)byn_fiber_start; /* x20 */
+    sp[11] = (uint64_t)(uintptr_t)byn_fiber_entry; /* x30 */
+#endif
+    f->sp = sp;
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_swap_state(from, to);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    byn_fiber_swap(&from->sp, to->sp);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    if (f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
+    else munmap(f->base, byn_fiber_page() + f->size);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    return f->base;
+}
+
+#else
+
+size_t byn_fiber_main_stack(void) {
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+    (void)fn;
+    (void)arg;
+    (void)size;
+    byn_panic("fibers are not supported on this target", NULL, 0);
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    (void)to;
+    byn_panic("fibers are not supported on this target", NULL, 0);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    (void)f;
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
+#endif
+
+byn_fiber* byn_fiber_create(byn_fiber_fn* fn, void* arg) {
+    return byn_fiber_create_sized(fn, arg, BYN_FIBER_STACK);
+}
+
+/* ── Scheduler ───────────────────────────────────────────────────────────── */
+
+/* One scheduler's state. A thread has its outermost one; `provide io: X { … }` (spec 027 R12b, T95) swaps in a new one
+ * for its block and the outer one back after it, so the outer scheduler's fibers, timers and clock wait meanwhile. */
+typedef struct byn_sched_state {
+    /* The fiber running the scheduler loop, NULL when none runs; each scheduled fiber is switched to from it and back. */
+    byn_fiber* home;
+    byn_fiber* head;
+    byn_fiber* tail;
+    /* A binary min-heap by (wake, seq) of sleeping fibers and armed scope deadlines. */
+    byn_timer** timers;
+    int64_t ntimers;
+    int64_t cap;
+    uint64_t seq;
+    /* The clock hook (byn_sched_set_clock). */
+    int64_t (*now)(void);
+    void (*wait)(int64_t until);
+    /* BYN_IO_EVENTED, BYN_IO_BLOCKING or BYN_IO_SIMULATED. */
+    int kind;
+    /* Io.Simulated's virtual clock, in nanoseconds from 0 when the scheduler starts. */
+    int64_t virtual_now;
+    /* Every fiber of this scheduler that has not ended, oldest first, for the deadlock panic. */
+    byn_fiber* live_first;
+    byn_fiber* live_last;
+    /* A `provide io:` block's scheduler: the scheduler current before it, else NULL. */
+    struct byn_sched_state* outer;
+    /* The block's entering fiber, parked at the block's exit until every other fiber of the block has ended. */
+    byn_fiber* exit_waiter;
+} byn_sched_state;
+
+static _Thread_local byn_sched_state byn_sched_outermost;
+static _Thread_local byn_sched_state* byn_sched_current;
+
+static byn_sched_state* byn_sched_state_now(void) {
+    return byn_sched_current ? byn_sched_current : &byn_sched_outermost;
+}
+
+#define byn_sched_home (byn_sched_state_now()->home)
+#define byn_sched_head (byn_sched_state_now()->head)
+#define byn_sched_tail (byn_sched_state_now()->tail)
+#define byn_sched_timers (byn_sched_state_now()->timers)
+#define byn_sched_ntimers (byn_sched_state_now()->ntimers)
+#define byn_sched_cap (byn_sched_state_now()->cap)
+#define byn_sched_seq (byn_sched_state_now()->seq)
+
+/* Where a fiber is parked, so a cancel can wake it. */
+#define BYN_PARK_NONE 0
+#define BYN_PARK_TIMER 1
+#define BYN_PARK_FD 2
+#define BYN_PARK_CHILD 3
+#define BYN_PARK_SCOPE 4
+#define BYN_PARK_CHANNEL 5
+/* A shielded child wait with a time bound (a dropped child's kill-wait, T111): on the timer heap and the live list at
+ * once; a cancel leaves it parked. */
+#define BYN_PARK_SHIELD 6
+/* Waiting its turn to read stdin (T104). */
+#define BYN_PARK_STDIN 7
+
+/* Where a fiber waits on another fiber: the operation the deadlock panic names (spec 027 D7). */
+#define BYN_PARK_INLINE 8 /* Io.Blocking: a parent waiting for the child its `spawn` runs inline */
+#define BYN_PARK_PROVIDE 9 /* the end of a `provide io:` block, waiting for the block's other fibers (T95) */
+#define BYN_PARK_POST 10 /* byn_sched_await_post: a wake message from another worker (spec 027 P1) */
+
+static int64_t byn_sched_now(void) {
+    byn_sched_state* st = byn_sched_state_now();
+    return st->now ? st->now() : byn_io_monotonic_nanos();
+}
+
+static void byn_loop_poll(int timeout_ms);
+static bool byn_loop_busy(void);
+static void byn_scope_expire(byn_scope* s);
+static void byn_shield_expire(byn_shield* sh);
+static bool byn_shield_hold(byn_fiber* f, byn_scope* target);
+static void byn_channel_unpark(byn_fiber* f);
+static void byn_loop_unpark(byn_fiber* f);
+static void byn_stdin_unpark(byn_fiber* f);
+static void byn_stdin_release(void);
+
+/* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. It is the
+ * event loop's wait (poll on POSIX, T27; the completion port on Windows, T28), which also returns when a parked
+ * descriptor or child is ready. */
+static void byn_sched_os_wait(int64_t until) {
+    int timeout = -1;
+    if (until != INT64_MAX) {
+        int64_t d = until - byn_sched_now();
+        int64_t ms = d <= 0 ? 0 : d / 1000000 + (d % 1000000 != 0); /* rounded up, so the wait never ends early */
+        timeout = ms > INT_MAX ? INT_MAX : (int)ms;
+    }
+    byn_loop_poll(timeout);
+}
+
+static void byn_sched_wait(int64_t until) {
+    byn_sched_state* st = byn_sched_state_now();
+    if (st->wait) st->wait(until);
+    else byn_sched_os_wait(until);
+}
+
+void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
+    byn_sched_state* st = byn_sched_state_now();
+    st->now = now;
+    st->wait = wait;
+}
+
+/* ── Workers: records and residents (spec 027 P1) ────────────────────────── */
+
+/* An inbox message. WAKE: a structure settled the park numbered `seq` of fiber `id` (byn_sched_wake_at). POST:
+ * byn_sched_post. SPAWN: create fiber `id` running fn(arg). STOP: the worker ends once nothing is left to run. */
+#define BYN_MSG_WAKE 1
+#define BYN_MSG_POST 2
+#define BYN_MSG_SPAWN 3
+#define BYN_MSG_STOP 4
+#define BYN_MSG_CANCEL_CELL 5 /* p: a shared handle of a cancel cell; cancel this worker's scopes on it (P4) */
+#define BYN_MSG_CANCEL_CHILD 6 /* p: the target scope; cancel fiber `id` with it (P4) */
+typedef struct byn_msg {
+    int kind;
+    uint64_t id;
+    byn_fiber_fn* fn;
+    void* arg;
+    void* p;
+    struct byn_msg* next;
+} byn_msg;
+
+struct byn_worker_set;
+
+struct byn_worker {
+    int64_t index; /* its place in its pool: 0 is the thread that started the set */
+    bool compute;
+    bool own; /* a thread this runtime started (worker 0 is the thread that started a set) */
+    struct byn_worker_set* set; /* the set that started it (for worker 0: the first one started on its thread) */
+    byn_lock lock; /* the inbox and the start */
+    byn_msg* head; /* the inbox, oldest first, under lock */
+    byn_msg* tail;
+    int64_t pending; /* atomic: the inbox may hold messages */
+    int64_t stop; /* atomic: the stop message was posted */
+    int64_t started; /* atomic: its thread runs (worker 0: always) */
+    int64_t resident; /* atomic: fibers placed here and not yet ended */
+    int64_t delivered; /* atomic, for tests */
+    int64_t dropped;
+#ifndef _WIN32
+    pthread_t thread;
+    int wake[2]; /* its wake pipe; worker 0's is its thread's byn_loop_wake */
+#endif
+    /* Owner thread only: its resident fibers by id, open addressing with linear probing (NULL empty). */
+    byn_fiber** table;
+    int64_t tcap;
+    int64_t tcount;
+};
+
+/* This thread's worker (NULL outside any set) and its innermost set. */
+static _Thread_local byn_worker* byn_worker_now;
+static _Thread_local struct byn_worker_set* byn_worker_set_now;
+static uint64_t byn_fiber_next_id;
+static int64_t byn_worker_alive;
+void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached_before, int cached_after);
+
+static int64_t byn_worker_slot(const byn_worker* w, uint64_t id) {
+    return (int64_t)((id * UINT64_C(0x9E3779B97F4A7C15)) >> 17) & (w->tcap - 1);
+}
+
+static byn_fiber* byn_worker_find(const byn_worker* w, uint64_t id) {
+    if (w->tcap == 0) return NULL;
+    for (int64_t i = byn_worker_slot(w, id);; i = (i + 1) & (w->tcap - 1)) {
+        byn_fiber* f = w->table[i];
+        if (!f) return NULL;
+        if (f->id == id) return f;
+    }
+}
+
+static void byn_worker_table_put(byn_worker* w, byn_fiber* f) {
+    if ((w->tcount + 1) * 2 > w->tcap) {
+        int64_t cap = w->tcap ? w->tcap * 2 : 64;
+        byn_fiber** old = w->table;
+        int64_t oldcap = w->tcap;
+        w->table = calloc((size_t)cap, sizeof *w->table);
+        if (!w->table) byn_panic("out of memory", NULL, 0);
+        w->tcap = cap;
+        for (int64_t i = 0; i < oldcap; i++)
+            if (old[i]) {
+                int64_t j = byn_worker_slot(w, old[i]->id);
+                while (w->table[j]) j = (j + 1) & (cap - 1);
+                w->table[j] = old[i];
+            }
+        free(old);
+    }
+    int64_t i = byn_worker_slot(w, f->id);
+    while (w->table[i]) i = (i + 1) & (w->tcap - 1);
+    w->table[i] = f;
+    w->tcount++;
+}
+
+/* Removes f, shifting later entries of its probe run back so no tombstone is left. */
+static void byn_worker_table_drop(byn_worker* w, const byn_fiber* f) {
+    if (w->tcap == 0) return;
+    int64_t i = byn_worker_slot(w, f->id), mask = w->tcap - 1;
+    while (w->table[i] && w->table[i] != f) i = (i + 1) & mask;
+    if (!w->table[i]) return;
+    w->table[i] = NULL;
+    w->tcount--;
+    for (int64_t j = (i + 1) & mask; w->table[j]; j = (j + 1) & mask) {
+        int64_t home = byn_worker_slot(w, w->table[j]->id);
+        /* the entry at j may move to the hole at i when its home is not cyclically within (i, j] */
+        bool stays = i <= j ? (home > i && home <= j) : (home > i || home <= j);
+        if (stays) continue;
+        w->table[i] = w->table[j];
+        w->table[j] = NULL;
+        i = j;
+    }
+}
+
+/* A fiber made by byn_sched_spawn on this thread: its id unless the placing worker gave one, its home and its entry in
+ * the home's resident table. A remote placement counted it already (byn_worker_spawn). */
+static void byn_worker_adopt(byn_fiber* f, uint64_t id, bool counted) {
+    f->id = id ? id : (uint64_t)byn_atomic_add((int64_t*)&byn_fiber_next_id, 1);
+    f->home = byn_worker_now;
+    f->park_seq = 0;
+    f->wake_seq = 0;
+    f->wake_posted = 0;
+    if (!f->home) return;
+    if (!counted) byn_atomic_add(&f->home->resident, 1);
+    byn_worker_table_put(f->home, f);
+}
+
+/* A fiber of this thread ended: it leaves its home's table and count, so a later message for its id is dropped. */
+static void byn_worker_forget(byn_fiber* f) {
+    if (!f->home) return;
+    byn_worker_table_drop(f->home, f);
+    byn_atomic_add(&f->home->resident, -1);
+    f->home = NULL;
+}
+
+/* Makes f ready on its own scheduler's queue: an outer scheduler's fiber woken while a `provide io:` block runs waits
+ * in the outer queue until the block ends. */
+static void byn_sched_push(byn_fiber* f) {
+#ifdef BYN_DEBUG
+    if (f->home && f->home != byn_worker_now) byn_panic("a fiber was made ready off its home worker (L065)", NULL, 0);
+#endif
+    byn_sched_state* st = f->sched ? f->sched : byn_sched_state_now();
+    f->parked = BYN_PARK_NONE;
+    f->queued = NULL;
+    if (st->tail) st->tail->queued = f;
+    else st->head = f;
+    st->tail = f;
+}
+
+/* The interleaving fuzz's schedule seed (spec 027, tools/fuzz/region-gen-check.sh): BAYAN_SCHED_SEED, read when the
+ * outermost scheduler starts (byn_sched_run_io). Set, byn_sched_pop takes a ready fiber picked by splitmix64 from it
+ * instead of the queue head, so one seed replays one order; unset or empty, the queue stays FIFO. */
+static _Thread_local bool byn_sched_seeded;
+static _Thread_local uint64_t byn_sched_rng;
+
+static uint64_t byn_sched_rng_next(void) {
+    uint64_t z = (byn_sched_rng += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+static void byn_sched_seed_read(void) {
+    const char* v = getenv("BAYAN_SCHED_SEED");
+    byn_sched_seeded = false;
+    if (!v || !*v) return;
+    uint64_t n = 0;
+    for (const char* c = v; *c; c++) {
+        if (*c < '0' || *c > '9') return; /* not a decimal u64: FIFO */
+        n = n * 10 + (uint64_t)(*c - '0');
+    }
+    byn_sched_rng = n;
+    byn_sched_seeded = true;
+}
+
+static byn_fiber* byn_sched_pop(void) {
+    byn_fiber* f = byn_sched_head;
+    if (f && byn_sched_seeded && f->queued) {
+        int64_t n = 0;
+        for (byn_fiber* g = f; g; g = g->queued) n++;
+        int64_t k = (int64_t)(byn_sched_rng_next() % (uint64_t)n);
+        if (k > 0) {
+            byn_fiber* prev = f;
+            while (--k > 0) prev = prev->queued;
+            f = prev->queued;
+            prev->queued = f->queued;
+            if (byn_sched_tail == f) byn_sched_tail = prev;
+            f->queued = NULL;
+            return f;
+        }
+    }
+    if (f) {
+        byn_sched_head = f->queued;
+        if (!byn_sched_head) byn_sched_tail = NULL;
+    }
+    return f;
+}
+
+static bool byn_sched_before(const byn_timer* a, const byn_timer* b) {
+    return a->wake < b->wake || (a->wake == b->wake && a->seq < b->seq);
+}
+
+static void byn_sched_heap_swap(int64_t i, int64_t j) {
+    byn_timer* t = byn_sched_timers[i];
+    byn_sched_timers[i] = byn_sched_timers[j];
+    byn_sched_timers[j] = t;
+    byn_sched_timers[i]->index = i;
+    byn_sched_timers[j]->index = j;
+}
+
+static void byn_sched_heap_up(int64_t i) {
+    while (i > 0 && byn_sched_before(byn_sched_timers[i], byn_sched_timers[(i - 1) / 2])) {
+        byn_sched_heap_swap(i, (i - 1) / 2);
+        i = (i - 1) / 2;
+    }
+}
+
+static void byn_sched_heap_down(int64_t i) {
+    for (;;) {
+        int64_t l = 2 * i + 1, r = l + 1, m = i;
+        if (l < byn_sched_ntimers && byn_sched_before(byn_sched_timers[l], byn_sched_timers[m])) m = l;
+        if (r < byn_sched_ntimers && byn_sched_before(byn_sched_timers[r], byn_sched_timers[m])) m = r;
+        if (m == i) break;
+        byn_sched_heap_swap(i, m);
+        i = m;
+    }
+}
+
+static void byn_sched_heap_push(byn_timer* f) {
+    if (byn_sched_ntimers == byn_sched_cap) {
+        int64_t cap = byn_sched_cap ? byn_sched_cap * 2 : 16;
+        byn_timer** t = realloc(byn_sched_timers, (size_t)cap * sizeof *t);
+        if (!t) byn_panic("out of memory", NULL, 0);
+        byn_sched_timers = t;
+        byn_sched_cap = cap;
+    }
+    f->index = byn_sched_ntimers;
+    f->heap = byn_sched_state_now();
+    byn_sched_timers[byn_sched_ntimers++] = f;
+    byn_sched_heap_up(byn_sched_ntimers - 1);
+}
+
+/* Takes the entry at i out of the heap. */
+static byn_timer* byn_sched_heap_take(int64_t i) {
+    byn_timer* f = byn_sched_timers[i];
+    byn_sched_timers[i] = byn_sched_timers[--byn_sched_ntimers];
+    f->index = -1;
+    if (i < byn_sched_ntimers) {
+        byn_sched_timers[i]->index = i;
+        byn_sched_heap_up(i);
+        byn_sched_heap_down(i);
+    }
+    return f;
+}
+
+static byn_timer* byn_sched_heap_pop(void) {
+    return byn_sched_heap_take(0);
+}
+
+/* Takes t off the heap it is on, if any: its own scheduler's, which during a `provide io:` block is not the current
+ * one for an outer fiber's sleep or kill-wait, or an outer scope's deadline. */
+static void byn_sched_timer_take(byn_timer* t) {
+    if (t->index < 0) return;
+    byn_sched_state* cur = byn_sched_current;
+    if (t->heap) byn_sched_current = t->heap;
+    byn_sched_heap_take(t->index);
+    byn_sched_current = cur;
+}
+
+/* Makes a fiber parked on a child ready; a shielded kill-wait also leaves the timer heap. */
+static void byn_sched_wake_child_waiter(byn_fiber* f) {
+    if (f->parked == BYN_PARK_SHIELD) byn_sched_timer_take(&f->timer);
+    byn_sched_push(f);
+}
+
+/* Whether the running code is a fiber byn_sched_run switched to, whose waits park; elsewhere they block the thread. */
+static bool byn_sched_in_fiber(void) {
+    return byn_sched_home && byn_fiber_self() != byn_sched_home;
+}
+
+static void byn_sched_check(const char* what) {
+    if (!byn_sched_home || byn_fiber_self() == byn_sched_home) byn_panic(what, NULL, 0);
+}
+
+/* Puts f at the end of the current scheduler's live list. */
+static void byn_sched_live_link(byn_fiber* f) {
+    byn_sched_state* st = byn_sched_state_now();
+    f->live_next = NULL;
+    f->live_prev = st->live_last;
+    if (st->live_last) st->live_last->live_next = f;
+    else st->live_first = f;
+    st->live_last = f;
+}
+
+static void byn_sched_live_unlink(byn_fiber* f) {
+    byn_sched_state* st = f->sched ? f->sched : byn_sched_state_now();
+    if (f->live_prev) f->live_prev->live_next = f->live_next;
+    else if (st->live_first == f) st->live_first = f->live_next;
+    if (f->live_next) f->live_next->live_prev = f->live_prev;
+    else if (st->live_last == f) st->live_last = f->live_prev;
+    f->live_prev = f->live_next = NULL;
+}
+
+static byn_fiber* byn_sched_spawn_id(byn_fiber_fn* fn, void* arg, size_t size, uint64_t id) {
+    byn_fiber* f = byn_fiber_create_sized(fn, arg, size);
+    byn_worker_adopt(f, id, id != 0);
+    f->sched = byn_sched_state_now();
+    f->site_name = f->site_file = NULL;
+    f->site_line = 0;
+    f->waits_on = NULL;
+    byn_sched_live_link(f);
+    byn_sched_push(f);
+    return f;
+}
+
+byn_fiber* byn_sched_spawn(byn_fiber_fn* fn, void* arg) {
+    return byn_sched_spawn_id(fn, arg, BYN_FIBER_STACK, 0);
+}
+
+byn_fiber* byn_sched_spawn_main(byn_fiber_fn* fn, void* arg) {
+    return byn_sched_spawn_id(fn, arg, byn_fiber_main_stack(), 0);
+}
+
+uint64_t byn_fiber_id(const byn_fiber* f) {
+    return f->id;
+}
+
+void byn_sched_site(byn_fiber* f, const char* name, const char* file, int line) {
+    f->site_name = name;
+    f->site_file = file;
+    f->site_line = line;
+}
+
+/* Appends `fiber `name` (file:line)` for f to text at *len, never past cap. */
+static void byn_sched_fiber_label(char* text, size_t cap, size_t* len, const byn_fiber* f) {
+    if (*len >= cap) return;
+    const char* name = f->site_name ? f->site_name : "?";
+    int n = f->site_file ? snprintf(text + *len, cap - *len, "fiber `%s` (%s:%d)", name, f->site_file, f->site_line)
+                         : snprintf(text + *len, cap - *len, "fiber `%s`", name);
+    if (n > 0) *len += (size_t)n < cap - *len ? (size_t)n : cap - *len - 1;
+}
+
+/* The deadlock panic (spec 027 D7, §13.1): f waits on its operation and no running fiber can complete it. Below that
+ * line, every other parked fiber of the scheduler and where it waits, oldest first, at most 16 (decision 7A). The
+ * text is sized to the panic buffer: a line that would not fit, and every one after it, counts toward the `more` line,
+ * for which room is kept. */
+static BYN_NORETURN void byn_sched_deadlock(const byn_fiber* f) {
+    char text[sizeof byn_panic_text];
+    enum { more_room = 48 };
+    size_t len = 0;
+    byn_sched_fiber_label(text, sizeof text - more_room, &len, f);
+    int n = snprintf(text + len, sizeof text - more_room - len, " waits on `%s`, which no running fiber can complete",
+                     f->waits_on ? f->waits_on : "?");
+    if (n > 0) len += (size_t)n < sizeof text - more_room - len ? (size_t)n : sizeof text - more_room - len - 1;
+    int shown = 0, more = 0;
+    for (const byn_fiber* p = byn_sched_state_now()->live_first; p; p = p->live_next) {
+        if (p == f || p->parked == BYN_PARK_NONE) continue;
+        char line[sizeof byn_panic_text];
+        size_t ll = 0;
+        n = snprintf(line, sizeof line, "\n  also parked: ");
+        if (n > 0) ll = (size_t)n;
+        byn_sched_fiber_label(line, sizeof line, &ll, p);
+        n = snprintf(line + ll, sizeof line - ll, " on `%s`", p->waits_on ? p->waits_on : "?");
+        if (n > 0) ll += (size_t)n < sizeof line - ll ? (size_t)n : sizeof line - ll - 1;
+        if (more > 0 || shown == 16 || len + ll + more_room >= sizeof text) {
+            more++;
+            continue;
+        }
+        memcpy(text + len, line, ll);
+        len += ll;
+        text[len] = '\0';
+        shown++;
+    }
+    if (more > 0) snprintf(text + len, sizeof text - len, "\n  and %d more parked", more);
+    byn_panic(text, NULL, 0);
+}
+
+/* Parks the running fiber at `where` and runs the scheduler until something wakes it; then its cancel status.
+ * `op` names the operation for the deadlock panic. Under Io.Blocking every other fiber of the scheduler is either
+ * done or an ancestor waiting for this one's inline `spawn` to end, so a wait on another fiber (a channel, `join`, the
+ * `limit:` cap, a scope's end, another stdin reader) panics at once (R12). */
+static uint32_t byn_sched_park_on(int where, const char* op) {
+    byn_fiber* f = byn_fiber_self();
+    f->waits_on = op;
+    if (byn_sched_state_now()->kind == BYN_IO_BLOCKING
+        && (where == BYN_PARK_SCOPE || where == BYN_PARK_CHANNEL || where == BYN_PARK_STDIN))
+        byn_sched_deadlock(f);
+    f->park_seq++;
+    f->parked = where;
+    byn_fiber_switch(byn_sched_home);
+    f->waits_on = NULL;
+    return f->cancel ? BYN_STATUS_CANCELED : 0;
+}
+
+static uint32_t byn_sched_park(int where) {
+    return byn_sched_park_on(where, NULL);
+}
+
+uint32_t byn_sched_yield(void) {
+    byn_sched_check("yield outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (byn_sched_state_now()->kind == BYN_IO_BLOCKING) return 0; /* nothing else runs: Fiber.yieldNow does nothing */
+    byn_sched_push(byn_fiber_self());
+    return byn_sched_park(BYN_PARK_NONE);
+}
+
+uint32_t byn_sched_sleep(int64_t nanos) {
+    byn_sched_check("sleep outside a scheduled fiber");
+    byn_fiber* f = byn_fiber_self();
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    int64_t now = byn_sched_now();
+    if (nanos < 0) nanos = 0;
+    f->timer = (byn_timer){.wake = nanos > INT64_MAX - now ? INT64_MAX : now + nanos, .seq = byn_sched_seq++, .fiber = f};
+    byn_sched_heap_push(&f->timer);
+    return byn_sched_park_on(BYN_PARK_TIMER, "Fiber.sleep");
+}
+
+/* ── Event loop (POSIX poll, spec 027 T27) ───────────────────────────────── */
+
+#ifndef _WIN32
+
+/* A fiber parked on a descriptor, and where its result goes. */
+typedef struct byn_loop_wait {
+    byn_fiber* f;
+    int* result;
+} byn_loop_wait;
+
+/* A child on the live list: a registered pid, its raw status once reaped, and the fiber parked on it if any. */
+typedef struct byn_loop_child {
+    int pid;
+    bool exited;
+    bool orphan; /* given up by its owner (byn_sched_child_forget): the sweep that reaps it also drops it */
+    int status;
+    byn_fiber* f;
+} byn_loop_child;
+
+/* byn_loop_pfds[0] is the wake pipe's read end (-1, which poll skips, until it exists); byn_loop_pfds[i + 1] is the
+ * descriptor byn_loop_waits[i] is parked on. */
+static _Thread_local struct pollfd* byn_loop_pfds;
+static _Thread_local byn_loop_wait* byn_loop_waits;
+static _Thread_local int64_t byn_loop_nfds;
+static _Thread_local int64_t byn_loop_fdcap;
+static _Thread_local byn_loop_child* byn_loop_children;
+static _Thread_local int64_t byn_loop_nchildren;
+static _Thread_local int64_t byn_loop_childcap;
+static _Thread_local int64_t byn_loop_child_waiters;
+/* Each thread's wake pipe (spec 027 P3): a worker's loop polls its own, and another thread wakes it by writing one
+ * byte. Opened on the thread's first need, or handed over from a stopped worker's (byn_wake_pool): a wake pipe is never
+ * closed, so the SIGCHLD handler, which writes every one ever opened, never writes to a reused descriptor. */
+static _Thread_local int byn_loop_wake[2] = {-1, -1};
+static bool byn_loop_sigchld;
+
+/* Every wake pipe's write end, in chunks that are never freed; a slot is written once (release) before the handler can
+ * read it, and a reader sees -1 or the whole descriptor. Bounded by the most worker threads alive at once plus one per
+ * thread that waited on its own (memory-leaks rule 6). */
+#define BYN_WAKE_CHUNK 64
+typedef struct byn_wake_chunk {
+    int fds[BYN_WAKE_CHUNK];
+    int used;
+    struct byn_wake_chunk* next;
+} byn_wake_chunk;
+static byn_wake_chunk byn_wake_first = {.used = 0};
+static pthread_mutex_t byn_wake_lock = PTHREAD_MUTEX_INITIALIZER;
+/* Pipes of stopped workers, for the next worker to start: read end, write end, next free entry. */
+typedef struct byn_wake_free {
+    int fds[2];
+    struct byn_wake_free* next;
+} byn_wake_free;
+static byn_wake_free* byn_wake_pool;
+
+/* Only async-signal-safe calls: one byte to every wake pipe, so whichever worker reaps a child is woken (P7). EAGAIN
+ * means a pipe is full, so a wake is pending there. */
+static void byn_loop_on_sigchld(int sig) {
+    (void)sig;
+    int e = errno;
+    char b = 0;
+    for (byn_wake_chunk* c = &byn_wake_first; c; c = __atomic_load_n(&c->next, __ATOMIC_ACQUIRE)) {
+        int n = __atomic_load_n(&c->used, __ATOMIC_ACQUIRE);
+        for (int i = 0; i < n; i++) {
+            ssize_t put = write(c->fds[i], &b, 1);
+            (void)put;
+        }
+    }
+    errno = e;
+}
+
+/* A wake pipe for the calling thread: a pooled one, else a new one, registered for the handler. */
+static void byn_wake_take(int fds[2]) {
+    pthread_mutex_lock(&byn_wake_lock);
+    byn_wake_free* f = byn_wake_pool;
+    if (f) {
+        byn_wake_pool = f->next;
+        pthread_mutex_unlock(&byn_wake_lock);
+        fds[0] = f->fds[0];
+        fds[1] = f->fds[1];
+        free(f);
+        char buf[64];
+        while (read(fds[0], buf, sizeof buf) > 0) {} /* bytes the handler wrote while it was idle */
+        return;
+    }
+    int p[2];
+    if (pipe(p) != 0) {
+        pthread_mutex_unlock(&byn_wake_lock);
+        byn_panic("cannot create the wake pipe", NULL, 0);
+    }
+    for (int i = 0; i < 2; i++) {
+        fcntl(p[i], F_SETFD, FD_CLOEXEC);
+        fcntl(p[i], F_SETFL, fcntl(p[i], F_GETFL) | O_NONBLOCK);
+    }
+    byn_wake_chunk* c = &byn_wake_first;
+    while (c->used == BYN_WAKE_CHUNK) {
+        if (!c->next) {
+            byn_wake_chunk* n = calloc(1, sizeof *n);
+            if (!n) {
+                pthread_mutex_unlock(&byn_wake_lock);
+                byn_panic("out of memory", NULL, 0);
+            }
+            __atomic_store_n(&c->next, n, __ATOMIC_RELEASE);
+        }
+        c = c->next;
+    }
+    c->fds[c->used] = p[1];
+    __atomic_store_n(&c->used, c->used + 1, __ATOMIC_RELEASE);
+    pthread_mutex_unlock(&byn_wake_lock);
+    fds[0] = p[0];
+    fds[1] = p[1];
+}
+
+/* Hands a stopped worker's pipe to the pool; it stays open and registered. */
+static void byn_wake_give(const int fds[2]) {
+    byn_wake_free* f = malloc(sizeof *f);
+    if (!f) byn_panic("out of memory", NULL, 0);
+    f->fds[0] = fds[0];
+    f->fds[1] = fds[1];
+    pthread_mutex_lock(&byn_wake_lock);
+    f->next = byn_wake_pool;
+    byn_wake_pool = f;
+    pthread_mutex_unlock(&byn_wake_lock);
+}
+
+static void byn_loop_wake_open(void) {
+    if (byn_loop_wake[0] >= 0) return;
+    byn_wake_take(byn_loop_wake);
+}
+
+static bool byn_loop_busy(void) {
+    return byn_loop_nfds > 0 || byn_loop_child_waiters > 0;
+}
+
+static void byn_child_mark_reaped(int pid);
+
+static const int byn_child_fatal_signals[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
+
+static void byn_child_fatal_mask(sigset_t* set) {
+    sigemptyset(set);
+    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++)
+        sigaddset(set, byn_child_fatal_signals[i]);
+}
+
+/* pthread_sigmask, not sigprocmask: on macOS sigprocmask sets every thread's mask, so a worker restoring its own
+ * (all blocked) would block every signal on worker 0 too. */
+static void byn_child_fatal_block(sigset_t* old) {
+    sigset_t set;
+    byn_child_fatal_mask(&set);
+    pthread_sigmask(SIG_BLOCK, &set, old);
+}
+
+static void byn_child_fatal_restore(const sigset_t* old) {
+    pthread_sigmask(SIG_SETMASK, old, NULL);
+}
+
+/* waitpid(pid, WNOHANG) for each pid on the live list that has not exited, never for any other pid. */
+static void byn_loop_reap(void) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++) {
+        byn_loop_child* c = &byn_loop_children[i];
+        if (c->exited) continue;
+        int status;
+        pid_t r;
+        sigset_t old;
+        byn_child_fatal_block(&old);
+        while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+        if (r == 0) {
+            byn_child_fatal_restore(&old);
+            continue;
+        }
+        c->exited = true;
+        c->status = r < 0 ? -1 : status; /* -1: the pid is no longer this process's child */
+        byn_child_mark_reaped(c->pid);
+        byn_child_fatal_restore(&old);
+        if (c->orphan) {
+            byn_loop_children[i--] = byn_loop_children[--byn_loop_nchildren];
+            continue;
+        }
+        if (c->f) {
+            byn_fiber* f = c->f;
+            c->f = NULL;
+            byn_loop_child_waiters--;
+            byn_sched_wake_child_waiter(f);
+        }
+    }
+}
+
+/* One poll over the wake pipe and the parked descriptors; wakes each ready descriptor's fiber, drains the wake pipe
+ * and reaps the live children. The fds are only polled: no flag of theirs is changed. */
+static void byn_loop_poll(int timeout_ms) {
+    if (byn_loop_pfds) {
+        byn_loop_pfds[0] = (struct pollfd){.fd = byn_loop_wake[0], .events = POLLIN};
+        if (poll(byn_loop_pfds, (nfds_t)(byn_loop_nfds + 1), timeout_ms) > 0) {
+            if (byn_loop_pfds[0].revents & POLLIN) {
+                char buf[64];
+                while (read(byn_loop_wake[0], buf, sizeof buf) > 0) {}
+            }
+            /* A fiber may wait on several descriptors (byn_loop_wait_fds): the first ready one wakes it, each ready one
+             * stores its bits, and then every entry of a woken fiber leaves the list. */
+            for (int64_t i = 0; i < byn_loop_nfds; i++) {
+                short ev = byn_loop_pfds[i + 1].revents;
+                if (!ev) continue;
+                *byn_loop_waits[i].result = (ev & POLLIN ? BYN_WAIT_READ : 0) | (ev & POLLOUT ? BYN_WAIT_WRITE : 0) |
+                    (ev & POLLHUP ? BYN_WAIT_HUP : 0) | (ev & (POLLERR | POLLNVAL) ? BYN_WAIT_ERR : 0);
+                if (byn_loop_waits[i].f->parked == BYN_PARK_FD) byn_sched_push(byn_loop_waits[i].f);
+            }
+            int64_t kept = 0;
+            for (int64_t i = 0; i < byn_loop_nfds; i++) {
+                if (byn_loop_waits[i].f->parked != BYN_PARK_FD) continue;
+                byn_loop_pfds[kept + 1] = byn_loop_pfds[i + 1];
+                byn_loop_waits[kept++] = byn_loop_waits[i];
+            }
+            byn_loop_nfds = kept;
+        }
+    } else if (timeout_ms != 0) {
+        poll(NULL, 0, timeout_ms); /* only a timer: the scheduler never waits with nothing to wait for */
+    }
+    if (byn_loop_nchildren > 0) byn_loop_reap();
+}
+
+/* Room for n more parked descriptors; the first call also makes the slot of the wake pipe. */
+static void byn_loop_grow_by(int64_t n) {
+    if (byn_loop_nfds + 1 + n <= byn_loop_fdcap) return;
+    int64_t cap = byn_loop_fdcap ? byn_loop_fdcap * 2 : 16;
+    while (cap < byn_loop_nfds + 1 + n) cap *= 2;
+    struct pollfd* p = realloc(byn_loop_pfds, (size_t)cap * sizeof *p);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    byn_loop_pfds = p;
+    byn_loop_wait* w = realloc(byn_loop_waits, (size_t)(cap - 1) * sizeof *w);
+    if (!w) byn_panic("out of memory", NULL, 0);
+    byn_loop_waits = w;
+    byn_loop_fdcap = cap;
+}
+
+static void byn_loop_grow(void) {
+    byn_loop_grow_by(1);
+}
+
+/* Parks the running fiber until one of the n descriptors is ready for `events`, hung up or in error; ready[i] gets the
+ * BYN_WAIT_* bits of fds[i] (0 for one that was not ready). Returns 0, or BYN_STATUS_CANCELED (all 0). */
+static uint32_t byn_loop_wait_fds(const int* fds, int n, int events, int* ready) {
+    byn_sched_check("descriptor wait outside a scheduled fiber");
+    for (int i = 0; i < n; i++) ready[i] = 0;
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    /* poll(2) ignores negative descriptors, so waiting on one would park forever */
+    int bad = 0;
+    for (int i = 0; i < n; i++)
+        if (fds[i] < 0) { ready[i] = BYN_WAIT_ERR; bad = 1; }
+    if (bad) return 0;
+    byn_loop_grow_by(n);
+    short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
+    for (int i = 0; i < n; i++) {
+        byn_loop_pfds[byn_loop_nfds + 1] = (struct pollfd){.fd = fds[i], .events = ev};
+        byn_loop_waits[byn_loop_nfds++] = (byn_loop_wait){byn_fiber_self(), &ready[i]};
+    }
+    uint32_t st = byn_sched_park_on(BYN_PARK_FD, "a descriptor");
+    if (st)
+        for (int i = 0; i < n; i++) ready[i] = 0;
+    return st;
+}
+
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
+    return byn_loop_wait_fds(&fd, 1, events, ready);
+}
+
+/* The wake pipe and the SIGCHLD handler, before the first streamed child starts (so a child that exits at once is not
+ * reaped by a SIG_IGN disposition we inherited) and at the first registration. */
+static void byn_loop_sigchld_on(void) {
+    byn_loop_wake_open();
+    if (!__atomic_load_n(&byn_loop_sigchld, __ATOMIC_ACQUIRE)) {
+        pthread_mutex_lock(&byn_wake_lock); /* two workers' first children: one installs it */
+        if (!byn_loop_sigchld) {
+            struct sigaction sa;
+            memset(&sa, 0, sizeof sa);
+            sa.sa_handler = byn_loop_on_sigchld;
+            sigemptyset(&sa.sa_mask);
+            sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
+            if (sigaction(SIGCHLD, &sa, NULL) != 0) {
+                pthread_mutex_unlock(&byn_wake_lock);
+                byn_panic("cannot install the SIGCHLD handler", NULL, 0);
+            }
+            __atomic_store_n(&byn_loop_sigchld, true, __ATOMIC_RELEASE);
+        }
+        pthread_mutex_unlock(&byn_wake_lock);
+    }
+}
+
+void byn_sched_child_register(int pid) {
+    byn_loop_sigchld_on();
+    byn_loop_grow();
+    if (byn_loop_nchildren == byn_loop_childcap) {
+        int64_t cap = byn_loop_childcap ? byn_loop_childcap * 2 : 8;
+        byn_loop_child* c = realloc(byn_loop_children, (size_t)cap * sizeof *c);
+        if (!c) byn_panic("out of memory", NULL, 0);
+        byn_loop_children = c;
+        byn_loop_childcap = cap;
+    }
+    byn_loop_children[byn_loop_nchildren++] = (byn_loop_child){.pid = pid};
+    char b = 0; /* the child may have exited before the handler was there: the next poll reaps */
+    ssize_t put = write(byn_loop_wake[1], &b, 1);
+    (void)put;
+}
+
+static int64_t byn_loop_find_child(int pid) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++)
+        if (byn_loop_children[i].pid == pid) return i;
+    byn_panic("wait for a child that is not registered", NULL, 0);
+}
+
+uint32_t byn_sched_wait_child(int pid, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    int64_t i = byn_loop_find_child(pid);
+    if (!byn_loop_children[i].exited) {
+        if (byn_loop_children[i].f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_children[i].f = byn_fiber_self();
+        byn_loop_child_waiters++;
+        if (byn_sched_park_on(BYN_PARK_CHILD, "a child")) return BYN_STATUS_CANCELED;
+        i = byn_loop_find_child(pid);
+    }
+    *status = byn_loop_children[i].status;
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    return 0;
+}
+
+/* Takes a fiber parked on a descriptor or a child off the loop, for a cancel. */
+static void byn_loop_unpark(byn_fiber* f) {
+    if (f->parked == BYN_PARK_FD) {
+        int64_t kept = 0;
+        for (int64_t i = 0; i < byn_loop_nfds; i++) {
+            if (byn_loop_waits[i].f == f) continue; /* every descriptor this fiber waits on */
+            byn_loop_pfds[kept + 1] = byn_loop_pfds[i + 1];
+            byn_loop_waits[kept++] = byn_loop_waits[i];
+        }
+        byn_loop_nfds = kept;
+    } else {
+        for (int64_t i = 0; i < byn_loop_nchildren; i++)
+            if (byn_loop_children[i].f == f) {
+                byn_loop_children[i].f = NULL;
+                byn_loop_child_waiters--;
+                break;
+            }
+    }
+}
+
+/* Gives up a registered child no fiber waits for: dropped now when already reaped, else marked so that the sweep that
+ * reaps it drops it (027 plan Decision 4: past the kill-wait the event loop reaps the child later, which happens only
+ * when byn_loop_poll runs again, i.e. while some fiber waits on a descriptor, a child or a timer). */
+static void byn_sched_child_forget(int pid) {
+    int64_t i = byn_loop_find_child(pid);
+    if (byn_loop_children[i].exited) byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    else byn_loop_children[i].orphan = true;
+}
+
+/* Parks the running fiber, shielded from cancel, until the registered child pid has exited or the scheduler's clock
+ * reaches `until`. When it exited, takes it off the live list, stores its raw status and returns true; else leaves it
+ * registered and returns false. */
+static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    int64_t i = byn_loop_find_child(pid);
+    if (!byn_loop_children[i].exited && byn_sched_now() < until) {
+        if (byn_loop_children[i].f) byn_panic("two waits for one child", NULL, 0);
+        byn_fiber* f = byn_fiber_self();
+        byn_loop_children[i].f = f;
+        byn_loop_child_waiters++;
+        f->timer = (byn_timer){.wake = until, .seq = byn_sched_seq++, .fiber = f};
+        byn_sched_heap_push(&f->timer);
+        f->parked = BYN_PARK_SHIELD;
+        byn_fiber_switch(byn_sched_home);
+        i = byn_loop_find_child(pid);
+    }
+    if (!byn_loop_children[i].exited) return false;
+    *status = byn_loop_children[i].status;
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    return true;
+}
+
+#else
+
+/* ── Event loop (Windows I/O completion port, spec 027 T28) ──────────────── */
+
+/* One completion port per process, created on first use (phase 1 runs one worker, so one thread waits on it). Its
+ * packets carry one of these keys: a wake (no OVERLAPPED), a child exit (the OVERLAPPED pointer is the child's
+ * record, posted by the RegisterWaitForSingleObject callback), a handle's zero-byte read (the OVERLAPPED is the
+ * first field of the parked fiber's wait record) or a stdin read the reader thread finished (no OVERLAPPED). */
+#define BYN_LOOP_KEY_WAKE 1
+#define BYN_LOOP_KEY_CHILD 2
+#define BYN_LOOP_KEY_IO 3
+/* The stdin reader thread finished a read (T105; no OVERLAPPED). */
+#define BYN_LOOP_KEY_STDIN 4
+
+static void byn_stdin_win_dispatch(void);
+static bool byn_stdin_win_busy(void);
+
+/* A pending overlapped operation on a handle, on its caller's stack: the OVERLAPPED, the handle, where the
+ * BYN_WAIT_* result goes, whether its packet has been dequeued, and that packet's outcome (ok, err, bytes moved). f is
+ * the fiber parked on it, NULL once a cancel took the fiber back or when nothing parks (a child pipe's read of bytes
+ * already there, T123). A fiber may wait on several (byn_child_wait_io): the first packet wakes it. */
+typedef struct byn_loop_io {
+    OVERLAPPED ov;
+    HANDLE h;
+    byn_fiber* f;
+    int* result;
+    bool done;
+    bool ok;
+    DWORD err;
+    DWORD bytes;
+    struct byn_loop_io* next;
+} byn_loop_io;
+
+/* A registered child: its pid and process handle, the exit-wait registration while a fiber waits (NULL otherwise),
+ * whether the callback has posted its packet, its exit code once that packet is dequeued, and the fiber parked on
+ * it if any. Each is its own allocation, as the callback holds its address. */
+typedef struct byn_loop_child {
+    int pid;
+    HANDLE process;
+    HANDLE wait;
+    volatile LONG posted;
+    bool exited;
+    int status;
+    byn_fiber* f;
+} byn_loop_child;
+
+static void* volatile byn_loop_iocp;
+static _Thread_local byn_loop_io* byn_loop_ios;
+static _Thread_local int64_t byn_loop_nios;
+static _Thread_local byn_loop_child** byn_loop_children;
+static _Thread_local int64_t byn_loop_nchildren;
+static _Thread_local int64_t byn_loop_childcap;
+static _Thread_local int64_t byn_loop_child_waiters;
+
+static void byn_loop_port_close(void) {
+    CloseHandle(byn_loop_iocp);
+}
+
+/* The port, created by the first caller on any thread; closed at exit. */
+static HANDLE byn_loop_port(void) {
+    HANDLE p = byn_loop_iocp;
+    if (p) return p;
+    p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    if (!p) byn_panic("cannot create the completion port", NULL, 0);
+    HANDLE had = InterlockedCompareExchangePointer((void* volatile*)&byn_loop_iocp, p, NULL);
+    if (had) {
+        CloseHandle(p);
+        return had;
+    }
+    atexit(byn_loop_port_close);
+    return p;
+}
+
+void byn_sched_wake(void) {
+    if (!PostQueuedCompletionStatus(byn_loop_port(), 0, BYN_LOOP_KEY_WAKE, NULL)) byn_panic("cannot post a wake", NULL, 0);
+}
+
+static bool byn_loop_busy(void) {
+    return byn_loop_nios > 0 || byn_loop_child_waiters > 0 || byn_stdin_win_busy();
+}
+
+/* The BYN_WAIT_* bits of a finished zero-byte read: data, end of stream, or an error. */
+static int byn_loop_io_result(BOOL ok, DWORD err) {
+    if (ok) return BYN_WAIT_READ;
+    if (err == ERROR_BROKEN_PIPE || err == ERROR_HANDLE_EOF || err == ERROR_PIPE_NOT_CONNECTED) return BYN_WAIT_HUP;
+    return BYN_WAIT_ERR;
+}
+
+/* Acts on one dequeued packet: a read's fiber gets its result, a child's exit code is read and its registration
+ * released, a wake does nothing more. */
+static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err, DWORD bytes) {
+    if (key == BYN_LOOP_KEY_IO) {
+        byn_loop_io* w = (byn_loop_io*)ov;
+        for (byn_loop_io** p = &byn_loop_ios; *p; p = &(*p)->next)
+            if (*p == w) {
+                *p = w->next;
+                byn_loop_nios--;
+                break;
+            }
+        w->done = true;
+        w->ok = ok != FALSE;
+        w->err = ok ? 0 : err;
+        w->bytes = bytes;
+        if (w->f) {
+            *w->result = byn_loop_io_result(ok, err);
+            if (w->f->parked == BYN_PARK_FD) byn_sched_push(w->f); /* a second of its waits finished: already woken */
+        }
+    } else if (key == BYN_LOOP_KEY_CHILD) {
+        byn_loop_child* c = (byn_loop_child*)ov;
+        if (c->wait) UnregisterWaitEx(c->wait, INVALID_HANDLE_VALUE); /* returns once the callback has returned */
+        c->wait = NULL;
+        DWORD code;
+        c->exited = true;
+        c->status = GetExitCodeProcess(c->process, &code) ? (int)code : -1;
+        if (c->f) {
+            byn_fiber* f = c->f;
+            c->f = NULL;
+            byn_loop_child_waiters--;
+            byn_sched_wake_child_waiter(f);
+        }
+    } else if (key == BYN_LOOP_KEY_STDIN) {
+        byn_stdin_win_dispatch();
+    }
+}
+
+/* Dequeues and dispatches packets: the first waiting up to `timeout` ms (INFINITE for no limit), then those already
+ * queued. Returns how many. */
+static int byn_loop_take(DWORD timeout) {
+    HANDLE port = byn_loop_port();
+    int n = 0;
+    for (;;) {
+        DWORD bytes;
+        ULONG_PTR key = 0;
+        OVERLAPPED* ov = NULL;
+        BOOL ok = GetQueuedCompletionStatus(port, &bytes, &key, &ov, n == 0 ? timeout : 0);
+        DWORD err = ok ? 0 : GetLastError();
+        if (!ok && !ov) {
+            if (err != WAIT_TIMEOUT) byn_panic("the completion port wait failed", NULL, 0);
+            return n;
+        }
+        byn_loop_dispatch(key, ov, ok, err, bytes);
+        n++;
+    }
+}
+
+/* The scheduler's wait: GetQueuedCompletionStatus with the earliest sleeper's timeout (-1: INFINITE). A timeout of
+ * 0 before the port exists has nothing to dequeue. */
+static void byn_loop_poll(int timeout_ms) {
+    if (timeout_ms == 0 && !byn_loop_iocp) return;
+    byn_loop_take(timeout_ms < 0 ? INFINITE : (DWORD)timeout_ms);
+}
+
+int byn_sched_port_drain(void) {
+    return byn_loop_iocp ? byn_loop_take(0) : 0;
+}
+
+/* NtQueryInformationFile (ntdll, documented with ZwQueryInformationFile), looked up at run time so nothing new is
+ * linked; FileModeInformation is class 16 and its FILE_SYNCHRONOUS_IO_ALERT / _NONALERT bits (0x10, 0x20) mark a
+ * handle opened without FILE_FLAG_OVERLAPPED. */
+typedef LONG WINAPI byn_nt_query_fn(HANDLE h, void* iosb, void* info, ULONG len, int cls);
+
+/* Whether h can be waited on: a pipe opened with FILE_FLAG_OVERLAPPED, then associated with the port (once: a
+ * second association fails with ERROR_INVALID_PARAMETER, read as already done). A console, a file, or a handle opened
+ * for synchronous I/O, on which the zero-byte read would block the loop thread, cannot; the inherited standard
+ * handles are such: stdin is read by its own thread (T105), and the streamed child's named pipes are T116's. */
+static bool byn_loop_associate(HANDLE h) {
+    static byn_nt_query_fn* byn_nt_query;
+    if (GetFileType(h) != FILE_TYPE_PIPE) return false;
+    if (!byn_nt_query) byn_nt_query = (byn_nt_query_fn*)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationFile");
+    if (!byn_nt_query) return false;
+    struct {
+        void* status;
+        ULONG_PTR information;
+    } iosb; /* IO_STATUS_BLOCK */
+    ULONG mode = 0;
+    if (byn_nt_query(h, &iosb, &mode, sizeof mode, 16) < 0 || (mode & 0x30)) return false;
+    if (CreateIoCompletionPort(h, byn_loop_port(), BYN_LOOP_KEY_IO, 0)) return true;
+    return GetLastError() == ERROR_INVALID_PARAMETER;
+}
+
+/* The CRT's invalid-parameter handler aborts by default, and _get_osfhandle hands a rejected descriptor — in UCRT a
+ * closed in-range one included — to it. A no-op handler installed around the call turns such a call into an
+ * INVALID_HANDLE_VALUE return, which byn_sched_wait_fd reports as BYN_WAIT_ERR. */
+static void byn_rt_noop_invalid_parameter(const wchar_t* expression, const wchar_t* function, const wchar_t* file,
+                                          unsigned int line, uintptr_t reserved) {
+    (void)expression;
+    (void)function;
+    (void)file;
+    (void)line;
+    (void)reserved;
+}
+
+/* fd is a C runtime descriptor; its handle is waited on with a zero-byte overlapped ReadFile, whose packet comes when
+ * data is there (BYN_WAIT_READ), at end of stream (BYN_WAIT_HUP) or on an error (BYN_WAIT_ERR). A pipe has no such
+ * scheme for writing: a wait without BYN_WAIT_READ, or on a handle that cannot be associated, returns BYN_WAIT_ERR
+ * at once (T116's stdin writes are overlapped and park on their own completion). */
+uint32_t byn_sched_wait_fd(int fd, int events, int* ready) {
+    byn_sched_check("descriptor wait outside a scheduled fiber");
+    *ready = 0;
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (fd < 0 || fd >= _getmaxstdio()) { /* out-of-range descriptors are rejected up front; closed in-range ones are caught below */
+        *ready = BYN_WAIT_ERR;
+        return 0;
+    }
+    _invalid_parameter_handler prev = _set_invalid_parameter_handler(byn_rt_noop_invalid_parameter);
+    HANDLE h = (HANDLE)_get_osfhandle(fd);
+    _set_invalid_parameter_handler(prev);
+    if (!(events & BYN_WAIT_READ) || h == INVALID_HANDLE_VALUE || !byn_loop_associate(h)) {
+        *ready = BYN_WAIT_ERR;
+        return 0;
+    }
+    byn_loop_io w = {.h = h, .f = byn_fiber_self(), .result = ready};
+    char none;
+    if (!ReadFile(h, &none, 0, NULL, &w.ov)) {
+        DWORD e = GetLastError();
+        if (e != ERROR_IO_PENDING) { /* failed at once: no packet comes */
+            *ready = byn_loop_io_result(FALSE, e);
+            return 0;
+        }
+    }
+    w.next = byn_loop_ios;
+    byn_loop_ios = &w;
+    byn_loop_nios++;
+    uint32_t st = byn_sched_park_on(BYN_PARK_FD, "a descriptor");
+    if (st) *ready = 0;
+    return st;
+}
+
+void byn_sched_child_register(int pid) {
+    HANDLE p = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid);
+    if (!p) byn_panic("cannot open a registered child", NULL, 0);
+    if (byn_loop_nchildren == byn_loop_childcap) {
+        int64_t cap = byn_loop_childcap ? byn_loop_childcap * 2 : 8;
+        byn_loop_child** c = realloc(byn_loop_children, (size_t)cap * sizeof *c);
+        if (!c) byn_panic("out of memory", NULL, 0);
+        byn_loop_children = c;
+        byn_loop_childcap = cap;
+    }
+    byn_loop_child* c = calloc(1, sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    c->pid = pid;
+    c->process = p;
+    byn_loop_children[byn_loop_nchildren++] = c;
+}
+
+static int64_t byn_loop_find_child(int pid) {
+    for (int64_t i = 0; i < byn_loop_nchildren; i++)
+        if (byn_loop_children[i]->pid == pid) return i;
+    byn_panic("wait for a child that is not registered", NULL, 0);
+}
+
+/* Runs on a thread-pool thread once the process is signaled: only posts the packet naming the child. */
+static void CALLBACK byn_loop_on_exit(void* ctx, BOOLEAN timed_out) {
+    (void)timed_out;
+    byn_loop_child* c = ctx;
+    InterlockedExchange(&c->posted, 1);
+    PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_CHILD, (OVERLAPPED*)c);
+}
+
+uint32_t byn_sched_wait_child(int pid, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    byn_loop_child* c = byn_loop_children[byn_loop_find_child(pid)];
+    if (!c->exited) {
+        if (c->f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_port();
+        c->posted = 0;
+        if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
+            byn_panic("cannot wait for a child", NULL, 0);
+        c->f = byn_fiber_self();
+        byn_loop_child_waiters++;
+        if (byn_sched_park_on(BYN_PARK_CHILD, "a child")) return BYN_STATUS_CANCELED;
+    }
+    *status = c->status;
+    int64_t i = byn_loop_find_child(pid);
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    CloseHandle(c->process);
+    free(c);
+    return 0;
+}
+
+/* Gives up a registered child no fiber waits for: its record and process handle are released (Windows keeps no zombie
+ * to reap). */
+static void byn_sched_child_forget(int pid) {
+    int64_t i = byn_loop_find_child(pid);
+    byn_loop_child* c = byn_loop_children[i];
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    CloseHandle(c->process);
+    free(c);
+}
+
+/* The POSIX function of the same name on the port (T123, a Child's drop): parks the running fiber, shielded from
+ * cancel, until the registered child pid has exited or the scheduler's clock reaches `until`. When it exited, releases
+ * its record, stores its exit code and returns true; else leaves it registered and returns false. */
+static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
+    byn_sched_check("child wait outside a scheduled fiber");
+    byn_loop_child* c = byn_loop_children[byn_loop_find_child(pid)];
+    if (!c->exited && WaitForSingleObject(c->process, 0) == WAIT_OBJECT_0) { /* already gone: no registration needed */
+        DWORD code;
+        c->exited = true;
+        c->status = GetExitCodeProcess(c->process, &code) ? (int)code : -1;
+    }
+    if (!c->exited && byn_sched_now() < until) {
+        if (c->f) byn_panic("two waits for one child", NULL, 0);
+        byn_loop_port();
+        c->posted = 0;
+        if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
+            byn_panic("cannot wait for a child", NULL, 0);
+        byn_fiber* f = byn_fiber_self();
+        c->f = f;
+        byn_loop_child_waiters++;
+        f->timer = (byn_timer){.wake = until, .seq = byn_sched_seq++, .fiber = f};
+        byn_sched_heap_push(&f->timer);
+        f->parked = BYN_PARK_SHIELD;
+        byn_fiber_switch(byn_sched_home);
+    }
+    if (!c->exited) return false;
+    *status = c->status;
+    int64_t i = byn_loop_find_child(pid);
+    byn_loop_children[i] = byn_loop_children[--byn_loop_nchildren];
+    CloseHandle(c->process);
+    free(c);
+    return true;
+}
+
+/* Takes a fiber parked on a handle or a child off the loop, for a cancel, leaving no packet of its wait in the port:
+ * a pending read is cancelled and its packet (aborted or completed) dequeued; a child's registration is released,
+ * waiting out a running callback, and a packet it posted is dequeued, recording the exit for a later wait. */
+static void byn_loop_unpark(byn_fiber* f) {
+    if (f->parked == BYN_PARK_FD) {
+        for (;;) { /* every wait of f (byn_child_wait_io waits on two handles); dispatch unlinks each, so look again */
+            byn_loop_io* w = byn_loop_ios;
+            while (w && w->f != f) w = w->next;
+            if (!w) break;
+            w->f = NULL;
+            CancelIoEx(w->h, &w->ov);
+            while (!w->done) byn_loop_take(INFINITE);
+        }
+    } else {
+        for (int64_t i = 0; i < byn_loop_nchildren; i++) {
+            byn_loop_child* c = byn_loop_children[i];
+            if (c->f != f) continue;
+            c->f = NULL;
+            byn_loop_child_waiters--;
+            HANDLE wait = c->wait;
+            c->wait = NULL;
+            if (wait) UnregisterWaitEx(wait, INVALID_HANDLE_VALUE);
+            while (c->posted && !c->exited) byn_loop_take(INFINITE);
+            break;
+        }
+    }
+}
+#endif
+
+/* ── Workers: sets, threads, inboxes, placement (spec 027 P1, P2) ────────── */
+
+static void byn_cancel_cell_local(byn_cancel_cell* c, byn_worker* w);
+static void byn_fiber_cancel(byn_fiber* f, byn_scope* target);
+
+typedef struct byn_worker_set {
+    int64_t nio;
+    int64_t ncompute;
+    int64_t blocking;
+    byn_worker** io; /* io[0] is the thread that started the set */
+    byn_worker** compute;
+    struct byn_worker_set* outer;
+} byn_worker_set;
+
+static byn_worker* byn_worker_new(int64_t index, bool compute, byn_worker_set* set) {
+    byn_worker* w = calloc(1, sizeof *w);
+    if (!w) byn_panic("out of memory", NULL, 0);
+    w->index = index;
+    w->compute = compute;
+    w->set = set;
+    byn_lock_init(&w->lock);
+#ifndef _WIN32
+    w->wake[0] = w->wake[1] = -1;
+#endif
+    return w;
+}
+
+/* Frees a record whose thread has been joined (or never started): its leftover messages and its table. */
+static void byn_worker_free(byn_worker* w) {
+    for (byn_msg* m = w->head; m;) {
+        byn_msg* next = m->next;
+        free(m);
+        m = next;
+    }
+    free(w->table);
+    byn_lock_fini(&w->lock);
+    free(w);
+}
+
+/* Wakes w's loop: one byte to its wake pipe (EAGAIN: full, so a wake is pending), or a packet on Windows. */
+static void byn_worker_wake(byn_worker* w) {
+#ifdef _WIN32
+    (void)w;
+    byn_sched_wake();
+#else
+    char b = 0;
+    ssize_t put = write(w->wake[1], &b, 1);
+    (void)put;
+#endif
+}
+
+#ifndef _WIN32
+static void byn_sched_loop(void);
+
+/* Frees the calling thread's stack cache and event-loop tables, as its thread ends. */
+static void byn_worker_thread_release(void) {
+#if defined(BYN_FIBER_ASM)
+    while (byn_fiber_cached > 0) munmap(byn_fiber_cache[--byn_fiber_cached], byn_fiber_page() + BYN_FIBER_STACK);
+#endif
+    free(byn_loop_pfds);
+    free(byn_loop_waits);
+    free(byn_loop_children);
+    byn_loop_pfds = NULL;
+    byn_loop_waits = NULL;
+    byn_loop_children = NULL;
+    byn_loop_nfds = byn_loop_fdcap = byn_loop_nchildren = byn_loop_childcap = 0;
+}
+
+static void byn_sched_run_worker(void);
+
+static void* byn_worker_main(void* p) {
+    byn_worker* w = p;
+    byn_worker_now = w;
+    byn_worker_set_now = w->set;
+    byn_loop_wake[0] = w->wake[0];
+    byn_loop_wake[1] = w->wake[1];
+    byn_loop_grow();
+    byn_sched_run_worker();
+    int cached = byn_fiber_cache_count();
+    byn_worker_thread_release();
+    if (byn_worker_exit_hook) byn_worker_exit_hook(w->index, w->compute, cached, byn_fiber_cache_count());
+    return NULL;
+}
+#endif
+
+/* Starts w's thread unless it runs; under w's lock, so two placements start it once. */
+static void byn_worker_ensure(byn_worker* w) {
+    if (byn_atomic_load(&w->started)) return;
+    byn_lock_take(&w->lock);
+    if (!w->started) {
+#ifdef _WIN32
+        byn_lock_give(&w->lock);
+        byn_panic("worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)", NULL, 0);
+#else
+        byn_wake_take(w->wake);
+        w->own = true;
+        sigset_t all, old;
+        sigfillset(&all);
+        pthread_sigmask(SIG_SETMASK, &all, &old); /* signals go to threads that run user code (worker 0) */
+        int e = pthread_create(&w->thread, NULL, byn_worker_main, w);
+        pthread_sigmask(SIG_SETMASK, &old, NULL);
+        if (e != 0) {
+            byn_lock_give(&w->lock);
+            byn_panic("cannot start a worker thread", NULL, 0);
+        }
+        byn_atomic_add(&byn_worker_alive, 1);
+        byn_atomic_store(&w->started, 1);
+#endif
+    }
+    byn_lock_give(&w->lock);
+}
+
+/* Appends m to w's inbox and wakes w. Callable from any thread; w's lock is held only around the append. */
+static void byn_worker_post_msg(byn_worker* w, byn_msg* m) {
+    byn_worker_ensure(w);
+    m->next = NULL;
+    byn_lock_take(&w->lock);
+    if (w->tail) w->tail->next = m;
+    else w->head = m;
+    w->tail = m;
+    byn_atomic_store(&w->pending, 1);
+    byn_lock_give(&w->lock);
+    if (w != byn_worker_now) byn_worker_wake(w);
+}
+
+static byn_msg* byn_msg_new(int kind, uint64_t id) {
+    byn_msg* m = calloc(1, sizeof *m);
+    if (!m) byn_panic("out of memory", NULL, 0);
+    m->kind = kind;
+    m->id = id;
+    return m;
+}
+
+/* Makes f ready for the park numbered seq, from any thread, while the caller's lock keeps f parked (so alive): on its
+ * home directly, else through one wake message (P1). A message that finds f in a later park is dropped. */
+static void byn_sched_wake_at(byn_fiber* f, uint64_t seq) {
+    if (!f->home || f->home == byn_worker_now) {
+        if (f->parked != BYN_PARK_NONE && f->park_seq == seq) byn_sched_push(f);
+        return;
+    }
+    __atomic_store_n(&f->wake_seq, seq, __ATOMIC_SEQ_CST);
+    if (byn_atomic_exchange(&f->wake_posted, 1)) return; /* one in flight: its drain reads wake_seq afresh */
+    byn_worker_post_msg(f->home, byn_msg_new(BYN_MSG_WAKE, f->id));
+}
+
+/* Acts on every message in this thread's inbox, oldest first. */
+static void byn_worker_drain(void) {
+    byn_worker* w = byn_worker_now;
+    if (!w || !byn_atomic_load(&w->pending)) return;
+    byn_lock_take(&w->lock);
+    byn_msg* m = w->head;
+    w->head = w->tail = NULL;
+    byn_atomic_store(&w->pending, 0);
+    byn_lock_give(&w->lock);
+    while (m) {
+        byn_msg* next = m->next;
+        byn_fiber* f;
+        switch (m->kind) {
+        case BYN_MSG_SPAWN:
+            (void)byn_sched_spawn_id(m->fn, m->arg, BYN_FIBER_STACK, m->id);
+            break;
+        case BYN_MSG_WAKE:
+            f = byn_worker_find(w, m->id);
+            if (!f) {
+                byn_atomic_add(&w->dropped, 1);
+                break;
+            }
+            byn_atomic_exchange(&f->wake_posted, 0); /* before wake_seq is read, so a later settle posts again */
+            if (f->parked != BYN_PARK_NONE && f->park_seq == __atomic_load_n(&f->wake_seq, __ATOMIC_SEQ_CST)) {
+                byn_atomic_add(&w->delivered, 1);
+                byn_sched_push(f);
+            } else {
+                byn_atomic_add(&w->dropped, 1);
+            }
+            break;
+        case BYN_MSG_POST:
+            f = byn_worker_find(w, m->id);
+            if (f && f->parked == BYN_PARK_POST) {
+                byn_atomic_add(&w->delivered, 1);
+                byn_sched_push(f);
+            } else {
+                byn_atomic_add(&w->dropped, 1);
+            }
+            break;
+        case BYN_MSG_CANCEL_CELL:
+            byn_cancel_cell_local(m->p, w);
+            byn_cancel_source_drop(m->p);
+            byn_atomic_add(&w->delivered, 1);
+            break;
+        case BYN_MSG_CANCEL_CHILD:
+            f = byn_worker_find(w, m->id);
+            if (f) {
+                byn_atomic_add(&w->delivered, 1);
+                byn_fiber_cancel(f, m->p);
+            } else {
+                byn_atomic_add(&w->dropped, 1);
+            }
+            break;
+        default: /* BYN_MSG_STOP: w->stop is set; the loop ends once nothing is left */
+            break;
+        }
+        free(m);
+        m = next;
+    }
+}
+
+/* Whether this thread's loop, with nothing runnable, timed or polled, waits for its inbox instead of ending (or
+ * reporting a deadlock): a started worker until its stop; worker 0 while a fiber of st is parked and another worker
+ * of its sets runs, which may wake it. */
+static bool byn_worker_waits(const byn_sched_state* st) {
+    byn_worker* w = byn_worker_now;
+    if (!w) return false;
+    if (w->own) return !byn_atomic_load(&w->stop) || byn_atomic_load(&w->pending);
+    if (!st->live_first) return false;
+    for (byn_worker_set* s = byn_worker_set_now; s; s = s->outer) {
+        for (int64_t i = 1; i < s->nio; i++)
+            if (byn_atomic_load(&s->io[i]->started)) return true;
+        for (int64_t i = 0; i < s->ncompute; i++)
+            if (byn_atomic_load(&s->compute[i]->started)) return true;
+    }
+    return false;
+}
+
+#ifndef _WIN32
+static void byn_sched_run_worker(void) {
+    byn_sched_run();
+}
+#endif
+
+void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
+    if (io < 1) byn_panic("a worker set needs at least one I/O worker", NULL, 0);
+    if (compute < 0) byn_panic("negative compute worker count", NULL, 0);
+    byn_worker_set* s = calloc(1, sizeof *s);
+    if (!s) byn_panic("out of memory", NULL, 0);
+    s->nio = io;
+    s->ncompute = compute;
+    s->blocking = blocking;
+    s->io = calloc((size_t)io, sizeof *s->io);
+    s->compute = calloc(compute > 0 ? (size_t)compute : 1, sizeof *s->compute);
+    if (!s->io || !s->compute) byn_panic("out of memory", NULL, 0);
+    if (!byn_worker_now) { /* this thread becomes a worker: kept until it ends (one per thread that starts a set) */
+        byn_worker_now = byn_worker_new(0, false, s);
+        byn_worker_now->started = 1;
+#ifndef _WIN32
+        byn_loop_wake_open();
+        byn_loop_grow();
+        byn_worker_now->wake[0] = byn_loop_wake[0];
+        byn_worker_now->wake[1] = byn_loop_wake[1];
+#endif
+    }
+    s->io[0] = byn_worker_now;
+    for (int64_t i = 1; i < io; i++) s->io[i] = byn_worker_new(i, false, s);
+    for (int64_t i = 0; i < compute; i++) s->compute[i] = byn_worker_new(i, true, s);
+    s->outer = byn_worker_set_now;
+    byn_worker_set_now = s;
+}
+
+/* Stops and joins w if it started, then frees it. */
+static void byn_worker_join(byn_worker* w) {
+    if (byn_atomic_load(&w->started)) {
+#ifndef _WIN32
+        byn_atomic_store(&w->stop, 1);
+        byn_worker_post_msg(w, byn_msg_new(BYN_MSG_STOP, 0));
+        if (pthread_join(w->thread, NULL) != 0) byn_panic("cannot join a worker thread", NULL, 0);
+        byn_atomic_add(&byn_worker_alive, -1);
+        byn_wake_give(w->wake);
+#endif
+    }
+    byn_worker_free(w);
+}
+
+void byn_worker_stop(void) {
+    byn_worker_set* s = byn_worker_set_now;
+    if (!s) byn_panic("byn_worker_stop with no worker set", NULL, 0);
+    for (int64_t i = 1; i < s->nio; i++) byn_worker_join(s->io[i]);
+    for (int64_t i = 0; i < s->ncompute; i++) byn_worker_join(s->compute[i]);
+    byn_worker_set_now = s->outer;
+    free(s->io);
+    free(s->compute);
+    free(s);
+}
+
+byn_worker* byn_worker_current(void) {
+    return byn_worker_now;
+}
+
+byn_worker* byn_worker_io(int64_t k) {
+    byn_worker_set* s = byn_worker_set_now;
+    return s && k >= 0 && k < s->nio ? s->io[k] : NULL;
+}
+
+byn_worker* byn_worker_compute(int64_t k) {
+    byn_worker_set* s = byn_worker_set_now;
+    return s && k >= 0 && k < s->ncompute ? s->compute[k] : NULL;
+}
+
+byn_worker* byn_worker_place(bool compute) {
+    byn_worker_set* s = byn_worker_set_now;
+    if (!s) byn_panic("placement with no worker set", NULL, 0);
+    int64_t n = compute ? s->ncompute : s->nio;
+    byn_worker** pool = compute ? s->compute : s->io;
+    if (n == 0) byn_panic("placement on an empty compute pool", NULL, 0);
+    byn_worker* best = pool[0];
+    int64_t least = byn_atomic_load(&best->resident);
+    for (int64_t i = 1; i < n; i++) {
+        int64_t r = byn_atomic_load(&pool[i]->resident);
+        if (r < least) { /* strictly fewer: a tie keeps the lower index */
+            least = r;
+            best = pool[i];
+        }
+    }
+    return best;
+}
+
+int64_t byn_worker_index(const byn_worker* w) {
+    return w->index;
+}
+
+bool byn_worker_is_compute(const byn_worker* w) {
+    return w->compute;
+}
+
+bool byn_worker_started(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->started) != 0;
+}
+
+int64_t byn_worker_resident(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->resident);
+}
+
+int64_t byn_worker_delivered(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->delivered);
+}
+
+int64_t byn_worker_dropped(const byn_worker* w) {
+    return byn_atomic_load((int64_t*)&w->dropped);
+}
+
+int64_t byn_worker_threads(void) {
+    return byn_atomic_load(&byn_worker_alive);
+}
+
+uint64_t byn_worker_spawn(byn_worker* w, byn_fiber_fn* fn, void* arg) {
+    uint64_t id = (uint64_t)byn_atomic_add((int64_t*)&byn_fiber_next_id, 1);
+    byn_atomic_add(&w->resident, 1); /* counted now, so the next placement sees it */
+    byn_msg* m = byn_msg_new(BYN_MSG_SPAWN, id);
+    m->fn = fn;
+    m->arg = arg;
+    byn_worker_post_msg(w, m);
+    return id;
+}
+
+uint64_t byn_fiber_current_id(void) {
+    return byn_sched_in_fiber() ? byn_fiber_self()->id : 0;
+}
+
+void byn_sched_post(byn_worker* w, uint64_t fiber_id) {
+    byn_worker_post_msg(w, byn_msg_new(BYN_MSG_POST, fiber_id));
+}
+
+uint32_t byn_sched_await_post(void) {
+    byn_sched_check("await outside a scheduled fiber");
+    if (byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    return byn_sched_park_on(BYN_PARK_POST, "a worker message");
+}
+
+/* The fiber to name when every fiber of the scheduler is parked and nothing can wake one: the oldest parked on another
+ * fiber's operation (a channel, stdin's turn), else the oldest parked at all. */
+static byn_fiber* byn_sched_stuck(void) {
+    byn_fiber* any = NULL;
+    for (byn_fiber* f = byn_sched_state_now()->live_first; f; f = f->live_next) {
+        if (f->parked == BYN_PARK_CHANNEL || f->parked == BYN_PARK_STDIN) return f;
+        if (!any && f->parked != BYN_PARK_NONE) any = f;
+    }
+    return any;
+}
+
+/* Fires the due timers of st's heap on st's clock, with st current while they fire. */
+static void byn_sched_fire(byn_sched_state* st) {
+    if (st->ntimers == 0) return;
+    byn_sched_state* cur = byn_sched_current;
+    byn_sched_current = st;
+    int64_t now = byn_sched_now();
+    while (st->ntimers > 0 && st->timers[0]->wake <= now) {
+        byn_timer* t = byn_sched_heap_pop();
+        if (t->fiber && t->fiber->parked == BYN_PARK_SHIELD) byn_loop_unpark(t->fiber); /* off the live list */
+        if (t->fiber) byn_sched_push(t->fiber);
+        else if (t->shield) byn_shield_expire(t->shield);
+        else byn_scope_expire(t->scope);
+    }
+    byn_sched_current = cur;
+}
+
+/* Whether the timers of a, a scheduler enclosing st through `provide io:` blocks, fire while st runs: when both read
+ * the same clock (neither is Io.Simulated, whose virtual clock waits while a nested block runs). So a deadline armed
+ * outside a block, such as an enclosing `scope(timeout:)`, still bounds the block (R5, R8; W3A-10). */
+static bool byn_sched_shares_clock(const byn_sched_state* a, const byn_sched_state* st) {
+    return a->kind != BYN_IO_SIMULATED && st->kind != BYN_IO_SIMULATED && a->now == st->now;
+}
+
+/* The earliest wake on st's heap and on those of the enclosing schedulers that share its clock; INT64_MAX for none. */
+static int64_t byn_sched_next_wake(const byn_sched_state* st) {
+    int64_t next = INT64_MAX;
+    for (const byn_sched_state* a = st; a; a = a->outer) {
+        if (a != st && !byn_sched_shares_clock(a, st)) continue;
+        if (a->ntimers > 0 && a->timers[0]->wake < next) next = a->timers[0]->wake;
+    }
+    return next;
+}
+
+/* The scheduler loop: runs the ready fibers, fires the timers due and waits for the earliest, until no fiber is
+ * runnable, sleeping or parked on the event loop. */
+static void byn_sched_loop(void) {
+    for (;;) {
+        byn_worker_drain();
+        byn_sched_state* st = byn_sched_state_now();
+        if (st->head && st->kind != BYN_IO_SIMULATED && byn_loop_busy()) byn_loop_poll(0); /* parked fibers wake while others keep running */
+        for (byn_sched_state* a = st; a; a = a->outer)
+            if (a == st || byn_sched_shares_clock(a, st)) byn_sched_fire(a);
+        byn_fiber* f = byn_sched_pop();
+        if (!f) {
+            int64_t next = byn_sched_next_wake(st);
+            bool os = st->kind != BYN_IO_SIMULATED && byn_loop_busy();
+            if (next == INT64_MAX && !os && byn_worker_waits(st)) {
+                byn_sched_wait(INT64_MAX); /* until a message (spec 027 P1) */
+                continue;
+            }
+            if (next == INT64_MAX && !os) {
+                /* A fiber still parked can never wake: no fiber runs, no timer is pending and no stdin or child wait
+                 * is registered with the event loop (R12, R12b; T168 for Io.Evented). */
+                byn_fiber* stuck = byn_sched_stuck();
+                if (stuck) byn_sched_deadlock(stuck);
+                break;
+            }
+            byn_sched_wait(next);
+            continue;
+        }
+        f->creator = st->home; /* so a fiber that finishes returns here, whoever spawned it */
+        byn_fiber_switch(f);
+        if (byn_fiber_done(f)) {
+            byn_sched_live_unlink(f);
+            byn_worker_forget(f);
+            byn_fiber_destroy(f);
+            byn_fiber* w = st->exit_waiter;
+            if (w && st->live_first == w && st->live_last == w) { /* the block's last other fiber ended */
+                st->exit_waiter = NULL;
+                byn_sched_push(w);
+            }
+        }
+    }
+}
+
+/* Io.Simulated's clock hook: the virtual clock, which a wait moves to the earliest wake at once. */
+static int64_t byn_sched_virtual_now(void) {
+    return byn_sched_state_now()->virtual_now;
+}
+
+static void byn_sched_virtual_wait(int64_t until) {
+    byn_sched_state* st = byn_sched_state_now();
+    if (until != INT64_MAX && until > st->virtual_now) st->virtual_now = until;
+}
+
+/* Sets the kind of the current scheduler, and Io.Simulated's clock hook with its virtual clock at 0. */
+static void byn_sched_kind_set(int kind) {
+    byn_sched_state* st = byn_sched_state_now();
+    st->kind = kind;
+    if (kind == BYN_IO_SIMULATED) {
+        st->now = byn_sched_virtual_now;
+        st->wait = byn_sched_virtual_wait;
+        st->virtual_now = 0;
+    }
+}
+
+bool byn_sched_simulated(void) {
+    return byn_sched_state_now()->kind == BYN_IO_SIMULATED;
+}
+
+#if defined(__linux__) || defined(__APPLE__) || defined(_WIN32)
+static int64_t byn_sched_virtual_uptime(bool* simulated) {
+    byn_sched_state* st = byn_sched_state_now();
+    *simulated = st->kind == BYN_IO_SIMULATED;
+    return st->virtual_now;
+}
+#endif
+
+void byn_sched_run_io(int kind) {
+    if (byn_sched_home) byn_panic("scheduler already running", NULL, 0);
+    if (kind < BYN_IO_EVENTED || kind > BYN_IO_SIMULATED) byn_panic("unknown Io kind", NULL, 0);
+    byn_sched_state* st = byn_sched_state_now();
+    int64_t (*now)(void) = st->now;
+    void (*wait)(int64_t) = st->wait;
+    byn_sched_kind_set(kind);
+    byn_sched_seed_read();
+    st->home = byn_fiber_self();
+    byn_sched_loop();
+    free(st->timers);
+    st->timers = NULL;
+    st->cap = 0;
+    st->home = NULL;
+    st->kind = BYN_IO_EVENTED;
+    st->now = now;
+    st->wait = wait;
+}
+
+void byn_sched_run(void) {
+    byn_sched_run_io(BYN_IO_EVENTED);
+}
+
+/* ── `provide io:` (spec 027 R12b, T95) ──────────────────────────────────── */
+
+/* The new scheduler's home: its loop, run on a fiber of its own once the entering fiber first parks. It never ends:
+ * byn_io_provide_exit frees it while it waits for the next park. */
+static void byn_io_provide_home(void* p) {
+    (void)p;
+    byn_sched_loop();
+    /* Every fiber of the block is parked or ended and nothing can wake one: the entering fiber can never resume. */
+    byn_fiber* stuck = byn_sched_stuck();
+    if (stuck) byn_sched_deadlock(stuck);
+    byn_panic("the fibers of a `provide io:` block stopped before the block ended", NULL, 0);
+}
+
+void byn_io_provide_enter(byn_io_frame* fr, int kind) {
+    if (kind < BYN_IO_EVENTED || kind > BYN_IO_SIMULATED) byn_panic("unknown Io kind", NULL, 0);
+    byn_fiber* f = byn_fiber_self();
+    byn_sched_state* outer = byn_sched_state_now();
+    fr->outer = outer;
+    fr->entering = f;
+    fr->entering_sched = f->sched;
+    fr->converted = false;
+#ifdef BYN_FIBER_WINDOWS
+    fr->converted = f == &byn_fiber_thread && !IsThreadAFiber();
+#endif
+    fr->state = calloc(1, sizeof(byn_sched_state));
+    if (!fr->state) byn_panic("out of memory", NULL, 0);
+    byn_sched_state* inner = fr->state;
+    inner->outer = outer;
+    if (outer->kind != BYN_IO_SIMULATED) { /* the same clock, so the outer deadlines still bound the block */
+        inner->now = outer->now;
+        inner->wait = outer->wait;
+    }
+    byn_sched_current = inner;
+    byn_sched_kind_set(kind);
+    /* The block's code runs on the entering fiber (or the thread), now a fiber of the new scheduler; the new
+     * scheduler's loop runs on a fiber of its own, created here (on Windows the thread becomes a fiber only when
+     * IsThreadAFiber() is false, and turns back at the exit only if it did). */
+    inner->home = byn_fiber_create(byn_io_provide_home, NULL);
+    inner->home->sched = inner;
+    if (f != &byn_fiber_thread) byn_sched_live_unlink(f);
+    f->sched = inner;
+    byn_sched_live_link(f);
+}
+
+void byn_io_provide_exit(byn_io_frame* fr) {
+    byn_fiber* f = byn_fiber_self();
+    byn_sched_state* inner = fr->state;
+    if (f != fr->entering || byn_sched_current != inner) byn_panic("exit of a `provide io:` block from another fiber", NULL, 0);
+    /* The block is a scope: the entering fiber waits until every other fiber the block started has ended (a `spawn`
+     * in the block into a scope opened outside it runs on the block's scheduler too). A cancel meanwhile reaches those
+     * fibers through the scopes; it does not end this wait. */
+    while (inner->live_first != f || inner->live_last != f) {
+        inner->exit_waiter = f;
+        (void)byn_sched_park_on(BYN_PARK_PROVIDE, "provide io:");
+    }
+    byn_sched_live_unlink(f);
+    if (inner->live_first || inner->head) byn_panic("a fiber of a `provide io:` block outlived it", NULL, 0);
+    byn_fiber_destroy(inner->home);
+    free(inner->timers);
+    free(inner);
+    fr->state = NULL;
+    byn_sched_current = fr->outer == &byn_sched_outermost ? NULL : fr->outer;
+    f->sched = fr->entering_sched;
+    if (f != &byn_fiber_thread) {
+        f->creator = fr->outer->home;
+        byn_sched_live_link(f);
+    }
+#ifdef BYN_FIBER_WINDOWS
+    if (fr->converted) {
+        ConvertFiberToThread();
+        byn_fiber_thread.handle = NULL;
+    }
+#endif
+}
+
+/* ── Streamed children (spec 027 T110, T111, R10, D4) ────────────────────── */
+
+/* A started child: its pid (the leader of its own process group on POSIX), its Job object on Windows, the parent ends
+ * of its three pipes not yet taken, and its link on the live list. A taken pipe is its own byn_child_pipe, which points
+ * nowhere into this record (027 plan, Runtime). */
+struct byn_child {
+    int pid;
+    bool sched; /* started in a scheduled fiber: registered with the event loop, and its waits park */
+    bool eof[3]; /* the combined read saw the end of stdout (1) or stderr (2) */
+    int next; /* the stream the combined read tries first, 1 or 2, alternating */
+    bool reaped; /* the event loop reaped it (POSIX): its pid may name another process now, so nothing signals it */
+    char* program; /* the program as given, NUL-terminated, for the fatal-signal notice (T167); NULL if it had a NUL */
+    int64_t program_len;
+#ifdef _WIN32
+    HANDLE process;
+    HANDLE job;
+    HANDLE pipes[3]; /* our end of its stdin [0], stdout [1], stderr [2]; NULL once taken or closed */
+#else
+    int pipes[3]; /* the same as descriptors; -1 once taken or closed */
+#endif
+    byn_child* live_prev;
+    byn_child* live_next;
+#ifndef _WIN32
+    struct byn_child_slot* slot; /* its slot in the process's table, for the abort and signal paths (P7) */
+#endif
+};
+
+struct byn_child_pipe {
+    int which; /* BYN_CHILD_STDIN, _STDOUT or _STDERR */
+    bool sched;
+    bool eof;
+#ifdef _WIN32
+    HANDLE h;
+#else
+    int fd;
+#endif
+    byn_bytes ahead; /* a reader's bytes read and not yet returned: at most limit + 2 of a readLine, else empty */
+};
+
+/* Every started child of this worker not yet waited for or dropped, newest first (spec 027 P7: each worker keeps its
+ * own). The abort path and the fatal-signal handler, which may run on any thread and take no lock, read the process's
+ * slot table instead (POSIX; Windows runs one worker, so its abort path walks this list). */
+static _Thread_local byn_child* byn_children_live;
+
+#ifndef _WIN32
+/* The child slot table (P7): chunks of slots, never freed, so a reader in a signal handler never touches freed memory.
+ * A slot is free (pid 0), claimed (-1, being filled) or live (the pid). It is claimed with a compare-exchange and
+ * released by bumping gen, then storing pid 0; a reader copies a slot whole only when pid and gen read the same before
+ * and after the copy, so it sees a whole slot or none. Bounded by the most children alive at once (rule 6). */
+#define BYN_CHILD_SLOTS 64
+#define BYN_CHILD_PROGRAM 120
+typedef struct byn_child_slot {
+    int pid;
+    int reaped;
+    int gen;
+    int program_len;
+    char program[BYN_CHILD_PROGRAM];
+} byn_child_slot;
+typedef struct byn_child_chunk {
+    byn_child_slot slots[BYN_CHILD_SLOTS];
+    struct byn_child_chunk* next;
+} byn_child_chunk;
+static byn_child_chunk byn_child_first;
+static byn_lock byn_child_grow_lock = BYN_LOCK_INIT;
+
+static byn_child_slot* byn_child_slot_claim(int pid, const char* program, int64_t len) {
+    for (byn_child_chunk* k = &byn_child_first;; k = __atomic_load_n(&k->next, __ATOMIC_ACQUIRE)) {
+        for (int i = 0; i < BYN_CHILD_SLOTS; i++) {
+            byn_child_slot* sl = &k->slots[i];
+            int free_pid = 0;
+            if (!__atomic_compare_exchange_n(&sl->pid, &free_pid, -1, false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) continue;
+            int n = program && len > 0 ? (int)(len < BYN_CHILD_PROGRAM ? len : BYN_CHILD_PROGRAM) : 0;
+            for (int j = 0; j < n; j++) __atomic_store_n(&sl->program[j], program[j], __ATOMIC_RELAXED);
+            __atomic_store_n(&sl->program_len, n, __ATOMIC_RELAXED);
+            __atomic_store_n(&sl->reaped, 0, __ATOMIC_RELAXED);
+            __atomic_store_n(&sl->pid, pid, __ATOMIC_RELEASE);
+            return sl;
+        }
+        if (!__atomic_load_n(&k->next, __ATOMIC_ACQUIRE)) {
+            byn_lock_take(&byn_child_grow_lock);
+            if (!k->next) {
+                byn_child_chunk* n = calloc(1, sizeof *n);
+                if (!n) {
+                    byn_lock_give(&byn_child_grow_lock);
+                    byn_panic("out of memory", NULL, 0);
+                }
+                __atomic_store_n(&k->next, n, __ATOMIC_RELEASE);
+            }
+            byn_lock_give(&byn_child_grow_lock);
+        }
+    }
+}
+
+static void byn_child_slot_release(byn_child_slot* sl) {
+    __atomic_add_fetch(&sl->gen, 1, __ATOMIC_ACQ_REL);
+    __atomic_store_n(&sl->pid, 0, __ATOMIC_RELEASE);
+}
+
+/* A whole copy of sl when it is live, else false. Async-signal-safe. */
+static bool byn_child_slot_read(byn_child_slot* sl, byn_child_slot* out) {
+    int pid = __atomic_load_n(&sl->pid, __ATOMIC_ACQUIRE);
+    int gen = __atomic_load_n(&sl->gen, __ATOMIC_ACQUIRE);
+    if (pid <= 0) return false;
+    out->pid = pid;
+    out->reaped = __atomic_load_n(&sl->reaped, __ATOMIC_ACQUIRE);
+    out->program_len = __atomic_load_n(&sl->program_len, __ATOMIC_RELAXED);
+    if (out->program_len < 0 || out->program_len > BYN_CHILD_PROGRAM) return false;
+    for (int j = 0; j < out->program_len; j++) out->program[j] = __atomic_load_n(&sl->program[j], __ATOMIC_RELAXED);
+    __atomic_thread_fence(__ATOMIC_ACQUIRE);
+    return __atomic_load_n(&sl->gen, __ATOMIC_RELAXED) == gen && __atomic_load_n(&sl->pid, __ATOMIC_RELAXED) == pid;
+}
+
+/* Calls each(slot, copy) for every live slot of the process; each may mark the slot reaped. Async-signal-safe. */
+#define BYN_CHILD_SLOTS_EACH(sl, copy) \
+    for (byn_child_chunk* byn_k_ = &byn_child_first; byn_k_; byn_k_ = __atomic_load_n(&byn_k_->next, __ATOMIC_ACQUIRE)) \
+        for (int byn_i_ = 0; byn_i_ < BYN_CHILD_SLOTS; byn_i_++) \
+            for (byn_child_slot* sl = &byn_k_->slots[byn_i_]; sl; sl = NULL) \
+                if (byn_child_slot_read(sl, &copy))
+
+static void byn_child_slot_mark_reaped(byn_child_slot* sl, int pid) {
+    if (__atomic_load_n(&sl->pid, __ATOMIC_ACQUIRE) == pid) __atomic_store_n(&sl->reaped, 1, __ATOMIC_RELEASE);
+}
+
+int64_t byn_child_slot_count(void) {
+    int64_t n = 0;
+    byn_child_slot copy;
+    BYN_CHILD_SLOTS_EACH(sl, copy) n++;
+    return n;
+}
+#endif
+
+static void byn_child_link(byn_child* c) {
+#ifndef _WIN32
+    sigset_t old;
+    byn_child_fatal_block(&old);
+    c->slot = byn_child_slot_claim(c->pid, c->program, c->program_len);
+#endif
+    c->live_prev = NULL;
+    c->live_next = byn_children_live;
+    if (byn_children_live) byn_children_live->live_prev = c;
+    byn_children_live = c;
+#ifndef _WIN32
+    byn_child_fatal_restore(&old);
+#endif
+}
+
+static void byn_child_unlink(byn_child* c) {
+#ifndef _WIN32
+    sigset_t old;
+    byn_child_fatal_block(&old);
+    if (c->slot) byn_child_slot_release(c->slot);
+    c->slot = NULL;
+#endif
+    if (c->live_prev) c->live_prev->live_next = c->live_next;
+    else byn_children_live = c->live_next;
+    if (c->live_next) c->live_next->live_prev = c->live_prev;
+    c->live_prev = c->live_next = NULL;
+#ifndef _WIN32
+    byn_child_fatal_restore(&old);
+#endif
+}
+
+#ifndef _WIN32
+static void byn_child_fatal_on(void);
+
+/* c was reaped by a blocking wait: its slot says so too, before the fatal signals are unblocked again. */
+static void byn_child_set_reaped(byn_child* c) {
+    c->reaped = true;
+    if (c->slot) byn_child_slot_mark_reaped(c->slot, c->pid);
+}
+
+static void byn_child_mark_reaped(int pid) {
+    for (byn_child* c = byn_children_live; c; c = c->live_next)
+        if (c->sched && c->pid == pid) {
+            c->reaped = true;
+            if (c->slot) byn_child_slot_mark_reaped(c->slot, pid);
+        }
+}
+#endif
+
+int64_t byn_child_live_count(void) {
+    int64_t n = 0;
+    for (byn_child* c = byn_children_live; c; c = c->live_next) n++;
+    return n;
+}
+
+int64_t byn_sched_child_count(void) {
+    return byn_loop_nchildren;
+}
+
+int64_t byn_child_pid(const byn_child* c) {
+    return c->pid;
+}
+
+#ifdef _WIN32
+/* A Job object whose handle's close kills what is still in it; NULL with the error in GetLastError. */
+static HANDLE byn_win_job(void) {
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+    memset(&limits, 0, sizeof limits);
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    HANDLE job = CreateJobObjectW(NULL, NULL);
+    if (job && !SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof limits)) {
+        DWORD e = GetLastError();
+        CloseHandle(job);
+        SetLastError(e);
+        return NULL;
+    }
+    return job;
+}
+
+/* Each child pipe's buffer size (a hint to the pipe file system), one chunk read. */
+#define BYN_CHILD_PIPE_BUFFER 65536
+
+/* One pipe to a child (T123): a named pipe whose server end, ours, is overlapped and not inheritable (inbound: we read
+ * the child's output; else we write its stdin), and whose client end, theirs, is synchronous and inheritable, as a
+ * child's standard handle should be. A scheduled child's end is associated with the completion port, its synchronous
+ * successes queueing no packet, so a fiber waiting on it parks (byn_child_wait_io, byn_win_pipe_op). Returns 0 or the
+ * error; on an error neither handle is left open. */
+static DWORD byn_win_child_pipe(bool inbound, bool sched, HANDLE* ours, HANDLE* theirs) {
+    static volatile LONG serial;
+    char name[80];
+    snprintf(name, sizeof name, "\\\\.\\pipe\\bayan-child-%lu-%ld", (unsigned long)GetCurrentProcessId(),
+             (long)InterlockedIncrement(&serial));
+    *ours = *theirs = NULL;
+    HANDLE h = CreateNamedPipeA(name, (inbound ? PIPE_ACCESS_INBOUND : PIPE_ACCESS_OUTBOUND) | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1,
+                                BYN_CHILD_PIPE_BUFFER, BYN_CHILD_PIPE_BUFFER, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE) return GetLastError();
+    SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
+    HANDLE t = CreateFileA(name, inbound ? GENERIC_WRITE | FILE_READ_ATTRIBUTES : GENERIC_READ | FILE_WRITE_ATTRIBUTES, 0, &sa,
+                           OPEN_EXISTING, 0, NULL);
+    DWORD e = t == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    if (e == 0 && sched
+        && (!CreateIoCompletionPort(h, byn_loop_port(), BYN_LOOP_KEY_IO, 0)
+            || !SetFileCompletionNotificationModes(h, FILE_SKIP_COMPLETION_PORT_ON_SUCCESS)))
+        e = GetLastError();
+    if (e != 0) {
+        if (t != INVALID_HANDLE_VALUE) CloseHandle(t);
+        CloseHandle(h);
+        return e;
+    }
+    *ours = h;
+    *theirs = t;
+    return 0;
+}
+
+/* Starts the prepared program suspended inside a new Job object with three pipes (byn_win_child_pipe), then resumes
+ * it. */
+static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
+    HANDLE reads[3] = {NULL, NULL, NULL}, writes[3] = {NULL, NULL, NULL};
+    HANDLE job = byn_win_job();
+    DWORD e = job ? 0 : GetLastError();
+    /* Ours: the write end of stdin [0], the read ends of stdout [1] and stderr [2]. */
+    for (int i = 0; i < 3 && e == 0; i++)
+        e = i == 0 ? byn_win_child_pipe(false, c->sched, &writes[0], &reads[0])
+                   : byn_win_child_pipe(true, c->sched, &reads[i], &writes[i]);
+    if (e == 0) {
+        STARTUPINFOW si;
+        memset(&si, 0, sizeof si);
+        si.cb = sizeof si;
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdInput = reads[0];
+        si.hStdOutput = writes[1];
+        si.hStdError = writes[2];
+        PROCESS_INFORMATION pi;
+        DWORD flags = (a->env ? CREATE_UNICODE_ENVIRONMENT : 0) | CREATE_SUSPENDED;
+        if (!CreateProcessW(a->app, a->line, NULL, NULL, TRUE, flags, a->env, a->dir, &si, &pi)) e = GetLastError();
+        else if (!AssignProcessToJobObject(job, pi.hProcess) || ResumeThread(pi.hThread) == (DWORD)-1) {
+            e = GetLastError();
+            TerminateProcess(pi.hProcess, 1);
+            WaitForSingleObject(pi.hProcess, INFINITE);
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+        } else {
+            CloseHandle(pi.hThread);
+            c->process = pi.hProcess;
+            c->pid = (int)pi.dwProcessId;
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        HANDLE theirs = i == 0 ? reads[0] : writes[i];
+        HANDLE ours = i == 0 ? writes[0] : reads[i];
+        if (theirs) CloseHandle(theirs);
+        if (e != 0 && ours) CloseHandle(ours);
+        c->pipes[i] = e == 0 ? ours : NULL;
+    }
+    free(a->app);
+    free(a->line);
+    free(a->dir);
+    free(a->env);
+    if (e != 0) {
+        if (job) CloseHandle(job);
+        return byn_win_error(e);
+    }
+    c->job = job;
+    return 0;
+}
+#else
+/* Starts the prepared program in this process's group (owner decision Q1311 (a), T166: a terminal's Ctrl-C reaches it
+ * as it reaches us, and it never reads the terminal from a background group), every signal at SIG_DFL and an empty
+ * mask, with three pipes whose parent ends are close-on-exec and non-blocking (the child's ends stay blocking: each end of a pipe
+ * is its own open file description). */
+static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
+    int p[3][2]; /* [0] stdin, [1] stdout, [2] stderr; [i][0] reads, [i][1] writes */
+    int made = 0;
+    uint32_t err = 0;
+    for (; made < 3; made++)
+        if (pipe(p[made]) != 0) {
+            err = byn_io_error(errno);
+            break;
+        }
+    pid_t pid = 0;
+    if (err == 0) {
+        for (int i = 0; i < 3; i++) {
+            fcntl(p[i][0], F_SETFD, FD_CLOEXEC);
+            fcntl(p[i][1], F_SETFD, FD_CLOEXEC);
+        }
+        int rc = byn_spawn_posix(a, false, false, true, false, NULL, p[0][0], p[1][1], p[2][1], &pid);
+        if (rc != 0) err = byn_io_error(rc);
+    }
+    for (int i = 0; i < made; i++) {
+        int theirs = i == 0 ? p[0][0] : p[i][1];
+        int ours = i == 0 ? p[0][1] : p[i][0];
+        close(theirs);
+        if (err != 0) close(ours);
+        else fcntl(ours, F_SETFL, fcntl(ours, F_GETFL) | O_NONBLOCK);
+        c->pipes[i] = err == 0 ? ours : -1;
+    }
+    byn_spawn_free(a);
+    if (err != 0) return err;
+    c->pid = (int)pid;
+    return 0;
+}
+#endif
+
+uint32_t byn_child_start(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory,
+                         const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
+                         byn_child** out) {
+    *out = NULL;
+    if (byn_sched_simulated()) return BYN_IO_UNSUPPORTED; /* 027 plan Decision 7, T120: nothing started */
+    bool sched = byn_sched_in_fiber();
+    if (sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    uint32_t err = byn_spawn_refuse(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv);
+    if (err != 0) return err;
+    byn_spawn_args a;
+    err = byn_spawn_prepare(program, args, nargs, directory, env_keys, env_vals, env_unset, nenv, &a);
+    if (err != 0) {
+        return err;
+    }
+    byn_child* c = calloc(1, sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    c->sched = sched;
+    c->next = BYN_CHILD_STDOUT;
+    c->program = malloc((size_t)program.len + 1);
+    if (!c->program) byn_panic("out of memory", NULL, 0);
+    memcpy(c->program, program.ptr, (size_t)program.len);
+    c->program[program.len] = 0;
+    c->program_len = program.len;
+#ifndef _WIN32
+    byn_loop_sigchld_on();
+    byn_child_fatal_on();
+#endif
+    err = byn_child_spawn(&a, c);
+    if (err != 0) {
+        free(c->program);
+        free(c);
+        return err;
+    }
+    if (sched) byn_sched_child_register(c->pid);
+    byn_child_link(c);
+    *out = c;
+    return 0;
+}
+
+static void byn_child_pipe_close_handle(byn_child* c, int which) {
+#ifdef _WIN32
+    if (c->pipes[which]) CloseHandle(c->pipes[which]);
+    c->pipes[which] = NULL;
+#else
+    if (c->pipes[which] >= 0) close(c->pipes[which]);
+    c->pipes[which] = -1;
+#endif
+}
+
+byn_child_pipe* byn_child_take(byn_child* c, int which) {
+#ifdef _WIN32
+    if (!c->pipes[which]) return NULL;
+#else
+    if (c->pipes[which] < 0) return NULL;
+#endif
+    byn_child_pipe* p = calloc(1, sizeof *p);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    p->which = which;
+    p->sched = c->sched;
+    p->eof = c->eof[which];
+#ifdef _WIN32
+    p->h = c->pipes[which];
+    c->pipes[which] = NULL;
+#else
+    p->fd = c->pipes[which];
+    c->pipes[which] = -1;
+#endif
+    return p;
+}
+
+void byn_child_pipe_drop(byn_child_pipe* p) {
+    if (!p) return;
+#ifdef _WIN32
+    CloseHandle(p->h);
+#else
+    close(p->fd);
+#endif
+    free(p->ahead.ptr);
+    free(p);
+}
+
+#ifdef _WIN32
+int byn_child_pipe_fd(const byn_child_pipe* p) {
+    (void)p;
+    return -1;
+}
+#else
+int byn_child_pipe_fd(const byn_child_pipe* p) {
+    return p->fd;
+}
+#endif
+
+/* Off the live list, every untaken pipe closed, the record freed. */
+static void byn_child_free(byn_child* c) {
+    byn_child_unlink(c);
+    for (int i = 0; i < 3; i++) byn_child_pipe_close_handle(c, i);
+#ifdef _WIN32
+    CloseHandle(c->process);
+    if (c->job) {
+        /* What the child started runs on after wait(), as on POSIX: the job stops killing on close first. */
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+        memset(&limits, 0, sizeof limits);
+        SetInformationJobObject(c->job, JobObjectExtendedLimitInformation, &limits, sizeof limits);
+        CloseHandle(c->job);
+    }
+#endif
+    free(c->program);
+    free(c);
+}
+
+/* The wait's result from a raw status: 0 with *code, or BYN_IO_SIGNALED with *detail (the emitter gives
+ * `IoError.signaled` two empty strings), or BYN_IO_OTHER when the status could not be read (-1). */
+static uint32_t byn_child_result(int status, int32_t* code, int64_t* detail) {
+    if (status == -1) return BYN_IO_OTHER;
+    return byn_wait_status(BYN_WAIT_DONE, (uint32_t)status, code, detail);
+}
+
+uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail) {
+    *code = 0;
+    /* A child reading its stdin sees its end now; a taken ChildStdin stays open until its own close. */
+    byn_child_pipe_close_handle(c, BYN_CHILD_STDIN);
+    int status = -1;
+    if (c->sched) {
+        uint32_t st = byn_sched_wait_child(c->pid, &status);
+        if (st == BYN_STATUS_CANCELED) {
+            byn_child_drop(c);
+            return st;
+        }
+    } else {
+#ifdef _WIN32
+        DWORD exit_code;
+        if (WaitForSingleObject(c->process, INFINITE) == WAIT_OBJECT_0 && GetExitCodeProcess(c->process, &exit_code))
+            status = (int)exit_code;
+#else
+        pid_t r;
+        for (;;) {
+            sigset_t old;
+            byn_child_fatal_block(&old);
+            while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r != 0) byn_child_set_reaped(c);
+            byn_child_fatal_restore(&old);
+            if (r != 0) break;
+            (void)poll(NULL, 0, 5);
+        }
+        if (r < 0) status = -1;
+#endif
+    }
+    byn_child_free(c);
+    return byn_child_result(status, code, detail);
+}
+
+/* The dropped child's kill-wait (027 plan Decision 4): the signal sent to its group, and how long the dropping fiber
+ * waits for the child's exit before it reports the pid and goes on. Settable for tests. */
+static int byn_child_kill_signal_value = 0; /* 0: SIGKILL */
+static int64_t byn_child_kill_wait_ms = 1000;
+
+void byn_child_set_kill(int sig, int64_t wait_ms) {
+    byn_child_kill_signal_value = sig;
+    byn_child_kill_wait_ms = wait_ms < 0 ? 1000 : wait_ms;
+}
+
+/* Kills the child: SIGKILL to the child's pid (T166: it shares our process group, so the group is not signaled and
+ * what the child started itself is left to it), or TerminateJobObject, which ends the tree on Windows. No allocation
+ * and no wait, so the abort path can call it. A child the event loop already reaped gets no signal: its pid may have
+ * been reused. */
+static void byn_child_kill(byn_child* c) {
+#ifdef _WIN32
+    if (!byn_child_kill_signal_value) TerminateJobObject(c->job, 1);
+#else
+    if (c->reaped) return;
+    kill((pid_t)c->pid, byn_child_kill_signal_value ? byn_child_kill_signal_value : SIGKILL);
+#endif
+}
+
+void byn_kill_all_children(void) {
+#ifdef _WIN32
+    for (byn_child* c = byn_children_live; c; c = c->live_next) byn_child_kill(c);
+#else
+    /* Every worker's children, from the slot table: no lock, no allocation (P7). */
+    byn_child_slot copy;
+    BYN_CHILD_SLOTS_EACH(sl, copy)
+        if (!copy.reaped) kill((pid_t)copy.pid, byn_child_kill_signal_value ? byn_child_kill_signal_value : SIGKILL);
+#endif
+}
+
+#ifndef _WIN32
+/* Streamed children share this process's group (T166), so a terminal's Ctrl-C, Ctrl-\ or hang-up reaches them as it
+ * reaches us, while a signal sent to this process alone (kill <pid>, a supervisor's SIGTERM) does not. For each of
+ * these signals still at SIG_DFL when the first child starts, a handler forwards a sent signal to every live child,
+ * then re-raises it under SIG_DFL (SA_RESETHAND), so the process ends as it would have. A signal the program ignores
+ * or handles itself is left alone (docs/bayan-questions.md, the R10 kill on a signal). */
+bool byn_child_signal_sent(int sig, int code, int pid) {
+    /* The terminal's SIGINT, SIGQUIT and SIGHUP come from the kernel to the whole foreground group (si_code SI_KERNEL
+     * on Linux, 0 with si_pid 0 on macOS and the BSDs), so the children have theirs; a SIGTERM is always sent. On
+     * macOS and the BSDs kill(2) delivers si_code=1 (not SI_USER=0x10001) with si_pid set, so si_pid != 0 marks a sent
+     * signal there; Linux uses SI_USER or SI_QUEUE. */
+    if (sig == SIGTERM) return true;
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
+    (void)code;
+    return pid != 0;
+#else
+    (void)pid;
+    return code == SI_USER || code == SI_QUEUE;
+#endif
+}
+
+/* How long the handler waits for the children to exit before it lists those still running (T167), in steps of 5 ms.
+ * Measured on Linux x86-64 (2026-12-06), from the signal to the reaped exit, 10-20 runs each: sleep 0.5 ms, cat
+ * 0.1 ms, perl 2.6 ms, node 6.3 ms, ffmpeg (testsrc to null) 17 ms, python3 25 ms on SIGINT (KeyboardInterrupt) and
+ * 1.3 ms on SIGTERM; 100 ms is four times the slowest, and P3's bound for a canceled child. Settable for tests. */
+static int64_t byn_child_notice_wait_ms = 100;
+
+void byn_child_set_notice_wait(int64_t ms) {
+    byn_child_notice_wait_ms = ms < 0 ? 100 : ms;
+}
+
+/* write(2) of the whole of p to stderr, retried on EINTR; an error ends it (the process is ending anyway). */
+static void byn_signal_write(const char* p, size_t n) {
+    while (n > 0) {
+        ssize_t w = write(2, p, n);
+        if (w < 0 && errno == EINTR) continue;
+        if (w <= 0) return;
+        p += w;
+        n -= (size_t)w;
+    }
+}
+
+static void byn_signal_write_str(const char* p) {
+    size_t n = 0;
+    while (p[n]) n++;
+    byn_signal_write(p, n);
+}
+
+static void byn_signal_write_int(long long v) {
+    char b[24];
+    int i = (int)sizeof b;
+    bool neg = v < 0;
+    unsigned long long u = neg ? 0ULL - (unsigned long long)v : (unsigned long long)v;
+    do b[--i] = (char)('0' + u % 10);
+    while ((u /= 10) && i > 1);
+    if (neg) b[--i] = '-';
+    byn_signal_write(b + i, sizeof b - (size_t)i);
+}
+
+/* " <pid>" for each child still running. */
+static void byn_signal_write_pids(void) {
+    byn_child_slot copy;
+    BYN_CHILD_SLOTS_EACH(sl, copy)
+        if (!copy.reaped) {
+            byn_signal_write(" ", 1);
+            byn_signal_write_int(copy.pid);
+        }
+}
+
+/* Waits at most byn_child_notice_wait_ms for the live children to exit (waitpid WNOHANG, poll(2) between looks; a
+ * child found gone is marked reaped), then writes one stderr line per child still running and the commands that stop
+ * them. Nothing when none is left. Only async-signal-safe calls. */
+static void byn_child_notice(int sig) {
+    int64_t left = 0;
+    byn_child_slot copy;
+    for (int64_t waited = 0;; waited += 5) {
+        left = 0;
+        BYN_CHILD_SLOTS_EACH(sl, copy) {
+            if (copy.reaped) continue;
+            int status;
+            pid_t r;
+            while ((r = waitpid((pid_t)copy.pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r == (pid_t)copy.pid || (r < 0 && errno == ECHILD)) byn_child_slot_mark_reaped(sl, copy.pid);
+            else left++;
+        }
+        if (left == 0 || waited >= byn_child_notice_wait_ms) break;
+        (void)poll(NULL, 0, 5);
+    }
+    if (left == 0) return;
+    const char* name = sig == SIGINT ? "SIGINT" : sig == SIGTERM ? "SIGTERM" : sig == SIGHUP ? "SIGHUP" : "SIGQUIT";
+    BYN_CHILD_SLOTS_EACH(sl, copy) {
+        if (copy.reaped) continue;
+        byn_signal_write_str("child process ");
+        byn_signal_write_int(copy.pid);
+        if (copy.program_len > 0) {
+            byn_signal_write(" (", 2);
+            byn_signal_write(copy.program, (size_t)copy.program_len);
+            byn_signal_write(")", 1);
+        }
+        byn_signal_write_str(" is still running after ");
+        byn_signal_write_str(name);
+        byn_signal_write("\n", 1);
+    }
+    byn_signal_write_str(left == 1 ? "stop it: kill" : "stop them: kill");
+    byn_signal_write_pids();
+    byn_signal_write_str(left == 1 ? "\nforce it: kill -9" : "\nforce them: kill -9");
+    byn_signal_write_pids();
+    byn_signal_write("\n", 1);
+    pid_t group = getpgrp();
+    if (group == getpid()) {
+        /* This process led its group, so the group is it, its children and what they started. */
+        byn_signal_write_str("with what they started: kill -- -");
+        byn_signal_write_int(group);
+        byn_signal_write("\n", 1);
+    }
+}
+
+/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, sigprocmask and raise. */
+static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
+    (void)context;
+    int e = errno;
+    if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER, info ? (int)info->si_pid : 1)) {
+        byn_child_slot copy;
+        BYN_CHILD_SLOTS_EACH(sl, copy)
+            if (!copy.reaped) kill((pid_t)copy.pid, sig);
+    }
+    byn_child_notice(sig);
+    struct sigaction dfl;
+    dfl.sa_handler = SIG_DFL;
+    sigemptyset(&dfl.sa_mask);
+    dfl.sa_flags = 0;
+    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++)
+        sigaction(byn_child_fatal_signals[i], &dfl, NULL);
+    sigset_t one;
+    sigemptyset(&one);
+    sigaddset(&one, sig);
+    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    errno = e;
+    raise(sig);
+}
+
+static void byn_child_fatal_on(void) {
+    static int64_t done; /* the first child on any worker installs the handlers */
+    if (byn_atomic_exchange(&done, 1)) return;
+    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++) {
+        struct sigaction old;
+        if (sigaction(byn_child_fatal_signals[i], NULL, &old) != 0) continue;
+        if ((old.sa_flags & SA_SIGINFO) || old.sa_handler != SIG_DFL) continue;
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_sigaction = byn_child_on_fatal;
+        byn_child_fatal_mask(&sa.sa_mask);
+        sa.sa_flags = SA_RESETHAND | SA_SIGINFO;
+        sigaction(byn_child_fatal_signals[i], &sa, NULL);
+    }
+}
+#endif
+
+void byn_child_drop(byn_child* c) {
+    if (!c) return;
+    byn_child_kill(c);
+    bool exited;
+    int64_t ms = byn_child_kill_wait_ms;
+    if (c->sched) {
+        int status;
+        int64_t now = byn_sched_now();
+        exited = byn_sched_child_wait_until(c->pid, ms > (INT64_MAX - now) / 1000000 ? INT64_MAX : now + ms * 1000000, &status);
+        if (!exited) byn_sched_child_forget(c->pid);
+    } else {
+#ifdef _WIN32
+        exited = WaitForSingleObject(c->process, (DWORD)ms) == WAIT_OBJECT_0;
+#else
+        /* Io.Blocking: the thread waits, looking every few milliseconds. */
+        int64_t until = byn_io_monotonic_nanos() + ms * 1000000;
+        int status;
+        pid_t r;
+        for (;;) {
+            sigset_t old;
+            byn_child_fatal_block(&old);
+            while ((r = waitpid(c->pid, &status, WNOHANG)) < 0 && errno == EINTR) {}
+            if (r != 0) byn_child_set_reaped(c);
+            byn_child_fatal_restore(&old);
+            if (r != 0 || byn_io_monotonic_nanos() >= until) break;
+            (void)poll(NULL, 0, 5);
+        }
+        exited = r != 0;
+#endif
+    }
+    if (!exited) {
+        byn_stdout_flush();
+        byn_stdio_binary();
+        /* POSIX: in a fiber the orphan is reaped only by a later event-loop poll (a fiber waiting on a descriptor, a
+         * child or a timer); under Io.Blocking nothing reaps it. Windows keeps no zombie: its handle is just closed. */
+#ifdef _WIN32
+        const char* after = "it is left running";
+#else
+        const char* after = c->sched ? "it is reaped only if the event loop polls again" : "it is not reaped";
+#endif
+        fprintf(stderr, "child process %d did not exit within %lld ms of its kill; %s\n", c->pid, (long long)ms, after);
+        fflush(stderr);
+    }
+    byn_child_free(c);
+}
+
+/* A read or write limit below 1 traps, as a dynamic `limit:` below 1 does (027 plan, Data / interfaces). */
+static void byn_child_check_max(int64_t max) {
+    if (max < 1) byn_panic("a read limit must be at least 1", NULL, 0);
+}
+
+/* A chunk read into a caller buffer (T162) needs room for one byte, else its 0 would read as the end. */
+static void byn_child_check_buffer(int64_t len) {
+    if (len < 1) byn_panic("a read buffer must hold at least 1 byte", NULL, 0);
+}
+
+/* One chunk read at most: one half of Io.run's bounded capture, and the default `max:`. */
+#define BYN_CHILD_CHUNK 65536
+
+/* A buffered reader's line read, shared by a taken ChildReader and Io.stdin (027 plan Runtime): the next line of
+ * *ahead without its "\n" or "\r\n" (a last line without one once fill reports the end through *eof), at most max
+ * bytes, copied into alloc; 0 with *got false at the end. Never buffers more than max + 2 bytes: a longer line fails
+ * too_long_code after consuming max bytes, so the next read goes on inside it (027 plan Decision 6); a line that is
+ * not UTF-8 is consumed and fails BYN_IO_INVALID_UTF8. fill(ctx, want) reads at most want more bytes into *ahead,
+ * setting *eof at the end, and returns 0 or the status to fail with. */
+static void byn_bytes_consume(byn_bytes* b, int64_t n) {
+    memmove(b->ptr, b->ptr + n, (size_t)(b->len - n));
+    b->len -= n;
+}
+
+static uint32_t byn_line_read(byn_bytes* ahead, const bool* eof, int64_t max, byn_str* out, bool* got,
+                              uint32_t too_long_code, byn_alloc* alloc, uint32_t (*fill)(void* ctx, int64_t want),
+                              void* ctx) {
+    /* A line of at most max bytes and its "\r\n" fit in max + 2: past that with no "\n" it is too long, so no more is
+     * ever buffered. */
+    int64_t span = max > INT64_MAX - 2 ? INT64_MAX : max + 2;
+    for (;;) {
+        int64_t look = ahead->len < span ? ahead->len : span;
+        const uint8_t* nl = look > 0 ? memchr(ahead->ptr, '\n', (size_t)look) : NULL;
+        int64_t content = -1, taken = 0;
+        if (nl) {
+            taken = (int64_t)(nl - ahead->ptr) + 1;
+            content = taken - 1 - (taken >= 2 && ahead->ptr[taken - 2] == '\r');
+        } else if (ahead->len >= span) {
+            content = span; /* longer than max, whatever follows */
+        } else if (*eof) {
+            if (ahead->len == 0) return 0; /* the end: null */
+            content = taken = ahead->len; /* the last line, without a terminator */
+        }
+        if (content > max) {
+            byn_bytes_consume(ahead, max);
+            return too_long_code;
+        }
+        if (content >= 0) {
+            bool valid = byn_utf8_valid(ahead->ptr, content);
+            if (valid) {
+                *out = byn_str_copy((byn_str){ahead->ptr, content}, alloc);
+                *got = true;
+            }
+            byn_bytes_consume(ahead, taken); /* an invalid line is consumed too: the next read starts at the next line */
+            return valid ? 0 : BYN_IO_INVALID_UTF8;
+        }
+        uint32_t st = (*fill)(ctx, span - ahead->len);
+        if (st) return st;
+    }
+}
+
+#ifdef _WIN32
+/* The Windows child I/O (T123) mirrors the POSIX functions below on the overlapped named pipes of byn_win_child_pipe:
+ * a wait for bytes is a zero-byte overlapped read (it consumes nothing, so a canceled wait loses no byte), as poll is
+ * on POSIX; the read that follows takes only what PeekNamedPipe says is there, so it completes at once; a write is one
+ * overlapped WriteFile a scheduled fiber parks on. A scheduled child's pipes are on the completion port; an unscheduled
+ * one's waits block the thread on an event. */
+
+/* The BYN_WAIT_* bits of a finished zero-byte read: one canceled by its own waiter reads as not ready. */
+static int byn_child_wait_result(bool ok, DWORD err) {
+    if (!ok && err == ERROR_OPERATION_ABORTED) return 0;
+    return byn_loop_io_result(ok ? TRUE : FALSE, err);
+}
+
+/* Waits until one of the n (at most 2) pipe handles has bytes or has ended: ready[i] gets the BYN_WAIT_* bits of each
+ * found so, 0 for the others. A scheduled fiber parks (a cancel returns BYN_STATUS_CANCELED); else the thread waits.
+ * No read is left pending on return. */
+static uint32_t byn_child_wait_io(bool sched, const HANDLE* hs, int n, int* ready) {
+    byn_loop_io w[2];
+    HANDLE ev[2] = {NULL, NULL};
+    memset(w, 0, sizeof w);
+    int issued = 0;
+    bool any = false;
+    for (int i = 0; i < n; i++) ready[i] = 0;
+    for (int i = 0; i < n && !any; i++) {
+        w[i].h = hs[i];
+        w[i].result = &ready[i];
+        if (!sched) {
+            ev[i] = w[i].ov.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+            if (!ev[i]) byn_panic("cannot create an event", NULL, 0);
+        }
+        char none;
+        BOOL ok = ReadFile(hs[i], &none, 0, NULL, &w[i].ov);
+        DWORD e = ok ? 0 : GetLastError();
+        if (ok || e != ERROR_IO_PENDING) { /* done at once: no packet comes (FILE_SKIP_COMPLETION_PORT_ON_SUCCESS) */
+            ready[i] = byn_child_wait_result(ok != FALSE, e);
+            any = true;
+            break;
+        }
+        issued = i + 1;
+        if (sched) {
+            w[i].f = byn_fiber_self();
+            w[i].next = byn_loop_ios;
+            byn_loop_ios = &w[i];
+            byn_loop_nios++;
+        }
+    }
+    uint32_t st = 0;
+    if (!any && issued > 0) {
+        if (sched) st = byn_sched_park_on(BYN_PARK_FD, "a child's output");
+        else WaitForMultipleObjects((DWORD)issued, ev, FALSE, INFINITE);
+    }
+    /* What is still pending is canceled and its completion taken; one that finished meanwhile keeps its result. */
+    for (int i = 0; i < issued; i++) {
+        if (sched) {
+            if (!w[i].done) {
+                w[i].f = NULL;
+                CancelIoEx(w[i].h, &w[i].ov);
+                while (!w[i].done) byn_loop_take(INFINITE);
+            }
+            ready[i] = byn_child_wait_result(w[i].ok, w[i].err);
+        } else {
+            DWORD moved;
+            if (WaitForSingleObject(ev[i], 0) != WAIT_OBJECT_0) CancelIoEx(w[i].h, &w[i].ov);
+            BOOL ok = GetOverlappedResult(w[i].h, &w[i].ov, &moved, TRUE);
+            ready[i] = byn_child_wait_result(ok != FALSE, ok ? 0 : GetLastError());
+        }
+    }
+    for (int i = 0; i < n; i++)
+        if (ev[i]) CloseHandle(ev[i]);
+    if (st) {
+        for (int i = 0; i < n; i++) ready[i] = 0;
+        return st;
+    }
+    return 0;
+}
+
+/* One overlapped ReadFile (write false) or WriteFile of len bytes on h. A scheduled fiber parks on a pending one when
+ * `park` (a cancel cancels it and returns BYN_STATUS_CANCELED, with what it moved first in *moved), else takes its
+ * packet from the port at once; an unscheduled one waits on an event. *err gets 0 or the error. */
+static uint32_t byn_win_pipe_op(HANDLE h, bool sched, bool park, bool write, void* buf, DWORD len, DWORD* moved, DWORD* err) {
+    byn_loop_io w;
+    memset(&w, 0, sizeof w);
+    w.h = h;
+    int result = 0;
+    w.result = &result;
+    *moved = 0;
+    *err = 0;
+    if (!sched) {
+        w.ov.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+        if (!w.ov.hEvent) byn_panic("cannot create an event", NULL, 0);
+    }
+    BOOL ok = write ? WriteFile(h, buf, len, NULL, &w.ov) : ReadFile(h, buf, len, NULL, &w.ov);
+    DWORD e = ok ? 0 : GetLastError();
+    uint32_t st = 0;
+    if (ok) {
+        if (!GetOverlappedResult(h, &w.ov, moved, FALSE)) *err = GetLastError();
+    } else if (e != ERROR_IO_PENDING) {
+        *err = e;
+    } else if (!sched) {
+        if (!GetOverlappedResult(h, &w.ov, moved, TRUE)) *err = GetLastError();
+    } else {
+        w.next = byn_loop_ios;
+        byn_loop_ios = &w;
+        byn_loop_nios++;
+        if (park) {
+            w.f = byn_fiber_self();
+            st = byn_sched_park_on(BYN_PARK_FD, write ? "a child's stdin" : "a child's output");
+        }
+        while (!w.done) byn_loop_take(INFINITE); /* not parked, or a cancel: byn_loop_unpark already took it */
+        *moved = w.bytes;
+        *err = w.ok ? 0 : w.err;
+    }
+    if (w.ov.hEvent) CloseHandle(w.ov.hEvent);
+    return st;
+}
+
+/* One read of at most `want` bytes of what h holds now: > 0 bytes, 0 at the end, -1 when nothing is there yet, -2 on
+ * an error (the POSIX byn_child_read_once on a non-blocking descriptor). */
+static int64_t byn_child_read_once(HANDLE h, bool sched, uint8_t* buf, int64_t want) {
+    DWORD avail = 0;
+    if (!PeekNamedPipe(h, NULL, 0, NULL, &avail, NULL)) {
+        DWORD e = GetLastError();
+        return e == ERROR_BROKEN_PIPE || e == ERROR_PIPE_NOT_CONNECTED || e == ERROR_HANDLE_EOF ? 0 : -2;
+    }
+    if (avail == 0) return -1;
+    if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+    DWORD moved, err;
+    (void)byn_win_pipe_op(h, sched, false, false, buf, (DWORD)(want < (int64_t)avail ? want : (int64_t)avail), &moved, &err);
+    if (err == ERROR_BROKEN_PIPE || err == ERROR_PIPE_NOT_CONNECTED || err == ERROR_HANDLE_EOF) return 0;
+    if (err != 0 && err != ERROR_MORE_DATA) return -2;
+    return moved > 0 ? (int64_t)moved : -1;
+}
+
+uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_check_buffer(len);
+    *from = 0, *got = 0;
+    if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    for (;;) {
+        HANDLE hs[2];
+        int which[2], n = 0;
+        for (int k = 0; k < 2; k++) {
+            int i = k == 0 ? c->next : 3 - c->next;
+            if (c->pipes[i] && !c->eof[i]) hs[n] = c->pipes[i], which[n++] = i;
+        }
+        if (n == 0) return 0; /* both streams ended or taken: null */
+        for (int k = 0; k < n; k++) {
+            int64_t r = byn_child_read_once(hs[k], c->sched, ptr, len);
+            if (r == -1) continue;
+            if (r == -2) return BYN_IO_OTHER;
+            if (r == 0) {
+                c->eof[which[k]] = true;
+                continue;
+            }
+            c->next = 3 - which[k]; /* the other stream goes first next time */
+            *from = which[k] - 1; /* ChildStream: stdout 0, stderr 1 */
+            *got = r;
+            return 0;
+        }
+        n = 0;
+        for (int i = 1; i <= 2; i++)
+            if (c->pipes[i] && !c->eof[i]) hs[n++] = c->pipes[i];
+        if (n == 0) continue;
+        int ready[2];
+        if (byn_child_wait_io(c->sched, hs, n, ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *ptr = NULL, *len = 0, *got = false;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_read_into(c, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, from, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
+    *len = n;
+    *got = true;
+    return 0;
+}
+
+/* Reads more into p's read-ahead, at most `want` bytes: 0 when bytes came or the end was reached (p->eof), else an
+ * IoError code or BYN_STATUS_CANCELED. */
+static uint32_t byn_child_pipe_fill(byn_child_pipe* p, int64_t want) {
+    for (;;) {
+        if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+        byn_bytes_reserve(&p->ahead, want);
+        int64_t r = byn_child_read_once(p->h, p->sched, p->ahead.ptr + p->ahead.len, want);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r >= 0) {
+            if (r == 0) p->eof = true;
+            p->ahead.len += r;
+            return 0;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->h, 1, &ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
+}
+
+uint32_t byn_child_pipe_read_into(byn_child_pipe* p, uint8_t* ptr, int64_t len, int64_t* got) {
+    byn_child_check_buffer(len);
+    byn_child_pipe_check(p, true);
+    *got = 0;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (p->ahead.len > 0) { /* what a readLine took ahead comes first */
+        int64_t n = p->ahead.len < len ? p->ahead.len : len;
+        memcpy(ptr, p->ahead.ptr, (size_t)n);
+        byn_bytes_consume(&p->ahead, n);
+        *got = n;
+        return 0;
+    }
+    while (!p->eof) {
+        int64_t r = byn_child_read_once(p->h, p->sched, ptr, len);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r > 0) {
+            *got = r;
+            return 0;
+        }
+        if (r == 0) {
+            p->eof = true;
+            break;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->h, 1, &ready)) return BYN_STATUS_CANCELED;
+    }
+    return 0; /* the end: null */
+}
+
+uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *ptr = NULL, *len = 0, *got = false;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_pipe_read_into(p, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
+    *len = n;
+    *got = true;
+    return 0;
+}
+
+static uint32_t byn_child_pipe_fill_some(void* ctx, int64_t want) {
+    return byn_child_pipe_fill((byn_child_pipe*)ctx, want);
+}
+
+uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    byn_child_pipe_check(p, true);
+    *out = (byn_str){NULL, 0}, *got = false;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    return byn_line_read(&p->ahead, &p->eof, max, out, got, too_long_code, alloc, byn_child_pipe_fill_some, p);
+}
+
+/* A write the child's end refuses because it closed its stdin (ERROR_NO_DATA: the pipe is being closed) or exited
+ * fails closed_code, as EPIPE does on POSIX; there is no SIGPIPE to ignore. */
+uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
+    byn_child_pipe_check(p, false);
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    int64_t sent = 0;
+    while (sent < n) {
+        int64_t want = n - sent > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : n - sent;
+        DWORD moved, err;
+        uint32_t st = byn_win_pipe_op(p->h, p->sched, true, true, (void*)(ptr + sent), (DWORD)want, &moved, &err);
+        if (st) return st;
+        if (err == ERROR_NO_DATA || err == ERROR_BROKEN_PIPE || err == ERROR_PIPE_NOT_CONNECTED) return closed_code;
+        if (err != 0) return BYN_IO_OTHER;
+        sent += moved;
+    }
+    return 0;
+}
+#else
+/* Waits until one of the n descriptors is ready for `events`: parks a scheduled fiber, else blocks the thread in poll
+ * (Io.Blocking). ready[i] gets fds[i]'s BYN_WAIT_* bits. Returns 0 or BYN_STATUS_CANCELED. */
+static uint32_t byn_child_wait_io(bool sched, const int* fds, int n, int events, int* ready) {
+    if (sched) return byn_loop_wait_fds(fds, n, events, ready);
+    struct pollfd p[2];
+    short ev = (short)((events & BYN_WAIT_READ ? POLLIN : 0) | (events & BYN_WAIT_WRITE ? POLLOUT : 0));
+    for (int i = 0; i < n; i++) p[i] = (struct pollfd){.fd = fds[i], .events = ev};
+    while (poll(p, (nfds_t)n, -1) < 0 && errno == EINTR) {}
+    for (int i = 0; i < n; i++)
+        ready[i] = (p[i].revents & POLLIN ? BYN_WAIT_READ : 0) | (p[i].revents & POLLOUT ? BYN_WAIT_WRITE : 0) |
+            (p[i].revents & POLLHUP ? BYN_WAIT_HUP : 0) | (p[i].revents & (POLLERR | POLLNVAL) ? BYN_WAIT_ERR : 0);
+    return 0;
+}
+
+/* One read(2) of at most `want` bytes from a non-blocking descriptor: > 0 bytes, 0 at the end, -1 when nothing is there
+ * yet, -2 on an error. */
+static int64_t byn_child_read_once(int fd, uint8_t* buf, int64_t want) {
+    for (;;) {
+        ssize_t r = read(fd, buf, (size_t)(want > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : want));
+        if (r >= 0) return (int64_t)r;
+        if (errno == EINTR) continue;
+        return errno == EAGAIN || errno == EWOULDBLOCK ? -1 : -2;
+    }
+}
+
+uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_check_buffer(len);
+    *from = 0, *got = 0;
+    if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    for (;;) {
+        int fds[2], which[2], n = 0;
+        for (int k = 0; k < 2; k++) {
+            int i = k == 0 ? c->next : 3 - c->next;
+            if (c->pipes[i] >= 0 && !c->eof[i]) fds[n] = c->pipes[i], which[n++] = i;
+        }
+        if (n == 0) return 0; /* both streams ended or taken: null */
+        for (int k = 0; k < n; k++) {
+            int64_t r = byn_child_read_once(fds[k], ptr, len);
+            if (r == -1) continue;
+            if (r == -2) return BYN_IO_OTHER;
+            if (r == 0) {
+                c->eof[which[k]] = true;
+                continue;
+            }
+            c->next = 3 - which[k]; /* the other stream goes first next time */
+            *from = which[k] - 1; /* ChildStream: stdout 0, stderr 1 */
+            *got = r;
+            return 0;
+        }
+        n = 0;
+        for (int i = 1; i <= 2; i++)
+            if (c->pipes[i] >= 0 && !c->eof[i]) fds[n++] = c->pipes[i];
+        if (n == 0) continue;
+        int ready[2];
+        if (byn_child_wait_io(c->sched, fds, n, BYN_WAIT_READ, ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+uint32_t byn_child_read(byn_child* c, int64_t max, int32_t* from, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *ptr = NULL, *len = 0, *got = false;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_read_into(c, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, from, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
+    *len = n;
+    *got = true;
+    return 0;
+}
+
+/* Reads more into p's read-ahead, at most `want` bytes: 0 when bytes came or the end was reached (p->eof), else an
+ * IoError code or BYN_STATUS_CANCELED. */
+static uint32_t byn_child_pipe_fill(byn_child_pipe* p, int64_t want) {
+    for (;;) {
+        if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+        byn_bytes_reserve(&p->ahead, want);
+        int64_t r = byn_child_read_once(p->fd, p->ahead.ptr + p->ahead.len, want);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r >= 0) {
+            if (r == 0) p->eof = true;
+            p->ahead.len += r;
+            return 0;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->fd, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
+    }
+}
+
+/* Drops the first n bytes of the read-ahead. */
+static void byn_child_pipe_consume(byn_child_pipe* p, int64_t n) {
+    byn_bytes_consume(&p->ahead, n);
+}
+
+static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
+}
+
+uint32_t byn_child_pipe_read_into(byn_child_pipe* p, uint8_t* ptr, int64_t len, int64_t* got) {
+    byn_child_check_buffer(len);
+    byn_child_pipe_check(p, true);
+    *got = 0;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    if (p->ahead.len > 0) { /* what a readLine took ahead comes first */
+        int64_t n = p->ahead.len < len ? p->ahead.len : len;
+        memcpy(ptr, p->ahead.ptr, (size_t)n);
+        byn_child_pipe_consume(p, n);
+        *got = n;
+        return 0;
+    }
+    while (!p->eof) {
+        int64_t r = byn_child_read_once(p->fd, ptr, len);
+        if (r == -2) return BYN_IO_OTHER;
+        if (r > 0) {
+            *got = r;
+            return 0;
+        }
+        if (r == 0) {
+            p->eof = true;
+            break;
+        }
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->fd, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
+    }
+    return 0; /* the end: null */
+}
+
+uint32_t byn_child_pipe_read(byn_child_pipe* p, int64_t max, uint8_t** ptr, int64_t* len, bool* got, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    *ptr = NULL, *len = 0, *got = false;
+    uint8_t buf[BYN_CHILD_CHUNK];
+    int64_t n;
+    uint32_t st = byn_child_pipe_read_into(p, buf, max < BYN_CHILD_CHUNK ? max : BYN_CHILD_CHUNK, &n);
+    if (st || n == 0) return st;
+    *ptr = (uint8_t*)byn_copy_bytes(buf, n, alloc);
+    *len = n;
+    *got = true;
+    return 0;
+}
+
+static uint32_t byn_child_pipe_fill_some(void* ctx, int64_t want) {
+    return byn_child_pipe_fill((byn_child_pipe*)ctx, want);
+}
+
+uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
+    byn_child_check_max(max);
+    byn_child_pipe_check(p, true);
+    *out = (byn_str){NULL, 0}, *got = false;
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    return byn_line_read(&p->ahead, &p->eof, max, out, got, too_long_code, alloc, byn_child_pipe_fill_some, p);
+}
+
+uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
+    byn_child_pipe_check(p, false);
+    if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
+    struct sigaction ignore, previous;
+    memset(&ignore, 0, sizeof ignore);
+    ignore.sa_handler = SIG_IGN;
+    sigemptyset(&ignore.sa_mask);
+    int64_t sent = 0;
+    while (sent < n) {
+        /* SIGPIPE is ignored only around the write itself, so no other fiber runs with it ignored; a SIGPIPE raised
+         * while ignored is discarded, and the write fails with EPIPE instead. */
+        sigaction(SIGPIPE, &ignore, &previous);
+        int64_t want = n - sent > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : n - sent;
+        ssize_t put = write(p->fd, ptr + sent, (size_t)want);
+        int e = errno;
+        sigaction(SIGPIPE, &previous, NULL);
+        if (put > 0) {
+            sent += put;
+            continue;
+        }
+        if (put < 0 && e == EINTR) continue;
+        if (put < 0 && e == EPIPE) return closed_code;
+        if (put < 0 && e != EAGAIN && e != EWOULDBLOCK) return BYN_IO_OTHER;
+        int ready;
+        if (byn_child_wait_io(p->sched, &p->fd, 1, BYN_WAIT_WRITE, &ready)) return BYN_STATUS_CANCELED;
+    }
+    return 0;
+}
+#endif
+
+/* ── Stdin (spec 027 T104, R11) ──────────────────────────────────────────── */
+
+/* The one stdin read-ahead: bytes a line read or the Windows reader thread took ahead, which every stdin read
+ * (readLine, the chunk reads, read(to:), readAll, readAllBytes) drains before it reads fd 0 again, so none is lost to
+ * a later read. Bounded by the largest line read's max + 2 or one chunk/thread read of at most 64 KiB, whichever is
+ * larger (memory-leaks rule 4); released once drained when it grew past one chunk. */
+static byn_bytes byn_stdin_ahead;
+/* Set by a fill that read the end; each read call clears it first, so a terminal's Ctrl-D ends one read, not stdin. */
+static bool byn_stdin_eof;
+/* The scheduled fiber reading stdin, NULL when none; others wait their turn in a FIFO queue of nodes on their stacks, so
+ * one readable fd 0 wakes one reader and no second blocking read stalls a worker. Process-wide, under byn_stdin_qlock
+ * (spec 027 P7): a waiter on another worker is woken on its home (byn_sched_wake_at). The owner alone touches the
+ * read-ahead; the hand-off under the lock orders its reads after the previous owner's. */
+typedef struct byn_stdin_wait {
+    byn_fiber* f;
+    uint64_t seq; /* the park it waits in */
+    bool linked;
+    struct byn_stdin_wait* next;
+} byn_stdin_wait;
+static byn_lock byn_stdin_qlock = BYN_LOCK_INIT;
+static byn_fiber* byn_stdin_owner;
+static byn_stdin_wait* byn_stdin_head;
+static byn_stdin_wait* byn_stdin_tail;
+
+static int64_t byn_stdin_drain(uint8_t* dst, int64_t n) {
+    int64_t k = byn_stdin_ahead.len < n ? byn_stdin_ahead.len : n;
+    if (k <= 0) return 0;
+    memcpy(dst, byn_stdin_ahead.ptr, (size_t)k);
+    byn_bytes_consume(&byn_stdin_ahead, k);
+    if (byn_stdin_ahead.len == 0 && byn_stdin_ahead.cap > BYN_CHILD_CHUNK) {
+        free(byn_stdin_ahead.ptr);
+        byn_stdin_ahead = (byn_bytes){0};
+    }
+    return k;
+}
+
+/* Takes stdin for the running scheduled fiber, parking it behind earlier readers. A fiber canceled while it waits
+ * leaves the queue; one canceled after it was handed stdin hands it on. Returns 0 or BYN_STATUS_CANCELED. */
+static uint32_t byn_stdin_acquire(void) {
+    byn_fiber* f = byn_fiber_self();
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_lock_take(&byn_stdin_qlock);
+    if (!byn_stdin_owner) {
+        byn_stdin_owner = f;
+        byn_lock_give(&byn_stdin_qlock);
+        return 0;
+    }
+    byn_stdin_wait w = {.f = f, .seq = f->park_seq + 1, .linked = true};
+    if (byn_stdin_tail) byn_stdin_tail->next = &w;
+    else byn_stdin_head = &w;
+    byn_stdin_tail = &w;
+    byn_lock_give(&byn_stdin_qlock);
+    uint32_t st = byn_sched_park_on(BYN_PARK_STDIN, "Io.stdin");
+    byn_lock_take(&byn_stdin_qlock);
+    bool mine = byn_stdin_owner == f;
+    if (w.linked) { /* left by a wake that was not the hand-off: take w off the queue before its frame goes */
+        byn_stdin_wait* prev = NULL;
+        for (byn_stdin_wait* q = byn_stdin_head; q; prev = q, q = q->next) {
+            if (q != &w) continue;
+            if (prev) prev->next = q->next;
+            else byn_stdin_head = q->next;
+            if (byn_stdin_tail == q) byn_stdin_tail = prev;
+            break;
+        }
+    }
+    byn_lock_give(&byn_stdin_qlock);
+    if (st && mine) byn_stdin_release();
+    return st;
+}
+
+/* Hands stdin to the first waiter, which is woken on its home owning it. */
+static void byn_stdin_release(void) {
+    byn_lock_take(&byn_stdin_qlock);
+    byn_stdin_wait* next = byn_stdin_head;
+    byn_stdin_owner = next ? next->f : NULL;
+    if (next) {
+        byn_stdin_head = next->next;
+        if (!byn_stdin_head) byn_stdin_tail = NULL;
+        next->linked = false;
+        byn_sched_wake_at(next->f, next->seq);
+    }
+    byn_lock_give(&byn_stdin_qlock);
+#ifdef _WIN32
+    if (!next) byn_stdin_win_cancel();
+#endif
+}
+
+#ifdef _WIN32
+/* ── The Windows stdin reader thread (T105) ──
+ * A console or an inherited pipe handle cannot be waited on through the completion port (byn_loop_associate), and R11
+ * forbids changing its mode, so one thread per process, started by the first suspending read, does the blocking
+ * ReadFile and is the only caller of ReadFile on stdin from then on. It reads only when asked, at most one chunk into
+ * its own buffer, then posts a BYN_LOOP_KEY_STDIN packet. The worker moves the bytes into the one read-ahead
+ * (byn_stdin_ahead, which only the worker touches) and wakes the parked reader. When the waiting fiber is canceled and
+ * no other waiter takes over the request, CancelSynchronousIo aborts the in-flight ReadFile so no stdin is consumed;
+ * ERROR_OPERATION_ABORTED returns the thread to IDLE without error or EOF, while bytes that arrived before the cancel
+ * took effect still go to the read-ahead. The lock guards only the request fields below and is never held across
+ * ReadFile; the thread handle is kept for CancelSynchronousIo and is never joined or waited on at exit. 0 bytes or
+ * ERROR_BROKEN_PIPE end stdin for every later read (the thread then returns); another error fails the read that waits
+ * for it. */
+#define BYN_STDIN_IDLE 0 /* nothing asked; the thread waits */
+#define BYN_STDIN_READING 1 /* asked; the thread is in or before ReadFile and owns buf */
+#define BYN_STDIN_DONE 2 /* read; got and err tell the outcome until the worker takes it */
+static SRWLOCK byn_stdin_lock = SRWLOCK_INIT;
+static CONDITION_VARIABLE byn_stdin_asked = CONDITION_VARIABLE_INIT;
+static CONDITION_VARIABLE byn_stdin_read_done = CONDITION_VARIABLE_INIT;
+static struct {
+    HANDLE h;
+    HANDLE thread; /* kept for CancelSynchronousIo; never joined or waited on at exit */
+    uint8_t* buf; /* BYN_CHILD_CHUNK bytes, the thread's; freed at the end */
+    int state; /* under the lock */
+    DWORD want, got, err; /* under the lock */
+    bool cancel; /* under the lock: cancel requested for the current READING state */
+    bool started; /* the rest: the worker's only */
+    bool refused; /* the thread could not start: reads stay blocking */
+    bool end;
+    uint32_t error; /* a read error no read has returned yet */
+    byn_fiber* waiter; /* the fiber parked for the thread's read */
+} byn_stdin_win;
+
+static DWORD WINAPI byn_stdin_thread(void* arg) {
+    (void)arg;
+    for (;;) {
+        AcquireSRWLockExclusive(&byn_stdin_lock);
+        while (byn_stdin_win.state != BYN_STDIN_READING) SleepConditionVariableSRW(&byn_stdin_asked, &byn_stdin_lock, INFINITE, 0);
+        if (byn_stdin_win.cancel) {
+            byn_stdin_win.cancel = false;
+            byn_stdin_win.state = BYN_STDIN_IDLE;
+            WakeAllConditionVariable(&byn_stdin_read_done);
+            ReleaseSRWLockExclusive(&byn_stdin_lock);
+            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            continue;
+        }
+        DWORD want = byn_stdin_win.want;
+        ReleaseSRWLockExclusive(&byn_stdin_lock);
+        DWORD got = 0;
+        BOOL ok = ReadFile(byn_stdin_win.h, byn_stdin_win.buf, want, &got, NULL);
+        DWORD err = ok ? 0 : GetLastError();
+        AcquireSRWLockExclusive(&byn_stdin_lock);
+        byn_stdin_win.cancel = false;
+        if (!ok && err == ERROR_OPERATION_ABORTED) {
+            byn_stdin_win.state = BYN_STDIN_IDLE;
+            WakeAllConditionVariable(&byn_stdin_read_done);
+            ReleaseSRWLockExclusive(&byn_stdin_lock);
+            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            continue;
+        }
+        byn_stdin_win.got = ok ? got : 0;
+        byn_stdin_win.err = err;
+        byn_stdin_win.state = BYN_STDIN_DONE;
+        WakeAllConditionVariable(&byn_stdin_read_done);
+        ReleaseSRWLockExclusive(&byn_stdin_lock);
+        PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL); /* fails harmlessly once exit closed it */
+        if ((ok && got == 0) || err == ERROR_BROKEN_PIPE) return 0;
+    }
+}
+
+static bool byn_stdin_win_started(void) {
+    return byn_stdin_win.started;
+}
+
+/* Cancels an in-flight ReadFile on the reader thread with CancelSynchronousIo. ERROR_OPERATION_ABORTED returns the
+ * thread to IDLE with no bytes taken; bytes that arrived before the cancel took effect still land in the read-ahead. */
+static void byn_stdin_win_cancel(void) {
+    if (!byn_stdin_win.started || !byn_stdin_win.thread) return;
+    AcquireSRWLockExclusive(&byn_stdin_lock);
+    if (byn_stdin_win.state != BYN_STDIN_READING) {
+        ReleaseSRWLockExclusive(&byn_stdin_lock);
+        return;
+    }
+    byn_stdin_win.cancel = true;
+    ReleaseSRWLockExclusive(&byn_stdin_lock);
+    for (int tries = 0; tries < 64; tries++) {
+        if (CancelSynchronousIo(byn_stdin_win.thread)) break;
+        if (GetLastError() != ERROR_NOT_FOUND) break;
+        AcquireSRWLockExclusive(&byn_stdin_lock);
+        bool still = byn_stdin_win.state == BYN_STDIN_READING && byn_stdin_win.cancel;
+        ReleaseSRWLockExclusive(&byn_stdin_lock);
+        if (!still) break;
+        if (tries < 8) SwitchToThread();
+        else Sleep(1);
+    }
+}
+
+/* Starts the thread on the first suspending read. False when it cannot start (no stdin handle, no thread): the reads
+ * then block the worker as before T105. */
+static bool byn_stdin_win_start(void) {
+    if (byn_stdin_win.started) return true;
+    if (byn_stdin_win.refused) return false;
+    byn_stdin_win.refused = true;
+    _invalid_parameter_handler prev = _set_invalid_parameter_handler(byn_rt_noop_invalid_parameter);
+    intptr_t osf = _get_osfhandle(0);
+    _set_invalid_parameter_handler(prev);
+    /* -1 is INVALID_HANDLE_VALUE, -2 is _NO_CONSOLE_FILENO (no console attached). */
+    if (osf == -1 || osf == -2 || osf == 0) return false;
+    HANDLE h = (HANDLE)osf;
+    uint8_t* buf = malloc(BYN_CHILD_CHUNK);
+    if (!buf) byn_panic("out of memory", NULL, 0);
+    byn_stdin_win.h = h;
+    byn_stdin_win.buf = buf;
+    byn_loop_port(); /* the thread posts to it */
+    HANDLE t = CreateThread(NULL, 64 * 1024, byn_stdin_thread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
+    if (!t) {
+        free(buf);
+        byn_stdin_win.buf = NULL;
+        return false;
+    }
+    byn_stdin_win.thread = t;
+    byn_stdin_win.started = true;
+    byn_stdin_win.refused = false;
+    return true;
+}
+
+/* Moves a finished read into the read-ahead, or records the end or the error. */
+static void byn_stdin_win_collect(void) {
+    AcquireSRWLockExclusive(&byn_stdin_lock);
+    bool done = byn_stdin_win.state == BYN_STDIN_DONE;
+    DWORD got = byn_stdin_win.got, err = byn_stdin_win.err;
+    if (done) byn_stdin_win.state = BYN_STDIN_IDLE;
+    ReleaseSRWLockExclusive(&byn_stdin_lock);
+    if (!done) return;
+    if (got > 0) {
+        byn_bytes_reserve(&byn_stdin_ahead, got);
+        memcpy(byn_stdin_ahead.ptr + byn_stdin_ahead.len, byn_stdin_win.buf, got);
+        byn_stdin_ahead.len += got;
+    } else if (err == 0 || err == ERROR_BROKEN_PIPE) {
+        byn_stdin_win.end = true;
+        free(byn_stdin_win.buf); /* the thread has returned or is returning without touching it */
+        byn_stdin_win.buf = NULL;
+        if (byn_stdin_win.thread) {
+            CloseHandle(byn_stdin_win.thread);
+            byn_stdin_win.thread = NULL;
+        }
+    } else {
+        byn_stdin_win.error = byn_win_error(err);
+    }
+}
+
+/* The packet of a finished read: its bytes go to the read-ahead and the parked reader, if any, wakes. */
+static void byn_stdin_win_dispatch(void) {
+    byn_stdin_win_collect();
+    byn_fiber* f = byn_stdin_win.waiter;
+    byn_stdin_win.waiter = NULL;
+    if (f) byn_sched_push(f);
+}
+
+static bool byn_stdin_win_busy(void) {
+    return byn_stdin_win.waiter != NULL;
+}
+
+/* Until the read-ahead holds more than `have` bytes, stdin has ended, or a read failed: asks the thread for at most
+ * `want` bytes when it is idle, then parks the running fiber (sched) or blocks the thread on the lock's condition. */
+static uint32_t byn_stdin_win_wait(bool sched, int64_t have, int64_t want) {
+    for (;;) {
+        byn_stdin_win_collect();
+        if (byn_stdin_ahead.len > have || byn_stdin_win.end) return 0;
+        if (byn_stdin_win.error) {
+            uint32_t e = byn_stdin_win.error;
+            byn_stdin_win.error = 0;
+            return e;
+        }
+        AcquireSRWLockExclusive(&byn_stdin_lock);
+        if (byn_stdin_win.state == BYN_STDIN_IDLE) {
+            byn_stdin_win.want = (DWORD)(want < 1 ? 1 : want > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : want);
+            byn_stdin_win.state = BYN_STDIN_READING;
+            WakeConditionVariable(&byn_stdin_asked);
+        }
+        if (!sched) {
+            while (byn_stdin_win.state == BYN_STDIN_READING) SleepConditionVariableSRW(&byn_stdin_read_done, &byn_stdin_lock, INFINITE, 0);
+            ReleaseSRWLockExclusive(&byn_stdin_lock);
+            continue;
+        }
+        ReleaseSRWLockExclusive(&byn_stdin_lock);
+        /* A packet posted meanwhile is dequeued only once this fiber has parked, on this thread. */
+        byn_stdin_win.waiter = byn_fiber_self();
+        if (byn_sched_park(BYN_PARK_STDIN)) return BYN_STATUS_CANCELED;
+    }
+}
+#endif
+
+/* Takes a canceled waiter out of the queue (on Windows also out of the wait for the reader thread, canceling the
+ * in-flight ReadFile when no other waiter is queued to take it over). */
+static void byn_stdin_unpark(byn_fiber* f) {
+#ifdef _WIN32
+    if (byn_stdin_win.waiter == f) {
+        byn_stdin_win.waiter = NULL;
+        if (!byn_stdin_head) byn_stdin_win_cancel();
+        return;
+    }
+#endif
+    byn_lock_take(&byn_stdin_qlock);
+    byn_stdin_wait* prev = NULL;
+    for (byn_stdin_wait* w = byn_stdin_head; w; prev = w, w = w->next) {
+        if (w->f != f) continue;
+        if (prev) prev->next = w->next;
+        else byn_stdin_head = w->next;
+        if (byn_stdin_tail == w) byn_stdin_tail = prev;
+        w->linked = false;
+        break;
+    }
+    byn_lock_give(&byn_stdin_qlock);
+}
+
+/* One read(2) of fd 0 into buf, at most want bytes. In a scheduled fiber it first parks until poll says fd 0 is
+ * readable (or hung up), so the read that follows does not block the worker; fd 0 stays blocking (no O_NONBLOCK on
+ * fds 0-2, R11). Elsewhere the read blocks the thread. *n gets the count, 0 at the end. On Windows a scheduled fiber
+ * parks for the reader thread (T105), which every later read then goes through; the read-ahead is empty here. */
+static uint32_t byn_stdin_read_fd(bool sched, uint8_t* buf, int64_t want, int64_t* n) {
+    *n = 0;
+#ifdef _WIN32
+    if ((sched && byn_stdin_win_start()) || byn_stdin_win.started) {
+        uint32_t st = byn_stdin_win_wait(sched, byn_stdin_ahead.len, want);
+        if (!st) *n = byn_stdin_drain(buf, want);
+        return st;
+    }
+    static bool binary;
+    if (!binary) {
+        binary = true;
+        _setmode(0, _O_BINARY);
+    }
+    int r = _read(0, buf, want > INT_MAX ? INT_MAX : (unsigned)want);
+    if (r < 0) return byn_io_error(errno);
+    *n = r;
+#else
+    size_t w = want > SSIZE_MAX ? (size_t)SSIZE_MAX : (size_t)want;
+    for (;;) {
+        if (sched) {
+            int ready;
+            if (byn_loop_wait_fds((int[]){0}, 1, BYN_WAIT_READ, &ready)) return BYN_STATUS_CANCELED;
+        }
+        ssize_t r;
+        do r = read(0, buf, w);
+        while (r < 0 && errno == EINTR);
+        if (r >= 0) {
+            *n = (int64_t)r;
+            return 0;
+        }
+        if (errno != EAGAIN && errno != EWOULDBLOCK) return byn_io_error(errno);
+        if (!sched) {
+            struct pollfd pf = {.fd = 0, .events = POLLIN};
+            int pr;
+            do pr = poll(&pf, 1, -1);
+            while (pr < 0 && errno == EINTR);
+            if (pr < 0) return byn_io_error(errno);
+        }
+    }
+#endif
+    return 0;
+}
+
+static uint32_t byn_stdin_fill(void* ctx, int64_t want) {
+    bool sched = *(const bool*)ctx;
+    if (want > BYN_CHILD_CHUNK) want = BYN_CHILD_CHUNK;
+#ifdef _WIN32
+    if ((sched && byn_stdin_win_start()) || byn_stdin_win.started) { /* the thread's bytes land in the read-ahead */
+        int64_t have = byn_stdin_ahead.len;
+        uint32_t st = byn_stdin_win_wait(sched, have, want);
+        if (!st && byn_stdin_ahead.len == have) byn_stdin_eof = true;
+        return st;
+    }
+#endif
+    byn_bytes_reserve(&byn_stdin_ahead, want);
+    int64_t n;
+    uint32_t st = byn_stdin_read_fd(sched, byn_stdin_ahead.ptr + byn_stdin_ahead.len, want, &n);
+    if (st) return st;
+    if (n == 0) byn_stdin_eof = true;
+    byn_stdin_ahead.len += n;
+    return 0;
+}
+
+uint32_t byn_io_stdin_read(uint8_t* ptr, int64_t len, int64_t* got) {
+    if (len < 1) byn_panic("a read buffer must hold at least 1 byte", NULL, 0);
+    *got = 0;
+    if (byn_sched_simulated()) return BYN_IO_UNSUPPORTED; /* 027 plan Decision 7 */
+    byn_stdout_flush(); /* a prompt written before the read must not wait in the buffer while it parks */
+    bool sched = byn_sched_in_fiber();
+    if (sched && byn_stdin_acquire()) return BYN_STATUS_CANCELED;
+    uint32_t st = 0;
+    int64_t n = byn_stdin_drain(ptr, len);
+    if (n == 0) st = byn_stdin_read_fd(sched, ptr, len, &n);
+    if (sched) byn_stdin_release();
+    *got = st ? 0 : n;
+    return st;
+}
+
+uint32_t byn_io_stdin_read_line(int64_t max, byn_str* out, bool* got, uint32_t too_long_code, byn_alloc* alloc) {
+    if (max < 1) byn_panic("a read limit must be at least 1", NULL, 0);
+    *out = (byn_str){NULL, 0}, *got = false;
+    if (byn_sched_simulated()) return BYN_IO_UNSUPPORTED; /* 027 plan Decision 7 */
+    byn_stdout_flush();
+    bool sched = byn_sched_in_fiber();
+    if (sched && byn_stdin_acquire()) return BYN_STATUS_CANCELED;
+    byn_stdin_eof = false;
+    uint32_t st = byn_line_read(&byn_stdin_ahead, &byn_stdin_eof, max, out, got, too_long_code, alloc, byn_stdin_fill, &sched);
+    byn_stdin_eof = false;
+    if (sched) byn_stdin_release();
+    return st;
+}
+
+/* ── Scopes (spec 027 T29) ───────────────────────────────────────────────── */
+
+/* A live child of a scope, linked into its list until the child's body returns. */
+struct byn_scope_child {
+    byn_scope* scope;
+    byn_scope_fn* fn;
+    void* arg;
+    byn_fiber* fiber;
+    byn_scope_child* prev;
+    byn_scope_child* next;
+};
+
+/* Takes a parked fiber out of whatever it waits on and makes it ready, so it sees its cancel. */
+static void byn_sched_unpark(byn_fiber* f) {
+    switch (f->parked) {
+    case BYN_PARK_TIMER:
+        byn_sched_timer_take(&f->timer);
+        break;
+    case BYN_PARK_FD:
+    case BYN_PARK_CHILD:
+        byn_loop_unpark(f);
+        break;
+    case BYN_PARK_SCOPE:
+        for (byn_scope* s = f->scope; s && s->owner == f; s = s->outer) s->waiting = false;
+        break;
+    case BYN_PARK_CHANNEL:
+        byn_channel_unpark(f);
+        break;
+    case BYN_PARK_STDIN:
+        byn_stdin_unpark(f);
+        break;
+    case BYN_PARK_POST:
+        break;
+    default:
+        return; /* running or already ready */
+    }
+    byn_sched_push(f);
+}
+
+/* Requests a cancel targeting `target` of f. f keeps the outermost target; a new or outer one wakes f and reaches
+ * the unfinished children of every scope f opened inside the target. */
+static void byn_fiber_cancel(byn_fiber* f, byn_scope* target) {
+    if (f->cancel && f->cancel->depth <= target->depth) return;
+    if (byn_shield_hold(f, target)) return;
+    f->cancel = target;
+    byn_sched_unpark(f);
+    for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+}
+
+static void byn_scope_park(byn_scope* s, const char* op) {
+    s->waiting = true;
+    byn_sched_park_on(BYN_PARK_SCOPE, op);
+}
+
+static void byn_scope_child_main(void* p) {
+    byn_scope_child* c = p;
+    byn_scope* s = c->scope;
+    void* payload = NULL;
+    uint32_t st = c->fn(c->arg, &payload);
+    if (c->prev) c->prev->next = c->next;
+    else s->children = c->next;
+    if (c->next) c->next->prev = c->prev;
+    free(c);
+    s->live--;
+    if (st != 0 && st != BYN_STATUS_CANCELED && !s->canceled && s->failure == 0) {
+        s->failure = st;
+        s->payload = payload;
+        byn_scope_cancel(s);
+    }
+    if (s->waiting) {
+        s->waiting = false;
+        byn_sched_push(s->owner);
+    } else if (s->owner->parked == BYN_PARK_INLINE) {
+        byn_sched_push(s->owner); /* Io.Blocking: the parent of an inline spawn continues */
+    }
+}
+
+/* The depth of the running fiber's innermost scope or shield region, 0 when it has none: a scope or shield opened now
+ * is one deeper, so a cancel of anything opened before it is outside it (T76). */
+static int64_t byn_fiber_depth(const byn_fiber* f) {
+    int64_t d = f->scope ? f->scope->depth : 0;
+    if (f->shield && f->shield->region.depth > d) d = f->shield->region.depth;
+    return d;
+}
+
+void byn_scope_open(byn_scope* s, int64_t limit) {
+    byn_sched_check("scope outside a scheduled fiber");
+    byn_fiber* f = byn_fiber_self();
+    *s = (byn_scope){.owner = f, .outer = f->scope, .depth = byn_fiber_depth(f) + 1, .limit = limit};
+    s->deadline.index = -1;
+    f->scope = s;
+}
+
+uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("spawn into a scope that is not the running fiber's innermost", NULL, 0);
+    while (s->limit > 0 && s->live >= s->limit && !f->cancel) byn_scope_park(s, "limit:");
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_scope_child* c = malloc(sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    *c = (byn_scope_child){.scope = s, .fn = fn, .arg = arg, .next = s->children};
+    if (c->next) c->next->prev = c;
+    s->children = c;
+    s->live++;
+    c->fiber = byn_sched_spawn(byn_scope_child_main, c);
+    c->fiber->scope = s;
+    byn_sched_site(c->fiber, s->site_name, s->site_file, s->site_line);
+    s->site_name = s->site_file = NULL;
+    s->site_line = 0;
+    if (byn_sched_state_now()->kind == BYN_IO_BLOCKING) {
+        /* R12: the child runs inline to its end before the parent continues. A cancel of the parent meanwhile reaches
+         * the child (byn_fiber_cancel), whose end wakes the parent; nothing else does. The child was spawned, so the
+         * parent's pending cancel is seen at its next suspend point, not here. */
+        byn_sched_park_on(BYN_PARK_INLINE, "spawn");
+    }
+    return 0;
+}
+
+void byn_scope_site(byn_scope* s, const char* name, const char* file, int line) {
+    s->site_name = name;
+    s->site_file = file;
+    s->site_line = line;
+}
+
+void byn_scope_cancel(byn_scope* s) {
+    s->canceled = true;
+    byn_fiber_cancel(s->owner, s);
+}
+
+void byn_scope_cancel_child(byn_scope* s, byn_worker* w, uint64_t id) {
+    if (w == byn_worker_now) {
+        byn_fiber* f = w ? byn_worker_find(w, id) : NULL;
+        if (f) byn_fiber_cancel(f, s);
+        return;
+    }
+    byn_msg* m = byn_msg_new(BYN_MSG_CANCEL_CHILD, id);
+    m->p = s;
+    byn_worker_post_msg(w, m);
+}
+
+bool byn_scope_cancel_is_mine(const byn_scope* s) {
+    return byn_fiber_self()->cancel == s;
+}
+
+/* Takes s's deadline off the timer heap, if it is there. */
+static void byn_scope_disarm(byn_scope* s) {
+    byn_sched_timer_take(&s->deadline);
+}
+
+/* s's deadline was reached: it fails s unless a child failure or another cancel of s came first. */
+static void byn_scope_expire(byn_scope* s) {
+    if (s->failure != 0 || s->canceled) return;
+    s->failure = s->deadline_code;
+    s->payload = NULL;
+    byn_scope_cancel(s);
+}
+
+void byn_scope_deadline(byn_scope* s, int64_t until, uint32_t code) {
+    if (s->owner != byn_fiber_self() || s->owner->scope != s) byn_panic("deadline on a scope that is not the running fiber's innermost", NULL, 0);
+    if (s->deadline.index >= 0) {
+        if (until >= s->deadline.wake) return;
+        byn_sched_timer_take(&s->deadline);
+    } else if (s->deadline.scope) {
+        return; /* already fired */
+    }
+    s->deadline = (byn_timer){.wake = until, .seq = byn_sched_seq++, .index = -1, .scope = s};
+    s->deadline_code = code;
+    if (until <= byn_sched_now()) byn_scope_expire(s);
+    else byn_sched_heap_push(&s->deadline);
+}
+
+void byn_scope_timeout(byn_scope* s, int64_t nanos, uint32_t code) {
+    int64_t now = byn_sched_now();
+    byn_scope_deadline(s, nanos <= 0 ? now : nanos > INT64_MAX - now ? INT64_MAX : now + nanos, code);
+}
+
+/* Unlinks s from its cancel cell's list, if it is attached. */
+static void byn_cell_lock(byn_cancel_cell* c);
+static void byn_cell_unlock(byn_cancel_cell* c);
+
+static void byn_scope_detach(byn_scope* s) {
+    byn_cancel_cell* c = s->cell;
+    if (!c) return;
+    byn_cell_lock(c);
+    if (s->cell_prev) s->cell_prev->cell_next = s->cell_next;
+    else c->scopes = s->cell_next;
+    if (s->cell_next) s->cell_next->cell_prev = s->cell_prev;
+    byn_cell_unlock(c);
+    s->cell = NULL;
+    s->cell_prev = s->cell_next = NULL;
+}
+
+uint32_t byn_scope_exit(byn_scope* s, bool early) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("exit of a scope that is not the running fiber's innermost", NULL, 0);
+    if (early) {
+        byn_scope_disarm(s);
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, s);
+    }
+    while (s->live > 0) byn_scope_park(s, "scope");
+    byn_scope_disarm(s);
+    byn_scope_detach(s);
+    f->scope = s->outer;
+    if (f->cancel && !byn_scope_cancel_is_mine(s)) return BYN_STATUS_CANCELED;
+    f->cancel = NULL;
+    return s->failure;
+}
+
+/* ── Tasks (spec 027 T56) ───────────────────────────────────────────────── */
+
+/* A task's child body: runs the task's fn, records its end in the task, then hands a failure to the scope unless the
+ * task collects it. The scope's child bookkeeping (byn_scope_child_main) runs after this returns and wakes the owner
+ * when it waits. */
+static uint32_t byn_task_main(void* p, void** payload) {
+    byn_task* t = p;
+    void* q = NULL;
+    uint32_t st = t->fn(t->arg, &q);
+    t->status = st;
+    t->done = true;
+    if (t->collect && st != BYN_STATUS_CANCELED) {
+        t->payload = q;
+        return 0;
+    }
+    *payload = q;
+    return st;
+}
+
+uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list) {
+    *t = (byn_task){.scope = s, .fn = fn, .arg = arg, .collect = collect};
+    uint32_t st = byn_scope_spawn(s, byn_task_main, t);
+    if (st != 0) return st;
+    t->list = list;
+    t->next = *list;
+    if (t->next) t->next->prev = t;
+    *list = t;
+    return 0;
+}
+
+uint32_t byn_task_join(byn_task* t) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != t->scope->owner) byn_panic("join of a task from a fiber that does not own its scope", NULL, 0);
+    /* A child of t's scope ending wakes the owner while the scope waits; another child's end only loops. */
+    while (!t->done && !f->cancel) byn_scope_park(t->scope, "join");
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    return t->status;
+}
+
+void byn_task_release(byn_task* t) {
+    if (!t->done) return;
+    if (t->prev) t->prev->next = t->next;
+    else *t->list = t->next;
+    if (t->next) t->next->prev = t->prev;
+    free(t->payload);
+    free(t);
+}
+
+void byn_task_free_all(byn_task** list) {
+    byn_task* t = *list;
+    while (t) {
+        byn_task* next = t->next;
+        free(t->payload);
+        free(t);
+        t = next;
+    }
+    *list = NULL;
+}
+
+/* ── Fiber (spec 027 T70) ────────────────────────────────────────────────── */
+
+uint32_t byn_fiber_check_canceled(void) {
+    if (!byn_sched_home || byn_fiber_self() == byn_sched_home) return 0;
+    return byn_fiber_self()->cancel ? BYN_STATUS_CANCELED : 0;
+}
+
+/* ── Shields (spec 027 T76) ──────────────────────────────────────────────── */
+
+/* Arms sh's limit, nanos from now on the scheduler current at its entry (a cancel may reach the fiber from a
+ * `provide io:` block's, or while it runs in a block entered after sh, which ends before sh does); an explicit
+ * shield's is capped at the earliest armed limit of the active shields around it on the same clock, a `defer`
+ * shield's grace is its own (Q4). A limit already passed expires sh at once. */
+static void byn_shield_arm(byn_shield* sh) {
+    byn_sched_state* cur = byn_sched_current;
+    byn_sched_state* st = sh->sched;
+    byn_sched_current = st;
+    int64_t now = byn_sched_now();
+    int64_t wake = sh->nanos <= 0 ? now : sh->nanos > INT64_MAX - now ? INT64_MAX : now + sh->nanos;
+    if (!sh->grace)
+        for (byn_shield* o = sh->outer; o; o = o->outer) {
+            byn_timer* t = &o->region.deadline;
+            if (!o->expired && t->index >= 0 && (o->sched == st || byn_sched_shares_clock(o->sched, st)) && t->wake < wake)
+                wake = t->wake;
+        }
+    sh->region.deadline = (byn_timer){.wake = wake, .seq = byn_sched_seq++, .index = -1, .shield = sh};
+    if (wake > now) byn_sched_heap_push(&sh->region.deadline);
+    byn_sched_current = cur;
+    if (wake <= now) byn_shield_expire(sh);
+}
+
+/* Holds a cancel of target on f when an active shield of f is inside the target. Each such shield keeps its own
+ * budget (owner Q4, 2026-12-07): it records the outermost target it holds, and a `defer` shield arms its grace when
+ * a cancel first reaches it, even one an enclosing shield already holds. The children of f's scopes outside the
+ * outermost holding shield are canceled now; those inside it are reached when the hold ends. Returns false when no
+ * shield holds it. */
+static bool byn_shield_hold(byn_fiber* f, byn_scope* target) {
+    byn_shield* outermost = NULL;
+    for (byn_shield* sh = f->shield; sh; sh = sh->outer) {
+        if (sh->expired || target->depth >= sh->region.depth) continue;
+        if (!sh->held || target->depth < sh->held->depth) sh->held = target;
+        if (sh->grace && sh->region.deadline.index < 0) byn_shield_arm(sh);
+        if (sh->expired) sh->held = NULL; /* the grace was already past: this hold just ended */
+        else outermost = sh;
+    }
+    if (!outermost) return false;
+    for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
+        if (s->depth < outermost->region.depth)
+            for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+    return true;
+}
+
+/* sh's limit passed: sh stops holding, while the shields inside it keep their own budgets (Q4). The cancel it held
+ * goes on outward, then its region is canceled, so the body unwinds at its next suspend point once no shield inside
+ * it holds that cancel. */
+static void byn_shield_expire(byn_shield* sh) {
+    byn_fiber* f = sh->region.owner;
+    if (sh->expired) return;
+    sh->expired = true;
+    byn_sched_timer_take(&sh->region.deadline);
+    byn_scope* held = sh->held;
+    sh->held = NULL;
+    if (held) {
+        sh->outward = true;
+        byn_fiber_cancel(f, held);
+    }
+    byn_fiber_cancel(f, &sh->region);
+}
+
+void byn_shield_enter(byn_shield* sh, int64_t nanos, bool grace) {
+    *sh = (byn_shield){.nanos = nanos, .grace = grace};
+    sh->region.deadline.index = -1;
+    if (!byn_sched_in_fiber()) return;
+    byn_fiber* f = byn_fiber_self();
+    sh->outer = f->shield;
+    sh->region.owner = f;
+    sh->region.outer = f->scope;
+    sh->region.depth = byn_fiber_depth(f) + 1;
+    sh->sched = byn_sched_state_now();
+    f->shield = sh;
+    byn_scope* pending = f->cancel;
+    if (pending) {
+        f->cancel = NULL;
+        if (!byn_shield_hold(f, pending)) f->cancel = pending;
+    }
+    byn_scope* held = NULL; /* the outermost cancel the enclosing shields hold reaches sh too (Q4) */
+    for (byn_shield* o = sh->outer; o; o = o->outer)
+        if (!o->expired && o->held && (!held || o->held->depth < held->depth)) held = o->held;
+    if (held) byn_shield_hold(f, held);
+    if (!grace && !sh->expired) byn_shield_arm(sh);
+}
+
+uint32_t byn_shield_exit(byn_shield* sh, uint32_t code) {
+    byn_fiber* f = sh->region.owner;
+    if (!f) return 0;
+    if (f != byn_fiber_self() || f->shield != sh) byn_panic("exit of a shield that is not the running fiber's innermost", NULL, 0);
+    byn_sched_timer_take(&sh->region.deadline);
+    f->shield = sh->outer;
+    if (sh->expired) {
+        if (f->cancel == &sh->region) f->cancel = NULL;
+        /* a cancel it held went on outward: the body was cut short even when an enclosing shield holds that cancel */
+        if (f->cancel || sh->outward) return BYN_STATUS_CANCELED;
+        return code;
+    }
+    if (sh->held) byn_fiber_cancel(f, sh->held);
+    sh->held = NULL;
+    return f->cancel ? BYN_STATUS_CANCELED : 0;
+}
+
+/* A panic unwinds past the fiber's shields without their grace (R7): their limits are disarmed, the outermost held
+ * cancel is pending again, and the `defer panicking` handlers run unshielded. */
+static void byn_shield_drop_all(void) {
+    if (!byn_sched_in_fiber()) return;
+    byn_fiber* f = byn_fiber_self();
+    byn_scope* held = NULL;
+    for (byn_shield* sh = f->shield; sh; sh = sh->outer) {
+        byn_sched_timer_take(&sh->region.deadline);
+        if (sh->held && (!held || sh->held->depth < held->depth)) held = sh->held;
+        if (f->cancel == &sh->region) f->cancel = NULL; /* the region's frame is being unwound */
+    }
+    if (held && (!f->cancel || held->depth < f->cancel->depth)) f->cancel = held;
+    f->shield = NULL;
+}
+
+/* ── Cancel cells (spec 027 T80) ─────────────────────────────────────────── */
+
+void byn_cancel_cell_init(byn_cancel_cell* c) {
+    *c = (byn_cancel_cell){0};
+}
+
+/* The cell's spin lock: held only to walk or change the list, never across a switch. */
+static void byn_cell_lock(byn_cancel_cell* c) {
+    while (byn_atomic_exchange(&c->lock, 1)) {
+#ifdef _WIN32
+        SwitchToThread();
+#else
+        sched_yield();
+#endif
+    }
+}
+
+static void byn_cell_unlock(byn_cancel_cell* c) {
+    byn_atomic_store(&c->lock, 0);
+}
+
+byn_cancel_cell* byn_cancel_source_new(void) {
+    byn_cancel_cell* c = malloc(sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    byn_cancel_cell_init(c);
+    c->handles = 1;
+    return c;
+}
+
+byn_cancel_cell* byn_cancel_source_share(byn_cancel_cell* c) {
+#if defined(_MSC_VER) && !defined(__clang__)
+    InterlockedIncrement64((volatile LONG64*)&c->handles);
+#else
+    __atomic_add_fetch(&c->handles, 1, __ATOMIC_RELAXED);
+#endif
+    return c;
+}
+
+void byn_cancel_source_drop(byn_cancel_cell* c) {
+    if (!c) return;
+#if defined(_MSC_VER) && !defined(__clang__)
+    int64_t left = InterlockedDecrement64((volatile LONG64*)&c->handles);
+#else
+    int64_t left = __atomic_sub_fetch(&c->handles, 1, __ATOMIC_ACQ_REL);
+#endif
+    if (left == 0) free(c);
+}
+
+/* Cancels the scopes on c's list that this worker owns; w is this thread's worker. byn_scope_cancel neither links nor
+ * unlinks scopes, so the list holds still while it is walked. */
+static void byn_cancel_cell_local(byn_cancel_cell* c, byn_worker* w) {
+    byn_cell_lock(c);
+    for (byn_scope* s = c->scopes; s; s = s->cell_next)
+        if (s->owner->home == w) byn_scope_cancel(s);
+    byn_cell_unlock(c);
+}
+
+void byn_cancel_cell_cancel(byn_cancel_cell* c) {
+    if (byn_atomic_exchange(&c->canceled, 1)) return;
+    byn_worker* me = byn_worker_now;
+    /* The other workers owning a scope here, each posted once; a list holds one or two scopes, so a short array. */
+    byn_worker* posted[8];
+    int nposted = 0;
+    byn_cell_lock(c);
+    for (byn_scope* s = c->scopes; s; s = s->cell_next) {
+        byn_worker* home = s->owner->home;
+        if (!home || home == me) { /* no home: one thread, as in phase 1 */
+            byn_scope_cancel(s);
+            continue;
+        }
+        bool seen = false;
+        for (int i = 0; i < nposted && !seen; i++) seen = posted[i] == home;
+        if (seen) continue;
+        if (c->handles <= 0) {
+            byn_cell_unlock(c);
+            byn_panic("a cancel cell without a handle count crossed workers", NULL, 0);
+        }
+        byn_msg* m = byn_msg_new(BYN_MSG_CANCEL_CELL, 0);
+        m->p = byn_cancel_source_share(c);
+        byn_worker_post_msg(home, m);
+        if (nposted < (int)(sizeof posted / sizeof posted[0])) posted[nposted++] = home;
+    }
+    byn_cell_unlock(c);
+}
+
+bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c) {
+    return byn_atomic_load((int64_t*)&c->canceled) != 0;
+}
+
+void byn_scope_attach(byn_scope* s, byn_cancel_cell* c) {
+    if (s->owner != byn_fiber_self() || s->owner->scope != s) byn_panic("cancel source attached to a scope that is not the running fiber's innermost", NULL, 0);
+    if (s->cell) byn_panic("a scope attaches one cancel source", NULL, 0);
+    s->cell = c;
+    s->cell_prev = NULL;
+    byn_cell_lock(c);
+    s->cell_next = c->scopes;
+    if (c->scopes) c->scopes->cell_prev = s;
+    c->scopes = s;
+    byn_cell_unlock(c);
+    /* After the link: a cancel that set the flag before it either found s on the list or is seen here (P4). */
+    if (byn_cancel_cell_is_canceled(c)) byn_scope_cancel(s);
+}
+
+/* ── Channels (spec 027 T85) ─────────────────────────────────────────────── */
+
+/* A sender parked on a full channel, on its own stack: the item to send, the park it waits in, whether it is still on
+ * the channel's list, and whether a receive or the receiver's drop has settled it. */
+typedef struct byn_chan_wait {
+    byn_fiber* f;
+    const void* item;
+    uint64_t seq;
+    bool linked;
+    bool sent;
+    struct byn_chan_wait* prev;
+    struct byn_chan_wait* next;
+} byn_chan_wait;
+
+/* Shared by workers (phase 2, P5): everything below `lock` is under it, a runtime lock never held across a switch or
+ * while an item's destructor runs. A parked party is woken on its home worker (byn_sched_wake_at): directly there,
+ * else by a message naming it by id; the fiber pointer is touched only under the lock, while the party is linked, so
+ * parked and alive. */
+struct byn_channel {
+    byn_lock lock;
+    unsigned char* slots; /* capacity * size bytes */
+    int64_t capacity;
+    int64_t size;
+    int64_t head; /* the oldest item's slot */
+    int64_t count;
+    int64_t senders;
+    bool receiver_gone;
+    byn_fiber* receiver; /* parked on an empty channel, or NULL */
+    uint64_t receiver_seq; /* the park it waits in */
+    byn_chan_wait* first; /* parked senders, oldest first */
+    byn_chan_wait* last;
+};
+
+byn_channel* byn_channel_open(int64_t capacity, int64_t item_size, const char* file, int line) {
+    if (capacity < 1) byn_panic("channel capacity must be at least 1", file, line);
+    if (item_size < 0) byn_panic("negative channel item size", file, line);
+    int64_t size = item_size > 0 ? item_size : 1;
+    if (capacity > INT64_MAX / size || (uint64_t)(capacity * size) > SIZE_MAX) byn_panic("out of memory", file, line);
+    byn_channel* ch = malloc(sizeof *ch);
+    unsigned char* slots = malloc((size_t)(capacity * size));
+    if (!ch || !slots) byn_panic("out of memory", file, line);
+    *ch = (byn_channel){.slots = slots, .capacity = capacity, .size = item_size, .senders = 1};
+    byn_lock_init(&ch->lock);
+    return ch;
+}
+
+/* Under ch's lock: whether the last party is gone, so the caller frees ch once it has let go of the lock. */
+static bool byn_channel_unused(const byn_channel* ch) {
+    return ch->senders <= 0 && ch->receiver_gone;
+}
+
+static void byn_channel_free(byn_channel* ch) {
+    byn_lock_fini(&ch->lock);
+    free(ch->slots);
+    free(ch);
+}
+
+void byn_channel_share(byn_channel* ch) {
+    byn_lock_take(&ch->lock);
+    ch->senders++;
+    byn_lock_give(&ch->lock);
+}
+
+static void byn_channel_unlink(byn_channel* ch, byn_chan_wait* w) {
+    if (w->prev) w->prev->next = w->next;
+    else ch->first = w->next;
+    if (w->next) w->next->prev = w->prev;
+    else ch->last = w->prev;
+    w->prev = w->next = NULL;
+    w->linked = false;
+}
+
+/* Under ch's lock: wakes the parked receiver, if any. */
+static void byn_channel_wake_receiver(byn_channel* ch) {
+    byn_fiber* r = ch->receiver;
+    if (!r) return;
+    ch->receiver = NULL;
+    byn_sched_wake_at(r, ch->receiver_seq);
+}
+
+/* A cancel takes a parked sender or receiver off the channel, unless a receive, a send or a drop settled it first
+ * (then its wake is on its way, and the fiber sees its outcome). Runs on f's home; f->chan is f's own. */
+static void byn_channel_unpark(byn_fiber* f) {
+    byn_channel* ch = f->chan;
+    byn_chan_wait* w = f->chan_wait;
+    byn_lock_take(&ch->lock);
+    if (w) {
+        if (w->linked) byn_channel_unlink(ch, w);
+    } else if (ch->receiver == f) {
+        ch->receiver = NULL;
+    }
+    byn_lock_give(&ch->lock);
+    f->chan = NULL;
+    f->chan_wait = NULL;
+}
+
+/* Parks the running fiber, linked on ch's list under its lock by the caller, which let the lock go. */
+static uint32_t byn_channel_park(byn_channel* ch, byn_chan_wait* w) {
+    byn_fiber* f = byn_fiber_self();
+    f->chan = ch;
+    f->chan_wait = w;
+    uint32_t st = byn_sched_park_on(BYN_PARK_CHANNEL, w ? "send" : "receive");
+    f->chan = NULL;
+    f->chan_wait = NULL;
+    return st;
+}
+
+uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code) {
+    if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;
+    byn_lock_take(&ch->lock);
+    if (ch->receiver_gone) {
+        byn_lock_give(&ch->lock);
+        return closed_code;
+    }
+    if (ch->count < ch->capacity && !ch->first) {
+        int64_t i = (ch->head + ch->count) % ch->capacity;
+        if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
+        ch->count++;
+        byn_channel_wake_receiver(ch);
+        byn_lock_give(&ch->lock);
+        return 0;
+    }
+    if (!byn_sched_in_fiber()) {
+        byn_lock_give(&ch->lock);
+        byn_sched_check("channel send would wait outside a scheduled fiber");
+    }
+    byn_fiber* self = byn_fiber_self();
+    byn_chan_wait w = {.f = self, .item = item, .seq = self->park_seq + 1, .linked = true, .prev = ch->last};
+    if (ch->last) ch->last->next = &w;
+    else ch->first = &w;
+    ch->last = &w;
+    byn_lock_give(&ch->lock);
+    uint32_t st = byn_channel_park(ch, &w);
+    byn_lock_take(&ch->lock); /* w's outcome was written under it */
+    bool sent = w.sent;
+    byn_lock_give(&ch->lock);
+    if (sent) return 0; /* the item went in before a cancel could take it back */
+    if (st) return st;
+    return closed_code; /* only the receiver's drop wakes a sender without sending */
+}
+
+uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
+    *queued = false;
+    if (ch->receiver_gone) return closed_code;
+    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    int64_t i = (ch->head + ch->count) % ch->capacity;
+    if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
+    ch->count++;
+    *queued = true;
+    if (ch->receiver) {
+        byn_fiber* r = ch->receiver;
+        ch->receiver = NULL;
+        r->chan = NULL;
+        byn_sched_push(r);
+    }
+    return 0;
+}
+
+uint32_t byn_channel_receive(byn_channel* ch, void* item, bool* got) {
+    *got = false;
+    if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;
+    byn_lock_take(&ch->lock);
+    while (ch->count == 0) {
+        if (ch->senders == 0) {
+            byn_lock_give(&ch->lock);
+            return 0;
+        }
+        if (!byn_sched_in_fiber()) {
+            byn_lock_give(&ch->lock);
+            byn_sched_check("channel receive would wait outside a scheduled fiber");
+        }
+        if (ch->receiver) {
+            byn_lock_give(&ch->lock);
+            byn_panic("two fibers receive from one channel", NULL, 0);
+        }
+        byn_fiber* self = byn_fiber_self();
+        ch->receiver = self;
+        ch->receiver_seq = self->park_seq + 1;
+        byn_lock_give(&ch->lock);
+        uint32_t st = byn_channel_park(ch, NULL);
+        if (st) return st;
+        byn_lock_take(&ch->lock);
+    }
+    if (ch->size > 0) memcpy(item, ch->slots + ch->head * ch->size, (size_t)ch->size);
+    ch->head = (ch->head + 1) % ch->capacity;
+    ch->count--;
+    byn_chan_wait* w = ch->first;
+    if (w) { /* the first parked sender's item takes the freed slot */
+        byn_channel_unlink(ch, w);
+        int64_t i = (ch->head + ch->count) % ch->capacity;
+        if (ch->size > 0) memcpy(ch->slots + i * ch->size, w->item, (size_t)ch->size);
+        ch->count++;
+        w->sent = true;
+        byn_sched_wake_at(w->f, w->seq);
+    }
+    byn_lock_give(&ch->lock);
+    *got = true;
+    return 0;
+}
+
+void byn_channel_sender_drop(byn_channel* ch) {
+    byn_lock_take(&ch->lock);
+    if (ch->senders <= 0) {
+        byn_lock_give(&ch->lock);
+        byn_panic("channel sender dropped twice", NULL, 0);
+    }
+    if (--ch->senders == 0) byn_channel_wake_receiver(ch);
+    bool unused = byn_channel_unused(ch);
+    byn_lock_give(&ch->lock);
+    if (unused) byn_channel_free(ch);
+}
+
+void byn_channel_receiver_drop(byn_channel* ch, void (*byn_drop_item)(void* item)) {
+    byn_lock_take(&ch->lock);
+    if (ch->receiver_gone) {
+        byn_lock_give(&ch->lock);
+        byn_panic("channel receiver dropped twice", NULL, 0);
+    }
+    ch->receiver_gone = true;
+    ch->senders++; /* hold the channel alive: an item's destructor may drop the last sender */
+    /* The buffered items leave under the lock and are dropped outside it, since a destructor may drop a sender. Later
+     * sends fail at once, so nothing new arrives. */
+    int64_t n = ch->count;
+    unsigned char* items = NULL;
+    if (n > 0 && byn_drop_item && ch->size > 0) {
+        items = malloc((size_t)(n * ch->size));
+        if (!items) {
+            byn_lock_give(&ch->lock);
+            byn_panic("out of memory", NULL, 0);
+        }
+        for (int64_t k = 0; k < n; k++)
+            memcpy(items + k * ch->size, ch->slots + ((ch->head + k) % ch->capacity) * ch->size, (size_t)ch->size);
+    }
+    ch->head = (ch->head + n) % ch->capacity;
+    ch->count = 0;
+    while (ch->first) {
+        byn_chan_wait* w = ch->first;
+        byn_channel_unlink(ch, w);
+        byn_sched_wake_at(w->f, w->seq);
+    }
+    byn_lock_give(&ch->lock);
+    if (byn_drop_item)
+        for (int64_t k = 0; k < n; k++) {
+            unsigned char one;
+            byn_drop_item(items ? items + k * ch->size : &one);
+        }
+    free(items);
+    byn_lock_take(&ch->lock);
+    ch->senders--;
+    bool unused = byn_channel_unused(ch);
+    byn_lock_give(&ch->lock);
+    if (unused) byn_channel_free(ch);
+}
+
+int64_t byn_channel_count(const byn_channel* ch) {
+    byn_channel* c = (byn_channel*)ch;
+    byn_lock_take(&c->lock);
+    int64_t n = c->count;
+    byn_lock_give(&c->lock);
+    return n;
+}
+
+/* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
+
+/* The text under a failed `assert a == b` (byn_assert_diff, bayan-rt.h). Every line starts with BYN_DIFF_INDENT,
+ * PowerAssert's `Indent`, so the diff sits under the statement after `panic: ` and `bayan test` moves it left with
+ * the diagram. Lines are compared with their `\n`, so a side that lacks the last one differs on that line. */
+#define BYN_DIFF_INDENT "       "
+#define BYN_DIFF_SHOWN 40          /* R16: diff lines printed */
+#define BYN_DIFF_MAX_EDITS 1000    /* plan: past this edit distance the rest is one replaced block */
+#define BYN_DIFF_CUT (128 * 1024)  /* R17: a side over this is diffed on its ends */
+#define BYN_DIFF_END (64 * 1024)   /* R17: the length of each end */
+#define BYN_DIFF_LABEL 60          /* R12: a longer source label is shortened */
+#define BYN_DIFF_CONTEXT 3         /* unchanged lines kept around a change (D029-3) */
+
+typedef struct byn_diff_line {
+    const uint8_t* ptr;
+    int64_t len; /* with the `\n`, when there is one */
+    uint64_t hash;
+} byn_diff_line;
+
+typedef struct byn_diff_lines {
+    byn_diff_line* at;
+    int64_t n;
+} byn_diff_lines;
+
+/* An edit: '=' (a[ai] is b[bi]), '-' (a[ai] removed), '+' (b[bi] added). */
+typedef struct byn_diff_op {
+    char kind;
+    int32_t ai, bi;
+} byn_diff_op;
+
+typedef struct byn_diff_ops {
+    byn_diff_op* at;
+    int64_t n, cap;
+} byn_diff_ops;
+
+/* Text from malloc, grown with realloc (a GROW writer needs a byn_alloc and keeps each outgrown block). */
+typedef struct byn_diff_text {
+    uint8_t* buf;
+    int64_t len, cap;
+} byn_diff_text;
+
+static void byn_diff_put(byn_diff_text* t, const void* p, int64_t n) {
+    if (t->len + n > t->cap) {
+        int64_t cap = t->cap ? t->cap * 2 : 256;
+        while (cap < t->len + n) cap *= 2;
+        uint8_t* buf = (uint8_t*)realloc(t->buf, (size_t)cap);
+        if (!buf) byn_panic("out of memory", NULL, 0);
+        t->buf = buf;
+        t->cap = cap;
+    }
+    if (n > 0) memcpy(t->buf + t->len, p, (size_t)n);
+    t->len += n;
+}
+
+static void byn_diff_puts(byn_diff_text* t, const char* s) { byn_diff_put(t, s, (int64_t)strlen(s)); }
+
+static void byn_diff_put_i64(byn_diff_text* t, int64_t v) {
+    char d[24];
+    int n = snprintf(d, sizeof d, "%lld", (long long)v);
+    byn_diff_put(t, d, n);
+}
+
+static void* byn_diff_alloc(size_t n) {
+    void* p = malloc(n ? n : 1);
+    if (!p) byn_panic("out of memory", NULL, 0);
+    return p;
+}
+
+static void byn_diff_push(byn_diff_ops* ops, char kind, int64_t ai, int64_t bi) {
+    if (ops->n == ops->cap) {
+        int64_t cap = ops->cap ? ops->cap * 2 : 64;
+        byn_diff_op* at = (byn_diff_op*)realloc(ops->at, (size_t)cap * sizeof *at);
+        if (!at) byn_panic("out of memory", NULL, 0);
+        ops->at = at;
+        ops->cap = cap;
+    }
+    ops->at[ops->n++] = (byn_diff_op){kind, (int32_t)ai, (int32_t)bi};
+}
+
+/* The bytes of `s` from `from` to `to`, each line with its `\n`, appended to `out` (sized by the caller). */
+static void byn_diff_split(const uint8_t* s, int64_t from, int64_t to, byn_diff_lines* out) {
+    int64_t start = from;
+    for (int64_t i = from; i < to; i++) {
+        if (s[i] != '\n' && i + 1 < to) continue;
+        int64_t end = i + 1;
+        uint64_t h = UINT64_C(14695981039346656037);
+        for (int64_t k = start; k < end; k++) h = (h ^ s[k]) * UINT64_C(1099511628211);
+        out->at[out->n++] = (byn_diff_line){s + start, end - start, h};
+        start = end;
+    }
+}
+
+static int64_t byn_diff_count(const uint8_t* s, int64_t from, int64_t to) {
+    int64_t n = from < to ? 1 : 0;
+    for (int64_t i = from; i < to - 1; i++) n += s[i] == '\n';
+    return n;
+}
+
+/* R17: the part of side `s` that is diffed, as its lines: all of it, or its first and its last BYN_DIFF_END bytes, the
+ * head cut back after its last `\n` and the tail started after its first one (at a code point when there is none). */
+static byn_diff_lines byn_diff_side(byn_str s, bool* cut, int64_t* head_end, int64_t* tail_start) {
+    int64_t h = s.len, t = s.len;
+    *cut = s.len > BYN_DIFF_CUT;
+    if (*cut) {
+        h = BYN_DIFF_END;
+        while (h > 0 && (s.ptr[h] & 0xC0) == 0x80) h--;
+        int64_t nl = h;
+        while (nl > 0 && s.ptr[nl - 1] != '\n') nl--;
+        if (nl > 0) h = nl;
+        t = s.len - BYN_DIFF_END;
+        while (t < s.len && (s.ptr[t] & 0xC0) == 0x80) t++;
+        int64_t first = t;
+        while (first < s.len && s.ptr[first - 1] != '\n') first++;
+        if (first < s.len) t = first;
+    }
+    *head_end = h;
+    *tail_start = t;
+    byn_diff_lines lines = {NULL, 0};
+    int64_t n = byn_diff_count(s.ptr, 0, h) + (*cut ? byn_diff_count(s.ptr, t, s.len) : 0);
+    lines.at = (byn_diff_line*)byn_diff_alloc((size_t)n * sizeof *lines.at);
+    byn_diff_split(s.ptr, 0, h, &lines);
+    if (*cut) byn_diff_split(s.ptr, t, s.len, &lines);
+    return lines;
+}
+
+static bool byn_diff_same(const byn_diff_line* a, const byn_diff_line* b) {
+    return a->hash == b->hash && a->len == b->len && memcmp(a->ptr, b->ptr, (size_t)a->len) == 0;
+}
+
+/* Myers' greedy diff of a[a0..a1) and b[b0..b1), at most BYN_DIFF_MAX_EDITS edits; past that, every line of the
+ * region is removed and every line of the other added (one replaced block). Time O((n+m)·D), memory O(D²). */
+static void byn_diff_myers(const byn_diff_lines* a, int64_t a0, int64_t a1, const byn_diff_lines* b, int64_t b0,
+                           int64_t b1, byn_diff_ops* ops) {
+    int64_t n = a1 - a0, m = b1 - b0, max = n + m < BYN_DIFF_MAX_EDITS ? n + m : BYN_DIFF_MAX_EDITS;
+    /* v[d*d + k + d]: the furthest x on diagonal k after d edits. */
+    int32_t* v = (int32_t*)byn_diff_alloc((size_t)(max + 1) * (size_t)(max + 1) * sizeof *v);
+    int64_t found = -1;
+    for (int64_t d = 0; d <= max && found < 0; d++) {
+        int32_t* vd = v + d * d + d;
+        int32_t* vp = d > 0 ? v + (d - 1) * (d - 1) + (d - 1) : NULL;
+        for (int64_t k = -d; k <= d; k += 2) {
+            int64_t x;
+            if (d == 0) x = 0;
+            else if (k == -d || (k != d && vp[k - 1] < vp[k + 1])) x = vp[k + 1];
+            else x = vp[k - 1] + 1;
+            int64_t y = x - k;
+            while (x < n && y < m && byn_diff_same(&a->at[a0 + x], &b->at[b0 + y])) x++, y++;
+            vd[k] = (int32_t)x;
+            if (x >= n && y >= m) { found = d; break; }
+        }
+    }
+    if (found < 0) {
+        for (int64_t i = a0; i < a1; i++) byn_diff_push(ops, '-', i, -1);
+        for (int64_t j = b0; j < b1; j++) byn_diff_push(ops, '+', -1, j);
+        free(v);
+        return;
+    }
+    /* Back from (n, m): each step is a snake after one edit; the ops come out reversed. */
+    int64_t start = ops->n, x = n, y = m;
+    for (int64_t d = found; d > 0; d--) {
+        int32_t* vp = v + (d - 1) * (d - 1) + (d - 1);
+        int64_t k = x - y;
+        int64_t pk = (k == -d || (k != d && vp[k - 1] < vp[k + 1])) ? k + 1 : k - 1;
+        int64_t px = vp[pk], py = px - pk;
+        int64_t sx = pk == k + 1 ? px : px + 1; /* where the snake starts */
+        while (x > sx) x--, y--, byn_diff_push(ops, '=', a0 + x, b0 + y);
+        if (pk == k + 1) byn_diff_push(ops, '+', -1, b0 + py);
+        else byn_diff_push(ops, '-', a0 + px, -1);
+        x = px, y = py;
+    }
+    while (x > 0) x--, y--, byn_diff_push(ops, '=', a0 + x, b0 + y);
+    for (int64_t i = start, j = ops->n - 1; i < j; i++, j--) {
+        byn_diff_op t = ops->at[i];
+        ops->at[i] = ops->at[j];
+        ops->at[j] = t;
+    }
+    free(v);
+}
+
+/* Code point at s[*i] (advancing *i), U+FFFD for a byte that starts no valid sequence. */
+static uint32_t byn_diff_rune(const uint8_t* s, int64_t len, int64_t* i) {
+    uint8_t c = s[*i];
+    int n = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 0;
+    if (n == 0 || *i + n > len) { (*i)++; return 0xFFFD; }
+    uint32_t r = n == 1 ? c : n == 2 ? (c & 0x1Fu) : n == 3 ? (c & 0x0Fu) : (c & 0x07u);
+    for (int k = 1; k < n; k++) {
+        if ((s[*i + k] & 0xC0) != 0x80) { (*i)++; return 0xFFFD; }
+        r = (r << 6) | (s[*i + k] & 0x3Fu);
+    }
+    *i += n;
+    return r;
+}
+
+static bool byn_diff_in(uint32_t r, const uint32_t (*ranges)[2], size_t n) {
+    for (size_t k = 0; k < n; k++)
+        if (r >= ranges[k][0] && r <= ranges[k][1]) return true;
+    return false;
+}
+
+/* R15: display columns of code point `r`: 0 for combining marks and format characters, 2 for East Asian wide and
+ * fullwidth characters and emoji, else 1 (D029-5). */
+static int byn_diff_width(uint32_t r) {
+    static const uint32_t zero[][2] = {
+        {0x0300, 0x036F}, {0x0483, 0x0489}, {0x0591, 0x05BD}, {0x05BF, 0x05BF}, {0x05C1, 0x05C2}, {0x05C4, 0x05C5},
+        {0x05C7, 0x05C7}, {0x0610, 0x061A}, {0x061C, 0x061C}, {0x064B, 0x065F}, {0x0670, 0x0670}, {0x06D6, 0x06DC},
+        {0x06DF, 0x06E4}, {0x06E7, 0x06E8}, {0x06EA, 0x06ED}, {0x0711, 0x0711}, {0x0730, 0x074A}, {0x07A6, 0x07B0},
+        {0x07EB, 0x07F3}, {0x0816, 0x082D}, {0x0859, 0x085B}, {0x0898, 0x089F}, {0x08CA, 0x0903}, {0x093A, 0x093C},
+        {0x0941, 0x0948}, {0x094D, 0x094D}, {0x0951, 0x0957}, {0x0E31, 0x0E31}, {0x0E34, 0x0E3A}, {0x0E47, 0x0E4E},
+        {0x1AB0, 0x1AFF}, {0x1DC0, 0x1DFF}, {0x200B, 0x200F}, {0x202A, 0x202E}, {0x2060, 0x2064}, {0x2066, 0x206F},
+        {0x20D0, 0x20FF}, {0xFE00, 0xFE0F}, {0xFE20, 0xFE2F}, {0xFEFF, 0xFEFF}, {0xE0100, 0xE01EF},
+    };
+    static const uint32_t wide[][2] = {
+        {0x1100, 0x115F}, {0x231A, 0x231B}, {0x2329, 0x232A}, {0x23E9, 0x23EC}, {0x23F0, 0x23F0}, {0x23F3, 0x23F3},
+        {0x25FD, 0x25FE}, {0x2614, 0x2615}, {0x2648, 0x2653}, {0x267F, 0x267F}, {0x2693, 0x2693}, {0x26A1, 0x26A1},
+        {0x26AA, 0x26AB}, {0x26BD, 0x26BE}, {0x26C4, 0x26C5}, {0x26CE, 0x26CE}, {0x26D4, 0x26D4}, {0x26EA, 0x26EA},
+        {0x26F2, 0x26F3}, {0x26F5, 0x26F5}, {0x26FA, 0x26FA}, {0x26FD, 0x26FD}, {0x2705, 0x2705}, {0x270A, 0x270B},
+        {0x2728, 0x2728}, {0x274C, 0x274C}, {0x274E, 0x274E}, {0x2753, 0x2755}, {0x2757, 0x2757}, {0x2795, 0x2797},
+        {0x27B0, 0x27B0}, {0x27BF, 0x27BF}, {0x2B1B, 0x2B1C}, {0x2B50, 0x2B50}, {0x2B55, 0x2B55}, {0x2E80, 0x303E},
+        {0x3041, 0x33FF}, {0x3400, 0x4DBF}, {0x4E00, 0x9FFF}, {0xA000, 0xA4CF}, {0xA960, 0xA97F}, {0xAC00, 0xD7A3},
+        {0xF900, 0xFAFF}, {0xFE10, 0xFE19}, {0xFE30, 0xFE6F}, {0xFF00, 0xFF60}, {0xFFE0, 0xFFE6}, {0x16FE0, 0x16FE4},
+        {0x17000, 0x18CFF}, {0x1B000, 0x1B2FF}, {0x1F004, 0x1F004}, {0x1F0CF, 0x1F0CF}, {0x1F18E, 0x1F18E},
+        {0x1F191, 0x1F19A}, {0x1F200, 0x1F251}, {0x1F300, 0x1F64F}, {0x1F680, 0x1F6FF}, {0x1F7E0, 0x1F7EB},
+        {0x1F90C, 0x1F9FF}, {0x1FA70, 0x1FAFF}, {0x20000, 0x2FFFD}, {0x30000, 0x3FFFD},
+    };
+    if (byn_diff_in(r, zero, sizeof zero / sizeof *zero)) return 0;
+    if (byn_diff_in(r, wide, sizeof wide / sizeof *wide)) return 2;
+    return 1;
+}
+
+/* R15: whether `r` is a right-to-left letter (Hebrew, Arabic, Syriac, Thaana, N'Ko and the scripts and presentation
+ * forms after them, and the right-to-left supplementary blocks). */
+static bool byn_diff_rtl(uint32_t r) {
+    static const uint32_t rtl[][2] = {
+        {0x0590, 0x08FF}, {0xFB1D, 0xFDFF}, {0xFE70, 0xFEFF}, {0x10800, 0x10FFF}, {0x1E800, 0x1EFFF},
+    };
+    return byn_diff_in(r, rtl, sizeof rtl / sizeof *rtl) && byn_diff_width(r) != 0 && r != 0xFEFF;
+}
+
+/* R14: line `l` as printed: its `\n` dropped; `\` as `\\` (with `backslash`: a string side; a struct's lines come
+ * from the debug view, which has escaped it already), `\r` as `\r`, a tab as `\t`, another control character as
+ * `\u{X}` (the escapes of a log line, byn_log), and each trailing space as `\u{20}`. */
+static void byn_diff_escaped(byn_diff_text* w, const byn_diff_line* l, bool backslash) {
+    int64_t len = l->len;
+    if (len > 0 && l->ptr[len - 1] == '\n') len--;
+    int64_t trail = len;
+    while (trail > 0 && l->ptr[trail - 1] == ' ') trail--;
+    for (int64_t i = 0; i < len; i++) {
+        uint8_t b = l->ptr[i];
+        if (i >= trail) byn_diff_puts(w, "\\u{20}");
+        else if (b == '\\' && backslash) byn_diff_puts(w, "\\\\");
+        else if (b == '\r') byn_diff_puts(w, "\\r");
+        else if (b == '\t') byn_diff_puts(w, "\\t");
+        else if (b == '\n') byn_diff_puts(w, "\\n");
+        else if (b < 0x20 || b == 0x7F) {
+            char hex[16];
+            int n = snprintf(hex, sizeof hex, "\\u{%X}", b);
+            byn_diff_put(w, hex, n);
+        } else byn_diff_put(w, &b, 1);
+    }
+}
+
+/* R12: `- left: <source>`, or bare `left` when the source is longer than BYN_DIFF_LABEL columns or spans lines. */
+static void byn_diff_label(byn_diff_text* w, const char* side, byn_str label) {
+    byn_diff_puts(w, side);
+    int64_t cols = 0;
+    bool fits = label.len > 0;
+    for (int64_t i = 0; i < label.len && fits;) {
+        uint32_t r = byn_diff_rune(label.ptr, label.len, &i);
+        if (r == '\n' || r == '\r') fits = false;
+        cols += byn_diff_width(r);
+    }
+    if (!fits || cols > BYN_DIFF_LABEL) return;
+    byn_diff_puts(w, ": ");
+    byn_diff_put(w, label.ptr, label.len);
+}
+
+/* One printed row: a line of `a` or `b` with its mark, the caret or column row (R15), or a gap of unchanged lines. */
+typedef struct byn_diff_row {
+    char kind; /* ' ', '-', '+', '^' (caret), '#' (column text), '.' (gap) */
+    int64_t at; /* the line, or the caret's column */
+} byn_diff_row;
+
+typedef struct byn_diff_rows {
+    byn_diff_row* at;
+    int64_t n, cap;
+} byn_diff_rows;
+
+static void byn_diff_row_push(byn_diff_rows* rows, char kind, int64_t at) {
+    if (rows->n == rows->cap) {
+        int64_t cap = rows->cap ? rows->cap * 2 : 64;
+        byn_diff_row* p = (byn_diff_row*)realloc(rows->at, (size_t)cap * sizeof *p);
+        if (!p) byn_panic("out of memory", NULL, 0);
+        rows->at = p;
+        rows->cap = cap;
+    }
+    rows->at[rows->n++] = (byn_diff_row){kind, at};
+}
+
+/* R15: the first differing display column of the printed lines `a` and `b`, and whether either holds right-to-left
+ * text. */
+static int64_t byn_diff_column(const byn_diff_line* a, const byn_diff_line* b, bool backslash, bool* rtl) {
+    byn_diff_text wa = {NULL, 0, 0}, wb = {NULL, 0, 0};
+    byn_diff_escaped(&wa, a, backslash);
+    byn_diff_escaped(&wb, b, backslash);
+    int64_t same = 0;
+    while (same < wa.len && same < wb.len && wa.buf[same] == wb.buf[same]) same++;
+    *rtl = false;
+    int64_t cols = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        byn_diff_text* w = pass ? &wb : &wa;
+        for (int64_t i = 0; i < w->len;) {
+            uint32_t r = byn_diff_rune(w->buf, w->len, &i);
+            if (byn_diff_rtl(r)) *rtl = true;
+            /* The prefix is whole code points: count up to the code point the first difference falls in. */
+            if (pass == 0 && i <= same) cols += byn_diff_width(r);
+        }
+    }
+    free(wa.buf);
+    free(wb.buf);
+    return cols;
+}
+
+/* byn_assert_diff, with `backslash` false for sides printed by the debug view (a struct one field per line). */
+static byn_str byn_diff_run(byn_str left, byn_str right, byn_str left_label, byn_str right_label, bool backslash) {
+    bool lcut, rcut;
+    int64_t lh, lt, rh, rt;
+    byn_diff_lines a = byn_diff_side(left, &lcut, &lh, &lt);
+    byn_diff_lines b = byn_diff_side(right, &rcut, &rh, &rt);
+
+    /* The common head and tail are matched at once; Myers runs on what lies between. */
+    byn_diff_ops ops = {NULL, 0, 0};
+    int64_t p = 0;
+    while (p < a.n && p < b.n && byn_diff_same(&a.at[p], &b.at[p])) p++;
+    int64_t s = 0;
+    while (s < a.n - p && s < b.n - p && byn_diff_same(&a.at[a.n - 1 - s], &b.at[b.n - 1 - s])) s++;
+    for (int64_t i = 0; i < p; i++) byn_diff_push(&ops, '=', i, i);
+    byn_diff_myers(&a, p, a.n - s, &b, p, b.n - s, &ops);
+    for (int64_t i = s; i > 0; i--) byn_diff_push(&ops, '=', a.n - i, b.n - i);
+
+    /* Rows: each run of changes with its removed and added lines paired (`-` then `+`), the rest of the longer side
+     * after; BYN_DIFF_CONTEXT unchanged lines on each side of a change, one gap row for the unchanged lines between. */
+    byn_diff_rows rows = {NULL, 0, 0};
+    bool changed = false;
+    int64_t i = 0;
+    while (i < ops.n) {
+        if (ops.at[i].kind == '=') {
+            int64_t j = i;
+            while (j < ops.n && ops.at[j].kind == '=') j++;
+            bool before = i > 0, after = j < ops.n;
+            int64_t head = before ? BYN_DIFF_CONTEXT : 0, tail = after ? BYN_DIFF_CONTEXT : 0;
+            if (before || after) {
+                if (j - i <= head + tail) head = j - i, tail = 0;
+                for (int64_t k = i; k < i + head; k++) byn_diff_row_push(&rows, ' ', ops.at[k].ai);
+                if (j - i > head + tail) byn_diff_row_push(&rows, '.', 0);
+                for (int64_t k = j - tail; k < j; k++) byn_diff_row_push(&rows, ' ', ops.at[k].ai);
+            }
+            i = j;
+            continue;
+        }
+        changed = true;
+        int64_t j = i, dels = 0, adds = 0;
+        while (j < ops.n && ops.at[j].kind != '=') (ops.at[j].kind == '-' ? dels++ : adds++), j++;
+        int64_t* del = (int64_t*)byn_diff_alloc((size_t)(dels + adds) * sizeof *del);
+        int64_t* add = del + dels;
+        int64_t nd = 0, na = 0;
+        for (int64_t k = i; k < j; k++) {
+            if (ops.at[k].kind == '-') del[nd++] = ops.at[k].ai;
+            else add[na++] = ops.at[k].bi;
+        }
+        for (int64_t k = 0; k < dels || k < adds; k++) {
+            if (k < dels) byn_diff_row_push(&rows, '-', del[k]);
+            if (k < adds) byn_diff_row_push(&rows, '+', add[k]);
+        }
+        free(del);
+        i = j;
+    }
+    /* R15: two single-line sides that differ get a caret under the first differing column, or its number when either
+     * line holds right-to-left text. */
+    if (changed && !lcut && !rcut && a.n == 1 && b.n == 1) {
+        bool rtl;
+        int64_t col = byn_diff_column(&a.at[0], &b.at[0], backslash, &rtl);
+        byn_diff_row_push(&rows, rtl ? '#' : '^', col);
+    }
+
+    byn_diff_text w = {NULL, 0, 0};
+    if (changed || lcut || rcut) {
+        byn_diff_puts(&w, BYN_DIFF_INDENT "diff (");
+        byn_diff_label(&w, "- left", left_label);
+        byn_diff_puts(&w, ", ");
+        byn_diff_label(&w, "+ right", right_label);
+        byn_diff_puts(&w, "):");
+        if (lcut || rcut) {
+            const char* note = changed
+                ? "\n" BYN_DIFF_INDENT "… the middle of each side over 128 KiB is omitted: its first and last 64 KiB are diffed"
+                : "\n" BYN_DIFF_INDENT "… the difference lies in the omitted middle: each side over 128 KiB is diffed on its first and last 64 KiB";
+            byn_diff_puts(&w, note);
+        }
+        for (int64_t r = 0; r < rows.n && r < BYN_DIFF_SHOWN; r++) {
+            byn_diff_row row = rows.at[r];
+            byn_diff_puts(&w, "\n" BYN_DIFF_INDENT);
+            if (row.kind == '.') byn_diff_puts(&w, "  …");
+            else if (row.kind == '^') {
+                for (int64_t k = 0; k < row.at + 2; k++) byn_diff_puts(&w, " ");
+                byn_diff_puts(&w, "^");
+            } else if (row.kind == '#') {
+                byn_diff_puts(&w, "  first difference at column ");
+                byn_diff_put_i64(&w, row.at + 1);
+            } else {
+                uint8_t mark[2] = {(uint8_t)row.kind, ' '};
+                byn_diff_put(&w, mark, 2);
+                byn_diff_escaped(&w, row.kind == '+' ? &b.at[row.at] : &a.at[row.at], backslash);
+            }
+        }
+        if (rows.n > BYN_DIFF_SHOWN) {
+            byn_diff_puts(&w, "\n" BYN_DIFF_INDENT "… ");
+            byn_diff_put_i64(&w, rows.n - BYN_DIFF_SHOWN);
+            byn_diff_puts(&w, " more lines");
+        }
+    }
+    free(a.at);
+    free(b.at);
+    free(ops.at);
+    free(rows.at);
+    return (byn_str){w.buf, w.len};
+}
+
+byn_str byn_assert_diff(byn_str left, byn_str right, byn_str left_label, byn_str right_label) {
+    return byn_diff_run(left, right, left_label, right_label, true);
+}
+
+void byn_assert_diff_free(byn_str diff) { free((void*)diff.ptr); }
+
+/* R11: a diff is printed when either side, as the power-assert tree would print it, has more than one line or is
+ * wider than 80 columns, escaped as a diff line (R14, byn_diff_escaped). The columns are counted in place, up to the
+ * 81st, so the cost is bounded for a side of any length (R17). */
+static bool byn_diff_wanted(byn_str side, bool backslash) {
+    for (int64_t i = 0; i + 1 < side.len; i++)
+        if (side.ptr[i] == '\n') return true;
+    int64_t len = side.len;
+    if (len > 0 && side.ptr[len - 1] == '\n') len--;
+    int64_t trail = len;
+    while (trail > 0 && side.ptr[trail - 1] == ' ') trail--;
+    int64_t cols = 0;
+    for (int64_t i = 0; i < len && cols <= 80;) {
+        uint8_t b = side.ptr[i];
+        if (i >= trail) cols += 6, i++;                                  /* \u{20} */
+        else if (b == '\\') cols += backslash ? 2 : 1, i++;
+        else if (b == '\r' || b == '\t') cols += 2, i++;
+        else if (b < 0x20 || b == 0x7F) cols += b < 0x10 ? 5 : 6, i++; /* \u{X}, \u{XX} */
+        else cols += byn_diff_width(byn_diff_rune(side.ptr, len, &i));
+    }
+    return cols > 80;
+}
+
+void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                         byn_str left_label, byn_str right_label, const char* file, int line) {
+    /* A string side is its own view (cprint diffPanic passes it twice); a struct's view and lines are debug text. */
+    bool backslash = left.ptr == left_view.ptr && left.len == left_view.len;
+    if (!byn_diff_wanted(left_view, backslash) && !byn_diff_wanted(right_view, backslash)) byn_panic_str(message, file, line);
+    byn_str d = byn_diff_run(left, right, left_label, right_label, backslash);
+    if (d.len == 0) {
+        byn_assert_diff_free(d);
+        byn_panic_str(message, file, line);
+    }
+    byn_diff_text t = {NULL, 0, 0};
+    byn_diff_put(&t, message.ptr, message.len);
+    byn_diff_puts(&t, "\n");
+    byn_diff_put(&t, d.ptr, d.len);
+    byn_assert_diff_free(d);
+    byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
+}
+
+/* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */
+
+/* Unsigned integers of 32-bit limbs, least significant first, wide enough for a 96-bit coefficient times 10^56. */
+#define BYN_DN 12
+typedef struct byn_dnum {
+    uint32_t w[BYN_DN];
+} byn_dnum;
+
+#define BYN_DEC_SIGN ((uint32_t)0x80000000u)
+
+static int byn_dec_scale(byn_decimal d) { return (int)((d.flags >> 16) & 0xff); }
+static bool byn_dec_negative(byn_decimal d) { return (d.flags & BYN_DEC_SIGN) != 0; }
+
+static byn_dnum byn_dn_of(byn_decimal d) {
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    n.w[0] = (uint32_t)d.lo;
+    n.w[1] = (uint32_t)(d.lo >> 32);
+    n.w[2] = d.hi;
+    return n;
+}
+
+static bool byn_dn_zero(const byn_dnum* n) {
+    for (int i = 0; i < BYN_DN; i++)
+        if (n->w[i] != 0) return false;
+    return true;
+}
+
+/* Whether `n` fits the 96-bit coefficient. */
+static bool byn_dn_fits(const byn_dnum* n) {
+    for (int i = 3; i < BYN_DN; i++)
+        if (n->w[i] != 0) return false;
+    return true;
+}
+
+static int byn_dn_cmp(const byn_dnum* a, const byn_dnum* b) {
+    for (int i = BYN_DN - 1; i >= 0; i--)
+        if (a->w[i] != b->w[i]) return a->w[i] < b->w[i] ? -1 : 1;
+    return 0;
+}
+
+/* n *= m; the caller keeps the product in range. */
+static void byn_dn_mul_small(byn_dnum* n, uint32_t m) {
+    uint64_t carry = 0;
+    for (int i = 0; i < BYN_DN; i++) {
+        uint64_t t = (uint64_t)n->w[i] * m + carry;
+        n->w[i] = (uint32_t)t;
+        carry = t >> 32;
+    }
+}
+
+static void byn_dn_scale_up(byn_dnum* n, int k) {
+    for (; k >= 9; k -= 9) byn_dn_mul_small(n, 1000000000u);
+    static const uint32_t p[] = {1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000};
+    if (k > 0) byn_dn_mul_small(n, p[k]);
+}
+
+static byn_dnum byn_dn_pow10(int k) {
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    n.w[0] = 1;
+    byn_dn_scale_up(&n, k);
+    return n;
+}
+
+static void byn_dn_add(byn_dnum* a, const byn_dnum* b) {
+    uint64_t carry = 0;
+    for (int i = 0; i < BYN_DN; i++) {
+        uint64_t t = (uint64_t)a->w[i] + b->w[i] + carry;
+        a->w[i] = (uint32_t)t;
+        carry = t >> 32;
+    }
+}
+
+/* a -= b, a >= b. */
+static void byn_dn_sub(byn_dnum* a, const byn_dnum* b) {
+    int64_t borrow = 0;
+    for (int i = 0; i < BYN_DN; i++) {
+        int64_t t = (int64_t)a->w[i] - b->w[i] - borrow;
+        borrow = t < 0;
+        a->w[i] = (uint32_t)(t + (borrow ? (int64_t)1 << 32 : 0));
+    }
+}
+
+static void byn_dn_add_one(byn_dnum* a) {
+    for (int i = 0; i < BYN_DN; i++)
+        if (++a->w[i] != 0) return;
+}
+
+static int byn_dn_bits(const byn_dnum* n) {
+    for (int i = BYN_DN - 1; i >= 0; i--)
+        if (n->w[i] != 0) {
+            int b = 32;
+            while (!(n->w[i] >> (b - 1) & 1)) b--;
+            return i * 32 + b;
+        }
+    return 0;
+}
+
+static void byn_dn_shl1(byn_dnum* n) {
+    for (int i = BYN_DN - 1; i > 0; i--) n->w[i] = n->w[i] << 1 | n->w[i - 1] >> 31;
+    n->w[0] <<= 1;
+}
+
+/* q = a / b, r = a % b; b nonzero. Shift and subtract: the operands are at most a few hundred bits. */
+static void byn_dn_divmod(const byn_dnum* a, const byn_dnum* b, byn_dnum* q, byn_dnum* r) {
+    memset(q, 0, sizeof *q);
+    memset(r, 0, sizeof *r);
+    for (int i = byn_dn_bits(a) - 1; i >= 0; i--) {
+        byn_dn_shl1(r);
+        r->w[0] |= a->w[i / 32] >> (i % 32) & 1;
+        if (byn_dn_cmp(r, b) >= 0) {
+            byn_dn_sub(r, b);
+            q->w[i / 32] |= (uint32_t)1 << (i % 32);
+        }
+    }
+}
+
+/* -1, 0 or 1: 2r against d (where the discarded fraction r/d sits against one half). */
+static int byn_dn_half(const byn_dnum* r, const byn_dnum* d) {
+    byn_dnum twice = *r;
+    byn_dn_shl1(&twice);
+    return byn_dn_cmp(&twice, d);
+}
+
+/* n / 10^k rounded: `away` ties away from zero, else to even. */
+static byn_dnum byn_dn_round_div(const byn_dnum* n, int k, bool away) {
+    if (k == 0) return *n;
+    byn_dnum p = byn_dn_pow10(k), q, r;
+    byn_dn_divmod(n, &p, &q, &r);
+    int h = byn_dn_half(&r, &p);
+    if (h > 0 || (h == 0 && (away || (q.w[0] & 1)))) byn_dn_add_one(&q);
+    return q;
+}
+
+static byn_decimal byn_dec_make(const byn_dnum* n, int scale, bool negative) {
+    byn_decimal d;
+    d.lo = (uint64_t)n->w[0] | (uint64_t)n->w[1] << 32;
+    d.hi = n->w[2];
+    bool zero = d.lo == 0 && d.hi == 0;
+    d.flags = (uint32_t)scale << 16 | (negative && !zero ? BYN_DEC_SIGN : 0);
+    return d;
+}
+
+/* An exact result `n` at `scale` (any size, any scale), brought to at most 28 fractional digits and 96 bits by dropping
+   the fewest fractional digits, rounded once to nearest, ties to even. False when no scale ≥ 0 fits. */
+static bool byn_dec_fit(const byn_dnum* n, int scale, bool negative, byn_decimal* out) {
+    int k = scale > 28 ? scale - 28 : 0;
+    for (; k <= scale; k++) {
+        byn_dnum q = byn_dn_round_div(n, k, false);
+        if (byn_dn_fits(&q)) {
+            *out = byn_dec_make(&q, scale - k, negative);
+            return true;
+        }
+    }
+    return false;
+}
+
+static byn_decimal byn_dec_fit_or_trap(const byn_dnum* n, int scale, bool negative, const char* file, int line) {
+    byn_decimal r;
+    if (BYN_UNLIKELY(!byn_dec_fit(n, scale, negative, &r))) bayan_trap_overflow(file, line);
+    return r;
+}
+
+/* a and b at their larger scale. */
+static int byn_dec_align(byn_decimal a, byn_decimal b, byn_dnum* x, byn_dnum* y) {
+    int sa = byn_dec_scale(a), sb = byn_dec_scale(b);
+    *x = byn_dn_of(a);
+    *y = byn_dn_of(b);
+    if (sa < sb) byn_dn_scale_up(x, sb - sa);
+    else byn_dn_scale_up(y, sa - sb);
+    return sa > sb ? sa : sb;
+}
+
+static byn_decimal byn_dec_add_signed(byn_decimal a, byn_decimal b, bool bneg, const char* file, int line) {
+    byn_dnum x, y;
+    int scale = byn_dec_align(a, b, &x, &y);
+    bool aneg = byn_dec_negative(a);
+    if (aneg == bneg) {
+        byn_dn_add(&x, &y);
+        return byn_dec_fit_or_trap(&x, scale, aneg, file, line);
+    }
+    if (byn_dn_cmp(&x, &y) >= 0) {
+        byn_dn_sub(&x, &y);
+        return byn_dec_fit_or_trap(&x, scale, aneg, file, line);
+    }
+    byn_dn_sub(&y, &x);
+    return byn_dec_fit_or_trap(&y, scale, bneg, file, line);
+}
+
+byn_decimal byn_decimal_add(byn_decimal a, byn_decimal b, const char* file, int line) {
+    return byn_dec_add_signed(a, b, byn_dec_negative(b), file, line);
+}
+
+byn_decimal byn_decimal_sub(byn_decimal a, byn_decimal b, const char* file, int line) {
+    return byn_dec_add_signed(a, b, !byn_dec_negative(b), file, line);
+}
+
+byn_decimal byn_decimal_mul(byn_decimal a, byn_decimal b, const char* file, int line) {
+    byn_dnum x = byn_dn_of(a), y = byn_dn_of(b), p;
+    memset(&p, 0, sizeof p);
+    for (int i = 0; i < 3; i++) {
+        uint64_t carry = 0;
+        for (int j = 0; j < 3; j++) {
+            uint64_t t = (uint64_t)x.w[i] * y.w[j] + p.w[i + j] + carry;
+            p.w[i + j] = (uint32_t)t;
+            carry = t >> 32;
+        }
+        p.w[i + 3] = (uint32_t)carry;
+    }
+    return byn_dec_fit_or_trap(&p, byn_dec_scale(a) + byn_dec_scale(b), byn_dec_negative(a) != byn_dec_negative(b), file, line);
+}
+
+/* The quotient at the smallest scale (from max(sa - sb, 0) up to 28) where it is exact; else at the largest scale where
+   it fits 96 bits, rounded once to nearest, ties to even (.NET `decimal` division). */
+byn_decimal byn_decimal_div(byn_decimal a, byn_decimal b, const char* file, int line) {
+    byn_dnum y = byn_dn_of(b);
+    if (BYN_UNLIKELY(byn_dn_zero(&y))) bayan_trap_divide(file, line);
+    int sa = byn_dec_scale(a), sb = byn_dec_scale(b);
+    bool negative = byn_dec_negative(a) != byn_dec_negative(b);
+    byn_dnum x0 = byn_dn_of(a);
+    int s = sa - sb > 0 ? sa - sb : 0;
+    byn_dnum q, r, last_q, last_r;
+    bool have = false;
+    for (; s <= 28; s++) {
+        byn_dnum x = x0;
+        byn_dn_scale_up(&x, s - sa + sb);
+        byn_dn_divmod(&x, &y, &q, &r);
+        if (!byn_dn_fits(&q)) break;
+        have = true;
+        last_q = q;
+        last_r = r;
+        if (byn_dn_zero(&r)) return byn_dec_make(&q, s, negative);
+    }
+    if (!have) {
+        /* Too large at the quotient's own scale: drop the fewest digits below it that bring it in range. */
+        int s0 = sa - sb > 0 ? sa - sb : 0;
+        byn_dnum x = x0;
+        byn_dn_scale_up(&x, s0 - sa + sb);
+        for (int k = 1; k <= s0; k++) {
+            byn_dnum d = y;
+            byn_dn_scale_up(&d, k);
+            byn_dn_divmod(&x, &d, &q, &r);
+            int h = byn_dn_half(&r, &d);
+            if (h > 0 || (h == 0 && (q.w[0] & 1))) byn_dn_add_one(&q);
+            if (byn_dn_fits(&q)) return byn_dec_make(&q, s0 - k, negative);
+        }
+        bayan_trap_overflow(file, line);
+    }
+    int h = byn_dn_half(&last_r, &y);
+    if (h > 0 || (h == 0 && (last_q.w[0] & 1))) byn_dn_add_one(&last_q);
+    /* Rounding up to 2^96 at a scale above 0 drops one digit more. */
+    return byn_dec_fit_or_trap(&last_q, s - 1, negative, file, line);
+}
+
+byn_decimal byn_decimal_rem(byn_decimal a, byn_decimal b, const char* file, int line) {
+    if (BYN_UNLIKELY(b.lo == 0 && b.hi == 0)) bayan_trap_divide(file, line);
+    byn_dnum x, y, q, r;
+    int scale = byn_dec_align(a, b, &x, &y);
+    byn_dn_divmod(&x, &y, &q, &r);
+    return byn_dec_make(&r, scale, byn_dec_negative(a));
+}
+
+byn_decimal byn_decimal_neg(byn_decimal a) {
+    if (a.lo == 0 && a.hi == 0) return a;
+    a.flags ^= BYN_DEC_SIGN;
+    return a;
+}
+
+int byn_decimal_cmp(byn_decimal a, byn_decimal b) {
+    bool az = a.lo == 0 && a.hi == 0, bz = b.lo == 0 && b.hi == 0;
+    bool an = !az && byn_dec_negative(a), bn = !bz && byn_dec_negative(b);
+    if (an != bn) return an ? -1 : 1;
+    byn_dnum x, y;
+    byn_dec_align(a, b, &x, &y);
+    int c = byn_dn_cmp(&x, &y);
+    return an ? -c : c;
+}
+
+byn_decimal byn_decimal_from_u64(uint64_t v) {
+    byn_decimal d = {0, 0, v};
+    return d;
+}
+
+byn_decimal byn_decimal_from_i64(int64_t v) {
+    byn_decimal d = {v < 0 ? BYN_DEC_SIGN : 0, 0, v < 0 ? 0 - (uint64_t)v : (uint64_t)v};
+    return d;
+}
+
+/* The integer part's magnitude in `*mag` (false when it passes 64 bits) and whether a nonzero fraction was dropped. */
+static bool byn_dec_trunc(byn_decimal d, uint64_t* mag, bool* fraction) {
+    byn_dnum n = byn_dn_of(d), p = byn_dn_pow10(byn_dec_scale(d)), q, r;
+    byn_dn_divmod(&n, &p, &q, &r);
+    *fraction = !byn_dn_zero(&r);
+    for (int i = 2; i < BYN_DN; i++)
+        if (q.w[i] != 0) return false;
+    *mag = (uint64_t)q.w[0] | (uint64_t)q.w[1] << 32;
+    return true;
+}
+
+/* The truncated value of `d` as an integer of `bits`/`is_signed`, or false when out of range. */
+static bool byn_dec_int(byn_decimal d, int32_t bits, bool is_signed, int64_t* out, bool* fraction) {
+    uint64_t mag;
+    if (!byn_dec_trunc(d, &mag, fraction)) return false;
+    bool negative = byn_dec_negative(d) && mag != 0;
+    if (is_signed) {
+        uint64_t limit = UINT64_C(1) << (bits - 1);
+        if (negative ? mag > limit : mag >= limit) return false;
+        *out = negative ? (int64_t)(0 - mag) : (int64_t)mag;
+        return true;
+    }
+    if (negative) return false;
+    if (bits < 64 && mag >> bits != 0) return false;
+    *out = (int64_t)mag;
+    return true;
+}
+
+int64_t byn_decimal_to_int(byn_decimal d, int32_t bits, bool is_signed, const char* file, int line) {
+    int64_t v;
+    bool fraction;
+    if (BYN_UNLIKELY(!byn_dec_int(d, bits, is_signed, &v, &fraction))) bayan_trap_range(file, line);
+    return v;
+}
+
+bool byn_decimal_try_int(byn_decimal d, int32_t bits, bool is_signed, int64_t* out) {
+    int64_t v;
+    bool fraction;
+    if (!byn_dec_int(d, bits, is_signed, &v, &fraction) || fraction) return false;
+    *out = v;
+    return true;
+}
+
+double byn_decimal_to_f64(byn_decimal d, bool single) {
+    /* The exact digits through the correctly rounded parser: one rounding, to the target. */
+    uint8_t buf[48];
+    byn_writer w = {buf, (int64_t)sizeof buf, 0, BYN_WRITE_STRICT, NULL, 0, NULL};
+    byn_w_decimal(&w, d);
+    double v = 0;
+    (void)byn_float_parse((byn_str){buf, w.len}, single, &v);
+    return v;
+}
+
+bool byn_decimal_try_from_f64(double x, int64_t digits, byn_decimal* out, const char* file, int line) {
+    if (BYN_UNLIKELY(digits < 0 || digits > 28)) bayan_trap_range(file, line);
+    if (x != x || x - x != 0) return false;
+    bool negative = x < 0;
+    double m = negative ? -x : x;
+    if (m == 0) {
+        byn_dnum z;
+        memset(&z, 0, sizeof z);
+        *out = byn_dec_make(&z, (int)digits, false);
+        return true;
+    }
+    /* m = f * 2^e exactly, f an integer of at most 53 bits. */
+    uint64_t bits;
+    memcpy(&bits, &m, sizeof bits);
+    int biased = (int)(bits >> 52 & 0x7ff);
+    uint64_t f = bits & ((UINT64_C(1) << 52) - 1);
+    int e = biased == 0 ? -1074 : biased - 1075;
+    if (biased != 0) f |= UINT64_C(1) << 52;
+    if (e > 96) return false;
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    n.w[0] = (uint32_t)f;
+    n.w[1] = (uint32_t)(f >> 32);
+    byn_dn_scale_up(&n, (int)digits);
+    if (e >= 0) {
+        for (int i = 0; i < e; i++) byn_dn_shl1(&n);
+    } else if (-e > byn_dn_bits(&n) + 1) {
+        memset(&n, 0, sizeof n); /* below a half unit of the last digit */
+    } else {
+        byn_dnum p, q, r;
+        memset(&p, 0, sizeof p);
+        p.w[0] = 1;
+        for (int i = 0; i < -e; i++) byn_dn_shl1(&p);
+        byn_dn_divmod(&n, &p, &q, &r);
+        int h = byn_dn_half(&r, &p);
+        if (h > 0 || (h == 0 && (q.w[0] & 1))) byn_dn_add_one(&q);
+        n = q;
+    }
+    if (!byn_dn_fits(&n)) return false;
+    *out = byn_dec_make(&n, (int)digits, negative);
+    return true;
+}
+
+byn_decimal byn_decimal_from_f64(double x, int64_t digits, const char* file, int line) {
+    byn_decimal d;
+    if (BYN_UNLIKELY(!byn_decimal_try_from_f64(x, digits, &d, file, line))) bayan_trap_range(file, line);
+    return d;
+}
+
+byn_decimal byn_decimal_rounded(byn_decimal d, int64_t digits, const char* file, int line) {
+    if (BYN_UNLIKELY(digits < 0 || digits > 28)) bayan_trap_range(file, line);
+    int s = byn_dec_scale(d);
+    if (s <= digits) return d;
+    byn_dnum n = byn_dn_of(d);
+    byn_dnum q = byn_dn_round_div(&n, s - (int)digits, true);
+    return byn_dec_make(&q, (int)digits, byn_dec_negative(d));
+}
+
+/* To scale 0, toward −∞ (`up` false) or +∞. */
+static byn_decimal byn_dec_whole(byn_decimal d, bool up) {
+    byn_dnum n = byn_dn_of(d), p = byn_dn_pow10(byn_dec_scale(d)), q, r;
+    byn_dn_divmod(&n, &p, &q, &r);
+    bool negative = byn_dec_negative(d);
+    /* Away from zero when the fraction is nonzero and the direction points away. */
+    if (!byn_dn_zero(&r) && up != negative) byn_dn_add_one(&q);
+    return byn_dec_make(&q, 0, negative);
+}
+
+byn_decimal byn_decimal_floor(byn_decimal d) { return byn_dec_whole(d, false); }
+
+byn_decimal byn_decimal_ceiling(byn_decimal d) { return byn_dec_whole(d, true); }
+
+bool byn_decimal_parse(byn_str s, byn_decimal* out) {
+    int64_t i = 0;
+    bool negative = s.len > 0 && s.ptr[0] == '-';
+    if (negative) i = 1;
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    int64_t from = i;
+    int scale = 0;
+    bool point = false;
+    for (; i < s.len; i++) {
+        uint8_t c = s.ptr[i];
+        if (c == '.' && !point && i > from) {
+            point = true;
+            if (i + 1 == s.len) return false;
+            continue;
+        }
+        if (c < '0' || c > '9') return false;
+        if (point && ++scale > 28) return false;
+        byn_dn_mul_small(&n, 10);
+        byn_dnum digit;
+        memset(&digit, 0, sizeof digit);
+        digit.w[0] = c - '0';
+        byn_dn_add(&n, &digit);
+        if (!byn_dn_fits(&n)) return false;
+    }
+    if (i == from) return false;
+    *out = byn_dec_make(&n, scale, negative);
+    return true;
+}
+
+void byn_w_decimal(byn_writer* w, byn_decimal d) {
+    /* 2^96 has 29 digits; 28 fractional digits take a leading `0.`. */
+    uint8_t buf[40];
+    int n = (int)sizeof buf;
+    byn_dnum v = byn_dn_of(d), ten, q, r;
+    memset(&ten, 0, sizeof ten);
+    ten.w[0] = 10;
+    int scale = byn_dec_scale(d), k = 0;
+    do {
+        byn_dn_divmod(&v, &ten, &q, &r);
+        buf[--n] = (uint8_t)('0' + r.w[0]);
+        v = q;
+        if (++k == scale) buf[--n] = '.';
+    } while (!byn_dn_zero(&v) || k < scale);
+    if (k == scale) buf[--n] = '0';
+    if (byn_dec_negative(d)) buf[--n] = '-';
+    byn_w_bytes(w, buf + n, (int64_t)sizeof buf - n);
+}
+
+byn_str byn_decimal_string(byn_decimal d, byn_alloc* to) {
+    uint8_t buf[48];
+    byn_writer w = {buf, (int64_t)sizeof buf, 0, BYN_WRITE_STRICT, NULL, 0, NULL};
+    byn_w_decimal(&w, d);
+    return byn_str_copy((byn_str){buf, w.len}, to);
 }

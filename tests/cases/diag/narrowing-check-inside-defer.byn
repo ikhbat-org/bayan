@@ -1,0 +1,13 @@
+void seat(string guest) {
+    print(guest)
+}
+
+void main() {
+    var guest: string? = "Aisha"
+    guest = null
+    defer {
+        if guest is not null {
+            seat(guest)
+        }
+    }
+}

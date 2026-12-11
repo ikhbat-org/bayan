@@ -1,0 +1,17 @@
+// 027 T45: a jump out of a `defer canceling` body is BYN2610, whose message names `defer canceling`.
+void f() {
+    defer canceling {
+        return
+    }
+}
+
+void g() {
+    while true {
+        defer canceling {
+            break
+        }
+    }
+}
+
+f()
+g()

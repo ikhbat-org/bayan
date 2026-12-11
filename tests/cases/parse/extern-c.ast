@@ -1,0 +1,9 @@
+CompilationUnit
+  Attribute @link "sqlite3"
+  ExternBlock c
+    Struct extern Sqlite3
+    doc `Opens a database.`
+    Function extern sqlite3_open(cstr path, out Sqlite3* db) -> c_int
+    Attribute @blocking
+    Function extern sqlite3_close(Sqlite3* db) -> c_int
+    Function extern sqrt(f64 x) -> f64

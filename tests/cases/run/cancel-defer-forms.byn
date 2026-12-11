@@ -1,0 +1,28 @@
+// Spec 027 R6 (T65, T66): a cancel unwinds a fiber at its suspend point and runs, in reverse registration order, its
+// `defer`, bare `defer failing` and `defer canceling` bodies; `defer failing (e)` does not run. A failure runs the
+// `defer failing` forms and not `defer canceling`.
+union error WorkError {
+    broke
+}
+
+void work(string name, by bool broken) fails WorkError {
+    defer { print($"{name}: defer") }
+    defer failing { print($"{name}: defer failing") }
+    defer failing (e) { print($"{name}: defer failing (e) {e}") }
+    defer canceling { print($"{name}: defer canceling") }
+    Fiber.sleep(for: 1ms)
+    fail WorkError.broke if broken
+    Fiber.sleep(for: 2000ms)
+    print($"{name}: not reached")
+}
+
+void run() fails WorkError {
+    scope {
+        spawn work("canceled", by: false)
+        spawn work("failing", by: true)
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}

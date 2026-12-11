@@ -1,0 +1,8 @@
+void show(i64 v, by Map<string, i64> m) {
+    print($"{v} {m["a"]} {m.length}")
+}
+
+void main() {
+    var m: Map<string, i64> = ["a": 1]
+    show(m.slot("b"), by: m)
+}

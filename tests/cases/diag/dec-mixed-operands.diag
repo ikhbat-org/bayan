@@ -1,0 +1,14 @@
+error BYN2208: `*` cannot be applied to `dec` and `i64`
+
+  4 │ let b = a * n
+    │         ^^^^^
+
+error BYN2208: `+` cannot be applied to `dec` and `i32`
+
+  5 │ let c = a + 2
+    │         ^^^^^
+
+error BYN2208: `<` cannot be applied to `dec` and `f64`
+
+  6 │ let d = a < 1.5
+    │         ^^^^^^^

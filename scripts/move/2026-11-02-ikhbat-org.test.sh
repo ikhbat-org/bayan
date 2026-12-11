@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test for 2026-11-02-ikhbat-org.sh on a fixture HOME under <repo>/tmp/move-test. Prints PASS at the end.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 ROOT=$(cd "$HERE/../.." && pwd -P)

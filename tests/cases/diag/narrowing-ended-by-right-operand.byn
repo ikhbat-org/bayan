@@ -1,0 +1,16 @@
+bool clear(ref List<i64>? xs) {
+    xs = null
+    return true
+}
+
+void main() {
+    var xs: List<i64>? = [1, 2, 3]
+    if xs is not null && clear(ref xs) {
+        xs.append(4)
+    }
+    var ys: List<i64>? = [1]
+    if ys is null || ys.take().length == 0 {
+        return
+    }
+    ys.append(2)
+}

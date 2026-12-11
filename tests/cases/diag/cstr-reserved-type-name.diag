@@ -1,0 +1,8 @@
+error BYN2008: type name `cstr` must be PascalCase
+
+  2 │ struct cstr {
+    │        ^^^^
+    │
+  help: `cstr` is a reserved built-in type name; rename it `Cstr`
+    │ 2 │ struct Cstr {
+    │   │        +

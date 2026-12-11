@@ -1,0 +1,31 @@
+// Spec 030: a generic struct instance's states are built by `instantiateType`, so the region analysis (which reads them
+// through `mayBorrow` inside its temporary arena) never builds them there.
+
+import lexer
+
+test "generics 030: an instance of a generic struct with states has them when it is made" {
+    let text = "struct Box<T> {\n    i64 id\n    states {\n        empty\n        full(T value)\n    }\n}\n"
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create("a.byn", from: move bytes))
+    var c = create(from: move sources, at: ".", by: CompilationOptions { library: true })
+    var template: i64 = -1
+    for s in 0..c.structs.length {
+        template = s if c.structs[s].name == "Box" && c.structs[s].template == -1
+    }
+    assert template >= 0
+    var args = List<Type>()
+    args.append(prim(.i64))
+    let box = instantiateType(
+        ref c,
+        for: structTypeOf(StructId(template)),
+        by: in args,
+        from: c.structs[template].file,
+        at: c.structs[template].nameSpan,
+    )
+    assert kindOf(box) == .structType
+    assert c.states.tryGet(at: StructId(typeIndex(box))) is not null
+}

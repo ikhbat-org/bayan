@@ -1,0 +1,3 @@
+first: started, leaving without wait()
+second: started, leaving without wait()
+after the joins: first gone, second gone

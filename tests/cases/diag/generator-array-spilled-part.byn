@@ -1,0 +1,31 @@
+// Spec 030 R6, R7: a built-in `for` over an array the lowering reaches through a spilled part holds that temp for the
+// loop: the span of `arr[0..1][0]` across the `yield`, the unique array of `makeBoxes()[0].nums` in the value. An
+// index into a local array and the local array itself are stepped in place.
+struct unique Box {
+    i32[2] nums
+}
+
+Box[1] makeBoxes() => [Box { nums: [10, 20] }]
+
+Seq<i32> sliced() {
+    let arr = [[10, 20]]
+    for x in arr[0..1][0] {
+        yield x
+    }
+}
+
+Seq<i32> boxed() {
+    for x in makeBoxes()[0].nums { yield x }
+}
+
+Seq<i32> indexed() {
+    let arr = [[10, 20]]
+    for x in arr[0] { yield x }
+}
+
+Seq<i32> whole() {
+    let arr = [10, 20]
+    for x in arr { yield x }
+}
+
+let n = 1

@@ -291,6 +291,11 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
         case .globalStatement(let d):
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
+            if d.value.modifiers != modifierNone {
+                // An enum's constant (Q1370).
+                let m = mods(d.value.modifiers)
+                line($"Modifiers {m[0..m.length - 1]}", at: depth, to: ref sb)
+            }
             stmt(in d.value.statement, at: depth, from: ref p, to: ref sb)
         case .functionDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
@@ -525,6 +530,9 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
                 }
                 line($"{memberHead.finish()}", at: depth + 1, to: ref sb)
             }
+            for st in d.value.statics {
+                decl(in st, at: depth + 1, from: ref p, to: ref sb)
+            }
         case .unionDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
@@ -578,6 +586,13 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
                 at: depth,
                 to: ref sb,
             )
+        case .externBlockDecl(let d):
+            doc(d.value.doc, at: depth, to: ref sb)
+            attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
+            line($"ExternBlock {nameText(ref p, at: d.value.abi)}", at: depth, to: ref sb)
+            for member in d.value.members {
+                decl(in member, at: depth + 1, from: ref p, to: ref sb)
+            }
         case .unitDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
@@ -601,7 +616,7 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
             var head = StrBuf()
-            head.append("Test ")
+            head.append(d.value.isProperty ? "Property " : d.value.isFuzz ? "Fuzz " : "Test ")
             lexer.escape(d.value.title.bytes, to: ref head)
             unless d.value.params.isEmpty {
                 head.append($" {paramsText(in d.value.params, from: ref p)}")
@@ -659,6 +674,8 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             line($"{head.finish()}", at: depth, to: ref sb)
         case .failStmt(let s):
             line($"Fail {exprText(in s.value.error, from: ref p)}", at: depth, to: ref sb)
+        case .yieldStmt(let s):
+            line($"Yield {exprText(in s.value.value, from: ref p)}", at: depth, to: ref sb)
         case .breakStmt(let s):
             var head = StrBuf()
             head.append("Break")
@@ -686,11 +703,19 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             }
             line($"{head.finish()}", at: depth, to: ref sb)
         case .ifStmt(let s):
-            line(
-                $"If {likelihoodText(s.value.likelihood)}{exprText(in s.value.condition, from: ref p)}",
-                at: depth,
-                to: ref sb,
-            )
+            if s.value.variable.length > 0 {
+                line(
+                    $"IfLet {nameText(ref p, at: s.value.variable)} = {exprText(in s.value.condition, from: ref p)}",
+                    at: depth,
+                    to: ref sb,
+                )
+            } else {
+                line(
+                    $"If {likelihoodText(s.value.likelihood)}{exprText(in s.value.condition, from: ref p)}",
+                    at: depth,
+                    to: ref sb,
+                )
+            }
             stmt(in s.value.then, at: depth + 1, from: ref p, to: ref sb)
             unless s.value.elseKeyword is .none {
                 line("Else", at: depth, to: ref sb)
@@ -796,6 +821,15 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
         case .shieldStmt(let s):
             line($"Shield{optionsText(in s.value.options, from: ref p)}", at: depth, to: ref sb)
             stmt(in s.value.body, at: depth + 1, from: ref p, to: ref sb)
+        case .unsafeStmt(let s):
+            var head = StrBuf()
+            head.append("Unsafe")
+            if (s.value.becauseKeyword is { } clause) {
+                head.append(" because ")
+                lexer.escape(clause.reason.bytes, to: ref head)
+            }
+            line($"{head.finish()}", at: depth, to: ref sb)
+            stmt(in s.value.body, at: depth + 1, from: ref p, to: ref sb)
         case .emptyStmt(_):
             line("Empty", at: depth, to: ref sb)
         case .errorStmt(_):
@@ -832,6 +866,8 @@ void stmtAttributes(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .failStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
+        case .yieldStmt(let s):
+            attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .breakStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .continueStmt(let s):
@@ -865,6 +901,8 @@ void stmtAttributes(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf
         case .scopeStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .shieldStmt(let s):
+            attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
+        case .unsafeStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)
         case .emptyStmt(let s):
             attributes(in s.value.attributes, at: depth, from: ref p, to: ref sb)

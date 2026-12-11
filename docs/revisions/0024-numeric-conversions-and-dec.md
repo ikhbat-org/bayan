@@ -6,7 +6,7 @@ Sources: user, 2026-11-11 (numeric conversions and .NET 11 drop); user decisions
 
 ## Problem
 
-A review of the exports at `8d5e5c71` and experiments across .NET 10, .NET 11 (which changed `decimal` and `BigInteger` floating-point conversions to round the exact value once, dotnet/runtime#130565 and #130566) and gcc on x86-64 found eight gaps in the specification:
+A review of the exports at `821afa40` and experiments across .NET 10, .NET 11 (which changed `decimal` and `BigInteger` floating-point conversions to round the exact value once, dotnet/runtime#130565 and #130566) and gcc on x86-64 found eight gaps in the specification:
 
 1. **D1 (`dec`).** SPEC §3.1, §2.3 and §25 mention `dec` in one table row each, with no width, scale, rounding, overflow, conversions, formatting or parsing rules, and `docs/STATUS.md` has no `dec` row.
 2. **D2 (§6.2 numeric conversion pairs).** "Lossless numeric widening: implicit" is not enumerated. There is no row for `i64`→`f64`, `f64`→`f32` or `f64`/`f32`↔`dec`, or for their rounding.

@@ -12,7 +12,7 @@ The C# compiler stops being part of the tree with 019b. Its last state is kept a
 | | |
 |---|---|
 | Tag | `csharp-final` (annotated) |
-| Commit | `e57839016`, the 019a merge commit on `dev` (`Merge feat/019-dotnet-exit: 019a, the .NET exit (ci 45168518573, laws-nightly 45168530621 green)`) |
+| Commit | `3a58221a1`, the 019a merge commit on `dev` (`Merge feat/019-dotnet-exit: 019a, the .NET exit (ci 45168518573, laws-nightly 45168530621 green)`) |
 | Checked before the tag is pushed | one `dotnet test` and one manual ddc run on that commit (R31); the tag was made locally on 2026-11-23 and pushed by the owner the same day; the owner accepted both results as R31 met on 2026-11-24 (below) |
 | 019b starts at | the commit after it on `dev`; the removal commit is titled `chore(019b): remove the C# compiler` (R33) |
 
@@ -54,6 +54,6 @@ git restore --source=csharp-final -- csharp/
 FullyQualifiedName!~Selfhost&FullyQualifiedName!~Bayan.Tests.DiagTests&FullyQualifiedName!~Bayan.Tests.DiagnosticCodesTests.EveryDocExampleReportsItsOwnCode&FullyQualifiedName!~Bayan.Tests.DiagnosticCodesTests.EveryDocBelongsToACode&FullyQualifiedName!~Bayan.Tests.RunTests&FullyQualifiedName!~Bayan.Tests.NotEmittedLawTests.NotEmittedSitesAreReportedNotEmittedOverRunCases&FullyQualifiedName!~Bayan.Tests.MutantSchemataTests&FullyQualifiedName!~Bayan.Tests.CoverageTests&FullyQualifiedName!~Bayan.Tests.OwnershipCheckerTests.SafeAndFastCHaveNoChecker&FullyQualifiedName!~Bayan.Tests.InstrumentedRunLawTests
 ```
 
-The owner accepted these as R31 met on 2026-11-24: the tag stays on `e57839016`, and no C# is fixed after it.
+The owner accepted these as R31 met on 2026-11-24: the tag stays on `3a58221a1`, and no C# is fixed after it.
 
 The tag is frozen: it is never moved, and C# fixes are not made after it. The weekly ddc job (`.github/workflows/ddc.yml`) defaults to it since T65 (pushed 2026-11-23) and builds the C# compiler from it to reproduce `bootstrap/bayan.c` (diverse double-compiling).

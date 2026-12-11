@@ -1,0 +1,11 @@
+# 12-08 (c): unmerged branches whose work landed another way (tmp/027/cherry-small.sh, 12-08).
+# laws-rework, rv1207-span-cycle2: git cherry dev shows 0 unpicked commits (the one differing line is later dev edits).
+# p020-t31, trial/027-wlt1: git cherry feat/027-effects shows 0 unpicked; the differing lines are later 027 revisions.
+# rel-044-draft: worker draft of the 0.4.4 notes; 0.4.4 shipped through PR #7 (docs/release-0.4.4-draft, abd5ecdff7).
+# p020-t31 and trial/027-wlt1 have uncommitted changes: run with --save-dirty DIR to keep them as patches.
+# Use with: bash scripts/cleanup/patch-merged-worktrees-2026-12-08.sh --pinned <this file> --save-dirty DIR [--delete-worktree-scratch] [-e]
+chore/worker-laws-rework 47fe446ea5cb1c930c38935d760006bbded2b895
+chore/worker-rv1207-span-cycle2 a946c028127b0502f0754873d810a2188b36421c
+chore/worker-rel-044-draft 2dff38d1cb372a407cb23b1aa1e3df4b8a7ff857
+chore/worker-p020-t31 543a92d31c890118ec01e9246aea4a9a6f3ea093
+trial/027-wlt1 60bf74426844986f55b4fb5b4d7d96e277c4c1a1

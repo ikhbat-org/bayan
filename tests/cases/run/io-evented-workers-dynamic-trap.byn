@@ -1,0 +1,12 @@
+// Spec 027 R12 (T102): a `workers:` known only at run time that is not 1 traps when the `Io` is made (a constant one is
+// BYN6013, `diag/io-evented-workers`).
+i64 workers(i64 n) => n - 3
+
+void main() {
+    provide io: Io.Evented(workers: workers(4)) {
+        print("one worker")
+    }
+    provide io: Io.Evented(workers: workers(5)) {
+        print("not reached")
+    }
+}

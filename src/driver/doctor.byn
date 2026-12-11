@@ -169,8 +169,11 @@ test "doctor-fail: failing checks render as tests/cases/style/doctor-fail in eac
 
 /// Doctor.cs:50 `CCompiler`.
 T5Check t5CCompiler() uses alloc, env, fs, process {
-    let fromEnv = (Env.get("BAYAN_CC") ?? "").length > 0
-    let compiler = t5FindCompiler()
+    return t5CCompilerCheck(t5FindCompiler(), fromEnv: (Env.get("BAYAN_CC") ?? "").length > 0)
+}
+
+/// The `C compiler` check for `compiler`, the words of `BAYAN_CC` when `fromEnv`.
+T5Check t5CCompilerCheck(List<string> compiler, bool fromEnv) uses alloc, env, fs, process {
     return T5Check {
         level: .broken,
         name: "C compiler",
@@ -178,6 +181,12 @@ T5Check t5CCompiler() uses alloc, env, fs, process {
         fix: $"install zig ({t5ZigUrl}), or set BAYAN_CC to a C compiler",
     } if compiler.length == 0
     let command = ccJoin(in compiler)
+    return T5Check {
+        level: .broken,
+        name: "C compiler",
+        detail: ccRelativeMessage(in compiler),
+        fix: "give BAYAN_CC an absolute path or a command name found on PATH",
+    } if fromEnv && ccIsRelative(in compiler, for: null)
     var args = List<string>()
     for i in 1..compiler.length {
         args.append(compiler[i])

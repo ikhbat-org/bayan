@@ -1,0 +1,15 @@
+// Spec 027 R8 (T75): two fibers that each `Fiber.yieldNow()` in a loop interleave their output.
+void worker(string name) {
+    for i in 0..3 {
+        print($"{name} {i}")
+        Fiber.yieldNow()
+    }
+}
+
+void main() {
+    scope {
+        spawn worker("a")
+        spawn worker("b")
+    }
+    print("main: done")
+}

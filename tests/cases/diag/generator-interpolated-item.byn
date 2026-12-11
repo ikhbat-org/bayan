@@ -1,0 +1,6 @@
+// Neon #7: the item type `string` may borrow, and interpolation makes an owning buffer.
+Seq<string> labels(i32 n) uses alloc {
+    yield $"{n}"
+}
+
+let x = 1

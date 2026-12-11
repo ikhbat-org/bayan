@@ -1,0 +1,35 @@
+// Spec 027 R6, R8 (T55): a cancel unwinds through functions that suspend only by calling one that does, and through a
+// `catch`, which never takes it; each frame's `defer` runs on the way out.
+union error StepError { late }
+
+void pause() {
+    Fiber.sleep(for: 2000ms)
+}
+
+void step() fails StepError {
+    pause()
+    print("step not reached")
+    fail StepError.late
+}
+
+void child() {
+    defer { print("child unwound") }
+    step() catch { print("caught, not reached") }
+    print("child not reached")
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 1ms)
+    fail StepError.late
+}
+
+void run() fails StepError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}

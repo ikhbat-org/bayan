@@ -5,7 +5,7 @@ status: enacted
 release: 0.1.0
 sources: none recorded
 kind: property
-scope: csharp/Bayan.Backend.C/CEmitter.cs
+scope: src/emitter/cprint/expr.byn, src/emitter/cprint/func.byn, src/emitter/cprint/types.byn
 proof: src/driver/goldenexport.byn
 check: bash scripts/ci/bootstrap-check.sh >/dev/null && BAYAN_EXE=$PWD/tmp/bootstrap-check/bayan tmp/bootstrap-check/bayan test tests/cases --only '/l013-'
 enacted: 2026-10-25

@@ -1,0 +1,6 @@
+error BYN3004: `xs` is modified while `s[0]` still borrows it
+
+  11 │     bump(ref s[0], by: failIt() catch grow(ref xs))
+     │                                                ^^ `s[0]` is still passed to `bump`
+     │
+  help: store the argument that changes `xs` in a local before the call

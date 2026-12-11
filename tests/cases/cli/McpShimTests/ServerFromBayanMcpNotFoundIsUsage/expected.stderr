@@ -1,0 +1,2 @@
+bayan: the MCP server `<repo>/no-bin/server` was not found; put `bayan-mcp` on PATH or set BAYAN_MCP (docs/tooling.md)
+usage: bayan mcp [--root <dir>] [--allow-write]

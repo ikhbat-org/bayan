@@ -1,0 +1,15 @@
+i64 grow(ref List<i64> xs) {
+    for i in 0..100 {
+        xs.append(i)
+    }
+    return 0
+}
+
+void show(i64 v, by List<i64> xs) {
+    print($"{v} {xs.length}")
+}
+
+void main() {
+    var xss: List<List<i64>> = [[1]]
+    show(grow(ref xss[0]), by: xss[0])
+}

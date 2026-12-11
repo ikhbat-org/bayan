@@ -1,7 +1,7 @@
 ---
 id: L042
 title: A run without update writes nothing
-status: enacted
+status: retired
 release: unscheduled
 enacted: 2026-11-18
 sources: spec 019 R5
@@ -19,3 +19,6 @@ A cases directory and a run without `BAYAN_UPDATE`, with a path under the direct
 
 ## Proof notes
 2026-11-18, test block "a run without BAYAN_UPDATE leaves the cases directory…" in src/driver/golden.byn. Mutation: `goldenUpdate()` made always true (golden.byn:193), stage 1 rebuilt from it: the test failed at golden.byn:2293. Restored with `git checkout --`.
+
+## History
+retired 2026-12-07: merged into L040

@@ -1,0 +1,1 @@
+panic: Test.tempDir() runs only in a test block of a `bayan test` run

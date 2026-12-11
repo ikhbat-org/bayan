@@ -1,0 +1,179 @@
+// Spec 027 T138, P1: median ping reply time of an IDE-style server while one of its fibers runs a child.
+//
+//   ide-ping serve <self>              the server: `runner` keeps a child (`<self> sleep 30`, this program) running;
+//                                      `server` reads `ping N` lines from stdin and answers `pong N` at once; `quit`
+//                                      ends it (the child is dropped, so killed). It prints `ready` once the child runs.
+//   ide-ping sleep <seconds>           sleeps that long (`Fiber.sleep`); the server's child.
+//   ide-ping [--runs N] [--warmup W] <server> [args…]
+//                                      the client: starts `<server> [args…]` (normally this program and `serve`),
+//                                      waits for `ready`, then sends W unmeasured and N measured pings one at a time,
+//                                      timing each from the write to the reply's line, and prints
+//                                      `ide-ping\t<median_ns>\t<iqr_ns>\t<runs>` (the `tools/bench/runner.byn` row)
+//                                      and a line with the minimum, median, p90 and maximum in microseconds.
+//
+// Build and run (see bench/README.md):
+//   bayan build bench/programs/ide-ping/main.byn -o tmp/bench/ide-ping
+//   tmp/bench/ide-ping --runs 1000 tmp/bench/ide-ping serve tmp/bench/ide-ping
+import std.time
+
+void runner(string self, to move Sender<string> ready, until move Receiver<string> stop) {
+    let child = Io.start(self, args: ["sleep", "30"]) catch {
+        Io.stderr.write("ide-ping: cannot start the child\n")
+        return
+    }
+    ready.send("running") catch return
+    let _ = stop.receive()
+    // the `Child` is dropped here: killed and reaped while the server is already gone
+}
+
+void server(move Receiver<string> ready, to move Sender<string> stop) {
+    let state = ready.receive() ?? "(closed)"
+    print($"ready {state}")
+    while true {
+        let request = Io.stdin.readLine(max: 1024) catch {
+            break
+        }
+        if request is null { break }
+        let s: string = request.trustUnchecked() because "the benchmark's own client"
+        if s.startsWith("ping ") {
+            print($"pong {s[5..s.length]}")
+        } else if s == "quit" {
+            break
+        } else {
+            print($"unknown {s}")
+        }
+    }
+    stop.send("stop") catch return
+}
+
+void serve(string self) {
+    let up = Channel<string>.open(capacity: 1)
+    let down = Channel<string>.open(capacity: 1)
+    switch move up {
+        case (let readyTx, let readyRx):
+            switch move down {
+                case (let stopTx, let stopRx):
+                    scope {
+                        spawn runner(self, to: move readyTx, until: move stopRx)
+                        spawn server(move readyRx, to: move stopTx)
+                    }
+            }
+    }
+}
+
+string? line(ref ChildReader r) {
+    let got = r.readLine(max: 1024) catch {
+        return null
+    }
+    if got is null { return null }
+    let s: string = got.trustUnchecked() because "the benchmark's own server"
+    return s
+}
+
+i64 at(ref List<i64> sorted, by i64 percent) {
+    return sorted[(sorted.length - 1) * percent / 100]
+}
+
+i32 client(ReadOnlySpan<string> args) {
+    var runs: i64 = 1000
+    var warmup: i64 = 100
+    var k: i64 = 0
+    while k < args.length && args[k].startsWith("--") {
+        if k + 1 >= args.length { return usage() }
+        let n = i64.parse(args[k + 1]) catch {
+            return usage()
+        }
+        if args[k] == "--runs" {
+            runs = n
+        } else if args[k] == "--warmup" {
+            warmup = n
+        } else {
+            return usage()
+        }
+        k += 2
+    }
+    if k >= args.length || runs < 1 || warmup < 0 { return usage() }
+    var rest = List<string>()
+    for i in k + 1..args.length {
+        rest.append(args[i])
+    }
+    let child = Io.start(args[k], args: rest.span) catch {
+        Io.stderr.write($"ide-ping: cannot start {args[k]}\n")
+        return 1
+    }
+    // The pipes were requested at Io.start, so the null returns here are unreachable; dropping the Child kills the server.
+    let input = child.takeStdin() ?? return 1
+    let taken = child.takeStdout()
+    if taken is null {
+        input.write("quit\n".bytes) catch {}
+        input.close()
+        let _ = child.wait() catch 0
+        return 1
+    }
+    var output = move taken
+    let first = line(ref output) ?? "(end)"
+    if !first.startsWith("ready") {
+        Io.stderr.write($"ide-ping: the server said `{first}`, not `ready`\n")
+        input.write("quit\n".bytes) catch {}
+        input.close()
+        let _ = child.wait() catch 0
+        return 1
+    }
+    var times = List<i64>()
+    for i in 0..warmup + runs {
+        let start = Io.monotonicNanos()
+        input.write($"ping {i}\n".bytes) catch {
+            Io.stderr.write("ide-ping: write failed\n")
+            input.write("quit\n".bytes) catch {}
+            input.close()
+            let _ = child.wait() catch 0
+            return 1
+        }
+        let reply = line(ref output) ?? "(end)"
+        let took = Io.monotonicNanos() - start
+        if reply != $"pong {i}" {
+            Io.stderr.write($"ide-ping: reply `{reply}` to ping {i}\n")
+            input.write("quit\n".bytes) catch {}
+            input.close()
+            let _ = child.wait() catch 0
+            return 1
+        }
+        if i >= warmup { times.append(took) }
+    }
+    input.write("quit\n".bytes) catch {}
+    input.close()
+    let code = child.wait() catch {
+        Io.stderr.write("ide-ping: wait failed\n")
+        return 1
+    }
+    if code != 0 {
+        Io.stderr.write($"ide-ping: the server exited {code}\n")
+        return 1
+    }
+    times.sort()
+    let median = at(ref times, by: 50)
+    let iqr = at(ref times, by: 75) - at(ref times, by: 25)
+    print($"ide-ping\t{median}\t{iqr}\t{runs}")
+    print($"ide-ping us: min {times[0] / 1000}, median {median / 1000}, p90 {at(ref times, by: 90) / 1000}, max {times[times.length - 1] / 1000}")
+    return 0
+}
+
+i32 usage() {
+    Io.stderr.write("usage: ide-ping serve <self> | ide-ping sleep <seconds> | ide-ping [--runs N] [--warmup W] <server> [args…]\n")
+    return 2
+}
+
+i32 main(ReadOnlySpan<string> args) {
+    if args.length == 2 && args[0] == "serve" {
+        serve(args[1])
+        return 0
+    }
+    if args.length == 2 && args[0] == "sleep" {
+        let seconds = i64.parse(args[1]) catch {
+            return usage()
+        }
+        Fiber.sleep(for: seconds * 1s)
+        return 0
+    }
+    return client(args)
+}

@@ -1,0 +1,4 @@
+error BYN2208: `==` cannot be applied to `cstr` and `cstr`
+
+  3 │     let same = a == c"one"
+    │                ^^^^^^^^^^^

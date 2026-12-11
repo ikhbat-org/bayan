@@ -1,0 +1,11 @@
+union error FetchError { bad }
+
+void fetch(i64 id) fails FetchError {
+    fail FetchError.bad if id < 0
+}
+
+void main() {
+    scope(policy: .collectAll) {
+        spawn fetch(1)
+    }
+}

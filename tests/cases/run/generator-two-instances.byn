@@ -1,0 +1,19 @@
+// Spec 030 R13: two values of one generator step independently; a copy keeps its own state.
+Seq<i32> count(i32 from) {
+    var i = from
+    while true {
+        yield i
+        i += 1
+    }
+}
+
+var a = count(0)
+var b = count(100)
+let _ = a.moveNext()
+let _ = a.moveNext()
+let _ = b.moveNext()
+var c = a
+let _ = a.moveNext()
+let _ = c.moveNext()
+let _ = c.moveNext()
+print($"a {a.current} b {b.current} c {c.current}")

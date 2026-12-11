@@ -1,0 +1,53 @@
+union error IftarError { closed }
+
+string? findGuest(string name) => name == "Aisha" || name == "Bilal" ? name : null
+
+i64? seatOf(string name) => name == "Bilal" ? 4 : null
+
+struct Table {
+    i64 seats
+
+    i64? take(ref this) fails IftarError {
+        if seats < 0 {
+            fail IftarError.closed
+        }
+        if seats == 0 {
+            return null
+        }
+        seats -= 1
+        return seats
+    }
+}
+
+for name in ["Aisha", "Bilal", "Hamza", "Omar"] {
+    if let guest = findGuest(name) {
+        print($"welcome {guest}")
+    } else if name.length > 4 {
+        print($"no booking for {name}")
+    } else {
+        print($"who is {name}?")
+    }
+}
+
+for name in ["Aisha", "Bilal", "Hamza"] {
+    if let seat = seatOf(name) {
+        print($"{name} sits at {seat}")
+    } else if let guest = findGuest(name) {
+        print($"{guest} sits anywhere")
+    } else {
+        print($"{name} waits")
+    }
+}
+
+void seatAll() fails IftarError {
+    var table = Table { seats: 1 }
+    if let seat = try table.take() {
+        print($"seat {seat}")
+    }
+    if let seat = try table.take() {
+        print($"seat {seat}")
+    } else {
+        print("iftar is full")
+    }
+}
+try seatAll()

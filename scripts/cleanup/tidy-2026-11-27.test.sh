@@ -3,6 +3,8 @@
 # id, goes only with -e --delete-worktree-scratch; one with commits nobody holds or with untracked files stays; an old big
 # tmp/ entry goes only with -e --delete-tmp-scratch, while a recent, small, kept or tracked one stays; the dry run changes nothing.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/cleanup/tidy-2026-11-27.sh"
 r="$root/tmp/cleanup-tidy-1127-test"

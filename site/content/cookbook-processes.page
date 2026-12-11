@@ -15,6 +15,14 @@ template: docs
 r.returncode, r.stdout, r.stderr</code></pre>
 <note>The example starts <code>echo</code> and <code>sh</code>, so it runs on macOS and Linux. On Windows, <code>Io.runBatch</code> runs a <code>.bat</code> or <code>.cmd</code> file; elsewhere it fails with <code>unsupported</code>.</note>
 
+<h2 id="ctrl-c">Streamed children and Ctrl-C</h2>
+<p><strong>Coming with spec 027.</strong> A child started with <code>Io.start</code> keeps running beside the program and is ended when its handle is dropped. On macOS and Linux it stays in the program's process group, so a Ctrl-C typed in the terminal reaches the child as it reaches the program. A signal sent to the program alone (<code>kill</code>, a supervisor's <code>SIGTERM</code>) is passed on to each running child. If the program is ended by <code>SIGINT</code>, <code>SIGTERM</code>, <code>SIGHUP</code> or <code>SIGQUIT</code> and a child is still running 100 ms later (one that ignores the signal, say, or <code>ffmpeg</code> finishing its file), the program lists each such child on stderr with the commands that stop it before it exits:</p>
+<pre><code>child process 4242 (ffmpeg) is still running after SIGINT
+stop it: kill 4242
+force it: kill -9 4242
+with what they started: kill -- -4200</code></pre>
+<p>The last line appears only when the program leads its own process group (as a command started from a shell does); it also reaches processes the child started itself, which the program does not track. On Windows nothing is printed: the child's Job object ends it and what it started.</p>
+
 <h2 id="exit">Exit with a status code</h2>
 <p><code>main</code> returning <code>i32</code> makes the value the exit status. The spec defines no call that exits from deep inside; return the code up to <code>main</code>. A <code>main</code> that <code>fails</code> exits with status 1 by default; a variant can carry its own code with <code>@exitCode(n)</code> (§8).</p>
 <example name="cookbook-exit"/>

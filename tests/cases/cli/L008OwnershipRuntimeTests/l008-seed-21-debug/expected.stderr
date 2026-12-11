@@ -788,6 +788,24 @@ warning BYN2311: `v22` is never reassigned; declare it with `let`
        │ 1072 │         let v22 = Ledger { items: fresh(5) }
        │      │         +++
 
+warning BYN2248: `v17` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-21-debug/main.byn:1077:14
+
+  1065 │     v17 = fresh(3)
+       │     -------------- holds a value from here
+       │
+  1077 │     print($"{v17 is null}")
+       │              ^^^
+
+warning BYN2248: `v17` always holds a value here, so `is null` is always false
+  --> <repo>/tmp/l008/seed-21-debug/main.byn:1081:18
+
+  1065 │     v17 = fresh(3)
+       │     -------------- holds a value from here
+       │
+  1081 │         print($"{v17 is null}")
+       │                  ^^^
+
 warning BYN2311: `v24` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-21-debug/main.byn:1085:17
 

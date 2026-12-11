@@ -1,0 +1,12 @@
+void reset(ref string? s) {
+    s = null
+}
+
+void main() {
+    var s: string? = "a"
+    return if s is null
+    {
+        reset(ref s)
+    }
+    print($"{s.length}")
+}

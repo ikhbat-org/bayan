@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "nodes": [
+    "BinaryExpr",
+    "BlockStmt",
+    "ConstantPattern",
+    "FunctionDecl",
+    "IfStmt",
+    "IsExpr",
+    "LiteralExpr",
+    "NameExpr",
+    "ReturnStmt"
+  ],
+  "builtins": [],
+  "diagnostics": []
+}

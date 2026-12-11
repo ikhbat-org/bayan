@@ -1,0 +1,11 @@
+error BYN2202: expected `string`, found `Seat`
+
+  21 │         let seat: string = iftar.table.guest
+     │                            ^^^^^^^^^^^^^^^^^
+
+error BYN2211: `name` is not a member of `Seat?`; the value may be null
+
+  22 │         print(other.table.guest.name)
+     │                                 ^^^^
+     │
+  help: check it first: `if let value = other.table.guest { … value.name … }`

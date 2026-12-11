@@ -1,0 +1,17 @@
+running 3 tests in 1 module
+
+  ✗ run_property-requires-shrink.test: doubling is exact
+      property failed on generated case 3 of 100 (q: 1000)
+      smallest failing case, after 5 shrinks: (q: 301)
+      assert(doubled(q) == q.value * 2)
+             │          │    │     │
+             │          │    │     602
+             │          │    301
+             │          false
+             600
+      property-requires-shrink.test.byn:8
+  ◆ run_property-requires-shrink.test: a reading stays in range
+  ◆ run_property-requires-shrink.test: i8 negation fits i16
+
+◆ 2 passed · ✗ 1 failed · 0 pending · Ts
+  rerun the failure: bayan test --only "doubling is exact"

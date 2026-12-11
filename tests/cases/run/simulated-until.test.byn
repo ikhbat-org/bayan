@@ -1,0 +1,23 @@
+// Spec 027 R12b, R5 (T100): under `Io.Simulated` `Uptime.now()` reads the virtual clock that deadlines use, so
+// `scope(until: start + 50ms)`, entered 30 ms after `start`, fails at exactly 50 ms after it, not 50 ms after entry.
+import std.time
+
+void sleeper() {
+    Fiber.sleep(for: 10s)
+    print("sleeper: not reached")
+}
+
+void run(Uptime deadline) fails DeadlineError {
+    scope(until: deadline) {
+        spawn sleeper()
+    }
+}
+
+test "until shares the virtual clock" {
+    let start = Uptime.now()
+    Fiber.sleep(for: 30ms)
+    print($"entering after {(Uptime.now() - start).floor<Milliseconds>()}")
+    run(start + 50ms) catch switch {
+        .exceeded => print($"exceeded after {(Uptime.now() - start).floor<Milliseconds>()}"),
+    }
+}

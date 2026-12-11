@@ -1,0 +1,8 @@
+error BYN2780: implicit copy of a unique value: `Sender<i32>` is unique: it owns its storage
+
+  3 │     let other = s
+    │                 ^
+    │
+  help: hand the value over with `move s`; pass it by `ref` to share it instead
+    │ 3 │     let other = move s
+    │   │                 +++++

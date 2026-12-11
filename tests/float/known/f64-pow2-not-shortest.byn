@@ -1,0 +1,12 @@
+#!/usr/bin/env bayan
+// Finding F1-1 (docs/float.md#findings): string(x) on some powers of two prints 17 digits where 16 read back.
+// Expected (SPEC §6.6 shortest; check.byn `shortest`, exact-parse.sh): the second column. Actual: the first.
+// Path: runtime/bayan-rt.c byn_w_float. Cause: it takes the first precision p whose %.*e rounding reads back; at
+// a power of two the interval below x is half as wide, so the nearest p-digit decimal can fall outside it while a
+// farther one above x is inside. 46 of 2046 f64 binades (every one listed in tests/float/known/diffs.txt).
+void main() {
+    for s in ["5.9604644775390625e-8", "8.2090736025967525e-289", "5.3169119831396635e36", "7.1202363472230444e-307"] {
+        let x = f64.tryParse(s) ?? 0.0
+        print($"{x}")
+    }
+}

@@ -1,0 +1,12 @@
+// Spec §18, Q1340: a `c_long`/`c_ulong` in the 32-bit range (the width C `long` has on every target) round-trips
+// through C: the constant ends of the range, and a non-constant value converted at run time.
+extern c {
+    c_long labs(c_long x)
+}
+
+unsafe because "labs is a pure libc function" {
+    print($"{i64(labs(c_long(-2147483647)))} {i64(labs(c_long(2147483647)))} {i64(c_long(-2147483648))}")
+    let n: i64 = -65536
+    print($"{i64(labs(c_long(n)))}")
+    print($"{u64(c_ulong(4294967295))} {u64(c_ulong(0))}")
+}

@@ -1,0 +1,3 @@
+dropper: leaving without wait()
+failer: failing the scope
+scope failed; the dropped child is gone

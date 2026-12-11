@@ -1,0 +1,21 @@
+error BYN2202: expected `List<string>`, found `List<string>?`
+
+  33 │                 for _ in it {}
+     │                          -- `moveNext` takes `ref this` here, which ends the narrowing before
+     │                             the loop repeats
+     │
+  36 │             it.items.append("b") // i == 1: the enumerator emptied it.items
+     │             ^^^^^^^^
+     │
+  help: check it again inside the loop; the value may be absent when the loop repeats
+
+error BYN2202: expected `List<string>`, found `List<string>?`
+
+  46 │                 let d: dyn ref IClearable = box
+     │                                             --- borrowed as a writable `dyn ref` here, which
+     │                                                 ends the narrowing before the loop repeats
+     │
+  50 │             box.guests.append("b") // i == 1: d cleared box.guests
+     │             ^^^^^^^^^^
+     │
+  help: check it again inside the loop; the value may be absent when the loop repeats

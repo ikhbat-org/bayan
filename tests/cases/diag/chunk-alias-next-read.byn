@@ -1,0 +1,40 @@
+// Spec 027 T164 (Needs decision 2 (c), the safety net): a chunk borrows the buffer it was read into, and the next
+// read into the same buffer overwrites it, so using the first chunk after the second read is BYN3004, for a
+// `ChildReader` and a `Child` read.
+void alias(ref ChildReader r) {
+    let buffer = Untrusted(stackalloc u8[64])
+    let first = r.read(to: buffer) catch {
+        return
+    }
+    let second = r.read(to: buffer) catch {
+        return
+    }
+    print($"{first is null} {second is null}")
+}
+
+void aliasWithStream(ref Child child) {
+    let buffer = Untrusted(stackalloc u8[64])
+    let first = child.read(to: buffer) catch {
+        return
+    }
+    let second = child.read(to: buffer) catch {
+        return
+    }
+    print($"{first is null} {second is null}")
+}
+
+// Not reported: the first chunk is no longer used when the second read fills the buffer.
+void inTurn(ref ChildReader r) {
+    let buffer = Untrusted(stackalloc u8[64])
+    let first = r.read(to: buffer) catch {
+        return
+    }
+    print($"{first is null}")
+    let second = r.read(to: buffer) catch {
+        return
+    }
+    print($"{second is null}")
+}
+
+void main() {
+}

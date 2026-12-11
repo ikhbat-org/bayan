@@ -1,7 +1,7 @@
 == x-defer
 BYN2612 11:9 `return` is not allowed in a panic handler ||remove it; panic handlers can't recover|
 BYN2612 15:13 `break` is not allowed in a panic handler ||remove it; panic handlers can't recover|
-BYN2606 23:5 `defer failing` in a function that cannot fail ||remove `failing` to run it on every exit, or add a `fails` clause to the function|
+BYN2606 23:5 `defer failing` in a function that cannot fail ||remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation, or add a `fails` clause to the function|
 BYN2612 27:9 `fail` is not allowed in a panic handler ||remove it; panic handlers can't recover|
 BYN2614 39:5 `Panic.handler` may be set only as the first statement of `main` |`setUp` is not the program's entry function|set it once, as the first statement of `main`|
 BYN2230 43:11 `onPanic` is now `handler` |the old name|rename it `handler`|fix 566..573 handler

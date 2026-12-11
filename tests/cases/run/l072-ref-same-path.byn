@@ -1,0 +1,25 @@
+struct Cell {
+    i64 x
+    List<i64> items
+}
+
+i64 bump(ref Cell c, by i64 n) {
+    c.x += n
+    return c.x
+}
+
+i64 add(ref i64 x, by i64 n) {
+    x += n
+    return x
+}
+
+i64 grow(ref Cell c) {
+    c.items.append(c.x)
+    return c.items.length
+}
+
+void main() {
+    var c = Cell { x: 1, items: [] }
+    print($"{bump(ref c, by: bump(ref c, by: 1))}")
+    print($"{add(ref c.x, by: grow(ref c))}")
+}

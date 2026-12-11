@@ -1,0 +1,7 @@
+i32 count(i32 n) => n + 1
+
+void main() {
+    scope {
+        spawn count(1)
+    }
+}

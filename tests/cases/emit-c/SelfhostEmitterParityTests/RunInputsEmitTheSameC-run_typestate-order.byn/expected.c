@@ -28,8 +28,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -45,17 +46,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_str byn_main__describe(bynt_main__Order p_o);
 int64_t byn_main__plainId(bynt_main__Order p_o);
@@ -123,13 +128,13 @@ switch_end_1:;
 #line 31 "typestate-order.byn"
     return t0;
 }
-#line 127 "main.c"
+#line 132 "main.c"
 
 int64_t byn_main__plainId(bynt_main__Order p_o) {
 #line 37 "typestate-order.byn"
     return p_o.id;
 }
-#line 133 "main.c"
+#line 138 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Order l0_o = {0};
@@ -225,7 +230,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 229 "main.c"
+#line 234 "main.c"
 
 void byn_main__Order__pay(bynt_main__Order* self, int64_t p_amount) {
     int64_t t0 = {0};
@@ -236,7 +241,7 @@ void byn_main__Order__pay(bynt_main__Order* self, int64_t p_amount) {
 #line 9 "typestate-order.byn"
     (*self).tag = ((int32_t)1);
 }
-#line 240 "main.c"
+#line 245 "main.c"
 
 void byn_main__Order__ship(bynt_main__Order* self, int64_t p_tracking) {
     int64_t t0 = {0};
@@ -252,13 +257,13 @@ void byn_main__Order__ship(bynt_main__Order* self, int64_t p_tracking) {
 #line 12 "typestate-order.byn"
     (*self).tag = ((int32_t)2);
 }
-#line 256 "main.c"
+#line 261 "main.c"
 
 int64_t byn_main__Order__amount(bynt_main__Order* self) {
 #line 14 "typestate-order.byn"
     return (*self).u.paid.payment;
 }
-#line 262 "main.c"
+#line 267 "main.c"
 
 int64_t byn_main__Order__paidOnly(bynt_main__Order* self) {
 #line 16 "typestate-order.byn"
@@ -269,7 +274,7 @@ int64_t byn_main__Order__paidOnly(bynt_main__Order* self) {
 #line 19 "typestate-order.byn"
     return INT64_C(0);
 }
-#line 273 "main.c"
+#line 278 "main.c"
 
 int64_t byn_main__Order__trackingNumber(bynt_main__Order* self) {
 #line 23 "typestate-order.byn"
@@ -283,7 +288,7 @@ int64_t byn_main__Order__trackingNumber(bynt_main__Order* self) {
     return INT64_C(-1);
 switch_end_1:;
 }
-#line 287 "main.c"
+#line 292 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

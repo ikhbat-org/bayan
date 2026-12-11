@@ -1,0 +1,29 @@
+// Spec 030 R4: a bare `return` ends the sequence; so does falling off the end.
+Seq<i64> squares(i64 count) {
+    yield 0
+    return if count < 2
+    for i in 1..count {
+        yield i * i
+    }
+}
+
+Seq<i64> upTo(i64 limit) {
+    var i: i64 = 0
+    while true {
+        if i == limit {
+            return
+        }
+        yield i
+        i += 1
+    }
+}
+
+for n in squares(1) {
+    print($"squares(1): {n}")
+}
+for n in squares(4) {
+    print($"squares(4): {n}")
+}
+for n in upTo(3) {
+    print($"upTo(3): {n}")
+}

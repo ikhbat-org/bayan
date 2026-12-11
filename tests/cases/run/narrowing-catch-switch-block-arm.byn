@@ -1,0 +1,31 @@
+// What a `catch switch` block arm ends stays narrowed in the arms after it (spec §7.2).
+union error E {
+    bad
+    worse
+}
+
+i64 parse(i64 n) fails E {
+    fail .bad if n == 0
+    fail .worse if n < 0
+    return n
+}
+
+void clear(ref string? s) {
+    s = null
+}
+
+i64 handle(i64 n, by ref string? x) {
+    return -2 if x is null
+    return parse(n) catch switch {
+        E.bad => {
+            clear(ref x)
+            return 0
+        },
+        E.worse => x.length,
+    }
+}
+
+void main() {
+    var x: string? = "Aisha"
+    print($"{handle(-1, by: ref x)}")
+}

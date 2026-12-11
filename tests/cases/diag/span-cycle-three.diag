@@ -1,0 +1,17 @@
+warning BYN2311: `b` is never reassigned; declare it with `let`
+
+  6 │     var b = a
+    │         ^
+    │
+  help: declare it with `let` to tell the reader the value never changes
+    │ 6 │     let b = a
+    │   │     +++
+
+warning BYN2311: `c` is never reassigned; declare it with `let`
+
+  7 │     var c = b
+    │         ^
+    │
+  help: declare it with `let` to tell the reader the value never changes
+    │ 7 │     let c = b
+    │   │     +++

@@ -1,0 +1,20 @@
+// Spec 030: a `yield` whose value clears a narrowed local by `ref` ends the narrowing at the loop top.
+i64 clear(ref i64? x) {
+    x = null
+    return 1
+}
+
+Seq<i64> gen(i64? start) {
+    var x = start
+    if x is not null {
+        while x is not null {
+            yield clear(ref x)
+        }
+    }
+}
+
+void main() {
+    for v in gen(5) {
+        print($"{v}")
+    }
+}

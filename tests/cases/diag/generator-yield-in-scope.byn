@@ -1,0 +1,7 @@
+Seq<i32> each(i32 count) {
+    scope {
+        yield count
+    }
+}
+
+let n = 1

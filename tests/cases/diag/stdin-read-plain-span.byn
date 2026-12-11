@@ -1,0 +1,8 @@
+// Q1326 (a): the buffer of `Io.stdin.read(to:)` is an `Untrusted<Span<u8>>`; the old shape, a plain span that returned a
+// count, is refused.
+void main() {
+    let buffer = stackalloc u8[64]
+    let _ = Io.stdin.read(to: buffer) catch {
+        return
+    }
+}

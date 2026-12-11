@@ -532,6 +532,7 @@ lexer.TextSpan layoutDeclSpan(parser.Decl decl) => decl switch {
     .typeAliasDecl(let n)      => n.value.span,
     .effectDecl(let n)         => n.value.span,
     .unitDecl(let n)           => n.value.span,
+    .externBlockDecl(let n)    => n.value.span,
     .testDecl(let n)           => n.value.span,
     .none                      => lexer.TextSpan.fromBounds(0, until: 0),
 }
@@ -556,6 +557,7 @@ string layoutDeclType(parser.Decl decl) => decl switch {
     .typeAliasDecl(_)      => "TypeAliasDecl",
     .effectDecl(_)         => "EffectDecl",
     .unitDecl(_)           => "UnitDecl",
+    .externBlockDecl(_)    => "ExternBlockDecl",
     .testDecl(_)           => "TestDecl",
     .none                  => "",
 }
@@ -581,6 +583,7 @@ List<LayoutAttribute> layoutAttributes(parser.Decl decl) uses alloc {
         case .typeAliasDecl(let n): return layoutAttributeSpans(n.value.attributes)
         case .effectDecl(let n): return layoutAttributeSpans(n.value.attributes)
         case .unitDecl(let n): return layoutAttributeSpans(n.value.attributes)
+        case .externBlockDecl(let n): return layoutAttributeSpans(n.value.attributes)
         case .testDecl(let n): return layoutAttributeSpans(n.value.attributes)
         case .none: return List<LayoutAttribute>()
     }
@@ -620,6 +623,7 @@ void layoutUnformatted(List<parser.Decl> decls, from List<u8> bytes, to ref List
             case .structDecl(let s): layoutUnformatted(s.value.members, from: bytes, to: ref regions)
             case .interfaceDecl(let n): layoutUnformatted(n.value.members, from: bytes, to: ref regions)
             case .extensionDecl(let e): layoutUnformatted(e.value.members, from: bytes, to: ref regions)
+            case .enumDecl(let e): layoutUnformatted(e.value.statics, from: bytes, to: ref regions)
             default:
         }
     }
@@ -640,7 +644,7 @@ bool layoutOwnLineAttributes(parser.Decl decl) => decl switch {
         or .associatedTypeDecl(_)
         or .fieldDecl(_)
         or .propertyDecl(_) => false,
-    .effectDecl(_) or .unitDecl(_) or .none => false,
+    .effectDecl(_) or .unitDecl(_) or .externBlockDecl(_) or .none => false,
 }
 
 /// Layout.cs: Engine.Group. `Modifiers.Static` is 4 (nodes.byn `modifierStatic`).
@@ -1803,6 +1807,7 @@ struct LayoutEngine {
                 case .structDecl(let s): guideDecls(s.value.members)
                 case .interfaceDecl(let n): guideDecls(n.value.members)
                 case .extensionDecl(let x): guideDecls(x.value.members)
+                case .enumDecl(let x): guideDecls(x.value.statics)
                 default:
             }
         }
@@ -2060,6 +2065,7 @@ struct LayoutEngine {
                 case .structDecl(let d): shapes(d.value.members, by: false, to: ref shapeMap)
                 case .interfaceDecl(let n): shapes(n.value.members, by: false, to: ref shapeMap)
                 case .extensionDecl(let x): shapes(x.value.members, by: false, to: ref shapeMap)
+                case .enumDecl(let x): shapes(x.value.statics, by: false, to: ref shapeMap)
                 default:
             }
         }

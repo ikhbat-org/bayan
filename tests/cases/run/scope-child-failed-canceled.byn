@@ -1,0 +1,28 @@
+// Spec 027 R3, R6: a child that fails while a sibling's earlier failure cancels it ends canceled; only the first
+// failure fails the scope, and the later one keeps no payload (checked with `leaks --atExit`, Question 10).
+union error FetchError {
+    first
+    second
+}
+
+void second() fails FetchError {
+    defer { Fiber.yieldNow() }
+    fail FetchError.second
+}
+
+void first() fails FetchError {
+    fail FetchError.first
+}
+
+void run() fails FetchError {
+    scope {
+        spawn second()
+        spawn first()
+    }
+}
+
+void main() {
+    run() catch switch {
+        FetchError e => print($"scope failed: {e}"),
+    }
+}

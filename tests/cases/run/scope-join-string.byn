@@ -1,0 +1,26 @@
+// Spec 027 R3 (T57): `join()` returns the child's value; the parent reads a `string` the child built, intact, and
+// joins in another order than the children end.
+string greet(string name, by i32 times) {
+    Fiber.sleep(for: 1ms)
+    var parts = StrBuf()
+    for i in 0..times {
+        parts.append($"{name}{i} ")
+    }
+    return parts.finish()
+}
+
+i32 square(i32 n) {
+    Fiber.yieldNow()
+    return n * n
+}
+
+void main() {
+    scope {
+        let slow = spawn greet("salam", by: 3)
+        let fast = spawn square(7)
+        let s = slow.join()
+        print($"slow: [{s}] {s.length}")
+        print($"fast: {fast.join()}")
+    }
+    print("scope ended")
+}

@@ -46,6 +46,7 @@ string t10LoweredName(ltree.LKind k) uses alloc {
         "LMutantIs",
         "LCount",
         "LVoid",
+        "LFiber",
     ]
     return $"{names[k.ordinal]}"
 }
@@ -220,6 +221,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 return $"byn_mutant_is({t.mutantIss[i].id})"
             case .count:
                 return $"byn_cov[{t.counts[i].id}]++"
+            case .fiber:
+                return t56FiberExpression(ref cc, for: ref f, from: ref c, through: t, at: i)
             default:
                 // coverage-exempt: Q1286 `default: panic`
                 panic($"cannot emit {t10LoweredName(ltree.lKindOf(e))}")
@@ -246,7 +249,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 let shown = cString(semantics.typeDisplay(ref c, by: c.bLocals[i].type))
                 return $"(*(byn_own_read(&{slotName}, {shown}, {loc(in c, by: in f, at: c.bLocals[i].span)}), &{f.names[l]}))"
             }
-            return $"(*{f.names[l]})" if semantics.paramIsByRef(ref c, by: l)
+            return $"(*{f.names[l]})" if semantics.paramIsByRef(ref c, by: l) || isPointerTemp(c, for: l)
             return f.names[l]
         case .thisRef:
             return "(*self)"
@@ -269,7 +272,9 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             return emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: operand)
         case .field:
             let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bFields[i].receiver)
-            return $"{receiver}.{fieldName(c.fields[c.bFields[i].field].name)}"
+            let raw = $"{receiver}.{fieldName(c.fields[c.bFields[i].field].name)}"
+            return raw if cLayoutPointerField(in c, for: c.bFields[i].field) == 0
+            return cLayoutFieldRead(ref cc, from: ref c, for: c.bFields[i].field, at: raw, by: loc(in c, by: in f, at: c.bFields[i].span))
         case .tupleElement:
             let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bTupleElements[i].receiver)
             return $"{receiver}.item{c.bTupleElements[i].index + 1}"
@@ -325,10 +330,10 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             let ctype = cType(ref cc, from: ref c, for: structType)
             return $"(({ctype}){{0}})" if c.bStructLiterals[i].fields.length == 0
             var parts = List<string>()
+            let declared = t2Copy(in c.structs[c.bStructLiterals[i].structId].fields)
             for k in 0..c.bStructLiterals[i].fields.length {
-                parts.append(
-                    emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bStructLiterals[i].fields[k]),
-                )
+                let v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bStructLiterals[i].fields[k])
+                parts.append(k < declared.length ? cLayoutFieldWrite(ref cc, from: ref c, for: declared[k], as: v) : v)
             }
             return $"(({ctype}){{{t10Join(in parts)}}})"
         case .tuple:
@@ -393,7 +398,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             let values = enumValues(ref cc, from: ref c, for: enumId)
             return $"(({ctype}){{({etype}*){values}, {c.enums[enumId].members.length}}})"
         case .staticArray:
-            return staticArray(ref cc, from: ref c, for: c.bStaticArrays[i].constId)
+            return staticArray(ref cc, from: ref c, for: c.bStaticArrays[i].constId, by: loc(in c, by: in f, at: c.bStaticArrays[i].span))
         default:
             // coverage-exempt: Q1286 `default: panic`
             panic($"cannot emit {t10BoundName(semantics.boundKind(e))}")
@@ -431,6 +436,33 @@ public string call(
             return $"byn_todo_str({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .arenaNew:
             return "byn_arena_new()"
+        // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
+        case .fiberYieldNow:
+            cc.runsFibers = true
+            return "byn_sched_yield()"
+        case .fiberSleep:
+            cc.runsFibers = true
+            return $"byn_sched_sleep({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .fiberCheckCanceled:
+            return "byn_fiber_check_canceled()"
+        case .fiberIsCanceled:
+            return "(byn_fiber_check_canceled() != 0)"
+        // Spec 027 T81, T86: `CancelSource` and channels (cprint/channel.byn).
+        case .cancelSourceNew or .cancelSourceShare or .cancelSourceCancel or .channelOpen or .senderSend or .senderShare
+            or .senderClose or .receiverReceive or .senderTrySend:
+            return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
+        // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
+        case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
+            or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
+            return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
+        // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
+        case .taskJoin:
+            let task = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].receiver)
+            let returnType = c.functions[fn].returnType
+            let failing = c.functions[fn].hasFails
+            let name = t56JoinHelper(ref cc, from: ref c, for: returnType, by: failing)
+            return $"{name}({task}, {outArg})" if failing && !semantics.isVoid(returnType) && !semantics.isNever(returnType)
+            return $"{name}({task})"
         case .strBufNew:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
             let name = helper(
@@ -469,7 +501,8 @@ public string call(
                 ref cc,
                 for: name,
                 from: $"static {it}* {name}({it} v)",
-                as: $"{{\n    return ({it}*)byn_copy_bytes(&v, (int64_t)sizeof v, byn_context);\n}}\n",
+                // Callbacks task 2: the box records the allocator that made it.
+                as: $"{{\n    return ({it}*)byn_owned_new(&v, (int64_t)sizeof v, byn_context);\n}}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .untrustedNew or .trust:
@@ -492,15 +525,39 @@ public string call(
                 as: $"{{\n    uint8_t* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_io_read_stdin_bytes(&p, &n, byn_context);\n    if (err == 0 && out) *out = ({list}){{p, n, n, byn_context}};\n    return err;\n}}\n",
             )
             return $"{name}({outArg})"
+        // Q1326 (a): one chunk into the caller's buffer, as `ChildReader.read`: the chunk is the buffer's first `got` bytes, null at
+        // the end. A cancel returns 0 and `null` (the cancel point after the call unwinds); a buffer of no bytes traps at the call.
         case .ioStdinRead:
+            cc.readsStdinChunk = true
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             let name = helper(
                 ref cc,
                 for: "bynh_io_stdin_read",
-                from: $"static uint32_t bynh_io_stdin_read({span} buffer, int64_t* out)",
-                as: "{\n    return byn_io_read_stdin_some(buffer.ptr, buffer.len, out);\n}\n",
+                from: $"static uint32_t bynh_io_stdin_read({span} buffer, {opt}* out, const char* file, int line)",
+                as: "{\n    if (buffer.len < 1) byn_panic(\"a read buffer must hold at least 1 byte\", file, line);\n    int64_t got = 0;\n    uint32_t err = byn_io_stdin_read(buffer.ptr, buffer.len, &got);\n    if (err == BYN_STATUS_CANCELED) {\n        err = 0;\n        got = 0;\n    }\n    if (err == 0 && out) {\n        out->has = got > 0;\n        out->value.ptr = buffer.ptr;\n        out->value.len = got;\n    }\n    return err;\n}\n",
             )
-            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        // Spec 027 T106: `Io.stdin.readLine(max:)`. The line is `Untrusted<string>?`; `.lineTooLong` takes `max` as its
+        // `limit` through the detail slot (func.byn). A cancel returns 0 and `null`: the cancel point after the call
+        // unwinds, as `receive()` (channel.byn). A `max:` below 1 traps at the call's location (T108).
+        case .ioStdinReadLine:
+            cc.runsFibers = true
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            var tooLong: i64 = 0
+            for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
+                if c.errorVariants[v].name == "lineTooLong" {
+                    tooLong = c.errorVariants[v].code
+                }
+            }
+            let name = helper(
+                ref cc,
+                for: "bynh_io_stdin_read_line",
+                from: $"static uint32_t bynh_io_stdin_read_line(int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+            )
+            let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .ioReadText:
             return $"byn_io_read_text({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, byn_context)"
         case .ioWriteFile:
@@ -709,6 +766,59 @@ public string call(
             return $"{name}()"
         case .rtInternalCpuCount:
             return "byn_rt_cpu_count()"
+        case .rtInternalProcessId:
+            return "byn_rt_process_id()"
+        case .rtInternalRunGroup:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[1]].type)
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_rt_run_group",
+                from: $"static {opt} bynh_rt_run_group(byn_str program, {span} args)",
+                as: $"{{\n    {opt} r = {{0}};\n    r.has = byn_rt_run_group(program, args.ptr, args.len, &r.value);\n    return r;\n}}\n",
+            )
+            let program = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({program}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        // §20 `property`: the generated value of a parameter, an `i64` within the parameter type's bounds; a `type distinct` is
+        // wrapped as it is, since the generator kept to its `requires` rules.
+        case .testPropertyArg:
+            let type = c.bCalls[n].type
+            let raw = $"byn_property_arg({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+            return $"({raw} != 0)" if type == semantics.prim(.bool)
+            if semantics.kindOf(type) == .structType {
+                var layers = List<i64>()
+                var inner = type
+                while semantics.kindOf(inner) == .structType {
+                    layers.append(inner)
+                    inner = c.fields[c.structs[inner & 0xFFFFFFFF].fields[0]].type
+                }
+                var wrapped = $"({cType(ref cc, from: ref c, for: inner)}){raw}"
+                var li = layers.length - 1
+                while li >= 0 {
+                    wrapped = $"({cType(ref cc, from: ref c, for: layers[li])}){{{wrapped}}}"
+                    li -= 1
+                }
+                return wrapped
+            }
+            return $"(({cType(ref cc, from: ref c, for: type)}){raw})"
+        // §20 `fuzz`: the input being run, copied as `Test.tempDir()` is.
+        case .testFuzzInput:
+            let name = helper(
+                ref cc,
+                for: "bynh_fuzz_input",
+                from: "static byn_str bynh_fuzz_input(void)",
+                as: "{\n    return byn_str_copy(byn_fuzz_input(), byn_context);\n}\n",
+            )
+            return $"{name}()"
+        case .testTempDir:
+            cc.testTempDir = true
+            let name = helper(
+                ref cc,
+                for: "bynh_test_temp_dir",
+                from: "static byn_str bynh_test_temp_dir(void)",
+                as: "{\n    byn_str r;\n    byn_test_temp_dir(&r, byn_context);\n    return r;\n}\n",
+            )
+            return $"{name}()"
         case .rtInternalCreateExclusive:
             return $"byn_rt_create_exclusive({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .rtInternalLockFile or .rtInternalTryLockFile:
@@ -753,6 +863,21 @@ public string call(
             return "INT32_C(2)"
         case .ioStdin:
             return "INT32_C(0)"
+        // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Phase 1 runs one worker: a `workers:` other than 1
+        // that no constant check caught (BYN6013) traps (R12, T102).
+        case .ioEvented:
+            let name = helper(
+                ref cc,
+                for: "bynh_io_evented",
+                from: "static int32_t bynh_io_evented(int64_t workers, const char* file, int line)",
+                as: "{\n    if (workers != 1) byn_panic(\"phase 1 runs one worker; Io.Evented(workers:) must be 1\", file, line);\n    return BYN_IO_EVENTED;\n}\n",
+            )
+            let workers = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({workers}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .ioBlocking:
+            return "INT32_C(BYN_IO_BLOCKING)"
+        case .ioSimulated:
+            return "INT32_C(BYN_IO_SIMULATED)"
         case .enumFromOrdinal:
             let rt = c.functions[fn].returnType
             let inner = c.optionalTypes[rt & 0xFFFFFFFF]
@@ -818,6 +943,11 @@ public string call(
         if semantics.paramIsByRef(ref c, by: param) {
             claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: argument, to: c.bCalls[n].span)
         }
+        // Spec §18.1 rule 4: a callback for an extern parameter is a plain C function pointer, not a function value.
+        if semantics.isExternModifier(c.functions[fn].modifiers) && semantics.kindOf(c.locals[param].type) == .function {
+            args.append(t7ExternCallback(ref cc, from: ref c, through: t, at: argument, as: c.locals[param].type))
+            continue
+        }
         // An `out` argument initializes a moved-from local again.
         var outLocal: semantics.LocalId = -1
         if c.locals[param].modifier == .outKeyword && semantics.boundKind(argument) == .local {
@@ -837,13 +967,25 @@ public string call(
     // Q1: round 4 redoes this (CEmitter.cs:1943).
     var callee = ""
     if (dyn is { } d2) {
-        callee = $"{d2}.vt->{slotName(ref c, for: fn)}"
+        // Callbacks task 2: an owned table holds the interface's table first.
+        let owned = semantics.isDynOwned(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
+        callee = owned ? $"{d2}.vt->m.{slotName(ref c, for: fn)}" : $"{d2}.vt->{slotName(ref c, for: fn)}"
     } else if (value is { } v2) {
         callee = $"{v2}.fn"
     } else {
         callee = functionName(ref cc, from: ref c, for: fn)
     }
     return $"{callee}({t10Join(in args)})"
+}
+
+/// Spec §18.1 rule 4: the C function pointer for argument `e` of an extern callback parameter of type `f`. Only a named
+/// function or a lambda that captures nothing gets here (checkExternCallbackArguments refuses the rest).
+string t7ExternCallback(ref CCtx cc, from ref Ctx c, through ltree.LTree t, at ltree.LNode e, as Type f) uses alloc {
+    if ltree.isLowered(e) && ltree.lKindOf(e) == .functionValue {
+        let v = t.functionValues[e & 0xFFFFFFFF]
+        return t7CallbackThunk(ref cc, from: ref c, for: v.function, as: f, lambda: c.functions[v.function].kind == .lambda)
+    }
+    panic("an extern callback argument is not a named function or a lambda")
 }
 
 /// The helper `bynh_unit_floor_N`, `bynh_unit_ceiling_N` or `bynh_unit_rounded_N` for storage type `storage` (spec 028

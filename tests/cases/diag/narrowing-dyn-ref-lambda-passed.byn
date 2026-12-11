@@ -1,0 +1,55 @@
+interface IClearable {
+    void clear(ref this)
+}
+
+struct Box : IClearable {
+    List<string>? guests
+
+    void clear(ref this) {
+        guests = null
+    }
+}
+
+void run(() -> void cb) {
+    cb()
+}
+
+void runRef(ref () -> void cb) {
+    cb()
+}
+
+// `f` captured `d` before the check: `run` calls it.
+void passed() {
+    var box = Box { guests: ["a"] }
+    let d: dyn ref IClearable = box
+    let f: () -> void = () => d.clear()
+    return if box.guests is null
+    run(f)
+    box.guests.append("b") // box.guests is null: f cleared it
+}
+
+// Passed by `ref`.
+void passedRef() {
+    var box = Box { guests: ["a"] }
+    let d: dyn ref IClearable = box
+    var f: () -> void = () => d.clear()
+    return if box.guests is null
+    runRef(ref f)
+    box.guests.append("b") // box.guests is null: runRef called f
+}
+
+// Inside a lambda passed on.
+void wrapped() {
+    var box = Box { guests: ["a"] }
+    let d: dyn ref IClearable = box
+    let f: () -> void = () => d.clear()
+    return if box.guests is null
+    run(() => f())
+    box.guests.append("b") // box.guests is null: run called f
+}
+
+void main() {
+    passed()
+    passedRef()
+    wrapped()
+}

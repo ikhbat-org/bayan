@@ -1,0 +1,26 @@
+// `t9ReadTrimmed` reads a hash file as `File.ReadAllText` does (todo 017 T9 LOW, review 2 row 8): a UTF-8, UTF-16 or
+// UTF-32 byte order mark picks the decoding, so a UTF-16LE `program.sha256` hits as it does in the C#.
+
+/// `t9ReadTrimmed` of a file holding `bytes`, written under `dir`.
+string bomRead(string dir, by List<u8> bytes) uses alloc, fs {
+    let path = Path.combine(dir, "sum")
+    Io.writeFile(path, bytes.span) catch { panic("write") }
+    return t9ReadTrimmed(path) catch { panic("read") }
+}
+
+test "driver: t9ReadTrimmed decodes by a UTF-8, UTF-16 or UTF-32 byte order mark" {
+    var d = newDCtx()
+    let dir = Path.combine(t9Staging(), $"bom-{t9Unique(ref d)}")
+    goldenWrite(dir, for: "x", as: "")
+    assert(bomRead(dir, by: [0x61, 0x62, 0x0a]) == "ab")
+    assert(bomRead(dir, by: [0xef, 0xbb, 0xbf, 0x61, 0x62, 0x0a]) == "ab")
+    assert(bomRead(dir, by: [0xff, 0xfe, 0x61, 0x00, 0x62, 0x00, 0x0a, 0x00]) == "ab")
+    assert(bomRead(dir, by: [0xfe, 0xff, 0x00, 0x61, 0x00, 0x62, 0x00, 0x0a]) == "ab")
+    assert(bomRead(dir, by: [0xff, 0xfe, 0x00, 0x00, 0x61, 0x00, 0x00, 0x00, 0x62, 0x00, 0x00, 0x00]) == "ab")
+    assert(bomRead(dir, by: [0x00, 0x00, 0xfe, 0xff, 0x00, 0x00, 0x00, 0x61, 0x00, 0x00, 0x00, 0x62]) == "ab")
+    // a surrogate pair (U+1F600), a lone surrogate and an odd last byte, which decode as U+FFFD
+    assert(bomRead(dir, by: [0xff, 0xfe, 0x3d, 0xd8, 0x00, 0xde]) == "\u{1F600}")
+    assert(bomRead(dir, by: [0xff, 0xfe, 0x00, 0xd8, 0x61, 0x00]) == "\u{FFFD}a")
+    assert(bomRead(dir, by: [0xff, 0xfe, 0x61, 0x00, 0x62]) == "a\u{FFFD}")
+    deleteWorkDir(dir)
+}

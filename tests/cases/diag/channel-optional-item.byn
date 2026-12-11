@@ -1,0 +1,13 @@
+// `receive` returns `T?`, so a channel item may not itself be optional (spec 027 R9); a task's result may.
+void sends(ref Sender<i32?> s) {
+}
+
+void receives(ref Receiver<string?> r) {
+}
+
+void joins(move Task<i64?> t) {
+}
+
+void opens() {
+    let ends = Channel<i32?>.open(capacity: 1)
+}

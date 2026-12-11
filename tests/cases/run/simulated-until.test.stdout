@@ -1,0 +1,6 @@
+running 1 test in 1 module
+  ◆ run_simulated-until.test: until shares the virtual clock
+      entering after 30 ms
+      exceeded after 50 ms
+
+◆ 1 passed · Ts

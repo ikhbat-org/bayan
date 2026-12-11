@@ -1,0 +1,14 @@
+enum Currency {
+    usd
+    eur
+}
+
+@pairwise
+test "a string parameter" (Currency c, string s) {
+    assert(s.length > 0)
+}
+
+@pairwise
+test "no parameters" {
+    assert(true)
+}

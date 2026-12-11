@@ -1,0 +1,9 @@
+error BYN2211: `length` is not a member of `string?`; the value may be null
+
+  5 │         s = null
+    │         -------- assigned here, which ends the narrowing
+    │
+  7 │     print($"{s.length}")
+    │                ^^^^^^
+    │
+  help: check it first: `if let value = s { … value.length … }`

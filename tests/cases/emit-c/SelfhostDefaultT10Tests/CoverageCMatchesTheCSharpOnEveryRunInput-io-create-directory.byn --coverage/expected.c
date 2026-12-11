@@ -15,8 +15,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e14;
+        struct { int64_t at; } e15;
     } p;
 };
 
@@ -48,17 +49,21 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -71,7 +76,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[102];
+static uint64_t byn_cov[118];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -198,10 +203,20 @@ byn_err byn_main__main(void) {
             (void)byn_cov[11]++;
         }
 #line 3 "io-create-directory.byn"
+        if ((t0.code == ((uint32_t)12))) {
+#line 3 "io-create-directory.byn"
+            (void)byn_cov[12]++;
+        }
+#line 3 "io-create-directory.byn"
+        if ((t0.code == ((uint32_t)13))) {
+#line 3 "io-create-directory.byn"
+            (void)byn_cov[13]++;
+        }
+#line 3 "io-create-directory.byn"
         return t0;
     }
 #line 4 "io-create-directory.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov[14]++;
 #line 4 "io-create-directory.byn"
     t1 = (byn_err){ .code = byn_io_create_directory(BYN_STR("io-create-directory.tmp/a/b", 27)) };
 #line 4 "io-create-directory.byn"
@@ -209,63 +224,73 @@ byn_err byn_main__main(void) {
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)1))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[13]++;
+            (void)byn_cov[15]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)2))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov[16]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)3))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov[17]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)4))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[16]++;
+            (void)byn_cov[18]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)5))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[17]++;
+            (void)byn_cov[19]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)6))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov[20]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)7))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov[21]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)8))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov[22]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)9))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov[23]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)10))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov[24]++;
         }
 #line 4 "io-create-directory.byn"
         if ((t1.code == ((uint32_t)11))) {
 #line 4 "io-create-directory.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov[25]++;
+        }
+#line 4 "io-create-directory.byn"
+        if ((t1.code == ((uint32_t)12))) {
+#line 4 "io-create-directory.byn"
+            (void)byn_cov[26]++;
+        }
+#line 4 "io-create-directory.byn"
+        if ((t1.code == ((uint32_t)13))) {
+#line 4 "io-create-directory.byn"
+            (void)byn_cov[27]++;
         }
 #line 4 "io-create-directory.byn"
         return t1;
     }
 #line 5 "io-create-directory.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov[28]++;
 #line 5 "io-create-directory.byn"
     t3 = (byn_err){ .code = bynh_io_list_dir(BYN_STR("io-create-directory.tmp/a", 25), &t4) };
 #line 5 "io-create-directory.byn"
@@ -273,57 +298,67 @@ byn_err byn_main__main(void) {
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)1))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov[29]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)2))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov[30]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)3))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov[31]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)4))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov[32]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)5))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[29]++;
+            (void)byn_cov[33]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)6))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[30]++;
+            (void)byn_cov[34]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)7))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[31]++;
+            (void)byn_cov[35]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)8))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[32]++;
+            (void)byn_cov[36]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)9))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[33]++;
+            (void)byn_cov[37]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)10))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[34]++;
+            (void)byn_cov[38]++;
         }
 #line 5 "io-create-directory.byn"
         if ((t3.code == ((uint32_t)11))) {
 #line 5 "io-create-directory.byn"
-            (void)byn_cov[35]++;
+            (void)byn_cov[39]++;
+        }
+#line 5 "io-create-directory.byn"
+        if ((t3.code == ((uint32_t)12))) {
+#line 5 "io-create-directory.byn"
+            (void)byn_cov[40]++;
+        }
+#line 5 "io-create-directory.byn"
+        if ((t3.code == ((uint32_t)13))) {
+#line 5 "io-create-directory.byn"
+            (void)byn_cov[41]++;
         }
 #line 5 "io-create-directory.byn"
         return t3;
@@ -331,7 +366,7 @@ byn_err byn_main__main(void) {
 #line 5 "io-create-directory.byn"
     l2_names = t4;
 #line 6 "io-create-directory.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov[42]++;
 #line 6 "io-create-directory.byn"
     {
         uint8_t wb[256];
@@ -344,11 +379,11 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 7 "io-create-directory.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov[43]++;
 #line 7 "io-create-directory.byn"
     l5_data = ((bynt_arr1_u8){{((uint8_t)65)}});
 #line 8 "io-create-directory.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov[44]++;
 #line 8 "io-create-directory.byn"
     t6 = (byn_err){ .code = bynh_io_write_file(BYN_STR("io-create-directory.tmp/file", 28), ((bynt_span_u8){l5_data.v, 1})) };
 #line 8 "io-create-directory.byn"
@@ -356,73 +391,83 @@ byn_err byn_main__main(void) {
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)1))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov[45]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)2))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov[46]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)3))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov[47]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)4))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov[48]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)5))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov[49]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)6))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov[50]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)7))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov[51]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)8))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[46]++;
+            (void)byn_cov[52]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)9))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[47]++;
+            (void)byn_cov[53]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)10))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[48]++;
+            (void)byn_cov[54]++;
         }
 #line 8 "io-create-directory.byn"
         if ((t6.code == ((uint32_t)11))) {
 #line 8 "io-create-directory.byn"
-            (void)byn_cov[49]++;
+            (void)byn_cov[55]++;
+        }
+#line 8 "io-create-directory.byn"
+        if ((t6.code == ((uint32_t)12))) {
+#line 8 "io-create-directory.byn"
+            (void)byn_cov[56]++;
+        }
+#line 8 "io-create-directory.byn"
+        if ((t6.code == ((uint32_t)13))) {
+#line 8 "io-create-directory.byn"
+            (void)byn_cov[57]++;
         }
 #line 8 "io-create-directory.byn"
         return t6;
     }
 #line 9 "io-create-directory.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov[58]++;
 #line 9 "io-create-directory.byn"
     t7 = (byn_err){ .code = byn_io_create_directory(BYN_STR("io-create-directory.tmp/file", 28)) };
 #line 9 "io-create-directory.byn"
     if ((!(t7.code == ((uint32_t)0)))) {
 #line 10 "io-create-directory.byn"
-        (void)byn_cov[51]++;
+        (void)byn_cov[59]++;
 #line 10 "io-create-directory.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("file: failed", 12));
 #line 11 "io-create-directory.byn"
-        (void)byn_cov[52]++;
+        (void)byn_cov[60]++;
 #line 11 "io-create-directory.byn"
         t8 = (byn_err){ .code = byn_io_remove(BYN_STR("io-create-directory.tmp/file", 28)) };
 #line 11 "io-create-directory.byn"
@@ -430,63 +475,73 @@ byn_err byn_main__main(void) {
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)1))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[53]++;
+                (void)byn_cov[61]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)2))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[54]++;
+                (void)byn_cov[62]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)3))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[55]++;
+                (void)byn_cov[63]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)4))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[56]++;
+                (void)byn_cov[64]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)5))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[57]++;
+                (void)byn_cov[65]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)6))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[58]++;
+                (void)byn_cov[66]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)7))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[59]++;
+                (void)byn_cov[67]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)8))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[60]++;
+                (void)byn_cov[68]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)9))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[61]++;
+                (void)byn_cov[69]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)10))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[62]++;
+                (void)byn_cov[70]++;
             }
 #line 11 "io-create-directory.byn"
             if ((t8.code == ((uint32_t)11))) {
 #line 11 "io-create-directory.byn"
-                (void)byn_cov[63]++;
+                (void)byn_cov[71]++;
+            }
+#line 11 "io-create-directory.byn"
+            if ((t8.code == ((uint32_t)12))) {
+#line 11 "io-create-directory.byn"
+                (void)byn_cov[72]++;
+            }
+#line 11 "io-create-directory.byn"
+            if ((t8.code == ((uint32_t)13))) {
+#line 11 "io-create-directory.byn"
+                (void)byn_cov[73]++;
             }
 #line 11 "io-create-directory.byn"
             return t8;
         }
 #line 12 "io-create-directory.byn"
-        (void)byn_cov[64]++;
+        (void)byn_cov[74]++;
 #line 12 "io-create-directory.byn"
         t9 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-create-directory.tmp/a/b", 27)) };
 #line 12 "io-create-directory.byn"
@@ -494,63 +549,73 @@ byn_err byn_main__main(void) {
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)1))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[65]++;
+                (void)byn_cov[75]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)2))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[66]++;
+                (void)byn_cov[76]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)3))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[67]++;
+                (void)byn_cov[77]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)4))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[68]++;
+                (void)byn_cov[78]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)5))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[69]++;
+                (void)byn_cov[79]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)6))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[70]++;
+                (void)byn_cov[80]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)7))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[71]++;
+                (void)byn_cov[81]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)8))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[72]++;
+                (void)byn_cov[82]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)9))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[73]++;
+                (void)byn_cov[83]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)10))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[74]++;
+                (void)byn_cov[84]++;
             }
 #line 12 "io-create-directory.byn"
             if ((t9.code == ((uint32_t)11))) {
 #line 12 "io-create-directory.byn"
-                (void)byn_cov[75]++;
+                (void)byn_cov[85]++;
+            }
+#line 12 "io-create-directory.byn"
+            if ((t9.code == ((uint32_t)12))) {
+#line 12 "io-create-directory.byn"
+                (void)byn_cov[86]++;
+            }
+#line 12 "io-create-directory.byn"
+            if ((t9.code == ((uint32_t)13))) {
+#line 12 "io-create-directory.byn"
+                (void)byn_cov[87]++;
             }
 #line 12 "io-create-directory.byn"
             return t9;
         }
 #line 13 "io-create-directory.byn"
-        (void)byn_cov[76]++;
+        (void)byn_cov[88]++;
 #line 13 "io-create-directory.byn"
         t10 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-create-directory.tmp/a", 25)) };
 #line 13 "io-create-directory.byn"
@@ -558,63 +623,73 @@ byn_err byn_main__main(void) {
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)1))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[77]++;
+                (void)byn_cov[89]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)2))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[78]++;
+                (void)byn_cov[90]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)3))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[79]++;
+                (void)byn_cov[91]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)4))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[80]++;
+                (void)byn_cov[92]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)5))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[81]++;
+                (void)byn_cov[93]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)6))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[82]++;
+                (void)byn_cov[94]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)7))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[83]++;
+                (void)byn_cov[95]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)8))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[84]++;
+                (void)byn_cov[96]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)9))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[85]++;
+                (void)byn_cov[97]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)10))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[86]++;
+                (void)byn_cov[98]++;
             }
 #line 13 "io-create-directory.byn"
             if ((t10.code == ((uint32_t)11))) {
 #line 13 "io-create-directory.byn"
-                (void)byn_cov[87]++;
+                (void)byn_cov[99]++;
+            }
+#line 13 "io-create-directory.byn"
+            if ((t10.code == ((uint32_t)12))) {
+#line 13 "io-create-directory.byn"
+                (void)byn_cov[100]++;
+            }
+#line 13 "io-create-directory.byn"
+            if ((t10.code == ((uint32_t)13))) {
+#line 13 "io-create-directory.byn"
+                (void)byn_cov[101]++;
             }
 #line 13 "io-create-directory.byn"
             return t10;
         }
 #line 14 "io-create-directory.byn"
-        (void)byn_cov[88]++;
+        (void)byn_cov[102]++;
 #line 14 "io-create-directory.byn"
         t11 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-create-directory.tmp", 23)) };
 #line 14 "io-create-directory.byn"
@@ -622,73 +697,83 @@ byn_err byn_main__main(void) {
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)1))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[89]++;
+                (void)byn_cov[103]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)2))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[90]++;
+                (void)byn_cov[104]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)3))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[91]++;
+                (void)byn_cov[105]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)4))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[92]++;
+                (void)byn_cov[106]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)5))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[93]++;
+                (void)byn_cov[107]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)6))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[94]++;
+                (void)byn_cov[108]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)7))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[95]++;
+                (void)byn_cov[109]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)8))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[96]++;
+                (void)byn_cov[110]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)9))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[97]++;
+                (void)byn_cov[111]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)10))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[98]++;
+                (void)byn_cov[112]++;
             }
 #line 14 "io-create-directory.byn"
             if ((t11.code == ((uint32_t)11))) {
 #line 14 "io-create-directory.byn"
-                (void)byn_cov[99]++;
+                (void)byn_cov[113]++;
+            }
+#line 14 "io-create-directory.byn"
+            if ((t11.code == ((uint32_t)12))) {
+#line 14 "io-create-directory.byn"
+                (void)byn_cov[114]++;
+            }
+#line 14 "io-create-directory.byn"
+            if ((t11.code == ((uint32_t)13))) {
+#line 14 "io-create-directory.byn"
+                (void)byn_cov[115]++;
             }
 #line 14 "io-create-directory.byn"
             return t11;
         }
 #line 15 "io-create-directory.byn"
-        (void)byn_cov[100]++;
+        (void)byn_cov[116]++;
 #line 15 "io-create-directory.byn"
         return (byn_err){0};
     }
 #line 17 "io-create-directory.byn"
-    (void)byn_cov[101]++;
+    (void)byn_cov[117]++;
 #line 17 "io-create-directory.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("file: made", 10));
     return (byn_err){0};
 }
-#line 692 "main.c"
+#line 777 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

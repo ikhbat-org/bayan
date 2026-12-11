@@ -1,0 +1,41 @@
+// Spec 027 R3, §9.4 rule 8: a `t = null` clears a held task only as a statement of the block that declares `t`. Under
+// an `if`, the task is still held on the other path, so returning or storing `t` after it reports BYN3003 or BYN3002.
+i32 work(i32 n) => n
+
+Task<i32>? returned(bool b) {
+    scope {
+        var t: Task<i32>? = spawn work(1)
+        if b {
+            t = null
+        }
+        return t
+    }
+}
+
+void stored(bool b) {
+    var outer: Task<i32>? = null
+    scope {
+        var t: Task<i32>? = spawn work(2)
+        if b {
+            t = null
+        }
+        outer = move t
+    }
+}
+
+Task<i32>? cleared(bool b) {
+    scope {
+        var t: Task<i32>? = spawn work(3)
+        if b {
+            print("b")
+        }
+        t = null
+        return t
+    }
+}
+
+void main() {
+    let _ = returned(b: true)
+    stored(b: true)
+    let _ = cleared(b: true)
+}

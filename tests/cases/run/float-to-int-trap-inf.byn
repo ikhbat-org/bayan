@@ -1,0 +1,5 @@
+// Revision 0028 item 6: `i64(x)` traps in every build mode when `x` is 1.0 / 0.0 (nan, infinite or out of range after truncation).
+let x: f64 = 1.0 / 0.0
+print("before")
+let n = i64(x)
+print($"{n}")

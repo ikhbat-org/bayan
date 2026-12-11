@@ -1,0 +1,321 @@
+// Spec 030 R14 (spec 023 #15b): each generator yields the same sequence as a hand-written
+// `moveNext`/`current` struct for seeded inputs, keeps returning `false` after its end, and a copy
+// taken part-way yields the same rest as a copy of the hand-written struct.
+
+i64 nextSeed(i64 s) => (s * 1103515245 + 12345) % 2147483648
+
+Seq<i64> stepped(i64 start, until i64 end, by i64 step) {
+    var x = start
+    while x < end {
+        yield x
+        x += step
+    }
+}
+
+struct SteppedByHand {
+    i64 x
+    i64 end
+    i64 step
+    i64 current
+    bool moveNext(ref this) {
+        if x >= end {
+            return false
+        }
+        current = x
+        x += step
+        return true
+    }
+}
+
+Seq<i64> pairs(i64 n) {
+    for i in 0..n {
+        var j: i64 = 0
+        while j < i {
+            yield i * 10 + j
+            j += 1
+        }
+        yield -i
+    }
+}
+
+struct PairsByHand {
+    i64 n
+    i64 i
+    i64 j
+    i64 current
+    bool moveNext(ref this) {
+        while i < n {
+            if j < i {
+                current = i * 10 + j
+                j += 1
+                return true
+            }
+            if j == i {
+                current = -i
+                j = i + 1
+                return true
+            }
+            i += 1
+            j = 0
+        }
+        return false
+    }
+}
+
+Seq<i64> takeUntil(i64 seed, at i64 stop) {
+    var s = seed
+    for k in 0..20 {
+        s = nextSeed(s)
+        if s % 7 == stop {
+            return
+        }
+        yield s % 100 + k
+    }
+}
+
+struct TakeUntilByHand {
+    i64 s
+    i64 stop
+    i64 k
+    bool done
+    i64 current
+    bool moveNext(ref this) {
+        if done || k >= 20 {
+            return false
+        }
+        s = nextSeed(s)
+        if s % 7 == stop {
+            done = true
+            return false
+        }
+        current = s % 100 + k
+        k += 1
+        return true
+    }
+}
+
+enum Kind {
+    one
+    two
+    none
+}
+
+Kind kindOf(i64 v) => v % 3 == 0 ? Kind.one : (v % 3 == 1 ? Kind.two : Kind.none)
+
+Seq<i64> classify(i64 seed, for i64 count) {
+    var s = seed
+    for i in 0..count {
+        s = nextSeed(s)
+        switch kindOf(s) {
+            case .one:
+                yield i
+            case .two:
+                yield i
+                yield -i
+            case .none:
+                unless i % 2 == 0 {
+                    yield 1000 + i
+                }
+        }
+    }
+}
+
+struct ClassifyByHand {
+    i64 s
+    i64 count
+    i64 i
+    i64 pending
+    bool hasPending
+    i64 current
+    bool moveNext(ref this) {
+        if hasPending {
+            hasPending = false
+            current = pending
+            return true
+        }
+        while i < count {
+            s = nextSeed(s)
+            let at = i
+            i += 1
+            switch kindOf(s) {
+                case .one:
+                    current = at
+                    return true
+                case .two:
+                    current = at
+                    pending = -at
+                    hasPending = true
+                    return true
+                case .none:
+                    if at % 2 != 0 {
+                        current = 1000 + at
+                        return true
+                    }
+            }
+        }
+        return false
+    }
+}
+
+var seed: i64 = 20261208
+var failures: i64 = 0
+var items: i64 = 0
+var trials: i64 = 0
+
+for trial in 0..200 {
+    seed = nextSeed(seed)
+    let a = seed % 40 - 10
+    seed = nextSeed(seed)
+    let b = a + seed % 60
+    seed = nextSeed(seed)
+    let step = seed % 5 + 1
+    seed = nextSeed(seed)
+    let n = seed % 7
+    seed = nextSeed(seed)
+    let stop = seed % 7
+    seed = nextSeed(seed)
+    let cut = seed % 6
+    trials += 1
+
+    // stepped
+    var g1 = stepped(a, until: b, by: step)
+    var h1 = SteppedByHand { x: a, end: b, step: step, current: 0 }
+    var k: i64 = 0
+    var copyG1 = g1
+    var copyH1 = h1
+    while true {
+        let more = g1.moveNext()
+        if more != h1.moveNext() || (more && g1.current != h1.current) {
+            failures += 1
+            print($"stepped differs: trial {trial}, item {k}")
+            break
+        }
+        break unless more
+        items += 1
+        k += 1
+        if k == cut {
+            copyG1 = g1
+            copyH1 = h1
+        }
+    }
+    if g1.moveNext() || h1.moveNext() {
+        failures += 1
+        print($"stepped steps past its end: trial {trial}")
+    }
+    while true {
+        let more = copyG1.moveNext()
+        if more != copyH1.moveNext() || (more && copyG1.current != copyH1.current) {
+            failures += 1
+            print($"stepped copy differs: trial {trial}")
+            break
+        }
+        break unless more
+    }
+
+    // pairs
+    var g2 = pairs(n)
+    var h2 = PairsByHand { n: n, i: 0, j: 0, current: 0 }
+    k = 0
+    var copyG2 = g2
+    var copyH2 = h2
+    while true {
+        let more = g2.moveNext()
+        if more != h2.moveNext() || (more && g2.current != h2.current) {
+            failures += 1
+            print($"pairs differs: trial {trial}, item {k}")
+            break
+        }
+        break unless more
+        items += 1
+        k += 1
+        if k == cut {
+            copyG2 = g2
+            copyH2 = h2
+        }
+    }
+    if g2.moveNext() || h2.moveNext() {
+        failures += 1
+        print($"pairs steps past its end: trial {trial}")
+    }
+    while true {
+        let more = copyG2.moveNext()
+        if more != copyH2.moveNext() || (more && copyG2.current != copyH2.current) {
+            failures += 1
+            print($"pairs copy differs: trial {trial}")
+            break
+        }
+        break unless more
+    }
+
+    // takeUntil
+    var g3 = takeUntil(seed, at: stop)
+    var h3 = TakeUntilByHand { s: seed, stop: stop, k: 0, done: false, current: 0 }
+    k = 0
+    var copyG3 = g3
+    var copyH3 = h3
+    while true {
+        let more = g3.moveNext()
+        if more != h3.moveNext() || (more && g3.current != h3.current) {
+            failures += 1
+            print($"takeUntil differs: trial {trial}, item {k}")
+            break
+        }
+        break unless more
+        items += 1
+        k += 1
+        if k == cut {
+            copyG3 = g3
+            copyH3 = h3
+        }
+    }
+    if g3.moveNext() || h3.moveNext() {
+        failures += 1
+        print($"takeUntil steps past its end: trial {trial}")
+    }
+    while true {
+        let more = copyG3.moveNext()
+        if more != copyH3.moveNext() || (more && copyG3.current != copyH3.current) {
+            failures += 1
+            print($"takeUntil copy differs: trial {trial}")
+            break
+        }
+        break unless more
+    }
+
+    // classify
+    var g4 = classify(seed, for: n * 2)
+    var h4 = ClassifyByHand { s: seed, count: n * 2, i: 0, pending: 0, hasPending: false, current: 0 }
+    k = 0
+    var copyG4 = g4
+    var copyH4 = h4
+    while true {
+        let more = g4.moveNext()
+        if more != h4.moveNext() || (more && g4.current != h4.current) {
+            failures += 1
+            print($"classify differs: trial {trial}, item {k}")
+            break
+        }
+        break unless more
+        items += 1
+        k += 1
+        if k == cut {
+            copyG4 = g4
+            copyH4 = h4
+        }
+    }
+    if g4.moveNext() || h4.moveNext() {
+        failures += 1
+        print($"classify steps past its end: trial {trial}")
+    }
+    while true {
+        let more = copyG4.moveNext()
+        if more != copyH4.moveNext() || (more && copyG4.current != copyH4.current) {
+            failures += 1
+            print($"classify copy differs: trial {trial}")
+            break
+        }
+        break unless more
+    }
+}
+
+print($"{trials} trials, {items} items, {failures} failures")

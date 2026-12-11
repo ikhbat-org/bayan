@@ -1,0 +1,6 @@
+error BYN2846: `yield` is not allowed inside an `if never` block
+
+  3 │         yield count
+    │         ^^^^^^^^^^^
+    │
+  help: move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies

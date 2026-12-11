@@ -1,0 +1,18 @@
+// Spec 030 R9: the call is pure; the `for` that steps the generator takes its `uses alloc`.
+Seq<i64> widths(i64 count) uses alloc {
+    for i in 0..count {
+        let width = $"{i}".length
+        yield width
+    }
+}
+
+public i64 total(i64 count) {
+    let values = widths(count)
+    var sum: i64 = 0
+    for w in widths(count) {
+        sum += w
+    }
+    return sum
+}
+
+let n = 1

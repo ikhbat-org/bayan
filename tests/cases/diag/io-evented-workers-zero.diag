@@ -1,0 +1,14 @@
+error BYN6011: `workers` must be at least 1
+
+  4 │     let none = Io.Evented(workers: 0)
+    │                                    ^
+
+error BYN6011: `compute` must be at least 1
+
+  5 │     let negative = Io.Evented(compute: -2)
+    │                                        ^^
+
+error BYN6011: `blocking` must be at least 1
+
+  6 │     let empty = Io.Evented(blocking: 0)
+    │                                      ^

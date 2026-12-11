@@ -1,0 +1,13 @@
+error BYN2844: the parameter `arena` is a `Arena`, which a generator cannot hold in v1
+
+  1 │ Seq<i32> each(i32 count, from Arena arena) uses alloc {
+    │                                     ^^^^^
+    │
+  help: pass plain values; do the work that needs this one in the loop that steps the generator
+
+error BYN2846: `yield` is not allowed inside a `provide` block
+
+  3 │         yield count
+    │         ^^^^^^^^^^^
+    │
+  help: move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies

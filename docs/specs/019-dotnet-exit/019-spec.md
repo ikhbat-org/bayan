@@ -3,10 +3,10 @@ Status: approved as amended through 2026-11-18 (owner, 2026-11-18)
 Release: unscheduled
 Sources: docs/bayan-milestones.md (Target: zero dependencies; user 2026-11-13); docs/decisions/2026-11-16-006-after-022-roadmap-decisions.md (§1 order, §2 freeze E1–E3, §3 option (c), §4 ratchet, C# archive plan; user 2026-11-16); docs/decisions/2026-11-16-007-additional-concepts-review.md (Q9, syntax freeze until 019a); docs/bayan-roadmap.md (row 3)
 Created: 2026-11-17
-Landed: 019a on `dev` at e57839016, 2026-11-23; the syntax freeze of revision 0023 is over (R29).
+Landed: 019a on `dev` at 3a58221a1, 2026-11-23; the syntax freeze of revision 0023 is over (R29).
 
 ## Problem
-Building, testing and shipping Bayān needs the .NET 10 SDK today, although the compiler people download has been the self-hosted one since 0.3.0. Measured on `dev` at 06eab86f (the 0.3.2 release merge):
+Building, testing and shipping Bayān needs the .NET 10 SDK today, although the compiler people download has been the self-hosted one since 0.3.0. Measured on `dev` at 2a537924 (the 0.3.2 release merge):
 
 - **CI and releases start from C#.** `.github/workflows/ci.yml` runs `dotnet test Bayan.slnx` and `dotnet publish csharp/Bayan.Cli`; `release.yml` publishes the C# compiler, uses it to build stage 1, and stage 1 builds the shipped stage 2. `laws-nightly.yml`, `editor-gate.yml`, `scripts/release/memory-gate.sh` and `scripts/pinned-bayan.sh` all call `dotnet`. 46 files under `scripts/` and `.github/` name `dotnet`.
 - **The whole suite is one xUnit assembly.** `csharp/tests/Bayan.Tests` holds 103 test classes (767 `[Fact]`, 98 `[Theory]`) and compiles in `src/tests/` with 112 more (523 `[Fact]`, 185 `[Theory]`). 68 files use `[MemberData]` and 31 use a fixture or collection. Spec 020 puts the expanded suite at about 13,500 tests.
@@ -118,7 +118,7 @@ The port is built during 019a, but 019a lands without it (R24, R29). Until the B
 ## Open questions
 Each had the most conservative option as its default. Decision 008 D7 (2026-11-17) took the defaults for OQ3, OQ4, OQ5, OQ7, OQ9 and OQ10, and OQ1 followed the re-tag in D6. Every question below is now resolved, and the resolution replaces the default.
 
-- **OQ1 The `v0.3.2` tag.** The tag did not resolve in the checkout this text was written in (2026-11-17); `dev` was at the release merge 06eab86f. *Default:* the freeze export waits for the owner's tag and takes its commit from it; no other commit is used. *Update 2026-11-17:* the tag resolves to 984aa479; the freeze export takes that commit.
+- **OQ1 The `v0.3.2` tag.** The tag did not resolve in the checkout this text was written in (2026-11-17); `dev` was at the release merge 2a537924. *Default:* the freeze export waits for the owner's tag and takes its commit from it; no other commit is used. *Update 2026-11-17:* the tag resolves to 9383244c; the freeze export takes that commit.
 - **OQ2 Freeze conditions.** Decision 006 §2 sets three conditions for freezing at 0.3.2: revision 0024 in or explicitly out, the wording questions (Q1272, Q1186–Q1189) landed, and divergences listed. At the tag, revision 0024 is out, and the Q1272 rewording is in neither compiler (BYN2321 still reads "violates `requires`" where the clause is `expects`). *Resolved:* Freeze at `v0.3.2` as it is: revision 0024, Q1272 and Q1186 are out at the tag and land after 019a, in the self-hosted compiler only, with hand-reviewed goldens. (owner, 2026-11-17, Fable's recommendation).
   - Q1187 to Q1189 keep the code and fix only the text, so they change no output. Each landing is a golden-update commit (R14). T12 reports the result and no longer stops on it.
 - **OQ3 Does `src/` stay compilable by the frozen C# compiler?** After the catch-up, `src/` will use features the C# compiler lacks. *Resolved:* no such limit on `src/`; the R27 job checks the frozen tree only, and later trees are tied to it by R26 and the chain check R36 (the previous commit's bootstrap must build the new `src/` and emit the new `bootstrap/bayan.c`) (owner, 2026-11-17, Fable's recommendation).

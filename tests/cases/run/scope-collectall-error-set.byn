@@ -1,0 +1,33 @@
+// Spec 027 R3 (T59): under `policy: .collectAll` a child's failure reaches only its own `join()`, with its error and
+// payload, and the scope does not fail: the function that owns it needs no `fails`.
+union error ParseError {
+    empty
+    tooLong(i64 length)
+}
+
+i64 parse(string s) fails ParseError {
+    Fiber.yieldNow()
+    fail ParseError.empty if s.length == 0
+    fail ParseError.tooLong(s.length) if s.length > 5
+    return s.length
+}
+
+void main() {
+    scope(policy: .collectAll) {
+        let brief = spawn parse("abc")
+        let wide = spawn parse("abcdefgh")
+        let none = spawn parse("")
+        print($"brief: {brief.join() catch -1}")
+        let w = wide.join() catch switch {
+            .tooLong(let length) => -length,
+            .empty => 0,
+        }
+        print($"wide: {w}")
+        let z = none.join() catch switch {
+            .tooLong(let length) => -length,
+            .empty => -100,
+        }
+        print($"none: {z}")
+    }
+    print("scope ended normally")
+}

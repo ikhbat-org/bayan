@@ -1,0 +1,8 @@
+// Neon #3: `s` points at the generator's own stackalloc buffer.
+Seq<string> words() {
+    let b = stackalloc u8[8]
+    let s = StrBuf(b).finish()
+    yield s
+}
+
+let n = 1

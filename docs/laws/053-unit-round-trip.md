@@ -1,7 +1,7 @@
 ---
 id: L053
 title: Finer-then-coarser round-trip
-status: enacted
+status: retired
 enacted: 2026-12-01
 release: unscheduled
 sources: spec 028 R7, R8
@@ -29,3 +29,6 @@ also with `.ceiling<Kilograms>()` and `.rounded<Kilograms>()`, and with the `cor
 The case loops over all 15 coarser-to-finer pairs of the `core` time units (`us`, `ms`, `s`, `min`, `h` to each finer unit) with every raw value in -300..=300 and four values at the pair's overflow edge (`i64 max / factor`, one less, and both negated), 605 per pair, and over the `u64` family `Packets`/`Bundles (7 pk)`/`Crates (3 bd)` (three pairs, 0..=600 and `u64 max / factor` and one less, 603 per pair). Each value is converted with `let f: F = u` and checked with `.floor`, `.ceiling` and `.rounded` back to the coarser unit; the output prints the count and failures per pair.
 Mutation: in src/emitter/cprint/builtin.byn:618 the `.toFinerUnit` multiply used `{scale + 1}` for `{scale}`; run/l053-unit-round-trip failed at expected line 1, `us->ns: 605 values, 0 failed`, actual `L053 us->ns fails at -300` (and the overflow-edge rows trapped, adding stderr and an exit code).
 Restored by copying the saved original back and rebuilding.
+
+## History
+retired 2026-12-07: merged into L054

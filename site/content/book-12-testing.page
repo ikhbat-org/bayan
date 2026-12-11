@@ -124,7 +124,31 @@ test "flags" (i32 n, bool ok) {
     │            ^^^^^</pre>
 <figcaption>Real output from the compiler, from <code>tests/cases/diag/cases-type-mismatch.test</code>.</figcaption>
 </figure>
-<note>Planned: not in the compiler yet. <code>@cases(someConstList)</code> takes its rows from a constant list; today it is error BYN2774, "cases from a const list are not supported yet". Write each row out.</note>
+<p>Rows can also come from a <code>const</code> list of single values declared in the test's own file:</p>
+<pre><code class="byn">const passing: i32[3] = [90, 95, 100]
+
+@cases(passing)
+test "every passing score is an A" (i32 score) {
+    assert (try grade(score)) == "A"
+}</code></pre>
+<p>When every parameter is a <code>bool</code> or an enum, <code>@pairwise</code> picks the rows for you: an all-pairs set, where every pair of values of any two parameters appears in some row, the same set on every run. Three parameters of two values each take 4 rows instead of 8:</p>
+<pre><code class="byn">enum Rounding {
+    up
+    down
+}
+
+@pairwise
+test "rounding never fails" (Rounding r, bool strict, bool curved) {
+    assert (try grade(80)) == "B"
+}</code></pre>
+<pre><code class="other" data-lang="bayan test -v">  ◆ grade: every passing score is an A (score: 90)
+  ◆ grade: every passing score is an A (score: 95)
+  ◆ grade: every passing score is an A (score: 100)
+  ◆ grade: rounding never fails (r: .up, strict: false, curved: false)
+  ◆ grade: rounding never fails (r: .up, strict: true, curved: true)
+  ◆ grade: rounding never fails (r: .down, strict: false, curved: true)
+  ◆ grade: rounding never fails (r: .down, strict: true, curved: false)</code></pre>
+<p>Another parameter type with <code>@pairwise</code> is BYN2851, and <code>@pairwise</code> together with <code>@cases</code> is BYN2852.</p>
 
 <h2 id="where">Where tests live</h2>
 <p>Tests sit beside the code, as above, or in a file ending in <code>.test.byn</code>: a sibling <code>grade.test.byn</code> belongs to the same module, sees <code>grade</code> and <code>GradeError</code> with no import, and keeps a module's own file free of test code:</p>
@@ -228,20 +252,46 @@ grade.byn:10:28 literal `80` -&gt; `79`: not reached
 11 killed, 6 survived, 0 timeout, 8 not reached, 0 marked, 0 not emitted</code></pre>
 <p>The survivor at <code>score &lt; 0</code> to <code>score &lt;= 0</code> says no test tries a score of 0; a boundary test would kill it. Each line gives the position, the kind of change, the old and new text, and the result.</p>
 
-<h2 id="planned">Planned test features</h2>
-<note>Planned: not in the compiler yet. Each fragment below comes from the specification (§20). The compiler rejects them today: <code>@pairwise</code> is "unknown attribute", and <code>property</code>, <code>bench</code> and <code>snapshot</code> are not recognised.</note>
-<pre><code class="byn">@pairwise
-test "parses across currencies" (Currency c, bool negative) { … }
+<h2 id="parallel">Parallel, serial and nightly tests</h2>
+<p><code>bayan test</code> runs test blocks at once on worker processes, up to the CPU count (at most 8); <code>--jobs N</code> sets the number. A progress line names each block running, and the report keeps source order. Three attributes on a test block change when it runs:</p>
+<table>
+<tr><th>Attribute</th><th>The block runs</th></tr>
+<tr><td><code>@serial because "writes a shared report file"</code></td><td>alone, after the parallel blocks, one at a time in source order; the reason is optional</td></tr>
+<tr><td><code>@nightly</code></td><td>only with <code>bayan test --nightly</code>; otherwise it is skipped and counted</td></tr>
+<tr><td><code>@pairwise</code></td><td>once per all-pairs row (<a href="#cases">above</a>)</td></tr>
+</table>
+<p>None of them takes arguments, and each goes only on a test block (BYN2837). A block that needs files should not share a directory with the others: <code>Test.tempDir()</code> gives each block its own.</p>
+<pre><code class="byn">@nightly
+test "every score from 0 to 100 grades" {
+    for s in 0..101 {
+        let _ = try grade(s)
+    }
+}
 
-property "balances sum to zero" (Span&lt;Expense&gt; xs) { … }
+@serial because "writes a shared report file"
+test "report goes to a temporary directory" {
+    let dir = Test.tempDir()
+    assert dir.length &gt; 0
+}</code></pre>
+<pre><code class="other" data-lang="bayan test">running 8 tests in 1 module (1 nightly skipped, run them with --nightly)
+
+◆ 8 passed · 0.01s</code></pre>
+<p><code>--jobs 1</code> runs the blocks in the compiler's own process. On Windows and with <code>--mutate</code> the run is serial.</p>
+
+<h2 id="planned">Planned test features</h2>
+<note>Planned: not in the compiler yet. Each fragment below comes from the specification (§20); <code>property</code>, <code>bench</code>, <code>fuzz</code> and <code>snapshot</code> are not recognised today.</note>
+<pre><code class="byn">property "balances sum to zero" (Span&lt;Expense&gt; xs) { … }
 
 bench "parse ledger" { measure Ledger.read(sample) }
 
 @nightly
 fuzz "reader never crashes" (string text) { … }</code></pre>
-<p>These are the intended shapes: <code>@pairwise</code> runs a test over pairs of parameter values, not every combination; <code>property</code> generates inputs from the parameter types and shrinks a failure; <code>bench</code> reports time and allocations per operation; <code>fuzz</code> feeds random input, saving failures under <code>testdata/</code>. The same section describes tests that run <code>///</code> doc-comment code (not run today) and <code>snapshot(x)</code> with <code>bayan test --update</code>. For benchmarking now, see the <a href="cookbook-testing.html">testing cookbook</a>.</p>
+<p>These are the intended shapes: <code>property</code> generates inputs from the parameter types and shrinks a failure; <code>bench</code> reports time and allocations per operation; <code>fuzz</code> feeds random input, saving failures under <code>testdata/</code>. The same section describes tests that run <code>///</code> doc-comment code, <code>snapshot(x)</code> with <code>bayan test --update</code>, and a line diff under a failed <code>==</code> of long strings or structs. For benchmarking now, see the <a href="cookbook-testing.html">testing cookbook</a>.</p>
 
 <h2 id="quiz">Check your understanding</h2>
+<details class="quiz"><summary>A test has the parameters <code>(Rounding r, i32 n)</code> and <code>@pairwise</code>. What happens?</summary>
+<p>BYN2851: <code>@pairwise</code> combines only <code>bool</code> and enum parameters, and <code>i32</code> has too many values to pair. List the rows with <code>@cases</code> instead.</p>
+</details>
 <details class="quiz"><summary>You write <code>assert try grade(90) == "A"</code> where <code>grade</code> fails. What does the compiler say?</summary>
 <p>BYN1054, with <code>(try grade(90)) == "A"</code> as the fix; without <code>try</code>, BYN2602 (<a href="#fallible">details</a>).</p>
 </details>

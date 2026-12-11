@@ -1,0 +1,5 @@
+string host() => "Aisha"
+
+if let name = host() {
+    print(name)
+}

@@ -49,11 +49,50 @@ Type userElement(
                     receiver: iterable,
                 },
             )
+            endNarrowing(
+                ref b,
+                through: ref c,
+                for: iterable,
+                at: parser.exprSpan(in f.iterable),
+                by: "`moveNext` takes `ref this` here",
+            )
         }
         return typeParamTypeOf(associatedType(ref c, for: tp, by: "Item"))
     }
     return -1 if kindOf(itType) != .structType
     let s = typeIndex(itType)
+    // Spec 030 R1: a generator steps through its own `moveNext`/`current`, whether or not it conforms to `IEnumerator`,
+    // so the loop takes the effects of its `moveNext`.
+    let gen = generatorStructIndex(in c, for: s)
+    if gen >= 0 {
+        let advance = c.generators[gen].advance
+        var genSpill: LocalId = -1
+        let k = boundKind(iterable)
+        if k is .local or .thisRef or .field or .tupleElement or .index {
+            c.mutationChecks.append(
+                MutationCheck { source: b.file, function: host(b, through: c), callee: advance, receiver: iterable },
+            )
+        } else {
+            let span = parser.exprSpan(in f.iterable)
+            genSpill = newLocal(
+                ref c,
+                by: LocalSymbol {
+                    name: $"enumerator_{b.nextLocalId}",
+                    nameSpan: span,
+                    span: span,
+                    type: itType,
+                    kind: .varKeyword,
+                    id: b.nextLocalId,
+                },
+            )
+            b.nextLocalId += 1
+            if b.fn >= 0 {
+                c.functions[b.fn].locals.append(genSpill)
+            }
+        }
+        user = UserIteration { kind: .enumerator, advance: advance, item: c.generators[gen].item, spill: genSpill }
+        return c.generators[gen].element
+    }
     var conf: ConformanceId = -1
     for k in c.structs[s].conformances {
         if c.conformances[k].iface == iIndexable && conf == -1 {
@@ -105,6 +144,13 @@ Type userElement(
         if k is .local or .thisRef or .field or .tupleElement or .index {
             c.mutationChecks.append(
                 MutationCheck { source: b.file, function: host(b, through: c), callee: advance, receiver: iterable },
+            )
+            endNarrowing(
+                ref b,
+                through: ref c,
+                for: iterable,
+                at: parser.exprSpan(in f.iterable),
+                by: "`moveNext` takes `ref this` here",
             )
         } else {
             let span = parser.exprSpan(in f.iterable)
@@ -461,6 +507,25 @@ BStmt bindReturn(ref Binder b, through ref Ctx c, for in parser.ReturnStmt r) {
         for: addErrorStmt(ref c, from: BErrorStmt { span: r.span }),
         from: in r,
     ) if fn == -1
+    // Spec 030 R4: a bare `return` ends a generator's sequence; it hands out values only with `yield`.
+    if c.generatorOf.contains(fn) {
+        if r.value is .none {
+            return recordReturnSyntax(ref c, for: addReturn(ref c, from: BReturn { span: r.span }), from: in r)
+        }
+        let _ = bindExpr(ref b, through: ref c, for: in r.value)
+        if generatorIndex(in c, for: fn) >= 0 {
+            report(
+                ref b,
+                through: ref c,
+                for: .generatorReturnValue,
+                at: parser.exprSpan(in r.value),
+                by: (c.functions[fn].name, "", "", "", ""),
+                label: "a generator returns no value",
+                help: "hand the value out with `yield`, then end with a bare `return`",
+            )
+        }
+        return recordReturnSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: r.span }), from: in r)
+    }
     let returnType = c.functions[fn].returnType
     if r.value is .none {
         if !isVoid(returnType) && !isError(returnType) {
@@ -633,6 +698,77 @@ string matchedSets(ref Ctx c, for in List<VariantId> matches) {
 
 // ── Binder.cs:1215 BindFail ──────────────────────────────────────────────────
 
+/// `yield e` (spec 030 R3): the value converts to the generator's `T` as a `return` value would. Outside a generator it
+/// is BYN2839 (R2) with a fix-it to `Seq<…>`, and in a lambda BYN2846 (R8).
+BStmt bindYield(ref Binder b, through ref Ctx c, for in parser.YieldStmt y) {
+    let failed = recordNodeSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: y.span }), as: .yieldStmt, at: y.span)
+    let fn = b.fn
+    return failed if fn == -1 || y.value is .none
+    let keyword = TextSpan { start: y.span.start, length: "yield".length }
+    if c.functions[fn].kind == .lambda {
+        report(
+            ref b,
+            through: ref c,
+            for: .yieldPlacement,
+            at: keyword,
+            by: ("a lambda", "", "", "", ""),
+            help: "move the `yield` out of the lambda; a lambda cannot yield for the function around it",
+        )
+        return failed
+    }
+    let g = generatorIndex(in c, for: fn)
+    if g == -1 && c.generatorOf.contains(fn) {
+        // The signature was rejected (R1b); its report stands for the whole body.
+        let _ = bindExpr(ref b, through: ref c, for: in y.value)
+        return failed
+    }
+    if g == -1 {
+        let value = bindExpr(ref b, through: ref c, for: in y.value)
+        let returns = c.functions[fn].returnType
+        var element = exprType(in c, for: value)
+        if !isVoid(returns) && !isError(returns) {
+            element = returns
+        }
+        let shown = isError(element) || isVoid(element) || isNever(element) ? "T" : typeDisplay(ref c, by: element)
+        var fixSpan: TextSpan? = null
+        let file = c.functions[fn].file
+        if file >= 0 && c.functions[fn].declIndex >= 0 && c.functions[fn].kind == .function && c.functions[fn].owner == -1 {
+            switch c.files[file].unit.members[c.functions[fn].declIndex] {
+                case .functionDecl(let d):
+                    if d.value.name == c.functions[fn].nameSpan && d.value.returnType is not .none {
+                        fixSpan = parser.typeSpan(in d.value.returnType)
+                    }
+                default:
+                    {}
+            }
+        }
+        report(
+            ref b,
+            through: ref c,
+            for: .yieldOutsideGenerator,
+            at: keyword,
+            by: (c.functions[fn].name, "", "", "", ""),
+            label: "this makes the function a generator",
+            help: $"declare the return type `Seq<{shown}>`",
+            hasFix: fixSpan is not null && shown != "T",
+            fixSpan: fixSpan,
+            fixReplacement: $"Seq<{shown}>",
+        )
+        return failed
+    }
+    if b.deferDepth > 0 {
+        // `generatorCleanup` already reports the `defer`.
+        return failed
+    }
+    let value = bindConverted(ref b, through: ref c, for: in y.value, to: c.generators[g].element)
+    return recordNodeSyntax(
+        ref c,
+        for: addYield(ref c, from: BYield { span: y.span, value: value }),
+        as: .yieldStmt,
+        at: y.span,
+    )
+}
+
 /// `fail .x`, `fail Set.x` or `fail e`: leaves the function with the error.
 BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
     return recordNodeSyntax(
@@ -678,16 +814,34 @@ BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
     }
     let errorSpan = parser.exprSpan(in f.error)
     if !c.functions[fn].hasFails && !entry {
-        let named = targetSpan is not null ? $".{t15Text(in c, from: b.file, at: member)}"
-            : typeDisplay(ref c, by: exprType(in c, for: bindExprOrType(ref b, through: ref c, for: in f.error)))
-        report(
-            ref b,
-            through: ref c,
-            for: .propagateFromInfallible,
-            at: errorSpan,
-            by: (c.functions[fn].name, named, "", "", ""),
-            help: "declare the error in a `fails` clause, or handle it here",
-        )
+        var named = ""
+        if targetSpan is not null {
+            named = $".{t15Text(in c, from: b.file, at: member)}"
+        } else {
+            let error = bindExprOrType(ref b, through: ref c, for: in f.error)
+            named = typeDisplay(ref c, by: exprType(in c, for: error))
+        }
+        if c.generatorOf.contains(fn) {
+            // Spec 030 R10: a generator has no `fails` clause to add.
+            report(
+                ref b,
+                through: ref c,
+                for: .generatorFails,
+                at: errorSpan,
+                by: (c.functions[fn].name, "", "", "", ""),
+                label: $"this fails with `{named}`",
+                help: "handle the error inside the generator, or yield a value that carries the outcome",
+            )
+        } else {
+            report(
+                ref b,
+                through: ref c,
+                for: .propagateFromInfallible,
+                at: errorSpan,
+                by: (c.functions[fn].name, named, "", "", ""),
+                help: "declare the error in a `fails` clause, or handle it here",
+            )
+        }
         return recordNodeSyntax(
             ref c,
             for: addErrorStmt(ref c, from: BErrorStmt { span: f.span }),
@@ -926,6 +1080,21 @@ BStmt bindBreak(ref Binder b, through ref Ctx c, for in parser.BreakStmt s) {
         if b.switchDepth > 0 {
             b.broken.append(t.id)
         }
+        // The `defer` bodies of the scopes it leaves, those inside the target, run first: what they end does not reach the code
+        // after the target.
+        var live = livePaths(in b, for: -1)
+        var k = live.length - 1
+        while k >= 0 {
+            for end in b.deferEnds {
+                continue if end.scope < t.scope
+                if loopEnds(ref c, by: in end, for: in live[k]) {
+                    live.remove(at: k)
+                    break
+                }
+            }
+            k -= 1
+        }
+        b.breakPaths.append((t.id, move live))
         return recordNodeSyntax(
             ref c,
             for: addBreak(ref c, from: BBreak { span: s.span, target: t.id }),
@@ -969,7 +1138,7 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
             for: .errdeferWithoutFails,
             at: d.span,
             by: ("", "", "", "", ""),
-            help: "remove `failing` to run it on every exit, or add a `fails` clause to the function",
+            help: "remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation, or add a `fails` clause to the function",
         )
     }
     pushScope(ref b)
@@ -994,6 +1163,22 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
         as: .deferStmt,
         at: d.span,
     )
+}
+
+// ── 027 T43 BindCancelDefer ───────────────────────────────────────────────────
+
+/// `defer canceling body` (R6): allowed whether or not the function fails; the body is a `defer` body (no `try`, no
+/// jump out). Bound as a `defer failing` node marked in `cancelErrdefers`, so the flow, ownership and region passes walk the
+/// body as cleanup that runs on an exit other than the normal one; the emitter skips it until cancellation lands.
+BStmt bindCancelDefer(ref Binder b, through ref Ctx c, for parser.DeferStmt d) {
+    pushScope(ref b)
+    b.deferDepth += 1
+    let body = bindBody(ref b, through: ref c, for: in d.body)
+    b.deferDepth -= 1
+    popScope(ref b)
+    let n = addErrdefer(ref c, from: BErrdefer { span: d.span, body: body })
+    c.cancelErrdefers[c.bErrdefers.length - 1] = true
+    return recordNodeSyntax(ref c, for: n, as: .deferStmt, at: d.span)
 }
 
 // ── Binder.cs:1348 BindPanicDefer ────────────────────────────────────────────
@@ -1143,8 +1328,15 @@ bool inPanicHandler(ref Binder b, through ref Ctx c, at TextSpan span, for strin
 
 BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) {
     var allocator: BExpr = -1
+    var ioExprs = List<BExpr>()
     for v in s.values {
         let name = t15Text(in c, from: b.file, at: v.name)
+        // Spec 027 R12b: `io` takes an `Io` value. It is kept as a leading expression statement of the body, so effect
+        // analysis and worker-count checks visit it, and `Ctx.provideIo` marks the body for the emitter (T95).
+        if name == "io" {
+            ioExprs.append(bindConverted(ref b, through: ref c, for: in v.value, to: builtinType(.io)))
+            continue
+        }
         // `alloc` is the handler's name; `allocator` is still accepted for it.
         if !(name is "alloc" or "allocator") {
             if name is "net" or "fs" or "clock" or "random" or "env" or "process" or "console" or "log" {
@@ -1170,13 +1362,13 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
         }
         allocator = bindConverted(ref b, through: ref c, for: in v.value, to: builtinType(.arena))
     }
-    // Every handler was reported: the body still runs, with the handlers it already has.
-    return contextBody(ref b, through: ref c, for: in s) if allocator == -1 && s.values.length > 0
+    // Every handler was reported (or only `io:` was given): the body still runs, with the handlers it already has.
+    return contextBody(ref b, through: ref c, for: in s, by: ioExprs) if allocator == -1 && s.values.length > 0
     if allocator == -1 {
         report(ref b, through: ref c, for: .missingArgument, at: s.span, by: ("allocator", "context", "", "", ""))
         allocator = addErrorExpr(ref c, from: BErrorExpr { span: s.span })
     }
-    let body = contextBody(ref b, through: ref c, for: in s)
+    let body = contextBody(ref b, through: ref c, for: in s, by: ioExprs)
     return recordNodeSyntax(
         ref c,
         for: addContext(ref c, from: BContext { span: s.span, allocator: allocator, body: body }),
@@ -1186,9 +1378,23 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
 }
 
 /// The C# `BindBlock(c.Body)`: the parser always gives `context` a block body (C# `BlockStmt Body`), so the default is unreachable.
-BStmt contextBody(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) {
+BStmt contextBody(ref Binder b, through ref Ctx c, for in parser.ContextStmt s, by List<BExpr> leading) {
     switch s.body {
-        case .blockStmt(let block): return bindBlock(ref b, through: ref c, for: in block.value)
+        case .blockStmt(let block):
+            let body = bindBlock(ref b, through: ref c, for: in block.value)
+            if leading.length > 0 && body != -1 && boundKind(body) == .block {
+                let i = boundIndex(body)
+                var statements = List<BStmt>()
+                for e in leading {
+                    statements.append(addExprStmt(ref c, from: BExprStmt { span: nodeSpan(in c, for: e), expr: e }))
+                }
+                for st in c.bBlocks[i].statements {
+                    statements.append(st)
+                }
+                c.bBlocks[i].statements = move statements
+                c.provideIo[i] = leading.length
+            }
+            return body
         default: return -1
     }
 }
@@ -1210,6 +1416,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
     let brokenMark = b.broken.length
     b.switchDepth += 1
     var sawDefault = false
+    var after = branchStart(in b)
     for section in s.sections {
         b.stateFacts = before.copy()
         pushScope(ref b)
@@ -1243,16 +1450,25 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
             through: ref c,
             for: in section.label.guard,
         )
+        // Sections are mutually exclusive: what one body ends holds in the others only after the `switch` (spec §7.2).
+        let start = branchStart(in b)
+        // A guard that ends a narrowing may run and fail, leaving the `switch` with it ended.
+        branchDone(ref b, from: in start, to: ref after, exits: false)
         var body = List<BStmt>()
         for st in section.statements {
             body.append(bindStatement(ref b, through: ref c, for: in st))
         }
-        if body.length == 0 || !exits(in c, for: body[body.length - 1]) {
+        let sectionExits = body.length > 0 && exits(in c, for: body[body.length - 1])
+        if !sectionExits {
             ends.append(branchFacts(ref b, by: learned, at: -1))
         }
+        // A `break` to the `switch` or out of a loop reaches code after it with what the section ended.
+        let leaves = body.length > 0 && leavesFunction(c, for: body[body.length - 1])
+        branchDone(ref b, from: in start, to: ref after, exits: leaves)
         popScope(ref b)
         sections.append(BSwitchSection { span: section.span, pattern: pattern, guard: guard, body: move body })
     }
+    branchesJoined(ref b, from: in after)
     b.targets.remove(at: b.targets.length - 1)
     b.switchDepth -= 1
     b.stateFacts = before.copy()
