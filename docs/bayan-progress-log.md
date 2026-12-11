@@ -55,6 +55,25 @@ One entry per working session, added at the end of the session. Entries are kept
   pending), each new case break-checked; `scripts/test.sh --only bayan`: the 17 `src/driver` failures fail the same on the
   branch base (permission tests under root, zig, Windows paths) and one `src/emitter` failure is a race between two blocks
   sharing `tmp/t29emi-main` (passes with `--jobs 1` and on rerun); `scripts/ci/bootstrap-check.sh` OK.
+- **2026-12-11 — Float engine F2 in the runtime, not routed (`feat/float-f2`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-2000-ccc-float-f2.md`. The engine (`byn_fp_w_short`, `byn_fp_w_digits`, `byn_fp_parse`)
+  is a port of Go's `internal/strconv` at `24e8bc0b481e` (uscale, shortFloat, fixedWidthFloat, parseFloat64/32,
+  decimal.go) into `runtime/bayan-rt.c`, since Bayān has no wide multiply, clz or `bitcast` yet. Table: Go's [−348, 347]
+  (callers reach [−345, 341]), from `tools/float/gen-pow10.sh` (bc; byte-identical to Go's `pow10tab.go`), checked by
+  `tools/float/verify-pow10.sh` (entries; the proof-condition search is not built). Checks: `tests/float/engine.sh`
+  (`engine.c`: uscale vs the exact product at every entry, ranges, the 24-byte bound, logs vs bc, 4606 fpfmt vectors,
+  `digits:` vs bc for n up to 1075, fast-vs-exact 3.7M, every f32: 0 diffs) and `ENGINE=preview sh tests/float/run.sh`
+  (the F1 oracles on the engine: shortest 0 where the old engine has 396, everything else 0). Break-checks found one
+  gap (the decimal buffer's truncation flag), closed with 14 corpus lines past 800 digits. `docs/float.md` F1-1's
+  expected text was wrong (`…062e-8` reads as the next double down; `…063e-8`). F3 not started: the L22 branches change
+  the swap's files (`func.byn`, `express.byn`) and the swap applies undecided draft revision 0030.
+  Tests: `tests/float/engine.sh` (+ `--f32-all`) and `ENGINE=preview tests/float/run.sh` as above; `run.test.sh`
+  11/11; `runtime/tests/run.sh` 68 ok, 17 skipped; `scripts/ci/bootstrap-check.sh` OK after `bayan.c` was regenerated
+  (the brief's `scripts/selfhost/bootstrap-check.sh` does not exist); `scripts/test.sh --only bayan`: 18 driver blocks
+  failed, of which `c inventory` was this branch's (rows added in `011-c-inventory.md`, 14/14 after, break-checked),
+  15 fail on plain `dev` too (the nine `driver t29` blocks, T5 input tree, T9 seeds, Windows-host T9 PATH,
+  new/out/emit (no zig), diag/manifest/diag-json, L025) and L023 and the interrupt watcher passed when rerun alone
+  (timeouts under load). Not run: Zig oracle, literals on the engine, locale, F4, Windows, the full `scripts/test.sh`.
 - **2026-12-11 — Site books and reference brought up to 0.5.x (`docs/site-books-05`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-1130-ccc-site-books-05.md`. Pages now teach what `CHANGELOG.md` `[Unreleased]`, `[0.5.1]`
   and `[0.5.0]` added, each claim checked in the spec or by running the compiler built by `scripts/bootstrap-build.sh`:
