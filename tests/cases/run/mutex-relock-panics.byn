@@ -1,0 +1,9 @@
+// Spec 027 R18, plan P12 (T247): a `lock()` by the worker that already holds the `Mutex` would wait forever; it
+// panics instead, naming the mutex's declaration and the line of the first lock (D7: never a silent hang).
+void main() {
+    let m: Mutex<i64> = Mutex(1)
+    let first = m.lock()
+    print($"first {first.value}")
+    let second = m.lock()
+    print("not reached")
+}
