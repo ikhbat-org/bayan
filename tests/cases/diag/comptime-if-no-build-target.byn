@@ -1,0 +1,8 @@
+// target: riscv-none
+// Spec 031 R12 (BYN2906): a program with a `comptime if` needs a build target. The driver refuses an unknown
+// `--target`; this case stands for a compiler whose own machine is no Bayān target.
+void main() uses console {
+    comptime if Target.os is .linux {
+        print("linux")
+    }
+}

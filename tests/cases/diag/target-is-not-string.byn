@@ -1,0 +1,27 @@
+// Spec 031 R21 (BYN2901): `Target.os` and `Target.arch` are `Os` and `Arch`, not strings; each string use has its fix.
+void takes(string name) {}
+
+void main() uses console {
+    let name = "linux"
+    let optional: string? = null
+    if Target.os == "macos" {
+        print("a")
+    }
+    if Target.arch != "arm64" {
+        print("b")
+    }
+    if "windows" == Target.os {
+        print("c")
+    }
+    if Target.os == "osx" {
+        print("d")
+    }
+    if Target.os == name {
+        print("e")
+    }
+    takes(Target.os)
+    let text = optional ?? Target.arch
+    let typed: string = Target.os
+    let picked = name == "" ? Target.os : name
+    print($"{Target.os} {text} {typed} {picked}")
+}

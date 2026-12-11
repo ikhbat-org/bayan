@@ -1,0 +1,29 @@
+// Spec 031 R3 (BYN2900): a condition reads only `Target.os is …` and `Target.arch is …`; `==` and `!=` get a fix.
+const linux: bool = true
+
+bool isLinux() => true
+
+void main() uses console {
+    let local = true
+    comptime if local {
+        print("a")
+    }
+    comptime if linux {
+        print("b")
+    }
+    comptime if isLinux() {
+        print("c")
+    }
+    comptime if true {
+        print("d")
+    }
+    comptime if Target.os == .linux {
+        print("e")
+    }
+    comptime if Target.arch != .arm64 {
+        print("f")
+    }
+    comptime if Target.os is .linux && local {
+        print("g")
+    }
+}

@@ -1,0 +1,33 @@
+// Spec 031 R2, R6, R9, R11: item-level branches declare one function per target, and an `extern c` block of a branch
+// this target does not take leaves no prototype, so a C function no host has is never linked.
+comptime if Target.os is .wasi {
+    extern c {
+        c_int t031NoHostHasThis()
+    }
+
+    string where() {
+        unsafe because "the branch is never built on a host" {
+            let _ = t031NoHostHasThis()
+        }
+        return "wasi"
+    }
+} else if Target.os is .linux {
+    string where() => "linux"
+} else if Target.os is .macos {
+    string where() => "macos"
+} else {
+    string where() => "windows"
+}
+
+comptime if Target.arch is .wasm32 {
+    const wordBits: i64 = 32
+}
+
+void main() uses console {
+    print($"where matches the target: {where() == $"{Target.os}"}")
+    comptime if Target.arch is .wasm32 {
+        print($"bits: {wordBits}")
+    } else {
+        print("bits: 64")
+    }
+}

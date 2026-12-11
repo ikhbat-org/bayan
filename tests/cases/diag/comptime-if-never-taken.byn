@@ -1,0 +1,18 @@
+// Spec 031 R4 (BYN2904): a branch whose target set is empty is a warning, and it is still checked.
+comptime if Target.os is .wasi and Target.arch is .x64 {
+    void a() {}
+}
+
+void main() uses console {
+    comptime if Target.os is .linux {
+        comptime if Target.os is .windows {
+            print("never")
+        }
+    } else if Target.os is .linux {
+        print("never either")
+    } else if Target.os is .linux or .macos or .windows or .wasi {
+        print("the rest")
+    } else {
+        print("nothing is left")
+    }
+}

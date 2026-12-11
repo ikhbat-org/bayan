@@ -1,0 +1,24 @@
+// Spec 031 R6 (BYN2903): one name in disjoint branches must have one signature; overlapping branches are BYN2006.
+comptime if Target.os is .macos {
+    void openWindow(string title) uses console {
+        print(title)
+    }
+
+    void close() {}
+} else {
+    i32 openWindow(string title) => 1
+
+    void close(i32 code) {}
+}
+
+comptime if Target.os is .linux or .macos {
+    void tick() {}
+}
+
+comptime if Target.os is .linux {
+    void tick() {}
+}
+
+void main() uses console {
+    let _ = 0
+}
