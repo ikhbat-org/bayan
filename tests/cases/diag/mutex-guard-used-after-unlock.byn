@@ -1,0 +1,12 @@
+// Spec 027 P12 (T242, T285): `g.unlock()` is declared `unlock(move this)`, so it consumes the guard: a view of the
+// guarded value taken before it is used after the lock is released (BYN3006), and the guard itself is moved (BYN2781).
+void main() uses alloc, console {
+    let m: Mutex<List<i64>> = Mutex([1, 2, 3])
+    let g = m.lock()
+    let view = g.value.span
+    g.unlock()
+    print($"{view[0]}")
+    let h = m.lock()
+    h.unlock()
+    print($"{h.value.length}")
+}
