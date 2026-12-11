@@ -48,6 +48,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             continue if c.functions[fn].body == -1
                 || c.functions[fn].kind == .testKeyword
                 || semantics.functionIsGeneric(ref c, by: fn)
+                || !semantics.functionInBuild(in c, for: fn)
             if semantics.isGenerator(in c, for: fn) {
                 lowerGenerator(ref c, through: ref l, for: fn, to: ref functions)
                 continue

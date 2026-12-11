@@ -757,6 +757,14 @@ public struct Ctx {
     // ── T23 state
     /// C# `((CatchExpr)c.Syntax).Variant.Span` (FlowAnalysis.cs:314), by the `catchExpr` handle; the catch binder fills it (Q632).
     public Map<BExpr, TextSpan>          catchVariantSpans = []
+    /// Spec 031 R21: the `Target.os`/`Target.arch` that `--target` bound to a case of `Os`/`Arch`.
+    public Map<BExpr, bool>              targetMembers     = []
+    /// Spec 031 R6: a function declared again in a disjoint `comptime if` branch, by the one its name resolves to.
+    public Map<FuncId, FuncId>           namesakeOf        = []
+    /// Spec 031 R6: the targets on which a name is declared: the union of its namesakes' sets, by the first.
+    public Map<FuncId, i64>              namesakeTargets   = []
+    /// Spec 031 R12: whether any file of the compilation has a `comptime if`.
+    public bool                          hasComptime       = false
     /// The narrowings the left operand of an `&&` or `||` proved that its right operand ended (spec §7.2), by the binary.
     public Map<BExpr, List<NonNullPath>> rightEnds         = []
     // ── T24 state

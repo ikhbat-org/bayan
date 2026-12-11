@@ -234,7 +234,9 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             return constant(ref cc, from: ref c, for: value, as: c.bLiterals[i].type)
         case .hostTarget:
             // coverage-blocked: Q978 T18 emitExpr
-            return c.bHostTargets[i].isOs ? "BYN_HOST_OS" : "BYN_HOST_ARCH"
+            // Spec 031 R22: the macro is the case's ordinal, cast to the enum's C type.
+            let hostMacro = c.bHostTargets[i].isOs ? "BYN_HOST_OS" : "BYN_HOST_ARCH"
+            return $"(({cType(ref cc, from: ref c, for: c.bHostTargets[i].type)}){hostMacro})"
         case .symbolLiteral:
             return symbolLiteral(ref cc, for: c.bSymbolLiterals[i].text)
         case .defaultValue:

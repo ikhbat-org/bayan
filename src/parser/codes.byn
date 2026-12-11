@@ -76,6 +76,7 @@ public enum ParseCode {
     spawnBlockOperand // target: 19xx input form
     bareYield // spec 030 R3
     enumBodyItem // Q1370
+    comptimeIfPlacement // spec 031 D7
     ifLetOneValue
     unlessLet
     duplicateDeclaration
@@ -158,6 +159,7 @@ string codeText(ParseCode code) => code switch {
     .spawnBlockOperand          => "BYN1089",
     .bareYield                  => "BYN1090",
     .enumBodyItem               => "BYN1091",
+    .comptimeIfPlacement        => "BYN1092",
     .ifLetOneValue              => "BYN1086",
     .unlessLet                  => "BYN1087",
     .duplicateDeclaration       => "BYN2006",
@@ -241,6 +243,7 @@ string messageFormat(ParseCode code) => code switch {
     .spawnBlockOperand => "`spawn` takes a call, not a block",
     .bareYield => "`yield` needs a value",
     .enumBodyItem => "an enum body cannot hold {0}",
+    .comptimeIfPlacement => "`{0}` is not allowed {1}",
     .ifLetOneValue => "`if let` binds one value; `{0}` cannot join it",
     .unlessLet => "`unless let` is not Bayān; bind with `if let` or `?? return`",
     .duplicateDeclaration => "`{0}` is declared twice",

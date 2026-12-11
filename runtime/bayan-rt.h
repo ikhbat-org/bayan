@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 12
+#define BYN_RUNTIME_VERSION 13
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -34,26 +34,30 @@ typedef struct byn_str {
 
 #define BYN_STR(lit, n) ((byn_str){(const uint8_t*)(lit), (n)})
 
-/* `Target.os` / `Target.arch` of a build with no `--target`: the C compiler's own target, resolved by the preprocessor. */
+/* `Target.os` / `Target.arch` of a build with no `--target`: the C compiler's own target, resolved by the preprocessor,
+ * as the ordinal of its case of `Os` (linux, macos, windows, wasi) and `Arch` (x64, arm64, wasm32). A C compiler with
+ * no Bayan target gets an undeclared name, so a program that reads them fails to compile there (spec 031 R22, Q1371). */
+typedef int32_t byn_builtin_Os;
+typedef int32_t byn_builtin_Arch;
 #if defined(_WIN32)
-#define BYN_HOST_OS BYN_STR("windows", 7)
+#define BYN_HOST_OS 2
 #elif defined(__APPLE__)
-#define BYN_HOST_OS BYN_STR("macos", 5)
+#define BYN_HOST_OS 1
 #elif defined(__linux__)
-#define BYN_HOST_OS BYN_STR("linux", 5)
+#define BYN_HOST_OS 0
 #elif defined(__wasm32__)
-#define BYN_HOST_OS BYN_STR("wasi", 4)
+#define BYN_HOST_OS 3
 #else
-#define BYN_HOST_OS BYN_STR("", 0)
+#define BYN_HOST_OS byn_no_bayan_os_for_this_c_compiler
 #endif
 #if defined(__aarch64__) || defined(_M_ARM64)
-#define BYN_HOST_ARCH BYN_STR("arm64", 5)
+#define BYN_HOST_ARCH 1
 #elif defined(__x86_64__) || defined(_M_X64)
-#define BYN_HOST_ARCH BYN_STR("x64", 3)
+#define BYN_HOST_ARCH 0
 #elif defined(__wasm32__)
-#define BYN_HOST_ARCH BYN_STR("wasm32", 6)
+#define BYN_HOST_ARCH 2
 #else
-#define BYN_HOST_ARCH BYN_STR("", 0)
+#define BYN_HOST_ARCH byn_no_bayan_arch_for_this_c_compiler
 #endif
 
 /* ── Panics ──────────────────────────────────────────────────────────────── */

@@ -149,9 +149,10 @@ public string t6Run(ref CCtx cc, from ref Ctx c, through in ltree.LTree t, for i
 }
 
 /// Whether the program declares an `extern c` function or constant, which need `BYN_CSYM`.
-bool t6HasExterns(in Ctx c) {
+bool t6HasExterns(in Ctx c) uses alloc {
     for f in c.functions {
         return true if semantics.isExternModifier(f.modifiers) && f.kind == .function && f.owner == -1
+            && semantics.targetTaken(in c, for: semantics.declTargets(in c, from: f.file, at: f.declIndex))
     }
     for k in c.consts {
         return true if k.isExtern
@@ -167,6 +168,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
         continue if !semantics.isExternModifier(c.functions[fn].modifiers)
             || c.functions[fn].kind != .function
             || c.functions[fn].owner != -1
+            || !semantics.functionInBuild(in c, for: fn)
         let key = semantics.declKey(c.functions[fn].file, at: c.functions[fn].declIndex)
         let symbol = c.externCNames.contains(key) ? c.externCNames[key] : c.functions[fn].name
         // BYN2884 refuses any other `@cName`; the symbol sits inside a C string literal, so check again here.

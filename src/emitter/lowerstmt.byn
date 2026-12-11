@@ -337,6 +337,15 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let thenStmt = c.bIfs[i].then
     let elseStmt = c.bIfs[i].elseBranch
     let isNeverIf = c.bIfs[i].isNever
+    // Spec 031 R11: a `comptime if` arm is its taken branch alone, with no condition.
+    if c.bIfs[i].targets >= 0 {
+        if semantics.targetTaken(in c, for: c.bIfs[i].targets) {
+            lowerStatement(ref c, through: ref l, for: thenStmt)
+        } else if elseStmt != -1 && (c.bIfs[i].elseTargets < 0 || semantics.targetTaken(in c, for: c.bIfs[i].elseTargets)) {
+            lowerStatement(ref c, through: ref l, for: elseStmt)
+        }
+        return
+    }
     let condition = lowerExpr(ref c, through: ref l, for: c.bIfs[i].condition)
     return if isNeverExpr(condition)
     captureBegin(ref l)

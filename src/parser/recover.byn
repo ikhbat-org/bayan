@@ -22,6 +22,22 @@ void expectEnd(ref Parser p) {
     return if p.atEnd() || p.kind() == .closeBrace || p.current().hasNewlineBefore
     // The token after the statement was already reported (e.g. as a bad expression); one error is enough.
     return if p.lastErrorAt == p.current().start
+    // Spec 031 R1 (D7): `stmt comptime if C` is not a form.
+    if p.kind() == .comptimeKeyword {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "comptime if",
+            arg1: "as a postfix condition",
+            help: "put the statement in a `comptime if … { … }` block",
+        )
+        let _ = p.advance()
+        if p.kind() is .ifKeyword or .unlessKeyword {
+            let _ = p.advance()
+        }
+        let _ = parseExpression(ref p)
+        return
+    }
     let _ = p.reportFix(
         .missingLineBreak,
         at: TextSpan { start: p.prevEnd, length: 0 },

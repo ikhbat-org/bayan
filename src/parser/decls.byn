@@ -11,6 +11,7 @@
 
 public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
     var members = List<Decl>()
+    var targets: Map<i64, i64> = []
     while !p.atEnd() {
         let start = p.pos
         let errors = p.syntaxErrors
@@ -23,6 +24,14 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
                 help: "remove this `}`; it has no matching `{`",
             )
             let _ = p.advance()
+            continue
+        }
+        if p.kind() == .comptimeKeyword {
+            parseComptimeItems(ref p, to: ref members, through: ref targets)
+            recoverIfNeeded(ref p, from: errors)
+            if p.pos == start {
+                let _ = p.advance()
+            }
             continue
         }
         let decl = parseDeclaration(ref p, topLevel: true, for: null)
@@ -48,6 +57,9 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
         members: move members,
         ioMode: mode,
         ioDirectives: move io,
+        memberTargets: move targets,
+        comptimeNotes: p.comptimeNotes.take(),
+        hasComptime: p.hasComptime,
     }
 }
 
@@ -184,6 +196,18 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     var attributes = parseAttributes(ref p)
     if doc is null {
         doc = docOf(ref p, for: p.current())
+    }
+    // Spec 031 R2 (D7): an item-level `comptime if` is at file level only.
+    if p.kind() == .comptimeKeyword && !topLevel {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "comptime if",
+            arg1: "inside a type or `extern c` body",
+            help: "put the whole declaration in a file-level `comptime if` branch for each target",
+        )
+        skipComptimeChain(ref p)
+        return .none
     }
     // `unsafe because "…" { … }` / `unsafe { … }` is a statement, not a modifier.
     let unsafeBlock = p.kind() == .unsafeKeyword && (p.peek(1) == .becauseKeyword || p.peek(1) == .openBrace)
@@ -1597,6 +1621,18 @@ List<Param> parseParamsWith(
         // The C# `do … while (Accept(Comma))`; each C# `continue` ends its branch.
         while true {
             let start = p.current().start
+            // Spec 031 R2 (D7): not in a parameter list.
+            if p.kind() == .comptimeKeyword {
+                let _ = p.report(
+                    .comptimeIfPlacement,
+                    at: spanOf(p.current()),
+                    arg0: "comptime if",
+                    arg1: "in a parameter list",
+                    help: "declare the function in a file-level `comptime if` branch for each target",
+                )
+                skipToCloseParen(ref p)
+                break
+            }
             let first = list.length == 0 && refThis is null && moveThis is null && receiverStates.length == 0
             if allowRefThis && p.kind() == .refKeyword && p.kindAt(p.pos + 1) == .thisKeyword {
                 let _ = p.advance()

@@ -95,7 +95,7 @@ public (string os, string arch) hostTargetSplit(string target) uses alloc {
 /// Spec 028 R16: BYN4003 at the first `Uptime.now()` when the build target's OS (the host's for a null target) has no
 /// monotonic clock that counts suspend time. An allowlist: `wasm32` (`wasi`) and any free-form OS fail.
 void checkUptimeTarget(ref Ctx c) uses alloc {
-    var os = Target.os
+    var os = $"{Target.os}"
     if (c.target is { } buildTarget) {
         os = hostTargetSplit(buildTarget).os
     }
@@ -555,6 +555,11 @@ ModId loadModule(
                 related: List<Related>(),
             })
             hasError = true
+        }
+        // Spec 031: what the parser found about the file's `comptime if` chains (D1, D5, D6, D9).
+        reportComptimeNotes(ref c, from: fileId, for: in unit.comptimeNotes)
+        if unit.hasComptime {
+            c.hasComptime = true
         }
         // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics; a doctest companion has no lints.
         for d in parser.lintLineJoins(ref p) {
@@ -1736,7 +1741,7 @@ void t11CheckAttributeList(
             if linkOs != "" {
                 link = $"{linkOs}\n{link}"
             }
-            if !listContainsString(in c.cLinks, by: link) {
+            if !listContainsString(in c.cLinks, by: link) && targetTaken(in c, for: declTargets(in c, from: file, at: declIndex)) {
                 c.cLinks.append(link)
             }
         } else if name == "blocking" && !isExternFunction {

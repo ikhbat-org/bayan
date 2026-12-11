@@ -1,0 +1,235 @@
+// Spec 031: the build target as a typed value (`Os`, `Arch`, R19–R23) and `comptime if` on it (R1–R18).
+
+import parser
+
+/// The spec 031 codes (BYN2900–BYN2907): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
+bool isComptimeCode(SemaCode code) => code is .comptimeConditionNotTarget or .targetIsNotString or .notAvailableOnTarget
+    or .targetVariantMismatch or .branchNeverTaken or .linkNeverApplies or .noBuildTarget or .redundantLinkOs
+
+/// Spec 031 R21: whether `e` is `Target.os` or `Target.arch` (a host macro, or the case `--target` bound).
+bool isTargetValue(in Ctx c, for BExpr e) => e != -1 && (boundKind(e) == .hostTarget || c.targetMembers.contains(e))
+
+/// `Os` or `Arch`, the type name of a target value.
+string t031TypeName(ref Ctx c, for BExpr e) => typeDisplay(ref c, by: exprType(in c, for: e))
+
+/// Spec 031 R21: the case name of `Os`/`Arch` that the string literal `text` names, or "".
+string t031CaseNamed(ref Ctx c, for BExpr e, by string text) {
+    let t = exprType(in c, for: e)
+    return "" if kindOf(t) != .enumType
+    return text if findEnumMember(ref c, by: typeIndex(t), for: text) != -1
+    return ""
+}
+
+/// The case names of the enum type of `e`, in order.
+List<string> t031CaseNames(ref Ctx c, for BExpr e) uses alloc {
+    var names = List<string>()
+    let t = exprType(in c, for: e)
+    return names if kindOf(t) != .enumType
+    for m in c.enums[typeIndex(t)].members {
+        names.append(c.enumMembers[m].name)
+    }
+    return names
+}
+
+/// A target value as its case name, the `$"{Target.os}"` text (R21).
+BExpr t031AsText(ref Ctx c, for BExpr value, at TextSpan span) uses alloc => t17SameSyntax(
+    ref c,
+    for: addBuiltinCall(ref c, from: BBuiltinCall { span: span, member: .enumName, receiver: value, type: prim(.string) }),
+    from: value,
+)
+
+/// Spec 031 R21 (D2): a target value used where a `string` is expected. Reported (a warning in landing step 1, R23)
+/// with the fix `$"{Target.os}"`; the value is then its case name, as the string was.
+BExpr t031ConvertToString(ref Binder b, through ref Ctx c, for BExpr value, at TextSpan span) uses alloc {
+    let text = t15Text(in c, from: b.file, at: span)
+    report(
+        ref b,
+        through: ref c,
+        for: .targetIsNotString,
+        at: span,
+        by: (text, t031TypeName(ref c, for: value), "", "", ""),
+        help: $"write `$\"{{{text}}}\"` for its name as text",
+        hasFix: true,
+        fixSpan: span,
+        fixReplacement: $"$\"{{{text}}}\"",
+    )
+    return t031AsText(ref c, for: value, at: span)
+}
+
+/// Spec 031 R21 (D2): `Target.os == "macos"` and the other comparisons of a target value with a `string`. `target` is
+/// the target operand, `other` the string one; returns the target operand as text, so the comparison builds as before.
+BExpr t031CompareWithString(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.BinaryExpr e,
+    from BExpr target,
+    by BExpr other,
+    at TextSpan targetSpan
+) uses alloc {
+    let targetText = t15Text(in c, from: b.file, at: targetSpan)
+    let typeName = t031TypeName(ref c, for: target)
+    var literal: string? = null
+    if boundKind(other) == .literal && hasSyntax(in c, for: other, by: syntaxLiteral) {
+        if (exprConstant(in c, for: other) is { } k) && k.kind == .text {
+            literal = k.text
+        }
+    }
+    if (literal is { } name) {
+        let named = t031CaseNamed(ref c, for: target, by: name)
+        if named != "" {
+            let fix = $"{targetText} {e.op == .eq ? "is" : "is not"} .{named}"
+            report(
+                ref b,
+                through: ref c,
+                for: .targetIsNotString,
+                at: e.span,
+                by: (targetText, typeName, "", "", ""),
+                help: $"compare with the case: `{fix}`",
+                hasFix: true,
+                fixSpan: e.span,
+                fixReplacement: fix,
+            )
+        } else {
+            let near = suggest(name, by: in t031CaseNames(ref c, for: target))
+            let help = near is { } n ? $"no case of `{typeName}` is `{name}`; did you mean `.{n}`?" : $"no case of `{typeName}` is `{name}`"
+            report(
+                ref b,
+                through: ref c,
+                for: .targetIsNotString,
+                at: e.span,
+                by: (targetText, typeName, "", "", ""),
+                help: help,
+            )
+        }
+        return t031AsText(ref c, for: target, at: targetSpan)
+    }
+    return t031ConvertToString(ref b, through: ref c, for: target, at: targetSpan)
+}
+
+/// Spec 031 R2, R4: the target set of member `declIndex` of `file`; every target outside an item-level branch.
+public i64 declTargets(in Ctx c, from FileId file, at i64 declIndex) {
+    return 127 if file < 0 || declIndex < 0
+    return c.files[file].unit.memberTargets.tryGet(at: declIndex) ?? 127
+}
+
+/// The target set of function `f`'s declaration (a method takes its type's).
+public i64 functionTargets(in Ctx c, for FuncId f) => declTargets(in c, from: c.functions[f].file, at: c.functions[f].declIndex)
+
+/// Spec 031 R12: the target this compilation builds for: `--target`, else the compiler's own (null when that is no
+/// Bayān target, Q973).
+public string? buildTargetName(in Ctx c) uses alloc {
+    if (c.target is { } t) {
+        return t if parser.comptimeTargetSet(t) != 0
+    }
+    let os = $"{Target.os}"
+    let arch = $"{Target.arch}"
+    let name = os == "wasi" ? "wasm32" : $"{os}-{arch}"
+    return parser.comptimeTargetSet(name) != 0 ? name : null
+}
+
+/// Spec 031 R11: whether code of a branch whose set is `set` is in this build.
+public bool targetTaken(in Ctx c, for i64 set) uses alloc {
+    return true if set == 127
+    if (buildTargetName(in c) is { } t) {
+        return (set & parser.comptimeTargetSet(t)) != 0
+    }
+    return false
+}
+
+/// Spec 031 R11: whether function `f` is in this build.
+public bool functionInBuild(in Ctx c, for FuncId f) uses alloc => targetTaken(in c, for: functionTargets(in c, for: f))
+
+/// Spec 031: the parser's findings about a file's `comptime if` chains, as their semantic codes.
+void reportComptimeNotes(ref Ctx c, from FileId file, for in List<parser.ComptimeNote> notes) uses alloc {
+    for n in notes {
+        let code = n.kind switch {
+            .conditionNotTarget => SemaCode.comptimeConditionNotTarget,
+            .neverTaken => SemaCode.branchNeverTaken,
+            .linkNeverApplies => SemaCode.linkNeverApplies,
+            .redundantLinkOs => SemaCode.redundantLinkOs,
+        }
+        report(
+            ref c,
+            for: code,
+            from: file,
+            at: n.span,
+            by: (n.arg0, n.arg1, "", "", ""),
+            label: n.label,
+            help: n.help,
+            hasFix: n.hasFix,
+            fixSpan: n.fixSpan,
+            fixReplacement: n.fixReplacement,
+        )
+    }
+}
+
+/// The targets on which the function a name resolves to is declared: its own set, joined with its namesakes' (R6).
+public i64 nameTargets(in Ctx c, for FuncId f) => c.namesakeTargets.tryGet(at: f) ?? functionTargets(in c, for: f)
+
+/// Spec 031 R6: whether `overloads[i]` is a namesake of an earlier overload, declared in a branch disjoint from every
+/// earlier one; then it is recorded under the first, and D4 checks that the two agree (`earlier` is the first overload
+/// whose signature overlaps it, or -1).
+bool t031Namesake(ref Ctx c, for FuncId f, by in List<FuncId> overloads, until i64 i, as FuncId earlier) uses alloc {
+    let set = functionTargets(in c, for: f)
+    return false if set == 127
+    for j in 0..i {
+        return false if (nameTargets(in c, for: overloads[j]) & set) != 0
+    }
+    let first = overloads[0]
+    if earlier < 0 || !t031SameSignature(ref c, for: first, as: f) {
+        report(
+            ref c,
+            for: .targetVariantMismatch,
+            from: c.functions[f].file,
+            at: c.functions[f].nameSpan,
+            by: (c.functions[f].name, parser.comptimeSetText(set), parser.comptimeSetText(nameTargets(in c, for: first)), "", ""),
+            label: "declared differently here",
+            help: $"give every target's `{c.functions[f].name}` the same parameters, labels, return type, `uses` and `fails`, so a caller type-checks the same way on each",
+        )
+        return false if earlier < 0
+    }
+    c.namesakeTargets[first] = nameTargets(in c, for: first) | set
+    c.namesakeOf[f] = first
+    return true
+}
+
+/// D4: whether namesakes `a` and `b` agree in kind and full signature (R6, OQ3).
+bool t031SameSignature(ref Ctx c, for FuncId a, as FuncId b) uses alloc {
+    return false if c.functions[a].kind != c.functions[b].kind
+    return false if c.functions[a].returnType != c.functions[b].returnType
+    return false if c.functions[a].parameters.length != c.functions[b].parameters.length
+    return false if c.functions[a].hasFails != c.functions[b].hasFails || c.functions[a].isMutating != c.functions[b].isMutating
+    return false if c.functions[a].typeParams.length != c.functions[b].typeParams.length
+    return false if c.functions[a].errorSets.length != c.functions[b].errorSets.length
+    for k in 0..c.functions[a].errorSets.length {
+        return false if c.functions[a].errorSets[k] != c.functions[b].errorSets[k]
+    }
+    for k in 0..c.functions[a].parameters.length {
+        let pa = c.functions[a].parameters[k]
+        let pb = c.functions[b].parameters[k]
+        return false if c.locals[pa].type != c.locals[pb].type || c.locals[pa].name != c.locals[pb].name
+    }
+    let la = t12Params(in c, for: a)
+    let lb = t12Params(in c, for: b)
+    for k in 0..la.length {
+        return false if la[k].label != lb[k].label
+    }
+    return t031Uses(ref c, for: a) == t031Uses(ref c, for: b)
+}
+
+/// The `uses` clause of function `f` as written, effects sorted, for D4.
+string t031Uses(ref Ctx c, for FuncId f) uses alloc {
+    var names = List<string>()
+    switch c.files[c.functions[f].file].unit.members[c.functions[f].declIndex] {
+        case .functionDecl(let d):
+            if (d.value.usesKeyword is { } u) {
+                for e in u.effects {
+                    names.append(getText(c.files[c.functions[f].file].text.span, at: e))
+                }
+            }
+        default:
+            return ""
+    }
+    t11SortOrdinal(ref names)
+    return names.joined(by: ",")
+}

@@ -74,6 +74,10 @@ public struct Parser {
     public List<TypedLint>   typedLints               = []
     public List<LogicalSite> logical                  = []
     public List<BindExit>    bindExits                = []
+    /// Spec 031 R4: the target set of the `comptime if` branch being parsed (every target outside one).
+    public i64               comptimeSet              = 127
+    public List<ComptimeNote> comptimeNotes           = []
+    public bool              hasComptime              = false
 
     public static Parser create(move LexResult lexed) uses alloc {
         let count = lexed.tokens.length

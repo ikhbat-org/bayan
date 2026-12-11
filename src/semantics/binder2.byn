@@ -389,6 +389,8 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                 then: thenBranch,
                 elseBranch: elseBranch,
                 isNever: i.value.likelihood == .neverKeyword,
+                targets: i.value.targets,
+                elseTargets: i.value.elseTargets,
             }), as: .ifStmt, at: i.value.span)
             joinIf(ref b, through: ref c, for: node, by: branches, from: before, at: scope)
             joinPaths(ref b, through: ref c, for: node, by: in paths)
