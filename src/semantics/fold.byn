@@ -31,8 +31,9 @@ Constant? foldUnary(ref Ctx c, for parser.UnaryOp op, by in Constant operand, as
             return t6Flag(flag: !operand.flag) if operand.kind == .flag
             return null
         case .complement:
+            // A C integer's width is the target's, so `~` on one is left to the C compiler, not folded here.
             return t6Integer(t6Wrap(bigNot(operand.integer), as: type)) if operand.kind == .integer
-                && kindOf(type) == .primitive
+                && kindOf(type) == .primitive && !isCType(type)
             return null
         default:
             return null

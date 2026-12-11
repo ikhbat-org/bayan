@@ -1,0 +1,5 @@
+running 1 test in 1 module
+  ◆ APrintsInsideAStringIsNotAnExpectation: doc note #1
+      a // prints: b
+
+◆ 1 passed · 0.00s

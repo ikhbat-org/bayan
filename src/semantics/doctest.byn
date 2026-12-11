@@ -1,0 +1,338 @@
+// Doctests (spec §20, §2.2): the fenced code blocks in `///` doc comments that `bayan test` compiles and runs. For a file with
+// such fences, `doctestSource` writes a companion source of the same path that holds one `test` block per fence, on the fence's own
+// lines, so every diagnostic and the test's `file:line` point at the doc comment; the loader (`loadModule`) parses it into the file's
+// module, and `t2Create` gives it the file's imports. Every other line of the companion is empty.
+//
+//   - A fence runs when its info string is empty or `bayan`; any other tag (` ```text `) is skipped, and so is a fence the doc
+//     comment never closes (conservative, docs/bayan-questions.md).
+//   - The test is titled `doc <declaration> #<n>`: the declaration the doc comment sits on (`Type.member` inside a type), and the
+//     fence's place among that comment's fences, counted from 1, skipped ones included.
+//   - A `// prints: …` line becomes a marker `print`: `\u{1}bayan-doctest <line>\u{2}<expected>\u{1}`. The test runner
+//     (driver/test.byn `doctestOutcome`) compares the expected text with what the doctest printed since the previous marker (or
+//     its start), and removes the markers from the output. Consecutive `// prints:` lines are one expected text of several lines.
+//     A `// prints:` after code on the same line cannot be checked there; its doctest prints `\u{1}bayan-doctest <line>\u{3}\u{1}`
+//     first, which the runner reports as a failure.
+
+import parser
+
+/// The marker a doctest's `// prints:` line prints; the runner looks for it.
+public string doctestMarker() => "\u{1}bayan-doctest "
+
+/// A declaration a doc comment can sit on: where its name starts, and its name.
+struct DocDecl {
+    i64    at
+    string name
+}
+
+/// The name of `span` in `f`, after `outer` and a dot when `outer` is not empty.
+string docDeclName(Ctx c, from FileId f, at TextSpan span, for string outer) uses alloc {
+    let name = t11Text(c, from: f, at: span)
+    return outer.length == 0 ? name : $"{outer}.{name}"
+}
+
+/// Every named declaration of `members` (and of the members of a type among them), in source order.
+void docDecls(Ctx c, from FileId f, by List<parser.Decl> members, for string outer, to ref List<DocDecl> found)
+        uses alloc {
+    for m in members {
+        switch m {
+            case .functionDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .structDecl(let n):
+                let name = docDeclName(c, from: f, at: n.value.name, for: outer)
+                found.append(DocDecl { at: n.value.name.start, name: name })
+                docDecls(c, from: f, by: n.value.members, for: name, to: ref found)
+            case .interfaceDecl(let n):
+                let name = docDeclName(c, from: f, at: n.value.name, for: outer)
+                found.append(DocDecl { at: n.value.name.start, name: name })
+                docDecls(c, from: f, by: n.value.members, for: name, to: ref found)
+            case .extensionDecl(let n):
+                let name = docDeclName(c, from: f, at: n.value.name, for: outer)
+                found.append(DocDecl { at: n.value.name.start, name: name })
+                docDecls(c, from: f, by: n.value.members, for: name, to: ref found)
+            case .getterDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .associatedTypeDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .fieldDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .propertyDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .constructorDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .errorEnumDecl(let n):
+                let name = docDeclName(c, from: f, at: n.value.name, for: outer)
+                found.append(DocDecl { at: n.value.name.start, name: name })
+                for v in n.value.variants {
+                    found.append(DocDecl { at: v.name.start, name: docDeclName(c, from: f, at: v.name, for: name) })
+                }
+            case .errorSetDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .enumDecl(let n):
+                let name = docDeclName(c, from: f, at: n.value.name, for: outer)
+                found.append(DocDecl { at: n.value.name.start, name: name })
+                for e in n.value.members {
+                    found.append(DocDecl { at: e.name.start, name: docDeclName(c, from: f, at: e.name, for: name) })
+                }
+            case .unionDecl(let n):
+                let name = docDeclName(c, from: f, at: n.value.name, for: outer)
+                found.append(DocDecl { at: n.value.name.start, name: name })
+                for v in n.value.variants {
+                    found.append(DocDecl { at: v.name.start, name: docDeclName(c, from: f, at: v.name, for: name) })
+                }
+            case .typeAliasDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .effectDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            case .unitDecl(let n):
+                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+            default:
+                continue
+        }
+    }
+}
+
+/// The text of a `///` line after the `///` and one space, or null when `line` is not a doc comment line.
+string? docContent(string line) uses alloc {
+    let t = line.trimmed(from: .start)
+    return null unless t.startsWith("///")
+    let rest = t[3..t.length]
+    return rest.startsWith(" ") ? rest[1..rest.length] : rest
+}
+
+/// Whether `content` has a `// prints:` comment of its own: one outside every string literal (`\"` escapes honoured).
+bool docHasPrints(string content) {
+    var quoted = false
+    var escaped = false
+    var at: i64 = 0
+    for b in content.bytes {
+        if quoted {
+            if escaped {
+                escaped = false
+            } else if b == 0x5C {
+                escaped = true
+            } else if b == 0x22 {
+                quoted = false
+            }
+        } else if b == 0x22 {
+            quoted = true
+        } else if b == 0x2F && content[at..content.length].startsWith("// prints:") {
+            return true
+        }
+        at += 1
+    }
+    return false
+}
+
+/// Per line of `lines`: whether it starts inside a `"""` string or a `/* */` comment, where a `///` is not a doc comment.
+List<bool> docInside(List<string> lines) uses alloc {
+    var inside = List<bool>()
+    var triple = false
+    var block = false
+    for line in lines {
+        inside.append(triple || block)
+        var quoted = false
+        var escaped = false
+        var skip: i64 = 0
+        var at: i64 = 0
+        for b in line.bytes {
+            // only `"`, `*` and `/` are looked at; slicing at any other byte could split a code point
+            let rest = b == 0x22 || b == 0x2A || b == 0x2F ? line[at..line.length] : ""
+            at += 1
+            if skip > 0 {
+                skip -= 1
+            } else if triple {
+                if b == 0x22 && rest.startsWith("\"\"\"") {
+                    triple = false
+                    skip = 2
+                }
+            } else if block {
+                if b == 0x2A && rest.startsWith("*/") {
+                    block = false
+                    skip = 1
+                }
+            } else if quoted {
+                if escaped {
+                    escaped = false
+                } else if b == 0x5C {
+                    escaped = true
+                } else if b == 0x22 {
+                    quoted = false
+                }
+            } else if b == 0x22 {
+                if rest.startsWith("\"\"\"") {
+                    triple = true
+                    skip = 2
+                } else {
+                    quoted = true
+                }
+            } else if b == 0x2F && rest.startsWith("//") {
+                break
+            } else if b == 0x2F && rest.startsWith("/*") {
+                block = true
+                skip = 1
+            }
+        }
+    }
+    return inside
+}
+
+/// The length of the run of backticks `s` starts with (a fence needs three or more).
+i64 docTicks(string s) {
+    var n: i64 = 0
+    for b in s.bytes {
+        break if b != 0x60
+        n += 1
+    }
+    return n
+}
+
+/// The expected text of a `// prints:` line (`content` trimmed at the start), or null when it is not one: the text after the colon,
+/// one space dropped, trailing blanks trimmed.
+string? docPrints(string content) uses alloc {
+    return null unless content.startsWith("// prints:")
+    let rest = content[10..content.length].trimmed(from: .end)
+    return rest.startsWith(" ") ? rest[1..rest.length] : rest
+}
+
+/// `text` as the inside of a string literal: ASCII letters, digits, spaces and every non-ASCII byte kept, any other byte as `\u{hex}`.
+string docLiteral(string text) uses alloc {
+    let digits = "0123456789abcdef"
+    var sb = StrBuf()
+    var plain = List<u8>()
+    for b in text.bytes {
+        if b is 0x61..=0x7A or 0x41..=0x5A or 0x30..=0x39 or 0x20 or >= 0x80 {
+            plain.append(b)
+            continue
+        }
+        if plain.length > 0 {
+            sb.append(getText(plain.span, at: TextSpan { start: 0, length: plain.length }))
+            plain = List<u8>()
+        }
+        let hi = i64(b) / 16
+        let lo = i64(b) % 16
+        sb.append($"\\u{{{digits[hi..hi + 1]}{digits[lo..lo + 1]}}}")
+    }
+    if plain.length > 0 {
+        sb.append(getText(plain.span, at: TextSpan { start: 0, length: plain.length }))
+    }
+    return $"{sb.finish()}"
+}
+
+/// The companion source of file `f` (see the top of this file), or null when it has no fence to run.
+string? doctestSource(Ctx c, from FileId f) uses alloc {
+    var decls = List<DocDecl>()
+    docDecls(c, from: f, by: c.files[f].unit.members, for: "", to: ref decls)
+    let text = getText(c.files[f].text.span, at: TextSpan { start: 0, length: c.files[f].text.length })
+    var lines = List<string>()
+    var starts = List<i64>()
+    var at: i64 = 0
+    for raw in text.parts(by: "\n") {
+        starts.append(at)
+        at += raw.length + 1
+        lines.append(raw.endsWith("\r") ? raw[0..raw.length - 1] : raw)
+    }
+    // a `///` inside a `"""` string or a `/* */` comment is not a doc comment: that line is blanked
+    let inside = docInside(lines)
+    for i in 0..lines.length {
+        if inside[i] {
+            lines[i] = ""
+        }
+    }
+    var found = List<string>()
+    for _ in lines {
+        found.append("")
+    }
+    var any = false
+    var i: i64 = 0
+    while i < lines.length {
+        if docContent(lines[i]) is null {
+            i += 1
+            continue
+        }
+        // a doc comment: lines i..end
+        var end = i
+        while end < lines.length && docContent(lines[end]) is not null {
+            end += 1
+        }
+        // the declaration it sits on: the first name after it
+        var name = "?"
+        let after = end < lines.length ? starts[end] : text.length
+        for d in decls {
+            if d.at >= after {
+                name = d.name
+                break
+            }
+        }
+        var fence: i64 = 0
+        var k = i
+        while k < end {
+            let open = (docContent(lines[k]) ?? "").trimmed(from: .start)
+            let ticks = docTicks(open)
+            if ticks < 3 {
+                k += 1
+                continue
+            }
+            fence += 1
+            let info = open[ticks..open.length].trimmed()
+            // the closing fence: backticks only, at least as many
+            var close = k + 1
+            while close < end {
+                let t = (docContent(lines[close]) ?? "").trimmed()
+                break if docTicks(t) >= ticks && docTicks(t) == t.length
+                close += 1
+            }
+            if close == end {
+                // never closed: skipped (see the top of this file)
+                k = end
+                continue
+            }
+            if info.length == 0 || info == "bayan" {
+                any = true
+                doctestBody(lines, from: k, to: close, for: $"doc {name} #{fence}", by: ref found)
+            }
+            k = close + 1
+        }
+        i = end
+    }
+    return null unless any
+    return found.joined(by: "\n")
+}
+
+/// Writes the `test` block of the fence on lines `open`..`close` of `lines` into `out`: the fence line opens it, each code line
+/// keeps its columns (`///` becomes three spaces), a run of `// prints:` lines ends in its marker, and the closing fence closes it.
+void doctestBody(List<string> lines, from i64 open, to i64 close, for string title, by ref List<string> found) uses alloc {
+    var head = $"test \"{docLiteral(title)}\" {{"
+    var k = open + 1
+    while k < close {
+        let line = lines[k]
+        let content = docContent(line) ?? ""
+        let slash = line.length - content.length
+        if (docPrints(content.trimmed(from: .start)) is { } first) {
+            var expected = first
+            var last = k
+            while last + 1 < close {
+                if (docPrints((docContent(lines[last + 1]) ?? "").trimmed(from: .start)) is { } next) {
+                    expected = $"{expected}\n{next}"
+                    last += 1
+                } else {
+                    break
+                }
+            }
+            found[last] = $"print(\"\\u{{1}}bayan-doctest {k + 1}\\u{{2}}{docLiteral(expected)}\\u{{1}}\")"
+            k = last + 1
+            continue
+        }
+        if docHasPrints(content) && head.endsWith("{") {
+            head = $"{head} print(\"\\u{{1}}bayan-doctest {k + 1}\\u{{3}}\\u{{1}}\")"
+        }
+        // the indent and `///` become spaces; a doc line without the space after `///` keeps its columns too
+        var pad = StrBuf()
+        for _ in 0..slash {
+            pad.append(" ")
+        }
+        found[k] = $"{pad.finish()}{content}"
+        k += 1
+    }
+    found[open] = head
+    found[close] = "}"
+}

@@ -1,0 +1,283 @@
+// Spec 027 phase 2 (T278): a block per row of plan P10's derivation (`sendable.byn`), each naming the field path it
+// reports.
+
+const t278Source: string = """
+    struct Inner {
+        string name
+        Receiver<string> inbox
+    }
+
+    struct Outer {
+        i64 id
+        Inner inner
+    }
+
+    struct Plain {
+        string name
+        List<i64> values
+        Map<string, i64> counts
+        i64? maybe
+        List<(i64 count, string label)> pairs
+        Untrusted<string> input
+        Color color
+    }
+
+    union Shape {
+        circle(f64 radius)
+        named(string label)
+    }
+
+    union Held {
+        empty
+        running(Child child)
+    }
+
+    enum Color {
+        red
+        green
+    }
+
+    struct Node {
+        string name
+        List<Node> kids
+    }
+
+    struct Boxed {
+        Owned<Plain> plain
+    }
+
+    struct Pairs {
+        List<(i64, Receiver<i64>)> unnamed
+    }
+
+    struct Probe {
+        Plain pPlain
+        Outer pOuter
+        Shape pShape
+        Held pHeld
+        Color pColor
+        Node pNode
+        Boxed pBoxed
+        Pairs pPairs
+        List<Outer> pOuters
+        List<Receiver<i64>> pReceivers
+        Sender<string> pSender
+        Sender<Inner> pSenderInner
+        Sender<Receiver<i64>> pSenderReceiver
+        Receiver<string> pReceiver
+        CancelSource pSource
+        Arc<string> pArc
+        Arc<Mutex<i64>> pArcMutex
+        Arc<Inner> pArcInner
+        Atomic<i64> pAtomic
+        Mutex<List<string>> pMutex
+        AsyncMutex<i64> pAsync
+        Mutex<Inner> pMutexInner
+        Child pChild
+        ChildStdin pStdin
+        ChildReader pReader
+    }
+
+    void views(ReadOnlySpan<i64> pView, by ReadOnlySpan<Receiver<i64>> pViewReceivers) {
+    }
+
+    void borrows(ref Span<i64> pSpan, by move Task<i64> pTask) {
+    }
+
+    void guards(MutexGuard<i64> pGuard, by AsyncMutexGuard<i64> pAsyncGuard) {
+    }
+
+    void call((() -> void) pFunction) {
+    }
+
+    void main() {
+    }
+    """
+
+/// The checks of `sendable.byn` over `t278Source`'s parameters.
+Ctx t278Compile() uses alloc, clock, fs => t29s1Compile(t278Source)
+
+/// `check` as `ok` or `path: type`.
+string t278Show(ref Ctx c, for SendCheck check) uses alloc =>
+    check.ok ? "ok" : $"{check.path}: {typeDisplay(ref c, by: check.type)}"
+
+/// The type of field or parameter `name` of `t278Source`.
+Type t278Type(in Ctx c, for string name) {
+    for f in c.fields {
+        return f.type if f.name == name
+    }
+    return t028LocalType(in c, for: name)
+}
+
+/// The sendable answer for field or parameter `name`.
+string t278Sendable(ref Ctx c, for string name) uses alloc => t278Show(
+    ref c,
+    for: sendableCheck(ref c, for: t278Type(in c, for: name)),
+)
+
+/// The shareable answer for field or parameter `name`.
+string t278Shareable(ref Ctx c, for string name) uses alloc => t278Show(
+    ref c,
+    for: shareableCheck(ref c, for: t278Type(in c, for: name)),
+)
+
+test "sendable t278: the source compiles" {
+    let c = t278Compile()
+    assert t29s1Diags(in c) == ""
+}
+
+test "sendable t278: primitives, `string` and enums are sendable and shareable" {
+    var c = t278Compile()
+    for t in [prim(.i64), prim(.string), prim(.bool), prim(.f64), prim(.char)] {
+        assert isSendable(ref c, for: t) && isShareable(ref c, for: t)
+    }
+    assert t278Sendable(ref c, for: "pColor") == "ok" && t278Shareable(ref c, for: "pColor") == "ok"
+}
+
+test "sendable t278: a struct, tuple, union, `List`, `Map`, optional or `Untrusted` of sendable parts is sendable" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pPlain") == "ok" && t278Shareable(ref c, for: "pPlain") == "ok"
+    assert t278Sendable(ref c, for: "pShape") == "ok"
+    assert isSendable(ref c, for: internUntrusted(ref c, by: prim(.string)))
+}
+
+test "sendable t278: a part that is not sendable is named by its field path" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pOuter") == "Outer.inner.inbox: Receiver<string>"
+    assert t278Sendable(ref c, for: "pHeld") == "Held.running.child: Child"
+    assert t278Sendable(ref c, for: "pPairs") == "Pairs.unnamed.item2: Receiver<i64>"
+    assert t278Sendable(ref c, for: "pOuters") == "Outer.inner.inbox: Receiver<string>"
+    assert t278Sendable(ref c, for: "pReceivers") == "List<Receiver<i64>>: Receiver<i64>"
+}
+
+test "sendable t278: a recursive type is walked once; one `t68Shape` cannot relocate is not sendable" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pNode") == "Node: Node"
+    assert t278Shareable(ref c, for: "pNode") == "ok"
+}
+
+test "sendable t278: an `Owned<T>` is neither sendable nor shareable" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pBoxed") == "Boxed.plain: Owned<Plain>"
+    assert t278Shareable(ref c, for: "pBoxed") == "Boxed.plain: Owned<Plain>"
+}
+
+test "sendable t278: `Sender<T>` is sendable and shareable when `T` is sendable" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pSender") == "ok" && t278Shareable(ref c, for: "pSender") == "ok"
+    assert t278Sendable(ref c, for: "pSenderInner") == "Inner.inbox: Receiver<string>"
+    assert t278Shareable(ref c, for: "pSenderInner") == "Inner.inbox: Receiver<string>"
+    assert t278Sendable(ref c, for: "pSenderReceiver") == "Sender<Receiver<i64>>: Receiver<i64>"
+}
+
+test "sendable t278: `CancelSource` and `Atomic<T>` are sendable and shareable" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pSource") == "ok" && t278Shareable(ref c, for: "pSource") == "ok"
+    assert t278Sendable(ref c, for: "pAtomic") == "ok" && t278Shareable(ref c, for: "pAtomic") == "ok"
+}
+
+test "sendable t278: `Arc<T>` is sendable and shareable when `T` is both" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pArc") == "ok" && t278Shareable(ref c, for: "pArc") == "ok"
+    assert t278Sendable(ref c, for: "pArcMutex") == "ok" && t278Shareable(ref c, for: "pArcMutex") == "ok"
+    assert t278Sendable(ref c, for: "pArcInner") == "Inner.inbox: Receiver<string>"
+    assert t278Shareable(ref c, for: "pArcInner") == "Inner.inbox: Receiver<string>"
+}
+
+test "sendable t278: `Mutex<T>` and `AsyncMutex<T>` are sendable and shareable when `T` is sendable" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pMutex") == "ok" && t278Shareable(ref c, for: "pMutex") == "ok"
+    assert t278Sendable(ref c, for: "pAsync") == "ok" && t278Shareable(ref c, for: "pAsync") == "ok"
+    assert t278Sendable(ref c, for: "pMutexInner") == "Inner.inbox: Receiver<string>"
+    assert t278Shareable(ref c, for: "pMutexInner") == "Inner.inbox: Receiver<string>"
+}
+
+test "sendable t278: a function value is neither (its type does not say whether it captures)" {
+    var c = t278Compile()
+    let shown = typeDisplay(ref c, by: t278Type(in c, for: "pFunction"))
+    assert t278Sendable(ref c, for: "pFunction") == $"{shown}: {shown}"
+    assert t278Shareable(ref c, for: "pFunction") == $"{shown}: {shown}"
+    let list = internList(ref c, by: t278Type(in c, for: "pFunction"))
+    assert t278Show(ref c, for: sendableCheck(ref c, for: list)) == $"List<{shown}>: {shown}"
+}
+
+test "sendable t278: borrows are not sendable; a read-only one of a shareable value is shareable" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pView") == "ReadOnlySpan<i64>: ReadOnlySpan<i64>"
+    assert t278Shareable(ref c, for: "pView") == "ok"
+    assert t278Shareable(ref c, for: "pViewReceivers") == "ReadOnlySpan<Receiver<i64>>: Receiver<i64>"
+    assert t278Sendable(ref c, for: "pSpan") == "Span<i64>: Span<i64>"
+    assert t278Shareable(ref c, for: "pSpan") == "Span<i64>: Span<i64>"
+    let runes = textViewType(.runes)
+    assert !isSendable(ref c, for: runes) && isShareable(ref c, for: runes)
+}
+
+test "sendable t278: `Task<T>` and the guards borrow, so they are neither" {
+    var c = t278Compile()
+    assert t278Sendable(ref c, for: "pTask") == "Task<i64>: Task<i64>"
+    assert t278Shareable(ref c, for: "pTask") == "Task<i64>: Task<i64>"
+    assert t278Sendable(ref c, for: "pGuard") == "MutexGuard<i64>: MutexGuard<i64>"
+    assert t278Shareable(ref c, for: "pAsyncGuard") == "AsyncMutexGuard<i64>: AsyncMutexGuard<i64>"
+}
+
+test "sendable t278: `Receiver<T>`, `Child`, `ChildStdin` and `ChildReader` are bound to one worker" {
+    var c = t278Compile()
+    for name in ["pReceiver", "pChild", "pStdin", "pReader"] {
+        let t = t278Type(in c, for: name)
+        let shown = typeDisplay(ref c, by: t)
+        assert t278Sendable(ref c, for: name) == $"{shown}: {shown}"
+        assert t278Shareable(ref c, for: name) == $"{shown}: {shown}"
+    }
+}
+
+test "sendable t278: a type parameter may stand for any type, so it is neither" {
+    var c = t29s1Compile("void hold<T>(T value) {\n}\n")
+    let t = t028LocalType(in c, for: "value")
+    assert !isSendable(ref c, for: t) && !isShareable(ref c, for: t)
+}
+
+test "sendable t278: answers are memoized per type" {
+    var c = t278Compile()
+    let outer = t278Type(in c, for: "pOuter")
+    let first = sendableCheck(ref c, for: outer)
+    assert c.sendableMemo.contains(outer) && !c.shareableMemo.contains(outer)
+    let again = sendableCheck(ref c, for: outer)
+    assert first.path == again.path && first.type == again.type
+}
+
+// Spec 027 phase 2 (T270): the relocation shapes P10 adds to `t68Shape`.
+test "sendable t270: `Untrusted<T>` has `T`'s shape" {
+    var c = t278Compile()
+    assert t68Shape(ref c, for: internUntrusted(ref c, by: prim(.string)), at: 0) == 1
+    assert t68Shape(ref c, for: internUntrusted(ref c, by: prim(.i64)), at: 0) == 0
+    assert t68Shape(ref c, for: internUntrusted(ref c, by: internOwned(ref c, by: prim(.i64))), at: 0) == -1
+}
+
+test "sendable t270: `Mutex<T>`, `AsyncMutex<T>` and `Arc<T>` point to a general-heap block, shape 0" {
+    var c = t278Compile()
+    let text = internList(ref c, by: prim(.string))
+    for k in [HandleKind.mutex, .asyncMutex, .arc] {
+        assert t68Shape(ref c, for: internHandle(ref c, by: k, for: text), at: 0) == 0
+    }
+}
+
+test "sendable t270: `Atomic<T>` holds its value inline, shape 0" {
+    var c = t278Compile()
+    assert t68Shape(ref c, for: internHandle(ref c, by: .atomic, for: prim(.i64)), at: 0) == 0
+    assert t68Shape(ref c, for: internHandle(ref c, by: .atomic, for: prim(.bool)), at: 0) == 0
+}
+
+test "sendable t270: `Child`, `ChildStdin` and `ChildReader` point to runtime-heap state, shape 0" {
+    var c = t278Compile()
+    for k in [BuiltinKind.child, .childStdin, .childReader] {
+        assert t68Shape(ref c, for: builtinType(k), at: 0) == 0
+    }
+}
+
+test "sendable t270: `.receiver` keeps shape 0; a guard, a `Task<T>` and a function value stay -1" {
+    var c = t278Compile()
+    assert t68Shape(ref c, for: internHandle(ref c, by: .receiver, for: prim(.string)), at: 0) == 0
+    assert t68Shape(ref c, for: internHandle(ref c, by: .mutexGuard, for: prim(.i64)), at: 0) == -1
+    assert t68Shape(ref c, for: internHandle(ref c, by: .task, for: prim(.i64)), at: 0) == -1
+    assert t68Shape(ref c, for: t278Type(in c, for: "pFunction"), at: 0) == -1
+}

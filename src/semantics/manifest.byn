@@ -74,31 +74,35 @@ public struct LocalManifest {
 
 // The C# `Manifest`; `capabilities` is null when the package lists none.
 public struct Manifest {
-    public string                    name           = ""
-    public string                    version        = ""
-    public i64                       edition        = 2027
-    public PackageKind               kind           = .app
-    public List<string>?             capabilities   = null
-    public List<string>              distTargets    = []
-    public string                    distMode       = "safe"
-    public i64?                      minLines       = null
-    public i64?                      minBranches    = null
-    public i64?                      minErrorPaths  = null
-    public i64?                      minMutation    = null
-    public bool                      summary        = true
-    public i64                       indent         = 4
-    public i64                       width          = 120
-    public AlignStyle                align          = .runs
-    public TrailingCommaStyle        trailingCommas = .multiline
-    public Map<string, LintSeverity> lints          = t10DefaultLints()
-    public BooleanStyle              booleans       = .symbols
-    public PrimitiveStyle            primitives     = .sized
-    Grammar                          grammar        = {}
-    public List<Diag>                diagnostics    = []
+    public string                    name            = ""
+    public string                    version         = ""
+    public i64                       edition         = 2027
+    public PackageKind               kind            = .app
+    public List<string>?             capabilities    = null
+    public List<string>              distTargets     = []
+    public string                    distMode        = "safe"
+    public i64?                      minLines        = null
+    public i64?                      minBranches     = null
+    public i64?                      minErrorPaths   = null
+    public i64?                      minMutation     = null
+    public bool                      summary         = true
+    public i64                       indent          = 4
+    public i64                       width           = 120
+    public AlignStyle                align           = .runs
+    public TrailingCommaStyle        trailingCommas  = .multiline
+    public Map<string, LintSeverity> lints           = t10DefaultLints()
+    public BooleanStyle              booleans        = .symbols
+    public PrimitiveStyle            primitives      = .sized
+    /// Spec 027 P9: `workers: Workers { io, compute, blocking }`; null is `.perCore`.
+    public i64?                      workersIo       = null
+    public i64?                      workersCompute  = null
+    public i64?                      workersBlocking = 64
+    Grammar                          grammar         = {}
+    public List<Diag>                diagnostics     = []
     /// The path dependencies of `deps`, in order, each `name` once.
-    public List<ManifestDep>         deps           = []
+    public List<ManifestDep>         deps            = []
     /// The `edition` written when it is an integer this toolchain does not support (spec §19.2: an error at a `Dep` naming it).
-    public i64?                      editionWritten = null
+    public i64?                      editionWritten  = null
 }
 
 // ── Values (the C# `Value` records) ──────────────────────────────────────────
@@ -275,6 +279,9 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     }
     if fields.contains("deps") {
         t10BindDeps(ref m, from: in r, at: fields["deps"])
+    }
+    if fields.contains("workers") {
+        t10BindWorkers(ref m, from: in r, at: fields["workers"])
     }
 }
 
@@ -479,6 +486,53 @@ public LocalManifest localParse(move lexer.SourceText source) uses alloc {
         local.diagnostics.append(t10CopyDiag(in d))
     }
     return local
+}
+
+/// Spec 027 P9 (T220): `workers: Workers { io, compute, blocking }`, each `.perCore` or an integer of at least 1
+/// (defaults `.perCore`, `.perCore`, 64). A library never chooses an `Io` (R12), so `workers:` in a `kind: .lib`
+/// manifest is invalid.
+void t10BindWorkers(ref Manifest m, from in T10Reader r, at i64 workers) {
+    if m.kind == .lib {
+        t10Invalid(
+            ref m,
+            from: in r,
+            at: workers,
+            for: "workers",
+            as: "left out of a library: a library never chooses an `Io`",
+        )
+        return
+    }
+    if r.values[workers].kind != .objectValue || r.values[workers].text != "Workers" {
+        t10Invalid(ref m, from: in r, at: workers, for: "workers", as: "a `Workers { … }`")
+        return
+    }
+    let fields = t10Fields(ref m, from: in r, at: workers, by: t10WorkersFields(), for: [])
+    if fields.contains("io") {
+        m.workersIo = t10WorkerSize(ref m, from: in r, at: fields["io"], for: "io", by: m.workersIo)
+    }
+    if fields.contains("compute") {
+        let compute = fields["compute"]
+        m.workersCompute = t10WorkerSize(ref m, from: in r, at: compute, for: "compute", by: m.workersCompute)
+    }
+    if fields.contains("blocking") {
+        let blocking = fields["blocking"]
+        m.workersBlocking = t10WorkerSize(ref m, from: in r, at: blocking, for: "blocking", by: m.workersBlocking)
+    }
+}
+
+/// One size of `Workers { … }`: null for `.perCore`, the integer when it is at least 1; anything else is reported and
+/// keeps `fallback`, the default.
+i64? t10WorkerSize(ref Manifest m, from in T10Reader r, at i64 value, for string name, by i64? fallback) {
+    return null if t10IsEnum(in r, at: value, as: "perCore")
+    return r.values[value].number if r.values[value].kind == .intValue && r.values[value].number >= 1
+    t10Invalid(
+        ref m,
+        from: in r,
+        at: value,
+        for: $"workers.{name}",
+        as: "`.perCore` or an integer of at least 1, e.g. `4`",
+    )
+    return fallback
 }
 
 /// The `test` part of `Bind` (Manifest.cs:157-163): `lines`, `branches`, `errorPaths`, `mutation` and `summary`.
@@ -754,7 +808,22 @@ void t10BindDist(ref Manifest m, from in T10Reader r, at i64 dist) {
 }
 
 List<string> t10PackageFields() =>
-    ["name", "version", "edition", "kind", "codes", "capabilities", "deps", "test", "dist", "style", "grammar"]
+    [
+        "name",
+        "version",
+        "edition",
+        "kind",
+        "codes",
+        "capabilities",
+        "deps",
+        "test",
+        "dist",
+        "style",
+        "grammar",
+        "workers",
+    ]
+
+List<string> t10WorkersFields() => ["io", "compute", "blocking"]
 
 List<string> t10TestsFields() => ["lines", "branches", "errorPaths", "mutation", "summary", "diffCoverage", "nightly"]
 

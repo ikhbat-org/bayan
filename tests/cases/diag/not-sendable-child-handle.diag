@@ -1,0 +1,30 @@
+error BYN6017: `Child` can't move to another thread: `Child` is `Child`
+
+  9 │     let children = Channel<Child>.open(capacity: 1)
+    │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or
+    │                                                     thread
+    │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)
+
+error BYN6017: `ChildStdin` can't move to another thread: `ChildStdin` is `ChildStdin`
+
+  10 │     let inputs = Channel<ChildStdin>.open(capacity: 1)
+     │                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber
+     │                                                        or thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)
+
+error BYN6017: `ChildReader` can't move to another thread: `ChildReader` is `ChildReader`
+
+  11 │     let outputs = Channel<ChildReader>.open(capacity: 1)
+     │                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another
+     │                                                          fiber or thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)
+
+error BYN6017: `Job` can't move to another thread: `Job.process` is `Child`
+
+  12 │     let jobs = Channel<Job>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)

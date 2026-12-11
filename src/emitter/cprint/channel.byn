@@ -6,7 +6,8 @@
 // the item relocated into a fresh arena and the arena, so `send` copies what the sender built out of the sender's
 // allocator, and `receive` relocates it into the receiver's `context.allocator` and frees the arena (D8). A channel
 // therefore holds at most `capacity` items' memory, and the receiver's drop frees what is still buffered. An item
-// that cannot be relocated (`semantics.t68Shape` -1) is BYN3221 at `Channel<T>.open`, so none reaches the emitter.
+// that cannot be relocated (`semantics.t68Shape` -1) is not sendable, `NotSendable` (BYN6017) at `Channel<T>.open`,
+// so none reaches the emitter.
 
 import semantics
 import emitter.ltree

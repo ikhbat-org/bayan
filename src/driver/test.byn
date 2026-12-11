@@ -346,6 +346,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         width: d.styleErr.width,
         isTty: d.stderrTty,
         deps: in deps.graph,
+        // spec §20 doctests; not under `--mutate`, whose runs read only exit codes and so cannot check `// prints:`
+        doctests: !o.mutate,
     )
     unless ok {
         return exitFailure
@@ -523,6 +525,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             outcome = runTest(executable, at: i, by: coveragePrefix, for: timeout, runId: runId)
         }
         done(ref progress)
+        if compiled.tests[t].doctest {
+            let df = compiled.tests[t].file
+            outcome = doctestOutcome(outcome, for: df == -1 ? "" : Path.fileName(compiled.files[df].path))
+        }
         if (coveragePrefix is { } prefix) {
             // coverage-exempt: Q1219 an unreadable counter file
             if outcome.timedOut || !mergeCounters($"{prefix}.{i}", to: ref hits) {
@@ -677,6 +683,69 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         deleteWorkDir(cd)
     }
     return failed > 0 || gated ? exitTestFailure : exitOk
+}
+
+/// Spec §20: `outcome` of a doctest with the `// prints:` markers it printed (semantics/doctest.byn) checked and taken out of its
+/// stdout. Each marker's expected text is compared with what the doctest printed since the previous marker (or its start), one final
+/// newline dropped and `\r\n` read as `\n`; the first mismatch, or a `// prints:` after code on its line, fails the doctest and its
+/// message, naming `file` and the comment's line, goes before the output.
+T11Outcome doctestOutcome(T11Outcome outcome, for string file) uses alloc {
+    let marker = semantics.doctestMarker()
+    var rest = outcome.stdout
+    var clean = StrBuf()
+    var failure = ""
+    while true {
+        let k = goldenOffset(rest, for: marker)
+        break if k < 0
+        let segment = rest[0..k]
+        let after = rest[k + marker.length..rest.length]
+        let end = goldenOffset(after, for: "\u{1}")
+        break if end < 0
+        clean.append(segment)
+        let body = after[0..end]
+        rest = after[end + 1..after.length]
+        if rest.startsWith("\n") {
+            rest = rest[1..rest.length]
+        }
+        continue if failure.length > 0
+        var digits: i64 = 0
+        while digits < body.length && body[digits..digits + 1] is "0" or "1" or "2" or "3" or "4" or "5" or "6" or "7" or "8" or "9" {
+            digits += 1
+        }
+        let at = $"{file}:{body[0..digits]}"
+        let kind = body[digits..body.length]
+        if kind.startsWith("\u{3}") {
+            failure = $"`// prints:` at {at} follows code on its line; put it on a line of its own after the code it checks"
+            continue
+        }
+        let expected = kind.startsWith("\u{2}") ? kind[1..kind.length] : kind
+        var printed = segment.replaced("\r\n", by: "\n")
+        if printed.endsWith("\n") {
+            printed = printed[0..printed.length - 1]
+        }
+        if printed != expected {
+            let shown = printed.length == 0 ? "(nothing)" : printed.replaced("\n", by: "\n            ")
+            failure = $"`// prints:` at {at} does not match\n  expected: {expected.replaced("\n", by: "\n            ")}\n  printed:  {shown}"
+        }
+    }
+    clean.append(rest)
+    let stdout = clean.finish()
+    if failure.length == 0 {
+        return T11Outcome {
+            exitCode: outcome.exitCode,
+            timedOut: outcome.timedOut,
+            stdout: stdout,
+            stderr: outcome.stderr,
+            elapsedNanos: outcome.elapsedNanos,
+        }
+    }
+    return T11Outcome {
+        exitCode: outcome.exitCode == 0 ? 1 : outcome.exitCode,
+        timedOut: outcome.timedOut,
+        stdout: stdout.length > 0 ? $"{failure}\n{stdout}" : failure,
+        stderr: outcome.stderr,
+        elapsedNanos: outcome.elapsedNanos,
+    }
 }
 
 /// The summary line of a run (`Messages.TestSummary`): `passed`, `failed` and `pending` counts and the seconds, with `counts` (a run of golden

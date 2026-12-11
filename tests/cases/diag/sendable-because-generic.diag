@@ -1,0 +1,6 @@
+error BYN1016: `because` is not allowed here
+
+  3 │ @sendable because "the receiver is only read by the fiber that receives the box"
+    │ ^^^^^^^^^
+    │
+  help: `because` can't vouch for a generic type: mark it bare, or vouch for a non-generic wrapper

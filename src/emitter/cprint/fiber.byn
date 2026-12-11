@@ -271,6 +271,8 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
     let kind = semantics.kindOf(type)
     return $"byn_str_copy({v}, {a})" if kind == .primitive
     return t68Relocate(ref cc, from: ref c, for: c.units[i].storage, as: v, to: a) if kind == .unitType
+    // Spec 027 P10 (T270): an `Untrusted<T>` is its `T` in C.
+    return t68Relocate(ref cc, from: ref c, for: c.untrustedTypes[i], as: v, to: a) if kind == .untrusted
     let ct = cType(ref cc, from: ref c, for: type)
     let name = $"bynh_reloc_{key(ref c, for: type)}"
     let proto = $"static {ct} {name}({ct} v, byn_alloc* a)"

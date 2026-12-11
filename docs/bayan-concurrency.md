@@ -22,11 +22,13 @@ The block deadline is `scope(timeout:)` / `until:` (user decision 2026-11-04). R
 | R2 | `spawn` only inside `scope` | `limit:`, `policy: .collectAll`, supervisor scope in `main`, channels for background jobs; no detached tasks |
 | R3 | Cancellation is an implicit unwind at suspend points; `Canceled` is not an error value | `shield(timeout:) { }`, `defer canceling`, `defer` bodies run as a shield; `Fiber.checkCanceled()` for CPU loops; cancellation runs `defer failing` |
 | R4 | Auto-derived `ISendable` / `IShareable` | Errors show the field path, `@sendable` locks a public type, `@sendable because "…"` (non-empty) for checked C handles; replaces the `unsafe` marker |
-| R5 | No OS lock held across a suspend point | Guards (`let map = buckets.lock()`) checked across suspend points, released at block end or by `map.unlock()`; `AsyncMutex` for I/O serialization |
+| R5 | No OS lock held across a suspend point | Guards (`let map = buckets.lock()`, content through `map.value`) checked across suspend points, released at block end or by `map.unlock()`; `AsyncMutex` for I/O serialization |
 | R6 | `@blocking` C calls go to a blocking pool; CPU work runs in `scope(workers: .compute)` | Watchdog names the stalling extern, `bayan audit` lists unannotated externs, bounded pool |
 | R7 | Resources (database, HTTP, files) are owned per worker and per child | Section 8 |
 
 ## 2. Where fibers run
+
+Specified in SPEC §13.1 (revision 0029, phase 2 of spec 027, after 0.5.0; phase 1 runs one worker). In phase 2 each worker runs one `poll(2)` event loop (an I/O completion port on Windows); kqueue and epoll are deferred to the sockets spec, where a worker watches many descriptors (owner, 2026-12-08, plan Needs decision 7 (a)). A plain `spawn` child runs on its parent's worker; the least-loaded rule places `.compute` children and, with the sockets spec, accepted connections (Needs decision 1 (a)).
 
 Each core runs one worker thread with its own event loop. This is `Io.Evented(workers: .perCore)`; `Io.Evented(workers: n)` sets the count. `Io` stays the one entry point (`context.Io`, spec §13.1), with three implementations: `Io.Evented`, `Io.Blocking` and `Io.Simulated`. `Io.Threaded` is removed. A fiber stays on the worker that started it, so fibers on one worker never race: `Rc`, arenas and `@threadLocal` data are safe without locks.
 
@@ -203,6 +205,8 @@ A 49xx lint (opt-in candidate, number at the round-4 renumbering) may flag a lon
 
 ## 5. Sending between threads
 
+Specified in SPEC §13.9 (revision 0029, phase 2): the derivation rules, BYN6017 `NotSendable`, BYN6018 `NotShareable`, BYN6019 `SendableContractBroken` and BYN6024 `ComputeRefArgument` (a `ref` argument into `.compute`).
+
 Only channels, `workers: .compute` scopes and `Arc` cross threads. Two marker interfaces are derived from a type's fields; users never write them.
 
 | Interface | Meaning | Not satisfied by |
@@ -231,9 +235,11 @@ struct unique Hasher {
 
 `@sendable because "…"` replaces spec §13.5's `unsafe` marker for types holding raw pointers or C handles. The reason must be non-empty, as for every `because` clause; `bayan audit` lists it with the other bypasses.
 
-`@sendable` on a public type turns an accidental loss of sendability into an error in the library, not in its users. `bayan audit` reports sendability changes between versions.
+`@sendable` on a public type turns an accidental loss of sendability into an error in the library, not in its users. `bayan audit --sendable` compiles the package and prints every public type's sendability, sorted, so a change between versions shows in the diff of two runs (SPEC §13.9; owner, 2026-12-08, plan Needs decisions 4 (a) and 10 (a)).
 
 ## 6. Locks
+
+Specified in SPEC §13.10 (revision 0029, phase 2), with `AsyncMutex`, `Arc<T>`, `Atomic<T>`, `@threadLocal` and module-level storage (SPEC §4.2). A guard reaches its content through `.value`, a `ref` for the guard's life; there is no member or index forwarding from a guard (owner, 2026-12-08, plan Needs decision 5 (a)). A guard alive across a suspend point is BYN6020 `GuardAcrossSuspend`.
 
 Holding an OS lock while a fiber parks deadlocks the worker, so it is an error: a `Mutex` guard alive across a suspend point (spec §13.4). `lock()` returns a guard; the lock is released when the guard's block ends. There is no `Mutex.with` closure form, so there is no second lock spelling, no clash with the `with` keyword, and `return`/`try` keep their meaning inside the locked region.
 
@@ -243,7 +249,7 @@ var buckets: Mutex<Map<ApiKey, Bucket>> = Mutex([])     // module level
 bool allow(ApiKey key) uses net, suspend fails NetError {
     let plan = try billing.plan(for: key)                 // I/O first
     let map = buckets.lock()
-    return map[key].take(for: plan)                       // released at block end
+    return map.value[key].take(for: plan)                 // released at block end
 }
 ```
 
@@ -251,10 +257,10 @@ Releasing early has one spelling, the consuming method `unlock(move this)`. Usin
 
 ```cs
 let map = buckets.lock()
-let token = map[key].take(for: plan)
+let token = map.value[key].take(for: plan)
 map.unlock()
 try notify(key, token)                                    // suspends; the lock is already released
-map.size                                                  // error: `map` was moved by `unlock()`
+let left = map.value.length                               // error: `map` was moved by `unlock()`
 ```
 
 `AsyncMutex<T>` parks the fiber instead of the thread and may be held across suspend points. On one worker, the remaining hazard is a stale write (read, suspend, write back); mutate before suspending. A lint for it comes later.

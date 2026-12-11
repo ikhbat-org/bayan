@@ -1,0 +1,11 @@
+// Spec 027 P9: a constant below 1 for `workers:`, `compute:` or `blocking:` of `Io.Evented` is BYN6011; any other value,
+// `.perCore` and a value known only at run time are accepted.
+void sizes(i64 n) {
+    let none = Io.Evented(workers: 0)
+    let negative = Io.Evented(compute: -2)
+    let empty = Io.Evented(blocking: 0)
+    let four = Io.Evented(workers: 4, compute: 2, blocking: 64)
+    let cores = Io.Evented(workers: .perCore, compute: WorkerCount.perCore)
+    let later = Io.Evented(workers: n, compute: n, blocking: n)
+    let defaults = Io.Evented()
+}

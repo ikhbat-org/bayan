@@ -1,0 +1,6 @@
+// Spec 027 R16, P11 (T228): the reason of `@sendable because "…"` vouches for moving the type's thread-bound handles to
+// another thread; an empty reason vouches for nothing and is BYN8001, as for every `because` clause.
+@sendable because ""
+struct Empty {
+    Receiver<string> inbox
+}

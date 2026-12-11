@@ -152,6 +152,21 @@ public enum BuiltinFunction {
     rtInternalProcessId
     rtInternalRunGroup
     testTempDir
+    // Spec 027 phase 2 (P12, P14, P16): bound for the checker; the runtime and lowering come with T245, T275, T276.
+    mutexNew
+    asyncMutexNew
+    arcNew
+    atomicNew
+    mutexLock
+    mutexGuardUnlock
+    asyncMutexLock
+    asyncMutexGuardUnlock
+    arcShare
+    atomicLoad
+    atomicStore
+    atomicAdd
+    atomicExchange
+    atomicCompareExchange
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────
@@ -373,6 +388,8 @@ public struct TestSymbol {
     public bool     serial    = false
     /// §20: marked `@nightly`; a plain `bayan test` skips the block, `bayan test --nightly` runs it.
     public bool     nightly   = false
+    /// A doctest (doctest.byn): the runner checks its `// prints:` markers.
+    public bool     doctest   = false
 }
 
 public struct EnumSymbol {

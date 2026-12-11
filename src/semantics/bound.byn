@@ -212,6 +212,10 @@ public enum BuiltinMember {
     childChunkBytes
     /// `span.pointer` (spec §18, inside `unsafe` only): the address of the first element, as `T*`.
     spanPointer
+    // Spec 027 P12, P14 (Needs decision 5 (a)): a guard's `value`, a `ref` to its `T`; P16: an `Arc<T>`'s read-only
+    // `value`.
+    guardValue
+    arcValue
 }
 
 /// C# `ConversionKind`, in C# order.

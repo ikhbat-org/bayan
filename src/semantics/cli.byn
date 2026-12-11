@@ -169,7 +169,8 @@ public Ctx t26Compile(
     through ref bool ok,
     bool includeTests = false,
     bool styleLints = false,
-    in DepGraph? deps = null
+    in DepGraph? deps = null,
+    bool doctests = false
 ) uses alloc, clock, console, fs {
     ok = false
     let manifestPath = t11Combine(o.path, by: "package.byn")
@@ -216,6 +217,7 @@ public Ctx t26Compile(
         }
         let options = CompilationOptions {
             includeTests: includeTests,
+            doctests: doctests,
             library: manifest.kind == .lib,
             capabilities: move capabilities,
             packageName: manifest.name,
@@ -231,7 +233,7 @@ public Ctx t26Compile(
         }
         return c
     }
-    let options = CompilationOptions { includeTests: includeTests }
+    let options = CompilationOptions { includeTests: includeTests, doctests: doctests }
     var c = fromPath(o.path, by: in options, wholeDirectory: !t26IsScript(o.path))
     t26Report(in o, by: in symbols, for: ref c, to: ref reported)
     ok = !t11HasErrors(in c)

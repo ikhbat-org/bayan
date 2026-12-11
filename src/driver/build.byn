@@ -250,7 +250,8 @@ semantics.Ctx t5Compile(
     bool isTty = false,
     bool styleLints = false,
     in List<u8>? script = null,
-    in semantics.DepGraph? deps = null
+    in semantics.DepGraph? deps = null,
+    bool doctests = false
 ) uses alloc, clock, console, env, fs {
     let style = DStyle { ascii: ascii, width: width }
     var progress = start(in style, by: isTty, through: o.json, for: "compiling")
@@ -273,6 +274,7 @@ semantics.Ctx t5Compile(
             }
             let options = T5CompilationOptions {
                 includeTests: includeTests,
+                doctests: doctests,
                 packageName: t5PackageName(package),
                 target: o.target,
             }
@@ -303,13 +305,14 @@ semantics.Ctx t5Compile(
             includeTests: includeTests,
             styleLints: styleLints,
             deps: in deps,
+            doctests: doctests,
         )
         done(ref progress)
         return compiled
     }
     // The path branch, here rather than in `t26Compile`, so that `--target` reaches `CompilationOptions` (Q1018). A file outside a
     // project resolves imports by its nearest `package.byn` too (spec §19.2 *Scripts*): the graph `t5Deps` checked, else one read here.
-    var options = T5CompilationOptions { includeTests: includeTests, target: o.target }
+    var options = T5CompilationOptions { includeTests: includeTests, doctests: doctests, target: o.target }
     var depsFailed = false
     if (deps is { } g) {
         semantics.t26ReportDeps(in o26, by: in symbols, for: in g, to: ref reported)

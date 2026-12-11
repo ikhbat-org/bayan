@@ -600,6 +600,87 @@ BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call
     )
 }
 
+/// Spec 027 phase 2 (T241, T249, T250): `Mutex(move value)`, `AsyncMutex(move value)`, `Arc(move value)` or
+/// `Atomic(value)`. `T` is the expected handle's item, else the argument's type, as `Owned(value)` finds it; the
+/// arguments then bind against that `T`'s function (`t241SyncNew`). `Atomic<T>` of a `T` other than `bool` or an
+/// integer is `AtomicTypeNotSupported` (T287).
+BExpr t241BindSyncNew(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.CallExpr call,
+    by BuiltinFunction kind,
+    as Type expected
+) {
+    let handle = t241NewKind(kind)
+    let name = handleName(handle)
+    var item: Type = -1
+    if expected != -1 && kindOf(expected) == .handle && c.handleTypes[typeIndex(expected)].kind == handle {
+        item = c.handleTypes[typeIndex(expected)].item
+    }
+    let single = call.args.length == 1
+        && call.args[0].name is null
+        && (call.args[0].modifier is .none or .moveKeyword)
+    if item == -1 && single {
+        let value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+        item = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
+        return value if isError(item) || isNever(item)
+        b.prebound[call.args[0].span.start] = value
+    }
+    if item == -1 {
+        var ps = List<LocalId>()
+        ps.append(t21Param(ref c, by: "value", as: errorType(), at: 0))
+        let _ = bindArguments(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: in ps,
+            as: -1,
+            enforceNames: false,
+            displayName: name,
+        )
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    if handle == .atomic && !t287AtomicItem(item) {
+        let span = single ? parser.exprSpan(in call.args[0].value) : call.span
+        t287ReportAtomicItem(ref c, from: b.file, at: span, for: item)
+        bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    let fn = t241SyncNew(ref c, for: kind, by: item)
+    let ps = copyIds(in c.functions[fn].parameters)
+    let args = bindArguments(
+        ref b,
+        through: ref c,
+        for: in call,
+        by: in ps,
+        as: fn,
+        enforceNames: false,
+        displayName: name,
+    )
+    return recordSyntaxNode(
+        ref c,
+        for: addCall(
+            ref c,
+            from: BCall {
+                span: call.span,
+                function: fn,
+                receiver: -1,
+                arguments: move args,
+                type: c.functions[fn].returnType,
+            },
+        ),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+}
+
 /// BinderCalls.cs:754 BindTrust: `trust(value, reason: "…")`: `Untrusted<T>` to `T`, with a non-empty literal reason.
 BExpr bindTrust(ref Binder b, through ref Ctx c, for in parser.CallExpr call) {
     let value: BExpr = call.args.length > 0

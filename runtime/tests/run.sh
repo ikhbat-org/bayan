@@ -819,6 +819,113 @@ if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" 
     if [ $rc -eq 0 ] && cmp -s "$work/cae.lf" "$work/cae.want" && cmp -s "$work/cae.ef" "$work/cae.ewant"; then ok callbacks-close-at-exit.c
     else bad callbacks-close-at-exit.c "exit $rc: $(cat "$work/cae.lf") / $(cat "$work/cae.ef")"; fi
 else bad callbacks-close-at-exit.c "build failed: $(cat "$work/callbacks-close-at-exit.build")"; fi
+# worker-inbox.c (spec 027 T208, T293): fibers placed on worker 1 get ids and their home; two wakes for one parked fiber
+# wake it once; a wake for an ended fiber, or an unknown id, is dropped; the started thread is joined at the stop.
+if [ $windows = 1 ]; then skip worker-inbox.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check worker-inbox "wake home:1 woken:1 status:0 delivered:1 dropped:1
+ended dropped:1 unknown dropped:1 drops:2 delivered:0 woken:1
+stop threads:0
+ok
+"
+fi
+
+# worker-stop.c (spec 027 T267): byn_worker_stop joins every started I/O and compute worker of the innermost set, each
+# freeing its stack cache as it ends (its inbox: the sanitizer runs' leak check); a nested set started by a fiber of
+# worker 0 is joined while the outer set's worker 1 still runs, before the outer; the abort path does not join (fork).
+if [ $windows = 1 ]; then skip worker-stop.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check worker-stop "all threads:3->0 io2-started:0 set-io1:cache-kept->0 set-c0:cache-kept->0 set-c1:cache-kept->0
+nested threads:0 inner-io1:cache-kept->0 inner-c0:cache-kept->0 outer-io1-running outer-io1:cache-kept->0
+abort signaled:1 under-2s:1
+ok
+"
+fi
+
+# worker-placement.c (spec 027 T209, P2): least-loaded by resident count (parked fibers count, ended ones stop counting),
+# ties to the lowest index; the compute pool is placed on separately; no worker starts before a fiber is placed on it.
+if [ $windows = 1 ]; then skip worker-placement.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check worker-placement "io none-started 1 2 3 0 1 2 3 0
+io after worker 2 emptied 2 2 1
+compute 0 1 2 0 1 2
+resident io 3 3 2 2 compute 2 2 2
+ok
+"
+fi
+
+# cancel-cell-threads.c (spec 027 T211, P4): one source canceled from worker 0 unwinds scopes on workers 1 and 2 with
+# one message per worker; the same from a thread that is no worker; a child canceled by id, an ended id skipped; 300
+# attaches racing a cancel, each attached after the cancel canceled at once (cells freed: the sanitizer runs).
+if [ $windows = 1 ]; then skip cancel-cell-threads.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check cancel-cell-threads "from-worker exits 0 0 0 fast:1 is-canceled:1 messages io1:1 io2:1
+from-thread exits 0 0 fast:1
+child sleeper:canceled fast:1 ended-skipped:1 scope-exit:0
+race rounds:300 consistent:1
+ok
+"
+fi
+
+# channel-threads.c (spec 027 T212, P5): three senders on workers 1-3 into one receiver on worker 0 (every item once, in
+# each sender's order); a receiver on worker 1; the receiver's drop closing senders parked on workers 1 and 2; a parked
+# remote receiver canceled by id; 200 rounds of a settle racing a cancel, each outcome consistent with the buffer.
+if [ $windows = 1 ]; then skip channel-threads.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check channel-threads "fan-in items:3000 each-once:1 per-sender-order:1
+to-worker items:1000 order:1
+closed senders:99 99 dropped-items:1
+cancel receive:canceled send-after:0 buffered:1
+race rounds:200 consistent:1
+ok
+"
+fi
+
+# child-table-signal.c (spec 027 T213, P7): children started on three workers are all in the process's slot table; a
+# panic on worker 0 kills them all; a sent SIGTERM is forwarded to them all; the notice names a child of worker 2 and
+# its program; SIGCHLD wakes every worker and each reaps its own child (pipes held open by a grandchild). child-signal.c
+# above still passes.
+if [ $windows = 1 ]; then skip child-table-signal.c "POSIX only"
+else
+    check child-table-signal "abort slots:3 died:yes children-gone:yes notice:none
+term slots:3 died:yes children-gone:yes notice:none
+notice slots:3 died:yes children-gone:yes notice:child process <child> (/bin/sh) is still running after SIGTERM|stop it: kill <child>|force it: kill -9 <child>|
+reap codes 3 4 5 under-1s:1 slots-left:0
+ok
+"
+fi
+
+# stdin-waiters-threads.c (spec 027 T214, P7): stdin readers queued on workers 0, 1, 2 and 0 get the lines in the order
+# they queued, each woken on its own worker; a waiter on worker 1 canceled by id leaves the queue; eight printers on
+# four workers write 1600 lines through a pipe on fd 1 and none is split.
+if [ $windows = 1 ]; then skip stdin-waiters-threads.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check stdin-waiters-threads "fifo R0:[one] R1:[two] R2:[three] R0b:[four]
+cancel O:[five] W1:canceled W2:[six] W0:[seven]
+lines 1600 whole:1
+ok
+"
+fi
+
+# symbol-intern-threads.c (spec 027 T215, P8): eight threads intern 5000 overlapping texts in their own orders while
+# reading texts back as the table grows: one id per text on every thread, distinct ids, each text reads back, literals
+# from byn_sym_init keep their ids. Plain threads, so the ThreadSanitizer run (T260) sees every access.
+if [ $windows = 1 ]; then skip symbol-intern-threads.c "POSIX only (the driver uses pthreads)"
+else
+    check symbol-intern-threads "threads:8 texts:5000 equal:1 distinct:1 text-ok:1 reads-ok:1 literals-kept:1
+ok
+"
+fi
+
+# panic-workers.c (spec 027 T216, P7, R12c): 30 rounds of two workers panicking at once, each with a handler and a
+# streamed child: one handler, one Panic.onPanic and one trace per round, SIGABRT, both children gone; the `aborting`
+# flag is clear before any panic. (`run/panic-two-workers` is T223's.)
+if [ $windows = 1 ]; then skip panic-workers.c "POSIX only (fork; worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check panic-workers "two-panics rounds:30 one-handler:1 one-hook:1 one-trace:1 aborted:1 children-gone:1 flag-before:0
+ok
+"
+fi
 
 # alloc-stats.c: plan 025 pass 2 counters. With -DBYN_ALLOC_STATS the exit line goes to $BYN_ALLOC_STATS_OUT (appended),
 # else to stderr; without the define nothing is written. The peak is in usable block bytes (allocator-dependent), so it

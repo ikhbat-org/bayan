@@ -2269,7 +2269,7 @@ bool isBorrowedPlace(ref Ctx c, for BExpr e) {
             return true
         case .builtinCall:
             let member = c.bBuiltinCalls[boundIndex(e)].member
-            return true if member == .ownedValue
+            return true if member is .ownedValue or .guardValue or .arcValue
             return isBorrowedPlace(ref c, for: c.bBuiltinCalls[boundIndex(e)].receiver) if member is .mapIndex
                 or .resultValue
                 or .mapTryGet

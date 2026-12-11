@@ -1,0 +1,20 @@
+// Spec 027 R16, P10: a channel item whose part two levels down cannot move to another thread is `NotSendable`, naming
+// the field path from the item's type to that part.
+struct Session {
+    string user
+    Cache cache
+}
+
+struct Cache {
+    List<string> keys
+    Receiver<string> updates
+}
+
+struct Batch {
+    List<Session> sessions
+}
+
+void open() {
+    let sessions = Channel<Session>.open(capacity: 1)
+    let batches = Channel<Batch>.open(capacity: 1)
+}
