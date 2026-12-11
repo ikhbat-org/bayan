@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-12 — Review of 027 phase 2 wave 6, locks (`review/1212-027-p2-w6`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-12-ccc-review-027-p2-w6.md`; result in `docs/handoffs/2026-12-12-ccc-review-027-p2-w6-result.md`.
+  `feat/027-p2-w6-locks` merged in (`bootstrap/bayan.c`: `dev`'s side). HIGH 1, MEDIUM 4, all fixed: lends of a lock's
+  heap-holding content through `ref`/`out`/`ref this`/mutable span are BYN6025 (ASan use after free before); BYN6020
+  over a loop's next iteration, `break`/`continue` and generic templates; `Atomic` parameters through function types
+  (BYN4001 before); BYN2780 for a changing `Atomic` member on a loop or pattern variable's copy. Q1381 records the
+  three conservative choices. LOW 3 to `work/todo.md`.
 - **2026-12-11 — Runtime object cache: not built, premise does not hold (`feat/rt-object-cache`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-2330-ccc-rt-object-cache.md`. The real build path (`t9Build`) already caches
   `bayan-rt.o` in `<cacheData>/runtime/<rkey>/`. `ZigOrCc.compile` is test-only. Measured with a logging `BAYAN_CC`
