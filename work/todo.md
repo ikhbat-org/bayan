@@ -2141,3 +2141,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 53092ffc..70451348d9): `~` on a C integer type (`c_ulong`) is no longer constant-folded (src/emitter/fold.byn:34, src/semantics/express.byn:753).
 - LOW (review 53092ffc..70451348d9): `isUnsignedInteger` does not count the unsigned C types (src/semantics/express3.byn:162).
 - LOW (review 53092ffc..70451348d9): `_Alignof` is emitted for a void or incomplete pointee (src/emitter/builtin.byn:41).
+- LOW (review dev...feat/float-f2, 2026-12-11): `zeros[64]` string initializer has no room for its NUL; `-Wextra` warns (runtime/bayan-rt.c:1795). Use a brace initializer.
+- LOW (review dev...feat/float-f2, 2026-12-11): `byn_fp_w_digits_by` ignores `byn_fp_split`'s return; nan/inf read uninitialized mant/exp if called directly (runtime/bayan-rt.c:1841). Guard before F3.
+- LOW (review dev...feat/float-f2, 2026-12-11): `digits` not range-checked; -1 (FormatSpec none) gives `120.`, huge values overflow sig/cut (runtime/bayan-rt.c:1849,1871). Check at F3 entry.
+- LOW (review dev...feat/float-f2, 2026-12-11): tests/float/engine.sh builds only with `-fwrapv -w`; add a UBSan build step so UB/warnings regress visibly (tests/float/engine.sh:39).

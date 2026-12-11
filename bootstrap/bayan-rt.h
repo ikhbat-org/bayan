@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 11
+#define BYN_RUNTIME_VERSION 12
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -177,6 +177,13 @@ void byn_w_i64(byn_writer* w, int64_t v);
 void byn_w_u64(byn_writer* w, uint64_t v);
 void byn_w_f64(byn_writer* w, double v);
 void byn_w_f32(byn_writer* w, float v);
+/* The float text engine (docs/float.md F2; F3 routes byn_w_f64, byn_w_f32 and byn_float_parse to it). `bits` is the f64
+ * bit pattern, or the f32 one when single. Shortest round-trip text in SPEC §6.6 form; `{x, digits: n}`, n fractional
+ * digits rounded once from the exact value, ties to even (draft revision 0030); the correctly rounded parse of the
+ * tryParse form, no allocation, time linear in the input. */
+void byn_fp_w_short(byn_writer* w, uint64_t bits, bool single);
+void byn_fp_w_digits(byn_writer* w, uint64_t bits, bool single, int64_t digits);
+bool byn_fp_parse(byn_str s, bool single, double* out);
 void byn_w_bool(byn_writer* w, bool v);
 void byn_w_char(byn_writer* w, uint32_t c);
 /* Ends a print: appends a newline and flushes the buffer to standard output, or to standard error. */
