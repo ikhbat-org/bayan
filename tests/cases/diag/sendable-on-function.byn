@@ -1,0 +1,13 @@
+// Spec 027 R16, P11: `@sendable` marks a nominal type declaration (a struct, union, enum or `type distinct`); anywhere
+// else it is BYN1016, and so is `@sendable` with arguments.
+@sendable
+void run() {
+}
+
+@sendable
+type Alias = i64
+
+@sendable(strict)
+struct Point {
+    i64 x
+}

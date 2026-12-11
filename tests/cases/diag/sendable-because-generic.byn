@@ -1,0 +1,11 @@
+// Spec 027 P11 (Q1367): `because` can't vouch for a generic type, whose instances are not known at the attribute: it
+// is `ModifierNotAllowed` at the attribute. A non-generic wrapper may be vouched for.
+@sendable because "the receiver is only read by the fiber that receives the box"
+struct Box<T> {
+    T value
+}
+
+@sendable because "the receiver is only read by the fiber that receives the wrapper"
+struct Wrapper {
+    Receiver<i32> inbox
+}

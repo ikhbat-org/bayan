@@ -38,8 +38,17 @@ bool t6DirectoryExists(string path) uses alloc, fs {
 }
 
 /// Audit.cs:16 `Run`. `kept` is the command and its arguments; stdout is painted with `d.styleOut`.
-i32 auditCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs {
+i32 auditCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, env, fs {
     let args = t2Rest(in kept)
+    var rest = List<string>()
+    for a in args {
+        if a != "--sendable" {
+            rest.append(a)
+        }
+    }
+    if rest.length != args.length {
+        return t230AuditSendable(rest, by: d)
+    }
     if args.length != 1 || args[0].startsWith("-") {
         Io.stderr.write("usage: bayan audit <path>\n")
         return exitUsage
@@ -81,6 +90,36 @@ i32 auditCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs {
     let dot = semantics.t26Symbols(d.styleOut.ascii).dot
     Io.stdout.write($"{t5Paint(.success, by: d.styleOut, for: $"{dot} {bypasses} in {path}")}\n")
     return exit
+}
+
+/// Spec 027 T230: `bayan audit --sendable <path>`. Compiles the package or file as `bayan check` does, failing with
+/// its diagnostics when it does not compile, then prints each public type's sendability (`semantics.sendableListing`).
+i32 t230AuditSendable(List<string> args, by DCtx d) uses alloc, clock, console, env, fs {
+    let o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
+    let symbols = t19Symbols(in d.styleErr)
+    var reported = List<semantics.T26Reported>()
+    var ok = false
+    var c = t5Compile(
+        in o,
+        by: in symbols,
+        to: ref reported,
+        through: ref ok,
+        ascii: d.styleErr.ascii,
+        width: d.styleErr.width,
+        isTty: d.stderrTty,
+        styleLints: false,
+    )
+    unless ok {
+        return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
+    }
+    let lines = semantics.sendableListing(ref c)
+    for line in lines {
+        Io.stdout.write($"{line}\n")
+    }
+    let types = lines.length == 1 ? "1 public type" : $"{lines.length} public types"
+    let dot = semantics.t26Symbols(d.styleOut.ascii).dot
+    Io.stdout.write($"{t5Paint(.success, by: d.styleOut, for: $"{dot} {types} in {o.path}")}\n")
+    return exitOk
 }
 
 /// Audit.cs:57 `Bypasses`: each `because` with the construct before it and its reason, and each `unsafe` or `extern` with none.

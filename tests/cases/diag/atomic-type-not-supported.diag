@@ -1,0 +1,20 @@
+error BYN6022: `Atomic<string>` holds `bool` or an integer type
+
+  8 │ void written(Atomic<string> name, by Atomic<Point> point) {
+    │                     ^^^^^^ not `bool` or an integer
+    │
+  help: keep other values in a `Mutex<T>`
+
+error BYN6022: `Atomic<Point>` holds `bool` or an integer type
+
+  8 │ void written(Atomic<string> name, by Atomic<Point> point) {
+    │                                             ^^^^^ not `bool` or an integer
+    │
+  help: keep other values in a `Mutex<T>`
+
+error BYN6022: `Atomic<f64>` holds `bool` or an integer type
+
+  12 │     let ratio = Atomic(0.5)
+     │                        ^^^ not `bool` or an integer
+     │
+  help: keep other values in a `Mutex<T>`
