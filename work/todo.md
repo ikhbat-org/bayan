@@ -141,6 +141,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/fs/fs.test.byn:153 takes its expected path from `resolved(work)`, the function under test; a link above `work` left unresolved would still pass. Use a fixed expected value.
 - Review 2026-12-10 LOW (dev...fix/lows-std): the glob sort test (lib/std/fs/glob.test.byn ~167) uses ASCII-digit names only, so it cannot tell byte order from another string order; add non-ASCII names and confirm what order `List<string>.sort()` uses.
 - Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/path/glob.byn:63-129 (`locate`, `delimiterOf`, `kept`) is still O(depth × pattern length) in time (~7.5e9 byte ops at 50,000 braces); the test checks n=4000 only, with no time or RSS bound at 50k.
+- Runtime object cache (ccc `feat/rt-object-cache`, 2026-12-11): `t9Build` already caches `bayan-rt.o`; only `style/` and `cli/` cases with their own `BAYAN_CACHE` recompile it (~104 per golden run, ≤3–4 CPU-min). Option: a `BAYAN_RT_CACHE_DIR` read by `t9Runtime()` shared by those cases, after checking which expect a cold runtime compile. Re-rank Neon rows 2/D1 (`docs/handoffs/2026-12-11-2317-neon-ci-speed.md`) from CI-runner measurements.
+- Measure the per-process `cc --version` identity probe on the CI runners (691 per `run/` pass on Linux; zig and Windows untimed).
 
 ## Later
 
