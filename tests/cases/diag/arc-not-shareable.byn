@@ -1,0 +1,16 @@
+// Spec 027 P10, P16 (T274, T282): every holder of an `Arc<T>` reads `T` from its own thread, so a `T` that may move to
+// another thread but not be read from two at once is BYN6018 at `Arc(move value)`, with the field path. A `Mutex<T>` of
+// it is accepted, and so is an `Arc` of a shareable `T`.
+@sendable because "the feed is read by one fiber at a time"
+struct Feed {
+    string name
+    Receiver<i64> updates
+}
+
+void share(move Feed feed, by move Feed other) uses alloc {
+    let all = Arc(move feed)
+    let one = Mutex(move other)
+    let names = Arc(["a", "b"])
+}
+
+void main() {}

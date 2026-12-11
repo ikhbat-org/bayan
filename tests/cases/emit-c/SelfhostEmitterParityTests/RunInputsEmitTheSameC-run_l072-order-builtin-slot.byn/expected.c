@@ -60,6 +60,7 @@ static uint64_t bynh_hash_str(byn_str k);
 static bool bynh_keq_str(const void* a, const void* b);
 static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char* file, int line);
 static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -86,6 +87,15 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     return &m->vals[i];
 }
 
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
 void byn_main__show(int64_t p_v, bynt_map_str_i64 p_m) {
     int64_t t0 = {0};
 #line 2 "l072-order-builtin-slot.byn"
@@ -103,7 +113,7 @@ void byn_main__show(int64_t p_v, bynt_map_str_i64 p_m) {
         byn_w_println(w);
     }
 }
-#line 107 "main.c"
+#line 117 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_m = {0};
@@ -119,8 +129,10 @@ void byn_main__main(void) {
     t2 = (*bynh_slot_map_str_i64(&l0_m, BYN_STR("b", 1), ((int64_t){0})));
 #line 7 "l072-order-builtin-slot.byn"
     (void)byn_main__show(t2, l0_m);
+#line 6 "l072-order-builtin-slot.byn"
+    bynh_rel_map_str_i64(&l0_m);
 }
-#line 124 "main.c"
+#line 136 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

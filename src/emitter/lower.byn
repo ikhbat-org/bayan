@@ -84,6 +84,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
+    ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
@@ -153,6 +154,7 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.shieldSlots = 0
     l.generator = -1
     l.resumes = 0
+    l.releases = Map<LocalId, bool>()
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.
@@ -416,7 +418,9 @@ bool isLvalue(in Ctx c, through in LCtx l, for BExpr e) {
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .local or .thisRef or .index or .staticArray: return true
-        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+        // Spec 027 T246: a guard's `value` is the `T` in its lock's block, written in place; T276: an `Arc`'s `value`
+        // is the `T` in its block, an `Atomic` there acted on in place.
+        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
         case .field: return isLvalue(in c, through: in l, for: c.bFields[i].receiver)
         case .tupleElement: return isLvalue(in c, through: in l, for: c.bTupleElements[i].receiver)
         default: return false
@@ -914,7 +918,7 @@ bool isWrittenRoot(Ctx c, through LCtx l, for BExpr e, by LocalId local) {
         case .thisRef: return local == -1
         case .index: return isWrittenRoot(c, through: l, for: c.bIndexes[i].target, by: local)
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .ownedValue or .mapSlot or .mapIndexSet
+            return c.bBuiltinCalls[i].member is .ownedValue or .mapSlot or .mapIndexSet or .guardValue
                 && isWrittenRoot(c, through: l, for: c.bBuiltinCalls[i].receiver, by: local)
         case .conversion:
             return c.bConversions[i].kind == .toDynRef
@@ -1060,6 +1064,8 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
         case .dropHandle(let span, let local):
             t81Drop(ref c, through: ref l, at: span, for: local)
+        case .releaseLocal(let span, let local):
+            ldRelease(ref c, through: ref l, at: span, for: local)
         case .exitIo(let span, let slot, let workers):
             emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot, compute: workers }))
         case .exitScope(let span, let slot):

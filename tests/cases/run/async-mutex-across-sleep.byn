@@ -1,0 +1,20 @@
+// Spec 027 R18, plan P14 (T247): an `AsyncMutex` guard may live across a suspend point. Three fibers each lock, read
+// the value, sleep holding the guard, and store the value plus one: were the mutex let go across the sleep, two would
+// read the same value and the total would fall short of 3. The waiters take it in the order they queued.
+void step(AsyncMutex<List<string>> m, as string name) {
+    let g = m.lock()
+    let seen = g.value.length
+    Fiber.sleep(for: 2ms)
+    g.value.append($"{name}{seen}")
+}
+
+void main() {
+    let m: AsyncMutex<List<string>> = AsyncMutex([])
+    scope {
+        spawn step(m, as: "a")
+        spawn step(m, as: "b")
+        spawn step(m, as: "c")
+    }
+    let g = m.lock()
+    print($"{g.value.length}: {g.value[0]} {g.value[1]} {g.value[2]}")
+}

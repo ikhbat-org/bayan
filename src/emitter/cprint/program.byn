@@ -183,7 +183,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
         for p in parameters {
             let t = c.locals[p].type
             wrapped = wrapped || t6NullablePointee(in c, for: t) is not null
-                || semantics.paramIsByRef(ref c, by: p) && t6PlainPointer(in c, for: t)
+                || semantics.paramByPointer(ref c, by: p) && t6PlainPointer(in c, for: t)
         }
         let name = functionName(ref cc, from: ref c, for: fn)
         var ps = StrBuf()
@@ -199,7 +199,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
             // Spec §18.1 rule 1: a callback is a C function pointer.
             ps.append(semantics.kindOf(t) == .function
                 ? t7CallbackDeclarator(ref cc, from: ref c, for: t, as: "")
-                : $"{cType(ref cc, from: ref c, for: t)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""}")
+                : $"{cType(ref cc, from: ref c, for: t)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""}")
         }
         let rawResult = cType(ref cc, from: ref c, for: t6NullablePointee(in c, for: returns) ?? returns)
         let rawName = wrapped ? $"{name}__c" : name
@@ -251,7 +251,7 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
         }
         let p = parameters[i]
         let t = c.locals[p].type
-        let byRef = semantics.paramIsByRef(ref c, by: p)
+        let byRef = semantics.paramByPointer(ref c, by: p)
         // Spec §18.1 rule 1: a callback is a C function pointer.
         ps.append(semantics.kindOf(t) == .function
             ? t7CallbackDeclarator(ref cc, from: ref c, for: t, as: $"a{i}")

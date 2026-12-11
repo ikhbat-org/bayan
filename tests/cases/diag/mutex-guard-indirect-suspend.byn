@@ -1,0 +1,31 @@
+// Spec 027 P15 (T243, T244): a call through a function value whose type uses `suspend` may suspend, so a guard alive
+// there is BYN6020; so is a call that passes a suspending function on. A function value with no `suspend` is accepted.
+void run(() -> void uses suspend step) uses suspend {
+    step()
+}
+
+void pause() uses suspend {
+    Fiber.yieldNow()
+}
+
+void throughValue(() -> void uses suspend step) uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    step()
+    g.unlock()
+}
+
+void passedOn() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    run(pause)
+    g.unlock()
+}
+
+void plain(() -> i64 next) uses alloc {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    g.value += next()
+}
+
+void main() {}

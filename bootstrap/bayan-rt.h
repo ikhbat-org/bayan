@@ -1451,4 +1451,72 @@ bool byn_decimal_parse(byn_str s, byn_decimal* out);
 void byn_w_decimal(byn_writer* w, byn_decimal d);
 byn_str byn_decimal_string(byn_decimal d, byn_alloc* to);
 
+
+/* ── Locks (spec 027 phase 2, plan P12–P14) ─────────────────────────────── */
+
+/* `Mutex<T>`: an OS lock (pthread_mutex_t, SRWLOCK on Windows) and its `T`, in one block on the general heap (P13),
+ * the payload at byn_mutex_value. The guard is the handle itself: byn_mutex_lock takes the lock and byn_mutex_unlock
+ * releases it, on the same thread with no suspend point between (L064, checked by the compiler). A second lock by the
+ * thread that holds it panics, naming the mutex's declaration and the first lock's line, instead of hanging (P12).
+ * byn_mutex_free frees the block once the payload was dropped; the lock must be free. file and line name the
+ * declaration (new) or the call (lock) and must outlive the mutex. */
+typedef struct byn_mutex byn_mutex;
+byn_mutex* byn_mutex_new(int64_t size, const char* file, int line);
+void* byn_mutex_value(byn_mutex* m);
+void byn_mutex_lock(byn_mutex* m, const char* file, int line);
+void byn_mutex_unlock(byn_mutex* m);
+void byn_mutex_free(byn_mutex* m);
+/* `AsyncMutex<T>` (P14): its holder is a fiber; byn_async_mutex_lock parks the running fiber in a FIFO queue while
+ * another holds it, and returns 0 holding it, or BYN_STATUS_CANCELED (not holding it, out of the queue) when a cancel
+ * is pending. byn_async_mutex_unlock hands it to the first waiter, which is woken on its own worker (L065); the queue
+ * and the holder are under a runtime lock, so the mutex may be shared between workers. A second lock by the holding
+ * fiber panics as byn_mutex_lock's does; under Io.Blocking a lock that would wait panics at once (R12). */
+typedef struct byn_async_mutex byn_async_mutex;
+byn_async_mutex* byn_async_mutex_new(int64_t size, const char* file, int line);
+void* byn_async_mutex_value(byn_async_mutex* m);
+uint32_t byn_async_mutex_lock(byn_async_mutex* m, const char* file, int line);
+void byn_async_mutex_unlock(byn_async_mutex* m);
+void byn_async_mutex_free(byn_async_mutex* m);
+/* For tests: the fibers waiting in m's queue, and whether m is held. */
+int64_t byn_async_mutex_waiting(byn_async_mutex* m);
+bool byn_async_mutex_held(byn_async_mutex* m);
+
+/* `Arc<T>` (P16): a count and its `T` in one block on the general heap (P13), the payload at byn_arc_value. The handle
+ * is the block's address: byn_arc_share counts one more handle and returns the same address; byn_arc_drop counts one
+ * fewer, and the drop that takes the count to 0, on whichever thread it runs, calls drop (may be NULL) on the payload
+ * and frees the block. The count is atomic, so handles may be dropped on several threads at once; the payload is read
+ * only, so it needs no lock. */
+typedef struct byn_arc byn_arc;
+byn_arc* byn_arc_new(int64_t size, const char* file, int line);
+void* byn_arc_value(byn_arc* a);
+byn_arc* byn_arc_share(byn_arc* a);
+void byn_arc_drop(byn_arc* a, void (*drop)(void* value));
+/* For tests: the handles counted on a. */
+int64_t byn_arc_count(byn_arc* a);
+
+/* `Atomic<T>` (P16): the cell is a plain `T` in place (a local, a field, an `Arc`'s or a module's storage); these act on
+ * it by address, per width, every one sequentially consistent (`__atomic` builtins, `Interlocked*` under MSVC). A
+ * signed or `bool` `T` goes through the unsigned type of its width. add returns the old value and wraps;
+ * compare_exchange stores `to` only when the cell holds `expect`, and returns whether it stored. */
+uint8_t byn_atomic8_load(uint8_t* p);
+void byn_atomic8_store(uint8_t* p, uint8_t v);
+uint8_t byn_atomic8_add(uint8_t* p, uint8_t v);
+uint8_t byn_atomic8_exchange(uint8_t* p, uint8_t v);
+bool byn_atomic8_compare_exchange(uint8_t* p, uint8_t expect, uint8_t to);
+uint16_t byn_atomic16_load(uint16_t* p);
+void byn_atomic16_store(uint16_t* p, uint16_t v);
+uint16_t byn_atomic16_add(uint16_t* p, uint16_t v);
+uint16_t byn_atomic16_exchange(uint16_t* p, uint16_t v);
+bool byn_atomic16_compare_exchange(uint16_t* p, uint16_t expect, uint16_t to);
+uint32_t byn_atomic32_load(uint32_t* p);
+void byn_atomic32_store(uint32_t* p, uint32_t v);
+uint32_t byn_atomic32_add(uint32_t* p, uint32_t v);
+uint32_t byn_atomic32_exchange(uint32_t* p, uint32_t v);
+bool byn_atomic32_compare_exchange(uint32_t* p, uint32_t expect, uint32_t to);
+uint64_t byn_atomic64_load(uint64_t* p);
+void byn_atomic64_store(uint64_t* p, uint64_t v);
+uint64_t byn_atomic64_add(uint64_t* p, uint64_t v);
+uint64_t byn_atomic64_exchange(uint64_t* p, uint64_t v);
+bool byn_atomic64_compare_exchange(uint64_t* p, uint64_t expect, uint64_t to);
+
 #endif

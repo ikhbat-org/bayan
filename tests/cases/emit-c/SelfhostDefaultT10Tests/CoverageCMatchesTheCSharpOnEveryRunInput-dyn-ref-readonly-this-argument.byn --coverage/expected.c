@@ -121,6 +121,8 @@ int64_t byn_main__B__count(bynt_main__B* self);
 void byn_main__B__run(bynt_main__B* self);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_main__B(bynt_main__B* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
 static int64_t bynh_vt_main__B_main__ICount_count(void* self);
 static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, const char* file, int line);
@@ -131,6 +133,17 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_main__B(bynt_main__B* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l) {
@@ -158,7 +171,7 @@ void byn_main__show(byn_dyn_main__ICount p_c) {
         byn_w_println(w);
     }
 }
-#line 162 "main.c"
+#line 175 "main.c"
 
 void byn_main__main(void) {
     bynt_main__B l0_b = {0};
@@ -174,14 +187,16 @@ void byn_main__main(void) {
     (void)byn_cov[3]++;
 #line 20 "dyn-ref-readonly-this-argument.byn"
     (void)byn_main__B__run(&l0_b);
+#line 18 "dyn-ref-readonly-this-argument.byn"
+    bynh_rel_main__B(&l0_b);
 }
-#line 179 "main.c"
+#line 194 "main.c"
 
 int64_t byn_main__B__count(bynt_main__B* self) {
 #line 6 "dyn-ref-readonly-this-argument.byn"
     return (*self).items.len;
 }
-#line 185 "main.c"
+#line 200 "main.c"
 
 void byn_main__B__run(bynt_main__B* self) {
     bynt_span_i64 l0_s = {0};
@@ -204,7 +219,7 @@ void byn_main__B__run(bynt_main__B* self) {
         byn_w_println(w);
     }
 }
-#line 208 "main.c"
+#line 223 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

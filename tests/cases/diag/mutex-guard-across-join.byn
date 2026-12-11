@@ -1,0 +1,28 @@
+// Spec 027 P15 (T243, T244): `join()` waits for the child, so a guard alive there is BYN6020. Joining after
+// `g.unlock()` is accepted.
+i64 count() uses suspend {
+    Fiber.yieldNow()
+    return 1
+}
+
+void held() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    scope {
+        let t = spawn count()
+        let g = m.lock()
+        g.value += t.join()
+    }
+}
+
+void released() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    scope {
+        let t = spawn count()
+        let g = m.lock()
+        g.value += 1
+        g.unlock()
+        let n = t.join()
+    }
+}
+
+void main() {}

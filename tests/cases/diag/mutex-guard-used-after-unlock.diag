@@ -1,0 +1,13 @@
+error BYN3006: `g` is moved while `view` still borrows it
+
+  7 │     g.unlock()
+    │     ^^^^^^^^^^ `view` is used again on line 8
+    │
+  help: finish using `view` first, or copy what it needs before moving `g`
+
+error BYN2781: `h` is used after it was moved
+
+  11 │     print($"{h.value.length}")
+     │              ^ moved on line 10
+     │
+  help: assign `h` a new value before using it again, or move a `.copy(to: alloc)` of it instead

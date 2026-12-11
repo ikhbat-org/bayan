@@ -1,0 +1,21 @@
+// Spec 027 R18, plan P14 (T286): under `Io.Simulated` the waiters on an `AsyncMutex` take it in the order they
+// queued. The first fiber holds it across a sleep while the others queue in spawn order; each releases after its own
+// sleep, so the order is the queue's on every run.
+void take(AsyncMutex<List<string>> m, as string name) {
+    let g = m.lock()
+    print($"{name} locked")
+    Fiber.sleep(for: 5ms)
+    g.value.append(name)
+}
+
+test "waiters take the lock in FIFO order" {
+    let m: AsyncMutex<List<string>> = AsyncMutex([])
+    scope {
+        spawn take(m, as: "a")
+        spawn take(m, as: "b")
+        spawn take(m, as: "c")
+        spawn take(m, as: "d")
+    }
+    let g = m.lock()
+    print($"{g.value[0]}{g.value[1]}{g.value[2]}{g.value[3]}")
+}

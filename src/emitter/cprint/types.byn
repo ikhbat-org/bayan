@@ -318,8 +318,10 @@ string t7FunctionSignature(ref CCtx cc, from ref Ctx c, for Type f, by string de
     let mods = c.functionTypes[i].modifiers.length
     for k in 0..parameters.length {
         args.append($"a{k}")
-        // Callbacks task 1: a `ref` or `out` parameter is a pointer, as in `Signature`.
-        let star = k < mods && c.functionTypes[i].modifiers[k] != .none ? "*" : ""
+        // Callbacks task 1: a `ref` or `out` parameter is a pointer, as in `Signature`; so is a borrowed one holding an
+        // `Atomic` in place (spec 027 T276, `semantics.paramByPointer`), as the function it calls takes it.
+        let borrowed = k >= mods || c.functionTypes[i].modifiers[k] == .none
+        let star = !borrowed || semantics.typeByPointer(ref c, for: parameters[k]) ? "*" : ""
         ps.append($"{cType(ref cc, from: ref c, for: parameters[k])}{star} a{k}")
     }
     if failing && !semantics.isVoid(ret) && !semantics.isNever(ret) {

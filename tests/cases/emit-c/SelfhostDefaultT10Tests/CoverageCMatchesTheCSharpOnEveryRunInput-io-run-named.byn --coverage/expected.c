@@ -160,6 +160,8 @@ static bool bynh_keq_str(const void* a, const void* b);
 static bynt_opt_str* bynh_slot_map_str_opt_str(bynt_map_str_opt_str* m, byn_str k, bynt_opt_str d);
 static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
+static void bynh_rel_list_u8(bynt_list_u8* p);
+static void bynh_rel_map_str_opt_str(bynt_map_str_opt_str* p);
 
 static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes) {
     return byn_io_write_file(path, bytes.ptr, bytes.len);
@@ -215,6 +217,22 @@ static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_s
 
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l) {
     return (bynt_span_u8){l.ptr, l.len};
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
+}
+
+static void bynh_rel_map_str_opt_str(bynt_map_str_opt_str* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_opt_str){0};
 }
 
 byn_err byn_main__main(void) {
@@ -445,6 +463,10 @@ byn_err byn_main__main(void) {
     }
 #line 13 "io-run-named.byn"
     if ((!(t9.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)1))) {
 #line 13 "io-run-named.byn"
@@ -534,6 +556,10 @@ byn_err byn_main__main(void) {
     }
 #line 14 "io-run-named.byn"
     if ((!(t13.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)1))) {
 #line 14 "io-run-named.byn"
@@ -621,6 +647,10 @@ byn_err byn_main__main(void) {
     }
 #line 15 "io-run-named.byn"
     if ((!(t16.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)1))) {
 #line 15 "io-run-named.byn"
@@ -710,6 +740,10 @@ byn_err byn_main__main(void) {
     }
 #line 16 "io-run-named.byn"
     if ((!(t20.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)1))) {
 #line 16 "io-run-named.byn"
@@ -799,6 +833,10 @@ byn_err byn_main__main(void) {
     }
 #line 17 "io-run-named.byn"
     if ((!(t24.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)1))) {
 #line 17 "io-run-named.byn"
@@ -890,6 +928,10 @@ byn_err byn_main__main(void) {
     }
 #line 18 "io-run-named.byn"
     if ((!(t29.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)1))) {
 #line 18 "io-run-named.byn"
@@ -979,6 +1021,10 @@ byn_err byn_main__main(void) {
     }
 #line 20 "io-run-named.byn"
     if ((!(t32.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)1))) {
 #line 20 "io-run-named.byn"
@@ -1064,6 +1110,10 @@ byn_err byn_main__main(void) {
     }
 #line 21 "io-run-named.byn"
     if ((!(t34.code == ((uint32_t)0)))) {
+#line 12 "io-run-named.byn"
+        bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+        bynh_rel_map_str_opt_str(&l5_env);
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)1))) {
 #line 21 "io-run-named.byn"
@@ -1134,9 +1184,13 @@ byn_err byn_main__main(void) {
     }
 #line 21 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t35.out);
+#line 12 "io-run-named.byn"
+    bynh_rel_list_u8(&l7_none);
+#line 10 "io-run-named.byn"
+    bynh_rel_map_str_opt_str(&l5_env);
     return (byn_err){0};
 }
-#line 1140 "main.c"
+#line 1194 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

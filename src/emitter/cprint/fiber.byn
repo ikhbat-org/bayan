@@ -205,7 +205,7 @@ string t56SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
         copies.append($"    a->a{k} = a{k};\n")
         passed.append($"a.a{k}")
     }
@@ -231,7 +231,7 @@ string t56Parameters(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        sb.append($", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k}")
+        sb.append($", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k}")
     }
     return $"{sb.finish()}"
 }
@@ -477,7 +477,7 @@ bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     for p in parameters {
         let type = c.locals[p].type
         let kind = semantics.kindOf(type)
-        return false if semantics.paramIsByRef(ref c, by: p) && kind != .handle
+        return false if semantics.paramByPointer(ref c, by: p) && kind != .handle
         return false if t68Writable(ref c, for: type, at: 0)
     }
     let returnType = c.functions[fn].returnType
@@ -564,7 +564,7 @@ string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
         copies.append($"    k->a{k} = a{k};\n")
         passed.append($"k->a{k}")
     }

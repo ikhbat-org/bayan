@@ -69,6 +69,8 @@ void byn_main__main(void);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static void bynh_add_list_list_i64(bynt_list_list_i64* l, bynt_list_i64 v);
 static bynt_list_i64* bynh_at_list_list_i64(bynt_list_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_list_i64(bynt_list_list_i64* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -85,6 +87,21 @@ static void bynh_add_list_list_i64(bynt_list_list_i64* l, bynt_list_i64 v) {
 static bynt_list_i64* bynh_at_list_list_i64(bynt_list_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_list_list_i64(bynt_list_list_i64* p) {
+    if (p->ptr) {
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_list_i64(&p->ptr[k]);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_list_i64){0};
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 int64_t byn_main__grow(bynt_list_i64* p_xs) {
@@ -114,7 +131,7 @@ break_1:;
 #line 5 "l072-order-index.byn"
     return INT64_C(0);
 }
-#line 118 "main.c"
+#line 135 "main.c"
 
 void byn_main__show(int64_t p_v, bynt_list_i64 p_xs) {
 #line 9 "l072-order-index.byn"
@@ -128,7 +145,7 @@ void byn_main__show(int64_t p_v, bynt_list_i64 p_xs) {
         byn_w_println(w);
     }
 }
-#line 132 "main.c"
+#line 149 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_xss = {0};
@@ -149,8 +166,10 @@ void byn_main__main(void) {
     t3 = byn_main__grow(&(*bynh_at_list_list_i64(l0_xss, (int64_t)INT64_C(0), false, byn_file_0, 14)));
 #line 14 "l072-order-index.byn"
     (void)byn_main__show(t3, (*bynh_at_list_list_i64(l0_xss, (int64_t)INT64_C(0), false, byn_file_0, 14)));
+#line 13 "l072-order-index.byn"
+    bynh_rel_list_list_i64(&l0_xss);
 }
-#line 154 "main.c"
+#line 173 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

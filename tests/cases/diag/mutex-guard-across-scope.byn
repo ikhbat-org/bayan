@@ -1,0 +1,35 @@
+// Spec 027 P15 (T243, T244): the end of a `scope` waits for its children, and a `spawn` in a `scope(limit:)` waits for
+// a free slot, so a guard from outside the scope alive there is BYN6020. A guard taken and released inside the scope
+// body is accepted, and so is a plain `spawn`, which does not suspend the parent.
+void work() uses suspend {
+    Fiber.yieldNow()
+}
+
+void scopeEnd() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    scope {
+        spawn work()
+    }
+    g.unlock()
+}
+
+void limited() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    scope(limit: 2) {
+        let g = m.lock()
+        spawn work()
+        g.unlock()
+    }
+}
+
+void inside() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    scope {
+        let g = m.lock()
+        spawn work()
+        g.unlock()
+    }
+}
+
+void main() {}

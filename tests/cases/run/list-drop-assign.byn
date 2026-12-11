@@ -1,0 +1,43 @@
+// mode: debug
+// Q1229: assigning a new value to a local, a field or an element releases the old value first; `x = x with { … }`
+// keeps the storage it carries over.
+struct Holder {
+    List<i64> xs
+    i64 n
+}
+
+struct Box {
+    Holder h
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+void reset(ref List<i64> xs) {
+    xs = fill(2)
+}
+
+void main() {
+    var total: i64 = 0
+    var h = Holder { xs: fill(1), n: 0 }
+    var b = Box { h: Holder { xs: fill(1), n: 0 } }
+    var grid: List<List<i64>> = [[1], [2]]
+    var local = fill(1)
+    for round in 0..100 {
+        let xs = fill(round % 7)
+        h.xs = move xs
+        h = h with { n: round }
+        b.h.xs = fill(3)
+        b.h = Holder { xs: fill(2), n: round }
+        grid[round % 2] = fill(round % 3)
+        local = fill(4)
+        reset(ref local)
+        total += h.xs.length + h.n + b.h.xs.length + grid[0].length + grid[1].length + local.length
+    }
+    print($"total {total}")
+}

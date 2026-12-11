@@ -249,7 +249,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 let shown = cString(semantics.typeDisplay(ref c, by: c.bLocals[i].type))
                 return $"(*(byn_own_read(&{slotName}, {shown}, {loc(in c, by: in f, at: c.bLocals[i].span)}), &{f.names[l]}))"
             }
-            return $"(*{f.names[l]})" if semantics.paramIsByRef(ref c, by: l) || isPointerTemp(c, for: l)
+            return $"(*{f.names[l]})" if semantics.paramByPointer(ref c, by: l) || isPointerTemp(c, for: l)
             return f.names[l]
         case .thisRef:
             return "(*self)"
@@ -451,6 +451,11 @@ public string call(
         case .cancelSourceNew or .cancelSourceShare or .cancelSourceCancel or .channelOpen or .senderSend or .senderShare
             or .senderClose or .receiverReceive or .senderTrySend:
             return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
+        // Spec 027 T246: the locks (cprint/lock.byn).
+        case .mutexNew or .asyncMutexNew or .mutexLock or .asyncMutexLock or .mutexGuardUnlock or .asyncMutexGuardUnlock
+            or .arcNew or .arcShare or .atomicNew or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange
+            or .atomicCompareExchange:
+            return t246Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
@@ -936,7 +941,7 @@ public string call(
     for i in 0..argCount {
         let param = c.functions[fn].parameters[i]
         let argument = c.bCalls[n].arguments[i]
-        if semantics.paramIsByRef(ref c, by: param) {
+        if semantics.paramByPointer(ref c, by: param) {
             claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: argument, to: c.bCalls[n].span)
         }
         // Spec §18.1 rule 4: a callback for an extern parameter is a plain C function pointer, not a function value.
@@ -951,7 +956,7 @@ public string call(
         }
         if outLocal != -1 && hasSlot(ref cc, for: ref f, from: ref c, at: outLocal) {
             args.append($"({slot(ref cc, for: ref f, from: ref c, at: outLocal)}.line = 0, &{f.names[outLocal]})")
-        } else if semantics.paramIsByRef(ref c, by: param) {
+        } else if semantics.paramByPointer(ref c, by: param) {
             args.append($"&{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)}")
         } else {
             args.append(emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument))

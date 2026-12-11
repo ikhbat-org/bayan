@@ -1,0 +1,20 @@
+// Spec 027 P10, P12, P14 (T274): `Mutex(move value)` and `AsyncMutex(move value)` hand `T` to whichever thread holds
+// the lock, so a `T` that cannot move to another thread is BYN6017 at the call, with the field path; `Arc(move value)`'s
+// `T` must move too. A sendable `T` is accepted.
+struct Session {
+    string user
+    Receiver<i64> updates
+}
+
+struct Job {
+    Child process
+}
+
+void locks(move Session session, by move Job job, from move Receiver<i64> rx) uses alloc, suspend {
+    let a = Mutex(move session)
+    let b = AsyncMutex(move job)
+    let c = Arc(move rx)
+    let d = Mutex(List<string>())
+}
+
+void main() {}
