@@ -141,6 +141,9 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/fs/fs.test.byn:153 takes its expected path from `resolved(work)`, the function under test; a link above `work` left unresolved would still pass. Use a fixed expected value.
 - Review 2026-12-10 LOW (dev...fix/lows-std): the glob sort test (lib/std/fs/glob.test.byn ~167) uses ASCII-digit names only, so it cannot tell byte order from another string order; add non-ASCII names and confirm what order `List<string>.sort()` uses.
 - Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/path/glob.byn:63-129 (`locate`, `delimiterOf`, `kept`) is still O(depth × pattern length) in time (~7.5e9 byte ops at 50,000 braces); the test checks n=4000 only, with no time or RSS bound at 50k.
+- CI compile-once LOW (feat/ci-compiler-once gate 2026-12-11): `.github/workflows/release.yml:74-76` comment still says the compiler is built "native for this runner"; stage 1 is baseline CPU now (`src/driver/cc.byn:201`).
+- CI compile-once LOW (feat/ci-compiler-once gate 2026-12-11): release.yml `docs` job needs the whole 6-entry `build` matrix (`release.yml:149`); with `fail-fast: false` one failed non-Linux build skips docs. Depend on the linux-x64 entry only if the matrix allows it.
+- `scripts/selfhost/wave-brief.test.sh:166` fails on dev ("the review filter is the file name, not the class it declares", filter `FullyQualifiedName~SelfhostDriverInventoryTests`); found 2026-12-11, pre-existing.
 
 ## Later
 
