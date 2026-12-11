@@ -1,0 +1,10 @@
+// Spec §18: a method's signature is not an exported one even under `@exportC` (BYN2891), so a pointer in it is
+// refused as it is anywhere outside `extern` (BYN1067).
+struct Counter {
+    i64 n
+
+    @exportC("bayan_counter_get")
+    public i64 get(u8* p) {
+        return this.n
+    }
+}

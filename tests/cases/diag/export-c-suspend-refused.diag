@@ -1,0 +1,6 @@
+error BYN2890: the `@exportC` function `wait` cannot be `suspend`
+
+  4 │ public c_int wait(c_int x) uses suspend {
+    │                                 ^^^^^^^
+    │
+  help: remove `suspend`; C calls the function on the thread stack, where it cannot park

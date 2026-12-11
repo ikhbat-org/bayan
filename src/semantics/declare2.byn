@@ -643,16 +643,64 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
     // `@exportC("sym")`: the C symbol the function is called by (spec §18). Its naming is fixed by the C caller, so
     // it is exempt from the particle rule (checkParticles), and its signature is checked as an `extern` one is.
     for a in decl.attributes {
-        if c.functions[fn].kind == .function && c.functions[fn].owner == -1 && t12Text(in c, from: file, at: a.name) == "exportC"
-                && a.args.length == 1 && t11CIdentifier(t11StringArg(in a)) {
-            c.exportCNames[declKey(file, at: c.functions[fn].declIndex)] = t11StringArg(in a)
+        continue if t12Text(in c, from: file, at: a.name) != "exportC" || a.args.length != 1
+            || !t11CIdentifier(t11StringArg(in a)) || functionIsInstance(ref c, by: fn)
+        if c.functions[fn].owner != -1 {
+            // A method has a receiver C cannot pass; its signature is read as any method's, so a pointer is BYN1067.
+            report(
+                ref c,
+                for: .exportCMethod,
+                from: file,
+                at: a.span,
+                by: (c.functions[fn].name, "", "", "", ""),
+                help: "export a function outside the struct that calls the method",
+            )
+            continue
         }
+        continue unless c.functions[fn].kind == .function
+        let symbol = t11StringArg(in a)
+        let key = declKey(file, at: c.functions[fn].declIndex)
+        // The C symbol shares one namespace with the runtime's `byn_` names, the C `main` and every other export.
+        var taken = ""
+        if symbol.startsWith("byn_") {
+            taken = "names that start with `byn_` belong to the runtime and the generated C"
+        } else if symbol == "main" {
+            taken = "`main` is the program's C entry point"
+        }
+        for (k, v) in c.exportCNames {
+            if taken == "" && k != key && v == symbol {
+                taken = "another `@exportC` function already takes it"
+            }
+        }
+        if taken != "" {
+            report(
+                ref c,
+                for: .exportCSymbolTaken,
+                from: file,
+                at: a.span,
+                by: (symbol, c.functions[fn].name, taken, "", ""),
+                help: "choose another C symbol",
+            )
+            continue
+        }
+        c.exportCNames[key] = symbol
     }
     declareParameters(ref c, for: fn, from: in decl.params, by: file, through: in types)
     if isExternModifier(i64(decl.modifiers)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file)
     } else if c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file, exported: true)
+        // The wrapper returns the C value itself; C has no error to receive (`uses suspend` is refused in effects.byn).
+        if (decl.failsKeyword is { } clause) && !functionIsInstance(ref c, by: fn) {
+            report(
+                ref c,
+                for: .exportCEffect,
+                from: file,
+                at: clause.span,
+                by: (c.functions[fn].name, "fails", "", "", ""),
+                help: "handle the failure inside the function and return a C value that reports it",
+            )
+        }
     }
     finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
     if (decl.failsKeyword is { } clause) {
@@ -805,6 +853,18 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
         let site = $"a parameter of `{name}`"
         // Spec §18.1 rule 4: a callback is a C function pointer by value; `out` or `ref` would drop the `*`.
         let t = c.locals[ps[i]].type
+        // C passes a bare function pointer, where a Bayān function value is a function and its environment.
+        if exported && kindOf(t) == .function {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: t8TypeSpan(in p.type),
+                by: (typeDisplay(ref c, by: t), site, "", "", ""),
+                help: "take a C type or a pointer; C passes a function as a bare pointer, not a Bayān function value",
+            )
+            continue
+        }
         if kindOf(t) == .function && (p.modifier == .outKeyword || p.modifier == .refKeyword) {
             let by = p.modifier == .outKeyword ? "out" : "ref"
             report(

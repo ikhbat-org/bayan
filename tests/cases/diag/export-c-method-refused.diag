@@ -1,0 +1,6 @@
+error BYN2891: `@exportC` cannot apply to the method `get`
+
+  6 │     @exportC("bayan_counter_get")
+    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: export a function outside the struct that calls the method

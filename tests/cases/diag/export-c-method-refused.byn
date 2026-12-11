@@ -1,0 +1,10 @@
+// Spec §18: `@exportC` applies to a function outside a struct, not to a method, which C has no receiver to call with
+// (BYN2891).
+struct Counter {
+    i64 n
+
+    @exportC("bayan_counter_get")
+    public i64 get() {
+        return this.n
+    }
+}

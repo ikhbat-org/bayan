@@ -1,0 +1,7 @@
+// Spec §18: an `@exportC` function does not use `suspend`. A C caller runs on the thread stack, where nothing can park,
+// so it is refused (BYN2890).
+@exportC("bayan_wait")
+public c_int wait(c_int x) uses suspend {
+    Fiber.sleep(for: 1ms)
+    return x
+}

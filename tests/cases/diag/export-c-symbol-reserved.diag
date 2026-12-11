@@ -1,0 +1,14 @@
+error BYN2892: `byn_panic` cannot be the C symbol of `three`: names that start with `byn_` belong to
+the runtime and the generated C
+
+  3 │ @exportC("byn_panic")
+    │ ^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: choose another C symbol
+
+error BYN2892: `main` cannot be the C symbol of `four`: `main` is the program's C entry point
+
+  8 │ @exportC("main")
+    │ ^^^^^^^^^^^^^^^^
+    │
+  help: choose another C symbol
