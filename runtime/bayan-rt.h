@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 11
+#define BYN_RUNTIME_VERSION 12
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -1327,5 +1327,55 @@ void byn_assert_diff_free(byn_str diff);
    message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
 BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                                       byn_str left_label, byn_str right_label, const char* file, int line);
+
+
+/* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */
+
+/* `dec`: .NET `System.Decimal`'s layout. `flags` holds the scale (0..=28) in bits 16..23 and the sign in bit 31; `hi`
+   and `lo` are the 96-bit unsigned coefficient. A zero is never negative here. The value is ±coefficient / 10^scale. */
+typedef struct byn_decimal {
+    uint32_t flags;
+    uint32_t hi;
+    uint64_t lo;
+} byn_decimal;
+
+/* `a + b`, `a - b`, `a * b`, `a / b`, `a % b`: scale rules of spec §3.1 (the larger scale, the sum, the quotient's
+   own, the larger), at most 28, rounded once to nearest, ties to even, when digits must go. Overflow and division by
+   zero trap. `%` takes the dividend's sign. */
+byn_decimal byn_decimal_add(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_sub(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_mul(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_div(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_rem(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_neg(byn_decimal a);
+/* -1, 0 or 1 by numerical value: `1.50dec` and `1.5dec` compare equal. */
+int byn_decimal_cmp(byn_decimal a, byn_decimal b);
+/* `dec(n)` from a signed or an unsigned integer: exact, scale 0. */
+byn_decimal byn_decimal_from_i64(int64_t v);
+byn_decimal byn_decimal_from_u64(uint64_t v);
+/* `I(d)`: truncated toward zero; traps when the result is out of the integer type of `bits` and `is_signed`. The bits
+   come back in an int64_t (a u64 result as its two's complement). */
+int64_t byn_decimal_to_int(byn_decimal d, int32_t bits, bool is_signed, const char* file, int line);
+/* `I.tryFrom(d)`: false when `d` has a nonzero fraction or is out of the integer type's range. */
+bool byn_decimal_try_int(byn_decimal d, int32_t bits, bool is_signed, int64_t* out);
+/* `f64(d)`, `f32(d)` (`single`): the value rounded once to the target, to nearest, ties to even. */
+double byn_decimal_to_f64(byn_decimal d, bool single);
+/* `dec.tryFromF64(x, digits: n)`: `x` rounded to `digits` fractional digits (nearest, ties to even) at scale `digits`.
+   False on nan, ±inf, or a coefficient past 2^96 - 1; `digits` outside 0..=28 traps. */
+bool byn_decimal_try_from_f64(double x, int64_t digits, byn_decimal* out, const char* file, int line);
+/* `dec.fromF64(x, digits: n)`: as byn_decimal_try_from_f64, trapping where it returns false. */
+byn_decimal byn_decimal_from_f64(double x, int64_t digits, const char* file, int line);
+/* `d.rounded(digits: n)`: to nearest, ties away from zero, at scale `digits` when `d`'s scale is larger (else `d`);
+   `digits` outside 0..=28 traps. */
+byn_decimal byn_decimal_rounded(byn_decimal d, int64_t digits, const char* file, int line);
+/* `d.floor()`, `d.ceiling()`: toward −∞ and +∞, at scale 0. */
+byn_decimal byn_decimal_floor(byn_decimal d);
+byn_decimal byn_decimal_ceiling(byn_decimal d);
+/* `dec.tryParse(text)`: an optional `-`, digits, then an optional `.` and 1..=28 digits; the written scale is kept.
+   False when invalid or past 2^96 - 1. */
+bool byn_decimal_parse(byn_str s, byn_decimal* out);
+/* The digits with the scale's fractional digits after a `.` (`1.50`, `-0.025`); no exponent. */
+void byn_w_decimal(byn_writer* w, byn_decimal d);
+byn_str byn_decimal_string(byn_decimal d, byn_alloc* to);
 
 #endif

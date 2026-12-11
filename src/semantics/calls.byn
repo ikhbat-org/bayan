@@ -70,6 +70,8 @@ BExpr bindCall(
                         ) if member == "tryFrom"
                             && (primitiveByName(target) is { } tf)
                             && isNumeric(tf)
+                        return bindDecimalStatic(ref b, through: ref c, for: call, by: member) if target == "dec"
+                            && (member is "tryParse" or "fromF64" or "tryFromF64")
                         return bindSaturatingFrom(
                             ref b,
                             through: ref c,
@@ -599,7 +601,8 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
         at: syntaxOfCall(ref c, from: in call),
     ) if isError(type)
-    if !isNumeric(type) {
+    // `I.tryFrom(d)` of a `dec` (spec §3.1); C types take no `dec`.
+    if !isNumeric(type) && !(isDecimal(type) && !isCType(prim(target))) {
         report(
             ref b,
             through: ref c,
@@ -619,6 +622,81 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         for: addTryFrom(
             ref c,
             from: BTryFrom { span: call.span, operand: operand, target: prim(target), type: optional },
+        ),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+}
+
+/// `dec.tryParse(text)` (`dec?`), `dec.fromF64(x, digits: n)` (`dec`) and `dec.tryFromF64(x, digits: n)` (`dec?`), spec
+/// §3.1. The parameters are new locals, as in `bindTryParse` (Q619).
+BExpr bindDecimalStatic(ref Binder b, through ref Ctx c, for parser.CallExpr call, by string member) {
+    var ps = List<LocalId>()
+    let parse = member == "tryParse"
+    ps.append(
+        newLocal(
+            ref c,
+            by: LocalSymbol {
+                name: parse ? "text" : "x",
+                type: parse ? prim(.string) : prim(.f64),
+                kind: .parameter,
+                isParameter: true,
+                modifier: .none,
+                ordinal: 0,
+            },
+        ),
+    )
+    if !parse {
+        ps.append(
+            newLocal(
+                ref c,
+                by: LocalSymbol {
+                    name: "digits",
+                    type: prim(.i64),
+                    kind: .parameter,
+                    isParameter: true,
+                    modifier: .none,
+                    ordinal: 1,
+                },
+            ),
+        )
+    }
+    let args = bindArguments(
+        ref b,
+        through: ref c,
+        for: in call,
+        by: in ps,
+        as: -1,
+        enforceNames: false,
+        displayName: $"dec.{member}",
+    )
+    return recordSyntaxNode(
+        ref c,
+        for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+        at: syntaxOfCall(ref c, from: in call),
+    ) if args.length != ps.length
+    for a in args {
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        ) if isError(exprType(in c, for: a))
+    }
+    var rest = List<BExpr>()
+    if !parse {
+        rest.append(args[1])
+    }
+    let kind: BuiltinMember = parse ? .decimalTryParse : member == "fromF64" ? .decimalFromF64 : .decimalTryFromF64
+    return recordSyntaxNode(
+        ref c,
+        for: addBuiltinCall(
+            ref c,
+            from: BBuiltinCall {
+                span: call.span,
+                member: kind,
+                receiver: args[0],
+                arguments: move rest,
+                type: member == "fromF64" ? prim(.dec) : internOptional(ref c, by: prim(.dec)),
+            },
         ),
         at: syntaxOfCall(ref c, from: in call),
     )

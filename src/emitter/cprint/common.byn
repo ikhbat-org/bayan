@@ -38,6 +38,7 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 case .cSize: return "size_t"
                 case .cFloat: return "float"
                 case .cDouble: return "double"
+                case .dec: return "byn_decimal"
                 default: return "void"
             }
         // One error type for the program: every set converts to every union of sets without changing its bits.

@@ -1026,6 +1026,7 @@ BExpr bindLiteral(
             }
             if (l.suffix is { } suffix) {
                 let sText = t15Text(in c, from: b.file, at: suffix)
+                return t17DecimalLiteral(ref b, through: ref c, for: l, at: wholeSpan, negate: negate) if sText == "dec"
                 var suffixed: PrimitiveKind? = null
                 if sText == "u" {
                     suffixed = bigCmp(
@@ -1126,6 +1127,13 @@ BExpr bindLiteral(
                 value = -value
             }
             let suffixText = l.suffix is { } fs ? t15Text(in c, from: b.file, at: fs) : ""
+            return t17DecimalLiteral(
+                ref b,
+                through: ref c,
+                for: l,
+                at: wholeSpan,
+                negate: negate,
+            ) if suffixText == "dec"
             return t17FromLiteral(
                 ref c,
                 for: literal(ref c, at: l.span, as: prim(.f32), by: Constant { kind: .real, real: f64(f32(value)) }),
@@ -1279,6 +1287,58 @@ BExpr t17FromLiteral(ref Ctx c, for BExpr n, from in parser.LiteralExpr l) {
     let untyped = l.suffix is null && (l.kind is .integer or .floatKeyword or .char or .nullKeyword)
     setSyntaxFlags(ref c, for: n, to: untyped ? syntaxLiteral | syntaxUntypedLiteral : syntaxLiteral)
     return recordSyntaxNode(ref c, for: n, at: syntaxOfLiteral(ref c, from: in l))
+}
+
+/// A `dec` literal (spec §3.1): digits, `_` separators and at most one `.`, keeping the written scale (`1.50dec` has
+/// scale 2). More than 28 fractional digits, a coefficient above `2^96 - 1` or an exponent is BYN2203.
+BExpr t17DecimalLiteral(ref Binder b, through ref Ctx c, for parser.LiteralExpr l, at TextSpan span, bool negate) {
+    let max = Big { lo: 0xFFFFFFFFFFFFFFFF, hi: 0xFFFFFFFF }
+    let bytes = l.text.replaced("_", by: "").bytes
+    var coefficient = bigZero()
+    var scale: i64 = 0
+    var point = false
+    var ok = true
+    for i in 0..bytes.length {
+        let ch = bytes[i]
+        if ch == 46 && !point {
+            point = true
+            continue
+        }
+        if !(ch is 48..=57) {
+            ok = false
+            break
+        }
+        if point {
+            scale += 1
+        }
+        coefficient = bigAdd(bigMul(coefficient, by: bigFromU64(10)), by: bigFromU64(u64(ch - 48)))
+        if scale > 28 || bigCmp(coefficient, as: max) > 0 {
+            ok = false
+            break
+        }
+    }
+    if !ok {
+        report(
+            ref b,
+            through: ref c,
+            for: .literalOutOfRange,
+            at: span,
+            by: ($"{negate ? "-" : ""}{l.text}dec", "`dec`", "", "", ""),
+            help: "a `dec` literal has at most 28 fractional digits, a coefficient up to 79_228_162_514_264_337_593_543_950_335 and no exponent",
+        )
+        return t17FromLiteral(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: l.span }), from: in l)
+    }
+    let zero = coefficient.lo == 0 && coefficient.hi == 0
+    return t17FromLiteral(
+        ref c,
+        for: literal(
+            ref c,
+            at: l.span,
+            as: prim(.dec),
+            by: Constant { kind: .decimal, integer: coefficient, flag: negate && !zero, rune: u32(scale) },
+        ),
+        from: in l,
+    )
 }
 
 BExpr t17CheckedIntegerLiteral(
