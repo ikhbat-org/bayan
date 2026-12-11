@@ -350,5 +350,5 @@ described.
 - **OQ8 Effects per target: (a)** one effect set over all branches (R10). Callers need no per-target effect sets.
 - **OQ9 Arch names: (a)** `.x64`, `.arm64`, `.wasm32`, the `--target` names (R19). One spelling (§0).
 
-Left open by the answers: the value of `Target.os` on a C compiler with no Bayān target, now that `""` is not an
-`Os` (Q1371; R22 implements a C compile error there).
+The value of `Target.os` on a C compiler with no Bayān target, now that `""` is not an `Os`: **Q1371 answered (a)**
+2026-12-11 (owner, with Neon's pick): the C compile error of R22; `Os` and `Arch` hold only real targets.
