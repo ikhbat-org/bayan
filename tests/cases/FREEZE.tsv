@@ -24666,7 +24666,7 @@ file	17bc782b7b56ddd242b26389d08670ab79227309	tests/cases/emit-c/SelfhostEmitter
 file	4d0817e7266d176cca979da0b388394473fdc4b2	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-alias-any.byn/expected.c
 file	0d675e0111893126eeab92da95ae796905bfb70b	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-block-body-loop.byn/expected.c
 file	827ec1b13c2030f8012d09be35c78626425ca47e	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-block-body.byn/expected.c
-file	b14fdd19058eea71c07cf028320a1efdb0abc399	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-capture-by-copy.byn/expected.c
+file	362f6d6601114e2a1e5a5e09acde999618fcb5a9	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-capture-by-copy.byn/expected.c
 file	dc306569c1ce0b909b8d5d43cc9fc5e41a0e2a4f	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-capture-no-alloc.byn/expected.c
 file	186e1195608f2fd3811c2536d19c49196997d3a8	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-captures.byn/expected.c
 file	6adcf28373f01bbde500fc4f5726cab191fe865c	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-fails.byn/expected.c
@@ -26245,7 +26245,7 @@ file	ff4936f9bd9a93158ca51327fbf03b163e6152b9	tests/cases/emit-c/SelfhostEmitter
 file	007f25582dbc4d697ddaae152ae466ad5cb9580f	tests/cases/emit-c/SelfhostEmitterT2Tests/Helper_RegistersOnceLikeCSharp/expected.sections
 file	0eb505dbeb32ef6874e2f99ba297c24865779d5e	tests/cases/emit-c/SelfhostEmitterT2Tests/Lower_ProgramShapeMatchesCSharp/expected.sections
 file	5dda456277678b2e9600859c811ffb2b6bda8197	tests/cases/emit-c/SelfhostEmitterT2Tests/Lower_WithWarningsLowersLikeCSharp/expected.sections
-file	a9006cc8c71b0a249714e9fca6c494388337ec8a	tests/cases/emit-c/SelfhostEmitterT2Tests/Synth_MatchesCSharp/expected.sections
+file	c29ccf5be8c4cdf4b38001f8d84cdf933797a6f8	tests/cases/emit-c/SelfhostEmitterT2Tests/Synth_MatchesCSharp/expected.sections
 file	2b5995962b7eb2bff846e6cad3238f20ec7509d5	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-10/expected.sections
 file	fc714bfe629bc90f24d7dcd9aa4dc2c0b9bbaad8	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-2/expected.sections
 file	25b195376fb8c0a17521dc3f119d854ae049df69	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-3/expected.sections
