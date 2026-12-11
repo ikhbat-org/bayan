@@ -268,6 +268,8 @@ enum SemaCode {
     duplicateCName
     bitcastTargetSize
     cLayoutPointerByRef
+    externCallbackType // spec §18.1 rule 1 (023 T5)
+    externCallbackCaptures
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -346,6 +348,9 @@ enum SemaCode {
     suspendOnWasm // target: 6xxx concurrency
     workersNotOne // target: 6xxx concurrency
     deferFailingSkipsCancel // target: 6xxx concurrency
+    notSendable // target: 6xxx concurrency
+    sendableContractBroken // target: 6xxx concurrency
+    atomicTypeNotSupported // target: 6xxx concurrency
     wrongState
     payloadNotInState
     becomeUndeclared
@@ -621,6 +626,8 @@ string codeText(SemaCode code) => code switch {
     .duplicateCName              => "BYN2885",
     .bitcastTargetSize           => "BYN2886",
     .cLayoutPointerByRef         => "BYN2887",
+    .externCallbackType          => "BYN2888",
+    .externCallbackCaptures      => "BYN2889",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -699,6 +706,9 @@ string codeText(SemaCode code) => code switch {
     .suspendOnWasm               => "BYN6012",
     .workersNotOne               => "BYN6013",
     .deferFailingSkipsCancel     => "BYN6015",
+    .notSendable                 => "BYN6017",
+    .sendableContractBroken      => "BYN6019",
+    .atomicTypeNotSupported      => "BYN6022",
     .wrongState                  => "BYN7001",
     .payloadNotInState           => "BYN7002",
     .becomeUndeclared            => "BYN7003",
@@ -974,6 +984,8 @@ string messageFormat(SemaCode code) => code switch {
     .duplicateCName => "`{0}` is a second `@cName` on one function",
     .bitcastTargetSize => "`bitcast` cannot take `{0}`, whose size depends on the target",
     .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
+    .externCallbackType => "`{0}` cannot be a C callback in {1}: {2}",
+    .externCallbackCaptures => "a lambda that captures `{0}` cannot be a C callback",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -1052,6 +1064,9 @@ string messageFormat(SemaCode code) => code switch {
     .suspendOnWasm => "`{0}` suspends, and `wasm32` has no fibers",
     .workersNotOne => "phase 1 runs one worker; write `Io.Evented(workers: 1)`",
     .deferFailingSkipsCancel => "`defer failing ({0})` in `{1}` runs on failure only, not when `{1}` is canceled",
+    .notSendable => "`{0}` can't move to another thread: `{1}` is `{2}`",
+    .sendableContractBroken => "`{0}` is marked `@sendable`, but `{1}` is `{2}`",
+    .atomicTypeNotSupported => "`Atomic<{0}>` holds `bool` or an integer type",
     .wrongState => "`{0}` needs `{1}` to be `.{2}`, but it is `{3}`",
     .payloadNotInState => "`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`",
     .becomeUndeclared => "`become` needs `becomes .{0}` on `{1}`",
@@ -1089,7 +1104,8 @@ bool isWarning(SemaCode code) => code switch {
 
 /// The FFI codes (spec §18, 023 T4.3–T4.4): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
 bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
-    or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .unsafeOperation
+    or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .externCallbackType
+    or .externCallbackCaptures or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {

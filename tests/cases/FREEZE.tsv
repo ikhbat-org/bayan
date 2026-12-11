@@ -1,16 +1,16 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4517
-cases	diag	1355
+cases	diag	1377
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
 cases	lex	20101
-cases	manifest	36
+cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	940
-cases	run	667
+cases	run	672
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -2433,7 +2433,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1T
 file	50144bc11c13941939396151892f7d2bd9c83ec8	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-296/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-297/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-297/expected.stderr
-file	3f5fc4bbca37fbe382d7e86e4994def0f0d16f23	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-297/expected.stdout
+file	86805eb558ddb6045df378eb59e549c8dd9c9dd7	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-297/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-298/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-298/expected.stderr
 file	cde2f2315d26078ae8692e7a194ceec4af0bf741	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-298/expected.stdout
@@ -11965,7 +11965,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Te
 file	2a2b50d29533678b2f7a2bfc14897a32c92752f9	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-147/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-148/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-148/expected.stderr
-file	3b163d40923176ec830b03f9bf7ed819a396baca	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-148/expected.stdout
+file	3442c810df8c1677dfcf4774c19a181db25c28a1	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-148/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-149/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-149/expected.stderr
 file	90f2532a34c050062d2210575ff4caffc0385dd0	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-149/expected.stdout
@@ -14283,6 +14283,7 @@ file	4cb7c1f1ff2448820b6e582ffa7a8b1132756240	tests/cases/diag/assert-fails-othe
 file	5b7f0527079a64d0109272bf40d49828cb6fff91	tests/cases/diag/assert-not-bool.diag
 file	51b6bc33cc024188278dde61216202961dc98d38	tests/cases/diag/assignment-changes-state.diag
 file	6b93b72efdd60a7c1254ed4495b57d6b85f25a5a	tests/cases/diag/async-await-input.diag
+file	17d8f6b0b709bdf6e926bd40b463e4c1d6174b90	tests/cases/diag/atomic-type-not-supported.diag
 file	fe0652a6301527461ea25157aa65c53cea7fbd55	tests/cases/diag/bad-binary-operands.diag
 file	b3c1e7f8acf76b4c006885d4fbe6e970c67d5b28	tests/cases/diag/bad-unary-operand.diag
 file	bb6cc426829e2bc59d9fda222c3511d0ef0dde6d	tests/cases/diag/because-json-expose.diag
@@ -14333,18 +14334,18 @@ file	4ef1ac43f5a2f4909017501c06cd57c9be6a5676	tests/cases/diag/cast-input.diag
 file	6a9592e48c38bcf11b19b0865c0b709ffdbba525	tests/cases/diag/catch-block-completes.diag
 file	e10324bf24032e00586a3fa95eaaa6ed6ef89844	tests/cases/diag/catch-switch-block-arm.diag
 file	7807d6acfaad2b2c8b688e07f11c326fe744dcd8	tests/cases/diag/catch-switch-foreign-set.diag
-file	458547c4adbb38f4cff9d0ac6109791425c48dc9	tests/cases/diag/channel-borrowed-containers.diag
-file	431b27a30a3f5257a4492349e280a734e7f51f90	tests/cases/diag/channel-borrowed-item.diag
+file	bdeb573886c406d6d8ea9f1a8e05aeaab1491be8	tests/cases/diag/channel-borrowed-containers.diag
+file	5487c081556df59ac1032626c59f8d550d85a3cc	tests/cases/diag/channel-borrowed-item.diag
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
-file	5dac55ba04bbf4ebcc712ba486df6efd590ef339	tests/cases/diag/channel-task-item.diag
+file	744a99a1c36caf977f48dd9329d0747fe90b86b5	tests/cases/diag/channel-task-item.diag
 file	d5d9cedddc9a6cd5d2b16874d586569f7ee2e60e	tests/cases/diag/channel-try-send-suspend-free.diag
-file	3314143dcbb881d9784b5d1a40a08b5ce09536fc	tests/cases/diag/channel-unrelocatable-item.diag
+file	2fcfe122355b203b8492f4841e20fe7ce60b1d3e	tests/cases/diag/channel-unrelocatable-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
 file	c38f6394c7e8f235b6af3e3dfa6737b32cee9877	tests/cases/diag/checked-field-assignment.diag
 file	a9484c529af7e0bca9400ec00593f9963538e5c3	tests/cases/diag/checked-field-write-indirect.diag
 file	851bd79a0786e281e03d2db572374bbddac29c64	tests/cases/diag/chunk-alias-next-read.diag
-file	74e16112e777494d71103a76135b3811cd855920	tests/cases/diag/chunk-crosses-channel.diag
+file	a482bffd7f565142561d8624a2951f63416db1ab	tests/cases/diag/chunk-crosses-channel.diag
 file	8470abf35ec518b348693e3f143cc61a552cf085	tests/cases/diag/chunk-escapes-buffer.diag
 file	b8ca7c40fd140cf079a96b147cfa75781578fd8b	tests/cases/diag/chunk-untrusted-borrow.diag
 file	e028774b328ead47c3abf9324428106974b99a49	tests/cases/diag/circular-alias.diag
@@ -14530,7 +14531,7 @@ file	5d00f3d1b0eb85a57bbfaffdea4c41c7dd7cfd4a	tests/cases/diag/extensible-option
 file	b56a1f5129b8375c65c8ac46c37fb1bec751884f	tests/cases/diag/extensible-switch.diag
 file	7b938a8217623ed7a109399e51d156973d25efd3	tests/cases/diag/extension-conformance.diag
 file	886f3b87a0e7982ab614d0ead90e76c831ba1d06	tests/cases/diag/extern-c-attribute-bare.diag
-file	18f3bb9ec312b219ab9b277657688ddfc3b74867	tests/cases/diag/extern-c-attributes.diag
+file	a8a01e952b4d13d6a88edcfc836f4038b655597a	tests/cases/diag/extern-c-attributes.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/extern-c-clean.diag
 file	f0e7a76e88f0d537246adea172e3843e16592e9e	tests/cases/diag/extern-c-cname-empty.diag
 file	97e4f1ee3221e000d283e19e796a33581692cee9	tests/cases/diag/extern-c-cname-escape.diag
@@ -14539,18 +14540,27 @@ file	8a9817809a8052bd286c4913a9b2c70e4e30b37c	tests/cases/diag/extern-c-cname-le
 file	7a889c10053aeb25b5b06399be54941aec0e48de	tests/cases/diag/extern-c-cname-twice.diag
 file	8b14713d9634f827c3483bd986f917f03ae5f14a	tests/cases/diag/extern-c-layout-pointer-by-ref.diag
 file	70352ec75c8c4738377a00166c4b2342ab3b2f44	tests/cases/diag/extern-c-link-name.diag
+file	e1028c51b39a44ce87a7bc128484cd8055d2e12e	tests/cases/diag/extern-c-link-os.diag
 file	f5dbfe9a8c2eb58c3afff4bf602753c647f2c592	tests/cases/diag/extern-c-names-exempt.diag
 file	4a110505d6c2082fe0f1a29dc20712fa145e7d8b	tests/cases/diag/extern-c-null-equality.diag
 file	f7ccbc6910760e53c6dcadebc3b352ddaa577a08	tests/cases/diag/extern-c-opaque-by-value.diag
 file	f3d2154613c1ffd12114536e952d011bc9dcd72b	tests/cases/diag/extern-c-pointer-equality.diag
 file	b21173f2744694f03cf6bab5c0d5562d031e2b33	tests/cases/diag/extern-constant-assign.diag
-file	9021b4be5a9868e7eec34bdaa488d7e82318c8e5	tests/cases/diag/extern-signature-not-c-type.diag
+file	9ecd9661da5137d9f71eb73aec0e844f1f47f4b6	tests/cases/diag/extern-signature-not-c-type.diag
 file	94447bfeb7f131fd04f6a636f58a45b8bdc408ac	tests/cases/diag/fail-from-infallible.diag
 file	60b7c55b7b0807c4372ab4fe21ead86e3515eea1	tests/cases/diag/fail-in-defer.diag
 file	0bcbfea9babb2420f1191fb18b726a143a38011c	tests/cases/diag/fail-undeclared-case.diag
 file	a1bb83f4a3046541b0d1d17ca9cd6e442fd5ef73	tests/cases/diag/fails-shorthand-before-uses.diag
 file	c2212611e6c4fd626aecee79ea78601b87349951	tests/cases/diag/fails-shorthand-comment.diag
 file	b0114bc197ed73f613e76439f887da71f339fa40	tests/cases/diag/fails-shorthand-two-fails.diag
+file	1aa0785c6abeba0b0411de2fa6427cc1be5831c0	tests/cases/diag/ffi-callback-captures.diag
+file	21976dd06513ed89cea7e81f5b409ce07a9a6164	tests/cases/diag/ffi-callback-effect-over-bound.diag
+file	0f541da72c3f343bea71c92774435323ce2767e3	tests/cases/diag/ffi-callback-fails.diag
+file	88638c55c41d047b796e4224059ca1cb79d70dab	tests/cases/diag/ffi-callback-local-value.diag
+file	8fc80db1c308b7170e295d0a4a221cfe2cdce207	tests/cases/diag/ffi-callback-non-c-type.diag
+file	f49d80f34c5291a15676de41ecef3fa978fe7fbc	tests/cases/diag/ffi-callback-out-ref.diag
+file	f49ac448b42867f78ae1b1c1dd26f3be0291a1e0	tests/cases/diag/ffi-callback-pointer-pointee.diag
+file	26a0721555753742536072c0def1eff064c20f71	tests/cases/diag/ffi-callback-suspends.diag
 file	3736b4968e09674c7c796e583ab31d1ea90b607f	tests/cases/diag/field-write-outside-indirect.diag
 file	663eef000f53910d70a6b5afb8f43b2947857131	tests/cases/diag/field-write-outside.diag
 file	65d78379fb9825454c29b1917d859c8f5503d34f	tests/cases/diag/field-write-sealed.diag
@@ -14770,7 +14780,8 @@ file	aeb6b1b84399efc42420fd061354df8872a6e630	tests/cases/diag/io-directive-dupl
 file	1146bc15d7d8134ab4551222cbb896da1af364cb	tests/cases/diag/io-directive-in-library/main.diag
 file	29fdd0752db3d72fa470ff958d34052a66e6983c	tests/cases/diag/io-directive-invalid-utf8.diag
 file	3676523040bd9ca0e44bccbb101a9535db8a35c9	tests/cases/diag/io-directive-unknown.diag
-file	30ac6ed80f9d8709eb019b562860b2b6a51df267	tests/cases/diag/io-evented-workers.diag
+file	b3b53592c61a2c52c751e12b05f57e2e7fead9b2	tests/cases/diag/io-evented-workers-zero.diag
+file	a8c562c80c3990b73aeedb6b8021cfa65b877f4d	tests/cases/diag/io-evented-workers.diag
 file	49a2f6f0f984f0dee3830d3837e3fc834e1b6417	tests/cases/diag/io-read-escapes-context.diag
 file	f73c2e8468ff2e9341cba9e1917c6787a9ea7e6a	tests/cases/diag/io-remove-directory-needs-fs.diag
 file	c249f6bfd204d77fb541b2dcdf8d8d4ddbb63f07	tests/cases/diag/io-remove-needs-fs.diag
@@ -14985,6 +14996,11 @@ file	517d573c2a8f2fd024c045245d2deba44bdaa693	tests/cases/diag/not-formattable-u
 file	56021e4f59e37f458410955854c7059960e91e7e	tests/cases/diag/not-formattable.diag
 file	f387d83627777717062c4058c3f4605b2d87bbb7	tests/cases/diag/not-indexable.diag
 file	d8301886a21f3213ed16baacda55bdcdf463b283	tests/cases/diag/not-iterable.diag
+file	4bd230e0ce20670b494dc15f63825d82a60adb5e	tests/cases/diag/not-sendable-child-handle.diag
+file	43960336162978c91d7185ecd7c0310758ac0717	tests/cases/diag/not-sendable-field-path.diag
+file	86100b73aecb856d6946dd48050533a1d06ad55e	tests/cases/diag/not-sendable-generic-item.diag
+file	ecf2ed24edc23044424ac7cbbac21e6a940981ed	tests/cases/diag/not-sendable-generic-marked.diag
+file	7d4bc2b50c69a4cd485265d80bb2ffe8392ec362	tests/cases/diag/not-sendable-receiver.diag
 file	5ee0436f11a5acff14535a91e3ffb448d47e7f93	tests/cases/diag/not-visible/main.diag
 file	c0b44c88a501d12402f81a1fc113249c0e3670dd	tests/cases/diag/nothing-to-handle.diag
 file	fac4193b172ef405847ba45fcfdf54a567f5d4c9	tests/cases/diag/noun-on-mutator.diag
@@ -15056,7 +15072,7 @@ file	9a8710c939a1ac6e89a6523d6d926e331ebccb6b	tests/cases/diag/postfix-not-simpl
 file	c3d438c7f6223e3dd0a1493974ad172ace360dcf	tests/cases/diag/postfix-on-new-line.diag
 file	13c6e792dec8de618e12181cc8ec8223234611ee	tests/cases/diag/prefix-pointer-input.diag
 file	e0af1b21ac4b8ae40277a1e09a5deb0276a3ca29	tests/cases/diag/propagate-from-infallible.diag
-file	c19ec17ebcefd7e7720298f6c12c926439027fdb	tests/cases/diag/provide-io-checked.diag
+file	e9e39aa2b8fa0ba1fc661a6af239a28ba20a27b5	tests/cases/diag/provide-io-checked.diag
 file	8c2bd36e17898eb5def198e294592f4da3cfe31e	tests/cases/diag/provide-unknown-handler.diag
 file	c2a4c6dbecdb45952b976cc751771986599d006a	tests/cases/diag/public-inferred-fails.diag
 file	d491381a0a3043e333aa0b99b0a284ae52500892	tests/cases/diag/range-bound-invalid-utf8/main.diag
@@ -15280,6 +15296,12 @@ file	b132e1405f2da4c33b6230471b90042b8a635234	tests/cases/diag/scope-limit-zero.
 file	f51519cb466d11ccafba05167edc25122de2c6ad	tests/cases/diag/sealed-misplaced.diag
 file	a639d06f40d04ff1fce8d0d4404a2a24eed7c48f	tests/cases/diag/self-member.diag
 file	7a835be13eb347cf878d34ac1979f8e061af5411	tests/cases/diag/semicolon-input.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/sendable-because-c-handle.diag
+file	69e5026cd0a023871b6389c593b709cc3b178ab4	tests/cases/diag/sendable-because-empty.diag
+file	663a9a87fda2297b1d0b8966a8c6f35f5091df8b	tests/cases/diag/sendable-because-generic.diag
+file	50b692a2aab4ad70baf6eba154685754ab1f28a3	tests/cases/diag/sendable-because-relocatable.diag
+file	0a4eaa4db8d68ac3276cafa62d99beedc97b8210	tests/cases/diag/sendable-contract-broken.diag
+file	10fd209beaddd93553132ddc224a0cc3fd08a156	tests/cases/diag/sendable-on-function.diag
 file	47d989f36ae6e1db213dd8c1fe4d88d192065ce5	tests/cases/diag/serial-on-field.diag
 file	96faee0166798286c33e8aec0969194a199b9913	tests/cases/diag/serial-on-function.diag
 file	1af4feda8cccce9268c54073154fbb21d9a8bedc	tests/cases/diag/serial-with-argument.diag
@@ -15384,7 +15406,7 @@ file	a2c89e2a9be6fcf999b16dfb064afd32d5a7fab3	tests/cases/diag/std-import-unknow
 file	9be610571b6ae60a886967a2ebf90ffc9d911b0f	tests/cases/diag/std-imports-package/main.diag
 file	b60d8a63242f16e94e025ef42a6ca7538b99a597	tests/cases/diag/std-json-no-lookup.diag
 file	e50ff7a3885494bcf2610f6f72ca17130bbd281b	tests/cases/diag/stdin-chunk-alias-next-read.diag
-file	4967a5fa92a2294c8e140e1288359e83fd2885ad	tests/cases/diag/stdin-chunk-crosses-channel.diag
+file	85c30c3099930ba9c84bce14b017d814da81596c	tests/cases/diag/stdin-chunk-crosses-channel.diag
 file	27b44cf7db6a13e684c338bb3609aae6bab643d6	tests/cases/diag/stdin-chunk-escapes-buffer.diag
 file	fdbcef96def7e8ccf05c894497c633ec68f82355	tests/cases/diag/stdin-read-plain-span.diag
 file	bb1bf804d90c9836c9b5e8a2e6e04a9e634eec7f	tests/cases/diag/stray-tokens.diag
@@ -15820,7 +15842,7 @@ file	cd66d2b43cdeed8c67a77365af4827ec92671bb1	tests/cases/emit-c/SelfhostDefault
 file	28e56a6270eeaa2ccd404cfc68aa52830c79e399	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-alias-any.byn --coverage/expected.c
 file	e5768824904cfcc222e484956bd35a47703fed28	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-block-body-loop.byn --coverage/expected.c
 file	723d583248d97c0174e3f772864d2266885a7ddd	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-block-body.byn --coverage/expected.c
-file	84fce5d7c35399251aadb5f166b8e3efe3195432	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-capture-by-copy.byn --coverage/expected.c
+file	4c4788dd9854484f645201aeb812d2c71851e12c	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-capture-by-copy.byn --coverage/expected.c
 file	70f141e16a0e7a9c3552241123a4299997516044	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-capture-no-alloc.byn --coverage/expected.c
 file	0aa9521cdb4cadd1fb64d99ac64b4f8dbf198966	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-captures.byn --coverage/expected.c
 file	11560365b2ae9af6751f79037206f3073d9126a4	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-lambda-fails.byn --coverage/expected.c
@@ -16185,7 +16207,7 @@ file	800f95346c194cff082369ee3ac4dc6e43b5bb75	tests/cases/emit-c/SelfhostDefault
 file	85c6f108e4a29dc8b7a712df674986baead0ab75	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-alias-any.byn --mutate/expected.c
 file	d823289b4e4444b3d5b64a8cec8b233eaba93475	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-block-body-loop.byn --mutate/expected.c
 file	299c7155bb7215b7b9620a2976d4714b6cfa8237	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-block-body.byn --mutate/expected.c
-file	1a2009357035315c01c2e42fc946fee8cdfb1882	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-capture-by-copy.byn --mutate/expected.c
+file	c1f7e7c6f2f225f699c5d4808b30c1f71fc411ba	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-capture-by-copy.byn --mutate/expected.c
 file	304ef41eb72d7a980340f33624a5451426ede75a	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-capture-no-alloc.byn --mutate/expected.c
 file	8720bfd83c2cf442e161d16f62832c1db9eaf149	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-captures.byn --mutate/expected.c
 file	8a2a7cf69a50786128bd440b738c75d4bbea5831	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-lambda-fails.byn --mutate/expected.c
@@ -16943,12 +16965,12 @@ file	8382183ae2f10216d4bb72d12572c9ac92c06b99	tests/cases/emit-c/SelfhostEmitter
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_cannot-infer-type.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_cannot-infer-type.byn --diagnostics json/expected.exitcode
 file	a9529b1984df4ac986b47f4bd176ed7db05b9bf2	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_cannot-infer-type.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --diagnostics json/expected.exitcode
-file	594ebdf10d9dfec99e85275ee8347857b406d53a	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --diagnostics json/expected.stderr
+file	a345f1f71fccebf31118d6e2b629f2e0c67c949d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --all/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --all/expected.stderr
+file	a345f1f71fccebf31118d6e2b629f2e0c67c949d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --diagnostics json/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_capability-exceeded_main.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_cases-arity.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_cases-arity.byn --all/expected.exitcode
 file	2bd5276272ac3d3cf3fbf1451d02de778e37eebe	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_cases-arity.byn --all/expected.stderr
@@ -17165,12 +17187,12 @@ file	d45b1a1f18358e5839de65cb0e1c0a7c0f7ca7e6	tests/cases/emit-c/SelfhostEmitter
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_division-by-zero.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_division-by-zero.byn --diagnostics json/expected.exitcode
 file	f419c211320b290dfe6180adcc38cf739aac31b7	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_division-by-zero.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --diagnostics json/expected.exitcode
-file	79d9c90c22755d81cf3c96f83192c0f80242e773	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --diagnostics json/expected.stderr
+file	8ace18739973d963c701d3748609edf7c0be0561	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --all/expected.exitcode
+file	ccbd4a60a9639bf5d1ddcebdcb05eef66e2f1301	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --all/expected.stderr
+file	8ace18739973d963c701d3748609edf7c0be0561	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --diagnostics json/expected.exitcode
+file	c6c705c26b4c321504d6042be252c1dacc695b83	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-project-verb_main.byn --diagnostics json/expected.stderr
 file	74d1ba50b58da85129de2e1967947fda0acc9951	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-without-verb-clean.byn --all/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-without-verb-clean.byn --all/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_doer-without-verb-clean.byn --all/expected.stderr
@@ -17875,16 +17897,16 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitter
 file	0e6bfb651b8da790f2cb154a155cca95c8020f45	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_goto.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --all/expected.stderr
+file	78fb234bcf9980cd981156867b05a716212dbb7a	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --all/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --diagnostics json/expected.exitcode
-file	070ec066946e89f072987c257852bb104ea6d948	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --diagnostics json/expected.stderr
+file	cfca4594bb0045dbd6bb41c91ee116b1d27a26dc	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-dictionary_main.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --all/expected.stderr
+file	23441c4a7abb70e62038a3c071440e3b2d13c7ba	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --all/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --diagnostics json/expected.exitcode
-file	7d630f24c12d3b5bec48a6a448f30fb06a8cdefd	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --diagnostics json/expected.stderr
+file	0bf86c40f3988d2437c5659fa551d0c9c1c4bf54	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_grammar-forms-class_main.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_hashmap-not-supported.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_hashmap-not-supported.byn --all/expected.exitcode
 file	31d891ec656ff8826e8252cc3c58ab20935f69b6	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_hashmap-not-supported.byn --all/expected.stderr
@@ -18923,12 +18945,12 @@ file	49c776c380ca5af8b3428ce3c4703e84a95e3d06	tests/cases/emit-c/SelfhostEmitter
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-exempt.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-exempt.byn --diagnostics json/expected.exitcode
 file	d81026b28a10b2071ea8d83b907698ef7f89cf05	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-exempt.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --diagnostics json/expected.exitcode
-file	c9e3774cb15e462171b9dad88dd60f9056c6e3a7	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --diagnostics json/expected.stderr
+file	b946b593b2455c4dd2eaa105a33fa86ace46210b	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --all/expected.exitcode
+file	2eba2a7f32d7142b7f1c1692b2f4fa50704ea4a9	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --all/expected.stderr
+file	b946b593b2455c4dd2eaa105a33fa86ace46210b	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --diagnostics json/expected.exitcode
+file	50806595cd4dc99eb04141434597dfaefe547485	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-forms_main.byn --diagnostics json/expected.stderr
 file	ce13b128d5af95f38f65185dc3e58a1b77c21bff	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-irregular.byn --all/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-irregular.byn --all/expected.exitcode
 file	a73728077055068c258b5b44b44ef2d57a9d07e3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_number-agreement-irregular.byn --all/expected.stderr
@@ -19823,24 +19845,24 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitter
 file	92d7c8e7c663f416abb9a1fb65413caee719713b	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-fix-keeps-line-comments.byn --diagnostics json/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-fix-keeps-line-comments.byn --diagnostics json/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-fix-keeps-line-comments.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --diagnostics json/expected.exitcode
-file	5cdbc2dae96e615cff50896d6f35383c9a5b3756	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --diagnostics json/expected.stderr
+file	27ac0ed04f27feaf23f01487880f220bf8ebbab0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --all/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --all/expected.stderr
+file	27ac0ed04f27feaf23f01487880f220bf8ebbab0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --diagnostics json/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-bound_main.byn --diagnostics json/expected.stderr
 file	ebf18aa29749eb69d20bc814c0caa477c16eb1b9	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-off.byn --all/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-off.byn --all/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-off.byn --all/expected.stderr
 file	ebf18aa29749eb69d20bc814c0caa477c16eb1b9	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-off.byn --diagnostics json/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-off.byn --diagnostics json/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-off.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --diagnostics json/expected.exitcode
-file	5cdbc2dae96e615cff50896d6f35383c9a5b3756	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --diagnostics json/expected.stderr
+file	328a32a00402640144d4adf4b03d1f62f0d214ee	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --all/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --all/expected.stderr
+file	328a32a00402640144d4adf4b03d1f62f0d214ee	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --diagnostics json/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-functions-length-on_main.byn --diagnostics json/expected.stderr
 file	aaed3828e69a0ecda4e693d12b88960b049a476f	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-guards-postfix.byn --all/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-guards-postfix.byn --all/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-guards-postfix.byn --all/expected.stderr
@@ -19877,30 +19899,30 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitter
 file	91379fb152f436b0288f8c84f6abbc78cde34a8f	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-sections-banner.byn --diagnostics json/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-sections-banner.byn --diagnostics json/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-sections-banner.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --diagnostics json/expected.exitcode
-file	5c3cabdff642a25530874f06c15e8f9354e073bb	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --diagnostics json/expected.exitcode
-file	f858cea14d33b46346f54f2c37da6ba50f207642	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --diagnostics json/expected.exitcode
-file	fe86159699637890b9d0bf8597b1ce814732da42	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --diagnostics json/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --all/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --all/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --all/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --diagnostics json/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --diagnostics json/expected.exitcode
-file	c4670399f46a05d7cfc586b20ac28323d2a8b567	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --diagnostics json/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --all/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --all/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --diagnostics json/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-error_main.byn --diagnostics json/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --all/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --all/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --diagnostics json/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-none_main.byn --diagnostics json/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --all/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --all/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --diagnostics json/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-suggestion_main.byn --diagnostics json/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --all/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --all/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --all/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --diagnostics json/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --diagnostics json/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_style-severity-warning_main.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_switch-move-field.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_switch-move-field.byn --all/expected.exitcode
 file	60eeb737bc46848aad193e3dd5e3eec35b9a0ad2	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_switch-move-field.byn --all/expected.stderr
@@ -20690,9 +20712,9 @@ file	868bbe475b873d60a00e0e9e2e72f0eb905fda70	tests/cases/emit-c/SelfhostEmitter
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_cannot-infer-type.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_cannot-infer-type.byn/expected.exitcode
 file	8382183ae2f10216d4bb72d12572c9ac92c06b99	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_cannot-infer-type.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_capability-exceeded_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_capability-exceeded_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_capability-exceeded_main.byn/expected.stderr
+file	a345f1f71fccebf31118d6e2b629f2e0c67c949d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_capability-exceeded_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_capability-exceeded_main.byn/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_capability-exceeded_main.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_cases-arity.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_cases-arity.byn/expected.exitcode
 file	2bd5276272ac3d3cf3fbf1451d02de778e37eebe	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_cases-arity.byn/expected.stderr
@@ -20801,9 +20823,9 @@ file	dc05cc449b990020533df6628ef685fc00446275	tests/cases/emit-c/SelfhostEmitter
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_division-by-zero.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_division-by-zero.byn/expected.exitcode
 file	d45b1a1f18358e5839de65cb0e1c0a7c0f7ca7e6	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_division-by-zero.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-project-verb_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-project-verb_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-project-verb_main.byn/expected.stderr
+file	8ace18739973d963c701d3748609edf7c0be0561	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-project-verb_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-project-verb_main.byn/expected.exitcode
+file	ccbd4a60a9639bf5d1ddcebdcb05eef66e2f1301	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-project-verb_main.byn/expected.stderr
 file	74d1ba50b58da85129de2e1967947fda0acc9951	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-without-verb-clean.byn/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-without-verb-clean.byn/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_doer-without-verb-clean.byn/expected.stderr
@@ -21157,10 +21179,10 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitter
 file	1eb0df55ff6bfa1c8ec771e4fe14f4c0b3fadc53	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_goto.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-dictionary_main.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-dictionary_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-dictionary_main.byn/expected.stderr
+file	78fb234bcf9980cd981156867b05a716212dbb7a	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-dictionary_main.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-forms-class_main.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-forms-class_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-forms-class_main.byn/expected.stderr
+file	23441c4a7abb70e62038a3c071440e3b2d13c7ba	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_grammar-forms-class_main.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_hashmap-not-supported.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_hashmap-not-supported.byn/expected.exitcode
 file	31d891ec656ff8826e8252cc3c58ab20935f69b6	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_hashmap-not-supported.byn/expected.stderr
@@ -21680,9 +21702,9 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitter
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-exempt.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-exempt.byn/expected.exitcode
 file	49c776c380ca5af8b3428ce3c4703e84a95e3d06	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-exempt.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-forms_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-forms_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-forms_main.byn/expected.stderr
+file	b946b593b2455c4dd2eaa105a33fa86ace46210b	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-forms_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-forms_main.byn/expected.exitcode
+file	2eba2a7f32d7142b7f1c1692b2f4fa50704ea4a9	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-forms_main.byn/expected.stderr
 file	ce13b128d5af95f38f65185dc3e58a1b77c21bff	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-irregular.byn/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-irregular.byn/expected.exitcode
 file	a73728077055068c258b5b44b44ef2d57a9d07e3	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_number-agreement-irregular.byn/expected.stderr
@@ -22130,15 +22152,15 @@ file	4181bd0abaea2f8ddfa6828ec3527adc9f69b3eb	tests/cases/emit-c/SelfhostEmitter
 file	92d7c8e7c663f416abb9a1fb65413caee719713b	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-fix-keeps-line-comments.byn/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-fix-keeps-line-comments.byn/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-fix-keeps-line-comments.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-bound_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-bound_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-bound_main.byn/expected.stderr
+file	27ac0ed04f27feaf23f01487880f220bf8ebbab0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-bound_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-bound_main.byn/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-bound_main.byn/expected.stderr
 file	ebf18aa29749eb69d20bc814c0caa477c16eb1b9	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-off.byn/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-off.byn/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-off.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-on_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-on_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-on_main.byn/expected.stderr
+file	328a32a00402640144d4adf4b03d1f62f0d214ee	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-on_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-on_main.byn/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-functions-length-on_main.byn/expected.stderr
 file	aaed3828e69a0ecda4e693d12b88960b049a476f	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-guards-postfix.byn/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-guards-postfix.byn/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-guards-postfix.byn/expected.stderr
@@ -22157,18 +22179,18 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitter
 file	91379fb152f436b0288f8c84f6abbc78cde34a8f	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-sections-banner.byn/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-sections-banner.byn/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-sections-banner.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-error_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-error_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-error_main.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-none_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-none_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-none_main.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-suggestion_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-suggestion_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-suggestion_main.byn/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-warning_main.byn/expected.c
-file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-warning_main.byn/expected.exitcode
-file	23fe7aeb0f0c36fd5120f9959b2cf26940c01dc0	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-warning_main.byn/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-error_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-error_main.byn/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-error_main.byn/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-none_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-none_main.byn/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-none_main.byn/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-suggestion_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-suggestion_main.byn/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-suggestion_main.byn/expected.stderr
+file	fe2fd1132a7527e8f75161d0944012598f34b3b3	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-warning_main.byn/expected.c
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-warning_main.byn/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_style-severity-warning_main.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_switch-move-field.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_switch-move-field.byn/expected.exitcode
 file	60eeb737bc46848aad193e3dd5e3eec35b9a0ad2	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_switch-move-field.byn/expected.stderr
@@ -22851,7 +22873,7 @@ file	058bfa89b646825ff94cb9daaa02c4cf7577bcfc	tests/cases/emit-c/SelfhostEmitter
 file	ced70e0fca512d93ecc022612b5fcd9354936719	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-alias-any.byn/expected.c
 file	459d4b37415609a403007ce4a987de103b38653c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-block-body-loop.byn/expected.c
 file	2a2b50d29533678b2f7a2bfc14897a32c92752f9	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-block-body.byn/expected.c
-file	3b163d40923176ec830b03f9bf7ed819a396baca	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-capture-by-copy.byn/expected.c
+file	3442c810df8c1677dfcf4774c19a181db25c28a1	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-capture-by-copy.byn/expected.c
 file	90f2532a34c050062d2210575ff4caffc0385dd0	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-capture-no-alloc.byn/expected.c
 file	92eaa06a0e911fa5a86330f0eb6c9805782b7931	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-captures.byn/expected.c
 file	4e97c33a05febb061eeea7a4b9cc79e1d8883e48	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_lambda-fails.byn/expected.c
@@ -23977,7 +23999,7 @@ file	3c6d960ede331880ef32cc2de25ee0786ebc6d6a	tests/cases/emit-c/SelfhostEmitter
 file	4f6d4a011981de7d96490a9f72d89502e9508f7b	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-601/expected.sections
 file	844143c09a510950be653eb9be1ea6602fc2aaaa	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-602/expected.sections
 file	5d58117d40add85997d3fe877d06586a73ff422a	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-603/expected.sections
-file	8c9656232a25b54a15aa87b3c3e5e3785c2cd59d	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-604/expected.sections
+file	5ed889b0595443160695af04512a573958f7bc28	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-604/expected.sections
 file	f9807ffa1bfd68b6b0365f10582793a078283d4c	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-605/expected.sections
 file	844143c09a510950be653eb9be1ea6602fc2aaaa	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-606/expected.sections
 file	c8bd43af56f94184c6e05948f1d590d2e50a6d55	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-607/expected.sections
@@ -24614,7 +24636,7 @@ file	d42515beb130cbbbc1cae016de2abebda6a303b8	tests/cases/emit-c/SelfhostEmitter
 file	81108f11909f16b6ed66c4401ba3fe208176de35	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-alias-any.byn/expected.c
 file	3c3c548e40c5e5dee04f4ef35d4c3fc93ab14f5f	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-block-body-loop.byn/expected.c
 file	d44d59c60aea715b35303fb00189fe7cb92105cb	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-block-body.byn/expected.c
-file	aa41c0f676963fa376285f3bfe0276d4e5226b1b	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-capture-by-copy.byn/expected.c
+file	b14fdd19058eea71c07cf028320a1efdb0abc399	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-capture-by-copy.byn/expected.c
 file	dc306569c1ce0b909b8d5d43cc9fc5e41a0e2a4f	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-capture-no-alloc.byn/expected.c
 file	2c7eb45f52b155e01f6057875da9b0203e654826	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-captures.byn/expected.c
 file	a93abcfa005258f7cdace00b1ef2b08d268ad6e7	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-lambda-fails.byn/expected.c
@@ -26193,7 +26215,7 @@ file	ff4936f9bd9a93158ca51327fbf03b163e6152b9	tests/cases/emit-c/SelfhostEmitter
 file	007f25582dbc4d697ddaae152ae466ad5cb9580f	tests/cases/emit-c/SelfhostEmitterT2Tests/Helper_RegistersOnceLikeCSharp/expected.sections
 file	0eb505dbeb32ef6874e2f99ba297c24865779d5e	tests/cases/emit-c/SelfhostEmitterT2Tests/Lower_ProgramShapeMatchesCSharp/expected.sections
 file	5dda456277678b2e9600859c811ffb2b6bda8197	tests/cases/emit-c/SelfhostEmitterT2Tests/Lower_WithWarningsLowersLikeCSharp/expected.sections
-file	3560d116c9707a55495b6a807de426e17b6bd7b1	tests/cases/emit-c/SelfhostEmitterT2Tests/Synth_MatchesCSharp/expected.sections
+file	a9006cc8c71b0a249714e9fca6c494388337ec8a	tests/cases/emit-c/SelfhostEmitterT2Tests/Synth_MatchesCSharp/expected.sections
 file	2b5995962b7eb2bff846e6cad3238f20ec7509d5	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-10/expected.sections
 file	fc714bfe629bc90f24d7dcd9aa4dc2c0b9bbaad8	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-2/expected.sections
 file	25b195376fb8c0a17521dc3f119d854ae049df69	tests/cases/emit-c/SelfhostEmitterT3Tests/Statements_MatchCSharp-3/expected.sections
@@ -27697,7 +27719,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	ab4f489d519ded0915900dd6722511c0305bb4ad	tests/cases/emit/run-c.sha256
+file	804d3775527e6c24fa5a1f51b73f4780b50b6002	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -47865,8 +47887,10 @@ file	112b7064b1f6e8bd1f322651355c0d01dd4d2ce6	tests/cases/manifest/style-invalid
 file	46057dd6cee48230040ee982e3b5c450e1f76d0e	tests/cases/manifest/style-not-style.diag
 file	7373952790e2319926c8918995e6d796ff3811a9	tests/cases/manifest/tests-invalid.diag
 file	b1b53839ff812a5447b26ee71f79419cb3c94d8d	tests/cases/manifest/tests-not-tests.diag
-file	17230cb1ac8195eec7f49a202c96d99b6f55b3ae	tests/cases/manifest/unknown-field.diag
+file	35ba9e61f14fa05aed961edcb9d9b73b09debd24	tests/cases/manifest/unknown-field.diag
 file	07f2e2825795521757d33be2f441c5d7f44e2376	tests/cases/manifest/valid.diag
+file	ff7cafd26446e0ac0ec2790c6fc6a7bb46f97ffc	tests/cases/manifest/workers-bad-value.diag
+file	43d8ea648ecabd4a63e808edebd9160a35496d2f	tests/cases/manifest/workers-in-lib.diag
 file	bdb6a4ad11d2feea74af3f9a2505f4c6d21239cd	tests/cases/new/app.tree
 file	80b4e2004bbbe0c577fe0706b9723bdaac9afce1	tests/cases/new/lib.tree
 file	ec030d73344be829dadd1c20884ec0515e82151a	tests/cases/new/script.tree
@@ -49397,6 +49421,11 @@ file	cb6e5ed4d8639a530576fe07e5332e9dcbf6424a	tests/cases/run/extern-c-opaque.st
 file	f1e5eeed2d935fb330d6755eeb3e46d18fa7aac1	tests/cases/run/extern-c-span-pointer.stdout
 file	9fc243e087eb418a0589926053ecfb6e99eb0828	tests/cases/run/fail-narrows.stdout
 file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-null-trap.exitcode
+file	a0a624eea53b3b1aea7bbe39015f85f4f5c1f5a3	tests/cases/run/ffi-callback-null-trap.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/ffi-callback-null-trap.stdout
+file	d5a7909ab06a1a08247d8d47c43d1f55aa95239e	tests/cases/run/ffi-callback-stateless-spilled-argument.stdout
+file	17267208097a33440117060e1cf4a65721944434	tests/cases/run/ffi-callback-stateless.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout
@@ -49769,6 +49798,9 @@ file	d77a7fe67f7e748112d98f6e80522427d4eaebb4	tests/cases/run/panic-kills-childr
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-message-utf8-cut.exitcode
 file	3cddb4cec713d9a5a11bf7cf7503e65f8064b690	tests/cases/run/panic-message-utf8-cut.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/panic-message-utf8-cut.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-second-fiber-same-worker.exitcode
+file	1cb7f34c7c378b21e7aecb23472245f6a063a841	tests/cases/run/panic-second-fiber-same-worker.stderr
+file	c54bcbaf00a00eae50f7f9f6c7fbd12b4b1519c7	tests/cases/run/panic-second-fiber-same-worker.stdout
 file	f189d29a025746cf582137099a686750ee20cdd1	tests/cases/run/path-combine-span.stdout
 file	17f6bfecc44aa3cb83164f320b31ee2426695bff	tests/cases/run/path-combine.stdout
 file	0a3c7c3850a87adec11cae05d4dd846c1257341b	tests/cases/run/path-directory-name.stdout
@@ -49876,6 +49908,7 @@ file	86e5677f9995eb1c03431c0724ef98143bd378ec	tests/cases/run/script-run-moved-p
 file	99930eaa6748cc8c91e5ca9deab802f2616d271e	tests/cases/run/self-hosting-lambdas.stdout
 file	af07cc12f23f14ae5257758129a8814b0245c8fe	tests/cases/run/self-hosting-shape.stdout
 file	4b70aed92b2a2a31aacd11cbb93908c4c0a63775	tests/cases/run/selfhost-symbol-tables.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/sendable-generic-bare.stdout
 file	9653b590526b77a19c5757f59be3da463227c1ca	tests/cases/run/shadowing-type-change.stdout
 file	0ab8b672f7fd840654af1c9d658900fb6623137b	tests/cases/run/shield-defer-own-grace.stdout
 file	ee921d34597f6d1997cee4d3affde5c930313fc6	tests/cases/run/shield-delays.stdout
@@ -54531,7 +54564,7 @@ file	53591eb1da4552ea837136c06d3328bfcff0ef69	tests/cases/sem/SelfhostSemanticsT
 file	7ae1a245f5d94205c09916da1167e54ca9dc89a5	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-69/expected.sections
 file	433179dbcf10b864d5fd6707c381b53f02f0bdca	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-7/expected.sections
 file	89c51a0bcd5a2d9a121936e2ae743f62078de9be	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-70/expected.sections
-file	bb6a711aa1b0bb4977c90178ba80e989c0ff056a	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-71/expected.sections
+file	afdd97f9d9937c9c131877e77e582d7777c44134	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-71/expected.sections
 file	5678ea30bf216b4c2007d10fa8ee462160eda3cf	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-72/expected.sections
 file	ebe79bf2096697a9bf4c0b359909444af674ab1f	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-73/expected.sections
 file	9c3dcd7d975fbc067b3a923c4dac987486038193	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-74/expected.sections
@@ -54549,7 +54582,7 @@ file	e28ddd49b07fa2a1120a9daaeb402f536586b17a	tests/cases/sem/SelfhostSemanticsT
 file	abb9982dbbbc7469224ab1eb987e62271231e58e	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-85/expected.sections
 file	9cc0142831e0517b2eb41d7dc2df66357ce119b5	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-86/expected.sections
 file	4518e6c022bcff7c9fdc698d0648d7f5d9e71713	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp-9/expected.sections
-file	10f8291f1bee020f7d918367690f843d9a4b8f06	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp/expected.sections
+file	8ae21a935f112413ed3565a09a03268a8e1828e0	tests/cases/sem/SelfhostSemanticsT10Tests/ManifestMatchesCSharp/expected.sections
 file	2f2079a3b1ead76ea1b05191d7f19d3b3a1a8e8e	tests/cases/sem/SelfhostSemanticsT10Tests/PackageNamesMatch/expected.sections
 file	f9e43bf1a5b1736612159078f8bc93a3332ea74b	tests/cases/sem/SelfhostSemanticsT10Tests/SemanticVersions/expected.sections
 file	6101db63f99ccbd38ab97a51ca8e1af3331f6146	tests/cases/sem/SelfhostSemanticsT11Tests/CaseMatchesCSharp-10/expected.sections

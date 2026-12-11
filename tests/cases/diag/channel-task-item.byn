@@ -1,5 +1,5 @@
-// Spec 027 R9, §9.4 rule 8: a `Task<T>` borrows its `scope`, so it is a reference a channel item may not hold in phase 1
-// (BYN3217 at the `open`).
+// Spec 027 R9, R16, §9.4 rule 8: a `Task<T>` borrows its `scope`, so it is a reference a channel item may not hold
+// (`NotSendable`, BYN6017, at the `open`; BYN3217 before phase 2).
 i32 work(i32 n) => n
 
 void sends() fails ChannelError {

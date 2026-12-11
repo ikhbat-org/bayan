@@ -1,4 +1,5 @@
-// Spec 027 R9: in phase 1 a channel item may not hold a reference (BYN3217).
+// Spec 027 R9, R16: a channel item may not hold a reference: it is not sendable (`NotSendable`, BYN6017, which
+// replaced BYN3217 in phase 2).
 void spans() {
     let ends = Channel<ReadOnlySpan<u8>>.open(capacity: 1)
 }

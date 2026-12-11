@@ -55,7 +55,7 @@ Bayan (بيان, "clarity, eloquent exposition") is a value-oriented, natively c
 | Naming | Types `PascalCase`; everything else `camelCase`. Casing encodes part of speech (§5). |
 | Derivation | A closed set of patterns derives forms (`tryX`, `xInto`, `xOp`, `T.Builder`, …). |
 | Generics | C# syntax, constraints checked at definition, monomorphized. |
-| Async | Colorless: no `async` on declarations. Fibers start with `spawn` inside a `scope` block, which waits for all of them; `Io.Evented(workers: 1)`, `Io.Blocking` and `Io.Simulated` run them; I/O through `context.Io` (§13). (rev 0027) |
+| Async | Colorless: no `async` on declarations. Fibers start with `spawn` inside a `scope` block, which waits for all of them; `Io.Evented` (one worker in phase 1, one per core in phase 2), `Io.Blocking` and `Io.Simulated` run them; I/O through `context.Io` (§13; not in 0.4). (rev 0027, rev 0034) |
 | Comptime | Ordinary Bayan run at compile time by the interpreter; deterministic and sandboxed. |
 | Modules | A directory is a module. `import`. No cycles. Default visibility: module. |
 | Safety | No undefined behavior outside `unsafe`. Taint tracking, `Secret<T>`, capability declarations. |
@@ -699,7 +699,14 @@ Lint: a type with `@noDefault` or a constructor-like pattern (`parse`, `validate
 - Functions may be declared at module level.
 - Module-level `let` must be a compile-time constant.
 - A named constant is declared with `const` and the type first, and takes the visibility keywords of §4.1: `public const i64 MaxGuests = 40` is readable from other packages. (revised 2026-12-04)
-- A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`.
+- **A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`** (§13.10; not in 0.4, phase 2 of spec 027). Such a `var` is module storage in any module: a module member, visible across modules by §4.1's rules, with a constant initializer. A `Mutex<T>` is initialized as `Mutex(<constant>)` (`Mutex([])`, `Mutex(0)`), in static storage that lives until exit; `Atomic<T>` holds its value inline; a `@threadLocal` `var` has one copy per worker, initialized when the worker starts. Any other top-level `var` outside the entry module is BYN6023; in the entry module it is a statement of the program's `main` and declares a local of `main`, not module storage. `@threadLocal` on a local, a field or a `let` is BYN1016. (rev 0029)
+
+  ```csharp
+  var served: Atomic<i64> = Atomic(0)
+  var arrivals: Mutex<List<string>> = Mutex([])
+  @threadLocal var greeting: string = "Salam, world!"
+  var guests: List<string> = []      // error BYN6023 outside the entry module: module-level `var guests` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`
+  ```
 - **No runtime static initializers.** Runtime setup uses `static let x = lazy load()` (thread-safe, runs once on first use).
 
 ### 4.3 Extensions (not in 0.5: `extension` declarations are reported as unsupported, BYN2022)
@@ -1757,17 +1764,30 @@ Packages reserve a code prefix in `package.byn`; the registry enforces uniquenes
 
 ## 13. Concurrency
 
-Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and the block does not end until every fiber it started has ended. Fibers are colorless: a function that waits on I/O, a timer or another fiber has the `suspend` effect (§14) and is called like any other. This section is phase 1: one worker thread runs many fibers. Several workers (`Io.Evented(workers: .perCore)`), sendable and shareable types, `scope(workers: .compute)`, `Mutex`, `AsyncMutex`, `Arc<T>`, `@threadLocal` and `@blocking` externs are phases 2 and 3, each with its own revision; `docs/bayan-concurrency.md` is their design. The compiler's own source uses none of this section. (rev 0027)
+Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and the block does not end until every fiber it started has ended. Fibers are colorless: a function that waits on I/O, a timer or another fiber has the `suspend` effect (§14) and is called like any other. §13.1–§13.8 are phase 1, planned for 0.5.0: one worker thread runs many fibers. Phase 2, after 0.5.0, runs them on several workers and adds what crosses threads: §13.1's worker sizes, §13.9 (sendable and shareable types, `scope(workers: .compute)`) and §13.10 (`Mutex`, `AsyncMutex`, `Arc<T>`, `Atomic<T>`, `@threadLocal`, the debug watchdog); text marked phase 2 describes it. `@blocking` externs and the blocking pool are phase 3, with their own revision; `docs/bayan-concurrency.md` is their design. The compiler's own source uses none of this section. (rev 0027, rev 0034)
 
 ### 13.1 `Io` implementations
 
 | `Io` | Runs fibers |
 |---|---|
-| `Io.Evented(workers: 1)` | On one worker thread with an event loop; a parked fiber keeps its stack and the worker runs another |
+| `Io.Evented(workers:, compute:, blocking:)` | On worker threads, each with its own event loop; a parked fiber keeps its stack and its worker runs another. Phase 1 runs one worker |
 | `Io.Blocking` | Inline, in order; every wait blocks the thread |
 | `Io.Simulated` | On a deterministic single-threaded scheduler with a virtual clock, for tests (§20) |
 
-- **Every entry point uses `Io.Evented(workers: 1)`:** `bayan run`, a built program's `main` and scripts. A constant `workers:` other than 1 is BYN6013; another value traps. There is no `Io.Threaded`.
+- **Every entry point uses `Io.Evented`:** `bayan run`, a built program's `main` and scripts. There is no `Io.Threaded`. In phase 1 each runs `Io.Evented(workers: 1)`, and a constant `workers:` other than 1 is BYN6013; another value traps.
+- **Worker sizes (phase 2).** `Io.Evented(workers:, compute:, blocking:)` takes each argument optionally, as an `i64` or `.perCore` (`enum WorkerCount { perCore }`, the machine's core count): `workers:` sizes the I/O workers, `compute:` the compute pool (§13.9), `blocking:` the blocking pool of phase 3, read and checked only. A constant below 1 is BYN6011; a computed one below 1 traps. BYN6013 is retired. `package.byn` sets the sizes for a built program:
+
+  ```text
+  workers: Workers {
+      io: .perCore,         // or n >= 1
+      compute: .perCore,
+      blocking: 64,
+  }
+  ```
+
+  Each field is `.perCore` or an integer of at least 1; the defaults are `.perCore`, `.perCore` and 64. A library manifest (`kind: .lib`) with `workers:` is invalid. A built program's `main` runs on `Io.Evented(workers: <io>)` with the manifest's sizes; `bayan run` and scripts run one I/O worker (`#:io evented` keeps that meaning) and a compute pool of the manifest's or default size, so `.compute` works there too. Code overrides any size with `provide io: Io.Evented(…)`.
+- **Workers and placement (phase 2).** A fiber never moves: it runs only on the worker it was placed on, and a wake from another worker (a channel item, a cancel, a child's exit, a lock handed over) reaches it through that worker's queue. A plain `spawn` child runs on its parent's worker, so it may borrow the parent's locals (§13.2). A `.compute` child goes to the least-loaded worker of the compute pool: the one with the fewest resident fibers (running, ready or parked), ties to the lowest. The least-loaded rule also places work that arrives with no parent fiber (accepted connections, with the sockets spec); until then I/O workers past the first stay idle. Each worker runs one `poll(2)` loop (an I/O completion port on Windows); kqueue and epoll come with the sockets spec. Fibers on one worker never race, so `Rc`, arenas and `@threadLocal` data need no lock.
+- **Workers start and stop with their `Io` (phase 2).** A worker starts the first time a fiber is placed on it, so a program that places nothing elsewhere runs one thread. The workers belong to the `Io.Evented` value that started them: when its `provide io:` block ends (for `main`'s `Io`, when `main` returns, before the final flush), every fiber it placed has ended, and every worker it started is stopped and joined. A nested `provide io: Io.Evented(…) { … }` runs its block on the current thread as worker 0 of its own set, and starts and joins its own workers and compute pool. An abort (§13.8) does not join.
 - **A script chooses with one `#:io` line in its entry file:** `#:io evented` or `#:io blocking`. `#:io threaded` is an input form for `#:io evented` (BYN1082); any other word is BYN1083; a `#:io` line in any other file, or a second one in the entry file, is BYN1084. Libraries never choose an `Io`.
 - **`provide io: X { … }`** runs its block under `X` (§14).
 - **`Io.Blocking`** runs each `spawn` child inline, in order. A wait on another fiber (a channel, `join`, the `limit:` cap) that cannot complete panics at once instead of hanging, naming the blocked fiber and its operation:
@@ -1809,6 +1829,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
   | `until:` | `Uptime` | As `timeout:`, at `t`; a `t` already past cancels at once |
   | `policy:` | `.collectAll` | As above |
   | `cancel:` | `CancelSource` | Attaches a source (§13.3) |
+  | `workers:` | `.compute` | Runs the children on the compute pool (§13.9; phase 2). Another value is a type mismatch |
 
   `union error DeadlineError { exceeded }` is in the scope's set only when `timeout:` or `until:` is given; neither needs `clock`. With both, the earlier deadline wins. A child's failure before the deadline wins over it. With `cancel:` and a deadline, whichever comes first decides: a source cancel ends the scope normally, the deadline fails it with `DeadlineError.exceeded`.
 
@@ -1827,7 +1848,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 ### 13.5 `Fiber`
 
 - `Fiber.yieldNow()`, `Fiber.sleep(for: d)` (a `Duration`) and `Fiber.checkCanceled()` are suspend points and use `suspend`. `Fiber.checkCanceled()` unwinds on a pending cancel and otherwise does nothing. `Fiber.isCanceled()` is pure: it returns `true` when a cancel is pending for the calling fiber and never unwinds.
-- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Fiber.checkCanceled`, `Io.start`, the reads and writes of §13.7 and dropping a running `Child`. Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
+- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Fiber.checkCanceled`, `Io.start`, the reads and writes of §13.7, dropping a running `Child` and `AsyncMutex.lock` (§13.10; phase 2). Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
 
 ### 13.6 Channels
 
@@ -1842,7 +1863,7 @@ scope {
 - **`Channel<T>.open(capacity: n)`** (`uses alloc`) returns a `unique` `Sender<T>` and a `unique` `Receiver<T>`. A constant `n` below 1 is BYN6011; a value below 1 traps.
 - **`sender.share()`** makes another sender for the same channel, so many fibers send (§5.2); `copy()` keeps its meaning of an independent value and does not apply. `sender.close(move this)` ends that sender, as dropping it does.
 - **`send(value)`** parks when the channel is full and fails `ChannelError.closed` when the receiver is gone (`union error ChannelError { closed }`).
-- **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2024). In phase 1, `T` may not hold a borrowed reference (BYN3217).
+- **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2024). `T` must be sendable (BYN6017, §13.9), so a sender and the receiver may be on different workers; phase 1 reports a borrowed reference in `T` as BYN3217, which phase 2 retires with BYN3221.
 - Both are suspend points that unwind on cancel.
 
 ### 13.7 Child processes and stdin
@@ -1860,6 +1881,73 @@ scope {
 - **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child's process tree before exiting.
 - **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN6012.
 - **`async` and `await` stay reserved:** in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()`.
+
+### 13.9 Sending and sharing (not in 0.5; phase 2)
+
+```csharp
+List<string> diffLines(move Untrusted<string> left, move Untrusted<string> right) uses alloc { … }
+
+i64 reply(ref Sender<string> replies, move Untrusted<string> left, move Untrusted<string> right) uses suspend, alloc fails ChannelError {
+    var lines: List<string>
+    scope(workers: .compute) {
+        let job = spawn diffLines(move left, move right)   // the arguments are sendable
+        lines = job.join()                                 // the result is relocated on this worker
+    }
+    for line in lines {
+        try replies.send(line)
+    }
+    return lines.length
+}
+```
+
+- **Only channels, `.compute` scopes and `Arc<T>` cross threads.** What crosses is checked at compile time by two properties derived from a type's fields; nobody writes them. `ISendable` means a value can move to another thread; `IShareable` means it can be read from several threads at once.
+- **Sendable:** primitives, `string` and enums; a struct, tuple, union, `List<T>`, `Map<K, V>`, `T?` or `Untrusted<T>` whose parts are sendable; `Sender<T>` when `T` is; `CancelSource`; `Arc<T>` when `T` is sendable and shareable; `Atomic<T>`; `Mutex<T>` and `AsyncMutex<T>` when `T` is sendable; a function value that captures nothing; a type marked `@sendable because "…"`. **Not sendable:** every borrow (`Span<T>`, `ReadOnlySpan<T>`, text views, `dyn ref`, `ref` captures, `Task<T>`, guards), `Receiver<T>`, `Child`, `ChildStdin` and `ChildReader` (each bound to one worker's event loop), and borrows of `@threadLocal` data (§13.10).
+- **Shareable:** every plain value whose parts are shareable; `Mutex<T>` and `AsyncMutex<T>` when `T` is sendable (the lock hands `T` to whichever thread holds it); `Atomic<T>`; `Arc<T>` when `T` is sendable and shareable; `Sender<T>` when `T` is sendable; `CancelSource`; a read-only borrow of a shareable value. **Not shareable:** `Span<T>` and every other mutable borrow, `Receiver<T>`, `Child` and its split handles, and anything not sendable for a reason other than holding a borrow.
+- **The error names the field path.** A value that is not sendable reaching a channel item (§13.6), a `.compute` argument, result or error set, or `Mutex(…)`/`AsyncMutex(…)` is BYN6017; a read-only borrow into `.compute` or an `Arc<T>` content that is not shareable is BYN6018:
+
+  ```text
+  error[BYN6017]: `Session` can't move to another thread: `Session.cache` is `Rc<UserCache>`
+  ```
+- **`@sendable`** on a type declaration (a struct, union, enum or distinct type) locks the property: bare, it asserts that the derivation holds, and BYN6019 names the field path where it does not, so a library sees the loss of sendability, not its users. `@sendable because "…"` makes the type sendable whatever thread-bound handles its fields hold (`Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, and C handles from §18); its fields must still hold no borrow and no `Owned<T>`, since the reason vouches for thread safety, not for moving the value (BYN6017 at the attribute, naming the field). An empty reason is BYN8001; `@sendable` on anything else is BYN1016. `bayan audit` lists every `@sendable because` with the other bypasses, and `bayan audit --sendable` compiles the package and prints every public type's sendability, sorted, so a change shows in the diff of two runs.
+- **`CancelSource` crosses threads:** `src.cancel()` works from any worker and reaches its scopes on every worker.
+- **`scope(workers: .compute)`** runs its children on the compute pool (§13.1), each in its own child arena on its compute worker. Its spawn arguments are moved values, which must be sendable, or read-only borrows, which must be shareable; a `ref` argument is BYN6024. The result and every error of the error set must be sendable. The parent relocates the result at `join()` and then frees the child's arena. The other options and the failure policy are §13.2's. Under `Io.Blocking` and `Io.Simulated`, `.compute` children run inline, in order.
+
+### 13.10 Locks and shared state (not in 0.5; phase 2)
+
+```csharp
+var arrivals: Mutex<List<string>> = Mutex([])      // module level (§4.2)
+
+void arrive(string guest) uses suspend, alloc {
+    let list = arrivals.lock()
+    list.value.append(guest)
+    list.unlock()
+    Fiber.yieldNow()                               // suspends; the lock is already released
+}
+
+void arriveLate(string guest) uses suspend, alloc {
+    let list = arrivals.lock()
+    Fiber.yieldNow()                               // error BYN6020: the `Mutex` guard `list` is held across `Fiber.yieldNow()`, which suspends
+    list.value.append(guest)
+}
+```
+
+- **`Mutex(move value)`** (`uses alloc`) moves `value` into a lock; a `T` that is not sendable is BYN6017. `m.lock()` takes the OS lock and returns a `unique` `MutexGuard<T>` that borrows `m` (§9.4 rule 8), so it cannot be stored or returned past `m` (BYN3002, BYN3003). `guard.value` is a `ref` to the content for the guard's life. The lock is released when the guard's block ends, or early by the consuming method `guard.unlock()` (declared `unlock(move this)`); a use of the guard after it is BYN3006. There is no `Mutex.with`.
+- **No `Mutex` guard lives across a suspend point.** Holding an OS lock while the fiber parks would block every fiber of its worker, so a guard alive at a suspend point (§13.5), or alive when a `defer` body that suspends would run, is BYN6020. Release it first, or use `AsyncMutex`. A `lock()` by the worker that already holds the mutex panics, naming the mutex and the line of the first lock, instead of hanging. Two mutexes taken in opposite orders on two workers can deadlock and are not detected: take locks in one order.
+- **`AsyncMutex(move value)`** (`uses alloc`) parks the fiber instead of the thread: `lock()` uses `suspend`, waits in FIFO order while the mutex is held, and unwinds on cancel, leaving the queue. Its `AsyncMutexGuard<T>` reaches the content through `.value`, may be held across suspend points, and hands the mutex to the first waiter when dropped or unlocked with `guard.unlock()`. A second `lock()` by the fiber that holds it panics.
+- **`Arc(move value)`** (`uses alloc`) moves `value` into a counted block shared by every handle; `arc.share()` makes another handle (§5.2), and `arc.value` reads the content, read-only. The last handle dropped, on whichever thread, drops the content, so `T` must be sendable and shareable (BYN6018 otherwise). `Arc<T>` is `unique`; `Arc<Mutex<T>>` shares mutable state.
+- **`Atomic(value)`** holds a `bool` or an integer type inline; another `T` is BYN6022. It is `unique`, because a copy would be a second, independent cell. Its members are `load()`, `store(value)`, `add(value)` (returns the old value), `exchange(value)` (returns the old value) and `compareExchange(expect: old, to: new)` (returns whether it stored), all sequentially consistent; there are no memory-order parameters.
+
+  ```csharp
+  var served: Atomic<i64> = Atomic(0)              // module level (§4.2)
+
+  i64 serve() {
+      return served.add(1) + 1
+  }
+  ```
+- **`@threadLocal`** marks a module-level `var` (§4.2) with one copy per worker, I/O and compute alike, initialized from its constant initializer when the worker starts; a `.compute` child sees its compute worker's copy, not its parent's. A borrow of it is not sendable, and one alive at a suspend point is BYN6021, since the fiber may resume after another fiber of the same worker changed it.
+- **Shared places live in the general heap.** The content of a `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>` and a `@threadLocal` variable outlives every fiber that touches it, so it is never in a child or request arena: every value stored into it is relocated into the general heap first, and none holds a reference into an arena.
+- **Process-wide behavior.** `Symbol.intern` is safe from every worker, and equal texts get equal symbols. One `print` call's bytes are never split by another worker's. A panic on any worker aborts the process once (§13.8).
+- **Debug builds watch the workers.** In a debug build of a program with `suspend`, a watchdog thread reports on stderr, once per occurrence: a fiber that has run past 100 ms without a suspend point, naming it and its spawn site; a cancel not finished after 1 s, naming the `defer` that holds it; and a deadlock, when a scope tree's fibers are all parked on `join()`, scope exits or `AsyncMutex` locks held inside the tree, or every fiber of the program is parked on such waits with no timer, descriptor or child pending. A deadlock through a channel is not reported. The thresholds are provisional. The watchdog never stops the program; it is off under `Io.Simulated` and `Io.Blocking`, which report their own deadlocks (§13.1), and safe and fast builds contain none of it.
 
 ---
 
@@ -1879,7 +1967,7 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
   | Effect | Covers |
   |---|---|
   | `alloc` | Heap allocation |
-  | `suspend` | Parking the current fiber (waiting on I/O, a timer or another fiber): `scope`, `join`, channels, `Fiber.yieldNow`, `Fiber.sleep`, child processes and incremental stdin reads (§13.5) |
+  | `suspend` | Parking the current fiber (waiting on I/O, a timer or another fiber): `scope`, `join`, channels, `Fiber.yieldNow`, `Fiber.sleep`, child processes, incremental stdin reads and `AsyncMutex.lock` (§13.5, §13.10); the effect is checked, fiber parking is not in 0.4 |
   | `net` | Any socket: TCP, UDP, Unix domain sockets, named pipes |
   | `fs` | Files and directories |
   | `clock` | Reading the time |
@@ -2563,7 +2651,7 @@ public c_int settleC(…) { … }
 ```
 
 - C types: `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_float`, `c_double`, `c_void` (only behind a pointer) and `cstr`; `c_size`, `c_float` and `c_double` stay by the owner's decision of 2026-12-10 (spec 023 OQ10).
-- `@link("m")` on an `extern c` block links a library (`-lm`); a macOS framework is `@link(framework: "AppKit")` there, refused for a target that is not macOS (owner, 2026-12-10, spec 023 FFI Q5).
+- `@link("m")` on an `extern c` block links a library (`-lm`); a macOS framework is `@link(framework: "AppKit")` there, refused for a target that is not macOS (owner, 2026-12-10, spec 023 FFI Q5). A second, named argument `os: .linux`, `.macos`, `.windows` or `.wasi` (`@link("m", os: .linux)`, `@link(framework: "AppKit", os: .macos)`) links the library only when building for that OS and ignores it otherwise; a framework limited to `.macos` is then not refused elsewhere. `os:` follows the one string literal, and any other argument shape is BYN1016. `comptime if` (§12.4) is the later general mechanism (owner, 2026-12-11).
 - A pointer type `T*` holds a non-null address; `T*?` is C's nullable pointer and may appear wherever `T*` may in an `extern c` signature or `@cLayout` field. C NULL crosses as `null`. A NULL crossing into a plain `T*` (return, `out T*`, or `@cLayout` field read) traps in every build mode. Two pointers of the same type compare with `==`/`!=` by address. The same rule covers `cstr` and `cstr?` (owner, 2026-12-10, Q1341).
 - Pointer types are postfix: `T*` (`Sqlite3* db`, `u8* buf`). A pointer C must not write through is `readonly T*` (C `const char*` is `readonly u8*`). The prefix forms `*T`, `*mut T` and `*const T` are input forms (BYN1066).
 - Pointer types are allowed only in `extern` declarations, in the signature of an `@exportC` function, and as a private `T*` field of a `struct unique` with `dispose(move this)`, touched only in `unsafe` (BYN1067, revision 0019); `unsafe because` blocks extend the rule when they first parse (not in 0.5).
@@ -2576,6 +2664,109 @@ public c_int settleC(…) { … }
 - Callbacks from C onto fibers switch to the thread stack. A panic in a callback aborts.
 - `cstr` → `string` validates UTF-8; non-validating conversion only in `unsafe`. Exported signatures use C-compatible types; handing pointers to C requires `unsafe`.
 - Nul-terminated UTF-16 strings (Windows APIs) follow the same form as `cstr`: the conversion to `string` validates, and the non-validating one needs `unsafe`. `s.utf16` (§3.2) is the view for UTF-16 code units.
+
+### 18.1 Callbacks from C
+
+Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter); the registry, key types, `trySend` and `Io.Hosted` (rules 2, 3, 5–17, 19–24) are not built yet.
+
+1. A function type may be the type of a parameter of an `extern c` function. Its parameters and return are C types or
+   key types; it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
+   captures nothing (§9.4 rule 7).
+2. A key type (`ScopedKey<I>`, `UnregisterKey<I>`, `NotifyKey<I>`, `OnceKey<I>`, `PermanentKey<I>`, `PostKey<P>`) is
+   pointer-sized, is C `void*` and is never null. `I` is the handler's interface. Only the registry makes a key. A key
+   has no operators and converts only through `bitcast` in `unsafe`. A key type may appear only in an `extern`
+   signature, in a trampoline's parameters, and in `std.ffi`.
+3. An `extern` function with a function-typed parameter that mentions a key type has exactly one parameter of that same
+   key type: the user data. It has exactly one `CallbackNotify` parameter when the key is a `NotifyKey`, and none
+   otherwise (a `PostKey<P>` included).
+4. A function-typed parameter that mentions no key type is stateless: nothing is registered and nothing is owned.
+5. `CallbackNotify` is C `void (*)(void*)`. Its only value is `Callbacks.notify`. It is not optional.
+6. The program has one registry, owned by the runtime. Slots never move and are not allocated from
+   `context.allocator`. A slot holds a generation, a state, the registering worker thread, a call depth, the handler
+   and the handler's allocator. Its state is one of: `free`; `live`; `closing` (its `Registration` is being dropped,
+   and C may still call); `tombstone` (a `OnceKey` whose handler is dropped, waiting for C's one call); `draining`
+   (released at depth above 0, handler alive until the outermost return); `retired`.
+7. `Callbacks.reserve(move handler)` moves an `Owned<dyn I>` into a `free` slot, makes it `live`, and returns a
+   `unique` `Reserved` carrying the key. Dropping a `Reserved` releases its slot.
+8. Arming consumes a `Reserved`:
+   - For `UnregisterKey`, `NotifyKey` and `PostKey<P>` it takes a plain value `U` and a stored function `U -> void`
+     (the C unregister) and returns a `unique` `Registration<U>`.
+   - For `OnceKey` the unregister function is optional (a cancel).
+   - `permanent()` consumes a `Reserved` of a `PermanentKey` and returns nothing.
+   - A `ScopedKey` is never armed.
+9. Dropping a `Registration` whose key is stale does nothing. Otherwise the slot becomes `closing`, the unregister
+   function is called with `U`, and then by shape:
+   - `UnregisterKey`, `PostKey<P>`: the slot is released, and queued posts are discarded.
+   - `NotifyKey`: nothing more; `Callbacks.notify` releases it, which may already have happened inside the unregister
+     call.
+   - `OnceKey` with a cancel function: the slot is released.
+   - `OnceKey` without one: the handler is dropped and the slot becomes a `tombstone` until C calls once.
+
+   A `closing` slot still dispatches calls to its handler, because C may call back during the unregister (GLib runs
+   the destroy-notify inside `g_source_remove`).
+10. Release is the only operation that drops a handler. Once per generation it adds one to the generation, so the old
+    key is stale from then on. Then, at depth 0, it drops the handler through its vtable `drop`, frees it with the
+    recorded allocator and makes the slot `free`. At depth above 0 it makes the slot `draining` instead (rule 14).
+    Releasing a stale key does nothing, in every build mode.
+11. `Callbacks.notify` releases its key. A `OnceKey` slot is released when its call returns.
+12. Key layout: on a 64-bit target a 32-bit index and a 32-bit generation; on a 32-bit target 16 and 16. The
+    generation starts at 1. A slot whose generation reaches the maximum becomes `retired` and is never reused. A
+    `reserve` with no slot left panics `callback registry full`.
+13. A trampoline reaches its handler only through `Callbacks.call(key, else: v, h => …)`. In every build mode it
+    checks, in order:
+    - Registry closed: returns `v`.
+    - `tombstone`: returns `v`, and frees the slot.
+    - Generation mismatch: panics `callback on a released registration`.
+    - Calling thread is not the slot's thread: panics `callback on a foreign thread`.
+    - Depth above 0 and the method takes `ref this`: panics `callback re-entered`.
+
+    It then adds one to the depth, calls `h` with the handler, and subtracts one. A method with a read-only `this` may
+    re-enter.
+14. A release at depth above 0 defers the handler drop until the depth returns to 0, at which point the slot becomes
+    `free`. The unregister call of rule 9 is not deferred.
+15. `Reserved` and `Registration<U>` are not `ISendable`, and are dropped on the registering worker. Release runs only
+    on that worker.
+16. A `PostKey<P>` handler implements `IPost<P>` (`void receive(ref this, P value)`). Its trampoline is supplied by the
+    runtime. `P` is a `@cLayout` struct with no pointer field. On any thread, the trampoline reads the slot's
+    generation atomically, copies `P` into the owning worker's inbox, wakes the scheduler (`byn_sched_wake`), and
+    returns to C the constant given at `reserve`.
+    - The inbox capacity is given at `reserve`. A post to a full inbox is dropped and counted in
+      `registration.dropped`.
+    - The handler runs on the owning worker, in arrival order.
+    - A queued post whose key is stale is discarded. The inbox belongs to the slot and is never freed while the
+      registry is open, so a post that races a release is queued and discarded, or refused, and never touches freed
+      memory.
+17. A handler never runs on a thread other than its slot's thread.
+18. An `extern` call that passes a function has the `uses` of that parameter's function type, and the passed
+    function's effects must be within it (BYN6005). A panic in a callback aborts (§18).
+19. `Reserved` and `Registration<U>` borrow the region of the handler's allocator (§9.4 rules 3, 6 and 8): they cannot
+    outlive an arena, and `arena.reset()` is an error while one is live. `permanent()` requires a handler whose
+    allocator lives as long as the program. `Owned<T>` records the allocator that made it, and release frees with it
+    whatever `context.allocator` is at the time (as §16.1 rule 9).
+20. At exit, and on abort, the registry closes before anything else is torn down. No unregister function and no
+    handler `dispose` runs at exit. In debug builds and tests, each live slot that is not permanent is reported as a
+    leak with its `reserve` location (a test with one fails, §9.2); tombstones are reported separately.
+21. `registration.replace(move handler)` drops the slot's handler and puts the new one in the same slot, under the
+    same key and generation. It calls no C function. At depth above 0 the old handler's drop is deferred as in rule 14.
+    The handler type must be the registration's `I`. For a C setter that replaces the previous callback
+    (`glfwSetKeyCallback`, `sqlite3_trace_v2`), `replace` is the way to change handlers. Assigning a new
+    `Registration` to a variable that holds one registers the new callback first and then drops the old one, whose
+    unregister clears the new callback. This is a hazard the compiler does not catch.
+22. `sender.trySend(move value)` returns `T?`. It returns `null` when the value is queued, and gives the value back
+    when the channel is full. It fails `ChannelError.closed` when the receiver is gone. It never parks, is not a
+    suspend point, and may be called outside a fiber on the worker that owns the channel's receiver, which is where a
+    callback runs (§18: callbacks switch to the thread stack). It wakes a parked receiver.
+23. `provide io: Io.Hosted(by: host) { … }` runs fibers only inside `Io.turn()`. `host` implements `IHost`
+    (`void wake(this)`).
+    - `host.wake()` may be called from any thread, and makes the host loop call `Io.turn()` on the owning thread.
+    - `Io.turn()` never blocks. It runs runnable fibers up to a budget, and calls `host.wake()` if any remain.
+    - The runtime's operating-system wait (descriptors and timers) runs on a runtime helper thread, which calls
+      `host.wake()` when a descriptor is ready, a timer is due, or `byn_sched_wake` is posted. Nobody polls.
+24. Under `Io.Hosted`, and whenever a registration is live, the every-fiber-parked panic of §13.1 does not fire.
+
+Limits stated in the spec: a C API with no user-data argument takes only stateless functions (rule 4); a foreign-thread
+API that reports teardown only by destroy-notify cannot be bound (rule 3); a handler cannot be read from safe code
+except through what it sends (rule 22).
 
 > Round 2 §10: manifest fields use `:`.
 
@@ -3144,6 +3335,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 - No language-level JSON; JSON is a first-class standard-library feature.
 - `Op` suffix; `fails`; `.byn`; Bayan. `async`/`await` was settled here; user decision 2026-11-04 supersedes it with `scope`/`spawn` (revision 0019), specified in §13 (revision 0027). `async` and `await` stay reserved, and in source are an input form (BYN1081).
 - One copy-with-changes form: `x with { f: v }`. No derived `withF(v)`.
+- A fiber never moves between worker threads; no work stealing (§13.1). `ISendable` and `IShareable` are derived from fields, never written; `@sendable because "…"` is the one override (§13.9). No `Mutex.with`: a lock is a guard, released at its block's end or by `unlock(move this)`, and no `Mutex` guard lives across a suspend point (§13.10). (rev 0029)
 - No `ensures`: postconditions are `@cases` tests, `property` tests and laws (§20). Re-propose only with a Sūq or selfhost case that none of them can express. (rev 0022)
 
 - **Round 3 (2026-10-22):**

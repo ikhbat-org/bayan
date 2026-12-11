@@ -1,0 +1,15 @@
+error BYN6017: `Receiver<i32>` can't move to another thread: `Receiver<i32>` is `Receiver<i32>`
+
+  9 │     let receivers = Channel<Receiver<i32>>.open(capacity: 1)
+    │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another
+    │                                                              fiber or thread
+    │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)
+
+error BYN6017: `Reply` can't move to another thread: `Reply.answer` is `Receiver<string>`
+
+  10 │     let replies = Channel<Reply>.open(capacity: 1)
+     │                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or
+     │                                                    thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)

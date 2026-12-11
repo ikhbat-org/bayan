@@ -1,0 +1,7 @@
+error BYN2888: `string -> void` cannot be a C callback in a parameter of `each`: a parameter is not
+a C type
+
+  3 │     void each((string) -> void f)
+    │               ^^^^^^^^^^^^^^^^
+    │
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)

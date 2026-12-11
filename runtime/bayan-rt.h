@@ -110,6 +110,10 @@ static inline void byn_panic_push(byn_panic_handler* h) {
 
 static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h->prev; }
 
+/* Whether a panic has started the process's abort (spec 027 P7): the first panic, on any worker, sets it; a worker
+ * that panics after it runs none of its handlers and waits for that abort, so the children are killed and the abort
+ * runs once. For tests. */
+int64_t byn_panic_aborting(void);
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
@@ -298,8 +302,9 @@ struct byn_alloc {
 
 /* The default allocator for `main` (malloc/realloc; never freed in v0.1). */
 extern byn_alloc byn_general;
-/* `context.allocator`; set by `context (allocator: …)`. */
-extern byn_alloc* byn_context;
+/* `context.allocator`; set by `context (allocator: …)`. One per thread (spec 027 P7): each worker has its own, and the
+ * fiber switch saves and restores it per fiber. */
+extern _Thread_local byn_alloc* byn_context;
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
  * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
  * leaks under it. */
@@ -875,6 +880,56 @@ void byn_io_provide_exit(byn_io_frame* fr);
  * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */
 void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
 
+/* ── Workers (internal, spec 027 phase 2, plan P1, P2) ─────────────────── */
+
+/* A worker is one OS thread running the scheduler over its own ready queue, timers and event loop (R15). A fiber is
+ * placed on one worker at spawn, its home, and never moves (L065): only its home makes it ready. Another thread wakes it
+ * by a message in the home's inbox naming the fiber by id, never by pointer, so a message for a fiber that has ended
+ * finds nothing and is dropped. Workers belong to the innermost worker set (`Io.Evented(workers:, compute:)`): the
+ * thread that starts the set is its I/O worker 0, and every other I/O and compute worker starts lazily, the first time
+ * a fiber is placed on it. POSIX only for now: on Windows a worker other than 0 panics when it would start. */
+typedef struct byn_worker byn_worker;
+/* Starts a worker set on this thread with `io` I/O workers (this thread is worker 0) and `compute` compute workers;
+ * `blocking` is recorded for phase 3. No thread starts here. Sets nest: the innermost is the current one. */
+void byn_worker_start(int64_t io, int64_t compute, int64_t blocking);
+/* Stops the innermost set: each started worker other than this thread gets a stop message and is joined, and its
+ * inbox and stack cache are freed; then the outer set is current again. Every fiber placed on those workers must have
+ * ended (each scope waits for its children). The abort path never calls it. */
+void byn_worker_stop(void);
+/* This thread's worker, NULL when no set was started on it (phase 1). */
+byn_worker* byn_worker_current(void);
+/* The innermost set's I/O worker k (0 is the thread that started it) or compute worker k; NULL when out of range. */
+byn_worker* byn_worker_io(int64_t k);
+byn_worker* byn_worker_compute(int64_t k);
+/* P2: the innermost set's least-loaded I/O (compute false) or compute worker: the fewest resident fibers (running,
+ * ready or parked, plus those placed and not yet created), ties to the lowest index. The counts are read without a
+ * lock, a hint. */
+byn_worker* byn_worker_place(bool compute);
+/* A worker's index in its pool, whether it is a compute worker, whether its thread runs, and its resident count. */
+int64_t byn_worker_index(const byn_worker* w);
+bool byn_worker_is_compute(const byn_worker* w);
+bool byn_worker_started(const byn_worker* w);
+int64_t byn_worker_resident(const byn_worker* w);
+/* Messages w's inbox delivered to a fiber, and dropped (its fiber had ended, or was not parked for it); for tests. */
+int64_t byn_worker_delivered(const byn_worker* w);
+int64_t byn_worker_dropped(const byn_worker* w);
+/* Worker threads alive in the process (started and not yet joined), for tests. */
+int64_t byn_worker_threads(void);
+/* Called on a worker thread just before it ends, with its index, its pool, and the stacks in its cache before and after
+ * it freed them (0); for tests. NULL for none. */
+extern void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached_before, int cached_after);
+/* Places a new fiber running fn(arg) on w, starting w's thread if it has not started; w creates the fiber when it
+ * drains its inbox. Returns the fiber's id. Callable from any thread. */
+uint64_t byn_worker_spawn(byn_worker* w, byn_fiber_fn* fn, void* arg);
+/* A fiber's id, unique in the process and never 0, and the running fiber's (0 outside a scheduled fiber). */
+uint64_t byn_fiber_id(const byn_fiber* f);
+uint64_t byn_fiber_current_id(void);
+/* Posts a wake for fiber `fiber_id` to w's inbox, from any thread: when w drains it, a fiber of that id parked in
+ * byn_sched_await_post is made ready, once; for an id that ended, or a fiber not parked there, it is dropped. */
+void byn_sched_post(byn_worker* w, uint64_t fiber_id);
+/* Parks the running fiber until a byn_sched_post names it. Returns 0, or BYN_STATUS_CANCELED. */
+uint32_t byn_sched_await_post(void);
+
 /* ── Event loop (internal, POSIX poll T27, Windows completion port T28) ──── */
 
 /* POSIX: the scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
@@ -992,13 +1047,18 @@ bool byn_child_signal_sent(int sig, int code, int pid);
  * process leads its group (T167). For tests. */
 void byn_child_set_notice_wait(int64_t ms);
 #endif
-/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, the number of children this
+/* For tests: the pid, the pipe's descriptor (-1 on Windows), this worker's live-list length, the number of children this
  * thread's event loop has registered and not yet given back (a reaped orphan leaves it; w3b review B), and the drop's
  * signal (0: SIGKILL; on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
 int64_t byn_child_pid(const byn_child* c);
 int byn_child_pipe_fd(const byn_child_pipe* p);
 int64_t byn_child_live_count(void);
 int64_t byn_sched_child_count(void);
+#ifndef _WIN32
+/* For tests: the live slots of the process's child table (spec 027 P7), every worker's children; the abort path and
+ * the fatal-signal handler read this table, and the live-list length above is the calling worker's. */
+int64_t byn_child_slot_count(void);
+#endif
 void byn_child_set_kill(int sig, int64_t wait_ms);
 
 /* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
@@ -1058,6 +1118,10 @@ uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
 void byn_scope_site(byn_scope* s, const char* name, const char* file, int line);
 /* Requests cancel of s: its owner and every unfinished child, with s as target. */
 void byn_scope_cancel(byn_scope* s);
+/* A cancel with target s for the fiber `id` resident on worker w, from any thread (P4): a child of s that lives on
+ * another worker is canceled by id, through w's inbox, so a child that has already ended is skipped. On the calling
+ * worker it acts at once. s must outlive the message: its owner's exit waits for its children. */
+void byn_scope_cancel_child(byn_scope* s, byn_worker* w, uint64_t id);
 /* Whether the running fiber's pending cancel targets s, so that s, and no other scope, ends the unwind. */
 bool byn_scope_cancel_is_mine(const byn_scope* s);
 /* Closes s: when `early` (the body left by return, break, continue or a failure) first cancels the unfinished
@@ -1151,9 +1215,12 @@ uint32_t byn_shield_exit(byn_shield* sh, uint32_t code);
 /* ── Cancel cells (spec 027 T80, R6b, D2) ────────────────────────────────── */
 
 /* A CancelSource's shared state, on storage its creator keeps (context.allocator, plan Decision 8): the canceled flag
- * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. */
+ * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. Shared by
+ * workers (phase 2, P4): the flag is atomic, and the list is under the cell's lock, a spin lock that is never held
+ * across a fiber switch; each scope is linked and unlinked by its owner. */
 struct byn_cancel_cell {
-    bool canceled;
+    int64_t canceled; /* atomic */
+    int64_t lock; /* atomic: 1 while a thread walks or changes the list */
     byn_scope* scopes;
     int64_t handles; /* the live handles of a byn_cancel_source_new cell; unused by an init'ed one */
 };
@@ -1167,8 +1234,11 @@ byn_cancel_cell* byn_cancel_source_share(byn_cancel_cell* c);
 /* A handle's drop: one handle fewer; the last frees the cell. NULL (a moved handle) does nothing. An attached scope
  * holds its own handle until its exit, so the cell outlives every scope on its list. */
 void byn_cancel_source_drop(byn_cancel_cell* c);
-/* src.cancel(): sets the flag and cancels every attached scope (its owner and children, without failing it). Later
- * calls, and calls after every attached scope ended, change nothing more. */
+/* src.cancel(), from any thread: sets the flag and cancels every attached scope (its owner and children, without
+ * failing it). A scope owned by the calling worker is canceled at once; each other worker that owns one gets one
+ * message holding a shared handle (so the cell outlives it), and cancels its own scopes when it drains it (P4); a
+ * cell made by byn_cancel_cell_init has no handle count and panics when it would cross. Later calls, and calls after
+ * every attached scope ended, change nothing more. */
 void byn_cancel_cell_cancel(byn_cancel_cell* c);
 /* src.isCanceled: whether a cancel was requested. */
 bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c);

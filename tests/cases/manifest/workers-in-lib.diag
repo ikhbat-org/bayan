@@ -1,0 +1,4 @@
+error BYN3102: `workers` must be left out of a library: a library never chooses an `Io`
+
+  5 │     workers: Workers { io: .perCore },
+    │              ^^^^^^^^^^^^^^^^^^^^^^^^

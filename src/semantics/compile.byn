@@ -310,6 +310,7 @@ Ctx t2Create(
     // C# `Lexicon` is static (Lexicon.cs:9), built before anything reads it.
     buildLexicon(ref c)
     declare(ref c)
+    t227CheckSendable(ref c)
     bindAll(ref c)
     checkGenerators(ref c)
     checkUptimeTarget(ref c)
@@ -845,7 +846,9 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
             files = t11ModuleFiles(dir, includeTests: tests)
         }
         if files.length == 0 {
-            var help = $"put the module's `.byn` files in `{t11RelativePath(c.packageRoot, to: dir)}/` next to the entry file; a module is a directory"
+            // one separator in the path: `Path.relative` joins with `\` on Windows and the help ends the directory with `/`
+            let shown = Target.os == "windows" ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(c.packageRoot, to: dir)
+            var help = $"put the module's `.byn` files in `{shown}/` next to the entry file; a module is a directory"
             if depHelp == "" && c.packages.length > 0 && c.packages[package].dependency {
                 depHelp = c.packages[package].name
             }
@@ -1409,6 +1412,35 @@ string t11StringArg(in parser.AttributeSyntax a) {
     }
 }
 
+/// The OS of an `@link("m", os: .linux)`: "" when `os:` is absent, "?" when the arguments are not one string literal
+/// (positional or `framework:`) optionally followed by `os: .linux|.macos|.windows|.wasi`.
+string t11LinkOs(in Ctx c, from FileId file, for in parser.AttributeSyntax a) {
+    return "?" if a.args.length == 0 || a.args.length > 2
+    return "?" if !(a.becauseKeyword is null) || a.args[0].modifier != .none
+    switch a.args[0].value {
+        case .literalExpr(let l):
+            return "?" if l.value.kind != .string
+        default:
+            return "?"
+    }
+    if (a.args[0].name is { } n) {
+        return "?" if t11Text(in c, from: file, at: n) != "framework"
+    }
+    return "" if a.args.length == 1
+    return "?" if a.args[1].modifier != .none || !(a.args[1].name is { })
+    if (a.args[1].name is { } osName) {
+        return "?" if t11Text(in c, from: file, at: osName) != "os"
+    }
+    switch a.args[1].value {
+        case .targetMemberExpr(let t):
+            let os = t11Text(in c, from: file, at: t.value.member)
+            return os if os is "linux" or "macos" or "windows" or "wasi"
+            return "?"
+        default:
+            return "?"
+    }
+}
+
 /// The body of `CheckAttributes` over `attributes`, the C# `decl.Attributes`.
 void t11CheckAttributeList(
     ref Ctx c,
@@ -1423,17 +1455,26 @@ void t11CheckAttributeList(
     var isFunction = false
     var isExternFunction = false
     var isExternBlock = false
+    // Spec 027 P11: a nominal type declaration, which `@sendable` may mark: its name, else null.
+    var nominal: TextSpan? = null
     switch decl {
         case .testDecl(_):
             isTest = true
         case .structDecl(let s):
             isStruct = !isExternModifier(i64(s.value.modifiers))
             hasStates = s.value.states.length > 0
+            nominal = s.value.name
         case .functionDecl(let f):
             isExternFunction = isExternModifier(i64(f.value.modifiers))
             isFunction = !isExternFunction
         case .externBlockDecl(_):
             isExternBlock = true
+        case .unionDecl(let u): nominal = u.value.name
+        case .enumDecl(let e): nominal = e.value.name
+        case .typeAliasDecl(let a):
+            if a.value.distinct {
+                nominal = a.value.name
+            }
         default:
             break
     }
@@ -1608,14 +1649,14 @@ void t11CheckAttributeList(
                 by: ("@link", "", "", "", ""),
                 help: "put `@link` on the `extern c` block",
             )
-        } else if name == "link" && (!stringArg || (argName != "" && argName != "framework")) {
+        } else if name == "link" && t11LinkOs(in c, from: file, for: in attributes[ai]) == "?" {
             report(
                 ref c,
                 for: .modifierNotAllowed,
                 from: file,
                 at: span,
                 by: (t11Text(in c, from: file, at: span), "", "", "", ""),
-                help: "write `@link(\"m\")` or `@link(framework: \"AppKit\")` with one string literal",
+                help: "write `@link(\"m\")` or `@link(framework: \"AppKit\")` with one string literal, optionally followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)",
             )
         } else if name == "link" && t11BadLinkName(t11StringArg(in attributes[ai])) {
             // The name becomes one `-l`/`-framework` argument and a `/* bayan-link: … */` line of the emitted C.
@@ -1628,7 +1669,16 @@ void t11CheckAttributeList(
                 help: "name a library with no spaces, no control characters and no `*/`",
             )
         } else if name == "link" {
-            let link = argName == "framework" ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
+            var isFramework = false
+            if (attributes[ai].args[0].name is { } n0) {
+                isFramework = t11Text(in c, from: file, at: n0) == "framework"
+            }
+            var link = isFramework ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
+            // an OS-specific link is `<os>\n<link>`: names have no control characters
+            let linkOs = t11LinkOs(in c, from: file, for: in attributes[ai])
+            if linkOs != "" {
+                link = $"{linkOs}\n{link}"
+            }
             if !listContainsString(in c.cLinks, by: link) {
                 c.cLinks.append(link)
             }
@@ -1724,6 +1774,26 @@ void t11CheckAttributeList(
             )
         } else if name == "exportC" {
             continue
+        } else if name == "sendable" && nominal is null {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@sendable", "", "", "", ""),
+                help: "put `@sendable` on a struct, union, enum or `type distinct`",
+            )
+        } else if name == "sendable" && attributes[ai].args.length > 0 {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@sendable` with no arguments, and an optional `because \"…\"`",
+            )
+        } else if name == "sendable" && (nominal is { } typeName) {
+            c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
         } else {
             report(
                 ref c,
@@ -1828,6 +1898,110 @@ void t11CheckTestFlag(
         return
     }
     c.pairwise[declKey(file, at: declIndex)] = 1
+}
+
+// ── Spec 027 P11: `@sendable` ─────────────────────────────────────────────────
+
+/// Spec 027 P11 (T227, T228): each type marked `@sendable`. Bare, the derivation must hold: where it does not is
+/// `SendableContractBroken` at the attribute, with the field path. With `because "…"` the type is sendable whatever
+/// thread-bound handles its fields hold (`sendable.byn` reads `sendableBecause`), but they must still hold no borrow
+/// and be relocatable: a field that is not is `NotSendable` at the attribute. An empty reason is the parser's BYN8001,
+/// and marks nothing. On a generic type (Q1367), bare `@sendable` is checked with each type parameter taken as
+/// sendable, and `because` is `ModifierNotAllowed`. Runs after `declare`, when the fields have their types, and before
+/// anything asks the derivation.
+void t227CheckSendable(ref Ctx c) {
+    var types = List<Type>()
+    for k in 0..c.sendableMarks.length {
+        let mark = c.sendableMarks[k]
+        let module = c.files[mark.file].module
+        var t = c.modules[module].types.tryGet(at: t11Text(in c, from: mark.file, at: mark.name)) ?? -1
+        let reason = t227Because(in c, for: mark) ?? ""
+        if t != -1 && !reason.trimmed().isEmpty {
+            if t227Generic(in c, for: mark) {
+                report(
+                    ref c,
+                    for: .modifierNotAllowed,
+                    from: mark.file,
+                    at: t227AttributeSpan(in c, for: mark),
+                    by: ("because", "", "", "", ""),
+                    help: "`because` can't vouch for a generic type: mark it bare, or vouch for a non-generic wrapper",
+                )
+                t = -1
+            } else {
+                c.sendableBecause[t] = reason
+            }
+        }
+        types.append(t)
+    }
+    for k in 0..types.length {
+        let t = types[k]
+        continue if t == -1
+        let mark = c.sendableMarks[k]
+        let span = t227AttributeSpan(in c, for: mark)
+        let check = t227Generic(in c, for: mark) ? sendableTemplateCheck(ref c, for: t) : sendableCheck(ref c, for: t)
+        continue if check.ok
+        let shown = typeDisplay(ref c, by: t)
+        if c.sendableBecause.contains(t) {
+            report(
+                ref c,
+                for: .notSendable,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "`because` vouches for thread safety, not for a borrow or an `Owned`",
+                help: "hold owned data in the field: no borrow and no `Owned<T>`",
+            )
+        } else {
+            report(
+                ref c,
+                for: .sendableContractBroken,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "the type can't move to another thread",
+                help: "change the field, or write `@sendable because \"…\"` if the handle is safe to move",
+            )
+        }
+    }
+}
+
+/// The span of `mark`'s `@sendable` attribute.
+TextSpan t227AttributeSpan(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.attributes[mark.attribute].span
+        case .unionDecl(let u): return u.value.attributes[mark.attribute].span
+        case .enumDecl(let e): return e.value.attributes[mark.attribute].span
+        case .typeAliasDecl(let a): return a.value.attributes[mark.attribute].span
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// Whether `mark`'s type declares type parameters (Q1367).
+bool t227Generic(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.typeParams.length > 0
+        case .unionDecl(let u): return u.value.typeParams.length > 0
+        default: return false
+    }
+}
+
+/// The reason of `mark`'s `because`, or null when it has none.
+string? t227Because(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return t227Reason(in s.value.attributes[mark.attribute])
+        case .unionDecl(let u): return t227Reason(in u.value.attributes[mark.attribute])
+        case .enumDecl(let e): return t227Reason(in e.value.attributes[mark.attribute])
+        case .typeAliasDecl(let a): return t227Reason(in a.value.attributes[mark.attribute])
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// `a`'s `because` reason, or null.
+string? t227Reason(in parser.AttributeSyntax a) {
+    if (a.becauseKeyword is { } b) {
+        return b.reason
+    }
+    return null
 }
 
 // ── Compilation.cs:322 CheckCases ────────────────────────────────────────────
