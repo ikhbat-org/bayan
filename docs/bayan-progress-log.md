@@ -14,7 +14,7 @@ One entry per working session, added at the end of the session. Entries are kept
   unary `-`, compound assignment, comparisons and equality by value (`equalHelper`, so structs and optionals too);
   `dec(n)`, `I(d)`, `f64(d)`/`f32(d)`, `I.tryFrom(d)` (lowered to `byn_decimal_try_int`); BYN2206 with the fix `0.1dec` or
   `dec.fromF64(x, digits: n)`; `rounded`/`floor`/`ceiling`; `dec.tryParse`, `dec.fromF64`, `dec.tryFromF64`; `string(d)`.
-  Spec tags dropped; BYN2206 page, STATUS, roadmap, CHANGELOG; Q1371–Q1374 for what §3.1 leaves open. Cases: 11 `run/dec-*`,
+  Spec tags dropped; BYN2206 page, STATUS, roadmap, CHANGELOG; Q1375–Q1378 for what §3.1 leaves open. Cases: 11 `run/dec-*`,
   8 `diag/dec*`, each break-checked (one build with a targeted break per case; the two float cases again alone). Tests:
   `run/dec-` 11/11, `diag/` 1390/1390 (1 pending), `cli` explain BYN2206 updated; `scripts/test.sh --only bayan` fails the
   same 16 tests as plain `dev` in this container (root, no zig, 60 s timeouts), plus two help-language tests fixed here and
