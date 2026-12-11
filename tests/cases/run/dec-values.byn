@@ -1,0 +1,30 @@
+// Spec §3.1 (revision 0024): a `dec` as a constant, a field, an optional and a `switch` subject; equality is by value.
+const rate: dec = 0.025dec
+
+struct Line {
+    string name
+    dec price = 1.00dec
+}
+
+dec total(ReadOnlySpan<Line> lines) {
+    var sum = 0.00dec
+    for l in lines {
+        sum += l.price
+    }
+    return sum
+}
+
+void main() {
+    let a = Line { name: "a", price: 2.50dec }
+    let b = Line { name: "a", price: 2.5dec }
+    print($"{a == b} {a.price} {b, as: .debug}")
+    let lines = [a, b, Line { name: "c" }]
+    print($"{total(lines)} {rate}")
+    let none: dec? = null
+    let some: dec? = 1.0dec
+    print($"{none} {some} {none == some} {some == 1dec}")
+    switch 3.00dec {
+        case 3dec: print("three")
+        default: print("other")
+    }
+}

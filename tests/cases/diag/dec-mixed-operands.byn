@@ -1,0 +1,7 @@
+// Spec §6.2: an integer or a float converts to `dec` only explicitly, so it is no operand beside one.
+let a = 1.5dec
+let n: i64 = 2
+let b = a * n
+let c = a + 2
+let d = a < 1.5
+let e = a * dec(n)

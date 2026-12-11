@@ -1779,6 +1779,28 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
 
 BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
     let i = typeIndex(type)
+    // Spec §3.1: rounding a `dec`; `digits` is `0..=28`, `0` when left out.
+    if isDecimal(type) {
+        switch name {
+            case "rounded": return BuiltinMethod {
+                member: .decimalRounded,
+                parameters: t9One("digits", as: prim(.i64)),
+                returns: prim(.dec),
+                optional: 1,
+            }
+            case "floor": return BuiltinMethod {
+                member: .decimalFloor,
+                parameters: List<BuiltinParameter>(),
+                returns: prim(.dec),
+            }
+            case "ceiling": return BuiltinMethod {
+                member: .decimalCeiling,
+                parameters: List<BuiltinParameter>(),
+                returns: prim(.dec),
+            }
+            default: return null
+        }
+    }
     if isString(type) {
         switch name {
             // `s.copy()` copies from `context.allocator`, `s.copy(to: arena)` into the arena.

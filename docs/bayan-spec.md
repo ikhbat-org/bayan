@@ -89,7 +89,7 @@ print("Salam, world!")
 | Integer | `42`, `1_000_000`, `0xFF`, `0b1010` | **Untyped** until context gives a type; out-of-range is a compile error |
 | Float | `3.14`, `1e5`, `2.5e-3` | `e` followed by a digit or sign is an exponent |
 | Unit-suffixed | `5s`, `250ms`, `4KiB`, `100m` | Suffix must be an imported unit symbol; not allowed on hex/binary literals (§3.4) |
-| Built-in suffixes | `u`, `l`, `ul`, `f`, `dec` | Reserved. C#'s `m`/`d` suffixes are retired; decimal is `1.50dec`, `40dec` (not in 0.5, §3.1) |
+| Built-in suffixes | `u`, `l`, `ul`, `f`, `dec` | Reserved. C#'s `m`/`d` suffixes are retired; decimal is `1.50dec`, `40dec` (§3.1) |
 | Rune | `'a'`, `'\n'`, `'\u{1F600}'` | 32-bit scalar; ASCII rune literals narrow to `u8` in comparisons |
 | String | `"text"`, `"""raw multi-line"""` | Stored in `.rodata` |
 | Interpolated | `$"total {x}"`, `$"{n, as: .hex}"` | Allocates, except when passed directly to a formatting sink (`print`, `log`, `panic`, `StrBuf.append`); specs are named arguments in the hole (§16.4) |
@@ -174,7 +174,7 @@ There is no `;`. `bayan format` strips trailing semicolons and splits same-line 
 | `rune` | | **32-bit Unicode scalar** (differs from C#); `char` is an input form |
 | `string` | | UTF-8 slice, 16 bytes (pointer, length) |
 | `never` | | Bottom type; see §3.9 |
-| `dec` | | Decimal arithmetic type; `decimal` is not accepted (not in 0.5) |
+| `dec` | | Decimal arithmetic type; `decimal` is not accepted (BYN2022, help "write `dec`") |
 
 C# primitive names are accepted per project (`style.primitives: .sized | .csharp`, default `.sized`, §19.2), the second documented synonym exception (§0). The pairs map one to one; `bool` and `string` are shared. `char` (16-bit in C#; it stays the input form for `rune`), `decimal` and `object` have no equivalent and are not accepted. The compiler accepts both spellings and raises no diagnostic; `bayan format` normalizes each project to its spelling, and tooling (diagnostics, hover, generated docs, `bayan explain`, and `bayan expand` once it lands, §21.2) renders types in the reader's project style. The standard library, this spec's examples and the self-hosted compiler are written in `.sized`. Conversions read the same in both styles: `int(x)`, `int.tryFrom(x)`.
 
@@ -186,7 +186,7 @@ C# primitive names are accepted per project (`style.primitives: .sized | .csharp
 
 Lowercase type names are reserved for the language. C interop types: `c_int`, `c_long`, `c_char`, … (`c_long` follows the platform). BYN1030 is retired; the C# primitive names stay reserved words, so none can be declared as an identifier (revision 0001).
 
-**`dec` (decimal arithmetic; not in 0.5).**
+**`dec` (decimal arithmetic).**
 - **Representation:** a 128-bit value with a .NET-compatible layout: a 96-bit unsigned integer coefficient (`0` to `2^96 - 1`, `79_228_162_514_264_337_593_543_950_335`), a sign bit, and a scale `0..=28` (divisor `10^scale`). The C ABI layout matches .NET `System.Decimal` and database numeric columns directly.
 - **Literals and scale:** written with the `dec` suffix on an integer or decimal literal (`2.50dec`, `85dec`, `0.025dec`; no exponent, no hex or binary). A literal preserves its written trailing fractional zeros in its scale: `1.50dec` has scale 2, prints `1.50` (`string(1.50dec)` is `"1.50"`), and compares equal to `1.5dec` (`1.50dec == 1.5dec` is `true`, and `<`, `<=`, `>`, `>=` compare numerical values). A literal with more than 28 fractional digits or a coefficient above `2^96 - 1` is a compile error.
 - **Arithmetic, rounding and overflow:** `+`, `-`, `*`, `/`, `%` and unary `-` operate on `dec`. Addition and subtraction keep the larger of the operands' scales, multiplication adds scales, and division uses the scale needed for the quotient, each capped at 28; when a result exceeds 96 bits of coefficient or 28 fractional digits and can be brought in range by discarding fractional digits, it rounds once to nearest, ties to even. Overflow (a magnitude above `(2^96 - 1)` at scale 0) and division by zero trap in every build mode (§0, §17); `+% -% *%` and `+| -| *|` do not apply to `dec`.
@@ -862,7 +862,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i8` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i8` → `f32` | Implicit (lossless widening) |
 | `i8` → `f64` | Implicit (lossless widening) |
-| `i8` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i8` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `i16` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `i16` → `i32` | Implicit (lossless widening) |
 | `i16` → `i64` | Implicit (lossless widening) |
@@ -874,7 +874,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i16` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i16` → `f32` | Implicit (lossless widening) |
 | `i16` → `f64` | Implicit (lossless widening) |
-| `i16` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i16` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `i32` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `i32` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `i32` → `i64` | Implicit (lossless widening) |
@@ -886,7 +886,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i32` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i32` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `i32` → `f64` | Implicit (lossless widening) |
-| `i32` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i32` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `i64` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `i64` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `i64` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -898,7 +898,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i64` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i64` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `i64` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `i64` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i64` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `isize` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `isize` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `isize` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -910,7 +910,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `isize` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `isize` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `isize` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `isize` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `isize` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u8` → `i8` | Explicit (`i8(x)`); traps in every build mode if above `127`. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u8` → `i16` | Implicit (lossless widening) |
 | `u8` → `i32` | Implicit (lossless widening) |
@@ -922,7 +922,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u8` → `usize` | Implicit (lossless widening; 64-bit `usize`) |
 | `u8` → `f32` | Implicit (lossless widening) |
 | `u8` → `f64` | Implicit (lossless widening) |
-| `u8` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u8` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u16` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u16` → `i16` | Explicit (`i16(x)`); traps in every build mode if above `32767`. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `u16` → `i32` | Implicit (lossless widening) |
@@ -934,7 +934,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u16` → `usize` | Implicit (lossless widening; 64-bit `usize`) |
 | `u16` → `f32` | Implicit (lossless widening) |
 | `u16` → `f64` | Implicit (lossless widening) |
-| `u16` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u16` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u32` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u32` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `u32` → `i32` | Explicit (`i32(x)`); traps in every build mode if above `2147483647`. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -946,7 +946,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u32` → `usize` | Implicit (lossless widening; 64-bit `usize`) |
 | `u32` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `u32` → `f64` | Implicit (lossless widening) |
-| `u32` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u32` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u64` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u64` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `u64` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -958,7 +958,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u64` → `usize` | Explicit (`usize(x)`); both are 64-bit unsigned, so `usize(x)` and `usize.tryFrom(x)` always succeed |
 | `u64` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `u64` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `u64` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u64` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `usize` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `usize` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `usize` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -970,7 +970,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `usize` → `u64` | Explicit (`u64(x)`); both are 64-bit unsigned, so `u64(x)` and `u64.tryFrom(x)` always succeed |
 | `usize` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `usize` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `usize` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `usize` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `f32` → `i8` | Explicit (`i8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i8.saturatingFrom(x)` saturates to `i8`'s bounds and maps `nan` to `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `i16` | Explicit (`i16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i16.saturatingFrom(x)` saturates to `i16`'s bounds and maps `nan` to `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `i32` | Explicit (`i32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i32.saturatingFrom(x)` saturates to `i32`'s bounds and maps `nan` to `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
@@ -982,7 +982,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `f32` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `f64` | Implicit (lossless widening) |
-| `f32` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value; not in 0.5, §3.1) |
+| `f32` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value; §3.1) |
 | `f64` → `i8` | Explicit (`i8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i8.saturatingFrom(x)` saturates to `i8`'s bounds and maps `nan` to `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `i16` | Explicit (`i16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i16.saturatingFrom(x)` saturates to `i16`'s bounds and maps `nan` to `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `i32` | Explicit (`i32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i32.saturatingFrom(x)` saturates to `i32`'s bounds and maps `nan` to `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
@@ -994,19 +994,19 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `f64` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `f32` | Explicit (`f32(x)`); rounds the mathematical value once to nearest, ties to even (overflow gives `±∞`) |
-| `f64` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value); `dec.fromF64(x, digits: n)` and `dec.tryFromF64(x, digits: n)` convert with explicit decimal places (not in 0.5, §3.1) |
-| `dec` → `i8` | Explicit (`i8(d)`); truncates toward zero and traps in every build mode if out of range. `i8.tryFrom(d)` returns `i8?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `i16` | Explicit (`i16(d)`); truncates toward zero and traps in every build mode if out of range. `i16.tryFrom(d)` returns `i16?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `i32` | Explicit (`i32(d)`); truncates toward zero and traps in every build mode if out of range. `i32.tryFrom(d)` returns `i32?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `i64` | Explicit (`i64(d)`); truncates toward zero and traps in every build mode if out of range. `i64.tryFrom(d)` returns `i64?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `isize` | Explicit (`isize(d)`); truncates toward zero and traps in every build mode if out of range. `isize.tryFrom(d)` returns `isize?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u8` | Explicit (`u8(d)`); truncates toward zero and traps in every build mode if out of range. `u8.tryFrom(d)` returns `u8?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u16` | Explicit (`u16(d)`); truncates toward zero and traps in every build mode if out of range. `u16.tryFrom(d)` returns `u16?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u32` | Explicit (`u32(d)`); truncates toward zero and traps in every build mode if out of range. `u32.tryFrom(d)` returns `u32?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u64` | Explicit (`u64(d)`); truncates toward zero and traps in every build mode if out of range. `u64.tryFrom(d)` returns `u64?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `usize` | Explicit (`usize(d)`); truncates toward zero and traps in every build mode if out of range. `usize.tryFrom(d)` returns `usize?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `f32` | Explicit (`f32(d)`); rounds the mathematical value once to nearest, ties to even (not in 0.5) |
-| `dec` → `f64` | Explicit (`f64(d)`); rounds the mathematical value once to nearest, ties to even (not in 0.5) |
+| `f64` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value); `dec.fromF64(x, digits: n)` and `dec.tryFromF64(x, digits: n)` convert with explicit decimal places (§3.1) |
+| `dec` → `i8` | Explicit (`i8(d)`); truncates toward zero and traps in every build mode if out of range. `i8.tryFrom(d)` returns `i8?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `i16` | Explicit (`i16(d)`); truncates toward zero and traps in every build mode if out of range. `i16.tryFrom(d)` returns `i16?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `i32` | Explicit (`i32(d)`); truncates toward zero and traps in every build mode if out of range. `i32.tryFrom(d)` returns `i32?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `i64` | Explicit (`i64(d)`); truncates toward zero and traps in every build mode if out of range. `i64.tryFrom(d)` returns `i64?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `isize` | Explicit (`isize(d)`); truncates toward zero and traps in every build mode if out of range. `isize.tryFrom(d)` returns `isize?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u8` | Explicit (`u8(d)`); truncates toward zero and traps in every build mode if out of range. `u8.tryFrom(d)` returns `u8?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u16` | Explicit (`u16(d)`); truncates toward zero and traps in every build mode if out of range. `u16.tryFrom(d)` returns `u16?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u32` | Explicit (`u32(d)`); truncates toward zero and traps in every build mode if out of range. `u32.tryFrom(d)` returns `u32?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u64` | Explicit (`u64(d)`); truncates toward zero and traps in every build mode if out of range. `u64.tryFrom(d)` returns `u64?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `usize` | Explicit (`usize(d)`); truncates toward zero and traps in every build mode if out of range. `usize.tryFrom(d)` returns `usize?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `f32` | Explicit (`f32(d)`); rounds the mathematical value once to nearest, ties to even |
+| `dec` → `f64` | Explicit (`f64(d)`); rounds the mathematical value once to nearest, ties to even |
 | Truncation | `x.truncate<u8>()` (low bits of an integer) |
 | Bit reinterpretation | `bitcast<T>(x)` (same size; non-plain types require `unsafe`) |
 | Units / distinct types | `Seconds(raw)`, `i64(t)` |
@@ -1020,11 +1020,11 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | Integer → text in a radix | `string(n, as: .hex)`; `as:` takes a `Radix` and defaults to `.decimal`; output is lowercase with no prefix (§3.2). Integers only |
 | Text → integer | `u64.tryParse(text)` returns `u64?`; `tryParse(text, as: .hex)` accepts the same `Radix` |
 | Text → float | `f64.tryParse(text)` returns `f64?` (`f32.tryParse` likewise; no `as:`): the float literal form without `_`, an optional leading `-`, no spaces, no `inf`/`nan`/hex; correctly rounded; out of range gives `±∞` (revision 0015) |
-| Text → `dec` | `dec.tryParse(text)` returns `dec?`: optional `-`, digits, optional `.` and 1..=28 fractional digits, no exponent, no `_`, no spaces; preserves scale (not in 0.5, §3.1) |
+| Text → `dec` | `dec.tryParse(text)` returns `dec?`: optional `-`, digits, optional `.` and 1..=28 fractional digits, no exponent, no `_`, no spaces; preserves scale (§3.1) |
 | Bytes → text | A codec: `try Utf8.decode(bytes)` (fails `Utf8Error`), `Utf8.tryDecode(bytes)` (`string?`), `Utf8.decode(bytes, invalid: .replace)` (lossy, never fails); `try Latin1.decode(bytes)` (`kit`), `try Utf16.decode(units)` (`std.text`) (§3.2). Hex and base64 are codecs too: `Hex.encode(bytes)`, `try Hex.decode(text)` |
 | User-defined implicit conversions | Not allowed |
 
-There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2206. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero and traps in every build mode on `nan` or when the truncated value is out of `I`'s range, like every other narrowing (revision 0028); `I.saturatingFrom(x)` saturates to `I`'s bounds (`0` for negative inputs to unsigned types) and maps `nan` to `0`; `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.5: `checked(expr)`, `dec`; rev 0024)
+There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2206. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero and traps in every build mode on `nan` or when the truncated value is out of `I`'s range, like every other narrowing (revision 0028); `I.saturatingFrom(x)` saturates to `I`'s bounds (`0` for negative inputs to unsigned types) and maps `nan` to `0`; `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.5: `checked(expr)`; rev 0024)
 
 The C# cast `(T)x` is an input form for `T(x)` (BYN1057).
 
@@ -2624,7 +2624,7 @@ Diagnostic numbers are allocated at merge:
 |---|---|
 | debug, safe, fast, small | Traps |
 
-Overflow is a bug and traps in every build mode, for integers and `dec` alike (`dec` is not in 0.5, §3.1). `+% -% *%` wrap; `+| -| *|` saturate; compound forms `+%=` etc. (integers only). The compiler removes checks it can prove unnecessary (loop counters, values of distinct types with `requires` ranges; not in 0.5).
+Overflow is a bug and traps in every build mode, for integers and `dec` alike (§3.1). `+% -% *%` wrap; `+| -| *|` saturate; compound forms `+%=` etc. (integers only). The compiler removes checks it can prove unnecessary (loop counters, values of distinct types with `requires` ranges; not in 0.5).
 
 Floats are IEEE 754; C is emitted with `-ffp-contract=off`; `@fastMath` opts in per function at run time and is ignored during comptime evaluation, so a `@fastMath` function's comptime and runtime results may differ (§12.4). Derived equality on structs containing floats uses IEEE `totalOrder` (so a struct containing NaN equals itself, and `0.0` and `-0.0` differ there, unlike `==`); floats and types containing them are not `Map` keys (§3.5, BYN2760, BYN2831). (rev 0024)
 
@@ -3321,7 +3321,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 | `Count` / `Count()` / `Length` | `length`; `count(p)` for a predicate count |
 | `ToString()` | `format()` / `formatInto(ref StrBuf)` (§6.6); a conversion is `string(x)` |
 | `foreach`, `if (…)`, `x == null`, `;`, `T x` (local), `[Attr]`, `/* */`, `char` | Input forms, rewritten (§21.5) |
-| `m` / `d` literal suffixes, `(decimal)x` | `dec` suffix (`2.50dec`), doubles unsuffixed; `dec(0.1)` is BYN2206 (fix-it `0.1dec`), runtime `f64` converts via `dec.fromF64(x, digits: n)` (not in 0.5, §3.1, §6.2) |
+| `m` / `d` literal suffixes, `(decimal)x` | `dec` suffix (`2.50dec`), doubles unsuffixed; `dec(0.1)` is BYN2206 (fix-it `0.1dec`), runtime `f64` converts via `dec.fromF64(x, digits: n)` (§3.1, §6.2) |
 
 > Round 2 §1, §8, §11, §13, §15: compatibility rows follow the new forms.
 

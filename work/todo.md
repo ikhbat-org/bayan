@@ -2152,3 +2152,8 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review feat/test-features-property, 2026-12-11): `byn_property_print` prints bool as 0/1 (runtime/bayan-rt.c ~5427).
 - LOW (review feat/test-features-property, 2026-12-11): property/fuzz child cases run with no timeout (`byn_io_run_impl(..., -1 ...)`), so an infinite loop hangs the block.
 - LOW (review feat/test-features-property, 2026-12-11): `byn_fuzz_bytes` buffer is never freed (check docs/memory-leaks.md).
+- LOW (review feat/rev0024-dec, 2026-12-11): `byn_decimal_div` `if (!have)` rounding branch is unreachable (runtime/bayan-rt.c).
+- LOW (review feat/rev0024-dec, 2026-12-11): `1e5dec` reports BYN2203 "does not fit" instead of an unsupported-form error, and `0x10dec` lexes as hex int 0x10DEC silently (src/semantics/express.byn ~1292).
+- LOW (review feat/rev0024-dec, 2026-12-11): unary `-` on a `dec` const is not constant (`const neg: dec = -half` gives BYN2219).
+- LOW (review feat/rev0024-dec, 2026-12-11): `{d, width: 8}` pads `dec` left-aligned; check against i64/f64 alignment (src/emitter/cprint/helpers.byn ~335).
+- Parser (clayout writer, 2026-12-11): a function-typed struct field placed after another field (seen after a `c_int` field) fails with BYN1001; the BYN2890 case puts the function field first.

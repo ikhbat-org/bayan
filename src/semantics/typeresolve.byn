@@ -441,8 +441,16 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return builtinType(.formatSpec) if text == "FormatSpec"
             return builtinType(.symbol)
         }
-        if text is "dec" or "decimal" {
-            report(ref c, for: .unsupported, from: r.file, at: n.span, by: ("the `dec` type", "", "", "", ""))
+        if text == "decimal" {
+            // Spec §3.1: the type is `dec`; `decimal` is not accepted.
+            report(
+                ref c,
+                for: .unsupported,
+                from: r.file,
+                at: n.span,
+                by: ("the `decimal` type", "", "", "", ""),
+                help: "write `dec`",
+            )
             return errorType()
         }
         let found = lookup(in c, for: module, by: text)

@@ -97,6 +97,9 @@ public enum PrimitiveKind {
     cFloat
     cDouble
     cVoid
+    /// `dec` (spec §3.1, revision 0024): a 96-bit coefficient, a sign and a scale `0..=28`; not numeric for
+    /// `isNumeric`, so each operation that takes it names it.
+    dec
 }
 
 /// The C# `TextViewKind`.
@@ -211,6 +214,7 @@ public PrimitiveKind primKindOf(i64 i) {
         case 30: return .cFloat
         case 31: return .cDouble
         case 32: return .cVoid
+        case 33: return .dec
         default: return .neverKind
     }
 }
@@ -321,6 +325,7 @@ Type? primitiveByName(string name) {
         case "c_float": return prim(.cFloat)
         case "c_double": return prim(.cDouble)
         case "c_void": return prim(.cVoid)
+        case "dec": return prim(.dec)
         case "sbyte": return prim(.i8)
         case "short": return prim(.i16)
         case "int": return prim(.i32)
@@ -373,6 +378,7 @@ public string primitiveName(PrimitiveKind k) {
         case .cFloat: return "c_float"
         case .cDouble: return "c_double"
         case .cVoid: return "c_void"
+        case .dec: return "dec"
     }
 }
 
@@ -413,6 +419,7 @@ public i64 primitiveBits(PrimitiveKind k) {
         case .cFloat: return 32
         case .cDouble: return 64
         case .cVoid: return 0
+        case .dec: return 128
     }
 }
 
@@ -441,6 +448,9 @@ public bool isFloat(Type t) {
 }
 
 public bool isNumeric(Type t) => isInteger(t) || isFloat(t)
+
+/// `dec` (spec §3.1, revision 0024).
+public bool isDecimal(Type t) => t == prim(.dec)
 
 public bool isSignedInteger(Type t) {
     return false if kindOf(t) != .primitive

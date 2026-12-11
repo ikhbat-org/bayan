@@ -1,0 +1,4 @@
+// Spec §3.1: `digits` is `0..=28`.
+let digits: i64 = 29
+print("before")
+print($"{1.5dec.rounded(digits: digits)}")

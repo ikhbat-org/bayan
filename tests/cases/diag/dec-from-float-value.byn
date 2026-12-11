@@ -1,0 +1,7 @@
+// Spec §3.1, §6.2 (revision 0024 Q1274): `dec(x)` of a run-time `f32` or `f64` is BYN2206; the fix names the decimal
+// places through `dec.fromF64`.
+let x = 1.5
+let y: f32 = 2.5
+let a = dec(x)
+let b = dec(y)
+let c = dec(x * 2.0)

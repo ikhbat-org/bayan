@@ -1,0 +1,4 @@
+// Spec §3.1, §6.2 (revision 0024 Q1): `dec(x)` of a float literal is BYN2206; the fix writes the `dec` literal.
+let a = dec(0.1)
+let b = dec(-0.25)
+let c = dec(1.5f)

@@ -12614,3 +12614,473 @@ void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view,
     byn_assert_diff_free(d);
     byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
 }
+
+/* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */
+
+/* Unsigned integers of 32-bit limbs, least significant first, wide enough for a 96-bit coefficient times 10^56. */
+#define BYN_DN 12
+typedef struct byn_dnum {
+    uint32_t w[BYN_DN];
+} byn_dnum;
+
+#define BYN_DEC_SIGN ((uint32_t)0x80000000u)
+
+static int byn_dec_scale(byn_decimal d) { return (int)((d.flags >> 16) & 0xff); }
+static bool byn_dec_negative(byn_decimal d) { return (d.flags & BYN_DEC_SIGN) != 0; }
+
+static byn_dnum byn_dn_of(byn_decimal d) {
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    n.w[0] = (uint32_t)d.lo;
+    n.w[1] = (uint32_t)(d.lo >> 32);
+    n.w[2] = d.hi;
+    return n;
+}
+
+static bool byn_dn_zero(const byn_dnum* n) {
+    for (int i = 0; i < BYN_DN; i++)
+        if (n->w[i] != 0) return false;
+    return true;
+}
+
+/* Whether `n` fits the 96-bit coefficient. */
+static bool byn_dn_fits(const byn_dnum* n) {
+    for (int i = 3; i < BYN_DN; i++)
+        if (n->w[i] != 0) return false;
+    return true;
+}
+
+static int byn_dn_cmp(const byn_dnum* a, const byn_dnum* b) {
+    for (int i = BYN_DN - 1; i >= 0; i--)
+        if (a->w[i] != b->w[i]) return a->w[i] < b->w[i] ? -1 : 1;
+    return 0;
+}
+
+/* n *= m; the caller keeps the product in range. */
+static void byn_dn_mul_small(byn_dnum* n, uint32_t m) {
+    uint64_t carry = 0;
+    for (int i = 0; i < BYN_DN; i++) {
+        uint64_t t = (uint64_t)n->w[i] * m + carry;
+        n->w[i] = (uint32_t)t;
+        carry = t >> 32;
+    }
+}
+
+static void byn_dn_scale_up(byn_dnum* n, int k) {
+    for (; k >= 9; k -= 9) byn_dn_mul_small(n, 1000000000u);
+    static const uint32_t p[] = {1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000};
+    if (k > 0) byn_dn_mul_small(n, p[k]);
+}
+
+static byn_dnum byn_dn_pow10(int k) {
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    n.w[0] = 1;
+    byn_dn_scale_up(&n, k);
+    return n;
+}
+
+static void byn_dn_add(byn_dnum* a, const byn_dnum* b) {
+    uint64_t carry = 0;
+    for (int i = 0; i < BYN_DN; i++) {
+        uint64_t t = (uint64_t)a->w[i] + b->w[i] + carry;
+        a->w[i] = (uint32_t)t;
+        carry = t >> 32;
+    }
+}
+
+/* a -= b, a >= b. */
+static void byn_dn_sub(byn_dnum* a, const byn_dnum* b) {
+    int64_t borrow = 0;
+    for (int i = 0; i < BYN_DN; i++) {
+        int64_t t = (int64_t)a->w[i] - b->w[i] - borrow;
+        borrow = t < 0;
+        a->w[i] = (uint32_t)(t + (borrow ? (int64_t)1 << 32 : 0));
+    }
+}
+
+static void byn_dn_add_one(byn_dnum* a) {
+    for (int i = 0; i < BYN_DN; i++)
+        if (++a->w[i] != 0) return;
+}
+
+static int byn_dn_bits(const byn_dnum* n) {
+    for (int i = BYN_DN - 1; i >= 0; i--)
+        if (n->w[i] != 0) {
+            int b = 32;
+            while (!(n->w[i] >> (b - 1) & 1)) b--;
+            return i * 32 + b;
+        }
+    return 0;
+}
+
+static void byn_dn_shl1(byn_dnum* n) {
+    for (int i = BYN_DN - 1; i > 0; i--) n->w[i] = n->w[i] << 1 | n->w[i - 1] >> 31;
+    n->w[0] <<= 1;
+}
+
+/* q = a / b, r = a % b; b nonzero. Shift and subtract: the operands are at most a few hundred bits. */
+static void byn_dn_divmod(const byn_dnum* a, const byn_dnum* b, byn_dnum* q, byn_dnum* r) {
+    memset(q, 0, sizeof *q);
+    memset(r, 0, sizeof *r);
+    for (int i = byn_dn_bits(a) - 1; i >= 0; i--) {
+        byn_dn_shl1(r);
+        r->w[0] |= a->w[i / 32] >> (i % 32) & 1;
+        if (byn_dn_cmp(r, b) >= 0) {
+            byn_dn_sub(r, b);
+            q->w[i / 32] |= (uint32_t)1 << (i % 32);
+        }
+    }
+}
+
+/* -1, 0 or 1: 2r against d (where the discarded fraction r/d sits against one half). */
+static int byn_dn_half(const byn_dnum* r, const byn_dnum* d) {
+    byn_dnum twice = *r;
+    byn_dn_shl1(&twice);
+    return byn_dn_cmp(&twice, d);
+}
+
+/* n / 10^k rounded: `away` ties away from zero, else to even. */
+static byn_dnum byn_dn_round_div(const byn_dnum* n, int k, bool away) {
+    if (k == 0) return *n;
+    byn_dnum p = byn_dn_pow10(k), q, r;
+    byn_dn_divmod(n, &p, &q, &r);
+    int h = byn_dn_half(&r, &p);
+    if (h > 0 || (h == 0 && (away || (q.w[0] & 1)))) byn_dn_add_one(&q);
+    return q;
+}
+
+static byn_decimal byn_dec_make(const byn_dnum* n, int scale, bool negative) {
+    byn_decimal d;
+    d.lo = (uint64_t)n->w[0] | (uint64_t)n->w[1] << 32;
+    d.hi = n->w[2];
+    bool zero = d.lo == 0 && d.hi == 0;
+    d.flags = (uint32_t)scale << 16 | (negative && !zero ? BYN_DEC_SIGN : 0);
+    return d;
+}
+
+/* An exact result `n` at `scale` (any size, any scale), brought to at most 28 fractional digits and 96 bits by dropping
+   the fewest fractional digits, rounded once to nearest, ties to even. False when no scale ≥ 0 fits. */
+static bool byn_dec_fit(const byn_dnum* n, int scale, bool negative, byn_decimal* out) {
+    int k = scale > 28 ? scale - 28 : 0;
+    for (; k <= scale; k++) {
+        byn_dnum q = byn_dn_round_div(n, k, false);
+        if (byn_dn_fits(&q)) {
+            *out = byn_dec_make(&q, scale - k, negative);
+            return true;
+        }
+    }
+    return false;
+}
+
+static byn_decimal byn_dec_fit_or_trap(const byn_dnum* n, int scale, bool negative, const char* file, int line) {
+    byn_decimal r;
+    if (BYN_UNLIKELY(!byn_dec_fit(n, scale, negative, &r))) bayan_trap_overflow(file, line);
+    return r;
+}
+
+/* a and b at their larger scale. */
+static int byn_dec_align(byn_decimal a, byn_decimal b, byn_dnum* x, byn_dnum* y) {
+    int sa = byn_dec_scale(a), sb = byn_dec_scale(b);
+    *x = byn_dn_of(a);
+    *y = byn_dn_of(b);
+    if (sa < sb) byn_dn_scale_up(x, sb - sa);
+    else byn_dn_scale_up(y, sa - sb);
+    return sa > sb ? sa : sb;
+}
+
+static byn_decimal byn_dec_add_signed(byn_decimal a, byn_decimal b, bool bneg, const char* file, int line) {
+    byn_dnum x, y;
+    int scale = byn_dec_align(a, b, &x, &y);
+    bool aneg = byn_dec_negative(a);
+    if (aneg == bneg) {
+        byn_dn_add(&x, &y);
+        return byn_dec_fit_or_trap(&x, scale, aneg, file, line);
+    }
+    if (byn_dn_cmp(&x, &y) >= 0) {
+        byn_dn_sub(&x, &y);
+        return byn_dec_fit_or_trap(&x, scale, aneg, file, line);
+    }
+    byn_dn_sub(&y, &x);
+    return byn_dec_fit_or_trap(&y, scale, bneg, file, line);
+}
+
+byn_decimal byn_decimal_add(byn_decimal a, byn_decimal b, const char* file, int line) {
+    return byn_dec_add_signed(a, b, byn_dec_negative(b), file, line);
+}
+
+byn_decimal byn_decimal_sub(byn_decimal a, byn_decimal b, const char* file, int line) {
+    return byn_dec_add_signed(a, b, !byn_dec_negative(b), file, line);
+}
+
+byn_decimal byn_decimal_mul(byn_decimal a, byn_decimal b, const char* file, int line) {
+    byn_dnum x = byn_dn_of(a), y = byn_dn_of(b), p;
+    memset(&p, 0, sizeof p);
+    for (int i = 0; i < 3; i++) {
+        uint64_t carry = 0;
+        for (int j = 0; j < 3; j++) {
+            uint64_t t = (uint64_t)x.w[i] * y.w[j] + p.w[i + j] + carry;
+            p.w[i + j] = (uint32_t)t;
+            carry = t >> 32;
+        }
+        p.w[i + 3] = (uint32_t)carry;
+    }
+    return byn_dec_fit_or_trap(&p, byn_dec_scale(a) + byn_dec_scale(b), byn_dec_negative(a) != byn_dec_negative(b), file, line);
+}
+
+/* The quotient at the smallest scale (from max(sa - sb, 0) up to 28) where it is exact; else at the largest scale where
+   it fits 96 bits, rounded once to nearest, ties to even (.NET `decimal` division). */
+byn_decimal byn_decimal_div(byn_decimal a, byn_decimal b, const char* file, int line) {
+    byn_dnum y = byn_dn_of(b);
+    if (BYN_UNLIKELY(byn_dn_zero(&y))) bayan_trap_divide(file, line);
+    int sa = byn_dec_scale(a), sb = byn_dec_scale(b);
+    bool negative = byn_dec_negative(a) != byn_dec_negative(b);
+    byn_dnum x0 = byn_dn_of(a);
+    int s = sa - sb > 0 ? sa - sb : 0;
+    byn_dnum q, r, last_q, last_r;
+    bool have = false;
+    for (; s <= 28; s++) {
+        byn_dnum x = x0;
+        byn_dn_scale_up(&x, s - sa + sb);
+        byn_dn_divmod(&x, &y, &q, &r);
+        if (!byn_dn_fits(&q)) break;
+        have = true;
+        last_q = q;
+        last_r = r;
+        if (byn_dn_zero(&r)) return byn_dec_make(&q, s, negative);
+    }
+    if (!have) {
+        /* Too large at the quotient's own scale: drop the fewest digits below it that bring it in range. */
+        int s0 = sa - sb > 0 ? sa - sb : 0;
+        byn_dnum x = x0;
+        byn_dn_scale_up(&x, s0 - sa + sb);
+        for (int k = 1; k <= s0; k++) {
+            byn_dnum d = y;
+            byn_dn_scale_up(&d, k);
+            byn_dn_divmod(&x, &d, &q, &r);
+            int h = byn_dn_half(&r, &d);
+            if (h > 0 || (h == 0 && (q.w[0] & 1))) byn_dn_add_one(&q);
+            if (byn_dn_fits(&q)) return byn_dec_make(&q, s0 - k, negative);
+        }
+        bayan_trap_overflow(file, line);
+    }
+    int h = byn_dn_half(&last_r, &y);
+    if (h > 0 || (h == 0 && (last_q.w[0] & 1))) byn_dn_add_one(&last_q);
+    /* Rounding up to 2^96 at a scale above 0 drops one digit more. */
+    return byn_dec_fit_or_trap(&last_q, s - 1, negative, file, line);
+}
+
+byn_decimal byn_decimal_rem(byn_decimal a, byn_decimal b, const char* file, int line) {
+    if (BYN_UNLIKELY(b.lo == 0 && b.hi == 0)) bayan_trap_divide(file, line);
+    byn_dnum x, y, q, r;
+    int scale = byn_dec_align(a, b, &x, &y);
+    byn_dn_divmod(&x, &y, &q, &r);
+    return byn_dec_make(&r, scale, byn_dec_negative(a));
+}
+
+byn_decimal byn_decimal_neg(byn_decimal a) {
+    if (a.lo == 0 && a.hi == 0) return a;
+    a.flags ^= BYN_DEC_SIGN;
+    return a;
+}
+
+int byn_decimal_cmp(byn_decimal a, byn_decimal b) {
+    bool az = a.lo == 0 && a.hi == 0, bz = b.lo == 0 && b.hi == 0;
+    bool an = !az && byn_dec_negative(a), bn = !bz && byn_dec_negative(b);
+    if (an != bn) return an ? -1 : 1;
+    byn_dnum x, y;
+    byn_dec_align(a, b, &x, &y);
+    int c = byn_dn_cmp(&x, &y);
+    return an ? -c : c;
+}
+
+byn_decimal byn_decimal_from_u64(uint64_t v) {
+    byn_decimal d = {0, 0, v};
+    return d;
+}
+
+byn_decimal byn_decimal_from_i64(int64_t v) {
+    byn_decimal d = {v < 0 ? BYN_DEC_SIGN : 0, 0, v < 0 ? 0 - (uint64_t)v : (uint64_t)v};
+    return d;
+}
+
+/* The integer part's magnitude in `*mag` (false when it passes 64 bits) and whether a nonzero fraction was dropped. */
+static bool byn_dec_trunc(byn_decimal d, uint64_t* mag, bool* fraction) {
+    byn_dnum n = byn_dn_of(d), p = byn_dn_pow10(byn_dec_scale(d)), q, r;
+    byn_dn_divmod(&n, &p, &q, &r);
+    *fraction = !byn_dn_zero(&r);
+    for (int i = 2; i < BYN_DN; i++)
+        if (q.w[i] != 0) return false;
+    *mag = (uint64_t)q.w[0] | (uint64_t)q.w[1] << 32;
+    return true;
+}
+
+/* The truncated value of `d` as an integer of `bits`/`is_signed`, or false when out of range. */
+static bool byn_dec_int(byn_decimal d, int32_t bits, bool is_signed, int64_t* out, bool* fraction) {
+    uint64_t mag;
+    if (!byn_dec_trunc(d, &mag, fraction)) return false;
+    bool negative = byn_dec_negative(d) && mag != 0;
+    if (is_signed) {
+        uint64_t limit = UINT64_C(1) << (bits - 1);
+        if (negative ? mag > limit : mag >= limit) return false;
+        *out = negative ? (int64_t)(0 - mag) : (int64_t)mag;
+        return true;
+    }
+    if (negative) return false;
+    if (bits < 64 && mag >> bits != 0) return false;
+    *out = (int64_t)mag;
+    return true;
+}
+
+int64_t byn_decimal_to_int(byn_decimal d, int32_t bits, bool is_signed, const char* file, int line) {
+    int64_t v;
+    bool fraction;
+    if (BYN_UNLIKELY(!byn_dec_int(d, bits, is_signed, &v, &fraction))) bayan_trap_range(file, line);
+    return v;
+}
+
+bool byn_decimal_try_int(byn_decimal d, int32_t bits, bool is_signed, int64_t* out) {
+    int64_t v;
+    bool fraction;
+    if (!byn_dec_int(d, bits, is_signed, &v, &fraction) || fraction) return false;
+    *out = v;
+    return true;
+}
+
+double byn_decimal_to_f64(byn_decimal d, bool single) {
+    /* The exact digits through the correctly rounded parser: one rounding, to the target. */
+    uint8_t buf[48];
+    byn_writer w = {buf, (int64_t)sizeof buf, 0, BYN_WRITE_STRICT, NULL, 0, NULL};
+    byn_w_decimal(&w, d);
+    double v = 0;
+    (void)byn_float_parse((byn_str){buf, w.len}, single, &v);
+    return v;
+}
+
+bool byn_decimal_try_from_f64(double x, int64_t digits, byn_decimal* out, const char* file, int line) {
+    if (BYN_UNLIKELY(digits < 0 || digits > 28)) bayan_trap_range(file, line);
+    if (x != x || x - x != 0) return false;
+    bool negative = x < 0;
+    double m = negative ? -x : x;
+    if (m == 0) {
+        byn_dnum z;
+        memset(&z, 0, sizeof z);
+        *out = byn_dec_make(&z, (int)digits, false);
+        return true;
+    }
+    /* m = f * 2^e exactly, f an integer of at most 53 bits. */
+    uint64_t bits;
+    memcpy(&bits, &m, sizeof bits);
+    int biased = (int)(bits >> 52 & 0x7ff);
+    uint64_t f = bits & ((UINT64_C(1) << 52) - 1);
+    int e = biased == 0 ? -1074 : biased - 1075;
+    if (biased != 0) f |= UINT64_C(1) << 52;
+    if (e > 96) return false;
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    n.w[0] = (uint32_t)f;
+    n.w[1] = (uint32_t)(f >> 32);
+    byn_dn_scale_up(&n, (int)digits);
+    if (e >= 0) {
+        for (int i = 0; i < e; i++) byn_dn_shl1(&n);
+    } else if (-e > byn_dn_bits(&n) + 1) {
+        memset(&n, 0, sizeof n); /* below a half unit of the last digit */
+    } else {
+        byn_dnum p, q, r;
+        memset(&p, 0, sizeof p);
+        p.w[0] = 1;
+        for (int i = 0; i < -e; i++) byn_dn_shl1(&p);
+        byn_dn_divmod(&n, &p, &q, &r);
+        int h = byn_dn_half(&r, &p);
+        if (h > 0 || (h == 0 && (q.w[0] & 1))) byn_dn_add_one(&q);
+        n = q;
+    }
+    if (!byn_dn_fits(&n)) return false;
+    *out = byn_dec_make(&n, (int)digits, negative);
+    return true;
+}
+
+byn_decimal byn_decimal_from_f64(double x, int64_t digits, const char* file, int line) {
+    byn_decimal d;
+    if (BYN_UNLIKELY(!byn_decimal_try_from_f64(x, digits, &d, file, line))) bayan_trap_range(file, line);
+    return d;
+}
+
+byn_decimal byn_decimal_rounded(byn_decimal d, int64_t digits, const char* file, int line) {
+    if (BYN_UNLIKELY(digits < 0 || digits > 28)) bayan_trap_range(file, line);
+    int s = byn_dec_scale(d);
+    if (s <= digits) return d;
+    byn_dnum n = byn_dn_of(d);
+    byn_dnum q = byn_dn_round_div(&n, s - (int)digits, true);
+    return byn_dec_make(&q, (int)digits, byn_dec_negative(d));
+}
+
+/* To scale 0, toward −∞ (`up` false) or +∞. */
+static byn_decimal byn_dec_whole(byn_decimal d, bool up) {
+    byn_dnum n = byn_dn_of(d), p = byn_dn_pow10(byn_dec_scale(d)), q, r;
+    byn_dn_divmod(&n, &p, &q, &r);
+    bool negative = byn_dec_negative(d);
+    /* Away from zero when the fraction is nonzero and the direction points away. */
+    if (!byn_dn_zero(&r) && up != negative) byn_dn_add_one(&q);
+    return byn_dec_make(&q, 0, negative);
+}
+
+byn_decimal byn_decimal_floor(byn_decimal d) { return byn_dec_whole(d, false); }
+
+byn_decimal byn_decimal_ceiling(byn_decimal d) { return byn_dec_whole(d, true); }
+
+bool byn_decimal_parse(byn_str s, byn_decimal* out) {
+    int64_t i = 0;
+    bool negative = s.len > 0 && s.ptr[0] == '-';
+    if (negative) i = 1;
+    byn_dnum n;
+    memset(&n, 0, sizeof n);
+    int64_t from = i;
+    int scale = 0;
+    bool point = false;
+    for (; i < s.len; i++) {
+        uint8_t c = s.ptr[i];
+        if (c == '.' && !point && i > from) {
+            point = true;
+            if (i + 1 == s.len) return false;
+            continue;
+        }
+        if (c < '0' || c > '9') return false;
+        if (point && ++scale > 28) return false;
+        byn_dn_mul_small(&n, 10);
+        byn_dnum digit;
+        memset(&digit, 0, sizeof digit);
+        digit.w[0] = c - '0';
+        byn_dn_add(&n, &digit);
+        if (!byn_dn_fits(&n)) return false;
+    }
+    if (i == from) return false;
+    *out = byn_dec_make(&n, scale, negative);
+    return true;
+}
+
+void byn_w_decimal(byn_writer* w, byn_decimal d) {
+    /* 2^96 has 29 digits; 28 fractional digits take a leading `0.`. */
+    uint8_t buf[40];
+    int n = (int)sizeof buf;
+    byn_dnum v = byn_dn_of(d), ten, q, r;
+    memset(&ten, 0, sizeof ten);
+    ten.w[0] = 10;
+    int scale = byn_dec_scale(d), k = 0;
+    do {
+        byn_dn_divmod(&v, &ten, &q, &r);
+        buf[--n] = (uint8_t)('0' + r.w[0]);
+        v = q;
+        if (++k == scale) buf[--n] = '.';
+    } while (!byn_dn_zero(&v) || k < scale);
+    if (k == scale) buf[--n] = '0';
+    if (byn_dec_negative(d)) buf[--n] = '-';
+    byn_w_bytes(w, buf + n, (int64_t)sizeof buf - n);
+}
+
+byn_str byn_decimal_string(byn_decimal d, byn_alloc* to) {
+    uint8_t buf[48];
+    byn_writer w = {buf, (int64_t)sizeof buf, 0, BYN_WRITE_STRICT, NULL, 0, NULL};
+    byn_w_decimal(&w, d);
+    return byn_str_copy((byn_str){buf, w.len}, to);
+}

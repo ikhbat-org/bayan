@@ -1,0 +1,29 @@
+error BYN2206: cannot convert `dec` to `c_int`
+
+  3 │ let a = c_int(1.5dec)
+    │         ^^^^^^^^^^^^^
+
+error BYN2206: cannot convert `c_int` to `dec`
+
+  4 │ let b = dec(c_int(2))
+    │         ^^^^^^^^^^^^^
+
+error BYN2206: cannot convert `string` to `dec`
+
+  5 │ let c = dec("1.5")
+    │         ^^^^^^^^^^
+
+error BYN2220: `bool` cannot be called
+
+  6 │ let d = bool(1dec)
+    │         ^^^^
+
+error BYN2206: cannot convert `dec` to `c_double`
+
+  7 │ let e = c_double(1dec)
+    │         ^^^^^^^^^^^^^^
+
+error BYN2206: cannot convert `dec` to `rune`
+
+  8 │ let f = rune(65dec)
+    │         ^^^^^^^^^^^

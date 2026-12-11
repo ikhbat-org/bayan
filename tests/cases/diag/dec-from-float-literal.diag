@@ -1,0 +1,26 @@
+error BYN2206: cannot convert `f64` to `dec`
+
+  2 │ let a = dec(0.1)
+    │         ^^^^^^^^
+    │
+  help: write the `dec` literal `0.1dec`
+    │ 2 │ let a = 0.1dec
+    │   │         ++++++
+
+error BYN2206: cannot convert `f64` to `dec`
+
+  3 │ let b = dec(-0.25)
+    │         ^^^^^^^^^^
+    │
+  help: write the `dec` literal `-0.25dec`
+    │ 3 │ let b = -0.25dec
+    │   │         ++++++++
+
+error BYN2206: cannot convert `f32` to `dec`
+
+  4 │ let c = dec(1.5f)
+    │         ^^^^^^^^^
+    │
+  help: write `dec.fromF64(1.5f, digits: n)` with the decimal places `n` to keep
+    │ 4 │ let c = dec.fromF64(1.5f, digits: n)
+    │   │            ++++++++++++++++++++++++
