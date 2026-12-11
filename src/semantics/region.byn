@@ -1022,6 +1022,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     if r.reporting {
         let writes = member is .listReplace or .listAdd or .mapIndexSet or .mapSlot or .listTake or .mapTake
             or .strBufTake or .optionalTake or .listRemoveLast or .mapRemove or .mapClear or .listRemoveRange
+            or .listAppendAll or .listReserve
             or .listRemoveThrough or .listRemoveAt or .listRemoveAtRange or .listSort or .listClear or .strBufClear
             or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .arenaReset
         let callee = $"{getText(c.files[r.source].text.span, at: span)}"
@@ -1132,7 +1133,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             // Fresh text from `context.allocator`, like `Io.readText`; `elements` is empty but for a collection copy.
             return unionBorrow(in r.contexts[r.contexts.length - 1], by: in elements) if r.contexts.length > 0
             return move elements
-        case .listReplace or .listAdd:
+        case .listReplace or .listAdd or .listAppendAll or .listReserve:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span)
             return t25None()
         case .mapIndexSet or .mapSlot:
@@ -1171,6 +1172,7 @@ i64 t41BuiltinStore(BuiltinMember member) {
     switch member {
         case .listAdd: return 0
         case .listReplace: return 1
+        case .listAppendAll: return 0
         case .mapIndexSet: return 0
         case .mapSlot: return 0
         default: return -1

@@ -1066,6 +1066,8 @@ List<string> t23Member(BuiltinMember m) {
         or .intToString
         or .listAdd
         or .listReplace
+        or .listAppendAll
+        or .listReserve
         or .mapSlot
         or .mapIndexSet
         or .stringLowercased
