@@ -20,14 +20,41 @@ for f in "$root"/scripts/ci/*.test.sh; do
 done
 ci="$root/.github/workflows/ci.yml"
 grep -qx '        run: bash scripts/test.sh \$TEST_ARGS' "$ci" || fail "ci.yml's Test step does not run scripts/test.sh"
-grep -q "TEST_ARGS: \${{ matrix.part == 'other' && '--skip golden' || " "$ci" || fail "ci.yml's other-parts job does not run the parts but golden"
+job() { awk -v j="  $1:" '$0==j{r=1; next} r&&/^  [^ #]/{exit} r' "$ci"; }  # one job's block of ci.yml
+grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other)" || fail "ci.yml's other-parts job does not run the parts but golden"
 ! grep -n 'script-tests.sh' "$ci" || fail "ci.yml runs script-tests.sh beside scripts/test.sh, so the script tests run twice"
 grep -q 'scripts/ci/script-tests.sh \$sgroups' "$root/scripts/test.sh" || fail "scripts/test.sh does not run script-tests.sh"
 grep -qx 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/scripts/test.sh" || fail "scripts/test.sh does not run the docs group on Linux"
 grep -qx '\[ -z "\${SCRIPT_TESTS_GROUPS:-}" \] || groups=\$SCRIPT_TESTS_GROUPS' "$root/scripts/test.sh" || fail "scripts/test.sh ignores SCRIPT_TESTS_GROUPS"
-grep -qx "          SCRIPT_TESTS_GROUPS: \${{ matrix.part == 'slow' && 'slow' || matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}" "$ci" || fail "ci.yml does not split the script tests into fast (other parts) and slow"
-grep -q "matrix.part == 'slow' && '--skip golden --skip bayan --skip parity --skip runtime' || " "$ci" || fail "ci.yml's slow job does not run the scripts and repo parts alone"
-grep -qx '        part: \[other, slow, .*' "$ci" || fail "ci.yml has no slow part"
+grep -qx "          SCRIPT_TESTS_GROUPS: \${{ matrix.os == 'ubuntu-latest' && 'fast docs' || 'fast' }}" <<<"$(job other)" || fail "ci.yml's other-parts job does not run the fast script tests"
+# Plan 024 step 1: stage 1 is built once per OS, and each OS's golden shards and slow job wait for that OS's build alone,
+# download it and unpack it where scripts/bootstrap-build.sh puts it.
+for r in linux-x64 osx-arm64 win-x64; do
+  x=""; [ $r != win-x64 ] || x=.exe
+  grep -qx "          name: compiler-$r" <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job does not upload compiler-$r"
+  ! grep -nE -- '--cpu|native|BAYAN_NATIVE' <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r job builds stage 1 for its own CPU, not the baseline"
+  js="golden-$r"; [ $r = win-x64 ] || js="$js slow-$r"
+  for j in $js; do
+    grep -qx "    needs: compiler-$r" <<<"$(job $j)" || fail "ci.yml's $j job does not need compiler-$r alone"
+    grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$(job $j)" | grep -qx "          name: compiler-$r" || fail "ci.yml's $j job does not download compiler-$r"
+    grep -qxF "          echo \"BAYAN_EXE=\$PWD/tmp/bootstrap-build/bayan-stage1$x\" >> \"\$GITHUB_ENV\"" <<<"$(job $j)" || fail "ci.yml's $j job does not run the unpacked stage 1"
+  done
+  grep -qx '      fail-fast: false' <<<"$(job golden-$r)" || fail "ci.yml's golden-$r matrix lacks fail-fast: false"
+done
+# The slow script tests (owner 2026-12-11): push and dispatch only, the scripts and repo parts alone.
+for r in linux-x64 osx-arm64; do
+  grep -qx "    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'" <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job runs on pull requests"
+  grep -qx '          SCRIPT_TESTS_GROUPS: slow' <<<"$(job slow-$r)" || fail "ci.yml does not split the script tests into fast (other parts) and slow"
+  grep -qx '          TEST_ARGS: --skip golden --skip bayan --skip parity --skip runtime' <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job does not run the scripts and repo parts alone"
+done
+# windows-known-failures needs the Windows jobs alone and reads a report from other-win-x64 and every golden-win-x64 shard.
+wkf="$(job windows-known-failures)"
+grep -qx '    needs: \[compiler-win-x64, other-win-x64, golden-win-x64\]' <<<"$wkf" || fail "ci.yml's windows-known-failures job does not need the Windows jobs alone"
+parts="$(sed -n 's/^        part: \[\(.*\)\]$/\1/p' <<<"$(job golden-win-x64)" | tr -d ,)"
+[ -n "$parts" ] && grep -qxF "          for p in other $parts; do" <<<"$wkf" || fail "ci.yml's windows-known-failures does not read other and golden-win-x64's shards ($parts)"
+for j in COMPILER GOLDEN; do
+  grep -qF "case \"\$${j}_RESULT\" in (skipped|cancelled)" <<<"$wkf" || fail "ci.yml's windows-known-failures passes a skipped or cancelled $j job"
+done
 ! grep -nE '^\s+(bash scripts/.*\.test\.sh|for f in scripts/docs)' "$ci" || fail "ci.yml runs a script test outside script-tests.sh"
 rc=0; bash "$s" nope > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown group exited $rc, not 2"
 
