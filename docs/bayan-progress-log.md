@@ -1725,3 +1725,11 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Break-check: the parser's type-first branch made to report every local (`if true` for `if !keyword`): `parse/` 874 of 940 fail and `run/type-first-locals` fails. Restored with `git checkout --`.
 - Counts (branch tip): parse 940/940; lex 20101/20101; diag 1349/1349; run 662 pass, 3 pending; typed 18/18; sem 6350/6350; emit-c 7741 pass, 64 fail, the same 64 as the dev baseline (`dev` at 68ac8dc90 built by its own bootstrap, same binary path); cli 4439 pass, 33 fail, 45 pending: 18 `no zig on PATH` and wasm32 (zig), the rest unreadable-path cases run as root and the `DriverT1/T9` toolchain cases; `ArgumentErrorsAsCliApp-13` passes after the `lex/generics` fix. `runtime/tests/run.sh`: 59 ok, 0 failed, 17 skipped. `scripts/ci/api-index-check.sh`: ok.
 - Open: L22F-1 (59 test blocks above), L22F-2 (book, site pages, README, prose), L22F-3 (`bayan format --input-forms` skips a file with a parse error, so a valid input can keep its name-first form, as `lex/generics.byn` did). The `emit-c` harness goldens that the dev baseline also fails (64) are not part of L22.
+
+## 2026-12-11 — L22 land (`feat/l22-land`, ccc brief `docs/handoffs/2026-12-11-1455-ccc-l22-land.md`)
+
+- Merged `origin/feat/l22-finish` (4c2399a20). Source conflicts went to dev, then the codemod. Bootstrap and expected were taken from dev and regenerated. L22 was renumbered to Q1371 and revision 0035.
+- Codemod over dev-side code and test inputs with the branch's stage 0 (545b1c939, 038781b55, 0c0360b15). Generators and the version mirror now write `const string x` (a6897334a).
+- Reverted regressions from the previous branch: `lex/generics` and the L002 corpus back to the frozen C# bytes; the T10 edge blob and the unrestored-list entry; L023/L025 seed hash; help line over 80 columns.
+- L22F-1: every failing test block fixed, using expected values from compiler output. L22F-2: spec, grammar, style, laws, manifesto, diagnostics pages, book, site pages, README; `site/check-examples.sh` 271 pass; 32 explain goldens regenerated (doc text only).
+- Bootstrap fixpoint; `bootstrap-check.sh HEAD` OK. Counts match the dev baseline except `diag/export-c-body-pointer-refused`, a message-text finding that was not committed. Full report, L22F-3 list and open items are in the brief's *Status*.
