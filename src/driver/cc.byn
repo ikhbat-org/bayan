@@ -286,7 +286,7 @@ struct ZigOrCc : ICCompiler {
         for string? target
     ) {
         // Spec §18: the `@link` libraries of `source` follow the arguments of `ccArguments`, as in `t9CompileIn`.
-        let linkArgs = t9LinkArguments(source)
+        let linkArgs = t9LinkArguments(source, for: target)
         let frameworkRefusal = t9FrameworkRefusal(linkArgs, for: target)
         return NativeBuild { errors: frameworkRefusal } if frameworkRefusal != ""
         let compiler = t5FindCompiler()
