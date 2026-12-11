@@ -5,7 +5,8 @@
 # a listed name not called, an unsorted list, a list without memcpy, a table line that is not a row.
 # Emitted C (--emitted <dir>): ScanFindsAnUnlistedLibcCall's unit gives exactly strlen (passes when the inventory lists only
 # strlen, reports it when not); ScanFindsABraceAssembledAcrossLiterals's unit reports `({`, against the fixture and the repo
-# inventory; row tokens and an attribute list split per item; a listed call no unit makes; a *_C macro; a directory with no .c.
+# inventory; row tokens and an attribute list split per item; a listed call no unit makes; a *_C macro; an asm label and a
+# function pointer type not counted as calls; a directory with no .c.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
@@ -107,6 +108,10 @@ printf 'int f(const char* s) {\n    return 1 >strlen(s);\n}\n' > "$u/a.c"
 expect "emitted call after >" 0 "libc-inventory-check: ok" --emitted "$u" "$t"
 printf 'int f(struct s* p) {\n    return p->strlen(0) + p->q.strlen(0);\n}\n' > "$u/a.c"
 expect "emitted member after ->" 1 "listed in 011-c-inventory.md but no emitted unit calls it: strlen" --emitted "$u" "$t"
+# an `extern c` prototype's asm label and a function pointer type are not calls (run/extern-c-*, run/ffi-callback-*)
+printf '| src/emitter/cprint/program.byn `__asm__` | `__asm__` | Asm label. |\n' >> "$inv"
+printf 'int byn_m__abs(int) __asm__(BYN_CSYM("abs"));\nint byn_t(int (*a4)(const char*), long (*b)(void)) {\n    return strlen("");\n}\n' > "$u/a.c"
+expect "emitted asm label and function pointer" 0 "libc-inventory-check: ok" --emitted "$u" "$t"
 rm -f "$u"/*.c
 expect "emitted directory with no .c" 2 "no .c file in" --emitted "$u" "$t"
 rm -rf "$t"
