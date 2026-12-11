@@ -1,7 +1,8 @@
 // Spec 027 R18b, plan P16 (T276): `Atomic<T>` is its `T` in place, and every member acts on that cell: `load`, `store`,
 // `add` (returns the old value and wraps), `exchange` (returns the old value) and `compareExchange(expect:, to:)`
 // (stores only on a match, returns whether it stored). A borrowed `Atomic` parameter reaches the caller's cell as a
-// `ref` one does; fields of `bool` and `u8` cells; and fibers adding to one `Atomic` in an `Arc` add to the same cell.
+// `ref` one does, and so does a borrowed struct holding one; fields of `bool` and `u8` cells; and fibers adding to one
+// `Atomic` in an `Arc` add to the same cell.
 struct Stats {
     Atomic<u8> small
     Atomic<bool> flag
@@ -9,6 +10,10 @@ struct Stats {
 
 void bump(Atomic<i64> a) {
     let old = a.add(1)
+}
+
+void tally(Stats s, by u8 n) {
+    let old = s.small.add(n)
 }
 
 void bumpRef(ref Atomic<i64> a) {
@@ -31,6 +36,7 @@ void main() {
     print($"{a.add(-2)} {a.load()}")
     let s = Stats { small: Atomic(250), flag: Atomic(false) }
     let x = s.small.add(10)
+    tally(s, by: 3)
     print($"u8 {x} {s.small.load()} flag {s.flag.compareExchange(expect: false, to: true)} {s.flag.load()}")
     let shared: Arc<Atomic<i64>> = Arc(Atomic(0))
     scope {
