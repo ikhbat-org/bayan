@@ -1,0 +1,8 @@
+CompilationUnit
+  Property `addition commutes` (i32 a, i32 b)
+    Block
+      Assert (paren (== (+ a b) (+ b a)))
+  Attribute @nightly
+  Property `one flag` (bool on)
+    Block
+      Assert (paren (|| on (! on)))
