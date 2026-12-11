@@ -127,8 +127,38 @@ jobs:
   ddc:
     uses: ./.github/workflows/ddc.yml
 
+  # The site build and the book and manifesto PDFs (scripts/release/docs-pdf.sh), attached to the release with the archives
+  # (owner 2026-12-11: building the site and docs is part of every build and release). A site that does not build stops the
+  # release. google-chrome is on the ubuntu-24.04 image.
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build from the bootstrap
+        shell: bash
+        run: |
+          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+      - name: Build the site and the PDFs
+        shell: bash
+        run: BAYAN="$BAYAN_EXE" bash scripts/release/docs-pdf.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-pdf
+          path: dist/bayan-*.pdf
+          if-no-files-found: error
+
   release:
-    needs: [build, memory-gate, editor-gate, laws, ddc]
+    needs: [build, memory-gate, editor-gate, laws, ddc, docs]
     if: github.event_name == 'push' || !inputs.dry_run
     runs-on: ubuntu-24.04
     permissions:
@@ -160,7 +190,8 @@ jobs:
           v="$(bash scripts/release/package.sh check-tag "$GITHUB_REF_NAME")"
           bash scripts/release/package.sh docs dist
           bash scripts/release/package.sh sums dist
-          # dist/bayan-* is the six compiler archives (bayan and bayan-lsp each) and bayan-$v-docs.tar.gz.
+          # dist/bayan-* is the six compiler archives (bayan and bayan-lsp each), bayan-$v-docs.tar.gz and the book and
+          # manifesto PDFs from the docs job.
           mkdir -p tmp && bash scripts/release/package.sh notes "$v" > tmp/notes.md
           # 0.x releases are GitHub prereleases (user, 2026-11-14).
           gh release create "$GITHUB_REF_NAME" dist/bayan-* dist/SHA256SUMS --draft --verify-tag \
