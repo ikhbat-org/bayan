@@ -1639,3 +1639,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   0 failed after the gate round: `byn_atomic_add_relaxed` now sits under `BYN_ALLOC_STATS` (it was unused otherwise)
   and the child signal mask is set with `pthread_sigmask`. Eight LOWs to `work/todo.md`.
 
+
+## 2026-12-11 — stateless C callbacks: review fixes (`land/cb-stateless-1211`)
+
+- Criteria `tmp/landing/cbstateless-criteria.md`. Fix 1: `isTrivial` in `src/emitter/lower.byn` takes a lowered `.functionValue` with no environment as trivial, so a callback argument before a spilled one (`??`) stays a function value and `t7ExternCallback` no longer panics; case `run/ffi-callback-stateless-spilled-argument` (libc `ftw`). `run/function-value-stored` and `run/lambda-capture-by-copy` emit one temporary fewer (run-c hashes). Fix 2: `checkExternSignature` reports BYN2888 ("it is `out`"/"it is `ref`") for a function-typed extern parameter with either modifier; case `diag/ffi-callback-out-ref`. Fix 3: `t7CallbackThunk` traps on C NULL in each plain `cstr`/`T*` parameter with `byn_panic` at the target's line (site helper `t6Site` shared with `t6ExternWrapper`); case `run/ffi-callback-null-trap` (libc `bsearch` with a NULL key).
+- Break-check: each case fails with its source file put back to HEAD (panic; BYN2881 instead of BYN2888; "not reached" and exit 0).

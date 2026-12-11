@@ -1,0 +1,7 @@
+error BYN2888: `c_int -> void` cannot be a C callback in an argument of `each`: the argument is not
+a named function or a lambda
+
+  13 │         each(f)
+     │              ^
+     │
+  help: pass a named function or a lambda that captures nothing (spec §18.1)

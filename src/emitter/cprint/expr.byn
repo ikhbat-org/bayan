@@ -912,6 +912,11 @@ public string call(
         if semantics.paramIsByRef(ref c, by: param) {
             claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: argument, to: c.bCalls[n].span)
         }
+        // Spec §18.1 rule 4: a callback for an extern parameter is a plain C function pointer, not a function value.
+        if semantics.isExternModifier(c.functions[fn].modifiers) && semantics.kindOf(c.locals[param].type) == .function {
+            args.append(t7ExternCallback(ref cc, from: ref c, through: t, at: argument, as: c.locals[param].type))
+            continue
+        }
         // An `out` argument initializes a moved-from local again.
         var outLocal: semantics.LocalId = -1
         if c.locals[param].modifier == .outKeyword && semantics.boundKind(argument) == .local {
@@ -940,6 +945,16 @@ public string call(
         callee = functionName(ref cc, from: ref c, for: fn)
     }
     return $"{callee}({t10Join(in args)})"
+}
+
+/// Spec §18.1 rule 4: the C function pointer for argument `e` of an extern callback parameter of type `f`. Only a named
+/// function or a lambda that captures nothing gets here (checkExternCallbackArguments refuses the rest).
+string t7ExternCallback(ref CCtx cc, from ref Ctx c, through ltree.LTree t, at ltree.LNode e, as Type f) uses alloc {
+    if ltree.isLowered(e) && ltree.lKindOf(e) == .functionValue {
+        let v = t.functionValues[e & 0xFFFFFFFF]
+        return t7CallbackThunk(ref cc, from: ref c, for: v.function, as: f, lambda: c.functions[v.function].kind == .lambda)
+    }
+    panic("an extern callback argument is not a named function or a lambda")
 }
 
 /// The helper `bynh_unit_floor_N`, `bynh_unit_ceiling_N` or `bynh_unit_rounded_N` for storage type `storage` (spec 028

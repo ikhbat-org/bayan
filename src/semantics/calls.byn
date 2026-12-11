@@ -987,6 +987,7 @@ BExpr bindFunctionCall(
     )
     b.printArgument = outer
     b.sinkArgument = outerSink
+    checkExternCallbackArguments(ref b, through: ref c, for: target, by: in args) if isExternModifier(c.functions[target].modifiers)
     var recv = receiver
     if recv != -1 {
         let wanted = receiverStates(ref b, through: ref c, for: target)
@@ -2122,6 +2123,40 @@ BExpr t218BindWorkerSize(ref Binder b, through ref Ctx c, for parser.Argument ar
     let type = exprType(in c, for: value)
     return value if type == workerCount || isError(type)
     return convert(ref b, through: ref c, for: value, to: prim(.i64), at: parser.exprSpan(in arg.value), argument: true)
+}
+
+/// Spec §18.1 rules 1 and 4 at a call of extern function `fn`: a function-typed argument is a named function, or a lambda
+/// that captures nothing. A capture is BYN2889; any other value is BYN2888. A `fails` function does not convert (BYN2202).
+void checkExternCallbackArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
+    let ps = copyIds(in c.functions[fn].parameters)
+    for k in 0..args.length {
+        continue if k >= ps.length || kindOf(c.locals[ps[k]].type) != .function
+        let arg = args[k]
+        let span = nodeSpan(in c, for: arg)
+        let site = $"an argument of `{c.functions[fn].name}`"
+        let kind = boundKind(arg)
+        if kind == .lambda && c.bLambdas[boundIndex(arg)].captures.length > 0 {
+            let captured = c.bLambdas[boundIndex(arg)].captures[0]
+            let name = c.bLocals[boundIndex(captured)].local
+            report(
+                ref b,
+                through: ref c,
+                for: .externCallbackCaptures,
+                at: span,
+                by: (c.locals[name].name, "", "", "", ""),
+                help: "move the state into a handler object and `reserve` it",
+            )
+        } else if kind != .lambda && kind != .functionRef && kind != .errorExpr {
+            report(
+                ref b,
+                through: ref c,
+                for: .externCallbackType,
+                at: span,
+                by: (typeDisplay(ref c, by: c.locals[ps[k]].type), site, "the argument is not a named function or a lambda", "", ""),
+                help: "pass a named function or a lambda that captures nothing (spec §18.1)",
+            )
+        }
+    }
 }
 
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.

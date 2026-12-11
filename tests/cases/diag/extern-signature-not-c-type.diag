@@ -33,12 +33,13 @@ error BYN2881: `ref` cannot cross the C boundary in a parameter of `take`
      │
   help: remove it; an extern parameter takes `out` only, for C's `T**`
 
-error BYN2881: `i64 -> void` cannot cross the C boundary in a parameter of `callback`
+error BYN2888: `string -> void` cannot be a C callback in a parameter of `callback`: a parameter is
+not a C type
 
-  11 │     void callback((i64) -> void f)
-     │                   ^^^^^^^^^^^^^
+  11 │     void callback((string) -> void f)
+     │                   ^^^^^^^^^^^^^^^^
      │
-  help: remove the callback; a C function pointer has no syntax yet
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)
 
 error BYN2881: `string*` cannot cross the C boundary in a parameter of `strings`
 
