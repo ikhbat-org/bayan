@@ -2137,3 +2137,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (site-books-05 review, 2026-12-11): the BYN2889 help text points readers at a package registry that is only planned; reword once the registry spec lands.
 - BYN1067 message lists `extern` and `@cLayout` fields but not `@exportC` signatures (spec §18 allows all three); fix/q1365-q1366 2934de7c43
 - site/content/ref-diagnostics.page:1423,1445 still has the old BYN1067 wording (Q1365); regenerate at the 0.5.3 release commit
+- LOW (review 53092ffc..70451348d9, 2026-12-11): parser `inExtern` is restored on only one exit path (src/parser/decls.byn:1146/1173); an early return can leave it set for the next declaration.
+- LOW (review 53092ffc..70451348d9): `~` on a C integer type (`c_ulong`) is no longer constant-folded (src/emitter/fold.byn:34, src/semantics/express.byn:753).
+- LOW (review 53092ffc..70451348d9): `isUnsignedInteger` does not count the unsigned C types (src/semantics/express3.byn:162).
+- LOW (review 53092ffc..70451348d9): `_Alignof` is emitted for a void or incomplete pointee (src/emitter/builtin.byn:41).
