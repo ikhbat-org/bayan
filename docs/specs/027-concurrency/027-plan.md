@@ -1250,7 +1250,9 @@ phases 1 and 2 leave open: R16's C-handle case (phase 2's partial row), R17's `b
 P9), and the phase 3 parts of R8b, R12c, R13, R14, R18 and R20 that `@blocking` calls and C callbacks touch. Builds on
 spec 023 #17 (`extern c`, row 17 *Complete* in `023-spec.md`), §18.1 rules 1, 4 and 18 (stateless callbacks, 0.5.2) and
 phase 2 as it stands on `dev`. Line numbers are from `dev` at 3fb514c44. The owner decisions it needs are
-*Phase 3 — Open questions* 1–5; the plan is written for the option marked conservative in each.
+*Phase 3 — Open questions* 1–5; the plan is written for the option marked conservative in each. **Owner answered
+2026-12-11** (*Phase 3 — Answers*, after the open questions); where an answer differs from the conservative option,
+the answer wins over the text above it.
 
 ### Approach (phase 3)
 Phase 3 adds one runtime pool and two emitter hooks. A call to an extern marked `@blocking` does not run on the
@@ -1435,7 +1437,8 @@ extern c {
 - Runtime ABI (new, names proposed here): `uint32_t byn_blocking_call(void (*thunk)(void*), void* frame, const char*
   name, const char* file, int line)` returns 0 once the call has returned, or the cancel status while the request was
   still queued; it runs `thunk(frame)` inline in the cases of B5. `byn_worker_set` gains the pool (threads, queue,
-  lock). `void byn_callback_enter(byn_callback_frame*)` and `byn_callback_leave` around the thunk's call (B6, B7).
+  lock). `byn_callback_call`, one entry point that runs the thunk's call on the thread stack inside the panic barrier
+  (B6, B7; renamed from a `byn_callback_enter`/`byn_callback_leave` pair, *Phase 3 — Answers*).
 - Contracts:
   - At most `blocking` pool threads of a set are in C at once; a further caller parks in FIFO order.
   - A fiber whose call is in C resumes only after the call returns, on its home worker (L065).
@@ -1497,6 +1500,21 @@ Cases:
   bounds task; a direct call when the fiber's stack has room is a later option, not phase 3.
 - `Io.Simulated` runs a `@blocking` call inline, so a test whose C call waits on another fiber hangs. Mitigation: the
   §20 text; Decision 7's refusal of real waits is the model.
+
+### Phase 3 — Answers
+Owner, 2026-12-11, after a Neon review (neon-think2) of the questions below.
+- Q1 (a), Q2 (a), Q4 (a) as drafted. Risks Neon named, kept here: marking an existing extern `@blocking` later changes
+  every public signature above it (authors may leave blocking C calls unmarked); a per-type `@sendable because` cannot
+  express per-instance C thread safety (SQLite `FULLMUTEX` per connection), and primitive pointers pass unchecked; a
+  burst of calls keeps its threads' touched stack pages and C allocator state (malloc arenas, TLS) until the set stops,
+  so the release gate measures RSS after a burst.
+- Q3: (b) in phase 3; (a) `@nonBlocking because` later, as its own change.
+- Q5: (a) **in every build**, not debug only. The wrapper saves the worker's extern-name slot, stores its name before the
+  C call and restores the saved value after, so a callback that calls another extern does not clobber it. Phase 3
+  measures a tight extern loop with and without the store; a measurable regression is reported to the owner, with
+  debug-only as the fallback.
+- Names: `byn_blocking_call`, `bynh_blk_<fn>` and `BlockingAuditTests` stay. The callback entry is one function,
+  `byn_callback_call`: an enter/leave pair fits the panic barrier, not the switch from fiber stack to thread stack.
 
 ### Phase 3 — Open questions
 1. **Does a `@blocking` call have `suspend`?** R19 says callers park; R8b's list of `suspend` operations predates it.
