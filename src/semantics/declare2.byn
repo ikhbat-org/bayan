@@ -806,6 +806,20 @@ public bool isCLayoutPointerField(in Ctx c, for FieldId f) {
     return nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr)
 }
 
+/// Whether `t` is a function type, or an array or optional of one at any depth.
+bool isFunctionOrArrayOfFunction(in Ctx c, for Type t) {
+    return true if kindOf(t) == .function
+    return isFunctionOrArrayOfFunction(in c, for: c.arrayTypes[typeIndex(t)].element) if kindOf(t) == .array
+    return isFunctionOrArrayOfFunction(in c, for: c.optionalTypes[typeIndex(t)]) if kindOf(t) == .optional
+    return false
+}
+
+/// Whether field `f` belongs to a `@cLayout` struct.
+bool isCLayoutField(in Ctx c, for FieldId f) {
+    let s = c.fields[f].owner
+    return s != -1 && listContainsString(in c.structs[s].attributes, by: "cLayout")
+}
+
 /// What a pointer may point at: an extern value type, any number type (`u8* buf`), `c_void` or an opaque struct.
 bool isExternPointee(in Ctx c, for Type t) {
     return true if isExternValueType(in c, for: t) || isNumeric(t) || t == prim(.cVoid)
@@ -971,6 +985,17 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 at: span,
                 by: (typeDisplay(ref c, by: type), "", "", "", ""),
                 help: help,
+            )
+        }
+        // Spec §18: a `@cLayout` field has a C layout, and a function value ({fn, env}) does not.
+        if isFunctionOrArrayOfFunction(in c, for: type) && isCLayoutField(in c, for: f) {
+            report(
+                ref c,
+                for: .cLayoutFunctionField,
+                from: file,
+                at: span,
+                by: (c.fields[f].name, "", "", "", ""),
+                help: "keep the function table in a C source file, or pass the function as an `extern` callback parameter",
             )
         }
         // Spec §18 (Q1365): a `@cLayout` pointer field points at what an `extern c` signature's pointer may.
