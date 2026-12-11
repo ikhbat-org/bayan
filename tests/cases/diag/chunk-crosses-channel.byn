@@ -1,5 +1,6 @@
 // Spec 027 T164 (Needs decision 2 (c), the safety net): a chunk borrows the reader's buffer, so a channel of chunks,
-// which would carry the borrow to another fiber, is BYN3217 at its `open`; no channel can carry a chunk.
+// which would carry the borrow to another fiber, is `NotSendable` (BYN6017; BYN3217 before phase 2) at its `open`; no
+// channel can carry a chunk.
 // The case never sends a chunk: the element type alone is refused, at the `open`, before any send could be written.
 void forward(ref ChildReader r) {
     let ends = Channel<Untrusted<ReadOnlySpan<u8>>>.open(capacity: 1)

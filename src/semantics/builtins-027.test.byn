@@ -198,3 +198,142 @@ test "callbacks rule 22: `Sender<T>.trySend` returns `T?`, takes `ref this`, fai
     assert c.functions[trySend].hasFails
     assert c.functions[trySend].builtin == .senderTrySend
 }
+
+// Spec 027 phase 2 (T279): the lock, `Arc` and `Atomic` types of T241, T249 and T250 bind with the plan's signatures
+// (027-plan.md, Data / interfaces (phase 2)); `AsyncMutex.lock` suspends.
+test "builtins 027 phase 2: `Mutex`, `AsyncMutex`, their guards, `Arc` and `Atomic` bind" {
+    let text = """
+        void main() uses suspend, alloc {
+            let items: List<i64> = [1, 2]
+            let pMutex = Mutex(move items)
+            let pGuard = pMutex.lock()
+            pGuard.value.append(3)
+            let pCount = pGuard.value.length
+            pGuard.unlock()
+            let pAsync: AsyncMutex<i32> = AsyncMutex(7)
+            let pAsyncGuard = pAsync.lock()
+            pAsyncGuard.value = 8
+            pAsyncGuard.unlock()
+            let text = "shared"
+            let pArc = Arc(move text)
+            let pShared = pArc.share()
+            let pRead = pArc.value
+            let pAtomic = Atomic(0)
+            pAtomic.store(3)
+            let pOld = pAtomic.add(1)
+            let pLoaded = pAtomic.load()
+            let pSwapped = pAtomic.exchange(5)
+            let pStored = pAtomic.compareExchange(expect: 5, to: 6)
+            let pFlag: Atomic<bool> = Atomic(true)
+            let pByte: Atomic<u8> = Atomic(1)
+        }
+
+        void more(MutexGuard<string> g, by AsyncMutexGuard<i64> h) {
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    let list = internList(ref c, by: prim(.i64))
+    let mutex = internHandle(ref c, by: .mutex, for: list)
+    assert typeDisplay(ref c, by: mutex) == "Mutex<List<i64>>"
+    assert t028LocalType(in c, for: "pMutex") == mutex
+    assert t028LocalType(in c, for: "pGuard") == internHandle(ref c, by: .mutexGuard, for: list)
+    assert t028LocalType(in c, for: "pCount") == prim(.i64)
+    assert t028LocalType(in c, for: "pAsync") == internHandle(ref c, by: .asyncMutex, for: prim(.i32))
+    assert t028LocalType(in c, for: "pAsyncGuard") == internHandle(ref c, by: .asyncMutexGuard, for: prim(.i32))
+    let arc = internHandle(ref c, by: .arc, for: prim(.string))
+    assert t028LocalType(in c, for: "pArc") == arc && t028LocalType(in c, for: "pShared") == arc
+    assert t028LocalType(in c, for: "pRead") == prim(.string)
+    let atomic = internHandle(ref c, by: .atomic, for: prim(.i32))
+    assert t028LocalType(in c, for: "pAtomic") == atomic
+    assert t028LocalType(in c, for: "pOld") == prim(.i32) && t028LocalType(in c, for: "pLoaded") == prim(.i32)
+    assert t028LocalType(in c, for: "pSwapped") == prim(.i32) && t028LocalType(in c, for: "pStored") == prim(.bool)
+    assert t028LocalType(in c, for: "pFlag") == internHandle(ref c, by: .atomic, for: prim(.bool))
+    assert t028LocalType(in c, for: "pByte") == internHandle(ref c, by: .atomic, for: prim(.u8))
+    assert t028LocalType(in c, for: "g") == internHandle(ref c, by: .mutexGuard, for: prim(.string))
+    // Every one is `unique`; `unlock` consumes the guard; `Mutex(move value)` takes its value by `move`.
+    for k in [HandleKind.mutex, .mutexGuard, .asyncMutex, .asyncMutexGuard, .arc, .atomic] {
+        assert t9IsUnique(ref c, for: internHandle(ref c, by: k, for: prim(.i64)))
+    }
+    let unlock = t9Member(ref c, for: internHandle(ref c, by: .mutexGuard, for: list), by: "unlock")
+    assert c.functions[unlock].moveThis is not null
+    let made = t241SyncNew(ref c, for: .mutexNew, by: list)
+    assert c.locals[c.functions[made].parameters[0]].modifier == .moveKeyword
+    assert c.locals[c.functions[t241SyncNew(ref c, for: .atomicNew, by: prim(.i64))].parameters[0]].modifier == .none
+    // P14: `AsyncMutex.lock` suspends; `Mutex.lock` does not.
+    assert listContainsString(t23Builtin(.asyncMutexLock), by: "suspend")
+    assert !listContainsString(t23Builtin(.mutexLock), by: "suspend")
+}
+
+test "builtins 027 phase 2: a wrong argument to each type is refused" {
+    let text = """
+        void main() uses suspend, alloc {
+            let m: Mutex<i64> = Mutex("x")
+            let a: AsyncMutex<i64> = AsyncMutex("y")
+            let r: Arc<i64> = Arc("z")
+            let n = Atomic(0)
+            n.store("w")
+            let b = n.compareExchange(expect: 1, to: "v")
+            let f = Atomic(1.5)
+            let g = m.lock()
+            g.unlock(1)
+            let s = r.share(2)
+            r.value = 4
+            let flag = Atomic(false)
+            let sum = flag.add(true)
+            let none = Mutex()
+        }
+
+        void typed(Atomic<string> s, by Mutex<i64, i64> twice) {
+        }
+        """
+    let c = t29s1Compile(text)
+    let diags = t29s1Diags(in c)
+    assert diags.contains("BYN2202 expected `i64`, found `string`")
+    assert diags.contains("BYN6022 `Atomic<f64>` holds `bool` or an integer type")
+    assert diags.contains("BYN6022 `Atomic<string>` holds `bool` or an integer type")
+    assert diags.contains("BYN2003 `add` is not a member of `Atomic<bool>`")
+    assert diags.contains("BYN2106 cannot modify this value")
+    assert diags.contains("BYN2023 `Mutex` takes 1 type argument(s), not 2")
+}
+
+test "builtins 027 phase 2: each `Io.Evented` size binds as an `i64` or a `WorkerCount`" {
+    let text = """
+        void main(ReadOnlySpan<string> args) {
+            let n: i64 = args.length
+            let pDefault = Io.Evented()
+            let pWorkers = Io.Evented(workers: 4)
+            let pCompute = Io.Evented(compute: 2)
+            let pBlocking = Io.Evented(blocking: 64)
+            let pAll = Io.Evented(workers: n, compute: n, blocking: n)
+            let pCores = Io.Evented(workers: .perCore, compute: .perCore, blocking: .perCore)
+            let pNamed = Io.Evented(workers: WorkerCount.perCore, compute: WorkerCount.perCore)
+            let pNamedBlocking = Io.Evented(blocking: WorkerCount.perCore)
+            let pCount: WorkerCount = .perCore
+            let pVariable = Io.Evented(workers: pCount)
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    assert t028LocalType(in c, for: "pAll") == builtinType(.io)
+    assert t028LocalType(in c, for: "pCores") == builtinType(.io)
+    assert t028LocalType(in c, for: "pCount") == t9Type(ref c, for: "WorkerCount")
+    assert c.functions[t9Function(ref c, for: "Io.Evented")].parameters.length == 3
+}
+
+test "builtins 027 phase 2: an `Io.Evented` size of another type is refused" {
+    let text = """
+        void main() {
+            let pText = Io.Evented(workers: "4")
+            let pFloat = Io.Evented(compute: 1.5)
+            let pFlag = Io.Evented(blocking: true)
+            let pMember = Io.Evented(workers: .many)
+        }
+        """
+    let c = t29s1Compile(text)
+    let diags = t29s1Diags(in c)
+    assert diags.contains("BYN2202 expected `i64`, found `string`")
+    assert diags.contains("BYN2202 expected `i64`, found `f64`")
+    assert diags.contains("BYN2202 expected `i64`, found `bool`")
+    assert diags.contains("`many`")
+}

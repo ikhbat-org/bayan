@@ -250,6 +250,84 @@ One entry per working session, added at the end of the session. Entries are kept
   - Behaviour change for every Bayān program (decision 2026-12-03-016): a timed child running when the program gets one of the four signals is ended and the program exits by the signal; a forwarded SIGQUIT makes a default-action child dump core where `ulimit -c` allows. Every child now gets one more variable, `BAYAN_INTERRUPT_DEPTH` (programs printing their environment show it). Pool workers start as background jobs of `sh`, so they do not get SIGINT or SIGTSTP from the terminal; test and mutation commands must not use the terminal (a descendant that opens `/dev/tty` stops on SIGTTIN/SIGTTOU).
   - `Rt.Internal.runGroup(program, args) -> i32?`; `bayan test`'s pool, golden workers and `--mutate` workers start `sh` through it. A `run/` subdirectory case with a `package.byn` builds as that package.
   - Tests: runtime/tests/interrupt.c, interrupt-windows.c (wp1 owed), run/rt-internal-run-group, result-cache depth table, src/driver/test-interrupt.test.byn (7 blocks). Timings and owed runs are in the handoff's Status; questions I029-1 to I029-8 there.
+- **2026-12-09 — 027 phase 2 wave 3, spec revision and documents: T202–T205 (ccc session, `claude/ccc-027-p2-w3-handoff-4m0u0a`).**
+  Documents only (handoff `docs/handoffs/2026-12-08-ccc-027-p2-w3-docs.md`). T202: revision 0029
+  (`docs/revisions/0029-concurrency-phase-2.md`), with the owner's answers 1a–12a quoted; `feat/030-generators` also
+  holds a 0029, so the second to merge renumbers (P2W3-1). T203: SPEC §13.1 (worker sizes, `.perCore`, the manifest's
+  `workers:`, placement, start and stop), new §13.9 *Sending and sharing* and §13.10 *Locks and shared state*, §4.2
+  (module-level `var` storage, BYN6023), with companion edits in §1, §5.2, §9.4, §13.2, §13.5, §13.6, §14, §15.1, §23
+  and Appendix A. T204: design §2, §5, §6 point to §13 (one `poll`/IOCP loop per worker; guards use `.value`), and the
+  library tiers list the phase 2 members. T205: six `docs/memory-leaks.md` rows (worker inboxes, per-worker stack
+  caches, the compute pool, the child slot table, the kept symbol arrays, the watchdog thread), each marked "bound
+  pending T259" and naming its C test. `bash scripts/docs/check.sh` passes after each task. The handoff lists the
+  wording choices as P2W3-1 to P2W3-6.
+- **2026-12-09 — 027 phase 2 wave 1: worker threads in the runtime (ccc, `claude/ccc-027-p2-w1-workers-99zs8f`).**
+  T207–T209, T211–T216, T267 and T293 landed in `runtime/bayan-rt.{c,h}` with a C test each (`worker-inbox.c`,
+  `worker-stop.c`, `worker-placement.c`, `cancel-cell-threads.c`, `channel-threads.c`, `child-table-signal.c`,
+  `stdin-waiters-threads.c`, `symbol-intern-threads.c`, `panic-workers.c`), each regen of `src/driver/runtime.byn` in
+  its own commit. Workers are reached only from those tests: `Io.Evented(workers: 1)` is still the only shape a program
+  can write, and every `run/` case passes (547; `run/child-drop-evented` flakes on this machine before and after the
+  wave alike). Each new test was run under ASan+UBSan with leak checks and under ThreadSanitizer, and each has a break
+  that fails it. POSIX only: on Windows a worker other than 0 panics and the new tests skip (P2W1-4). Details, breaks,
+  runs and questions P2W1-1..9: `docs/handoffs/2026-12-08-ccc-027-p2-w1-workers.md`.
+
+- **2026-12-09 — 027 T206: process-wide state inventory for workers (ccc, `claude/ccc-027-p2-w1-workers-99zs8f`).**
+  Every mutable in `runtime/bayan-rt.c` (7729a9ed9a) that is not `_Thread_local`, with its phase 2 disposition (plan
+  P1–P8). Found from the object file, not by reading: `readelf -s` of the runtime built with `-DBYN_DEBUG` and again
+  with `-DBYN_ALLOC_STATS`, every `OBJECT` symbol outside `.rodata`/`.tbss`, plus the `_WIN32`-only statics by name.
+  Builds on the per-fiber inventory of 027 T24 (*2026-12-04 — 027 T24: per-fiber state inventory*, below). Already per
+  thread since phase 1 and not listed: the panic state (78–83), the fiber cache and current fiber (5010–5028,
+  5127–5128), the scheduler state (`byn_sched_outermost`/`byn_sched_current`, 5346–5347, which hold the clock hook
+  `now`/`wait` that P7 names `byn_sched_now`/`byn_sched_wait`; they became `byn_sched_state` fields with T95, so
+  `provide io: Io.Simulated` on one worker already leaves another's clock alone) and the event loop tables (5664–5671,
+  5980–5985).
+  Dispositions: **per worker** (`_Thread_local` or a `byn_worker` field), **lock** (process-wide under a runtime lock),
+  **atomic**, **before** (set before the second worker starts, read-only after), **signal** (read by a signal handler:
+  lock-free by construction).
+
+  | Item (line) | Disposition | How |
+  |---|---|---|
+  | `byn_context` (1485) | per worker | `_Thread_local` (T207, P7); still saved per fiber by the switch |
+  | `byn_general` (1484) | before | a function table, never written; `realloc` is thread-safe |
+  | `byn_loop_wake[2]` (5673) | per worker | one pipe per worker in `byn_worker` (P3, T207); worker 0 keeps the lazy open |
+  | `byn_loop_sigchld` (5674) | before + lock | handler installed once under the worker lock; the handler writes every started worker's pipe (P7, T213) |
+  | `byn_loop_iocp` (5979, Windows) | per worker | one completion port per worker (P3); stays `InterlockedCompareExchangePointer`-created |
+  | `byn_out_buf`, `byn_out_len` (294–295) | lock | one stdout lock per `print` and per flush (P7, T214) |
+  | `byn_stdin_ahead`, `byn_stdin_eof`, `byn_stdin_owner`/`_head`/`_tail` (7624–7631) | lock | stdin lock; a waiter is named by (worker, fiber id) and woken through its inbox (P7, T214) |
+  | `byn_stdin_win`, `byn_stdin_lock`, CVs (7694–7710, Windows) | lock | already under `byn_stdin_lock` for the reader thread; `waiter` becomes (worker, id) and the packet goes to the waiter's port (T214) |
+  | `byn_children_live` (6535) | per worker + signal | each worker keeps its own list for reaping; the abort and signal paths read the process-wide slot table (P7, T213) |
+  | `byn_child_kill_signal_value`, `byn_child_kill_wait_ms` (6882–6883), `byn_child_notice_wait_ms` (6932) | before | test hooks set by C drivers before any worker starts |
+  | `byn_sym_texts`/`_hashes`/`_index`/`_len`/`_cap`/`_chunk`/`_room` (2625–2630) | lock + atomic | `byn_sym_intern` under one lock; arrays published with a release store and old ones kept to exit; `byn_sym_text` lock-free (P8, T215) |
+  | `byn_hash_seed`, `byn_hash_seed_hi` (2416–2417) | before | `byn_hash_seed_init` runs in the emitted `main` before the first fiber |
+  | `byn_test_index` (3825) | before | set from `--test` in the emitted `main` |
+  | `byn_on_panic` (84), `byn_cov_flush` (85) | before + abort flag | set before the first fiber; read and cleared only on the abort path, which runs once under the process-wide `aborting` flag (P7, T216) |
+  | `byn_own_table`, `byn_own_cap`, `byn_own_count` (183–185, `BYN_DEBUG`) | lock | the debug ownership table gets a runtime lock (T207 adds it with the worker lock helpers) |
+  | `byn_stats_*`, `byn_stats_hooked` (1448–1449, `BYN_ALLOC_STATS`) | atomic | relaxed atomic adds; the peak by a compare-exchange loop; the `atexit` hook once (P7, T214) |
+  | emitted `byn_cov[]` counters (`src/emitter/cprint/expr.byn`) | atomic | relaxed atomic adds (P7); emitter side, not this wave (P2W1-1) |
+  | `done` in `byn_stdio_binary` (66, Windows), `binary` in `byn_stdin_read_fd` (7903, Windows), C locale `c` (1629, 1636) | before | run-once setup reached by worker 0 first (`byn_stdout_flush` at start, the locale at the first float format); `c` is set with an atomic compare-exchange so a racing second creator frees its copy (T207) |
+  | `page` in `byn_fiber_page` (5108) | atomic | idempotent: every thread stores the same value; relaxed load and store (T207) |
+  | `done` in `byn_child_fatal_on` (7045) | lock | under the child-table lock with the slot claim (T213) |
+  | `byn_nt_query` in `byn_loop_associate` (6099, Windows) | atomic | idempotent pointer, relaxed load and store (T207) |
+  | `serial` in `byn_win_child_pipe` (6613, Windows) | atomic | already `InterlockedIncrement` |
+  | `byn_lower_map`, `byn_upper_map`, `byn_path_upper_*`, `byn_child_fatal_signals`, `bases`, `names`, `hidden`, `sep` | — | `const`, in `.rodata` |
+
+  New process-wide state phase 2 adds (each listed by the task that adds it): the worker table and its lock (T208), the
+  child slot table (T213), the `aborting` flag (T216).
+- **2026-12-09 — 027 phase 2 wave 2, types and sendability (ccc session, `claude/ccc-027-p2-w2-types-sendable-4csqro`).**
+  - Landed and ticked: T218, T219, T294, T277 (`Io.Evented(workers:, compute:, blocking:)`, `WorkerCount`, BYN6011
+    below 1, BYN6013 retired); T220, T269 (manifest `workers: Workers { … }`, refused in a library); T241, T249, T250,
+    T287, T288, T279 (`Mutex`, `AsyncMutex`, their guards, `Arc`, `Atomic`, BYN6022); T224, T278, T270 (sendable and
+    shareable derivation, `src/semantics/sendable.byn`); T225, T280, T231, T226 (BYN6017 `NotSendable` at
+    `Channel<T>.open`, replacing BYN3217 and BYN3221); T227, T283, T228 (`@sendable`, BYN6019, `@sendable because`);
+    T229, T230 (`bayan audit` lists `@sendable because`; `bayan audit --sendable`).
+  - T280, re-recorded from BYN3217/BYN3221 to BYN6017: `diag/channel-borrowed-containers`, `channel-borrowed-item`,
+    `channel-task-item`, `channel-unrelocatable-item`, `chunk-crosses-channel`, `stdin-chunk-crosses-channel`.
+  - Each new check was break-tested; the handoff's Status names the break and the case that failed. Questions P2W2-1
+    to P2W2-7 are in the handoff.
+  - Runs (Linux): `diag/` 1124 passed, 1 pending (`sendable-because-c-handle`, spec 023 #17); `run/` 547 passed, 3
+    pending; `src/semantics` blocks; `manifest/` 23. Not run: the full suite, Windows, mutation runs. No lowering for
+    the new sync types yet (T246, T276, T291); `bootstrap/bayan.c` not regenerated.
+
 - **2026-12-08 — 027 phase 2 start: T248, T201 (`feat/027-effects`).**
   The owner decided to cut 0.5.0 after phase 1 and run phase 2 on ccc now; branches merge into `feat/027-effects` only
   after 0.5.0 ships (T200 is logged then). T248: P17's finding holds at 95d13bbe97. There is still no module-level
@@ -1546,6 +1624,30 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Fix 1 (6650f23e77): `moduleGrammar` in `src/semantics/naming.byn` gives a path dependency's module the grammar of its own package's `package.byn` (read once per package, `Ctx.packageGrammars`); the package being built keeps `grammarOf`. Cases `diag/dep-grammar-own-ok` (no BYN5014 for the dependency's word) and `diag/dep-grammar-not-widened` (the consumer's own use still gets it). Break-check: both fail with the fix reverted (the warning lands in `pkgs/lawh/src/kit/rows/rows.byn`).
 - Fix 2 (adee0596fb): `t11ModuleFiles` skips `package.byn` and `package.local.byn`. A file entry beside its own manifest now builds as a script by its nearest package; a directory entry already named the §21.4 rule (`src/app/`). Cases `cli/DepEntryManifestTests/` (3; the two file entries fail with the fix reverted, exit 1 with BYN1012) and `diag/dep-entry-manifest-ok`, `diag/dep-entry-manifest-local-ok` (the golden diag harness compiles the one file, so these pin the nearest-manifest graph, not the listing). 11 `cli/SelfhostDriverT2Tests/CheckAsCliApp-*` cases had frozen the BYN1012 at `package.byn:1:1`; regenerated, with DIVERGENCES rows.
 - Tests: diag/ 1319 passed; run/ 643 passed, 3 pending; cli/ 4408 passed, 62 failed, 44 pending — the 62 fail the same with a driver built from the branch base 7f23ba8bb (SelfhostDefaultT12/T5/T9, SelfhostDriverT1, SelfhostDriverStage2Format: zig targets, cache, environment). freeze-check and golden-commit-check clean. `bootstrap/` regenerated.
+## 2026-12-10 (cloud: 027 phase 2 integrate and wave 4, `feat/027-p2-ccc`, blocked)
+
+- Brief `docs/handoffs/2026-12-10-2340-ccc-027-p2-integrate-w4.md`. Stopped before any code change. Step 1 cannot run: the wave 1–3 branches (`claude/ccc-027-p2-w1-workers-99zs8f`, `…-w2-types-sendable-4csqro`, `…-w3-handoff-4m0u0a`) are not on origin and their commits are not local. T200 not ticked: its "0.5.0 has shipped" and the brief's "0.5.1 shipped" do not match the repo (no v0.5 tag on origin; `chore/release-0.5.1` not pushed; roadmap says PR #12 open). Questions P2W4-1 and P2W4-2 in the brief. Nothing merged into dev or main.
+## 2026-12-10 (cloud: T200 ticked, 027 phase 2 fold step 1, `feat/027-p2-ccc`)
+
+- T200 ticked on the owner's word in the brief and the peer session's evidence: 0.5.1 shipped (PR #12 merged 2026-12-10 05:31 UTC; GitHub release "Bayān 0.5.1" 2026-12-10 12:07 UTC; tag `v0.5.1` at a0718274a3). The mirror (`origin`) has no `v0.5*` tag, so the tag is not checked here. dev's roadmap and changelog still say 0.5.1 is open: main is not merged back into dev yet.
+- Fold: the waves' 48 non-merge commits (w3 4, w1 26, w2 18 since `7729a9ed9a`) were cherry-picked onto this branch, not merged: the wave branches were cut from a sibling of dev (merge-base `bd8fe8ef53`), so `git merge` brought about 9,300 foreign commits and 7,644 conflict hunks. `regen:` commits were skipped and regenerated after the fold. Renumbered: the concurrency revision `0029` to `0034` (dev has `0029-generators`). Resolved: dev's side for version lines and generated files. Commits: `chore(027)` regen, `test(027)` ManifestMatchesCSharp (`workers` section, source b4bd8db73).
+- Tests (stage-1 built from the merged source): runtime `run.sh` 67 ok / 0 failed (interrupt.c failed once under load, passes on rerun); `run/` 634 passed, 3 pending; `diag/` 1296 passed, 1 pending; `manifest/` 23; `sem/` 6348 passed, 2 failed before the expected update (now updated); `emit/` 1. `scripts/test.sh --only bayan`: 18 test blocks fail as root (driver permission blocks; `semantics: generics t29` two blocks fail on a `BYN2311` warning in `types.byn`, a line dev has too). Not run on a dev build.
+
+## 2026-12-11 — 027 fold review fixes (`land/027-p2-fold-1211`)
+
+- Panic on a second fiber of the first panicking worker: `byn_panic_raise_as` (`runtime/bayan-rt.c`) records the thread
+  that set `byn_aborting` (`_Thread_local byn_aborting_here`); only a panic on another thread waits, so a panic on
+  another fiber of that worker, while the first fiber's `defer panicking` body is suspended, aborts as in phase 1
+  (it hung before). `src/driver/runtime.byn` regenerated. Case `run/panic-second-fiber-same-worker` (exit 134).
+- `@sendable` on a generic type (Q1367, conservative option): bare is checked with each type parameter taken as
+  sendable; `because` on a generic type is BYN1016 at the attribute. Cases `run/sendable-generic-bare`,
+  `diag/not-sendable-generic-marked`, `diag/sendable-because-generic`.
+- Break-check: with both source changes reverted the four cases fail (the run case times out). Selectors on a compiler
+  built from the branch: `diag/sendable` 5 + 1 pending, `diag/not-sendable` 5, `run/sendable` 1, `run/cancel-panic` 1,
+  `run/panic` 7, `diag/atomic` 1, `manifest/workers` 2; `sendable t278` test blocks 16. Runtime `run.sh` 79 ok,
+  0 failed after the gate round: `byn_atomic_add_relaxed` now sits under `BYN_ALLOC_STATS` (it was unused otherwise)
+  and the child signal mask is set with `pthread_sigmask`. Eight LOWs to `work/todo.md`.
+
 
 ## 2026-12-11 — stateless C callbacks: review fixes (`land/cb-stateless-1211`)
 

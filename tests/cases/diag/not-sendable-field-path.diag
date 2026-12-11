@@ -1,0 +1,16 @@
+error BYN6017: `Session` can't move to another thread: `Session.cache.updates` is `Receiver<string>`
+
+  18 │     let sessions = Channel<Session>.open(capacity: 1)
+     │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber
+     │                                                       or thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)
+
+error BYN6017: `Batch` can't move to another thread: `Batch.sessions.cache.updates` is
+`Receiver<string>`
+
+  19 │     let batches = Channel<Batch>.open(capacity: 1)
+     │                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or
+     │                                                    thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)

@@ -65,6 +65,9 @@ const channelErrorSource: string = "public union error ChannelError {\n    /// T
 
 const childStreamSource: string = "public enum ChildStream {\n    stdout,\n    stderr,\n}"
 
+/// Spec 027 P9: a worker-set size of `Io.Evented` that follows the machine, one worker per core.
+const workerCountSource: string = "public enum WorkerCount {\n    perCore,\n}"
+
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const coreUnitsSource: string = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
@@ -751,13 +754,16 @@ void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         from: move startParameters,
         at: ioError,
     )
+    // Spec 027 P9 (T218): each size optional, bound as an `i64` or a `WorkerCount` by `t218BindWorkerSize`.
+    var eventedParameters = t9Two("workers", as: prim(.i64), for: "compute", to: prim(.i64))
+    eventedParameters.append(BuiltinParameter { name: "blocking", type: prim(.i64) })
     let _ = t9Make(
         ref c,
         by: m,
         for: "Evented",
         as: .ioEvented,
         to: builtinType(.io),
-        from: t9One("workers", as: prim(.i64)),
+        from: move eventedParameters,
         at: "Io.Evented",
     )
     let _ = t9Make(
@@ -836,6 +842,72 @@ void t9Concurrency(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         from: List<BuiltinParameter>(),
         at: "CancelSource",
     )
+    let _ = t9Enum(ref c, from: workerCountSource, by: m)
+    // Spec 027 phase 2 (P12, P14, P16): `Mutex(move value)`, `AsyncMutex(move value)`, `Arc(move value)` and
+    // `Atomic(value)`. Their `T` comes from the argument or the expected type: the binder makes one function per `T`
+    // (`t241SyncNew`) and calls that.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "Mutex",
+        as: .mutexNew,
+        to: errorType(),
+        from: List<BuiltinParameter>(),
+        at: "Mutex",
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "AsyncMutex",
+        as: .asyncMutexNew,
+        to: errorType(),
+        from: List<BuiltinParameter>(),
+        at: "AsyncMutex",
+    )
+    let _ = t9Make(ref c, by: m, for: "Arc", as: .arcNew, to: errorType(), from: List<BuiltinParameter>(), at: "Arc")
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "Atomic",
+        as: .atomicNew,
+        to: errorType(),
+        from: List<BuiltinParameter>(),
+        at: "Atomic",
+    )
+}
+
+/// Spec 027 phase 2: the handle kind a constructor builds.
+HandleKind t241NewKind(BuiltinFunction kind) {
+    switch kind {
+        case .mutexNew: return .mutex
+        case .asyncMutexNew: return .asyncMutex
+        case .arcNew: return .arc
+        default: return .atomic
+    }
+}
+
+/// Spec 027 phase 2: `Mutex<T> Mutex(move T value)`, `AsyncMutex<T> AsyncMutex(move T value)`, `Arc<T> Arc(move T
+/// value)` or `Atomic<T> Atomic(T value)` for one `item`, made once per kind and `T`. All but `Atomic` use `alloc`
+/// (P13: the value moves into the general heap); effects reads that from the kind.
+FuncId t241SyncNew(ref Ctx c, for BuiltinFunction kind, by Type item) {
+    let handle = t241NewKind(kind)
+    let key = $"{handleName(handle)}@{item}"
+    let found = t9Function(ref c, for: key)
+    return found if found >= 0
+    let m = t9Module(ref c)
+    let f = t9Make(
+        ref c,
+        by: m,
+        for: handleName(handle),
+        as: kind,
+        to: internHandle(ref c, by: handle, for: item),
+        from: t9One("value", as: item),
+        at: key,
+    )
+    if handle != .atomic {
+        c.locals[c.functions[f].parameters[0]].modifier = .moveKeyword
+    }
+    return f
 }
 
 /// `(Sender<T> sender, Receiver<T> receiver) Channel<T>.open(capacity: i64 n)`, made once per `T`.
@@ -871,6 +943,9 @@ struct T9Member {
     bool   failing       = false
     /// Fails `ChannelError`.
     bool   channelFails  = false
+    /// A second parameter, if `parameterName2` is not empty (`Atomic<T>.compareExchange(expect:, to:)`).
+    string parameterName2 = ""
+    Type   parameter2     = -1
 }
 
 /// Spec 027 T121, Needs decision 2 (c): a chunk read's buffer, `Untrusted<Span<u8>>`.
@@ -917,6 +992,61 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                         returns: internOptional(ref c, by: item),
                         refThis: true,
                     } if name == "receive"
+                // Spec 027 phase 2 (P12, P14): `lock()` returns a guard; `unlock(move this)` consumes it.
+                case .mutex:
+                    return T9Member {
+                        kind: .mutexLock,
+                        returns: internHandle(ref c, by: .mutexGuard, for: item),
+                    } if name == "lock"
+                case .mutexGuard:
+                    return T9Member {
+                        kind: .mutexGuardUnlock,
+                        returns: prim(.void),
+                        moveThis: true,
+                    } if name == "unlock"
+                case .asyncMutex:
+                    return T9Member {
+                        kind: .asyncMutexLock,
+                        returns: internHandle(ref c, by: .asyncMutexGuard, for: item),
+                    } if name == "lock"
+                case .asyncMutexGuard:
+                    return T9Member {
+                        kind: .asyncMutexGuardUnlock,
+                        returns: prim(.void),
+                        moveThis: true,
+                    } if name == "unlock"
+                // P16: `share()` is the only way to a second handle, as for `CancelSource`.
+                case .arc:
+                    return T9Member { kind: .arcShare, returns: receiver } if name == "share"
+                // P16 (Needs decision 11 (a)): every member sequentially consistent; `add` returns the old value.
+                case .atomic:
+                    switch name {
+                        case "load": return T9Member { kind: .atomicLoad, returns: item }
+                        case "store": return T9Member {
+                            kind: .atomicStore,
+                            returns: prim(.void),
+                            parameterName: "value",
+                            parameter: item,
+                        }
+                        // `add` on an `Atomic<bool>` has no meaning, so only an integer `T` has it.
+                        case "add":
+                            return null if isBool(item)
+                            return T9Member { kind: .atomicAdd, returns: item, parameterName: "value", parameter: item }
+                        case "exchange": return T9Member {
+                            kind: .atomicExchange,
+                            returns: item,
+                            parameterName: "value",
+                            parameter: item,
+                        }
+                        case "compareExchange": return T9Member {
+                            kind: .atomicCompareExchange,
+                            returns: prim(.bool),
+                            parameterName: "expect",
+                            parameter: item,
+                            parameterName2: "to",
+                            parameter2: item,
+                        }
+                    }
                 default: return null
             }
         case .builtin:
@@ -1079,6 +1209,9 @@ FuncId t9Member(ref Ctx c, for Type receiver, by string name) {
     var parameters = List<BuiltinParameter>()
     if s.parameterName != "" {
         parameters.append(BuiltinParameter { name: s.parameterName, type: s.parameter })
+    }
+    if s.parameterName2 != "" {
+        parameters.append(BuiltinParameter { name: s.parameterName2, type: s.parameter2 })
     }
     let f = t9Make(ref c, by: m, for: name, as: s.kind, to: s.returns, from: move parameters, at: key)
     if s.refThis {
@@ -1490,7 +1623,11 @@ FuncId? find(ref Ctx c, for string name) {
             or "Owned"
             or "Untrusted"
             or "trust"
-            or "CancelSource": return t9Function(ref c, for: name)
+            or "CancelSource"
+            or "Mutex"
+            or "AsyncMutex"
+            or "Arc"
+            or "Atomic": return t9Function(ref c, for: name)
     }
     return null
 }
@@ -1595,6 +1732,15 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
             // Callbacks task 2: an `Owned<dyn I>` has no `.value`: the `dyn I` it gives is the box itself, unowned and
             // untracked, so a copy of it outlived the box (a use after free once the owner was reassigned).
             return t9Property(.ownedValue, as: c.ownedTypes[i]) if name == "value" && !isOwnedDyn(ref c, for: type)
+        // Spec 027 P12, P14 (Needs decision 5 (a)): a guard reaches its `T` through `value`; P16: `Arc<T>` reads it.
+        case .handle:
+            if name == "value" {
+                switch c.handleTypes[i].kind {
+                    case .mutexGuard or .asyncMutexGuard: return t9Property(.guardValue, as: c.handleTypes[i].item)
+                    case .arc: return t9Property(.arcValue, as: c.handleTypes[i].item)
+                    default: return null
+                }
+            }
         case .enumType:
             switch name {
                 case "name": return t9Property(.enumName, as: prim(.string))
