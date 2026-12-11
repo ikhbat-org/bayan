@@ -1,5 +1,9 @@
 # Brief (ccc): design doc, per-instance state for an Objective-C class built from Bayān
 
+Status: open
+Release: unscheduled (input to owner decision 2a)
+Sources: `docs/design/2026-12-11-ffi-state-and-pointers.md`; `docs/handoffs/2026-12-11-owner-decisions-pending.md` entry 2
+
 **Branch:** `docs/objc-instance-state`, off `dev`. Push that branch only; do not merge, do not touch `dev` or `main`.
 
 ## Goal
