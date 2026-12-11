@@ -2128,7 +2128,7 @@ string? goldenProgramsCase(
     }
     let late = goldenProgramRelease(scratch, for: $"{cls}_{name}")
     if plan {
-        // the keys hashed, so the caller holds tokens, not whole program texts; the scratch above is gone, the plan leaves nothing built
+        // keys hashed: the caller holds tokens, not program texts; the scratch above is gone (kept under BAYAN_SNAPSHOT), nothing built
         var named = StrBuf()
         var i: i64 = 0
         for key in keys {
