@@ -1,0 +1,16 @@
+// Q1370 (Lawh spec 006): a parser on the enum itself, called from another module.
+public enum Case {
+    camel
+    kebab
+    snake
+
+    public const fallbackName = "kebab"
+
+    /// The case named `text`, or null.
+    public static Case? named(string text) {
+        for c in Case.values {
+            return c if c.name == text
+        }
+        return null
+    }
+}

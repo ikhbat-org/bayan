@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1382
+cases	diag	1384
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	38
 cases	new	3
 cases	out	3
-cases	parse	940
-cases	run	675
+cases	parse	941
+cases	run	676
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14510,6 +14510,8 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/endless-instantia
 file	8a988517a7302a10a289754ed651163c9a4781ec	tests/cases/diag/endless-instantiation-interface.diag
 file	dc7954dfee9486d4d10cca32cdd17b02cd3ea939	tests/cases/diag/enum-argument-count.diag
 file	a746d4616cda4c8b6629250968c89e69951521b6	tests/cases/diag/enum-argument-not-constant.diag
+file	808eeeb4b13033a0123133577da32c5a91b18d20	tests/cases/diag/enum-body-item.diag
+file	93fd395187d2e61f4c0454c863e4853af129fe7a	tests/cases/diag/enum-static-names.diag
 file	c80901a5d6292e52ddab0bc92d2f08f4a85b350a	tests/cases/diag/env-fs-target-far-member.diag
 file	9b075edad7ea25943068112d5f08abbfe6db8b5c	tests/cases/diag/env-get-as-value.diag
 file	e5582b04136d7c4bb4bd182f0fcb355e35f4b72f	tests/cases/diag/env-get-escapes-context.diag
@@ -49160,6 +49162,7 @@ file	f049eba0c5b33cee99b7f12df16d9ba8d14ac6cc	tests/cases/parse/defer-canceling.
 file	4e73b72dcad2db21d0664856a03ed12f518ce782	tests/cases/parse/defer-family.ast
 file	009df54e4af0604c83ad1474f63eb31b88805726	tests/cases/parse/dyn-types.ast
 file	08f24a3df067b7eb58b5d028127ebf4f7928fbec	tests/cases/parse/effect-alias.ast
+file	5d52c8b2a3309abb47e9ecfa1a65ac9e8e025bd5	tests/cases/parse/enum-statics.ast
 file	e8644a4606f1c71c4e6d7057dccc7bf7693502ae	tests/cases/parse/enums.ast
 file	1857a4c27e4ae556da430c647f22c2210262525a	tests/cases/parse/error-payload.ast
 file	381ff79795f1217f9a459768ca6f7278c405e8d1	tests/cases/parse/error-set-extensible.ast
@@ -49396,6 +49399,7 @@ file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/dyn-ref-this-map-s
 file	51993f072d5832f20b98b6bd0cf763fb8b4c8a1b	tests/cases/run/dyn-ref-this-region.stdout
 file	965ee616ec83895819c2cc8f291a9dbdeedc168f	tests/cases/run/dyn-ref-unique.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/run/ensures-identifier.stdout
+file	d0e79dd76585d226152471eaee32821d9a27d95c	tests/cases/run/enum-statics/main.stdout
 file	c69c3d208b2af1dd74ac91d4b86d977c134f1a5d	tests/cases/run/enums.stdout
 file	807930e76f0cadaec1b34c950860a5e4f122af00	tests/cases/run/env-get.stdout
 file	3dfc1a669f4005cac4c889056af4a78379959fa6	tests/cases/run/error-equality-other-set.stdout

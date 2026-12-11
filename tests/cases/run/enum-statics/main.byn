@@ -1,0 +1,34 @@
+import conventions
+
+// A free function may share a name with an enum's static: the static is reached only as `E.name`.
+string named() => "free"
+
+enum Level {
+    low
+    high
+
+    private const base = 10
+
+    static i64 size<T>(List<T> xs) => xs.length
+
+    private static i64 weight(Level l) => l.ordinal + Level.base
+
+    static i64 total() uses alloc {
+        let f: (Level) -> i64 = l => Level.weight(l)
+        var sum: i64 = 0
+        for l in Level.values {
+            sum += f(l)
+        }
+        return sum
+    }
+}
+
+void main() {
+    let c = conventions.Case.named("snake") ?? .camel
+    print(c.name)
+    let d = conventions.Case.named("pascal") ?? conventions.Case.named(conventions.Case.fallbackName) ?? .camel
+    print(d.name)
+    print(named())
+    let xs: List<i64> = [1, 2, 3]
+    print($"{Level.size(xs)} {Level.total()}")
+}

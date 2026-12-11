@@ -522,6 +522,7 @@ FuncId instantiateFunction(ref Ctx c, for FuncId template, by in List<Type> args
         declIndex: c.functions[template].declIndex,
         memberIndex: c.functions[template].memberIndex,
         owner: owner,
+        enumOwner: c.functions[template].enumOwner,
         isStatic: c.functions[template].isStatic,
         template: template,
         typeArgs: move typeArgs,

@@ -2145,3 +2145,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review dev...feat/float-f2, 2026-12-11): `byn_fp_w_digits_by` ignores `byn_fp_split`'s return; nan/inf read uninitialized mant/exp if called directly (runtime/bayan-rt.c:1841). Guard before F3.
 - LOW (review dev...feat/float-f2, 2026-12-11): `digits` not range-checked; -1 (FormatSpec none) gives `120.`, huge values overflow sig/cut (runtime/bayan-rt.c:1849,1871). Check at F3 entry.
 - LOW (review dev...feat/float-f2, 2026-12-11): tests/float/engine.sh builds only with `-fwrapv -w`; add a UBSan build step so UB/warnings regress visibly (tests/float/engine.sh:39).
+- LOW (q1370 review, 2026-12-11): BYN2019 fix-it suggests `label(…)` instead of `E.label(…)` for an enum static (src/semantics/express2.byn).
+- LOW (q1370 review, 2026-12-11): `atEnumBodyItem` reports `a b` as BYN1091 instead of BYN1001 (src/parser/decls2.byn:538).
+- LOW (q1370 review, 2026-12-11): the LSP indexer lists enums as `.unionType` (editors/language-server indexer.byn:453).
+- LOW (q1370 review, 2026-12-11): no case for an enum constant named after a member (diag/enum-static-names).

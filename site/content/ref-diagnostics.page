@@ -1834,6 +1834,34 @@ void main() {
   <figcaption>The compiler's message for this program. <code>bayan explain BYN1090</code> prints the long form.</figcaption>
 </figure>
 
+<h3 id="byn1091">BYN1091: only members, <code>static</code> functions and constants in an enum body</h3>
+<p><strong>What.</strong> An enum body holds a field, a property, a constructor or a function without <code>static</code>.</p>
+<p><strong>Why.</strong> An enum value is a small integer tag, so it has no state of its own to hold in a field or to read through <code>self</code>. After the members, an enum body may hold <code>static</code> functions and <code>const</code> constants, reached as <code>E.name</code>. Instance functions and properties wait for union members; data per member goes in the enum's parameters.</p>
+<p><strong>Fix.</strong> Mark the function <code>static</code> and pass the member as a parameter:</p>
+<pre><code class="byn">enum Size {
+    small
+    large
+
+    static string label(Size s) =&gt; s.name
+}</code></pre>
+<p>A program that triggers it:</p>
+<pre><code class="byn">enum Size {
+    small
+    large
+
+    string label() =&gt; "size"
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN1091:</span> an enum body cannot hold an instance function
+  --&gt; main.byn:5:12
+
+<span class="gut">  5 │</span>     string label() =&gt; "size"
+<span class="gut">    │</span>            ^^^^^
+<span class="gut">    │</span>
+  help: mark it `static` and take the member as a parameter; enums have no instance functions</pre>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1091</code> prints the long form.</figcaption>
+</figure>
+
 <h2 id="g20">Names, modules and declarations (BYN20xx)</h2>
 <p>A name that does not exist, a declaration that clashes with another, or a module that is set up wrongly.</p>
 <h3 id="byn2001">BYN2001: undefined name</h3>
@@ -4646,7 +4674,7 @@ print($"{area(.none)} {width(.none)} {label(null)}")</code></pre>
 </figure>
 
 <h3 id="byn2720">BYN2720: unknown enum member</h3>
-<p><strong>Why.</strong> An enum lists its members; others do not exist. Besides its members, an enum type has only <code>count</code>, <code>values</code>, <code>fromOrdinal</code> and <code>parse</code>.</p>
+<p><strong>Why.</strong> An enum lists its members; others do not exist. Besides its members, an enum type has only <code>count</code>, <code>values</code>, <code>fromOrdinal</code>, <code>parse</code> and the <code>static</code> functions and constants its body declares.</p>
 <p><strong>Fix.</strong> Use one of the declared members, or add the member to the enum.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">enum Color {
