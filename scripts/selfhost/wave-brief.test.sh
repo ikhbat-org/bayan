@@ -154,7 +154,7 @@ r=$(awk -F'\t' '$2 ~ /^T9[345]$/ { print $3 "-" $4 }' "$BAYAN_QRANGES" | sort | 
 [ "$(ls -A "$q/tmp" | grep -c '^q-ranges\.tsv\.')" = 0 ] || { echo "FAIL: a lock or temp file is left"; ls -A "$q/tmp"; exit 1; }
 # (3) stale takeover: a lock older than 10 minutes with a dead pid is taken over; while the brief holds it (seen from a git
 # stub, as `taken` runs git under the lock for a task with no row yet) it holds the taker's pid, not the dead one
-mkdir "$lock"; printf 999999999 > "$lock/pid"; touch -d '11 minutes ago' "$lock"
+mkdir "$lock"; printf 999999999 > "$lock/pid"; touch -t 202001010000 "$lock"  # -t, not GNU -d: BSD touch on macOS
 realgit=$(command -v git); mkdir -p "$q/bin"
 printf '#!/bin/bash\ncase " $* " in *" for-each-ref "*) cat "%s/pid" > "%s/seen" ;; esac\nexec "%s" "$@"\n' "$lock" "$q" "$realgit" > "$q/bin/git"; chmod +x "$q/bin/git"
 printf -- '- [ ] T88 t — files: `t.byn` — covers: R1\n' >> "$q/docs/specs/012-self-hosted-bootstrap/012-tasks.md"
