@@ -906,10 +906,10 @@ by the revisions; tasks run in the order they appear, not in number order.
   the lazy-start cost recorded — after: T239
 
 ### Locks (plan P12–P15)
-- [ ] T242 Guards are unique borrows — files: `src/semantics/conversions.byn` (`isUniqueHandle`, line 206),
+- [x] T242 Guards are unique borrows — files: `src/semantics/conversions.byn` (`isUniqueHandle`, line 206),
   `src/semantics/region2.byn` — covers: R18 — done when: a guard borrows its mutex (§9.4 rule 8); `g.unlock()`
   (`unlock(move this)`) consumes the guard; T285 proves it — after: T241
-- [ ] T285 Guard escape cases — files: `tests/cases/diag/mutex-guard-escapes.{byn,diag}`,
+- [x] T285 Guard escape cases — files: `tests/cases/diag/mutex-guard-escapes.{byn,diag}`,
   `tests/cases/diag/mutex-guard-used-after-unlock.{byn,diag}` (new) — covers: R18 — done when: BYN3002 and BYN3006
   recorded — after: T242
 - [ ] T243 Held-across pass — files: `src/semantics/heldacross.byn` (new), `src/semantics/codes.byn` — covers: R18,
