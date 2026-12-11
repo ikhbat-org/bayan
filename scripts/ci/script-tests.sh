@@ -20,7 +20,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/ci/std-test-files.test.sh scripts/ci/std-source.test.sh scripts/selfhost/land-export.test.sh scripts/selfhost/reexport-check.test.sh scripts/selfhost/pre-push-laws.test.sh
   scripts/selfhost/freeze-csharp.test.sh tests/float/run.test.sh tests/float/literals.test.sh scripts/release/version.test.sh
   scripts/ci/diagnostic-codes.test.sh scripts/ci/diagnostic-codes-dup.test.sh scripts/ci/std-naming-lints.test.sh scripts/ci/selfhost-path-dirname-root-panic.test.sh
-  scripts/ci/windows-paths.test.sh scripts/ci/nightly-modes.test.sh
+  scripts/ci/windows-paths.test.sh scripts/ci/nightly-modes.test.sh scripts/ci/nightly-alert.test.sh
   scripts/quality/coverage.test.sh
   scripts/quality/converters.test.sh scripts/ci/input-blobs.test.sh
   scripts/dotnet-env.test.sh scripts/ci/llm-eval-smoke.test.sh

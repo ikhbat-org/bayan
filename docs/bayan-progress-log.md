@@ -6,6 +6,11 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-11 — Runtime object cache: not built, premise does not hold (`feat/rt-object-cache`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-2330-ccc-rt-object-cache.md`. The real build path (`t9Build`) already caches
+  `bayan-rt.o` in `<cacheData>/runtime/<rkey>/`. `ZigOrCc.compile` is test-only. Measured with a logging `BAYAN_CC`
+  (cc, Linux x64): `run/` (691 cases) compiles the runtime 3 times; `style/` 14 and `cli/` 90 times (per-case caches).
+  Findings and options in the brief. No `src/` change; `bootstrap/bayan.c` untouched.
 - **2026-12-11 — Per-instance state for an Objective-C class built from Bayān (`docs/objc-instance-state`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-1500-ccc-objc-instance-state.md`: snapshot doc
   `docs/design/2026-12-11-objc-instance-state.md`, input to owner decision 2a. Options: (a) an `^v` ivar added before

@@ -144,6 +144,8 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-11 LOW (dev...feat/list-drop): src/semantics/region.byn:583 calls `mutateBorrow` keyed by the root for every plain assignment to a List/Map place, so BYN3004 now rejects disjoint fields and `rows[i] = …` inside `for r in rows`; decide whether that is the intended rule (spec §BYN3004, owner rule (c) 2026-12-05) and add a diag case for each shape.
 - Review 2026-12-11 LOW (dev...feat/list-drop): `ldStablePlace` spills a non-trivial index (`rows[next()] = fill()`) after the right side; compare with `emitAssign`'s order before the change and add a run case pinning left-to-right (L072).
 - Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/path/glob.byn:63-129 (`locate`, `delimiterOf`, `kept`) is still O(depth × pattern length) in time (~7.5e9 byte ops at 50,000 braces); the test checks n=4000 only, with no time or RSS bound at 50k.
+- Runtime object cache (ccc `feat/rt-object-cache`, 2026-12-11): `t9Build` already caches `bayan-rt.o`; only `style/` and `cli/` cases with their own `BAYAN_CACHE` recompile it (~104 per golden run, ≤3–4 CPU-min). Option: a `BAYAN_RT_CACHE_DIR` read by `t9Runtime()` shared by those cases, after checking which expect a cold runtime compile. Re-rank Neon rows 2/D1 (`docs/handoffs/2026-12-11-2317-neon-ci-speed.md`) from CI-runner measurements.
+- Measure the per-process `cc --version` identity probe on the CI runners (691 per `run/` pass on Linux; zig and Windows untimed).
 
 ## Later
 
@@ -2163,3 +2165,6 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review feat/rev0024-dec, 2026-12-11): `{d, width: 8}` pads `dec` left-aligned; check against i64/f64 alignment (src/emitter/cprint/helpers.byn ~335).
 - Parser (clayout writer, 2026-12-11): a function-typed struct field placed after another field (seen after a `c_int` field) fails with BYN1001; the BYN2890 case puts the function field first.
 - std (midad board ask, 2026-12-11): `List<T>.appendAll(ReadOnlySpan<T>)` and `reserve(n)` (or a capacity constructor); Midad measured a 100 MB append loop at 231 ms vs `span.copy()` 8 ms. After the heap-freeing fix (board line "heap storage is never freed", worker heapfree).
+- LOW (tempdir-scratch gate, 2026-12-11): `goldenScratchTempDirs` in `src/driver/golden.byn` looks back only for a space, newline or tab before a scratch path, so a path in quotes or brackets folds the opening character into `{tmp}`.
+- LOW (same gate): `runtime/bayan-rt.h:10` `BYN_RUNTIME_VERSION` ("bumped on every change to the runtime source") was not bumped for the Test.tempDir change in `runtime/bayan-rt.c`; ce0fd1d027 and df64cc26b6 did not bump it either. Decide whether the rule holds and bump or reword it.
+- LOW (same gate): unchecked whether the runner's sweep of dead runs' `tmp/test-*` directories also covers `$BAYAN_SCRATCH_DIR/bayan-scratch/test-*`.

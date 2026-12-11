@@ -33,10 +33,11 @@ string tempDirExe(string dir, through ref string failure) uses alloc, clock, env
 
 /// Block `index` of the test executable `exe`, run in `dir` with `$BAYAN_TEST_RUN_ID` set to `runId` (removed when null) and, with
 /// `more`, `$BAYAN_TEST_RUN_IDX` and, but on Windows, `$bayan_test_run_id`.
-GoldenOutcome tempDirRun(string exe, at i64 index, by string dir, for string? runId, through ref string failure, bool more = false)
+GoldenOutcome tempDirRun(string exe, at i64 index, by string dir, for string? runId, through ref string failure, bool more = false, string? scratch = null)
         uses alloc, clock, env, fs, process {
     var env = goldenEnv()
     env["BAYAN_TEST_RUN_ID"] = runId
+    env["BAYAN_SCRATCH_DIR"] = scratch
     if more {
         env["BAYAN_TEST_RUN_IDX"] = "9"
         if Target.os != "windows" {
@@ -62,6 +63,49 @@ test "Test.tempDir: tmp/test-<runid>-<n>/ of the run id and the block's index, c
     assert(one.exitCode == 0 && one.stdout == "tmp/test-123-1/\n")
     assert(left.length == 0)
     assert(zero.exitCode == 0 && zero.stdout == $"tmp/test-{"4".repeated(32)}-0/\n")
+}
+
+test "Test.tempDir: under $BAYAN_SCRATCH_DIR/bayan-scratch/ when it is absolute and not empty, else tmp/ of the working directory" {
+    let dir = poolTestDir("tempdir-scratch")
+    let root = poolTestDir("tempdir-scratch-root")
+    var failure = ""
+    let exe = tempDirExe(dir, through: ref failure)
+    let set = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure, scratch: root)
+    let made = Io.listDir(Path.combine(Path.combine(Path.combine(root, "bayan-scratch"), "test-123-1"), "")) catch ["missing"]
+    let inDir = Fs.fileExists(Path.combine(dir, "tmp")) || (Io.listDir(Path.combine(dir, "tmp")) catch List<string>()).length > 0
+    let unset = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure)
+    let empty = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure, scratch: "")
+    let relative = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure, scratch: "rel/dir")
+    let relativeMade = Fs.fileExists(Path.combine(dir, "rel"))
+    deleteWorkDir(dir)
+    deleteWorkDir(root)
+    assert(failure == "")
+    assert(set.exitCode == 0 && set.stdout == $"{Path.combine(root, "bayan-scratch")}/test-123-1/\n")
+    assert(made.length == 0)
+    assert(!inDir)
+    for o in [unset, empty, relative] {
+        assert(o.exitCode == 0 && o.stdout == "tmp/test-123-1/\n")
+    }
+    assert(!relativeMade)
+}
+
+test "goldenScratchTempDirs: the scratch form of a Test.tempDir() path reads as {tmp}, a path of another form is left" {
+    assert(goldenTempDirs(goldenScratchTempDirs("kept in /a/b/bayan-scratch/test-12345-3/x.txt ok\n")) == "kept in {tmp}/x.txt ok\n")
+    assert(goldenTempDirs(goldenScratchTempDirs("tmp/test-12345-0/\n/s/bayan-scratch/test-9-1/\n")) == "{tmp}/\n{tmp}/\n")
+    assert(goldenScratchTempDirs("/s/bayan-scratch/test-x-1/ bayan-scratch/test-5") == "/s/bayan-scratch/test-x-1/ bayan-scratch/test-5")
+}
+
+test "goldenRunOutcome: a $BAYAN_SCRATCH_DIR form of a Test.tempDir() path in a .test.byn case's output reads as {tmp}" {
+    let dir = poolTestDir("tempdir-scratch-fold")
+    var failure = ""
+    let input = Path.combine(dir, "fold.test.byn")
+    goldenWrite(dir, for: "fold.test.byn", as: "test \"fold\" {\n    print(\"/s/bayan-scratch/test-123-1/x\")\n}\n")
+    let c = GoldenCase { kind: "run", name: "tempdir-scratch-fold", input: input }
+    let o = goldenRunOutcome(in c, by: goldenExe(through: ref failure), through: ref failure)
+    deleteWorkDir(dir)
+    assert(failure == "")
+    assert(goldenOffset(o.stdout, for: "{tmp}/x") >= 0)
+    assert(goldenOffset(o.stdout, for: "bayan-scratch") < 0)
 }
 
 test "Test.tempDir: panics when the run id is missing, empty, not decimal or longer than 32 digits, and outside a test block" {
