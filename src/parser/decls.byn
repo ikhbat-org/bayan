@@ -223,7 +223,14 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
                 reportKeywordOrder(ref p, from: p.lexed.tokens[i], to: p.current(), as: "struct unique")
             }
         }
+        // Spec §18 (Q1365): a `@cLayout` struct's fields may be `T*` and `T*?`.
+        let outerCLayout = p.cLayoutStruct
+        p.cLayoutStruct = false
+        for a in attributes {
+            p.cLayoutStruct = p.cLayoutStruct || p.lexed.source.getText(a.name) == "cLayout"
+        }
         var d = parseStruct(ref p, at: start, by: modifiers)
+        p.cLayoutStruct = outerCLayout
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.structDecl(Owned(move d))

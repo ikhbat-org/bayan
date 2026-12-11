@@ -1,0 +1,15 @@
+// os: unix
+// Spec §18 (Q1366): `.pointer` of an empty span is a non-null address aligned for the element, never read since the
+// length is 0, so `write` of zero bytes is defined.
+extern c {
+    c_long write(c_int fd, readonly u8* buf, c_size n)
+}
+
+unsafe because "write of zero bytes reads nothing" {
+    let empty = List<u8>()
+    let p = empty.span.pointer
+    print($"written: {i64(write(c_int(1), p, c_size(0)))}")
+    print($"non-null: {bitcast<u64>(p) != 0}")
+    let wide = List<i64>()
+    print($"aligned: {bitcast<u64>(wide.span.pointer) % 8 == 0}")
+}

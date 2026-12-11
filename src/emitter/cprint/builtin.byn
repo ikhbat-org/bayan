@@ -29,9 +29,17 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
     switch member {
         case .stringLength or .spanLength or .listLength or .strBufLength:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len"
-        // Spec §18: the span's data pointer, as the `T*` or `readonly T*` it was bound to.
+        // Spec §18: the span's data pointer, as the `T*` or `readonly T*` it was bound to. An empty span's data pointer
+        // may be NULL; it gives a non-null address aligned for `T` instead, never read since the length is 0 (Q1366).
         case .spanPointer:
-            return $"(({cType(ref cc, from: ref c, for: bType)}){t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.ptr)"
+            let name = helper(
+                ref cc,
+                for: "bynh_span_pointer",
+                from: "static inline void* bynh_span_pointer(const void* p, size_t align)",
+                as: "{\n    return p != NULL ? (void*)p : (void*)(uintptr_t)align;\n}\n",
+            )
+            let element = cType(ref cc, from: ref c, for: c.pointerTypes[i64(bType & 0xFFFFFFFF)].element)
+            return $"(({cType(ref cc, from: ref c, for: bType)}){name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.ptr, _Alignof({element})))"
         case .stringIsEmpty or .spanIsEmpty or .listIsEmpty:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len == 0)"
         case .stringRuneCount:

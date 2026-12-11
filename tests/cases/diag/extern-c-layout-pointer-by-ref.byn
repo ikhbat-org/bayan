@@ -1,6 +1,5 @@
 // Spec §18 (Q1341): a pointer field of a `@cLayout` struct holds C's bare pointer, so it is not passed as `ref` or
-// `out`, at any depth (BYN2887); the struct itself, and a local, are. The same holds for a `T*`/`T*?` field once
-// pointers may be `@cLayout` fields (today BYN1067 refuses them where they are declared).
+// `out`, at any depth (BYN2887); the struct itself, and a local, are. The same holds for a `T*`/`T*?` field (Q1365).
 @cLayout
 struct Inner {
     cstr? name
@@ -11,6 +10,8 @@ struct Outer {
     Inner inner
     cstr? label
     cstr plain
+    c_void* base
+    c_void*? spare
 }
 
 void setLabel(ref cstr? slot, to cstr? v) {
@@ -21,17 +22,30 @@ void fill(out cstr slot) {
     slot = c"x"
 }
 
+extern c {
+    c_void* makeBase()
+    void fillBase(out c_void* slot)
+    void fillSpare(out c_void*? slot)
+}
+
 void clear(ref Inner inner) {
     inner.name = null
 }
 
 void main() {
-    var o = Outer { inner: Inner { name: null }, label: null, plain: c"p" }
-    setLabel(ref o.label, to: null)
-    setLabel(ref o.inner.name, to: c"n")
-    fill(out o.plain)
-    clear(ref o.inner)
-    var label = o.label
-    setLabel(ref label, to: c"l")
-    o.label = label
+    unsafe because "makeBase and the fills are C calls" {
+        var o = Outer { inner: Inner { name: null }, label: null, plain: c"p", base: makeBase(), spare: null }
+        setLabel(ref o.label, to: null)
+        setLabel(ref o.inner.name, to: c"n")
+        fill(out o.plain)
+        clear(ref o.inner)
+        var label = o.label
+        setLabel(ref label, to: c"l")
+        o.label = label
+        fillBase(out o.base)
+        fillSpare(out o.spare)
+        var base = o.base
+        fillBase(out base)
+        o.base = base
+    }
 }

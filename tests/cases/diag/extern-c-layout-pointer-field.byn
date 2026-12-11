@@ -1,0 +1,11 @@
+// Spec §18 (Q1365): a `@cLayout` struct's field may be `T*` or `T*?` of any pointee an `extern c` signature takes;
+// any other pointee is BYN2881.
+@cLayout
+struct Vectors {
+    c_void*         base
+    c_void*?        spare
+    readonly i32*   counts
+    c_void**        table
+    string*         names
+    List<u8>*?      buffer
+}

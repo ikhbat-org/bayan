@@ -542,6 +542,10 @@ string pointeeText(in TypeSyntax pointee, from ref Parser p) {
 /// BYN1067 at `span`, the C# `ReportPointerOutsideExtern(type)` with `type.Span`.
 void reportPointerOutsideExtern(ref Parser p, at TextSpan span) {
     return if p.inExtern || p.inUnsafe
+    if p.deferPointers {
+        p.deferredPointers.append(span)
+        return
+    }
     // Not through `report`: the type parsed in full, so no recovery is needed, and BYN1066 for a prefix pointer
     // starts at the same `*` and would make `report`'s same-start check drop this one.
     p.lexed.diagnostics.append(Diagnostic {
