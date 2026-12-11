@@ -487,7 +487,7 @@ void checkAtomicThroughCopy(ref Ctx c, for FuncId fn) uses alloc {
             at: span,
             by: (why, "", "", "", ""),
             label: $"`{c.locals[root].name}` is a copy of the value it was bound to, so the change would be lost",
-            help: "act on the cell where it lives, through the collection or value the loop or pattern reads (`xs[i].cell`)",
+            help: "call it on the cell where it lives, through the collection or value the loop or pattern reads (`xs[i].cell`)",
         )
     }
 }
