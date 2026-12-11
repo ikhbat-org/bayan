@@ -95,6 +95,19 @@ test "goldenScratchTempDirs: the scratch form of a Test.tempDir() path reads as 
     assert(goldenScratchTempDirs("/s/bayan-scratch/test-x-1/ bayan-scratch/test-5") == "/s/bayan-scratch/test-x-1/ bayan-scratch/test-5")
 }
 
+test "goldenRunOutcome: a $BAYAN_SCRATCH_DIR form of a Test.tempDir() path in a .test.byn case's output reads as {tmp}" {
+    let dir = poolTestDir("tempdir-scratch-fold")
+    var failure = ""
+    let input = Path.combine(dir, "fold.test.byn")
+    goldenWrite(dir, for: "fold.test.byn", as: "test \"fold\" {\n    print(\"/s/bayan-scratch/test-123-1/x\")\n}\n")
+    let c = GoldenCase { kind: "run", name: "tempdir-scratch-fold", input: input }
+    let o = goldenRunOutcome(in c, by: goldenExe(through: ref failure), through: ref failure)
+    deleteWorkDir(dir)
+    assert(failure == "")
+    assert(goldenOffset(o.stdout, for: "{tmp}/x") >= 0)
+    assert(goldenOffset(o.stdout, for: "bayan-scratch") < 0)
+}
+
 test "Test.tempDir: panics when the run id is missing, empty, not decimal or longer than 32 digits, and outside a test block" {
     let dir = poolTestDir("tempdir-panic")
     var failure = ""
