@@ -1704,3 +1704,16 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   implementation); laws L1–L3; open questions OQ1–OQ9 with the conservative option marked. Row added to
   `docs/specs/README.md`. No source changes; no question entry (the §12.4 `target` vs `Target` spelling is OQ1).
 - `scripts/ci/docs-check.sh` does not exist; not run. No tests run (docs only).
+
+## 2026-12-11 — spec 031 rewritten for the owner's answers (`docs/031-spec-revise`)
+
+- Brief `docs/handoffs/2026-12-11-1900-ccc-031-spec-revise.md`. `docs/specs/031-comptime-if-target/031-spec.md`
+  (Status still draft) now describes OQ1 (c) and OQ6 (b): new R19 (`Os`/`Arch` built-in enums), R20 (`Target.os`/
+  `Target.arch` typed in all code), R21 (string uses → D2 with fixes), R22 (runtime macros), R23 (two-step landing
+  for the seed); R3, R5, R6, R9, R11, R12, R15, R16, R17, R18 rewritten; D1 and D2 restated (an unknown case name is
+  the existing enum member error), new D9 `RedundantLinkOs` (warning, removed by `bayan fix` and `bayan format`);
+  L3 restated, new L4 (format keeps the build). *Open questions* replaced by *Decisions*; new *Migration* section:
+  369 grep lines, 220 change (191 literal comparisons, 26 string positions, 3 test-case lines), 149 not edited.
+- New Q1371: the value of `Target.os` on a C compiler with no Bayān target (Q973's `""` is not an `Os`);
+  conservative option a C compile error when it is read.
+- `scripts/ci/docs-check.sh` does not exist; not run. No source changes; no tests run (docs only).

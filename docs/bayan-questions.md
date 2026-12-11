@@ -352,6 +352,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 1370. **Static members inside an `enum` (2026-12-11, Lawh spec 006, not blocking).** `public enum E { a b  public static E? named(string t) {...} }` fails BYN1001 (expected `}`, found keyword `public`): an enum body holds only its members, and §9's self-hosting gaps already say enums get no conformance "until union members land". Lawh works around it with a namespace struct (`Conventions.named`). *Conservative option in force:* none added; enum bodies stay member-only. Options: (a) keep it; helpers live in an `extension E` or a struct; (b) allow `static` functions and constants in an enum body after the members; (c) allow instance methods too, as part of union members. Owner decides. **Answered 2026-12-11: (b)** (owner, with Neon's pick): `static` functions and constants after the members; instance methods wait for union members; `extension` is still BYN2022 in 0.5.
 
+### Q1371
+
+1371. **`Target.os` on a C compiler with no Bayān target, once it is an `Os` (2026-12-11, spec 031 R22).** Spec 031 OQ1 (c) makes `Target.os`/`Target.arch` the enums `Os`/`Arch`; Q973's default, `""` on a host with no Bayān target, is no longer a value of either type. *Conservative option (spec 031 R22):* without `--target`, `BYN_HOST_OS`/`BYN_HOST_ARCH` expand to an undeclared C name on such a C compiler, so a program that reads `Target.os`/`Target.arch` fails its C compile there (Q973's alternative, "a compile error when `Target.*` is read"); programs that never read them are unaffected. The compiler reads `Target.os` itself (`src/driver/cc.byn` 52), so `bootstrap/bayan.c` would no longer build on such a host. *Options:* (a) the compile error above; (b) an `Os.unknown`/`Arch.unknown` case, which every exhaustive `switch` must then handle and which is not a `--target` or `@link(os:)` name; (c) `Target.os` as `Os?`. Owner decides.
+
 ## Self-hosting ports (specs 009 and 010)
 
 Recorded while the parser and checker were ported. Those specs are done; no later answer is recorded for these entries, so they stay here until someone confirms or closes them.
