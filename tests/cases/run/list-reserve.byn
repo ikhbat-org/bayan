@@ -1,0 +1,24 @@
+// `xs.reserve(n)` makes room for `n` more elements (`length + n`, as Rust's `Vec::reserve`): appends up to that count
+// keep the buffer where it is.
+u64 address(ReadOnlySpan<i64> xs) {
+    unsafe because "the address is compared, never read through" {
+        return bitcast<u64>(xs.pointer)
+    }
+}
+
+var xs: List<i64> = [1, 2, 3]
+xs.reserve(100)
+let before = address(xs.span)
+for i in 0..100 {
+    xs.append(i)
+}
+print($"kept: {address(xs.span) == before}")
+let half: List<i64> = [0, 0, 0, 0, 0]
+var ys = List<i64>()
+ys.reserve(10)
+let start = address(ys.span)
+ys.appendAll(half)
+ys.appendAll(half)
+print($"kept: {address(ys.span) == start} {ys.length}")
+xs.reserve(0)
+print($"kept: {address(xs.span) == before} {xs.length}")

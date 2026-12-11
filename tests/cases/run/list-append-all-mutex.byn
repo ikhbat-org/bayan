@@ -1,0 +1,21 @@
+// Plan P13 (T246): `appendAll` into a `Mutex`'s list relocates the new elements into the general heap, as a range
+// `replace` does; `reserve` grows the list there. Items borrowed from a fiber's own list are BYN3002 (as `replace`).
+const words: string[3] = ["alif", "ba", "ta"]
+
+void write(Mutex<List<string>> m, as i64 n) {
+    let g = m.lock()
+    g.value.reserve(n)
+    g.value.appendAll(words.span[0..n])
+}
+
+void main() {
+    let m: Mutex<List<string>> = Mutex(List<string>())
+    scope {
+        spawn write(m, as: 1)
+    }
+    scope {
+        spawn write(m, as: 3)
+    }
+    let g = m.lock()
+    print(g.value.joined(by: ", "))
+}

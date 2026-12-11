@@ -1,0 +1,25 @@
+// mode: debug
+// A list grown by `appendAll` or `reserve` is released at the end of its block, under the ownership checker.
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    xs.reserve(n)
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..100 {
+        var xs = fill(round % 5)
+        let ys = fill(3)
+        xs.appendAll(ys)
+        xs.appendAll(xs)
+        var zs = List<i64>()
+        zs.reserve(round)
+        zs.appendAll(xs.span)
+        total += zs.length
+    }
+    print($"total {total}")
+}

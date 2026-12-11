@@ -1,0 +1,7 @@
+// A negative count to `reserve` panics.
+void main() {
+    var xs: List<i64> = [1]
+    let n: i64 = 1 - 3
+    xs.reserve(n)
+    print("unreachable")
+}
