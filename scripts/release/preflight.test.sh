@@ -2,9 +2,9 @@
 # Tests scripts/release/preflight.sh: a bad argument exits 2; --dry-run lists memory-gate, laws and nightly-modes with the
 # commands of release.yml's memory-gate step and laws-nightly.yml's laws and modes steps; --host local runs them in a scratch tree
 # with stubs (bootstrap-build.sh, memory-gate.sh, pre-push-laws.sh, nightly-modes.sh), one PASS/FAIL line each, the stage-1
-# driver as BAYAN_EXE for laws and nightly-modes, exit 1 on a failing step or build; --host wp1 (the default) hands
+# driver as BAYAN_EXE for laws and nightly-modes, exit 1 on a failing step or build; --host wp1 hands
 # `preflight.sh --host local` on the current branch to a stub runner (PREFLIGHT_WP1, never wp1) and prints the remote step lines
-# from the record, then its own; a detached HEAD exits 2.
+# from the record, then its own, after one line saying what wp1 does not check; no --host is --host local; a failed build SKIPs every step; a detached HEAD exits 2.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -47,6 +47,8 @@ out="$(BAYAN_TEST_TIMEOUT_MS=5 BAYAN_TEST_TIME_SCALE=7 "$BASH" "$f/scripts/relea
 for s in build memory-gate laws nightly-modes; do
   grep -qE "^preflight: $s PASS [0-9]+s\$" <<<"$out" || fail "no $s PASS line: $out"
 done
+out="$("$BASH" "$f/scripts/release/preflight.sh")" || fail "the default host failed: $out"
+grep -qE '^preflight: build PASS ' <<<"$out" && grep -qE '^preflight: nightly-modes PASS ' <<<"$out" || fail "no --host is not local: $out"
 z="$f/tmp/zig-global"
 grep -qxF "gate timeout=unset scale=unset zig=$z" "$LOG" || fail "memory-gate.sh got the caller's timeout or scale, or not env.sh's cache: $(cat "$LOG")"
 grep -qxF "laws exe=/stage1 timeout=600000 scale=3 left=L043 L004 L011 L014" "$LOG" || fail "pre-push-laws.sh did not get laws-nightly.yml's env and the stage-1 driver: $(cat "$LOG")"
@@ -60,28 +62,32 @@ for v in LAWS:laws MODES:nightly-modes; do
 done
 : > "$LOG"
 rc=0; out="$(FAIL_BUILD=1 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || rc=$?
-[ $rc = 1 ] && grep -qE '^preflight: build FAIL ' <<<"$out" && grep -qE '^preflight: laws FAIL ' <<<"$out" \
-  && grep -qE '^preflight: nightly-modes FAIL ' <<<"$out" || fail "a failed build did not fail laws and nightly-modes (exit $rc): $out"
-! grep -qE '^(laws|modes) ' "$LOG" || fail "laws or nightly-modes ran after a failed build: $(cat "$LOG")"
+[ $rc = 1 ] && grep -qE '^preflight: build FAIL ' <<<"$out" || fail "a failed build did not exit 1 with a build FAIL line (exit $rc): $out"
+for s in memory-gate laws nightly-modes; do
+  grep -qxF "preflight: $s SKIP (build failed)" <<<"$out" || fail "no $s SKIP line after a failed build: $out"
+done
+! grep -qE '^preflight: (memory-gate|laws|nightly-modes) (PASS|FAIL)' <<<"$out" || fail "a step ran after a failed build: $out"
+! grep -qE '^(gate|laws|modes) ' "$LOG" || fail "a step ran after a failed build: $(cat "$LOG")"
 
 # --host wp1 with a stub runner on a git branch in the scratch tree.
 (cd "$f" && git init -q -b rel && printf 'tmp/\n' > .gitignore && git add -A && git commit -qm "test: fixture")
 sha="$(git -C "$f" rev-parse HEAD)"
 printf '#!/bin/bash\necho "$*" > "$LOG.args"\nmkdir -p tmp/wp1; printf "sha: x\\npreflight: memory-gate FAIL 4s\\nexit $RC\\n" > "tmp/wp1/%s.script.out"\nexit $RC\n' "$sha" > "$tmp/runner"
 chmod +x "$tmp/runner"
-out="$(cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --dry-run)" || fail "--dry-run (wp1) failed"
+out="$(cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1 --dry-run)" || fail "--dry-run (wp1) failed"
 [ "$(echo "$out" | head -1)" = "wp1: $tmp/runner rel script:scripts/release/preflight.sh --host local" ] || fail "the wp1 dry run does not name the runner call: $out"
 [ ! -e "$LOG.args" ] || fail "--dry-run called the runner"
-rc=0; out="$(cd "$f" && RC=0 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh)" || rc=$?
-[ $rc = 0 ] && [ "$(cat "$LOG.args")" = "rel script:scripts/release/preflight.sh --host local" ] || fail "the default host did not hand preflight.sh --host local to the runner (exit $rc): $(cat "$LOG.args" 2>/dev/null)"
-[ "$(echo "$out" | sed -n 1p)" = "$(printf 'preflight: memory-gate FAIL 4s')" ] || fail "the remote step lines were not printed: $out"
-sed -n 2p <<<"$out" | grep -E '^preflight: wp1 PASS [0-9]+s$' >/dev/null || fail "no wp1 PASS line: $out"
+rc=0; out="$(cd "$f" && RC=0 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1)" || rc=$?
+[ $rc = 0 ] && [ "$(cat "$LOG.args")" = "rel script:scripts/release/preflight.sh --host local" ] || fail "--host wp1 did not hand preflight.sh --host local to the runner (exit $rc): $(cat "$LOG.args" 2>/dev/null)"
+sed -n 1p <<<"$out" | grep -qE "^preflight: wp1 .*bound blocks.*pending" || fail "no line on what wp1 does not check first: $out"
+[ "$(echo "$out" | sed -n 2p)" = "$(printf 'preflight: memory-gate FAIL 4s')" ] || fail "the remote step lines were not printed: $out"
+sed -n 3p <<<"$out" | grep -E '^preflight: wp1 PASS [0-9]+s$' >/dev/null || fail "no wp1 PASS line: $out"
 printf '#!/bin/bash\nmkdir -p tmp/wp1; printf "cached: c\\nsha: x\\npreflight: memory-gate PASS 3s\\nexit 0\\n" > "tmp/wp1/%s.script.out"\n' "$sha" > "$tmp/cached"; chmod +x "$tmp/cached"
-out="$(cd "$f" && PREFLIGHT_WP1="$tmp/cached" "$BASH" scripts/release/preflight.sh)" || fail "a cached pass failed: $out"
+out="$(cd "$f" && PREFLIGHT_WP1="$tmp/cached" "$BASH" scripts/release/preflight.sh --host wp1)" || fail "a cached pass failed: $out"
 grep -qE '^preflight: wp1 PASS [0-9]+s \(cached: ' <<<"$out" || fail "a cached pass was not marked cached: $out"
 rc=0; out="$(cd "$f" && RC=1 PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1)" || rc=$?
 [ $rc = 1 ] && grep -qE '^preflight: wp1 FAIL [0-9]+s \(exit 1; ' <<<"$out" || fail "a failing runner did not exit 1 with a FAIL line (exit $rc): $out"
 git -C "$f" checkout -q --detach
-rc=0; (cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh > /dev/null 2>&1) || rc=$?
+rc=0; (cd "$f" && PREFLIGHT_WP1="$tmp/runner" "$BASH" scripts/release/preflight.sh --host wp1 > /dev/null 2>&1) || rc=$?
 [ $rc = 2 ] || fail "a detached HEAD exited $rc, not 2"
 echo "preflight.test: ok"
