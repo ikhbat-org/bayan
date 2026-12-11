@@ -1877,3 +1877,20 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   - Land tree `land/g6` is being built; `emit/run-c.sha256` and `FREEZE.tsv` took dev's side and are regenerated there.
 - Review of 907c8c7..85fe134: docs plus one `check.sh` pattern line, clean.
 - Midad asked whether to pin v0.5.2: not published, so no; the BoundErrorExpr fix is in its tree.
+
+## 2026-12-11 — ccc: spec 027 phase 2 wave 5 (`.compute`) and wave 4 (`feat/027-p2-w5-compute`)
+
+- Per `docs/handoffs/2026-12-11-1700-ccc-027-p2-w5-compute.md`; branch pushed, not merged. Per-task commits, test
+  counts and break-checks are in that brief's *Status*; open points P2W5-1 to P2W5-12 in its *Questions*.
+- Wave 5: `scope(workers: .compute)` binds (T233); its spawns are checked for sendable `move` arguments, results and
+  error sets (BYN6017), shareable borrows (BYN6018, new) and `ref`/`out` (BYN6024, new) (T234, T284). The runtime
+  places a `.compute` child on the least-loaded compute worker with its own arena, and its end returns to the parent's
+  worker as a message (T236, T295); under `Io.Blocking` and `Io.Simulated` it runs inline (T237, T281). The lowering
+  relocates `move` arguments into the child arena and the result and failure payload into the parent's allocator at
+  `join()` (T235, T271, T238). `Fiber.checkCanceled()` drains the inbox; `Uptime` and `Symbol` are sendable.
+- Wave 4: `main` starts its worker set with the manifest's sizes, one I/O worker under `bayan run` (T221);
+  `provide io: Io.Evented(workers:, compute:, blocking:)` starts and joins its own set, a computed size below 1 traps
+  with BYN6011's message (T266, T268); run cases for workers, shared stdout, one abort, symbols, cancel sources and
+  channels across workers (T222, T223, T232); `BAYAN_RT_TRACE_WORKERS=1` in debug builds and
+  `cli/WorkersManifestTests` (T272); `BYN_RUNTIME_VERSION` 13 (T217, not ticked: P2W5-9).
+- `bootstrap/` regenerated once at the end. Not run: Windows, T260, the full `scripts/test.sh`, `emit-c/`.
