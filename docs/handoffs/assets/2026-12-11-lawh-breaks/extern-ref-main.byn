@@ -1,0 +1,12 @@
+// Break: no address-of for a C `T*` parameter (CFRunLoopObserverCreate's CFRunLoopObserverContext*).
+@cLayout struct ObserverContext {
+    c_long version
+    c_void*? info
+}
+
+extern c {
+    void takeContext(ref ObserverContext ctx)
+}
+
+void main() {
+}

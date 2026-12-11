@@ -16,14 +16,12 @@ One entry per working session, added at the end of the session. Entries are kept
   questions 1–5 (each with options, Bayān examples and the conservative option marked; the plan follows those), and a
   coverage check. No new diagnostic code under the conservative options. T143 stays unticked until the owner approves.
   `bash scripts/docs/check.sh`: exit 0 (no prose finding in the plan). Docs only; no tests run beyond that.
-||||||| 3fb514c446
 - **2026-12-11 — Spec 020 T2 measured, T15 checked (`feat/020-prebuild`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-2000-ccc-020-prebuild.md`. Both tasks were already built on `dev`. T2: the cold golden prebuild of
   15 `sem/` classes (15 programs) took 952 s serial and 241 s with `--jobs 4` on one 4-CPU cloud host, programs byte-identical;
   the T2 gate LOW comment in `goldenProgramsCase` fixed on one line (bootstrap unchanged, bootstrap-check OK). T2 stays unticked
   for the wp1 figures. T15: the nightly workflow tests pass; no change, not dispatched. `scripts/test.sh --only bayan`: 17
   failures shared with `dev` (root-run permission blocks), 2 emitter `--coverage` flakes that pass alone.
-||||||| d938fb293e
 - **2026-12-11 — Q1370 (b) built on `feat/q1370-enum-static` (brief `docs/handoffs/2026-12-11-1900-ccc-q1370-enum-static.md`; not merged).**
   After the members, an enum body takes `static` functions and `const` constants (`public`, `private` or neither):
   `parseEnumStatics` (decls2.byn) stores them on `EnumDecl.statics`; under `spliceExtern` the loader's parser moves them
@@ -1770,7 +1768,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - New Q1371: the value of `Target.os` on a C compiler with no Bayān target (Q973's `""` is not an `Os`);
   conservative option a C compile error when it is read.
 - `scripts/ci/docs-check.sh` does not exist; not run. No source changes; no tests run (docs only).
-||||||| 3fb514c446
 ## 2026-12-11 — ccc: spec 029 rest (`feat/029-rest`)
 
 - Brief `docs/handoffs/2026-12-11-2000-ccc-029-rest.md`. T14 done: §20 gains *Parallel test blocks* and *`Test.tempDir()`*
@@ -1783,3 +1780,17 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   failures come from the container (root ignores permission bits: the `t29` unreadable-entry blocks; L023 and L025 time
   out at 60 s; the driver's golden blocks), not from this branch's docs-only commits. `tests/cases --only diag/` alone:
   1381 passed, 1 pending; `new/`: 3 passed. `scripts/ci/bootstrap-check.sh` OK. Not run: plain `dev`, Windows, wp1.
+
+## 2026-12-11 — watchdog: Lawh breaks, dec + test-features landings, 0.5.2 release
+
+- v0.5.2: PR #16 merged (main 21015bf8e3), owner moved the tag; release run 48763737433 watched. L071 fix merged into
+  dev (d604c9157b), pre-push on it running.
+- Lawh's AppKit callbacks test passes every case on dev 18105cdc84; breaks tracked as T26: nullable pointers in C
+  callback types (writer `fix-callback-nullable`), function-typed `@cLayout` fields refused as BYN2890 (Q1379, writer
+  `fix-clayout-fn-field`, committed split by hand when its auto-commit failed), ccc brief for (b)–(e)
+  `docs/handoffs/2026-12-11-2100-ccc-ffi-state-pointers.md`.
+- Land branches built (bootstrap-check and bootstrap-fresh OK): `rev0024-dec-1211` (Q renumbered 1375–1378, bootstrap
+  ade33de57f; `diag/dec` `run/dec` `parse/dec` 21 passed) and `test-features-1211` (Q1373–Q1374, bootstrap 82d9e02cc2).
+- `tmp/landing/land-branches.sh` keep-both awk dropped diff3 base sections; the three stray `|||||||` lines it had
+  left in this log are removed.
+- New todo: function-typed struct field after another field gives BYN1001.
