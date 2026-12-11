@@ -1,0 +1,8 @@
+// Break: a nullable pointer in a C callback type (NSRangePointer may be NULL; a returned id may be nil).
+extern c {
+    @cName("class_addMethod") bool addRectRet(c_void* cls, c_void* sel, (c_void*, c_void*, c_ulong, c_void*?) -> c_double imp, cstr types)
+    @cName("class_addMethod") bool addObjRet(c_void* cls, c_void* sel, (c_void*, c_void*) -> c_void*? imp, cstr types)
+}
+
+void main() {
+}

@@ -1,0 +1,8 @@
+// Break: `static var` in a struct (case 6).
+struct Counter {
+    static var count: i64 = 0
+}
+
+void main() {
+    Counter.count += 1
+}

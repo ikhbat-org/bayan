@@ -1,0 +1,13 @@
+// Break: stdout written with print is lost when C exit() ends the process (run: ./exit-stdout; prints nothing, rc 0).
+extern c {
+    void exit(c_int status)
+    c_int fflush(c_void*? stream)
+}
+
+void main() uses console {
+    print("hello from stdout")
+    unsafe because "probe" {
+        let _ = fflush(null)
+        exit(0)
+    }
+}
