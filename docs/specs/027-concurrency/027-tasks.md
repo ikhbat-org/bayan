@@ -864,16 +864,16 @@ by the revisions; tasks run in the order they appear, not in number order.
   `byn_worker_stop`; T295 proves a compute child — after: T209, T211, T267
 - [x] T295 Compute child runtime test — files: `runtime/tests/fiber-scope.c` — covers: R17 — done when: the file is
   extended with a compute child that ends, is cancelled, and fails — after: T236
-- [ ] T235 `.compute` lowering — files: `src/emitter/lowerfiber.byn` (`t56LowerSpawn`, line 174; `t56LowerScope`, line
+- [x] T235 `.compute` lowering — files: `src/emitter/lowerfiber.byn` (`t56LowerSpawn`, line 174; `t56LowerScope`, line
   104) — covers: R17 — done when: P6: arguments relocated into the child arena at spawn, result and payload relocated
   at `join()` on the parent, arena freed there; method and lambda spawns stay unlowered (P6); T238 proves it — after:
   T234, T236, T221
-- [ ] T271 Relocation of the new shapes — files: `src/emitter/cprint/fiber.byn` (`t68Relocate`, line 233),
+- [x] T271 Relocation of the new shapes — files: `src/emitter/cprint/fiber.byn` (`t68Relocate`, line 233),
   `tests/cases/run/compute-untrusted-arg.{byn,stdout}` (new) — covers: R16, R17 — done when: each shape of T270 is
   copied; the Approach example's `Untrusted<string>` arguments reach a compute child intact — after: T235, T270
 - [ ] T237 `.compute` inline — files: `runtime/bayan-rt.c` (`Io.Blocking`, `Io.Simulated`) — covers: R17 — done
   when: children run inline in order, as R17 says; T281 proves it — after: T236
-- [ ] T238 `.compute` run cases — files: `tests/cases/run/compute-join-string.{byn,stdout}`,
+- [x] T238 `.compute` run cases — files: `tests/cases/run/compute-join-string.{byn,stdout}`,
   `tests/cases/run/compute-cancel.{byn,stdout}`, `tests/cases/run/compute-first-failure.{byn,stdout}`,
   `tests/cases/run/compute-collectall.{byn,stdout}`, `tests/cases/run/compute-limit.{byn,stdout}`,
   `tests/cases/run/compute-timeout.{byn,stdout}` (new) — covers: R17 — done when: recorded and read against R17 —
