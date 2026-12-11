@@ -834,13 +834,20 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
     }
 }
 
+/// A C type for a callback's parameter or return: as `checkExternType`, a pointer's element must be a C pointee too, so
+/// `(string*) -> void` is refused as `string*` is in a direct parameter.
+bool isExternCallbackValue(in Ctx c, for Type t) {
+    return false if !isExternValueType(in c, for: t)
+    return kindOf(t) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(t)].element)
+}
+
 /// Spec §18.1 rules 1 and 4: a function type in an `extern` signature is a C function pointer. Its parameters and return
 /// are C types, it takes no `ref` or `out` parameter, and it is neither `fails` nor `suspend`. BYN2888 otherwise.
 void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site) {
     let ft = typeIndex(t)
     var reason = ""
     for p in c.functionTypes[ft].parameters {
-        if reason == "" && !isExternValueType(in c, for: p) {
+        if reason == "" && !isExternCallbackValue(in c, for: p) {
             reason = "a parameter is not a C type"
         }
     }
@@ -850,7 +857,7 @@ void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan sp
         }
     }
     let ret = c.functionTypes[ft].ret
-    if reason == "" && !isVoid(ret) && !isExternValueType(in c, for: ret) {
+    if reason == "" && !isVoid(ret) && !isExternCallbackValue(in c, for: ret) {
         reason = "its return is not a C type"
     }
     if reason == "" && (c.functionTypes[ft].errorSets.length > 0 || c.functionTypes[ft].marked.length > 0) {
