@@ -154,25 +154,40 @@ i64 count(ReadOnlySpan&lt;i64&gt; xs, by Pred check) {
 <p>The same rule covers <code>ref</code> parameters and <code>this</code>. To update a counter, write the loop out or pass it as a <code>ref</code> parameter to a function.</p>
 
 <h2 id="storing">Where a function type may go</h2>
-<p>A function type fits three places and no others:</p>
 <table>
 <tr><th></th><th>Places</th></tr>
-<tr><td>Allowed</td><td>as a parameter type, as the target of a <code>type</code> alias, as the type of a local</td></tr>
-<tr><td>Not allowed</td><td>as a field, a return type, a constant, a payload, or an element of a list or map</td></tr>
+<tr><td>Allowed</td><td>a parameter, a local, the target of a <code>type</code> alias, a struct field, a list or array element, a map value</td></tr>
+<tr><td>Not allowed (BYN2822)</td><td>a return type, a constant, a union payload</td></tr>
 </table>
-<figure class="diag">
-<pre><span class="err">error BYN2822:</span> a function type is not supported as a field yet
-<span class="gut">  --&gt;</span> l5.byn:3:5
+<p>A named function, or a lambda that captures nothing, can be stored in a field or a collection and called later. Here each shop keeps its own pricing rule, and a list holds steps that take a <code>ref</code> parameter:</p>
+<example name="ref-types-stored-function"/>
+<p>A parameter of a function type may be <code>ref</code> or <code>out</code>: <code>(ref i64) -&gt; void</code>. A lambda of that type repeats the modifier, <code>(ref n) =&gt; { … }</code>; leaving it out is BYN2853.</p>
+<p>A lambda that captures a local borrows the frame that made it, so it can be passed down but not stored:</p>
+<pre><code class="byn">type Pricer = i64 -&gt; i64
 
-<span class="gut">  3 │</span>     Pred check
-<span class="gut">    │</span>     <span class="hl">^^^^</span>
+struct Shop {
+    Pricer pricer
+}
+
+void main() {
+    let off = 100
+    let shop = Shop { pricer: x =&gt; x - off }
+    print($"{shop.pricer(500)}")
+}</code></pre>
+<figure class="diag">
+<pre><span class="err">error BYN3223:</span> the lambda on line 9 captures, so `shop` cannot store it
+<span class="gut">  --&gt;</span> stored-lambda.byn:9:16
+
+<span class="gut">  9 │</span>     let shop = Shop { pricer: x =&gt; x - off }
+<span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 9 captures a local of its
+<span class="gut">    │</span>                                              frame
 <span class="gut">    │</span>
-<span class="gut">  help:</span> take the function as a parameter instead
+<span class="gut">  help: store a named function or a lambda that captures nothing, and keep the state in data</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2822</span></pre>
+<span class="gut">  explain: bayan explain BYN3223</span></pre>
 </figure>
-<p>The help line gives the cure: take the function as a parameter on each call. A lambda also borrows the function that made it, so it cannot outlive that function.</p>
+<p>The help gives the cure: keep the state in data (a field such as <code>i64 discount</code>) and store a function that takes it as a parameter.</p>
 
 <h2 id="errors">Lambdas and errors</h2>
 <p>A function type can list its errors after the result: <code>string -&gt; i64 fails ParseError</code>. A lambda given that type may fail too, and its caller handles it as usual; a failing call inside a lambda still needs <code>try</code> or <code>catch</code>.</p>
@@ -195,7 +210,7 @@ i64 count(ReadOnlySpan&lt;i64&gt; xs, by Pred check) {
 <p>The first call passes <code>number</code> by name and sums 4 and 5, so <code>9</code>. The second list holds <code>"x"</code>, which fails, so <code>parseAll</code> fails and its caller falls back to <code>-1</code>; the first <code>catch 0</code> never runs.</p>
 
 <h2 id="planned">What is planned</h2>
-<note>Planned: not in the compiler yet. Collection methods that take a lambda (<code>where</code>, <code>select</code>, <code>sumBy</code>, <code>sort(by:)</code>) are specified; today, write the loop once as a function taking a function type, as <code>count</code> does. Unavailable too: function types with a type parameter (<code>type Predicate&lt;T&gt;</code>), typed lambda parameters, <code>move</code> lambdas, lambdas capturing a <code>var</code>, stored function values.</note>
+<note>Planned: not in the compiler yet. Collection methods that take a lambda (<code>where</code>, <code>select</code>, <code>sumBy</code>, <code>sort(by:)</code>) are specified; today, write the loop once as a function taking a function type, as <code>count</code> does. Unavailable too: function types with a type parameter (<code>type Predicate&lt;T&gt;</code>), typed lambda parameters, <code>move</code> lambdas, lambdas capturing a <code>var</code>, function-typed return values.</note>
 <pre><code class="byn">let big = xs.where(it &gt; 3)
 let doubled = xs.select(x =&gt; x * 2)
 let total = lines.sumBy(it.price * it.qty)</code></pre>
@@ -220,7 +235,7 @@ let total = lines.sumBy(it.price * it.qty)</code></pre>
 <details class="quiz"><summary>In <code>book-10-apply</code>, the block-bodied lambda contains <code>return doubled + 1</code>. What does that <code>return</code> leave?</summary>
 <p>Only the lambda. <code>main</code> prints <code>11</code>, the value the lambda gave back; had the <code>return</code> left <code>main</code>, nothing would print for that line.</p></details>
 <details class="quiz"><summary>Can a struct have a field of type <code>i64 -&gt; bool</code>?</summary>
-<p>No: BYN2822, because a function type may only be a parameter, a <code>type</code> alias target or a local; take the function as a parameter on each call.</p></details>
+<p>Yes, holding a named function or a lambda that captures nothing. A lambda that captures a local is refused with BYN3223, and a function type as a return type is still BYN2822.</p></details>
 
 <div class="next-box">
   <p>Next: <a href="book-11-modules.html">11. Modules, visibility and packages</a> splits a program into modules, decides what each module shows others and lays the result out as a project.</p>
