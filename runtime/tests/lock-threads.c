@@ -6,7 +6,10 @@
  * (d) a waiter parked on worker 1 canceled by id leaves the queue with the cancel status, and the mutex is free after
  * the holder's unlock; (e) 200 rounds of a hand-off racing a cancel by id: the waiter either returns 0 holding the
  * mutex or the cancel status not holding it, and the mutex ends free with an empty queue. POSIX only (fork; no worker
- * threads beyond 0 on Windows yet). Prints one line per scene, then "ok", else failed checks. */
+ * threads beyond 0 on Windows yet); (f) T292: 200 rounds of four handles to one Arc, on workers 0-3, each reading the
+ * payload and then dropping its handle at once: the payload's drop runs exactly once a round, after every read, and the
+ * block is freed then (ASan sees a double free or a read after it). Prints one line per scene, then "ok", else failed
+ * checks. */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -228,12 +231,60 @@ static void scene_e(void) {
     fprintf(stderr, "async race got:%d canceled:%d\n", got, canceled);
 }
 
+/* ── (f) the Arc drop race (T292) ── */
+
+#define ARC_ROUNDS 200
+
+static int64_t f_go, f_ready, f_done, f_drops, f_reads_ok, f_dropped_early;
+
+/* The payload's drop: counts the drop and checks every handle had read the payload first. */
+static void arc_payload_drop(void* v) {
+    bump(&f_drops);
+    if (*(int64_t*)v != 4) bump(&f_dropped_early);
+}
+
+static void arc_dropper(void* p) {
+    byn_arc* a = p;
+    int64_t round = load(&f_go);
+    bump(&f_ready);
+    while (load(&f_go) == round) {
+    }
+    int64_t* v = byn_arc_value(a);
+    if (v[1] == 77) bump(&f_reads_ok);
+    __atomic_add_fetch(&v[0], 1, __ATOMIC_SEQ_CST);
+    byn_arc_drop(a, arc_payload_drop);
+    bump(&f_done);
+}
+
+static void scene_f(void) {
+    bool counted = true;
+    for (int64_t r = 0; r < ARC_ROUNDS; r++) {
+        byn_arc* a = byn_arc_new(2 * sizeof(int64_t), "lock-threads.c", 260);
+        ((int64_t*)byn_arc_value(a))[1] = 77;
+        byn_arc* handles[4] = {a, byn_arc_share(a), byn_arc_share(a), byn_arc_share(a)};
+        if (byn_arc_count(a) != 4) counted = false;
+        __atomic_store_n(&f_ready, 0, __ATOMIC_SEQ_CST);
+        __atomic_store_n(&f_done, 0, __ATOMIC_SEQ_CST);
+        for (int w = 1; w <= 3; w++) byn_worker_spawn(byn_worker_io(w), arc_dropper, handles[w]);
+        while (load(&f_ready) < 3) byn_sched_yield();
+        __atomic_add_fetch(&f_go, 1, __ATOMIC_SEQ_CST);
+        int64_t* v = byn_arc_value(handles[0]);
+        if (v[1] == 77) bump(&f_reads_ok);
+        __atomic_add_fetch(&v[0], 1, __ATOMIC_SEQ_CST);
+        byn_arc_drop(handles[0], arc_payload_drop);
+        wait_count(&f_done, 3);
+    }
+    printf("arc drop race rounds:%d counted:%d drops:%lld reads:%lld early:%lld\n", ARC_ROUNDS, counted,
+           (long long)load(&f_drops), (long long)load(&f_reads_ok), (long long)load(&f_dropped_early));
+}
+
 static void driver(void* p) {
     (void)p;
     scene_a();
     scene_c();
     scene_d();
     scene_e();
+    scene_f();
 }
 
 int main(void) {
