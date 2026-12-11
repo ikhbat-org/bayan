@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4517
-cases	diag	1355
+cases	diag	1356
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14523,7 +14523,7 @@ file	5d00f3d1b0eb85a57bbfaffdea4c41c7dd7cfd4a	tests/cases/diag/extensible-option
 file	b56a1f5129b8375c65c8ac46c37fb1bec751884f	tests/cases/diag/extensible-switch.diag
 file	7b938a8217623ed7a109399e51d156973d25efd3	tests/cases/diag/extension-conformance.diag
 file	886f3b87a0e7982ab614d0ead90e76c831ba1d06	tests/cases/diag/extern-c-attribute-bare.diag
-file	18f3bb9ec312b219ab9b277657688ddfc3b74867	tests/cases/diag/extern-c-attributes.diag
+file	a8a01e952b4d13d6a88edcfc836f4038b655597a	tests/cases/diag/extern-c-attributes.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/extern-c-clean.diag
 file	f0e7a76e88f0d537246adea172e3843e16592e9e	tests/cases/diag/extern-c-cname-empty.diag
 file	97e4f1ee3221e000d283e19e796a33581692cee9	tests/cases/diag/extern-c-cname-escape.diag
@@ -14532,6 +14532,7 @@ file	8a9817809a8052bd286c4913a9b2c70e4e30b37c	tests/cases/diag/extern-c-cname-le
 file	7a889c10053aeb25b5b06399be54941aec0e48de	tests/cases/diag/extern-c-cname-twice.diag
 file	8b14713d9634f827c3483bd986f917f03ae5f14a	tests/cases/diag/extern-c-layout-pointer-by-ref.diag
 file	70352ec75c8c4738377a00166c4b2342ab3b2f44	tests/cases/diag/extern-c-link-name.diag
+file	e1028c51b39a44ce87a7bc128484cd8055d2e12e	tests/cases/diag/extern-c-link-os.diag
 file	f5dbfe9a8c2eb58c3afff4bf602753c647f2c592	tests/cases/diag/extern-c-names-exempt.diag
 file	4a110505d6c2082fe0f1a29dc20712fa145e7d8b	tests/cases/diag/extern-c-null-equality.diag
 file	f7ccbc6910760e53c6dcadebc3b352ddaa577a08	tests/cases/diag/extern-c-opaque-by-value.diag
@@ -27697,7 +27698,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	461562e8245f661475d994ca6015889aade752e1	tests/cases/emit/run-c.sha256
+file	232c8162d4e7392761ac421508590b8a55a2b7de	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
