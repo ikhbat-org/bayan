@@ -1,0 +1,16 @@
+fuzz "a number" (i64 n) {
+    assert(n == n)
+}
+
+fuzz "two inputs" (string a, string b) {
+    assert(a == a && b == b)
+}
+
+fuzz "no input" {
+    assert(true)
+}
+
+@cases("a", "b")
+fuzz "cased" (string s) {
+    assert(s == s)
+}
