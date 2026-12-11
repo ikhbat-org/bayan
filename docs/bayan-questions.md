@@ -342,6 +342,10 @@ In each entry, *Current choice* or *Conservative option* is the option in force,
 
 1366. **`span.pointer` of an empty span (2026-12-11, dev review of the FFI landing).** `span.pointer` is typed plain `readonly T*`, which §18 says "holds a non-null address", but an empty `List`'s span has a NULL data pointer, so `List<u8>().span.pointer` is NULL with no trap; C functions with nonnull parameters (`memcpy`, `write`) are undefined on NULL even with length 0. *Conservative option in force:* none chosen; it stays as it is (no trap), recorded in `work/todo.md`. Options: (a) `span.pointer` returns a non-null dangling, aligned address for an empty span (what Rust's `NonNull::dangling` does), never dereferenced since the length is 0; (b) it traps on an empty span, so callers test `span.isEmpty` first; (c) it is typed `readonly T*?`, so callers handle `null`. (a) keeps `write(fd, s.pointer, s.count)` working for empty input; (b) and (c) make every call site handle the empty case. Owner decides. **Answered 2026-12-11 (owner): (a)**; build on ccc `fix/q1365-q1366`.
 
+### Q1370
+
+1370. **Static members inside an `enum` (2026-12-11, Lawh spec 006, not blocking).** `public enum E { a b  public static E? named(string t) {...} }` fails BYN1001 (expected `}`, found keyword `public`): an enum body holds only its members, and §9's self-hosting gaps already say enums get no conformance "until union members land". Lawh works around it with a namespace struct (`Conventions.named`). *Conservative option in force:* none added; enum bodies stay member-only. Options: (a) keep it; helpers live in an `extension E` or a struct; (b) allow `static` functions and constants in an enum body after the members; (c) allow instance methods too, as part of union members. Owner decides.
+
 ## Self-hosting ports (specs 009 and 010)
 
 Recorded while the parser and checker were ported. Those specs are done; no later answer is recorded for these entries, so they stay here until someone confirms or closes them.
