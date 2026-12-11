@@ -897,6 +897,19 @@ ok
 "
 fi
 
+# fiber-stays-on-worker.c (spec 027 T210, R15, L065's proof case): fibers on workers 1-3 woken from another worker by
+# a channel item, a cancel by id, their child's exit and an AsyncMutex hand-off each resume on the worker they were
+# placed on, 20 rounds each; a runtime that pushed a remote fiber onto the waker's queue fails it.
+if [ $windows = 1 ]; then skip fiber-stays-on-worker.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check fiber-stays-on-worker "channel woken:20 on-home:20
+cancel woken:20 on-home:20
+child woken:20 on-home:20
+lock woken:20 on-home:20
+ok
+"
+fi
+
 # child-table-signal.c (spec 027 T213, P7): children started on three workers are all in the process's slot table; a
 # panic on worker 0 kills them all; a sent SIGTERM is forwarded to them all; the notice names a child of worker 2 and
 # its program; SIGCHLD wakes every worker and each reaps its own child (pipes held open by a grandchild). child-signal.c
