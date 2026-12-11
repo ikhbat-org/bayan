@@ -1765,3 +1765,17 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   failures come from the container (root ignores permission bits: the `t29` unreadable-entry blocks; L023 and L025 time
   out at 60 s; the driver's golden blocks), not from this branch's docs-only commits. `tests/cases --only diag/` alone:
   1381 passed, 1 pending; `new/`: 3 passed. `scripts/ci/bootstrap-check.sh` OK. Not run: plain `dev`, Windows, wp1.
+
+## 2026-12-11 — watchdog: Lawh breaks, dec + test-features landings, 0.5.2 release
+
+- v0.5.2: PR #16 merged (main 21015bf8e3), owner moved the tag; release run 48763737433 watched. L071 fix merged into
+  dev (d604c9157b), pre-push on it running.
+- Lawh's AppKit callbacks test passes every case on dev 18105cdc84; breaks tracked as T26: nullable pointers in C
+  callback types (writer `fix-callback-nullable`), function-typed `@cLayout` fields refused as BYN2890 (Q1379, writer
+  `fix-clayout-fn-field`, committed split by hand when its auto-commit failed), ccc brief for (b)–(e)
+  `docs/handoffs/2026-12-11-2100-ccc-ffi-state-pointers.md`.
+- Land branches built (bootstrap-check and bootstrap-fresh OK): `rev0024-dec-1211` (Q renumbered 1375–1378, bootstrap
+  ade33de57f; `diag/dec` `run/dec` `parse/dec` 21 passed) and `test-features-1211` (Q1373–Q1374, bootstrap 82d9e02cc2).
+- `tmp/landing/land-branches.sh` keep-both awk dropped diff3 base sections; the three stray `|||||||` lines it had
+  left in this log are removed.
+- New todo: function-typed struct field after another field gives BYN1001.

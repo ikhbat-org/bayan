@@ -2149,3 +2149,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (q1370 review, 2026-12-11): `atEnumBodyItem` reports `a b` as BYN1091 instead of BYN1001 (src/parser/decls2.byn:538).
 - LOW (q1370 review, 2026-12-11): the LSP indexer lists enums as `.unionType` (editors/language-server indexer.byn:453).
 - LOW (q1370 review, 2026-12-11): no case for an enum constant named after a member (diag/enum-static-names).
+- Parser (clayout writer, 2026-12-11): a function-typed struct field placed after another field (seen after a `c_int` field) fails with BYN1001; the BYN2890 case puts the function field first.
