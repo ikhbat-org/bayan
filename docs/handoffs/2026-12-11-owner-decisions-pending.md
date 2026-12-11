@@ -11,7 +11,19 @@ refused as BYN2890 (branch `fix/clayout-fn-field`, gating).
 
 **Meanwhile.** BYN2890 refusal (conservative). Lawh's vtables keep their C shim.
 
-**Picks.** Filled in after the Neon round (queued).
+**Picks.**
+
+| Pick | Example | Cost |
+|---|---|---|
+| (a) same spelling means a C pointer inside `@cLayout` | `(c_void*) -> c_ulong addRef` as a field | one type, two layouts; copying the field into a local needs a hidden adapter; aliases and `&v.addRef` break |
+| (b) a separate C function-pointer type | `cfn (c_void*) -> c_ulong addRef` | new type in the language; must settle calling conventions (`stdcall` on 32-bit Windows), NULL, and what plain `(A) -> R` in `extern` params becomes |
+| (c) keep the refusal, vtables in a C shim | `@exportC("uia_add_ref") c_ulong addRef(c_void* self)`, table built in C | Bayān/C glue per COM interface; no language change |
+
+**Neon (neon-think2, 2026-12-11):** (c) now, (b) when Lawh's Windows UI Automation backend starts or a second C
+library with callback tables shows up; reject (a). Adds: the refusal must also catch function types reached through
+`type` aliases, nested `@cLayout` structs, fixed arrays and optionals (checking on the branch).
+
+**Your call:** confirm (c) now, and whether (b) goes on the roadmap for Lawh's Windows backend.
 
 ## 2. Lawh breaks (b)–(e): program state, `@cLayout` pointers, output at C `exit()`, try/catch
 
