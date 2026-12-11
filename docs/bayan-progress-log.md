@@ -6,6 +6,20 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-11 — Revision 0024 `dec` built on `feat/rev0024-dec` (brief `docs/handoffs/2026-12-11-2000-ccc-rev0024-dec.md`; not merged).**
+  `PrimitiveKind.dec` (ordinal 33, appended so no ordinal moves), kept out of `isNumeric` so every operation that takes it
+  names it; C type `byn_decimal` in .NET `System.Decimal`'s layout; runtime `byn_decimal_*` in `runtime/bayan-rt.c` on
+  32-bit limbs (no `__int128`; `byn_dec_*` is the integer decrement), runtime version 12. Literals keep their scale
+  (`ConstantKind.decimal`, never folded; BYN2203 past 28 fractional digits, `2^96 - 1` or an exponent); `+ - * / %`,
+  unary `-`, compound assignment, comparisons and equality by value (`equalHelper`, so structs and optionals too);
+  `dec(n)`, `I(d)`, `f64(d)`/`f32(d)`, `I.tryFrom(d)` (lowered to `byn_decimal_try_int`); BYN2206 with the fix `0.1dec` or
+  `dec.fromF64(x, digits: n)`; `rounded`/`floor`/`ceiling`; `dec.tryParse`, `dec.fromF64`, `dec.tryFromF64`; `string(d)`.
+  Spec tags dropped; BYN2206 page, STATUS, roadmap, CHANGELOG; Q1371–Q1374 for what §3.1 leaves open. Cases: 11 `run/dec-*`,
+  8 `diag/dec*`, each break-checked (one build with a targeted break per case; the two float cases again alone). Tests:
+  `run/dec-` 11/11, `diag/` 1390/1390 (1 pending), `cli` explain BYN2206 updated; `scripts/test.sh --only bayan` fails the
+  same 16 tests as plain `dev` in this container (root, no zig, 60 s timeouts), plus two help-language tests fixed here and
+  two that passed on re-run. Locals are `let x = …`: L22 is not on `dev`, whose compiler still rejects `i64 n = 0`
+  (BYN1043).
 - **2026-12-11 — Site books and reference brought up to 0.5.x (`docs/site-books-05`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-1130-ccc-site-books-05.md`. Pages now teach what `CHANGELOG.md` `[Unreleased]`, `[0.5.1]`
   and `[0.5.0]` added, each claim checked in the spec or by running the compiler built by `scripts/bootstrap-build.sh`:
