@@ -21,7 +21,8 @@ public bool t81Droppable(Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
         case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin
-        case .handle: return c.handleTypes[i].kind is .sender or .receiver
+        // Spec 027 T246: a lock frees its block, a guard unlocks.
+        case .handle: return c.handleTypes[i].kind is .sender or .receiver or .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard
         // Callbacks task 2: an `Owned<dyn I>` local releases its box when its block ends.
         case .owned:
             let element = c.ownedTypes[i]
@@ -36,6 +37,7 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
         or .receiverReceive
         or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
         or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
+        or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {

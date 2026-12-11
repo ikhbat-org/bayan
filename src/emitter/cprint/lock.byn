@@ -1,0 +1,152 @@
+// Spec 027 phase 2, T246 (plan P12–P14): the C of `Mutex<T>`, `AsyncMutex<T>`, their guards, and the shared-place
+// helper.
+//
+// A `Mutex<T>` is a `byn_mutex*` and an `AsyncMutex<T>` a `byn_async_mutex*`, each pointing to one block on the
+// general heap that holds the lock and the `T` (runtime/bayan-rt.c, T245). A guard is the same pointer: `lock()` takes
+// the lock and returns it, `g.value` is the `T` in the block, and `unlock(move this)` releases the lock and clears the
+// guard, so its drop at the block's end finds null and does nothing; a guard still set there unlocks. A lock local's
+// drop frees the block. Handles in fields, collections or optionals are not dropped, as for the other runtime handles
+// (lowerchannel.byn).
+//
+// P13: the `T` outlives every fiber that touches it, so every value stored into it lives in `byn_general`, never in a
+// child or request arena. `t246Shared` is the one helper that relocates a value there (phase 1 Decision 5's walk,
+// `t68Relocate`, which also binds every list and map it copies to `byn_general`, so their later growth stays there). It
+// is applied on each way a value reaches a lock's `T` (`t246InShared` names the places):
+// - `Mutex(move value)`, `AsyncMutex(move value)`: the value, before it is copied into the block;
+// - an assignment whose target is the `T` or a place inside it (`g.value = v`, `g.value.f = v`, `g.value[i] = v`,
+//   `g.value[k] = v`, whose key is relocated too); a compound assignment stores a number, or a string `+` made into
+//   `context.allocator`, relocated the same way;
+// - a built-in collection method that stores an argument into a list or map inside it: `append` (`listAdd`), a range
+//   replace (`listReplace`, the new elements relocated in place after the copy), a map slot (`mapSlot`, its key);
+// A `ref` to a place inside it passed to a user function or `ref this` method is not on P13's list (assignment and
+// built-in collection methods): a list there keeps `byn_general` for its growth, but a value the callee stores is not
+// relocated (P2W6 Questions).
+// `Arc<T>` (T291) and module storage (T264) call the same helper.
+
+import semantics
+import emitter.ltree
+
+/// P13: the C expression of `v`, a value of `type`, relocated into `byn_general`.
+string t246Shared(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc =>
+    t68Relocate(ref cc, from: ref c, for: type, as: v, to: "&byn_general")
+
+/// Whether the place `e` is a lock's `T` or a place inside it, where a stored value must live in `byn_general` (P13).
+bool t246InShared(in Ctx c, through in ltree.LTree t, for BExpr e) {
+    return false if e == -1 || ltree.isLowered(e)
+    let i = i64(e & 0xFFFFFFFF)
+    switch semantics.boundKind(e) {
+        case .field: return t246InShared(in c, through: in t, for: c.bFields[i].receiver)
+        case .tupleElement: return t246InShared(in c, through: in t, for: c.bTupleElements[i].receiver)
+        case .index: return t246InShared(in c, through: in t, for: c.bIndexes[i].target)
+        case .conversion: return t246InShared(in c, through: in t, for: c.bConversions[i].operand)
+        case .builtinCall:
+            let member = c.bBuiltinCalls[i].member
+            return true if member == .guardValue
+            return member is .mapIndex or .mapIndexSet or .mapSlot or .ownedValue
+                && t246InShared(in c, through: in t, for: c.bBuiltinCalls[i].receiver)
+        default: return false
+    }
+}
+
+/// Whether `handle` (a lock or guard type) is an `AsyncMutex`'s.
+bool t246Async(in Ctx c, for Type handle) =>
+    semantics.kindOf(handle) == .handle && c.handleTypes[i64(handle & 0xFFFFFFFF)].kind is .asyncMutex or .asyncMutexGuard
+
+/// The C call that drops the lock or guard handle `v` of `type`: a lock frees its block, a guard unlocks (null does
+/// nothing).
+string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
+    let kind = c.handleTypes[i64(type & 0xFFFFFFFF)].kind
+    switch kind {
+        case .mutex: return $"byn_mutex_free({v})"
+        case .asyncMutex: return $"byn_async_mutex_free({v})"
+        case .mutexGuard:
+            let name = helper(
+                ref cc,
+                for: "bynh_mutex_release",
+                from: "static void bynh_mutex_release(byn_mutex* m)",
+                as: "{\n    if (m) byn_mutex_unlock(m);\n}\n",
+            )
+            return $"{name}({v})"
+        default:
+            let name = helper(
+                ref cc,
+                for: "bynh_amutex_release",
+                from: "static void bynh_amutex_release(byn_async_mutex* m)",
+                as: "{\n    if (m) byn_async_mutex_unlock(m);\n}\n",
+            )
+            return $"{name}({v})"
+    }
+}
+
+/// `g.value`: the `T` in the lock's block, a place.
+string t246Value(ref CCtx cc, from ref Ctx c, for Type guard, as Type item, by string g) uses alloc {
+    let it = cType(ref cc, from: ref c, for: item)
+    return $"(*({it}*)byn_async_mutex_value({g}))" if t246Async(in c, for: guard)
+    return $"(*({it}*)byn_mutex_value({g}))"
+}
+
+/// The C text of a call of a lock builtin (`e`, a call of `fn`): the constructors, `lock()` and `unlock()`.
+string t246Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e) uses alloc {
+    let n = e & 0xFFFFFFFF
+    let fn = c.bCalls[n].function
+    let builtin = c.functions[fn].builtin
+    let at = loc(c, by: f, at: c.bCalls[n].span)
+    if builtin is .mutexNew or .asyncMutexNew {
+        let handle = c.functions[fn].returnType
+        let item = c.handleTypes[i64(handle & 0xFFFFFFFF)].item
+        let it = cType(ref cc, from: ref c, for: item)
+        let waits = builtin == .asyncMutexNew
+        let lt = waits ? "byn_async_mutex" : "byn_mutex"
+        let name = $"bynh_{waits ? "amutex" : "mutex"}_new_{key(ref c, for: item)}"
+        let stored = t246Shared(ref cc, from: ref c, for: item, as: "v")
+        let _ = helper(
+            ref cc,
+            for: name,
+            from: $"static {lt}* {name}({it} v, const char* file, int line)",
+            as: $"{{\n    {lt}* m = {lt}_new((int64_t)sizeof({it}), file, line);\n    *({it}*){lt}_value(m) = {stored};\n    return m;\n}}\n",
+        )
+        let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
+        return $"{name}({value}, {at})"
+    }
+    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    switch builtin {
+        case .mutexLock:
+            let name = helper(
+                ref cc,
+                for: "bynh_mutex_lock",
+                from: "static byn_mutex* bynh_mutex_lock(byn_mutex* m, const char* file, int line)",
+                as: "{\n    byn_mutex_lock(m, file, line);\n    return m;\n}\n",
+            )
+            return $"{name}({receiver}, {at})"
+        // P14: parks while another fiber holds it; a cancel returns a null guard, and the cancel point after the call
+        // unwinds.
+        case .asyncMutexLock:
+            cc.runsFibers = true
+            let name = helper(
+                ref cc,
+                for: "bynh_amutex_lock",
+                from: "static byn_async_mutex* bynh_amutex_lock(byn_async_mutex* m, const char* file, int line)",
+                // A cancel that lands after the lock is taken is seen by the caller's check right after this call,
+                // which leaves without a guard: the lock is handed on here first.
+                as: "{\n    if (byn_async_mutex_lock(m, file, line) != 0) return NULL;\n    if (byn_fiber_check_canceled() == 0) return m;\n    byn_async_mutex_unlock(m);\n    return NULL;\n}\n",
+            )
+            return $"{name}({receiver}, {at})"
+        // `unlock(move this)`: released and its place cleared, so the drop at its block's end does nothing.
+        case .mutexGuardUnlock:
+            let name = helper(
+                ref cc,
+                for: "bynh_mutex_unlock",
+                from: "static void bynh_mutex_unlock(byn_mutex** g)",
+                as: "{\n    if (*g) byn_mutex_unlock(*g);\n    *g = NULL;\n}\n",
+            )
+            return $"{name}(&{receiver})"
+        default:
+            let name = helper(
+                ref cc,
+                for: "bynh_amutex_unlock",
+                from: "static void bynh_amutex_unlock(byn_async_mutex** g)",
+                as: "{\n    if (*g) byn_async_mutex_unlock(*g);\n    *g = NULL;\n}\n",
+            )
+            return $"{name}(&{receiver})"
+    }
+}

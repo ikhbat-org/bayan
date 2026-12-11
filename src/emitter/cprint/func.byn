@@ -302,7 +302,11 @@ public string? checkedStore(
     let claims = claim && r != -1 && isOwner(c, for: r) ? "true" : "false"
     let set = ownSet(ref cc, from: ref c, for: type)
     let p = placeOf(ref cc, for: ref f, from: ref c, through: t, at: target)
-    let v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
+    var v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
+    // P13 (T246): a value stored into a lock's `T` is relocated into `byn_general` first.
+    if t246InShared(in c, through: in t, for: target) {
+        v = t246Shared(ref cc, from: ref c, for: type, as: v)
+    }
     let s = hasLocalSlot ? $"&{slot(ref cc, for: ref f, from: ref c, at: local)}" : "NULL"
     return $"{set}(&{p}, {v}, {s}, {claims}, {loc(in c, by: in f, at: ltree.spanOf(in c, through: in t, for: target))})"
 }
@@ -620,7 +624,11 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     line(ref sb, by: in f, for: $"{tx} = {cLayoutFieldWrite(ref cc, from: ref c, for: c.bFields[target & 0xFFFFFFFF].field, as: vx)};")
                 } else {
                     let tx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
-                    let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
+                    var vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
+                    // P13 (T246): a value stored into a lock's `T` is relocated into `byn_general` first.
+                    if t246InShared(in c, through: in t, for: target) {
+                        vx = t246Shared(ref cc, from: ref c, for: ltree.typeOf(in c, through: in t, for: target), as: vx)
+                    }
                     line(ref sb, by: in f, for: $"{tx} = {vx};")
                 }
                 claimMapEntry(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: s)
