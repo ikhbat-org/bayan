@@ -1,6 +1,6 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4524
+cases	cli	4525
 cases	diag	1370
 cases	diag-json	2
 cases	emit	3
@@ -119,6 +119,9 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DoctestTests/ADoct
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/cli/DoctestTests/AFailedAssertFailsTheDoctest/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DoctestTests/AFailedAssertFailsTheDoctest/expected.stderr
 file	aedf38d61057a07f65634c75e115e69a13c9d39f	tests/cases/cli/DoctestTests/AFailedAssertFailsTheDoctest/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/DoctestTests/ANonAsciiDocLineRuns/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DoctestTests/ANonAsciiDocLineRuns/expected.stderr
+file	bf44c536392fff12881b5d8afb59a76e064cc4b4	tests/cases/cli/DoctestTests/ANonAsciiDocLineRuns/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/DoctestTests/APassingDoctestRuns/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/DoctestTests/APassingDoctestRuns/expected.stderr
 file	6c7d7ea87651f1e263a1551e30eba353ffeb44e9	tests/cases/cli/DoctestTests/APassingDoctestRuns/expected.stdout
