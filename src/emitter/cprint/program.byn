@@ -8,6 +8,9 @@ import emitter.ltree
 public string emit(ref Ctx c, from in ltree.LTree t, through in ltree.LoweredProgram program, by bool ownershipChecks)
         uses alloc {
     var cc = CCtx { ownershipChecks: ownershipChecks, packageRoot: c.packageRoot }
+    for n in t.fibers {
+        cc.computeSpawns = cc.computeSpawns || n.op == .spawn && n.compute
+    }
     for i in 0..program.testFunctions.length {
         cc.testIndex[program.testFunctions[i].symbol] = i
     }

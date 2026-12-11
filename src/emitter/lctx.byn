@@ -56,6 +56,8 @@ public struct LFiberScope {
     public i64     open    = -1
     /// `policy: .collectAll`.
     public bool    collect = false
+    /// Spec 027 R17 (T235): `workers: .compute`.
+    public bool    compute = false
 }
 
 /// Spec 027 T76: a `defer` body being lowered as an implicit shield, or an explicit `shield` body. Its cancel points
