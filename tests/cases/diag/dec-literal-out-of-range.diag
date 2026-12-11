@@ -1,0 +1,31 @@
+error BYN2203: 0.00000000000000000000000000001dec does not fit in `dec`
+
+  2 │ let a = 0.00000000000000000000000000001dec
+    │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: a `dec` literal has at most 28 fractional digits, a coefficient up to
+        79_228_162_514_264_337_593_543_950_335 and no exponent
+
+error BYN2203: 79_228_162_514_264_337_593_543_950_336dec does not fit in `dec`
+
+  3 │ let b = 79_228_162_514_264_337_593_543_950_336dec
+    │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: a `dec` literal has at most 28 fractional digits, a coefficient up to
+        79_228_162_514_264_337_593_543_950_335 and no exponent
+
+error BYN2203: -79_228_162_514_264_337_593_543_950_336dec does not fit in `dec`
+
+  4 │ let c = -79_228_162_514_264_337_593_543_950_336dec
+    │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: a `dec` literal has at most 28 fractional digits, a coefficient up to
+        79_228_162_514_264_337_593_543_950_335 and no exponent
+
+error BYN2203: 1e5dec does not fit in `dec`
+
+  5 │ let d = 1e5dec
+    │         ^^^^^^
+    │
+  help: a `dec` literal has at most 28 fractional digits, a coefficient up to
+        79_228_162_514_264_337_593_543_950_335 and no exponent
