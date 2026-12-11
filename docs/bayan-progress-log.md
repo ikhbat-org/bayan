@@ -6,6 +6,16 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-11 — Spec 027 phase 3 plan drafted (T143, `docs/027-p3-plan`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-2000-ccc-027-p3-plan.md`. `027-plan.md` gains *Phase 3 — Draft (owner review pending)*
+  in the phase 2 section's format: R19 (`@blocking` externs on the per-set blocking pool, callers parked FIFO when it is
+  full; no cancel unwinds a C frame, the call's cancel check runs after return; callbacks onto a fiber run on the thread
+  stack through a scheduler request; a panic barrier in the callback thunk makes a callback panic abort; `bayan audit`
+  rows per unmarked extern function) and what phases 1 and 2 left open (R16's pending C-handle case, R17's `blocking`
+  size, the R8b/R18/R20 effect of a `@blocking` call). Decisions B1–B11, acceptance rows for R19, cases, risks, open
+  questions 1–5 (each with options, Bayān examples and the conservative option marked; the plan follows those), and a
+  coverage check. No new diagnostic code under the conservative options. T143 stays unticked until the owner approves.
+  `bash scripts/docs/check.sh`: exit 0 (no prose finding in the plan). Docs only; no tests run beyond that.
 - **2026-12-11 — Site books and reference brought up to 0.5.x (`docs/site-books-05`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-1130-ccc-site-books-05.md`. Pages now teach what `CHANGELOG.md` `[Unreleased]`, `[0.5.1]`
   and `[0.5.0]` added, each claim checked in the spec or by running the compiler built by `scripts/bootstrap-build.sh`:
