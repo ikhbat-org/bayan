@@ -10882,6 +10882,12 @@ void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
     for (int64_t i = 0; i < compute; i++) s->compute[i] = byn_worker_new(i, true, s);
     s->outer = byn_worker_set_now;
     byn_worker_set_now = s;
+#ifdef BYN_DEBUG
+    /* Spec 027 T272: a debug program asked to (BAYAN_RT_TRACE_WORKERS=1) names each set's sizes on stderr. */
+    const char* trace = getenv("BAYAN_RT_TRACE_WORKERS");
+    if (trace && strcmp(trace, "1") == 0)
+        fprintf(stderr, "workers: io %lld, compute %lld, blocking %lld\n", (long long)io, (long long)compute, (long long)blocking);
+#endif
 }
 
 /* Stops and joins w if it started, then frees it. */
