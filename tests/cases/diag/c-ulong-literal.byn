@@ -1,4 +1,4 @@
-// Spec §18: a `c_ulong` literal fits the narrowest target width, 32 bits (the conservative choice, FFL-1), so all
+// Spec §18: a `c_ulong` literal fits the narrowest target width, 32 bits (the conservative choice, Q1369), so all
 // its bits set is `~c_ulong(0)`, which takes the target's width.
 void main() {
     let all = c_ulong(0xffffffffffffffff)
