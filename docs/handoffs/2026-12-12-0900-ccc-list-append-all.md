@@ -1,6 +1,6 @@
 # Brief (ccc): `List<T>.appendAll(ReadOnlySpan<T>)` and `List<T>.reserve(n)`
 Status: queued
-Release: next after 0.5.2
+Release: unscheduled
 Sources: ~/Developer/ikhbat.org/coordination.md (2026-12-11 midad → bayan line), docs/bayan-spec.md §naming grammar (l.~2118 lists `appendAll(xs)`)
 
 **Branch:** `feat/list-append-all`, off `dev`. Push that branch only; do not merge, do not touch `dev` or `main`.
