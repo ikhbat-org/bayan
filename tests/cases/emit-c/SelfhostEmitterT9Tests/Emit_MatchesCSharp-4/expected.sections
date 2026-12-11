@@ -41,7 +41,7 @@ static uint32_t bynh_hex_decode(byn_str text, bynt_list_u8* out, int64_t* detail
     int64_t at = byn_hex_decode(text, &p, byn_context);
     if (at >= 0) {
         if (detail) *detail = at;
-        return UINT32_C(15);
+        return UINT32_C(16);
     }
     if (out) *out = (bynt_list_u8){p, text.len / 2, text.len / 2, byn_context};
     return 0;
@@ -50,10 +50,10 @@ bynh_parse_i64 static uint32_t bynh_parse_i64(byn_str s, byn_builtin_Radix radix
 static uint32_t bynh_parse_i64(byn_str s, byn_builtin_Radix radix, int64_t* out, int64_t* detail) {
     int64_t v = 0;
     int64_t at = byn_int_parse_at(s, 64, true, radix, &v);
-    if (at == -2) return UINT32_C(16);
+    if (at == -2) return UINT32_C(17);
     if (at >= 0) {
         if (detail) *detail = at;
-        return UINT32_C(15);
+        return UINT32_C(16);
     }
     if (out) *out = (int64_t)v;
     return 0;

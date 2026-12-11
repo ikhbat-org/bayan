@@ -13,8 +13,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -32,6 +32,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -40,11 +41,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -57,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[46];
+static uint64_t byn_cov[49];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -100,8 +101,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
     case 13: return (a.p.e13.limit == b.p.e13.limit);
-    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
 }
@@ -189,10 +190,15 @@ byn_err byn_main__main(void) {
             (void)byn_cov[13]++;
         }
 #line 3 "fs-real-path.byn"
+        if ((t0.code == ((uint32_t)14))) {
+#line 3 "fs-real-path.byn"
+            (void)byn_cov[14]++;
+        }
+#line 3 "fs-real-path.byn"
         return t0;
     }
 #line 4 "fs-real-path.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov[15]++;
 #line 4 "fs-real-path.byn"
     t2 = (byn_err){ .code = byn_fs_real_path(BYN_STR("fs-real-path.tmp/../fs-real-path.tmp", 36), &t3, byn_context) };
 #line 4 "fs-real-path.byn"
@@ -200,67 +206,72 @@ byn_err byn_main__main(void) {
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)1))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov[16]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)2))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[16]++;
+            (void)byn_cov[17]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)3))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[17]++;
+            (void)byn_cov[18]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)4))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov[19]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)5))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov[20]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)6))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov[21]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)7))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov[22]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)8))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov[23]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)9))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov[24]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)10))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov[25]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)11))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov[26]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)12))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov[27]++;
         }
 #line 4 "fs-real-path.byn"
         if ((t2.code == ((uint32_t)13))) {
 #line 4 "fs-real-path.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov[28]++;
+        }
+#line 4 "fs-real-path.byn"
+        if ((t2.code == ((uint32_t)14))) {
+#line 4 "fs-real-path.byn"
+            (void)byn_cov[29]++;
         }
 #line 4 "fs-real-path.byn"
         return t2;
@@ -268,7 +279,7 @@ byn_err byn_main__main(void) {
 #line 4 "fs-real-path.byn"
     l1_real = t3;
 #line 5 "fs-real-path.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov[30]++;
 #line 5 "fs-real-path.byn"
     {
         uint8_t wb[256];
@@ -279,11 +290,11 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 6 "fs-real-path.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov[31]++;
 #line 6 "fs-real-path.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_path_file_name(l1_real, byn_context));
 #line 7 "fs-real-path.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov[32]++;
 #line 7 "fs-real-path.byn"
     t5 = (byn_err){ .code = byn_fs_real_path(BYN_STR("fs-real-path-missing.tmp", 24), &t6, byn_context) };
 #line 7 "fs-real-path.byn"
@@ -313,11 +324,11 @@ byn_err byn_main__main(void) {
 #line 7 "fs-real-path.byn"
     l4_missing = t6;
 #line 11 "fs-real-path.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov[33]++;
 #line 11 "fs-real-path.byn"
     (void)byn_print(((byn_builtin_Stream)0), l4_missing);
 #line 12 "fs-real-path.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov[34]++;
 #line 12 "fs-real-path.byn"
     t9 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("fs-real-path.tmp", 16)) };
 #line 12 "fs-real-path.byn"
@@ -325,74 +336,79 @@ byn_err byn_main__main(void) {
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)1))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[33]++;
+            (void)byn_cov[35]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)2))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[34]++;
+            (void)byn_cov[36]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)3))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[35]++;
+            (void)byn_cov[37]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)4))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[36]++;
+            (void)byn_cov[38]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)5))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[37]++;
+            (void)byn_cov[39]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)6))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[38]++;
+            (void)byn_cov[40]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)7))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov[41]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)8))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov[42]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)9))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov[43]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)10))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov[44]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)11))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov[45]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)12))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov[46]++;
         }
 #line 12 "fs-real-path.byn"
         if ((t9.code == ((uint32_t)13))) {
 #line 12 "fs-real-path.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov[47]++;
+        }
+#line 12 "fs-real-path.byn"
+        if ((t9.code == ((uint32_t)14))) {
+#line 12 "fs-real-path.byn"
+            (void)byn_cov[48]++;
         }
 #line 12 "fs-real-path.byn"
         return t9;
     }
     return (byn_err){0};
 }
-#line 396 "main.c"
+#line 412 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

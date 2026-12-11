@@ -43,8 +43,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -62,6 +62,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -70,11 +71,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__main(void);
 uint64_t byn_main__OrderHasher__hash(bynt_main__OrderHasher* self, bynt_main__Order p_order);
@@ -91,49 +92,49 @@ void byn_main__main(void) {
 #line 43 "instrument-changes-this-clean.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("ok", 2));
 }
-#line 95 "main.c"
+#line 96 "main.c"
 
 uint64_t byn_main__OrderHasher__hash(bynt_main__OrderHasher* self, bynt_main__Order p_order) {
 #line 8 "instrument-changes-this-clean.byn"
     return byn_add_u64((*self).seed, byn_cast_u64_i((int64_t)p_order.total, byn_file_0, 8), byn_file_0, 8);
 }
-#line 101 "main.c"
+#line 102 "main.c"
 
 byn_str byn_main__OrderCodec__encode(bynt_main__OrderCodec* self, bynt_main__Order p_order) {
 #line 12 "instrument-changes-this-clean.byn"
     return BYN_STR("", 0);
 }
-#line 107 "main.c"
+#line 108 "main.c"
 
 bynt_main__Order byn_main__OrderCodec__decode(bynt_main__OrderCodec* self, byn_str p_text) {
 #line 13 "instrument-changes-this-clean.byn"
     return ((bynt_main__Order){INT64_C(0)});
 }
-#line 113 "main.c"
+#line 114 "main.c"
 
 void byn_main__OrderBuilder__add(bynt_main__OrderBuilder* self, bynt_main__Order p_order) {
 #line 20 "instrument-changes-this-clean.byn"
     (*self).total = byn_add_i64((*self).total, p_order.total, byn_file_0, 20);
 }
-#line 119 "main.c"
+#line 120 "main.c"
 
 bynt_main__Order byn_main__OrderBuilder__build(bynt_main__OrderBuilder* self) {
 #line 22 "instrument-changes-this-clean.byn"
     return ((bynt_main__Order){(*self).total});
 }
-#line 125 "main.c"
+#line 126 "main.c"
 
 int64_t byn_main__LineComparer__compare(bynt_main__LineComparer* self, bynt_main__Order p_order) {
 #line 28 "instrument-changes-this-clean.byn"
     return p_order.total;
 }
-#line 131 "main.c"
+#line 132 "main.c"
 
 void byn_main__LineComparer__count(bynt_main__LineComparer* self) {
 #line 30 "instrument-changes-this-clean.byn"
     (*self).calls = byn_add_i64((*self).calls, INT64_C(1), byn_file_0, 30);
 }
-#line 137 "main.c"
+#line 138 "main.c"
 
 uint64_t byn_main__RowHasher__hash(bynt_main__RowHasher* self, bynt_main__Order p_order) {
 #line 38 "instrument-changes-this-clean.byn"
@@ -141,7 +142,7 @@ uint64_t byn_main__RowHasher__hash(bynt_main__RowHasher* self, bynt_main__Order 
 #line 39 "instrument-changes-this-clean.byn"
     return (*self).state;
 }
-#line 145 "main.c"
+#line 146 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

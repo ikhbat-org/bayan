@@ -93,9 +93,9 @@ bynh_eq_err static bool bynh_eq_err(byn_err a, byn_err b) | static bool bynh_eq_
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
     case 13: return (a.p.e13.limit == b.p.e13.limit);
-    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
-    case 19: return (a.p.e19.code == b.p.e19.code);
+    case 16: return (a.p.e16.at == b.p.e16.at);
+    case 20: return (a.p.e20.code == b.p.e20.code);
     }
     return true;
 }

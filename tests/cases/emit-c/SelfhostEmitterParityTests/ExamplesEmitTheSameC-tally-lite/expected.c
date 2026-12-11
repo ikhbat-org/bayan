@@ -27,8 +27,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -116,6 +116,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -128,11 +129,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 22) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 23) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out);
 void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb);
@@ -228,7 +229,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 36 "money/money.byn"
     if ((p_text.len == 0)) {
 #line 36 "money/money.byn"
-        t0 = ((byn_err){ .code = UINT32_C(19) });
+        t0 = ((byn_err){ .code = UINT32_C(20) });
 #line 36 "money/money.byn"
         return t0;
     }
@@ -260,7 +261,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 44 "money/money.byn"
             if (l5_seenPoint) {
 #line 44 "money/money.byn"
-                t9 = ((byn_err){ .code = UINT32_C(20) });
+                t9 = ((byn_err){ .code = UINT32_C(21) });
 #line 44 "money/money.byn"
                 return t9;
             }
@@ -272,7 +273,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 48 "money/money.byn"
         if (((l6_b < ((uint8_t)48)) || (l6_b > ((uint8_t)57)))) {
 #line 48 "money/money.byn"
-            t10 = ((byn_err){ .code = UINT32_C(20) });
+            t10 = ((byn_err){ .code = UINT32_C(21) });
 #line 48 "money/money.byn"
             return t10;
         }
@@ -285,7 +286,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 52 "money/money.byn"
             if ((l4_fractionDigits > INT64_C(2))) {
 #line 52 "money/money.byn"
-                t12 = ((byn_err){ .code = UINT32_C(21) });
+                t12 = ((byn_err){ .code = UINT32_C(22) });
 #line 52 "money/money.byn"
                 return t12;
             }
@@ -299,7 +300,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 56 "money/money.byn"
             if ((l3_wholeDigits > INT64_C(15))) {
 #line 56 "money/money.byn"
-                t14 = ((byn_err){ .code = UINT32_C(22) });
+                t14 = ((byn_err){ .code = UINT32_C(23) });
 #line 56 "money/money.byn"
                 return t14;
             }
@@ -316,7 +317,7 @@ break_1:;
 #line 60 "money/money.byn"
     if (((l3_wholeDigits == INT64_C(0)) && (l4_fractionDigits == INT64_C(0)))) {
 #line 60 "money/money.byn"
-        t16 = ((byn_err){ .code = UINT32_C(20) });
+        t16 = ((byn_err){ .code = UINT32_C(21) });
 #line 60 "money/money.byn"
         return t16;
     }
@@ -329,7 +330,7 @@ break_1:;
     *byn_out = byn_add_i64(byn_mul_i64(l1_whole, INT64_C(100), byn_file_0, 64), l2_fraction, byn_file_0, 64);
     return (byn_err){0};
 }
-#line 333 "main.c"
+#line 334 "main.c"
 
 void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb) {
     int64_t l0_magnitude = {0};
@@ -374,7 +375,7 @@ void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb) {
         byn_w_str(w, (*self).currency);
     }
 }
-#line 378 "main.c"
+#line 379 "main.c"
 
 bynt_list_tup2_str_i64 byn_ledger__splitEvenly(int64_t p_amount, bynt_span_str p_participants) {
     bynt_list_tup2_str_i64 l0_shares = {0};
@@ -418,7 +419,7 @@ break_1:;
 #line 29 "ledger/ledger.byn"
     return l0_shares;
 }
-#line 422 "main.c"
+#line 423 "main.c"
 
 bynt_list_tup2_str_i64 byn_ledger__balances(bynt_span_ledger__Expense p_expenses) {
     bynt_list_tup2_str_i64 l0_totals = {0};
@@ -473,7 +474,7 @@ break_1:;
 #line 41 "ledger/ledger.byn"
     return l0_totals;
 }
-#line 477 "main.c"
+#line 478 "main.c"
 
 void byn_ledger__credit(bynt_tup2_str_i64 p_share, bynt_list_tup2_str_i64* p_totals) {
     int64_t l0_i = {0};
@@ -510,7 +511,7 @@ break_1:;
 #line 51 "ledger/ledger.byn"
     (void)bynh_add_list_tup2_str_i64(&(*p_totals), p_share);
 }
-#line 514 "main.c"
+#line 515 "main.c"
 
 bynt_list_ledger__Transfer byn_ledger__settle(bynt_span_tup2_str_i64 p_balances) {
     bynt_list_tup2_str_i64 l0_pending = {0};
@@ -584,7 +585,7 @@ break_3:;
 #line 71 "ledger/ledger.byn"
     return l4_transfers;
 }
-#line 588 "main.c"
+#line 589 "main.c"
 
 int64_t byn_ledger__extreme(bynt_span_tup2_str_i64 p_shares, bool p_lowest) {
     int64_t l0_best = {0};
@@ -622,7 +623,7 @@ break_1:;
 #line 81 "ledger/ledger.byn"
     return l0_best;
 }
-#line 626 "main.c"
+#line 627 "main.c"
 
 byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     bynt_list_ledger__Expense l0_trip = {0};
@@ -792,7 +793,7 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     *byn_out = l0_trip;
     return (byn_err){0};
 }
-#line 796 "main.c"
+#line 797 "main.c"
 
 byn_err byn_main__expense(byn_str p_amount, byn_str p_payer, bynt_list_str p_among, bynt_ledger__Expense* byn_out) {
     byn_err t0 = {0};
@@ -808,7 +809,7 @@ byn_err byn_main__expense(byn_str p_amount, byn_str p_payer, bynt_list_str p_amo
     *byn_out = ((bynt_ledger__Expense){p_payer, t1, p_among});
     return (byn_err){0};
 }
-#line 812 "main.c"
+#line 813 "main.c"
 
 byn_err byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -879,7 +880,7 @@ break_1:;
     byn_arena_free(l0_arena);
     return (byn_err){0};
 }
-#line 883 "main.c"
+#line 884 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

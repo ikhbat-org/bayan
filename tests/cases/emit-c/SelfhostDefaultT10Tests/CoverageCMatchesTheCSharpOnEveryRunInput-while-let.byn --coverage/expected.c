@@ -20,8 +20,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -44,6 +44,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -53,11 +54,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -109,7 +110,7 @@ bynt_opt_i64 byn_main__half(int64_t p_n) {
 #line 3 "while-let.byn"
     return (((byn_rem_i64(p_n, INT64_C(2), byn_file_0, 3) == INT64_C(0)) ? (byn_cov[0]++, true) : (byn_cov[1]++, false)) ? ((bynt_opt_i64){true, byn_div_i64(p_n, INT64_C(2), byn_file_0, 3)}) : ((bynt_opt_i64){0}));
 }
-#line 113 "main.c"
+#line 114 "main.c"
 
 byn_err byn_main__readAll(void) {
     bynt_main__Lines l0_lines = {0};
@@ -129,7 +130,7 @@ byn_err byn_main__readAll(void) {
 #line 25 "while-let.byn"
         if ((!(t1.code == ((uint32_t)0)))) {
 #line 25 "while-let.byn"
-            if ((t1.code == ((uint32_t)19))) {
+            if ((t1.code == ((uint32_t)20))) {
 #line 25 "while-let.byn"
                 (void)byn_cov[4]++;
             }
@@ -155,7 +156,7 @@ byn_err byn_main__readAll(void) {
 break_1:;
     return (byn_err){0};
 }
-#line 159 "main.c"
+#line 160 "main.c"
 
 byn_err byn_main__main(void) {
     int64_t l0_n = {0};
@@ -209,7 +210,7 @@ break_1:;
 #line 29 "while-let.byn"
     if ((!(t3.code == ((uint32_t)0)))) {
 #line 29 "while-let.byn"
-        if ((t3.code == ((uint32_t)19))) {
+        if ((t3.code == ((uint32_t)20))) {
 #line 29 "while-let.byn"
             (void)byn_cov[9]++;
         }
@@ -218,7 +219,7 @@ break_1:;
     }
     return (byn_err){0};
 }
-#line 222 "main.c"
+#line 223 "main.c"
 
 byn_err byn_main__Lines__next(bynt_main__Lines* self, bynt_opt_i64* byn_out) {
 #line 10 "while-let.byn"
@@ -241,7 +242,7 @@ byn_err byn_main__Lines__next(bynt_main__Lines* self, bynt_opt_i64* byn_out) {
     *byn_out = ((bynt_opt_i64){true, byn_mul_i64((*self).at, INT64_C(10), byn_file_0, 12)});
     return (byn_err){0};
 }
-#line 245 "main.c"
+#line 246 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

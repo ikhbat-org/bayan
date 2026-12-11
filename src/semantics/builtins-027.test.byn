@@ -129,10 +129,11 @@ test "builtins 027 T32: the built-in error sets take the codes the spec gives th
     assert t29s1Diags(in c) == ""
     assert c.errorVariants[t9Variant(ref c, for: "IoError", by: "closed")].code == 12
     assert c.errorVariants[t9Variant(ref c, for: "IoError", by: "lineTooLong")].code == 13
-    assert c.errorVariants[t9Variant(ref c, for: "Utf8Error", by: "invalidSequence")].code == 14
-    assert c.errorVariants[t9Variant(ref c, for: "ParseError", by: "overflow")].code == 16
-    assert c.errorVariants[t9Variant(ref c, for: "DeadlineError", by: "exceeded")].code == 17
-    assert c.errorVariants[t9Variant(ref c, for: "ChannelError", by: "closed")].code == 18
+    assert c.errorVariants[t9Variant(ref c, for: "IoError", by: "alreadyExists")].code == 14
+    assert c.errorVariants[t9Variant(ref c, for: "Utf8Error", by: "invalidSequence")].code == 15
+    assert c.errorVariants[t9Variant(ref c, for: "ParseError", by: "overflow")].code == 17
+    assert c.errorVariants[t9Variant(ref c, for: "DeadlineError", by: "exceeded")].code == 18
+    assert c.errorVariants[t9Variant(ref c, for: "ChannelError", by: "closed")].code == 19
 }
 
 test "builtins 027 T32: a `fails` set names the new errors and a `switch` covers them" {

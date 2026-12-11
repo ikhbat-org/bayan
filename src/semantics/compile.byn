@@ -1194,7 +1194,7 @@ void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
 }
 
 /// The variants of the builtin error set `name`. `IoError` is numbered first, so the runtime can return its codes 1
-/// to 13 directly; `Utf8Error` follows (14). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
+/// to 14 directly; `Utf8Error` follows (15). The C# `_nextErrorCode` is `errorVariants.length + 1`: every
 /// `ErrorVariantSymbol` takes the next code (Q572).
 void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
     let set = typeIndex(t9Type(ref c, for: name))
