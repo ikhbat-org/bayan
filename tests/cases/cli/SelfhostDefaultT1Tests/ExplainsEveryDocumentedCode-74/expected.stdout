@@ -1,6 +1,6 @@
 # BYN1067: pointer type outside `extern`
 
-**Why.** Pointers exist only to call C. A pointer type may appear only in an `extern` declaration and as a field of a `@cLayout` struct (`c_void* base`, `i32*? next`), which C reads and writes; everywhere else, use a reference (`ref`), a span or an index.
+**Why.** Pointers exist only to call C. A pointer type is allowed only in an `extern` declaration and as a field of a `@cLayout` struct typed exactly `T*` or `T*?` (`c_void* base`, `i32*? next`), which C reads and writes, never nested in another type (`List<c_void*>`, `Owned<i32*>?`); everywhere else, use a reference (`ref`), a span or an index.
 
 **Example.**
 

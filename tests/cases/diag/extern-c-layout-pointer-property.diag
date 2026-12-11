@@ -1,11 +1,11 @@
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
 
   6 │     c_void* first => base
     │     ^^^^^^^ a pointer type
     │
   help: wrap the C call in an `extern` declaration
 
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
 
   10 │     c_void* base
      │     ^^^^^^^ a pointer type
