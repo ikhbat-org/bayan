@@ -643,8 +643,15 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             let file = c.functions[main].file
             let blocking = file != -1 && c.files[file].unit.ioMode is .blocking
             let mainSpan = c.functions[main].nameSpan
+            if !blocking {
+                sb.append($"    {t221WorkerStart(ref c)}\n")
+            }
             sb.append($"    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n")
             sb.append($"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n")
+            if !blocking {
+                // P1: every worker `main`'s `Io` started is joined when `main` returns, before the final flush.
+                sb.append("    byn_worker_stop();\n")
+            }
             if returnsCode {
                 sb.append("    code = bynh_main_code;\n")
             }
@@ -655,6 +662,31 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
         sb.append("    (void)argc;\n")
     }
     return $"{testFiber.finish()}{sb.finish()}{t6MainExit(exit)}"
+}
+
+/// Spec 027 P9, R17 (T221): the call that starts `main`'s worker set with the manifest's `workers:` sizes (`.perCore`,
+/// null, is `byn_rt_cpu_count()`; no manifest is `.perCore`, `.perCore`, 64); under `bayan run` one I/O worker.
+string t221WorkerStart(ref Ctx c) uses alloc {
+    var io: i64? = null
+    var compute: i64? = null
+    var blocking: i64? = 64
+    if (c.manifest is { } m) {
+        io = m.workersIo
+        compute = m.workersCompute
+        blocking = m.workersBlocking
+    }
+    if c.oneIoWorker {
+        io = 1
+    }
+    return $"byn_worker_start({t221Size(io)}, {t221Size(compute)}, {t221Size(blocking)});"
+}
+
+/// A worker count's C: the integer, or `byn_rt_cpu_count()` for `.perCore` (null).
+string t221Size(i64? n) uses alloc {
+    if (n is { } k) {
+        return $"{k}"
+    }
+    return "byn_rt_cpu_count()"
 }
 
 /// Spec 027 D7: `name, file, line` for `byn_sched_site`: the fiber's name and the line `span` starts on in `fn`'s file.
