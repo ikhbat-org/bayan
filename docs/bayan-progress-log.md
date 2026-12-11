@@ -1839,3 +1839,28 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   `dev` still rejects `try f() * 2` (rev 0028 L8), which `feat/l22-land` appears to carry.
 - `scripts/docs/check.sh` lists the doc as a snapshot doc (its rule (h)); exit 0, prose findings 137 before and after.
 - No question numbers taken. No `src/` change, no tests run beyond the probes.
+
+## 2026-12-11 — watchdog: 0.5.2 release blockers, exit flush, float-f2 docs, 015-g6 review
+
+- **0.5.2:** release run 48763737433 failed in two jobs, nothing published.
+  - `laws`: `nightly-modes` failed on 13 libc cases, 7 ownership cases and the directory case
+    `run/rt-internal-run-group` (coverage and mutate too). Writer `nm-052` is on `fix/052-nightly-modes`, branched off
+    main 21015bf8e3.
+  - `memory-gate (macos-15)`: `check` of src/driver peaked at 680 MB against a 680 MB bound. Three runs on macOS arm64
+    peaked at 683, 682 and 687 MB, so the bound is now 730 (29d2571242, same branch).
+  - The owner re-cuts the v0.5.2 tag after that branch merges to main.
+- **Owner decision 2 (FFI state and pointers):** written into `docs/handoffs/2026-12-11-owner-decisions-pending.md` from
+  the design doc, with Neon's picks: 2a registry first, 2b `p.value` in `unsafe` alone.
+- **Exit flush:** `fix/rt-exit-flush`, writer `exit-flush`.
+  - The fix is an `atexit` flush that trylocks the output lock, plus the case `run/print-flushed-at-c-exit`.
+  - Results: 1 + 18 `extern-c` cases pass; the libc inventory check and the runtime C tests pass.
+  - The gate's only unmet item was the commit split, which is now redone. Gate in progress.
+- **float-f2:** the ccc tail (C inventory rows for `__int128`/`__builtin_clzll`, progress entry) merged into dev 62dd839202.
+  `bootstrap/` took dev's side.
+- **015-g6:** collected. Review: 3 MEDIUM, 1 LOW-MEDIUM, 2 LOW.
+  - MEDIUMs: the lock takeover race and the unchecked unlock in `tools/wave-brief.byn`; GNU-only `touch -d` in
+    `wave-brief.test.sh`.
+  - Writer `g6-lock` is fixing them on `fix/015-g6-lock`.
+  - Land tree `land/g6` is being built; `emit/run-c.sha256` and `FREEZE.tsv` took dev's side and are regenerated there.
+- Review of 907c8c7..85fe134: docs plus one `check.sh` pattern line, clean.
+- Midad asked whether to pin v0.5.2: not published, so no; the BoundErrorExpr fix is in its tree.
