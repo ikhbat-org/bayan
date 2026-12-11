@@ -1,10 +1,11 @@
-// Q1229 (plan docs/plans/2026-12-11-031-list-drop.md): the C of `LFiber` `release`, the freeing of `List` and `Map`
-// storage the lowering emits (emitter/lowerdrop.byn).
+// Q1229 (plan docs/plans/2026-12-11-031-list-drop.md), Q1380 leftovers (plan docs/plans/2026-12-12-032-drop-leftovers.md):
+// the C of `LFiber` `release`, the freeing of `List` and `Map` storage the lowering emits (emitter/lowerdrop.byn).
 //
 // Each type gets one helper `bynh_rel_<key>(T* p)`: a `List` releases its elements that own storage, then its buffer
 // through its own allocator (`l->alloc`; `byn_release` frees only `General` blocks, so under an arena it does
 // nothing); a `Map` its keys and values that own storage, then its five arrays; a struct its fields that own storage,
-// in reverse declaration order (spec §3.11). The value is then cleared, so a second release does nothing. Under the
+// in reverse declaration order (spec §3.11); an optional its value when it has one; a tuple its items, last first; a
+// fixed array its elements, last first; a union the payload fields of the case it holds, last first. The value is then cleared, so a second release does nothing. Under the
 // ownership checker the buffer's record is dropped first, or a later block at the same address would be a second
 // owner.
 
@@ -73,6 +74,51 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             body.append("    byn_release(p->h.alloc, p->keys);\n    byn_release(p->h.alloc, p->vals);\n")
             body.append("    byn_release(p->h.alloc, p->h.hashes);\n    byn_release(p->h.alloc, p->h.dead);\n")
             body.append("    byn_release(p->h.alloc, p->h.index);\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .optional:
+            body.append($"    if (p->has) {ldReleaseHelper(ref cc, from: ref c, for: c.optionalTypes[i])}(&p->value);\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .array:
+            let element = c.arrayTypes[i].element
+            let inner = ldReleaseHelper(ref cc, from: ref c, for: element)
+            body.append($"    for (int64_t k = {c.arrayTypes[i].length} - 1; k >= 0; k--) {inner}(&p->v[k]);\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .tuple:
+            // Its items that own storage, last first (as a struct's fields, spec §3.11).
+            var k = c.tupleTypes[i].length - 1
+            while k >= 0 {
+                let item = c.tupleTypes[i][k].type
+                if ltree.ownsHeap(c, for: item) {
+                    body.append($"    {ldReleaseHelper(ref cc, from: ref c, for: item)}(&p->item{k + 1});\n")
+                }
+                k -= 1
+            }
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .unionType:
+            // The payload of the case it holds, its fields last first.
+            body.append("    switch (p->tag) {\n")
+            for j in 0..c.unions[i].variants.length {
+                let v = c.unions[i].variants[j]
+                var held = List<string>()
+                var k = c.unionVariants[v].fields.length - 1
+                while k >= 0 {
+                    let field = c.unionVariants[v].fields[k]
+                    if ltree.ownsHeap(c, for: c.locals[field].type) {
+                        let inner = ldReleaseHelper(ref cc, from: ref c, for: c.locals[field].type)
+                        held.append(
+                            $"{inner}(&p->u.{fieldName(c.unionVariants[v].name)}.{fieldName(c.locals[field].name)});",
+                        )
+                    }
+                    k -= 1
+                }
+                continue if held.length == 0
+                body.append($"    case {c.unionVariants[v].tag}:\n")
+                for h in held {
+                    body.append($"        {h}\n")
+                }
+                body.append("        break;\n")
+            }
+            body.append("    default: break;\n    }\n")
             body.append($"    *p = ({ct}){{0}};\n")
         default:
             // A struct: its fields that own storage, last declared first.

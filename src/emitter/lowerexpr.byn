@@ -137,6 +137,9 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             note(ref c, through: ref l, for: c.bLocals[i].local)
             return e
         case .field:
+            if ldDetached(ref c, for: semantics.exprType(in c, for: e)) {
+                ldMarkTemporary(ref c, through: ref l, for: c.bFields[i].receiver)
+            }
             let receiver = lowerExpr(ref c, through: ref l, for: c.bFields[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
             return t4Keep(
@@ -148,6 +151,9 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ),
             )
         case .tupleElement:
+            if ldDetached(ref c, for: semantics.exprType(in c, for: e)) {
+                ldMarkTemporary(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+            }
             let receiver = lowerExpr(ref c, through: ref l, for: c.bTupleElements[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
             let n = semantics.addTupleElement(
@@ -186,7 +192,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 },
             )
         case .call:
-            return lowerCall(ref c, through: ref l, for: e)
+            return ldTemporary(ref c, through: ref l, for: e, as: lowerCall(ref c, through: ref l, for: e))
         case .builtinCall:
             return lowerBuiltinCall(ref c, through: ref l, for: e)
         case .tryFrom:
@@ -379,6 +385,9 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             return lowerCollection(ref c, through: ref l, for: e)
         case .index:
             let target0 = c.bIndexes[i].target
+            if ldDetached(ref c, for: semantics.exprType(in c, for: e)) {
+                ldMarkTemporary(ref c, through: ref l, for: target0)
+            }
             let arrayTarget = semantics.kindOf(semantics.exprType(in c, for: target0)) == .array
             var ops = List<BExpr>()
             ops.append(target0)
