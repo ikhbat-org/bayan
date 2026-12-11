@@ -105,8 +105,12 @@ land in separate commits.
 - [x] T13 std tests use `Test.tempDir()` — files: `lib/std/fs/fs.test.byn`, `lib/std/fs/glob.test.byn` — covers: R9 —
   done when: the std suite passes under the default `--jobs` three times in a row on wp1.
   R9 note (rv-029-wp1): landing this flips the `test` default worker count to `min(cpuCount, 8)` (`src/driver/test.byn` `testWorkers`, `cpuWorkers`; landed 659fc5f2f7, pinned by `cpuWorkers(32)==8` in `src/driver/test-pool.test.byn`). wp1 Debian WSL (16 cores, default `--jobs`), 808afcc5a9, `bayan test lib/std/<m>` per module as `scripts/test.sh` does: 3 runs in a row, 320 passed and 0 failed each (2026-12-06). The race found on the way: two L040 blocks shared the worktree's `tmp/cache` under the parallel default; their children now run in `Test.tempDir()` (963cf2637e).
-- [ ] T14 Docs: §20 and §21.2 of `docs/bayan-spec.md`, `work/tasklist.md` T6 — covers: spec *Spec changes* — done
+- [x] T14 Docs: §20 and §21.2 of `docs/bayan-spec.md`, `work/tasklist.md` T6 — covers: spec *Spec changes* — done
   when: docs-check passes and each listed item is present.
+  Built (ccc 029-rest): §20 gains *Parallel test blocks* and *`Test.tempDir()`* (the diff and `@serial` were in already); §21.2's
+  `bayan test` row names `--jobs N` and both defaults. `scripts/docs/check.sh` exit 0, prose findings 137 before and after.
+  `work/tasklist.md` not edited: its T6 is now spec 027 phase 2 (the list was rotated 2026-12-10, the old T6 archived) and
+  029 is its T13, a pointer to this file (handoff 2026-12-11-2000 *Questions*).
 
 ## Diff on a failed `==`
 Re-split 2026-12-04: the diff runs in the compiled program (plan *Diff*; wp1 finding a65c39b31). Runtime tasks
