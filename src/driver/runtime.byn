@@ -1605,6 +1605,7 @@ typedef SRWLOCK byn_lock;
 #define BYN_LOCK_INIT SRWLOCK_INIT
 static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
 static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
+static bool byn_lock_try(byn_lock* l) { return TryAcquireSRWLockExclusive(l) != 0; }
 static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
 static void byn_lock_fini(byn_lock* l) { (void)l; }
 #else
@@ -1615,6 +1616,9 @@ static void byn_lock_take(byn_lock* l) {
 }
 static void byn_lock_give(byn_lock* l) {
     if (pthread_mutex_unlock(l) != 0) abort();
+}
+static bool byn_lock_try(byn_lock* l) {
+    return pthread_mutex_trylock(l) == 0;
 }
 static void byn_lock_init(byn_lock* l) {
     if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
@@ -1905,7 +1909,20 @@ static void byn_stdout_flush_locked(void) {
     fflush(stdout);
 }
 
+/* C `exit()` runs atexit handlers but not byn_out_buf's flush: this one does, unless another thread holds the lock
+ * (then the flush is skipped rather than risk a deadlock). Empty after main's own flush, so it writes nothing then. */
+static void byn_stdout_flush_at_exit(void) {
+    if (!byn_lock_try(&byn_out_lock)) return;
+    byn_stdout_flush_locked();
+    byn_lock_give(&byn_out_lock);
+}
+
 static void byn_out_locked(const uint8_t* p, int64_t n) {
+    static bool hooked; /* under byn_out_lock */
+    if (!hooked) {
+        hooked = true;
+        atexit(byn_stdout_flush_at_exit);
+    }
     if (n <= 0) return; /* an empty string has a null pointer; memcpy(NULL, 0) is undefined */
     if (byn_out_len + n > (int64_t)sizeof byn_out_buf) {
         byn_stdout_flush_locked();
