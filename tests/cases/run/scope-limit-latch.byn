@@ -28,7 +28,7 @@ void collect(ref List<Sender<i64>> held, from ref Receiver<Sender<i64>> arrivals
 }
 
 void coordinator(move Receiver<Sender<i64>> source) fails ChannelError {
-    let n: i64 = 3
+    let i64 n = 3
     var arrivals = move source
     for r in 1..3 {
         var held = List<Sender<i64>>()

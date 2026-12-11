@@ -1,20 +1,20 @@
 == tests/cases/diag/error-equality-list-payload.byn
-166..314 blockStmt
-172..215 localDecl
-191..215 callExpr
-203..214 callExpr
-220..263 localDecl
-239..263 callExpr
-251..262 callExpr
-268..286 exprStmt
-268..286 callExpr
-274..285 interpolatedExpr
-277..283 binaryExpr eq right 282..283
-268..286 callExpr
-291..312 exprStmt
-291..312 callExpr
-297..311 interpolatedExpr
-300..309 binaryExpr eq right 305..309
-300..301 nameExpr
-305..309 targetMemberExpr
-291..312 callExpr
+166..312 blockStmt
+172..214 localDecl
+190..214 callExpr
+202..213 callExpr
+219..261 localDecl
+237..261 callExpr
+249..260 callExpr
+266..284 exprStmt
+266..284 callExpr
+272..283 interpolatedExpr
+275..281 binaryExpr eq right 280..281
+266..284 callExpr
+289..310 exprStmt
+289..310 callExpr
+295..309 interpolatedExpr
+298..307 binaryExpr eq right 303..307
+298..299 nameExpr
+303..307 targetMemberExpr
+289..310 callExpr

@@ -11,7 +11,7 @@ void main() {
     print(string(Bytes(524288).rounded<KiB>()))
     print($"[{Cents(50)}]")
     print(string(Cents(50)))
-    let d: Duration = 1500ms
+    let Duration d = 1500ms
     print($"{d}")
     print(string(d))
     // A u64 unit above i64 max prints its unsigned value.

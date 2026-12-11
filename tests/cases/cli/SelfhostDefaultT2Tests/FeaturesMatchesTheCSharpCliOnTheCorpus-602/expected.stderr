@@ -13,7 +13,7 @@ error BYN2742: `plain` takes 0 type argument(s), not 1
   help: remove the type arguments; `plain` is not generic
 
 error BYN2023: `Pair` takes 2 type argument(s), not 1
-  --> <repo>/tests/cases/diag/generic-argument-count.byn:11:8
+  --> <repo>/tests/cases/diag/generic-argument-count.byn:11:5
 
-  11 │ var p: Pair<i64>
-     │        ^^^^^^^^^
+  11 │ var Pair<i64> p
+     │     ^^^^^^^^^

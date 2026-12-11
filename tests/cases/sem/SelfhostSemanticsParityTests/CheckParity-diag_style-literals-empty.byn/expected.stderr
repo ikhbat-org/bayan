@@ -29,41 +29,41 @@ note BYN1079: the type is known from the target; write `{}`
      │    │                    ------
 
 note BYN1079: the type is known from the target; write `[]`
-  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:14:25
+  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:14:24
 
-  14 │     let xs: List<i32> = List<i32>()
-     │                         ^^^^^^^^^^^ spells out the declared type
+  14 │     let List<i32> xs = List<i32>()
+     │                        ^^^^^^^^^^^ spells out the declared type
      │
   help: write `[]`
-     │ 14 │     let xs: List<i32> = []
-     │    │                         ++
+     │ 14 │     let List<i32> xs = []
+     │    │                        ++
 
 note BYN1079: the type is known from the target; write `[]`
-  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:15:31
+  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:15:30
 
-  15 │     let m: Map<string, i32> = Map<string, i32>()
-     │                               ^^^^^^^^^^^^^^^^^^ spells out the declared type
+  15 │     let Map<string, i32> m = Map<string, i32>()
+     │                              ^^^^^^^^^^^^^^^^^^ spells out the declared type
      │
   help: write `[]`
-     │ 15 │     let m: Map<string, i32> = []
-     │    │                               ++
+     │ 15 │     let Map<string, i32> m = []
+     │    │                              ++
 
 note BYN1079: the type is known from the target; write `{}`
-  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:16:20
+  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:16:19
 
-  16 │     let p: Point = Point {}
-     │                    ^^^^^^^^ spells out the declared type
+  16 │     let Point p = Point {}
+     │                   ^^^^^^^^ spells out the declared type
      │
   help: write `{}`
-     │ 16 │     let p: Point = Point {}
-     │    │                    ------
+     │ 16 │     let Point p = Point {}
+     │    │                   ------
 
 note BYN1079: the type is known from the target; write `[]`
-  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:19:28
+  --> tmp/t26-tests/cli/diag_style-literals-empty.byn/style-literals-empty.byn:19:27
 
-  19 │     let other: List<i64> = List<i64>()
-     │                            ^^^^^^^^^^^ spells out the declared type
+  19 │     let List<i64> other = List<i64>()
+     │                           ^^^^^^^^^^^ spells out the declared type
      │
   help: write `[]`
-     │ 19 │     let other: List<i64> = []
-     │    │                            ++
+     │ 19 │     let List<i64> other = []
+     │    │                           ++

@@ -89,7 +89,7 @@ test "builtins 027: a wrong argument, `join` on a non-`Task` and an unknown `Fib
         void main() uses suspend, alloc {
             let ends = Channel<i32>.open(capacity: 4)
             ends.sender.send("x")
-            let n: i64 = 3
+            let i64 n = 3
             let v = n.join()
             Fiber.nap()
         }

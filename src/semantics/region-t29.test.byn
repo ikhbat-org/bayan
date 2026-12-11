@@ -17,7 +17,7 @@ test "region t29: a run into a bag reports there" {
         i64 total() {
             var xs = List<S>()
             xs.append(S { n: 1 })
-            var sum: i64 = 0
+            var i64 sum = 0
             for x: dyn ref IThing in xs {
                 sum += x.get()
             }
@@ -85,7 +85,7 @@ test "region t29: a dyn ref loop over a user type holds no loan" {
         i64 viaList() {
             var xs = List<S>()
             xs.append(S { n: 1 })
-            var sum: i64 = 0
+            var i64 sum = 0
             for x: dyn ref IThing in xs {
                 xs.append(S { n: 2 })
                 sum += x.get()
@@ -95,7 +95,7 @@ test "region t29: a dyn ref loop over a user type holds no loan" {
 
         i64 viaRows() {
             var rows = Rows {}
-            var sum: i64 = 0
+            var i64 sum = 0
             for x: dyn ref IThing in rows {
                 rows = Rows {}
                 sum += x.get()

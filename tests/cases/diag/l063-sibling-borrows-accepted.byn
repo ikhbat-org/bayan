@@ -22,7 +22,7 @@ void peek(i64 n) {}
 void show(List<i64> items) {}
 
 void a01SiblingsAndParentRead() {
-    let n: i64 = 0
+    let i64 n = 0
     let items = List<i64>()
     scope {
         spawn peek(n)
@@ -43,7 +43,7 @@ void a02SiblingsReadReceiver() {
 }
 
 void a03ReadInLoop() {
-    let n: i64 = 0
+    let i64 n = 0
     scope {
         for i in 0..3 {
             spawn peek(n)
@@ -53,8 +53,8 @@ void a03ReadInLoop() {
 }
 
 void a04DistinctLocals() {
-    var a: i64 = 0
-    var b: i64 = 0
+    var i64 a = 0
+    var i64 b = 0
     scope {
         spawn bump(ref a)
         spawn bump(ref b)
@@ -62,7 +62,7 @@ void a04DistinctLocals() {
 }
 
 void a05AfterScope() {
-    var n: i64 = 0
+    var i64 n = 0
     var counter = Counter {}
     scope {
         spawn bump(ref n)
@@ -77,7 +77,7 @@ void a05AfterScope() {
 }
 
 void a06AfterJoin() {
-    var n: i64 = 0
+    var i64 n = 0
     scope {
         let t = spawn bump(ref n)
         t.join()

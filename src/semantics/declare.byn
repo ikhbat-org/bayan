@@ -145,7 +145,7 @@ void declareMembers(ref Ctx c, for StructId s) {
                             }
                         }
                         // C# `Decl = m`: the symbol keeps its `becomes`, `ref this` and `move this` scalars (Q656 (e)).
-                        var becomes: string? = null
+                        var string? becomes = null
                         if (m.value.becomes is { } becomesAt) {
                             becomes = t12Text(in c, from: file, at: becomesAt)
                         }
@@ -190,7 +190,7 @@ void declareMembers(ref Ctx c, for StructId s) {
                         }
                         declareSignature(ref c, for: fn, from: in m.value, by: file, owner: s)
                         let same = findMethods(ref c, by: s, for: mText)
-                        var earlier: FuncId = -1
+                        var FuncId earlier = -1
                         for o in same {
                             if earlier < 0 && overlap(ref c, for: o, as: fn) {
                                 earlier = o
@@ -723,7 +723,7 @@ void declareVariantList(ref Ctx c, for UnionId u, from List<parser.UnionVariant>
     let dIdx = c.unions[u].declIndex
     let types = TypeResolver { file: file, typeArgs: t11CopyMap(in c.unions[u].typeMap) }
     var values = Map<i64, VariantId>()
-    var tag: i64 = 0
+    var i64 tag = 0
     for vIdx in 0..variants.length {
         let vName = variants[vIdx].name
         let vText = t12Text(in c, from: file, at: vName)
@@ -880,9 +880,9 @@ void checkOverloads(ref Ctx c, for ModId module) {
     }
     for key in keys {
         var overloads = copyIds(in c.modules[module].functions[key])
-        var i: i64 = 1
+        var i64 i = 1
         while i < overloads.length {
-            var earlier: FuncId = -1
+            var FuncId earlier = -1
             for j in 0..i {
                 if earlier < 0 && overlap(ref c, for: overloads[j], as: overloads[i]) {
                     earlier = overloads[j]
@@ -899,7 +899,7 @@ void checkOverloads(ref Ctx c, for ModId module) {
                 at: c.functions[fn].nameSpan,
                 as: loc(c.functions[earlier].file, at: c.functions[earlier].nameSpan),
             )
-            var a: i64 = 0
+            var i64 a = 0
             while a < c.modules[module].allFunctions.length {
                 if c.modules[module].allFunctions[a] == fn {
                     c.modules[module].allFunctions.remove(at: a)
@@ -951,7 +951,7 @@ bool overlap(ref Ctx c, for FuncId a, as FuncId b) {
 }
 
 i64 t12MinPositional(in List<T12Param> ps) {
-    var n: i64 = 0
+    var i64 n = 0
     for p in ps {
         if (p.syntax is { } x) && !x.hasParticle && !x.hasDefault && !x.isRest {
             n += 1
@@ -961,7 +961,7 @@ i64 t12MinPositional(in List<T12Param> ps) {
 }
 
 i64 t12MaxPositional(in List<T12Param> ps) {
-    var n: i64 = 0
+    var i64 n = 0
     for p in ps {
         if (p.syntax is { } x) {
             return 2147483647 if x.isRest
@@ -1037,7 +1037,7 @@ List<T12Param> t12FromSyntax(in Ctx c, for FuncId fn, from in List<parser.Param>
 bool checkUnique(ref Ctx c, from FileId file, at TextSpan name) {
     let m = c.files[file].module
     let text = t12Text(in c, from: file, at: name)
-    var previous: Location? = null
+    var Location? previous = null
     if (c.modules[m].types.tryGet(at: text) is { } t) {
         previous = t12LocationOf(in c, for: t)
     } else if (c.modules[m].functions.tryGet(at: text) is { } fs) {

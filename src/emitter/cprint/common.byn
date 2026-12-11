@@ -289,7 +289,7 @@ public i64 lineOf(in Ctx c, by in CFunc f, at semantics.TextSpan span) {
     let file = c.functions[f.fn].file
     // coverage-exempt: Q827
     return 0 if file == -1
-    var lo: i64 = 0
+    var i64 lo = 0
     var hi = f.lineStarts.length
     while lo < hi {
         let mid = lo + (hi - lo) / 2

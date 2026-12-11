@@ -1,5 +1,5 @@
 void main() {
-    let s: string? = "a"
+    let string? s = "a"
     {
         return if s is null
     }

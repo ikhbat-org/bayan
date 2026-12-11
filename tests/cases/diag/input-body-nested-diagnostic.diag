@@ -1,3 +1,21 @@
+error BYN1043: `let a: bool` is an input form; write `let bool a`
+
+  2 │     let a: bool = true
+    │         ^^^^^^^ name before type
+    │
+  help: write `let bool a`; local bindings put the type first
+    │ 2 │     let bool a = true
+    │   │         ++++++
+
+error BYN1043: `let b: bool` is an input form; write `let bool b`
+
+  3 │     let b: bool = false
+    │         ^^^^^^^ name before type
+    │
+  help: write `let bool b`; local bindings put the type first
+    │ 3 │     let bool b = false
+    │   │          +++++
+
 error BYN1017: parentheses around a condition are an input form
 
   4 │     if (a) unless b { print("s") } else { print("t") }

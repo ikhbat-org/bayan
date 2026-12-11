@@ -53,7 +53,7 @@ test "emitter t29: buildSchema's sites over the corpus" {
 }
 
 test "emitter t29: the Int128 helpers multiply and divide past 64 bits" {
-    let all: u64 = 0xFFFFFFFFFFFFFFFF
+    let u64 all = 0xFFFFFFFFFFFFFFFF
     let square = t10BigMulU64(all, by: all)
     assert square.lo == 1 && square.hi == 0xFFFFFFFFFFFFFFFE
     assert semantics.bigText(t10BigMul(t10Big(-3), by: t10Big(7))) == "-21"
@@ -101,10 +101,10 @@ test "emitter t29: mutatorOpText, mutatorEmptyText, the string searches and t10J
     assert mutatorEmptyText(semantics.prim(.string)) == "\"\""
     assert mutatorEmptyText(semantics.internOptional(ref c, by: semantics.prim(.i64))) == "null"
     assert mutatorEmptyText(semantics.prim(.void)) is null
-    var a: i64 = -1
-    var b: i64 = -1
-    var cc: i64 = -1
-    var d: i64 = -1
+    var i64 a = -1
+    var i64 b = -1
+    var i64 cc = -1
+    var i64 d = -1
     for k in 0..c.errorVariants.length {
         let n = c.errorVariants[k].name
         a = k if n == "a"
@@ -176,7 +176,7 @@ test "emitter t29: buildSchema transfers a generic's sites to its other instance
         }
 
         T? maybe<T>(move T a, as bool f) {
-            let o: T? = move a
+            let T? o = move a
             return o if f
             return null
         }
@@ -230,7 +230,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             i64 area()
         }
 
-        const five: i64 = 5
+        const i64 five = 5
 
         union Shape {
             circle(i64 r)
@@ -259,7 +259,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             k /= 2
             k %= 3
             let f = 2.0 * 1.5
-            let u: u64 = 7
+            let u64 u = 7
             let w = 1 + k
             let z = five + k
             fail .c if k != 4
@@ -268,7 +268,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             if sh is .circle(let r) && r > 1 {
                 k = r
             }
-            let xs: i64[3] = [1, 2, 3]
+            let i64[3] xs = [1, 2, 3]
             let y1 = xs[1u]
             let su = 5l
             let y2 = xs[u8(1)]
@@ -276,7 +276,7 @@ test "emitter t29: buildSchema over compound assignments, fixed-array indexes, s
             if false {
                 k = 3
             }
-            let ch: u8 = 'a'
+            let u8 ch = 'a'
             var held: () -> i64 = () => 2
             assert k > -5
             try touch(k)
@@ -346,7 +346,7 @@ test "emitter t29: buildSchema mutates a requires rule's comparisons, not the ch
         }
 
         i64 sum(List<i64> xs) fails E {
-            var k: i64 = 0
+            var i64 k = 0
             for x in xs {
                 k += x
             }
@@ -401,7 +401,7 @@ test "emitter t29: schemataMarkOf skips a mark of another file" {
     )
     assert t29Errors(in c) == ""
     let schema = buildSchema(ref c, for: in List<string>())
-    var at: i64 = -1
+    var i64 at = -1
     for k in 0..schema.sites.length {
         at = k if schema.sites[k].site.op == mutatorBoundary
     }
@@ -433,15 +433,15 @@ test "emitter t29: buildSchema keeps an uninitialized local's first assignment a
         }
 
         i64 f(i64 n) fails F, X {
-            var k: i64
+            var i64 k
             k = n
             k += 2
-            let xs: i64[3] = [1, 2, 3]
+            let i64[3] xs = [1, 2, 3]
             let y = xs[i32(1)]
             let y2 = xs[1ul]
             let e = F.a
             fail e if k == 9
-            let o: F? = k == 7 ? F.a : null
+            let F? o = k == 7 ? F.a : null
             if o is not null {
                 fail o
             }

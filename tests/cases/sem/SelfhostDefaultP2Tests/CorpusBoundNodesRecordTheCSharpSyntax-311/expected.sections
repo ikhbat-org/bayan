@@ -75,30 +75,30 @@
 478..491 exprStmt
 478..491 callExpr
 487..490 literalExpr string
-493..512 localDecl
-511..512 literalExpr integer
-511..512 literalExpr integer
-513..537 localDecl
-533..537 literalExpr nullKeyword
-538..593 exprStmt
-538..593 callExpr
-544..592 switchExpr
-544..549 nameExpr
-559..563 constantPattern
-559..563 literalExpr nullKeyword
-567..573 literalExpr string
-575..578 varPattern
-584..590 literalExpr string
-538..593 callExpr
-594..661 localDecl
-606..661 switchExpr
-606..613 nameExpr
-627..631 constantPattern
-627..631 literalExpr nullKeyword
-635..641 literalExpr string
-647..648 discardPattern
-652..658 literalExpr string
-662..674 exprStmt
-662..674 callExpr
-668..673 nameExpr
-662..674 callExpr
+493..511 localDecl
+510..511 literalExpr integer
+510..511 literalExpr integer
+512..535 localDecl
+531..535 literalExpr nullKeyword
+536..591 exprStmt
+536..591 callExpr
+542..590 switchExpr
+542..547 nameExpr
+557..561 constantPattern
+557..561 literalExpr nullKeyword
+565..571 literalExpr string
+573..576 varPattern
+582..588 literalExpr string
+536..591 callExpr
+592..659 localDecl
+604..659 switchExpr
+604..611 nameExpr
+625..629 constantPattern
+625..629 literalExpr nullKeyword
+633..639 literalExpr string
+645..646 discardPattern
+650..656 literalExpr string
+660..672 exprStmt
+660..672 callExpr
+666..671 nameExpr
+660..672 callExpr

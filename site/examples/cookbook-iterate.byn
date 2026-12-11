@@ -1,5 +1,5 @@
 void main() {
-    let langs: List<string> = ["go", "rust", "python"]
+    let List<string> langs = ["go", "rust", "python"]
     for lang in langs {
         print(lang)
     }

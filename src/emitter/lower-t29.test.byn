@@ -139,8 +139,8 @@ List<string> t29Corpus() {
         }
 
         i64 loops(i64 n) {
-            var i: i64 = 0
-            var total: i64 = 0
+            var i64 i = 0
+            var i64 total = 0
             do {
                 total += i
                 i += 1
@@ -152,7 +152,7 @@ List<string> t29Corpus() {
                 total = -total
             }
             total += 1 if n > 2
-            let arr: i64[3] = [1, 2, 3]
+            let i64[3] arr = [1, 2, 3]
             total += arr[0] + arr[2]
             i++
             i--
@@ -170,7 +170,7 @@ List<string> t29Corpus() {
         }
 
         void main() {
-            var y: i64
+            var i64 y
             setOut(out y)
             print($"{loops(5)} {area(.circle(3))} {sized(.none)} {logic(1, by: 2)} {y}")
         }
@@ -189,7 +189,7 @@ List<string> t29Corpus() {
         }
 
         i64 sum(List<i64> xs) {
-            var t: i64 = 0
+            var i64 t = 0
             for x in xs.span {
                 t += x
             }
@@ -298,7 +298,7 @@ List<string> t29Corpus() {
         test "asserts" {
             let xs = [1, 2, 3]
             let p = P { x: 1, xs: [4] }
-            let n: i64? = 2
+            let i64? n = 2
             let f = 2.5
             assert xs[0] == 1
             assert 3 == (xs[1] + 1)
@@ -337,8 +337,8 @@ List<string> t29Corpus() {
         i64 lowest() => -9223372036854775808
 
         void main() {
-            let xs: List<i64> = []
-            let f: f32 = 3.5
+            let List<i64> xs = []
+            let f32 f = 3.5
             print($"{bits(6, by: 3)} {small(6, by: 3)} {unary(5)} {rems(5.5, by: f)} {toChar(65)} {none() ?? 0}")
             print($"{has("abc")} {lowest()} {xs.length}")
         }
@@ -440,7 +440,7 @@ List<string> t29Corpus() {
         }
 
         test "asserts" {
-            let x: i64 = 3
+            let i64 x = 3
             assert (x) == 3
             assert -1 < x
             assert x == +3
@@ -526,7 +526,7 @@ List<string> t29Corpus() {
             var t: (i64 a, i64 b) = (1, 2)
             t.a = 5
             t.b += 1
-            var arr: i64[3] = [1, 2, 3]
+            var i64[3] arr = [1, 2, 3]
             arr[key(0)] = 9
             print($"{xs[1]} {m["a"]} {p.x} {t.a} {t.b} {arr[1]}")
         }
@@ -753,7 +753,7 @@ test "emitter t29: a call writing a local by ref is stored before a later operan
         }
 
         void main() {
-            var n: i64 = 10
+            var i64 n = 10
             let e = bump(ref n) + n
             print($"{e}")
         }
@@ -823,17 +823,17 @@ test "emitter t29: states, interface slots by ref, out, failing and never, and f
         }
 
         void useSlots(dyn ref ISlots s) {
-            var v: i64 = 0
+            var i64 v = 0
             s.put(ref v)
             s.fill(out v)
             s.check() catch {}
         }
 
         void main() {
-            let a: Door = Door.ajar { id: 1 }
-            let b: Door = Door.shut { id: 1 }
-            let o: Order = Order.paid { id: 1, amount: 5 }
-            let p: Order = Order.draft { id: 1 }
+            let Door a = Door.ajar { id: 1 }
+            let Door b = Door.shut { id: 1 }
+            let Order o = Order.paid { id: 1, amount: 5 }
+            let Order p = Order.draft { id: 1 }
             print($"{a == b} {o == p}")
             var i = Impl {}
             useSlots(i)
@@ -1071,10 +1071,10 @@ test "emitter t29: array for-loop spills an index mutated by the loop body" {
     let emitted = t29Emit(
         """
         void main() {
-            var i: i64 = 0
-            let j: i64 = 0
-            let arrs: List<i64[2]> = [[1, 2], [3, 4]]
-            var sum: i64 = 0
+            var i64 i = 0
+            let i64 j = 0
+            let List<i64[2]> arrs = [[1, 2], [3, 4]]
+            var i64 sum = 0
             for v in arrs[i] {
                 i = 1
                 sum += v
@@ -1121,7 +1121,7 @@ test "emitter t29: a generator passed by value is copied before a later argument
     let emitted = t29Emit(
         """
         Seq<i64> before() {
-            let d: Duration = 250ms
+            let Duration d = 250ms
             yield d == 250ms ? 9 : 8
         }
 
@@ -1138,7 +1138,7 @@ test "emitter t29: a generator passed by value is copied before a later argument
         }
 
         Seq<i64> after() {
-            let d: Duration = 250ms
+            let Duration d = 250ms
             yield d == 250ms ? 9 : 8
         }
         """,

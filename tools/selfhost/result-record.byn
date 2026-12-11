@@ -47,18 +47,18 @@
 // Run the tests with `BAYAN_EXE=<bayan> <bayan> test tools/selfhost/result-record.byn` from the repo root.
 // Usage: bayan run tools/selfhost/result-record.byn -- <part> [root] [--keep-trace <dir>] [--shard i/n]
 
-const listsFile: string = "scripts/selfhost/result-cache.tsv"
+const string listsFile = "scripts/selfhost/result-cache.tsv"
 /// The parts scripts/test.sh runs (result-cache.byn's `partNames`).
-const partNames: string[7] = ["golden", "bayan", "parity", "scripts", "repo", "runtime", "docs"]
+const string[7] partNames = ["golden", "bayan", "parity", "scripts", "repo", "runtime", "docs"]
 /// The marker's name under `<store>/v1` (result-canary.byn's `provenName`).
-const provenName: string = "recorder-proven"
+const string provenName = "recorder-proven"
 /// How long one run of a part may take (3 h), and verify of its trace; the bound also keeps at most 64 KiB of each end
 /// of its output.
-const partLimit: i64 = 10800000
+const i64 partLimit = 10800000
 /// How old a run's scratch under `<root>/tmp/result-record` is when the next run removes it (24 h, in ns).
-const scratchAge: i64 = 86400000000000
+const i64 scratchAge = 86400000000000
 /// The cache directory tag (copied verbatim from result-cache.byn, where it is file-local).
-const cacheDirTag: string = "Signature: 8a477f597d28d172789f068868206bcf\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
+const string cacheDirTag = "Signature: 8a477f597d28d172789f068868206bcf\n# This file is a cache directory tag created by bayan.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
 
 /// Python-style text-mode read (copied verbatim from result-cache.byn, where it is file-local): `\r\n` and a lone
 /// `\r` become `\n`; "" when the file is unreadable.
@@ -208,7 +208,7 @@ bool isLink(string path) uses alloc, fs {
 /// Removes what an earlier run left and makes `dir` an empty directory (copied verbatim from
 /// result-cache.byn, where it is file-local).
 void fresh(string dir) uses fs, alloc, process {
-    let args: string[2] = ["-rf", dir]
+    let string[2] args = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch {
         Io.createDirectory(dir) catch {}
         return
@@ -226,13 +226,13 @@ void write(string dir, for string rel, as string text) uses fs, alloc {
 
 /// Removes `dir`, a test's scratch, after its run (copied verbatim from result-canary.byn).
 void gone(string dir) uses alloc, process {
-    let args: string[2] = ["-rf", dir]
+    let string[2] args = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch { return }
 }
 
 /// The path of `name` on PATH, "" with `why` set when it is not there (copied verbatim from result-canary.byn).
 string commandPath(string name, to ref string why) uses alloc, process {
-    let args: List<string> = ["-c", $"command -v {name}"]
+    let List<string> args = ["-c", $"command -v {name}"]
     return output("sh", by: args, at: ".", from: "", to: ref why)
 }
 
@@ -273,7 +273,7 @@ bool digits(string s) {
 
 /// The value of a run of ASCII digits, 0 when another byte is there (copied verbatim from result-cache.byn).
 i64 numberOf(string s) {
-    var n: i64 = 0
+    var i64 n = 0
     for b in s.bytes {
         return 0 if b < '0' || b > '9'
         n = n * 10 + i64(b - '0')
@@ -304,7 +304,7 @@ string keptName(string part, at string shard) uses alloc {
 
 /// test.sh's arguments for `part`: `--only <part>`, then `--shard i/n` when `shard` is not "".
 List<string> partArgs(string script, for string part, at string shard) uses alloc {
-    var args: List<string> = [script, "--only", part]
+    var List<string> args = [script, "--only", part]
     if shard != "" {
         args.append("--shard")
         args.append(shard)
@@ -324,7 +324,7 @@ string hostMissing(string os, at string strace) uses alloc {
 string exeRefusal(string exe) uses alloc, process {
     let hint = "this tool builds nothing; build the driver first (scripts/bootstrap-build.sh) and set BAYAN_EXE to it"
     return $"result-record: BAYAN_EXE is not set; {hint}" if exe == ""
-    let args: List<string> = ["-c", "test -f \"$1\" && test -x \"$1\"", "sh", exe]
+    let List<string> args = ["-c", "test -f \"$1\" && test -x \"$1\"", "sh", exe]
     let r = Io.run("sh", args.span, timeout: 60s) catch {
         return $"result-record: BAYAN_EXE={exe} cannot be checked; {hint}"
     }
@@ -378,7 +378,7 @@ List<string> allowedNames(string text) uses alloc {
 /// variable with this process's value (removed when this process lacks it) but an allowed `BAYAN_EXE`, which is `exe`
 /// (absolute, since the part runs from the root), `BAYAN_CACHE` the new empty `cache` and `BAYAN_RESULT_CACHE=off`.
 Map<string, string?> childEnv(List<string> allowed, from List<string> caller, at string cache, through string exe) uses alloc, env {
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     for name in caller { env[name] = null }
     for name in allowed { env[name] = Env.get(name) }
     for name in allowed { env[name] = exe if name == "BAYAN_EXE" && exe != "" }
@@ -390,7 +390,7 @@ Map<string, string?> childEnv(List<string> allowed, from List<string> caller, at
 /// The recorder's argv for `part`: `-f -o <trace>`, no `-e` filter, then `bash <script> --only <part>` and
 /// `--shard i/n` when `shard` is not "".
 List<string> traceArgs(string trace, for string script, as string part, at string shard) uses alloc {
-    var args: List<string> = ["-f", "-o", trace, "bash"]
+    var List<string> args = ["-f", "-o", trace, "bash"]
     for arg in partArgs(script, for: part, at: shard) { args.append(arg) }
     return args
 }
@@ -423,7 +423,7 @@ List<string> verbatimLines(string text) uses alloc {
 /// `+++ killed by`. Without it strace did not trace the whole run. Read by `grep`, so the trace is never held whole.
 bool rootExited(string trace, until i64 limit) uses alloc, process {
     let script = "pid=$(head -n 1 \"$1\" | sed 's/ .*//'); [ -n \"$pid\" ] && grep -Eq \"^$pid +[+]{3} (exited with|killed by) \" \"$1\""
-    let args: List<string> = ["-c", script, "sh", trace]
+    let List<string> args = ["-c", script, "sh", trace]
     let r = Io.run("sh", args.span, timeout: Milliseconds(limit)) catch { return false }
     return r.exitCode == 0
 }
@@ -494,7 +494,7 @@ i32 recordRun(Asked asked, at string root, by string tracer, as string store, th
     if keep != "" && Fs.fileExists(trace) {
         Io.createDirectory(keep) catch {}
         let kept = Path.combine(keep, keptName(asked.part, at: asked.shard))
-        let moveArgs: List<string> = ["-f", trace, kept]
+        let List<string> moveArgs = ["-f", trace, kept]
         let r = Io.run("mv", moveArgs.span, timeout: Milliseconds(partLimit)) catch {
             lines.append($"result-record: cannot keep the trace: `mv` cannot run")
             gone(logs)
@@ -566,7 +566,7 @@ i32 tracedRun(string part, as string shard, at string top, by string tracer, thr
     // verify's stdout goes to a file: `timeout:` keeps 64 KiB of each end of a stream, and its lines go out unchanged
     let saved = Path.combine(logs, "verify.out")
     let tool = Path.combine(top, "tools/selfhost/result-cache.byn")
-    let verify: List<string> = ["-c", "out=$1; shift; exec \"$@\" >\"$out\"", "sh", saved, exe, "run", tool, "--", "verify", part, trace, top, logs]
+    let List<string> verify = ["-c", "out=$1; shift; exec \"$@\" >\"$out\"", "sh", saved, exe, "run", tool, "--", "verify", part, trace, top, logs]
     let v = Io.run("sh", verify.span, directory: top, timeout: Milliseconds(limit)) catch switch {
         IoError e => {
             lines.append($"result-record: {exe} cannot run verify in {top}: {e}")
@@ -594,7 +594,7 @@ string scratch(string name) uses fs, alloc, process {
 /// present there, and writes the trace from the paths the fake part logged in `reads.log`, then the calls of
 /// `calls.txt` as written (`@CACHE@` its `BAYAN_CACHE`, `@TOP@` its working directory), then the root's exit unless
 /// `cut-trace` is there, every line pid-prefixed.
-const fakeStrace: string = "#!/bin/sh\n[ \"$1\" = -f ] && [ \"$2\" = -o ] || { echo 'fake strace: expected -f -o <trace>' >&2; exit 97; }\ntrace=$3\nprintf '%s\\n' \"$@\" >strace.argv\nenv >strace.vars\nshift 3\n: >reads.log\n: >under-trace\n\"$@\"\nrc=$?\nrm -f under-trace\n{\n  while IFS= read -r p; do printf '4242  openat(AT_FDCWD, \"%s\", O_RDONLY) = 3\\n4242  close(3) = 0\\n' \"$p\"; done <reads.log\n  [ -f calls.txt ] && sed \"s|@CACHE@|$BAYAN_CACHE|g; s|@TOP@|$(pwd -P)|g; s/^/4242  /\" calls.txt\n  [ -f cut-trace ] || printf '4242  +++ exited with %s +++\\n' \"$rc\"\n} >\"$trace\"\nexit $rc\n"
+const string fakeStrace = "#!/bin/sh\n[ \"$1\" = -f ] && [ \"$2\" = -o ] || { echo 'fake strace: expected -f -o <trace>' >&2; exit 97; }\ntrace=$3\nprintf '%s\\n' \"$@\" >strace.argv\nenv >strace.vars\nshift 3\n: >reads.log\n: >under-trace\n\"$@\"\nrc=$?\nrm -f under-trace\n{\n  while IFS= read -r p; do printf '4242  openat(AT_FDCWD, \"%s\", O_RDONLY) = 3\\n4242  close(3) = 0\\n' \"$p\"; done <reads.log\n  [ -f calls.txt ] && sed \"s|@CACHE@|$BAYAN_CACHE|g; s|@TOP@|$(pwd -P)|g; s/^/4242  /\" calls.txt\n  [ -f cut-trace ] || printf '4242  +++ exited with %s +++\\n' \"$rc\"\n} >\"$trace\"\nexit $rc\n"
 
 /// The fake scripts/test.sh of the tests: logs each run (traced or not) in `runs.log` and its environment in
 /// `env.<n>.log`; "compiles" its program — reads the compiler header runtime/fake.h — unless its program cache
@@ -616,7 +616,7 @@ string fakeRoot(string name, by string tail, as bool proven) uses fs, alloc, pro
     write(root, for: "docs/secret.md", as: "a file no list declares\n")
     write(root, for: "user-cache/prog", as: "built earlier\n")
     write(root, for: "bin/strace", as: fakeStrace)
-    let mode: List<string> = ["+x", Path.combine(root, "bin/strace")]
+    let List<string> mode = ["+x", Path.combine(root, "bin/strace")]
     let r = Io.run("chmod", mode.span) catch { panic("cannot run chmod") }
     assert(r.exitCode == 0)
     let tool = Path.combine(root, "tools/selfhost/result-cache.byn")
@@ -731,7 +731,7 @@ test "a part not among the six is a usage error, exit 2, before anything runs (T
     // the CLI says the same on every host, the usage checked before the host
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
-    let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "nosuch"]
+    let List<string> run = ["run", "tools/selfhost/result-record.byn", "--", "nosuch"]
     let r = Io.run(exe, run.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
@@ -764,7 +764,7 @@ test "L071: the part's environment is the env rows set by the caller, a fresh BA
     let names = dumpNames(first)
     let without = dumpNames(read(Path.combine(bare, "env.1.log")))
     // what the shell adds itself, the rows and the two the tool sets
-    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE", "ZIG_GLOBAL_CACHE_DIR", "BAYAN_PARITY_DIR", "BAYAN_SCRATCH_DIR"]
+    let List<string> own = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE", "ZIG_GLOBAL_CACHE_DIR", "BAYAN_PARITY_DIR", "BAYAN_SCRATCH_DIR"]
     var why = ""
     let caller = callerNames(to: ref why)
     var unlisted = ""
@@ -781,7 +781,7 @@ test "L071: the part's environment is the env rows set by the caller, a fresh BA
     let again = dumpValue(second, for: "BAYAN_CACHE")
     print($"BAYAN_CACHE={cache}, then {again}")
     let trace = read(Path.combine(keptOf(root), "golden.trace"))
-    let rows: List<Clause> = [
+    let List<Clause> rows = [
         Clause { name: "a caller variable no env row names is absent", holds: why == "" && onlyRows },
         Clause { name: "every env row set by the caller is present with its value", holds: dumpValue(first, for: "PATH") == (Env.get("PATH") ?? "") && dumpValue(first, for: "BAYAN_EXE") == (Env.get("BAYAN_EXE") ?? "") && dumpValue(first, for: "HOME") == home && Env.get("TEST_SH_RUNTIME") is null && !holds(names, at: "TEST_SH_RUNTIME") },
         Clause { name: "BAYAN_CACHE is a fresh per-run directory", holds: cache.startsWith($"{top}/tmp/result-record/golden.") && cache.endsWith("/bayan-cache") && again.startsWith($"{top}/tmp/result-record/golden.") && again != cache && trace.contains($"{top}/runtime/fake.h") },
@@ -809,7 +809,7 @@ test "BAYAN_EXE not set, missing or not executable is exit 2 naming it, and noth
     let strace = Path.combine(root, "bin/strace")
     let plain = Path.combine(root, "runtime/fake.h")
     let missing = Path.combine(root, "no-bayan")
-    let bad: List<string> = ["", missing, plain]
+    let List<string> bad = ["", missing, plain]
     for exe in bad {
         var lines = List<string>()
         let code = recordRun(Asked { part: "golden" }, at: root, by: strace, as: storeOf(root), through: exe, from: caller, for: "", until: partLimit, to: ref lines)
@@ -857,7 +857,7 @@ test "verify's lines pass through unchanged and its exit code is the run's: an u
     // the same trace through verify directly prints exactly the lines the run ended with
     let exe = Env.get("BAYAN_EXE") ?? ""
     let top = Fs.realPath(root) catch { panic($"cannot resolve {root}") }
-    let verify: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", Path.combine(keptOf(root), "golden.trace"), top]
+    let List<string> verify = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", Path.combine(keptOf(root), "golden.trace"), top]
     let v = Io.run(exe, verify.span) catch { panic($"cannot run {exe}") }
     assert(v.exitCode == 1)
     let want = verbatimLines(v.stdout)
@@ -939,12 +939,12 @@ test "a symlinked tmp/result-record is refused, exit 2, and nothing in its targe
     let root = fakeRoot("runs-link", by: "", as: true)
     let outside = scratch("runs-link-target")
     write(outside, for: "golden.1/trace", as: "an old run's scratch\n")
-    let old: List<string> = ["-t", "200001010000", Path.combine(outside, "golden.1")]
+    let List<string> old = ["-t", "200001010000", Path.combine(outside, "golden.1")]
     let t = Io.run("touch", old.span) catch { panic("cannot run touch") }
     assert(t.exitCode == 0)
     Io.createDirectory(Path.combine(root, "tmp")) catch {}
     let runs = Path.combine(Path.combine(root, "tmp"), "result-record")
-    let link: List<string> = ["-s", outside, runs]
+    let List<string> link = ["-s", outside, runs]
     let l = Io.run("ln", link.span) catch { panic("cannot run ln") }
     assert(l.exitCode == 0)
     var lines = List<string>()
@@ -974,9 +974,9 @@ test "the trace holds the compiler's reads though the user's program cache alrea
     let root = fakeRoot("warm", by: "", as: true)
     // the control: run with the user's warm cache, the part builds nothing and reads no header
     let top = Fs.realPath(root) catch { panic($"cannot resolve {root}") }
-    var warm: Map<string, string?> = []
+    var Map<string, string?> warm = []
     warm["BAYAN_CACHE"] = Path.combine(top, "user-cache")
-    let control: List<string> = [Path.combine(top, "scripts/test.sh"), "--only", "golden"]
+    let List<string> control = [Path.combine(top, "scripts/test.sh"), "--only", "golden"]
     let c = Io.run("bash", control.span, directory: top, env: warm, timeout: 60s) catch { panic("cannot run bash") }
     assert(c.exitCode == 0)
     assert(!read(Path.combine(top, "reads.log")).contains("runtime/fake.h"))
@@ -1007,7 +1007,7 @@ test "off Linux or without strace the run says what is missing in one line, exit
     }
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
-    let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "golden"]
+    let List<string> run = ["run", "tools/selfhost/result-record.byn", "--", "golden"]
     let r = Io.run(exe, run.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     print(r.stdout)
     assert(r.exitCode == 2)
@@ -1066,7 +1066,7 @@ test "the part's reads of its fresh BAYAN_CACHE are not undeclared; a read of an
     // verify refuses a scratch that is not strictly inside the checkout's tmp/, so it excuses nothing else
     let exe = Env.get("BAYAN_EXE") ?? ""
     let top = Fs.realPath(other) catch { panic($"cannot resolve {other}") }
-    let wide: List<string> = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", Path.combine(keptOf(other), "golden.trace"), top, Path.combine(top, "tmp")]
+    let List<string> wide = ["run", "tools/selfhost/result-cache.byn", "--", "verify", "golden", Path.combine(keptOf(other), "golden.trace"), top, Path.combine(top, "tmp")]
     let v = Io.run(exe, wide.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     print(v.stdout)
     assert(v.exitCode == 2)
@@ -1084,7 +1084,7 @@ test "a read through a symlink the part made in its scratch is judged as the fil
     write(root, for: "tmp/elsewhere.txt", as: "not the run's scratch\n")
     // docs/secret.md tracked, so a write judged at docs/ would be a TRACKED WRITE (R11)
     for step in ["init -q", "add docs/secret.md"] {
-        var args: List<string> = ["-C", root]
+        var List<string> args = ["-C", root]
         for word in step.parts(by: " ") { args.append($"{word}") }
         let r = Io.run("git", args.span, timeout: 60s) catch { panic("cannot run git") }
         assert(r.exitCode == 0)
@@ -1110,7 +1110,7 @@ test "a relative BAYAN_EXE with another root still runs verify, exit 0, 1 or 2 (
     write(root, for: "tools/selfhost/result-cache.byn", as: "i32 main(ReadOnlySpan<string> argv) {\n    print(\"stub verify of the fake root\")\n    return 0\n}\n")
     // a path relative to this process's directory (the repo), not to the root the part and verify run in
     let link = Path.combine(Path.combine("tmp", "result-record-test"), "relative-exe-bayan")
-    let args: List<string> = ["-sf", Path.fullPath(Env.get("BAYAN_EXE") ?? ""), link]
+    let List<string> args = ["-sf", Path.fullPath(Env.get("BAYAN_EXE") ?? ""), link]
     let r = Io.run("ln", args.span, timeout: 60s) catch { panic("cannot run ln") }
     assert(r.exitCode == 0)
     var why = ""
@@ -1247,7 +1247,7 @@ test "--shard i/n reaches scripts/test.sh traced and in the untraced rerun, name
 
 test "a --shard that is not i/n with 1 <= i <= n <= 64 is a usage error, exit 2, before anything runs (T15)" {
     assert(shardKnown("1/1") && shardKnown("4/4") && shardKnown("1/64") && shardKnown("03/12"))
-    let bad: List<string> = ["", "1", "0/4", "5/4", "1/65", "a/4", "1/b", "-1/4", "1/4/2", "/4", "1/", "1 /4", "123456789/12"]
+    let List<string> bad = ["", "1", "0/4", "5/4", "1/65", "a/4", "1/b", "-1/4", "1/4/2", "/4", "1/", "1 /4", "123456789/12"]
     for shard in bad { assert(!shardKnown(shard)) }
     var lines = List<string>()
     let code = recordRun(Asked { part: "golden", shard: "5/4" }, at: ".", by: "/nonexistent/strace", as: "/nonexistent/store", through: "/nonexistent/bayan", from: List<string>(), for: "", until: partLimit, to: ref lines)
@@ -1255,15 +1255,15 @@ test "a --shard that is not i/n with 1 <= i <= n <= 64 is a usage error, exit 2,
     assert(lines.length == 1 && lines[0] == usageLine())
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
-    let cases: List<string> = ["0/4", "5/4", "x", ""]
+    let List<string> cases = ["0/4", "5/4", "x", ""]
     for shard in cases {
-        let run: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "golden", "--shard", shard]
+        let List<string> run = ["run", "tools/selfhost/result-record.byn", "--", "golden", "--shard", shard]
         let r = Io.run(exe, run.span, timeout: 600s) catch { panic($"cannot run {exe}") }
         print(r.stdout)
         assert(r.exitCode == 2)
         assert(outLines(r.stdout).length == 1 && r.stdout.startsWith("usage: "))
     }
-    let missing: List<string> = ["run", "tools/selfhost/result-record.byn", "--", "golden", "--shard"]
+    let List<string> missing = ["run", "tools/selfhost/result-record.byn", "--", "golden", "--shard"]
     let m = Io.run(exe, missing.span, timeout: 600s) catch { panic($"cannot run {exe}") }
     assert(m.exitCode == 2 && m.stdout.startsWith("usage: "))
 }

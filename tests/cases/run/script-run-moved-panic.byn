@@ -8,12 +8,12 @@ void main() uses alloc, console, env, fs, process fails IoError {
     try Io.createDirectory("here")
     try Io.createDirectory("there")
     try Io.writeFile("here/tool.byn", "#!/usr/bin/env bayan\npanic(\"moved\")\n".bytes)
-    let first: string[2] = ["run", "here/tool.byn"]
+    let string[2] first = ["run", "here/tool.byn"]
     let before = try Io.run(exe, first.span, env: env)
     print($"exit {before.exitCode}")
     print(before.stderr)
     try Fs.rename("here/tool.byn", to: "there/moved.byn")
-    let second: string[2] = ["run", "there/moved.byn"]
+    let string[2] second = ["run", "there/moved.byn"]
     let after = try Io.run(exe, second.span, env: env)
     print($"exit {after.exitCode}")
     print(after.stderr)

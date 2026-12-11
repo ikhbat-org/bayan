@@ -1,5 +1,6 @@
-1:1 Identifier `le`
-1:4 EffectKeyword `effect`
-1:11 Equals `=`
-1:13 Identifier `G`
-1:15 EndOfFile
+1:1 LetKeyword `let`
+1:5 Identifier `le`
+1:8 EffectKeyword `effect`
+1:15 Equals `=`
+1:17 Identifier `G`
+1:19 EndOfFile

@@ -11,7 +11,7 @@ void main() {
     let bits = bitcast<u64>(1.5)
     let xs = [1, 2, 3]
     let p = xs.span.pointer
-    let f: c_int -> c_int = x => abs(x)
+    let (c_int -> c_int) f = x => abs(x)
     unsafe because "the lambda is called here, but written outside" {
         let _ = f(c_int(1))
     }

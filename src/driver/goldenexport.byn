@@ -877,8 +877,8 @@ string goldenCliTimes(string text, from string lead, by string repl, bool two = 
     let b = text.bytes
     let n = text.length
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < n {
         var starts = false
         if lead == "" {
@@ -886,7 +886,7 @@ string goldenCliTimes(string text, from string lead, by string repl, bool two = 
         } else {
             starts = goldenCliHas(text, at: i, for: lead)
         }
-        var end: i64 = -1
+        var i64 end = -1
         if starts {
             var j = i + lead.length
             let first = j
@@ -933,7 +933,7 @@ string goldenCliVersionLine(string line) uses alloc {
     return line unless line.startsWith("bayan ")
     return "bayan <version> (masked)" if line == $"bayan {version}"
     let b = line.bytes
-    var k: i64 = 6
+    var i64 k = 6
     while k < line.length && !(b[k] is 0x20 or 0x09 or 0x0b or 0x0c or 0x0d) {
         k += 1
     }
@@ -975,7 +975,7 @@ string goldenCliSlashedAfter(string text, at string tag, by bool windows) uses a
             first = false
             continue
         }
-        var end: i64 = 0
+        var i64 end = 0
         while end < part.length && !(part.bytes[end] is 0x20 or 0x09 or 0x0a or 0x0d) {
             end += 1
         }
@@ -1021,8 +1021,8 @@ string goldenCliCommit(string text) uses alloc {
 string goldenCliMessage(string text, from string lead, until u8 close) uses alloc {
     let b = text.bytes
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < text.length {
         if goldenCliHas(text, at: i, for: lead) {
             var j = i + lead.length
@@ -1058,8 +1058,8 @@ string goldenCliT9(string text) uses alloc {
     )
     let b = m.bytes
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < m.length {
         if goldenCliHas(m, at: i, for: "scripts/") && i + 8 + 64 <= m.length {
             var hex = true
@@ -1109,10 +1109,10 @@ bool goldenCliSep(string text, at i64 i) => i < text.length && (text.bytes[i] ==
 /// build output or cache \(<root>[^)]*\)): .*` as `$1: <message>`, ` in \d+\.\d+s` as ` in <time>`.
 string goldenCliT12(string text) uses alloc {
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < text.length {
-        var end: i64 = -1
+        var i64 end = -1
         if goldenCliHas(text, at: i, for: "<root>") {
             var j = i + 6
             var ok = true
@@ -1231,7 +1231,7 @@ string goldenCliDoctor(string text, by bool cache) uses alloc {
 /// the one line `<cc output>`; `text` as is when it has no such line.
 string goldenCliCc(string text) uses alloc {
     let lead = "C compiler failed (exit "
-    var start: i64 = 0
+    var i64 start = 0
     while start < text.length {
         var end = start
         while end < text.length && text.bytes[end] != 0x0a {
@@ -1259,8 +1259,8 @@ string goldenCliTimingLine(string line) uses alloc {
     return line unless line.startsWith("timing: ")
     let b = line.bytes
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 1
+    var i64 copied = 0
+    var i64 i = 1
     while i < line.length {
         if b[i - 1] == 0x20 && goldenCliTimingByte(b[i]) {
             var j = i
@@ -1296,11 +1296,11 @@ string goldenCliMutation(string text) uses alloc {
     let t = each.finish()
     let n = t.length
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < n {
-        var end: i64 = -1
-        var head: i64 = 0
+        var i64 end = -1
+        var i64 head = 0
         if t.bytes[i] == 0x22 {
             for key in ["build_s", "mean_mutant_s", "max_mutant_s", "total_s", "mutant_share_of_build"] {
                 let lead = $"\"{key}\": "
@@ -1461,7 +1461,7 @@ string goldenCliT5Stub(string bin, at string scratch) uses alloc, fs, process {
 
 /// SelfhostDriverT3Tests.cs:134-160 `FakeSource`: the fake compiler as C, for Windows, which has no /bin/sh; the behaviour of each /bin/sh
 /// fake is chosen by the `<name>.mode` file beside it (`goldenCliT3Mode`).
-const goldenCliFakeSource: string = """
+const string goldenCliFakeSource = """
 #include <stdio.h>
 #include <string.h>
 int main(int argc, char **argv) {
@@ -2033,7 +2033,7 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
     return text
 }
 
-const goldenCliSpecExit: string = """
+const string goldenCliSpecExit = """
 === args
 --ascii
 <repo>/tmp/t1-driver/tool.byn
@@ -2049,7 +2049,7 @@ exit
 print("hi")
 """
 
-const goldenCliSpecStdout: string = """
+const string goldenCliSpecStdout = """
 === args
 lex
 <repo>/tests/cases/lex/bad-chars.byn
@@ -2117,7 +2117,7 @@ error BYN0008: unterminated char literal
 'x
 """
 
-const goldenCliSpecStderr: string = """
+const string goldenCliSpecStderr = """
 === args
 build
 --emit-c
@@ -2131,7 +2131,7 @@ stderr
 i32 main() => 0
 """
 
-const goldenCliSpecVersion: string = """
+const string goldenCliSpecVersion = """
 === args
 audit
 === compare
@@ -2143,7 +2143,7 @@ usage: bayan audit <path>
 === expected.stdout
 """
 
-const goldenCliSpecVersionSeconds: string = """
+const string goldenCliSpecVersionSeconds = """
 === args
 --version
 === compare
@@ -2155,7 +2155,7 @@ version-seconds-masked
 bayan <version> (masked)
 """
 
-const goldenCliSpecSeconds: string = """
+const string goldenCliSpecSeconds = """
 === args
 check
 <repo>/tmp/t2/clean/main.byn
@@ -2173,7 +2173,7 @@ void main() {
 }
 """
 
-const goldenCliSpecDirSeconds: string = """
+const string goldenCliSpecDirSeconds = """
 === args
 format
 <repo>/tmp/t8-corpus/cs/lib
@@ -2185,7 +2185,7 @@ dir-seconds-masked
 === expected.stdout
 """
 
-const goldenCliSpecStderrPrefix: string = """
+const string goldenCliSpecStderrPrefix = """
 === args
 build
 <repo>/examples/hello/main.byn
@@ -2207,7 +2207,7 @@ exit 0
 print("Salam, world!")
 """
 
-const goldenCliSpecBayanPrefix: string = """
+const string goldenCliSpecBayanPrefix = """
 === args
 build
 -o
@@ -2253,7 +2253,7 @@ print($"{tiny} {small} {huge} {large} {-2.5} {123.456} {1.0} {-0.0} {6.02e23}")
 a file
 """
 
-const goldenCliSpecExact: string = """
+const string goldenCliSpecExact = """
 === args
 build
 --emit-c
@@ -2335,7 +2335,7 @@ int main(int argc, char** argv) {
 print("Salam, world!")
 """
 
-const goldenCliSpecMasked: string = """
+const string goldenCliSpecMasked = """
 === args
 init
 nowhere
@@ -2348,7 +2348,7 @@ bayan: `nowhere` doesn't exist; `bayan new nowhere` creates it
 === expected.stdout
 """
 
-const goldenCliSpecRepo: string = """
+const string goldenCliSpecRepo = """
 === args
 features
 --used
@@ -2362,7 +2362,7 @@ bayan: not found: <repo>/tmp/t2-features/sample/missing
 === expected.stdout
 """
 
-const goldenCliSpecRoot: string = """
+const string goldenCliSpecRoot = """
 === args
 clean
 --cache
@@ -2380,7 +2380,7 @@ XDG_CACHE_HOME
 === expected.stdout
 """
 
-const goldenCliSpecDir: string = """
+const string goldenCliSpecDir = """
 === args
 fix
 <repo>/tmp/t9-fix/cs-selfhost/missing-nope.byn/nope.byn
@@ -2393,7 +2393,7 @@ bayan: not found: <dir>/nope.byn
 === expected.stdout
 """
 
-const goldenCliSpecMutation: string = """
+const string goldenCliSpecMutation = """
 === args
 mutate
 --binary
@@ -2431,7 +2431,7 @@ bayan: the command does not exit 0 on the unmutated binary
 ] }
 """
 
-const goldenCliSpecPassCount: string = """
+const string goldenCliSpecPassCount = """
 === args
 test
 lib/std/json
@@ -2444,7 +2444,7 @@ pass-count
 96 passed
 """
 
-const goldenCliSpecArgv: string = """
+const string goldenCliSpecArgv = """
 === args
 build
 <repo>/examples/hello/main.byn
@@ -2467,7 +2467,7 @@ bayan: no C compiler found: install zig (https://ziglang.org) or set BAYAN_CC
 print("Salam, world!")
 """
 
-const goldenCliSpecArgvArguments: string = """
+const string goldenCliSpecArgvArguments = """
 === args
 build
 <repo>/examples/hello/main.byn
@@ -3674,7 +3674,7 @@ test "the T9 step that spoils the cached program writes `program.exe` for a wind
 }
 
 test "a T9 case gets the runner's ZIG_GLOBAL_CACHE_DIR when set, else <repo>/tmp/zig-global, never none (release 0.4.2 dry run, rt-clean-2)" {
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     goldenCliZigCache(ref env, from: "/z")
     assert(env["ZIG_GLOBAL_CACHE_DIR"] == "/z")
     let pinned = Path.combine(Path.fullPath("tmp"), "zig-global")

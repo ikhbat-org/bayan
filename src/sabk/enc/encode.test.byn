@@ -104,7 +104,7 @@ Inst parseInst(string text) uses alloc {
     let label = Label(0)
     switch mnemonic {
         case "movz" or "movk":
-            let shift: u8 = ops.length > 2 ? u8(parseImm(ops[2][4..])) : 0
+            let u8 shift = ops.length > 2 ? u8(parseImm(ops[2][4..])) : 0
             let imm = u16(parseImm(ops[1]))
             let w = widthOf(ops[0])
             return mnemonic == "movz" ? .movz(w, parseReg(ops[0]), imm, shift) : .movk(w, parseReg(ops[0]), imm, shift)
@@ -172,7 +172,7 @@ Inst parseInst(string text) uses alloc {
         case "stp" or "ldp":
             // `[base], #imm` is post-index: the offset is its own operand.
             let post = ops.length > 3
-            let mode: Indexing = post ? .post : memMode(ops[2])
+            let Indexing mode = post ? .post : memMode(ops[2])
             let off = i16(post ? parseImm(ops[3]) : memOffset(ops[2]))
             if mnemonic == "stp" { return .stp(mode, parseReg(ops[0]), parseReg(ops[1]), memBase(ops[2]), off) }
             return .ldp(mode, parseReg(ops[0]), parseReg(ops[1]), memBase(ops[2]), off)

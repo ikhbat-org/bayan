@@ -1,73 +1,73 @@
 == tests/cases/run/fs-rename.byn
-147..833 blockStmt
-153..174 localDecl
-168..174 collectionExpr
-169..173 literalExpr integer
-179..200 localDecl
-194..200 collectionExpr
-195..199 literalExpr integer
-205..248 exprStmt
-205..248 tryExpr
-209..248 callExpr
-222..239 literalExpr string
-241..247 memberExpr
-241..242 nameExpr
-253..296 exprStmt
-253..296 tryExpr
-257..296 callExpr
-270..287 literalExpr string
-289..295 memberExpr
-289..290 nameExpr
-301..356 exprStmt
-301..356 tryExpr
-305..356 callExpr
-315..332 literalExpr string
-338..355 literalExpr string
-361..418 exprStmt
-361..418 callExpr
-367..417 interpolatedExpr
-383..415 callExpr
-397..414 literalExpr string
-361..418 callExpr
-423..464 exprStmt
-423..464 callExpr
-429..463 tryExpr
-433..463 callExpr
-445..462 literalExpr string
-423..464 callExpr
-469..629 exprStmt
-469..629 catchExpr
-469..520 callExpr
-479..496 literalExpr string
-502..519 literalExpr string
-527..629 switchExpr
-527..533 caughtErrorExpr
-544..553 constantPattern
-544..553 targetMemberExpr
-557..584 callExpr
-563..583 literalExpr string
-557..584 callExpr
-594..595 discardPattern
-599..622 callExpr
-605..621 literalExpr string
-599..622 callExpr
-634..794 exprStmt
-634..794 catchExpr
-634..685 callExpr
-644..661 literalExpr string
-667..684 literalExpr string
-692..794 switchExpr
-692..698 caughtErrorExpr
-709..722 constantPattern
-709..722 targetMemberExpr
-726..753 callExpr
-732..752 literalExpr string
-726..753 callExpr
-763..764 discardPattern
-768..787 callExpr
-774..786 literalExpr string
-768..787 callExpr
-799..831 exprStmt
-799..831 tryExpr
-803..831 callExpr
-813..830 literalExpr string
+147..831 blockStmt
+153..173 localDecl
+167..173 collectionExpr
+168..172 literalExpr integer
+178..198 localDecl
+192..198 collectionExpr
+193..197 literalExpr integer
+203..246 exprStmt
+203..246 tryExpr
+207..246 callExpr
+220..237 literalExpr string
+239..245 memberExpr
+239..240 nameExpr
+251..294 exprStmt
+251..294 tryExpr
+255..294 callExpr
+268..285 literalExpr string
+287..293 memberExpr
+287..288 nameExpr
+299..354 exprStmt
+299..354 tryExpr
+303..354 callExpr
+313..330 literalExpr string
+336..353 literalExpr string
+359..416 exprStmt
+359..416 callExpr
+365..415 interpolatedExpr
+381..413 callExpr
+395..412 literalExpr string
+359..416 callExpr
+421..462 exprStmt
+421..462 callExpr
+427..461 tryExpr
+431..461 callExpr
+443..460 literalExpr string
+421..462 callExpr
+467..627 exprStmt
+467..627 catchExpr
+467..518 callExpr
+477..494 literalExpr string
+500..517 literalExpr string
+525..627 switchExpr
+525..531 caughtErrorExpr
+542..551 constantPattern
+542..551 targetMemberExpr
+555..582 callExpr
+561..581 literalExpr string
+555..582 callExpr
+592..593 discardPattern
+597..620 callExpr
+603..619 literalExpr string
+597..620 callExpr
+632..792 exprStmt
+632..792 catchExpr
+632..683 callExpr
+642..659 literalExpr string
+665..682 literalExpr string
+690..792 switchExpr
+690..696 caughtErrorExpr
+707..720 constantPattern
+707..720 targetMemberExpr
+724..751 callExpr
+730..750 literalExpr string
+724..751 callExpr
+761..762 discardPattern
+766..785 callExpr
+772..784 literalExpr string
+766..785 callExpr
+797..829 exprStmt
+797..829 tryExpr
+801..829 callExpr
+811..828 literalExpr string

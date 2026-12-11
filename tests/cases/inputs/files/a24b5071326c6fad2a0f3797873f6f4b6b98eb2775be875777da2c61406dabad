@@ -1,0 +1,20 @@
+void run(by (() -> void uses console) f) { f() }
+
+void pure(by (() -> void) f) { f() }
+
+public void undeclared() {
+    let () -> void uses console g = () => print("x")
+    run(by: g)
+}
+
+public void declared() uses console {
+    let () -> void uses console g = () => print("x")
+    run(by: g)
+}
+
+public void quiet() {
+    let () -> void h = () => {}
+    pure(by: h)
+}
+
+void main() {}

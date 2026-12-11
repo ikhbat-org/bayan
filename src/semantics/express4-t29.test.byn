@@ -62,7 +62,7 @@ test "express4 t29: collections, stackalloc and format specs" {
         }
 
         void f(i64 n) {
-            let a: i64 = [1, 2]
+            let i64 a = [1, 2]
             let b = [null, null]
             let m: Map<string, i64> = ["a": 1]
             let e = []
@@ -154,11 +154,11 @@ test "express4 t29: maps, tuples, spreads and captures" {
         i64 i(in i64 n) => apply(x => x + n)
 
         void f(List<List<i64>> xs, Map<i64, i64> mm, (i64 -> i64) g) {
-            let s: List<List<i64>> = [..xs]
+            let List<List<i64>> s = [..xs]
             let a = [nope: 1]
             let b = [P { x: 1.0 }: 1]
             let d = [1: g]
-            let e: i64 = [1: 2]
+            let i64 e = [1: 2]
             let h = [nope: 1, ..mm, 2: 3]
             let k = [[1]: 1, 2: 3]
             let t: (i64 a, i64 b) = (c: 1, b: 2)
@@ -338,7 +338,7 @@ test "express4 t29: which formatInto takes a spec and which types cannot be infe
         """
     var c = t29s1Compile(text)
     var sb = StrBuf()
-    let names: List<string> = ["A", "B", "C", "D", "F", "G", "H", "J", "K"]
+    let List<string> names = ["A", "B", "C", "D", "F", "G", "H", "J", "K"]
     for n in names {
         sb.append($"{n}:{t35TakesFormatSpec(ref c, for: t29s1Type(in c, for: n))} ")
     }

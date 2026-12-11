@@ -1,31 +1,31 @@
 == tests/cases/diag/null-equality.byn
-12..194 blockStmt
-18..42 localDecl
-38..42 literalExpr nullKeyword
-47..92 ifStmt
-50..62 binaryExpr eq right 58..62
-50..54 nameExpr
-58..62 literalExpr nullKeyword
-63..92 blockStmt
-73..86 exprStmt
-73..86 callExpr
-79..85 literalExpr string
-73..86 callExpr
-97..142 ifStmt
-100..112 binaryExpr ne right 108..112
-100..104 nameExpr
-108..112 literalExpr nullKeyword
-113..142 blockStmt
-123..136 exprStmt
-123..136 callExpr
-129..135 literalExpr string
-123..136 callExpr
-147..192 ifStmt
-150..162 binaryExpr eq right 158..162
-150..154 literalExpr nullKeyword
-158..162 nameExpr
-163..192 blockStmt
-173..186 exprStmt
-173..186 callExpr
-179..185 literalExpr string
-173..186 callExpr
+12..193 blockStmt
+18..41 localDecl
+37..41 literalExpr nullKeyword
+46..91 ifStmt
+49..61 binaryExpr eq right 57..61
+49..53 nameExpr
+57..61 literalExpr nullKeyword
+62..91 blockStmt
+72..85 exprStmt
+72..85 callExpr
+78..84 literalExpr string
+72..85 callExpr
+96..141 ifStmt
+99..111 binaryExpr ne right 107..111
+99..103 nameExpr
+107..111 literalExpr nullKeyword
+112..141 blockStmt
+122..135 exprStmt
+122..135 callExpr
+128..134 literalExpr string
+122..135 callExpr
+146..191 ifStmt
+149..161 binaryExpr eq right 157..161
+149..153 literalExpr nullKeyword
+157..161 nameExpr
+162..191 blockStmt
+172..185 exprStmt
+172..185 callExpr
+178..184 literalExpr string
+172..185 callExpr

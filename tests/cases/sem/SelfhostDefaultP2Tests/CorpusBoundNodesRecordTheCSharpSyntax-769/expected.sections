@@ -3,32 +3,32 @@
 55..60 assignStmt assign target 55..56 value 59..60
 55..56 nameExpr
 59..60 nameExpr
-76..202 blockStmt
-82..111 localDecl
-105..111 lambdaExpr
-116..176 forStmt
-125..129 rangeExpr
-125..126 literalExpr integer
-128..129 literalExpr integer
-130..176 blockStmt
-140..170 exprStmt
-140..170 callExpr
-145..155 lambdaExpr
-154..155 nameExpr
-165..169 nameExpr
-181..200 exprStmt
-181..200 callExpr
-187..199 interpolatedExpr
-190..197 callExpr
-190..194 nameExpr
-195..196 literalExpr integer
-181..200 callExpr
-110..111 nameExpr
-110..111 nameExpr
-110..111 nameExpr
-150..155 binaryExpr add right 154..155
-150..155 binaryExpr add right 154..155
-150..155 binaryExpr add right 154..155
-150..151 nameExpr
-154..155 nameExpr
-154..155 nameExpr
+76..203 blockStmt
+82..112 localDecl
+106..112 lambdaExpr
+117..177 forStmt
+126..130 rangeExpr
+126..127 literalExpr integer
+129..130 literalExpr integer
+131..177 blockStmt
+141..171 exprStmt
+141..171 callExpr
+146..156 lambdaExpr
+155..156 nameExpr
+166..170 nameExpr
+182..201 exprStmt
+182..201 callExpr
+188..200 interpolatedExpr
+191..198 callExpr
+191..195 nameExpr
+196..197 literalExpr integer
+182..201 callExpr
+111..112 nameExpr
+111..112 nameExpr
+111..112 nameExpr
+151..156 binaryExpr add right 155..156
+151..156 binaryExpr add right 155..156
+151..156 binaryExpr add right 155..156
+151..152 nameExpr
+155..156 nameExpr
+155..156 nameExpr

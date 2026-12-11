@@ -7,14 +7,14 @@ string label(List<i64>? xs) {
 }
 
 void main() {
-    var xs: List<i64>? = [1, 2, 3]
+    var List<i64>? xs = [1, 2, 3]
     if xs is not null {
         let p = Pair.both(n: xs.length, xs: xs.take())
         switch p {
             case .both(_, let n): print($"{n}")
         }
     }
-    var ys: List<i64>? = [1, 2, 3]
+    var List<i64>? ys = [1, 2, 3]
     if ys is not null {
         let same = "SOME".equals(as: ys.length == 3 ? .caseless : .ordinal, text: label(ys.take()))
         print($"{same}")

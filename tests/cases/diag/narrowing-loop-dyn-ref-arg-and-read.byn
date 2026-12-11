@@ -18,7 +18,7 @@ void main() {
     for _ in 0..2 {
         print($"{peek(h.label)}")
         print($"{h.label.length}")
-        let d: dyn ref IClear = h
+        let dyn ref IClear d = h
         d.clear()
     }
 }

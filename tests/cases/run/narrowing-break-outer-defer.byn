@@ -1,5 +1,5 @@
 void main() {
-    var guests: List<string>? = null
+    var List<string>? guests = null
     defer { let _ = guests.take() } // function scope: does not run on break
     while true {
         guests = ["Aisha"]

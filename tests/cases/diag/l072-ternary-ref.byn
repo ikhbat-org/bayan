@@ -3,7 +3,7 @@ void f(List<i64> a, by ref List<i64> b) {
     print($"{a[0]}")
 }
 void main() {
-    var xs: List<i64> = [1]
-    let o: List<i64> = [2]
+    var List<i64> xs = [1]
+    let List<i64> o = [2]
     f(true ? xs : o, by: ref xs)
 }

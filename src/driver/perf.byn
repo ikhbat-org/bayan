@@ -46,8 +46,8 @@ string perfLints(move List<u8> source) uses alloc {
 void perfLineJoin(string shape) uses alloc, clock, console {
     let expected = shape == "chain" ? "BYN5103 4 joins the statement on line 1" : "BYN5103 8 joins the statement on line 2"
     assert(perfLints(perfSource(shape, for: 100)) == expected)
-    let bound: i64 = 2000000000
-    var best: i64 = 9223372036854775807
+    let i64 bound = 2000000000
+    var i64 best = 9223372036854775807
     for _ in 0..3 {
         let source = perfSource(shape, for: shape == "chain" ? 20000 : 10000)
         let start = Io.monotonicNanos()
@@ -73,7 +73,7 @@ test "the line-join lint is linear: switch" {
 
 /// The C# test's source: struct `P` with methods `m0`..`m199`, `m<i>` calling `m<i + j>` for j in 1..=10 while below 200, and a `main`.
 string perfRegionSource() uses alloc {
-    let count: i64 = 200
+    let i64 count = 200
     var sb = StrBuf()
     sb.append("struct P {\n    List<i64> xs\n    i64 n\n\n")
     for i in 0..count {
@@ -92,8 +92,8 @@ string perfRegionSource() uses alloc {
 /// `TwoHundredMethodsCallingEachOtherCheckQuickly`: the minimum wall clock of 3 compiles under 5 s, none with an error. Titled `bound: `
 /// so the release memory gate (scripts/release/memory-gate.sh) runs it.
 test "bound: region analysis is linear: 200 methods calling each other check quickly" {
-    let bound: i64 = 5000000000
-    var best: i64 = 9223372036854775807
+    let i64 bound = 5000000000
+    var i64 best = 9223372036854775807
     let options = PerfOptions {}
     for _ in 0..3 {
         var text = List<u8>()

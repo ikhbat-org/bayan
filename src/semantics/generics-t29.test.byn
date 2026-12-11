@@ -74,11 +74,11 @@ test "generics t29: constraint checks on unions, interfaces, members and every a
             i64 viaParam<U>(U u) => one(u)
 
             void main() {
-                let a: Opt<Sq> = .none
-                let b: Opt<Plain> = .none
-                let b2: Opt<i64> = .none
-                let b3: Opt<Color> = .none
-                var h: IHold<Plain>? = null
+                let Opt<Sq> a = .none
+                let Opt<Plain> b = .none
+                let Opt<i64> b2 = .none
+                let Opt<Color> b3 = .none
+                var IHold<Plain>? h = null
                 let bx = Box { n: 1 }
                 let p = bx.pick(Sq {})
                 let q = bx.pick(Plain { v: 1 })
@@ -232,7 +232,7 @@ test "generics t29: requires with defaults, inherited error sets, expansion and 
                 let y = two(seven() - 7, to: 0)
                 let z = two(0, to: seven())
                 let n = i64.parse("5") catch return
-                let g: Gx<i64>? = null
+                let Gx<i64>? g = null
             }
 
             void other() {
@@ -260,7 +260,7 @@ test "generics t29: a main with a declared error set, a test in the program and 
             }
 
             void main() fails E {
-                let b: Box<Missing>? = null
+                let Box<Missing>? b = null
                 fail .bad
             }
 
@@ -374,7 +374,7 @@ test "generics t29: a first pass bound again for a wide var, with an instance, a
             void second(i64 p) {
                 var n = 0
                 let k = keep(p)
-                let q: Need<Sq>? = null
+                let Need<Sq>? q = null
                 wide(n)
             }
 
@@ -473,12 +473,12 @@ test "generics t29: types that expand without end, alone, through another templa
             }
 
             void main() {
-                let a: Gx<i64>? = null
-                let b: Gy<i64>? = null
-                let c: Gx<bool>? = null
-                let d: Gz<i64>? = null
-                let e: Gu<i64>? = null
-                let f: Ma<i64>? = null
+                let Gx<i64>? a = null
+                let Gy<i64>? b = null
+                let Gx<bool>? c = null
+                let Gz<i64>? d = null
+                let Gu<i64>? e = null
+                let Ma<i64>? f = null
             }
             """
     assert t29gnIs(

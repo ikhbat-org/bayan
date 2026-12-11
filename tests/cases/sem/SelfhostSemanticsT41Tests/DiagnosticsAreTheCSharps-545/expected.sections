@@ -43,9 +43,9 @@ BYN2780 56:17 implicit copy of a unique value: `Map<i64, i64>` is unique: it own
 BYN2780 58:17 implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   help hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass it by `ref` to share it instead
   fix 58:17-58:17 move 
-BYN2780 59:34 implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
+BYN2780 59:33 implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   help hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass it by `ref` to share it instead
-  fix 59:34-59:34 move 
+  fix 59:33-59:33 move 
 BYN2780 60:13 implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   help make an independent copy with `arr[1].copy(to: alloc)`; pass it by `ref` to share it instead
   fix 60:19-60:19 .copy(to: alloc)
@@ -66,9 +66,9 @@ BYN2780 66:13 implicit copy of a unique value: `Store` is unique because field `
 BYN2780 67:28 implicit copy of a unique value: `Map<i64, i64>` is unique: it owns its storage
   help hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass it by `ref` to share it instead
   fix 67:28-67:28 move 
-BYN2780 68:29 implicit copy of a unique value: `Map<i64, i64>?` is unique because it holds a `Map<i64, i64>`
+BYN2780 68:28 implicit copy of a unique value: `Map<i64, i64>?` is unique because it holds a `Map<i64, i64>`
   help hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass it by `ref` to share it instead
-  fix 68:29-68:29 move 
+  fix 68:28-68:28 move 
 BYN2780 74:16 implicit copy of a unique value: `StrBuf` is unique: it owns its storage
   help hand the value over with `move sb`; make an independent copy with `sb.copy(to: alloc)`; pass it by `ref` to share it instead
   fix 74:16-74:16 move 

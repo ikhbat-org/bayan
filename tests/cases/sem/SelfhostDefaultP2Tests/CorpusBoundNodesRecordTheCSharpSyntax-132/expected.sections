@@ -1,82 +1,82 @@
 == tests/cases/run/io-run-env-unset.byn
-186..981 blockStmt
-192..318 localDecl
-214..318 collectionExpr
-215..219 literalExpr string
-221..317 literalExpr string
-323..355 localDecl
-333..355 callExpr
-360..378 assignStmt assign target 360..371 value 374..378
-360..371 indexExpr
-360..363 nameExpr
-364..370 literalExpr string
-374..378 literalExpr nullKeyword
-383..414 assignStmt assign target 383..404 value 407..414
-383..404 indexExpr
-383..386 nameExpr
-387..403 literalExpr string
-407..414 literalExpr string
-407..414 literalExpr string
-419..472 exprStmt
-419..472 callExpr
-425..471 memberExpr
-426..463 tryExpr
-430..463 callExpr
-437..441 literalExpr string
-443..452 memberExpr
-443..447 nameExpr
-430..463 callExpr
-430..463 callExpr
-459..462 nameExpr
-459..462 nameExpr
-430..463 callExpr
-419..472 callExpr
-560..587 assignStmt assign target 560..571 value 574..587
-560..571 indexExpr
-560..563 nameExpr
-564..570 literalExpr string
-574..587 literalExpr string
-574..587 literalExpr string
-592..628 localDecl
-600..628 callExpr
-600..603 nameExpr
-611..627 literalExpr string
-633..686 exprStmt
-633..686 callExpr
-639..685 memberExpr
-640..677 tryExpr
-644..677 callExpr
-651..655 literalExpr string
-657..666 memberExpr
-657..661 nameExpr
-644..677 callExpr
-644..677 callExpr
-673..676 nameExpr
-673..676 nameExpr
-644..677 callExpr
-633..686 callExpr
-762..797 localDecl
-775..797 callExpr
-802..834 assignStmt assign target 802..827 value 830..834
-802..827 indexExpr
-802..808 nameExpr
-809..826 literalExpr string
-830..834 literalExpr nullKeyword
-839..917 localDecl
-862..917 collectionExpr
-863..867 literalExpr string
-869..916 literalExpr string
-922..979 exprStmt
-922..979 callExpr
-928..978 memberExpr
-929..970 tryExpr
-933..970 callExpr
-940..944 literalExpr string
-946..956 memberExpr
-946..951 nameExpr
-933..970 callExpr
-933..970 callExpr
-963..969 nameExpr
-963..969 nameExpr
-933..970 callExpr
-922..979 callExpr
+186..979 blockStmt
+192..317 localDecl
+213..317 collectionExpr
+214..218 literalExpr string
+220..316 literalExpr string
+322..354 localDecl
+332..354 callExpr
+359..377 assignStmt assign target 359..370 value 373..377
+359..370 indexExpr
+359..362 nameExpr
+363..369 literalExpr string
+373..377 literalExpr nullKeyword
+382..413 assignStmt assign target 382..403 value 406..413
+382..403 indexExpr
+382..385 nameExpr
+386..402 literalExpr string
+406..413 literalExpr string
+406..413 literalExpr string
+418..471 exprStmt
+418..471 callExpr
+424..470 memberExpr
+425..462 tryExpr
+429..462 callExpr
+436..440 literalExpr string
+442..451 memberExpr
+442..446 nameExpr
+429..462 callExpr
+429..462 callExpr
+458..461 nameExpr
+458..461 nameExpr
+429..462 callExpr
+418..471 callExpr
+559..586 assignStmt assign target 559..570 value 573..586
+559..570 indexExpr
+559..562 nameExpr
+563..569 literalExpr string
+573..586 literalExpr string
+573..586 literalExpr string
+591..627 localDecl
+599..627 callExpr
+599..602 nameExpr
+610..626 literalExpr string
+632..685 exprStmt
+632..685 callExpr
+638..684 memberExpr
+639..676 tryExpr
+643..676 callExpr
+650..654 literalExpr string
+656..665 memberExpr
+656..660 nameExpr
+643..676 callExpr
+643..676 callExpr
+672..675 nameExpr
+672..675 nameExpr
+643..676 callExpr
+632..685 callExpr
+761..796 localDecl
+774..796 callExpr
+801..833 assignStmt assign target 801..826 value 829..833
+801..826 indexExpr
+801..807 nameExpr
+808..825 literalExpr string
+829..833 literalExpr nullKeyword
+838..915 localDecl
+860..915 collectionExpr
+861..865 literalExpr string
+867..914 literalExpr string
+920..977 exprStmt
+920..977 callExpr
+926..976 memberExpr
+927..968 tryExpr
+931..968 callExpr
+938..942 literalExpr string
+944..954 memberExpr
+944..949 nameExpr
+931..968 callExpr
+931..968 callExpr
+961..967 nameExpr
+961..967 nameExpr
+931..968 callExpr
+920..977 callExpr

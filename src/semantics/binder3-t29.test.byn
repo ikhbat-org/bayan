@@ -302,7 +302,7 @@ test "binder3 t29: for over generic, enumerator and fallible iterables" {
                 for try r in noNext() {
                     print("r")
                 }
-                for n: string in xs {
+                for string n in xs {
                     print("n")
                 }
                 for n in from(2) {

@@ -3,7 +3,7 @@
 // `writeObject`, reads its own bytes back (header, load commands, sections, relocations, symbols) into the recorder's
 // line format and compares line by line. Not compared: n_strx and the string table size, whose order is the assembler's.
 
-const expectedPath: string = "src/sabk/testdata/macho-expected.txt"
+const string expectedPath = "src/sabk/testdata/macho-expected.txt"
 
 /// The module of testdata/macho.s: section sizes, relocation sites and symbol order are those of the `clang -c` object.
 /// The bytes are zeros; the writer does not look at them.

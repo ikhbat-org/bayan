@@ -12,7 +12,7 @@ bool any(List<Customer> customers, by (Customer -> bool) p) {
 }
 
 void main() {
-    let customers: List<Customer> = [Customer { isActive: true }]
+    let List<Customer> customers = [Customer { isActive: true }]
     if customers.isEmpty /* why */ {
         return
     }

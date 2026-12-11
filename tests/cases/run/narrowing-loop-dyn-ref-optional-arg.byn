@@ -17,7 +17,7 @@ void main() {
     return if h.label is null
     for _ in 0..2 {
         print($"{peek(h.label)}")
-        let d: dyn ref IClear = h
+        let dyn ref IClear d = h
         d.clear()
     }
 }

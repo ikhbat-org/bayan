@@ -37,7 +37,7 @@ struct GoldenExportCase {
 }
 
 /// The time limit of one program build (T17b2c), apart from a case's: the C# harness built its programs untimed, outside any test's limit.
-const goldenBuildLimitMs: i64 = 1200000
+const i64 goldenBuildLimitMs = 1200000
 
 /// Whether the case of `kind` whose input is `input` is an exported case directory run here: every `emit-c` and `sem` case, and the `lex` and
 /// `parse` ones that are not a `.byn` golden file.
@@ -495,7 +495,7 @@ void goldenSnapshotBuild(string dir, for string binary, through ref string failu
 /// left by a build killed before its rename, and the `<key>` entries unused for more than 3 days (`goldenProgram` sets an entry's
 /// modification time on each reuse, so one a run or another shard uses stays). Errors are ignored.
 void goldenProgramsSweep(string root) uses alloc, clock, fs {
-    let day: i64 = 24 * 60 * 60 * 1000000000
+    let i64 day = 24 * 60 * 60 * 1000000000
     let now = Time.now().nanos
     let listed = Io.listDir(root) catch return
     for name in listed {
@@ -1148,7 +1148,7 @@ bool goldenProgramClean(GoldenExportCase k, for in GoldenOutcome o, to ref List<
 }
 
 /// SelfhostSemanticsT18Tests.cs:23-31 `Other`, with the LF `WriteOther` adds (:449).
-const goldenProgramT18Other: string = "const oc: i32 = 1\n\nvoid hiddenFn() {\n}\n\nprivate void privFn() {\n}\n"
+const string goldenProgramT18Other = "const oc: i32 = 1\n\nvoid hiddenFn() {\n}\n\nprivate void privFn() {\n}\n"
 
 /// A `sem` case with a `section` file: GenSem(`input.byn`) with `args` (none for the classes whose C# call passed none) in the scratch
 /// directory, its `input/` placed there as the repo paths `args` name (SelfhostSemanticsHarness.cs:392-426), the section compared.
@@ -1902,7 +1902,7 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures, throug
 }
 
 /// SelfhostParserTests.cs:651 `PostfixOnNewLineMessage`, the one message of `--codes` the C# descriptor (BYN1042) words otherwise.
-const goldenProgramPostfixMessage: string = "a postfix `{0}` must be on the line of its statement"
+const string goldenProgramPostfixMessage = "a postfix `{0}` must be on the line of its statement"
 
 /// SelfhostParserTests.cs:632-649 `CodesMatchDiagnosticCodes`: `--codes` exits 0 and prints 70 `<code>\t<message>` lines, each a code
 /// of `expected.codes` with its message (BYN1042 may print `goldenProgramPostfixMessage`); the first difference is added.
@@ -2130,7 +2130,7 @@ string? goldenProgramsCase(
     if plan {
         // the keys hashed, so the caller holds tokens, not whole program texts; the scratch above is gone, the plan leaves nothing built
         var named = StrBuf()
-        var i: i64 = 0
+        var i64 i = 0
         for key in keys {
             named.append(i == 0 ? "" : "\n")
             named.append(t9Hash(key))

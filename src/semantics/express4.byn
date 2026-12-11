@@ -76,7 +76,7 @@ bool t35CannotInfer(Type t) => kindOf(t) == .nullType || isVoid(t) || isNever(t)
 
 /// BinderExpressions.cs:1674 BindUntypedCollection: `[1, 2, 3]` with no target type, a fixed array of the first element's type.
 BExpr t35BindUntypedCollection(ref Binder b, through ref Ctx c, for in parser.CollectionExpr coll) {
-    var first: BExpr = -1
+    var BExpr first = -1
     switch coll.elements[0] {
         case .spreadExpr(let s): first = bindSpread(ref b, through: ref c, for: in s.value, to: -1)
         default: first = bindExpr(ref b, through: ref c, for: in coll.elements[0])
@@ -205,7 +205,7 @@ BExpr t35FinishCollection(
 
 /// BinderExpressions.cs:1717 KnownLength: each spread fixed array counts its length; null if a spread's length is known only at run time.
 i64? t35KnownLength(ref Ctx c, for in List<BExpr> elements) {
-    var n: i64 = 0
+    var i64 n = 0
     for e in elements {
         if boundKind(e) != .spread {
             n += 1
@@ -316,8 +316,8 @@ BExpr bindMapLiteral(ref Binder b, through ref Ctx c, for in parser.CollectionEx
         )
     }
     var parts = List<BExpr>()
-    var map: Type = -1
-    var start: i64 = 0
+    var Type map = -1
+    var i64 start = 0
     if target != -1 && kindOf(target) == .map {
         map = target
     } else if target == -1 {
@@ -522,13 +522,13 @@ BExpr bindTuple(ref Binder b, through ref Ctx c, for in parser.TupleExpr t, to T
                 at: syntaxLeaf(ref c, as: .tupleExpr, at: t.span),
             )
         }
-        var name: string? = null
+        var string? name = null
         if (t.elements[i].name is { } n) {
             name = t15Text(in c, from: b.file, at: n)
         }
         fields.append(TupleField { name: name, type: type })
     }
-    var notHere: i64 = 0
+    var i64 notHere = 0
     for i in 0..fields.length {
         if functionTypeNotHere(
             ref c,
@@ -701,7 +701,7 @@ BExpr bindLambda(
     for l in lambdaParams {
         c.functions[lambda].parameters.append(l)
     }
-    var lambdaBody: BStmt = -1
+    var BStmt lambdaBody = -1
     // The enclosing function's field-path narrowings do not hold in a lambda body.
     let held = holdChangingNarrowings(ref b, through: ref c, fieldPaths: true)
     if (block is { } blk) {
@@ -775,7 +775,7 @@ FuncId t35LambdaAt(in Binder b, at i64 i) {
 bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by LocalId local, as Type type) {
     return true if b.lambdas.length == 0
         || listContains(in c.functions[t35LambdaAt(in b, at: b.lambdas.length - 1)].locals, by: local)
-    var reason: string? = null
+    var string? reason = null
     var help = ""
     if c.locals[local].isParameter && c.locals[local].modifier != .none {
         var m = ""
@@ -940,7 +940,7 @@ BExpr bindInterpolated(ref Binder b, through ref Ctx c, for in parser.Interpolat
                         )
                     }
                 }
-                var spec: BFormatSpec? = null
+                var BFormatSpec? spec = null
                 if !(hole.value.specs.length == 0 || isError(valueType)) {
                     spec = bindFormatSpec(ref b, through: ref c, for: in hole.value.specs, as: valueType)
                 }
@@ -972,7 +972,7 @@ BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.A
         let member = t35TargetMember(in c, from: b.file, for: in a.value)
         let valueSpan = parser.exprSpan(in a.value)
         let radixType = t9Type(ref c, for: "Radix")
-        var radixMember: EnumMemberId = -1
+        var EnumMemberId radixMember = -1
         if member is not null {
             radixMember = findEnumMember(ref c, by: typeIndex(radixType), for: member)
         }
