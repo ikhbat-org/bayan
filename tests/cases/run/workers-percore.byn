@@ -1,0 +1,14 @@
+// Spec 027 R15, P9 (T222): `Io.Evented(workers: .perCore, compute: .perCore)` sizes its sets from the machine's
+// core count; the block runs, its compute children answer, and the set is joined when it ends.
+i64 twice(i64 n) => n * 2
+
+void main() {
+    provide io: Io.Evented(workers: .perCore, compute: .perCore) {
+        scope(workers: .compute) {
+            let a = spawn twice(20)
+            let b = spawn twice(1)
+            print($"{a.join() + b.join()}")
+        }
+    }
+    print("exited the per-core set")
+}
