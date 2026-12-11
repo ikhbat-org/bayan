@@ -147,6 +147,9 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-11 LOW (same range): scripts/ci/nightly-alert.sh:240 `gh issue list --limit 100` without `--search`; past 100 open issues an old alert issue is missed and a duplicate opens each failing night.
 - Review 2026-12-11 LOW (same range): src/driver/golden.byn:2401-2403 goldenScratchTempDirs finds the root by scanning back to the last blank, so a BAYAN_SCRATCH_DIR with a space is only partly replaced by `{tmp}`.
 - Review 2026-12-11 LOW (same range, unverified): .github/workflows/release.yml:42 on pull_request sets RELEASE_TAG to `<N>/merge`; check that no step besides the gated tag checks reads it. Also l.30-33 fail any PR into main whose VERSION has a `-` suffix, hotfix/sync PRs included.
+- Review 2026-12-11 tempdir fix LOW: src/driver/test.byn `testTempDirOf` doc comment still says the directory is relative to the working directory; it is under `goldenScratchRoot()` now.
+- Review 2026-12-11 tempdir fix LOW: src/driver/test-tempdir.test.byn the new absolute-BAYAN_SCRATCH_DIR test's name says the failed block's directory is "reported", which the test does not assert.
+- src/driver/deps-t29.test.byn:43 `depT29Git` fails on a machine whose global `core.hooksPath` refuses commits to `main` (the fixture repo's default branch); pass `-c core.hooksPath=/dev/null` with the other `-c` settings.
 - runtime/tests interrupt.c failed once (`exit 1`) in 4 wp1 WSL runs on 2026-12-11 while a full suite loaded the box; 3 later runs clean. Timing-sensitive under load; look for a fixed wait.
 
 ## Later
