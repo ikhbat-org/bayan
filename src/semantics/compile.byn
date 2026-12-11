@@ -845,7 +845,9 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
             files = t11ModuleFiles(dir, includeTests: tests)
         }
         if files.length == 0 {
-            var help = $"put the module's `.byn` files in `{t11RelativePath(c.packageRoot, to: dir)}/` next to the entry file; a module is a directory"
+            // one separator in the path: `Path.relative` joins with `\` on Windows and the help ends the directory with `/`
+            let shown = Target.os == "windows" ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(c.packageRoot, to: dir)
+            var help = $"put the module's `.byn` files in `{shown}/` next to the entry file; a module is a directory"
             if depHelp == "" && c.packages.length > 0 && c.packages[package].dependency {
                 depHelp = c.packages[package].name
             }

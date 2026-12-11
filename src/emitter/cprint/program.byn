@@ -445,7 +445,8 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             testFiber.append($"    switch (bynh_test_index) {{\n{cases.finish()}    }}\n    bynh_test_err = err;\n}}\n\n")
             sb.append("        bynh_test_index = atoi(argv[2]);\n")
             sb.append($"        if (bynh_test_index < 0 || bynh_test_index >= {program.tests.length}) return 2;\n")
-            sb.append("        byn_fiber* f = byn_sched_spawn(bynh_test_fiber, NULL);\n        switch (bynh_test_index) {\n")
+            // a test block stands where `main` does, so it gets main's thread-sized stack, not a spawned task's 1 MiB
+            sb.append("        byn_fiber* f = byn_sched_spawn_main(bynh_test_fiber, NULL);\n        switch (bynh_test_index) {\n")
             sb.append($"{sites.finish()}        }}\n")
             sb.append("        byn_sched_run_io(BYN_IO_SIMULATED);\n        err = bynh_test_err;\n")
         } else {

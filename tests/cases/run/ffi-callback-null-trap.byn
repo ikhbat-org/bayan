@@ -1,7 +1,8 @@
 // mode: debug
 // Spec §18 (Q1341), §18.1 rule 4: C hands a callback's plain `cstr` (or `T*`) parameter over as is, so the thunk traps
 // on NULL in every build mode before the Bayān function runs. libc's `bsearch` over one element calls the comparison
-// with the key it was given, here NULL.
+// with the key it was given, here NULL; `base` is a real element, since the Windows C runtime returns without a call on a
+// NULL `base`.
 // Debug only: a NULL `key` into `bsearch` is undefined behaviour in C, and clang (zig cc) at -O2 deletes the call,
 // so safe and fast builds never reach the thunk (work/todo.md 2026-12-11).
 extern c {
@@ -10,7 +11,7 @@ extern c {
 
 void main() {
     unsafe because "bsearch is libc" {
-        let found = cBsearch(null, null, u64(1), u64(1), (key, element) => c_int(0))
+        let found = cBsearch(null, c"x", u64(1), u64(1), (key, element) => c_int(0))
         print("not reached")
     }
 }
