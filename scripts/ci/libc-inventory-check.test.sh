@@ -2,6 +2,7 @@
 # Tests scripts/ci/libc-inventory-check.sh on a fixture tree under tmp/.
 # Runtime list (LibcListIsTheRuntimesLibcCalls): a clean pass (calls in comments and literals, after `.` and `->`, of byn_
 # names and of statements not counted; a call split over two lines and one in the header counted), then a call not listed,
+# a token-paste tail and a `drop` function pointer not counted,
 # a listed name not called, an unsorted list, a list without memcpy, a table line that is not a row.
 # Emitted C (--emitted <dir>): ScanFindsAnUnlistedLibcCall's unit gives exactly strlen (passes when the inventory lists only
 # strlen, reports it when not); ScanFindsABraceAssembledAcrossLiterals's unit reports `({`, against the fixture and the repo
@@ -78,6 +79,11 @@ good
 printf 'int byn_q(void) { return 1 +\n    abort\n' >> "$t/runtime/bayan-rt.c"; printf '(1);\n' > "$t/runtime/hdr"
 cat "$t/runtime/bayan-rt.h" >> "$t/runtime/hdr"; mv "$t/runtime/hdr" "$t/runtime/bayan-rt.h"
 expect "runtime name open at the end of a file" 0 "libc-inventory-check: ok" "$t"
+
+# the tail of a token paste and a `drop` function pointer parameter are not calls (027 P2 wave 6 atomics and arc)
+good
+printf '#define BYN_OPS(N, T) void byn_a##N##_store(T* p, T v) { *p = v; }\nvoid byn_d(void* a, void (*drop)(void* v)) { if (drop) drop(a); }\n' >> "$t/runtime/bayan-rt.c"
+expect "runtime token paste and drop" 0 "libc-inventory-check: ok" "$t"
 
 # ScanFindsAnUnlistedLibcCall: the unit's direct calls are exactly strlen (f is defined at column 0, return is a statement)
 good
