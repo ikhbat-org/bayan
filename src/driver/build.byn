@@ -521,6 +521,8 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
 bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k, in T5Deps? deps = null) uses alloc, console, fs {
     var known: Map<string, string> = []
     for f in c.files {
+        // a doctest companion (doctest.byn) has its file's path; the file's own row stands for both
+        continue if f.doctestOf >= 0
         continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
         // A dependency's files are keyed by its tree, hashed again below (spec §19.2).
         continue if c.packages.length > 0 && c.modules[f.module].package != 0
@@ -548,6 +550,8 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
         entry.append(false)
     }
     for f in c.files {
+        // a doctest companion (doctest.byn) has its file's path; the file's own row stands for both
+        continue if f.doctestOf >= 0
         continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
         if f.isEntry {
             entry[f.module] = true
@@ -561,8 +565,13 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
         continue if entry[m] || dir == "" || dir.startsWith("<std>/")
         var listed = List<string>()
         let hash = t9ListingHash(dir, to: ref listed) catch return false
-        return false if listed.length != c.modules[m].files.length
+        var own = 0
         for id in c.modules[m].files {
+            own += c.files[id].doctestOf >= 0 ? 0 : 1
+        }
+        return false if listed.length != own
+        for id in c.modules[m].files {
+            continue if c.files[id].doctestOf >= 0
             let p = c.files[id].path
             let full = Path.isRooted(p) ? p : Path.fullPath(Path.combine(c.displayRoot, p))
             var found = false

@@ -99,6 +99,82 @@ string? docContent(string line) uses alloc {
     return rest.startsWith(" ") ? rest[1..rest.length] : rest
 }
 
+/// Whether `content` has a `// prints:` comment of its own: one outside every string literal (`\"` escapes honoured).
+bool docHasPrints(string content) {
+    var quoted = false
+    var escaped = false
+    var at: i64 = 0
+    for b in content.bytes {
+        if quoted {
+            if escaped {
+                escaped = false
+            } else if b == 0x5C {
+                escaped = true
+            } else if b == 0x22 {
+                quoted = false
+            }
+        } else if b == 0x22 {
+            quoted = true
+        } else if b == 0x2F && content[at..content.length].startsWith("// prints:") {
+            return true
+        }
+        at += 1
+    }
+    return false
+}
+
+/// Per line of `lines`: whether it starts inside a `"""` string or a `/* */` comment, where a `///` is not a doc comment.
+List<bool> docInside(List<string> lines) uses alloc {
+    var inside = List<bool>()
+    var triple = false
+    var block = false
+    for line in lines {
+        inside.append(triple || block)
+        var quoted = false
+        var escaped = false
+        var skip: i64 = 0
+        var at: i64 = 0
+        for b in line.bytes {
+            let rest = line[at..line.length]
+            at += 1
+            if skip > 0 {
+                skip -= 1
+            } else if triple {
+                if b == 0x22 && rest.startsWith("\"\"\"") {
+                    triple = false
+                    skip = 2
+                }
+            } else if block {
+                if b == 0x2A && rest.startsWith("*/") {
+                    block = false
+                    skip = 1
+                }
+            } else if quoted {
+                if escaped {
+                    escaped = false
+                } else if b == 0x5C {
+                    escaped = true
+                } else if b == 0x22 {
+                    quoted = false
+                }
+            } else if b == 0x22 {
+                if rest.startsWith("\"\"\"") {
+                    triple = true
+                    skip = 2
+                } else {
+                    quoted = true
+                }
+            } else if b == 0x2F && rest.startsWith("//") {
+                break
+            } else if b == 0x2F && rest.startsWith("/*") {
+                block = true
+                skip = 1
+            }
+        }
+    }
+    return inside
+}
+
 /// The length of the run of backticks `s` starts with (a fence needs three or more).
 i64 docTicks(string s) {
     var n: i64 = 0
@@ -153,6 +229,13 @@ string? doctestSource(Ctx c, from FileId f) uses alloc {
         starts.append(at)
         at += raw.length + 1
         lines.append(raw.endsWith("\r") ? raw[0..raw.length - 1] : raw)
+    }
+    // a `///` inside a `"""` string or a `/* */` comment is not a doc comment: that line is blanked
+    let inside = docInside(lines)
+    for i in 0..lines.length {
+        if inside[i] {
+            lines[i] = ""
+        }
     }
     var found = List<string>()
     for _ in lines {
@@ -238,7 +321,7 @@ void doctestBody(List<string> lines, from i64 open, to i64 close, for string tit
             k = last + 1
             continue
         }
-        if content.contains("// prints:") && head.endsWith("{") {
+        if docHasPrints(content) && head.endsWith("{") {
             head = $"{head} print(\"\\u{{1}}bayan-doctest {k + 1}\\u{{3}}\\u{{1}}\")"
         }
         // the indent and `///` become spaces; a doc line without the space after `///` keeps its columns too
