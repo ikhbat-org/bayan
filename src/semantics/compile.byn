@@ -1493,7 +1493,7 @@ void t11CheckAttributeList(
     var isExternFunction = false
     var isExternBlock = false
     // Spec 027 P11: a nominal type declaration, which `@sendable` may mark: its name, else null.
-    var nominal: TextSpan? = null
+    var TextSpan? nominal = null
     switch decl {
         case .testDecl(_):
             isTest = true

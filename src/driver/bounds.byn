@@ -968,7 +968,7 @@ test "bound: check of the driver stays under its plan 014 bound" {
     }
     let exe = boundExe()
     let dir = boundFresh("check-driver")
-    let bound: i64 = Target.os == "macos" ? 680 : Target.os == "linux" ? 770 : 1700
+    let i64 bound = Target.os == "macos" ? 680 : Target.os == "linux" ? 770 : 1700
     let cmd = boundList([exe, "check", "--package", Path.fullPath("src"), Path.fullPath("src/driver")])
     let run = boundStart(cmd, at: dir, as: List<string>())
     deleteWorkDir(dir)

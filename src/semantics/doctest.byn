@@ -103,7 +103,7 @@ string? docContent(string line) uses alloc {
 bool docHasPrints(string content) {
     var quoted = false
     var escaped = false
-    var at: i64 = 0
+    var i64 at = 0
     for b in content.bytes {
         if quoted {
             if escaped {
@@ -132,8 +132,8 @@ List<bool> docInside(List<string> lines) uses alloc {
         inside.append(triple || block)
         var quoted = false
         var escaped = false
-        var skip: i64 = 0
-        var at: i64 = 0
+        var i64 skip = 0
+        var i64 at = 0
         for b in line.bytes {
             // only `"`, `*` and `/` are looked at; slicing at any other byte could split a code point
             let rest = b == 0x22 || b == 0x2A || b == 0x2F ? line[at..line.length] : ""
@@ -178,7 +178,7 @@ List<bool> docInside(List<string> lines) uses alloc {
 
 /// The length of the run of backticks `s` starts with (a fence needs three or more).
 i64 docTicks(string s) {
-    var n: i64 = 0
+    var i64 n = 0
     for b in s.bytes {
         break if b != 0x60
         n += 1
@@ -225,7 +225,7 @@ string? doctestSource(Ctx c, from FileId f) uses alloc {
     let text = getText(c.files[f].text.span, at: TextSpan { start: 0, length: c.files[f].text.length })
     var lines = List<string>()
     var starts = List<i64>()
-    var at: i64 = 0
+    var i64 at = 0
     for raw in text.parts(by: "\n") {
         starts.append(at)
         at += raw.length + 1
@@ -243,7 +243,7 @@ string? doctestSource(Ctx c, from FileId f) uses alloc {
         found.append("")
     }
     var any = false
-    var i: i64 = 0
+    var i64 i = 0
     while i < lines.length {
         if docContent(lines[i]) is null {
             i += 1
@@ -263,7 +263,7 @@ string? doctestSource(Ctx c, from FileId f) uses alloc {
                 break
             }
         }
-        var fence: i64 = 0
+        var i64 fence = 0
         var k = i
         while k < end {
             let open = (docContent(lines[k]) ?? "").trimmed(from: .start)

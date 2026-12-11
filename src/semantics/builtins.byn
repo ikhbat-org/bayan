@@ -66,7 +66,7 @@ const string channelErrorSource = "public union error ChannelError {\n    /// Th
 const string childStreamSource = "public enum ChildStream {\n    stdout,\n    stderr,\n}"
 
 /// Spec 027 P9: a worker-set size of `Io.Evented` that follows the machine, one worker per core.
-const workerCountSource: string = "public enum WorkerCount {\n    perCore,\n}"
+const string workerCountSource = "public enum WorkerCount {\n    perCore,\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"

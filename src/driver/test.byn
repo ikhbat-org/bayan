@@ -708,7 +708,7 @@ T11Outcome doctestOutcome(T11Outcome outcome, for string file) uses alloc {
             rest = rest[1..rest.length]
         }
         continue if failure.length > 0
-        var digits: i64 = 0
+        var i64 digits = 0
         while digits < body.length && body[digits..digits + 1] is "0" or "1" or "2" or "3" or "4" or "5" or "6" or "7" or "8" or "9" {
             digits += 1
         }

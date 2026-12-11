@@ -613,7 +613,7 @@ BExpr t241BindSyncNew(
 ) {
     let handle = t241NewKind(kind)
     let name = handleName(handle)
-    var item: Type = -1
+    var Type item = -1
     if expected != -1 && kindOf(expected) == .handle && c.handleTypes[typeIndex(expected)].kind == handle {
         item = c.handleTypes[typeIndex(expected)].item
     }
