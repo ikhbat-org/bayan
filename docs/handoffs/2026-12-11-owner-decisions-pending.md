@@ -140,6 +140,23 @@ conformer. Lawh has that workaround; nothing blocks.
 
 **Your call:** (a) / (b) / (c).
 
+## 5. Release a `StrBuf` at scope end (Q1380)
+
+List/Map release landed (dev c55a83fa03). Midad's 4,000-frame peak fell from 188 MB to 46 MB; ~1.2 KB per frame
+remains (~21 MB/hour typing), mostly `StrBuf` blocks and the other leftovers in Q1380. A `StrBuf` cannot be freed today
+because `finish()`/`view` strings may outlive the buffer (`string f() { var b = StrBuf(); b.append("hi"); return b.finish() }`
+is legal).
+
+| Option | Effect | Cost |
+|---|---|---|
+| (a) `finish()` borrows the buffer local | release at scope end; the example becomes BYN3003 | callers copy or build into a caller's buffer; breaks existing code |
+| (b) consuming `finish()` (`move this`) hands the block to the string | buffer frees only what it kept | needs the round-4 `move this` receiver (design draft §7) |
+| (c) keep the leak | nothing | ~21 MB/hour in Midad |
+
+**Recommended:** (b); (a) breaks working programs, (c) leaves long editor sessions growing.
+
+**Your call:** (a) / (b) / (c).
+
 ## Answered 2026-12-11
 
 - PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.
