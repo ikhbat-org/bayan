@@ -271469,7 +271469,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 534 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN1043", 7))) {
 #line 535 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN1043: declaration and local binding in the wrong order\012\012**Why.** Declarations put the type first (`Sku sku`, `Grams weight(Order order)`); local bindings put the name first (`let w: Grams = 0g`). One code covers both directions, with one message form each. A name-first declaration reads \042`{0}: {1}` is an input form; write `{1} {0}`\042, and a name-first return reads \042`{0}(\342\200\246) -> {1}` is an input form; write `{1} {0}(\342\200\246)`\042. A type-first local reads \042`{0} {1}` is an input form; write `let {1}: {0}`\042. A typed loop variable follows the local rule: `for T x in e` reads \042`for {0} {1}` is an input form; write `for {1}: {0}`\042.\012\012**Message.** `{0}: {1}` is an input form; write `{1} {0}` (a name-first declaration); `{0}(\342\200\246) -> {1}` is an input form; write `{1} {0}(\342\200\246)` (a name-first return); `{0} {1}` is an input form; write `let {1}: {0}` (a type-first local).\012\012**Help.** put the type before the name; declarations are type-first (declaration); put the return type before the name (return); write `{2} {1}: {0}`; local bindings put the name first (local, `{2}` is `let` or `var`).\012\012**Example.**\012\012```\012f() -> i32 { return 0 }\012f(x: i32) { }\012struct P { name: string }\012union Event { timeout(after: Duration) }\012void run() {\012    Grams w = 0g\012}\012```\012\012**Fix.** For a declaration, write the type first: `i32 f()`, `f(i32 x)`, `string name`, `timeout(Duration after)`. A missing return type becomes `void`. For a loop variable, write `for x: T in e`. For a local binding, write `let w: Grams = 0g`; the local gains `let`, or `var` when it has no value or is assigned later in its block. A `let`, `var` or `const` already written is kept: `const i32 n = 1` becomes `const n: i32 = 1`. A function type used as a field or parameter type is parenthesized so the name follows it: `(Order -> void uses net) onPaid`. The diagnostic carries the rewrite, and `bayan format` applies it.\012", 1873)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN1043: declaration and local binding in the wrong order\012\012**Why.** Declarations and local bindings put the type first (`Sku sku`, `Grams weight(Order order)`, `let Grams w = 0g`). One code covers every name-first form, with one message form each. A name-first declaration reads \042`{0}: {1}` is an input form; write `{1} {0}`\042, and a name-first return reads \042`{0}(\342\200\246) -> {1}` is an input form; write `{1} {0}(\342\200\246)`\042. A name-first local reads \042`let {0}: {1}` is an input form; write `let {1} {0}`\042, and a typed local with no keyword reads \042`{1} {0}` is an input form; write `let {1} {0}`\042. A typed loop variable follows the local rule: `for x: T in e` reads \042`for {0}: {1}` is an input form; write `for {1} {0}`\042.\012\012**Message.** `{0}: {1}` is an input form; write `{1} {0}` (a name-first declaration); `{0}(\342\200\246) -> {1}` is an input form; write `{1} {0}(\342\200\246)` (a name-first return); `{2} {0}: {1}` is an input form; write `{2} {1} {0}` (a name-first local or loop variable, `{2}` is `let`, `var`, `const` or `for`); `{1} {0}` is an input form; write `{2} {1} {0}` (a typed local with no keyword).\012\012**Help.** put the type before the name; declarations are type-first (declaration); put the return type before the name (return); write `{2} {1} {0}`; local bindings put the type first (local); write `for {1} {0}`; loop variables put the type first (loop); write `{2} {1} {0}`; a local binding names its keyword (no keyword, `{2}` is `let`, or `var` when the block assigns it later).\012\012**Example.**\012\012```\012f() -> i32 { return 0 }\012f(x: i32) { }\012struct P { name: string }\012union Event { timeout(after: Duration) }\012void run() {\012    Grams w = 0g\012    let v: Grams = 0g\012    for x: i64 in [1, 2] { }\012}\012```\012\012**Fix.** For a declaration, write the type first: `i32 f()`, `f(i32 x)`, `string name`, `timeout(Duration after)`. A missing return type becomes `void`. For a local binding, write the type after the keyword: `let Grams v = 0g`; a typed local with no keyword gains `let`, or `var` when it has no value or is assigned later in its block. For a loop variable, write `for i64 x in e`. A function type is parenthesized so the name follows it: `let (i64 -> bool) f`, `(Order -> void uses net) onPaid`. The diagnostic carries the rewrite, and `bayan format` applies it.\012", 2255)});
 #line 534 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271567,7 +271567,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 562 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN1057", 7))) {
 #line 563 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN1057: `(T)x` is an input form\012\012**Why.** A conversion is a call on the target type: `u8(x)` is checked and traps in every build mode when `x` is out of range, and `u8.tryFrom(x)` returns `u8\077` (spec \302\2476.2). The C-style cast `(u8)x` is the older spelling and an input form; it also made `if (i32)big > 3 {` ambiguous with a parenthesized condition.\012\012**Message.** `({0})x` is an input form; write `{0}(x)`\012\012**Help.** call the conversion: `{0}(x)`\012\012**Example.**\012\012```\012let big: i64 = 300\012let small = (u8)big\012```\012\012**Fix.** Call the type with the value:\012\012```\012let big: i64 = 300\012let small = u8(big)\012```\012\012The diagnostic carries a machine-applicable fix, and `bayan format` applies it.\012", 680)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN1057: `(T)x` is an input form\012\012**Why.** A conversion is a call on the target type: `u8(x)` is checked and traps in every build mode when `x` is out of range, and `u8.tryFrom(x)` returns `u8\077` (spec \302\2476.2). The C-style cast `(u8)x` is the older spelling and an input form; it also made `if (i32)big > 3 {` ambiguous with a parenthesized condition.\012\012**Message.** `({0})x` is an input form; write `{0}(x)`\012\012**Help.** call the conversion: `{0}(x)`\012\012**Example.**\012\012```\012let i64 big = 300\012let small = (u8)big\012```\012\012**Fix.** Call the type with the value:\012\012```\012let i64 big = 300\012let small = u8(big)\012```\012\012The diagnostic carries a machine-applicable fix, and `bayan format` applies it.\012", 678)});
 #line 562 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271602,7 +271602,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 572 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN1062", 7))) {
 #line 573 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN1062: `trust(x, reason: \342\200\246)` is now `x.trustUnchecked() because \042\342\200\246\042`\012\012**Why.** Clearing the `Untrusted` mark bypasses a safety rule, and every bypass in Bayan states its reason in a `because` clause, so a reviewer finds them all with one search. `trust(x, reason: \042\342\200\246\042)` is the older spelling and an input form.\012\012**Example.**\012\012```\012let name: Untrusted<string> = Untrusted(\042x\042)\012print(trust(name, reason: \042checked against the allow list\042))\012```\012\012**Fix.** Call `trustUnchecked()` on the value and give the reason in `because`:\012\012```\012let name: Untrusted<string> = Untrusted(\042x\042)\012print(name.trustUnchecked() because \042checked against the allow list\042)\012```\012\012The diagnostic carries a machine-applicable fix when the reason is a string literal, and `bayan format` applies it.\012", 772)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN1062: `trust(x, reason: \342\200\246)` is now `x.trustUnchecked() because \042\342\200\246\042`\012\012**Why.** Clearing the `Untrusted` mark bypasses a safety rule, and every bypass in Bayan states its reason in a `because` clause, so a reviewer finds them all with one search. `trust(x, reason: \042\342\200\246\042)` is the older spelling and an input form.\012\012**Example.**\012\012```\012let Untrusted<string> name = Untrusted(\042x\042)\012print(trust(name, reason: \042checked against the allow list\042))\012```\012\012**Fix.** Call `trustUnchecked()` on the value and give the reason in `because`:\012\012```\012let Untrusted<string> name = Untrusted(\042x\042)\012print(name.trustUnchecked() because \042checked against the allow list\042)\012```\012\012The diagnostic carries a machine-applicable fix when the reason is a string literal, and `bayan format` applies it.\012", 770)});
 #line 572 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271707,7 +271707,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 602 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN1079", 7))) {
 #line 603 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN1079: empty literal spelled with its type\012\012A style lint (`literals.empty`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). `bayan fix` applies its fix whatever the severity.\012\012**What.** A field default or an annotated `let` local initialised with `List<T>()`, `Map<K, V>()` or `T {}` where the declared type is the same type. Arguments and struct-literal initialisers are not linted yet.\012\012**Why.** The declaration already names the type; writing it again on the right adds nothing.\012\012**Example.**\012\012```\012let names: List<string> = List<string>()\012```\012\012**Fix.** Write `[]` for a list or map, `{}` for a struct (the machine fix does it; the C output is the same):\012\012```\012let names: List<string> = []\012```\012", 852)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN1079: empty literal spelled with its type\012\012A style lint (`literals.empty`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). `bayan fix` applies its fix whatever the severity.\012\012**What.** A field default or an annotated `let` local initialised with `List<T>()`, `Map<K, V>()` or `T {}` where the declared type is the same type. Arguments and struct-literal initialisers are not linted yet.\012\012**Why.** The declaration already names the type; writing it again on the right adds nothing.\012\012**Example.**\012\012```\012let List<string> names = List<string>()\012```\012\012**Fix.** Write `[]` for a list or map, `{}` for a struct (the machine fix does it; the C output is the same):\012\012```\012let List<string> names = []\012```\012", 850)});
 #line 602 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271791,7 +271791,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 626 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2002", 7))) {
 #line 627 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2002: unknown type\012\012**Why.** Types are primitives, built-ins (`Span<T>`, `List<T>`, `Arena`, `StrBuf`), and structs, error enums and aliases declared in the module or an imported one.\012\012**Example.**\012\012```\012let price: Mony = 0\012```\012\012**Fix.** Check the spelling, or import the module that declares the type and qualify it: `money.Money`.\012", 337)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2002: unknown type\012\012**Why.** Types are primitives, built-ins (`Span<T>`, `List<T>`, `Arena`, `StrBuf`), and structs, error enums and aliases declared in the module or an imported one.\012\012**Example.**\012\012```\012let Mony price = 0\012```\012\012**Fix.** Check the spelling, or import the module that declares the type and qualify it: `money.Money`.\012", 336)});
 #line 626 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271861,7 +271861,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 646 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2012", 7))) {
 #line 647 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2012: circular constant\012\012**Why.** Constants are evaluated at compile time; a cycle has no value.\012\012**Example.**\012\012```\012const a: i64 = b + 1\012const b: i64 = a\012```\012\012**Fix.** Break the cycle by giving one constant a literal value.\012", 229)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2012: circular constant\012\012**Why.** Constants are evaluated at compile time; a cycle has no value.\012\012**Example.**\012\012```\012const i64 a = b + 1\012const i64 b = a\012```\012\012**Fix.** Break the cycle by giving one constant a literal value.\012", 227)});
 #line 646 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271931,21 +271931,21 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 666 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2023", 7))) {
 #line 667 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2023: wrong number of type arguments\012\012**Why.** Generic types have a fixed arity: `List<T>` and `Span<T>` take one type argument, and a `struct Pair<A, B>` takes two. `ValidationError` takes one too: a bare `ValidationError` names no type, so there is no `T.Field` for its violations (revision 0011).\012\012**Example.**\012\012```\012struct Order {\012    i64 id\012}\012var xs: List<i64, i64>\012void check(Order o) fails ValidationError { }\012```\012\012**Fix.** Pass exactly the type arguments the type takes: `fails ValidationError<Order>`.\012", 515)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2023: wrong number of type arguments\012\012**Why.** Generic types have a fixed arity: `List<T>` and `Span<T>` take one type argument, and a `struct Pair<A, B>` takes two. `ValidationError` takes one too: a bare `ValidationError` names no type, so there is no `T.Field` for its violations (revision 0011).\012\012**Example.**\012\012```\012struct Order {\012    i64 id\012}\012var List<i64, i64> xs\012void check(Order o) fails ValidationError { }\012```\012\012**Fix.** Pass exactly the type arguments the type takes: `fails ValidationError<Order>`.\012", 514)});
 #line 666 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 668 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2024", 7))) {
 #line 669 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2024: nested optional\012\012**Why.** `T\077\077` would need two kinds of null, which hides a missing case. Use an error or a small struct to tell them apart.\012\012**Example.**\012\012```\012type MaybeCount = i64\077\012let x: MaybeCount\077 = null\012```\012\012**Fix.** Drop the extra `\077`.\012", 254)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2024: nested optional\012\012**Why.** `T\077\077` would need two kinds of null, which hides a missing case. Use an error or a small struct to tell them apart.\012\012**Example.**\012\012```\012type MaybeCount = i64\077\012let MaybeCount\077 x = null\012```\012\012**Fix.** Drop the extra `\077`.\012", 253)});
 #line 668 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 670 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2025", 7))) {
 #line 671 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2025: void used as a value\012\012**Why.** `void` means a function returns nothing. It cannot be the type of a local, a field or a parameter.\012\012**Example.**\012\012```\012var x: void\012```\012\012**Fix.** Remove the declaration, or give it a real type.\012", 234)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2025: void used as a value\012\012**Why.** `void` means a function returns nothing. It cannot be the type of a local, a field or a parameter.\012\012**Example.**\012\012```\012var void x\012```\012\012**Fix.** Remove the declaration, or give it a real type.\012", 233)});
 #line 670 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271959,7 +271959,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 674 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2027", 7))) {
 #line 675 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2027: `==` with `null`\012\012**What.** `x == null`, `x != null` or `null == x`.\012\012**Why.** Absence is tested with a pattern: `x is null`, `x is not null`. The pattern also narrows `x` in the branch where it is present.\012\012**Example.**\012\012```\012let name: string\077 = null\012void greet(string\077 name) { }\012if name != null {\012    greet(name)\012}\012```\012\012**Fix.** Write the pattern (the machine fix does this):\012\012```\012let name: string\077 = null\012void greet(string name) { }\012if name is not null {\012    greet(name)\012}\012```\012", 490)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2027: `==` with `null`\012\012**What.** `x == null`, `x != null` or `null == x`.\012\012**Why.** Absence is tested with a pattern: `x is null`, `x is not null`. The pattern also narrows `x` in the branch where it is present.\012\012**Example.**\012\012```\012let string\077 name = null\012void greet(string\077 name) { }\012if name != null {\012    greet(name)\012}\012```\012\012**Fix.** Write the pattern (the machine fix does this):\012\012```\012let string\077 name = null\012void greet(string name) { }\012if name is not null {\012    greet(name)\012}\012```\012", 488)});
 #line 674 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -271973,7 +271973,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 678 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2029", 7))) {
 #line 679 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2029: nested `it`\012\012**Why.** `it` names the parameter of the one-parameter lambda being written. Inside a lambda that already uses `it`, a second `it` could mean either parameter, so the shorthand stops at one level. A `requires` rule counts as that level, since its `it` is the field.\012\012**Example.**\012\012```\012bool any(List<i64> xs, by (i64 -> bool) p) => false\012bool first(List<List<i64>> xss, by (List<i64> -> bool) p) => p(xss[0])\012\012void main() {\012    let xss: List<List<i64>> = [[1, 2], [3]]\012    let found = first(xss, by: any(it, by: it > 1))\012}\012```\012\012**Fix.** Name the inner lambda's parameter:\012\012```\012let found = first(xss, by: any(it, by: x => x > 1))\012```\012", 656)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2029: nested `it`\012\012**Why.** `it` names the parameter of the one-parameter lambda being written. Inside a lambda that already uses `it`, a second `it` could mean either parameter, so the shorthand stops at one level. A `requires` rule counts as that level, since its `it` is the field.\012\012**Example.**\012\012```\012bool any(List<i64> xs, by (i64 -> bool) p) => false\012bool first(List<List<i64>> xss, by (List<i64> -> bool) p) => p(xss[0])\012\012void main() {\012    let List<List<i64>> xss = [[1, 2], [3]]\012    let found = first(xss, by: any(it, by: it > 1))\012}\012```\012\012**Fix.** Name the inner lambda's parameter:\012\012```\012let found = first(xss, by: any(it, by: x => x > 1))\012```\012", 655)});
 #line 678 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272022,7 +272022,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 692 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2102", 7))) {
 #line 693 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2102: use before assignment\012\012**Why.** A local declared without a value has none until it is assigned. Bayan checks every path, so reading it early is a compile error rather than garbage at run time.\012\012**Example.**\012\012```\012let ok = true\012var total: i64\012if ok { total = 1 }\012print($\042{total}\042)\012```\012\012**Fix.** Assign it on every path before the read, or give the declaration a value.\012", 378)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2102: use before assignment\012\012**Why.** A local declared without a value has none until it is assigned. Bayan checks every path, so reading it early is a compile error rather than garbage at run time.\012\012**Example.**\012\012```\012let ok = true\012var i64 total\012if ok { total = 1 }\012print($\042{total}\042)\012```\012\012**Fix.** Assign it on every path before the read, or give the declaration a value.\012", 377)});
 #line 692 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272141,21 +272141,21 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 726 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2202", 7))) {
 #line 727 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2202: type mismatch\012\012**Why.** Bayan converts implicitly only when nothing can be lost: widening integers, `T` to `T\077`. Everything else needs an explicit cast.\012\012**Example.**\012\012```\012let big: i64 = 3\012let small: i32 = big\012```\012\012**Fix.** Convert explicitly with a cast (the fix inserts one), or change the declared type.\012", 318)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2202: type mismatch\012\012**Why.** Bayan converts implicitly only when nothing can be lost: widening integers, `T` to `T\077`. Everything else needs an explicit cast.\012\012**Example.**\012\012```\012let i64 big = 3\012let i32 small = big\012```\012\012**Fix.** Convert explicitly with a cast (the fix inserts one), or change the declared type.\012", 316)});
 #line 726 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 728 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2203", 7))) {
 #line 729 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2203: literal out of range\012\012**Why.** An integer literal takes its type from the context; a value outside that type's range would silently wrap. A `c_long` or `c_ulong` literal keeps to the 32-bit range on every target, since their width differs by platform; all bits of a `c_ulong` set is `~c_ulong(0)`.\012\012**Example.**\012\012```\012let b: u8 = 300\012```\012\012**Fix.** Use a wider type or a smaller value.\012", 395)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2203: literal out of range\012\012**Why.** An integer literal takes its type from the context; a value outside that type's range would silently wrap. A `c_long` or `c_ulong` literal keeps to the 32-bit range on every target, since their width differs by platform; all bits of a `c_ulong` set is `~c_ulong(0)`.\012\012**Example.**\012\012```\012let u8 b = 300\012```\012\012**Fix.** Use a wider type or a smaller value.\012", 394)});
 #line 728 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 730 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2204", 7))) {
 #line 731 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2204: constant overflow\012\012**Why.** The compiler evaluates constant expressions; one that overflows would panic every time it runs.\012\012**Example.**\012\012```\012const big: i32 = 2_000_000_000 * 2\012```\012\012**Fix.** Use a wider type, or the wrapping operators (`*%`) if wrapping is intended.\012", 279)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2204: constant overflow\012\012**Why.** The compiler evaluates constant expressions; one that overflows would panic every time it runs.\012\012**Example.**\012\012```\012const i32 big = 2_000_000_000 * 2\012```\012\012**Fix.** Use a wider type, or the wrapping operators (`*%`) if wrapping is intended.\012", 278)});
 #line 730 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272176,14 +272176,14 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 736 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2207", 7))) {
 #line 737 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2207: bad unary operand\012\012**Why.** Each operator works on specific types: `-` on signed numbers, `!` on `bool`, `~` on integers, `++`/`--` on integer variables.\012\012**Example.**\012\012```\012let n: u32 = 5\012let x = -n\012```\012\012**Fix.** Use an operand of a type the operator supports, or cast first.\012", 287)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2207: bad unary operand\012\012**Why.** Each operator works on specific types: `-` on signed numbers, `!` on `bool`, `~` on integers, `++`/`--` on integer variables.\012\012**Example.**\012\012```\012let u32 n = 5\012let x = -n\012```\012\012**Fix.** Use an operand of a type the operator supports, or cast first.\012", 286)});
 #line 736 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 738 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2208", 7))) {
 #line 739 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2208: bad binary operands\012\012**Why.** Arithmetic needs two numbers of compatible types; mixing signed and unsigned, or numbers and `bool`, needs an explicit cast so the intended type is visible.\012\012**Example.**\012\012```\012let a: i64 = 1\012let b: u64 = 2\012let c = a + b\012```\012\012**Fix.** Cast one operand so both have the same type.\012", 320)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2208: bad binary operands\012\012**Why.** Arithmetic needs two numbers of compatible types; mixing signed and unsigned, or numbers and `bool`, needs an explicit cast so the intended type is visible.\012\012**Example.**\012\012```\012let i64 a = 1\012let u64 b = 2\012let c = a + b\012```\012\012**Fix.** Cast one operand so both have the same type.\012", 318)});
 #line 738 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272204,7 +272204,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 744 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2211", 7))) {
 #line 745 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2211: member of an optional value\012\012**Why.** An optional value must be checked before its members are used, so a null is handled where it can occur.\012\012**Example.**\012\012```\012struct Point {\012    i64 x\012}\012let p: Point\077 = null\012let x = p.x\012```\012\012**Fix.** Check it first: `if let point = p { \342\200\246 point.x \342\200\246 }`, or supply a default: `(p \077\077 origin).x`.\012", 342)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2211: member of an optional value\012\012**Why.** An optional value must be checked before its members are used, so a null is handled where it can occur.\012\012**Example.**\012\012```\012struct Point {\012    i64 x\012}\012let Point\077 p = null\012let x = p.x\012```\012\012**Fix.** Check it first: `if let point = p { \342\200\246 point.x \342\200\246 }`, or supply a default: `(p \077\077 origin).x`.\012", 341)});
 #line 744 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272218,7 +272218,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 748 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2213", 7))) {
 #line 749 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2213: constant index out of range\012\012**Why.** A fixed array's length is known at compile time, so a constant index past the end is always a bug.\012\012**Example.**\012\012```\012let xs: i64[3] = [1, 2, 3]\012let x = xs[3]\012```\012\012**Fix.** Use an index from 0 to length \342\210\222 1.\012", 259)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2213: constant index out of range\012\012**Why.** A fixed array's length is known at compile time, so a constant index past the end is always a bug.\012\012**Example.**\012\012```\012let i64[3] xs = [1, 2, 3]\012let x = xs[3]\012```\012\012**Fix.** Use an index from 0 to length \342\210\222 1.\012", 258)});
 #line 748 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272260,7 +272260,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 760 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2219", 7))) {
 #line 761 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2219: not a constant\012\012**Why.** Constants, array lengths, parameter defaults and patterns are evaluated by the compiler. A spread `..xs` into a fixed array or `Span` literal must also have a compile-time length, because the literal's storage is sized on the stack.\012\012**Example.**\012\012```\012i64 compute() => 1\012const n: i64 = compute()\012```\012\012**Fix.** Use literals and other constants, or make it a `let`. For a spread, spread a fixed array `T[N]`, or make the target a `List<T>`.\012", 475)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2219: not a constant\012\012**Why.** Constants, array lengths, parameter defaults and patterns are evaluated by the compiler. A spread `..xs` into a fixed array or `Span` literal must also have a compile-time length, because the literal's storage is sized on the stack.\012\012**Example.**\012\012```\012i64 compute() => 1\012const i64 n = compute()\012```\012\012**Fix.** Use literals and other constants, or make it a `let`. For a spread, spread a fixed array `T[N]`, or make the target a `List<T>`.\012", 474)});
 #line 760 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272281,14 +272281,14 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 766 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2222", 7))) {
 #line 767 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2222: array length mismatch\012\012**Why.** A fixed array `T[N]` holds exactly N elements; the literal must provide all of them.\012\012**Example.**\012\012```\012let xs: i64[3] = [1, 2]\012```\012\012**Fix.** Provide every element, or change the length.\012", 230)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2222: array length mismatch\012\012**Why.** A fixed array `T[N]` holds exactly N elements; the literal must provide all of them.\012\012**Example.**\012\012```\012let i64[3] xs = [1, 2]\012```\012\012**Fix.** Provide every element, or change the length.\012", 229)});
 #line 766 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 768 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2223", 7))) {
 #line 769 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2223: tuple name mismatch\012\012**Why.** Tuple element names are part of the type; a mismatched name usually means swapped values.\012\012**Example.**\012\012```\012let p: (i64 x, i64 y) = (y: 1, x: 2)\012```\012\012**Fix.** Use the names of the target type, in order.\012", 245)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2223: tuple name mismatch\012\012**Why.** Tuple element names are part of the type; a mismatched name usually means swapped values.\012\012**Example.**\012\012```\012let (i64 x, i64 y) p = (y: 1, x: 2)\012```\012\012**Fix.** Use the names of the target type, in order.\012", 244)});
 #line 768 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272330,7 +272330,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 780 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2229", 7))) {
 #line 781 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2229: invalid const array\012\012**Why.** A module-level `const` array is stored once as static data, so its element type must be a number type, `bool`, `rune` or `string`, its type a fixed-size `T[N]`, and every element a literal or constant. Structs, `List`s and computed elements have no static form.\012\012**Example.**\012\012```\012i64 twice(i64 x) => x * 2\012const table: i64[3] = [1, twice(2), 3]\012```\012\012**Fix.** Use only literals and constants, or build the collection at run time with `let`.\012", 482)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2229: invalid const array\012\012**Why.** A module-level `const` array is stored once as static data, so its element type must be a number type, `bool`, `rune` or `string`, its type a fixed-size `T[N]`, and every element a literal or constant. Structs, `List`s and computed elements have no static form.\012\012**Example.**\012\012```\012i64 twice(i64 x) => x * 2\012const i64[3] table = [1, twice(2), 3]\012```\012\012**Fix.** Use only literals and constants, or build the collection at run time with `let`.\012", 481)});
 #line 780 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272351,14 +272351,14 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 786 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2235", 7))) {
 #line 787 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2235: spread of something that is not a sequence\012\012**What.** `..x` inside a collection literal adds every element of `x`, so `x` must be a `List<T>`, a `Span<T>` or a fixed array `T[N]`. A number, a string or a map has no elements to add this way.\012\012**Why.** A spread copies a sequence's elements into the literal in order; anything else has no order or no elements of the literal's element type.\012\012**Example.**\012\012```\012let n = 5\012let xs: List<i32> = [..n, 1]\012```\012\012**Fix.** To add one value, drop the `..`; to add several, spread a list, span or fixed array.\012\012```\012let n = 5\012let xs: List<i32> = [n, 1]\012```\012", 603)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2235: spread of something that is not a sequence\012\012**What.** `..x` inside a collection literal adds every element of `x`, so `x` must be a `List<T>`, a `Span<T>` or a fixed array `T[N]`. A number, a string or a map has no elements to add this way.\012\012**Why.** A spread copies a sequence's elements into the literal in order; anything else has no order or no elements of the literal's element type.\012\012**Example.**\012\012```\012let n = 5\012let List<i32> xs = [..n, 1]\012```\012\012**Fix.** To add one value, drop the `..`; to add several, spread a list, span or fixed array.\012\012```\012let n = 5\012let List<i32> xs = [n, 1]\012```\012", 601)});
 #line 786 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 788 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2236", 7))) {
 #line 789 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2236: map literal with an element that is not `key: value`\012\012**What.** A collection literal with a `key: value` element is a map literal, and then every element needs a key. An element without one (a plain value or a `..` spread) has no key to store it under.\012\012**Why.** `[\042a\042: 1, 2]` is neither a list nor a map; the compiler does not guess which one was meant.\012\012**Example.**\012\012```\012let stock: Map<string, i32> = [\042A-1\042: 12, 3]\012```\012\012**Fix.** Give every element a key, or remove the keys to make a list.\012\012```\012let stock: Map<string, i32> = [\042A-1\042: 12, \042B-2\042: 3]\012```\012", 566)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2236: map literal with an element that is not `key: value`\012\012**What.** A collection literal with a `key: value` element is a map literal, and then every element needs a key. An element without one (a plain value or a `..` spread) has no key to store it under.\012\012**Why.** `[\042a\042: 1, 2]` is neither a list nor a map; the compiler does not guess which one was meant.\012\012**Example.**\012\012```\012let Map<string, i32> stock = [\042A-1\042: 12, 3]\012```\012\012**Fix.** Give every element a key, or remove the keys to make a list.\012\012```\012let Map<string, i32> stock = [\042A-1\042: 12, \042B-2\042: 3]\012```\012", 564)});
 #line 788 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272414,7 +272414,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 804 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2244", 7))) {
 #line 805 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2244: unit is not coarser\012\012**What.** `t.floor<U>()`, `t.ceiling<U>()` and `t.rounded<U>()` require `U` to be a unit strictly coarser than `t`'s unit in the same family. A call is rejected in five cases: `U` belongs to another family (`5g.floor<Seconds>()`), `U` is not a unit (`1500ms.floor<i64>()`), `U` is the same unit (`1500ms.floor<Milliseconds>()`), `U` is finer (`2s.floor<Milliseconds>()`), or `U`'s scale and `t`'s scale do not divide each other (such as `5tw.floor<Three>()` with `unit Bits(b): i64`, `unit Two(tw) = 2 b` and `unit Three(th) = 3 b`). A missing type argument (`1500ms.floor()`) and a receiver that is not a unit (`5.floor<Seconds>()`) are different errors.\012\012**Why.** Rounding only makes sense toward a coarser unit. Converting to a finer unit is exact and implicit (`let t: Milliseconds = 2s`), and the same unit needs no rounding. Rejecting the other cases keeps every conversion factor an exact integer.\012\012**Example.**\012\012```\012void main() {\012    let t: Milliseconds = 2s.floor<Milliseconds>()\012}\012```\012\012**Fix.** Convert to a finer unit implicitly, and call `floor`, `ceiling` or `rounded` only when rounding toward a coarser unit in the same family.\012\012```\012void main() {\012    let t: Milliseconds = 2s\012    let wait: Seconds = 1500ms.ceiling<Seconds>()\012}\012```\012", 1279)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2244: unit is not coarser\012\012**What.** `t.floor<U>()`, `t.ceiling<U>()` and `t.rounded<U>()` require `U` to be a unit strictly coarser than `t`'s unit in the same family. A call is rejected in five cases: `U` belongs to another family (`5g.floor<Seconds>()`), `U` is not a unit (`1500ms.floor<i64>()`), `U` is the same unit (`1500ms.floor<Milliseconds>()`), `U` is finer (`2s.floor<Milliseconds>()`), or `U`'s scale and `t`'s scale do not divide each other (such as `5tw.floor<Three>()` with `unit Bits(b): i64`, `unit Two(tw) = 2 b` and `unit Three(th) = 3 b`). A missing type argument (`1500ms.floor()`) and a receiver that is not a unit (`5.floor<Seconds>()`) are different errors.\012\012**Why.** Rounding only makes sense toward a coarser unit. Converting to a finer unit is exact and implicit (`let Milliseconds t = 2s`), and the same unit needs no rounding. Rejecting the other cases keeps every conversion factor an exact integer.\012\012**Example.**\012\012```\012void main() {\012    let Milliseconds t = 2s.floor<Milliseconds>()\012}\012```\012\012**Fix.** Convert to a finer unit implicitly, and call `floor`, `ceiling` or `rounded` only when rounding toward a coarser unit in the same family.\012\012```\012void main() {\012    let Milliseconds t = 2s\012    let Seconds wait = 1500ms.ceiling<Seconds>()\012}\012```\012", 1275)});
 #line 804 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272435,7 +272435,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 810 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2248", 7))) {
 #line 811 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2248: null test on a path that always holds a value\012\012**What.** `is null`, `is not null`, `\077\077`, `\077\077=`, `if let` or `while let` tests a path declared `T\077` at a point where a null check or an assignment has narrowed it to `T` (warning, spec \302\2477.2). The test always gives the same answer: `is null` is always false, `is not null` is always true, the `\077\077` fallback is never used, and the `if let` or `while let` always matches. A note points at the statement that narrowed the path. On a path declared `T` the test is an error instead (BYN2411, BYN2210, BYN2246, BYN2234).\012\012**Why.** The test checks the declared type, so it compiles, but it is dead code: the narrowing already proves the value is there. Often the check is left over from before the narrowing, or the variable never needed to be optional. When the path is a `let` or `var` local that nothing in the function sets to `null` or to a `T\077` value, empties with `take()`, passes as `ref` or `out`, or calls a `ref this` or `move this` method on, the help says to declare it `T`.\012\012**Example.**\012\012```\012void main() {\012    var guest: string\077 = \042Aisha\042\012    if guest is null {\012        return\012    }\012    print(guest \077\077 \042nobody\042)\012}\012```\012\012**Fix.** Drop the test and use the path directly: `print(guest)`. If the local is never null, declare it `var guest: string` (or `let guest: string`).\012", 1336)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2248: null test on a path that always holds a value\012\012**What.** `is null`, `is not null`, `\077\077`, `\077\077=`, `if let` or `while let` tests a path declared `T\077` at a point where a null check or an assignment has narrowed it to `T` (warning, spec \302\2477.2). The test always gives the same answer: `is null` is always false, `is not null` is always true, the `\077\077` fallback is never used, and the `if let` or `while let` always matches. A note points at the statement that narrowed the path. On a path declared `T` the test is an error instead (BYN2411, BYN2210, BYN2246, BYN2234).\012\012**Why.** The test checks the declared type, so it compiles, but it is dead code: the narrowing already proves the value is there. Often the check is left over from before the narrowing, or the variable never needed to be optional. When the path is a `let` or `var` local that nothing in the function sets to `null` or to a `T\077` value, empties with `take()`, passes as `ref` or `out`, or calls a `ref this` or `move this` method on, the help says to declare it `T`.\012\012**Example.**\012\012```\012void main() {\012    var string\077 guest = \042Aisha\042\012    if guest is null {\012        return\012    }\012    print(guest \077\077 \042nobody\042)\012}\012```\012\012**Fix.** Drop the test and use the path directly: `print(guest)`. If the local is never null, declare it `var string guest` (or `let string guest`).\012", 1333)});
 #line 810 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272477,7 +272477,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 822 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2306", 7))) {
 #line 823 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2306: argument modifier mismatch\012\012**Why.** `ref` and `out` show at the call site that the callee may change the caller's variable; they must match the parameter.\012\012**Example.**\012\012```\012void bump(ref i64 total) { }\012var total: i64 = 0\012bump(total)   // void bump(ref i64 total)\012```\012\012**Fix.** Write the modifier the parameter declares: `bump(ref total)`.\012\012See GRAMMAR: Role marks (docs/bayan-grammar.md \302\24715).\012", 407)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2306: argument modifier mismatch\012\012**Why.** `ref` and `out` show at the call site that the callee may change the caller's variable; they must match the parameter.\012\012**Example.**\012\012```\012void bump(ref i64 total) { }\012var i64 total = 0\012bump(total)   // void bump(ref i64 total)\012```\012\012**Fix.** Write the modifier the parameter declares: `bump(ref total)`.\012\012See GRAMMAR: Role marks (docs/bayan-grammar.md \302\24715).\012", 406)});
 #line 822 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272491,7 +272491,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 826 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2310", 7))) {
 #line 827 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2310: span parameter is never written through\012\012**Why.** A `Span<T>` parameter promises the function may change the caller's elements, so callers can't pass a `string`, `string.bytes` or another read-only view. A function that only reads should say so with `ReadOnlySpan<T>`; a `Span<T>` still converts to it implicitly.\012\012**Example.**\012\012```\012i64 total(Span<i64> values) {\012    var sum: i64 = 0\012    for v in values {\012        sum += v\012    }\012    return sum\012}\012```\012\012**Fix.** Declare the parameter `ReadOnlySpan<i64> values`.\012", 521)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2310: span parameter is never written through\012\012**Why.** A `Span<T>` parameter promises the function may change the caller's elements, so callers can't pass a `string`, `string.bytes` or another read-only view. A function that only reads should say so with `ReadOnlySpan<T>`; a `Span<T>` still converts to it implicitly.\012\012**Example.**\012\012```\012i64 total(Span<i64> values) {\012    var i64 sum = 0\012    for v in values {\012        sum += v\012    }\012    return sum\012}\012```\012\012**Fix.** Declare the parameter `ReadOnlySpan<i64> values`.\012", 520)});
 #line 826 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -272988,7 +272988,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 968 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2786", 7))) {
 #line 969 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2786: an `Untrusted` value reaches a sink\012\012**Why.** `Io.run` and `Io.runBatch` run commands. `Io.run` involves no shell, but an untrusted program path runs whatever the attacker names, and an untrusted argument can inject an option (`--upload-pack=\342\200\246` to `git`, `-oProxyCommand=\342\200\246` to `ssh`) that makes the program run attacker-chosen commands. `Io.runBatch` runs a batch file through `cmd.exe`, which interprets its arguments again. A value that came from outside the program (`Untrusted<T>`, or a list, span or array of them) must not reach either unchecked: the program or path and every argument must be ordinary values.\012\012**Example.**\012\012```\012void main() fails IoError {\012    let name: Untrusted<string> = Untrusted(\042x\042)\012    let args: Untrusted<string>[1] = [name]\012    let a = try Io.runBatch(\042./build.cmd\042, args.span)\012    let b = try Io.run(\042git\042, [name])\012}\012```\012\012**Fix.** Check the value, then clear the mark with `name.trustUnchecked() because \042checked against the allow list\042`.\012", 988)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2786: an `Untrusted` value reaches a sink\012\012**Why.** `Io.run` and `Io.runBatch` run commands. `Io.run` involves no shell, but an untrusted program path runs whatever the attacker names, and an untrusted argument can inject an option (`--upload-pack=\342\200\246` to `git`, `-oProxyCommand=\342\200\246` to `ssh`) that makes the program run attacker-chosen commands. `Io.runBatch` runs a batch file through `cmd.exe`, which interprets its arguments again. A value that came from outside the program (`Untrusted<T>`, or a list, span or array of them) must not reach either unchecked: the program or path and every argument must be ordinary values.\012\012**Example.**\012\012```\012void main() fails IoError {\012    let Untrusted<string> name = Untrusted(\042x\042)\012    let Untrusted<string>[1] args = [name]\012    let a = try Io.runBatch(\042./build.cmd\042, args.span)\012    let b = try Io.run(\042git\042, [name])\012}\012```\012\012**Fix.** Check the value, then clear the mark with `name.trustUnchecked() because \042checked against the allow list\042`.\012", 986)});
 #line 968 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -273198,7 +273198,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 1028 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2832", 7))) {
 #line 1029 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2832: a `string` value is not a `Symbol`\012\012**Why.** Only a string literal becomes a `Symbol` by itself: its text is known when the program is compiled, so it is an entry of the program's literal table. Any other `string` (a local, a parameter, a slice, an interpolated string, a call result) is known only at run time, and turning it into a `Symbol` interns it, which allocates. Bayan keeps that visible.\012\012**Example.**\012\012```\012void main() {\012    let name: string = \042total\042\012    let s: Symbol = name\012}\012```\012\012**Fix.** Intern it: `let s: Symbol = Symbol.intern(name)`. A function that calls it declares `uses alloc`; `main` needs none.\012", 631)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2832: a `string` value is not a `Symbol`\012\012**Why.** Only a string literal becomes a `Symbol` by itself: its text is known when the program is compiled, so it is an entry of the program's literal table. Any other `string` (a local, a parameter, a slice, an interpolated string, a call result) is known only at run time, and turning it into a `Symbol` interns it, which allocates. Bayan keeps that visible.\012\012**Example.**\012\012```\012void main() {\012    let string name = \042total\042\012    let Symbol s = name\012}\012```\012\012**Fix.** Intern it: `let Symbol s = Symbol.intern(name)`. A function that calls it declares `uses alloc`; `main` needs none.\012", 628)});
 #line 1028 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -273303,7 +273303,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 1058 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2850", 7))) {
 #line 1059 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2850: `Seq<T>` is valid only as the return type of a generator\012\012**What.** `Seq<T>` named as the type of a parameter, field or local, or anywhere other than the return type of a generator.\012\012**Why.** In v1 `Seq<T>` is not a real type (spec 030 R1): each generator's value is a struct the compiler makes for that one function, so `Seq<i32>` from `evens` and `Seq<i32>` from `odds` differ in size and layout. A parameter or field of type `Seq<T>` would need type erasure or `dyn`, which waits for a later version.\012\012**Example.**\012\012```\012Seq<i32> evens(i32 limit) {\012    var i = 0\012    while i < limit {\012        yield i\012        i += 2\012    }\012}\012\012let values: Seq<i32> = evens(4)\012```\012\012**Fix.** Let the type be inferred, and step the generator where it is made:\012\012```\012var values = evens(4)\012for n in evens(4) {\012    print($\042{n}\042)\012}\012```\012", 822)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2850: `Seq<T>` is valid only as the return type of a generator\012\012**What.** `Seq<T>` named as the type of a parameter, field or local, or anywhere other than the return type of a generator.\012\012**Why.** In v1 `Seq<T>` is not a real type (spec 030 R1): each generator's value is a struct the compiler makes for that one function, so `Seq<i32>` from `evens` and `Seq<i32>` from `odds` differ in size and layout. A parameter or field of type `Seq<T>` would need type erasure or `dyn`, which waits for a later version.\012\012**Example.**\012\012```\012Seq<i32> evens(i32 limit) {\012    var i = 0\012    while i < limit {\012        yield i\012        i += 2\012    }\012}\012\012let Seq<i32> values = evens(4)\012```\012\012**Fix.** Let the type be inferred, and step the generator where it is made:\012\012```\012var values = evens(4)\012for n in evens(4) {\012    print($\042{n}\042)\012}\012```\012", 821)});
 #line 1058 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -273324,7 +273324,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 1064 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN2853", 7))) {
 #line 1065 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN2853: lambda parameter modifier mismatch\012\012**Why.** A function type may take a parameter by `ref` or `out`, as `(ref App, i64) -> void` does. A lambda of that type repeats the modifier on the parameter, so a reader of the lambda sees that the body changes the caller's value (`ref`) or must set it (`out`). A lambda may not add a modifier its function type does not have, or leave one out.\012\012**Example.**\012\012```\012struct App {\012    i64 total\012}\012\012type Clicked = (ref App, i64) -> void\012\012void main() {\012    let show: Clicked = (app, n) => print($\042{app.total + n}\042)\012}\012```\012\012**Fix.** Write the parameter as the function type declares it: `(ref app, n) => print($\042{app.total + n}\042)`.\012", 673)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN2853: lambda parameter modifier mismatch\012\012**Why.** A function type may take a parameter by `ref` or `out`, as `(ref App, i64) -> void` does. A lambda of that type repeats the modifier on the parameter, so a reader of the lambda sees that the body changes the caller's value (`ref`) or must set it (`out`). A lambda may not add a modifier its function type does not have, or leave one out.\012\012**Example.**\012\012```\012struct App {\012    i64 total\012}\012\012type Clicked = (ref App, i64) -> void\012\012void main() {\012    let Clicked show = (app, n) => print($\042{app.total + n}\042)\012}\012```\012\012**Fix.** Write the parameter as the function type declares it: `(ref app, n) => print($\042{app.total + n}\042)`.\012", 672)});
 #line 1064 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -273625,21 +273625,21 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 1150 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN3203", 7))) {
 #line 1151 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN3203: bare literal for a unit\012\012**What.** A number without a unit symbol cannot initialize, be assigned to, be returned as, or be passed as a unit type, `0` included.\012\012**Why.** A bare `500` given to a `Duration` could mean nanoseconds, milliseconds or seconds; writing the unit says which, and a wrong guess is a bug no type check catches.\012\012**Example.**\012\012```\012unit Grams(g): i64\012\012void main() {\012    let w: Grams = 0\012    let d: Duration = 500\012}\012```\012\012**Fix.** Add the unit's symbol to the literal; for a unit with no symbol, wrap the number in the unit's name.\012\012```\012unit Grams(g): i64\012unit Cents: i64\012\012void main() {\012    let w: Grams = 0g\012    let d: Duration = 500ms\012    let c: Cents = Cents(0)\012}\012```\012", 700)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN3203: bare literal for a unit\012\012**What.** A number without a unit symbol cannot initialize, be assigned to, be returned as, or be passed as a unit type, `0` included.\012\012**Why.** A bare `500` given to a `Duration` could mean nanoseconds, milliseconds or seconds; writing the unit says which, and a wrong guess is a bug no type check catches.\012\012**Example.**\012\012```\012unit Grams(g): i64\012\012void main() {\012    let Grams w = 0\012    let Duration d = 500\012}\012```\012\012**Fix.** Add the unit's symbol to the literal; for a unit with no symbol, wrap the number in the unit's name.\012\012```\012unit Grams(g): i64\012unit Cents: i64\012\012void main() {\012    let Grams w = 0g\012    let Duration d = 500ms\012    let Cents c = Cents(0)\012}\012```\012", 695)});
 #line 1150 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 1152 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN3204", 7))) {
 #line 1153 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN3204: bare literal for a distinct type\012\012**Message.** \042`{0}` is not a `{1}`\042\012\012**Help.** \042wrap it: `{1}({0})`\042\012\012**What.** A bare literal is used where a distinct type is expected.\012\012**Why.** A distinct type is a new type, not an alias: its `requires` are checked when a value is built with `T(raw)`, and a bare literal would skip that check.\012\012**Example.**\012\012```\012type distinct Id = i64 requires it > 0\012\012void main() {\012    let i: Id = 7\012}\012```\012\012**Fix.** Wrap the literal (the machine fix does this):\012\012```\012    let i: Id = Id(7)\012```\012", 528)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN3204: bare literal for a distinct type\012\012**Message.** \042`{0}` is not a `{1}`\042\012\012**Help.** \042wrap it: `{1}({0})`\042\012\012**What.** A bare literal is used where a distinct type is expected.\012\012**Why.** A distinct type is a new type, not an alias: its `requires` are checked when a value is built with `T(raw)`, and a bare literal would skip that check.\012\012**Example.**\012\012```\012type distinct Id = i64 requires it > 0\012\012void main() {\012    let Id i = 7\012}\012```\012\012**Fix.** Wrap the literal (the machine fix does this):\012\012```\012    let Id i = Id(7)\012```\012", 526)});
 #line 1152 "driver/diagdocs.byn"
         goto switch_end_1;
     }
 #line 1154 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN3205", 7))) {
 #line 1155 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN3205: implicit conversion to a coarser unit\012\012**What.** A unit converts implicitly only to a finer unit of its family, one whose scale divides its own (`Seconds` to `Milliseconds`). Converting to a coarser unit (`Milliseconds` to `Seconds`) is rejected. Units of unrelated families, or two units of one family whose scales do not divide, do not convert at all (BYN2202).\012\012**Why.** `500ms` is not a whole number of seconds; an implicit conversion would have to drop the remainder without saying so.\012\012**Example.**\012\012```\012void main() {\012    let wait: Seconds = 500ms\012}\012```\012\012**Fix.** Round explicitly with `.floor<U>()`, `.ceiling<U>()` or `.rounded<U>()`, or keep the finer unit.\012\012```\012void main() {\012    let wait: Seconds = 500ms.ceiling<Seconds>()\012    let exact: Milliseconds = 500ms\012}\012```\012", 788)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN3205: implicit conversion to a coarser unit\012\012**What.** A unit converts implicitly only to a finer unit of its family, one whose scale divides its own (`Seconds` to `Milliseconds`). Converting to a coarser unit (`Milliseconds` to `Seconds`) is rejected. Units of unrelated families, or two units of one family whose scales do not divide, do not convert at all (BYN2202).\012\012**Why.** `500ms` is not a whole number of seconds; an implicit conversion would have to drop the remainder without saying so.\012\012**Example.**\012\012```\012void main() {\012    let Seconds wait = 500ms\012}\012```\012\012**Fix.** Round explicitly with `.floor<U>()`, `.ceiling<U>()` or `.rounded<U>()`, or keep the finer unit.\012\012```\012void main() {\012    let Seconds wait = 500ms.ceiling<Seconds>()\012    let Milliseconds exact = 500ms\012}\012```\012", 785)});
 #line 1154 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -273723,7 +273723,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 1178 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN3220", 7))) {
 #line 1179 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN3220: used while a task holds `ref` to it\012\012**Why.** A task started with `spawn` may borrow the locals it is given, and it keeps the borrow until it is joined or its `scope` ends. A `ref` borrow is exclusive: while the task holds it, neither the parent nor a sibling task may use the local, because the task may be changing it at that moment.\012\012**Example.**\012\012```\012void bump(ref i64 total) {\012    total += 1\012}\012\012void run() {\012    var total: i64 = 0\012    scope {\012        spawn bump(ref total)\012        print($\042{total}\042)\012    }\012}\012```\012\012**Fix.** Use the local after the `scope` block, when no task holds it any more:\012\012```\012void run() {\012    var total: i64 = 0\012    scope {\012        spawn bump(ref total)\012    }\012    print($\042{total}\042)\012}\012```\012", 725)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN3220: used while a task holds `ref` to it\012\012**Why.** A task started with `spawn` may borrow the locals it is given, and it keeps the borrow until it is joined or its `scope` ends. A `ref` borrow is exclusive: while the task holds it, neither the parent nor a sibling task may use the local, because the task may be changing it at that moment.\012\012**Example.**\012\012```\012void bump(ref i64 total) {\012    total += 1\012}\012\012void run() {\012    var i64 total = 0\012    scope {\012        spawn bump(ref total)\012        print($\042{total}\042)\012    }\012}\012```\012\012**Fix.** Use the local after the `scope` block, when no task holds it any more:\012\012```\012void run() {\012    var i64 total = 0\012    scope {\012        spawn bump(ref total)\012    }\012    print($\042{total}\042)\012}\012```\012", 723)});
 #line 1178 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -273933,7 +273933,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 1238 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN6005", 7))) {
 #line 1239 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN6005: an implementation uses more than its interface allows\012\012**Why.** An interface method's `uses` clause is an upper bound for every implementation, and no clause means pure. Code that calls through the interface relies on the bound, so an implementation may use fewer effects but not more.\012\012The `uses` clause of a function type works the same way for a lambda or function stored in a local of that type: the call through the local relies on the bound. (A function-typed parameter is different: its effects are those of whatever the caller passes.)\012\012**Example.**\012\012```\012interface IPricer {\012    i64 price(i64 cents)\012}\012\012struct Logged : IPricer {\012    public i64 price(i64 cents) uses console {\012        print($\042pricing {cents}\042)\012        return cents\012    }\012}\012```\012\012**Fix.** Remove the use, or widen the bound on the interface:\012\012```\012interface IPricer {\012    i64 price(i64 cents) uses console\012}\012```\012\012A lambda stored in a local of a function type:\012\012```\012void stored() uses console {\012    let f: i64 -> void = x => print($\042{x}\042)\012    f(1)\012}\012```\012\012Widen the function type's bound to match:\012\012```\012let f: i64 -> void uses console = x => print($\042{x}\042)\012```\012", 1140)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN6005: an implementation uses more than its interface allows\012\012**Why.** An interface method's `uses` clause is an upper bound for every implementation, and no clause means pure. Code that calls through the interface relies on the bound, so an implementation may use fewer effects but not more.\012\012The `uses` clause of a function type works the same way for a lambda or function stored in a local of that type: the call through the local relies on the bound. (A function-typed parameter is different: its effects are those of whatever the caller passes.)\012\012**Example.**\012\012```\012interface IPricer {\012    i64 price(i64 cents)\012}\012\012struct Logged : IPricer {\012    public i64 price(i64 cents) uses console {\012        print($\042pricing {cents}\042)\012        return cents\012    }\012}\012```\012\012**Fix.** Remove the use, or widen the bound on the interface:\012\012```\012interface IPricer {\012    i64 price(i64 cents) uses console\012}\012```\012\012A lambda stored in a local of a function type:\012\012```\012void stored() uses console {\012    let (i64 -> void) f = x => print($\042{x}\042)\012    f(1)\012}\012```\012\012Widen the function type's bound to match:\012\012```\012let (i64 -> void uses console) f = x => print($\042{x}\042)\012```\012", 1142)});
 #line 1238 "driver/diagdocs.byn"
         goto switch_end_1;
     }
@@ -274024,7 +274024,7 @@ bynt_opt_str byn_main__diagDoc(byn_str p_name) {
 #line 1264 "driver/diagdocs.byn"
     if (byn_str_eq(p_name, BYN_STR("BYN7001", 7))) {
 #line 1265 "driver/diagdocs.byn"
-        return ((bynt_opt_str){true, BYN_STR("# BYN7001: value not known to be in the state\012\012**Message.** `{0}` needs `{1}` to be `.{2}`, but it is `{3}`\012\012**Help.** check the state with `is` or `switch` first. Inside `if x.p { \342\200\246 }`, when `p` is exactly `this is .s` and `.s` is the state the call needs: `p` doesn't narrow; write `if x is .s`\012\012**Why.** A method with `this is .s`, or a parameter of a state type `T.s`, may run only on a value known to be in that state. Widening is free (`Order.paid` passes where `Order` is wanted), but the struct itself, or a state type listing other states, is not known to be in the one the callee needs.\012\012**Example.**\012\012```\012struct Order {\012    i64 id\012    states {\012        draft\012        paid(i64 payment)\012    }\012}\012i64 refund(Order.paid order) => order.id\012let order = Order.draft { id: 1 }\012let any: Order = order\012let refunded = refund(any)\012```\012\012**Fix.** Match the state with `is` or `switch` before the call, or pass a value whose type already names the state.\012", 951)});
+        return ((bynt_opt_str){true, BYN_STR("# BYN7001: value not known to be in the state\012\012**Message.** `{0}` needs `{1}` to be `.{2}`, but it is `{3}`\012\012**Help.** check the state with `is` or `switch` first. Inside `if x.p { \342\200\246 }`, when `p` is exactly `this is .s` and `.s` is the state the call needs: `p` doesn't narrow; write `if x is .s`\012\012**Why.** A method with `this is .s`, or a parameter of a state type `T.s`, may run only on a value known to be in that state. Widening is free (`Order.paid` passes where `Order` is wanted), but the struct itself, or a state type listing other states, is not known to be in the one the callee needs.\012\012**Example.**\012\012```\012struct Order {\012    i64 id\012    states {\012        draft\012        paid(i64 payment)\012    }\012}\012i64 refund(Order.paid order) => order.id\012let order = Order.draft { id: 1 }\012let Order any = order\012let refunded = refund(any)\012```\012\012**Fix.** Match the state with `is` or `switch` before the call, or pass a value whose type already names the state.\012", 950)});
 #line 1264 "driver/diagdocs.byn"
         goto switch_end_1;
     }
