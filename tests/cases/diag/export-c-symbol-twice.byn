@@ -1,0 +1,10 @@
+// Spec §18: two `@exportC` functions cannot take the same C symbol; the second is refused (BYN2892).
+@exportC("bayan_one")
+public c_int one() {
+    return c_int(1)
+}
+
+@exportC("bayan_one")
+public c_int two() {
+    return c_int(2)
+}

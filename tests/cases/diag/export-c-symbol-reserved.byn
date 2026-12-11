@@ -1,0 +1,11 @@
+// Spec §18: an `@exportC` symbol does not start with `byn_`, which the runtime and the generated C use, and is not
+// `main`, the program's C entry point (BYN2892).
+@exportC("byn_panic")
+public c_int three() {
+    return c_int(3)
+}
+
+@exportC("main")
+public c_int four() {
+    return c_int(4)
+}

@@ -1,0 +1,8 @@
+// Spec §18: `~` on a C integer takes the target's width, so it is left to the C compiler and is not a compile-time
+// constant: a parameter default cannot be `~c_ulong(0)` (BYN2219), and the range help offers it only outside a
+// constant (BYN2203).
+void mask(c_ulong m = ~c_ulong(0)) {
+}
+
+void wide(c_ulong m = 4294967296) {
+}

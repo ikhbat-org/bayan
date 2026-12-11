@@ -1,0 +1,7 @@
+// Spec §18: an `@exportC` function is not `fails`. A C caller has no error to receive, so it is refused (BYN2890).
+union error Oops { bad }
+
+@exportC("bayan_check")
+public c_int check(c_int x) fails Oops {
+    return x
+}
