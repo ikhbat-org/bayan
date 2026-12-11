@@ -1,0 +1,22 @@
+// Spec 027 R16, R17 (T234, Needs decision 2 (a)): a child of `scope(workers: .compute)` runs on another thread and
+// cannot write the parent's local through `ref` or `out`. A `move` argument is the way in, the result the way out.
+void bump(ref i64 total) {
+    total += 1
+}
+
+void fill(out i64 count) {
+    count = 2
+}
+
+i64 next(move i64 total) => total + 1
+
+void main() {
+    var total: i64 = 0
+    var other: i64 = 0
+    let start: i64 = 5
+    scope(workers: .compute) {
+        spawn bump(ref total)
+        spawn fill(out other)
+        let third = spawn next(move start)
+    }
+}
