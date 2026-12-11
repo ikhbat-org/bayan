@@ -94,3 +94,30 @@ Flaw it found: `[x].span.pointer` (the doc's address-of workaround) copies `x`, 
 **Meanwhile.** `memcpy` workaround (runs today).
 
 **Your call:** 2a (a)/(b)/(c), and 2a-1 (i)/(ii), 2a-2, 2a-3; 2b (a)/(b)/(c)/(a then b).
+
+## 3. Result cache: which runner system paths may the cache ignore (spec 020 R11)
+
+**Why it matters.** `result-cache-nightly` has been red every night since 12-06, and CI never turned the cache on, so
+CI still takes 77–187 min. Root cause (debug worker, run 48755513258 and earlier): the verifier fails on any read of a
+system path not on a `volatile` row, and `scripts/selfhost/result-cache.tsv` has two (`/usr/bin/awk`, `/usr/bin/tail`).
+On the GitHub runner, bash, libc and PATH lookups alone produce thousands of such reads. R11 says that list is "changed
+only by a human", so the rows below wait for you.
+
+Two other causes are being fixed without you: `Test.tempDir` writing into the checkout's `tmp/` (writer
+`tempdir-scratch`), and two dev regressions nothing caught because `ci.yml` has not run on dev since 12-05 (stale
+manifest golden from e5b6089c9f, missing `<sys/wait.h>` from e5b92b9e48; branch `fix/dev-nightly-regressions`).
+
+**Paths seen (VOLATILE lines, nightly logs 12-10/12-11; volatile rows match a directory and everything under it):**
+
+| Pick | Rows | What it excuses | Risk |
+|---|---|---|---|
+| (a) system dirs only | `/usr`, `/lib`, `/lib64`, `/lib32`, `/proc`, `/sys`, `/dev`, `/etc/ld.so.cache`, `/etc/ld.so.preload`, `/etc/nsswitch.conf`, `/etc/passwd`, `/etc/localtime`, `/etc/os-release`, `/etc/lsb-release`, `/etc/selinux/config`, `/etc/alternatives`, `/etc/env.d/gcc`, `/etc/gitconfig` | bash, libc, coreutils, git, `/usr/local/include` header probes | a changed system tool or header under `/usr/local` would not invalidate a cached pass; the runner image is pinned per CI run, the cache key already carries the OS version |
+| (b) (a) + runner PATH dirs | (a) + `/snap/bin`, `/opt/pipx_bin`, `/opt/rh`, `/home/runner/.local/bin`, `/home/runner/.cargo/bin`, `/home/runner/.dotnet/tools`, `/home/runner/.config/composer`, `/usr/local/.ghcup/bin`, `/home/runner/work/_temp`, `/home/runner/.gitconfig`, `/home/runner/.config/git` | PATH lookups for `bash`/`sh` that miss, the step script, git's user config | as (a); these are lookups that find nothing or runner config |
+| (c) (b) + the project-root walk | (b) + exact paths `/`, `/home`, `/home/runner`, `/home/runner/work`, `/home/runner/work/bayan` and their `package.byn` / `build.zig` | the driver looking for a project file above the checkout | a `package.byn` placed above the checkout would change results without invalidating; better fixed by stopping the walk at the repo root (one more task) |
+
+Still failing after any pick: UNRESOLVED renameat/unlinkat on directory fds (a trace-parser gap) and UNDECLARED
+`.git`/`tmp` probes; both are code fixes, not rows, and follow once the rows are in.
+
+**Recommended:** (b), plus a task to stop the project-root walk at the checkout instead of (c).
+
+**Your call:** (a) / (b) / (c) / (b) + root-walk task.
