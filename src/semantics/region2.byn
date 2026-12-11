@@ -3123,7 +3123,9 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
         // T81, T86: a `CancelSource`, `Sender<T>` or `Receiver<T>` is a pointer to runtime-heap state: relocating it
         // moves the pointer. Phase 2 (T270): so are `Child`, `ChildStdin` and `ChildReader`, and the lock and `Arc<T>`
         // handles, whose blocks are on the general heap (P13); an `Atomic<T>` holds a `bool` or an integer inline.
-        case .builtin: return builtinKindOf(i) is .cancelSource or .child or .childStdin or .childReader ? 0 : -1
+        // `Uptime` and `Symbol` are plain values (an integer, a table index), shape 0 (T238, T223).
+        case .builtin:
+            return builtinKindOf(i) is .cancelSource or .child or .childStdin or .childReader or .uptime or .symbol ? 0 : -1
         case .handle:
             return c.handleTypes[i].kind is .sender or .receiver or .mutex or .asyncMutex or .arc or .atomic ? 0 : -1
         case .untrusted: return t68Shape(ref c, for: c.untrustedTypes[i], at: depth + 1)
