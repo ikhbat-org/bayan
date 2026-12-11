@@ -25,3 +25,10 @@ error BYN2874: a `fuzz` generates its cases; `@cases` does not apply to it
      │ ^^^^^^^^^^^^^^^^
      │
   help: remove `@cases`, or write a `test` to choose its cases with `@cases`
+
+error BYN2875: a `fuzz` test takes one `string` parameter; this one takes no parameters
+
+  19 │ fuzz "attributed" {
+     │ ^^^^
+     │
+  help: give the `fuzz` test one `string` parameter to take each input

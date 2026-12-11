@@ -41,3 +41,11 @@ parameters
      │ ^^^^^^^^
      │
   help: give the property the parameters to generate, or write it as a `test`
+
+error BYN2873: a `property` generates its parameters from their types; this property takes no
+parameters
+
+  26 │ property "attributed" {
+     │ ^^^^^^^^
+     │
+  help: give the property the parameters to generate, or write it as a `test`
