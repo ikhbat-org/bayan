@@ -1882,7 +1882,7 @@ scope {
 - **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN6012.
 - **`async` and `await` stay reserved:** in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()`.
 
-### 13.9 Sending and sharing (not in 0.4; phase 2)
+### 13.9 Sending and sharing (not in 0.5; phase 2)
 
 ```csharp
 List<string> diffLines(move Untrusted<string> left, move Untrusted<string> right) uses alloc { … }
@@ -1912,7 +1912,7 @@ i64 reply(ref Sender<string> replies, move Untrusted<string> left, move Untruste
 - **`CancelSource` crosses threads:** `src.cancel()` works from any worker and reaches its scopes on every worker.
 - **`scope(workers: .compute)`** runs its children on the compute pool (§13.1), each in its own child arena on its compute worker. Its spawn arguments are moved values, which must be sendable, or read-only borrows, which must be shareable; a `ref` argument is BYN6024. The result and every error of the error set must be sendable. The parent relocates the result at `join()` and then frees the child's arena. The other options and the failure policy are §13.2's. Under `Io.Blocking` and `Io.Simulated`, `.compute` children run inline, in order.
 
-### 13.10 Locks and shared state (not in 0.4; phase 2)
+### 13.10 Locks and shared state (not in 0.5; phase 2)
 
 ```csharp
 var arrivals: Mutex<List<string>> = Mutex([])      // module level (§4.2)
