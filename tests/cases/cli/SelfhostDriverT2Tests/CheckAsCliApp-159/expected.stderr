@@ -1,11 +1,9 @@
-error BYN1012: this expression does nothing as a statement
-  --> <repo>/tmp/t2/diag/style-severity-error/main/package.byn:1:1
+note BYN1072: an early exit in a block can be a postfix guard
+  --> <repo>/tmp/t2/diag/style-severity-error/main/main.byn:7:5
 
-  1 │ Package {
-    │ ^^^^^^^^^ the value is computed and discarded
+  7 │     if lines.isEmpty {
+    │     ^^^^^^^^^^^^^^^^^ an early exit in a block
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
-
-✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1012
+  help: write it as a postfix guard
+    │ 7 │     fail .empty if lines.isEmpty
+    │   │     ++++++++++++++++++++++++++++

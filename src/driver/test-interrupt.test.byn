@@ -202,10 +202,11 @@ test "interrupt: a progress watcher that exits early ends the pool, and the run 
     assert(failure == "")
     let dir = intrDir("watcher")
     intrPackage(dir, for: "watcher", as: intrSleepers)
-    // the pattern is anchored to the watcher's own command line: the pool's `sh -c` text holds `--test-watch` too
+    // the pattern is anchored to the watcher's own command line: the pool's `sh -c` text holds `--test-watch` too; the exe may be
+    // named `bayan-stage1`
     let o = intrTerminal(
         dir,
-        by: $"BAYAN_TERMINAL=80 '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; echo live $(ps -A -o stat=,comm= | grep -v '^Z' | grep -c ' sleep$')",
+        by: $"BAYAN_TERMINAL=80 '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan[^ /]* test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; echo live $(ps -A -o stat=,comm= | grep -v '^Z' | grep -c ' sleep$')",
     )
     let ok = o.stdout.contains("test: the progress watcher stopped early") && o.stdout.contains("rc=3") && o.stdout.contains("live 0")
     print(o.stdout) unless ok

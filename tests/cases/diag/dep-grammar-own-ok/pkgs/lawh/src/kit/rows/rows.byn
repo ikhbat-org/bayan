@@ -1,0 +1,7 @@
+public struct Table {
+    public i64 count
+
+    public void upsertRow(ref this) {
+        count += 1
+    }
+}

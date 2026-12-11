@@ -1,0 +1,6 @@
+Package {
+    name: "local/window",
+    version: "0.1.0",
+    kind: .app,
+    deps: [Dep { name: "local/lawh", path: "../.." }],
+}

@@ -127,7 +127,7 @@ grep -qi 'warning' <<< "$out" && git -C "$t/origin.git" rev-parse -q --verify re
 rm -f "$t/listfail" "$t/prlist"
 
 printf 'bar\ttok\tt\n' > "$t/tok"; tokv=$(printf 't%.0s' $(seq 1 90))
-out="$(GH_TOKEN=$tokv GITHUB_SERVER_URL=https://example.test GITHUB_RUN_ID=60 bash $bar "$t/tok" 2>&1)" || fail "token case exited non-zero"
+out="$(GITHUB_ACTIONS= GH_TOKEN=$tokv GITHUB_SERVER_URL=https://example.test GITHUB_RUN_ID=60 bash $bar "$t/tok" 2>&1)" || fail "token case exited non-zero"
 ! grep -q '::add-mask::' <<< "$out" || fail "outside Actions the auth header was printed as ::add-mask::: $out"
 exp=$(printf 'x-access-token:%s' "$tokv" | base64 | tr -d '\n')
 [ "$(cat "$t/genv")" = "$(printf 'GIT_CONFIG_COUNT=2\nGIT_CONFIG_KEY_0=core.hooksPath\nGIT_CONFIG_KEY_1=http.https://example.test/.extraheader\nGIT_CONFIG_VALUE_0=/dev/null\nGIT_CONFIG_VALUE_1=AUTHORIZATION: basic %s' "$exp")" ] || fail "the exported git config is: $(cat "$t/genv")"

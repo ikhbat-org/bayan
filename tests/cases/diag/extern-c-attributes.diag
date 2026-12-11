@@ -31,7 +31,8 @@ error BYN1016: `@link(lib: "x")` is not allowed here
   11 │ @link(lib: "x")
      │ ^^^^^^^^^^^^^^^
      │
-  help: write `@link("m")` or `@link(framework: "AppKit")` with one string literal
+  help: write `@link("m")` or `@link(framework: "AppKit")` with one string literal, optionally
+        followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)
 
 error BYN1016: `@blocking` is not allowed here
 

@@ -66,8 +66,8 @@ string t6Data(ref CCtx cc, from ref Ctx c) uses alloc {
     for i in 0..c.modules[m].allConstants.length {
         let k = c.modules[m].allConstants[i]
         if c.consts[k].isStaticArray {
-            sb.append($"{cprint.staticArray(ref cc, from: ref c, for: k)}\n")
-            sb.append($"{cprint.staticArray(ref cc, from: ref c, for: k)}\n")
+            sb.append($"{cprint.staticArray(ref cc, from: ref c, for: k, by: "byn_file_0, 0")}\n")
+            sb.append($"{cprint.staticArray(ref cc, from: ref c, for: k, by: "byn_file_0, 0")}\n")
         } else {
             let v = c.consts[k].value ?? panic("a constant has no value")
             sb.append($"{c.consts[k].name} {cprint.constant(ref cc, from: ref c, for: v, as: c.consts[k].type)}\n")

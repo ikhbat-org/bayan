@@ -49,5 +49,16 @@ out=$(compare_cells "$tmp/many/base" "$tmp/many/cell" "$tmp/report")
 [ "$(printf '%s\n' "$out" | grep -c '^  run/')" = 20 ] && grep -qx '  … and 5 more' <<<"$out"
 check "at most 20 names, then the rest counted" $?
 
+# run_case's build line, through a stub driver that records its arguments and fails the build
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s/argv"\nexit 1\n' "$tmp" >"$tmp/stub"; chmod +x "$tmp/stub"
+mkdir -p "$tmp/cases/pkg" "$tmp/rc/rec" "$tmp/rc/out" "$tmp/rc/run" "$tmp/rc/run-build"
+echo 'print("x")' >"$tmp/cases/pkg/main.byn"; echo 'Package { name: "local/bayan" }' >"$tmp/cases/pkg/package.byn"
+echo 'print("y")' >"$tmp/cases/flat.byn"
+BAYAN_EXE="$tmp/stub" run_case "$tmp/rc" pkg "$tmp/cases/pkg/main.byn"
+grep -q -- "--package $tmp/cases/pkg -o " "$tmp/argv"; check "a directory case with a package.byn builds with --package" $?
+: >"$tmp/argv"
+BAYAN_EXE="$tmp/stub" run_case "$tmp/rc" flat "$tmp/cases/flat.byn"
+! grep -q -- "--package" "$tmp/argv"; check "a flat case builds without --package" $?
+
 echo "$pass passed, $failed failed"
 [ "$failed" = 0 ]

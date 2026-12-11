@@ -268,7 +268,8 @@ test "deps t29: a pinned dependency outside a work tree fails; --dep-unpinned an
     assert env.exitCode == 0 && env.stderr.contains("bayan: warning: dep local/lawh is unpinned; rev v1 is not checked\n")
     let unknown = depT29Run(root, by: ["build", "--dep-unpinned", "local/other", "midad"])
     assert unknown.exitCode == 2 && unknown.stderr == "bayan: --dep-unpinned `local/other` names no dependency with a rev\n"
-    t9DeleteTree(Path.combine(lawh, ".git")) catch { panic("remove .git") }
+    // moved, not deleted: git's object files are read-only, which Windows refuses to delete
+    Fs.rename(Path.combine(lawh, ".git"), to: Path.combine(root, "lawh-git")) catch { panic("move .git") }
     let bare = depT29Run(root, by: ["build", "midad"])
     assert bare.exitCode == 1 && bare.stderr.contains("error BYN2870: `local/lawh` pins `rev: \"v1\"`, but `../lawh` is not in a git work tree")
 }

@@ -1,0 +1,7 @@
+// Spec §18.1 rule 1: a callback's parameters and return are C types. A `string` is not one, so BYN2888.
+extern c {
+    void each((string) -> void f)
+}
+
+void main() {
+}

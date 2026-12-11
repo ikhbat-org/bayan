@@ -1,6 +1,8 @@
 // `bayan cache stats` and `bayan clean` of the self-hosted driver (spec 017 T3). Ports `CliApp.cs` :595 `Cache`,
 // `Toolchain.cs` :44-88 (`CacheDirectory`, `CacheData`, `Programs`, `Scripts`) and :643 `Stats`, and `Dist.cs` :226 `Clean`, :259 `Remove`.
 
+import semantics
+
 /// What `bayan cache stats` reports (Toolchain.cs:21 `CacheStats`).
 struct CacheStats {
     string directory = ""
@@ -386,7 +388,7 @@ T9Built t9BuildCached(
     string cpu = "baseline"
 ) uses alloc, clock, env, fs, process, random fails IoError {
     sweepOnce(ref d)
-    let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource), for: target)
+    let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource, for: target), for: target)
     return T9Built { result: NativeBuild { errors: frameworkRefusal } } if frameworkRefusal != ""
     let cross = target != targetHost()
     let compiler = t5FindCompiler()
@@ -418,6 +420,7 @@ T9Built t9BuildCached(
             until: runtime.path,
             at: targetOs.startsWith("windows"),
             through: ref d,
+            linkTarget: target,
         )
         unless failure.succeeded {
             return T9Built { result: failure }
@@ -726,7 +729,8 @@ NativeBuild t9Compile(
     as string exeName,
     until string runtime,
     at bool windows,
-    through ref DCtx d
+    through ref DCtx d,
+    string? linkTarget = null
 ) uses alloc, clock, env, fs, process, random fails IoError {
     tagCacheDirectory(ref d)
     let work = Path.combine(t9Staging(), $"{key[0..16]}-{t9Unique(ref d)}")
@@ -741,6 +745,7 @@ NativeBuild t9Compile(
         until: runtime,
         at: windows,
         to: ref d,
+        linkTarget: linkTarget,
     ) catch switch {
         IoError e => {
             try t9DiscardLeft(work, through: ref d)
@@ -771,20 +776,35 @@ string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc 
 }
 
 /// The `@link` libraries of `cSource` as compiler arguments, in order: the emitter's `/* bayan-link: m */` lines become
-/// `-lm`, `/* bayan-link-framework: AppKit */` lines `-framework AppKit` (spec §18, Q15). They follow the first line.
-List<string> t9LinkArguments(string cSource) uses alloc {
+/// `-lm`, `/* bayan-link-framework: AppKit */` lines `-framework AppKit` (spec §18, Q15). A line `bayan-link@<os>` or
+/// `bayan-link-framework@<os>` counts only when `<os>` is the OS of `target` (null: the host). They follow the first line.
+List<string> t9LinkArguments(string cSource, for string? target) uses alloc {
     var args = List<string>()
+    let targetOs = target is { } t ? semantics.hostTargetSplit(t).os : Target.os
     var at = (cSource.position("\n") ?? cSource.length) + 1
     while at < cSource.length {
         let end = cSource.position("\n", from: at) ?? cSource.length
         let line = cSource[at..end]
-        if line.startsWith("/* bayan-link: ") && line.endsWith(" */") {
-            args.append($"-l{line[15..line.length - 3]}")
-        } else if line.startsWith("/* bayan-link-framework: ") && line.endsWith(" */") {
+        return args if !line.startsWith("/* bayan-link") || !line.endsWith(" */")
+        var rest = $"{line[13..line.length - 3]}"
+        var framework = false
+        if rest.startsWith("-framework") {
+            framework = true
+            rest = $"{rest[10..rest.length]}"
+        }
+        var keep = true
+        if rest.startsWith("@") {
+            let colon = rest.position(": ") ?? rest.length
+            keep = $"{rest[1..colon]}" == targetOs
+            rest = $"{rest[colon..rest.length]}"
+        }
+        return args if !rest.startsWith(": ")
+        let name = $"{rest[2..rest.length]}"
+        if keep && framework {
             args.append("-framework")
-            args.append(line[25..line.length - 3])
-        } else {
-            return args
+            args.append(name)
+        } else if keep {
+            args.append($"-l{name}")
         }
         at = end + 1
     }
@@ -802,7 +822,8 @@ NativeBuild t9CompileIn(
     as string exeName,
     until string runtime,
     at bool windows,
-    to ref DCtx d
+    to ref DCtx d,
+    string? linkTarget = null
 ) uses alloc, clock, env, fs, process, random fails IoError {
     try Io.writeFile(Path.combine(work, "bayan-rt.h"), runtimeHeader.bytes)
     try Io.writeFile(Path.combine(work, "main.c"), cSource.bytes)
@@ -824,7 +845,7 @@ NativeBuild t9CompileIn(
     args.append(exe)
     // `CommandLineToArgvW` (program arguments) is in shell32.
     args.append(windows ? "-lshell32" : "-lm")
-    for a in t9LinkArguments(cSource) {
+    for a in t9LinkArguments(cSource, for: linkTarget) {
         args.append(a)
     }
     let limit = t9CompileTimeout() / 1000000

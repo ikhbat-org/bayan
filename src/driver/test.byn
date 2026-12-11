@@ -410,7 +410,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
         var kept2 = List<i64>()
         for i in selected {
-            if changed.all || changed.directories.contains(moduleOf(in compiled, for: program.tests[i], by: entry)) {
+            if changed.all || changed.directories.contains(t11RealOr(moduleOf(in compiled, for: program.tests[i], by: entry))) {
                 kept2.append(i)
             }
         }
@@ -1068,10 +1068,17 @@ T11ChangedSet? changedModules(in semantics.Ctx compiled, by in T11Options o, for
             return set
         }
         if full.endsWith(".byn") {
-            set.directories[moduleDirectory(in compiled, for: full, by: entry)] = true
+            set.directories[t11RealOr(moduleDirectory(in compiled, for: full, by: entry))] = true
         }
     }
     return set
+}
+
+/// `path` with its symlinks resolved, or `path` when it cannot be: the changed set and the tests' modules compare real
+/// directories, since a dependency graph resolves a package's root and the git paths are read under the root as given.
+string t11RealOr(string path) uses alloc, fs {
+    let real = Fs.realPath(path) catch return path
+    return real
 }
 
 /// CliApp.cs:1061 `ModuleOf`: the module directory of test `testIndex`; empty without a location.

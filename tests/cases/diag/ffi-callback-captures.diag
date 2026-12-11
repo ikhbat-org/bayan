@@ -1,0 +1,6 @@
+error BYN2889: a lambda that captures `count` cannot be a C callback
+
+  13 │         each((x) => keep(count))
+     │              ^^^^^^^^^^^^^^^^^^
+     │
+  help: move the state into a handler object and `reserve` it

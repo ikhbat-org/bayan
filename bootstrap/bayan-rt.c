@@ -5520,8 +5520,9 @@ byn_time byn_time_now(void) {
 /* ── Fibers ──────────────────────────────────────────────────────────────── */
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
-/* The main fiber's stack when the thread's own size is unknown, unlimited or not above BYN_FIBER_STACK. */
-#define BYN_FIBER_MAIN_STACK ((size_t)8 << 20)
+/* The main fiber's least stack, also when the thread's own size is unknown or unlimited: reserved, not committed, so a
+   deep recursion (the checker on a type that expands without end, BYN2745) reaches its own limit before the guard page. */
+#define BYN_FIBER_MAIN_STACK ((size_t)64 << 20)
 
 #if defined(_WIN32)
 #define BYN_FIBER_WINDOWS
@@ -5765,7 +5766,7 @@ size_t byn_fiber_main_stack(void) {
     IMAGE_DOS_HEADER* dos = (IMAGE_DOS_HEADER*)GetModuleHandleW(NULL);
     IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)((char*)dos + dos->e_lfanew);
     size_t reserve = (size_t)nt->OptionalHeader.SizeOfStackReserve;
-    return reserve > BYN_FIBER_STACK ? reserve : BYN_FIBER_MAIN_STACK;
+    return reserve > BYN_FIBER_MAIN_STACK ? reserve : BYN_FIBER_MAIN_STACK;
 }
 
 byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
@@ -5834,7 +5835,7 @@ static void byn_fiber_start(byn_fiber* f) {
 
 size_t byn_fiber_main_stack(void) {
     struct rlimit rl;
-    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur > BYN_FIBER_STACK)
+    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur > BYN_FIBER_MAIN_STACK)
         return ((size_t)rl.rlim_cur + byn_fiber_page() - 1) & ~(byn_fiber_page() - 1);
     return BYN_FIBER_MAIN_STACK;
 }

@@ -1,0 +1,10 @@
+// Spec §18.1 rule 1: a callback's pointer parameter or return points at a C type, as a direct parameter's does.
+// `string*` and `List<i64>*` are not, so BYN2888 (the review of 8161665ac0..829e309cee).
+extern c {
+    void each((string*) -> void f)
+    void all((c_int) -> List<i64>* f)
+    void fine((c_int*) -> c_int* f)
+}
+
+void main() {
+}

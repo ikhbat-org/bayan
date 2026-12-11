@@ -1,0 +1,8 @@
+warning BYN5014: `upsert` is not a known verb, noun or adjective
+  --> src/app/main.byn:6:10
+
+  6 │     void upsertRow(ref this) {
+    │          ^^^^^^
+    │
+  help: add it to `grammar` in package.byn: `verbs: ["upsert"]`, `nouns: ["upsert"]` or
+        `adjectives: ["upsert"]`

@@ -161,11 +161,16 @@ string ccRefusal(in List<string> compiler, for string? target) uses alloc, env {
 bool ccIsRelative(in List<string> compiler, for string? target) {
     return false if compiler.length == 0
     let word = compiler[0]
-    return false if Path.isRooted(word)
     let windows = Target.os == "windows" || (target ?? "").startsWith("windows")
-    // a drive path (`C:\x\cc.exe`) or a UNC path is rooted on Windows, which `Path.isRooted` does not know on another host
-    return false if windows && (word.startsWith("\\\\") || (word.length >= 3 && word[1..2] == ":" && (word[2..3] == "\\" || word[2..3] == "/")))
-    return word.contains("/") || (windows && (word.contains("\\") || word.contains(":")))
+    if windows {
+        // decided before `Path.isRooted`, which on a Windows host calls the drive-relative `C:cc.exe` rooted; a drive path
+        // (`C:\x\cc.exe`), a UNC path and a path from the drive's root are rooted, which another host's `Path.isRooted` does not know
+        return false if word.startsWith("\\") || word.startsWith("/")
+        return false if word.length >= 3 && word[1..2] == ":" && (word[2..3] == "\\" || word[2..3] == "/")
+        return word.contains("/") || word.contains("\\") || word.contains(":")
+    }
+    return false if Path.isRooted(word)
+    return word.contains("/")
 }
 
 /// The refusal of a relative `BAYAN_CC` (`ccIsRelative`), shared by `ccRefusal` and `bayan doctor`.
@@ -286,7 +291,7 @@ struct ZigOrCc : ICCompiler {
         for string? target
     ) {
         // Spec §18: the `@link` libraries of `source` follow the arguments of `ccArguments`, as in `t9CompileIn`.
-        let linkArgs = t9LinkArguments(source)
+        let linkArgs = t9LinkArguments(source, for: target)
         let frameworkRefusal = t9FrameworkRefusal(linkArgs, for: target)
         return NativeBuild { errors: frameworkRefusal } if frameworkRefusal != ""
         let compiler = t5FindCompiler()

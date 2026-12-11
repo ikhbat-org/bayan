@@ -172,3 +172,29 @@ test "driver t29: ZigOrCc passes the @link libraries and refuses a framework off
     assert linked.rejected && linked.errors.contains("bayan_t29_missing")
     deleteWorkDir(dir)
 }
+
+string t29Joined(List<string> items) uses alloc {
+    var text = ""
+    for item in items {
+        text = $"{text}{item} "
+    }
+    return text
+}
+
+test "driver t29: t9LinkArguments keeps an @os link only for that target OS, and a dropped framework is not refused" {
+    let src = "/* t29 */\n/* bayan-link@linux: m */\n/* bayan-link-framework@macos: AppKit */\n/* bayan-link: z */\n"
+    t29Same(t29Joined(t9LinkArguments(src, for: "linux-x64")), as: "-lm -lz ")
+    t29Same(t29Joined(t9LinkArguments(src, for: "macos-arm64")), as: "-framework AppKit -lz ")
+    t29Same(t29Joined(t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64")), as: "")
+    t29Same(t9FrameworkRefusal(t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64"), for: "linux-x64"), as: "")
+    assert t9FrameworkRefusal(t9LinkArguments("/* t29 */\n/* bayan-link-framework: AppKit */\n", for: "linux-x64"), for: "linux-x64") != ""
+}
+
+test "driver t29: @link with os: is emitted as a bayan-link@<os> line" {
+    let dir = t29CcDir("linkos")
+    goldenWrite(dir, for: "main.byn", as: "@link(\"m\", os: .linux)\n@link(framework: \"AppKit\", os: .macos)\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n")
+    var c = semantics.fromPath(Path.combine(dir, "main.byn"), by: T5CompilationOptions {}, wholeDirectory: false)
+    let emitted = t5EmitC(ref c, by: "safe")
+    assert emitted.contains("/* bayan-link@linux: m */\n/* bayan-link-framework@macos: AppKit */\n")
+    deleteWorkDir(dir)
+}

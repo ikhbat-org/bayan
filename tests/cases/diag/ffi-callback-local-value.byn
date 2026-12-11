@@ -1,0 +1,15 @@
+// Spec §18.1 rule 1: the argument of a callback parameter is a named function or a lambda. A function value held in
+// a variable is not, so BYN2888.
+extern c {
+    void each((c_int) -> void f)
+}
+
+void show(c_int x) {
+}
+
+void main() {
+    let f: (c_int) -> void = show
+    unsafe because "a function value in a variable" {
+        each(f)
+    }
+}

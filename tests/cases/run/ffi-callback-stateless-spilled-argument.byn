@@ -1,0 +1,23 @@
+// os: unix
+// Spec §18.1 rule 4: a callback argument stays a C function pointer when a later argument needs statements first (the
+// `??` below), which lowering stores in a temporary. libc's `ftw` on a file that is no directory calls the callback once,
+// so C calls it. The callback is a lambda: its `stat*` parameter is a pointer, which only an extern may spell.
+extern c {
+    @cName("ftw") c_int cFtw(cstr path, (cstr, c_void*, c_int) -> c_int uses console visit, c_int fds)
+}
+
+c_int visited() {
+    print("visited")
+    return c_int(0)
+}
+
+c_int? limit(i64 k) {
+    return k > 1 ? c_int(4) : null
+}
+
+void main() {
+    let k = 3
+    unsafe because "ftw is libc" {
+        print($"ftw {i64(cFtw(c"/dev/null", (path, info, flag) => visited(), limit(k) ?? c_int(1)))}")
+    }
+}

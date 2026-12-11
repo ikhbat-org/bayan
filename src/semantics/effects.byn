@@ -374,8 +374,13 @@ void analyzeEffects(ref Ctx c) {
             let kind = boundKind(node)
             let i = boundIndex(node)
             if kind == .call {
+                // Spec §18.1 rule 18: a function passed to an extern call is bound by its parameter's `uses` like any other
+                // value, below. Other calls keep their own check (the passed functions are skipped here).
+                let externCall = isExternModifier(c.functions[c.bCalls[i].function].modifiers)
                 for p in t23Passed(ref c, for: i) {
-                    passed.append(p.value)
+                    if !externCall {
+                        passed.append(p.value)
+                    }
                 }
             }
             var function: FuncId = -1

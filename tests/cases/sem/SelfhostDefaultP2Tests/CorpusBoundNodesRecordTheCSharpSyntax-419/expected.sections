@@ -1,1 +1,8 @@
 == tests/cases/diag/doer-project-verb
+282..293 globalStatement
+282..293 exprStmt
+282..293 callExpr
+288..292 literalExpr string
+282..293 callExpr
+197..204 blockStmt
+271..278 blockStmt

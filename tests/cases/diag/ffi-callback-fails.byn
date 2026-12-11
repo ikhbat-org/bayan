@@ -1,0 +1,17 @@
+// Spec §18.1 rule 1: a callback is not `fails`. The function type is BYN2888; a `fails` function passed as the
+// argument is refused by the ordinary mismatch, BYN2202, since its type is not the parameter's.
+union error Oops { bad }
+
+extern c {
+    void maybe((c_int) -> c_int fails Oops f)
+    void each((c_int) -> void f)
+}
+
+void check(c_int x) fails Oops {
+}
+
+void main() {
+    unsafe because "a failing callback" {
+        each(check)
+    }
+}

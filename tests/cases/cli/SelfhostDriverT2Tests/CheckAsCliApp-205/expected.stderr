@@ -1,11 +1,29 @@
-error BYN1012: this expression does nothing as a statement
-  --> <repo>/tmp/t2/diag/number-agreement-forms/main/package.byn:1:1
+warning BYN5104: `criteria` holds one `Rule`; name it with a singular noun
+  --> <repo>/tmp/t2/diag/number-agreement-forms/main/main.byn:14:17
 
-  1 │ Package {
-    │ ^^^^^^^^^ the value is computed and discarded
-    │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  14 │     public Rule criteria
+     │                 ^^^^^^^^
+     │
+  help: rename it `criterion`
+     │ 14 │     public Rule criterion
+     │    │                        ++
 
-✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1012
+warning BYN5104: `criterion` holds a collection; name it with a plural, `criteria`
+  --> <repo>/tmp/t2/diag/number-agreement-forms/main/main.byn:15:23
+
+  15 │     public List<Rule> criterion
+     │                       ^^^^^^^^^
+     │
+  help: rename it `criteria`
+     │ 15 │     public List<Rule> criteria
+     │    │                              +
+
+warning BYN5104: `stamp` holds a collection; name it with a plural, `stamps`
+  --> <repo>/tmp/t2/diag/number-agreement-forms/main/main.byn:18:24
+
+  18 │     public List<Order> stamp
+     │                        ^^^^^
+     │
+  help: rename it `stamps`
+     │ 18 │     public List<Order> stamps
+     │    │                             +
