@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4517
-cases	diag	1355
+cases	diag	1356
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14550,6 +14550,7 @@ file	0f541da72c3f343bea71c92774435323ce2767e3	tests/cases/diag/ffi-callback-fail
 file	88638c55c41d047b796e4224059ca1cb79d70dab	tests/cases/diag/ffi-callback-local-value.diag
 file	8fc80db1c308b7170e295d0a4a221cfe2cdce207	tests/cases/diag/ffi-callback-non-c-type.diag
 file	f49d80f34c5291a15676de41ecef3fa978fe7fbc	tests/cases/diag/ffi-callback-out-ref.diag
+file	f49ac448b42867f78ae1b1c1dd26f3be0291a1e0	tests/cases/diag/ffi-callback-pointer-pointee.diag
 file	26a0721555753742536072c0def1eff064c20f71	tests/cases/diag/ffi-callback-suspends.diag
 file	3736b4968e09674c7c796e583ab31d1ea90b607f	tests/cases/diag/field-write-outside-indirect.diag
 file	663eef000f53910d70a6b5afb8f43b2947857131	tests/cases/diag/field-write-outside.diag
