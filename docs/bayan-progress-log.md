@@ -1877,3 +1877,29 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   - Land tree `land/g6` is being built; `emit/run-c.sha256` and `FREEZE.tsv` took dev's side and are regenerated there.
 - Review of 907c8c7..85fe134: docs plus one `check.sh` pattern line, clean.
 - Midad asked whether to pin v0.5.2: not published, so no; the BoundErrorExpr fix is in its tree.
+
+## 2026-12-11 — ccc: free `List` and `Map` storage at scope end, on move and on reassignment (`feat/list-drop`)
+
+- Brief `docs/handoffs/2026-12-11-2054-ccc-list-drop.md`; plan `docs/plans/2026-12-11-031-list-drop.md` (owner-change
+  table); Q1229 answered in `docs/decisions/2026-12-11-021-q1229-list-drop.md`; `StrBuf` left open as Q1380.
+- Emitter (`src/emitter/lowerdrop.byn`, `cprint/drop.byn`): an owning local, owning `switch move` binding or `move`
+  parameter holding a `List`, a `Map` or a struct with one gets a `.releaseLocal` cleanup and a per-type
+  `bynh_rel_<T>` helper (through `l->alloc`; a no-op under an arena); `move x`, `return x` and a local in a `fail`
+  payload clear it; assigning over a local, `ref` parameter, field or list element releases the old value first.
+- Semantics: assigning over such a place while a borrow of its root is alive is BYN3004; an error payload is a store
+  (BYN2780), a local in a `fail` payload moves. No existing `diag/` or `sem/` case changed.
+- RSS (Linux x86-64, safe, 800 KB `List<i64>` × 2000): local 1,569,672 → 12,968 KB, `h.xs = move xs` 1,569,660 →
+  13,036 KB, `h.xs = fill(…)` 1,569,692 → 13,016 KB. The driver's `build --emit-c` of `src/driver`: 1,261,120 →
+  989,888 KB. Stage 2 (dev's stage 1 building this source) builds stage 3; both emit identical C for `src/driver`.
+- Tests (driver built from e76ac3c8d): `run/` 698 passed, 3 pending (10 new); `diag/` 1399 passed, 1 pending (2 new);
+  `typed/` 18, `typed-dump/` 718, `diag-json/` 2, `manifest/` 38, `new/` 3, `quality/` 1 passed; `emit/` and 461
+  `emit-c` plus 117 cli `EmitCAsCliAppOnEveryRunInput` expected files regenerated (DIVERGENCES rows, FREEZE.tsv
+  rewritten). Failing the same with dev's compiler (not touched): 49 `emit-c` (T11 `.sections`, T3, two `dec` harness
+  stderr), `sem/` 2 (`dec`), `parse/` 6 (`@cLayout` message), `out/dist` (no zig), cli 73 (no zig, root). 14 cli cases
+  that failed once under load (T12 `dist`, mutate) pass on a quiet rerun. `bound: list-drop` passes at 3,040 KB
+  (bound 64 MB; dev's compiler: 1,177,804 KB). ASan (debug, safe, fast) clean on the new cases; LSan stays off (the
+  `byn_args` block, plan 031).
+- Break-check: without the clear after `move x` in `ldLowerMove` (file 10,279 → 10,221 bytes), 4 of the
+  `run/list-drop-*` cases fail; restored to 10,279 bytes.
+- Open: `StrBuf` (Q1380); optionals, unions, tuples, arrays, `Owned<T>` holding a list; temporaries; `m[k] = v`;
+  generator locals and locals inside a `scope` body. Not run: full suite on wp1, Windows, macOS `leaks`.
