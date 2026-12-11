@@ -4127,6 +4127,19 @@ const goldenPeakScript: string = "( BAYAN_EXE=\"$1\" \"$1\" test \"$2\" > \"$4.o
 /// (same shard, 2026-12-10); the bound is that ×1.5, rounded up to a MB.
 const goldenPrebuildBound: i64 = 116 * 1024
 
+/// The golden runner's resident-set bound on a shard of `cases` cases, KB: 15 MB plus 2 KB a case, never above 24 MB (decision 2026-12-11).
+i64 goldenShardRunnerBound(i64 cases) {
+    let grown = 15 * 1024 + 2 * cases
+    return grown < 24 * 1024 ? grown : 24 * 1024
+}
+
+test "a shard's runner bound is 15 MB plus 2 KB a case, capped at 24 MB" {
+    assert(goldenShardRunnerBound(0) == 15360)
+    assert(goldenShardRunnerBound(3421) == 22202)
+    assert(goldenShardRunnerBound(4608) == 24576)
+    assert(goldenShardRunnerBound(10000) == 24576)
+}
+
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory" {
     if Target.os == "windows" {
@@ -4214,9 +4227,10 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
         window = $"{fields[5]} (worker {peak[0]}, case indexes {first} to {first + 4 * (goldenWorkerBatch - 1)} step 4 of the run's list)"
     }
     // Decision 2026-11-21 (owner): the runner holds each case's result until the report is written (about 1.8 KB a case after the
-    // per-entry report arenas), so over the full tree its bound is 15 MB plus 2 KB a case; a shard keeps the flat 15 MB the release gate
-    // samples. Streaming the results to disk, which would make the full tree flat too, is in work/todo.md.
-    let runnerBound = shard == "" ? 15 * 1024 + 2 * cases : 15 * 1024
+    // per-entry report arenas), so over the full tree its bound is 15 MB plus 2 KB a case. Decision 2026-12-11 (owner): a shard grows the
+    // same way (shard 1/12 reached 15,392 KB at 3,421 cases on macOS-15), so it gets 15 MB plus 2 KB a case too, capped at 24 MB so a
+    // multi-megabyte leak in a shard still fails. Streaming the results to disk, which would make both flat, is in work/todo.md (T44a).
+    let runnerBound = shard == "" ? 15 * 1024 + 2 * cases : goldenShardRunnerBound(cases)
     // measured 2026-11-17 on macOS arm64 (10 CPUs, shared), default --jobs 4, four runs: runner 9,296 to 9,984 KB, largest worker 9,568 to
     // 9,792 KB; the bounds are 1.5 times that. The runner lists the cases, starts the workers and reads their results; each worker runs its
     // share of the cases in itself, so it is sampled on its own. The drivers a worker starts to build or run a case are not counted.
