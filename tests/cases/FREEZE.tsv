@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1384
+cases	diag	1385
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	38
 cases	new	3
 cases	out	3
-cases	parse	941
-cases	run	676
+cases	parse	942
+cases	run	677
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14642,6 +14642,7 @@ file	e2f50c4bee29f6b4d1a828a0c1a15404724b9cce	tests/cases/diag/function-value-ca
 file	b3b1c6c2b7b9a359d97c1f7d37bd309395d4ee17	tests/cases/diag/function-value-mismatch.diag
 file	c57d7d8833b7b3cdc382db557993bd660f086b42	tests/cases/diag/function-value-not-a-function.diag
 file	5ee510f41e13ef06b847e686b6dca1e5725eb1f0	tests/cases/diag/function-value-stored-captures.diag
+file	c182361f9b5d31b686a809a44612efdca554de37	tests/cases/diag/fuzz-parameter.test.diag
 file	49039611942497464049ab472839a7f1671fd398	tests/cases/diag/generator-array-spilled-part.diag
 file	8873265f339dc7967fe16a31d4a3d051835cf748	tests/cases/diag/generator-bare-yield.diag
 file	1147a3ec56440ff5eef3e55ace9fa2f1d22c9ec7	tests/cases/diag/generator-borrow-local.diag
@@ -27750,7 +27751,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	4725d7e68618469b6d25dc3bf738e836440f530d	tests/cases/emit/run-c.sha256
+file	de954f6b80a9d23b46faac8c7923b5cb2234d43d	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49176,6 +49177,7 @@ file	785d7b36a91c9707a2e3a33fab6b6cd923282f71	tests/cases/parse/fails-bare-line-
 file	8c981c1cd668d925982bfd496c549848d9ee6650	tests/cases/parse/fails-bare-then-clause.ast
 file	3ae093e32ff0871050a1072c69354ddd6deacbbb	tests/cases/parse/for-input-form-missing-name.ast
 file	e82c5c13514c8e58d37c43df9af541a22b15f454	tests/cases/parse/function-types.ast
+file	4c3c81c5477f5ba4ffaddbf66642215cceea3238	tests/cases/parse/fuzz.ast
 file	d51b99fd0475395d5f124bd1590966c1f755155d	tests/cases/parse/generator-yield.ast
 file	835216646ca14278acf53a3034c0da1a5cc63717	tests/cases/parse/generics.ast
 file	ceca46ec659a62af896c6b45d04d8ace68a408f6	tests/cases/parse/head-first-keywords.ast
@@ -49548,6 +49550,8 @@ file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-
 file	5586660b4d4f09e0956618b260d8d632a6b8cfba	tests/cases/run/function-type-ref-out.stdout
 file	b7985b71a3480c7b88d458f87e3d9cd76dfd34b0	tests/cases/run/function-value-receiver-once.stdout
 file	f50f57d4f7ca25bdb72fe530154a9de77cbffb47	tests/cases/run/function-value-stored.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fuzz-minimize.test.exitcode
+file	014568a0048d664f6620d4d3404ee29f7272944f	tests/cases/run/fuzz-minimize.test.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/generator-after-end.exitcode
 file	f9135db4fc094fb892ce46aab8e38cda8b1a8deb	tests/cases/run/generator-after-end.stderr
 file	09d79e659326644086c0f151b18010b46789a5f6	tests/cases/run/generator-after-end.stdout

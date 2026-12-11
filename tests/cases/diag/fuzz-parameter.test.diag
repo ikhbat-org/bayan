@@ -1,0 +1,27 @@
+error BYN2875: a `fuzz` test takes one `string` parameter; `n` is `i64`
+
+  1 │ fuzz "a number" (i64 n) {
+    │                  ^^^
+    │
+  help: take the input as a `string` and build the value from it in the body, or write a `property`
+
+error BYN2875: a `fuzz` test takes one `string` parameter; this one takes 2
+
+  5 │ fuzz "two inputs" (string a, string b) {
+    │                              ^^^^^^^^
+    │
+  help: keep one `string` parameter; build other values from it in the body
+
+error BYN2875: a `fuzz` test takes one `string` parameter; this one takes no parameters
+
+  9 │ fuzz "no input" {
+    │ ^^^^
+    │
+  help: give the `fuzz` test one `string` parameter to take each input
+
+error BYN2874: a `fuzz` generates its cases; `@cases` does not apply to it
+
+  13 │ @cases("a", "b")
+     │ ^^^^^^^^^^^^^^^^
+     │
+  help: remove `@cases`, or write a `test` to choose its cases with `@cases`
