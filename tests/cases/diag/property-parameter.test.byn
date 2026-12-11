@@ -21,3 +21,8 @@ property "a name" (Name n) {
 property "no parameters" {
     assert(true)
 }
+
+@serial
+property "attributed" {
+    assert(true)
+}

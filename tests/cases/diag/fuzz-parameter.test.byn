@@ -14,3 +14,8 @@ fuzz "no input" {
 fuzz "cased" (string s) {
     assert(s == s)
 }
+
+@serial
+fuzz "attributed" {
+    assert(true)
+}
