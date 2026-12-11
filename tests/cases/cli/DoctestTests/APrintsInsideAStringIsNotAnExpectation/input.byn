@@ -1,0 +1,8 @@
+/// Prints a line that mentions the marker.
+///
+/// ```
+/// print("a // prints: b")
+/// // prints: a // prints: b
+/// ```
+void note() uses console {
+}
