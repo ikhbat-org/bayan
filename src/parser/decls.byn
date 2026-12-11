@@ -334,7 +334,9 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             by: modifierPublic | modifierPrivate | modifierStatic | modifierUnsafe,
             at: startIndex,
         )
-        var d = parseFunction(ref p, at: start, by: modifiers, exported: hasExportCAttribute(in attributes, from: ref p))
+        // Only a function outside a struct is exported (BYN2891 on a method), so only its signature takes pointers.
+        let exported = structName is null && hasExportCAttribute(in attributes, from: ref p)
+        var d = parseFunction(ref p, at: start, by: modifiers, exported: exported)
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.functionDecl(Owned(move d))

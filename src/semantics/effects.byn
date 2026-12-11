@@ -273,6 +273,29 @@ void analyzeEffects(ref Ctx c) {
         }
         c.usesSuspend[fn] = source != -1 && listContainsString(t23Visible(ref c, by: e, for: source), by: "suspend")
     }
+    // Spec §18: C calls an `@exportC` function on the thread stack, where nothing parks, so it cannot suspend, declared
+    // or inferred (BYN2890).
+    for fn in functions {
+        continue if functionIsInstance(ref c, by: fn) || c.functions[fn].file == -1 || fn >= c.usesSuspend.length
+            || !c.usesSuspend[fn]
+        let file = c.functions[fn].file
+        continue unless c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex))
+        let decl = t23DeclOf(ref c, for: fn)
+        var at = decl.name
+        for s in decl.usesEffects {
+            if t12Text(in c, from: file, at: s) == "suspend" {
+                at = s
+            }
+        }
+        report(
+            ref c,
+            for: .exportCEffect,
+            from: file,
+            at: at,
+            by: (c.functions[fn].name, "suspend", "", "", ""),
+            help: "remove `suspend`; C calls the function on the thread stack, where it cannot park",
+        )
+    }
 
     for k in 0..functions.length {
         let fn = functions[k]
