@@ -8,6 +8,8 @@
 # `| tee` pipeline in a run step keeps its status with `|| rc=${PIPESTATUS[0]}` (bash -eo pipefail would end the step there);
 # the verify and record jobs point a local dev at the checked-out commit right after the checkout (scripts/pinned-bayan.sh pins
 # dev, and a part's environment keeps only result-cache.tsv's env rows, so PINNED_BAYAN_REF never reaches it) and set no PINNED_BAYAN_REF; each verify job frees disk and prints df -h / before and after the traced run.
+# The test timeout (ci.yml's 300000) is in the env of every step that runs scripts/test.sh or result-record.byn; the record step keeps
+# units.tsv (BAYAN_TEST_KEEP_UNITS=1) and shadow fails without one; the alert job needs every other job and files the issue.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -23,7 +25,7 @@ awk '/^permissions:/{p=1; next} p&&/^[^ ]/{exit} p' "$wf" | grep -qx '  contents
 [ "$(awk '/^permissions:/{p=1; next} p&&/^[^ ]/{exit} p' "$wf" | grep -c .)" = 1 ] || fail "the top-level permissions grant more than contents: read"
 ! grep -q 'write-all' <<< "$code" || fail "a permissions block is write-all"
 writes=$(awk '/^  [a-z-]+:$/{j=$1} /^ *[a-z-]+: *write *$/{s=$1; print j s}' <<< "$code" | paste -sd ' ' -)
-[ "$writes" = "prune:actions: bar:contents: bar:pull-requests:" ] || fail "the write scopes are '$writes', not contents and pull-requests: write on bar and actions: write on prune alone"
+[ "$writes" = "prune:actions: bar:contents: bar:pull-requests: alert:issues:" ] || fail "the write scopes are '$writes', not contents and pull-requests: write on bar, actions: write on prune and issues: write on alert alone"
 ! grep -qE 'BAYAN_RESULT_CACHE[=:] *.?on\b' <<< "$code" || fail "the workflow sets BAYAN_RESULT_CACHE to on"
 [ "$(grep -cE 'BAYAN_RESULT_CACHE[=:] *.?record\b' <<< "$code" || true)" = 1 ] || fail "BAYAN_RESULT_CACHE=record is not set exactly once"
 step record "Record the suite" | grep -qE '^ +BAYAN_RESULT_CACHE: record$' || fail "record is not set on the record job's Record the suite step"
@@ -91,4 +93,24 @@ for j in verify-golden verify-others; do
   step "$j" "Free disk space" | grep -q 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc' || fail "$j does not free disk first"
   job "$j" | awk '/result-record.byn --/{r=NR} /df -h \//{if (r) after=1; else before=1} END{exit !(before && after)}' || fail "$j does not print df -h / before and after the traced run"
 done
+# BAYAN_TEST_TIMEOUT_MS equals ci.yml's, and sits in the env of each step running scripts/test.sh or result-record.byn
+ci="$root/.github/workflows/ci.yml"
+cit=$(sed -n 's/^ *BAYAN_TEST_TIMEOUT_MS: *//p' "$ci" | sort -u)
+[ "$cit" = 300000 ] || fail "ci.yml's BAYAN_TEST_TIMEOUT_MS is '$cit', not 300000"
+for st in "verify-golden:Verify golden \${{ matrix.shard }}/4" "verify-others:Verify bayan, parity, scripts, runtime" "record:Record the suite"; do
+  step "${st%%:*}" "${st#*:}" | grep -qx "          BAYAN_TEST_TIMEOUT_MS: $cit" || fail "${st%%:*} / ${st#*:} does not set BAYAN_TEST_TIMEOUT_MS: $cit"
+done
+runs=$(awk '/^      - name:/{n=$0} /scripts\/test.sh|result-record.byn --/ && !/^ *#/ {print n}' "$wf" | sort -u | wc -l | tr -d ' ')
+[ "$runs" = 3 ] || fail "$runs steps run scripts/test.sh or result-record.byn, not the 3 whose env is checked"
+step record "Record the suite" | grep -qx '          BAYAN_TEST_KEEP_UNITS: 1' || fail "the record step does not keep units.tsv (BAYAN_TEST_KEEP_UNITS: 1)"
+step record "Shadow the copy" | grep -qx '          RECORD: ${{ steps.record.outcome }}' && step record "Shadow the copy" | grep -q 'exit 1 ;;' || fail "shadow does not fail on a missing units.tsv after record ran"
+! step record "Shadow the copy" | grep -q 'every part passed, nothing to compare' || fail "shadow still exits 0 when every part passed"
+# alert
+a=$(job alert)
+grep -qx "    needs: \[gate, verify-golden, verify-others, record, prune, bar, done\]" <<< "$a" || fail "alert does not need every other job"
+others=$(awk '/^  [a-z-]+:$/{gsub(/[ :]/,""); print}' <<< "$(sed -n '/^jobs:/,$p' "$wf")" | grep -vx alert | sort | paste -sd ' ' -)
+[ "$others" = "bar done gate prune record verify-golden verify-others" ] || fail "the jobs are '$others': alert's needs list is stale"
+grep -qxF "    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')" <<< "$a" || fail "alert's condition is wrong"
+grep -qx '      issues: write' <<< "$a" && grep -qx '          GH_TOKEN: ${{ github.token }}' <<< "$a" || fail "alert lacks issues: write or GH_TOKEN"
+grep -q 'scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed"' <<< "$a" || fail "alert does not run nightly-alert.sh with the workflow name, run URL and failed jobs"
 echo "result-cache-nightly workflow checks passed"
