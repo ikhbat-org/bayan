@@ -193,6 +193,7 @@ posix_spawnattr_setsigdefault
 posix_spawnattr_setsigmask
 posix_spawnp
 prctl
+printf
 pthread_create
 pthread_join
 pthread_mutex_destroy
@@ -200,6 +201,7 @@ pthread_mutex_init
 pthread_mutex_lock
 pthread_mutex_unlock
 pthread_sigmask
+putchar
 qsort
 raise
 read
