@@ -6,7 +6,8 @@
 #                                                       [--jobs N] [--cases DIR]
 # The cases are those of RunTests (`*.byn` at the top of DIR, default tests/cases/run, and `<dir>/main.byn`), ordinal order; --only
 # keeps the names holding TEXT, --limit the first N of each mode. A flat case is built from a copy alone in a directory, as
-# golden.byn does, since the driver compiles every file of a file's directory; a `*.test.byn` case is a one-module package.
+# golden.byn does, since the driver compiles every file of a file's directory; a `*.test.byn` case is a one-module package; a
+# `<dir>/main.byn` case is built in place, with `--package <dir>` when <dir> holds a package.byn (golden.byn goldenBuildArgs).
 #   mutate     MutantZeroIsThePlainProgram: `build --schemata-files <every file of the case>`, run with BAYAN_MUTANT unset, `0` and
 #              `x1` in an empty work directory with the case's .args and .stdin, against its .stdout, .stderr and .exitcode (a case
 #              whose `// os:` line names the other OS is skipped). MutantZeroIsThePlainTestBinary: each test (`--test i`) of the
@@ -16,7 +17,8 @@
 #              `cov.<pid>` counter file, a panic's too. CoverageBuildIsThePlainTestBinary: each test of the `test --coverage`
 #              binary with BAYAN_COVERAGE unset and set against the plain one.
 #   ownership  SafeAndFastCHaveNoChecker: the C of `build --emit-c` (a test case: `out/<mode>/<host>/c/main.c` of `test`) in
-#              `safe` and `fast` holds no `byn_own`.
+#              `safe` and `fast` holds no `byn_own_` (the debug checker's names, spec 003 R8; `byn_owned_new` and
+#              `byn_owned_release` are the `Owned<T>` box of every mode, docs/design/2026-12-10-closures-on-owned-dyn.md).
 #   libc       EmittedCHasOnlyInventoryExtensionTokens and EmittedCDirectLibcCallsAreListed: the C of `build --emit-c` in `debug`,
 #              `safe` and `fast` (a test case: `out/safe/<host>/c/main.c` of `test`, the C# default mode) passes
 #              `scripts/ci/libc-inventory-check.sh --emitted`, but for its "no emitted unit calls it" lines, which hold only for the
@@ -202,11 +204,15 @@ program() {
   mkdir -p "$1/src/$kind" && cp "$2" "$1/src/$kind/" && echo "$1/src/$kind/$(basename "$2")"
 }
 
+# the directory of the program file $1 when it is a `<dir>/main.byn` case with a package.byn, which it is built as (`--package`), as
+# golden.byn `goldenBuildArgs` builds it (`Rt.Internal.*` needs the compiler's package name: run/rt-internal-run-group); else nothing
+package_dir() { case $1 in ("$cases"/*/main.byn) [ ! -f "$(dirname "$1")/package.byn" ] || dirname "$1" ;; esac; }
+
 # the program half of mutate or coverage ($4) for the case $2 in the scratch directory $1: the failure, or nothing. mutate runs the
 # `--schemata-files` build with BAYAN_MUTANT unset, `0` and `x1`; coverage the `--coverage` build with BAYAN_COVERAGE unset and
 # set, which must write a counter file
 program_case() {
-  local d=$1 src=$2 name=$3 mode=$4 m files v base want got s at
+  local d=$1 src=$2 name=$3 mode=$4 m files v base want got s at p
   local flags=(--coverage) runs=(- "$d/counters/cov")
   m=$(mode_of "$src")
   src=$(program "$d" "$src" "$name") || { echo "cannot copy to $d/src"; return; }
@@ -214,7 +220,8 @@ program_case() {
     files=$(find "$(dirname "$src")" -name '*.byn' | LC_ALL=C sort | paste -sd, -)
     flags=(--schemata-files "$files"); runs=(- 0 x1)
   fi
-  if ! driver "$root" "$d/build" build --mode "$m" "${flags[@]}" -o "$d/prog$x" "$src"; then
+  p=$(package_dir "$src")
+  if ! driver "$root" "$d/build" build --mode "$m" ${p:+--package "$p"} "${flags[@]}" -o "$d/prog$x" "$src"; then
     echo "the $([ "$mode" = mutate ] && echo schemata || echo coverage) build failed: $(said "$d/build")"; return
   fi
   base="$cases/${name%.byn}"
@@ -243,18 +250,21 @@ program_case() {
 
 # ownership for the case $2 in the scratch directory $1: the failure, or nothing
 ownership() {
-  local d=$1 src=$2 m c
+  local d=$1 src=$2 m c p
   if [ "${src%.test.byn}" = "$src" ]; then src=$(program "$d" "$src" "$3") || { echo "cannot copy to $d/src"; return; }; fi
+  p=$(package_dir "$src")
   for m in safe fast; do
     if [ "${src%.test.byn}" != "$src" ]; then
       package "$d/$m" "$src" "$m"
       c=$(built "$d/$m" "$m" c/main.c) || { echo "--mode $m: \`test\` left no C: $(said "$d/$m.log")"; return; }
     else
       c="$d/$m.c"
-      if ! driver "$root" "$d/$m" build --emit-c --mode "$m" "$src"; then echo "--mode $m: build --emit-c failed: $(said "$d/$m")"; return; fi
+      if ! driver "$root" "$d/$m" build --emit-c --mode "$m" ${p:+--package "$p"} "$src"; then
+        echo "--mode $m: build --emit-c failed: $(said "$d/$m")"; return
+      fi
       cp "$d/$m.out" "$c"
     fi
-    if grep -q byn_own "$c"; then echo "--mode $m: the C holds byn_own"; return; fi
+    if grep -q byn_own_ "$c"; then echo "--mode $m: the C holds byn_own"; return; fi
   done
 }
 
