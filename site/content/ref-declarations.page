@@ -149,7 +149,8 @@ m.n = 5</code></pre>
     <tr><td><code>@name</code></td><td>camelCase after <code>@</code>, as in <code>@positional</code>, <code>@sealed</code>, <code>@exitCode(3)</code> and <code>@cases(…)</code>; on the line above its declaration.</td></tr>
     <tr><td><code>@name(args)</code></td><td>Arguments must be compile-time constants.</td></tr>
     <tr><td><code>@exitCode(n)</code></td><td>On an error case, sets the process exit code when that error ends the program.</td></tr>
-    <tr><td><code>@cases(…)</code></td><td>Tests, in <a href="book-12-testing.html">Testing</a>.</td></tr>
+    <tr><td><code>@cases(…)</code>, <code>@pairwise</code>, <code>@nightly</code>, <code>@serial</code></td><td>Tests, in <a href="book-12-testing.html">Testing</a>. <code>@pairwise</code>, <code>@nightly</code> and <code>@serial</code> go only on a test block and take no arguments (BYN2837).</td></tr>
+    <tr><td><code>@cLayout</code>, <code>@cName</code>, <code>@link</code>, <code>@exportC</code>, <code>@blocking</code></td><td>C interop, in <a href="#extern">extern c</a>.</td></tr>
     <tr><td>An unknown attribute</td><td>BYN2770; the help lists the known ones.</td></tr>
     <tr><td>An attribute on a statement</td><td>BYN1016, except <code>@unobservable</code> in tests.</td></tr>
     <tr><td>A line starting with <code>[</code></td><td>A collection literal, not an attribute; <code>[Name(args)]</code> is rejected (BYN1045).</td></tr>
@@ -220,6 +221,40 @@ public struct P { bool ok }</code></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <note>Planned: only <code>trustUnchecked() because</code> works today; <code>@allow</code> is an unknown attribute even with a reason, and <code>@json(expose)</code> and <code>unsafe because</code> are not recognized. <code>bayan audit</code>, which lists every bypass with its reason, is planned.</note>
+
+<h2 id="extern">extern c</h2>
+<p>An <code>extern c</code> block declares C functions, C constants and opaque C structs. Calling one, or reading a constant, needs <code>unsafe because "…"</code> (<a href="ref-memory.html#unsafe">unsafe</a>). The types allowed in a signature are in <a href="ref-types.html#c-types">Types</a>.</p>
+<pre><code class="byn">@link("sqlite3")
+extern c {
+    struct Sqlite3
+    c_int sqlite3_open(cstr path, out Sqlite3* db)
+    @blocking c_int sqlite3_close(Sqlite3* db)
+    @cName("labs") i64 absolute(i64 x)
+    c_int kFoo
+}
+
+@cLayout
+struct Timespec {
+    c_long tvSec
+    c_long tvNsec
+}
+
+@exportC("tally_settle")
+c_int settle(c_int x) =&gt; x</code></pre>
+<div class="tablewrap"><table>
+  <thead><tr><th scope="col">Written</th><th scope="col">Rule</th></tr></thead>
+  <tbody>
+    <tr><td><code>struct Name</code> in the block</td><td>An opaque C type, used only behind a pointer.</td></tr>
+    <tr><td><code>T name</code> in the block</td><td>A C constant (declared without <code>const</code> in the generated C).</td></tr>
+    <tr><td><code>@link("m")</code></td><td>On the block: link the library. <code>@link(framework: "AppKit")</code> links a macOS framework and is refused for another target.</td></tr>
+    <tr><td><code>@link("m", os: .linux)</code></td><td>Link only when building for that OS (<code>.linux</code>, <code>.macos</code>, <code>.windows</code>, <code>.wasi</code>), ignored otherwise. One string literal, then <code>os:</code>; any other shape is BYN1016.</td></tr>
+    <tr><td><code>@cName("sym")</code></td><td>On a function in the block: the C symbol it calls, so two signatures can share one. A C identifier (BYN2884), once per function (BYN2885); without its argument BYN2301.</td></tr>
+    <tr><td><code>@cLayout</code></td><td>On a struct: C field order, sizes and padding; passed and returned by value or behind a pointer.</td></tr>
+    <tr><td><code>@exportC("sym")</code></td><td>On a Bayan function: exported to C under that symbol; its signature uses C types. Without its argument BYN2301.</td></tr>
+    <tr><td><code>@blocking</code></td><td>On a function in the block: the call may block its thread.</td></tr>
+  </tbody>
+</table></div>
+<p>The diagnostics for these forms are BYN2880–BYN2889 and BYN8007; <code>bayan explain</code> prints each one's page.</p>
 
 <h2 id="extensions">Extensions</h2>
 <p>An extension adds members to a type you did not write; it cannot add fields. Resolution happens at build time, and the type's own member wins.</p>

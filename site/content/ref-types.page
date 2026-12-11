@@ -33,9 +33,9 @@ template: docs
     <tr><td><code>+| -| *|</code></td><td>Stop at the largest or smallest value.</td></tr>
   </tbody>
 </table></div>
-<p>Division by zero also stops the program; integer division rounds toward zero, float-to-integer conversion drops fractions.</p>
+<p>Division by zero also stops the program, and integer division rounds toward zero. A float converted to an integer type drops its fraction (toward zero) and stops the program when it is <code>nan</code>, infinite or out of range; <code>I.saturatingFrom(x)</code> clamps to the type's bounds instead (<code>nan</code> gives 0), and <code>I.tryFrom(x)</code> gives <code>null</code>, also for a nonzero fraction. <a href="ref-expressions.html#casts">Casts and conversions</a> has the table.</p>
 <example name="ref-types-primitives"/>
-<note>Planned: <code>x.truncate&lt;u8&gt;()</code>, <code>bitcast&lt;T&gt;(x)</code> and <code>checked(expr)</code> are specified, not in the compiler.</note>
+<note>Planned: <code>x.truncate&lt;u8&gt;()</code> and <code>checked(expr)</code> are specified, not in the compiler. <code>bitcast&lt;T&gt;(x)</code> works inside <code>unsafe</code> (<a href="ref-memory.html#unsafe">unsafe</a>).</note>
 
 <h2 id="strings">Strings</h2>
 <p>A <code>string</code> is always valid UTF-8, immutable, and a view of bytes: a literal, a slice, or text it owns.</p>
@@ -345,23 +345,35 @@ print($"{area(.empty)}")</code></pre>
   <li>A <em>named function</em> works as a value when it is non-generic, module-level and its signature matches exactly; particles are part of the name, not the type. A mismatch is BYN2202; a method or generic function used as a value is BYN2824.</li>
   <li>A <em>lambda</em> is <code>x =&gt; …</code>, <code>(a, b) =&gt; …</code> or <code>() =&gt; …</code>, its bare parameters typed from context; an argument mentioning <code>it</code> where a one-parameter function is expected is a lambda with that parameter.</li>
   <li>A lambda copies the <code>let</code> values it reads when created; it cannot capture a <code>var</code> (BYN2821) or a <code>unique</code> value.</li>
-  <li>A function value borrows the frame that made it; it may be passed down but not stored or returned.</li>
-  <li>A function type may be a parameter, alias target or local; as a field it is BYN2822.</li>
+  <li>A function type may be a parameter, a local, an alias target, a struct field, a list or array element or a map value; as a return type it is BYN2822.</li>
+  <li>A named function or a lambda that captures nothing can be stored anywhere a function type may appear. A lambda that captures a local borrows the frame that made it: it may be passed down but not stored (BYN3223) or returned.</li>
+  <li>A parameter of a function type may be <code>ref</code> or <code>out</code>: <code>(ref i64) -&gt; void</code>. A lambda of that type repeats the modifier, <code>(ref n) =&gt; { … }</code> (BYN2853 without it).</li>
 </ul>
 <example name="ref-types-function"/>
+<example name="ref-types-stored-function"/>
 <pre><code class="byn">type Pricer = i64 -&gt; i64
 
 struct Shop {
     Pricer pricer
+}
+
+void main() {
+    let off = 100
+    let shop = Shop { pricer: x =&gt; x - off }
+    print($"{shop.pricer(500)}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2822:</span> a function type is not supported as a field yet
-  --&gt; fn-field.byn:4:5
+<pre><span class="err">error BYN3223:</span> the lambda on line 9 captures, so `shop` cannot store it
+<span class="gut">  --&gt;</span> stored-lambda.byn:9:16
 
-<span class="gut">  4 │</span>     Pricer pricer
-<span class="gut">    │</span>     <span class="hl">^^^^^^</span>
+<span class="gut">  9 │</span>     let shop = Shop { pricer: x =&gt; x - off }
+<span class="gut">    │</span>                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 9 captures a local of its
+<span class="gut">    │</span>                                              frame
 <span class="gut">    │</span>
-  help: take the function as a parameter instead</pre>
+<span class="gut">  help: store a named function or a lambda that captures nothing, and keep the state in data</span>
+
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN3223</span></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">bool isBig(i64 x) =&gt; x &gt; 2
@@ -376,7 +388,31 @@ let f: i32 -&gt; bool = isBig</code></pre>
   help: pass a function of type `i32 -&gt; bool`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: function-typed fields and returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, <code>move () =&gt; …</code> and <code>dyn (A -&gt; B)</code> are not in the compiler, nor collection methods that take a lambda (<code>where</code>, <code>select</code>, <code>sumBy</code>).</note>
+<note>Planned: function-typed returns, generic aliases (<code>type Predicate&lt;T&gt; = T -&gt; bool</code>), typed lambda parameters, <code>move () =&gt; …</code> and <code>dyn (A -&gt; B)</code> are not in the compiler, nor collection methods that take a lambda (<code>where</code>, <code>select</code>, <code>sumBy</code>).</note>
+
+<h2 id="c-types">C types</h2>
+<p>These types exist for <code>extern c</code> declarations (<a href="ref-declarations.html#extern">extern c</a>). Their sizes are the C compiler's for the target.</p>
+<div class="tablewrap"><table>
+  <thead><tr><th scope="col">Type</th><th scope="col">C</th></tr></thead>
+  <tbody>
+    <tr><td><code>c_char c_schar c_uchar</code></td><td><code>char</code>, <code>signed char</code>, <code>unsigned char</code></td></tr>
+    <tr><td><code>c_short c_ushort c_int c_uint</code></td><td><code>short</code>, <code>unsigned short</code>, <code>int</code>, <code>unsigned int</code></td></tr>
+    <tr><td><code>c_long c_ulong</code></td><td><code>long</code>, <code>unsigned long</code>: 32 bits on Windows, 64 on Unix. A constant must fit in 32 bits, and <code>bitcast</code> through them is BYN2886.</td></tr>
+    <tr><td><code>c_longlong c_ulonglong</code></td><td><code>long long</code>, <code>unsigned long long</code></td></tr>
+    <tr><td><code>c_size c_float c_double</code></td><td><code>size_t</code>, <code>float</code>, <code>double</code></td></tr>
+    <tr><td><code>c_void</code></td><td><code>void</code>; only behind a pointer (BYN2880)</td></tr>
+    <tr><td><code>cstr</code>, <code>cstr?</code></td><td>a NUL-terminated C string, non-null or nullable; <code>c"…"</code> is a <code>cstr</code> literal</td></tr>
+    <tr><td><code>T*</code>, <code>T*?</code>, <code>readonly T*</code></td><td>a non-null pointer, a nullable one, one C must not write through (C <code>const T*</code>)</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li>Convert in and out with the type name: <code>c_int(n)</code>, <code>i64(r)</code>. C types take no arithmetic or comparison operators (BYN2883), except <code>==</code> and <code>!=</code> on two pointers of one type, which compare addresses.</li>
+  <li>A signature may also use <code>bool</code>, the sized integers, <code>f32</code>, <code>f64</code>, <code>@cLayout</code> structs and opaque extern structs; another type is BYN2881.</li>
+  <li>C NULL crosses as <code>null</code> into and out of <code>T*?</code> and <code>cstr?</code>. A NULL arriving in a plain <code>T*</code> or <code>cstr</code> (a return, an <code>out</code> argument, a <code>@cLayout</code> field read) stops the program in every build mode: <code>panic: `getenv` returned C NULL into `cstr`; declare it `cstr?`</code>.</li>
+  <li>Pointer types are written only in <code>extern</code> declarations (BYN1067).</li>
+  <li>A parameter of an <code>extern c</code> function may have a function type whose parameters and return are C types, with no <code>fails</code> and no <code>suspend</code> (BYN2888). The argument is a named function or a lambda that captures nothing (BYN2889); C receives a plain function pointer.</li>
+</ul>
+<note>Planned: not in the compiler yet. Callbacks that carry state through C's user-data pointer (key types and the callback registry, spec §18.1), and a validating <code>cstr</code> to <code>string</code> conversion.</note>
 
 <h2 id="states">Typestate</h2>
 <p>A struct can declare the states it passes through; the state is part of its type, so wrong-state use is a compile error at no run-time cost, and its layout is the plain struct's: a tag plus a payload. States do not exist at run time.</p>

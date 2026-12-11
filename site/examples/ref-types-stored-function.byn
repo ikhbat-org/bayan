@@ -1,0 +1,29 @@
+type Pricer = i64 -> i64
+
+struct Shop {
+    string name
+    Pricer pricer
+}
+
+i64 full(i64 cents) => cents
+
+i64 halfOff(i64 cents) => cents / 2
+
+void addOne(ref i64 n) {
+    n += 1
+}
+
+void main() {
+    let shops = [Shop { name: "Aisha's", pricer: full }, Shop { name: "Bilal's", pricer: halfOff }]
+    for shop in shops {
+        print($"{shop.name}: {shop.pricer(500)}")
+    }
+    let rules: List<i64 -> i64> = [full, x => x - 100]
+    print($"{rules[1](500)}")
+    let steps: List<(ref i64) -> void> = [addOne, (ref n) => { n *= 10 }]
+    var count = 1
+    for step in steps {
+        step(ref count)
+    }
+    print($"{count}")
+}

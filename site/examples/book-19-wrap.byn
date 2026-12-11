@@ -1,0 +1,13 @@
+extern c {
+    c_long labs(c_long x)
+}
+
+/// How far a reading is from the target, through C's `labs`.
+i64 distance(i64 reading, from i64 target) {
+    unsafe because "labs has no preconditions and no side effects" {
+        return i64(labs(c_long(reading - target)))
+    }
+}
+
+print($"{distance(3, from: 10)}")
+print($"{distance(-4, from: -9)}")

@@ -3,7 +3,7 @@ nav: Learn
 order: 1900
 template: docs
 ---
-<p class="lede">Two things at the edge of a program: calling C libraries, and producing a binary for another machine. The second works today; the first is designed but not in the compiler.</p>
+<p class="lede">Two things at the edge of a program: calling C libraries, and producing a binary for another machine.</p>
 
 <h2 id="build-target">Build for another target</h2>
 <p><code>bayan build</code> compiles for the host unless you pass <code>--target</code>: <code>host</code>, <code>{linux,macos,windows}-{x64,arm64}</code> or <code>wasm32</code>. A misspelling lists them:</p>
@@ -18,42 +18,86 @@ bayan: unknown target `bogus` (expected host, linux-x64, linux-arm64, macos-x64,
 <pre><code class="byn">dist: Dist { targets: [.host], mode: .safe },</code></pre>
 <note><code>wasm32</code> is listed but does not build yet: <code>bayan build --target wasm32</code> failed inside the C runtime with errors such as <code>call to undeclared function 'pipe'</code>. Tested: <code>linux-x64</code> and <code>host</code>; the others were not tried here.</note>
 
-<h2 id="ffi">Calling C</h2>
-<note>Planned, not in the compiler yet: foreign function declarations, pointer types, and <code>Target</code> for choosing code by platform.</note>
-<p>The design declares a C function in an <code>extern</code> block, apart from safe code, wrapped in a Bayan function that checks its arguments; C calls are <code>unsafe</code> and need a written reason, and pointers exist only inside the block. Today a pointer type outside such a block (BYN1067) and a plain <code>extern</code> are errors:</p>
-<pre><code class="byn">extern i32 abs(i32 x)
-
-void main() uses console {
-    print($"{abs(-3)}")
-}</code></pre>
-    <figure class="diag">
-<pre><span class="err">error BYN1016:</span> `extern` is not allowed here
-<span class="gut">  --&gt;</span> extern-try.byn:1:1
-
-<span class="gut">  1 │</span> <span class="hl">extern</span> i32 abs(i32 x)
-<span class="gut">    │</span> <span class="hl">^^^^^^</span>
-
-<span class="err">error BYN1001:</span> expected `{`, found `void`
-<span class="gut">  --&gt;</span> extern-try.byn:3:1
-
-<span class="gut">  3 │</span> <span class="hl">void</span> main() uses console {
-<span class="gut">    │</span> <span class="hl">^^^^</span>
-
-<span class="gut">✗ build failed: 2 errors, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN1016</span></pre>
-      <figcaption>Real output from the compiler. The path is shortened to <code>extern-try.byn</code>.</figcaption>
-    </figure>
-<p>The design, not working code:</p>
-<pre><code class="byn">// planned
-extern c {
-    i32 abs(i32 x)
+<h2 id="ffi">Call a C function</h2>
+<p>Declare the C functions you need in an <code>extern c</code> block, then call them inside <code>unsafe because "…" { … }</code>. Wrap each one once in an ordinary Bayan function, so the rest of the program never sees C:</p>
+<example name="book-19-wrap"/>
+<p>Calling <code>labs</code> runs C's own function through its prototype; nothing is generated around it. The reason after <code>because</code> is required (BYN8001 without it, or with an empty one), and <code>bayan audit</code> lists every such block with its reason. A call outside the block does not compile:</p>
+<pre><code class="byn">extern c {
+    c_int abs(c_int x)
 }
 
-i32 absolute(i32 x) {
-    return unsafe because "abs has no preconditions" { abs(x) }
+void main() {
+    let a = abs(c_int(4))
 }</code></pre>
-<p><code>comptime if Target.os == .windows</code> also fails: <code>comptime</code> is not accepted as an expression and <code>Target</code> is undefined (BYN2001). Until these land, per-platform code needs two builds or a runtime check on arguments.</p>
-<p>Until FFI lands, use a process: <a href="cookbook-processes.html">the processes cookbook</a> shows how to run one and read its output.</p>
+<figure class="diag">
+<pre><span class="err">error BYN8007:</span> calling the extern function `abs` needs `unsafe because "…"`
+<span class="gut">  --&gt;</span> need-unsafe.byn:6:13
+
+<span class="gut">  6 │</span>     let a = abs(c_int(4))
+<span class="gut">    │</span>             ^^^^^^^^^^^^^ outside `unsafe`
+<span class="gut">    │</span>
+<span class="gut">  help: wrap it in `unsafe because "…" { … }` with the reason it is safe</span>
+
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN8007</span></pre>
+<figcaption>Real output from the compiler.</figcaption>
+</figure>
+<p>The same holds for reading an extern constant, for <code>bitcast</code>, and for a span's <code>.pointer</code>. A lambda written outside the block is outside it too, even when it is called inside.</p>
+
+<h2 id="c-types">C types</h2>
+<p>A signature uses the C types, so the sizes match the C compiler's on every target:</p>
+<table>
+<tr><th>Bayan</th><th>C</th></tr>
+<tr><td><code>c_char</code>, <code>c_schar</code>, <code>c_uchar</code></td><td><code>char</code>, <code>signed char</code>, <code>unsigned char</code></td></tr>
+<tr><td><code>c_short</code>, <code>c_ushort</code>, <code>c_int</code>, <code>c_uint</code></td><td><code>short</code>, <code>unsigned short</code>, <code>int</code>, <code>unsigned int</code></td></tr>
+<tr><td><code>c_long</code>, <code>c_ulong</code>, <code>c_longlong</code>, <code>c_ulonglong</code></td><td><code>long</code> (32 bits on Windows, 64 on Unix), <code>unsigned long</code>, <code>long long</code>, <code>unsigned long long</code></td></tr>
+<tr><td><code>c_size</code>, <code>c_float</code>, <code>c_double</code></td><td><code>size_t</code>, <code>float</code>, <code>double</code></td></tr>
+<tr><td><code>c_void</code></td><td><code>void</code>, only behind a pointer: <code>c_void*</code></td></tr>
+<tr><td><code>cstr</code></td><td>a NUL-terminated <code>char*</code>; <code>c"…"</code> is a literal of it</td></tr>
+</table>
+<p><code>bool</code>, the sized integers and <code>f64</code> also appear in signatures as they are. Convert at the boundary with the type name: <code>c_int(n)</code> in, <code>i64(r)</code> out. A constant of <code>c_long</code> or <code>c_ulong</code> must fit in 32 bits, the Windows size, and <code>bitcast</code> through them is refused (BYN2886), since their size changes with the target.</p>
+
+<h2 id="pointers">Pointers and NULL</h2>
+<p>A pointer type is postfix: <code>T*</code>. A pointer C must not write through is <code>readonly T*</code> (C's <code>const char*</code> is <code>readonly c_char*</code>). Pointer types are written only in <code>extern</code> declarations (BYN1067 elsewhere); a local that holds a returned pointer gets its type from the call.</p>
+<p>A plain <code>T*</code> or <code>cstr</code> never holds NULL. When C may return or accept NULL, declare the type <code>T*?</code> or <code>cstr?</code>: NULL then crosses as <code>null</code>, both ways, and <code>??</code> and <code>is null</code> work on it as on any optional. Two pointers of one type compare with <code>==</code> and <code>!=</code> by address:</p>
+<example name="book-19-null"/>
+<p>A NULL that arrives where the declaration promised a plain <code>T*</code> or <code>cstr</code> (a return, an <code>out</code> argument, a field read) stops the program in every build mode. Declaring <code>getenv</code> as returning <code>cstr</code> and asking for an unset variable prints:</p>
+<pre><code>panic: `getenv` returned C NULL into `cstr`; declare it `cstr?`
+  at null-trap.byn:2</code></pre>
+<p>An opaque C type is a <code>struct</code> with no body inside the block (<code>struct File</code>), reached only through a pointer (<code>File* tmpfile()</code>).</p>
+
+<h2 id="layout">Structs, symbols and libraries</h2>
+<p><code>@cLayout</code> on a struct keeps C's field order, sizes and padding, so the struct passes and returns by value. <code>@link("m")</code> on an <code>extern c</code> block links a library (<code>-lm</code>); <code>os:</code> limits it to one platform and ignores it on others:</p>
+<example name="book-19-layout"/>
+<table>
+<tr><th>Attribute</th><th>Where</th><th>What it does</th></tr>
+<tr><td><code>@cLayout</code></td><td>a struct</td><td>C layout, usable in signatures by value or behind a pointer</td></tr>
+<tr><td><code>@link("z")</code></td><td>an <code>extern c</code> block</td><td>links <code>libz</code></td></tr>
+<tr><td><code>@link(framework: "AppKit")</code></td><td>an <code>extern c</code> block</td><td>links a macOS framework; refused for a target that is not macOS</td></tr>
+<tr><td><code>@link("m", os: .linux)</code></td><td>an <code>extern c</code> block</td><td>links only when building for that OS (<code>.linux</code>, <code>.macos</code>, <code>.windows</code>, <code>.wasi</code>); <code>@link(framework: "AppKit", os: .macos)</code> is then accepted on every target</td></tr>
+<tr><td><code>@cName("labs")</code></td><td>a function in the block</td><td>binds the Bayan name to that C symbol, so two signatures can share one symbol; a C identifier, once per function (BYN2884, BYN2885)</td></tr>
+<tr><td><code>@exportC("salam_add")</code></td><td>a Bayan function</td><td>exports it to C under that symbol; its signature uses C types</td></tr>
+</table>
+
+<h2 id="callbacks">Passing a function to C</h2>
+<p>A parameter of an <code>extern c</code> function can have a function type, for C APIs that take a function pointer. Pass a named function, or a lambda that captures nothing. Its parameters and return are C types, it cannot fail, and its <code>uses</code> holds what the callback does (here <code>console</code>, since it prints):</p>
+<example name="book-19-callback"/>
+<p>Here libc's <code>signal</code> installs the handler and <code>raise</code> calls it before returning, so C calls both functions. Such a callback keeps no state: a lambda that captures a local is refused, because C would hold a pointer to a frame that may be gone:</p>
+<figure class="diag">
+<pre><span class="err">error BYN2889:</span> a lambda that captures `name` cannot be a C callback
+<span class="gut">  --&gt;</span> capture-callback.byn:8:28
+
+<span class="gut">  8 │</span>         onSignal(c_int(2), (sig) =&gt; print($"{name} got {i64(sig)}"))
+<span class="gut">    │</span>                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+<span class="gut">  help: move the state into a handler object and `reserve` it</span>
+
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN2889</span></pre>
+<figcaption>Real output from the compiler.</figcaption>
+</figure>
+<note>Planned: not in the compiler yet. Callbacks that carry state through C's <code>void*</code> user data (a registry of handler objects and key types, spec §18.1), <code>comptime CImport("header.h")</code> to read C headers, and building C sources with the program. Today, declare each C function by hand.</note>
+<p>Code that differs by platform cannot use <code>comptime if</code> yet (BYN1002); use <code>@link(…, os:)</code> for libraries, or a run-time check.</p>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>1. You run <code>bayan build --target linux-x64</code> on a Mac. What do you get?
@@ -61,7 +105,12 @@ i32 absolute(i32 x) {
 <p>b: a real Linux ELF file, neither an error nor macOS.</p></details>
 <details class="quiz"><summary>2. What does <code>--target bogus</code> print?</summary>
 <p>Unknown target, listing the eight valid names; no fallback to the host.</p></details>
-<details class="quiz"><summary>3. Can you declare <code>extern i32 abs(i32 x)</code> today?</summary>
-<p>No: BYN1016, <code>extern</code> is not allowed here. FFI is planned.</p></details>
-<details class="quiz"><summary>4. Is <code>wasm32</code> a working target?</summary>
+<details class="quiz"><summary>3. You call an <code>extern c</code> function outside any <code>unsafe</code> block. What happens?
+<ol type="a"><li>It runs, with a warning.</li><li>BYN8007: the call needs <code>unsafe because "…"</code>.</li><li>It panics at run time.</li></ol></summary>
+<p>b. It is a compile error, not a warning, and nothing runs; the help says to wrap the call with the reason it is safe.</p></details>
+<details class="quiz"><summary>4. C's <code>getenv</code> returns NULL for an unset variable. How do you declare it, and why?</summary>
+<p><code>cstr? getenv(cstr name)</code>. NULL then arrives as <code>null</code> and <code>??</code> supplies a default. Declared as plain <code>cstr</code>, the NULL stops the program in every build mode with "returned C NULL into <code>cstr</code>".</p></details>
+<details class="quiz"><summary>5. Can a lambda that prints a captured <code>name</code> be passed to an <code>extern c</code> function-typed parameter?</summary>
+<p>No: BYN2889. A C callback here is stateless: a named function or a lambda that captures nothing.</p></details>
+<details class="quiz"><summary>6. Is <code>wasm32</code> a working target?</summary>
 <p>It is accepted as a name but fails in the C runtime today.</p></details>

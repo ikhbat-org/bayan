@@ -113,11 +113,13 @@ panic: index out of range
 <p>A slice with an end past the length panics the same way: <code>xs[1..9]</code> on a three-element list prints <code>panic: slice out of range</code>.</p>
 
 <h2 id="unsafe">unsafe</h2>
-<p>Safe code has no undefined behavior. The specification reserves <code>unsafe because "…"</code> blocks for what can break that: raw pointers, pointer arithmetic, <code>bitcast</code> on types that are not plain data, and calls to C functions. Region checks do not apply inside one, and the block needs a written reason.</p>
-<note>Planned: not in the compiler. <code>unsafe because "…" { … }</code> does not parse today (BYN1001), <code>bitcast</code> is an unknown name (BYN2002), and a plain <code>extern</code> declaration is BYN1016. See <a href="book-19-c.html">Talking to C</a> for what exists.</note>
-<pre><code class="byn">unsafe because "the C API wants a raw pointer" {
-    // raw pointer code
+<p>Safe code has no undefined behavior. An <code>unsafe because "…" { … }</code> block allows what can break that: calls to <code>extern c</code> functions, reads of extern constants, <code>bitcast&lt;T&gt;(x)</code> (which reinterprets the bytes of <code>x</code> as a <code>T</code> of the same size) and a span's <code>.pointer</code>. Each of these outside the block is BYN8007, and the block without a reason, or with an empty one, is BYN8001. A lambda written outside the block is outside it, wherever it is called. <code>bayan audit</code> lists every block with its reason.</p>
+<pre><code class="byn">unsafe because "f64 and u64 are both 8 bytes" {
+    let bits = bitcast&lt;u64&gt;(1.5)
+    print($"{bits}")    // 4609434218613702656
 }</code></pre>
+<p>Pointer types (<code>T*</code>, <code>T*?</code>, <code>readonly T*</code>) are written only in <code>extern</code> declarations (BYN1067). The C types, NULL and callbacks are in <a href="ref-types.html#c-types">Types</a>; <a href="book-19-c.html">Talking to C</a> teaches them.</p>
+<note>Planned: not in the compiler yet. Pointer arithmetic, and a private <code>T*</code> field of a <code>struct unique</code> touched only in <code>unsafe</code>.</note>
 
 <h2 id="gc">The optional collector</h2>
 <p>No garbage collector today. The specification allows one later as an allocator plus a <code>Gc&lt;T&gt;</code> handle that a package opts into with the <code>gc</code> capability; it would never be a build mode. The names <code>Gc</code> and <code>gc</code> are reserved now.</p>

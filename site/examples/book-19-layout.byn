@@ -1,0 +1,17 @@
+@cLayout
+struct DivT {
+    c_int quot
+    c_int rem
+}
+
+@link("m", os: .linux)
+extern c {
+    DivT div(c_int a, c_int b)
+    c_double sqrt(c_double x)
+}
+
+unsafe because "div and sqrt are pure C library functions" {
+    let d = div(c_int(17), b: c_int(5))
+    print($"17 / 5 = {i64(d.quot)} remainder {i64(d.rem)}")
+    print($"{f64(sqrt(c_double(16.0)))}")
+}
