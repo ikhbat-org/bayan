@@ -1,0 +1,19 @@
+// mode: debug
+// Q1229: `take()` hands the storage to a new owner and leaves an empty value behind; both are released once.
+struct Ledger {
+    List<i64> items
+    Map<string, i64> index
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..100 {
+        var ledger = Ledger { items: [1, 2, 3], index: [] }
+        ledger.index["x"] = round
+        let items = ledger.items.take()
+        let index = ledger.index.take()
+        ledger.items.append(round)
+        total += items.length + index["x"] + ledger.items.length + ledger.index.length
+    }
+    print($"total {total}")
+}

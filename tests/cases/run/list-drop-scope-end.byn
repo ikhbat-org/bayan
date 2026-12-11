@@ -1,0 +1,53 @@
+// mode: debug
+// Q1229: a local that owns a `List`, a `Map` or a struct holding one is released when its block ends, on every exit.
+struct Inner {
+    List<i64> xs
+}
+
+struct Outer {
+    string name
+    Inner inner
+    Map<string, List<i64>> groups
+    List<Inner> parts
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Outer build(i64 n) {
+    var groups = Map<string, List<i64>>()
+    groups["a"] = fill(n)
+    groups["b"] = fill(n + 1)
+    var parts = List<Inner>()
+    parts.append(Inner { xs: fill(2) })
+    parts.append(Inner { xs: fill(3) })
+    return Outer { name: "o", inner: Inner { xs: fill(n) }, groups: move groups, parts: move parts }
+}
+
+i64 early(i64 n) {
+    let xs = fill(n)
+    return xs.length if n > 2
+    let ys = fill(n * 2)
+    return xs.length + ys.length
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..200 {
+        let o = build(round % 7)
+        total += o.inner.xs.length + o.groups["a"].length + o.groups["b"].length + o.parts[1].xs.length
+        for i in 0..4 {
+            let xs = fill(i)
+            continue if i == 1
+            break if i == 3
+            total += xs.length
+        }
+        total += early(round % 5)
+    }
+    print($"total {total}")
+}

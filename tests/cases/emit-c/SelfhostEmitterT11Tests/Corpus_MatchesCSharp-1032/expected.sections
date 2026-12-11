@@ -1,6 +1,6 @@
 == locals
 visitDyn:
-lex: tokens
+lex: tokens t t
 main: list numbers t t t t t stream sum t n a m
 count:
 get:

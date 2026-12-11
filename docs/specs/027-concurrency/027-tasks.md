@@ -906,34 +906,34 @@ by the revisions; tasks run in the order they appear, not in number order.
   the lazy-start cost recorded — after: T239
 
 ### Locks (plan P12–P15)
-- [ ] T242 Guards are unique borrows — files: `src/semantics/conversions.byn` (`isUniqueHandle`, line 206),
+- [x] T242 Guards are unique borrows — files: `src/semantics/conversions.byn` (`isUniqueHandle`, line 206),
   `src/semantics/region2.byn` — covers: R18 — done when: a guard borrows its mutex (§9.4 rule 8); `g.unlock()`
   (`unlock(move this)`) consumes the guard; T285 proves it — after: T241
-- [ ] T285 Guard escape cases — files: `tests/cases/diag/mutex-guard-escapes.{byn,diag}`,
+- [x] T285 Guard escape cases — files: `tests/cases/diag/mutex-guard-escapes.{byn,diag}`,
   `tests/cases/diag/mutex-guard-used-after-unlock.{byn,diag}` (new) — covers: R18 — done when: BYN3002 and BYN3006
   recorded — after: T242
-- [ ] T243 Held-across pass — files: `src/semantics/heldacross.byn` (new), `src/semantics/codes.byn` — covers: R18,
+- [x] T243 Held-across pass — files: `src/semantics/heldacross.byn` (new), `src/semantics/codes.byn` — covers: R18,
   R18b — done when: P15 for guards, with `callSuspends` (`src/semantics/effects.byn:663`) and the suspending
   statements; T244 proves it — after: T242, T201 — lands with: T244
-- [ ] T244 Guard diag cases — files: `tests/cases/diag/mutex-guard-across-suspend.{byn,diag}`,
+- [x] T244 Guard diag cases — files: `tests/cases/diag/mutex-guard-across-suspend.{byn,diag}`,
   `tests/cases/diag/mutex-guard-defer-suspends.{byn,diag}`, `tests/cases/diag/mutex-guard-across-join.{byn,diag}`,
   `tests/cases/diag/mutex-guard-across-scope.{byn,diag}`, `tests/cases/diag/mutex-guard-indirect-suspend.{byn,diag}`
   (new), the `GuardAcrossSuspend` page (new) — covers: R18 — done when: the first is L064's counterexample as T154
   enacts it; a mutant of T243 that skips indirect calls fails one — after: T243, T154 — lands with: T243
-- [ ] T245 Lock runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R18 — done when: `Mutex` on the
+- [x] T245 Lock runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R18 — done when: `Mutex` on the
   OS lock with the relock panic (P12), `AsyncMutex` with its FIFO, cancel and cross-worker hand-off (P14); T273 proves
   it — after: T208
-- [ ] T273 Lock C test — files: `runtime/tests/lock-threads.c` (new, named here) — covers: R18 — done when: `Mutex`
+- [x] T273 Lock C test — files: `runtime/tests/lock-threads.c` (new, named here) — covers: R18 — done when: `Mutex`
   exclusion across threads, the relock panic, and `AsyncMutex` FIFO hand-off across workers — after: T245
-- [ ] T210 Fiber stays on its worker — files: `runtime/tests/fiber-stays-on-worker.c` (new, named here) — covers: R15
+- [x] T210 Fiber stays on its worker — files: `runtime/tests/fiber-stays-on-worker.c` (new, named here) — covers: R15
   — done when: four workers; fibers woken across workers by a channel, a cancel, a child exit and an `AsyncMutex`
   hand-off each resume on `home`; a mutant that pushes a remote fiber onto the waker's queue fails it; L065's proof
   case — after: T209, T211, T212, T213, T273
-- [ ] T274 Lock and `Arc` contents — files: `src/semantics/region2.byn`, `tests/cases/diag/mutex-content-not-sendable.{byn,diag}`
+- [x] T274 Lock and `Arc` contents — files: `src/semantics/region2.byn`, `tests/cases/diag/mutex-content-not-sendable.{byn,diag}`
   (new) — covers: R16, R18, R18b — done when: `Mutex()` and `AsyncMutex()` of a non-sendable `T` are `NotSendable`,
   `Arc()` of a `T` not sendable and shareable is `NotSendable` or `NotShareable` (P10); `diag/arc-not-shareable` (T282)
   — after: T225, T234, T241, T249
-- [ ] T246 Lock lowering and the shared-place helper — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn`
+- [x] T246 Lock lowering and the shared-place helper — files: `src/emitter/lowerstmt.byn`, `src/emitter/lowerexpr.byn`
   — covers: R18, R18b — done when: `lock()`, guard drop, and `g.unlock()`; one helper relocates a value into
   `byn_general` (P13), used by every store into a `Mutex` or `AsyncMutex` content; the list of store paths is in the
   progress log; `Arc` (T291) and module storage (T264) call the same helper; T247 and T286 prove it — after: T242,
@@ -942,22 +942,22 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/run/async-mutex-cancel-waiting.{byn,stdout}`, `tests/cases/run/async-mutex-across-sleep.{byn,stdout}`,
   `tests/cases/run/mutex-relock-panics.{byn,stderr,exitcode}` (new) — covers: R18 — done when: recorded and read
   against R18 — after: T246, T238
-- [ ] T286 More lock cases — files: `tests/cases/run/mutex-unlock-then-suspend.{byn,stdout}`,
+- [x] T286 More lock cases — files: `tests/cases/run/mutex-unlock-then-suspend.{byn,stdout}`,
   `tests/cases/run/mutex-store-survives-fiber.{byn,stdout}`, `tests/cases/run/simulated-async-mutex-fifo.test.{byn,stdout}`
   (new) — covers: R18, R18b — done when: L064's accepted form runs; a store from an ended fiber reads back intact
   (P13); waiters take the lock in FIFO order under `Io.Simulated` — after: T246
 
 ### `Arc`, `Atomic`, `@threadLocal` (plan P13, P16, P17)
-- [ ] T275 `Arc<T>` runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` (`byn_arc`) — covers: R18b — done
+- [x] T275 `Arc<T>` runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` (`byn_arc`) — covers: R18b — done
   when: P16's block with the atomic count, `share()`, the last drop on any thread; T292 proves the drop race and T282
   the language side — after: T208
-- [ ] T292 `Arc<T>` drop race test — files: `runtime/tests/lock-threads.c` — covers: R18b — done when: threads
+- [x] T292 `Arc<T>` drop race test — files: `runtime/tests/lock-threads.c` — covers: R18b — done when: threads
   holding one `byn_arc` drop their handles together and the block is freed exactly once; `lock-threads.c` keeps
   T273's blocks — after: T275, T273
-- [ ] T291 `Arc<T>` lowering — files: `src/emitter/lowerexpr.byn` — covers: R18b — done when: `Arc(move value)`,
+- [x] T291 `Arc<T>` lowering — files: `src/emitter/lowerexpr.byn` — covers: R18b — done when: `Arc(move value)`,
   `share()` and drop lower to T275's calls; the content stored through T246's helper; T282 proves it — after: T246,
   T249, T274, T275
-- [ ] T276 `Atomic<T>` runtime and lowering — files: `runtime/bayan-rt.c`, `src/emitter/lowerexpr.byn` — covers:
+- [x] T276 `Atomic<T>` runtime and lowering — files: `runtime/bayan-rt.c`, `src/emitter/lowerexpr.byn` — covers:
   R18b — done when: P16's members, sequentially consistent, with `__atomic` builtins and `Interlocked*` on Windows;
   T282 proves it — after: T250, T208
 - [ ] T282 `Arc` and `Atomic` cases — files: `tests/cases/run/arc-shared-read.{byn,stdout}`,

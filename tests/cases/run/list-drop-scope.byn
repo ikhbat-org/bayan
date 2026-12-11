@@ -1,0 +1,42 @@
+// mode: debug
+// Q1229: a local declared outside a `scope` and returned or moved inside its body is cleared, so its release frees
+// nothing twice; locals declared inside the body are not released (a child may borrow them until the scope exits).
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 work(i64 n) => n * 2
+
+List<i64> inScope(i64 n) {
+    let xs = fill(n)
+    scope {
+        spawn work(n)
+        return xs
+    }
+    return []
+}
+
+i64 moveInScope(i64 n) {
+    let xs = fill(n)
+    var total: i64 = 0
+    scope {
+        let ys = fill(n)
+        spawn work(ys.length)
+        let zs = move xs
+        total = zs.length + ys.length
+    }
+    return total
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..50 {
+        let r = inScope(round % 4)
+        total += r.length + moveInScope(round % 3)
+    }
+    print($"total {total}")
+}

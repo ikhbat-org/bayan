@@ -1,0 +1,31 @@
+// Spec 027 T276, P16 (review 2026-12-12 of 027-p2-w6): a function whose borrowed parameter holds an `Atomic` in place
+// takes the caller's cell, also when it is called through a function value: the function type passes that parameter
+// as the function does, so the callee adds to the caller's cell.
+struct Stats {
+    Atomic<i64> hits
+}
+
+void hit(Stats s) {
+    let old = s.hits.add(1)
+}
+
+void bump(Atomic<i64> a) {
+    let old = a.add(10)
+}
+
+void apply(Stats s, by (Stats) -> void f) {
+    f(s)
+    f(s)
+}
+
+void applyCell(Atomic<i64> a, by (Atomic<i64>) -> void f) {
+    f(a)
+}
+
+void main() {
+    let s = Stats { hits: Atomic(0) }
+    apply(s, by: hit)
+    let a: Atomic<i64> = Atomic(5)
+    applyCell(a, by: bump)
+    print($"{s.hits.load()} {a.load()}")
+}

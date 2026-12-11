@@ -140,6 +140,7 @@ static uint64_t bynh_hash_str(byn_str k);
 static bool bynh_keq_str(const void* a, const void* b);
 static bynt_opt_str* bynh_slot_map_str_opt_str(bynt_map_str_opt_str* m, byn_str k, bynt_opt_str d);
 static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail);
+static void bynh_rel_map_str_opt_str(bynt_map_str_opt_str* p);
 static bool bynh_remove_map_str_opt_str(bynt_map_str_opt_str* m, byn_str k);
 
 static uint64_t bynh_hash_str(byn_str k) {
@@ -188,6 +189,15 @@ static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_s
     free(unset);
     if (err == BYN_IO_TIMEOUT && detail) *detail = timeout.value;
     return err;
+}
+
+static void bynh_rel_map_str_opt_str(bynt_map_str_opt_str* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_opt_str){0};
 }
 
 static bool bynh_remove_map_str_opt_str(bynt_map_str_opt_str* m, byn_str k) {
@@ -241,6 +251,8 @@ byn_err byn_main__main(void) {
     }
 #line 9 "io-run-env-unset.byn"
     if ((!(t3.code == ((uint32_t)0)))) {
+#line 6 "io-run-env-unset.byn"
+        bynh_rel_map_str_opt_str(&l1_env);
 #line 9 "io-run-env-unset.byn"
         if ((t3.code == ((uint32_t)1))) {
 #line 9 "io-run-env-unset.byn"
@@ -336,6 +348,8 @@ byn_err byn_main__main(void) {
     }
 #line 13 "io-run-env-unset.byn"
     if ((!(t7.code == ((uint32_t)0)))) {
+#line 6 "io-run-env-unset.byn"
+        bynh_rel_map_str_opt_str(&l1_env);
 #line 13 "io-run-env-unset.byn"
         if ((t7.code == ((uint32_t)1))) {
 #line 13 "io-run-env-unset.byn"
@@ -433,6 +447,10 @@ byn_err byn_main__main(void) {
     }
 #line 18 "io-run-env-unset.byn"
     if ((!(t11.code == ((uint32_t)0)))) {
+#line 15 "io-run-env-unset.byn"
+        bynh_rel_map_str_opt_str(&l9_absent);
+#line 6 "io-run-env-unset.byn"
+        bynh_rel_map_str_opt_str(&l1_env);
 #line 18 "io-run-env-unset.byn"
         if ((t11.code == ((uint32_t)1))) {
 #line 18 "io-run-env-unset.byn"
@@ -503,9 +521,13 @@ byn_err byn_main__main(void) {
     }
 #line 18 "io-run-env-unset.byn"
     (void)byn_print(((byn_builtin_Stream)0), t12.out);
+#line 15 "io-run-env-unset.byn"
+    bynh_rel_map_str_opt_str(&l9_absent);
+#line 6 "io-run-env-unset.byn"
+    bynh_rel_map_str_opt_str(&l1_env);
     return (byn_err){0};
 }
-#line 509 "main.c"
+#line 531 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

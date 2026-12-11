@@ -458,10 +458,10 @@ public semantics.FuncId formatInto(ref Ctx c, for semantics.StructId s) {
                 && !c.functions[fn].isStatic
                 && !c.functions[fn].hasFails
                 && (n is 1 or 2)
-                && semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[0])
+                && semantics.paramByPointer(ref c, by: c.functions[fn].parameters[0])
                 && c.locals[c.functions[fn].parameters[0]].type == semantics.builtinType(.strBuf)
                 && (n == 1
-                || (!semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[1])
+                || (!semantics.paramByPointer(ref c, by: c.functions[fn].parameters[1])
                 && c.locals[c.functions[fn].parameters[1]].type == semantics.builtinType(.formatSpec))) {
             // `OrderBy(m => m.Parameters.Count).FirstOrDefault()`: the fewest parameters, the first of them.
             if found == -1 || n < c.functions[found].parameters.length {
@@ -480,9 +480,9 @@ public semantics.FuncId formatIntoWithSpec(ref Ctx c, for semantics.StructId s) 
                 && !c.functions[fn].isStatic
                 && !c.functions[fn].hasFails
                 && c.functions[fn].parameters.length == 2
-                && semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[0])
+                && semantics.paramByPointer(ref c, by: c.functions[fn].parameters[0])
                 && c.locals[c.functions[fn].parameters[0]].type == semantics.builtinType(.strBuf)
-                && !semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[1])
+                && !semantics.paramByPointer(ref c, by: c.functions[fn].parameters[1])
                 && c.locals[c.functions[fn].parameters[1]].type == semantics.builtinType(.formatSpec) {
             return fn
         }

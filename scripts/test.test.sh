@@ -12,6 +12,7 @@
 # sha256 of commit + part; a run may rerun none); every part a hit runs only the sample and reports the others from their entries; a failing sample fails the run with
 # SOUNDNESS:; misses run and are stored; record never looks up; under on and record a part gets a new empty BAYAN_CACHE and no
 # variable off the allow-list.
+# BAYAN_TEST_KEEP_UNITS=1 keeps the log directory and units.tsv of a passing run; without it none is kept.
 # No driver is built: every part is stubbed.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
@@ -34,6 +35,14 @@ for p in golden bayan parity scripts repo runtime docs; do
   [ "$(grep -c "^test: $p  *pass " <<<"$out")" = 1 ] || fail "no one pass line for $p: $out"
 done
 [ "$(cat "$tmp/golden.args")" = "--jobs 3" ] || fail "--jobs 3 did not reach the golden part: $(cat "$tmp/golden.args")"
+! grep -q 'units kept' <<<"$out" || fail "a passing run without BAYAN_TEST_KEEP_UNITS kept its units: $out"
+# BAYAN_TEST_KEEP_UNITS=1 keeps units.tsv (one row per part) on a passing run
+rc=0; out="$(BAYAN_TEST_KEEP_UNITS=1 "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "a passing run with BAYAN_TEST_KEEP_UNITS=1 exited $rc: $out"
+kept="$(sed -n 's#^test: units kept in \(.*\)$#\1#p' <<<"$out")"
+case "$kept" in "$root"/tmp/test.*) ;; (*) fail "no kept log directory in the passing run: $out" ;; esac
+[ "$(wc -l < "$kept/units.tsv" | tr -d ' ')" = 7 ] || fail "the kept units.tsv has not one row per part: $(cat "$kept/units.tsv")"
+rm -rf "$kept"
 
 rm -f "$tmp"/*.args; stub bayan 1
 rc=0; out="$("$BASH" "$s" --jobs 2 2>&1)" || rc=$?

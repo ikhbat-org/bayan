@@ -21,7 +21,10 @@ public bool t81Droppable(Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
         case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin
-        case .handle: return c.handleTypes[i].kind is .sender or .receiver
+        // Spec 027 T246, T291: a lock frees its block, a guard unlocks, an `Arc` handle counts one fewer.
+        case .handle:
+            return c.handleTypes[i].kind is .sender or .receiver or .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard
+                or .arc
         // Callbacks task 2: an `Owned<dyn I>` local releases its box when its block ends.
         case .owned:
             let element = c.ownedTypes[i]
@@ -36,6 +39,8 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
         or .receiverReceive
         or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
         or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
+        or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
+        or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
@@ -57,7 +62,7 @@ BExpr t81LowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan
     return -1 if ltree.isLowered(operand) || semantics.boundKind(operand) != .local
     let local = c.bLocals[i64(operand & 0xFFFFFFFF)].local
     let type = c.locals[local].type
-    return -1 if !t81Droppable(c, for: type) || semantics.paramIsByRef(ref c, by: local)
+    return -1 if !t81Droppable(c, for: type) || semantics.paramByPointer(ref c, by: local)
     let value = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: operand))
     let cleared = semantics.addDefault(ref c, from: T81BDefault { span: span, type: type })
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: local), as: cleared)
@@ -68,7 +73,7 @@ BExpr t81LowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan
 BExpr t81BeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, as BExpr value, at TextSpan span) uses alloc {
     return value if ltree.isLowered(target) || semantics.boundKind(target) != .local
     let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
-    return value if !t81Droppable(c, for: c.locals[local].type) || semantics.paramIsByRef(ref c, by: local)
+    return value if !t81Droppable(c, for: c.locals[local].type) || semantics.paramByPointer(ref c, by: local)
     let read = spill(ref c, through: ref l, for: value)
     t81Drop(ref c, through: ref l, at: span, for: local)
     return read
@@ -119,6 +124,7 @@ void t81NoteBindingDrops(ref Ctx c, through ref LCtx l, for BPattern p) uses all
     }
     if bound != -1 && !c.locals[bound].borrowsSubject {
         t81NoteDrop(c, through: ref l, at: semantics.nodeSpan(c, for: p), for: bound)
+        ldNoteDrop(c, through: ref l, at: semantics.nodeSpan(c, for: p), for: bound)
     }
     for sub in subs {
         t81NoteBindingDrops(ref c, through: ref l, for: sub)

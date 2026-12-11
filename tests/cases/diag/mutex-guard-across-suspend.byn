@@ -1,0 +1,29 @@
+// Spec 027 P15 (T243, T244), L064: a `Mutex` guard still alive at a suspend point is BYN6020. The first function is
+// L064's counterexample in the spelling the owner chose (Needs decision 9 (a)): `Mutex(move value)` and `g.unlock()`.
+// The second is the accepted form: the lock is released before the fiber suspends. A guard that a branch may leave
+// alive counts as alive.
+void counterexample() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    Fiber.sleep(for: 1ms)
+    g.unlock()
+}
+
+void accepted() uses alloc, suspend {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    g.value += 1
+    g.unlock()
+    Fiber.sleep(for: 1ms)
+}
+
+void channel(ref Sender<i64> tx) uses alloc, suspend fails ChannelError {
+    let m: Mutex<i64> = Mutex(0)
+    let g = m.lock()
+    if g.value > 0 {
+        g.unlock()
+    }
+    try tx.send(1)
+}
+
+void main() {}

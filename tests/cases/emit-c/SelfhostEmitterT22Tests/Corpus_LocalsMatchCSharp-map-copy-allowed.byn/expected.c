@@ -1,5 +1,5 @@
-fresh: 1:m@370
-passThrough:
+fresh: 1:m@370 6:t 6:t
+passThrough: 6:t 6:t
 total: 1:sum@545 4:e@566 6:t 6:t
 bump: 6:t 6:t
 found:

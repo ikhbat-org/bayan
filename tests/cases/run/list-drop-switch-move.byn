@@ -1,0 +1,29 @@
+// mode: debug
+// Q1229: `switch move x` moves `x` into the switch; the arm's bindings own their parts and release them, `x` nothing.
+struct Job {
+    string name
+    List<i64> steps
+    List<i64> done
+}
+
+Job job(i64 n) {
+    var steps = List<i64>()
+    for i in 0..n {
+        steps.append(i)
+    }
+    return Job { name: "j", steps: move steps, done: [n] }
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..100 {
+        let j = job(round % 5)
+        switch move j {
+            case { steps: let steps } when steps.length > 2:
+                total += steps.length * 10
+            case { steps: let steps, done: let done }:
+                total += steps.length + done.length
+        }
+    }
+    print($"total {total}")
+}

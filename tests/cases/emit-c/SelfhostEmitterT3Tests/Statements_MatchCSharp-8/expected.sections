@@ -5,11 +5,18 @@ fn mkDigits locals=0 ctx=0 panic=0
 fn mkCount locals=0 ctx=0 panic=0
   block
     lreturn ?
-fn mkList locals=1 ctx=0 panic=0
+fn mkList locals=3 ctx=0 panic=0
   local l:List<i64>
+  local t:List<i64>
+  local t:List<i64>
   block
     assign - l ?
-    lreturn l
+    assign - t l
+    ?
+    assign - t t
+    ?
+    lreturn t
+    ?
 fn mkArr locals=0 ctx=0 panic=0
   block
     lreturn ?

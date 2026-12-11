@@ -106,6 +106,7 @@ void byn_main__main(void);
 static uint32_t bynh_io_run_batch(byn_str path, bynt_span_str args, byn_process* out);
 static bynt_span_str bynh_span_list_str(bynt_list_str l);
 static bool bynh_eq_err(byn_err a, byn_err b);
+static void bynh_rel_list_str(bynt_list_str* p);
 
 static uint32_t bynh_io_run_batch(byn_str path, bynt_span_str args, byn_process* out) {
     return byn_io_run_batch(path, args.ptr, args.len, out, byn_context);
@@ -131,6 +132,13 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     return true;
 }
 
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
+}
+
 byn_str byn_main__describe(byn_str p_path) {
     bynt_list_str l0_none = {0};
     byn_process l1_r = {0};
@@ -139,6 +147,7 @@ byn_str byn_main__describe(byn_str p_path) {
     byn_err t4 = {0};
     byn_process t5 = {0};
     byn_writer t6 = {0};
+    byn_str t7 = {0};
 #line 4 "io-run-batch.byn"
     (void)byn_cov[0]++;
 #line 4 "io-run-batch.byn"
@@ -155,6 +164,8 @@ byn_str byn_main__describe(byn_str p_path) {
         if (bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(7) }))) {
 #line 6 "io-run-batch.byn"
             (void)byn_cov[2]++;
+#line 4 "io-run-batch.byn"
+            bynh_rel_list_str(&l0_none);
 #line 6 "io-run-batch.byn"
             return BYN_STR("unsupported", 11);
 #line 6 "io-run-batch.byn"
@@ -164,6 +175,8 @@ byn_str byn_main__describe(byn_str p_path) {
         if (bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(6) }))) {
 #line 7 "io-run-batch.byn"
             (void)byn_cov[3]++;
+#line 4 "io-run-batch.byn"
+            bynh_rel_list_str(&l0_none);
 #line 7 "io-run-batch.byn"
             return BYN_STR("invalid input", 13);
 #line 7 "io-run-batch.byn"
@@ -173,6 +186,8 @@ byn_str byn_main__describe(byn_str p_path) {
         if (true) {
 #line 8 "io-run-batch.byn"
             (void)byn_cov[4]++;
+#line 4 "io-run-batch.byn"
+            bynh_rel_list_str(&l0_none);
 #line 8 "io-run-batch.byn"
             return BYN_STR("some other error", 16);
 #line 8 "io-run-batch.byn"
@@ -199,9 +214,15 @@ byn_str byn_main__describe(byn_str p_path) {
         byn_w_i64(w, (int64_t)(l1_r.exit_code));
     }
 #line 10 "io-run-batch.byn"
-    return byn_strbuf_str(t6);
+    t7 = byn_strbuf_str(t6);
+#line 4 "io-run-batch.byn"
+    bynh_rel_list_str(&l0_none);
+#line 10 "io-run-batch.byn"
+    return t7;
+#line 4 "io-run-batch.byn"
+    bynh_rel_list_str(&l0_none);
 }
-#line 205 "main.c"
+#line 226 "main.c"
 
 void byn_main__main(void) {
 #line 14 "io-run-batch.byn"
@@ -213,7 +234,7 @@ void byn_main__main(void) {
 #line 15 "io-run-batch.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("echo.exe", 8)));
 }
-#line 217 "main.c"
+#line 238 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

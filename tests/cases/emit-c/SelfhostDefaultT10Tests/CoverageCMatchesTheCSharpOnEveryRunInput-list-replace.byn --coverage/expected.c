@@ -113,6 +113,7 @@ void byn_main__main(void);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static void bynh_replace_list_i64(bynt_list_i64* l, bynt_tup3_i64_i64_bool at, bynt_span_i64 items, const char* file, int line);
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -137,6 +138,13 @@ static void bynh_replace_list_i64(bynt_list_i64* l, bynt_tup3_i64_i64_bool at, b
 
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l) {
     return (bynt_span_i64){l.ptr, l.len};
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__show(bynt_span_i64 p_xs) {
@@ -194,7 +202,7 @@ break_1:;
         byn_w_println(w);
     }
 }
-#line 198 "main.c"
+#line 206 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -286,8 +294,14 @@ void byn_main__main(void) {
     (void)byn_cov[24]++;
 #line 33 "list-replace.byn"
     (void)byn_main__show(bynh_span_list_i64(l0_xs));
+#line 26 "list-replace.byn"
+    bynh_rel_list_i64(&l4_empty);
+#line 12 "list-replace.byn"
+    bynh_rel_list_i64(&l1_ys);
+#line 7 "list-replace.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 291 "main.c"
+#line 305 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

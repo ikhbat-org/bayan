@@ -580,6 +580,12 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let _ = exprRegions(ref r, through: ref c, for: target)
             }
             storeIntoBorrow(ref r, through: ref c, for: target, by: in value, at: nodeSpan(in c, for: valueExpr))
+            // Q1229: storing a new value frees the old one's `List` or `Map` storage, a structural change (§9.4 rule 5);
+            // `x = x with { … }` keeps it.
+            if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(in c, for: target))
+                    && boundKind(t25StripConversions(c, for: valueExpr)) != .withExpr {
+                mutateBorrow(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
+            }
             if boundKind(target) == .local {
                 referBorrow(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
                 argSpanBind(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
@@ -760,6 +766,26 @@ void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 p
     r.depthOf[local] = r.depth
     r.declaredAt[local] = position
 }
+
+/// Q1229: whether a value of `type` owns `List` or `Map` storage that assigning over it frees (the emitter's
+/// `ltree.ownsHeap`): a `List`, a `Map`, or a struct (or a typestate of one) with such a field.
+bool t25FreesStorage(Ctx c, for Type type) {
+    let i = typeIndex(type)
+    switch kindOf(type) {
+        case .list or .map: return true
+        case .structType:
+            for f in c.structs[i].fields {
+                return true if t25FreesStorage(c, for: c.fields[f].type)
+            }
+            return false
+        case .state: return t25FreesStorage(c, for: makeType(.structType, at: c.stateTypes[i].s))
+        default: return false
+    }
+}
+
+/// `e` without its conversions.
+BExpr t25StripConversions(Ctx c, for BExpr e) =>
+    boundKind(e) == .conversion ? t25StripConversions(c, for: c.bConversions[boundIndex(e)].operand) : e
 
 // ── Expressions: RegionAnalysis.cs:245 Expr, :251 Compute, :367 Builtin ──────
 

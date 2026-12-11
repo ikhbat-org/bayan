@@ -1,0 +1,42 @@
+// mode: debug
+// Q1229: `move x` clears the moved-from local, so its release at the end of its block frees nothing twice.
+struct Holder {
+    List<i64> xs
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 consume(move List<i64> xs) => xs.length
+
+i64 keepOrGive(bool give) {
+    let xs = fill(5)
+    if give {
+        return consume(move xs)
+    }
+    var h = Holder { xs: [] }
+    h.xs = move xs
+    return h.xs.length
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..100 {
+        let xs = fill(round % 4)
+        let ys = move xs
+        total += ys.length
+        var zs = fill(3)
+        if round % 2 == 0 {
+            total += consume(move zs)
+            zs = fill(1)
+        }
+        total += zs.length
+        total += keepOrGive(give: round % 3 == 0)
+    }
+    print($"total {total}")
+}

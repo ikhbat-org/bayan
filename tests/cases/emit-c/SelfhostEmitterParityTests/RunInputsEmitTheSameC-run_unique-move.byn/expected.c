@@ -71,10 +71,20 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 int64_t byn_main__sum(bynt_list_i64 p_xs);
 void byn_main__main(void);
 
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static void bynh_add_list_list_i64(bynt_list_list_i64* l, bynt_list_i64 v);
 static bynt_list_i64* bynh_at_list_list_i64(bynt_list_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_list_i64(bynt_list_list_i64* p);
+static void bynh_rel_main__Bag(bynt_main__Bag* p);
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -98,11 +108,24 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_list_i64(bynt_list_list_i64* p) {
+    if (p->ptr) {
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_list_i64(&p->ptr[k]);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_list_i64){0};
+}
+
+static void bynh_rel_main__Bag(bynt_main__Bag* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
 int64_t byn_main__sum(bynt_list_i64 p_xs) {
     int64_t l0_total = {0};
     int64_t l1_x = {0};
     bynt_list_i64 t2 = {0};
     int64_t t3 = {0};
+    int64_t t4 = {0};
 #line 8 "unique-move.byn"
     l0_total = INT64_C(0);
 #line 9 "unique-move.byn"
@@ -126,21 +149,31 @@ int64_t byn_main__sum(bynt_list_i64 p_xs) {
     }
 break_1:;
 #line 10 "unique-move.byn"
-    return l0_total;
+    t4 = l0_total;
+#line 7 "unique-move.byn"
+    bynh_rel_list_i64(&p_xs);
+#line 10 "unique-move.byn"
+    return t4;
+#line 7 "unique-move.byn"
+    bynh_rel_list_i64(&p_xs);
 }
-#line 132 "main.c"
+#line 161 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_a = {0};
     bynt_list_i64 l1_b = {0};
-    bynt_main__Bag l2_bag = {0};
-    bynt_list_list_i64 l3_lists = {0};
-    bynt_list_i64 l4_c = {0};
-    int64_t t5 = {0};
-    bynt_list_i64 l6_d = {0};
+    bynt_list_i64 t2 = {0};
+    bynt_main__Bag l3_bag = {0};
+    bynt_list_i64 t4 = {0};
+    bynt_list_list_i64 l5_lists = {0};
+    bynt_list_i64 l6_c = {0};
     bynt_list_i64 t7 = {0};
-    int64_t l8_n = {0};
-    int64_t l9_m = {0};
+    int64_t t8 = {0};
+    bynt_list_i64 l9_d = {0};
+    bynt_list_i64 t10 = {0};
+    bynt_list_i64 t11 = {0};
+    int64_t l12_n = {0};
+    int64_t l13_m = {0};
 #line 14 "unique-move.byn"
     l0_a = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 15 "unique-move.byn"
@@ -148,7 +181,11 @@ void byn_main__main(void) {
 #line 16 "unique-move.byn"
     (void)bynh_add_list_i64(&l0_a, INT64_C(2));
 #line 17 "unique-move.byn"
-    l1_b = l0_a;
+    t2 = l0_a;
+#line 17 "unique-move.byn"
+    l0_a = (bynt_list_i64){0};
+#line 17 "unique-move.byn"
+    l1_b = t2;
 #line 18 "unique-move.byn"
     {
         uint8_t wb[256];
@@ -159,88 +196,114 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 20 "unique-move.byn"
-    l2_bag = ((bynt_main__Bag){BYN_STR("bag", 3), l1_b});
+    t4 = l1_b;
+#line 20 "unique-move.byn"
+    l1_b = (bynt_list_i64){0};
+#line 20 "unique-move.byn"
+    l3_bag = ((bynt_main__Bag){BYN_STR("bag", 3), t4});
 #line 21 "unique-move.byn"
-    (void)bynh_add_list_i64(&l2_bag.items, INT64_C(3));
+    (void)bynh_add_list_i64(&l3_bag.items, INT64_C(3));
 #line 22 "unique-move.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 22};
         byn_writer* w = &wv;
-        byn_w_str(w, l2_bag.name);
+        byn_w_str(w, l3_bag.name);
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_i64(w, (int64_t)(l2_bag.items.len));
+        byn_w_i64(w, (int64_t)(l3_bag.items.len));
         byn_w_println(w);
     }
 #line 24 "unique-move.byn"
-    l3_lists = ((bynt_list_list_i64){NULL, 0, 0, byn_context});
+    l5_lists = ((bynt_list_list_i64){NULL, 0, 0, byn_context});
 #line 25 "unique-move.byn"
-    l4_c = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    l6_c = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 26 "unique-move.byn"
-    (void)bynh_add_list_i64(&l4_c, INT64_C(4));
+    (void)bynh_add_list_i64(&l6_c, INT64_C(4));
 #line 27 "unique-move.byn"
-    (void)bynh_add_list_list_i64(&l3_lists, l4_c);
+    t7 = l6_c;
+#line 27 "unique-move.byn"
+    l6_c = (bynt_list_i64){0};
+#line 27 "unique-move.byn"
+    (void)bynh_add_list_list_i64(&l5_lists, t7);
 #line 28 "unique-move.byn"
-    t5 = l3_lists.len;
+    t8 = l5_lists.len;
 #line 28 "unique-move.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 28};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("lists ", 6));
-        byn_w_i64(w, (int64_t)(t5));
+        byn_w_i64(w, (int64_t)(t8));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_i64(w, (int64_t)((*bynh_at_list_list_i64(l3_lists, (int64_t)INT64_C(0), false, byn_file_0, 28)).len));
+        byn_w_i64(w, (int64_t)((*bynh_at_list_list_i64(l5_lists, (int64_t)INT64_C(0), false, byn_file_0, 28)).len));
         byn_w_println(w);
     }
 #line 30 "unique-move.byn"
-    l6_d = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    l9_d = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 31 "unique-move.byn"
-    (void)bynh_add_list_i64(&l6_d, INT64_C(5));
+    (void)bynh_add_list_i64(&l9_d, INT64_C(5));
 #line 32 "unique-move.byn"
-    (void)bynh_add_list_i64(&l6_d, INT64_C(6));
+    (void)bynh_add_list_i64(&l9_d, INT64_C(6));
+#line 33 "unique-move.byn"
+    t10 = l9_d;
+#line 33 "unique-move.byn"
+    l9_d = (bynt_list_i64){0};
 #line 33 "unique-move.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 33};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("sum ", 4));
-        byn_w_i64(w, (int64_t)(byn_main__sum(l6_d)));
+        byn_w_i64(w, (int64_t)(byn_main__sum(t10)));
         byn_w_println(w);
     }
 #line 35 "unique-move.byn"
-    t7 = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    t11 = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 35 "unique-move.byn"
-    l6_d = t7;
+    bynh_rel_list_i64(&l9_d);
+#line 35 "unique-move.byn"
+    l9_d = t11;
 #line 36 "unique-move.byn"
-    (void)bynh_add_list_i64(&l6_d, INT64_C(7));
+    (void)bynh_add_list_i64(&l9_d, INT64_C(7));
 #line 37 "unique-move.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 37};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("d ", 2));
-        byn_w_i64(w, (int64_t)(l6_d.len));
+        byn_w_i64(w, (int64_t)(l9_d.len));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_i64(w, (int64_t)((*bynh_at_list_i64(l6_d, (int64_t)INT64_C(0), false, byn_file_0, 37))));
+        byn_w_i64(w, (int64_t)((*bynh_at_list_i64(l9_d, (int64_t)INT64_C(0), false, byn_file_0, 37))));
         byn_w_println(w);
     }
 #line 39 "unique-move.byn"
-    l8_n = INT64_C(8);
+    l12_n = INT64_C(8);
 #line 40 "unique-move.byn"
-    l9_m = l8_n;
+    l13_m = l12_n;
 #line 41 "unique-move.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 41};
         byn_writer* w = &wv;
-        byn_w_i64(w, (int64_t)(l8_n));
+        byn_w_i64(w, (int64_t)(l12_n));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_i64(w, (int64_t)(l9_m));
+        byn_w_i64(w, (int64_t)(l13_m));
         byn_w_println(w);
     }
+#line 30 "unique-move.byn"
+    bynh_rel_list_i64(&l9_d);
+#line 25 "unique-move.byn"
+    bynh_rel_list_i64(&l6_c);
+#line 24 "unique-move.byn"
+    bynh_rel_list_list_i64(&l5_lists);
+#line 20 "unique-move.byn"
+    bynh_rel_main__Bag(&l3_bag);
+#line 17 "unique-move.byn"
+    bynh_rel_list_i64(&l1_b);
+#line 14 "unique-move.byn"
+    bynh_rel_list_i64(&l0_a);
 }
-#line 244 "main.c"
+#line 307 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

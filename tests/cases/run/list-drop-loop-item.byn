@@ -1,0 +1,29 @@
+// mode: debug
+// Q1229: a by-value loop item shares its element's storage (Q745), so it is never released; the list releases it once.
+struct Row {
+    string key
+    List<i64> cells
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..100 {
+        var rows = List<Row>()
+        for i in 0..4 {
+            rows.append(Row { key: "r", cells: [i, round] })
+        }
+        for row in rows {
+            total += row.cells.length + row.cells[0]
+        }
+        let nested: List<List<i64>> = [[1, 2], [3]]
+        for inner in nested {
+            total += inner.length
+        }
+        var byKey = Map<string, i64>()
+        byKey["a"] = rows.length
+        for (k, n) in byKey {
+            total += n + k.length
+        }
+    }
+    print($"total {total}")
+}

@@ -151,6 +151,7 @@ byn_err byn_main__main(void);
 
 static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v);
 
 static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_str directory, bynt_opt_span_u8 input, bynt_opt_map_str_opt_str env, bynt_opt_i64 timeout, byn_process* out, int64_t* detail) {
@@ -184,6 +185,13 @@ static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_s
 
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l) {
     return (bynt_span_u8){l.ptr, l.len};
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v) {
@@ -338,6 +346,8 @@ byn_err byn_main__main(void) {
     }
 #line 10 "io-run-input.byn"
     if ((!(t8.code == ((uint32_t)0)))) {
+#line 8 "io-run-input.byn"
+        bynh_rel_list_u8(&l5_none);
 #line 10 "io-run-input.byn"
         if ((t8.code == ((uint32_t)1))) {
 #line 10 "io-run-input.byn"
@@ -457,6 +467,10 @@ break_1:;
     }
 #line 15 "io-run-input.byn"
     if ((!(t17.code == ((uint32_t)0)))) {
+#line 12 "io-run-input.byn"
+        bynh_rel_list_u8(&l10_big);
+#line 8 "io-run-input.byn"
+        bynh_rel_list_u8(&l5_none);
 #line 15 "io-run-input.byn"
         if ((t17.code == ((uint32_t)1))) {
 #line 15 "io-run-input.byn"
@@ -568,6 +582,10 @@ break_1:;
     }
 #line 19 "io-run-input.byn"
     if ((!(t23.code == ((uint32_t)0)))) {
+#line 12 "io-run-input.byn"
+        bynh_rel_list_u8(&l10_big);
+#line 8 "io-run-input.byn"
+        bynh_rel_list_u8(&l5_none);
 #line 19 "io-run-input.byn"
         if ((t23.code == ((uint32_t)1))) {
 #line 19 "io-run-input.byn"
@@ -645,9 +663,13 @@ break_1:;
         byn_w_i64(w, (int64_t)(t24.exit_code));
         byn_w_println(w);
     }
+#line 12 "io-run-input.byn"
+    bynh_rel_list_u8(&l10_big);
+#line 8 "io-run-input.byn"
+    bynh_rel_list_u8(&l5_none);
     return (byn_err){0};
 }
-#line 651 "main.c"
+#line 673 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

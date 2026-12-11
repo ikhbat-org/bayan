@@ -78,6 +78,8 @@ static uint64_t bynh_hash_str(byn_str k);
 static bool bynh_keq_str(const void* a, const void* b);
 static bynt_main__Stat* bynh_slot_map_str_main__Stat(bynt_map_str_main__Stat* m, byn_str k, bynt_main__Stat d);
 static bynt_main__Stat bynh_index_map_str_main__Stat(bynt_map_str_main__Stat m, byn_str k, const char* file, int line);
+static void bynh_rel_map_str_main__Stat(bynt_map_str_main__Stat* p);
+static void bynh_rel_list_main__Stat(bynt_list_main__Stat* p);
 
 static void bynh_add_list_main__Stat(bynt_list_main__Stat* l, bynt_main__Stat v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -113,6 +115,22 @@ static bynt_main__Stat bynh_index_map_str_main__Stat(bynt_map_str_main__Stat m, 
     int64_t i = byn_map_find(&m.h, m.keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
     if (i < 0) byn_panic("key not found in map", file, line);
     return m.vals[i];
+}
+
+static void bynh_rel_map_str_main__Stat(bynt_map_str_main__Stat* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_main__Stat){0};
+}
+
+static void bynh_rel_list_main__Stat(bynt_list_main__Stat* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Stat){0};
 }
 
 void byn_main__main(void) {
@@ -196,8 +214,12 @@ void byn_main__main(void) {
     (void)byn_main__Stat__record(&(*bynh_slot_map_str_main__Stat(&l2_stats, BYN_STR("web", 3), ((bynt_main__Stat){0}))), INT64_C(1));
 #line 41 "ref-this.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
+#line 32 "ref-this.byn"
+    bynh_rel_map_str_main__Stat(&l2_stats);
+#line 26 "ref-this.byn"
+    bynh_rel_list_main__Stat(&l1_list);
 }
-#line 201 "main.c"
+#line 223 "main.c"
 
 void byn_main__Stat__record(bynt_main__Stat* self, int64_t p_ms) {
 #line 7 "ref-this.byn"
@@ -205,7 +227,7 @@ void byn_main__Stat__record(bynt_main__Stat* self, int64_t p_ms) {
 #line 8 "ref-this.byn"
     (*self).total = byn_add_i64((*self).total, p_ms, byn_file_0, 8);
 }
-#line 209 "main.c"
+#line 231 "main.c"
 
 void byn_main__Stat__recordTwice(bynt_main__Stat* self, int64_t p_ms) {
 #line 13 "ref-this.byn"
@@ -213,13 +235,13 @@ void byn_main__Stat__recordTwice(bynt_main__Stat* self, int64_t p_ms) {
 #line 14 "ref-this.byn"
     (void)byn_main__Stat__record(&(*self), p_ms);
 }
-#line 217 "main.c"
+#line 239 "main.c"
 
 int64_t byn_main__Stat__average(bynt_main__Stat* self) {
 #line 17 "ref-this.byn"
     return byn_div_i64((*self).total, (*self).hits, byn_file_0, 17);
 }
-#line 223 "main.c"
+#line 245 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

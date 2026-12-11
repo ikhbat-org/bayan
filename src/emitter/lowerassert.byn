@@ -522,7 +522,7 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         let p = k
         lvalues.append(
             p < c.functions[function].parameters.length
-                && semantics.paramIsByRef(ref c, by: c.functions[function].parameters[p]),
+                && semantics.paramByPointer(ref c, by: c.functions[function].parameters[p]),
         )
     }
     var parts = List<BExpr>()

@@ -116,6 +116,7 @@ void byn_main__main(void);
 static byn_str bynh_bytes_string_span_u8(bynt_span_u8 b);
 static bynt_span_u8 bynh_str_bytes(byn_str s);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static byn_str bynh_bytes_string_span_u8(bynt_span_u8 b) {
     return byn_bytes_string(b.ptr, b.len, byn_context);
@@ -127,6 +128,13 @@ static bynt_span_u8 bynh_str_bytes(byn_str s) {
 
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l) {
     return (bynt_span_u8){l.ptr, l.len};
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 void byn_main__main(void) {
@@ -142,8 +150,10 @@ void byn_main__main(void) {
     l1_none = ((bynt_list_u8){NULL, 0, 0, byn_context});
 #line 6 "string-of-bytes.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_bytes_string_span_u8(bynh_span_list_u8(l1_none)));
+#line 5 "string-of-bytes.byn"
+    bynh_rel_list_u8(&l1_none);
 }
-#line 147 "main.c"
+#line 157 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

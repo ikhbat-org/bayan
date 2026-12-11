@@ -71,11 +71,19 @@ void byn_main__main(void);
 bool byn_main__main__lambda1(void* env, bynt_main__Customer p_c);
 
 static void bynh_add_list_main__Customer(bynt_list_main__Customer* l, bynt_main__Customer v);
+static void bynh_rel_list_main__Customer(bynt_list_main__Customer* p);
 
 static void bynh_add_list_main__Customer(bynt_list_main__Customer* l, bynt_main__Customer v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_main__Customer), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_main__Customer(bynt_list_main__Customer* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Customer){0};
 }
 
 bool byn_main__any(bynt_list_main__Customer p_customers, bynt_fn1_main__Customer_bool p_p) {
@@ -111,13 +119,13 @@ break_1:;
 #line 12 "style-fix-keeps-line-comments.byn"
     return l0_found;
 }
-#line 115 "main.c"
+#line 123 "main.c"
 
 bool byn_main__few(int32_t p_n) {
 #line 16 "style-fix-keeps-line-comments.byn"
     return ((p_n == ((int32_t)0)) || (p_n == ((int32_t)1)));
 }
-#line 121 "main.c"
+#line 129 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Customer l0_customers = {0};
@@ -131,6 +139,8 @@ void byn_main__main(void) {
     l0_customers = t1;
 #line 22 "style-fix-keeps-line-comments.byn"
     if ((l0_customers.len == 0)) {
+#line 21 "style-fix-keeps-line-comments.byn"
+        bynh_rel_list_main__Customer(&l0_customers);
 #line 24 "style-fix-keeps-line-comments.byn"
         return;
     }
@@ -145,15 +155,17 @@ void byn_main__main(void) {
         byn_w_bool(w, byn_main__few(((int32_t)1)));
         byn_w_println(w);
     }
+#line 21 "style-fix-keeps-line-comments.byn"
+    bynh_rel_list_main__Customer(&l0_customers);
 }
-#line 150 "main.c"
+#line 162 "main.c"
 
 bool byn_main__main__lambda1(void* env, bynt_main__Customer p_c) {
     (void)env;
 #line 27 "style-fix-keeps-line-comments.byn"
     return p_c.isActive;
 }
-#line 157 "main.c"
+#line 169 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

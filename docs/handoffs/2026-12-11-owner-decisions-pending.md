@@ -121,3 +121,44 @@ Still failing after any pick: UNRESOLVED renameat/unlinkat on directory fds (a t
 **Recommended:** (b), plus a task to stop the project-root walk at the checkout instead of (c).
 
 **Your call:** (a) / (b) / (c) / (b) + root-walk task.
+
+## 4. Borrows through `dyn ref` interface calls (Lawh ask, 2026-12-12)
+
+A call through an interface method has no body, so the borrow checker assumes it may store the receiver or any argument
+into every writable argument (`src/semantics/region2.byn:428`, `t41IsBroad` `:743`, ported from C#). Lawh hit it:
+`ui.frame(through: app)` with `rows.bind(ref this, …)` leaves `ui` borrowing `app` (BYN3004 on the next change to `app`)
+because `Ui` holds a `List<string>`. A generic `uiFrame<R>(ref Ui, through ref R)` compiles, since it checks the real
+conformer. Lawh has that workaround; nothing blocks.
+
+| Option | What changes | Cost |
+|---|---|---|
+| (a) keep as is | nothing; doc the rule in spec §9 and BYN3004's page | users reach for generics when a `dyn` call takes another `ref` |
+| (b) union of every conformer's summary | whole-program: the call stores what any conformer of the interface stores | sound only while every conformer is in the build (true today; breaks with separately compiled packages or FFI conformers) |
+| (c) declared "stores nothing" on the interface method | a new modifier, checked against every conformer | new syntax; Appendix A review |
+
+**Recommended:** (a) now with the doc line; revisit (c) if a second consumer hits it.
+
+**Your call:** (a) / (b) / (c).
+
+## 5. Release a `StrBuf` at scope end (Q1380)
+
+List/Map release landed (dev c55a83fa03). Midad's 4,000-frame peak fell from 188 MB to 46 MB; ~1.2 KB per frame
+remains (~21 MB/hour typing), mostly `StrBuf` blocks and the other leftovers in Q1380. A `StrBuf` cannot be freed today
+because `finish()`/`view` strings may outlive the buffer (`string f() { var b = StrBuf(); b.append("hi"); return b.finish() }`
+is legal).
+
+| Option | Effect | Cost |
+|---|---|---|
+| (a) `finish()` borrows the buffer local | release at scope end; the example becomes BYN3003 | callers copy or build into a caller's buffer; breaks existing code |
+| (b) consuming `finish()` (`move this`) hands the block to the string | buffer frees only what it kept | needs the round-4 `move this` receiver (design draft §7) |
+| (c) keep the leak | nothing | ~21 MB/hour in Midad |
+
+**Recommended:** (b); (a) breaks working programs, (c) leaves long editor sessions growing.
+
+**Your call:** (a) / (b) / (c).
+
+## Answered 2026-12-11
+
+- PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.
+- `core.bare`: set to false on the main checkout (done).
+- "the current pr also has some things that are broken": the cancelled release dry run on PR #17; the CI changes (compile once per OS, nightly fix + alert, PR result cache, unchain + local preflight) follow.

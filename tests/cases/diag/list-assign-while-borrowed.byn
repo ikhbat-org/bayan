@@ -1,0 +1,24 @@
+// Q1229: assigning a new value to a `List` or `Map` place frees the old storage, so it is a structural change while a
+// borrow of the place's root is alive (BYN3004); `x = x with { … }` keeps the storage and is accepted.
+struct Holder {
+    List<i64> xs
+    i64 n
+}
+
+void main() {
+    var xs: List<i64> = [1, 2]
+    let s = xs.span
+    xs = [3]
+    print($"{s[0]}")
+    var h = Holder { xs: [1, 2], n: 0 }
+    let t = h.xs.span
+    h.xs = [3]
+    h = h with { n: 1 }
+    print($"{t[0]}")
+    var m = Map<string, i64>()
+    m["a"] = 1
+    for (k, v) in m {
+        m = Map<string, i64>()
+        print($"{k}{v}")
+    }
+}
