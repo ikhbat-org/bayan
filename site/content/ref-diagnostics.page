@@ -3456,7 +3456,7 @@ let w = 5widgets</code></pre>
 <span class="gut">  2 │</span>     let Milliseconds t = 2s.floor&lt;Milliseconds&gt;()
 <span class="gut">    │</span>                          ^^^^^^^^^^^^^^^^^^^^^^^^
 <span class="gut">    │</span>
-  help: `Milliseconds` is finer than `Seconds` and converts implicitly: `let t: Milliseconds = …`</pre>
+  help: `Milliseconds` is finer than `Seconds` and converts implicitly: `let Milliseconds t = …`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2244</code> prints the long form.</figcaption>
 </figure>
 
@@ -3515,8 +3515,8 @@ void clear(ref Iftar iftar) {
 <span class="gut">  6 │</span>     print(guest ?? "nobody")
 <span class="gut">    │</span>           ^^^^^
 <span class="gut">    │</span>
-  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
-        drop the check
+  help: `guest` is never set to null; declare it `var string guest` (or `let string guest`) and drop
+        the check
 note BYN1072: an early exit in a block can be a postfix guard
   --&gt; main.byn:3:5
 
