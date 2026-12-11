@@ -653,6 +653,28 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         checkExternSignature(ref c, for: fn, from: in decl, by: file)
     } else if c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file, exported: true)
+        // A C caller has one signature and no error to receive: a generic or `fails` export has no C wrapper to call.
+        let name = c.functions[fn].name
+        if decl.typeParams.length > 0 {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: decl.typeParams[0],
+                by: (t12Text(in c, from: file, at: decl.typeParams[0]), $"the type parameters of `{name}`", "", "", ""),
+                help: "remove the type parameters; an exported C symbol has one signature",
+            )
+        }
+        if (decl.failsKeyword is { } clause) {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: clause.span,
+                by: ("fails", $"the signature of `{name}`", "", "", ""),
+                help: "drop `fails` and return a C status the caller can test",
+            )
+        }
     }
     finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
     if (decl.failsKeyword is { } clause) {
