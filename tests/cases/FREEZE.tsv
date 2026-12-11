@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1414
+cases	diag	1417
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14935,6 +14935,9 @@ file	d9be0bceb7688e2a21c93861084762811393cdf3	tests/cases/diag/mutex-guard-escap
 file	0b4c464085ba63087611448af7c0ea232117dfbf	tests/cases/diag/mutex-guard-in-generic.diag
 file	8a3d61e390e28c717a7981eb4f73a45cfd0118ea	tests/cases/diag/mutex-guard-indirect-suspend.diag
 file	5c241ccccb35a4e95be64061de9edc7026b4b475	tests/cases/diag/mutex-guard-loop-jump.diag
+file	e31473794b4cffd505e5ae438b9d757a1662c37a	tests/cases/diag/mutex-guard-param-move.diag
+file	e31473794b4cffd505e5ae438b9d757a1662c37a	tests/cases/diag/mutex-guard-param-ref.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/mutex-guard-param-unlocked.diag
 file	d80ffbe8e7a3c61a2b5f713bda0e016ea1b34020	tests/cases/diag/mutex-guard-used-after-unlock.diag
 file	03ba7e54f131cffc68d318b8fc2614f1fd4f3b85	tests/cases/diag/naming-grammar-ordinary.diag
 file	a41174e38863b632fc25593ff45bedd17d02b9ed	tests/cases/diag/naming-grammar-participles.diag
