@@ -99,6 +99,7 @@ __asm__
 __atomic_add_fetch
 __atomic_compare_exchange_n
 __atomic_exchange_n
+__atomic_fetch_add
 __atomic_load_n
 __atomic_store_n
 __atomic_sub_fetch
