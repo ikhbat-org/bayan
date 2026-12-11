@@ -265,7 +265,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 from: $"static void {name}({lt}* l, {et} v)",
                 as: $"{{\n    if (!l->alloc) l->alloc = byn_context;\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof({et}), l->alloc);\n    l->ptr[l->len++] = v;\n}}\n",
             )
-            let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg})"
+            // P13 (T246): an item appended to a list in a lock's `T` is relocated into `byn_general` first.
+            let item = t246InShared(in c, through: in t, for: r) ? t246Shared(ref cc, from: ref c, for: c.listTypes[ri], as: arg) : arg
+            let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {item})"
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         case .listAsSpan:
             let lt = cType(ref cc, from: ref c, for: rt)
@@ -361,6 +363,19 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: "{\n    int64_t start = at.item1, end = at.item3 ? at.item2 + 1 : at.item2;\n    byn_slice_check(start, end, l->len, file, line);\n    int64_t len = l->len - (end - start) + items.len;\n    if (!l->alloc) l->alloc = byn_context;\n    void* copy = NULL;\n    if (items.len > 0 && items.ptr >= l->ptr && items.ptr < l->ptr + l->cap)\n        items.ptr = copy = byn_copy_bytes(items.ptr, items.len * (int64_t)sizeof(*l->ptr), l->alloc);\n    byn_list_reserve((void**)&l->ptr, &l->cap, len, (int64_t)sizeof(*l->ptr), l->alloc);\n    memmove(l->ptr + start + items.len, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    if (items.len > 0) memcpy(l->ptr + start, items.ptr, (size_t)items.len * sizeof(*l->ptr));\n    l->len = len;\n    if (copy) byn_release(l->alloc, copy);\n}\n",
             )
             let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            let element = c.listTypes[ri]
+            if t246InShared(in c, through: in t, for: r) && semantics.t68Shape(ref c, for: element, at: 0) > 0 {
+                // P13 (T246): the new elements of a list in a lock's `T` are relocated into `byn_general` in place.
+                let shared = $"bynh_replace_shared_{key(ref c, for: rt)}"
+                let one = t246Shared(ref cc, from: ref c, for: element, as: "l->ptr[k]")
+                let _ = helper(
+                    ref cc,
+                    for: shared,
+                    from: $"static void {shared}({lt}* l, {at} at, {items} items, const char* file, int line)",
+                    as: $"{{\n    {name}(l, at, items, file, line);\n    for (int64_t k = at.item1; k < at.item1 + items.len; k++) l->ptr[k] = {one};\n}}\n",
+                )
+                return $"{shared}(&{rv}, {arg}, {t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: args[1])}, {loc(in c, by: in f, at: syntax)})"
+            }
             return $"{name}(&{rv}, {arg}, {t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: args[1])}, {loc(in c, by: in f, at: syntax)})"
         case .listSort:
             let element = c.listTypes[ri]
@@ -415,6 +430,10 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             var cargs = List<string>()
             for a in args {
                 cargs.append(t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: a))
+            }
+            // P13 (T246): a key a slot of a map in a lock's `T` may insert is relocated into `byn_general` first.
+            if member is .mapIndexSet or .mapSlot && cargs.length > 0 && t246InShared(in c, through: in t, for: r) {
+                cargs[0] = t246Shared(ref cc, from: ref c, for: c.mapTypes[ri].key, as: cargs[0])
             }
             return mapMethod(
                 ref cc,
@@ -510,6 +529,13 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return $"{names}[{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}]"
         case .resultIsOk:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.err.code == 0)"
+        // Spec 027 T246 (Needs decision 5 (a)): a guard's `value` is the `T` in its lock's block.
+        case .guardValue:
+            return t246Value(ref cc, from: ref c, for: rt, as: bType, by: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r))
+        // Spec 027 T291 (P16): an `Arc`'s `value` is the `T` in its block, read only.
+        case .arcValue:
+            let it = cType(ref cc, from: ref c, for: bType)
+            return $"(*({it}*)byn_arc_value({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}))"
         case .ownedValue:
             // Callbacks task 2: an `Owned<dyn I>` is already the fat pointer its `dyn I` is.
             let receiverType = ltree.typeOf(in c, through: in t, for: r)

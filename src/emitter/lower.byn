@@ -418,7 +418,9 @@ bool isLvalue(in Ctx c, through in LCtx l, for BExpr e) {
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .local or .thisRef or .index or .staticArray: return true
-        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+        // Spec 027 T246: a guard's `value` is the `T` in its lock's block, written in place; T276: an `Arc`'s `value`
+        // is the `T` in its block, an `Atomic` there acted on in place.
+        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
         case .field: return isLvalue(in c, through: in l, for: c.bFields[i].receiver)
         case .tupleElement: return isLvalue(in c, through: in l, for: c.bTupleElements[i].receiver)
         default: return false
@@ -916,7 +918,7 @@ bool isWrittenRoot(Ctx c, through LCtx l, for BExpr e, by LocalId local) {
         case .thisRef: return local == -1
         case .index: return isWrittenRoot(c, through: l, for: c.bIndexes[i].target, by: local)
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .ownedValue or .mapSlot or .mapIndexSet
+            return c.bBuiltinCalls[i].member is .ownedValue or .mapSlot or .mapIndexSet or .guardValue
                 && isWrittenRoot(c, through: l, for: c.bBuiltinCalls[i].receiver, by: local)
         case .conversion:
             return c.bConversions[i].kind == .toDynRef

@@ -1,0 +1,31 @@
+// Spec 027 P16 (review 2026-12-12 of 027-p2-w6): a loop variable or a pattern binding that borrows its subject is a
+// copy of it, so `add`, `store`, `exchange` or `compareExchange` on an `Atomic` held in place in one would change the
+// copy: BYN2780. A `load` there, an `Atomic` reached by index, and one in a list the variable shares are accepted.
+struct Stats {
+    Atomic<i64> hits
+}
+
+union Cell {
+    counter(Atomic<i64> a)
+    none
+}
+
+void main() {
+    let all: List<Stats> = [Stats { hits: Atomic(0) }]
+    for s in all {
+        let old = s.hits.add(1)
+        let seen = s.hits.load()
+    }
+    for k in 0..all.length {
+        all[k].hits.store(2)
+    }
+    let rows: List<List<Atomic<i64>>> = [[Atomic(0)]]
+    for row in rows {
+        let old = row[0].exchange(3)
+    }
+    let c = Cell.counter(Atomic(0))
+    switch c {
+        case .counter(let a): let stored = a.compareExchange(expect: 0, to: 1)
+        case .none: print("none")
+    }
+}
