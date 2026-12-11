@@ -1,0 +1,24 @@
+error BYN2208: `+%` cannot be applied to `dec` and `dec`
+
+  3 │ let b = a +% 2dec
+    │         ^^^^^^^^^
+
+error BYN2208: `-|` cannot be applied to `dec` and `dec`
+
+  4 │ let c = a -| 2dec
+    │         ^^^^^^^^^
+
+error BYN2208: `*%` cannot be applied to `dec` and `dec`
+
+  5 │ let d = a *% a
+    │         ^^^^^^
+
+error BYN2208: `&` cannot be applied to `dec` and `dec`
+
+  6 │ let e = a & a
+    │         ^^^^^
+
+error BYN2207: `++` cannot be applied to `dec`
+
+  8 │ a++
+    │ ^^^

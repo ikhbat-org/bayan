@@ -386,7 +386,7 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                 to: type,
                 from: in call.args[0].value,
                 as: syntaxOfCall(ref c, from: in call),
-            ) if (isNumeric(type) || type == prim(.char)) && call.args.length == 1
+            ) if (isNumeric(type) || isDecimal(type) || type == prim(.char)) && call.args.length == 1
                 && call.args[0].name is null
             return bindIntegerText(ref b, through: ref c, for: in call) if isString(type)
                 && call.args.length > 0
@@ -429,7 +429,8 @@ BExpr bindIntegerText(ref Binder b, through ref Ctx c, for in parser.CallExpr ca
         && c.spanTypes[typeIndex(vt)].element == prim(.u8)
         && call.args.length == 1
     // `string(u)` of a unit is the hole `$"{u}"`: its value, then a space and its symbol when it has one (spec 028 R11).
-    if kindOf(vt) == .unitType && call.args.length == 1 {
+    // `string(d)` of a `dec` is `$"{d}"`, its digits at its scale (`"1.50"`, spec §3.1).
+    if (kindOf(vt) == .unitType || isDecimal(vt)) && call.args.length == 1 {
         var parts = List<BInterpolationPart>()
         parts.append(BInterpolationPart { text: null, value: value })
         return recordSyntaxNode(

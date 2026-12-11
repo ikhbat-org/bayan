@@ -937,6 +937,11 @@ public BExpr lowerTryFrom(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc
         value = spill(ref c, through: ref l, for: value)
     }
     let from = ltree.typeOf(c, through: l.tree, for: value)
+    // `I.tryFrom(d)` of a `dec` (spec §3.1): the runtime truncates and checks the fraction and the range.
+    return semantics.addBuiltinCall(
+        ref c,
+        from: BBuiltinCall { span: span, member: .decimalTryInt, receiver: value, arguments: [], type: type },
+    ) if semantics.isDecimal(from)
     var fits: BExpr = -1
     if semantics.isInteger(target) && semantics.isFloat(from) {
         let r = semantics.range(semantics.primKindOf(i64(target & 0xFFFFFFFF)))
