@@ -882,7 +882,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/run/simulated-compute-inline.test.{byn,stdout}`,
   `tests/cases/run/simulated-compute-virtual-time.test.{byn,stdout}` (new) — covers: R17, R12b — done when: recorded;
   children run inline in spawn order, and virtual time advances as under one worker — after: T237, T238
-- [ ] T223 Shared-runtime run cases — files: `tests/cases/run/stdout-lines-whole.{byn,stdout}`,
+- [x] T223 Shared-runtime run cases — files: `tests/cases/run/stdout-lines-whole.{byn,stdout}`,
   `tests/cases/run/panic-two-workers.{byn,stdout,stderr,exitcode}`, `tests/cases/run/symbol-intern-workers.{byn,stdout}`
   (new) — covers: R15, R12c — done when: recorded; the workers are compute workers — after:
   T214, T215, T216, T238
