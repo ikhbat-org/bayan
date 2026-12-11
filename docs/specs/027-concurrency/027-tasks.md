@@ -767,7 +767,7 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [x] T269 Manifest cases — files: `tests/cases/manifest/workers-bad-value.{byn,diag}`,
   `tests/cases/manifest/workers-in-lib.{byn,diag}` (new) — covers: R17, R12 — done when: recorded and read against
   P9 — after: T220
-- [ ] T221 Sizes reach the runtime — files: `src/emitter/cprint/program.byn` (line 303), `src/driver/build.byn` —
+- [x] T221 Sizes reach the runtime — files: `src/emitter/cprint/program.byn` (line 303), `src/driver/build.byn` —
   covers: R15, R17 — done when: a built program starts `byn_worker_start(io, compute, blocking)` from the manifest and stops
   with `byn_worker_stop` when `main` returns; `bayan run` and scripts use one I/O worker and the manifest's compute
   size; T272's `cli/` cases prove both — after: T220, T267
@@ -894,7 +894,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   BYN6011's message; a nested `provide io: Io.Evented(workers: 4)` with a `.compute` scope inside ends with its
   workers joined; `compute:` and `blocking:` overrides take effect, and a computed value below 1 for either traps the
   same way — after: T266, T238
-- [ ] T272 Manifest sizes end to end — files: `runtime/bayan-rt.c` (`BAYAN_RT_TRACE_WORKERS`, debug builds only),
+- [x] T272 Manifest sizes end to end — files: `runtime/bayan-rt.c` (`BAYAN_RT_TRACE_WORKERS`, debug builds only),
   `tests/cases/cli/WorkersManifestTests/` (new, named here) — covers: R17, R15 — done when: for a `package.byn` with
   `workers:`, a built program prints the manifest's sizes and `bayan run` one I/O worker and the manifest's compute
   size; the `cli/` runner question is phase 1's Questions 3 — after: T221, T238
