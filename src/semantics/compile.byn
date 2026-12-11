@@ -845,7 +845,9 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
             files = t11ModuleFiles(dir, includeTests: tests)
         }
         if files.length == 0 {
-            var help = $"put the module's `.byn` files in `{t11RelativePath(c.packageRoot, to: dir)}/` next to the entry file; a module is a directory"
+            // one separator in the path: `Path.relative` joins with `\` on Windows and the help ends the directory with `/`
+            let shown = Target.os == "windows" ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(c.packageRoot, to: dir)
+            var help = $"put the module's `.byn` files in `{shown}/` next to the entry file; a module is a directory"
             if depHelp == "" && c.packages.length > 0 && c.packages[package].dependency {
                 depHelp = c.packages[package].name
             }
@@ -1409,6 +1411,35 @@ string t11StringArg(in parser.AttributeSyntax a) {
     }
 }
 
+/// The OS of an `@link("m", os: .linux)`: "" when `os:` is absent, "?" when the arguments are not one string literal
+/// (positional or `framework:`) optionally followed by `os: .linux|.macos|.windows|.wasi`.
+string t11LinkOs(in Ctx c, from FileId file, for in parser.AttributeSyntax a) {
+    return "?" if a.args.length == 0 || a.args.length > 2
+    return "?" if !(a.becauseKeyword is null) || a.args[0].modifier != .none
+    switch a.args[0].value {
+        case .literalExpr(let l):
+            return "?" if l.value.kind != .string
+        default:
+            return "?"
+    }
+    if (a.args[0].name is { } n) {
+        return "?" if t11Text(in c, from: file, at: n) != "framework"
+    }
+    return "" if a.args.length == 1
+    return "?" if a.args[1].modifier != .none || !(a.args[1].name is { })
+    if (a.args[1].name is { } osName) {
+        return "?" if t11Text(in c, from: file, at: osName) != "os"
+    }
+    switch a.args[1].value {
+        case .targetMemberExpr(let t):
+            let os = t11Text(in c, from: file, at: t.value.member)
+            return os if os is "linux" or "macos" or "windows" or "wasi"
+            return "?"
+        default:
+            return "?"
+    }
+}
+
 /// The body of `CheckAttributes` over `attributes`, the C# `decl.Attributes`.
 void t11CheckAttributeList(
     ref Ctx c,
@@ -1608,14 +1639,14 @@ void t11CheckAttributeList(
                 by: ("@link", "", "", "", ""),
                 help: "put `@link` on the `extern c` block",
             )
-        } else if name == "link" && (!stringArg || (argName != "" && argName != "framework")) {
+        } else if name == "link" && t11LinkOs(in c, from: file, for: in attributes[ai]) == "?" {
             report(
                 ref c,
                 for: .modifierNotAllowed,
                 from: file,
                 at: span,
                 by: (t11Text(in c, from: file, at: span), "", "", "", ""),
-                help: "write `@link(\"m\")` or `@link(framework: \"AppKit\")` with one string literal",
+                help: "write `@link(\"m\")` or `@link(framework: \"AppKit\")` with one string literal, optionally followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)",
             )
         } else if name == "link" && t11BadLinkName(t11StringArg(in attributes[ai])) {
             // The name becomes one `-l`/`-framework` argument and a `/* bayan-link: … */` line of the emitted C.
@@ -1628,7 +1659,16 @@ void t11CheckAttributeList(
                 help: "name a library with no spaces, no control characters and no `*/`",
             )
         } else if name == "link" {
-            let link = argName == "framework" ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
+            var isFramework = false
+            if (attributes[ai].args[0].name is { } n0) {
+                isFramework = t11Text(in c, from: file, at: n0) == "framework"
+            }
+            var link = isFramework ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
+            // an OS-specific link is `<os>\n<link>`: names have no control characters
+            let linkOs = t11LinkOs(in c, from: file, for: in attributes[ai])
+            if linkOs != "" {
+                link = $"{linkOs}\n{link}"
+            }
             if !listContainsString(in c.cLinks, by: link) {
                 c.cLinks.append(link)
             }

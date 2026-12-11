@@ -1,6 +1,6 @@
 // Spec §18: the accepted FFI forms type-check with no diagnostics: the C types (with `c_size`, `c_float`, `c_double`,
 // Q11), `bool` and `f64` in a signature, an opaque struct behind a pointer, `out T*` (Q3), a `@cLayout` struct by
-// value, extern constants, `@link` (library or framework), `@blocking`, two signatures sharing one `@cName` symbol,
+// value, extern constants, `@link` (library or framework, with or without `os:`), `@blocking`, two signatures sharing one `@cName` symbol,
 // `@exportC`, and inside `unsafe because` the calls, constant reads, `bitcast`, a span's `.pointer` and lambdas.
 @cLayout
 struct Timespec {
@@ -28,6 +28,16 @@ extern c {
 @link(framework: "AppKit")
 extern c {
     c_void* NSApp()
+}
+
+@link("m", os: .linux)
+extern c {
+    c_double cbrt(c_double x)
+}
+
+@link(framework: "AppKit", os: .macos)
+extern c {
+    c_void* NSApp2()
 }
 
 @exportC("tally_settle")

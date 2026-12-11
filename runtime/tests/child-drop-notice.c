@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 static int failed;
@@ -81,7 +82,7 @@ int main(void) {
     byn_child* c = sh("sleep 0.3");
     int pid = (int)byn_child_pid(c);
     drop_and_show("blocking", c);
-    usleep(600000);
+    nanosleep(&(struct timespec){0, 600000000L}, NULL);
     /* Nothing reaped it: it is still this process's child, a zombie, until this wait. */
     int status;
     pid_t r = waitpid(pid, &status, WNOHANG);
