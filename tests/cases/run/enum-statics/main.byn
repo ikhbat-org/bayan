@@ -14,8 +14,8 @@ enum Level {
     private static i64 weight(Level l) => l.ordinal + Level.base
 
     static i64 total() uses alloc {
-        let f: (Level) -> i64 = l => Level.weight(l)
-        var sum: i64 = 0
+        let ((Level) -> i64) f = l => Level.weight(l)
+        var i64 sum = 0
         for l in Level.values {
             sum += f(l)
         }
@@ -29,6 +29,6 @@ void main() {
     let d = conventions.Case.named("pascal") ?? conventions.Case.named(conventions.Case.fallbackName) ?? .camel
     print(d.name)
     print(named())
-    let xs: List<i64> = [1, 2, 3]
+    let List<i64> xs = [1, 2, 3]
     print($"{Level.size(xs)} {Level.total()}")
 }

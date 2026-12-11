@@ -1,5 +1,5 @@
 == tests/cases/diag/dyn-ref-list-element-modified.byn
-101..392 blockStmt
+101..389 blockStmt
 107..125 localDecl
 116..125 callExpr
 130..151 exprStmt
@@ -7,47 +7,47 @@
 130..132 nameExpr
 140..150 structLiteralExpr
 147..148 literalExpr integer
-156..185 localDecl
-180..185 indexExpr
-180..185 indexExpr
-180..182 nameExpr
-183..184 literalExpr integer
-190..243 forStmt
-199..205 rangeExpr
-199..200 literalExpr integer
-202..205 literalExpr integer
-206..243 blockStmt
-216..237 exprStmt
-216..237 callExpr
-216..218 nameExpr
-226..236 structLiteralExpr
-233..234 nameExpr
-233..234 nameExpr
-248..267 exprStmt
-248..267 callExpr
-254..266 interpolatedExpr
-257..264 callExpr
-257..258 nameExpr
-248..267 callExpr
-272..306 localDecl
-290..306 callExpr
-290..292 nameExpr
-311..340 localDecl
-335..340 indexExpr
-335..340 indexExpr
-335..337 nameExpr
-338..339 literalExpr integer
-345..366 exprStmt
-345..366 callExpr
-345..347 nameExpr
-355..365 structLiteralExpr
-362..363 literalExpr integer
-371..390 exprStmt
-371..390 callExpr
-377..389 interpolatedExpr
-380..387 callExpr
-380..381 nameExpr
-371..390 callExpr
+156..184 localDecl
+179..184 indexExpr
+179..184 indexExpr
+179..181 nameExpr
+182..183 literalExpr integer
+189..242 forStmt
+198..204 rangeExpr
+198..199 literalExpr integer
+201..204 literalExpr integer
+205..242 blockStmt
+215..236 exprStmt
+215..236 callExpr
+215..217 nameExpr
+225..235 structLiteralExpr
+232..233 nameExpr
+232..233 nameExpr
+247..266 exprStmt
+247..266 callExpr
+253..265 interpolatedExpr
+256..263 callExpr
+256..257 nameExpr
+247..266 callExpr
+271..304 localDecl
+288..304 callExpr
+288..290 nameExpr
+309..337 localDecl
+332..337 indexExpr
+332..337 indexExpr
+332..334 nameExpr
+335..336 literalExpr integer
+342..363 exprStmt
+342..363 callExpr
+342..344 nameExpr
+352..362 structLiteralExpr
+359..360 literalExpr integer
+368..387 exprStmt
+368..387 callExpr
+374..386 interpolatedExpr
+377..384 callExpr
+377..378 nameExpr
+368..387 callExpr
 84..85 nameExpr
 84..85 nameExpr
 84..85 nameExpr

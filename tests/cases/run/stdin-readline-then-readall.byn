@@ -10,7 +10,7 @@ void main() {
             print("no line")
             return
         }
-        let s: string = line.trustUnchecked() because "test output"
+        let string s = line.trustUnchecked() because "test output"
         print($"line {i}: {s}")
     }
     let rest = Io.stdin.readAll()
@@ -19,7 +19,7 @@ void main() {
         return
     }
     let text = rest.value
-    var lines: i64 = 0
+    var i64 lines = 0
     for b in text.bytes {
         if b == 0x0A { lines += 1 }
     }

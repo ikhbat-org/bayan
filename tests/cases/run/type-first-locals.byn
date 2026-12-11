@@ -1,0 +1,11 @@
+// L22: locals and loop bindings put the type first; `let`, `var` and `const` stay as modifiers in front.
+void main() {
+    var i64 total = 0
+    for i64 n in [1, 2, 3] {
+        total += n
+    }
+    let string label = "sum"
+    var i64 count = 0
+    count = 2
+    print($"{label} {total} {count}")
+}

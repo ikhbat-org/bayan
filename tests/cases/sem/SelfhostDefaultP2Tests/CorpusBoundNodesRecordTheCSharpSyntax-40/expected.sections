@@ -1,17 +1,17 @@
 == tests/cases/run/dyn-ref-this-region.byn
-584..591 memberExpr
-584..591 memberExpr
-584..591 memberExpr
-584..591 memberExpr
-584..585 nameExpr
-604..657 blockStmt
-610..643 localDecl
-618..643 structLiteralExpr
-631..641 structLiteralExpr
-638..639 literalExpr integer
-648..655 exprStmt
-648..655 callExpr
-648..649 nameExpr
+583..590 memberExpr
+583..590 memberExpr
+583..590 memberExpr
+583..590 memberExpr
+583..584 nameExpr
+603..656 blockStmt
+609..642 localDecl
+617..642 structLiteralExpr
+630..640 structLiteralExpr
+637..638 literalExpr integer
+647..654 exprStmt
+647..654 callExpr
+647..648 nameExpr
 211..212 nameExpr
 211..212 nameExpr
 211..212 nameExpr
@@ -21,32 +21,32 @@
 277..282 nameExpr
 277..282 nameExpr
 277..282 nameExpr
-306..547 blockStmt
+306..546 blockStmt
 316..338 localDecl
 328..338 structLiteralExpr
 335..336 literalExpr integer
-347..379 localDecl
-374..379 nameExpr
-374..379 nameExpr
-388..433 blockStmt
-402..423 assignStmt assign target 402..406 value 409..423
-402..406 nameExpr
-409..423 callExpr
-418..422 thisExpr
-442..464 exprStmt
-442..464 callExpr
-448..463 interpolatedExpr
-451..461 callExpr
-451..455 nameExpr
-442..464 callExpr
-473..510 blockStmt
-487..500 assignStmt assign target 487..491 value 494..500
-487..491 nameExpr
-494..500 callExpr
-494..498 nameExpr
-519..541 exprStmt
-519..541 callExpr
-525..540 interpolatedExpr
-528..538 callExpr
-528..532 nameExpr
-519..541 callExpr
+347..378 localDecl
+373..378 nameExpr
+373..378 nameExpr
+387..432 blockStmt
+401..422 assignStmt assign target 401..405 value 408..422
+401..405 nameExpr
+408..422 callExpr
+417..421 thisExpr
+441..463 exprStmt
+441..463 callExpr
+447..462 interpolatedExpr
+450..460 callExpr
+450..454 nameExpr
+441..463 callExpr
+472..509 blockStmt
+486..499 assignStmt assign target 486..490 value 493..499
+486..490 nameExpr
+493..499 callExpr
+493..497 nameExpr
+518..540 exprStmt
+518..540 callExpr
+524..539 interpolatedExpr
+527..537 callExpr
+527..531 nameExpr
+518..540 callExpr

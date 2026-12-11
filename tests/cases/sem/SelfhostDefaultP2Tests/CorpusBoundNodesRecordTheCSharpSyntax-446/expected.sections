@@ -1,26 +1,26 @@
 == tests/cases/diag/dyn-ref-this-field-outlived.byn
-173..343 blockStmt
+173..342 blockStmt
 179..200 localDecl
 190..200 structLiteralExpr
 197..198 literalExpr integer
-205..236 localDecl
-232..236 nameExpr
-232..236 nameExpr
-241..314 blockStmt
-251..284 localDecl
-259..284 structLiteralExpr
-272..282 structLiteralExpr
-279..280 literalExpr integer
-293..308 assignStmt assign target 293..297 value 300..308
-293..297 nameExpr
-300..308 callExpr
-300..301 nameExpr
-319..341 exprStmt
-319..341 callExpr
-325..340 interpolatedExpr
-328..338 callExpr
-328..332 nameExpr
-319..341 callExpr
+205..235 localDecl
+231..235 nameExpr
+231..235 nameExpr
+240..313 blockStmt
+250..283 localDecl
+258..283 structLiteralExpr
+271..281 structLiteralExpr
+278..279 literalExpr integer
+292..307 assignStmt assign target 292..296 value 299..307
+292..296 nameExpr
+299..307 callExpr
+299..300 nameExpr
+318..340 exprStmt
+318..340 callExpr
+324..339 interpolatedExpr
+327..337 callExpr
+327..331 nameExpr
+318..340 callExpr
 84..85 nameExpr
 84..85 nameExpr
 84..85 nameExpr

@@ -1,5 +1,5 @@
-sum: 1:total@366 4:x@389 6:t 6:t
-grow: 1:ys@490 4:i@511 6:t 6:t
-pack: 1:items@613 4:i@641 6:t 6:t 1:bag@683
-count: 6:t 5:items@826
-main: 1:batches@892 1:batch@928 4:round@956 6:t 6:t 4:i@984 6:t 6:t 6:t 6:t 6:t 1:total@1181 1:xs@1204 4:round@1229 6:t 6:t 6:t 6:t 6:t 6:t 0:bag@1402 1:owner@1500 4:i@1558 6:t 6:t 0:taken@1603 6:t 6:t 1:counts@1726 4:i@1762 6:t 6:t 6:t 6:t 6:t 0:moved@1833 6:t 1:sb@1909 4:i@1931 6:t 6:t 0:text@2002 1:p@2061 1:inner@2100 6:t 1:kept@2236 4:round@2258 6:t 6:t 0:arena@2292 1:local@2359 4:i@2395 6:t 6:t 1:other@2443 6:t 6:t
+sum: 1:total@370 4:x@388 6:t 6:t
+grow: 1:ys@489 4:i@510 6:t 6:t
+pack: 1:items@612 4:i@640 6:t 6:t 1:bag@682
+count: 6:t 5:items@825
+main: 1:batches@891 1:batch@927 4:round@955 6:t 6:t 4:i@983 6:t 6:t 6:t 6:t 6:t 1:total@1184 1:xs@1202 4:round@1227 6:t 6:t 6:t 6:t 6:t 6:t 0:bag@1400 1:owner@1498 4:i@1556 6:t 6:t 0:taken@1601 6:t 6:t 1:counts@1724 4:i@1760 6:t 6:t 6:t 6:t 6:t 0:moved@1831 6:t 1:sb@1907 4:i@1929 6:t 6:t 0:text@2000 1:p@2059 1:inner@2098 6:t 1:kept@2238 4:round@2255 6:t 6:t 0:arena@2289 1:local@2356 4:i@2392 6:t 6:t 1:other@2440 6:t 6:t

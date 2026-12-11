@@ -125,7 +125,7 @@ LoweredFunction lowerGeneratorStep(ref Ctx c, through ref LCtx l, by i64 g) uses
         hoisted[parameters[k]] = c.generators[g].parameterFields[k]
     }
     var locals = List<LocalId>()
-    var n: i64 = 0
+    var i64 n = 0
     for x in l.locals {
         locals.append(x)
         let t = c.locals[x].type

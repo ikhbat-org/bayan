@@ -44,8 +44,8 @@ string t26FileName(string path) {
 /// The C# `Path.GetFileNameWithoutExtension`: the file name up to its last `.`.
 string t26FileNameWithoutExtension(string path) {
     let name = t26FileName(path)
-    var dot: i64 = -1
-    var i: i64 = 0
+    var i64 dot = -1
+    var i64 i = 0
     for b in name.bytes {
         if b == 0x2E {
             dot = i

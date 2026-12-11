@@ -1,7 +1,7 @@
 // spec 029 T12a (R7): `Test.tempDir()` and the hidden `BAYAN_TEST_RUN_ID`, through a built test executable run as `--test <i>` with
 // the variable set by hand (the driver sets it from T12b on), so the runtime is tested apart from the runner.
 
-const tempDirSource: string = """
+const string tempDirSource = """
     test "zero" {
         print(Test.tempDir())
     }
@@ -25,7 +25,7 @@ string tempDirExe(string dir, through ref string failure) uses alloc, clock, env
     goldenWrite(dir, for: "package.byn", as: "Package { name: \"local/tempdir\", version: \"0.1.0\" }\n")
     goldenWrite(dir, for: "src/app/a.test.byn", as: tempDirSource)
     let exe = goldenExe(through: ref failure)
-    let args: List<string> = ["test"]
+    let List<string> args = ["test"]
     let _ = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
     let host = t5HostTarget()
     return Path.combine(Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host), targetExecutableName("tempdir-test", for: host))
@@ -43,7 +43,7 @@ GoldenOutcome tempDirRun(string exe, at i64 index, by string dir, for string? ru
             env["bayan_test_run_id"] = "7"
         }
     }
-    let args: List<string> = ["--test", $"{index}"]
+    let List<string> args = ["--test", $"{index}"]
     return goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
 }
 
@@ -69,19 +69,19 @@ test "Test.tempDir: panics when the run id is missing, empty, not decimal or lon
     var failure = ""
     let exe = tempDirExe(dir, through: ref failure)
     var outcomes = List<GoldenOutcome>()
-    let ids: List<string?> = [null, "", "12a", "-1", "1".repeated(33)]
+    let List<string?> ids = [null, "", "12a", "-1", "1".repeated(33)]
     for id in ids {
         outcomes.append(tempDirRun(exe, at: 0, by: dir, for: id, through: ref failure))
     }
     // outside a test block, with a good run id
     goldenWrite(dir, for: "src/app/main.byn", as: "void main() {\n    print(Test.tempDir())\n}\n")
-    let args: List<string> = ["build"]
+    let List<string> args = ["build"]
     let _ = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
     let host = t5HostTarget()
     let app = Path.combine(Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host), targetExecutableName("tempdir", for: host))
     var env = goldenEnv()
     env["BAYAN_TEST_RUN_ID"] = "123"
-    let none: List<string> = []
+    let List<string> none = []
     outcomes.append(goldenChild(app, by: in none, at: dir, from: in List<u8>(), through: ref failure, env: env))
     let made = Fs.fileExists(Path.combine(dir, "tmp")) || (Io.listDir(Path.combine(dir, "tmp")) catch List<string>()).length > 0
     deleteWorkDir(dir)
@@ -130,7 +130,7 @@ string tempDirEntries(string dir) uses alloc, fs {
     return shown.joined(by: " ")
 }
 
-const tempDirTwoBlocks: string = """
+const string tempDirTwoBlocks = """
     test "first" {
         let p = Path.combine(Test.tempDir(), "a.txt")
         assert(!Fs.fileExists(p))
@@ -155,7 +155,7 @@ test "bayan test: each block gets the run's own id over the caller's, and two bl
     var failure = ""
     var env = goldenEnv()
     env["BAYAN_TEST_RUN_ID"] = "999"
-    let args: List<string> = ["test", "-v", "--jobs", "4"]
+    let List<string> args = ["test", "-v", "--jobs", "4"]
     let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
     let left = tempDirEntries(dir)
     deleteWorkDir(dir)
@@ -177,7 +177,7 @@ test "bayan test: each block gets the run's own id over the caller's, and two bl
     assert(left == "")
 }
 
-const tempDirRunsSource: string = """
+const string tempDirRunsSource = """
     test "fails" {
         Io.writeFile(Path.combine(Test.tempDir(), "a.txt"), "kept".bytes) catch { panic("cannot write") }
         assert(false)
@@ -198,7 +198,7 @@ const tempDirRunsSource: string = """
 /// Four runs of `tempDirRunsSource` by `$1`, the driver: a failing run, a run waiting on `go` in the background, a run while it waits,
 /// then `go`. Each `list<n>` line is `tmp/`'s entries after a step, each `test-<run id>` (two digits or more) read as `test-N`, then
 /// sorted bytewise, so the order does not depend on the run id (block 0 fails, 1 waits).
-const tempDirRunsScript: string = "list() { printf '%s:' \"$1\"; for e in $(ls tmp | sed -E 's/^test-[0-9][0-9]+([-.])/test-N\\1/' | LC_ALL=C sort); do printf ' %s' \"$e\"; done; echo; }; \"$1\" test --only fails >out1 2>&1; list list1; (\"$1\" test --only waits >out2 2>&1; : >done2) & i=0; while ! ls tmp | grep -q -- '-1$' && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list2; \"$1\" test --only quick >out3 2>&1; list list3; : >go; i=0; while [ ! -e done2 ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list4"
+const string tempDirRunsScript = "list() { printf '%s:' \"$1\"; for e in $(ls tmp | sed -E 's/^test-[0-9][0-9]+([-.])/test-N\\1/' | LC_ALL=C sort); do printf ' %s' \"$e\"; done; echo; }; \"$1\" test --only fails >out1 2>&1; list list1; (\"$1\" test --only waits >out2 2>&1; : >done2) & i=0; while ! ls tmp | grep -q -- '-1$' && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list2; \"$1\" test --only quick >out3 2>&1; list list3; : >go; i=0; while [ ! -e done2 ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list4"
 
 test "bayan test: a failed block's directory stays until the next run, which removes a dead run's directories and keeps a live run's" {
     if Target.os == "windows" {
@@ -215,7 +215,7 @@ test "bayan test: a failed block's directory stays until the next run, which rem
         todo("file locks do not hold on this file system: nothing of another run's is removed")
     }
     var failure = ""
-    let args: List<string> = ["-c", tempDirRunsScript, "sh", goldenExe(through: ref failure)]
+    let List<string> args = ["-c", tempDirRunsScript, "sh", goldenExe(through: ref failure)]
     let o = goldenChild("sh", by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
     let kept = Io.readText(Path.combine(dir, "out1")) catch ""
     deleteWorkDir(dir)
@@ -233,7 +233,7 @@ test "bayan test: a user directory tmp/test-2024-01 with no lock file beside it 
     tempDirPackage(dir, as: "test \"ok\" {\n    assert(true)\n}\n")
     goldenWrite(dir, for: "tmp/test-2024-01/data.txt", as: "x")
     var failure = ""
-    let args: List<string> = ["test"]
+    let List<string> args = ["test"]
     let o = goldenChild(goldenExe(through: ref failure), by: args, at: dir, from: List<u8>(), through: ref failure, env: goldenEnv())
     let kept = Fs.fileExists(Path.combine(dir, "tmp/test-2024-01/data.txt"))
     let lock = Fs.fileExists(Path.combine(dir, "tmp/test-2024.lock"))
@@ -243,7 +243,7 @@ test "bayan test: a user directory tmp/test-2024-01 with no lock file beside it 
     assert(!lock)
 }
 
-const tempDirMutateSource: string = """
+const string tempDirMutateSource = """
     i64 twice(i64 n) => n + n
 
     test "twice" {
@@ -261,7 +261,7 @@ test "bayan test --mutate: each run of a block gets the run id and a fresh Test.
     var failure = ""
     var env = goldenEnv()
     env["BAYAN_TEST_RUN_ID"] = "999"
-    let args: List<string> = ["test", "--mutate"]
+    let List<string> args = ["test", "--mutate"]
     let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
     let left = tempDirEntries(dir)
     deleteWorkDir(dir)

@@ -11,19 +11,19 @@ void fill(out i64 result) {
     result = 7
 }
 
-var count: i64 = 0
+var i64 count = 0
 count += 1
 count++
 bump(total: ref count)
 bump(total: ref count, by: 3)
-var later: i64
+var i64 later
 let ok = count > 2
 if ok {
     later = 1
 } else {
     later = 2
 }
-var filled: i64
+var i64 filled
 fill(out filled)
 let id = Id { value: 1, label: "a" }
 print($"{count} {later} {filled} {id.value} {id.label}")

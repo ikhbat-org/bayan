@@ -3,7 +3,7 @@ void fill(Span<i64> s) {
 }
 
 List<i64> make() {
-    let xs: List<i64> = [1, 2]
+    let List<i64> xs = [1, 2]
     return xs
 }
 

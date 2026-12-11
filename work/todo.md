@@ -2160,3 +2160,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review feat/rev0024-dec, 2026-12-11): `{d, width: 8}` pads `dec` left-aligned; check against i64/f64 alignment (src/emitter/cprint/helpers.byn ~335).
 - Parser (clayout writer, 2026-12-11): a function-typed struct field placed after another field (seen after a `c_int` field) fails with BYN1001; the BYN2890 case puts the function field first.
 - std (midad board ask, 2026-12-11): `List<T>.appendAll(ReadOnlySpan<T>)` and `reserve(n)` (or a capacity constructor); Midad measured a 100 MB append loop at 231 ms vs `span.copy()` 8 ms. After the heap-freeing fix (board line "heap storage is never freed", worker heapfree).
+- LOW (review L22 landing, 2026-12-11): Bayān text inside test strings still writes name-first locals (`let x: T`), left as is: src/driver/test-interrupt.test.byn:101, src/parser/spans-t29.test.byn:352, src/driver/goldenprograms.byn:1151, 2333, 2347.

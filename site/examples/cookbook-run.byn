@@ -4,11 +4,11 @@ void show(ProcessResult r) {
 }
 
 void main() fails IoError {
-    let args: string[2] = ["-n", "hello"]
+    let string[2] args = ["-n", "hello"]
     show(try Io.run("echo", args.span))
-    let sh: string[2] = ["-c", "echo oops >&2; exit 2"]
+    let string[2] sh = ["-c", "echo oops >&2; exit 2"]
     show(try Io.run("sh", sh.span))
-    let missing: string[1] = ["x"]
+    let string[1] missing = ["x"]
     let r = Io.run("no-such-program", missing.span) catch {
         print("could not start")
         return

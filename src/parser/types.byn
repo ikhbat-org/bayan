@@ -41,10 +41,10 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
 /// `modifiers` a tuple type whose elements take `ref` or `out` scans too, so `parseType` can name the modifier (BYN1016).
 (i64 end, bool function) scanTypeNested(ref Parser p, at i64 index, bool nested, bool modifiers = false) {
     var at = index
-    var i: i64 = 0
+    var i64 i = 0
     if p.kindAt(at) == .openParen {
         i = at + 1
-        var elements: i64 = 0
+        var i64 elements = 0
         var lone = false
         var names = true
         var modified = false
@@ -208,7 +208,7 @@ TypeSyntax parseType(ref Parser p, bool fatArrow = false, bool lists = false) =>
 /// or -1 (the C# `ReadOnlyPointee`).
 ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = false, i64 readOnlyStart = -1) {
     let start = p.current().start
-    var type: TypeSyntax = .none
+    var TypeSyntax type = .none
     return ParsedType.done(parsePrefixPointer(ref p)) if p.kind() == .star
     if p.kind() == .readonlyKeyword {
         let end = scanType(ref p, at: p.pos + 1)
@@ -225,7 +225,7 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
         var lone = ParsedType.done(.none)
         var loneSpan = TextSpan { start: 0, length: 0 }
         var hasLone = false
-        var firstModifier: TextSpan? = null
+        var TextSpan? firstModifier = null
         var modifierText = ""
         if p.kind() != .closeParen {
             do {
@@ -244,7 +244,7 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
                     modifier = .outKeyword
                 }
                 let element = parseTypeParts(ref p, fatArrow: true, lists: lists)
-                let name: TextSpan? = isName(p.kind()) ? spanOf(p.advance()) : null
+                let TextSpan? name = isName(p.kind()) ? spanOf(p.advance()) : null
                 let span = p.spanFrom(elementStart)
                 if elements.length == 0 && name is null && modifier == .none && element is .function(_) && p.kind() != .comma {
                     lone = move element
@@ -395,14 +395,14 @@ FunctionTypeSyntax parseFunctionType(
         )
     }
     let result = parseType(ref p, fatArrow: fatArrow, lists: lists)
-    var failsClause: FailsClause? = null
-    var usesClause: UsesClause? = null
+    var FailsClause? failsClause = null
+    var UsesClause? usesClause = null
     var clauses = List<SignatureClause>()
     // The C# takes the clause's span before its list is parsed (argument order), so it covers the keyword only.
     while p.kind() == .usesKeyword && usesClause is null || p.kind() == .failsKeyword && failsClause is null {
         let keyword = p.advance()
         let span = p.spanFrom(keyword.start)
-        var rank: i64 = 4
+        var i64 rank = 4
         if keyword.kind == .usesKeyword {
             rank = 2
             let effects = parseClauseNames(ref p, lists: lists)

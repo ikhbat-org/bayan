@@ -5,14 +5,14 @@
 111..112 literalExpr integer
 114..115 literalExpr integer
 117..118 literalExpr integer
-120..153 localDecl
-133..153 unaryExpr negate operand 134..153
-154..186 exprStmt
-154..186 callExpr
-160..185 interpolatedExpr
-163..183 memberExpr
-163..176 indexExpr
-163..170 memberExpr
-163..165 nameExpr
-172..173 nameExpr
-154..186 callExpr
+120..152 localDecl
+132..152 unaryExpr negate operand 133..152
+153..185 exprStmt
+153..185 callExpr
+159..184 interpolatedExpr
+162..182 memberExpr
+162..175 indexExpr
+162..169 memberExpr
+162..164 nameExpr
+171..172 nameExpr
+153..185 callExpr

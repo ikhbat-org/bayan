@@ -1,0 +1,6 @@
+var a = 0
+var b = 0
+a = b
+let f64 y = a
+let i64 x = b
+print($"{x} {y}")

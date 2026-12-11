@@ -3,7 +3,7 @@ union error MoneyError {
     tooPrecise
 }
 
-let e: MoneyError = MoneyError.invalid
+let MoneyError e = MoneyError.invalid
 let n = e switch {
     .invalid => 1,
 }

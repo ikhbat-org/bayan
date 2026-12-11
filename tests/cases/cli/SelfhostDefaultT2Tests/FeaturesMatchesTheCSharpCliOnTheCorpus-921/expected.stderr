@@ -1,19 +1,19 @@
 error BYN2209: strings cannot be joined with `+`; use interpolation
-  --> <repo>/tests/cases/diag/string-concat-literals.byn:1:19
+  --> <repo>/tests/cases/diag/string-concat-literals.byn:1:18
 
-  1 │ const a: string = "a" + "b"
-    │                   ^^^^^^^^^
+  1 │ const string a = "a" + "b"
+    │                  ^^^^^^^^^
     │
   help: write one literal: `"ab"`
-    │ 1 │ const a: string = "a" + "b"
-    │   │                     -----
+    │ 1 │ const string a = "a" + "b"
+    │   │                    -----
 
 error BYN2209: strings cannot be joined with `+`; use interpolation
-  --> <repo>/tests/cases/diag/string-concat-literals.byn:2:19
+  --> <repo>/tests/cases/diag/string-concat-literals.byn:2:18
 
-  2 │ const b: string = "x{" + "}\n"
-    │                   ^^^^^^^^^^^^
+  2 │ const string b = "x{" + "}\n"
+    │                  ^^^^^^^^^^^^
     │
   help: write one literal: `"x{}\n"`
-    │ 2 │ const b: string = "x{" + "}\n"
-    │   │                      -----
+    │ 2 │ const string b = "x{" + "}\n"
+    │   │                     -----

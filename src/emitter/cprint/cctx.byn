@@ -62,7 +62,7 @@ public struct CCtx {
 }
 
 /// `SymbolMark` (`'\u0001'`): the code point that stands for a symbol index until `Run` substitutes it.
-const symbolMark: u32 = 1
+const u32 symbolMark = 1
 
 /// `CKeywords`: C keywords and identifiers a C name must avoid.
 public List<string> cKeywords() uses alloc {

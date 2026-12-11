@@ -11,7 +11,7 @@ template: docs
 <tr><td>Print with values</td><td><code>print(f"{n} items")</code></td><td><code>print($"{n} items")</code></td></tr>
 <tr><td>Name a value</td><td><code>x = 1</code></td><td><code>let x = 1</code> (fixed) or <code>var x = 1</code> (can change)</td></tr>
 <tr><td>New list</td><td><code>xs = []</code></td><td><code>var xs = List&lt;i32&gt;()</code></td></tr>
-<tr><td>List literal</td><td><code>[1, 2, 3]</code></td><td><code>let xs: List&lt;i32&gt; = [1, 2, 3]</code></td></tr>
+<tr><td>List literal</td><td><code>[1, 2, 3]</code></td><td><code>let List&lt;i32&gt; xs = [1, 2, 3]</code></td></tr>
 <tr><td>Append</td><td><code>xs.append(4)</code></td><td><code>xs.append(4)</code></td></tr>
 <tr><td>Length</td><td><code>len(xs)</code></td><td><code>xs.length</code></td></tr>
 <tr><td>Is it empty</td><td><code>if not xs:</code></td><td><code>if xs.isEmpty { … }</code></td></tr>

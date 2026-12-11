@@ -1,5 +1,5 @@
 == tests/cases/diag/renamed-call-shape.byn
-12..296 blockStmt
+12..295 blockStmt
 18..38 localDecl
 27..38 callExpr
 43..55 exprStmt
@@ -21,12 +21,12 @@
 186..208 callExpr
 213..232 localDecl
 221..232 callExpr
-237..253 localDecl
-250..253 literalExpr integer
-258..294 exprStmt
-258..294 callExpr
-264..293 interpolatedExpr
-267..276 callExpr
-279..280 nameExpr
-283..291 memberExpr
-258..294 callExpr
+237..252 localDecl
+249..252 literalExpr integer
+257..293 exprStmt
+257..293 callExpr
+263..292 interpolatedExpr
+266..275 callExpr
+278..279 nameExpr
+282..290 memberExpr
+257..293 callExpr

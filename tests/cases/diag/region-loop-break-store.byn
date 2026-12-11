@@ -1,6 +1,6 @@
 void main() {
     var xs = List<i64>()
-    var s: ReadOnlySpan<i64> = []
+    var ReadOnlySpan<i64> s = []
     for i in 0..100 {
         xs.append(i)
         break if i == 50

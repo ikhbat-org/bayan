@@ -3,7 +3,7 @@
 // is last.
 
 /// Keywords in enumeration order.
-const names: string[71] = [
+const string[71] names = [
     "if",
     "switch",
     "break",
@@ -78,7 +78,7 @@ const names: string[71] = [
 ]
 
 /// The hover doc of each keyword in `names`.
-const docs: string[71] = [
+const string[71] docs = [
     "Conditional. No parentheses; braces required. Postfix form: `stmt if cond`.",
     "Pattern switch; exhaustive over unions and states.",
     "Leaves the loop.",
@@ -153,7 +153,7 @@ const docs: string[71] = [
 ]
 
 /// Primitive type names in enumeration order.
-const primitiveNames: string[32] = [
+const string[32] primitiveNames = [
     "u8",
     "i8",
     "nint",
@@ -189,7 +189,7 @@ const primitiveNames: string[32] = [
 ]
 
 /// Modifiers skipped when reading a declaration header.
-const modifiers: string[7] = ["public", "private", "internal", "static", "readonly", "extern", "unsafe"]
+const string[7] modifiers = ["public", "private", "internal", "static", "readonly", "extern", "unsafe"]
 
 /// A built-in member or function shown in completion and hover until the binder provides them.
 public struct Member {

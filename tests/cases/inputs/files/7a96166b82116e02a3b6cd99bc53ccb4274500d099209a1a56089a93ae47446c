@@ -1,3 +1,0 @@
-let wide: i64 = 300
-let narrow = u8(wide)
-print($"{narrow}")

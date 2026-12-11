@@ -2,6 +2,7 @@
 * host        <host>
 x C compiler: BAYAN_CC is `<repo>/tmp/t5-doctor/broken-env/failcc`, which can't be run
   help: point BAYAN_CC at a C compiler, or unset it to use zig
-* zig         <host>
+* zig         not found; building for other targets needs it
+  help: install zig (https://ziglang.org)
 * git         <host>
 * cache       <host>

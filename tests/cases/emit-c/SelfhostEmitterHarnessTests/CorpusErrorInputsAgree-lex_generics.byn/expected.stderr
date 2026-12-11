@@ -1,3 +1,13 @@
+error BYN1043: `var xs: List<List<i64>>` is an input form; write `var List<List<i64>> xs`
+  --> input.byn:1:5
+
+  1 │ var xs: List<List<i64>>
+    │     ^^^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `var List<List<i64>> xs`; local bindings put the type first
+    │ 1 │ var List<List<i64>> xs
+    │   │     ++++++++++++++++++
+
 error BYN1012: this expression does nothing as a statement
   --> input.byn:2:1
 
@@ -7,5 +17,5 @@ error BYN1012: this expression does nothing as a statement
   help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
         alone
 
-✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1012
+✗ build failed: 2 errors, 0 warnings
+  explain: bayan explain BYN1043

@@ -30,7 +30,7 @@ string next(ref ChildReader r) {
         return "(read failed)"
     }
     if line is null { return "(null)" }
-    let s: string = line.trustUnchecked() because "the test's own child"
+    let string s = line.trustUnchecked() because "the test's own child"
     return s
 }
 

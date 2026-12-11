@@ -3,8 +3,8 @@ error BYN2202: expected `string`, found `string?`
   18 │         x = h.label
      │             ^^^^^^^
      │
-  20 │         let d: dyn ref IClear = h
-     │                                 - borrowed as a writable `dyn ref` here, which ends the
-     │                                   narrowing before the loop repeats
+  20 │         let dyn ref IClear d = h
+     │                                - borrowed as a writable `dyn ref` here, which ends the
+     │                                  narrowing before the loop repeats
      │
   help: check it again inside the loop; the value may be absent when the loop repeats

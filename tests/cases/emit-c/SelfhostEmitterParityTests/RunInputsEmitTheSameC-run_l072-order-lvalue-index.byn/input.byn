@@ -10,7 +10,7 @@ void use(ref i64 slot, by List<i64> xs) {
 }
 
 void main() {
-    var o: List<i64> = [1]
-    var xs: List<i64> = [2]
+    var List<i64> o = [1]
+    var List<i64> xs = [2]
     use(ref o[grow(ref xs)], by: xs)
 }

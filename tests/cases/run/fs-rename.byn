@@ -1,7 +1,7 @@
 // `Fs.rename` replaces an existing file and fails on a missing source and on a path with a NUL.
 void main() uses fs, console, alloc fails IoError {
-    let a: u8[1] = [0x41]
-    let b: u8[1] = [0x42]
+    let u8[1] a = [0x41]
+    let u8[1] b = [0x42]
     try Io.writeFile("fs-rename-a.tmp", a.span)
     try Io.writeFile("fs-rename-b.tmp", b.span)
     try Fs.rename("fs-rename-a.tmp", to: "fs-rename-b.tmp")

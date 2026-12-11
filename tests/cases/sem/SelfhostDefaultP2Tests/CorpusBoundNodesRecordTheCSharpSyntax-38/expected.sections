@@ -1,5 +1,5 @@
 == tests/cases/run/dyn-ref-this-list-field.byn
-183..316 blockStmt
+183..315 blockStmt
 189..221 localDecl
 197..221 structLiteralExpr
 210..219 callExpr
@@ -9,15 +9,15 @@
 226..227 nameExpr
 241..251 structLiteralExpr
 248..249 literalExpr integer
-257..290 localDecl
-281..290 callExpr
-281..282 nameExpr
-295..314 exprStmt
-295..314 callExpr
-301..313 interpolatedExpr
-304..311 callExpr
-304..305 nameExpr
-295..314 callExpr
+257..289 localDecl
+280..289 callExpr
+280..281 nameExpr
+294..313 exprStmt
+294..313 callExpr
+300..312 interpolatedExpr
+303..310 callExpr
+303..304 nameExpr
+294..313 callExpr
 84..85 nameExpr
 84..85 nameExpr
 84..85 nameExpr

@@ -11,13 +11,13 @@ struct S : IThing {
 void main() {
     var xs = List<S>()
     xs.append(S { n: 1 })
-    let d: dyn ref IThing = xs[0]
+    let dyn ref IThing d = xs[0]
     for i in 0..100 {
         xs.append(S { n: i })
     }
     print($"{d.get()}")
-    let sp: Span<S> = xs.mutableSpan()
-    let e: dyn ref IThing = sp[0]
+    let Span<S> sp = xs.mutableSpan()
+    let dyn ref IThing e = sp[0]
     xs.append(S { n: 2 })
     print($"{e.get()}")
 }

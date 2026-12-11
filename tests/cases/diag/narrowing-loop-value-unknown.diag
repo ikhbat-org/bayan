@@ -1,7 +1,7 @@
 error BYN2202: expected `i64`, found `i64?`
 
-  17 │             let y: i64 = x
-     │                          ^
+  17 │             let i64 y = x
+     │                         ^
      │
   18 │             x = p.dates
      │             ----------- assigned here, which ends the narrowing before the loop repeats
@@ -10,8 +10,8 @@ error BYN2202: expected `i64`, found `i64?`
 
 error BYN2202: expected `i64`, found `i64?`
 
-  29 │             let y: i64 = x
-     │                          ^
+  29 │             let i64 y = x
+     │                         ^
      │
   30 │             x = c.value
      │             ----------- assigned here, which ends the narrowing before the loop repeats
@@ -20,8 +20,8 @@ error BYN2202: expected `i64`, found `i64?`
 
 error BYN2202: expected `i64`, found `i64?`
 
-  41 │             let y: i64 = x
-     │                          ^
+  41 │             let i64 y = x
+     │                         ^
      │
   43 │             x = two()
      │             --------- assigned here, which ends the narrowing before the loop repeats

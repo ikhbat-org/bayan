@@ -1,5 +1,5 @@
 ReadOnlySpan<i64> f(ReadOnlySpan<i64> e) {
-    let xs: i64[2] = [1, 2]
+    let i64[2] xs = [1, 2]
     var b = e
     b = xs.span
     return b

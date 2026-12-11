@@ -111,7 +111,7 @@ test "types t29: vtables pass ref and out by pointer, do not return never, and p
 test "types t29: function thunks for failing void, failing never and never function types" {
     var c = tyCompile("never halt() {\n    panic(\"h\")\n}\n\nvoid main() {}\n")
     assert tyErrors(in c) == ""
-    var fn: semantics.FuncId = -1
+    var semantics.FuncId fn = -1
     for i in 0..c.functions.length {
         fn = i if c.functions[i].name == "halt"
     }

@@ -253,7 +253,7 @@ switches 71
       "id": 27,
       "file": "r.byn",
       "line": 31,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -262,7 +262,7 @@ switches 71
       "id": 28,
       "file": "r.byn",
       "line": 31,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -271,7 +271,7 @@ switches 71
       "id": 29,
       "file": "r.byn",
       "line": 32,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -280,7 +280,7 @@ switches 71
       "id": 30,
       "file": "r.byn",
       "line": 32,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -784,7 +784,7 @@ switches 71
       "id": 86,
       "file": "r.byn",
       "line": 51,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "-5",
       "mutated": "-4"
@@ -793,7 +793,7 @@ switches 71
       "id": 87,
       "file": "r.byn",
       "line": 51,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "-5",
       "mutated": "-6"
@@ -1090,7 +1090,7 @@ switches 71
       "id": 120,
       "file": "r.byn",
       "line": 52,
-      "column": 30,
+      "column": 31,
       "operator": "arithmetic",
       "original": "a + 1",
       "mutated": "a - 1"
@@ -1099,7 +1099,7 @@ switches 71
       "id": 121,
       "file": "r.byn",
       "line": 52,
-      "column": 34,
+      "column": 35,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -1108,7 +1108,7 @@ switches 71
       "id": 122,
       "file": "r.byn",
       "line": 52,
-      "column": 34,
+      "column": 35,
       "operator": "literal",
       "original": "1",
       "mutated": "0"

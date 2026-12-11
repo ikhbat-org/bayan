@@ -9,7 +9,7 @@ struct Seat {
 
 void host(Seat seat) {
     if seat.guest is not null {
-        let plates: () -> i64 = () => seat.plates
+        let () -> i64 plates = () => seat.plates
         print($"{plates()} {seat.guest.name}")
     }
 }

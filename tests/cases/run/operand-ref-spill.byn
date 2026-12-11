@@ -28,11 +28,11 @@ i64 bumpX(ref P p) {
 }
 
 void main() fails E {
-    var n: i64 = 10
+    var i64 n = 10
     let a = n + bump(ref n)
     n = 10
     let b = n + (try tryBump(ref n))
-    var p: P = { x: 10 }
+    var P p = { x: 10 }
     let d = p.x + bumpX(ref p)
     p.x = 10
     let m = p.x + p.set()

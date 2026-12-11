@@ -195,7 +195,7 @@ SendCheck t224Parts(
         return SendCheck {} if t37HasId(in seen, for: t)
         seen.append(t)
     }
-    var base: string? = path
+    var string? base = path
     if base is null && named {
         base = typeDisplay(ref c, by: t)
     }
@@ -253,7 +253,7 @@ SendCheck t224Parts(
         default: {}
     }
     for k in 0..types.length {
-        let next: string? = base is { } b ? $"{b}{steps[k]}" : null
+        let string? next = base is { } b ? $"{b}{steps[k]}" : null
         let part = t224Walk(
             ref c,
             for: types[k],

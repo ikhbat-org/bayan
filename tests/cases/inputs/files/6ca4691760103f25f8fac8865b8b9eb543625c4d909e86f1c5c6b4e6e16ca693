@@ -1,9 +1,0 @@
-union Shape {
-    circle(f32 r)
-    none
-}
-
-void main() {
-    let s = Shape.circle
-    let t: Shape = .circle
-}

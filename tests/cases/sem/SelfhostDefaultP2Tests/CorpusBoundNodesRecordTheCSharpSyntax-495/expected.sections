@@ -1,5 +1,5 @@
 == tests/cases/diag/for-dyn-ref-variable-borrows.byn
-206..630 blockStmt
+206..626 blockStmt
 212..232 localDecl
 223..232 callExpr
 237..260 exprStmt
@@ -14,54 +14,54 @@
 288..290 nameExpr
 298..308 structLiteralExpr
 305..306 literalExpr integer
-314..345 localDecl
-338..345 indexExpr
-338..345 indexExpr
-338..342 nameExpr
-343..344 literalExpr integer
-350..399 forStmt
-375..377 nameExpr
-378..399 blockStmt
-388..393 assignStmt assign target 388..389 value 392..393
-388..389 nameExpr
-392..393 nameExpr
-404..457 forStmt
-413..419 rangeExpr
-413..414 literalExpr integer
-416..419 literalExpr integer
-420..457 blockStmt
-430..451 exprStmt
-430..451 callExpr
-430..432 nameExpr
-440..450 structLiteralExpr
-447..448 nameExpr
-447..448 nameExpr
-462..481 exprStmt
-462..481 callExpr
-468..480 interpolatedExpr
-471..478 callExpr
-471..472 nameExpr
-462..481 callExpr
-486..526 localDecl
-519..526 indexExpr
-519..526 indexExpr
-519..523 nameExpr
-524..525 literalExpr integer
-531..589 forStmt
-565..567 nameExpr
-568..589 blockStmt
-578..583 assignStmt assign target 578..579 value 582..583
+314..344 localDecl
+337..344 indexExpr
+337..344 indexExpr
+337..341 nameExpr
+342..343 literalExpr integer
+349..397 forStmt
+373..375 nameExpr
+376..397 blockStmt
+386..391 assignStmt assign target 386..387 value 390..391
+386..387 nameExpr
+390..391 nameExpr
+402..455 forStmt
+411..417 rangeExpr
+411..412 literalExpr integer
+414..417 literalExpr integer
+418..455 blockStmt
+428..449 exprStmt
+428..449 callExpr
+428..430 nameExpr
+438..448 structLiteralExpr
+445..446 nameExpr
+445..446 nameExpr
+460..479 exprStmt
+460..479 callExpr
+466..478 interpolatedExpr
+469..476 callExpr
+469..470 nameExpr
+460..479 callExpr
+484..523 localDecl
+516..523 indexExpr
+516..523 indexExpr
+516..520 nameExpr
+521..522 literalExpr integer
+528..585 forStmt
+561..563 nameExpr
+564..585 blockStmt
+574..579 assignStmt assign target 574..575 value 578..579
+574..575 nameExpr
 578..579 nameExpr
-582..583 nameExpr
-594..604 exprStmt
-594..604 callExpr
-594..596 nameExpr
-609..628 exprStmt
-609..628 callExpr
-615..627 interpolatedExpr
-618..625 callExpr
-618..619 nameExpr
-609..628 callExpr
+590..600 exprStmt
+590..600 callExpr
+590..592 nameExpr
+605..624 exprStmt
+605..624 callExpr
+611..623 interpolatedExpr
+614..621 callExpr
+614..615 nameExpr
+605..624 callExpr
 84..85 nameExpr
 84..85 nameExpr
 84..85 nameExpr

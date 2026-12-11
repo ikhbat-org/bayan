@@ -1,7 +1,7 @@
 ◆ bayan       <version>
 ◆ host        <host>
 ◆ C compiler  <host>
-◆ zig         <host>
+◆ zig         not found; building for other targets needs it
+  help: install zig (https://ziglang.org)
 ◆ git         <host>
-✗ cache: <repo>/tmp/t5-doctor/readonly isn't writable: <message>
-  help: set BAYAN_CACHE to a writable directory
+◆ cache       <repo>/tmp/t5-doctor/readonly (writable, 0 programs, 0.0 MB)

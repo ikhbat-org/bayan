@@ -4,7 +4,7 @@ public enum Planet(f64 mass) {
     earth(5.976e24)
 
     public const count2 = 2
-    private const label: string = "planet"
+    private const string label = "planet"
 
     /// The planet named `text`, or null.
     public static Planet? named(string text) {

@@ -10,51 +10,51 @@
 34..46 callExpr
 34..36 nameExpr
 44..45 literalExpr integer
-47..72 localDecl
-63..72 collectionExpr
-64..65 literalExpr integer
-67..68 literalExpr integer
-70..71 literalExpr integer
-73..99 localDecl
-81..99 callExpr
-100..117 localDecl
-109..117 callExpr
-118..137 exprStmt
-118..137 callExpr
-118..120 nameExpr
-128..136 literalExpr string
-138..156 localDecl
-149..156 memberExpr
-149..151 nameExpr
-157..236 exprStmt
-157..236 callExpr
-163..235 interpolatedExpr
-171..180 memberExpr
-171..173 nameExpr
-189..197 memberExpr
-189..190 nameExpr
-205..218 memberExpr
-205..211 memberExpr
-205..206 nameExpr
-225..233 memberExpr
-225..226 nameExpr
-157..236 callExpr
-237..284 exprStmt
-237..284 callExpr
-243..283 interpolatedExpr
-253..262 memberExpr
-253..255 nameExpr
-270..281 memberExpr
-270..274 nameExpr
-237..284 callExpr
-285..319 exprStmt
-285..319 callExpr
-291..318 interpolatedExpr
-301..316 memberExpr
-301..309 literalExpr string
-285..319 callExpr
-320..338 exprStmt
-320..338 callExpr
-326..337 callExpr
-326..328 nameExpr
-320..338 callExpr
+47..71 localDecl
+62..71 collectionExpr
+63..64 literalExpr integer
+66..67 literalExpr integer
+69..70 literalExpr integer
+72..98 localDecl
+80..98 callExpr
+99..116 localDecl
+108..116 callExpr
+117..136 exprStmt
+117..136 callExpr
+117..119 nameExpr
+127..135 literalExpr string
+137..155 localDecl
+148..155 memberExpr
+148..150 nameExpr
+156..235 exprStmt
+156..235 callExpr
+162..234 interpolatedExpr
+170..179 memberExpr
+170..172 nameExpr
+188..196 memberExpr
+188..189 nameExpr
+204..217 memberExpr
+204..210 memberExpr
+204..205 nameExpr
+224..232 memberExpr
+224..225 nameExpr
+156..235 callExpr
+236..283 exprStmt
+236..283 callExpr
+242..282 interpolatedExpr
+252..261 memberExpr
+252..254 nameExpr
+269..280 memberExpr
+269..273 nameExpr
+236..283 callExpr
+284..318 exprStmt
+284..318 callExpr
+290..317 interpolatedExpr
+300..315 memberExpr
+300..308 literalExpr string
+284..318 callExpr
+319..337 exprStmt
+319..337 callExpr
+325..336 callExpr
+325..327 nameExpr
+319..337 callExpr

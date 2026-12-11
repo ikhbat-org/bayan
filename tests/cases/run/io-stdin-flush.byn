@@ -4,7 +4,7 @@
 void main() fails IoError {
     print("ready")
     let input = Io.stdin.readAll()
-    let kill: string[2] = ["-c", "kill -9 $PPID"]
+    let string[2] kill = ["-c", "kill -9 $PPID"]
     let _ = try Io.run("sh", kill.span)
     print($"not reached {input.isOk}")
 }
