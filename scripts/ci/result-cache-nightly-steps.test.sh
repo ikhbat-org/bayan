@@ -3,7 +3,7 @@
 # step (bash --noprofile --norc -eo pipefail), with a fake $BAYAN_EXE in a scratch directory under tmp/ (spec 020 T15). A tool
 # that prints an UNDECLARED:/SOUNDNESS: line and a `bar` row and exits 1 must leave the row in the step's bar file and fail the
 # step with 1; one that passes leaves an empty bar file and exit 0. Shadow gets the newest units.tsv less its skip rows, sees
-# BAYAN_TEST_SHARD under a golden shard and none for the other parts, and with no units.tsv (every part passed) exits 0.
+# BAYAN_TEST_SHARD under a golden shard and none for the other parts, and with no units.tsv exits 1 when the record step ran (success or failure) and 0 when it did not.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -53,16 +53,18 @@ rc=$(run "$t/op" verify-others "Verify bayan, parity, scripts, runtime" FAKE_MOD
 
 mkdir -p "$t/s/tmp/test.aaaaaa"
 printf 'golden\tfail\t3\t12\nbayan\tskip\t0\t0\nparity\tskip\t0\t0\n' > "$t/s/tmp/test.aaaaaa/units.tsv"
-rc=$(run "$t/s" record "Shadow the copy" FAKE_MODE=bar SHARD=2/4 SLICE=golden-2)
+rc=$(run "$t/s" record "Shadow the copy" FAKE_MODE=bar RECORD=failure SHARD=2/4 SLICE=golden-2)
 [ "$rc" = 1 ] || fail "shadow with a SOUNDNESS: line exited $rc, not 1: $(cat "$t/s/out.txt")"
 [ "$(cat "$t/s/tmp/nightly/bar/shadow-golden-2.txt" 2>/dev/null)" = "$row" ] || fail "shadow did not write its bar row to tmp/nightly/bar/shadow-golden-2.txt"
 [ "$(cat "$t/s/fake.log.units")" = $'golden\tfail\t3\t12' ] || fail "shadow was handed the skip rows: $(cat "$t/s/fake.log.units")"
 grep -qx 'shard=2/4' "$t/s/fake.log" || fail "shadow under golden shard 2/4 did not see BAYAN_TEST_SHARD=2/4"
 mkdir -p "$t/so/tmp/test.bbbbbb"; printf 'golden\tskip\t0\t0\nbayan\tfail\t9\t40\n' > "$t/so/tmp/test.bbbbbb/units.tsv"
-rc=$(run "$t/so" record "Shadow the copy" FAKE_MODE=pass SHARD= SLICE=others)
+rc=$(run "$t/so" record "Shadow the copy" FAKE_MODE=pass RECORD=success SHARD= SLICE=others)
 [ "$rc" = 0 ] || fail "shadow that found nothing exited $rc: $(cat "$t/so/out.txt")"
 grep -qx "shard=unset" "$t/so/fake.log" || fail "shadow for the other parts set a shard"
-rc=$(run "$t/sn" record "Shadow the copy" FAKE_MODE=bar SHARD= SLICE=others)
-[ "$rc" = 0 ] && grep -q 'nothing to compare' "$t/sn/out.txt" && [ ! -e "$t/sn/fake.log" ] || fail "shadow with no units.tsv exited $rc or ran: $(cat "$t/sn/out.txt")"
+rc=$(run "$t/sn" record "Shadow the copy" FAKE_MODE=bar RECORD=success SHARD= SLICE=others)
+[ "$rc" = 1 ] && grep -q 'left no tmp/test' "$t/sn/out.txt" && [ ! -e "$t/sn/fake.log" ] || fail "shadow with no units.tsv after record passed exited $rc or ran: $(cat "$t/sn/out.txt")"
+rc=$(run "$t/sc" record "Shadow the copy" FAKE_MODE=bar RECORD=cancelled SHARD= SLICE=others)
+[ "$rc" = 0 ] && grep -q 'nothing to compare' "$t/sc/out.txt" && [ ! -e "$t/sc/fake.log" ] || fail "shadow with no units.tsv after a cancelled record exited $rc or ran: $(cat "$t/sc/out.txt")"
 rm -rf "$t"
 echo "result-cache-nightly step tests passed"
