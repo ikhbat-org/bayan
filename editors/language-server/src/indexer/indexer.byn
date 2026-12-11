@@ -450,7 +450,8 @@ public struct Indexer {
             return
         }
 
-        if equalsAscii(w, to: "struct") || equalsAscii(w, to: "union") || equalsAscii(w, to: "type") || equalsAscii(w, to: "interface") {
+        if equalsAscii(w, to: "struct") || equalsAscii(w, to: "union") || equalsAscii(w, to: "enum") || equalsAscii(w, to: "type")
+                || equalsAscii(w, to: "interface") {
             var j = k + 1
             var isError = false
             if wordAt(line, at: j, as: "unique") || wordAt(line, at: j, as: "distinct") || wordAt(line, at: j, as: "error") {
@@ -465,7 +466,8 @@ public struct Indexer {
             var kind: SymbolKind = .interfaceType
             if equalsAscii(w, to: "struct") {
                 kind = .structType
-            } else if equalsAscii(w, to: "union") {
+            } else if equalsAscii(w, to: "union") || equalsAscii(w, to: "enum") {
+                // An enum is indexed as a union: its body's `static` functions and constants are `E.` members (Q1370).
                 kind = isError ? .errorUnion : .unionType
             } else if equalsAscii(w, to: "type") {
                 kind = .typeAlias
