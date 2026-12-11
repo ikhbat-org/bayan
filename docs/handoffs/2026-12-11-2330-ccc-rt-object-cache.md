@@ -1,4 +1,7 @@
 # Brief (ccc): cache the compiled runtime object (`bayan-rt.o`)
+Status: open
+Release: unscheduled
+Sources: docs/handoffs/2026-12-11-2317-neon-ci-speed.md, src/driver/cc.byn
 
 **Branch:** `feat/rt-object-cache`, off `dev`. Push that branch only; do not merge, do not touch `dev` or `main`.
 
