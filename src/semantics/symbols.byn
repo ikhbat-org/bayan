@@ -965,5 +965,14 @@ public bool localIsMutable(ref Ctx c, by LocalId l) =>
 public bool paramIsByRef(ref Ctx c, by LocalId l) =>
     c.locals[l].isParameter && (c.locals[l].modifier is .refKeyword or .outKeyword)
 
+/// Whether the C of parameter `l` is a pointer: a `ref` or `out` parameter, and (spec 027 T276, P16) a borrowed
+/// `Atomic<T>`, whose cell is the caller's, so the callee's `add` and `store` reach it. A `move` one is the moved cell.
+public bool paramByPointer(ref Ctx c, by LocalId l) {
+    return true if paramIsByRef(ref c, by: l)
+    return false if !c.locals[l].isParameter || c.locals[l].modifier == .moveKeyword
+    let t = c.locals[l].type
+    return kindOf(t) == .handle && c.handleTypes[typeIndex(t)].kind == .atomic
+}
+
 /// The C# `TypeParameterType`'s name.
 public string typeParamDisplayName(ref Ctx c, by TypeParamId tp) => c.typeParams[tp].name

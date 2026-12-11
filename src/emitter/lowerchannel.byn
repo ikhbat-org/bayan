@@ -40,6 +40,7 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
         or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
         or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
         or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
+        or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
@@ -61,7 +62,7 @@ BExpr t81LowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan
     return -1 if ltree.isLowered(operand) || semantics.boundKind(operand) != .local
     let local = c.bLocals[i64(operand & 0xFFFFFFFF)].local
     let type = c.locals[local].type
-    return -1 if !t81Droppable(c, for: type) || semantics.paramIsByRef(ref c, by: local)
+    return -1 if !t81Droppable(c, for: type) || semantics.paramByPointer(ref c, by: local)
     let value = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: operand))
     let cleared = semantics.addDefault(ref c, from: T81BDefault { span: span, type: type })
     emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: local), as: cleared)
@@ -72,7 +73,7 @@ BExpr t81LowerMove(ref Ctx c, through ref LCtx l, for BExpr operand, at TextSpan
 BExpr t81BeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, as BExpr value, at TextSpan span) uses alloc {
     return value if ltree.isLowered(target) || semantics.boundKind(target) != .local
     let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
-    return value if !t81Droppable(c, for: c.locals[local].type) || semantics.paramIsByRef(ref c, by: local)
+    return value if !t81Droppable(c, for: c.locals[local].type) || semantics.paramByPointer(ref c, by: local)
     let read = spill(ref c, through: ref l, for: value)
     t81Drop(ref c, through: ref l, at: span, for: local)
     return read

@@ -131,6 +131,12 @@ string t246Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
         let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
         return $"{name}({value}, {at})"
     }
+    if builtin == .atomicNew {
+        return emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
+    }
+    if builtin is .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange {
+        return t276Call(ref cc, for: ref f, from: ref c, through: t, at: e)
+    }
     if builtin is .mutexNew or .asyncMutexNew {
         let handle = c.functions[fn].returnType
         let item = c.handleTypes[i64(handle & 0xFFFFFFFF)].item
@@ -190,4 +196,46 @@ string t246Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
             )
             return $"{name}(&{receiver})"
     }
+}
+
+/// T276 (P16): a member of an `Atomic<T>` (`e`, a call of `fn`), on the cell's address, through the runtime's call of
+/// `T`'s width (`byn_atomic<N>_*`), every one sequentially consistent. One helper per member and `T` picks the width.
+string t276Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e) uses alloc {
+    let n = e & 0xFFFFFFFF
+    let fn = c.bCalls[n].function
+    let builtin = c.functions[fn].builtin
+    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    let cell = semantics.exprType(in c, for: c.bCalls[n].receiver)
+    let item = c.handleTypes[i64(cell & 0xFFFFFFFF)].item
+    let it = cType(ref cc, from: ref c, for: item)
+    var args = StrBuf()
+    for k in 0..c.bCalls[n].arguments.length {
+        let a = c.bCalls[n].arguments[k]
+        args.append($", {emitExpr(ref cc, for: ref f, from: ref c, through: t, at: a)}")
+    }
+    let op = builtin == .atomicLoad ? "load"
+        : builtin == .atomicStore ? "store"
+        : builtin == .atomicAdd ? "add"
+        : builtin == .atomicExchange ? "exchange"
+        : "compare_exchange"
+    let ret = builtin == .atomicStore ? "void" : builtin == .atomicCompareExchange ? "bool" : it
+    let ps = builtin == .atomicLoad ? "" : builtin == .atomicCompareExchange ? $", {it} expect, {it} to" : $", {it} v"
+    var body = StrBuf()
+    body.append($"{{\n    switch (sizeof({it})) {{\n")
+    for w in [8, 16, 32, 64] {
+        let u = $"uint{w}_t"
+        var call = $"byn_atomic{w}_{op}(({u}*)p, ({u})v)"
+        if builtin == .atomicLoad {
+            call = $"byn_atomic{w}_load(({u}*)p)"
+        } else if builtin == .atomicCompareExchange {
+            call = $"byn_atomic{w}_compare_exchange(({u}*)p, ({u})expect, ({u})to)"
+        }
+        let label = w == 64 ? "default" : $"case {w / 8}"
+        let line = ret == "void" ? $"{call}; return;" : ret == "bool" ? $"return {call};" : $"return ({it}){call};"
+        body.append($"    {label}: {line}\n")
+    }
+    body.append("    }\n}\n")
+    let name = $"bynh_atomic_{op}_{key(ref c, for: item)}"
+    let _ = helper(ref cc, for: name, from: $"static {ret} {name}({it}* p{ps})", as: body.finish())
+    return $"{name}(&{receiver}{args.finish()})"
 }

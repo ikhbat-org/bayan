@@ -416,8 +416,9 @@ bool isLvalue(in Ctx c, through in LCtx l, for BExpr e) {
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .local or .thisRef or .index or .staticArray: return true
-        // Spec 027 T246: a guard's `value` is the `T` in its lock's block, written in place.
-        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue
+        // Spec 027 T246: a guard's `value` is the `T` in its lock's block, written in place; T276: an `Arc`'s `value`
+        // is the `T` in its block, an `Atomic` there acted on in place.
+        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
         case .field: return isLvalue(in c, through: in l, for: c.bFields[i].receiver)
         case .tupleElement: return isLvalue(in c, through: in l, for: c.bTupleElements[i].receiver)
         default: return false
