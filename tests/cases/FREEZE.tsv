@@ -14530,7 +14530,7 @@ file	98b351356ada084b49d2a1bddcdea5eff615409f	tests/cases/diag/expected-expressi
 file	d33d14da529dd0a0d4c9043ee27abc7bec2f3974	tests/cases/diag/expected-member.diag
 file	50241074dab66f5d4c4074b6c7467bf4c6d85831	tests/cases/diag/expects-reads-untrusted.diag
 file	82e4fdd782ad359819c66aa9b2e55ea8208c5e6d	tests/cases/diag/expects-single-parameter.diag
-file	3d2a6cbbaf92980c062a935199dcab96901f9c75	tests/cases/diag/export-c-body-pointer-refused.diag
+file	dba4ec675155a7009867a986caacc0b316c4a21b	tests/cases/diag/export-c-body-pointer-refused.diag
 file	c197275c8048a8a1ffb5d53cb176ff32d0967b35	tests/cases/diag/export-c-naming-exempt.diag
 file	5a2ff7fae14c89274d34b7be649da690245e7768	tests/cases/diag/export-c-out-refused.diag
 file	ce8312e5286338920b2923f03476bcfbcfd24e51	tests/cases/diag/export-c-pointer-refused.diag
