@@ -1,2 +1,2 @@
 panic: callback `main$lambda1` got C NULL into `cstr`
-  at ffi-callback-null-trap.byn:13
+  at ffi-callback-null-trap.byn:14
