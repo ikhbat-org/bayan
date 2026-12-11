@@ -141,6 +141,13 @@ Small, clear, and could be picked up without a design decision.
 - Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/fs/fs.test.byn:153 takes its expected path from `resolved(work)`, the function under test; a link above `work` left unresolved would still pass. Use a fixed expected value.
 - Review 2026-12-10 LOW (dev...fix/lows-std): the glob sort test (lib/std/fs/glob.test.byn ~167) uses ASCII-digit names only, so it cannot tell byte order from another string order; add non-ASCII names and confirm what order `List<string>.sort()` uses.
 - Review 2026-12-10 LOW (dev...fix/lows-std): lib/std/path/glob.byn:63-129 (`locate`, `delimiterOf`, `kept`) is still O(depth × pattern length) in time (~7.5e9 byte ops at 50,000 braces); the test checks n=4000 only, with no time or RSS bound at 50k.
+- Review 2026-12-11 LOW (85fe1346073f..40f316f833): scripts/release/preflight.sh `--host wp1` runs laws and nightly-modes under Git Bash on Windows, not ubuntu-latest; the caveat (l.17-18, 61, docs/bayan-contributing.md:131) names only memory-gate, so a Linux-only laws/modes failure can pass a wp1 preflight. Widen the caveat or run those two in WSL.
+- Review 2026-12-11 LOW (same range): preflight.sh skips memory-gate after a failed stage-1 build, though memory-gate.sh builds its own driver.
+- Review 2026-12-11 LOW (same range): .github/workflows/result-cache-nightly.yml:117 alerts on `cancelled` too, so a manual cancel opens or comments on the "is failing" issue.
+- Review 2026-12-11 LOW (same range): scripts/ci/nightly-alert.sh:240 `gh issue list --limit 100` without `--search`; past 100 open issues an old alert issue is missed and a duplicate opens each failing night.
+- Review 2026-12-11 LOW (same range): src/driver/golden.byn:2401-2403 goldenScratchTempDirs finds the root by scanning back to the last blank, so a BAYAN_SCRATCH_DIR with a space is only partly replaced by `{tmp}`.
+- Review 2026-12-11 LOW (same range, unverified): .github/workflows/release.yml:42 on pull_request sets RELEASE_TAG to `<N>/merge`; check that no step besides the gated tag checks reads it. Also l.30-33 fail any PR into main whose VERSION has a `-` suffix, hotfix/sync PRs included.
+- runtime/tests interrupt.c failed once (`exit 1`) in 4 wp1 WSL runs on 2026-12-11 while a full suite loaded the box; 3 later runs clean. Timing-sensitive under load; look for a fixed wait.
 
 ## Later
 
