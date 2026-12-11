@@ -3,7 +3,8 @@
 # copy passes in every mode; an altered .stdout of the copy fails mutate and coverage naming the case; a stand-in driver that
 # drops `build --coverage` fails coverage on the missing counter file, naming the case; a case expecting exit 137 (SIGKILL) passes
 # coverage with no counter file; a stand-in driver whose `--emit-c` adds
-# `byn_own` fails ownership naming the case; a stand-in driver whose `--emit-c` adds a call to an unlisted function fails libc
+# `byn_own` fails ownership naming the case, one adding `byn_owned_new` passes; a <dir>/main.byn case with a package.byn naming
+# `bayan` passes coverage, mutate and ownership; a stand-in driver whose `--emit-c` adds a call to an unlisted function fails libc
 # naming the case; an .exitcode of 0 passes; a CRLF expected file passes and a lone CR fails; a second run is refused while one
 # holds the lock; a hanging program and a hanging driver (its child too) are killed at their limits, failing the case as timed out; libc with no --limit runs the corpus check, which the three cases alone fail; bound runs the golden runner
 # bound block through a stand-in driver over the full tree with a 5 hour timeout and fails on a failed or pending block; an
@@ -82,6 +83,14 @@ chmod +x "$tmp/stand-in"
 [ "$(run "$tmp/stand-in" --mode ownership --only arithmetic)" = fail ] || fail "byn_own in the C passed" "$(cat "$tmp/out")"
 grep -qx 'nightly-modes: FAIL ownership run/arithmetic.byn: --mode safe: the C holds byn_own' "$tmp/out" \
   || fail "the case whose C holds byn_own was not named" "$(cat "$tmp/out")"
+# the Owned<T> box (`byn_owned_new`, `byn_owned_release`) is in the C of every mode and is not the checker
+printf '#!/usr/bin/env bash\n"%s" "$@"; s=$?\n[ "${1:-} ${2:-}" != "build --emit-c" ] || echo "void* byn_owned_new(void);"\nexit $s\n' "$bayan" > "$tmp/stand-in"
+[ "$(run "$tmp/stand-in" --mode ownership --only arithmetic)" = pass ] || fail "byn_owned_new in the C failed ownership" "$(cat "$tmp/out")"
+
+# a <dir>/main.byn case whose package.byn names the package `bayan` builds as that package (run/rt-internal-run-group)
+mkdir -p "$tmp/pkg/run"; cp -R "$root/tests/cases/run/rt-internal-run-group" "$tmp/pkg/run/"
+BAYAN_EXE=$bayan bash "$tmp/repo/scripts/ci/nightly-modes.sh" --cases "$tmp/pkg/run" --mode coverage --mode mutate --mode ownership > "$tmp/out" 2>&1 \
+  || fail "a <dir>/main.byn case with a package.byn failed" "$(cat "$tmp/out")"
 
 # a stand-in driver: the real one, with a call to a function 011-c-inventory.md does not list added to `build --emit-c`
 printf '#!/usr/bin/env bash\n"%s" "$@"; s=$?\n[ "${1:-} ${2:-}" != "build --emit-c" ] || printf "    zzz_seeded(0);\\n"\nexit $s\n' "$bayan" > "$tmp/stand-in"
