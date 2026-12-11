@@ -44,14 +44,35 @@ jobs:
           git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
       # Windows has no cc, so zig builds stage 0.
+      # Stage 1 depends only on these files, the C compiler and zig; the runner image version stands for the C compiler.
+      # A hit skips the build (Neon CI speed review row 4, docs/handoffs/2026-12-11-2317-neon-ci-speed.md); `other` still
+      # builds its own, so the bootstrap check never runs on a cached binary.
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v4
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
+        if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Pack stage 1
+        shell: bash
+        run: |
+          s1=""
+          for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
+          [ -n "$s1" ] || { echo "no stage 1 binary in tmp/bootstrap-build" >&2; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$s1"
       - uses: actions/upload-artifact@v7
         with:
           name: compiler-linux-x64
@@ -69,14 +90,35 @@ jobs:
           git init -q .
           git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
+      # Stage 1 depends only on these files, the C compiler and zig; the runner image version stands for the C compiler.
+      # A hit skips the build (Neon CI speed review row 4, docs/handoffs/2026-12-11-2317-neon-ci-speed.md); `other` still
+      # builds its own, so the bootstrap check never runs on a cached binary.
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v4
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
+        if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Pack stage 1
+        shell: bash
+        run: |
+          s1=""
+          for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
+          [ -n "$s1" ] || { echo "no stage 1 binary in tmp/bootstrap-build" >&2; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$s1"
       - uses: actions/upload-artifact@v7
         with:
           name: compiler-osx-arm64
@@ -94,14 +136,35 @@ jobs:
           git init -q .
           git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
+      # Stage 1 depends only on these files, the C compiler and zig; the runner image version stands for the C compiler.
+      # A hit skips the build (Neon CI speed review row 4, docs/handoffs/2026-12-11-2317-neon-ci-speed.md); `other` still
+      # builds its own, so the bootstrap check never runs on a cached binary.
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v4
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
+        if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          tar -cf compiler.tar -C tmp/bootstrap-build "$(basename "$s1")"
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Pack stage 1
+        shell: bash
+        run: |
+          s1=""
+          for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
+          [ -n "$s1" ] || { echo "no stage 1 binary in tmp/bootstrap-build" >&2; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$s1"
       - uses: actions/upload-artifact@v7
         with:
           name: compiler-win-x64
