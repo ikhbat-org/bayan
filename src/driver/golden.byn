@@ -2382,6 +2382,44 @@ string goldenTempDirs(string text) uses alloc {
     return sb.finish()
 }
 
+/// Each `<root>/bayan-scratch/test-<run id>-<block index>` of a `Test.tempDir()` path under `$BAYAN_SCRATCH_DIR` in `text` read as `{tmp}`, the
+/// root being the run of non-blank characters before `bayan-scratch/`, what follows the index kept.
+string goldenScratchTempDirs(string text) uses alloc {
+    let start = "bayan-scratch/test-"
+    var sb = StrBuf()
+    var rest = text
+    var at = goldenOffset(rest, for: start)
+    while at >= 0 {
+        let b = rest.bytes
+        var k = at + start.length
+        while k < rest.length && b[k] is 0x30..=0x39 {
+            k += 1
+        }
+        var end = -1
+        if k > at + start.length && k + 1 < rest.length && b[k] == 0x2d && b[k + 1] is 0x30..=0x39 {
+            end = k + 1
+            while end < rest.length && b[end] is 0x30..=0x39 {
+                end += 1
+            }
+        }
+        if end < 0 {
+            sb.append(rest[0..at + start.length])
+            rest = rest[at + start.length..rest.length]
+        } else {
+            var from = at
+            while from > 0 && b[from - 1] != 0x20 && b[from - 1] != 0x0a && b[from - 1] != 0x09 {
+                from -= 1
+            }
+            sb.append(rest[0..from])
+            sb.append("{tmp}")
+            rest = rest[end..rest.length]
+        }
+        at = goldenOffset(rest, for: start)
+    }
+    sb.append(rest)
+    return sb.finish()
+}
+
 /// The driver arguments that build the `run` case `input` from `source` to `program`, in its `// mode:`.
 List<string> goldenBuildArgs(string input, as string program, from string source) uses alloc, fs {
     var args = List<string>()
@@ -2438,7 +2476,7 @@ GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref strin
             through: ref failure,
             deadline: deadline,
         )
-        o.stdout = goldenTempDirs(goldenTestSeconds(goldenLf(o.stdout)))
+        o.stdout = goldenTempDirs(goldenScratchTempDirs(goldenTestSeconds(goldenLf(o.stdout))))
         return o
     }
     let build = Path.combine(Path.combine(tmp, "run-build"), flat)
