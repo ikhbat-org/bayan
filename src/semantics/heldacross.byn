@@ -235,8 +235,14 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
             t243RunExits(ref c, by: ref w, from: 0)
             w.reachable = false
         case .breakStmt or .continueStmt:
-            t243RunExits(ref c, by: ref w, from: w.loops.length > 0 ? w.loops[w.loops.length - 1] : 0)
-            let alive = t243Copy(in w.alive)
+            let loopDepth = w.loops.length > 0 ? w.loops[w.loops.length - 1] : 0
+            t243RunExits(ref c, by: ref w, from: loopDepth)
+            // The jump leaves the body's blocks: a guard declared inside the loop drops here.
+            var alive = List<LocalId>()
+            for g in w.alive {
+                let inner = w.declared.contains(g) && w.declared[g] >= loopDepth
+                alive.append(g) if !inner
+            }
             if boundKind(node) == .continueStmt {
                 t243Union(into: ref w.continued, by: in alive)
             } else {
@@ -329,7 +335,8 @@ void t243Loop(ref Ctx c, by ref T243Walk w, for BStmt body, from BExpr condition
     w.loops.append(w.depth + 1)
     t243Walk(ref c, by: ref w, for: body)
     var again = t243Copy(in before)
-    t243Union(into: ref again, by: in w.alive)
+    // A body whose end is not reached (it ends in `break` or `return`) brings nothing round from its end.
+    t243Union(into: ref again, by: in w.alive) if w.reachable
     t243Union(into: ref again, by: in w.continued)
     if again.length > before.length {
         w.alive = move again
@@ -339,7 +346,7 @@ void t243Loop(ref Ctx c, by ref T243Walk w, for BStmt body, from BExpr condition
     }
     let _ = w.loops.removeLast()
     var after = move before
-    t243Union(into: ref after, by: in w.alive)
+    t243Union(into: ref after, by: in w.alive) if w.reachable
     t243Union(into: ref after, by: in w.continued)
     t243Union(into: ref after, by: in w.broken)
     w.alive = move after
