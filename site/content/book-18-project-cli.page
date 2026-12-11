@@ -127,6 +127,7 @@ test "search counts matching lines" {
 
 <h2 id="next">Where to go next</h2>
 <p>Add a <code>-v</code> flag that inverts the match, or read standard input with no files. The <a href="cookbook-cli.html">CLI cookbook</a> covers arguments and exit codes.</p>
+<p>To share the matcher with another tool, move it into a library (<code>bayan new bmatch --lib</code>), mark what the tool calls <code>public</code>, and list the library in <code>bgrep</code>'s <code>deps</code>: <code>Dep { name: "local/bmatch", path: "../bmatch" }</code>, then <code>import bmatch.bmatch</code>. <a href="book-11-modules.html#deps">Chapter 11</a> covers paths, <code>rev</code> pins and working on both packages at once.</p>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>1. The demo in <code>book-18-bgrep</code> prints <code>3:Green Apple</code>. Which flags matched and numbered the line?</summary>

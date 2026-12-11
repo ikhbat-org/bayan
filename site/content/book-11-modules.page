@@ -272,7 +272,71 @@ out/test/results.json             the last bayan test results</code></pre>
 <p>A <em>library</em> has no program. <code>bayan new stock --lib</code> puts its code in <code>src/stock/stock.byn</code>, making <code>stock</code> the imported module, and its tests in <code>tests/stock.test.byn</code>. Building or running one is refused:</p>
 <pre><code>bayan: `local/stock` is a library, so there is no program to run; `bayan test` runs its tests</code></pre>
 <p>The package name is <code>local/&lt;name&gt;</code> until you publish it under a verified namespace. A project directory is named in kebab-case (<code>my-app</code>) or camelCase.</p>
-<note>Planned: not in the compiler yet. The specification describes dependencies (<code>deps</code> in the manifest, minimal version selection, a lock file with content hashes, a registry with signed provenance) and a <code>public</code> meaning "visible to other packages", not only other modules. Today <code>public</code> serves the same project, and only <code>deps: []</code> builds.</note>
+
+<h2 id="deps">Use another package</h2>
+<p>A package can import from a library on disk: list it in <code>deps</code>. Here the app <code>local/iftar</code> uses the library <code>local/greetings</code>, checked out beside it:</p>
+<pre><code>greetings/
+  package.byn             Package { name: "local/greetings", kind: .lib, … }
+  src/text/salam/salam.byn
+iftar/
+  package.byn
+  src/app/main.byn</code></pre>
+<pre><code class="byn">Package {
+    name: "local/iftar",
+    version: "0.1.0",
+    edition: 2027,
+    kind: .app,
+    deps: [Dep { name: "local/greetings", path: "../greetings", rev: "v0.1.0" }],
+}</code></pre>
+<p>A dependency's modules are imported under its <em>prefix</em>, the part of its name after <code>/</code> in camelCase (<code>local/greetings</code> is <code>greetings</code>, <code>acme/date-time</code> is <code>dateTime</code>). The rest of the path is the library's own module path under its <code>src/</code>:</p>
+<pre><code class="byn">import greetings.text.salam
+
+void main() uses console {
+    print(salam.salam("Aisha"))
+}</code></pre>
+<pre><code>$ bayan run
+bayan: dep local/greetings at cc20e472d60e66be3f3ba53a8ae66a1e9d346d00 (v0.1.0)
+Salam, Aisha!</code></pre>
+<p>The rules:</p>
+<ul>
+<li>The directory at <code>path</code> holds a <code>package.byn</code> with the same <code>name</code> and <code>kind: .lib</code>; an app cannot be a dependency. <code>path</code> is relative to the <code>package.byn</code> that lists it, with <code>/</code> separators.</li>
+<li>Every module under the library's <code>src/</code> can be imported; <code>public</code> is the only barrier. The prefix alone (<code>import greetings</code>) names no module: the library's entry module is <code>greetings.greetings</code>.</li>
+<li>A prefix may not be <code>std</code>, <code>core</code> or <code>kit</code>, another dependency's prefix, or a top-level module of your own <code>src/</code>, so the first word of an import has one meaning.</li>
+<li>The library is compiled with its own <code>deps</code>, edition, grammar words and capabilities; its tests are never compiled. Dependencies are not passed on: you import only the prefixes in your own <code>deps</code>.</li>
+<li>A script outside a project (<code>bayan run demo/x.byn</code>) uses the nearest <code>package.byn</code> at or above it, up to the repository root, so a demo next to a library can import the library and its dependencies.</li>
+</ul>
+
+<h3 id="rev">Pin it with rev</h3>
+<p><code>rev</code> is optional: a tag or a full commit sha. With it, every build checks with git that the library's checkout is at that commit and that its <code>package.byn</code> and <code>src/</code> have no changed, untracked or ignored files. <code>build</code>, <code>test</code> and <code>dist</code> print the commit, and <code>run</code> prints it when it compiles. An edit in the library stops the build:</p>
+<figure class="diag">
+<pre><span class="err">error BYN2869:</span> `local/greetings` at `../greetings` has changed, untracked or ignored files in
+`package.byn` or `src/`, so it is not exactly `v0.1.0`
+<span class="gut">  --&gt;</span> package.byn:6:12
+
+<span class="gut">  6 │</span>     deps: [Dep { name: "local/greetings", path: "../greetings", rev: "v0.1.0" }],
+<span class="gut">    │</span>            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<span class="gut">    │</span>
+<span class="gut">  help: commit or remove them, or pass `--dep-unpinned local/greetings` while you work on both</span>
+
+<span class="gut">✗ build failed: 1 error, 0 warnings</span>
+<span class="gut">  explain: bayan explain BYN2869</span></pre>
+<figcaption>Real output from the compiler.</figcaption>
+</figure>
+<p>Without <code>rev</code>, the build uses the directory as it is. There is no lock file; <code>rev</code> is the pin.</p>
+
+<h3 id="override">Work on both packages</h3>
+<p>To build against another checkout of the library, override its path. From strongest to weakest:</p>
+<table>
+<tr><th>Source</th><th>Form</th><th>Notes</th></tr>
+<tr><td>The flag <code>--dep</code></td><td><code>--dep local/greetings=/abs/path</code></td><td>Repeatable, on <code>build</code>, <code>run</code>, <code>check</code>, <code>test</code> and <code>dist</code>. The path is absolute.</td></tr>
+<tr><td>The variable <code>BAYAN_DEPS</code></td><td><code>local/greetings=/abs/path;acme/ui=/abs/ui</code></td><td>An entry that matches no dependency is ignored.</td></tr>
+<tr><td>The file <code>package.local.byn</code></td><td><code>LocalPackage { deps: ["local/greetings": "../greetings-work"] }</code></td><td>Beside your <code>package.byn</code>. Git must ignore it (BYN2871 otherwise), so it is never committed. The language server reads it too.</td></tr>
+</table>
+<p>An override changes only where the library is read: its <code>rev</code> is still checked. While you edit both, skip that check with <code>--dep-unpinned local/greetings</code> or <code>BAYAN_DEPS_UNPINNED=local/greetings</code>; each build then warns <code>dep local/greetings is unpinned; rev v0.1.0 is not checked</code>, and <code>dist</code> refuses to build. The <code>rev</code> in <code>package.byn</code> stays as written.</p>
+<p><code>bayan deps</code> lists every dependency of the build, its path and its <code>rev</code> (<code>-</code> for none), transitive ones included:</p>
+<pre><code>$ bayan deps
+local/greetings ../greetings v0.1.0</code></pre>
+<note>Planned: not in the compiler yet. Registry dependencies with version selection, a lock file with content hashes and signed provenance, and a prefix alias (<code>as</code> in a <code>Dep</code>). Today <code>path</code> is the only source.</note>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>Two files in <code>src/money/</code> each declare a function called <code>format</code>. What happens?</summary>
@@ -286,6 +350,9 @@ out/test/results.json             the last bayan test results</code></pre>
 </details>
 <details class="quiz"><summary><code>tests/app.test.byn</code> calls <code>money.Money.dollars(1)</code> and has no <code>import money</code>, although <code>src/orders/orders.byn</code> imports it. Does it compile?</summary>
 <p>No: BYN2001, "`money` is not defined"; an import applies to the file that writes it, so the one in <code>orders</code> does not carry over.</p>
+</details>
+<details class="quiz"><summary>Your <code>deps</code> lists <code>Dep { name: "acme/date-time", path: "../date-time" }</code>. How do you import its module <code>src/zones/</code>?</summary>
+<p><code>import dateTime.zones</code>: the prefix is the name after <code>/</code> in camelCase, then the library's own module path. <code>import zones</code> would look in your own <code>src/</code>, and <code>import dateTime</code> alone names no module (<a href="#deps">details</a>).</p>
 </details>
 <details class="quiz"><summary>The module <code>a</code> imports <code>b</code> and <code>b</code> imports <code>a</code>. What does the compiler do?</summary>
 <p>It stops with BYN2010, "import cycle: a → b → a", suggesting a third module both import. It does not pick an order or merely warn.</p>
