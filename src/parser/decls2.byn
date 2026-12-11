@@ -182,6 +182,10 @@ Decl parseFieldOrProperty(
     p.collectField = false
     var type: TypeSyntax = .none
     var name = TextSpan { start: 0, length: 0 }
+    // Spec §18 (Q1365): a `@cLayout` struct's field may be `T*`/`T*?`; whether this is a field is known after the type.
+    let outerDefer = p.deferPointers
+    let deferredAt = p.deferredPointers.length
+    p.deferPointers = collect && p.cLayoutStruct
     if isNameThenType(ref p, at: p.pos) {
         name = parseNameThenType(ref p, to: ref type)
     } else if isTypeThenName(ref p, at: p.pos) {
@@ -190,6 +194,7 @@ Decl parseFieldOrProperty(
         type = parseRefinement(ref p, from: move parsed, name: name)
     } else {
         let _ = p.report(.expectedMember, at: spanOf(p.current()), arg0: p.describe(p.current()))
+        endPointerDeferral(ref p, from: deferredAt, by: outerDefer, as: true)
         synchronize(ref p)
         return Decl.globalStatement(Owned(GlobalStatement {
             span: p.spanFrom(start),
@@ -198,6 +203,7 @@ Decl parseFieldOrProperty(
             attributes: move attributes,
         }))
     }
+    endPointerDeferral(ref p, from: deferredAt, by: outerDefer, as: p.kind() == .fatArrow || p.kind() == .openBrace)
     if p.accept(.fatArrow) {
         let body = parseExpression(ref p)
         expectEnd(ref p)
@@ -249,6 +255,20 @@ Decl parseFieldOrProperty(
         return .none
     }
     return Decl.fieldDecl(Owned(move field))
+}
+
+/// Ends the deferral `parseFieldOrProperty` began: the BYN1067 spans kept since `from` are reported when `report` (not
+/// a `@cLayout` field, spec §18, Q1365) and dropped otherwise.
+void endPointerDeferral(ref Parser p, from i64 deferredAt, by bool outerDefer, as bool report) {
+    p.deferPointers = outerDefer
+    var spans = List<TextSpan>()
+    while p.deferredPointers.length > deferredAt {
+        spans.append(p.deferredPointers.removeLast())
+    }
+    return if !report
+    while spans.length > 0 {
+        reportPointerOutsideExtern(ref p, at: spans.removeLast())
+    }
 }
 
 /// The `requires` rules of a field or type: on its line, then one per line with no blank line between.

@@ -936,6 +936,11 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 help: help,
             )
         }
+        // Spec §18 (Q1365): a `@cLayout` pointer field points at what an `extern c` signature's pointer may.
+        let pointee = nullablePointee(in c, for: type) ?? type
+        if kindOf(pointee) == .pointer && isCLayoutPointerField(in c, for: f) {
+            checkExternType(ref c, for: type, from: file, at: span, as: $"the `@cLayout` field `{c.fields[f].name}`")
+        }
     }
     // A state's payload is a field of the struct.
     let states = statesOf(ref c, for: s)

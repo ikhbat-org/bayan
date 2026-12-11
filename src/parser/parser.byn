@@ -49,6 +49,12 @@ public struct Parser {
     /// rules only once every field of the struct is known (Q819), so `parseFieldOrProperty` leaves the field here unwrapped.
     public bool              collectField             = false
     public List<FieldDecl>   collectedFields          = []
+    /// Set by `parseDeclaration` around a `@cLayout` struct (spec §18, Q1365): its fields may be `T*` and `T*?`
+    /// (BYN1067). While `deferPointers` is set, `reportPointerOutsideExtern` keeps the spans in `deferredPointers`, and
+    /// `parseFieldOrProperty` drops them for a field and reports them for a property.
+    public bool              cLayoutStruct            = false
+    public bool              deferPointers            = false
+    public List<TextSpan>    deferredPointers         = []
     /// Set by the semantics loader (spec §18, Q6): an `extern c` block's members follow it as top-level declarations,
     /// keeping `modifierExtern`, and the block keeps no members. A node is read-only once wrapped in `Owned`, so the
     /// split happens here; `parseCompilationUnit` appends `externMembers` after the block. The parse dump leaves it off.
