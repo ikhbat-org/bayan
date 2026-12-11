@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	940
-cases	run	675
+cases	run	676
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49539,6 +49539,7 @@ file	a93b2a307f17f3e6a0d16e1a138601b2a9ae7e44	tests/cases/run/fs-file-exists.std
 file	a0f07d2a073a9a8d56ff5b91f413a3dd22277077	tests/cases/run/fs-file-size.stdout
 file	9c88751475293cf565fd5f6ee070e76c259a8a22	tests/cases/run/fs-modified.stdout
 file	0ede831897ef34e7a9533b55086ff6d11951ca6f	tests/cases/run/fs-real-path.stdout
+file	b070b86206d22c6e3617539c68aedea59b0a48fb	tests/cases/run/fs-rename-exists.stdout
 file	bf6f836c4c9dd53e0b5fe78078ca115235d97b4d	tests/cases/run/fs-rename.stdout
 file	b91da6a79a6483439fee752dded797b184f55a70	tests/cases/run/fs-set-modified.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-nested-fails.stdout
