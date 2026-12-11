@@ -925,7 +925,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   it — after: T208
 - [x] T273 Lock C test — files: `runtime/tests/lock-threads.c` (new, named here) — covers: R18 — done when: `Mutex`
   exclusion across threads, the relock panic, and `AsyncMutex` FIFO hand-off across workers — after: T245
-- [ ] T210 Fiber stays on its worker — files: `runtime/tests/fiber-stays-on-worker.c` (new, named here) — covers: R15
+- [x] T210 Fiber stays on its worker — files: `runtime/tests/fiber-stays-on-worker.c` (new, named here) — covers: R15
   — done when: four workers; fibers woken across workers by a channel, a cancel, a child exit and an `AsyncMutex`
   hand-off each resume on `home`; a mutant that pushes a remote fiber onto the waker's queue fails it; L065's proof
   case — after: T209, T211, T212, T213, T273
