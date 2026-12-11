@@ -3207,7 +3207,7 @@ Input forms are alternate spellings that the editor and `bayan format` accept an
 | `toString()`, `ToString()` | `format()`, or `string(x)` / `$"{x}"` for a conversion | BYN2031 |
 | Trailing `;`, `a; b` on one line | Newlines | BYN1040 |
 | `else` at the start of a line | `} else` on one line | BYN1041 |
-| `Grams w = 0g` (local binding in a function body) | `let w: Grams = 0g` | BYN1043 |
+| `Grams w = 0g` (local binding in a function body) | `let Grams w = 0g` | BYN1043 |
 | `f() -> i32` (return), `f(x: i32)` (param), `name: string` (field), `timeout(after: Duration)` (payload) | `i32 f()`, `f(i32 x)`, `string name`, `timeout(Duration after)` | BYN1043 |
 | `unique struct`, `distinct type`, `error union`, `error enum`, `attribute struct`, `open enum` | `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open` | BYN1044 |
 | `[Derive(Json)]` | `@derive(Json)` | BYN1045 |
@@ -3233,7 +3233,7 @@ Input forms are alternate spellings that the editor and `bayan format` accept an
 | Interface property `Type name { get }` | `Type name` | BYN1060 |
 | `fails` before `uses`, or any clause out of order | `where`, `expects`, `uses`, `becomes`, `fails` | BYN1065 |
 | `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` | `{n, as: .hex}`, `{n, as: .binary}`, `{n, as: .octal}`, `{x, digits: 2}`, `{d, as: .iso}`, `{x, as: .debug}` | BYN1068 |
-| `for T x in e` | `for x: T in e` | BYN1043 |
+| `for x: T in e` | `for T x in e` | BYN1043 |
 
 The `add` through `toString()` rows are beyond the round-2 design doc's table; the plan added them because each retired form gets the same treatment. The rows from trailing `;` on are round 3 §20, with the codes this spec allocates. Round 3 removes `if !x { … }` → `unless x { … }`: both are paraphrases, and BYN1032 retires. The `return .x` and `(T)x` rows are Sūq review A2 and A4. BYN1049, once drafted for `unless not`, duplicated BYN1007 `UnlessNegated`; the earlier code survives and BYN1049 is retired, never reused.
 
