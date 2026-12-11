@@ -16,14 +16,12 @@ One entry per working session, added at the end of the session. Entries are kept
   questions 1–5 (each with options, Bayān examples and the conservative option marked; the plan follows those), and a
   coverage check. No new diagnostic code under the conservative options. T143 stays unticked until the owner approves.
   `bash scripts/docs/check.sh`: exit 0 (no prose finding in the plan). Docs only; no tests run beyond that.
-||||||| 3fb514c446
 - **2026-12-11 — Spec 020 T2 measured, T15 checked (`feat/020-prebuild`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-2000-ccc-020-prebuild.md`. Both tasks were already built on `dev`. T2: the cold golden prebuild of
   15 `sem/` classes (15 programs) took 952 s serial and 241 s with `--jobs 4` on one 4-CPU cloud host, programs byte-identical;
   the T2 gate LOW comment in `goldenProgramsCase` fixed on one line (bootstrap unchanged, bootstrap-check OK). T2 stays unticked
   for the wp1 figures. T15: the nightly workflow tests pass; no change, not dispatched. `scripts/test.sh --only bayan`: 17
   failures shared with `dev` (root-run permission blocks), 2 emitter `--coverage` flakes that pass alone.
-||||||| d938fb293e
 - **2026-12-11 — Q1370 (b) built on `feat/q1370-enum-static` (brief `docs/handoffs/2026-12-11-1900-ccc-q1370-enum-static.md`; not merged).**
   After the members, an enum body takes `static` functions and `const` constants (`public`, `private` or neither):
   `parseEnumStatics` (decls2.byn) stores them on `EnumDecl.statics`; under `spliceExtern` the loader's parser moves them
@@ -1755,7 +1753,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - New Q1371: the value of `Target.os` on a C compiler with no Bayān target (Q973's `""` is not an `Os`);
   conservative option a C compile error when it is read.
 - `scripts/ci/docs-check.sh` does not exist; not run. No source changes; no tests run (docs only).
-||||||| 3fb514c446
 ## 2026-12-11 — ccc: spec 029 rest (`feat/029-rest`)
 
 - Brief `docs/handoffs/2026-12-11-2000-ccc-029-rest.md`. T14 done: §20 gains *Parallel test blocks* and *`Test.tempDir()`*
