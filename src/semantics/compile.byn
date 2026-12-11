@@ -1097,6 +1097,7 @@ void declare(ref Ctx c) {
         }
         checkSignatures(ref c, for: m)
         checkOverloads(ref c, for: m)
+        t031CheckPublic(ref c, for: m)
     }
     c.membersDeclared = true
     for i in 0..c.pendingKeys.length {

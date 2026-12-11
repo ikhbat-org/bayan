@@ -917,6 +917,8 @@ public struct NonNullPath {
 /// and the narrowing facts. Every field is a T1 handle or a parser type.
 public struct Binder {
     public FileId                      file           = -1
+    /// Spec 031 R6: the targets on which the code being bound runs (its declaration's and `comptime if` arms' sets).
+    public i64                         siteTargets    = 127
     public FuncId                      fn             = -1
     public StructId                    owner          = -1
     /// The receiver's type for `this`, or -1.

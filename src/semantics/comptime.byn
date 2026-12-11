@@ -144,6 +144,7 @@ void reportComptimeNotes(ref Ctx c, from FileId file, for in List<parser.Comptim
     for n in notes {
         let code = n.kind switch {
             .conditionNotTarget => SemaCode.comptimeConditionNotTarget,
+            .unknownCase => SemaCode.unknownMember,
             .neverTaken => SemaCode.branchNeverTaken,
             .linkNeverApplies => SemaCode.linkNeverApplies,
             .redundantLinkOs => SemaCode.redundantLinkOs,
@@ -232,4 +233,41 @@ string t031Uses(ref Ctx c, for FuncId f) uses alloc {
     }
     t11SortOrdinal(ref names)
     return names.joined(by: ",")
+}
+
+/// Spec 031 R6 (D3): a use of function `f` (the one its name resolves to) where some target of the use site has no
+/// declaration of it.
+void t031CheckAvailable(ref Binder b, through ref Ctx c, for FuncId f, at TextSpan span) uses alloc {
+    let declared = nameTargets(in c, for: f)
+    let missing = b.siteTargets & ~declared
+    return if missing == 0
+    report(
+        ref b,
+        through: ref c,
+        for: .notAvailableOnTarget,
+        at: span,
+        by: (c.functions[f].name, parser.comptimeSetText(missing), "", "", ""),
+        label: "used here",
+        help: "declare it for those targets too, or use it only inside a `comptime if` branch that leaves them out",
+    )
+}
+
+/// Spec 031 R7 (D3): a `public` declaration in a `comptime if` branch must, with its namesakes, cover every target, so
+/// the package's API is the same on each.
+void t031CheckPublic(ref Ctx c, for ModId m) uses alloc {
+    for f in copyIds(in c.modules[m].allFunctions) {
+        continue if c.functions[f].access != .publicKeyword || functionTargets(in c, for: f) == 127
+        let first = c.namesakeOf.tryGet(at: f) ?? f
+        let missing = 127 & ~nameTargets(in c, for: first)
+        continue if missing == 0
+        report(
+            ref c,
+            for: .notAvailableOnTarget,
+            from: c.functions[f].file,
+            at: c.functions[f].nameSpan,
+            by: (c.functions[f].name, parser.comptimeSetText(missing), "", "", ""),
+            label: "`public` here",
+            help: "declare it in a branch for those targets too, or drop `public`: a package's API is the same on every target",
+        )
+    }
 }

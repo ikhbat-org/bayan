@@ -1727,6 +1727,15 @@ struct LayoutEngine {
             let b = layoutDeclSpan(members[d])
             let next = tokenAt(a.end)
             continue if next >= tokens.length - 1 || !gaps[next].hasNewline
+            // Spec 031 R15: the last declaration of a `comptime if` branch is followed by its `}`; the blank line goes after
+            // the chain, before a declaration that follows it.
+            if kind(next) == .closeBrace {
+                let first = tokenAt(b.start)
+                if first > 0 && kind(first - 1) == .closeBrace && gaps[first].hasNewline {
+                    needsBlank[first] = true
+                }
+                continue
+            }
             let nextEnd = d + 1 < members.length ? tokenAt(layoutDeclSpan(members[d + 1]).start) : tokens.length - 1
             let bEnd = tokenAt(b.end)
             let until = nextEnd < bEnd ? nextEnd : bEnd

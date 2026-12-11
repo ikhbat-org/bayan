@@ -76,9 +76,7 @@ i64 comptimePatternSet(ref Parser p, for Pattern pattern, by string member) uses
         case .constantPattern(let k):
             switch k.value.value {
                 case .targetMemberExpr(let t):
-                    let name = p.lexed.source.getText(t.value.member)
-                    let set = member == "os" ? comptimeOsSet(name) : comptimeArchSet(name)
-                    return set < 0 ? 0 : set
+                    return comptimeCaseSet(ref p, at: t.value.member, by: member)
                 default:
                     let _ = 0
             }
@@ -86,9 +84,7 @@ i64 comptimePatternSet(ref Parser p, for Pattern pattern, by string member) uses
             if v.value.elements.length == 0 && v.value.binding is null {
                 switch v.value.variant {
                     case .targetMemberExpr(let t):
-                        let name = p.lexed.source.getText(t.value.member)
-                        let set = member == "os" ? comptimeOsSet(name) : comptimeArchSet(name)
-                        return set < 0 ? 0 : set
+                        return comptimeCaseSet(ref p, at: t.value.member, by: member)
                     default:
                         let _ = 0
                 }
@@ -160,10 +156,7 @@ public i64 comptimeConditionSet(ref Parser p, for Expr e) uses alloc {
                 }
             }
         case .isExpr(let i):
-            let member = comptimeTargetMember(ref p, for: i.value.value)
-            if member != "" {
-                return comptimePatternSet(ref p, for: i.value.pattern, by: member)
-            }
+            return comptimeIsSet(ref p, for: i.value.value, by: i.value.pattern)
         default:
             let _ = 0
     }
@@ -526,4 +519,97 @@ void skipToCloseParen(ref Parser p) {
         }
         let _ = p.advance()
     }
+}
+
+/// The set of `value is pattern`. A pattern combinator takes the operand after it, so `Target.os is .wasi and
+/// Target.arch is .x64` parses as `(Target.os is (.wasi and Target.arch)) is .x64`: a combinator whose right operand is
+/// `Target.os` or `Target.arch` is read back as the `and`/`or` of two tests, left to right (R3).
+i64 comptimeIsSet(ref Parser p, for Expr value, by Pattern pattern) uses alloc {
+    switch value {
+        case .isExpr(let inner):
+            switch inner.value.pattern {
+                case .binaryPattern(let b):
+                    switch b.value.right {
+                        case .constantPattern(let k):
+                            let member = comptimeTargetMember(ref p, for: k.value.value)
+                            if member != "" {
+                                let left = comptimeIsSet(ref p, for: inner.value.value, by: b.value.left)
+                                let right = comptimePatternSet(ref p, for: pattern, by: member)
+                                return -1 if left < 0 || right < 0
+                                return b.value.isAnd ? left & right : left | right
+                            }
+                        default:
+                            let _ = 0
+                    }
+                default:
+                    let _ = 0
+            }
+        default:
+            let _ = 0
+    }
+    let member = comptimeTargetMember(ref p, for: value)
+    if member != "" {
+        return comptimePatternSet(ref p, for: pattern, by: member)
+    }
+    comptimeNotTarget(ref p, at: exprSpan(value), by: "")
+    return -1
+}
+
+/// The set of the case named at `name` of `Os` (`os`) or `Arch`; an unknown name matches nothing and is the unknown-member
+/// error of an enum, with the nearest case as help (R3).
+i64 comptimeCaseSet(ref Parser p, at TextSpan name, by string member) uses alloc {
+    let text = p.lexed.source.getText(name)
+    let set = member == "os" ? comptimeOsSet(text) : comptimeArchSet(text)
+    return set if set >= 0
+    var cases = List<string>()
+    for c in ["linux", "macos", "windows", "wasi", "x64", "arm64", "wasm32"] {
+        if (member == "os" ? comptimeOsSet(c) : comptimeArchSet(c)) >= 0 {
+            cases.append(c)
+        }
+    }
+    var near = ""
+    var best: i64 = 3
+    for c in cases {
+        let d = comptimeDistance(text.lowercased(), as: c)
+        if d < best {
+            best = d
+            near = c
+        }
+    }
+    p.comptimeNotes.append(ComptimeNote {
+        kind: .unknownCase,
+        span: name,
+        arg0: text,
+        arg1: member == "os" ? "Os" : "Arch",
+        help: near != "" ? $"did you mean `.{near}`?" : "",
+    })
+    return -1
+}
+
+/// The edit distance of two ASCII names, for the nearest case.
+i64 comptimeDistance(string a, as string b) uses alloc {
+    let x = a.bytes
+    let y = b.bytes
+    var row = List<i64>()
+    for j in 0..=y.length {
+        row.append(j)
+    }
+    for i in 1..=x.length {
+        var previous = row[0]
+        row[0] = i
+        for j in 1..=y.length {
+            let saved = row[j]
+            let cost = x[i - 1] == y[j - 1] ? 0 : 1
+            var best = previous + cost
+            if row[j] + 1 < best {
+                best = row[j] + 1
+            }
+            if row[j - 1] + 1 < best {
+                best = row[j - 1] + 1
+            }
+            row[j] = best
+            previous = saved
+        }
+    }
+    return row[y.length]
 }

@@ -36,6 +36,8 @@ struct TestReport {
     i64     elapsedNanos = 0
     i64     skipped      = 0
     bool    golden       = false
+    /// Spec 031 R14: the tests of `comptime if` branches not taken on this target, listed as skipped.
+    List<TestResult> otherTarget = []
 }
 
 /// TestReport.cs:19 `Count`.
@@ -102,6 +104,20 @@ void testReportJsonTo(in TestReport r, to ref StrBuf sb) uses alloc {
         }
         w.first = false
     }
+    for t in r.otherTarget {
+        using let arena = Arena()
+        provide allocator: arena {
+            var e = T11Json { depth: w.depth, first: w.first }
+            t11JsonOpen(ref e, for: null, by: "{")
+            t11JsonValue(ref e, for: "name", by: t11JsonString(t.name))
+            t11JsonValue(ref e, for: "file", by: t11JsonString(t.file))
+            t11JsonValue(ref e, for: "line", by: $"{t.line}")
+            t11JsonValue(ref e, for: "skipped", by: t11JsonString("other target"))
+            t11JsonClose(ref e, by: "}")
+            sb.append(t11JsonText(in e))
+        }
+        w.first = false
+    }
     var tail = T11Json { depth: w.depth, first: w.first }
     t11JsonClose(ref tail, by: "]")
     t11JsonOpen(ref tail, for: "summary", by: "{")
@@ -111,7 +127,7 @@ void testReportJsonTo(in TestReport r, to ref StrBuf sb) uses alloc {
     t11JsonValue(ref tail, for: "panicked", by: $"{testReportCount(in r, for: .panicked)}")
     t11JsonValue(ref tail, for: "timedOut", by: $"{testReportCount(in r, for: .timedOut)}")
     t11JsonValue(ref tail, for: "pending", by: $"{testReportCount(in r, for: .pending)}")
-    t11JsonValue(ref tail, for: "skipped", by: $"{r.skipped}")
+    t11JsonValue(ref tail, for: "skipped", by: $"{r.skipped + r.otherTarget.length}")
     if r.golden {
         var cases: i64 = 0
         for t in r.tests {

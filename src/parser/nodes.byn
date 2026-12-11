@@ -188,6 +188,7 @@ public struct CompilationUnit {
 /// reports with its semantic code.
 public enum ComptimeNoteKind {
     conditionNotTarget
+    unknownCase
     neverTaken
     linkNeverApplies
     redundantLinkOs
