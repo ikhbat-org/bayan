@@ -1,0 +1,39 @@
+// Q1229: an error variant's payload stores its values as a union's does: an existing `List` needs `move` (BYN2780),
+// except a local in the payload of `fail`, which moves with the failure; a `defer failing` that reads it then reads a
+// moved value (BYN2781).
+union error ParseError {
+    bad(List<i64> seen)
+}
+
+struct Holder {
+    List<i64> xs
+}
+
+ParseError value() {
+    let xs: List<i64> = [1]
+    let e: ParseError = .bad(xs)
+    return .bad(xs)
+}
+
+void fromParameter(List<i64> xs) fails ParseError {
+    fail .bad(xs)
+}
+
+void fromField(Holder h) fails ParseError {
+    fail .bad(h.xs)
+}
+
+void fromLocal() fails ParseError {
+    let xs: List<i64> = [1]
+    defer failing { print($"{xs.length}") }
+    fail .bad(xs)
+}
+
+void moved() fails ParseError {
+    let xs: List<i64> = [1]
+    fail .bad(xs)
+}
+
+void main() {
+    fromLocal() catch { print("caught") }
+}
