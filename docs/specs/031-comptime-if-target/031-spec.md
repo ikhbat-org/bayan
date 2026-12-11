@@ -172,6 +172,10 @@ Codes are assigned at implementation, in 2000–3999 (semantics) or 1000–1999 
 
 Each lists options; **conservative** marks the most conservative, implemented meanwhile.
 
+**Answered 2026-12-11 (owner; Neon's picks reviewed):** OQ1 **(c)** (`enum Os`/`enum Arch` everywhere),
+OQ6 **(b)** (redundant `os:` warns, `bayan format` removes it), OQ2–OQ5 and OQ7–OQ9 **(a)**. R1–R18 and D1–D8 still
+describe OQ1 (a) and OQ6 (a); they are rewritten for (c) and (b) before `/plan`.
+
 - **OQ1 Condition spelling.** §12.4 writes `target.os is .windows`; the compiler exposes `Target.os` as `string`.
   - (a) **conservative** `Target.os is .macos`: the type name the compiler has, the case names `@link(os:)` uses; no new
     nameable type; `Target.os` stays `string` outside conditions. §12.4's example is corrected to `Target`.
