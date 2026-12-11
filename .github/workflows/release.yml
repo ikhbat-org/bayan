@@ -11,6 +11,15 @@ on:
     inputs:
       version: { description: 'Dry-run version (e.g. 0.3.0-rc.1)', required: true }
       dry_run: { description: 'Dry run (no release job)', type: boolean, default: true }
+  # Every pull request into main is a dry run of the release it would tag (owner 2026-12-11: v0.5.2 needed three tag moves
+  # because laws, ddc and memory-gate ran only on the tag). No release job; VERSION is checked as the tag would be.
+  pull_request:
+    branches: [main]
+
+# A new push to a pull request cancels its older dry run; tags and dispatches each keep their own run.
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -40,9 +49,14 @@ jobs:
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
       - name: Check tag against VERSION
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name == 'push'
         shell: bash
         run: bash scripts/release/package.sh check-tag "$RELEASE_TAG"
+      # A pull request into main: VERSION must be the release version the merge will be tagged with (no -dev).
+      - name: Check VERSION is a release version
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: bash scripts/release/package.sh check-tag "v$(head -n 1 VERSION)"
       # A dry run takes vX.Y.Z-rc.N, X.Y.Z being VERSION without -dev.
       - name: Check dry-run version against VERSION
         if: github.event_name == 'workflow_dispatch'
@@ -159,7 +173,7 @@ jobs:
 
   release:
     needs: [build, memory-gate, editor-gate, laws, ddc, docs]
-    if: github.event_name == 'push' || !inputs.dry_run
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
     runs-on: ubuntu-24.04
     permissions:
       contents: write
