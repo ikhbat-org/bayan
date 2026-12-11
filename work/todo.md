@@ -2141,3 +2141,7 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review 53092ffc..70451348d9): `~` on a C integer type (`c_ulong`) is no longer constant-folded (src/emitter/fold.byn:34, src/semantics/express.byn:753).
 - LOW (review 53092ffc..70451348d9): `isUnsignedInteger` does not count the unsigned C types (src/semantics/express3.byn:162).
 - LOW (review 53092ffc..70451348d9): `_Alignof` is emitted for a void or incomplete pointee (src/emitter/builtin.byn:41).
+- LOW (review feat/rev0024-dec, 2026-12-11): `byn_decimal_div` `if (!have)` rounding branch is unreachable (runtime/bayan-rt.c).
+- LOW (review feat/rev0024-dec, 2026-12-11): `1e5dec` reports BYN2203 "does not fit" instead of an unsupported-form error, and `0x10dec` lexes as hex int 0x10DEC silently (src/semantics/express.byn ~1292).
+- LOW (review feat/rev0024-dec, 2026-12-11): unary `-` on a `dec` const is not constant (`const neg: dec = -half` gives BYN2219).
+- LOW (review feat/rev0024-dec, 2026-12-11): `{d, width: 8}` pads `dec` left-aligned; check against i64/f64 alignment (src/emitter/cprint/helpers.byn ~335).

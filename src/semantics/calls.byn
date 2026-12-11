@@ -601,8 +601,8 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
         at: syntaxOfCall(ref c, from: in call),
     ) if isError(type)
-    // `I.tryFrom(d)` of a `dec` (spec §3.1); C types take no `dec`.
-    if !isNumeric(type) && !(isDecimal(type) && !isCType(prim(target))) {
+    // `I.tryFrom(d)` of a `dec` (spec §6.2): integer targets only; floats and C types take no `dec`.
+    if !isNumeric(type) && !(isDecimal(type) && isInteger(prim(target)) && !isCType(prim(target))) {
         report(
             ref b,
             through: ref c,
