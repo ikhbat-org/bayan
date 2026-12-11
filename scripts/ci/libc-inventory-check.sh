@@ -27,6 +27,9 @@ say() { [ -z "$1" ] || { printf '%s\n' "$1" | sed 's/^/libc-inventory-check: /';
 # Words before `(` that are not functions (SelfhostDriverT8Tests.NotFunctions).
 not_functions='defined if elif for while switch return sizeof else void double bool int32_t int64_t uint8_t uint32_t uint64_t UINT64_C
 _Alignas _WIN32 __attribute__ WEXITSTATUS WIFSIGNALED WTERMSIG S_ISDIR hook eq less flush N X _i _u'
+# In emitted C also the `extern c` asm label `__asm__(BYN_CSYM(...))` and the type words of a function pointer `int (*)(...)` (an
+# extern prototype or callback thunk). Not in the runtime scan: runtime/libc-uses.txt lists the runtime's `__asm__`.
+emitted_not_functions='__asm__ asm char short int long float signed unsigned'
 
 # Prints `C <file> <name>` per called name and `D <file> <name>` per name defined at column 0 of the files' code
 # (comments, "..." and '...' literals each replaced by one space, as SelfhostDriverT8Tests.Code).
@@ -139,7 +142,8 @@ else
     !($1 in ok) && !($1 in seen) { seen[$1] = 1; print "extension token without a row in 011-c-inventory.md: " $1 " (first in " $2 ")" }')"
   # EmittedCDirectLibcCallsAreListed
   found="$(for u in "${units[@]}"; do
-    calls "$u" | awk '$1 == "D" { def[$3] = 1 } $1 == "C" { c[$3] = 1 } END { for (n in c) if (!(n in def) && n !~ /_C$/) print n }' | filter
+    calls "$u" | awk '$1 == "D" { def[$3] = 1 } $1 == "C" { c[$3] = 1 } END { for (n in c) if (!(n in def) && n !~ /_C$/) print n }' \
+      | not_functions="$not_functions $emitted_not_functions" filter
   done | sort -u)"
   listed="$(awk '/^- `[A-Za-z0-9_]+`/ { s = $0; sub(/^- `/, "", s); sub(/`.*/, "", s); print s }' "$inventory" | sort -u)"
   say "$(comm -23 <(printf '%s\n' "$found") <(printf '%s\n' "$listed") | grep -v '^$' | sed 's|^|direct libc call in emitted C not listed in 011-c-inventory.md: |')"

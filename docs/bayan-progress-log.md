@@ -6,6 +6,24 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-11 — Runtime object cache: not built, premise does not hold (`feat/rt-object-cache`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-2330-ccc-rt-object-cache.md`. The real build path (`t9Build`) already caches
+  `bayan-rt.o` in `<cacheData>/runtime/<rkey>/`. `ZigOrCc.compile` is test-only. Measured with a logging `BAYAN_CC`
+  (cc, Linux x64): `run/` (691 cases) compiles the runtime 3 times; `style/` 14 and `cli/` 90 times (per-case caches).
+  Findings and options in the brief. No `src/` change; `bootstrap/bayan.c` untouched.
+- **2026-12-11 — Per-instance state for an Objective-C class built from Bayān (`docs/objc-instance-state`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-1500-ccc-objc-instance-state.md`: snapshot doc
+  `docs/design/2026-12-11-objc-instance-state.md`, input to owner decision 2a. Options: (a) an `^v` ivar added before
+  `objc_registerClassPair` holding the §18.1 key; (b) associated objects (`ASSIGN` raw, `NSNumber`, or a sentinel whose
+  `dealloc` releases); (c) a `@threadLocal` map keyed by `self`'s address; (d) indexed ivars, existing properties, a C
+  shim. Recommendation: (a) with the `UnregisterKey` shape, Bayān retaining the view while the registration lives; slot
+  reads need no 2b (`object_getIvar`, `object_getInstanceVariable` with `out c_void*?`, or `bitcast` + `memcpy`). (c)
+  is unsound for per-view state (address reuse, unchecked re-entry). Three owner questions in the doc (NULL read into a
+  key, dealloc-driven release, `@threadLocal` borrows across re-entrant `extern` calls); none added to
+  `docs/bayan-questions.md`. Stage 1 built with `scripts/bootstrap-build.sh` on d6924587f; probes in `tmp/probes-objc/`
+  (`ivar-offset`, `out-voidptr` run; `cb-struct` checks clean; `key-local` is BYN2002). Objective-C and Win32
+  declarations are from memory, not checked against headers; nothing ran on macOS. `scripts/docs/check.sh` lists the
+  doc as a snapshot doc. No `src/` change.
 - **2026-12-11 — Spec 027 phase 3 plan drafted (T143, `docs/027-p3-plan`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-2000-ccc-027-p3-plan.md`. `027-plan.md` gains *Phase 3 — Draft (owner review pending)*
   in the phase 2 section's format: R19 (`@blocking` externs on the per-set blocking pool, callers parked FIFO when it is

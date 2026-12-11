@@ -1,6 +1,6 @@
 # BYN2720: unknown enum member
 
-**Why.** An enum lists its members; others do not exist. Besides its members, an enum type has only `count`, `values`, `fromOrdinal` and `parse`.
+**Why.** An enum lists its members; others do not exist. Besides its members, an enum type has only `count`, `values`, `fromOrdinal`, `parse` and the `static` functions and constants its body declares.
 
 **Example.**
 
