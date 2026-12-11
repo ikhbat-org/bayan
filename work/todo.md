@@ -2133,3 +2133,4 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (doctests review, 2026-12-11): `src/semantics/doctest.byn:555/560` marker calls bare `print`; a module declaring its own `print(string)` may capture it (unverified resolution order).
 - LOW (doctests review, 2026-12-11): `doctestSource` (compile.byn:270, doctest.byn:463-470) scans every non-std file under `bayan test`; add a `text.contains("```")` pre-check.
 - LOW (doctests review, 2026-12-11): pooled runs (`src/driver/test.byn:522`) merge stderr into stdout after the markers, so failure output differs between `--jobs` settings.
+- BYN1067 message lists `extern` and `@cLayout` fields but not `@exportC` signatures (spec §18 allows all three); fix/q1365-q1366 2934de7c43
