@@ -14,7 +14,7 @@ enum Level {
     private static i64 weight(Level l) => l.ordinal + Level.base
 
     static i64 total() uses alloc {
-        let (Level) -> i64 f = l => Level.weight(l)
+        let ((Level) -> i64) f = l => Level.weight(l)
         var i64 sum = 0
         for l in Level.values {
             sum += f(l)

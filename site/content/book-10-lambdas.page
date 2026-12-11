@@ -130,7 +130,7 @@ i64 count(ReadOnlySpan&lt;i64&gt; xs, by Pred check) {
 <span class="gut">  2 │</span>     let f = x =&gt; x + 1
 <span class="gut">    │</span>             <span class="hl">^^^^^^^^^^</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> write the function type it has, such as `let i64 -&gt; i64 f = x =&gt; x`
+<span class="gut">  help:</span> write the function type it has, such as `let (i64 -&gt; i64) f = x =&gt; x`
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2218</span></pre>

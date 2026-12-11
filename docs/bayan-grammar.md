@@ -89,7 +89,7 @@ Familiar alternatives are **input forms**: the editor and `bayan format` accept 
 | `char` | `rune` | [BYN1048](diagnostics/BYN1048.md) |
 | Primitives in the non-project spelling (`int` under `.sized`, `i32` under `.csharp`) | The project's `style.primitives` spelling (SPEC §3.1); `char`, `decimal` and `object` are never accepted as primitives | none (`bayan format` only) |
 | `User!EmailError f()`, `User!(A, B) f()` | `User f() fails EmailError`, `fails A, B` | [BYN1031](diagnostics/BYN1031.md) |
-| `Grams w = 0g` (local binding in a function body) | `let w: Grams = 0g` | [BYN1043](diagnostics/BYN1043.md) |
+| `Grams w = 0g` (local binding in a function body) | `let Grams w = 0g` | [BYN1043](diagnostics/BYN1043.md) |
 | `f() -> T`, `f(x: T)`, field `x: T`, payload `case(x: T)` | `T f()`, `f(T x)`, `T x`, `case(T x)` (§5) | [BYN1043](diagnostics/BYN1043.md) |
 | `A => B` as a type (`(i32 => bool) p`, `type F = A => B`, `let f: A => B`) | `A -> B`; after a parameter list or a field name `=>` still starts an expression body | [BYN1055](diagnostics/BYN1055.md) |
 | `unique struct`, `distinct type`, `error union`, `error enum`, `extensible union error` | `struct unique`, `type distinct`, `union error`, `union error extensible` | [BYN1044](diagnostics/BYN1044.md) |

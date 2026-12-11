@@ -24,7 +24,9 @@
 #   (i) every docs/revisions/NNNN-*.md is cited in docs/bayan-feature-history.md and every numbered section of the spec
 #       has a row there (scripts/docs/check-history.sh prints one line per problem);
 #   (j) the writing rules scripts/docs/prose-check.sh checks. Warn-only (plan 022): prints the count and does not fail
-#       until the brevity pass is done.
+#       until the brevity pass is done;
+#   (k) no table row of the spec, grammar and style writes a name-first local (`let x: T`, `for x: T`) in its second
+#       cell, the Canonical (or After) column (revision 0035).
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -98,6 +100,13 @@ if [ -f "$root/docs/DIAGNOSTICS.md" ]; then
     done
   done
 fi
+
+# (k) canonical cells: the second cell of a table row in the spec, grammar and style writes no name-first local
+for doc in docs/bayan-spec.md docs/bayan-grammar.md docs/bayan-style.md; do
+  [ -f "$root/$doc" ] || continue
+  while IFS= read -r line; do fail "$doc:$line"; done < <(sed 's/\\|/¦/g' "$root/$doc" | awk -F'|' '/^\|/ && $3 ~ /`(let|var|const|for) [a-z][A-Za-z0-9_]*: / {
+    print NR " writes a name-first local in its second (canonical) cell; locals are type first (revision 0035)" }')
+done
 
 # (g) cited spec sections
 if [ -f "$root/docs/bayan-spec.md" ]; then

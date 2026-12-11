@@ -572,7 +572,7 @@ BExpr bindLambda(
             for: .noTargetType,
             at: span,
             by: (t15Text(in c, from: b.file, at: span), "", "", "", ""),
-            help: "write the function type it has, such as `let i64 -> i64 f = x => x`",
+            help: "write the function type it has, such as `let (i64 -> i64) f = x => x`",
         )
         return addErrorExpr(ref c, from: BErrorExpr { span: span })
     }

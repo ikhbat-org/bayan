@@ -338,11 +338,27 @@ string bindingWord(BindingKind kind) => kind switch {
 }
 
 /// A type as a fix writes it before a name: a function type gets parentheses, `(i32 -> bool) f`, since `->` in a
-/// declaration needs them (§3.10).
+/// declaration needs them (§3.10). `(Level) -> i64` is not parenthesized already: its first `(` closes before the end.
 string typeBeforeName(ref Parser p, from TextSpan type, by bool functionType) {
     let text = p.lexed.source.getText(type)
-    return $"({text})" if functionType && !text.startsWith("(")
+    return $"({text})" if functionType && !isParenthesized(ref p, at: type)
     return text
+}
+
+/// Whether one pair of parentheses encloses the whole of `type`: `(i64 -> bool)` and `((Level) -> i64)`, not `(Level) -> i64`.
+bool isParenthesized(ref Parser p, at TextSpan type) {
+    return false if type.length < 2 || p.lexed.source.bytes[type.start] != '('
+    var i64 depth = 0
+    for i in type.start..type.end {
+        let ch = p.lexed.source.bytes[i]
+        if ch == '(' {
+            depth += 1
+        } else if ch == ')' {
+            depth -= 1
+            return i == type.end - 1 if depth == 0
+        }
+    }
+    return false
 }
 
 /// The input form `let x: T` of a local binding (BYN1043); the fix writes `let T x`, keeping the keyword written.
