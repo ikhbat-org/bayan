@@ -6,7 +6,7 @@
 
 ```
 void bump(ref i64 total) { }
-var total: i64 = 0
+var i64 total = 0
 bump(total)   // void bump(ref i64 total)
 ```
 
