@@ -942,7 +942,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/run/async-mutex-cancel-waiting.{byn,stdout}`, `tests/cases/run/async-mutex-across-sleep.{byn,stdout}`,
   `tests/cases/run/mutex-relock-panics.{byn,stderr,exitcode}` (new) — covers: R18 — done when: recorded and read
   against R18 — after: T246, T238
-- [ ] T286 More lock cases — files: `tests/cases/run/mutex-unlock-then-suspend.{byn,stdout}`,
+- [x] T286 More lock cases — files: `tests/cases/run/mutex-unlock-then-suspend.{byn,stdout}`,
   `tests/cases/run/mutex-store-survives-fiber.{byn,stdout}`, `tests/cases/run/simulated-async-mutex-fifo.test.{byn,stdout}`
   (new) — covers: R18, R18b — done when: L064's accepted form runs; a store from an ended fiber reads back intact
   (P13); waiters take the lock in FIFO order under `Io.Simulated` — after: T246
