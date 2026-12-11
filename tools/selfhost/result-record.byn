@@ -763,8 +763,8 @@ test "L071: the part's environment is the env rows set by the caller, a fresh BA
     let second = read(Path.combine(root, "env.2.log"))
     let names = dumpNames(first)
     let without = dumpNames(read(Path.combine(bare, "env.1.log")))
-    // what the shell adds itself, the rows and the two the tool sets
-    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE", "ZIG_GLOBAL_CACHE_DIR", "BAYAN_PARITY_DIR", "BAYAN_SCRATCH_DIR"]
+    // what the shell adds itself, the rows, the ones the tool sets and BAYAN_INTERRUPT_DEPTH, which the runtime gives every child (029 T5)
+    let own: List<string> = ["PWD", "SHLVL", "_", "OLDPWD", "PATH", "BAYAN_EXE", "HOME", "TEST_SH_RUNTIME", "BAYAN_CACHE", "BAYAN_RESULT_CACHE", "ZIG_GLOBAL_CACHE_DIR", "BAYAN_PARITY_DIR", "BAYAN_SCRATCH_DIR", "BAYAN_INTERRUPT_DEPTH"]
     var why = ""
     let caller = callerNames(to: ref why)
     var unlisted = ""
