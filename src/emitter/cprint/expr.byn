@@ -779,6 +779,17 @@ public string call(
             )
             let program = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({program}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        // §20 `property`: the generated value of a parameter, an `i64` within the parameter type's bounds; a `type distinct` is
+        // wrapped as it is, since the generator kept to its `requires` rules.
+        case .testPropertyArg:
+            let type = c.bCalls[n].type
+            let raw = $"byn_property_arg({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+            return $"({raw} != 0)" if type == semantics.prim(.bool)
+            if semantics.kindOf(type) == .structType {
+                let value = c.fields[c.structs[type & 0xFFFFFFFF].fields[0]].type
+                return $"(({cType(ref cc, from: ref c, for: type)}){{({cType(ref cc, from: ref c, for: value)}){raw}}})"
+            }
+            return $"(({cType(ref cc, from: ref c, for: type)}){raw})"
         case .testTempDir:
             cc.testTempDir = true
             let name = helper(

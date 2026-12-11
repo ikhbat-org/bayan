@@ -1540,6 +1540,23 @@ FuncId findRtInternal(ref Ctx c, for string name) {
     return -1
 }
 
+/// §20 `property`: `Test.propertyArg(index)`, the generated value of parameter `index` of the running property, which binds each
+/// parameter to it (`bindTest`); no source names it. Made on first use, so a program without a property keeps every id.
+FuncId t9PropertyArg(ref Ctx c) {
+    let f = t9Function(ref c, for: "Test.propertyArg")
+    return f if f >= 0
+    let m = t9Module(ref c)
+    return t9Make(
+        ref c,
+        by: m,
+        for: "propertyArg",
+        as: .testPropertyArg,
+        to: prim(.i64),
+        from: t9One("index", as: prim(.i64)),
+        at: "Test.propertyArg",
+    )
+}
+
 /// A static member of `Test`, or -1.
 FuncId findTest(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"

@@ -375,6 +375,10 @@ public struct TestBody {
     public bool      fromList  = false
     /// §20 `@pairwise`: where this case's values start in `Ctx.pairwiseValues`, one per parameter; -1 for other tests.
     public i64       pairwiseAt = -1
+    /// §20 `property`: where its parameters' bounds start in `Ctx.propertyBounds`, two per parameter; -1 for other tests.
+    public i64       propertyAt = -1
+    /// §20 `property`: how many parameters it generates.
+    public i64       propertyCount = 0
 }
 
 /// A `@pairwise` test (§20): declaration `declIndex` of `file`, whose cases go at `position` in `module`'s test list.
@@ -536,6 +540,12 @@ public struct Ctx {
     public List<PairwiseSlot> pairwiseSlots  = []
     /// §20: the values of every `@pairwise` case (`TestBody.pairwiseAt`), a `bool` as 0 or 1, an enum as its member's id.
     public List<i64> pairwiseValues          = []
+    /// §20: the bounds of every `property` parameter (`TestBody.propertyAt`), the lowest then the highest value generated, a `bool`
+    /// as 0 or 1.
+    public List<i64> propertyBounds          = []
+    /// §20: the name of every `property` parameter, in `propertyBounds` order (parameter `k` of a property at `propertyAt` is
+    /// `propertyNames[propertyAt / 2 + k]`).
+    public List<string> propertyNames        = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []

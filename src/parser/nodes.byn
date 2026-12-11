@@ -524,12 +524,13 @@ public struct EffectDecl {
     public List<AttributeSyntax> attributes = []
 }
 
-/// `test "name" { … }`, or `test "name" (T a, U b) { … }`.
+/// `test "name" { … }`, or `test "name" (T a, U b) { … }`; with `isProperty` set, `property "name" (T a, U b) { … }` (§20).
 public struct TestDecl {
     public TextSpan    span
     public string      title
     public List<Param> params
     public Stmt        body
+    public bool        isProperty = false
     public string?     doc = null
     public List<AttributeSyntax> attributes = []
 }

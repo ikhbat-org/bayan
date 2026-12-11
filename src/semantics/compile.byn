@@ -1524,10 +1524,29 @@ void t11CheckAttributeList(
         }
     }
     var hasCName = false
+    var isProperty = false
+    switch decl {
+        case .testDecl(let t):
+            isProperty = t.value.isProperty
+        default:
+            break
+    }
     for ai in 0..attributes.length {
         let name = t11Text(in c, from: file, at: attributes[ai].name)
         let span = attributes[ai].span
         let bare = attributes[ai].args.length == 0 && attributes[ai].becauseKeyword is null
+        if isProperty && (name is "cases" or "pairwise") {
+            // §20: a `property` draws its cases from its parameter types; it names none and combines none
+            report(
+                ref c,
+                for: .propertyWithCases,
+                from: file,
+                at: span,
+                by: ($"@{name}", "", "", "", ""),
+                help: $"remove `@{name}`, or write a `test` to choose its cases with `@{name}`",
+            )
+            continue
+        }
         if name is "pairwise" or "nightly" {
             t11CheckTestFlag(ref c, from: file, for: in attributes[ai], by: in decl, at: declIndex, as: anyCases)
             // a rejected `@pairwise` on a test still names its parameters' cases: no BYN1016 for them as well
@@ -1844,7 +1863,16 @@ void t11CheckAttributeList(
     }
     switch decl {
         case .testDecl(let t):
-            if t.value.params.length > 0 && !hasCases && !hasPairwise {
+            if t.value.isProperty && t.value.params.length == 0 {
+                report(
+                    ref c,
+                    for: .propertyParameter,
+                    from: file,
+                    at: TextSpan { start: t.value.span.start, length: 8 },
+                    by: ("this property takes no parameters", "", "", "", ""),
+                    help: "give the property the parameters to generate, or write it as a `test`",
+                )
+            } else if t.value.params.length > 0 && !hasCases && !hasPairwise && !t.value.isProperty {
                 let span = TextSpan.fromBounds(
                     t.value.params[0].span.start,
                     until: t.value.params[t.value.params.length - 1].span.end,
@@ -2236,7 +2264,9 @@ void t11DeclareTest(
     as i64 attribute,
     to i64 arg,
     i64 list = -1,
-    i64 pairwiseAt = -1
+    i64 pairwiseAt = -1,
+    i64 propertyAt = -1,
+    i64 propertyCount = 0
 ) {
     let module = c.files[file].module
     // Symbols.cs:207: `ReturnType` defaults to `PrimitiveType.Void`, which DeclareTest never changes.
@@ -2267,7 +2297,15 @@ void t11DeclareTest(
     )
     c.modules[module].tests.append(testId)
     c.modules[module].allFunctions.append(fn)
-    if pairwiseAt >= 0 {
+    if propertyAt >= 0 {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            propertyAt: propertyAt,
+            propertyCount: propertyCount,
+        }
+    } else if pairwiseAt >= 0 {
         c.testBodies[fn] = TestBody {
             decl: SyntaxRef { file: file, declIndex: declIndex },
             hasValues: true,
@@ -2353,6 +2391,10 @@ void t11DeclarePairwise(ref Ctx c) {
 void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
     switch c.files[file].unit.members[declIndex] {
         case .testDecl(let t):
+            if t.value.isProperty {
+                t11ExpandProperty(ref c, from: file, at: declIndex, for: t.value)
+                return
+            }
             let r = TypeResolver { file: file }
             var sizes = List<i64>()
             var types = List<Type>()
@@ -2412,6 +2454,231 @@ void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
         default:
             panic("a `@pairwise` slot names a test")
     }
+}
+
+// ── §20 property ─────────────────────────────────────────────────────────────
+
+/// §20 `property` test `t`, declaration `declIndex` of `file`: one test whose parameters are generated when it runs. Each parameter
+/// needs a generator (BYN2873): its bounds go to `Ctx.propertyBounds`, two per parameter, and the test to its module's list.
+void t11ExpandProperty(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
+    let r = TypeResolver { file: file }
+    let first = c.propertyBounds.length
+    var ok = true
+    for i in 0..t.params.length {
+        let type = resolve(ref c, through: in r, for: in t.params[i].type)
+        if isError(type) {
+            ok = false
+            continue
+        }
+        var lo = 0
+        var hi = 0
+        var why = ""
+        if !t11PropertyBounds(ref c, for: type, to: ref lo, as: ref hi, by: ref why) {
+            let name = t11Text(in c, from: file, at: t.params[i].name)
+            report(
+                ref c,
+                for: .propertyParameter,
+                from: file,
+                at: t8TypeSpan(in t.params[i].type),
+                by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`, {why}", "", "", "", ""),
+                help: "give the parameter an integer or `bool` type, or a `type distinct` over an integer whose `requires` rules bound `it`; or write a `test` with `@cases(...)`",
+            )
+            ok = false
+            continue
+        }
+        c.propertyBounds.append(lo)
+        c.propertyBounds.append(hi)
+        c.propertyNames.append(t11Text(in c, from: file, at: t.params[i].name))
+    }
+    if !ok || !c.includeTests {
+        while c.propertyBounds.length > first {
+            let _ = c.propertyBounds.removeLast()
+        }
+        while c.propertyNames.length > first / 2 {
+            let _ = c.propertyNames.removeLast()
+        }
+        return
+    }
+    t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, propertyAt: first, propertyCount: t.params.length)
+}
+
+/// §20 `property`: the bounds `lo` and `hi` of the values generated for a parameter of `type`, true when it has a generator. An
+/// integer type gives its range (a 64-bit unsigned one up to `i64.max`); a `bool` 0 and 1; a `type distinct` over an integer its
+/// target's range narrowed by each of its `requires` rules, which must be ranges of `it` (`t11NarrowBounds`). False with `why`
+/// set otherwise.
+bool t11PropertyBounds(ref Ctx c, for Type type, to ref i64 lo, as ref i64 hi, by ref string why) {
+    if type == prim(.bool) {
+        lo = 0
+        hi = 1
+        return true
+    }
+    if kindOf(type) == .primitive && typeIndex(type) is 0..=9 {
+        let i = typeIndex(type)
+        let bits = i is 0 or 4 ? 8 : i is 1 or 5 ? 16 : i is 2 or 6 ? 32 : 64
+        let signed = i is 0..=3 or 8
+        lo = signed ? bigToI64(bigMin(bits, signed: true)) : 0
+        hi = !signed && bits == 64 ? 9223372036854775807 : bigToI64(bigMax(bits, signed: signed))
+        return true
+    }
+    if kindOf(type) == .structType && c.distinct.contains(typeIndex(type)) {
+        let s = typeIndex(type)
+        let file = c.structs[s].file
+        switch c.files[file].unit.members[c.structs[s].declIndex] {
+            case .typeAliasDecl(let a):
+                let target = resolve(ref c, through: in TypeResolver { file: file }, for: in a.value.target)
+                if target == prim(.bool) || !t11PropertyBounds(ref c, for: target, to: ref lo, as: ref hi, by: ref why) {
+                    why = $"a `type distinct` over `{typeDisplay(ref c, by: target)}`, which has no generator"
+                    return false
+                }
+                for rule in a.value.requiresClauses {
+                    unless t11NarrowBounds(ref c, from: file, for: in rule.condition, to: ref lo, as: ref hi) {
+                        why = $"whose rule `{t11Text(in c, from: file, at: parser.exprSpan(in rule.condition))}` is not a range of `it`"
+                        return false
+                    }
+                }
+                if lo > hi {
+                    why = "whose `requires` rules allow no value"
+                    return false
+                }
+                return true
+            default:
+                panic("a `type distinct` is declared by a `TypeAliasDecl`")
+        }
+    }
+    why = "which has no generator"
+    return false
+}
+
+/// §20 `property`: narrows `lo` and `hi` by rule `e` of a `type distinct` in `file`, true when `e` is a range of `it`: `it in a..=b`,
+/// `it in a..b` (either end may be left out), a comparison of `it` with an integer literal (`it > 0`, `100 >= it`), a parenthesized
+/// rule or two joined by `&&`. Any other rule is false (no generator is guessed for it).
+bool t11NarrowBounds(ref Ctx c, from FileId file, for parser.Expr e, to ref i64 lo, as ref i64 hi) {
+    switch e {
+        case .parenExpr(let p):
+            return t11NarrowBounds(ref c, from: file, for: p.value.inner, to: ref lo, as: ref hi)
+        case .binaryExpr(let b):
+            if b.value.op == .logicalAnd {
+                return t11NarrowBounds(ref c, from: file, for: b.value.left, to: ref lo, as: ref hi)
+                    && t11NarrowBounds(ref c, from: file, for: b.value.right, to: ref lo, as: ref hi)
+            }
+            return false unless b.value.op is .lt or .le or .gt or .ge
+            var op = b.value.op
+            var bound: i64? = null
+            if t11IsIt(in c, from: file, for: b.value.left) {
+                bound = t11PropertyLiteral(b.value.right)
+            } else if t11IsIt(in c, from: file, for: b.value.right) {
+                bound = t11PropertyLiteral(b.value.left)
+                // `n < it` is `it > n`
+                op = op switch {
+                    .lt => .gt,
+                    .le => .ge,
+                    .gt => .lt,
+                    _ => .le,
+                }
+            }
+            let n = bound ?? return false
+            switch op {
+                case .lt:
+                    t11Below(n, to: ref lo, as: ref hi, inclusive: false)
+                case .le:
+                    t11Below(n, to: ref lo, as: ref hi, inclusive: true)
+                case .gt:
+                    t11Above(n, to: ref lo, as: ref hi, inclusive: false)
+                default:
+                    t11Above(n, to: ref lo, as: ref hi, inclusive: true)
+            }
+            return true
+        case .inExpr(let x):
+            return false unless t11IsIt(in c, from: file, for: x.value.value)
+            switch x.value.range {
+                case .rangeExpr(let r):
+                    var start: i64? = null
+                    var end: i64? = null
+                    switch r.value.start {
+                        case .none:
+                            break
+                        default:
+                            start = t11PropertyLiteral(r.value.start) ?? return false
+                    }
+                    switch r.value.end {
+                        case .none:
+                            break
+                        default:
+                            end = t11PropertyLiteral(r.value.end) ?? return false
+                    }
+                    if (start is { } a) {
+                        t11Above(a, to: ref lo, as: ref hi, inclusive: true)
+                    }
+                    if (end is { } z) {
+                        t11Below(z, to: ref lo, as: ref hi, inclusive: r.value.inclusive)
+                    }
+                    return true
+                default:
+                    return false
+            }
+        default:
+            return false
+    }
+}
+
+/// Whether `e` is the name `it`.
+bool t11IsIt(in Ctx c, from FileId file, for parser.Expr e) {
+    switch e {
+        case .nameExpr(let n):
+            return n.value.typeArgs.length == 0 && t11Text(in c, from: file, at: n.value.name) == "it"
+        default:
+            return false
+    }
+}
+
+/// An integer literal with no suffix, optionally negated, that fits `i64`; else null.
+i64? t11PropertyLiteral(parser.Expr e) {
+    switch e {
+        case .unaryExpr(let u):
+            return null if u.value.op != .negate
+            return t11PropertyInteger(u.value.operand, negate: true)
+        default:
+            return t11PropertyInteger(e, negate: false)
+    }
+}
+
+/// An integer literal with no suffix, negated when `negate`, that fits `i64`; else null.
+i64? t11PropertyInteger(parser.Expr e, bool negate) {
+    switch e {
+        case .literalExpr(let l):
+            return null if l.value.kind != .integer || l.value.suffix is not null
+            var n = parseInteger(l.value.text)
+            if negate {
+                n = bigNeg(n)
+            }
+            return null unless bigFits(n, to: 64, signed: true)
+            return bigToI64(n)
+        default:
+            return null
+    }
+}
+
+/// `it < n` (`it <= n` when `inclusive`): `hi` drops to the bound; `it < i64.min` leaves no value (`lo > hi`, which no later rule
+/// undoes).
+void t11Below(i64 n, to ref i64 lo, as ref i64 hi, bool inclusive) {
+    if !inclusive && n == -9223372036854775807 - 1 {
+        lo = 1
+        hi = 0
+        return
+    }
+    let top = inclusive ? n : n - 1
+    hi = top if top < hi
+}
+
+/// `it > n` (`it >= n` when `inclusive`): `lo` rises to the bound; `it > i64.max` leaves no value (`lo > hi`).
+void t11Above(i64 n, to ref i64 lo, as ref i64 hi, bool inclusive) {
+    if !inclusive && n == 9223372036854775807 {
+        lo = 1
+        hi = 0
+        return
+    }
+    let bottom = inclusive ? n : n + 1
+    lo = bottom if bottom > lo
 }
 
 /// An all-pairs covering set over parameters with `sizes` values each, flat, `sizes.length` values per row: every value pair of
@@ -2931,6 +3198,16 @@ void declareFile(ref Ctx c, for FileId file) {
                 continue
             case .testDecl(let t):
                 continue if t11InDependency(in c, for: file)
+                if t.value.isProperty {
+                    // §20: the bounds need every parameter type declared (`t11DeclarePairwise`); the types are checked with or
+                    // without tests, as the attributes are
+                    if t.value.params.length > 0 {
+                        c.pairwiseSlots.append(
+                            PairwiseSlot { module: module, position: c.modules[module].tests.length, file: file, declIndex: d },
+                        )
+                    }
+                    continue
+                }
                 if c.pairwise.contains(declKey(file, at: d)) {
                     // §20: the cases need the parameters' enum members, declared after every file (`t11DeclarePairwise`); the
                     // parameter types are checked with or without tests, as the attributes are

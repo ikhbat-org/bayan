@@ -167,6 +167,8 @@ public enum BuiltinFunction {
     atomicAdd
     atomicExchange
     atomicCompareExchange
+    /// §20 `property`: a parameter's generated value (`t9PropertyArg`).
+    testPropertyArg
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

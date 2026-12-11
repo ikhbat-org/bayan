@@ -1311,7 +1311,9 @@ void bindTest(ref Binder b, through ref Ctx c, for TestBody body) {
                     for i in 0..d.value.params.length {
                         let type = resolveType(ref b, through: ref c, for: in d.value.params[i].type)
                         var value: BExpr = -1
-                        if body.pairwiseAt >= 0 {
+                        if body.propertyAt >= 0 {
+                            value = t15PropertyValue(ref c, at: d.value.params[i].span, by: i, as: type)
+                        } else if body.pairwiseAt >= 0 {
                             let v = c.pairwiseValues[body.pairwiseAt + i]
                             value = t15PairwiseValue(ref c, at: d.value.params[i].span, by: v, as: type)
                         } else if body.fromList {
@@ -1388,6 +1390,29 @@ BExpr t15BindListValue(ref Binder b, through ref Ctx c, for in SyntaxRef element
             break
     }
     panic("internal error: a `@cases` list ref is not a `const` collection literal")
+}
+
+/// §20 `property`: parameter `index` (of type `type`, at `span`) of a property, the value generated for it when the test runs:
+/// `Test.propertyArg(index)` typed as the parameter, which the C emitter converts. The generator kept it within the type's bounds
+/// (`t11PropertyBounds`), so a `type distinct` is not checked again.
+BExpr t15PropertyValue(ref Ctx c, at TextSpan span, by i64 index, as Type type) {
+    let k = Constant { kind: .integer, integer: bigFromI64(index) }
+    let literal = recordNodeSyntax(
+        ref c,
+        for: addLiteral(ref c, from: BLiteral { span: span, type: prim(.i64), value: k }),
+        as: .param,
+        at: span,
+    )
+    setConstant(ref c, for: literal, to: Constant { kind: .integer, integer: bigFromI64(index) })
+    var args = List<BExpr>()
+    args.append(literal)
+    let fn = t9PropertyArg(ref c)
+    return recordNodeSyntax(
+        ref c,
+        for: addCall(ref c, from: BCall { span: span, function: fn, arguments: move args, type: type }),
+        as: .param,
+        at: span,
+    )
 }
 
 /// §20 `@pairwise`: the value `value` of a parameter of type `type` at `span`: `false` or `true` (0 or 1) for a `bool`, else

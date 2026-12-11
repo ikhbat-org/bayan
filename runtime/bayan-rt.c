@@ -5340,6 +5340,178 @@ bool byn_rt_run_group(byn_str program, const byn_str* args, int64_t nargs, int32
     return true;
 }
 
+/* ── Property tests (spec §20) ─────────────────────────────────────────── */
+
+#define BYN_PROPERTY_MAX_ARGS 64
+static int64_t byn_property_values[BYN_PROPERTY_MAX_ARGS];
+static int64_t byn_property_count = -1;
+static bool byn_property_child = false;
+static bool byn_property_rerun = false;
+
+/* A decimal i64 (an optional `-`, then digits) into *out; false on anything else or overflow. */
+static bool byn_property_parse(const char* s, int64_t* out) {
+    bool neg = *s == '-';
+    if (neg) s++;
+    if (*s == 0) return false;
+    uint64_t v = 0;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9') return false;
+        uint64_t d = (uint64_t)(*s - '0');
+        if (v > (UINT64_MAX - d) / 10) return false;
+        v = v * 10 + d;
+    }
+    if (neg ? v > (uint64_t)INT64_MAX + 1 : v > (uint64_t)INT64_MAX) return false;
+    *out = neg ? (int64_t)(0 - v) : (int64_t)v;
+    return true;
+}
+
+void byn_property_case(int n, const char* const* values) {
+    if (n < 0 || n > BYN_PROPERTY_MAX_ARGS) byn_panic("--property: too many values", NULL, 0);
+    for (int i = 0; i < n; i++)
+        if (!byn_property_parse(values[i], &byn_property_values[i])) byn_panic("--property: a value is not a decimal i64", NULL, 0);
+    byn_property_count = n;
+    byn_property_child = true;
+}
+
+bool byn_property_replaying(void) { return byn_property_child; }
+
+int64_t byn_property_arg(int64_t index) {
+    if (index < 0 || index >= byn_property_count) byn_panic("a property's parameter has no generated value", NULL, 0);
+    return byn_property_values[index];
+}
+
+/* splitmix64: the next value of `*state`. */
+static uint64_t byn_property_next(uint64_t* state) {
+    uint64_t z = (*state += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+/* 0 when lo <= 0 <= hi, else the bound nearest 0. */
+static int64_t byn_property_origin(int64_t lo, int64_t hi) { return lo > 0 ? lo : hi < 0 ? hi : 0; }
+
+/* `origin` moved `by` (a distance, as unsigned) toward `up` or down, or null (false) when that leaves [lo, hi]. */
+static bool byn_property_move(int64_t origin, uint64_t by, bool up, int64_t lo, int64_t hi, int64_t* out) {
+    uint64_t room = up ? (uint64_t)hi - (uint64_t)origin : (uint64_t)origin - (uint64_t)lo;
+    if (by > room) return false;
+    *out = (int64_t)(up ? (uint64_t)origin + by : (uint64_t)origin - by);
+    return true;
+}
+
+/* Whether case `values` of the property at test index `index` fails: its child exits other than 0 or is ended by a signal. */
+static bool byn_property_fails(byn_str self, int64_t index, int64_t n, const int64_t* values) {
+    char text[BYN_PROPERTY_MAX_ARGS + 2][24];
+    byn_str args[BYN_PROPERTY_MAX_ARGS + 2];
+    args[0] = (byn_str){(const uint8_t*)"--property", 10};
+    snprintf(text[1], sizeof text[1], "%lld", (long long)index);
+    args[1] = (byn_str){(const uint8_t*)text[1], (int64_t)strlen(text[1])};
+    for (int64_t k = 0; k < n; k++) {
+        snprintf(text[k + 2], sizeof text[k + 2], "%lld", (long long)values[k]);
+        args[k + 2] = (byn_str){(const uint8_t*)text[k + 2], (int64_t)strlen(text[k + 2])};
+    }
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(self, args, n + 2, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r == BYN_IO_SIGNALED) return true;
+    if (r != 0) byn_panic("cannot run a case of the property: the test program did not start", NULL, 0);
+    return out.exit_code != 0;
+}
+
+static void byn_property_print(int64_t n, const int64_t* values, const char* const* names) {
+    printf("(");
+    for (int64_t k = 0; k < n; k++) printf("%s%s: %lld", k > 0 ? ", " : "", names[k], (long long)values[k]);
+    printf(")");
+}
+
+bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64_t* hi, const char* const* names, const char* title) {
+    if (n < 1 || n > BYN_PROPERTY_MAX_ARGS) byn_panic("a property takes 1 to 64 parameters", NULL, 0);
+    byn_str self;
+    if (!byn_rt_executable_path(&self, &byn_general)) byn_panic("cannot run a case of the property: no path to the test program", NULL, 0);
+    uint64_t seed = 0xCBF29CE484222325ull;
+    for (const unsigned char* p = (const unsigned char*)title; *p; p++) seed = (seed ^ *p) * 0x100000001B3ull;
+    uint64_t state = seed;
+    int64_t values[BYN_PROPERTY_MAX_ARGS];
+    int64_t failed = -1;
+    for (int64_t c = 0; c < BYN_PROPERTY_CASES && failed < 0; c++) {
+        for (int64_t k = 0; k < n; k++) {
+            int64_t origin = byn_property_origin(lo[k], hi[k]);
+            if (c == 0) values[k] = origin;
+            else if (c == 1) values[k] = lo[k];
+            else if (c == 2) values[k] = hi[k];
+            else {
+                uint64_t r = byn_property_next(&state);
+                bool up = (byn_property_next(&state) & 1) != 0;
+                uint64_t by = c - 3 >= 63 ? r : r % ((1ull << (c - 3)) + 1);
+                if (!byn_property_move(origin, by, up, lo[k], hi[k], &values[k])
+                    && !byn_property_move(origin, by, !up, lo[k], hi[k], &values[k])) {
+                    /* `by` overshoots both ways: a value anywhere within the bounds */
+                    uint64_t span = (uint64_t)hi[k] - (uint64_t)lo[k];
+                    values[k] = (int64_t)((uint64_t)lo[k] + (span == UINT64_MAX ? r : r % (span + 1)));
+                }
+            }
+        }
+        if (byn_property_fails(self, index, n, values)) failed = c;
+    }
+    if (failed < 0) {
+        byn_release(&byn_general, (void*)self.ptr);
+        return true;
+    }
+    int64_t first[BYN_PROPERTY_MAX_ARGS];
+    for (int64_t k = 0; k < n; k++) first[k] = values[k];
+    int64_t runs = 0;
+    int64_t shrinks = 0;
+    bool moved = true;
+    while (moved && runs < BYN_PROPERTY_SHRINKS) {
+        moved = false;
+        for (int64_t k = 0; k < n && runs < BYN_PROPERTY_SHRINKS; k++) {
+            int64_t origin = byn_property_origin(lo[k], hi[k]);
+            /* the distance to the origin, then each candidate nearer it, the nearest first: origin, half way, three quarters, … */
+            bool again = true;
+            while (again && runs < BYN_PROPERTY_SHRINKS) {
+                again = false;
+                int64_t v = values[k];
+                bool up = v >= origin;
+                uint64_t dist = up ? (uint64_t)v - (uint64_t)origin : (uint64_t)origin - (uint64_t)v;
+                for (uint64_t step = dist; step > 0 && runs < BYN_PROPERTY_SHRINKS; step /= 2) {
+                    int64_t candidate;
+                    (void)byn_property_move(origin, dist - step, up, lo[k], hi[k], &candidate);
+                    values[k] = candidate;
+                    runs++;
+                    if (byn_property_fails(self, index, n, values)) {
+                        shrinks++;
+                        moved = true;
+                        again = candidate != origin;
+                        break;
+                    }
+                    values[k] = v;
+                }
+            }
+        }
+    }
+    byn_release(&byn_general, (void*)self.ptr);
+    byn_stdout_flush();
+    printf("property failed on generated case %lld of %d ", (long long)failed + 1, BYN_PROPERTY_CASES);
+    byn_property_print(n, first, names);
+    printf("\nsmallest failing case, after %lld shrink%s: ", (long long)shrinks, shrinks == 1 ? "" : "s");
+    byn_property_print(n, values, names);
+    printf("\n");
+    fflush(stdout);
+    for (int64_t k = 0; k < n; k++) byn_property_values[k] = values[k];
+    byn_property_count = n;
+    byn_property_rerun = true;
+    return false;
+}
+
+bool byn_property_rerun_passed(void) {
+    if (!byn_property_rerun) return false;
+    byn_stdout_flush();
+    printf("the smallest failing case passed when run again: the property depends on more than its parameters\n");
+    fflush(stdout);
+    return true;
+}
+
 static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
                                 int64_t ninput, const byn_str* env_keys, const byn_str* env_vals, const bool* env_unset, int64_t nenv,
                                 int64_t timeout_ms, bool run_group, byn_process* out, int64_t* detail, byn_alloc* alloc) {

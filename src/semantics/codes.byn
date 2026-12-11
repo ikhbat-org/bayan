@@ -225,6 +225,10 @@ enum SemaCode {
     pairwiseParameter
     /// Bayan only (§20): no `DiagnosticCodes.cs` descriptor.
     casesWithPairwise
+    /// Bayan only (§20 `property`): no `DiagnosticCodes.cs` descriptor.
+    propertyParameter
+    /// Bayan only (§20 `property`): no `DiagnosticCodes.cs` descriptor.
+    propertyWithCases
     seqOutsideGenerator
     generatorWithoutYield
     yieldOutsideGenerator
@@ -584,6 +588,8 @@ string codeText(SemaCode code) => code switch {
     .misplacedSerial             => "BYN2837",
     .pairwiseParameter           => "BYN2851",
     .casesWithPairwise           => "BYN2852",
+    .propertyParameter           => "BYN2873",
+    .propertyWithCases           => "BYN2874",
     .seqOutsideGenerator         => "BYN2850",
     .generatorWithoutYield       => "BYN2838",
     .yieldOutsideGenerator       => "BYN2839",
@@ -942,6 +948,8 @@ string messageFormat(SemaCode code) => code switch {
     .misplacedSerial => "`{0}` goes only on a test block, with no arguments",
     .pairwiseParameter => "`@pairwise` combines `bool` and enum parameters; {0}",
     .casesWithPairwise => "a test takes `@cases` or `@pairwise`, not both",
+    .propertyParameter => "a `property` generates its parameters from their types; {0}",
+    .propertyWithCases => "a `property` generates its cases; `{0}` does not apply to it",
     .seqOutsideGenerator => "`Seq<T>` is valid only as the return type of a generator",
     .generatorWithoutYield => "`{0}` returns `Seq<{1}>` but never yields",
     .yieldOutsideGenerator => "`yield` in `{0}`, which does not return `Seq<T>`",
