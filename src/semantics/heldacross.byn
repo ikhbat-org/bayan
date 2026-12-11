@@ -462,3 +462,48 @@ void t246ReportLent(ref Ctx c, from FileId file, for BExpr place, as string how)
         help: "store into it with an assignment or a built-in collection method on the guard's `value`, which move the value to the general heap",
     )
 }
+
+/// P16 (review 2026-12-12 of 027-p2-w6): a loop variable or a pattern binding that borrows its subject is a C copy of
+/// it, so an `Atomic` member that changes the cell (`store`, `add`, `exchange`, `compareExchange`) on a cell held in
+/// place in one would change the copy and lose the change. Until P2W6-6 is decided (bind such a local by address, or
+/// refuse it), the call is `ImplicitCopy` (BYN2780), as the copy it acts on is one of a unique value.
+void checkAtomicThroughCopy(ref Ctx c, for FuncId fn) uses alloc {
+    let file = c.functions[fn].file
+    return if file == -1 || c.functions[fn].body == -1
+    for node in descendants(in c, for: c.functions[fn].body) {
+        continue if boundKind(node) != .call
+        let i = boundIndex(node)
+        let callee = c.bCalls[i].function
+        continue if !(c.functions[callee].builtin is .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange)
+        let receiver = c.bCalls[i].receiver
+        let root = t276CopyRoot(ref c, for: receiver)
+        continue if root == -1 || !c.locals[root].borrowsSubject
+        let why = whyUnique(ref c, for: c.locals[root].type) ?? continue
+        let span = nodeSpan(in c, for: receiver)
+        report(
+            ref c,
+            for: .implicitCopy,
+            from: file,
+            at: span,
+            by: (why, "", "", "", ""),
+            label: $"`{c.locals[root].name}` is a copy of the value it was bound to, so the change would be lost",
+            help: "act on the cell where it lives, through the collection or value the loop or pattern reads (`xs[i].cell`)",
+        )
+    }
+}
+
+/// The local whose inline storage `e` names (`x`, `x.f`, `x.item1`, `x[i]` of a fixed array), or -1: a list's or
+/// map's elements and a lock's or `Arc`'s `T` are behind a pointer that every copy shares.
+LocalId t276CopyRoot(ref Ctx c, for BExpr e) {
+    return -1 if e == -1
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .local: return c.bLocals[i].local
+        case .field: return t276CopyRoot(ref c, for: c.bFields[i].receiver)
+        case .tupleElement: return t276CopyRoot(ref c, for: c.bTupleElements[i].receiver)
+        case .index:
+            return t276CopyRoot(ref c, for: c.bIndexes[i].target) if kindOf(exprType(in c, for: c.bIndexes[i].target)) == .array
+            return -1
+        default: return -1
+    }
+}

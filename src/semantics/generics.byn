@@ -242,6 +242,7 @@ void bindAll(ref Ctx c) {
             if hasBody && functionIsGeneric(ref c, by: fn) {
                 checkHeldAcross(ref c, for: fn)
                 checkSharedPlaceLent(ref c, for: fn)
+                checkAtomicThroughCopy(ref c, for: fn)
             }
             if hasBody && !functionIsGeneric(ref c, by: fn) {
                 if isInstance {
@@ -253,6 +254,7 @@ void bindAll(ref Ctx c) {
                 // Spec 027 P15 (T243): after `analyzeEffects`, so `callSuspends` is valid.
                 checkHeldAcross(ref c, for: fn)
                 checkSharedPlaceLent(ref c, for: fn)
+                checkAtomicThroughCopy(ref c, for: fn)
                 lintSpanParameter(ref c, for: fn)
                 // coverage-exempt: Q746
             } else if hasBody && c.functions[fn].iface != -1 && !c.functions[fn].isAbstract {
