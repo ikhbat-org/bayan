@@ -1,4 +1,7 @@
 # Owner decisions pending (queued while away, from 2026-12-11 evening)
+Status: open
+Release: unscheduled (decisions only)
+Sources: `docs/bayan-questions.md` (Q1379), `~/Developer/ikhbat.org/coordination.md` (Lawh breaks), `docs/handoffs/2026-12-11-2100-ccc-ffi-state-pointers.md`
 
 Each entry: the question in plain language, an example, the picks with their cost, Neon's view, and what runs meanwhile.
 Nothing here blocks other work; the conservative option is in place or the item is parked.
