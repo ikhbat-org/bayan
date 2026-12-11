@@ -143,8 +143,10 @@ jobs:
 
   # The site build and the book and manifesto PDFs (scripts/release/docs-pdf.sh), attached to the release with the archives
   # (owner 2026-12-11: building the site and docs is part of every build and release). A site that does not build stops the
-  # release. google-chrome is on the ubuntu-24.04 image.
+  # release. google-chrome is on the ubuntu-24.04 image. It runs the bayan the build job shipped for linux-x64 instead of
+  # building its own; with no zig, `bayan run` in site/build.sh uses the image's cc.
   docs:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -154,14 +156,17 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
-      - name: Install zig
-        shell: bash
-        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      - name: Build from the bootstrap
+      - uses: actions/download-artifact@v8
+        with:
+          name: bayan-linux-x64
+          path: ${{ runner.temp }}/bayan
+      # package.sh pack's layout: bayan-<version>-linux-x64.tar.gz holding bayan-<version>-linux-x64/bayan.
+      - name: Unpack bayan
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          d="$RUNNER_TEMP/bayan"; tar -xzf "$d"/bayan-*-linux-x64.tar.gz -C "$d"
+          set -- "$d"/bayan-*-linux-x64/bayan; [ -x "$1" ] || { echo "docs: no bayan in the bayan-linux-x64 artifact" >&2; exit 1; }
+          echo "BAYAN_EXE=$1" >> "$GITHUB_ENV"
       - name: Build the site and the PDFs
         shell: bash
         run: BAYAN="$BAYAN_EXE" bash scripts/release/docs-pdf.sh
