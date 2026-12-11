@@ -6,6 +6,19 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-11 — Q1365 and Q1366 built on `fix/q1365-q1366` (brief `docs/handoffs/2026-12-11-1200-ccc-q1365-q1366.md`; not merged).**
+  Q1365 (b): inside a `@cLayout` struct the parser defers a field's BYN1067 reports (`Parser.deferPointers`) and drops them
+  once the member is a field; a property's type and a field of any other struct still report. `checkStructShape` gives
+  BYN2881 to a `@cLayout` `T*`/`T*?` field whose pointee an `extern c` signature refuses. Layout, NULL reads and writes,
+  and BYN2887 already worked from Q1341. Q1366 (a): the C emitter reads `span.pointer` through `bynh_span_pointer(p,
+  _Alignof(T))`, the alignment as the address when the data pointer is NULL; the runtime is untouched and there is no other
+  backend. Spec §18: the BYN1067 bullet lists `@cLayout` fields, one sentence on an empty span's pointer; BYN1067's page
+  too. New cases `run/extern-c-layout-pointer`, `run/extern-c-layout-pointer-null-trap`, `run/extern-c-span-pointer-empty`,
+  `diag/extern-c-layout-pointer-field`, `diag/extern-c-layout-pointer-property`; `diag/extern-c-layout-pointer-by-ref`
+  gained `c_void*`/`c_void*?` fields. Selectors: run/ 670 (667 passed, 3 pending), diag/ 1359, emit/ 1, parse/ 940,
+  test blocks of `src/parser` 72, `src/semantics` 467, `src/emitter` 586; cli/ 4410 passed with the same 62 environmental
+  failures as before the change (no zig, doctor, cache). sem/ stalled here and was stopped, not run. Break-checks: each
+  fix reverted makes its new cases fail.
 - **2026-12-10 — Path-deps landing review fixes (`feat/path-deps-land`, review by the session that reviewed 2f4dec851).**
   M1: `git status` in a dependency ran its `filter.<name>` clean filter on a stat-dirty file (reproduced on git 2.43: the
   marker appeared without `touch`ing content changes beyond the stat); the rev check now switches `clean`, `smudge`,
