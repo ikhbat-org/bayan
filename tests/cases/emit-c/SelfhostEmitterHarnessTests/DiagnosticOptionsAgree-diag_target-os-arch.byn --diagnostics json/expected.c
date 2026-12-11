@@ -18,6 +18,19 @@ struct byn_err {
     } p;
 };
 
+static const byn_str byn_builtin_Os_names[] = {
+    BYN_STR("linux", 5),
+    BYN_STR("macos", 5),
+    BYN_STR("windows", 7),
+    BYN_STR("wasi", 4),
+};
+
+static const byn_str byn_builtin_Arch_names[] = {
+    BYN_STR("x64", 3),
+    BYN_STR("arm64", 5),
+    BYN_STR("wasm32", 6),
+};
+
 static const byn_str byn_errors[] = {
     BYN_STR("The file does not exist.", 24),
     BYN_STR("Permission denied.", 18),
@@ -51,14 +64,37 @@ void byn_main__main(void);
 
 void byn_main__main(void) {
     bool l0_same = {0};
+    byn_writer t1 = {0};
+    byn_writer t2 = {0};
+    byn_str t3 = {0};
 #line 3 "target-os-arch.byn"
-    (void)byn_print(((byn_builtin_Stream)0), BYN_HOST_OS);
+    (void)byn_print(((byn_builtin_Stream)0), byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
 #line 4 "target-os-arch.byn"
-    (void)byn_print(((byn_builtin_Stream)0), BYN_HOST_ARCH);
+    (void)byn_print(((byn_builtin_Stream)0), byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
 #line 5 "target-os-arch.byn"
-    l0_same = byn_str_eq(BYN_HOST_OS, BYN_HOST_ARCH);
+    t1 = byn_strbuf_grow(byn_context);
+#line 5 "target-os-arch.byn"
+    {
+        byn_writer* w = &t1;
+        w->file = byn_file_0;
+        w->line = 5;
+        byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
+    }
+#line 5 "target-os-arch.byn"
+    t3 = byn_strbuf_str(t1);
+#line 5 "target-os-arch.byn"
+    t2 = byn_strbuf_grow(byn_context);
+#line 5 "target-os-arch.byn"
+    {
+        byn_writer* w = &t2;
+        w->file = byn_file_0;
+        w->line = 5;
+        byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
+    }
+#line 5 "target-os-arch.byn"
+    l0_same = byn_str_eq(t3, byn_strbuf_str(t2));
 }
-#line 62 "main.c"
+#line 98 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

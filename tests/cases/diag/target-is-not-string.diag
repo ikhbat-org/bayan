@@ -1,0 +1,78 @@
+error BYN2901: `Target.os` is an `Os`, not a `string`
+
+  7 │     if Target.os == "macos" {
+    │        ^^^^^^^^^^^^^^^^^^^^
+    │
+  help: compare with the case: `Target.os is .macos`
+    │ 7 │     if Target.os is .macos {
+    │   │                  +++++++++
+
+error BYN2901: `Target.arch` is an `Arch`, not a `string`
+
+  10 │     if Target.arch != "arm64" {
+     │        ^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: compare with the case: `Target.arch is not .arm64`
+     │ 10 │     if Target.arch is not .arm64 {
+     │    │                    +++++++++++++
+
+error BYN2901: `Target.os` is an `Os`, not a `string`
+
+  13 │     if "windows" == Target.os {
+     │        ^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: compare with the case: `Target.os is .windows`
+     │ 13 │     if Target.os is .windows {
+     │    │        ++++++++++++++++++++
+
+error BYN2901: `Target.os` is an `Os`, not a `string`
+
+  16 │     if Target.os == "osx" {
+     │        ^^^^^^^^^^^^^^^^^^
+     │
+  help: did you mean `.wasi`?
+
+error BYN2901: `Target.os` is an `Os`, not a `string`
+
+  19 │     if Target.os == name {
+     │        ^^^^^^^^^
+     │
+  help: write `$"{Target.os}"` for its name as text
+     │ 19 │     if $"{Target.os}" == name {
+     │    │        ++++++++++++++
+
+error BYN2901: `Target.os` is an `Os`, not a `string`
+
+  22 │     takes(Target.os)
+     │           ^^^^^^^^^
+     │
+  help: write `$"{Target.os}"` for its name as text
+     │ 22 │     takes($"{Target.os}")
+     │    │           ++++++++++++++
+
+error BYN2901: `Target.arch` is an `Arch`, not a `string`
+
+  23 │     let text = optional ?? Target.arch
+     │                            ^^^^^^^^^^^
+     │
+  help: write `$"{Target.arch}"` for its name as text
+     │ 23 │     let text = optional ?? $"{Target.arch}"
+     │    │                            ++++++++++++++++
+
+error BYN2901: `Target.os` is an `Os`, not a `string`
+
+  24 │     let typed: string = Target.os
+     │                         ^^^^^^^^^
+     │
+  help: write `$"{Target.os}"` for its name as text
+     │ 24 │     let typed: string = $"{Target.os}"
+     │    │                         ++++++++++++++
+
+error BYN2901: `Target.os` is an `Os`, not a `string`
+
+  25 │     let picked = name == "" ? Target.os : name
+     │                               ^^^^^^^^^
+     │
+  help: write `$"{Target.os}"` for its name as text
+     │ 25 │     let picked = name == "" ? $"{Target.os}" : name
+     │    │                               ++++++++++++++

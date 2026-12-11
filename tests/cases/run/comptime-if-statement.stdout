@@ -1,0 +1,4 @@
+linux arm: true
+nested: true
+not wasi: true
+every target: 1

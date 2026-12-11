@@ -7131,13 +7131,13 @@ count 16 statements 12 branches 2 errors 0
 4 line target-host.byn 6:5 - - - -
 5 branch target-host.byn 6:8 - - - true
 6 branch target-host.byn 6:8 - - - false
-7 line target-host.byn 6:28 - - - -
+7 line target-host.byn 6:33 - - - -
 8 line target-host.byn 8:1 - - - -
 9 line target-host.byn 9:1 - - - -
 10 line target-host.byn 10:5 - - - -
 11 branch target-host.byn 10:8 - - - true
 12 branch target-host.byn 10:8 - - - false
-13 line target-host.byn 10:30 - - - -
+13 line target-host.byn 10:35 - - - -
 14 line target-host.byn 12:1 - - - -
 15 line target-host.byn 13:1 - - - -
 == time-from-nanos.byn
