@@ -1,0 +1,2 @@
+panic: division by zero
+  at dec-trap-divide-by-zero.byn:4

@@ -143,6 +143,49 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: $"{{\n    double v;\n    if (!byn_float_parse(s, {f32}, &v)) return ({opt}){{0}};\n    return ({opt}){{true, ({it})v}};\n}}\n",
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        // `dec` (spec §3.1): rounding, and the statics whose receiver is their first argument.
+        case .decimalRounded:
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            return $"byn_decimal_rounded({rv}, {args.length > 0 ? arg : "0"}, {loc(in c, by: in f, at: syntax)})"
+        case .decimalFloor: return $"byn_decimal_floor({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .decimalCeiling:
+            return $"byn_decimal_ceiling({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .decimalFromF64:
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            return $"byn_decimal_from_f64((double){rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+        case .decimalTryParse or .decimalTryFromF64 or .decimalTryInt:
+            let opt = cType(ref cc, from: ref c, for: bType)
+            let inner = c.optionalTypes[i64(bType & 0xFFFFFFFF)]
+            let it = cType(ref cc, from: ref c, for: inner)
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            if member == .decimalTryParse {
+                let name = helper(
+                    ref cc,
+                    for: "bynh_decimal_try_parse",
+                    from: $"static {opt} bynh_decimal_try_parse(byn_str s)",
+                    as: $"{{\n    byn_decimal v;\n    if (!byn_decimal_parse(s, &v)) return ({opt}){{0}};\n    return ({opt}){{true, v}};\n}}\n",
+                )
+                return $"{name}({rv})"
+            }
+            if member == .decimalTryFromF64 {
+                let name = helper(
+                    ref cc,
+                    for: "bynh_decimal_try_from_f64",
+                    from: $"static {opt} bynh_decimal_try_from_f64(double x, int64_t digits, const char* file, int line)",
+                    as: $"{{\n    byn_decimal v;\n    if (!byn_decimal_try_from_f64(x, digits, &v, file, line)) return ({opt}){{0}};\n    return ({opt}){{true, v}};\n}}\n",
+                )
+                return $"{name}((double){rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+            }
+            let p = semantics.primKindOf(i64(inner & 0xFFFFFFFF))
+            let signed = semantics.isSignedInteger(inner) ? "true" : "false"
+            let name = $"bynh_decimal_try_{key(ref c, for: inner)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static {opt} {name}(byn_decimal d)",
+                as: $"{{\n    int64_t v;\n    if (!byn_decimal_try_int(d, {semantics.primitiveBits(p)}, {signed}, &v)) return ({opt}){{0}};\n    return ({opt}){{true, ({it})v}};\n}}\n",
+            )
+            return $"{name}({rv})"
         case .stringJoined:
             let xt = cType(ref cc, from: ref c, for: rt)
             let name = $"bynh_joined_{key(ref c, for: rt)}"
@@ -516,6 +559,7 @@ public string unary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.
         case .plus: return v
         case .negate:
             return $"byn_neg_{intSuffix(type)}({v}, {loc(in c, by: in f, at: span)})" if semantics.isInteger(type)
+            return $"byn_decimal_neg({v})" if semantics.isDecimal(type)
             return $"(-{v})"
         case .notKeyword: return $"(!{v})"
         case .complement: return $"(({cType(ref cc, from: ref c, for: type)})~{v})"
@@ -571,6 +615,18 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
     return type == semantics.prim(.f32) ? $"fmodf({l}, {r})" : $"fmod({l}, {r})" if semantics.isFloat(type)
         && op == .rem
     let ordering = op is .lt or .gt or .le or .ge
+    // `dec` (spec §3.1): the runtime's arithmetic, which traps on overflow and division by zero.
+    if semantics.isDecimal(type) {
+        switch op {
+            case .add: return $"byn_decimal_add({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .sub: return $"byn_decimal_sub({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .mul: return $"byn_decimal_mul({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .div: return $"byn_decimal_div({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .rem: return $"byn_decimal_rem({l}, {r}, {loc(in c, by: in f, at: span)})"
+            default: {}
+        }
+        return $"(byn_decimal_cmp({l}, {r}) {opText(op)} 0)" if ordering
+    }
     return $"(byn_str_cmp({l}, {r}) {opText(op)} 0)" if semantics.isString(type) && ordering
     // Symbols order by text, as `string` does (R1).
     if type == semantics.builtinType(.symbol) && ordering {
@@ -634,6 +690,19 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
             let n = intSuffix(storageOf(c, for: to))
             return $"byn_mul_{n}({v}, {scale}, {loc(in c, by: in f, at: span)})"
         default: {}
+    }
+    // `dec` (spec §6.2): exact from an integer; to an integer truncated, trapping out of range; to a float rounded once.
+    if kind == .numericCast && semantics.isDecimal(to) {
+        return $"byn_decimal_from_i64((int64_t){v})" if semantics.isSignedInteger(from)
+        return $"byn_decimal_from_u64((uint64_t){v})"
+    }
+    if kind == .numericCast && semantics.isDecimal(from) {
+        let ct = cType(ref cc, from: ref c, for: to)
+        let single = to == semantics.prim(.f32) ? "true" : "false"
+        return $"(({ct})byn_decimal_to_f64({v}, {single}))" if semantics.isFloat(to)
+        let bits = semantics.primitiveBits(semantics.primKindOf(i64(to & 0xFFFFFFFF)))
+        let signed = semantics.isSignedInteger(to) ? "true" : "false"
+        return $"(({ct})byn_decimal_to_int({v}, {bits}, {signed}, {loc(in c, by: in f, at: span)}))"
     }
     // `I(x)` from a float traps on `nan` and out of range; `I.saturatingFrom(x)` clamps (revision 0028 item 6).
     return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .saturatingCast

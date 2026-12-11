@@ -83,7 +83,7 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
     let storage = kindOf(t) == .unitType ? c.units[typeIndex(t)].storage : t
     let ok = (u.op == .notKeyword && isBool(t))
         || (u.op == .complement && isInteger(t))
-        || (u.op == .negate && (isSignedInteger(storage) || isFloat(t)))
+        || (u.op == .negate && (isSignedInteger(storage) || isFloat(t) || isDecimal(t)))
         || (u.op == .plus && isNumeric(t))
     if !ok && kindOf(t) == .unitType && u.op == .negate && isUnsignedInteger(storage) {
         // Spec 028 R10: negating an unsigned unit is BYN2208, not BYN2207, in its unary form.
@@ -797,13 +797,14 @@ bool t19IsBareCase(in Ctx c, for BExpr e) {
 
 bool operatorApplies(ref Ctx c, for parser.BinaryOp op, as Type t) {
     switch op {
-        case .add or .sub or .mul or .div or .rem: return isNumeric(t)
+        case .add or .sub or .mul or .div or .rem: return isNumeric(t) || isDecimal(t)
         case .addWrap or .subWrap or .mulWrap or .addSat or .subSat or .mulSat: return isInteger(t)
         case .bitAnd or .bitOr or .bitXor: return isInteger(t) || isBool(t)
         case .lt
             or .gt
             or .le
             or .ge: return isNumeric(t)
+            || isDecimal(t)
             || t == prim(.char)
             || isString(t)
             || t == builtinType(.symbol)
@@ -1231,7 +1232,12 @@ BExpr t21BindConversion(
     from in parser.Expr operandSyntax,
     as i64 syntax
 ) {
-    let operand = bindExpr(ref b, through: ref c, for: in operandSyntax, to: isNumeric(target) ? -1 : target)
+    let operand = bindExpr(
+        ref b,
+        through: ref c,
+        for: in operandSyntax,
+        to: isNumeric(target) || isDecimal(target) ? -1 : target,
+    )
     let ot = exprType(in c, for: operand)
     return recordSyntaxNode(
         ref c,
@@ -1252,6 +1258,25 @@ BExpr t21BindConversion(
             && (hasSyntax(in c, for: operand, by: syntaxLiteral) || hasSyntax(in c, for: operand, by: syntaxUnary)) {
         // `u8(300)` is a compile-time error rather than a runtime trap.
         return convert(ref b, through: ref c, for: operand, to: target, at: span)
+    }
+    if isDecimal(target) && (ot == prim(.f32) || ot == prim(.f64)) {
+        // Spec §3.1, §6.2 (revision 0024 Q1, Q1274): no `dec(x)` from a float. A float literal takes the `dec` suffix;
+        // a run-time float names its decimal places through `dec.fromF64`.
+        let text = t15Text(in c, from: b.file, at: parser.exprSpan(in operandSyntax))
+        let literal = t21IsFloatLiteral(operandSyntax)
+        let fix = literal ? $"{text}dec" : $"dec.fromF64({text}, digits: n)"
+        report(
+            ref b,
+            through: ref c,
+            for: .invalidCast,
+            at: span,
+            by: (typeDisplay(ref c, by: ot), "dec", "", "", ""),
+            help: literal ? $"write the `dec` literal `{fix}`" : $"write `{fix}` with the decimal places `n` to keep",
+            hasFix: true,
+            fixSpan: span,
+            fixReplacement: fix,
+        )
+        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
     }
     if (explicit(ref c, from: ot, to: target) is not { } kind) {
         report(
@@ -1295,6 +1320,15 @@ BExpr t21BindConversion(
         }
     }
     return conv
+}
+
+/// An unsuffixed float literal, negated or not: `dec(0.1)` and `dec(-0.1)` take the fix-it `0.1dec`, `-0.1dec`.
+bool t21IsFloatLiteral(parser.Expr e) {
+    switch e {
+        case .literalExpr(let l): return l.value.suffix is null && l.value.kind == .floatKeyword
+        case .unaryExpr(let u): return u.value.op == .negate && t21IsFloatLiteral(u.value.operand)
+        default: return false
+    }
 }
 
 /// `U(x)` and `T(u)` (spec 028 R9, D-U6): an `x` that converts implicitly to `U`'s storage wraps, a coarser unit of

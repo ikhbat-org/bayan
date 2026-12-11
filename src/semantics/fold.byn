@@ -87,6 +87,9 @@ Constant? foldBinary(ref Ctx c, for parser.BinaryOp op, from in Constant l, by i
         case .cText:
             // Not equatable (spec §18): never folded.
             return null
+        case .decimal:
+            // `dec` arithmetic runs in the runtime only (spec §3.1).
+            return null
     }
 }
 

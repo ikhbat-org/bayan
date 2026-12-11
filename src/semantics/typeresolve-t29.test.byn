@@ -20,7 +20,7 @@ test "typeresolve t29: builtin and generic type names" {
         void r3(Result<void, A> x) {}
         void r4(Result<Nope, A> x) {}
         void r5(Result<i64, Nope> x) {}
-        void d(dec x) {}
+        void d(decimal x) {}
         void t(Time x) {}
         void u(Rule x) {}
         struct Checked {
@@ -48,7 +48,7 @@ test "typeresolve t29: builtin and generic type names" {
         BYN2025 `void` is not a value type
         BYN2002 unknown type `Nope`
         BYN2002 unknown type `Nope`
-        BYN2022 the `dec` type is not supported in v0.1
+        BYN2022 the `decimal` type is not supported in v0.1
         BYN2002 unknown type `Violation`
         BYN2002 unknown type `Violation`
         BYN2002 unknown type `Violation`

@@ -1,0 +1,4 @@
+// Spec §6.2: `i8(d)` truncates toward zero and traps when the truncated value is out of range.
+let d = 128.5dec
+print($"{i8(-128.9dec)}")
+print($"{i8(d)}")

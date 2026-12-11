@@ -536,7 +536,7 @@ void emitEffect(ref Ctx c, through ref LCtx l, for BExpr value) uses alloc {
 /// fixed-size array or union made only of such values, `depth` levels deep at most 8. Strings, lists, type parameters and
 /// other storage are not.
 bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
-    return true if semantics.isNumeric(t) || semantics.isBool(t) || t == semantics.prim(.char)
+    return true if semantics.isNumeric(t) || semantics.isDecimal(t) || semantics.isBool(t) || t == semantics.prim(.char)
     return false if depth >= 8
     let i = i64(t & 0xFFFFFFFF)
     switch semantics.kindOf(t) {

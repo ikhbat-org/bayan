@@ -188,6 +188,9 @@ ConversionKind? explicit(ref Ctx c, from Type a, to Type t) {
         return k
     }
     return .numericCast if isNumeric(a) && isNumeric(t)
+    // `dec` (spec §6.2): from a Bayān integer, and to a Bayān integer or float; never from a float (BYN2206) or a C type.
+    return .numericCast if isDecimal(t) && isInteger(a) && !isCType(a)
+    return .numericCast if isDecimal(a) && (isInteger(t) || isFloat(t)) && !isCType(t)
     return .charToInteger if a == prim(.char) && isInteger(t)
     return .integerToChar if isInteger(a) && t == prim(.char)
     return null
