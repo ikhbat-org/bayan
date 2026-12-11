@@ -2617,7 +2617,7 @@ bool t11NarrowBounds(ref Ctx c, from FileId file, for parser.Expr e, to ref i64 
             }
             return false unless b.value.op is .lt or .le or .gt or .ge
             var op = b.value.op
-            var bound: i64? = null
+            var i64? bound = null
             if t11IsIt(in c, from: file, for: b.value.left) {
                 bound = t11PropertyLiteral(b.value.right)
             } else if t11IsIt(in c, from: file, for: b.value.right) {
@@ -2646,8 +2646,8 @@ bool t11NarrowBounds(ref Ctx c, from FileId file, for parser.Expr e, to ref i64 
             return false unless t11IsIt(in c, from: file, for: x.value.value)
             switch x.value.range {
                 case .rangeExpr(let r):
-                    var start: i64? = null
-                    var end: i64? = null
+                    var i64? start = null
+                    var i64? end = null
                     switch r.value.start {
                         case .none:
                             break
@@ -2854,8 +2854,8 @@ void declareFile(ref Ctx c, for FileId file) {
     let module = c.files[file].module
     var mainStatements = List<SyntaxRef>()
     // Q1370: the enum whose `static` functions and constants follow it (`EnumDecl.staticCount`), and how many are left.
-    var staticOwner: EnumId = -1
-    var staticsLeft: i64 = 0
+    var EnumId staticOwner = -1
+    var i64 staticsLeft = 0
     for d in 0..c.files[file].unit.members.length {
         let enumOwner = staticsLeft > 0 ? staticOwner : -1
         if staticsLeft > 0 {

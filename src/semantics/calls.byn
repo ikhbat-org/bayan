@@ -685,7 +685,7 @@ BExpr bindDecimalStatic(ref Binder b, through ref Ctx c, for parser.CallExpr cal
     if !parse {
         rest.append(args[1])
     }
-    let kind: BuiltinMember = parse ? .decimalTryParse : member == "fromF64" ? .decimalFromF64 : .decimalTryFromF64
+    let BuiltinMember kind = parse ? .decimalTryParse : member == "fromF64" ? .decimalFromF64 : .decimalTryFromF64
     return recordSyntaxNode(
         ref c,
         for: addBuiltinCall(
