@@ -671,7 +671,7 @@ void toolchain(string name, as string command, from string lists, to ref List<st
     for row in rowsOf("root", from: lists) {
         let cols = columns(row)
         let w = words(cols[1])
-        continue if w[0] != name || (w[1] != "*" && w[1] != Target.os)
+        continue if w[0] != name || (w[1] != "*" && w[1] != $"{Target.os}")
         if w[2] == "-" {
             result.append($"toolchain {name} no file: {cols[2]}")
             continue
@@ -763,21 +763,21 @@ List<string> unavailable(string reason) uses alloc {
 /// The OS version: macOS product and build version (the build names the dyld shared cache's system libraries), or the
 /// Linux kernel release and version, or what `cmd /c ver` prints on Windows (its build number); `why` set elsewhere.
 string osVersion(by ref string why) uses alloc, process {
-    if Target.os == "macos" {
+    if Target.os is .macos {
         let product: List<string> = ["-productVersion"]
         let build: List<string> = ["-buildVersion"]
         let p = output("sw_vers", by: product, at: ".", from: "", to: ref why)
         let b = output("sw_vers", by: build, at: ".", from: "", to: ref why)
         return $"{p} {b}"
     }
-    if Target.os == "linux" {
+    if Target.os is .linux {
         let release: List<string> = ["-r"]
         let version: List<string> = ["-v"]
         let r = output("uname", by: release, at: ".", from: "", to: ref why)
         let v = output("uname", by: version, at: ".", from: "", to: ref why)
         return $"{r} {v}"
     }
-    if Target.os == "windows" {
+    if Target.os is .windows {
         let ver: List<string> = ["/c", "ver"]
         return output("cmd", by: ver, at: ".", from: "", to: ref why)
     }
@@ -830,7 +830,7 @@ List<string> fingerprint(string root, by Toolchains tools) uses alloc, env, fs, 
     return unavailable(why) if why != ""
     result.append($"cpus: {cpus}")
     let ccVar = tools.fromEnv ? (Env.get("CC") ?? "") : tools.ccVar
-    let picked = pickCompiler(ccVar, for: tools.os == "" ? Target.os : tools.os, by: tools)
+    let picked = pickCompiler(ccVar, for: tools.os == "" ? $"{Target.os}" : tools.os, by: tools)
     return unavailable("toolchain cc: no C compiler: set CC, or install cc or zig") if picked == ""
     toolchain("zig", as: tools.zig, from: lists, to: ref result, by: ref why)
     return unavailable(why) if why != ""
@@ -3943,7 +3943,7 @@ i32 verifyCommand(string part, at string trace, as string root, for string scrat
     }
     for row in rowsOf("root", from: lists) {
         let w = words(columns(row)[1])
-        continue if w.length != 3 || (w[1] != "*" && w[1] != Target.os) || w[2] == "-"
+        continue if w.length != 3 || (w[1] != "*" && w[1] != $"{Target.os}") || w[2] == "-"
         var dir = w[2]
         if w[2] == "lib_dir" {
             // resolved the way `fingerprint` resolves it: the toolchain on PATH names its own lib_dir
@@ -5291,7 +5291,7 @@ test "L066: mutation: one allow-listed variable, the OS version or the processor
     write(host, for: "version", as: "1.0\n")
     write(host, for: "build", as: "A1\n")
     write(shared, for: "shim/getconf", as: $"#!/bin/sh\ncat '{host}/cpus'\n")
-    if Target.os == "macos" {
+    if Target.os is .macos {
         write(shared, for: "shim/sw_vers", as: $"#!/bin/sh\nif [ \"$1\" = -productVersion ]; then cat '{host}/version'; else cat '{host}/build'; fi\n")
     } else {
         write(shared, for: "shim/uname", as: $"#!/bin/sh\ncase \"$1\" in\n-r) cat '{host}/version' ;;\n-v) cat '{host}/build' ;;\n*) for d in /usr/bin /bin; do [ -x \"$d/uname\" ] && exec \"$d/uname\" \"$@\"; done ;;\nesac\n")

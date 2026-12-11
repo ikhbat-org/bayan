@@ -349,7 +349,7 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
         setSyntaxFlags(ref c, for: n, to: flags)
         return n
     }
-    // Spec 031 R21 (D2): `Target.os == "macos"` compares the case name, as the string did, after the diagnostic.
+    // Spec 031 R21 (D2): `Target.os is .macos` compares the case name, as the string did, after the diagnostic.
     if e.op is .eq or .ne {
         if isTargetValue(in c, for: left) && isString(exprType(in c, for: right)) {
             left = t031CompareWithString(ref b, through: ref c, for: in e, from: left, by: right, at: parser.exprSpan(in e.left))

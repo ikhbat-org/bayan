@@ -112,7 +112,7 @@ void checkUptimeTarget(ref Ctx c) uses alloc {
                     for: .noSuspendingClock,
                     from: c.functions[fn].file,
                     at: c.bCalls[i].span,
-                    by: (a0: c.target ?? Target.os, a1: "", a2: "", a3: "", a4: ""),
+                    by: (a0: c.target ?? $"{Target.os}", a1: "", a2: "", a3: "", a4: ""),
                 )
                 return
             }
@@ -889,7 +889,7 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
         }
         if files.length == 0 {
             // one separator in the path: `Path.relative` joins with `\` on Windows and the help ends the directory with `/`
-            let shown = Target.os == "windows" ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(c.packageRoot, to: dir)
+            let shown = Target.os is .windows ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(c.packageRoot, to: dir)
             var help = $"put the module's `.byn` files in `{shown}/` next to the entry file; a module is a directory"
             if depHelp == "" && c.packages.length > 0 && c.packages[package].dependency {
                 depHelp = c.packages[package].name

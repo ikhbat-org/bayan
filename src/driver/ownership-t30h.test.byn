@@ -122,12 +122,12 @@ test "ownership t30h: DebugCCompilesStandalone" {
     goldenWrite(dir, for: "out.c", as: o.stdout)
     goldenWrite(dir, for: "bayan-rt.c", as: runtimeSource)
     goldenWrite(dir, for: "bayan-rt.h", as: runtimeHeader)
-    let exe = Path.combine(dir, Target.os == "windows" ? "out.exe" : "out")
+    let exe = Path.combine(dir, Target.os is .windows ? "out.exe" : "out")
     var args = List<string>()
     for i in 1..compiler.length {
         args.append(compiler[i])
     }
-    for a in ["-std=c11", "out.c", "bayan-rt.c", "-I.", "-o", exe, (Target.os == "windows" ? "-lshell32" : "-lm")] {
+    for a in ["-std=c11", "out.c", "bayan-rt.c", "-I.", "-o", exe, (Target.os is .windows ? "-lshell32" : "-lm")] {
         args.append(a)
     }
     var failure = ""

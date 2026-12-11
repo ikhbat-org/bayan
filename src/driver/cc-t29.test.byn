@@ -53,7 +53,7 @@ test "driver t29: ccRuntimeArguments and ccArguments for the host, a cross targe
     let mainc = Path.combine("/w", "main.c")
     // on a windows-x64 host that target is the host, so no `-target` but the host's `-mcpu`; the host's own link library is shell32 on Windows
     let triple = targetHost() == "windows-x64" ? "-mcpu=baseline " : "-target x86_64-windows-gnu "
-    let lib = Target.os == "windows" ? "-lshell32" : "-lm"
+    let lib = Target.os is .windows ? "-lshell32" : "-lm"
     t29Same(
         ccRuntimeArguments(in compiler, for: "/w", by: "debug", through: null).joined(by: " "),
         as: $"cc -mcpu=baseline -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -c -ffile-prefix-map=/w=. -I /w {rtc} -o {rto}",
@@ -145,11 +145,11 @@ test "driver t29: ccRelativeMessage names BAYAN_CC and the value" {
 
 test "driver t29: ccPathCandidate makes a file found through a relative PATH entry absolute" {
     for dir in [".", "bin"] {
-        let found = ccPathCandidate(dir, for: "cc", by: Target.os)
+        let found = ccPathCandidate(dir, for: "cc", by: $"{Target.os}")
         assert Path.isRooted(found)
         assert found == Path.fullPath(Path.combine(dir, "cc"))
     }
-    t29Same(ccPathCandidate("/usr/bin", for: "cc", by: Target.os), as: Path.combine("/usr/bin", "cc"))
+    t29Same(ccPathCandidate("/usr/bin", for: "cc", by: $"{Target.os}"), as: Path.combine("/usr/bin", "cc"))
 }
 
 test "driver t29: ccPathCandidate on Windows treats a drive-relative entry as relative and a drive path as rooted" {

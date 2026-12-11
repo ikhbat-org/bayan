@@ -38,8 +38,8 @@ BExpr t031AsText(ref Ctx c, for BExpr value, at TextSpan span) uses alloc => t17
     from: value,
 )
 
-/// Spec 031 R21 (D2): a target value used where a `string` is expected. Reported (a warning in landing step 1, R23)
-/// with the fix `$"{Target.os}"`; the value is then its case name, as the string was.
+/// Spec 031 R21 (D2): a target value used where a `string` is expected, an error with the fix `$"{Target.os}"` (a
+/// warning in landing step 1, R23); the value is then bound as its case name, so no error follows from it.
 BExpr t031ConvertToString(ref Binder b, through ref Ctx c, for BExpr value, at TextSpan span) uses alloc {
     let text = t15Text(in c, from: b.file, at: span)
     report(
@@ -56,7 +56,7 @@ BExpr t031ConvertToString(ref Binder b, through ref Ctx c, for BExpr value, at T
     return t031AsText(ref c, for: value, at: span)
 }
 
-/// Spec 031 R21 (D2): `Target.os == "macos"` and the other comparisons of a target value with a `string`. `target` is
+/// Spec 031 R21 (D2): `Target.os is .macos` and the other comparisons of a target value with a `string`. `target` is
 /// the target operand, `other` the string one; returns the target operand as text, so the comparison builds as before.
 BExpr t031CompareWithString(
     ref Binder b,

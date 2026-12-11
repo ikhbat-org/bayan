@@ -212,7 +212,7 @@ i32 scaffoldInit(ReadOnlySpan<string> args) uses alloc, console, env, fs, proces
 /// `TrimEnd(Path.DirectorySeparatorChar)`: `\` on Windows, `/` elsewhere.
 string scaffoldTrimEnd(string path) {
     // coverage-exempt: Q1086 the Windows branch runs only on a Windows host
-    let separator = Target.os == "windows" ? "\\" : "/"
+    let separator = Target.os is .windows ? "\\" : "/"
     var end = path.length
     while end > 0 && path[end - 1..end] == separator {
         end -= 1
@@ -310,7 +310,7 @@ void scaffoldWrite(Map<string, string> files, to string root, for bool listing) 
         Io.writeFile(path, contents.bytes) catch { panic($"cannot write {path}") }
         // `Io.writeFile` has no executable bit and no chmod builtin: `chmod a+x` adds it as `File.SetUnixFileMode` does; with no `chmod` on `PATH` it panics (Q1089).
         // coverage-exempt: Q1086 the Windows branch runs only on a Windows host (`OperatingSystem.IsWindows()`)
-        if contents.startsWith("#!") && Target.os != "windows" {
+        if contents.startsWith("#!") && Target.os is not .windows {
             var chmod = List<string>()
             chmod.append("a+x")
             chmod.append(path)
@@ -327,7 +327,7 @@ void scaffoldInitGit(string dir, for ScaffoldOptions o) uses alloc, console, env
     unless o.git {
         return
     }
-    let found = ccFindOnPath("git", for: Target.os)
+    let found = ccFindOnPath("git", for: $"{Target.os}")
     if found is null {
         Io.stdout.write("note: git isn't installed, so no repository was created\n")
         return
@@ -418,7 +418,7 @@ test "scaffold: new refuses the package name bayan" {
 // leaves tally.byn and gives it no execute bit. No builtin reads a file's mode, so the bits are the user, group and other `x` of `ls -l`.
 @serial because "tmp/scaffold, which goldenTest empties when it ends"
 test "scaffold: a script with an empty PATH panics at chmod" {
-    if Target.os != "windows" {
+    if Target.os is not .windows {
         var failure = ""
         let exe = goldenExe(through: ref failure)
         print(failure) if exe == ""

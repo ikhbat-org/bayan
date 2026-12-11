@@ -161,7 +161,7 @@ test "driver t29: testCommand on a cases directory with a case that passes, one 
 }
 
 test "driver t29: changedModules in a repository of its own" {
-    let git = ccFindOnPath("git", for: Target.os) ?? ""
+    let git = ccFindOnPath("git", for: $"{Target.os}") ?? ""
     assert git != ""
     let dir = t29TestDir("repo")
     goldenWrite(dir, for: "package.byn", as: "Package {\n    name: \"local/repo\",\n    version: \"0.1.0\",\n}\n")
@@ -255,7 +255,7 @@ test "driver t29: testCommand in debug mode, with --json, --diagnostics json, an
 }
 
 test "driver t29: testCommand --changed against git's empty tree, on a project and on a lone file" {
-    let git = ccFindOnPath("git", for: Target.os) ?? ""
+    let git = ccFindOnPath("git", for: $"{Target.os}") ?? ""
     assert git != ""
     let dir = t29TestDir("changed")
     goldenWrite(dir, for: "package.byn", as: "Package {\n    name: \"local/changed\",\n    version: \"0.1.0\",\n}\n")
@@ -272,7 +272,7 @@ test "driver t29: testCommand --changed against git's empty tree, on a project a
 }
 
 test "driver t29: fast mode, a debug run without the summary, two modules and --changed with a bad ref" {
-    let git = ccFindOnPath("git", for: Target.os) ?? ""
+    let git = ccFindOnPath("git", for: $"{Target.os}") ?? ""
     assert git != ""
     var got = List<string>()
     got.append(t29TestParse(["--mode", "fast", "tmp/test-t29-no-such.byn"]))
@@ -315,7 +315,7 @@ test "driver t29: a test block whose error escapes fails with exit 1, and a pend
 
 test "driver t29: runTest stops a test past its limit as timed out with exit -1" {
     // the stand-in test is a `sh` script made executable by `/bin/chmod`
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the stand-in test is a `sh` script")
     }
     let dir = t29TestDir("slow")
@@ -327,7 +327,7 @@ test "driver t29: runTest stops a test past its limit as timed out with exit -1"
 }
 
 test "driver t29: deleteStale removes only its prefix's files and passes over a missing or unlistable directory" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the unlistable directory is made by `chmod 000`")
     }
     let dir = t29TestDir("stale")

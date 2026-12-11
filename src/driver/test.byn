@@ -964,7 +964,7 @@ List<string> t11ReadAllLines(string text) uses alloc {
 string listingName(string relative) uses alloc {
     // coverage-exempt: Q1219 through `s == ".."` a rooted, Windows or `..` path
     return Path.fileName(relative) if Path.isRooted(relative)
-    let windows = Target.os == "windows"
+    let windows = Target.os is .windows
     let separator = windows ? "\\" : "/"
     let normal = windows ? relative.replaced("/", by: "\\") : relative
     var sb = StrBuf()
@@ -1100,7 +1100,7 @@ T11ChangedSet? changedModules(in semantics.Ctx compiled, by in T11Options o, for
         let full = Path.fullPath(o.path)
         dir = t5DirectoryExists(o.path) ? full : Path.directoryName(full) ?? ""
     }
-    if (ccFindOnPath("git", for: Target.os) is not { } git) {
+    if (ccFindOnPath("git", for: $"{Target.os}") is not { } git) {
         Io.stderr.write("bayan: `--changed` needs git, which isn't installed\n")
         return null
     }
@@ -1328,7 +1328,7 @@ string? testJobsWarning(in T11Options o) uses alloc {
     if o.mutate {
         return $"bayan: warning: `--jobs {n}` is ignored: `--mutate` runs one test at a time\n"
     }
-    if Target.os == "windows" {
+    if Target.os is .windows {
         return $"bayan: warning: `--jobs {n}` is ignored: tests run one at a time on Windows\n"
     }
     return null
@@ -1338,7 +1338,7 @@ string? testJobsWarning(in T11Options o) uses alloc {
 /// after another in this process (no block, or Windows, which has no `sh`: R3, or a count of 1: a pool of one needs `sh` for no gain). With no `--jobs` it is the CPU count capped at 8
 /// (`cpuWorkers`), except in a run `nested` in a pool's worker (`testNested`), which stays serial so a test block cannot fan out a second pool.
 i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false) uses alloc {
-    return 0 if blocks == 0 || Target.os == "windows"
+    return 0 if blocks == 0 || Target.os is .windows
     var n = o.jobs ?? 0
     if o.jobs is null && !nested {
         n = cpuWorkers(i64(Rt.Internal.cpuCount()))
@@ -1672,7 +1672,7 @@ test "a golden run's summary states both counts and its results.json lists each 
     let o = t11Through(root, by: in args)
     let json = Io.readText(Path.combine(root, "out/test/results.json")) catch ""
     // results.json keeps native separators (spec 019 T41b): on Windows each `\\` of a path is read as `/`
-    let results = Target.os == "windows" ? json.replaced("\\\\", by: "/") : json
+    let results = Target.os is .windows ? json.replaced("\\\\", by: "/") : json
     let written = Fs.fileExists(Path.combine(root, "cases/out/test/results.json"))
     deleteWorkDir(root)
     assert(o.exitCode == exitTestFailure)
@@ -1708,7 +1708,7 @@ test "a golden run with --json writes only the report, the same entries as resul
         "\"status\": \"pass\",\n      \"durationMs\": 0,\n      \"output\": \"\",\n      \"kind\": \"golden\"",
     ))
     // native separators kept: on Windows each `\\` of a path is read as `/`
-    let slashed = Target.os == "windows" ? o.stdout.replaced("\\\\", by: "/") : o.stdout
+    let slashed = Target.os is .windows ? o.stdout.replaced("\\\\", by: "/") : o.stdout
     assert(slashed.contains("\"caseKind\": \"run\",\n      \"path\": \"cases/run/b-fails.byn\""))
     assert(!o.stdout.contains("running ") && !o.stdout.contains("golden cases ·"))
 }

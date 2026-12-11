@@ -1138,7 +1138,6 @@ bool isWarning(SemaCode code) => code switch {
         or
         .doerWithoutVerb or .instrumentChangesThis or .optionalMethodWins or .alwaysHoldsValue
         or .deferFailingSkipsCancel
-        or .targetIsNotString
         or .branchNeverTaken
         or .redundantLinkOs => true,
     _ => false,

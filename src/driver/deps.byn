@@ -255,7 +255,7 @@ T5Deps t5Deps(
             skip.append(n)
         }
     }
-    let git = ccFindOnPath("git", for: Target.os)
+    let git = ccFindOnPath("git", for: $"{Target.os}")
     t5DepLocalIgnored(ref g, at: root, by: git)
     t5DepRevs(ref g, by: git, for: in skip, to: ref s)
     if semantics.depBlocking(in g, revStops: command != "check") {

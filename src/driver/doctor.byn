@@ -238,7 +238,7 @@ List<string> t5FindCompiler() uses alloc, env, fs {
 
 /// Doctor.cs:63 `Zig`.
 T5Check t5Zig() uses alloc, env, fs, process {
-    let found = ccFindOnPath("zig", for: Target.os)
+    let found = ccFindOnPath("zig", for: $"{Target.os}")
     if found is null {
         return T5Check {
             level: .note,
@@ -258,7 +258,7 @@ T5Check t5Zig() uses alloc, env, fs, process {
 
 /// Doctor.cs:72 `Git`.
 T5Check t5Git() uses alloc, env, fs, process {
-    let found = ccFindOnPath("git", for: Target.os)
+    let found = ccFindOnPath("git", for: $"{Target.os}")
     if found is null {
         return T5Check {
             level: .note,

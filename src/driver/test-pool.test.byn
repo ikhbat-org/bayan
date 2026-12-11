@@ -49,7 +49,7 @@ GoldenOutcome poolRunFixture(string name, by string jobs, through ref string fai
 }
 
 test "pool: the report of --jobs 4 equals that of --jobs 1, over pass, fail, pending and timed-out blocks" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -68,12 +68,12 @@ test "pool: without --jobs the blocks pool at min(cpuCount, 8), --jobs N still p
     var o = T11Options { path: "." }
     let cpus = testWorkers(in o, for: 100)
     let want = cpuWorkers(i64(Rt.Internal.cpuCount()))
-    assert(cpus == (Target.os == "windows" || want <= 1 ? 0 : want))
+    assert(cpus == (Target.os is .windows || want <= 1 ? 0 : want))
     assert(cpus <= 8)
     assert(testWorkers(in o, for: 2) <= 2)
     o.jobs = 3
-    assert(testWorkers(in o, for: 100) == (Target.os == "windows" ? 0 : 3))
-    assert(testWorkers(in o, for: 2) == (Target.os == "windows" ? 0 : 2))
+    assert(testWorkers(in o, for: 100) == (Target.os is .windows ? 0 : 3))
+    assert(testWorkers(in o, for: 2) == (Target.os is .windows ? 0 : 2))
     assert(testWorkers(in o, for: 0) == 0)
     let help = commandHelp("test") ?? ""
     assert(help.contains("--jobs <n>           run up to <n> tests at once; default: the CPU count\n                       (at most 8) for test blocks, 4 for a directory of"))
@@ -84,7 +84,7 @@ test "serial: one worker runs in process, never through sh: --jobs 1, one block,
     o.jobs = 1
     assert(testWorkers(in o, for: 100) == 0)
     o.jobs = 2
-    assert(testWorkers(in o, for: 100) == (Target.os == "windows" ? 0 : 2))
+    assert(testWorkers(in o, for: 100) == (Target.os is .windows ? 0 : 2))
     o.jobs = 8
     assert(testWorkers(in o, for: 1) == 0)
     o.jobs = null
@@ -107,7 +107,7 @@ GoldenOutcome serialRunFixture(string name, by string jobs, through ref string f
 }
 
 test "serial: bayan test --jobs 1 reports what --jobs 2 reports, over pass, fail and @serial blocks" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("--jobs 2 runs in process on Windows")
     }
     var failure = ""
@@ -125,8 +125,8 @@ test "pool: a run nested in a pool's worker stays serial whatever the default, k
     var o = T11Options { path: "." }
     assert(testWorkers(in o, for: 100, nested: true) == 0)
     o.jobs = 2
-    assert(testWorkers(in o, for: 100, nested: true) == (Target.os == "windows" ? 0 : 2))
-    if Target.os == "windows" {
+    assert(testWorkers(in o, for: 100, nested: true) == (Target.os is .windows ? 0 : 2))
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -166,7 +166,7 @@ string poolOrphan(i64 seconds) uses alloc, process {
 }
 
 test "pool: the progress watcher ends when the pool's shell is gone without writing finished" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -199,7 +199,7 @@ i64 poolWatchPeak(string driver, for i64 seconds) uses alloc, env, fs, process {
 
 // docs/memory-leaks.md rule 8: each tick of the watcher runs in an arena (about 200 KB a tick here before it did)
 test "pool: bound: the progress watcher's memory stays flat over many ticks" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh` and the peak through `ps`")
     }
     var failure = ""
@@ -219,7 +219,7 @@ string poolStandIn(string dir) uses alloc, fs, process {
 }
 
 test "pool: a worker killed mid-block still writes done-<k>, and its claimed block fails with the exit status" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -248,7 +248,7 @@ test "pool: a worker killed mid-block still writes done-<k>, and its claimed blo
 }
 
 test "pool: a block no worker reached fails and says so" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -272,7 +272,7 @@ test "pool: a block no worker reached fails and says so" {
 
 // spec 029 T11 (R8): each block logs its start and end; the `@serial` blocks start only after every pooled block ended, one at a time
 test "pool: @serial blocks run alone after the pool, one at a time in source order" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -307,7 +307,7 @@ test "pool: @serial blocks run alone after the pool, one at a time in source ord
 
 // spec 029 T11 (R8): the `@serial` mark of a real block reaches the pool: `bayan test --jobs 3` runs the marked blocks last, one at a time
 test "pool: bayan test --jobs runs the @serial blocks after the others, one at a time in source order" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -349,7 +349,7 @@ test "pool: an explicit --jobs above 1 warns on Windows and with --mutate, and t
     o.mutate = true
     assert(testJobsWarning(in o) == "bayan: warning: `--jobs 2` is ignored: `--mutate` runs one test at a time\n")
     o.mutate = false
-    if Target.os == "windows" {
+    if Target.os is .windows {
         assert(testJobsWarning(in o) == "bayan: warning: `--jobs 2` is ignored: tests run one at a time on Windows\n")
     } else {
         assert(testJobsWarning(in o) is null)
@@ -428,7 +428,7 @@ string poolTimed(string report) uses alloc {
 }
 
 test "pool: --jobs 3 reports what the in-process run reports, for --json, --only, --changed and --coverage" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -445,7 +445,7 @@ test "pool: --jobs 3 reports what the in-process run reports, for --json, --only
 }
 
 test "pool: a driver that cannot start fails every block with the worker's stderr and exit status" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     let dir = poolTestDir("no-driver")
@@ -478,7 +478,7 @@ test "pool: a block no worker reached names the worker that failed, not one that
 }
 
 test "pool: a pool that cannot be set up reports its cause" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     let dir = poolTestDir("no-setup")
@@ -492,7 +492,7 @@ test "pool: a pool that cannot be set up reports its cause" {
 }
 
 test "pool: bayan test --jobs fails every block with the cause when the pool cannot be set up" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""
@@ -511,7 +511,7 @@ test "pool: bayan test --jobs fails every block with the cause when the pool can
 }
 
 test "pool: bayan test --jobs fails every block with the cause when sh cannot be started" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pool runs through `sh`")
     }
     var failure = ""

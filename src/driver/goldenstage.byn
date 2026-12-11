@@ -2,7 +2,7 @@
 // in goldenexport.byn, which place a case's inputs, links and modes as SelfhostDriverTests.cs:66-120 `StageInputs` did.
 
 test "a SelfhostDriver plain `input` goes to the path of its `input.name`, and its `links` are made below the input's place" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ln -s` makes no symbolic link on Windows")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-stage-driver")
@@ -29,7 +29,7 @@ test "a SelfhostDriver plain `input` goes to the path of its `input.name`, and i
 }
 
 test "a `links` line naming no directory is made at the path `args` names when one ends in that name" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ln -s` makes no symbolic link on Windows")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-stage-toplink")
@@ -126,7 +126,7 @@ test "a widened input tree (019-t19x export) is the case root a `links` line sta
     let sibling = Fs.fileExists(Path.combine(scratch, "tmp/t5/empty/f.byn"))
     deleteWorkDir(root)
     // a `links` case runs only on macos and linux (its `os` file, 019-win8): on Windows Git bash's `ln -s` copies or fails
-    let windows = Target.os == "windows"
+    let windows = Target.os is .windows
     assert(linkFailure == "" || windows && linkFailure.startsWith("ln failed"))
     assert(failure == "")
     assert(real)
@@ -138,7 +138,7 @@ test "a widened input tree (019-t19x export) is the case root a `links` line sta
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a T3 `exit` case runs in the fresh directory of its `-o` output, and a SelfhostDriver case with `modes` is opened again after its run" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the driver is a `sh` script, and `chmod 500` locks no directory on Windows")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-stage-run")

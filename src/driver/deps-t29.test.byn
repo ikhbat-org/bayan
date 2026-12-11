@@ -137,7 +137,7 @@ test "deps t29: changed, untracked and ignored files under src or package.byn fa
 }
 
 test "deps t29: a link at or under src, or at package.byn, fails the rev check though git status is clean" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` makes the links")
     }
     let root = Path.fullPath(Test.tempDir())
@@ -161,7 +161,7 @@ test "deps t29: a link at or under src, or at package.byn, fails the rev check t
 }
 
 test "deps t29: git checks the dependency's repository whatever GIT_DIR says, and runs no core.fsmonitor of it" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` writes the fsmonitor hook")
     }
     let root = Path.fullPath(Test.tempDir())
@@ -192,7 +192,7 @@ test "deps t29: git checks the dependency's repository whatever GIT_DIR says, an
 }
 
 test "deps t29: a dependency's clean filter runs no command in the rev check, though git status runs it" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` writes the filter command")
     }
     let root = Path.fullPath(Test.tempDir())
@@ -210,7 +210,7 @@ test "deps t29: a dependency's clean filter runs no command in the rev check, th
 }
 
 test "deps t29: a staged edit hidden by assume-unchanged fails the rev check" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` edits the file")
     }
     let root = Path.fullPath(Test.tempDir())
@@ -226,7 +226,7 @@ test "deps t29: a staged edit hidden by assume-unchanged fails the rev check" {
 }
 
 test "deps t29: a file marked skip-worktree with an edit fails the rev check" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` edits the file")
     }
     let root = Path.fullPath(Test.tempDir())
@@ -241,7 +241,7 @@ test "deps t29: a file marked skip-worktree with an edit fails the rev check" {
 }
 
 test "deps t29: a staged edit hidden by a replace ref on HEAD fails the rev check" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` edits the file")
     }
     let root = Path.fullPath(Test.tempDir())

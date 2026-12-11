@@ -147,7 +147,7 @@ GoldenOutcome t13JobsRun(string dir, by List<string> extra, as string? jobs) use
 
 // Criterion 3 and 4 of 019-mutspeed-a: the report, summary and site lines of --jobs 4 equal --jobs 1's, timing removed, the timeout too.
 test "mutate --binary: --jobs 1 and --jobs 4 print the same lines in site order and write the same report, timing removed" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the replay command is a `sh` script and the workers start through `sh`")
     }
     let dir = t13JobsFixture("mutate-jobs")
