@@ -49,7 +49,7 @@ option you implemented and the alternative.
 Done 2026-12-11 on `feat/test-features-property` (pushed, not merged). Tasks 1 and 3 built; task 2 not built (see *Questions*).
 
 **1. Property tests.** Commits: `df64cc26b` source, `f36326b62` runtime.byn, `6e0be27d2` inputs, `d0d173cb9` expected output,
-`0a6887ae2` BYN2873/BYN2874 pages, `dc5713fc6` regenerated diagdocs/DIAGNOSTICS, `27bc60579` spec (partial, Q1371), STATUS,
+`0a6887ae2` BYN2873/BYN2874 pages, `dc5713fc6` regenerated diagdocs/DIAGNOSTICS, `27bc60579` spec (partial, Q1373), STATUS,
 changelog, tasklist. Cases: `run/property-requires-shrink.test` (planted bug, shrunk from 1000 to 301), `parse/property`,
 `diag/property-parameter.test` (5 × BYN2873), `diag/property-with-cases.test` (2 × BYN2874), `emit/run-c` (one new digest,
 no other changed). Break-check (one rebuild, four length-changing edits, restored with `git checkout --`): all four cases
@@ -58,7 +58,7 @@ failed.
 **2. Model tests.** Not built (see *Questions*).
 
 **3. Fuzz tests.** Commits: `ce0fd1d02` source, `caf5c5b9a` runtime.byn, `3b28eb5e8` inputs, `1e331fc00` expected
-output, `7c6fb41f2` regenerated diagdocs/DIAGNOSTICS, `555b2937b` BYN2875 page, BYN2874 wording, spec (partial, Q1372),
+output, `7c6fb41f2` regenerated diagdocs/DIAGNOSTICS, `555b2937b` BYN2875 page, BYN2874 wording, spec (partial, Q1374),
 STATUS, changelog, tasklist. Cases: `run/fuzz-minimize.test` (planted bug, minimized from 7 bytes to `","`), `parse/fuzz`,
 `diag/fuzz-parameter.test` (3 × BYN2875, 1 × BYN2874), `emit/run-c` (one new digest). Break-check (one rebuild, three
 edits, restored): all three cases failed. The property cases still pass unchanged after the BYN2874 format change.
@@ -80,7 +80,7 @@ enactment.
   the spec keeps `(not in 0.5: model test declarations)`. Alternative: write that revision first.
 - **`bench`: not built.** `bench "x" { measure e }` is BYN1012 today; spec 023 T2.13 (`cli/` case `BenchPrintsMeasure`).
   **`@pairwise` and `@nightly`: built** on `dev` before this branch.
-- **Q1371 (property) and Q1372 (fuzz)** list every choice. In short: generators only for integers, `bool` and range-ruled
+- **Q1373 (property) and Q1374 (fuzz)** list every choice. In short: generators only for integers, `bool` and range-ruled
   integer distincts (alternative: enums, strings, spans, structs); 100 property cases and 500 fuzz inputs, seeded by the
   title (alternative: a `--seed` or a budget in `package.byn`); nothing saved into `testdata/` or replayed from it, since §20
   names no path or format and the golden runner's working directory is the repository root (alternative:
@@ -88,7 +88,7 @@ enactment.
   one `string` (alternative: `Span<u8>`). A case's coverage (a child process) is not merged into the block's.
 - **Type-first locals:** L22 is not on this branch's base, and `i64 n = 0` is BYN1043 in `src/` today, so new locals are
   untyped `let`/`var`, which L22 leaves unchanged.
-- **Numbers:** BYN2873–BYN2875 and Q1371–Q1372 were the next free ones here; a parallel branch may take the same.
+- **Numbers:** BYN2873–BYN2875 and Q1373–Q1374 were the next free ones here; a parallel branch may take the same.
 - **Brief names:** `scripts/selfhost/bootstrap-check.sh` does not exist; `scripts/ci/bootstrap-check.sh` was run.
 - **Commit order:** `7c6fb41f2` (regenerated diagdocs with BYN2875) comes before `555b2937b` (the BYN2875 page), so
   `gen-driver-files.sh --check` fails at `7c6fb41f2` alone; not rewritten, since that needs a force-push.

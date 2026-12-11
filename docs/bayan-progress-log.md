@@ -12,7 +12,7 @@ One entry per working session, added at the end of the session. Entries are kept
   `--property <index> <values>` of the test program, shrunk toward each parameter's origin, the smallest rerun in the block.
   `fuzz "name" (string s) { … }`: 500 UTF-8 inputs, each saved in the block's `Test.tempDir()` before its child
   `--fuzz <index> <file>` runs (spec 023 R11), minimized by removing runs of code points. New BYN2873, BYN2874, BYN2875;
-  Q1371, Q1372 (nothing saved into `testdata/`). `model test` not built (spec 023 OQ11: behind an `Op<T, E>` revision);
+  Q1373, Q1374 (nothing saved into `testdata/`). `model test` not built (spec 023 OQ11: behind an `Op<T, E>` revision);
   `bench` not built; `@pairwise`/`@nightly` were already on `dev`. Programs without these blocks emit the same C (the
   `emit/run-c` digests changed only by the two new cases). Tests: the touched selectors pass (`run/property-`,
   `run/fuzz-`, `diag/property-`, `diag/fuzz-`, `parse/property`, `parse/fuzz`, `emit/run-c`; `diag/` 1384/1384 + 1
