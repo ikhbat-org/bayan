@@ -92,7 +92,7 @@ Expr parsePrimary(ref Parser p) {
         let _ = p.report(
             .comptimeIfPlacement,
             at: spanOf(p.current()),
-            arg0: "comptime if",
+            arg0: "`comptime if`",
             arg1: "as an expression",
             help: "use a `comptime if` statement that assigns or returns in each branch",
         )

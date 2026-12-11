@@ -488,8 +488,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             skips = $"{skips}{skips.length > 0 ? "; " : ""}{nightlySkipped} nightly skipped, run them with --nightly"
         }
         // Spec 031 R14: a test in a `comptime if` branch this target does not take was checked, not built.
-        if program.otherTarget.length > 0 {
-            skips = $"{skips}{skips.length > 0 ? "; " : ""}{program.otherTarget.length} for other targets skipped"
+        if program.otherTargets.length > 0 {
+            skips = $"{skips}{skips.length > 0 ? "; " : ""}{program.otherTargets.length} for other targets skipped"
         }
         print($"running {tests} in {mods}{skips.length > 0 ? $" ({skips})" : ""}")
     }
@@ -629,7 +629,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         elapsedNanos: totalNanos,
         skipped: unchanged + nightlySkipped,
     }
-    for t in program.otherTarget {
+    for t in program.otherTargets {
         var otherFile = ""
         var otherLine: i64 = 0
         let f = compiled.tests[t].file
@@ -637,7 +637,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             otherFile = compiled.files[f].path
             otherLine = t11Line(in compiled.files[f].text, at: compiled.tests[t].span.start)
         }
-        report.otherTarget.append(
+        report.otherTargets.append(
             TestResult {
                 name: compiled.tests[t].title,
                 file: otherFile,

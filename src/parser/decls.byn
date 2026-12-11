@@ -60,6 +60,7 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
         memberTargets: move targets,
         comptimeNotes: p.comptimeNotes.take(),
         hasComptime: p.hasComptime,
+        comptimeSpan: p.comptimeSpan,
     }
 }
 
@@ -202,7 +203,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         let _ = p.report(
             .comptimeIfPlacement,
             at: spanOf(p.current()),
-            arg0: "comptime if",
+            arg0: "`comptime if`",
             arg1: "inside a type or `extern c` body",
             help: "put the whole declaration in a file-level `comptime if` branch for each target",
         )
@@ -1626,7 +1627,7 @@ List<Param> parseParamsWith(
                 let _ = p.report(
                     .comptimeIfPlacement,
                     at: spanOf(p.current()),
-                    arg0: "comptime if",
+                    arg0: "`comptime if`",
                     arg1: "in a parameter list",
                     help: "declare the function in a file-level `comptime if` branch for each target",
                 )

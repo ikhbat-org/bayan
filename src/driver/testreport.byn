@@ -37,7 +37,7 @@ struct TestReport {
     i64     skipped      = 0
     bool    golden       = false
     /// Spec 031 R14: the tests of `comptime if` branches not taken on this target, listed as skipped.
-    List<TestResult> otherTarget = []
+    List<TestResult> otherTargets = []
 }
 
 /// TestReport.cs:19 `Count`.
@@ -104,7 +104,7 @@ void testReportJsonTo(in TestReport r, to ref StrBuf sb) uses alloc {
         }
         w.first = false
     }
-    for t in r.otherTarget {
+    for t in r.otherTargets {
         using let arena = Arena()
         provide allocator: arena {
             var e = T11Json { depth: w.depth, first: w.first }
@@ -127,7 +127,7 @@ void testReportJsonTo(in TestReport r, to ref StrBuf sb) uses alloc {
     t11JsonValue(ref tail, for: "panicked", by: $"{testReportCount(in r, for: .panicked)}")
     t11JsonValue(ref tail, for: "timedOut", by: $"{testReportCount(in r, for: .timedOut)}")
     t11JsonValue(ref tail, for: "pending", by: $"{testReportCount(in r, for: .pending)}")
-    t11JsonValue(ref tail, for: "skipped", by: $"{r.skipped + r.otherTarget.length}")
+    t11JsonValue(ref tail, for: "skipped", by: $"{r.skipped + r.otherTargets.length}")
     if r.golden {
         var cases: i64 = 0
         for t in r.tests {

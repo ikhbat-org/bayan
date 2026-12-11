@@ -558,8 +558,9 @@ ModId loadModule(
         }
         // Spec 031: what the parser found about the file's `comptime if` chains (D1, D5, D6, D9).
         reportComptimeNotes(ref c, from: fileId, for: in unit.comptimeNotes)
-        if unit.hasComptime {
+        if unit.hasComptime && !c.hasComptime {
             c.hasComptime = true
+            t031CheckBuildTarget(ref c, from: fileId, at: unit.comptimeSpan, as: buildTargetName(in c))
         }
         // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics; a doctest companion has no lints.
         for d in parser.lintLineJoins(ref p) {

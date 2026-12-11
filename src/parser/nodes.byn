@@ -182,6 +182,8 @@ public struct CompilationUnit {
     public List<ComptimeNote> comptimeNotes = []
     /// Spec 031 R12: whether the file has a `comptime if`.
     public bool hasComptime = false
+    /// Spec 031 D8: the file's first `comptime` keyword.
+    public TextSpan comptimeSpan = TextSpan { start: 0, length: 0 }
 }
 
 /// Spec 031: a finding about a `comptime if` chain that the parser computes from the text alone (R4) and the checker

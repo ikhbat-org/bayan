@@ -1,0 +1,44 @@
+// Spec 031 R15: `bayan format` keeps every branch of a `comptime if` chain and removes a redundant `@link` `os:` (BYN2907).
+
+import semantics
+
+/// `text` formatted with the default options, or "" when the formatter refused it.
+string t031Format(string text) {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    let declared: Map<string, bool> = []
+    var unfixable = false
+    let got = formatFile(
+        "t031.byn",
+        from: in bytes,
+        by: semantics.BooleanStyle.symbols,
+        for: semantics.PrimitiveStyle.sized,
+        at: in declared,
+        until: 8,
+        to: ref unfixable,
+        as: LayoutOptions {},
+    )
+    if (got is { } fixed) {
+        return Utf8.decode(fixed.span) catch ""
+    }
+    return ""
+}
+
+test "031: format removes a redundant os: and keeps the branches as written" {
+    let input = "comptime if Target.os is .macos {\n    @link(framework: \"AppKit\", os: .macos)\n    extern c {\n        c_int f()\n    }\n} else {\n    void g() {}\n}\n\nvoid main() {}\n"
+    let want = "comptime if Target.os is .macos {\n    @link(framework: \"AppKit\")\n    extern c {\n        c_int f()\n    }\n} else {\n    void g() {}\n}\n\nvoid main() {}\n"
+    assert t031Format(input) == want
+}
+
+test "031: format keeps an os: that narrows the branch, and one outside any branch" {
+    let input = "comptime if Target.arch is .arm64 {\n    @link(\"m\", os: .linux)\n    extern c {\n        c_int f()\n    }\n}\n\n@link(\"z\", os: .linux)\nextern c {\n    c_int g()\n}\n\nvoid main() {}\n"
+    assert t031Format(input) == input
+}
+
+test "031: format puts a blank line after a chain, not before a branch's closing brace" {
+    let input = "comptime if Target.os is .linux {\n    void a() {}\n\n    void b() {}\n}\nvoid main() {}\n"
+    let want = "comptime if Target.os is .linux {\n    void a() {}\n\n    void b() {}\n}\n\nvoid main() {}\n"
+    assert t031Format(input) == want
+}

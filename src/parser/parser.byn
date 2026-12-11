@@ -78,6 +78,7 @@ public struct Parser {
     public i64               comptimeSet              = 127
     public List<ComptimeNote> comptimeNotes           = []
     public bool              hasComptime              = false
+    public TextSpan          comptimeSpan             = TextSpan { start: 0, length: 0 }
 
     public static Parser create(move LexResult lexed) uses alloc {
         let count = lexed.tokens.length

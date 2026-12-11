@@ -41,7 +41,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()
-    var otherTarget = List<TestId>()
+    var otherTargets = List<TestId>()
     for k in 0..c.moduleOrder.length {
         let m = c.moduleOrder[k]
         for i in 0..c.modules[m].allFunctions.length {
@@ -59,7 +59,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         for i in 0..c.modules[m].tests.length {
             let t = c.modules[m].tests[i]
             if !semantics.targetTaken(in c, for: semantics.declTargets(in c, from: c.tests[t].file, at: c.tests[t].declIndex)) {
-                otherTarget.append(t)
+                otherTargets.append(t)
                 continue
             }
             tests.append(t)
@@ -80,7 +80,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         mutants: l.mutating,
         covering: l.covering,
         coverage: move coverage,
-        otherTarget: move otherTarget,
+        otherTargets: move otherTargets,
     }
 }
 

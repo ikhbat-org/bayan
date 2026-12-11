@@ -193,13 +193,13 @@ bool comptimeExpectIf(ref Parser p, by Token keyword) uses alloc {
         let _ = p.report(
             .comptimeIfPlacement,
             at: TextSpan.fromBounds(keyword.start, until: p.peekToken(1).end),
-            arg0: "comptime if let",
+            arg0: "`comptime if let`",
             arg1: "here",
-            help: "a `comptime if` tests only `Target.os` and `Target.arch`; bind the value with a runtime `if let`",
+            help: "bind the value with a runtime `if let`; a `comptime if` tests only `Target.os` and `Target.arch`",
         )
         return false
     }
-    let what = p.kind() == .unlessKeyword ? "comptime unless" : "comptime"
+    let what = p.kind() == .unlessKeyword ? "`comptime unless`" : "`comptime`"
     let _ = p.report(
         .comptimeIfPlacement,
         at: p.kind() == .unlessKeyword ? TextSpan.fromBounds(keyword.start, until: p.current().end) : spanOf(keyword),
@@ -221,7 +221,7 @@ void comptimeElseComptime(ref Parser p) uses alloc {
         at: spanOf(keyword),
         through: TextSpan.fromBounds(keyword.start, until: p.current().start),
         by: "",
-        arg0: "else comptime if",
+        arg0: "`else comptime if`",
         arg1: "in a chain",
         help: "write `else if`: every `else if` of a `comptime if` chain is a `comptime` branch",
     )
@@ -231,6 +231,7 @@ void comptimeElseComptime(ref Parser p) uses alloc {
 Stmt parseComptimeStatement(ref Parser p, from i64 start) uses alloc {
     p.hasComptime = true
     let keyword = p.advance()
+    p.comptimeSpan = TextSpan { start: keyword.start, length: keyword.length } if p.comptimeSpan.length == 0
     unless comptimeExpectIf(ref p, by: keyword) {
         return parseIf(ref p, from: start, rejectPostfix: true) if p.kind() == .ifKeyword
         return parseUnless(ref p, from: start, rejectPostfix: true) if p.kind() == .unlessKeyword
@@ -243,7 +244,7 @@ Stmt parseComptimeStatement(ref Parser p, from i64 start) uses alloc {
 Stmt parseComptimeArm(ref Parser p, from i64 start, through i64 enclosing, by i64 taken) uses alloc {
     let _ = p.advance()
     let conditionStart = p.current().start
-    var condition = parseBareCondition(ref p)
+    let condition = parseBareCondition(ref p)
     let conditionSpan = p.spanFrom(conditionStart)
     let conditionSet = comptimeConditionSet(ref p, for: condition)
     let own = conditionSet < 0 ? 0 : conditionSet
@@ -297,6 +298,7 @@ Stmt parseComptimeArm(ref Parser p, from i64 start, through i64 enclosing, by i6
 void parseComptimeItems(ref Parser p, to ref List<Decl> members, through ref Map<i64, i64> targets) uses alloc {
     p.hasComptime = true
     let keyword = p.advance()
+    p.comptimeSpan = TextSpan { start: keyword.start, length: keyword.length } if p.comptimeSpan.length == 0
     unless comptimeExpectIf(ref p, by: keyword) {
         return
     }
@@ -352,7 +354,7 @@ void parseComptimeItemBody(ref Parser p, to ref List<Decl> members, through ref 
             let _ = p.report(
                 .comptimeIfPlacement,
                 at: spanOf(p.current()),
-                arg0: "import",
+                arg0: "`import`",
                 arg1: "inside a `comptime if` branch",
                 help: "import at the top of the file; the import is checked on every target anyway",
             )
@@ -587,7 +589,7 @@ i64 comptimeCaseSet(ref Parser p, at TextSpan name, by string member) uses alloc
 }
 
 /// The edit distance of two ASCII names, for the nearest case.
-i64 comptimeDistance(string a, as string b) uses alloc {
+public i64 comptimeDistance(string a, as string b) uses alloc {
     let x = a.bytes
     let y = b.bytes
     var row = List<i64>()

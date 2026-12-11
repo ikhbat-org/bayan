@@ -90,8 +90,17 @@ BExpr t031CompareWithString(
                 fixReplacement: fix,
             )
         } else {
-            let near = suggest(name, by: in t031CaseNames(ref c, for: target))
-            let help = near is { } n ? $"no case of `{typeName}` is `{name}`; did you mean `.{n}`?" : $"no case of `{typeName}` is `{name}`"
+            // The nearest case, however far: the text names a target, and one of the cases is the one meant.
+            var near = ""
+            var best: i64 = -1
+            for candidate in t031CaseNames(ref c, for: target) {
+                let d = parser.comptimeDistance(name.lowercased(), as: candidate)
+                if best < 0 || d < best {
+                    best = d
+                    near = candidate
+                }
+            }
+            let help = $"did you mean `.{near}`?"
             report(
                 ref b,
                 through: ref c,
@@ -115,16 +124,30 @@ public i64 declTargets(in Ctx c, from FileId file, at i64 declIndex) {
 /// The target set of function `f`'s declaration (a method takes its type's).
 public i64 functionTargets(in Ctx c, for FuncId f) => declTargets(in c, from: c.functions[f].file, at: c.functions[f].declIndex)
 
-/// Spec 031 R12: the target this compilation builds for: `--target`, else the compiler's own (null when that is no
-/// Bayān target, Q973).
+/// Spec 031 R12: the target this compilation builds for: `--target`, else the compiler's own; null when that is no
+/// Bayān target (Q1371; the driver refuses an unknown `--target`, so only a diag case's `// target:` reaches it with one).
 public string? buildTargetName(in Ctx c) uses alloc {
     if (c.target is { } t) {
-        return t if parser.comptimeTargetSet(t) != 0
+        return parser.comptimeTargetSet(t) != 0 ? t : null
     }
     let os = $"{Target.os}"
     let arch = $"{Target.arch}"
     let name = os == "wasi" ? "wasm32" : $"{os}-{arch}"
     return parser.comptimeTargetSet(name) != 0 ? name : null
+}
+
+/// Spec 031 R12, D8: BYN2906 at the first `comptime` of the program (`span` in `file`) when the build target `build`
+/// is null: no `--target`, and the compiler's own machine is not a Bayān target.
+void t031CheckBuildTarget(ref Ctx c, from FileId file, at TextSpan span, as string? build) uses alloc {
+    return if build is not null
+    report(
+        ref c,
+        for: .noBuildTarget,
+        from: file,
+        at: span,
+        by: ("", "", "", "", ""),
+        help: "pass `--target` with a Bayān target, such as `--target linux-x64`",
+    )
 }
 
 /// Spec 031 R11: whether code of a branch whose set is `set` is in this build.
