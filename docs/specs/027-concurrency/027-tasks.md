@@ -912,10 +912,10 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [x] T285 Guard escape cases — files: `tests/cases/diag/mutex-guard-escapes.{byn,diag}`,
   `tests/cases/diag/mutex-guard-used-after-unlock.{byn,diag}` (new) — covers: R18 — done when: BYN3002 and BYN3006
   recorded — after: T242
-- [ ] T243 Held-across pass — files: `src/semantics/heldacross.byn` (new), `src/semantics/codes.byn` — covers: R18,
+- [x] T243 Held-across pass — files: `src/semantics/heldacross.byn` (new), `src/semantics/codes.byn` — covers: R18,
   R18b — done when: P15 for guards, with `callSuspends` (`src/semantics/effects.byn:663`) and the suspending
   statements; T244 proves it — after: T242, T201 — lands with: T244
-- [ ] T244 Guard diag cases — files: `tests/cases/diag/mutex-guard-across-suspend.{byn,diag}`,
+- [x] T244 Guard diag cases — files: `tests/cases/diag/mutex-guard-across-suspend.{byn,diag}`,
   `tests/cases/diag/mutex-guard-defer-suspends.{byn,diag}`, `tests/cases/diag/mutex-guard-across-join.{byn,diag}`,
   `tests/cases/diag/mutex-guard-across-scope.{byn,diag}`, `tests/cases/diag/mutex-guard-indirect-suspend.{byn,diag}`
   (new), the `GuardAcrossSuspend` page (new) — covers: R18 — done when: the first is L064's counterexample as T154
