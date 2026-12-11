@@ -920,10 +920,10 @@ by the revisions; tasks run in the order they appear, not in number order.
   `tests/cases/diag/mutex-guard-across-scope.{byn,diag}`, `tests/cases/diag/mutex-guard-indirect-suspend.{byn,diag}`
   (new), the `GuardAcrossSuspend` page (new) — covers: R18 — done when: the first is L064's counterexample as T154
   enacts it; a mutant of T243 that skips indirect calls fails one — after: T243, T154 — lands with: T243
-- [ ] T245 Lock runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R18 — done when: `Mutex` on the
+- [x] T245 Lock runtime — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R18 — done when: `Mutex` on the
   OS lock with the relock panic (P12), `AsyncMutex` with its FIFO, cancel and cross-worker hand-off (P14); T273 proves
   it — after: T208
-- [ ] T273 Lock C test — files: `runtime/tests/lock-threads.c` (new, named here) — covers: R18 — done when: `Mutex`
+- [x] T273 Lock C test — files: `runtime/tests/lock-threads.c` (new, named here) — covers: R18 — done when: `Mutex`
   exclusion across threads, the relock panic, and `AsyncMutex` FIFO hand-off across workers — after: T245
 - [ ] T210 Fiber stays on its worker — files: `runtime/tests/fiber-stays-on-worker.c` (new, named here) — covers: R15
   — done when: four workers; fibers woken across workers by a channel, a cancel, a child exit and an `AsyncMutex`
