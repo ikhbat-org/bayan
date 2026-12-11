@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Tests scripts/release/preflight.sh: a bad argument exits 2; --dry-run lists memory-gate alone with the command of
-# release.yml's memory-gate step; --host local runs it in a scratch tree with a stub memory-gate.sh, one PASS/FAIL line, exit 1 on
-# a failing gate; --host wp1 (the default) hands
+# Tests scripts/release/preflight.sh: a bad argument exits 2; --dry-run lists memory-gate, laws and nightly-modes with the
+# commands of release.yml's memory-gate step and laws-nightly.yml's laws and modes steps; --host local runs them in a scratch tree
+# with stubs (bootstrap-build.sh, memory-gate.sh, pre-push-laws.sh, nightly-modes.sh), one PASS/FAIL line each, the stage-1
+# driver as BAYAN_EXE for laws and nightly-modes, exit 1 on a failing step or build; --host wp1 (the default) hands
 # `preflight.sh --host local` on the current branch to a stub runner (PREFLIGHT_WP1, never wp1) and prints the remote step lines
 # from the record, then its own; a detached HEAD exits 2.
 set -euo pipefail
@@ -21,23 +22,47 @@ done
 
 # The listed commands are the workflows' own.
 out="$("$BASH" "$p" --host local --dry-run)" || fail "--host local --dry-run failed"
-[ "$(echo "$out" | cut -d: -f1 | tr '\n' ' ')" = "memory-gate " ] || fail "the steps are not memory-gate alone: $out"
+[ "$(echo "$out" | cut -d: -f1 | tr '\n' ' ')" = "memory-gate laws nightly-modes " ] || fail "the steps are not memory-gate, laws, nightly-modes: $out"
 grep -qx '        run: bash scripts/release/memory-gate.sh' "$root/.github/workflows/release.yml" || fail "release.yml's memory-gate step no longer runs memory-gate.sh"
 grep -q '^memory-gate: .*bash scripts/release/memory-gate.sh$' <<<"$out" || fail "memory-gate does not run memory-gate.sh: $out"
+ln="$root/.github/workflows/laws-nightly.yml"
+grep -qx '    uses: ./.github/workflows/laws-nightly.yml' "$root/.github/workflows/release.yml" || fail "release.yml no longer calls laws-nightly.yml"
+grep -qx '          bash scripts/selfhost/pre-push-laws.sh 2>&1 | tee tmp/ci-laws.log' "$ln" || fail "laws-nightly.yml's laws step changed"
+grep -qx '          BAYAN_TEST_TIME_SCALE: 3' "$ln" && grep -qx '          BAYAN_TEST_TIMEOUT_MS: 600000' "$ln" \
+  && grep -qx '          BAYAN_LAWS_LEFT: L043 L004 L011 L014' "$ln" || fail "laws-nightly.yml's laws env changed"
+grep -qx 'laws: BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT="L043 L004 L011 L014" bash scripts/selfhost/pre-push-laws.sh' <<<"$out" || fail "laws does not run laws-nightly.yml's command: $out"
+grep -qx '          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log' "$ln" || fail "laws-nightly.yml's modes step changed"
+grep -qx 'nightly-modes: bash scripts/ci/nightly-modes.sh --jobs 4' <<<"$out" || fail "nightly-modes does not run laws-nightly.yml's command: $out"
 
-# --host local in a scratch tree: the stub logs its env, then fails when FAIL_GATE is set.
-f="$tmp/fake"; mkdir -p "$f/scripts/release" "$f/scripts/ci"
+# --host local in a scratch tree: each stub logs its env, then fails when FAIL_<STEP> is set.
+f="$tmp/fake"; mkdir -p "$f/scripts/release" "$f/scripts/ci" "$f/scripts/selfhost"
 cp "$p" "$f/scripts/release/"; cp "$root/scripts/ci/env.sh" "$f/scripts/ci/"
 printf '#!/bin/bash\necho "gate timeout=${BAYAN_TEST_TIMEOUT_MS-unset} scale=${BAYAN_TEST_TIME_SCALE-unset} zig=$ZIG_GLOBAL_CACHE_DIR" >> "$LOG"\n[ -z "${FAIL_GATE:-}" ]\n' > "$f/scripts/release/memory-gate.sh"
+printf '#!/bin/bash\n[ -z "${FAIL_BUILD:-}" ] || exit 1\necho /stage1\n' > "$f/scripts/bootstrap-build.sh"
+printf '#!/bin/bash\necho "laws exe=${BAYAN_EXE-unset} timeout=${BAYAN_TEST_TIMEOUT_MS-unset} scale=${BAYAN_TEST_TIME_SCALE-unset} left=${BAYAN_LAWS_LEFT-unset}" >> "$LOG"\n[ -z "${FAIL_LAWS:-}" ]\n' > "$f/scripts/selfhost/pre-push-laws.sh"
+printf '#!/bin/bash\necho "modes exe=${BAYAN_EXE-unset} $*" >> "$LOG"\n[ -z "${FAIL_MODES:-}" ]\n' > "$f/scripts/ci/nightly-modes.sh"
 export LOG="$tmp/log"; : > "$LOG"
-out="$(BAYAN_TEST_TIMEOUT_MS=5 BAYAN_TEST_TIME_SCALE=7 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || fail "a passing gate failed: $out"
-[ "$(echo "$out" | wc -l | tr -d ' ')" = 1 ] || fail "not one line: $out"
-grep -qE '^preflight: memory-gate PASS [0-9]+s$' <<<"$out" || fail "no memory-gate PASS line: $out"
+out="$(BAYAN_TEST_TIMEOUT_MS=5 BAYAN_TEST_TIME_SCALE=7 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || fail "passing steps failed: $out"
+[ "$(echo "$out" | wc -l | tr -d ' ')" = 4 ] || fail "not four lines: $out"
+for s in build memory-gate laws nightly-modes; do
+  grep -qE "^preflight: $s PASS [0-9]+s\$" <<<"$out" || fail "no $s PASS line: $out"
+done
 z="$f/tmp/zig-global"
 grep -qxF "gate timeout=unset scale=unset zig=$z" "$LOG" || fail "memory-gate.sh got the caller's timeout or scale, or not env.sh's cache: $(cat "$LOG")"
+grep -qxF "laws exe=/stage1 timeout=600000 scale=3 left=L043 L004 L011 L014" "$LOG" || fail "pre-push-laws.sh did not get laws-nightly.yml's env and the stage-1 driver: $(cat "$LOG")"
+grep -qxF "modes exe=/stage1 --jobs 4" "$LOG" || fail "nightly-modes.sh did not get --jobs 4 and the stage-1 driver: $(cat "$LOG")"
 rc=0; out="$(FAIL_GATE=1 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || rc=$?
 [ $rc = 1 ] || fail "a failing gate exited $rc, not 1: $out"
 grep -qE '^preflight: memory-gate FAIL [0-9]+s \(exit 1; tmp/release-preflight/memory-gate.log\)$' <<<"$out" || fail "no memory-gate FAIL line: $out"
+for v in LAWS:laws MODES:nightly-modes; do
+  rc=0; out="$(env "FAIL_${v%%:*}=1" "$BASH" "$f/scripts/release/preflight.sh" --host local)" || rc=$?
+  [ $rc = 1 ] && grep -qE "^preflight: ${v#*:} FAIL [0-9]+s \\(exit 1; tmp/release-preflight/${v#*:}.log\\)\$" <<<"$out" || fail "a failing ${v#*:} did not exit 1 with its FAIL line (exit $rc): $out"
+done
+: > "$LOG"
+rc=0; out="$(FAIL_BUILD=1 "$BASH" "$f/scripts/release/preflight.sh" --host local)" || rc=$?
+[ $rc = 1 ] && grep -qE '^preflight: build FAIL ' <<<"$out" && grep -qE '^preflight: laws FAIL ' <<<"$out" \
+  && grep -qE '^preflight: nightly-modes FAIL ' <<<"$out" || fail "a failed build did not fail laws and nightly-modes (exit $rc): $out"
+! grep -qE '^(laws|modes) ' "$LOG" || fail "laws or nightly-modes ran after a failed build: $(cat "$LOG")"
 
 # --host wp1 with a stub runner on a git branch in the scratch tree.
 (cd "$f" && git init -q -b rel && printf 'tmp/\n' > .gitignore && git add -A && git commit -qm "test: fixture")

@@ -5,6 +5,10 @@
 # Steps:
 #   memory-gate  release.yml's memory-gate job: bash scripts/release/memory-gate.sh, without the caller's BAYAN_TEST_TIMEOUT_MS
 #                and BAYAN_TEST_TIME_SCALE (the job sets neither; wp1-test.sh sets both), with the zig cache of scripts/ci/env.sh
+#   laws          laws-nightly.yml's "Laws (full tier)" step: scripts/selfhost/pre-push-laws.sh with that step's env
+#   nightly-modes laws-nightly.yml's "Run cases under coverage, mutate, ownership and libc" step: scripts/ci/nightly-modes.sh --jobs 4
+# laws and nightly-modes run through the stage-1 driver of scripts/bootstrap-build.sh, as laws-nightly.yml's build step does;
+# release.yml calls laws-nightly.yml, and before 2026-12-11 neither ran anywhere before the tag (v0.5.2 failed both after tagging).
 # (laws-nightly.yml's l028 shards left with L028's retirement, 6003198bc.)
 # --host local (default wp1) runs the steps here and prints `preflight: <step> PASS|FAIL <seconds>s` for each; a step's output is in
 # tmp/release-preflight/<step>.log.
@@ -30,12 +34,16 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-steps="memory-gate"
+steps="memory-gate laws nightly-modes"
+# laws-nightly.yml's "Laws (full tier)" env, verbatim
+laws_left="L043 L004 L011 L014"
 
 # cmd <step>: the command the step runs, as one line
 cmd() {
   case "$1" in
     (memory-gate) echo "env -u BAYAN_TEST_TIMEOUT_MS -u BAYAN_TEST_TIME_SCALE bash scripts/release/memory-gate.sh" ;;
+    (laws) echo "BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT=\"$laws_left\" bash scripts/selfhost/pre-push-laws.sh" ;;
+    (nightly-modes) echo "bash scripts/ci/nightly-modes.sh --jobs 4" ;;
   esac
 }
 
@@ -67,11 +75,19 @@ fi
 . scripts/ci/env.sh
 mkdir -p tmp/release-preflight
 failed=0
+# laws and nightly-modes need the stage-1 driver; a failed build fails both without running them
+t0=$(date +%s)
+exe="$(bash scripts/bootstrap-build.sh 2> tmp/release-preflight/build.log)"; brc=$?
+if [ $brc = 0 ]; then echo "preflight: build PASS $(( $(date +%s) - t0 ))s"
+else echo "preflight: build FAIL $(( $(date +%s) - t0 ))s (exit $brc; tmp/release-preflight/build.log)"; failed=1; fi
 for s in $steps; do
   log="tmp/release-preflight/$s.log"
   t0=$(date +%s)
   case "$s" in
     (memory-gate) env -u BAYAN_TEST_TIMEOUT_MS -u BAYAN_TEST_TIME_SCALE bash scripts/release/memory-gate.sh > "$log" 2>&1 ;;
+    (laws) [ $brc = 0 ] && BAYAN_EXE="$exe" BAYAN_TEST_TIME_SCALE=3 BAYAN_TEST_TIMEOUT_MS=600000 BAYAN_LAWS_LEFT="$laws_left" \
+             bash scripts/selfhost/pre-push-laws.sh > "$log" 2>&1 ;;
+    (nightly-modes) [ $brc = 0 ] && BAYAN_EXE="$exe" bash scripts/ci/nightly-modes.sh --jobs 4 > "$log" 2>&1 ;;
   esac
   rc=$?
   t=$(( $(date +%s) - t0 ))
