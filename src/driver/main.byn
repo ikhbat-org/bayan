@@ -256,7 +256,7 @@ them, and booleans and primitives to `style` in `package.byn`.
 
 Options:
   --check              list the files, don't write them
-  --input-forms        rewrite only the BYN1043 input forms: no layout, no restyle
+  --input-forms        rewrite only the BYN1043 input forms, nothing else
 """
         case "fix":
             body = """
