@@ -1704,3 +1704,29 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   implementation); laws L1–L3; open questions OQ1–OQ9 with the conservative option marked. Row added to
   `docs/specs/README.md`. No source changes; no question entry (the §12.4 `target` vs `Target` spelling is OQ1).
 - `scripts/ci/docs-check.sh` does not exist; not run. No tests run (docs only).
+
+## 2026-12-11 — spec 015 T15 part 2b: `IoError.alreadyExists` and the Q1140 lock (`feat/015-g6`)
+
+- Brief `docs/handoffs/2026-12-11-2000-ccc-015-g6.md`. Part 1 and 2a (the three ports) had landed; this is part 2b.
+- `IoError.alreadyExists` (code 14, ported from the held 6fdbf256): `Fs.rename` maps EEXIST/ENOTEMPTY (Windows:
+  `ERROR_ALREADY_EXISTS`, `ERROR_FILE_EXISTS`, `ERROR_DIR_NOT_EMPTY`, access denied onto a directory) to it. §8 codes:
+  `Utf8Error` 15, `ParseError` 16–17, `DeadlineError` 18, `ChannelError` 19, user variants from 20. `BYN_RUNTIME_VERSION`
+  11 → 12 (the task line's "3 to 4" predates later bumps). Case `run/fs-rename-exists`.
+- `tools/wave-brief.byn`: `lockRanges`/`unlockRanges`/`takeOver`/`verified` around `assign` (U4 as decided); `pid` holds a
+  random token (no process id builtin outside the compiler); stale after 10 minutes; retried every 0.1 s through `sleep`
+  (Q1149), one stderr line. Five `Q1140` test blocks; `wave-brief.test.sh` cases (1)–(4) on whole runs, the three briefs
+  back to running at once.
+- Goldens (one golden-only commit each, cause 47fbc9d6c): `emit/run-c.sha256` all 676 lines; `emit-c/` 1340 files;
+  `cli/SelfhostDriverT5Tests` 343; `sem/` T9, T11 (-23, -27), P2 bound nodes (5); `tests/parity/cli-line-directive` one
+  stdout; t29 emitter test blocks; the goldenexport fixture. `bootstrap/` regenerated; `bootstrap-check.sh` OK.
+- Tests (Linux, a compiler built from the branch): `emit-c/` 7805 passed; `sem/SelfhostDefaultP2Tests` 1014;
+  `sem/` T9+T11 41; `cli/SelfhostDriverT5Tests` 761; `typed/` 18; `run/` 673 + 3 pending; `diag/ manifest/ diag-json/`
+  1421 + 1 pending; parity `wave-brief` 10, `guard-checks` 6, `coverage-gate` 7; `wave-brief` Q1140 blocks 5;
+  `wave-brief.test.sh` passes through the lock cases, then fails at the 012 T8 review filter, as on plain `dev`
+  (`src/tests/` is gone). `test.sh --only bayan`: the three t29 emitter blocks fixed; 13 driver blocks fail here and on
+  plain `dev` too (root ignores permissions; no zig). Root also fails 12 cli permission cases (not re-recorded).
+- Break-checks: runtime mapping removed → `run/fs-rename-exists` and the stale-takeover block fail; five lock edits
+  (no takeover, no rename back, no verify, release leaves the directory, release renames onto itself) each fail a
+  block; no lock in `assign` → `wave-brief.test.sh` (1) fails.
+- Not run: wp1 (the four lock tests on Windows; the Windows rename mapping), the full `scripts/test.sh`, the C# replay
+  (`DIVERGENCES.tsv` rows not added). T15 stays unticked until the wp1 run. Coordination board not in this container.
