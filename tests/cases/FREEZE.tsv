@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1382
+cases	diag	1384
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	38
 cases	new	3
 cases	out	3
-cases	parse	940
-cases	run	675
+cases	parse	941
+cases	run	676
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -15101,6 +15101,8 @@ file	9a8710c939a1ac6e89a6523d6d926e331ebccb6b	tests/cases/diag/postfix-not-simpl
 file	c3d438c7f6223e3dd0a1493974ad172ace360dcf	tests/cases/diag/postfix-on-new-line.diag
 file	d594e510bebb9c42c726daec193b461bed0542b5	tests/cases/diag/prefix-pointer-input.diag
 file	e0af1b21ac4b8ae40277a1e09a5deb0276a3ca29	tests/cases/diag/propagate-from-infallible.diag
+file	73c0a6da55bd021aa76dc2ebab8e159e6410daa5	tests/cases/diag/property-parameter.test.diag
+file	de441d7fc8efa453a4f388375bde0e560f486fda	tests/cases/diag/property-with-cases.test.diag
 file	e9e39aa2b8fa0ba1fc661a6af239a28ba20a27b5	tests/cases/diag/provide-io-checked.diag
 file	8c2bd36e17898eb5def198e294592f4da3cfe31e	tests/cases/diag/provide-unknown-handler.diag
 file	c2a4c6dbecdb45952b976cc751771986599d006a	tests/cases/diag/public-inferred-fails.diag
@@ -27748,7 +27750,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	527fd8f07eab2576e1208b2eac6584a2560cbe2e	tests/cases/emit/run-c.sha256
+file	4725d7e68618469b6d25dc3bf738e836440f530d	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49191,6 +49193,7 @@ file	4899eabb19d1343dfd69967c68595cbb3df70e60	tests/cases/parse/particles.ast
 file	be7ccea477d928643c15d6014164affad2c953fb	tests/cases/parse/pattern-branches-unicode.ast
 file	27671acef023c2be9c2298013ba398a6a6be92b7	tests/cases/parse/patterns.ast
 file	dde39b558506bd40ec7ca945214fdf4d49636c86	tests/cases/parse/postfix.ast
+file	a7a2ccf14b188a1959d94f5c5ce5cec350a2cb4c	tests/cases/parse/property.ast
 file	6f2ff2a322ca7e8188c79124ad895b59158ac536	tests/cases/parse/provide-become.ast
 file	0f46d630e1eb26d537b8e1fbb186400bd15f5590	tests/cases/parse/receiver-pattern-property.ast
 file	3f3802cee0e49288709c54bc95bd22daf02db68b	tests/cases/parse/receiver-states.ast
@@ -49876,6 +49879,8 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/print-stderr.exitc
 file	751196ff80dc9e05dc88becd3d467d9b21271831	tests/cases/run/print-stderr.stderr
 file	7b46182c8cd500214f6cb4a6cf68c77ed96a13ce	tests/cases/run/print-stderr.stdout
 file	5d737c73be4cb3412b0523fe3eb1e51236019e56	tests/cases/run/property-block.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/property-requires-shrink.test.exitcode
+file	bc96c5621426d4a135313ef530a3564e15431f2c	tests/cases/run/property-requires-shrink.test.stdout
 file	9290688fa7995d643a841e69083fc3f1316a0ef8	tests/cases/run/provide-alloc.stdout
 file	8a7c7997a028e6e70608e36515be98432c8b548e	tests/cases/run/provide-io-outer-deadline.stdout
 file	da386bf67821f2e64bb6d83ccac28cb65e948ccf	tests/cases/run/provide-io-spawn-outer.stdout

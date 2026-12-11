@@ -1,0 +1,43 @@
+error BYN2873: a `property` generates its parameters from their types; `s` is `string`, which has no
+generator
+
+  5 │ property "a string" (string s) {
+    │                      ^^^^^^
+    │
+  help: give the parameter an integer or `bool` type, or a `type distinct` over an integer whose
+        `requires` rules bound `it`; or write a `test` with `@cases(...)`
+
+error BYN2873: a `property` generates its parameters from their types; `o` is `Odd`, whose rule
+`it % 2 == 1` is not a range of `it`
+
+  9 │ property "an odd number" (Odd o) {
+    │                           ^^^
+    │
+  help: give the parameter an integer or `bool` type, or a `type distinct` over an integer whose
+        `requires` rules bound `it`; or write a `test` with `@cases(...)`
+
+error BYN2873: a `property` generates its parameters from their types; `n` is `Never`, whose
+`requires` rules allow no value
+
+  13 │ property "no value" (Never n) {
+     │                      ^^^^^
+     │
+  help: give the parameter an integer or `bool` type, or a `type distinct` over an integer whose
+        `requires` rules bound `it`; or write a `test` with `@cases(...)`
+
+error BYN2873: a `property` generates its parameters from their types; `n` is `Name`, a
+`type distinct` over `string`, which has no generator
+
+  17 │ property "a name" (Name n) {
+     │                    ^^^^
+     │
+  help: give the parameter an integer or `bool` type, or a `type distinct` over an integer whose
+        `requires` rules bound `it`; or write a `test` with `@cases(...)`
+
+error BYN2873: a `property` generates its parameters from their types; this property takes no
+parameters
+
+  21 │ property "no parameters" {
+     │ ^^^^^^^^
+     │
+  help: give the property the parameters to generate, or write it as a `test`
