@@ -1,0 +1,5 @@
+// Spec §18: the symbol of `@exportC` is a C identifier (BYN2884), as the symbol of `@cName` is.
+@exportC("bayan-fill")
+public i64 fill() {
+    return 0
+}

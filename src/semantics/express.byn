@@ -750,7 +750,9 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
 string t17RangeHelp(PrimitiveKind k) {
     let r = constantRange(k)
     let whose = k is .cLong or .cUlong ? $"`{primitiveName(k)}` has on every target" : $"of `{primitiveName(k)}`"
-    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range {whose}"
+    // `c_ulong` keeps to its 32-bit range on every target; all its bits set is `~0`, which takes the target's width.
+    let allBits = k == .cUlong ? "; for all its bits set, write `~c_ulong(0)`" : ""
+    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range {whose}{allBits}"
 }
 
 bool fits(Big n, for PrimitiveKind t) {

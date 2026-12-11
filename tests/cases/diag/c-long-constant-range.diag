@@ -17,14 +17,16 @@ error BYN2203: 4294967296 does not fit in `c_ulong`
   6 │     let c = c_ulong(4294967296)
     │             ^^^^^^^^^^^^^^^^^^^
     │
-  help: use a value from 0 to 4294967295, the range `c_ulong` has on every target
+  help: use a value from 0 to 4294967295, the range `c_ulong` has on every target; for all its bits
+        set, write `~c_ulong(0)`
 
 error BYN2203: -1 does not fit in `c_ulong`
 
   7 │     let d = c_ulong(-1)
     │             ^^^^^^^^^^^
     │
-  help: use a value from 0 to 4294967295, the range `c_ulong` has on every target
+  help: use a value from 0 to 4294967295, the range `c_ulong` has on every target; for all its bits
+        set, write `~c_ulong(0)`
 
 error BYN2203: 3000000000 does not fit in `c_long`
 
