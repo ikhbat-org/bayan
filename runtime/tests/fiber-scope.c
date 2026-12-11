@@ -406,7 +406,7 @@ int main(void) {
     static const uint32_t builtin[] = {BYN_IO_NOT_FOUND, BYN_IO_PERMISSION_DENIED, BYN_IO_INVALID_UTF8,
                                        BYN_IO_NOT_A_DIRECTORY, BYN_IO_OTHER, BYN_IO_INVALID_INPUT, BYN_IO_UNSUPPORTED,
                                        BYN_IO_CROSS_DEVICE, BYN_IO_IS_DIRECTORY, BYN_IO_SIGNALED, BYN_IO_TIMEOUT,
-                                       BYN_UTF8_INVALID_SEQUENCE};
+                                       BYN_IO_CLOSED, BYN_IO_LINE_TOO_LONG, BYN_IO_ALREADY_EXISTS, BYN_UTF8_INVALID_SEQUENCE};
     int clash = 0;
     for (size_t i = 0; i < sizeof builtin / sizeof builtin[0]; i++) clash |= builtin[i] == BYN_STATUS_CANCELED;
     printf("cancel status clashes %d, nonzero %d\n", clash, BYN_STATUS_CANCELED != 0);
