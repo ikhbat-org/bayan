@@ -399,6 +399,7 @@ public struct ScopeOptions {
     public BExpr until      = -1
     public BExpr cancel     = -1
     public bool  collectAll = false
+    public bool  compute    = false
 }
 
 public struct TypedLintSite {
