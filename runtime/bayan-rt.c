@@ -13322,3 +13322,35 @@ void byn_arc_drop(byn_arc* a, void (*drop)(void* value)) {
 int64_t byn_arc_count(byn_arc* a) {
     return byn_atomic_load(&a->count);
 }
+
+/* ── Atomic (spec 027 phase 2, plan P16; T276) ───────────────────────────── */
+
+#if defined(_MSC_VER) && !defined(__clang__)
+/* W is the Interlocked operand type of the width; a load is a compare-exchange of 0 with 0. */
+#define BYN_ATOMIC_OPS(N, T, W, CAS, XCHG, XADD)                                                                     \
+    T byn_atomic##N##_load(T* p) { return (T)CAS((W volatile*)p, 0, 0); }                                           \
+    void byn_atomic##N##_store(T* p, T v) { (void)XCHG((W volatile*)p, (W)v); }                                     \
+    T byn_atomic##N##_add(T* p, T v) { return (T)XADD((W volatile*)p, (W)v); }                                      \
+    T byn_atomic##N##_exchange(T* p, T v) { return (T)XCHG((W volatile*)p, (W)v); }                                 \
+    bool byn_atomic##N##_compare_exchange(T* p, T expect, T to) {                                                   \
+        return (T)CAS((W volatile*)p, (W)to, (W)expect) == expect;                                                  \
+    }
+BYN_ATOMIC_OPS(8, uint8_t, char, _InterlockedCompareExchange8, _InterlockedExchange8, _InterlockedExchangeAdd8)
+BYN_ATOMIC_OPS(16, uint16_t, short, _InterlockedCompareExchange16, _InterlockedExchange16, _InterlockedExchangeAdd16)
+BYN_ATOMIC_OPS(32, uint32_t, long, _InterlockedCompareExchange, _InterlockedExchange, _InterlockedExchangeAdd)
+BYN_ATOMIC_OPS(64, uint64_t, LONG64, InterlockedCompareExchange64, InterlockedExchange64, InterlockedExchangeAdd64)
+#else
+#define BYN_ATOMIC_OPS(N, T)                                                                                         \
+    T byn_atomic##N##_load(T* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }                                   \
+    void byn_atomic##N##_store(T* p, T v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }                             \
+    T byn_atomic##N##_add(T* p, T v) { return __atomic_fetch_add(p, v, __ATOMIC_SEQ_CST); }                         \
+    T byn_atomic##N##_exchange(T* p, T v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }                   \
+    bool byn_atomic##N##_compare_exchange(T* p, T expect, T to) {                                                   \
+        return __atomic_compare_exchange_n(p, &expect, to, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);              \
+    }
+BYN_ATOMIC_OPS(8, uint8_t)
+BYN_ATOMIC_OPS(16, uint16_t)
+BYN_ATOMIC_OPS(32, uint32_t)
+BYN_ATOMIC_OPS(64, uint64_t)
+#endif
+#undef BYN_ATOMIC_OPS

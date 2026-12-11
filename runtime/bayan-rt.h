@@ -1473,4 +1473,29 @@ void byn_arc_drop(byn_arc* a, void (*drop)(void* value));
 /* For tests: the handles counted on a. */
 int64_t byn_arc_count(byn_arc* a);
 
+/* `Atomic<T>` (P16): the cell is a plain `T` in place (a local, a field, an `Arc`'s or a module's storage); these act on
+ * it by address, per width, every one sequentially consistent (`__atomic` builtins, `Interlocked*` under MSVC). A
+ * signed or `bool` `T` goes through the unsigned type of its width. add returns the old value and wraps;
+ * compare_exchange stores `to` only when the cell holds `expect`, and returns whether it stored. */
+uint8_t byn_atomic8_load(uint8_t* p);
+void byn_atomic8_store(uint8_t* p, uint8_t v);
+uint8_t byn_atomic8_add(uint8_t* p, uint8_t v);
+uint8_t byn_atomic8_exchange(uint8_t* p, uint8_t v);
+bool byn_atomic8_compare_exchange(uint8_t* p, uint8_t expect, uint8_t to);
+uint16_t byn_atomic16_load(uint16_t* p);
+void byn_atomic16_store(uint16_t* p, uint16_t v);
+uint16_t byn_atomic16_add(uint16_t* p, uint16_t v);
+uint16_t byn_atomic16_exchange(uint16_t* p, uint16_t v);
+bool byn_atomic16_compare_exchange(uint16_t* p, uint16_t expect, uint16_t to);
+uint32_t byn_atomic32_load(uint32_t* p);
+void byn_atomic32_store(uint32_t* p, uint32_t v);
+uint32_t byn_atomic32_add(uint32_t* p, uint32_t v);
+uint32_t byn_atomic32_exchange(uint32_t* p, uint32_t v);
+bool byn_atomic32_compare_exchange(uint32_t* p, uint32_t expect, uint32_t to);
+uint64_t byn_atomic64_load(uint64_t* p);
+void byn_atomic64_store(uint64_t* p, uint64_t v);
+uint64_t byn_atomic64_add(uint64_t* p, uint64_t v);
+uint64_t byn_atomic64_exchange(uint64_t* p, uint64_t v);
+bool byn_atomic64_compare_exchange(uint64_t* p, uint64_t expect, uint64_t to);
+
 #endif
