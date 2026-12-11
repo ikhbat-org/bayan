@@ -28,7 +28,10 @@ library with callback tables shows up; reject (a). Adds: the refusal must also c
 
 **Your call:** confirm (c) now, and whether (b) goes on the roadmap for Lawh's Windows backend.
 
-## 2. Lawh breaks (b)–(e): program state, `@cLayout` pointers, output at C `exit()`, try/catch
+## 2. Lawh breaks (b)–(d): program state, `@cLayout` pointers, output at C `exit()`
+
+(a) fixed on dev a8d3f425de; Lawh verified it on that build. (e) was disproved: Lawh's 1020 tests, try/catch
+included, pass on 18105cdc84.
 
 Design doc runs in ccc from `docs/handoffs/2026-12-11-2100-ccc-ffi-state-pointers.md`; its options land here with
 Neon's view once it is collected. Lawh (board, 2026-12-11): (b) or (c) blocks its P6 live-resize redraw, since a
