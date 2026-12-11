@@ -1,0 +1,7 @@
+/// Greets in Arabic: "السلام عليكم" — the doc text has multi-byte UTF-8 before and after a quote.
+///
+/// ```
+/// print(greet("Aisha"))
+/// // prints: Salam, Aisha!
+/// ```
+string greet(string name) => $"Salam, {name}!"
