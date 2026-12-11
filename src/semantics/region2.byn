@@ -880,8 +880,9 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
     return Borrow { regions: move regions, owners: move owners }
 }
 
-/// C# `BindPattern` (RegionAnalysis.cs:512).
-void t37BindPattern(ref Regions r, through ref Ctx c, for BPattern pattern, by in Borrow value) {
+/// C# `BindPattern` (RegionAnalysis.cs:512). Q1380 leftovers: a binding that borrows its subject `subject` and holds
+/// `List` or `Map` storage shares that storage, so it is recorded as a share of the subject's place (`t25NoteShare`).
+void t37BindPattern(ref Regions r, through ref Ctx c, for BPattern pattern, by in Borrow value, from BExpr subject = -1) {
     let nodes = descendants(in c, for: pattern)
     for node in nodes {
         let ni = boundIndex(node)
@@ -899,6 +900,44 @@ void t37BindPattern(ref Regions r, through ref Ctx c, for BPattern pattern, by i
         let span = nodeSpan(in c, for: node)
         declareBorrow(ref r, through: ref c, for: local, at: span.start)
         storeBorrow(ref r, through: ref c, for: local, by: in value, at: span)
+        if subject != -1 {
+            t25NoteShare(ref r, through: ref c, for: local, from: subject, at: span.start)
+        }
+    }
+}
+
+/// Q1380 leftovers: `local`, a pattern binding that borrows its subject `subject` and holds `List` or `Map` storage,
+/// shares the subject's storage: a loan on itself, which an assignment over the subject's place, a place containing it
+/// or a part of it breaks (`t25ShareChanges`, BYN3004), since the assignment frees that storage. Other changes of the
+/// subject's root do not break it, and values computed from the binding are not loans.
+void t25NoteShare(ref Regions r, through ref Ctx c, for LocalId local, from BExpr subject, at i64 at) {
+    return if !r.reporting || !c.locals[local].borrowsSubject || !t25FreesStorage(c, for: c.locals[local].type)
+    var path = List<i64>()
+    return if !argPath(ref c, for: subject, to: ref path)
+    r.loans.append(Loan { owner: local, holder: local, created: at, loopEnd: 0, share: true })
+    r.shares.append(Share { local: local, path: move path })
+}
+
+/// Q1380 leftovers: the assignment over `target` at `span` frees its old storage; each share whose subject's place it
+/// contains or is part of is changed (a mutation of the binding, named after the subject's root).
+void t25ShareChanges(ref Regions r, through ref Ctx c, for BExpr target, at TextSpan span) {
+    return if !r.reporting || r.shares.length == 0
+    var path = List<i64>()
+    var place = target
+    var element = false
+    if boundKind(target) == .builtinCall && c.bBuiltinCalls[boundIndex(target)].member == .mapIndexSet {
+        place = c.bBuiltinCalls[boundIndex(target)].receiver
+        element = true
+    }
+    return if !argPath(ref c, for: place, to: ref path)
+    if element {
+        path.append(argPathElement)
+    }
+    for k in 0..r.shares.length {
+        continue if !argConflicts(r.shares[k].path, by: path, as: false)
+        let root = r.shares[k].path[0]
+        let name = root == argPathThis ? "this" : root >= 0 ? c.locals[root].name : ""
+        r.mutations.append(Mutation { target: r.shares[k].local, span: span, shown: name })
     }
 }
 
@@ -1567,6 +1606,8 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             let holder = r.loans[li].holder
             let created = r.loans[li].created
             continue if r.loans[li].owner != target
+            // A share's loan on its own binding (`t25NoteShare`) is broken only by a change of the subject's place.
+            continue if r.loans[li].share != (r.mutations[mi].shown.length > 0)
             var end: i64 = -1
             if created >= mSpan.end {
                 // A loan made after the mutation in the same loop is still held when the next iteration mutates.
@@ -1732,7 +1773,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 )
                 continue if end <= mSpan.end
             }
-            let targetName = c.locals[target].name
+            let targetName = r.mutations[mi].shown.length > 0 ? r.mutations[mi].shown : c.locals[target].name
             let who = holder == -1 ? "the `for` loop" : $"`{c.locals[holder].name}`"
             var label = $"the loop over `{targetName}` is still running"
             if holder != -1 {

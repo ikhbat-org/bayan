@@ -45,6 +45,9 @@ struct Loan {
     LocalId holder = -1
     i64     created
     i64     loopEnd
+    /// A share's loan on its own binding (`t25NoteShare`): only a change of the subject's place breaks it, and such a
+    /// change breaks no other loan.
+    bool    share   = false
 }
 
 struct Mutation {
@@ -52,6 +55,14 @@ struct Mutation {
     TextSpan span
     bool     moved   = false
     LocalId  through = -1
+    /// The name the report gives the changed place, when `target` is a share's binding (Q1380 leftovers); else empty.
+    string   shown   = ""
+}
+
+/// Q1380 leftovers: a pattern binding sharing the `List` or `Map` storage of its subject's place (`argPath`).
+struct Share {
+    LocalId   local
+    List<i64> path
 }
 
 /// A change of a place, whatever its type, by its `argPath` (L072).
@@ -95,6 +106,8 @@ struct Regions {
     Map<LocalId, i64>      declaredAt        = []
     List<Loan>             loans             = []
     List<Mutation>         mutations         = []
+    /// Pattern bindings sharing their subject's storage (`t25NoteShare`), while reporting.
+    List<Share>            shares            = []
     /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
     List<ArgChange>        changes           = []
     Map<LocalId, bool>     referentMayBorrow = []
@@ -585,6 +598,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(in c, for: target))
                     && boundKind(t25StripConversions(c, for: valueExpr)) != .withExpr {
                 mutateBorrow(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
+                t25ShareChanges(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
             }
             if boundKind(target) == .local {
                 referBorrow(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
@@ -621,7 +635,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let guard = c.bSwitches[i].sections[k].guard
                 let body = copyIds(in c.bSwitches[i].sections[k].body)
                 if pattern != -1 {
-                    t37BindPattern(ref r, through: ref c, for: pattern, by: in value)
+                    t37BindPattern(ref r, through: ref c, for: pattern, by: in value, from: c.bSwitches[i].value)
                 }
                 if guard != -1 {
                     let _ = exprRegions(ref r, through: ref c, for: guard)
@@ -768,7 +782,8 @@ void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 p
 }
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that assigning over it frees (the emitter's
-/// `ltree.ownsHeap`): a `List`, a `Map`, or a struct (or a typestate of one) with such a field.
+/// `ltree.ownsHeap`): a `List`, a `Map`, or a struct (or a typestate of one), optional, tuple, fixed array or union
+/// with such a part.
 bool t25FreesStorage(Ctx c, for Type type) {
     let i = typeIndex(type)
     switch kindOf(type) {
@@ -779,6 +794,20 @@ bool t25FreesStorage(Ctx c, for Type type) {
             }
             return false
         case .state: return t25FreesStorage(c, for: makeType(.structType, at: c.stateTypes[i].s))
+        case .optional: return t25FreesStorage(c, for: c.optionalTypes[i])
+        case .array: return t25FreesStorage(c, for: c.arrayTypes[i].element)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                return true if t25FreesStorage(c, for: f.type)
+            }
+            return false
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    return true if t25FreesStorage(c, for: c.locals[f].type)
+                }
+            }
+            return false
         default: return false
     }
 }
@@ -935,7 +964,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         case .isExpr:
             let pattern = c.bIses[i].pattern
             let value = exprRegions(ref r, through: ref c, for: c.bIses[i].value)
-            t37BindPattern(ref r, through: ref c, for: pattern, by: in value)
+            t37BindPattern(ref r, through: ref c, for: pattern, by: in value, from: c.bIses[i].value)
             return t25None()
         case .switchExpr:
             let value = exprRegions(ref r, through: ref c, for: c.bSwitchExprs[i].value)
@@ -944,7 +973,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 let pattern = c.bSwitchExprs[i].arms[k].pattern
                 let guard = c.bSwitchExprs[i].arms[k].guard
                 let armValue = c.bSwitchExprs[i].arms[k].value
-                t37BindPattern(ref r, through: ref c, for: pattern, by: in value)
+                t37BindPattern(ref r, through: ref c, for: pattern, by: in value, from: c.bSwitchExprs[i].value)
                 if guard != -1 {
                     let _ = exprRegions(ref r, through: ref c, for: guard)
                 }
