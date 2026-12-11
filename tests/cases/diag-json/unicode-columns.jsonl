@@ -1,1 +1,1 @@
-{"code":"BYN2202","severity":"error","file":"unicode-columns.byn","span":{"start":34,"end":39,"line":2,"column":14,"endLine":2,"endColumn":18},"message":"expected `i32`, found `string`","label":null,"help":null,"fixes":[]}
+{"code":"BYN2202","severity":"error","file":"unicode-columns.byn","span":{"start":33,"end":38,"line":2,"column":13,"endLine":2,"endColumn":17},"message":"expected `i32`, found `string`","label":null,"help":null,"fixes":[]}

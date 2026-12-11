@@ -177,7 +177,7 @@ string render(in Ctx c, for in Diag d, by bool includePath, through in T26Symbol
     blankBuf.append($" {bar}")
     let blank = $"{blankBuf.finish()}"
 
-    var previous: i64 = -1
+    var i64 previous = -1
     for k in 0..spans.length {
         let s = spans[k]
         let thisLine = lineSpanOf(c.files[f].text.span, at: s.line)
@@ -245,7 +245,7 @@ string render(in Ctx c, for in Diag d, by bool includePath, through in T26Symbol
         sb.append("\n")
     }
     if d.hasFix {
-        var offset: i64 = 0
+        var i64 offset = 0
         for i in 0..fixLines.length {
             let line = fixLines[i]
             sb.append(
@@ -301,7 +301,7 @@ public string renderAllBy(
     omitted = 0
     let order = sortOrder(in c, from: in diags)
     var sb = StrBuf()
-    var errors: i64 = 0
+    var i64 errors = 0
     var first = true
     for k in 0..order.length {
         let i = order[k]
@@ -418,14 +418,14 @@ FixView applyFix(ReadOnlySpan<u8> text, from TextSpan fix, by string replacement
     let r = replacement.bytes
 
     let common = o.length < r.length ? o.length : r.length
-    var head: i64 = 0
+    var i64 head = 0
     while head < common && o[head] == r[head] {
         head += 1
     }
     while head > 0 && ((head < o.length && (o[head] & 0xC0) == 0x80) || (head < r.length && (r[head] & 0xC0) == 0x80)) {
         head -= 1
     }
-    var tail: i64 = 0
+    var i64 tail = 0
     while tail < common - head && o[o.length - 1 - tail] == r[r.length - 1 - tail] {
         tail += 1
     }
@@ -436,7 +436,7 @@ FixView applyFix(ReadOnlySpan<u8> text, from TextSpan fix, by string replacement
     let inserted = r.length - head - tail > 0
     let shown = inserted ? replacement : original
     let whole = $"{before}{shown}{after}"
-    var from: i64 = 0
+    var i64 from = 0
     for i in 0..whole.length {
         if whole.bytes[i] == 0x0A {
             lines.append(whole[from..i])
@@ -462,12 +462,12 @@ struct Widths {
 /// backticked run counts as one word (the C# `Wrap`/`Words`).
 void wrap(string text, to ref List<string> lines, by Widths widths) {
     let t = text.bytes
-    var paraFrom: i64 = 0
+    var i64 paraFrom = 0
     for i in 0..t.length + 1 {
         continue if i != t.length && t[i] != 0x0A
         let words = splitWords(text[paraFrom..i])
         var line = ""
-        var lineRunes: i64 = 0
+        var i64 lineRunes = 0
         var started = false
         for w in words {
             let room = lines.length == 0 ? widths.first : widths.rest
@@ -496,7 +496,7 @@ List<string> splitWords(string paragraph) {
     let t = paragraph.bytes
     var code = false
     var words = List<string>()
-    var start: i64 = 0
+    var i64 start = 0
     for i in 0..t.length {
         if t[i] == 0x60 {
             code = !code
@@ -508,7 +508,7 @@ List<string> splitWords(string paragraph) {
     words.append(paragraph[start..t.length])
     return words if !code
     var simple = List<string>()
-    var from: i64 = 0
+    var i64 from = 0
     for i in 0..t.length {
         if t[i] == 0x20 {
             simple.append(paragraph[from..i])
@@ -522,7 +522,7 @@ List<string> splitWords(string paragraph) {
 /// Source text as shown in a diagnostic: control and bidi characters become U+FFFD, one scalar for
 /// one, so carets still line up and the terminal cannot be made to reorder text.
 void display(ReadOnlySpan<u8> text, to ref StrBuf sb) {
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < text.length {
         let d = decodeAt(text, at: pos)
         let v = d.value
@@ -534,7 +534,7 @@ void display(ReadOnlySpan<u8> text, to ref StrBuf sb) {
 
 /// Whitespace that lines up with `prefix`, keeping its tabs.
 void indent(ReadOnlySpan<u8> prefix, to ref StrBuf sb) {
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < prefix.length {
         let d = decodeAt(prefix, at: pos)
         sb.append(d.value == 0x09 ? "\t" : " ")
@@ -547,8 +547,8 @@ string getText(ReadOnlySpan<u8> text, at TextSpan span) => utf8(text[span.start.
 
 /// Number of scalars `bytes` decodes to, counting each replacement as one.
 i64 runeCount(ReadOnlySpan<u8> bytes) {
-    var count: i64 = 0
-    var pos: i64 = 0
+    var i64 count = 0
+    var i64 pos = 0
     while pos < bytes.length {
         pos += decodeAt(bytes, at: pos).length
         count += 1
@@ -563,7 +563,7 @@ i64 lineIndex(ReadOnlySpan<u8> text, at i64 offset) {
     if offset < 0 || offset > text.length {
         panic("offset out of range")
     }
-    var line: i64 = 0
+    var i64 line = 0
     for i in 0..offset {
         if text[i] == 0x0A {
             line += 1
@@ -575,7 +575,7 @@ i64 lineIndex(ReadOnlySpan<u8> text, at i64 offset) {
 /// The byte offset where line `line` starts.
 i64 lineStart(ReadOnlySpan<u8> text, at i64 line) {
     return 0 if line <= 0
-    var seen: i64 = 0
+    var i64 seen = 0
     for i in 0..text.length {
         if text[i] == 0x0A {
             seen += 1
@@ -606,7 +606,7 @@ TextSpan lineSpanOf(ReadOnlySpan<u8> text, at i64 line) {
 (i64 line, i64 column) linePosition(ReadOnlySpan<u8> text, at i64 offset) {
     let line = lineIndex(text, at: offset)
     let start = lineStart(text, at: line)
-    var column: i64 = 1
+    var i64 column = 1
     for i in start..offset {
         if (text[i] & 0xC0) != 0x80 {
             column += 1
@@ -617,7 +617,7 @@ TextSpan lineSpanOf(ReadOnlySpan<u8> text, at i64 line) {
 
 // ── UTF-8 ────────────────────────────────────────────────────────────────────
 
-const replacementCharacter: u32 = 0xFFFD
+const u32 replacementCharacter = 0xFFFD
 
 /// One decoding step: a scalar and its length, or an invalid maximal subpart of `length` bytes.
 struct Decoded {
@@ -641,8 +641,8 @@ Decoded decodeAt(ReadOnlySpan<u8> bytes, at i64 pos) {
         return Decoded { value: (u32(b0 & 0x1F) << 6) | u32(bytes[pos + 1] & 0x3F), length: 2, valid: true }
     }
     if b0 is 0xE0..=0xEF {
-        let lo: u8 = b0 == 0xE0 ? 0xA0 : 0x80
-        let hi: u8 = b0 == 0xED ? 0x9F : 0xBF
+        let u8 lo = b0 == 0xE0 ? 0xA0 : 0x80
+        let u8 hi = b0 == 0xED ? 0x9F : 0xBF
         unless isContinuation(bytes, at: pos + 1, from: lo, through: hi) {
             return invalid(1)
         }
@@ -653,8 +653,8 @@ Decoded decodeAt(ReadOnlySpan<u8> bytes, at i64 pos) {
         return Decoded { value: value, length: 3, valid: true }
     }
     if b0 is 0xF0..=0xF4 {
-        let lo: u8 = b0 == 0xF0 ? 0x90 : 0x80
-        let hi: u8 = b0 == 0xF4 ? 0x8F : 0xBF
+        let u8 lo = b0 == 0xF0 ? 0x90 : 0x80
+        let u8 hi = b0 == 0xF4 ? 0x8F : 0xBF
         unless isContinuation(bytes, at: pos + 1, from: lo, through: hi) {
             return invalid(1)
         }
@@ -675,7 +675,7 @@ Decoded invalid(i64 length) => Decoded { value: replacementCharacter, length: le
 
 /// Appends `bytes` decoded as `Encoding.UTF8.GetString` does: each invalid maximal subpart becomes U+FFFD.
 void appendUtf8(ReadOnlySpan<u8> bytes, to ref StrBuf sb) {
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < bytes.length {
         let d = decodeAt(bytes, at: pos)
         sb.append($"{rune(d.value)}")

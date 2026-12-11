@@ -10,7 +10,7 @@ string describe(Booking.Field f) => f switch {
 }
 
 void main() {
-    let first: Booking.Field = .nights
+    let Booking.Field first = .nights
     let all = [first, .guests]
     for f in all {
         print($"{describe(f)} {f.name}")

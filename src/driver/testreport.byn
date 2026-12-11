@@ -40,7 +40,7 @@ struct TestReport {
 
 /// TestReport.cs:19 `Count`.
 i64 testReportCount(in TestReport r, for TestStatus status) {
-    var n: i64 = 0
+    var i64 n = 0
     for t in r.tests {
         if t.status == status {
             n += 1
@@ -113,7 +113,7 @@ void testReportJsonTo(in TestReport r, to ref StrBuf sb) uses alloc {
     t11JsonValue(ref tail, for: "pending", by: $"{testReportCount(in r, for: .pending)}")
     t11JsonValue(ref tail, for: "skipped", by: $"{r.skipped}")
     if r.golden {
-        var cases: i64 = 0
+        var i64 cases = 0
         for t in r.tests {
             if t.kind == "golden" {
                 cases += 1
@@ -216,8 +216,8 @@ void t11JsonValue(ref T11Json w, for string? name, by string value) uses alloc {
 string t11JsonString(string s) uses alloc {
     var sb = StrBuf()
     sb.append("\"")
-    var from: i64 = 0
-    var at: i64 = 0
+    var i64 from = 0
+    var i64 at = 0
     for r in s.runes {
         let v = i64(u32(r))
         let next = at + t7Utf8Length(v)
@@ -258,7 +258,7 @@ string t11JsonString(string s) uses alloc {
 string t11Hex4(i64 v) uses alloc {
     let digits = "0123456789ABCDEF"
     var sb = StrBuf()
-    var shift: i64 = 12
+    var i64 shift = 12
     while shift >= 0 {
         let d = (v >> shift) & 0xF
         sb.append(digits[d..d + 1])

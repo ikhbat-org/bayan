@@ -12,6 +12,6 @@ void main() {
     print($"{apply(it + 1, to: 9)}")
     print($"{combine(3, to: 4, by: (a, b) => a * 10 + b)}")
     print($"{seven(() => 7)}")
-    let twin: i64 -> i64 = x => x + x
+    let i64 -> i64 twin = x => x + x
     print($"{twin(5)} {twin(twin(5))}")
 }

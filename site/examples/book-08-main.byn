@@ -26,7 +26,7 @@ void take(ref Map<string, i64> stock, from string item, by string qty) fails Par
 }
 
 void main() fails Rejected {
-    var stock: Map<string, i64> = ["tea": 5, "jam": 1]
+    var Map<string, i64> stock = ["tea": 5, "jam": 1]
     let orders = ["tea:2", "jam:3", "tea:x", "tea:3"]
     var rejected = 0
     defer print("shift over")

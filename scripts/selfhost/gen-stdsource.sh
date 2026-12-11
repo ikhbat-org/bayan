@@ -30,6 +30,6 @@ i=0; while [ "$i" -lt "$n" ]; do
   case "$text" in *'"""'*) echo "gen-stdsource: $f holds \"\"\"" >&2; exit 1 ;; esac
   case "$text" in ("$nl"*|*'"') echo "gen-stdsource: $f cannot be a raw string" >&2; exit 1 ;; esac
   case "$f" in *'"'*) echo "gen-stdsource: $f has a quote in its path" >&2; exit 1 ;; esac
-  printf '\nconst stdSource%s: string = """%s"""\n' "$i" "$text"
+  printf '\nconst string stdSource%s = """%s"""\n' "$i" "$text"
   i=$((i + 1))
 done

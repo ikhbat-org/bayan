@@ -7,9 +7,9 @@ void pass(out i32 r) {
 }
 
 i32 use() {
-    var x: i32
+    var i32 x
     init(out x)
-    var y: i32 = 0
+    var i32 y = 0
     init(out y)
     return x + y
 }

@@ -8,7 +8,7 @@ void addTwice(ref List<i32> xs, i32 value = 0) {
 }
 
 void main() {
-    var hits: i32 = 0
+    var i32 hits = 0
     bump(ref hits)
     bump(ref hits)
     print($"hits {hits}")

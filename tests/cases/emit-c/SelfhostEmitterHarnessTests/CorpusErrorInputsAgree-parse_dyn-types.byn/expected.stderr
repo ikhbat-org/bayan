@@ -27,40 +27,40 @@ error BYN5006: `c` is a required parameter besides the object and needs a partic
   help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for` or `as`
 
 error BYN2002: unknown type `IShape`
-  --> input.byn:2:20
+  --> input.byn:2:17
 
-  2 │     let t: dyn ref IShape = s
-    │                    ^^^^^^
+  2 │     let dyn ref IShape t = s
+    │                 ^^^^^^
 
 error BYN2002: unknown type `IShape`
-  --> input.byn:3:29
+  --> input.byn:3:26
 
-  3 │     let u: dyn ref readonly IShape = s
+  3 │     let dyn ref readonly IShape u = s
+    │                          ^^^^^^
+
+error BYN2002: unknown type `IShape`
+  --> input.byn:4:17
+
+  4 │     for dyn ref IShape x in shapes {
+    │                 ^^^^^^
+
+error BYN2001: `shapes` is not defined
+  --> input.byn:4:29
+
+  4 │     for dyn ref IShape x in shapes {
     │                             ^^^^^^
 
 error BYN2002: unknown type `IShape`
-  --> input.byn:4:20
+  --> input.byn:7:26
 
-  4 │     for x: dyn ref IShape in shapes {
-    │                    ^^^^^^
-
-error BYN2001: `shapes` is not defined
-  --> input.byn:4:30
-
-  4 │     for x: dyn ref IShape in shapes {
-    │                              ^^^^^^
-
-error BYN2002: unknown type `IShape`
-  --> input.byn:7:29
-
-  7 │     for y: dyn ref readonly IShape in shapes {
-    │                             ^^^^^^
+  7 │     for dyn ref readonly IShape y in shapes {
+    │                          ^^^^^^
 
 error BYN2001: `shapes` is not defined
-  --> input.byn:7:39
+  --> input.byn:7:38
 
-  7 │     for y: dyn ref readonly IShape in shapes {
-    │                                       ^^^^^^
+  7 │     for dyn ref readonly IShape y in shapes {
+    │                                      ^^^^^^
 
 error BYN2002: unknown type `IShape`
   --> input.byn:12:5

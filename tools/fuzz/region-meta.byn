@@ -112,7 +112,7 @@ List<i64> caseList(ReadOnlySpan<Mark> marks) uses alloc {
 
 /// `items` sorted by byte order (insertion sort; duplicates kept).
 void sortStrings(ref List<string> items) {
-    var i: i64 = 1
+    var i64 i = 1
     while i < items.length {
         var j = i
         while j > 0 && items[j] < items[j - 1] {
@@ -130,7 +130,7 @@ string normalize(ReadOnlySpan<Mark> marks, by ReadOnlySpan<Diag> diags, for i64 
     var entries = List<string>()
     for d in diags {
         var owner = -1
-        var k: i64 = 0
+        var i64 k = 0
         while k < marks.length && marks[k].line <= d.line {
             owner = k
             k += 1
@@ -139,7 +139,7 @@ string normalize(ReadOnlySpan<Mark> marks, by ReadOnlySpan<Diag> diags, for i64 
     }
     sortStrings(ref entries)
     var sb = StrBuf(capacity: 256)
-    var j: i64 = 0
+    var i64 j = 0
     while j < entries.length {
         if j > 0 { sb.append(",") }
         sb.append(entries[j])
@@ -159,7 +159,7 @@ List<string> entriesOf(string set) uses alloc {
 bool covers(string got, for string want) uses alloc {
     var left = entriesOf(got)
     for e in entriesOf(want) {
-        var k: i64 = 0
+        var i64 k = 0
         while k < left.length && left[k] != e { k += 1 }
         if k == left.length { return false }
         left[k] = ""
@@ -240,7 +240,7 @@ string classOf(string name, by string got, from string want) uses alloc {
     var gained = List<string>()
     for e in entriesOf(got) {
         let code = e[(e.position(":") ?? -1) + 1..]
-        var k: i64 = 0
+        var i64 k = 0
         while k < lost.length && lost[k] != code { k += 1 }
         if k < lost.length {
             lost[k] = ""
@@ -355,7 +355,7 @@ i32 runAll(Run r) uses fs, process, console, alloc {
         applied.append(0)
         diverged.append(0)
     }
-    var lo: i64 = 0
+    var i64 lo = 0
     while lo < r.count {
         let dir = Path.combine(batches, $"batch-{pad4(lo)}")
         var ok = true
@@ -366,7 +366,7 @@ i32 runAll(Run r) uses fs, process, console, alloc {
         let origMarks = parseMarks(origText)
         let origDiags = checkModule(r, at: Path.combine(dir, "orig/main.byn"), to: ref ok)
         if !ok { return 2 }
-        var ri: i64 = 0
+        var i64 ri = 0
         while ri < names.length {
             let name = names[ri]
             let mapText = readText(Path.combine(dir, $"{name}.map")) catch {
@@ -402,8 +402,8 @@ i32 runAll(Run r) uses fs, process, console, alloc {
         }
         lo += r.batch
     }
-    var total: i64 = 0
-    var ri: i64 = 0
+    var i64 total = 0
+    var i64 ri = 0
     while ri < names.length {
         print($"relation={names[ri]} cases={applied[ri]} diverged={diverged[ri]}")
         total += diverged[ri]
@@ -414,7 +414,7 @@ i32 runAll(Run r) uses fs, process, console, alloc {
         makeDirs(r.findings)
         var counts = List<string>()
         for d in firsts {
-            var n: i64 = 1
+            var i64 n = 1
             for c in counts {
                 if c == d.name { n += 1 }
             }
@@ -518,7 +518,7 @@ i64 reduceDivergence(Run r, for Divergence d, to string path) uses fs, process, 
     let got = last.got
     let header = $"// region-meta --tasks: seed={r.seed} case={d.index} relation={d.name} class={d.key}\n// generated form: [{want}]; this form ({d.name}): [{got}], expected {expectText(d.name, from: want)}\n"
     Io.writeFile(path, $"{header}{text}".bytes) catch { return -1 }
-    var lines: i64 = 0
+    var i64 lines = 0
     for c in text.bytes {
         if c == 10 { lines += 1 }
     }
@@ -544,7 +544,7 @@ struct Report {
 /// `runtime error: <a> <b> ...` gives `ubsan:<a>-<b>`; a family program's `@unsound` and `@mismatch` rows give
 /// `unsound` and `mismatch`, and any other `panic:` row gives `panic`.
 Report findReport(string text) uses alloc {
-    var index: i64 = -1
+    var i64 index = -1
     for row in text.parts(by: "\n") {
         if row.startsWith("@case ") {
             index = i64.parse(row[6..]) catch { continue }
@@ -621,14 +621,14 @@ Report sanRun(string exe) uses process, alloc {
 List<string> ddmin(ReadOnlySpan<string> units, by (ReadOnlySpan<string> -> bool uses fs, process, console, alloc) keeps) uses fs, process, console, alloc {
     var cur = List<string>()
     for u in units { cur.append(u) }
-    var n: i64 = 2
+    var i64 n = 2
     while cur.length >= 2 {
         let size = (cur.length + n - 1) / n
         var found = false
-        var start: i64 = 0
+        var i64 start = 0
         while start < cur.length && !found {
             var rest = List<string>()
-            var k: i64 = 0
+            var i64 k = 0
             while k < cur.length {
                 if k < start || k >= start + size { rest.append(cur[k]) }
                 k += 1
@@ -724,7 +724,7 @@ i64 reduceCase(Run r, for i64 index, as string kind) uses fs, process, console, 
     let outDir = Path.combine(r.outDir, "reduced")
     Io.createDirectory(outDir) catch { }
     Io.writeFile(Path.combine(outDir, "main.byn"), text.bytes) catch { return -1 }
-    var lines: i64 = 0
+    var i64 lines = 0
     for c in text.bytes {
         if c == 10 { lines += 1 }
     }
@@ -738,7 +738,7 @@ i32 runAsan(Run r) uses fs, process, console, alloc {
     let checkDir = Path.combine(r.outDir, "check")
     if !generate(r, from: 0, for: r.count, by: r.batch, to: checkDir, as: "orig") { return 2 }
     var accepted = List<i64>()
-    var lo: i64 = 0
+    var i64 lo = 0
     while lo < r.count {
         let dir = Path.combine(checkDir, $"batch-{pad4(lo)}")
         let mapText = readText(Path.combine(dir, "orig.map")) catch {
@@ -762,7 +762,7 @@ i32 runAsan(Run r) uses fs, process, console, alloc {
     let runDir = Path.combine(r.outDir, "asan")
     var reports = List<i64>()
     var kinds = List<string>()
-    var crashed: i64 = 0
+    var i64 crashed = 0
     lo = 0
     while lo < r.count {
         let n = lo + r.batch < r.count ? r.batch : r.count - lo
@@ -816,7 +816,7 @@ string pad4(i64 n) uses alloc {
 
 i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
     var r = Run { bayan: Env.get("BAYAN_EXE") ?? "bayan", gen: "tools/fuzz/region-gen.byn", seed: 0, count: 100 }
-    var i: i64 = 0
+    var i64 i = 0
     while i < argv.length {
         let a = argv[i]
         if a == "-h" || a == "--help" {

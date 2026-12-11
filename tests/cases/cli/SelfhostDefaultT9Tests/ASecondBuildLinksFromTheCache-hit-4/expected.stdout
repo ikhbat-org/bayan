@@ -3,4 +3,4 @@
   emit       <t>s
   compile    <t>s
   arithmetic
-◆ built arithmetic (safe, macos-arm64) in <t>s
+◆ built arithmetic (safe, linux-x64) in <t>s

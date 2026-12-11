@@ -22,29 +22,29 @@
 547..579 callExpr
 552..554 nameExpr
 560..578 lambdaExpr
-680..802 blockStmt
-686..725 localDecl
-707..725 lambdaExpr
-730..734 exprStmt
-730..734 callExpr
-730..731 nameExpr
-732..733 literalExpr integer
-739..791 localDecl
-773..791 lambdaExpr
-796..800 exprStmt
-796..800 callExpr
-796..797 nameExpr
-798..799 literalExpr integer
-816..876 blockStmt
-822..848 localDecl
-842..848 collectionExpr
-843..844 literalExpr integer
-846..847 literalExpr integer
-853..861 exprStmt
-853..861 callExpr
-858..860 nameExpr
-866..874 exprStmt
-866..874 callExpr
+680..804 blockStmt
+686..726 localDecl
+708..726 lambdaExpr
+731..735 exprStmt
+731..735 callExpr
+731..732 nameExpr
+733..734 literalExpr integer
+740..793 localDecl
+775..793 lambdaExpr
+798..802 exprStmt
+798..802 callExpr
+798..799 nameExpr
+800..801 literalExpr integer
+818..877 blockStmt
+824..849 localDecl
+843..849 collectionExpr
+844..845 literalExpr integer
+847..848 literalExpr integer
+854..862 exprStmt
+854..862 callExpr
+859..861 nameExpr
+867..875 exprStmt
+867..875 callExpr
 479..492 callExpr
 479..492 callExpr
 479..492 callExpr
@@ -57,15 +57,15 @@
 571..577 interpolatedExpr
 574..575 nameExpr
 565..578 callExpr
-712..725 callExpr
-712..725 callExpr
-712..725 callExpr
-718..724 interpolatedExpr
-721..722 nameExpr
-712..725 callExpr
-778..791 callExpr
-778..791 callExpr
-778..791 callExpr
-784..790 interpolatedExpr
-787..788 nameExpr
-778..791 callExpr
+713..726 callExpr
+713..726 callExpr
+713..726 callExpr
+719..725 interpolatedExpr
+722..723 nameExpr
+713..726 callExpr
+780..793 callExpr
+780..793 callExpr
+780..793 callExpr
+786..792 interpolatedExpr
+789..790 nameExpr
+780..793 callExpr

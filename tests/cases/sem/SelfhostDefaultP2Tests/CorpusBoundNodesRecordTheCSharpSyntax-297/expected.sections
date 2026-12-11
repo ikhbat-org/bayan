@@ -1,5 +1,5 @@
 == tests/cases/run/style-fix-literals-empty-fixed.byn
-263..508 blockStmt
+263..505 blockStmt
 269..283 localDecl
 277..283 structLiteralExpr
 190..192 collectionExpr
@@ -12,43 +12,43 @@
 288..295 memberExpr
 288..289 nameExpr
 303..304 literalExpr integer
-310..332 localDecl
-330..332 collectionExpr
-337..365 localDecl
-363..365 collectionExpr
-370..387 localDecl
-385..387 structLiteralExpr
+310..331 localDecl
+329..331 collectionExpr
+336..363 localDecl
+361..363 collectionExpr
+368..384 localDecl
+382..384 structLiteralExpr
 136..137 literalExpr integer
 150..151 literalExpr integer
-392..459 exprStmt
-392..459 callExpr
-398..458 interpolatedExpr
-401..415 memberExpr
-401..408 memberExpr
-401..402 nameExpr
-417..432 memberExpr
-417..425 memberExpr
-417..418 nameExpr
-434..444 memberExpr
-434..442 memberExpr
-434..435 nameExpr
-446..456 memberExpr
-446..454 memberExpr
-446..447 nameExpr
-392..459 callExpr
-464..506 exprStmt
-464..506 callExpr
-470..505 interpolatedExpr
-473..482 memberExpr
-473..475 nameExpr
-484..492 memberExpr
-484..485 nameExpr
-494..503 binaryExpr add right 500..503
-494..497 memberExpr
-494..495 nameExpr
-500..503 memberExpr
-500..501 nameExpr
-464..506 callExpr
+389..456 exprStmt
+389..456 callExpr
+395..455 interpolatedExpr
+398..412 memberExpr
+398..405 memberExpr
+398..399 nameExpr
+414..429 memberExpr
+414..422 memberExpr
+414..415 nameExpr
+431..441 memberExpr
+431..439 memberExpr
+431..432 nameExpr
+443..453 memberExpr
+443..451 memberExpr
+443..444 nameExpr
+389..456 callExpr
+461..503 exprStmt
+461..503 callExpr
+467..502 interpolatedExpr
+470..479 memberExpr
+470..472 nameExpr
+481..489 memberExpr
+481..482 nameExpr
+491..500 binaryExpr add right 497..500
+491..494 memberExpr
+491..492 nameExpr
+497..500 memberExpr
+497..498 nameExpr
+461..503 callExpr
 136..137 literalExpr integer
 150..151 literalExpr integer
 190..192 collectionExpr

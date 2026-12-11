@@ -18,12 +18,12 @@ void three(from i64 a, to i64 b, by i64 c) {
 }
 
 void main() {
-    var xs: List<i64>? = [1, 2, 3]
+    var List<i64>? xs = [1, 2, 3]
     if xs is not null {
         let p = Pair { n: xs.length, xs: xs.take() }
         print($"{p.n} {(p.xs ?? []).length}")
     }
-    var ys: List<i64>? = [1, 2, 3]
+    var List<i64>? ys = [1, 2, 3]
     if ys is not null {
         spread(to: ys.length, from: ys.take())
     }

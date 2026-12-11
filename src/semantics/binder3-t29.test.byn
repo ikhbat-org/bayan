@@ -290,7 +290,7 @@ test "binder3 t29: for over generic, enumerator and fallible iterables" {
 
             void main2(List<i64> xs) fails ReadError {
                 var rows = Rows { at: 0 }
-                for try r: string in rows {
+                for try string r in rows {
                     print("r")
                 }
                 for try r in (rows) {
@@ -302,7 +302,7 @@ test "binder3 t29: for over generic, enumerator and fallible iterables" {
                 for try r in noNext() {
                     print("r")
                 }
-                for n: string in xs {
+                for string n in xs {
                     print("n")
                 }
                 for n in from(2) {
@@ -315,7 +315,7 @@ test "binder3 t29: for over generic, enumerator and fallible iterables" {
             """
     assert t29b3Is(
         text,
-        as: "BYN2803 523+11 `NoItem` does not bind `type Item` of `IEnumerator` | BYN2221 810+2 `T` cannot be iterated | BYN2202 1139+6 expected `string`, found `i64` | BYN2221 1304+8 `NoNext` cannot be iterated | BYN2202 1351+6 expected `string`, found `i64` | BYN2104 900+2 `xs` is immutable | BYN2780 951+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
+        as: "BYN2803 523+11 `NoItem` does not bind `type Item` of `IEnumerator` | BYN2221 810+2 `T` cannot be iterated | BYN2202 1136+6 expected `string`, found `i64` | BYN2221 1303+8 `NoNext` cannot be iterated | BYN2202 1347+6 expected `string`, found `i64` | BYN2104 900+2 `xs` is immutable | BYN2780 951+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
     )
 }
 

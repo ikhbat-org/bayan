@@ -229,7 +229,7 @@ let total = lines.sumBy(it.price * it.qty)</code></pre>
 <details class="quiz"><summary>What does the last <code>print</code> in <code>book-10-pred</code> output, and why?</summary>
 <p><code>true false</code>: <code>small</code> is <code>x =&gt; x &lt; 3</code>, so <code>small(2)</code> is true and <code>small(7)</code> false. Not <code>false true</code>, and not an error: a lambda stores in a local with a declared function type.</p></details>
 <details class="quiz"><summary>You write <code>let f = x =&gt; x + 1</code> with no type. What happens?</summary>
-<p>BYN2218: a lambda takes its types from the expected function type, and a plain <code>let</code> gives none. Write <code>let f: i64 -&gt; i64 = x =&gt; x + 1</code>; it does not guess <code>i64</code> from the body.</p></details>
+<p>BYN2218: a lambda takes its types from the expected function type, and a plain <code>let</code> gives none. Write <code>let (i64 -&gt; i64) f = x =&gt; x + 1</code>; it does not guess <code>i64</code> from the body.</p></details>
 <details class="quiz"><summary>Inside <code>main</code> with <code>var total = 0</code>, passing <code>it + total</code> to <code>apply</code>: (a) compiles and reads the current total, (b) compiles and reads a copy, (c) refused.</summary>
 <p>(c). A lambda can capture a <code>let</code>, but a <code>var</code> is BYN2821; take a copy with <code>let snapshot = total</code> and use that. (a) and (b) assume a <code>var</code> can be captured.</p></details>
 <details class="quiz"><summary>In <code>book-10-apply</code>, the block-bodied lambda contains <code>return doubled + 1</code>. What does that <code>return</code> leave?</summary>

@@ -1,4 +1,0 @@
-let a: i64 = 1
-let b: u64 = 2
-let c = a + b
-let d = true + 1

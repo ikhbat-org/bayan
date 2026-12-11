@@ -125,7 +125,7 @@ test "flags" (i32 n, bool ok) {
 <figcaption>Real output from the compiler, from <code>tests/cases/diag/cases-type-mismatch.test</code>.</figcaption>
 </figure>
 <p>Rows can also come from a <code>const</code> list of single values declared in the test's own file:</p>
-<pre><code class="byn">const passing: i32[3] = [90, 95, 100]
+<pre><code class="byn">const i32[3] passing = [90, 95, 100]
 
 @cases(passing)
 test "every passing score is an A" (i32 score) {

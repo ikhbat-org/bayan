@@ -6,7 +6,7 @@
 129..136 callExpr
 129..130 nameExpr
 120..139 callExpr
-153..389 blockStmt
+153..387 blockStmt
 159..177 localDecl
 168..177 callExpr
 182..203 exprStmt
@@ -19,39 +19,39 @@
 208..210 nameExpr
 218..228 structLiteralExpr
 225..226 literalExpr integer
-234..263 localDecl
-258..263 indexExpr
-258..263 indexExpr
-258..260 nameExpr
-261..262 literalExpr integer
-268..287 exprStmt
-268..287 callExpr
-274..286 interpolatedExpr
-277..284 callExpr
-277..278 nameExpr
-268..287 callExpr
-292..303 exprStmt
-292..303 callExpr
-297..302 indexExpr
-297..302 indexExpr
-297..299 nameExpr
-300..301 literalExpr integer
-308..329 exprStmt
-308..329 callExpr
-308..310 nameExpr
-318..328 structLiteralExpr
-325..326 literalExpr integer
-334..363 localDecl
-358..363 indexExpr
-358..363 indexExpr
-358..360 nameExpr
-361..362 literalExpr integer
-368..387 exprStmt
-368..387 callExpr
-374..386 interpolatedExpr
-377..384 callExpr
-377..378 nameExpr
-368..387 callExpr
+234..262 localDecl
+257..262 indexExpr
+257..262 indexExpr
+257..259 nameExpr
+260..261 literalExpr integer
+267..286 exprStmt
+267..286 callExpr
+273..285 interpolatedExpr
+276..283 callExpr
+276..277 nameExpr
+267..286 callExpr
+291..302 exprStmt
+291..302 callExpr
+296..301 indexExpr
+296..301 indexExpr
+296..298 nameExpr
+299..300 literalExpr integer
+307..328 exprStmt
+307..328 callExpr
+307..309 nameExpr
+317..327 structLiteralExpr
+324..325 literalExpr integer
+333..361 localDecl
+356..361 indexExpr
+356..361 indexExpr
+356..358 nameExpr
+359..360 literalExpr integer
+366..385 exprStmt
+366..385 callExpr
+372..384 interpolatedExpr
+375..382 callExpr
+375..376 nameExpr
+366..385 callExpr
 84..85 nameExpr
 84..85 nameExpr
 84..85 nameExpr

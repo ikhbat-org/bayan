@@ -23,14 +23,14 @@ dyn ref IShape pick(ref Circle c) => c
 
 void forward<T>(ref T shape) where T : IShape {
     show(shape)
-    let r: dyn ref readonly IShape = shape
+    let dyn ref readonly IShape r = shape
     peek(r)
 }
 
 void run() {
     var c = Circle { r: 2 }
     show(c)
-    let d: dyn ref IShape = c
+    let dyn ref IShape d = c
     peek(d)
     peek(pick(ref c))
     forward(ref c)

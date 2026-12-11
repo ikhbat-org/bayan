@@ -11,20 +11,20 @@ void reset(ref string? s) {
 }
 
 void main() {
-    var s: string? = "a"
+    var string? s = "a"
     return if s is null
     {
         s = null
     }
     print($"{s is null}")
-    var xs: List<i64>? = [1, 2]
+    var List<i64>? xs = [1, 2]
     return if xs is null
     {
         let ys = xs.take()
         print($"{ys.length}")
     }
     print($"{xs is null}")
-    var r: string? = "a"
+    var string? r = "a"
     return if r is null
     {
         reset(ref r)

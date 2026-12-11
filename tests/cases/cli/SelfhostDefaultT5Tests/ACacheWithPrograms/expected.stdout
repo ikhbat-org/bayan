@@ -1,6 +1,7 @@
 ◆ bayan       <version>
 ◆ host        <host>
 ◆ C compiler  <host>
-◆ zig         <host>
+◆ zig         not found; building for other targets needs it
+  help: install zig (https://ziglang.org)
 ◆ git         <host>
 ◆ cache       <repo>/tmp/t5-doctor/programs (writable, 2 programs, 1.6 MB)

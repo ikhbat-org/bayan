@@ -1,41 +1,41 @@
 == tests/cases/run/copy-default-allocator.byn
-86..112 globalStatement
-86..112 localDecl
-103..112 collectionExpr
-104..105 literalExpr integer
-107..108 literalExpr integer
-110..111 literalExpr integer
-113..133 localDecl
-122..133 callExpr
-134..146 exprStmt
-134..146 callExpr
-134..136 nameExpr
-144..145 literalExpr integer
-147..169 localDecl
-155..169 callExpr
-155..162 memberExpr
-155..157 nameExpr
-170..181 exprStmt
-170..181 callExpr
-170..171 nameExpr
-179..180 literalExpr integer
-182..199 localDecl
-190..199 callExpr
-190..192 nameExpr
-200..212 exprStmt
-200..212 callExpr
-200..202 nameExpr
-210..211 literalExpr integer
-213..263 exprStmt
-213..263 callExpr
-219..262 interpolatedExpr
-222..230 memberExpr
-222..223 nameExpr
-233..237 indexExpr
-233..234 nameExpr
-235..236 literalExpr integer
-240..248 memberExpr
-240..241 nameExpr
-251..260 memberExpr
-251..253 nameExpr
-213..263 callExpr
+86..111 globalStatement
+86..111 localDecl
+102..111 collectionExpr
+103..104 literalExpr integer
+106..107 literalExpr integer
+109..110 literalExpr integer
+112..132 localDecl
+121..132 callExpr
+133..145 exprStmt
+133..145 callExpr
+133..135 nameExpr
+143..144 literalExpr integer
+146..168 localDecl
+154..168 callExpr
+154..161 memberExpr
+154..156 nameExpr
+169..180 exprStmt
+169..180 callExpr
+169..170 nameExpr
+178..179 literalExpr integer
+181..198 localDecl
+189..198 callExpr
+189..191 nameExpr
+199..211 exprStmt
+199..211 callExpr
+199..201 nameExpr
+209..210 literalExpr integer
+212..262 exprStmt
+212..262 callExpr
+218..261 interpolatedExpr
+221..229 memberExpr
+221..222 nameExpr
+232..236 indexExpr
+232..233 nameExpr
+234..235 literalExpr integer
+239..247 memberExpr
+239..240 nameExpr
+250..259 memberExpr
+250..252 nameExpr
+212..262 callExpr

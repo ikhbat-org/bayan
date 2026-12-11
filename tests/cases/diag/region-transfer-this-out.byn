@@ -8,7 +8,7 @@ struct B {
 void main() {
     var b = B { items: List<i64>() }
     b.items.append(1)
-    var s: ReadOnlySpan<i64>
+    var ReadOnlySpan<i64> s
     let r = b.both(to: out s)
     for i in 0..100 { b.items.append(i) }
     print($"{s[0]}")

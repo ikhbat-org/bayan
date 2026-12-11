@@ -8,7 +8,7 @@ Seq<i64> squares(i64 count) {
 }
 
 Seq<i64> upTo(i64 limit) {
-    var i: i64 = 0
+    var i64 i = 0
     while true {
         if i == limit {
             return

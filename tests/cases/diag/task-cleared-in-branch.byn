@@ -4,7 +4,7 @@ i32 work(i32 n) => n
 
 Task<i32>? returned(bool b) {
     scope {
-        var t: Task<i32>? = spawn work(1)
+        var Task<i32>? t = spawn work(1)
         if b {
             t = null
         }
@@ -13,9 +13,9 @@ Task<i32>? returned(bool b) {
 }
 
 void stored(bool b) {
-    var outer: Task<i32>? = null
+    var Task<i32>? outer = null
     scope {
-        var t: Task<i32>? = spawn work(2)
+        var Task<i32>? t = spawn work(2)
         if b {
             t = null
         }
@@ -25,7 +25,7 @@ void stored(bool b) {
 
 Task<i32>? cleared(bool b) {
     scope {
-        var t: Task<i32>? = spawn work(3)
+        var Task<i32>? t = spawn work(3)
         if b {
             print("b")
         }

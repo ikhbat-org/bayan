@@ -1,1 +1,1 @@
-{"code":"BYN2219","severity":"error","file":"input.byn","span":{"start":35,"end":44,"line":3,"column":16,"endLine":3,"endColumn":25},"message":"a `const` must be a compile-time constant","label":null,"help":null,"fixes":[]}
+{"code":"BYN2219","severity":"error","file":"input.byn","span":{"start":34,"end":43,"line":3,"column":15,"endLine":3,"endColumn":24},"message":"a `const` must be a compile-time constant","label":null,"help":null,"fixes":[]}

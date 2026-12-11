@@ -5,7 +5,7 @@ i64 mutate(ref i64 x) {
 }
 
 void main() {
-    var x: i64 = 0
+    var i64 x = 0
     scope {
         var tasks = List<Task<i64>>()
         tasks.append(spawn mutate(ref x))

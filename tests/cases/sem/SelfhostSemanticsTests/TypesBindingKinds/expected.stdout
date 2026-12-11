@@ -59,8 +59,8 @@
           "name": "sum",
           "kind": "var",
           "span": {
-            "start": 216,
-            "end": 219
+            "start": 220,
+            "end": 223
           },
           "type": "i64"
         },
@@ -68,8 +68,8 @@
           "name": "x",
           "kind": "for",
           "span": {
-            "start": 237,
-            "end": 238
+            "start": 236,
+            "end": 237
           },
           "type": "i64"
         },
@@ -77,8 +77,8 @@
           "name": "first",
           "kind": "let",
           "span": {
-            "start": 270,
-            "end": 275
+            "start": 274,
+            "end": 279
           },
           "type": "i64?"
         },
@@ -86,8 +86,8 @@
           "name": "f",
           "kind": "pattern",
           "span": {
-            "start": 334,
-            "end": 335
+            "start": 332,
+            "end": 333
           },
           "type": "i64"
         },
@@ -95,8 +95,8 @@
           "name": "d",
           "kind": "let",
           "span": {
-            "start": 358,
-            "end": 359
+            "start": 356,
+            "end": 357
           },
           "type": "i64"
         }
@@ -106,16 +106,16 @@
       "path": "kinds.byn",
       "name": "main",
       "span": {
-        "start": 407,
-        "end": 411
+        "start": 405,
+        "end": 409
       },
       "bindings": [
         {
           "name": "xs",
           "kind": "var",
           "span": {
-            "start": 424,
-            "end": 426
+            "start": 422,
+            "end": 424
           },
           "type": "List<i64>"
         }

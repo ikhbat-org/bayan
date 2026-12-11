@@ -17,15 +17,15 @@ void main() {
     var xs = List<i64>()
     xs.append(42)
     var s = S { xs: move xs }
-    let d: dyn ref IThing = s
-    let sp: ReadOnlySpan<i64> = s.xs.span
+    let dyn ref IThing d = s
+    let ReadOnlySpan<i64> sp = s.xs.span
     print($"{d.get()} {sp[0]}")
     var t = move s
     t.xs.append(1)
     keep(move t)
     var ys = List<i64>()
     ys.append(7)
-    let view: ReadOnlySpan<i64> = ys.span
+    let ReadOnlySpan<i64> view = ys.span
     print($"{view[0]}")
     var zs = ys.take()
     zs.append(8)

@@ -13,12 +13,12 @@ void curve(Span<i32> xs, by i32 bonus) {
 }
 
 void main() {
-    let days: i32[3] = [4, 8, 15]
-    var scores: List<i32> = [72, 91, 85]
+    let i32[3] days = [4, 8, 15]
+    var List<i32> scores = [72, 91, 85]
     print($"{sum(days)} {sum(scores)}")
     curve(scores.mutableSpan(), by: 5)
     print($"{sum(scores)}")
-    let view: ReadOnlySpan<i32> = scores.span
+    let ReadOnlySpan<i32> view = scores.span
     print($"{view.length} {view[1]}")
     let middle = scores[1..3]
     print($"{middle.length}")

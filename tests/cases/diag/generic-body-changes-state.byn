@@ -12,7 +12,7 @@ void put<T>(move T v, to ref T x, at ref Order o) {
 }
 
 void main() {
-    var a: i64 = 1
+    var i64 a = 1
     var o = Order.draft { id: 1 }
     put(2, to: ref a, at: ref o)
     put(3, to: ref a, at: ref o)

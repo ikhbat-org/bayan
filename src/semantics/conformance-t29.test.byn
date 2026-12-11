@@ -121,7 +121,7 @@ test "conformance t29: an inferred `fails` on either side matches any error set"
 }
 
 test "conformance t29: a function instance made while declaring is not a struct to conform" {
-    let text = "i64 three<T>() => 3\n\nconst n: i64 = three<i64>()\n\ninterface IA {\n    i64 a()\n}\n\nstruct S : IA {\n    i64[n] xs\n    i64 a() => 1\n}\n"
+    let text = "i64 three<T>() => 3\n\nconst i64 n = three<i64>()\n\ninterface IA {\n    i64 a()\n}\n\nstruct S : IA {\n    i64[n] xs\n    i64 a() => 1\n}\n"
     assert t29s0Same(t29s0Fixes(text), as: "BYN2219 a `const` must be a compile-time constant;")
 }
 

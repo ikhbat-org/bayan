@@ -3,7 +3,7 @@
 import std.path
 import std.regex
 
-const path: string = "src/a.byn"
+const string path = "src/a.byn"
 
 bool free() => Glob.matches("src/*.byn", for: path)
 

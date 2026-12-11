@@ -893,7 +893,7 @@ void g(bool done) {
 <p><strong>Why.</strong> Declarations put the type first (<code>Sku sku</code>, <code>Grams weight(Order order)</code>); local bindings put the name first (<code>let w: Grams = 0g</code>). One code covers both directions, with one message form each. A name-first declaration reads "<code>{0}: {1}</code> is an input form; write <code>{1} {0}</code>", and a name-first return reads "<code>{0}(…) -&gt; {1}</code> is an input form; write <code>{1} {0}(…)</code>". A type-first local reads "<code>{0} {1}</code> is an input form; write <code>let {1}: {0}</code>". A typed loop variable follows the local rule: <code>for T x in e</code> reads "<code>for {0} {1}</code> is an input form; write <code>for {1}: {0}</code>".</p>
 <p><strong>Message.</strong> <code>{0}: {1}</code> is an input form; write <code>{1} {0}</code> (a name-first declaration); <code>{0}(…) -&gt; {1}</code> is an input form; write <code>{1} {0}(…)</code> (a name-first return); <code>{0} {1}</code> is an input form; write <code>let {1}: {0}</code> (a type-first local).</p>
 <p><strong>Help.</strong> put the type before the name; declarations are type-first (declaration); put the return type before the name (return); write <code>{2} {1}: {0}</code>; local bindings put the name first (local, <code>{2}</code> is <code>let</code> or <code>var</code>).</p>
-<p><strong>Fix.</strong> For a declaration, write the type first: <code>i32 f()</code>, <code>f(i32 x)</code>, <code>string name</code>, <code>timeout(Duration after)</code>. A missing return type becomes <code>void</code>. For a loop variable, write <code>for x: T in e</code>. For a local binding, write <code>let w: Grams = 0g</code>; the local gains <code>let</code>, or <code>var</code> when it has no value or is assigned later in its block. A <code>let</code>, <code>var</code> or <code>const</code> already written is kept: <code>const i32 n = 1</code> becomes <code>const n: i32 = 1</code>. A function type used as a field or parameter type is parenthesized so the name follows it: <code>(Order -&gt; void uses net) onPaid</code>. The diagnostic carries the rewrite, and <code>bayan format</code> applies it.</p>
+<p><strong>Fix.</strong> For a declaration, write the type first: <code>i32 f()</code>, <code>f(i32 x)</code>, <code>string name</code>, <code>timeout(Duration after)</code>. A missing return type becomes <code>void</code>. For a loop variable, write <code>for T x in e</code>. For a local binding, write <code>let Grams w = 0g</code>; the local gains <code>let</code>, or <code>var</code> when it has no value or is assigned later in its block. A <code>let</code>, <code>var</code> or <code>const</code> already written is kept: <code>const i32 n = 1</code> becomes <code>const i32 n = 1</code>. A function type used as a field or parameter type is parenthesized so the name follows it: <code>(Order -&gt; void uses net) onPaid</code>. The diagnostic carries the rewrite, and <code>bayan format</code> applies it.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">f() -&gt; i32 { … }
 f(x: i32) { … }
@@ -1245,11 +1245,11 @@ i64 find(string key) fails LookupError {
 <p><strong>Message.</strong> <code>({0})x</code> is an input form; write <code>{0}(x)</code></p>
 <p><strong>Help.</strong> call the conversion: <code>{0}(x)</code></p>
 <p><strong>Fix.</strong> Call the type with the value:</p>
-<pre><code class="byn">let big: i64 = 300
+<pre><code class="byn">let i64 big = 300
 let small = u8(big)</code></pre>
 <p>The diagnostic carries a machine-applicable fix, and <code>bayan format</code> applies it.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let big: i64 = 300
+<pre><code class="byn">let i64 big = 300
 let small = (u8)big</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN1057:</span> `(u8)x` is an input form; write `u8(x)`
@@ -1367,11 +1367,11 @@ i32 total(i32... xs) { … }</code></pre>
 <h3 id="byn1062">BYN1062: <code>trust(x, reason: …)</code> is now <code>x.trustUnchecked() because "…"</code></h3>
 <p><strong>Why.</strong> Clearing the <code>Untrusted</code> mark bypasses a safety rule, and every bypass in Bayan states its reason in a <code>because</code> clause, so a reviewer finds them all with one search. <code>trust(x, reason: "…")</code> is the older spelling and an input form.</p>
 <p><strong>Fix.</strong> Call <code>trustUnchecked()</code> on the value and give the reason in <code>because</code>:</p>
-<pre><code class="byn">let name: Untrusted&lt;string&gt; = Untrusted("x")
+<pre><code class="byn">let Untrusted&lt;string&gt; name = Untrusted("x")
 print(name.trustUnchecked() because "checked against the allow list")</code></pre>
 <p>The diagnostic carries a machine-applicable fix when the reason is a string literal, and <code>bayan format</code> applies it.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let name: Untrusted&lt;string&gt; = Untrusted("x")
+<pre><code class="byn">let Untrusted&lt;string&gt; name = Untrusted("x")
 print(trust(name, reason: "checked against the allow list"))</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN1062:</span> `trust(x, reason: …)` is now `x.trustUnchecked() because "…"`
@@ -1600,9 +1600,9 @@ let yes = op == .add || op == .sub</code></pre>
 <p><strong>What.</strong> A field default or an annotated <code>let</code> local initialised with <code>List&lt;T&gt;()</code>, <code>Map&lt;K, V&gt;()</code> or <code>T {}</code> where the declared type is the same type. Arguments and struct-literal initialisers are not linted yet.</p>
 <p><strong>Why.</strong> The declaration already names the type; writing it again on the right adds nothing.</p>
 <p><strong>Fix.</strong> Write <code>[]</code> for a list or map, <code>{}</code> for a struct (the machine fix does it; the C output is the same):</p>
-<pre><code class="byn">let names: List&lt;string&gt; = []</code></pre>
+<pre><code class="byn">let List&lt;string&gt; names = []</code></pre>
 <p>An example:</p>
-<pre><code class="byn">let names: List&lt;string&gt; = List&lt;string&gt;()</code></pre>
+<pre><code class="byn">let List&lt;string&gt; names = List&lt;string&gt;()</code></pre>
 
 <h3 id="byn1080">BYN1080: optional bound with <code>is { } k</code></h3>
 <p><strong>What.</strong> An <code>if</code> or <code>while</code> condition <code>X is { } k</code> that binds an optional. It is not reported inside <code>&amp;&amp;</code>, or when the result is used only on a hit and nothing leaves on a miss (unless <code>X</code> is a <code>let</code> local or a parameter).</p>
@@ -1882,13 +1882,13 @@ void main() {
 <p><strong>Why.</strong> Types are primitives, built-ins (<code>Span&lt;T&gt;</code>, <code>List&lt;T&gt;</code>, <code>Arena</code>, <code>StrBuf</code>), and structs, error enums and aliases declared in the module or an imported one.</p>
 <p><strong>Fix.</strong> Check the spelling, or import the module that declares the type and qualify it: <code>money.Money</code>.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">var price: Mony</code></pre>
+<pre><code class="byn">var Mony price</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2002:</span> unknown type `Mony`
-  --&gt; main.byn:1:12
+  --&gt; main.byn:1:5
 
-  1 │ var price: Mony
-    │            ^^^^</pre>
+  1 │ var Mony price
+    │     ^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2002</code> prints the long form.</figcaption>
 </figure>
 
@@ -2022,7 +2022,7 @@ print($"{count} {size} {step}")</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">type Alpha = Beta
 type Beta = Alpha
-var x: Alpha</code></pre>
+var Alpha x</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2011:</span> type alias `Alpha` refers to itself
   --&gt; main.byn:1:6
@@ -2036,15 +2036,15 @@ var x: Alpha</code></pre>
 <p><strong>Why.</strong> Constants are evaluated at compile time; a cycle has no value.</p>
 <p><strong>Fix.</strong> Break the cycle by giving one constant a literal value.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">const first: i64 = second + 1
-const second: i64 = first
+<pre><code class="byn">const i64 first = second + 1
+const i64 second = first
 print($"{first}")</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2012:</span> constant `first` depends on itself
-  --&gt; main.byn:1:7
+  --&gt; main.byn:1:11
 
-  1 │ const first: i64 = second + 1
-    │       ^^^^^</pre>
+  1 │ const i64 first = second + 1
+    │           ^^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2012</code> prints the long form.</figcaption>
 </figure>
 
@@ -2183,13 +2183,13 @@ print($"{area(widht: 3, by: 4)}")</code></pre>
 <p><strong>Why.</strong> Generic types have a fixed arity: <code>List&lt;T&gt;</code> and <code>Span&lt;T&gt;</code> take one type argument, and a <code>struct Pair&lt;A, B&gt;</code> takes two. <code>ValidationError</code> takes one too: a bare <code>ValidationError</code> names no type, so there is no <code>T.Field</code> for its violations (revision 0011).</p>
 <p><strong>Fix.</strong> Pass exactly the type arguments the type takes: <code>fails ValidationError&lt;Order&gt;</code>.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">var xs: List&lt;i64, i64&gt;</code></pre>
+<pre><code class="byn">var List&lt;i64, i64&gt; xs</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2023:</span> `List` takes 1 type argument(s), not 2
-  --&gt; main.byn:1:9
+  --&gt; main.byn:1:5
 
-  1 │ var xs: List&lt;i64, i64&gt;
-    │         ^^^^^^^^^^^^^^</pre>
+  1 │ var List&lt;i64, i64&gt; xs
+    │     ^^^^^^^^^^^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2023</code> prints the long form.</figcaption>
 </figure>
 
@@ -2198,13 +2198,13 @@ print($"{area(widht: 3, by: 4)}")</code></pre>
 <p><strong>Fix.</strong> Drop the extra <code>?</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">type MaybeCount = i64?
-let x: MaybeCount? = null</code></pre>
+let MaybeCount? x = null</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2024:</span> `i64??` is already optional
-  --&gt; main.byn:2:8
+  --&gt; main.byn:2:5
 
-  2 │ let x: MaybeCount? = null
-    │        ^^^^^^^^^^^</pre>
+  2 │ let MaybeCount? x = null
+    │     ^^^^^^^^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2024</code> prints the long form.</figcaption>
 </figure>
 
@@ -2212,13 +2212,13 @@ let x: MaybeCount? = null</code></pre>
 <p><strong>Why.</strong> <code>void</code> means a function returns nothing. It cannot be the type of a local, a field or a parameter.</p>
 <p><strong>Fix.</strong> Remove the declaration, or give it a real type.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">var nothing: void</code></pre>
+<pre><code class="byn">var void nothing</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2025:</span> `void` is not a value type
-  --&gt; main.byn:1:14
+  --&gt; main.byn:1:5
 
-  1 │ var nothing: void
-    │              ^^^^</pre>
+  1 │ var void nothing
+    │     ^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2025</code> prints the long form.</figcaption>
 </figure>
 
@@ -2238,7 +2238,7 @@ let x: MaybeCount? = null</code></pre>
 }</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void main() {
-    let n: i32? = null
+    let i32? n = null
     let c = n == null
     let d = n != null
 }</code></pre>
@@ -2296,7 +2296,7 @@ print($"{count} {size} {step}")</code></pre>
 bool first(List&lt;List&lt;i64&gt;&gt; xss, by (List&lt;i64&gt; -&gt; bool) p) =&gt; p(xss[0])
 
 void main() {
-    let xss: List&lt;List&lt;i64&gt;&gt; = [[1, 2], [3]]
+    let List&lt;List&lt;i64&gt;&gt; xss = [[1, 2], [3]]
     let found = first(xss, by: any(it, by: it &gt; 1))
 }</code></pre>
 <figure class="diag">
@@ -2409,7 +2409,7 @@ i64 side(Box b) =&gt; b.side</code></pre>
 <p><strong>Why.</strong> A local declared without a value has none until it is assigned. Bayan checks every path, so reading it early is a compile error rather than garbage at run time.</p>
 <p><strong>Fix.</strong> Assign it on every path before the read, or give the declaration a value.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">var hi: i32
+<pre><code class="byn">var i32 hi
 let n = 3
 print($"{n in 0..=hi}")</code></pre>
 <figure class="diag">
@@ -2439,7 +2439,7 @@ bool tryFirst(string text, to out i64 value) {
     return false
 }
 
-var v: i64
+var i64 v
 print($"{tryParse("1", to: out v)} {tryFirst("", to: out v)}")</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2103:</span> `out` parameter `value` is not assigned on every path
@@ -2760,19 +2760,19 @@ let first = name[0]</code></pre>
 <p><strong>Why.</strong> Bayan converts implicitly only when nothing can be lost: widening integers, <code>T</code> to <code>T?</code>. Everything else needs an explicit cast.</p>
 <p><strong>Fix.</strong> Convert explicitly with a cast (the fix inserts one), or change the declared type.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let big: i64 = 5
-let small: i32 = big
-let flag: bool = 1</code></pre>
+<pre><code class="byn">let i64 big = 5
+let i32 small = big
+let bool flag = 1</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `i32`, found `i64`
-  --&gt; main.byn:2:18
+  --&gt; main.byn:2:17
 
-  2 │ let small: i32 = big
-    │                  ^^^
+  2 │ let i32 small = big
+    │                 ^^^
     │
   help: convert it if the value always fits; `i64` does not convert to `i32` without loss
-    │ 2 │ let small: i32 = i32(big)
-    │   │                  ++++++++</pre>
+    │ 2 │ let i32 small = i32(big)
+    │   │                 ++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2202</code> prints the long form.</figcaption>
 </figure>
 
@@ -2780,14 +2780,14 @@ let flag: bool = 1</code></pre>
 <p><strong>Why.</strong> An integer literal takes its type from the context; a value outside that type's range would silently wrap.</p>
 <p><strong>Fix.</strong> Use a wider type or a smaller value.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let b: u8 = 300
-let c: i8 = -129</code></pre>
+<pre><code class="byn">let u8 b = 300
+let i8 c = -129</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2203:</span> 300 does not fit in `u8`
-  --&gt; main.byn:1:13
+  --&gt; main.byn:1:12
 
-  1 │ let b: u8 = 300
-    │             ^^^
+  1 │ let u8 b = 300
+    │            ^^^
     │
   help: use a value from 0 to 255, the range of `u8`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2203</code> prints the long form.</figcaption>
@@ -2797,13 +2797,13 @@ let c: i8 = -129</code></pre>
 <p><strong>Why.</strong> The compiler evaluates constant expressions; one that overflows would panic every time it runs.</p>
 <p><strong>Fix.</strong> Use a wider type, or the wrapping operators (<code>*%</code>) if wrapping is intended.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">const big: i32 = 2_000_000_000 * 2</code></pre>
+<pre><code class="byn">const i32 big = 2_000_000_000 * 2</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2204:</span> constant arithmetic overflows `i32`
-  --&gt; main.byn:1:18
+  --&gt; main.byn:1:17
 
-  1 │ const big: i32 = 2_000_000_000 * 2
-    │                  ^^^^^^^^^^^^^^^^^</pre>
+  1 │ const i32 big = 2_000_000_000 * 2
+    │                 ^^^^^^^^^^^^^^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2204</code> prints the long form.</figcaption>
 </figure>
 
@@ -2839,7 +2839,7 @@ let c: i8 = -129</code></pre>
 <p><strong>Why.</strong> Each operator works on specific types: <code>-</code> on signed numbers, <code>!</code> on <code>bool</code>, <code>~</code> on integers, <code>++</code>/<code>--</code> on integer variables.</p>
 <p><strong>Fix.</strong> Use an operand of a type the operator supports, or cast first.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let n: u32 = 5
+<pre><code class="byn">let u32 n = 5
 let x = -n
 let y = !n</code></pre>
 <figure class="diag">
@@ -2857,8 +2857,8 @@ let y = !n</code></pre>
 <p><strong>Why.</strong> Arithmetic needs two numbers of compatible types; mixing signed and unsigned, or numbers and <code>bool</code>, needs an explicit cast so the intended type is visible.</p>
 <p><strong>Fix.</strong> Cast one operand so both have the same type.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let a: i64 = 1
-let b: u64 = 2
+<pre><code class="byn">let i64 a = 1
+let u64 b = 2
 let c = a + b
 let d = true + 1</code></pre>
 <figure class="diag">
@@ -2917,7 +2917,7 @@ let path = "/usr" + "/lib"</code></pre>
     i64 x
 }
 
-let p: Point? = null
+let Point? p = null
 let x = p.x</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2211:</span> `x` is not a member of `Point?`; the value may be null
@@ -2949,7 +2949,7 @@ let d = n[0]</code></pre>
 <p><strong>Why.</strong> A fixed array's length is known at compile time, so a constant index past the end is always a bug.</p>
 <p><strong>Fix.</strong> Use an index from 0 to length − 1.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let xs: i64[3] = [1, 2, 3]
+<pre><code class="byn">let i64[3] xs = [1, 2, 3]
 let x = xs[3]</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2213:</span> index 3 is out of range for `i64[3]`
@@ -3040,13 +3040,13 @@ let x = xs[3]</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">i64 compute() =&gt; 2
 
-const n: i64 = compute()</code></pre>
+const i64 n = compute()</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2219:</span> a `const` must be a compile-time constant
-  --&gt; main.byn:3:16
+  --&gt; main.byn:3:15
 
-  3 │ const n: i64 = compute()
-    │                ^^^^^^^^^</pre>
+  3 │ const i64 n = compute()
+    │               ^^^^^^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2219</code> prints the long form.</figcaption>
 </figure>
 
@@ -3086,13 +3086,13 @@ n()</code></pre>
 <p><strong>Why.</strong> A fixed array <code>T[N]</code> holds exactly N elements; the literal must provide all of them.</p>
 <p><strong>Fix.</strong> Provide every element, or change the length.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let xs: i64[3] = [1, 2]</code></pre>
+<pre><code class="byn">let i64[3] xs = [1, 2]</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2222:</span> `i64[3]` needs exactly its length in elements, found 2
-  --&gt; main.byn:1:18
+  --&gt; main.byn:1:17
 
-  1 │ let xs: i64[3] = [1, 2]
-    │                  ^^^^^^</pre>
+  1 │ let i64[3] xs = [1, 2]
+    │                 ^^^^^^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2222</code> prints the long form.</figcaption>
 </figure>
 
@@ -3100,13 +3100,13 @@ n()</code></pre>
 <p><strong>Why.</strong> Tuple element names are part of the type; a mismatched name usually means swapped values.</p>
 <p><strong>Fix.</strong> Use the names of the target type, in order.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let p: (i64 x, i64 y) = (y: 1, x: 2)</code></pre>
+<pre><code class="byn">let (i64 x, i64 y) p = (y: 1, x: 2)</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2223:</span> tuple element `y` is named `x` in the target type
-  --&gt; main.byn:1:26
+  --&gt; main.byn:1:25
 
-  1 │ let p: (i64 x, i64 y) = (y: 1, x: 2)
-    │                          ^</pre>
+  1 │ let (i64 x, i64 y) p = (y: 1, x: 2)
+    │                         ^</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2223</code> prints the long form.</figcaption>
 </figure>
 
@@ -3208,19 +3208,19 @@ let e = MoneyError.overflow</code></pre>
 <pre><code class="byn">string label() =&gt; "x"
 i64 twice(i64 x) =&gt; x * 2
 
-const names: string[2] = ["a", label()]
-const computed: i64[3] = [1, twice(2), 3]
-const list: List&lt;i64&gt; = [1, 2]
-const table: i64[2] = [1, 2]
+const string[2] names = ["a", label()]
+const i64[3] computed = [1, twice(2), 3]
+const List&lt;i64&gt; list = [1, 2]
+const i64[2] table = [1, 2]
 
 table[0] = 5</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2229:</span> module-level `const` array `names` must hold literal numbers, `bool`s, `rune`s or
 `string`s
-  --&gt; main.byn:4:32
+  --&gt; main.byn:4:31
 
-  4 │ const names: string[2] = ["a", label()]
-    │                                ^^^^^^^ not a constant
+  4 │ const string[2] names = ["a", label()]
+    │                               ^^^^^^^ not a constant
     │
   help: write `const T[N] names = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and
         only literals or constants inside</pre>
@@ -3279,18 +3279,18 @@ while let n = next() {
 <p><strong>Why.</strong> A spread copies a sequence's elements into the literal in order; anything else has no order or no elements of the literal's element type.</p>
 <p><strong>Fix.</strong> To add one value, drop the <code>..</code>; to add several, spread a list, span or fixed array.</p>
 <pre><code class="byn">let n = 5
-List&lt;i32&gt; xs = [n, 1]</code></pre>
+let List&lt;i32&gt; xs = [n, 1]</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">let n = 5
-let xs: List&lt;i32&gt; = [..n, 1]
-let stock: Map&lt;string, i32&gt; = ["a": 1]
-let ys: List&lt;i32&gt; = [1, ..stock]</code></pre>
+let List&lt;i32&gt; xs = [..n, 1]
+let Map&lt;string, i32&gt; stock = ["a": 1]
+let List&lt;i32&gt; ys = [1, ..stock]</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2235:</span> `..n` spreads a `i32`, which is not a sequence
-  --&gt; main.byn:2:22
+  --&gt; main.byn:2:21
 
-  2 │ let xs: List&lt;i32&gt; = [..n, 1]
-    │                      ^^^ not a `List`, `Span` or fixed array
+  2 │ let List&lt;i32&gt; xs = [..n, 1]
+    │                     ^^^ not a `List`, `Span` or fixed array
     │
   help: drop the `..` to add `n` as one element</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2235</code> prints the long form.</figcaption>
@@ -3302,14 +3302,14 @@ let ys: List&lt;i32&gt; = [1, ..stock]</code></pre>
 <p><strong>Fix.</strong> Give every element a key, or remove the keys to make a list.</p>
 <pre><code class="byn">Map&lt;string, i32&gt; stock = ["A-1": 12, "B-2": 3]</code></pre>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let stock: Map&lt;string, i32&gt; = ["A-1": 12, 3]
+<pre><code class="byn">let Map&lt;string, i32&gt; stock = ["A-1": 12, 3]
 let headers = ["Accept", "Host": "x"]</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2236:</span> a map literal needs `key: value` in every element
-  --&gt; main.byn:1:43
+  --&gt; main.byn:1:42
 
-  1 │ let stock: Map&lt;string, i32&gt; = ["A-1": 12, 3]
-    │                                           ^ no `key:` here
+  1 │ let Map&lt;string, i32&gt; stock = ["A-1": 12, 3]
+    │                                          ^ no `key:` here
     │
   help: write every element as `key: value`, or remove the keys to make a list</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2236</code> prints the long form.</figcaption>
@@ -3439,22 +3439,22 @@ let w = 5widgets</code></pre>
 
 <h3 id="byn2244">BYN2244: unit is not coarser</h3>
 <p><strong>What.</strong> <code>t.floor&lt;U&gt;()</code>, <code>t.ceiling&lt;U&gt;()</code> and <code>t.rounded&lt;U&gt;()</code> require <code>U</code> to be a unit strictly coarser than <code>t</code>'s unit in the same family. A call is rejected in five cases: <code>U</code> belongs to another family (<code>5g.floor&lt;Seconds&gt;()</code>), <code>U</code> is not a unit (<code>1500ms.floor&lt;i64&gt;()</code>), <code>U</code> is the same unit (<code>1500ms.floor&lt;Milliseconds&gt;()</code>), <code>U</code> is finer (<code>2s.floor&lt;Milliseconds&gt;()</code>), or <code>U</code>'s scale and <code>t</code>'s scale do not divide each other (such as <code>5tw.floor&lt;Three&gt;()</code> with <code>unit Bits(b): i64</code>, <code>unit Two(tw) = 2 b</code> and <code>unit Three(th) = 3 b</code>). A missing type argument (<code>1500ms.floor()</code>) and a receiver that is not a unit (<code>5.floor&lt;Seconds&gt;()</code>) are different errors.</p>
-<p><strong>Why.</strong> Rounding only makes sense toward a coarser unit. Converting to a finer unit is exact and implicit (<code>let t: Milliseconds = 2s</code>), and the same unit needs no rounding. Rejecting the other cases keeps every conversion factor an exact integer.</p>
+<p><strong>Why.</strong> Rounding only makes sense toward a coarser unit. Converting to a finer unit is exact and implicit (<code>let Milliseconds t = 2s</code>), and the same unit needs no rounding. Rejecting the other cases keeps every conversion factor an exact integer.</p>
 <p><strong>Fix.</strong> Convert to a finer unit implicitly, and call <code>floor</code>, <code>ceiling</code> or <code>rounded</code> only when rounding toward a coarser unit in the same family.</p>
 <pre><code class="byn">void main() {
-    let t: Milliseconds = 2s
-    let wait: Seconds = 1500ms.ceiling&lt;Seconds&gt;()
+    let Milliseconds t = 2s
+    let Seconds wait = 1500ms.ceiling&lt;Seconds&gt;()
 }</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void main() {
-    let t: Milliseconds = 2s.floor&lt;Milliseconds&gt;()
+    let Milliseconds t = 2s.floor&lt;Milliseconds&gt;()
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2244:</span> `Milliseconds` is not a coarser unit in the family of `Seconds`
-  --&gt; main.byn:2:27
+  --&gt; main.byn:2:26
 
-<span class="gut">  2 │</span>     let t: Milliseconds = 2s.floor&lt;Milliseconds&gt;()
-<span class="gut">    │</span>                           ^^^^^^^^^^^^^^^^^^^^^^^^
+<span class="gut">  2 │</span>     let Milliseconds t = 2s.floor&lt;Milliseconds&gt;()
+<span class="gut">    │</span>                          ^^^^^^^^^^^^^^^^^^^^^^^^
 <span class="gut">    │</span>
   help: `Milliseconds` is finer than `Seconds` and converts implicitly: `let t: Milliseconds = …`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2244</code> prints the long form.</figcaption>
@@ -3496,10 +3496,10 @@ void clear(ref Iftar iftar) {
 <h3 id="byn2248">BYN2248: null test on a path that always holds a value</h3>
 <p><strong>What.</strong> <code>is null</code>, <code>is not null</code>, <code>??</code>, <code>??=</code>, <code>if let</code> or <code>while let</code> tests a path declared <code>T?</code> at a point where a null check or an assignment has narrowed it to <code>T</code> (warning, spec §7.2). The test always gives the same answer: <code>is null</code> is always false, <code>is not null</code> is always true, the <code>??</code> fallback is never used, and the <code>if let</code> or <code>while let</code> always matches. A note points at the statement that narrowed the path. On a path declared <code>T</code> the test is an error instead (BYN2411, BYN2210, BYN2246, BYN2234).</p>
 <p><strong>Why.</strong> The test checks the declared type, so it compiles, but it is dead code: the narrowing already proves the value is there. Often the check is left over from before the narrowing, or the variable never needed to be optional. When the path is a <code>let</code> or <code>var</code> local that nothing in the function sets to <code>null</code> or to a <code>T?</code> value, empties with <code>take()</code>, passes as <code>ref</code> or <code>out</code>, or calls a <code>ref this</code> or <code>move this</code> method on, the help says to declare it <code>T</code>.</p>
-<p><strong>Fix.</strong> Drop the test and use the path directly: <code>print(guest)</code>. If the local is never null, declare it <code>var guest: string</code> (or <code>let guest: string</code>).</p>
+<p><strong>Fix.</strong> Drop the test and use the path directly: <code>print(guest)</code>. If the local is never null, declare it <code>var string guest</code> (or <code>let string guest</code>).</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void main() {
-    var guest: string? = "Aisha"
+    var string? guest = "Aisha"
     if guest is null {
         return
     }
@@ -3620,7 +3620,7 @@ show(true)</code></pre>
     total += 1
 }
 
-var t: i64 = 0
+var i64 t = 0
 bump(t)</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2306:</span> argument for `total` must be passed as `ref`
@@ -3647,7 +3647,7 @@ bump(t)</code></pre>
 <p><strong>Fix.</strong> Declare the parameter <code>ReadOnlySpan&lt;i64&gt; values</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">i64 total(Span&lt;i64&gt; values) {
-    var sum: i64 = 0
+    var i64 sum = 0
     for v in values {
         sum += v
     }
@@ -4387,7 +4387,7 @@ void movedFirst() {
 
 void main() {
     let s = Shape.square(1)
-    let t: Shape = .circle(2)
+    let Shape t = .circle(2)
     if t is .Triangle(let x) {
         print("never")
     }
@@ -4488,7 +4488,7 @@ void main() {
 
 void main() {
     let s = Shape.circle
-    let t: Shape = .circle
+    let Shape t = .circle
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2705:</span> variant `circle` carries a payload
@@ -4512,7 +4512,7 @@ void main() {
 
 void main() {
     let s = Shape.none()
-    let t: Shape = .none
+    let Shape t = .none
     if t is .none() {
         print("none")
     }
@@ -4684,7 +4684,7 @@ print($"{area(.none)} {width(.none)} {label(null)}")</code></pre>
 }
 
 let c = Color.gren
-let d: Color = .purple</code></pre>
+let Color d = .purple</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2720:</span> `gren` is not a member of `Color`
   --&gt; main.byn:7:15
@@ -5276,8 +5276,8 @@ void use() {
 <p><strong>Fix.</strong> Check the value, then clear the mark with <code>name.trustUnchecked() because "checked against the allow list"</code>.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void main() fails IoError {
-    let program: Untrusted&lt;string&gt; = Untrusted("git")
-    let name: Untrusted&lt;string&gt; = Untrusted("x")
+    let Untrusted&lt;string&gt; program = Untrusted("git")
+    let Untrusted&lt;string&gt; name = Untrusted("x")
     let _ = try Io.run(program, ["status"])
     let _ = try Io.run("git", ["log", name])
     let _ = try Io.run("git", ["log", name.trustUnchecked() because "checked against the branch list"])
@@ -5297,7 +5297,7 @@ void use() {
 <p><strong>Why.</strong> <code>trust(x, reason: "…")</code> clears the <code>Untrusted</code> mark on a value, so the reason is the audit trail for why that is safe. It must be written at the call site as a non-empty string literal; a missing, empty, interpolated or variable reason says nothing a reviewer can search for.</p>
 <p><strong>Fix.</strong> Pass a literal that explains why the value is safe, such as <code>reason: "checked against the allow list"</code>.</p>
 <p>A program that triggers it:</p>
-<pre><code class="byn">let u: Untrusted&lt;string&gt; = Untrusted("x")
+<pre><code class="byn">let Untrusted&lt;string&gt; u = Untrusted("x")
 print(trust(u))
 print(trust(u, "checked"))</code></pre>
 <figure class="diag">
@@ -5716,7 +5716,7 @@ void main() {
     print($"{twice(ref s)}")
     var n = 4
     print($"{measure(ref n)}")
-    let b: Box&lt;Square&gt; = Box&lt;Square&gt; { item: s }
+    let Box&lt;Square&gt; b = Box&lt;Square&gt; { item: s }
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2807:</span> `T` does not conform to `IShape`: missing `area`
@@ -6138,22 +6138,22 @@ let byWeight = Map&lt;Weight, string&gt;()</code></pre>
 
 <h3 id="byn2832">BYN2832: a <code>string</code> value is not a <code>Symbol</code></h3>
 <p><strong>Why.</strong> Only a string literal becomes a <code>Symbol</code> by itself: its text is known when the program is compiled, so it is an entry of the program's literal table. Any other <code>string</code> (a local, a parameter, a slice, an interpolated string, a call result) is known only at run time, and turning it into a <code>Symbol</code> interns it, which allocates. Bayan keeps that visible.</p>
-<p><strong>Fix.</strong> Intern it: <code>let s: Symbol = Symbol.intern(name)</code>. A function that calls it declares <code>uses alloc</code>; <code>main</code> needs none.</p>
+<p><strong>Fix.</strong> Intern it: <code>let Symbol s = Symbol.intern(name)</code>. A function that calls it declares <code>uses alloc</code>; <code>main</code> needs none.</p>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void main() {
-    let name: string = "total"
-    let s: Symbol = name
+    let string name = "total"
+    let Symbol s = name
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2832:</span> a `string` value is not a `Symbol`; only a string literal converts
-  --&gt; main.byn:3:21
+  --&gt; main.byn:3:20
 
-  3 │     let s: Symbol = name
-    │                     ^^^^
+  3 │     let Symbol s = name
+    │                    ^^^^
     │
   help: convert it with `Symbol.intern(name)`
-    │ 3 │     let s: Symbol = Symbol.intern(name)
-    │   │                     +++++++++++++++++++</pre>
+    │ 3 │     let Symbol s = Symbol.intern(name)
+    │   │                    +++++++++++++++++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2832</code> prints the long form.</figcaption>
 </figure>
 
@@ -6515,13 +6515,13 @@ for n in evens(4) {
     }
 }
 
-let values: Seq&lt;i32&gt; = evens(4)</code></pre>
+let Seq&lt;i32&gt; values = evens(4)</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2850:</span> `Seq&lt;T&gt;` is valid only as the return type of a generator
-  --&gt; main.byn:9:13
+  --&gt; main.byn:9:5
 
-<span class="gut">  9 │</span> let values: Seq&lt;i32&gt; = evens(4)
-<span class="gut">    │</span>             ^^^^^^^^
+<span class="gut">  9 │</span> let Seq&lt;i32&gt; values = evens(4)
+<span class="gut">    │</span>     ^^^^^^^^
 <span class="gut">    │</span>
   help: let the type be inferred (`var g = gen()`), or step the generator where it is made</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2850</code> prints the long form.</figcaption>
@@ -6587,15 +6587,15 @@ test "flags" (bool a, bool b) {
 type Clicked = (ref App, i64) -&gt; void
 
 void main() {
-    let show: Clicked = (app, n) =&gt; print($"{app.total + n}")
+    let Clicked show = (app, n) =&gt; print($"{app.total + n}")
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2853:</span> the lambda parameter `app` must be written `ref app`, as `(ref App, i64) -&gt; void`
 declares it
-  --&gt; main.byn:8:26
+  --&gt; main.byn:8:25
 
-<span class="gut">  8 │</span>     let show: Clicked = (app, n) =&gt; print($"{app.total + n}")
-<span class="gut">    │</span>                          ^^^
+<span class="gut">  8 │</span>     let Clicked show = (app, n) =&gt; print($"{app.total + n}")
+<span class="gut">    │</span>                         ^^^
 <span class="gut">    │</span>
   help: write `ref app`</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN2853</code> prints the long form.</figcaption>
@@ -7353,37 +7353,37 @@ union error ShipError = CarrierError, StockError</code></pre>
 unit Cents: i64
 
 void main() {
-    let w: Grams = 0g
-    let d: Duration = 500ms
-    let c: Cents = Cents(0)
+    let Grams w = 0g
+    let Duration d = 500ms
+    let Cents c = Cents(0)
 }</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">unit Grams(g): i64
 
 void main() {
-    let w: Grams = 0
-    let d: Duration = 500
+    let Grams w = 0
+    let Duration d = 500
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN3203:</span> `0` has no unit; `Grams` needs a unit literal
-  --&gt; main.byn:4:20
+  --&gt; main.byn:4:19
 
-<span class="gut">  4 │</span>     let w: Grams = 0
-<span class="gut">    │</span>                    ^
+<span class="gut">  4 │</span>     let Grams w = 0
+<span class="gut">    │</span>                   ^
 <span class="gut">    │</span>
   help: write `0g`
-<span class="gut">    │</span> 4 │     let w: Grams = 0g
-<span class="gut">    │</span>   │                     +
+<span class="gut">    │</span> 4 │     let Grams w = 0g
+<span class="gut">    │</span>   │                    +
 
 <span class="err">error BYN3203:</span> `500` has no unit; `Nanoseconds` needs a unit literal
-  --&gt; main.byn:5:23
+  --&gt; main.byn:5:22
 
-<span class="gut">  5 │</span>     let d: Duration = 500
-<span class="gut">    │</span>                       ^^^
+<span class="gut">  5 │</span>     let Duration d = 500
+<span class="gut">    │</span>                      ^^^
 <span class="gut">    │</span>
   help: write `500ns`
-<span class="gut">    │</span> 5 │     let d: Duration = 500ns
-<span class="gut">    │</span>   │                          ++</pre>
+<span class="gut">    │</span> 5 │     let Duration d = 500ns
+<span class="gut">    │</span>   │                         ++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3203</code> prints the long form.</figcaption>
 </figure>
 
@@ -7393,23 +7393,23 @@ void main() {
 <p><strong>What.</strong> A bare literal is used where a distinct type is expected.</p>
 <p><strong>Why.</strong> A distinct type is a new type, not an alias: its <code>requires</code> are checked when a value is built with <code>T(raw)</code>, and a bare literal would skip that check.</p>
 <p><strong>Fix.</strong> Wrap the literal (the machine fix does this):</p>
-<pre><code class="byn">    let i: Id = Id(7)</code></pre>
+<pre><code class="byn">    let Id i = Id(7)</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">type distinct Id = i64 requires it &gt; 0
 
 void main() {
-    let i: Id = 7
+    let Id i = 7
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN3204:</span> `7` is not a `Id`
-  --&gt; main.byn:4:17
+  --&gt; main.byn:4:16
 
-  4 │     let i: Id = 7
-    │                 ^
+  4 │     let Id i = 7
+    │                ^
     │
   help: wrap it: `Id(7)`
-    │ 4 │     let i: Id = Id(7)
-    │   │                 +++++</pre>
+    │ 4 │     let Id i = Id(7)
+    │   │                +++++</pre>
   <figcaption>The compiler's message for this program. <code>bayan explain BYN3204</code> prints the long form.</figcaption>
 </figure>
 
@@ -7418,19 +7418,19 @@ void main() {
 <p><strong>Why.</strong> <code>500ms</code> is not a whole number of seconds; an implicit conversion would have to drop the remainder without saying so.</p>
 <p><strong>Fix.</strong> Round explicitly with <code>.floor&lt;U&gt;()</code>, <code>.ceiling&lt;U&gt;()</code> or <code>.rounded&lt;U&gt;()</code>, or keep the finer unit.</p>
 <pre><code class="byn">void main() {
-    let wait: Seconds = 500ms.ceiling&lt;Seconds&gt;()
-    let exact: Milliseconds = 500ms
+    let Seconds wait = 500ms.ceiling&lt;Seconds&gt;()
+    let Milliseconds exact = 500ms
 }</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">void main() {
-    let wait: Seconds = 500ms
+    let Seconds wait = 500ms
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN3205:</span> `Milliseconds` to `Seconds` loses precision
-  --&gt; main.byn:2:25
+  --&gt; main.byn:2:24
 
-<span class="gut">  2 │</span>     let wait: Seconds = 500ms
-<span class="gut">    │</span>                         ^^^^^
+<span class="gut">  2 │</span>     let Seconds wait = 500ms
+<span class="gut">    │</span>                        ^^^^^
 <span class="gut">    │</span>
   help: round explicitly: `500ms.floor&lt;Seconds&gt;()`, `500ms.ceiling&lt;Seconds&gt;()` or
         `500ms.rounded&lt;Seconds&gt;()`</pre>
@@ -7575,7 +7575,7 @@ void main() {
 <p><strong>Message.</strong> "<code>{0}</code> is overloaded; give the reference a function type"</p>
 <p><strong>What.</strong> An overloaded function's name is used as a value without a function type to choose the overload.</p>
 <p><strong>Why.</strong> Each overload is a different function. Without a target type there is no way to tell which one the reference means.</p>
-<p><strong>Fix.</strong> Give the reference a function type, as in <code>let f: i32 -&gt; i32 = abs</code>.</p>
+<p><strong>Fix.</strong> Give the reference a function type, as in <code>let (i32 -&gt; i32) f = abs</code>.</p>
 
 <h3 id="byn3216">BYN3216: field written from outside its struct</h3>
 <p><strong>Message.</strong> "<code>{0}.{1}</code> can be written only by <code>{0}</code>'s own methods or with <code>with</code>: <code>{0}</code> {2}"</p>
@@ -7687,7 +7687,7 @@ or with `with`: `HttpClientOptions` is `@sealed`
 <p><strong>Why.</strong> A task started with <code>spawn</code> may borrow the locals it is given, and it keeps the borrow until it is joined or its <code>scope</code> ends. A <code>ref</code> borrow is exclusive: while the task holds it, neither the parent nor a sibling task may use the local, because the task may be changing it at that moment.</p>
 <p><strong>Fix.</strong> Use the local after the <code>scope</code> block, when no task holds it any more:</p>
 <pre><code class="byn">void run() {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
         spawn bump(ref total)
     }
@@ -7699,7 +7699,7 @@ or with `with`: `HttpClientOptions` is `@sealed`
 }
 
 void run() {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
         spawn bump(ref total)
         print($"{total}")
@@ -8494,11 +8494,11 @@ void save() uses disk { }</code></pre>
 }</code></pre>
 <p>A lambda stored in a local of a function type:</p>
 <pre><code class="byn">void stored() uses console {
-    let f: i64 -&gt; void = x =&gt; print($"{x}")
+    let (i64 -&gt; void) f = x =&gt; print($"{x}")
     f(1)
 }</code></pre>
 <p>Widen the function type's bound to match:</p>
-<pre><code class="byn">let f: i64 -&gt; void uses console = x =&gt; print($"{x}")</code></pre>
+<pre><code class="byn">let (i64 -&gt; void uses console) f = x =&gt; print($"{x}")</code></pre>
 <p>A program that triggers it:</p>
 <pre><code class="byn">interface IPricer {
     i64 price(i64 cents)
@@ -8779,7 +8779,7 @@ i64 refund(Order.paid order) =&gt; order.id
 i64 archive(Order order is .paid or .shipped) =&gt; order.id
 
 let order = Order.draft { id: 1 }
-let any: Order = order
+let Order any = order
 let refunded = refund(any)
 let archived = archive(order)
 let receipt = order.receipt()</code></pre>
@@ -9133,7 +9133,7 @@ void put&lt;T&gt;(move T v, to ref T x, at ref Order o) {
 }
 
 void main() {
-    var a: i64 = 1
+    var i64 a = 1
     var o = Order.draft { id: 1 }
     put(2, to: ref a, at: ref o)
     put(3, to: ref a, at: ref o)

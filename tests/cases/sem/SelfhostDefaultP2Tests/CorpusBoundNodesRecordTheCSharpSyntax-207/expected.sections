@@ -1,5 +1,5 @@
 == tests/cases/run/mutable-span.byn
-96..342 blockStmt
+96..341 blockStmt
 102..122 localDecl
 111..122 callExpr
 127..139 exprStmt
@@ -18,32 +18,32 @@
 193..197 nameExpr
 198..199 literalExpr integer
 203..205 literalExpr integer
-210..234 localDecl
-228..234 collectionExpr
-229..230 literalExpr integer
-232..233 literalExpr integer
-239..264 localDecl
-247..264 callExpr
-247..250 nameExpr
-269..278 assignStmt assign target 269..273 value 276..278
-269..273 indexExpr
-269..270 nameExpr
-271..272 literalExpr integer
-276..278 literalExpr integer
-283..340 exprStmt
-283..340 callExpr
-289..339 interpolatedExpr
-292..297 indexExpr
-292..294 nameExpr
-295..296 literalExpr integer
-300..310 indexExpr
-300..307 memberExpr
-300..302 nameExpr
-308..309 literalExpr integer
-313..319 indexExpr
-313..316 nameExpr
-317..318 literalExpr integer
-322..337 memberExpr
-322..330 memberExpr
-322..325 nameExpr
-283..340 callExpr
+210..233 localDecl
+227..233 collectionExpr
+228..229 literalExpr integer
+231..232 literalExpr integer
+238..263 localDecl
+246..263 callExpr
+246..249 nameExpr
+268..277 assignStmt assign target 268..272 value 275..277
+268..272 indexExpr
+268..269 nameExpr
+270..271 literalExpr integer
+275..277 literalExpr integer
+282..339 exprStmt
+282..339 callExpr
+288..338 interpolatedExpr
+291..296 indexExpr
+291..293 nameExpr
+294..295 literalExpr integer
+299..309 indexExpr
+299..306 memberExpr
+299..301 nameExpr
+307..308 literalExpr integer
+312..318 indexExpr
+312..315 nameExpr
+316..317 literalExpr integer
+321..336 memberExpr
+321..329 memberExpr
+321..324 nameExpr
+282..339 callExpr

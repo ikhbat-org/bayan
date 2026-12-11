@@ -4,7 +4,7 @@ void note(i32 x) {
 
 i32 run(i32 x) {
     note(x)
-    var y: i32 = x
+    var i32 y = x
     y = 3
     y += 1
     y++

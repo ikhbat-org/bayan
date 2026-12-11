@@ -10,6 +10,6 @@ void host(Seat seat) {
     if seat.guest is null {
         print("an empty seat")
     } else {
-        let guest: string = seat.guest
+        let string guest = seat.guest
     }
 }

@@ -80,7 +80,7 @@ void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr c
         emit(ref l, for: ltree.addLGoto(ref l.tree, from: T3LGoto { span: span, label: inner.done }))
     } else {
         emitCleanups(ref c, through: ref l, at: 0, for: -1)
-        var value: BExpr = -1
+        var BExpr value = -1
         let constructor = c.functions[l.fn].kind == .constructor
         if !constructor && !c.functions[l.fn].hasFails && !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
             value = semantics.addDefault(ref c, from: T55BDefault { span: span, type: returnType })
@@ -106,7 +106,7 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let slot = l.scopeSlots
     l.scopeSlots += 1
     let status = newTemp(ref c, through: ref l, for: semantics.prim(.u32))
-    var limit: BExpr = -1
+    var BExpr limit = -1
     var collect = false
     let key = t56Key(c.functions[l.fn].file, at: span.start)
     if c.scopeOptions.contains(key) {
@@ -186,7 +186,7 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
     let lowered = lowerCallParts(ref c, through: ref l, for: call)
     return -1 if lowered == -1
     let inner = l.fiberScopes[l.fiberScopes.length - 1]
-    var task: LocalId = -1
+    var LocalId task = -1
     if keep != -1 {
         task = newTemp(ref c, through: ref l, for: keep)
         l.tree.fibers[inner.open].tasks = true
@@ -205,7 +205,7 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
 /// T71 `timeout:` and `until:` of the scope at `key`, lowered and spilled before the scope opens (as `limit:` is), so
 /// the operands run in the parent: `[timeout, until]`, -1 for an option not given.
 List<BExpr> t71Deadlines(ref Ctx c, through ref LCtx l, by i64 key) uses alloc {
-    var arms: List<BExpr> = [-1, -1]
+    var List<BExpr> arms = [-1, -1]
     return arms if !c.scopeOptions.contains(key)
     let timeout = c.scopeOptions[key].timeout
     let until = c.scopeOptions[key].until
@@ -252,7 +252,7 @@ bool t76IsShieldBody(in Ctx c, through in LCtx l, for BStmt s) {
 void t76LowerShield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let span = semantics.nodeSpan(in c, for: s)
     let key = t56Key(c.functions[l.fn].file, at: span.start)
-    var limit: BExpr = -1
+    var BExpr limit = -1
     let timeout = c.shieldOptions[key].timeout
     if timeout != -1 {
         limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: timeout))
@@ -364,7 +364,7 @@ void t76LowerShielded(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStm
 /// scope, so every exit of the block runs it after the block's own cleanups; its leading `io:` statements are not
 /// lowered again.
 void t95LowerStatements(ref Ctx c, through ref LCtx l, at i64 block) uses alloc {
-    var skip: i64 = 0
+    var i64 skip = 0
     if c.provideIo.contains(block) {
         skip = c.provideIo[block]
         let statement = c.bBlocks[block].statements[skip - 1]

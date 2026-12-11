@@ -2,8 +2,8 @@
 string name(Symbol s) => s.text
 
 string literalText() {
-    let s: Symbol = "total"
-    let text: string = s.text
+    let Symbol s = "total"
+    let string text = s.text
     return text
 }
 
@@ -13,8 +13,8 @@ string internedText(string source) {
 }
 
 void main() {
-    let s: Symbol = "name"
-    let length: i64 = s.text.length
-    let shown: string = $"[{s}] {s, width: 8}"
+    let Symbol s = "name"
+    let i64 length = s.text.length
+    let string shown = $"[{s}] {s, width: 8}"
     print($"{s} {name(s)}")
 }

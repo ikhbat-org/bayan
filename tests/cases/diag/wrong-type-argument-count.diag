@@ -1,4 +1,4 @@
 error BYN2023: `List` takes 1 type argument(s), not 2
 
-  1 │ var xs: List<i64, i64>
-    │         ^^^^^^^^^^^^^^
+  1 │ var List<i64, i64> xs
+    │     ^^^^^^^^^^^^^^

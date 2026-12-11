@@ -9,7 +9,7 @@ template: docs
 <p><strong>Not in the standard library yet.</strong> There is no client call; three spec rules will apply: any socket access is the <code>net</code> effect (§14), so a request function says <code>uses net</code> and the package lists <code>.net</code> in <code>capabilities</code> in <code>package.byn</code>; third-party API responses are <code>Untrusted&lt;T&gt;</code> (§15.1), so build a type with <code>requires</code> rules from the body before trusting it; an outbound target is checked against a host allowlist under <code>net</code> (§15.1).</p>
 <p><code>Io.run</code> can start an external tool with an argument vector and no shell. This needs the network, so the page does not run it, but it passes <code>bayan check</code>:</p>
 <pre><code class="byn">void main() fails IoError {
-    let args: string[2] = ["-s", "https://example.com/"]
+    let string[2] args = ["-s", "https://example.com/"]
     let r = try Io.run("curl", args.span)
     print(r.stdout)
 }</code></pre>

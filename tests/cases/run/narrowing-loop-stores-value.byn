@@ -1,6 +1,6 @@
 // Storing a `T` in a narrowed path inside a loop or a `defer` keeps the narrowing (spec §7.2).
 void inFor() {
-    var x: i64? = 1
+    var i64? x = 1
     if x is not null {
         for i in 0..3 {
             print($"{x + 1}")
@@ -10,9 +10,9 @@ void inFor() {
 }
 
 void inWhile() {
-    var x: i64? = 1
+    var i64? x = 1
     var n = 0
-    let three: i64 = 3
+    let i64 three = 3
     if x is not null {
         while n < 2 {
             print($"{x + 1}")
@@ -29,7 +29,7 @@ void inWhile() {
 }
 
 void inDefer() {
-    var s: string? = "Aisha"
+    var string? s = "Aisha"
     if s is not null {
         defer {
             s = "Bilal"

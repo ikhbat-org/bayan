@@ -1,0 +1,111 @@
+string fn0(i64 p0) {
+    return $"{p0}-{p0}"
+}
+
+string call0(i64 a0, by (i64 -> string) f) => f(a0)
+
+string relay0(i64 a0, by (i64 -> string) f) => call0(a0, by: f)
+
+void host0Direct() {
+    let string r = fn0(-9)
+    print($"c0 {r}")
+}
+
+void host0Local() {
+    let (i64 -> string uses alloc) f = fn0
+    let string r = f(-9)
+    print($"c0 {r}")
+}
+
+void host0Via1() {
+    let string r = call0(-9, by: fn0)
+    print($"c0 {r}")
+}
+
+void host0Via2() {
+    let string r = relay0(-9, by: fn0)
+    print($"c0 {r}")
+}
+
+string call1(by (() -> string) f) => f()
+
+string relay1(by (() -> string) f) => call1(by: f)
+
+void host1Direct() {
+    let string r = $"{7}-{5}"
+    print($"c1 {r}")
+}
+
+void host1Local() {
+    let () -> string uses alloc f = () => {
+        return $"{7}-{5}"
+    }
+    let string r = f()
+    print($"c1 {r}")
+}
+
+void host1Via1() {
+    let string r = call1(by: () => {
+        return $"{7}-{5}"
+    })
+    print($"c1 {r}")
+}
+
+void host1Via2() {
+    let string r = relay1(by: () => {
+        return $"{7}-{5}"
+    })
+    print($"c1 {r}")
+}
+
+i64 call2(by (() -> i64) f) => f()
+
+i64 relay2(by (() -> i64) f) => call2(by: f)
+
+void host2Direct(i64 q0) {
+    let i64 k0 = 4
+    let i64 k1 = q0 + 2
+    let i64 r = k0 + k1 + 5
+    print($"c2 {r}")
+}
+
+void host2Local(i64 q0) {
+    let i64 k0 = 4
+    let i64 k1 = q0 + 2
+    let () -> i64 f = () => k0 + k1 + 5
+    let i64 r = f()
+    print($"c2 {r}")
+}
+
+void host2Via1(i64 q0) {
+    let i64 k0 = 4
+    let i64 k1 = q0 + 2
+    let i64 r = call2(by: () => k0 + k1 + 5)
+    print($"c2 {r}")
+}
+
+void host2Via2(i64 q0) {
+    let i64 k0 = 4
+    let i64 k1 = q0 + 2
+    let i64 r = relay2(by: () => k0 + k1 + 5)
+    print($"c2 {r}")
+}
+
+void main() {
+    print("== direct")
+    host0Direct()
+    host1Direct()
+    host2Direct(2)
+    print("== local")
+    host0Local()
+    host1Local()
+    host2Local(2)
+    print("== via1")
+    host0Via1()
+    host1Via1()
+    host2Via1(2)
+    print("== via2")
+    host0Via2()
+    host1Via2()
+    host2Via2(2)
+}

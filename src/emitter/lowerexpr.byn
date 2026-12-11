@@ -1065,7 +1065,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             )
             emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: map), as: empty)
             let valueType = c.mapTypes[i64(type & 0xFFFFFFFF)].value
-            var k: i64 = 0
+            var i64 k = 0
             while k < elements0.length {
                 var ops = List<BExpr>()
                 ops.append(elements0[k])
@@ -1335,8 +1335,8 @@ BExpr lowerSlice(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     if !isTrivial(in c, through: in l, for: target) && !arrayTarget {
         target = spill(ref c, through: ref l, for: target)
     }
-    var k: i64 = 1
-    var start: BExpr = -1
+    var i64 k = 1
+    var BExpr start = -1
     if c.bSlices[i].start != -1 {
         start = parts[k]
         k += 1

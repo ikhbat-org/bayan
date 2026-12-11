@@ -1,5 +1,5 @@
 void main() {
-    var guest: string? = "Aisha"
+    var string? guest = "Aisha"
     return if guest is null
     if guest is null {
         print("nobody")

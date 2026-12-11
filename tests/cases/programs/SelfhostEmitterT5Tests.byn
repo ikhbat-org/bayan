@@ -44,7 +44,7 @@ i32 main(ReadOnlySpan<string> args) {
 string t5Diagram(string spec) uses alloc {
     var columns = List<i64>()
     var always = List<bool>()
-    var n: i64 = 0
+    var i64 n = 0
     var seen = false
     var flags = false
     for b in spec.bytes {
@@ -64,7 +64,7 @@ string t5Diagram(string spec) uses alloc {
     var sb = StrBuf()
     sb.append($"diagram {spec}\n")
     for p in powerAssertDiagram(columns, by: always) {
-        var from: i64 = 0
+        var i64 from = 0
         for at in 0..p.text.length {
             if p.text.bytes[at] == 10 {
                 sb.append(p.text[from..at])
@@ -84,9 +84,9 @@ string t5Diagram(string spec) uses alloc {
 
 /// The nth field of `s`, split at ':'.
 string t5Field(string s, at i64 n) {
-    var k: i64 = 0
-    var start: i64 = 0
-    var j: i64 = 0
+    var i64 k = 0
+    var i64 start = 0
+    var i64 j = 0
     for b in s.bytes {
         if b == 58 {
             if k == n { return s[start..j] }
@@ -204,7 +204,7 @@ string t5Body(ref Ctx c, through LCtx l, for BExpr e) uses alloc {
 /// `text` with each line break written as `\n`.
 string t5Escape(string text) uses alloc {
     var sb = StrBuf()
-    var from: i64 = 0
+    var i64 from = 0
     for at in 0..text.length {
         if text.bytes[at] == 10 {
             sb.append(text[from..at])
@@ -274,7 +274,7 @@ string t5Report(ref Ctx c, through ref LCtx l, for string head, at BExpr result)
     sb.append($"case {head}\n")
     sb.append(result == -1 ? "  result null\n" : $"  result {t5Shape(ref c, through: l, for: result)}\n")
     for s in l.outs[0] { sb.append($"  out {t5Stmt(ref c, through: l, for: s)}\n") }
-    var temps: i64 = 0
+    var i64 temps = 0
     for x in l.locals {
         if c.locals[x].kind == .temp { temps += 1 }
     }
@@ -284,12 +284,12 @@ string t5Report(ref Ctx c, through ref LCtx l, for string head, at BExpr result)
 
 string t5Case(ref Ctx c, through ref LCtx l, for string spec) uses alloc {
     let fn = t5Func(ref c, for: t5Field(spec, at: 0))
-    var index: i64 = 0
+    var i64 index = 0
     for b in t5Field(spec, at: 1).bytes { index = index * 10 + i64(b) - 48 }
     let kind = t5Field(spec, at: 2)
     t5Reset(ref l, for: fn)
     let e = kind == "assert" || kind == "stmt" ? -1 : t5Pick(c, at: fn, for: index)
-    var result: BExpr = -1
+    var BExpr result = -1
     if kind == "callParts" { result = lowerCallParts(ref c, through: ref l, for: e) }
     if kind == "builtin" { result = lowerBuiltinCall(ref c, through: ref l, for: e) }
     if kind == "stable" { result = lowerStable(ref c, through: ref l, for: e) }

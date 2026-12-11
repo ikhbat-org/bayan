@@ -1,12 +1,12 @@
 == tests/cases/run/overflow-cast.byn
-0..19 globalStatement
-0..19 localDecl
-16..19 literalExpr integer
-20..41 localDecl
-33..41 callExpr
-36..40 nameExpr
-42..60 exprStmt
-42..60 callExpr
-48..59 interpolatedExpr
-51..57 nameExpr
-42..60 callExpr
+0..18 globalStatement
+0..18 localDecl
+15..18 literalExpr integer
+19..40 localDecl
+32..40 callExpr
+35..39 nameExpr
+41..59 exprStmt
+41..59 callExpr
+47..58 interpolatedExpr
+50..56 nameExpr
+41..59 callExpr

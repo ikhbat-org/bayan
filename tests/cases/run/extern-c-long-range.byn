@@ -6,7 +6,7 @@ extern c {
 
 unsafe because "labs is a pure libc function" {
     print($"{i64(labs(c_long(-2147483647)))} {i64(labs(c_long(2147483647)))} {i64(c_long(-2147483648))}")
-    let n: i64 = -65536
+    let i64 n = -65536
     print($"{i64(labs(c_long(n)))}")
     print($"{u64(c_ulong(4294967295))} {u64(c_ulong(0))}")
 }

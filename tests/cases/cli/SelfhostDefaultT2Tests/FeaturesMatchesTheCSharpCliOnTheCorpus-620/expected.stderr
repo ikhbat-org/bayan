@@ -1,3 +1,23 @@
+error BYN1043: `let a: bool` is an input form; write `let bool a`
+  --> <repo>/tests/cases/diag/input-body-nested-diagnostic.byn:2:9
+
+  2 │     let a: bool = true
+    │         ^^^^^^^ name before type
+    │
+  help: write `let bool a`; local bindings put the type first
+    │ 2 │     let bool a = true
+    │   │         ++++++
+
+error BYN1043: `let b: bool` is an input form; write `let bool b`
+  --> <repo>/tests/cases/diag/input-body-nested-diagnostic.byn:3:9
+
+  3 │     let b: bool = false
+    │         ^^^^^^^ name before type
+    │
+  help: write `let bool b`; local bindings put the type first
+    │ 3 │     let bool b = false
+    │   │          +++++
+
 error BYN1017: parentheses around a condition are an input form
   --> <repo>/tests/cases/diag/input-body-nested-diagnostic.byn:4:8
 

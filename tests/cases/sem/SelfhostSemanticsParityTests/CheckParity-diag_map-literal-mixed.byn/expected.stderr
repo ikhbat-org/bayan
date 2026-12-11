@@ -1,8 +1,8 @@
 error BYN2236: a map literal needs `key: value` in every element
-  --> tmp/t26-tests/cli/diag_map-literal-mixed.byn/map-literal-mixed.byn:1:43
+  --> tmp/t26-tests/cli/diag_map-literal-mixed.byn/map-literal-mixed.byn:1:42
 
-  1 │ let stock: Map<string, i32> = ["A-1": 12, 3]
-    │                                           ^ no `key:` here
+  1 │ let Map<string, i32> stock = ["A-1": 12, 3]
+    │                                          ^ no `key:` here
     │
   help: write every element as `key: value`, or remove the keys to make a list
 

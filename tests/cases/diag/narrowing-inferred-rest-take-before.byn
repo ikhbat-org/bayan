@@ -5,22 +5,22 @@ T? pickTail<T>(rest ReadOnlySpan<List<i64>?> lists, move T? by = null) => by
 i64 count(rest ReadOnlySpan<List<i64>?> lists, i64 by = 0) => by
 
 void main() {
-    var xs: List<i64>? = [1, 2, 3]
+    var List<i64>? xs = [1, 2, 3]
     if xs is not null {
         let n = pickRest(xs.take(), by: xs.length) // the first argument empties xs before the second reads it
         print($"{n}")
     }
-    var ys: List<i64>? = [1, 2, 3]
+    var List<i64>? ys = [1, 2, 3]
     if ys is not null {
         let zs = pickRest(ys.take(), by: ys.take()) // the first take empties ys, so T is List<i64>?
         print($"{zs.length}")
     }
-    var us: List<i64>? = [1, 2, 3]
+    var List<i64>? us = [1, 2, 3]
     if us is not null {
         let m = pickTail(us.take(), by: us.length) // the `rest` tail binds before the named argument after it
         print($"{m ?? -1}")
     }
-    var vs: List<i64>? = [1, 2, 3]
+    var List<i64>? vs = [1, 2, 3]
     if vs is not null {
         print($"{count(vs.take(), by: vs.length)}")
     }

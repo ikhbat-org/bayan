@@ -1,26 +1,26 @@
 == tests/cases/run/io-run-timeout-exit.byn
-150..318 blockStmt
-156..209 localDecl
-180..209 collectionExpr
-181..185 literalExpr string
-187..208 literalExpr string
-214..264 localDecl
-222..264 tryExpr
-226..264 callExpr
-233..237 literalExpr string
-239..250 memberExpr
-239..245 nameExpr
-226..264 callExpr
-226..264 callExpr
-226..264 callExpr
-261..263 literalExpr integer suffix 262..263
-261..263 literalExpr integer suffix 262..263
-261..263 literalExpr integer suffix 262..263
-269..316 exprStmt
-269..316 callExpr
-275..315 interpolatedExpr
-283..293 memberExpr
-283..284 nameExpr
-304..312 memberExpr
-304..305 nameExpr
-269..316 callExpr
+150..317 blockStmt
+156..208 localDecl
+179..208 collectionExpr
+180..184 literalExpr string
+186..207 literalExpr string
+213..263 localDecl
+221..263 tryExpr
+225..263 callExpr
+232..236 literalExpr string
+238..249 memberExpr
+238..244 nameExpr
+225..263 callExpr
+225..263 callExpr
+225..263 callExpr
+260..262 literalExpr integer suffix 261..262
+260..262 literalExpr integer suffix 261..262
+260..262 literalExpr integer suffix 261..262
+268..315 exprStmt
+268..315 callExpr
+274..314 interpolatedExpr
+282..292 memberExpr
+282..283 nameExpr
+303..311 memberExpr
+303..304 nameExpr
+268..315 callExpr
