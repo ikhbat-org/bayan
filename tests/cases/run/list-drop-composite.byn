@@ -1,0 +1,94 @@
+// mode: debug
+// Q1380 leftovers: an optional, union, tuple or fixed array that holds a `List` or `Map` (directly or through a struct)
+// is released when its block ends, cleared when it moves, and released when a place holding one is assigned over.
+struct Holder {
+    List<i64>? extra
+    List<i64> xs
+    i64 n
+}
+
+union Shape {
+    empty
+    many(List<i64> xs)
+    held(Holder h)
+    keyed(Map<string, List<i64>> groups, i64 size)
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+List<i64>? maybe(i64 n) {
+    return null if n == 0
+    let xs: List<i64>? = fill(n)
+    return xs
+}
+
+Shape shape(i64 n) {
+    switch n % 4 {
+        case 0: return .empty
+        case 1: return .many(fill(n))
+        case 2: return .held(Holder { extra: fill(1), xs: fill(n), n: n })
+        default:
+            var groups = Map<string, List<i64>>()
+            groups["a"] = fill(n)
+            return .keyed(groups: move groups, size: n)
+    }
+}
+
+(List<i64> xs, Shape s) pair(i64 n) => (fill(n), shape(n))
+
+i64 measure(Shape s) {
+    return s switch {
+        .empty => 0,
+        .many(let xs) => xs.length,
+        .held(let h) => h.xs.length + h.n,
+        .keyed(let groups, let size) => groups["a"].length + size,
+    }
+}
+
+i64 consume(move Shape s) {
+    switch move s {
+        case .many(let xs): return xs.length
+        case .held(let h): return h.n
+        default: return 1
+    }
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..200 {
+        var o = maybe(round % 3)
+        if let xs = o {
+            total += xs.length
+        }
+        o = maybe(2)
+        o = null
+        let moved = move o
+        total += (moved ?? []).length
+        var s = shape(round)
+        total += measure(s)
+        s = shape(round + 1)
+        total += consume(move s)
+        let t = pair(round % 5)
+        total += t.xs.length + measure(t.s)
+        var u = pair(1)
+        u = pair(2)
+        total += u.xs.length
+        var h = Holder { extra: null, xs: fill(2), n: 2 }
+        h.extra = fill(3)
+        h.extra = fill(4)
+        total += h.xs.length + h.n
+        var grid: List<i64>[2] = [fill(1), fill(2)]
+        grid[1] = fill(3)
+        total += grid[0].length + grid[1].length
+        let early = maybe(round % 4)
+        continue if early is null
+        total += 1
+    }
+    print($"total {total}")
+}

@@ -1,0 +1,76 @@
+// mode: debug
+// Q1380 leftovers: a local of a `scope` body's own block that owns `List` or `Map` storage is released once the scope
+// has joined its children, which may borrow it until then; on every exit (normal end, `return`, `continue`). A
+// generator cannot hold one (R7, BYN2844); the lists its callees build are theirs to release.
+struct Batch {
+    List<i64> xs
+    Map<string, i64> names
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 sum(List<i64> xs) {
+    var total: i64 = 0
+    for x in xs {
+        total += x
+    }
+    return total
+}
+
+i64 size(Batch b) => b.xs.length + b.names.length
+
+i64 work(i64 n) => n * 2
+
+i64 run(i64 n) {
+    var total: i64 = 0
+    scope {
+        let xs = fill(n)
+        var b = Batch { xs: fill(n + 1), names: [] }
+        b.names["a"] = n
+        let t = spawn sum(xs)
+        let u = spawn size(b)
+        total = t.join() + u.join()
+    }
+    return total
+}
+
+List<i64> early(i64 n) {
+    scope {
+        let ys = fill(n)
+        spawn work(ys.length)
+        return ys if n > 2
+        let zs = fill(n * 2)
+        spawn work(zs.length)
+    }
+    return []
+}
+
+Seq<i64> lengths(i64 n) uses alloc {
+    for i in 0..n {
+        yield sum(fill(i))
+    }
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..200 {
+        total += run(round % 6)
+        let e = early(round % 5)
+        total += e.length
+        scope {
+            let skip = fill(round % 3)
+            spawn work(skip.length)
+            continue if skip.length == 1
+        }
+        for k in lengths(round % 4) {
+            total += k
+        }
+    }
+    print($"total {total}")
+}

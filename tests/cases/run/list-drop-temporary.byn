@@ -1,0 +1,79 @@
+// mode: debug
+// Q1380 leftovers: a call result that owns `List` or `Map` storage and is never bound is released at the end of its
+// statement: read through a member, field, tuple item or index, passed to a plain parameter, or discarded; also when
+// the statement leaves early (`return`, `?`/`try`, `continue`).
+struct Holder {
+    List<i64> xs
+    i64 n
+}
+
+union error StepError {
+    tooMany
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Holder holder(i64 n) => Holder { xs: fill(n), n: n }
+
+(List<i64> xs, i64 n) pair(i64 n) => (fill(n), n)
+
+Map<i64, List<i64>> table(i64 n) {
+    var m = Map<i64, List<i64>>()
+    m[n] = fill(n)
+    return m
+}
+
+i64 sum(List<i64> xs) {
+    var total: i64 = 0
+    for x in xs {
+        total += x
+    }
+    return total
+}
+
+i64 count(in Holder h) => h.xs.length + h.n
+
+i64 keep(move List<i64> xs) => xs.length
+
+i64 step(i64 n) fails StepError {
+    fail .tooMany if n > 6
+    return n
+}
+
+i64 early(i64 n) {
+    return fill(n).length if n > 2
+    return holder(n).n
+}
+
+i64 failing(i64 n) fails StepError {
+    let k = sum(fill(n)) + try step(n)
+    return k
+}
+
+void main() {
+    var total: i64 = 0
+    for round in 0..300 {
+        let n = round % 8
+        total += fill(n).length
+        total += sum(fill(n))
+        total += count(holder(n))
+        total += holder(n).n + holder(n).xs.length + pair(n).n + pair(n).xs.length
+        total += table(n)[n].length
+        total += keep(fill(n))
+        if fill(n).isEmpty {
+            total += 1
+        }
+        let _ = fill(n)
+        total += early(n)
+        total += failing(n) catch -1
+        continue if fill(n).length == 1
+        total += 2
+    }
+    print($"total {total}")
+}

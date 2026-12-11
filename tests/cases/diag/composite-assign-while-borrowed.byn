@@ -1,0 +1,52 @@
+// Q1380 leftovers: assigning a new value to an optional, tuple, union or fixed array that holds a `List` frees the old
+// storage, so it is a structural change while a borrow of the place's root is alive (BYN3004). A pattern binding that
+// borrows its subject shares the subject's storage: assigning over the subject's place, or a part of it, while the
+// binding is used again is BYN3004 too, as for a span of the subject; a change that frees nothing (a plain field) or a
+// change of another place is accepted.
+struct Holder {
+    List<i64> xs
+    List<i64> ys
+    i64 n
+}
+
+union Shape {
+    empty
+    many(List<i64> xs)
+}
+
+void main() {
+    var t: (List<i64> xs, i64 n) = (xs: [1, 2], n: 2)
+    let s = t.xs.span
+    t = (xs: [3], n: 1)
+    print($"{s[0]}")
+    var grid: List<i64>[2] = [List<i64>(), List<i64>()]
+    let g = grid[0].span
+    grid = [List<i64>(), List<i64>()]
+    print($"{g.length}")
+    var o: List<i64>? = [1, 2]
+    if let xs = o {
+        o = null
+        print($"{xs.length}")
+    }
+    var u: Shape = .many([1])
+    switch u {
+        case .many(let xs):
+            u = .empty
+            print($"{xs.length}")
+        default: break
+    }
+    var h = Holder { xs: [1], ys: [2], n: 0 }
+    switch h {
+        case { xs: let xs }:
+            h.xs = [3]
+            print($"{xs.length}")
+    }
+    var k = Holder { xs: [1], ys: [2], n: 0 }
+    var other: List<i64>? = [4]
+    switch k {
+        case { xs: let xs }:
+            k.n = 1
+            other = null
+            print($"{xs.length}")
+    }
+}
