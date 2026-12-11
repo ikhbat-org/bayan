@@ -452,7 +452,8 @@ public string call(
             or .senderClose or .receiverReceive or .senderTrySend:
             return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T246: the locks (cprint/lock.byn).
-        case .mutexNew or .asyncMutexNew or .mutexLock or .asyncMutexLock or .mutexGuardUnlock or .asyncMutexGuardUnlock:
+        case .mutexNew or .asyncMutexNew or .mutexLock or .asyncMutexLock or .mutexGuardUnlock or .asyncMutexGuardUnlock
+            or .arcNew or .arcShare:
             return t246Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine

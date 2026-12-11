@@ -64,8 +64,8 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
         return $"byn_child_pipe_drop({v})"
     }
-    // Spec 027 T246: a lock or a guard (cprint/lock.byn).
-    if c.handleTypes[i].kind is .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard {
+    // Spec 027 T246, T291: a lock, a guard or an `Arc` handle (cprint/lock.byn).
+    if c.handleTypes[i].kind is .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard or .arc {
         return t246DropCall(ref cc, from: ref c, for: type, as: v)
     }
     let item = c.handleTypes[i].item
