@@ -130,7 +130,7 @@ Keywords whose status is not `built`; every keyword is in the generated table be
 | `await` | SPEC §13; replaced by rev 0019 | rejected | Still lexed at `Keywords.cs:29`; no golden outside `lex/`; AUDIT A12, A20 |
 | `comptime` | SPEC §2.4 | spec-only | `Keywords.cs:33`; no golden outside `lex/` |
 | `checked` | SPEC §2.4 | spec-only | `Keywords.cs:34`; no golden outside `lex/` |
-| `property` | SPEC §2.4 | spec-only | `Keywords.cs:35`; no golden outside `lex/` |
+| `property` | SPEC §2.4, §20 | partial | `property "name" (T a, …) { … }` runs generated, shrunk cases (`run/property-requires-shrink.test.byn`, `parse/property.byn`; BYN2873, BYN2874 in `diag/property-*.test.byn`); integer, `bool` and range-ruled `type distinct` parameters only, nothing saved into `testdata/` (Q1371) |
 | `fuzz` | SPEC §2.4 | spec-only | `Keywords.cs:36`; no golden outside `lex/` |
 | `model` | SPEC §2.4 | spec-only | `Keywords.cs:36`; no golden outside `lex/` |
 | `foreach` | SPEC §21.5 (input form) | rejected | `Keywords.cs:36`; `TokenKind.cs:176-177` ("Accepted for C# compatibility"); `diag/input-for.byn:6` |
