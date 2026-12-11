@@ -131,6 +131,7 @@ static bynt_main__Pair bynh_chk_set_main__Pair(bynt_main__Pair* p, bynt_main__Pa
 static void bynh_chk_claim_main__Pair(bynt_main__Pair* p, const char* file, int line);
 static bynt_main__Pair* bynh_chk_move_main__Pair(bynt_main__Pair* p, byn_own_slot* s, const char* file, int line);
 static void bynh_rel_main__Pair(bynt_main__Pair* p);
+static void bynh_rel_main__Slot(byn_main_Slot* p);
 
 static bynt_list_i64 bynh_chk_set_list_i64(bynt_list_i64* p, bynt_list_i64 v, byn_own_slot* s, bool claim, const char* file, int line) {
     byn_own_drop((*p).ptr, &(*p));
@@ -213,6 +214,16 @@ static void bynh_rel_main__Pair(bynt_main__Pair* p) {
     bynh_rel_list_i64(&p->items);
 }
 
+static void bynh_rel_main__Slot(byn_main_Slot* p) {
+    switch (p->tag) {
+    case 0:
+        bynh_rel_list_i64(&p->u.full.items);
+        break;
+    default: break;
+    }
+    *p = (byn_main_Slot){0};
+}
+
 void byn_main__main(void) {
     bynt_list_i64 l0_a = {0};
     byn_main_Slot l1_s = {0};
@@ -264,6 +275,8 @@ void byn_main__main(void) {
     (void)bynh_chk_set_main__Slot(&l1_s, ((byn_main_Slot){.tag = 0, .u.full = {t2}}), &own_l1_s, true, byn_file_0, 17);
 #line 18 "switch-move-guard.byn"
     t3 = (*bynh_chk_move_main__Slot(&l1_s, &own_l1_s, byn_file_0, 18));
+#line 18 "switch-move-guard.byn"
+    l1_s = (byn_main_Slot){0};
 #line 19 "switch-move-guard.byn"
     if ((((t3.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l4_x, t3.u.full.items, &own_l4_x, false, byn_file_0, 19), true)) && (byn_mutant_is(4) ? (!((*(byn_own_read(&own_l4_x, "List<i64>", byn_file_0, 19), &l4_x)).len > (byn_mutant_is(7) ? INT64_C(6) : (byn_mutant_is(8) ? INT64_C(4) : INT64_C(5))))) : (byn_mutant_is(5) ? ((*(byn_own_read(&own_l4_x, "List<i64>", byn_file_0, 19), &l4_x)).len >= (byn_mutant_is(7) ? INT64_C(6) : (byn_mutant_is(8) ? INT64_C(4) : INT64_C(5)))) : (byn_mutant_is(6) ? ((*(byn_own_read(&own_l4_x, "List<i64>", byn_file_0, 19), &l4_x)).len <= (byn_mutant_is(7) ? INT64_C(6) : (byn_mutant_is(8) ? INT64_C(4) : INT64_C(5)))) : ((*(byn_own_read(&own_l4_x, "List<i64>", byn_file_0, 19), &l4_x)).len > (byn_mutant_is(7) ? INT64_C(6) : (byn_mutant_is(8) ? INT64_C(4) : INT64_C(5))))))))) {
 #line 19 "switch-move-guard.byn"
@@ -332,6 +345,8 @@ switch_end_1:;
     (void)bynh_chk_set_main__Slot(&l7_t, ((byn_main_Slot){.tag = 0, .u.full = {t8}}), &own_l7_t, true, byn_file_0, 29);
 #line 30 "switch-move-guard.byn"
     t10 = (*bynh_chk_move_main__Slot(&l7_t, &own_l7_t, byn_file_0, 30));
+#line 30 "switch-move-guard.byn"
+    l7_t = (byn_main_Slot){0};
 #line 31 "switch-move-guard.byn"
     if ((((t10.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l12_x, t10.u.full.items, &own_l12_x, false, byn_file_0, 31), true)) && (byn_mutant_is(15) ? (!((*(byn_own_read(&own_l12_x, "List<i64>", byn_file_0, 31), &l12_x)).len > (byn_mutant_is(18) ? INT64_C(6) : (byn_mutant_is(19) ? INT64_C(4) : INT64_C(5))))) : (byn_mutant_is(16) ? ((*(byn_own_read(&own_l12_x, "List<i64>", byn_file_0, 31), &l12_x)).len >= (byn_mutant_is(18) ? INT64_C(6) : (byn_mutant_is(19) ? INT64_C(4) : INT64_C(5)))) : (byn_mutant_is(17) ? ((*(byn_own_read(&own_l12_x, "List<i64>", byn_file_0, 31), &l12_x)).len <= (byn_mutant_is(18) ? INT64_C(6) : (byn_mutant_is(19) ? INT64_C(4) : INT64_C(5)))) : ((*(byn_own_read(&own_l12_x, "List<i64>", byn_file_0, 31), &l12_x)).len > (byn_mutant_is(18) ? INT64_C(6) : (byn_mutant_is(19) ? INT64_C(4) : INT64_C(5))))))))) {
 #line 31 "switch-move-guard.byn"
@@ -452,12 +467,16 @@ switch_end_3:;
     bynh_rel_main__Pair(&l15_p);
 #line 37 "switch-move-guard.byn"
     bynh_rel_list_i64(&l14_c);
+#line 29 "switch-move-guard.byn"
+    bynh_rel_main__Slot(&l7_t);
 #line 27 "switch-move-guard.byn"
     bynh_rel_list_i64(&l6_b);
+#line 17 "switch-move-guard.byn"
+    bynh_rel_main__Slot(&l1_s);
 #line 15 "switch-move-guard.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 461 "main.c"
+#line 480 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
