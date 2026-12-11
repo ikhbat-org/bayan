@@ -194,7 +194,7 @@ Decl parseFieldOrProperty(
         type = parseRefinement(ref p, from: move parsed, name: name)
     } else {
         let _ = p.report(.expectedMember, at: spanOf(p.current()), arg0: p.describe(p.current()))
-        endPointerDeferral(ref p, from: deferredAt, by: outerDefer, as: true)
+        endPointerDeferral(ref p, from: deferredAt, by: outerDefer, for: TextSpan { start: 0, length: 0 })
         synchronize(ref p)
         return Decl.globalStatement(Owned(GlobalStatement {
             span: p.spanFrom(start),
@@ -203,7 +203,22 @@ Decl parseFieldOrProperty(
             attributes: move attributes,
         }))
     }
-    endPointerDeferral(ref p, from: deferredAt, by: outerDefer, as: p.kind() == .fatArrow || p.kind() == .openBrace)
+    // Only a pointer that is the whole field type, or the whole type before `?`, is allowed; one nested deeper is not.
+    var allowed = TextSpan { start: 0, length: 0 }
+    if !(p.kind() == .fatArrow || p.kind() == .openBrace) {
+        switch type {
+            case .pointerType(let n):
+                allowed = n.value.span
+            case .optionalType(let o):
+                switch o.value.inner {
+                    case .pointerType(let n):
+                        allowed = n.value.span
+                    default:
+                }
+            default:
+        }
+    }
+    endPointerDeferral(ref p, from: deferredAt, by: outerDefer, for: allowed)
     if p.accept(.fatArrow) {
         let body = parseExpression(ref p)
         expectEnd(ref p)
@@ -257,17 +272,18 @@ Decl parseFieldOrProperty(
     return Decl.fieldDecl(Owned(move field))
 }
 
-/// Ends the deferral `parseFieldOrProperty` began: the BYN1067 spans kept since `from` are reported when `report` (not
-/// a `@cLayout` field, spec §18, Q1365) and dropped otherwise.
-void endPointerDeferral(ref Parser p, from i64 deferredAt, by bool outerDefer, as bool report) {
+/// Ends the deferral `parseFieldOrProperty` began: the BYN1067 spans kept since `from` are reported, except the one
+/// at `allowed` (the `T*` or `T*?` of a `@cLayout` field, spec §18, Q1365; a zero length allows none).
+void endPointerDeferral(ref Parser p, from i64 deferredAt, by bool outerDefer, for TextSpan allowed) {
     p.deferPointers = outerDefer
     var spans = List<TextSpan>()
     while p.deferredPointers.length > deferredAt {
         spans.append(p.deferredPointers.removeLast())
     }
-    return if !report
     while spans.length > 0 {
-        reportPointerOutsideExtern(ref p, at: spans.removeLast())
+        let span = spans.removeLast()
+        continue if allowed.length > 0 && span.start == allowed.start && span.length == allowed.length
+        reportPointerOutsideExtern(ref p, at: span)
     }
 }
 
