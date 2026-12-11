@@ -1727,3 +1727,16 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - New Q1371: the value of `Target.os` on a C compiler with no Bayān target (Q973's `""` is not an `Os`);
   conservative option a C compile error when it is read.
 - `scripts/ci/docs-check.sh` does not exist; not run. No source changes; no tests run (docs only).
+||||||| 3fb514c446
+## 2026-12-11 — ccc: spec 029 rest (`feat/029-rest`)
+
+- Brief `docs/handoffs/2026-12-11-2000-ccc-029-rest.md`. T14 done: §20 gains *Parallel test blocks* and *`Test.tempDir()`*
+  (checked against `src/driver/test.byn`: a passed or pending block's directory goes, a failed or timed-out one stays),
+  §21.2's `bayan test` row names `--jobs N` and both defaults; `scripts/docs/check.sh` exit 0, prose findings 137 before
+  and after. `work/tasklist.md` not edited (its T6 is now 027 phase 2; 029 is T13).
+- T16 stays open: the string and struct half landed earlier; `==` on `List`, `Map` and a struct holding one is still
+  BYN2208, so the list and map half (map-key order) cannot be reached. Fixed arrays have `==` and get no diff: Q1372.
+- No `src/` change, so no bootstrap regen. `bash scripts/test.sh --only bayan`: 1244 passed, 17 failed, 3 pending; the
+  failures come from the container (root ignores permission bits: the `t29` unreadable-entry blocks; L023 and L025 time
+  out at 60 s; the driver's golden blocks), not from this branch's docs-only commits. `tests/cases --only diag/` alone:
+  1381 passed, 1 pending; `new/`: 3 passed. `scripts/ci/bootstrap-check.sh` OK. Not run: plain `dev`, Windows, wp1.
