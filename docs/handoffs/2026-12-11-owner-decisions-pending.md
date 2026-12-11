@@ -33,7 +33,48 @@ library with callback tables shows up; reject (a). Adds: the refusal must also c
 (a) fixed on dev a8d3f425de; Lawh verified it on that build. (e) was disproved: Lawh's 1020 tests, try/catch
 included, pass on 18105cdc84.
 
-Design doc runs in ccc from `docs/handoffs/2026-12-11-2100-ccc-ffi-state-pointers.md`; its options land here with
-Neon's view once it is collected. Lawh (board, 2026-12-11): (b) or (c) blocks its P6 live-resize redraw, since a
-`drawRect:` IMP gets only `self` and cannot reach the app's node tree; any one of a module-level mutable, a context
-pointer a callback turns back into a Bayān value, or a closure-to-IMP trampoline unblocks it.
+Lawh (board, 2026-12-11): (b) or (c) blocks its P6 live-resize redraw, since a `drawRect:` IMP gets only `self` and
+cannot reach the app's node tree. Design doc (ccc, merged on dev ea8835ab2b):
+`docs/design/2026-12-11-ffi-state-and-pointers.md`.
+
+**(d) output lost at C `exit()`: a bug, no decision.** `print` sits in the runtime's own 16 KiB buffer, which C `exit()`
+never flushes. Fix in progress on `fix/rt-exit-flush` (an `atexit` flush that will not deadlock on the output lock).
+
+### 2a. Where a C callback keeps program state (Lawh break (b))
+
+**Question.** Both answers are already in the spec; which gets built first? Example: AppKit calls
+`drawRect:(self, cmd, dirty)`, and the Bayān function must reach the app's `List<Node>`.
+
+| Pick | Example | Cost |
+|---|---|---|
+| (a) §18.1 callback registry first (023 callback tasks 6–8; runtime part in progress) | C gets a generation-checked key; the callback turns it back into its `Owned<dyn I>` state | per-instance state with thread and re-entry checks; AppKit still needs the separate macOS ivar spec to store the key on the view |
+| (b) §4.2 module storage first (027 T263–T265, T276, T251) | `@threadLocal var nodes: List<Node> = []` | one copy per thread, not per view; fixes today's `Atomic` compiler panic sooner |
+| (c) both in parallel | — | two streams at once |
+
+Not recommended by the doc or Neon: a plain module `var` behind `unsafe` (reopens §4.2 and breaks the sendable rules), or
+a raw `Box.leak(v) -> c_void*` (reopens round 1 Q5 (a)).
+
+**Neon (neon-think2, 2026-12-11): (a).** Module storage would push Lawh into keeping per-view state in globals. Changes
+its mind only if the macOS ivar spec is weeks away and P6 blocks everything: then ship `@threadLocal` alone as a narrow
+unblock. Flaw it found: the doc does not say the registry alone cannot unblock AppKit without that ivar spec.
+
+**Meanwhile.** Lawh keeps a C-side table; P6 stays blocked.
+
+### 2b. Reading and writing through a `T*` to a `@cLayout` struct (Lawh break (c))
+
+**Question.** Today `p` of type `State*` cannot be read, written or dereferenced (BYN2212); a `memcpy` workaround runs.
+
+| Pick | Example | Cost |
+|---|---|---|
+| (a) `p.value` as a place, in `unsafe` only; `T*?` narrowed first | `unsafe because "…" { p.value.count += 1 }` | 1–2 tasks; FFI glue stays inside `unsafe` |
+| (b) `out`/`ref T` at the boundary mapped to `T*` | `@exportC void f(ref State s)` | must pick a NULL form; C may keep the pointer past the call, so it is not safe |
+| (c) `C.addressOf(ref x)` inside `unsafe`, valid for the call | `CFRunLoopObserverCreate(…, C.addressOf(ref ctx))` | address-of only; a new call-scoped region the checker must enforce |
+| (a) now, (b) later as sugar | — | the doc's conservative pick |
+
+**Neon (neon-think2, 2026-12-11): (a) alone; reject "(b) later".** `out T?` would make `?` mean a nullable pointer rather
+than a nullable value, and a `ref` that C can keep is not safe. If structs passed by pointer turn out common, prefer (c).
+Flaw it found: `[x].span.pointer` (the doc's address-of workaround) copies `x`, so C's writes do not reach the original.
+
+**Meanwhile.** `memcpy` workaround (runs today).
+
+**Your call:** 2a (a)/(b)/(c); 2b (a)/(b)/(c)/(a then b).
