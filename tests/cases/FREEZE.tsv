@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1380
+cases	diag	1382
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14531,6 +14531,8 @@ file	d33d14da529dd0a0d4c9043ee27abc7bec2f3974	tests/cases/diag/expected-member.d
 file	50241074dab66f5d4c4074b6c7467bf4c6d85831	tests/cases/diag/expects-reads-untrusted.diag
 file	82e4fdd782ad359819c66aa9b2e55ea8208c5e6d	tests/cases/diag/expects-single-parameter.diag
 file	dba4ec675155a7009867a986caacc0b316c4a21b	tests/cases/diag/export-c-body-pointer-refused.diag
+file	f613d0d6fc0e7245ee6ba68f47b3e72347ee58af	tests/cases/diag/export-c-fails-refused.diag
+file	08964efee73c1e29eb73e38872a3c1bc747c828d	tests/cases/diag/export-c-generic-refused.diag
 file	c197275c8048a8a1ffb5d53cb176ff32d0967b35	tests/cases/diag/export-c-naming-exempt.diag
 file	5a2ff7fae14c89274d34b7be649da690245e7768	tests/cases/diag/export-c-out-refused.diag
 file	ce8312e5286338920b2923f03476bcfbcfd24e51	tests/cases/diag/export-c-pointer-refused.diag
