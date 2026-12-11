@@ -655,6 +655,12 @@ public string functionName(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn)
         let typeArgs = t2Copy(in c.structs[owner].typeArgs)
         return $"byn_{module}__{c.structs[owner].name}{t2TypeArgs(ref c, for: in typeArgs)}__{member}"
     }
+    // Q1370: an enum's `static` function, named after its enum so a free function of the same name cannot take it.
+    let enumOwner = c.functions[fn].enumOwner
+    if enumOwner != -1 {
+        let fnArgs = t2Copy(in c.functions[fn].typeArgs)
+        return $"byn_{module}__{c.enums[enumOwner].name}__{name}{t2TypeArgs(ref c, for: in fnArgs)}"
+    }
     let template = c.functions[fn].template
     var overloads = List<semantics.FuncId>()
     if c.modules[c.functions[fn].module].functions.contains(name) {

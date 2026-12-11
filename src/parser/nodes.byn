@@ -253,6 +253,8 @@ public struct GlobalStatement {
     public Stmt     statement
     public string?  doc = null
     public List<AttributeSyntax> attributes = []
+    /// `public` or `private` on an enum's constant (Q1370); none elsewhere.
+    public Modifiers modifiers = 0
 }
 
 public enum ParamModifier {
@@ -453,6 +455,10 @@ public struct EnumDecl {
     public TextSpan              name
     public List<Param>?          params
     public List<EnumMember>      members
+    /// Q1370: the `static` functions (`functionDecl`) and constants (`globalStatement` holding a `const`) after the
+    /// members. The semantics loader moves them after the enum at the top level (`spliceExtern`), keeping their count.
+    public List<Decl>            statics     = []
+    public i64                   staticCount = 0
     public List<TypeSyntax>      bases      = []
     public List<WhereClause>     where      = []
     public string?               doc        = null

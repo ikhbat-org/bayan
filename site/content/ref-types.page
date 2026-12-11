@@ -308,9 +308,10 @@ print($"{area(.empty)}")</code></pre>
   <li>The compiler generates <code>name</code>, <code>ordinal</code>, <code>values</code>, <code>count</code>, <code>parse(text)</code> and <code>fromOrdinal(n)</code>; the last two return an optional. <code>count</code> today is <code>length</code> in the specification.</li>
   <li>There is no integer cast; <code>fromOrdinal</code> is the checked way.</li>
   <li>An enum <code>switch</code> must cover every value, like a union.</li>
+  <li>After the values, the body may declare <code>static</code> functions and <code>const</code> constants, reached as <code>Case.named("snake")</code> and <code>Case.limit</code>.</li>
 </ul>
 <example name="ref-types-enum"/>
-<note>Planned: enum members (<code>public f64 surfaceGravity =&gt; …</code> after the values) are a syntax error; <code>enum open</code> (unknown values, C interop) and <code>extensible</code> (callers supply a fallback) are not in the compiler.</note>
+<note>Planned: instance members (<code>public f64 surfaceGravity =&gt; …</code> after the values) are BYN1091; <code>enum open</code> (unknown values, C interop) and <code>extensible</code> (callers supply a fallback) are not in the compiler.</note>
 
 <h2 id="error-sets">Error sets</h2>
 <p><code>union error</code> declares a set of failures, with or without data, in the union grammar, used only in <code>fails</code> clauses and <code>catch switch</code>; <code>fails</code>, <code>try</code> and <code>catch</code> are in <a href="ref-expressions.html#catch">Expressions</a> and <a href="errors.html">Errors</a>.</p>

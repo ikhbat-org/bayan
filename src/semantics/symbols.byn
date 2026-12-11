@@ -240,6 +240,9 @@ public struct FunctionSymbol {
     public i64               declIndex      = -1
     public i64               memberIndex    = -1
     public StructId          owner          = -1
+    /// Q1370: the enum whose body declares this `static` function, or -1. Its syntax is a top-level `FunctionDecl`
+    /// (the loader splices it after the enum), but it is reached only as `E.name`, never by its bare name.
+    public EnumId            enumOwner      = -1
     public InterfaceId       iface          = -1
     public bool              isAbstract     = false
     public bool              isStatic       = false
@@ -345,6 +348,9 @@ public struct ConstSymbol {
     public List<Constant> elements      = []
     /// Declared in `extern c` (`c_int kFoo`, spec §18): defined by C, no initializer, read by its C name.
     public bool           isExtern      = false
+    /// Q1370: the enum whose body declares this constant, or -1, and its `public`/`private` (reached only as `E.name`).
+    public EnumId         enumOwner     = -1
+    public Accessibility  access        = .module
 }
 
 public struct ErrorSetSymbol {
@@ -408,6 +414,9 @@ public struct EnumSymbol {
     public FuncId             parse       = -1
     /// For `T.Field` (J23): the struct whose fields are the members, or -1.
     public StructId           fieldsOf    = -1
+    /// Q1370: the `static` functions and constants of the enum's body, in declaration order.
+    public List<FuncId>       statics     = []
+    public List<ConstId>      constants   = []
 }
 
 public struct EnumFieldSymbol {

@@ -75,6 +75,7 @@ public enum ParseCode {
     ioDirectiveMisplaced // target: 0xxx project
     spawnBlockOperand // target: 19xx input form
     bareYield // spec 030 R3
+    enumBodyItem // Q1370
     ifLetOneValue
     unlessLet
     duplicateDeclaration
@@ -156,6 +157,7 @@ string codeText(ParseCode code) => code switch {
     .ioDirectiveMisplaced       => "BYN1084",
     .spawnBlockOperand          => "BYN1089",
     .bareYield                  => "BYN1090",
+    .enumBodyItem               => "BYN1091",
     .ifLetOneValue              => "BYN1086",
     .unlessLet                  => "BYN1087",
     .duplicateDeclaration       => "BYN2006",
@@ -238,6 +240,7 @@ string messageFormat(ParseCode code) => code switch {
     .ioDirectiveMisplaced => "`#:io` chooses the program's `Io`, so it belongs once, in the entry file",
     .spawnBlockOperand => "`spawn` takes a call, not a block",
     .bareYield => "`yield` needs a value",
+    .enumBodyItem => "an enum body cannot hold {0}",
     .ifLetOneValue => "`if let` binds one value; `{0}` cannot join it",
     .unlessLet => "`unless let` is not Bayān; bind with `if let` or `?? return`",
     .duplicateDeclaration => "`{0}` is declared twice",
