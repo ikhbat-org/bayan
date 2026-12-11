@@ -135,7 +135,8 @@ List<bool> docInside(List<string> lines) uses alloc {
         var skip: i64 = 0
         var at: i64 = 0
         for b in line.bytes {
-            let rest = line[at..line.length]
+            // only `"`, `*` and `/` are looked at; slicing at any other byte could split a code point
+            let rest = b == 0x22 || b == 0x2A || b == 0x2F ? line[at..line.length] : ""
             at += 1
             if skip > 0 {
                 skip -= 1
