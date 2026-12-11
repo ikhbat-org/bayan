@@ -1806,3 +1806,17 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   gate passed in 1 round. Its dev merge needed `docs/DIAGNOSTICS.md` regenerated and a `FREEZE.tsv` row restored.
 - Lawh verified (a) on a handoff build of a8d3f425de (sha256 61f72508…b077) and disproved (e); the owner-decisions
   queue now lists (b)–(d).
+## 2026-12-11 — ccc: FFI program state, C struct pointers, output at C `exit()` (`docs/ffi-state-pointers`)
+
+- Design doc `docs/design/2026-12-11-ffi-state-and-pointers.md` for Lawh's breaks (b)–(e), from brief
+  `docs/handoffs/2026-12-11-2100-ccc-ffi-state-pointers.md`. Every "today" row was run with stage 1 of
+  `scripts/bootstrap-build.sh` on e17473e828 (probes in `tmp/probes/`, stage 0 agreed on each).
+- Gap 1 (program state): already decided, §4.2 rev 0029 module `Atomic`/`Mutex`/`@threadLocal` and the §18.1 registry;
+  the owner picks the build order. A module `var` in the entry module is BYN2013 + BYN2001 (the brief had BYN2001 only).
+- Gap 2 (pointees): conservative pick `p.value` in `unsafe`; `*p` is BYN1002, `p[0]` BYN2212, `p.field` BYN2003;
+  `out T` of a `@cLayout` struct already works in `extern c`; a `memcpy` workaround through `span.pointer` runs.
+- Gap 3 (output at `exit()`): a runtime bug (`byn_out_buf` never flushed by `exit()`), two `work/todo.md` lines (that
+  and a compiler panic on a local `Atomic`). try/catch: §8 has no block form by design; `fails`/`try`/`catch` run;
+  `dev` still rejects `try f() * 2` (rev 0028 L8), which `feat/l22-land` appears to carry.
+- `scripts/docs/check.sh` lists the doc as a snapshot doc (its rule (h)); exit 0, prose findings 137 before and after.
+- No question numbers taken. No `src/` change, no tests run beyond the probes.
