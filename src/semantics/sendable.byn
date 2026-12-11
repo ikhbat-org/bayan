@@ -89,6 +89,9 @@ SendCheck t224Walk(
         case .builtin:
             let kind = builtinKindOf(i)
             return SendCheck {} if kind == .cancelSource
+            // `Uptime` (a monotonic reading every thread shares) and `Symbol` (an index into the table every worker
+            // interns into, P8) are plain values.
+            return SendCheck {} if kind is .uptime or .symbol
             return SendCheck {} if vouched && !shareable && kind is .child or .childStdin or .childReader
             return failed
         case .handle:

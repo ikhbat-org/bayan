@@ -8043,6 +8043,7 @@ void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
 #define BYN_MSG_STOP 4
 #define BYN_MSG_CANCEL_CELL 5 /* p: a shared handle of a cancel cell; cancel this worker's scopes on it (P4) */
 #define BYN_MSG_CANCEL_CHILD 6 /* p: the target scope; cancel fiber `id` with it (P4) */
+#define BYN_MSG_CHILD_END 7 /* p: a `.compute` child's record; its child ended, run the scope's bookkeeping (P6) */
 typedef struct byn_msg {
     int kind;
     uint64_t id;
@@ -9175,6 +9176,7 @@ static void byn_loop_unpark(byn_fiber* f) {
 
 static void byn_cancel_cell_local(byn_cancel_cell* c, byn_worker* w);
 static void byn_fiber_cancel(byn_fiber* f, byn_scope* target);
+static void byn_compute_end(byn_scope_child* c);
 
 typedef struct byn_worker_set {
     int64_t nio;
@@ -9369,6 +9371,10 @@ static void byn_worker_drain(void) {
                 byn_atomic_add(&w->dropped, 1);
             }
             break;
+        case BYN_MSG_CHILD_END:
+            byn_atomic_add(&w->delivered, 1);
+            byn_compute_end(m->p);
+            break;
         default: /* BYN_MSG_STOP: w->stop is set; the loop ends once nothing is left */
             break;
         }
@@ -9426,6 +9432,12 @@ void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
     for (int64_t i = 0; i < compute; i++) s->compute[i] = byn_worker_new(i, true, s);
     s->outer = byn_worker_set_now;
     byn_worker_set_now = s;
+#ifdef BYN_DEBUG
+    /* Spec 027 T272: a debug program asked to (BAYAN_RT_TRACE_WORKERS=1) names each set's sizes on stderr. */
+    const char* trace = getenv("BAYAN_RT_TRACE_WORKERS");
+    if (trace && strcmp(trace, "1") == 0)
+        fprintf(stderr, "workers: io %lld, compute %lld, blocking %lld\n", (long long)io, (long long)compute, (long long)blocking);
+#endif
 }
 
 /* Stops and joins w if it started, then frees it. */
@@ -11396,15 +11408,34 @@ uint32_t byn_io_stdin_read_line(int64_t max, byn_str* out, bool* got, uint32_t t
 
 /* ── Scopes (spec 027 T29) ───────────────────────────────────────────────── */
 
-/* A live child of a scope, linked into its list until the child's body returns. */
+/* A live child of a scope, linked into its list until the child's body returns. A `.compute` child (P6) also holds
+ * its arena and its task; one placed on a compute worker holds that worker and its fiber's id instead of the fiber,
+ * which lives on another thread, and its end status and payload until the end message reaches the parent's worker. */
 struct byn_scope_child {
     byn_scope* scope;
     byn_scope_fn* fn;
     void* arg;
-    byn_fiber* fiber;
+    byn_fiber* fiber; /* NULL for a child on another worker */
     byn_scope_child* prev;
     byn_scope_child* next;
+    byn_arena* arena; /* a `.compute` child's, else NULL */
+    byn_task* task; /* a `.compute` child's task, else NULL (a plain task's runs byn_task_main) */
+    byn_worker* worker; /* the compute worker it was placed on, else NULL */
+    uint64_t id; /* and its fiber's id there */
+    byn_worker* home; /* the parent's worker, where its end is posted */
+    uint32_t status; /* the end, written by the child's thread before the end message */
+    void* payload;
+    const char* site_name;
+    const char* site_file;
+    int site_line;
 };
+
+/* A cancel with `target` for child c: directly on this worker, through its worker's inbox by id otherwise (P4). */
+static void byn_fiber_cancel(byn_fiber* f, byn_scope* target);
+static void byn_scope_child_cancel(byn_scope_child* c, byn_scope* target) {
+    if (c->worker) byn_scope_cancel_child(target, c->worker, c->id);
+    else byn_fiber_cancel(c->fiber, target);
+}
 
 /* Takes a parked fiber out of whatever it waits on and makes it ready, so it sees its cancel. */
 static void byn_sched_unpark(byn_fiber* f) {
@@ -11441,7 +11472,7 @@ static void byn_fiber_cancel(byn_fiber* f, byn_scope* target) {
     f->cancel = target;
     byn_sched_unpark(f);
     for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
-        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_scope_child_cancel(c, target);
 }
 
 static void byn_scope_park(byn_scope* s, const char* op) {
@@ -11449,20 +11480,45 @@ static void byn_scope_park(byn_scope* s, const char* op) {
     byn_sched_park_on(BYN_PARK_SCOPE, op);
 }
 
-static void byn_scope_child_main(void* p) {
-    byn_scope_child* c = p;
+/* Child c of its scope ended with st and payload: on the scope owner's thread, it leaves the scope's list and count, a
+ * first failure fails and cancels the scope, and a waiting owner wakes. For a `.compute` child (P6) its task is filled
+ * here first, as byn_task_main fills a plain one, and its arena goes with what points into it: a first failure's
+ * payload keeps it in s->arena, a task in t->arena; a dropped failure's payload and an arena nothing keeps are
+ * freed. */
+static void byn_scope_child_end(byn_scope_child* c, uint32_t st, void* payload) {
     byn_scope* s = c->scope;
-    void* payload = NULL;
-    uint32_t st = c->fn(c->arg, &payload);
+    byn_task* t = c->task;
+    byn_arena* arena = c->arena;
+    bool compute = arena != NULL;
     if (c->prev) c->prev->next = c->next;
     else s->children = c->next;
     if (c->next) c->next->prev = c->prev;
     free(c);
     s->live--;
+    if (t) {
+        t->status = st;
+        t->done = true;
+        if (t->collect && st != BYN_STATUS_CANCELED) {
+            t->payload = payload;
+            payload = NULL;
+            st = 0;
+        }
+        if (st == 0) {
+            t->arena = arena; /* the result, or the collected payload, is read at the join */
+            arena = NULL;
+        }
+    }
     if (st != 0 && st != BYN_STATUS_CANCELED && !s->canceled && s->failure == 0) {
         s->failure = st;
         s->payload = payload;
+        s->arena = arena;
+        payload = NULL;
+        arena = NULL;
         byn_scope_cancel(s);
+    }
+    if (compute) {
+        free(payload);
+        if (arena) byn_arena_free(arena);
     }
     if (s->waiting) {
         s->waiting = false;
@@ -11470,6 +11526,40 @@ static void byn_scope_child_main(void* p) {
     } else if (s->owner->parked == BYN_PARK_INLINE) {
         byn_sched_push(s->owner); /* Io.Blocking: the parent of an inline spawn continues */
     }
+}
+
+static void byn_scope_child_main(void* p) {
+    byn_scope_child* c = p;
+    void* payload = NULL;
+    uint32_t st = c->fn(c->arg, &payload);
+    byn_scope_child_end(c, st, payload);
+}
+
+/* A `.compute` child's fiber (P6): fn runs with byn_context on the child's arena. On the parent's worker its end is
+ * handled at once; on a compute worker it is posted to the parent's worker, after which c belongs to that thread. */
+static void byn_compute_main(void* p) {
+    byn_scope_child* c = p;
+    byn_fiber* f = byn_fiber_self();
+    f->scope = c->scope; /* read only here: the depth a cancel's target is compared with, and nested scopes' outer */
+    byn_sched_site(f, c->site_name, c->site_file, c->site_line);
+    byn_context = byn_arena_alloc(c->arena);
+    void* payload = NULL;
+    uint32_t st = c->fn(c->arg, &payload);
+    byn_context = &byn_general;
+    if (!c->worker) {
+        byn_scope_child_end(c, st, payload);
+        return;
+    }
+    c->status = st;
+    c->payload = payload;
+    byn_msg* m = byn_msg_new(BYN_MSG_CHILD_END, 0);
+    m->p = c;
+    byn_worker_post_msg(c->home, m);
+}
+
+/* The end message of a `.compute` child on another worker, drained on the parent's worker. */
+static void byn_compute_end(byn_scope_child* c) {
+    byn_scope_child_end(c, c->status, c->payload);
 }
 
 /* The depth of the running fiber's innermost scope or shield region, 0 when it has none: a scope or shield opened now
@@ -11511,6 +11601,71 @@ uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg) {
         byn_sched_park_on(BYN_PARK_INLINE, "spawn");
     }
     return 0;
+}
+
+/* The compute pool of the innermost worker set, when this thread runs Io.Evented in one; else NULL. */
+static byn_worker* byn_compute_place(void) {
+    if (byn_sched_state_now()->kind != BYN_IO_EVENTED || !byn_worker_now) return NULL;
+    byn_worker_set* set = byn_worker_set_now;
+    if (!set || set->ncompute == 0) return NULL;
+    return byn_worker_place(true);
+}
+
+static uint32_t byn_scope_spawn_compute_child(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg,
+                                              byn_arena* arena) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("spawn into a scope that is not the running fiber's innermost", NULL, 0);
+    if (!arena) byn_panic("a .compute child with no arena", NULL, 0);
+    while (s->limit > 0 && s->live >= s->limit && !f->cancel) byn_scope_park(s, "limit:");
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_scope_child* c = malloc(sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    *c = (byn_scope_child){.scope = s, .fn = fn, .arg = arg, .next = s->children, .arena = arena, .task = t};
+    c->site_name = s->site_name;
+    c->site_file = s->site_file;
+    c->site_line = s->site_line;
+    s->site_name = s->site_file = NULL;
+    s->site_line = 0;
+    if (c->next) c->next->prev = c;
+    s->children = c;
+    s->live++;
+    byn_worker* w = byn_compute_place();
+    if (w) {
+        c->home = byn_worker_now;
+        c->worker = w;
+        c->id = byn_worker_spawn(w, byn_compute_main, c); /* the child reads none of the three fields set here */
+        return 0;
+    }
+    c->fiber = byn_sched_spawn(byn_compute_main, c);
+    c->fiber->scope = s;
+    int kind = byn_sched_state_now()->kind;
+    if (kind == BYN_IO_BLOCKING || kind == BYN_IO_SIMULATED) {
+        /* R17: under Io.Blocking and Io.Simulated a `.compute` child runs inline, in spawn order, as an Io.Blocking
+         * spawn does (byn_scope_spawn). */
+        byn_sched_park_on(BYN_PARK_INLINE, "spawn");
+    }
+    return 0;
+}
+
+uint32_t byn_scope_spawn_compute(byn_scope* s, byn_scope_fn* fn, void* arg, byn_arena* arena) {
+    return byn_scope_spawn_compute_child(s, NULL, fn, arg, arena);
+}
+
+uint32_t byn_scope_spawn_compute_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect,
+                                      byn_task** list, byn_arena* arena) {
+    *t = (byn_task){.scope = s, .fn = fn, .arg = arg, .collect = collect};
+    uint32_t st = byn_scope_spawn_compute_child(s, t, fn, arg, arena);
+    if (st != 0) return st;
+    t->list = list;
+    t->next = *list;
+    if (t->next) t->next->prev = t;
+    *list = t;
+    return 0;
+}
+
+void byn_scope_release_arena(byn_scope* s) {
+    if (s->arena) byn_arena_free(s->arena);
+    s->arena = NULL;
 }
 
 void byn_scope_site(byn_scope* s, const char* name, const char* file, int line) {
@@ -11592,14 +11747,18 @@ uint32_t byn_scope_exit(byn_scope* s, bool early) {
     if (f != s->owner || f->scope != s) byn_panic("exit of a scope that is not the running fiber's innermost", NULL, 0);
     if (early) {
         byn_scope_disarm(s);
-        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, s);
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_scope_child_cancel(c, s);
     }
     while (s->live > 0) byn_scope_park(s, "scope");
     byn_scope_disarm(s);
     byn_scope_detach(s);
     f->scope = s->outer;
-    if (f->cancel && !byn_scope_cancel_is_mine(s)) return BYN_STATUS_CANCELED;
+    if (f->cancel && !byn_scope_cancel_is_mine(s)) {
+        byn_scope_release_arena(s);
+        return BYN_STATUS_CANCELED;
+    }
     f->cancel = NULL;
+    if (s->failure == 0) byn_scope_release_arena(s);
     return s->failure;
 }
 
@@ -11648,6 +11807,7 @@ void byn_task_release(byn_task* t) {
     else *t->list = t->next;
     if (t->next) t->next->prev = t->prev;
     free(t->payload);
+    if (t->arena) byn_arena_free(t->arena);
     free(t);
 }
 
@@ -11656,6 +11816,7 @@ void byn_task_free_all(byn_task** list) {
     while (t) {
         byn_task* next = t->next;
         free(t->payload);
+        if (t->arena) byn_arena_free(t->arena);
         free(t);
         t = next;
     }
@@ -11666,6 +11827,9 @@ void byn_task_free_all(byn_task** list) {
 
 uint32_t byn_fiber_check_canceled(void) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) return 0;
+    /* P4, R17: a cancel posted from another worker (a `.compute` child's) waits in this worker's inbox; a fiber that
+     * runs without suspending would never let the loop drain it, so its check drains it. */
+    byn_worker_drain();
     return byn_fiber_self()->cancel ? BYN_STATUS_CANCELED : 0;
 }
 
@@ -11710,7 +11874,7 @@ static bool byn_shield_hold(byn_fiber* f, byn_scope* target) {
     if (!outermost) return false;
     for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
         if (s->depth < outermost->region.depth)
-            for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+            for (byn_scope_child* c = s->children; c; c = c->next) byn_scope_child_cancel(c, target);
     return true;
 }
 

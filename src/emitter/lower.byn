@@ -1060,8 +1060,8 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
         case .dropHandle(let span, let local):
             t81Drop(ref c, through: ref l, at: span, for: local)
-        case .exitIo(let span, let slot):
-            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot }))
+        case .exitIo(let span, let slot, let workers):
+            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot, compute: workers }))
         case .exitScope(let span, let slot):
             t169EarlyScopeExit(ref c, through: ref l, at: scopeIndex, by: span, for: slot, as: error)
         case .exitShield(let span, let slot):

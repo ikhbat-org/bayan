@@ -2436,6 +2436,9 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let scopeStart = spawnScopeStart(in c, for: r.source, at: span.start)
         continue if scopeStart == -1
         let end = c.scopeBodies[declKey(r.source, at: scopeStart)]
+        if c.scopeOptions.contains(declKey(r.source, at: scopeStart)) && c.scopeOptions[declKey(r.source, at: scopeStart)].compute {
+            checkComputeSpawn(ref r, through: ref c, for: call)
+        }
         // The outermost loop of the scope body around the spawn: each iteration spawns another sibling (R2).
         var loopStart: i64 = -1
         var loopEnd: i64 = -1
@@ -2554,6 +2557,124 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
         }
     }
+}
+
+/// Spec 027 R16, R17 (P6, T234): a child of `scope(workers: .compute)` runs on another thread. What moves into it (a
+/// `move` argument or `move this`) and what comes back (the result type, each error set) must be sendable; what it
+/// reads through a read-only borrow (a plain argument, the receiver) must be shareable; a `ref` or `out` argument or
+/// `ref this` is `ComputeRefArgument` (Needs decision 2 (a)). Each report names the field path (`sendable.byn`).
+void checkComputeSpawn(ref Regions r, through ref Ctx c, for BExpr call) uses alloc {
+    let i = boundIndex(call)
+    let fn = c.bCalls[i].function
+    let receiver = c.bCalls[i].receiver
+    if receiver != -1 {
+        let at = nodeSpan(in c, for: receiver)
+        if c.functions[fn].refThis is not null {
+            computeRefReport(ref r, through: ref c, for: receiver, as: "this")
+        } else {
+            let type = exprType(in c, for: receiver)
+            computeCrossReport(ref r, through: ref c, for: type, at: at, as: c.functions[fn].moveThis is not null)
+        }
+    }
+    let arguments = copyIds(in c.bCalls[i].arguments)
+    for a in 0..arguments.length {
+        continue if a >= c.functions[fn].parameters.length
+        let modifier = c.locals[c.functions[fn].parameters[a]].modifier
+        if modifier == .refKeyword || modifier == .outKeyword {
+            let name = c.locals[c.functions[fn].parameters[a]].name
+            computeRefReport(ref r, through: ref c, for: arguments[a], as: name)
+            continue
+        }
+        let type = exprType(in c, for: arguments[a])
+        computeCrossReport(ref r, through: ref c, for: type, at: nodeSpan(in c, for: arguments[a]), as: modifier == .moveKeyword)
+    }
+    let span = nodeSpan(in c, for: call)
+    let result = c.functions[fn].returnType
+    computeCrossReport(ref r, through: ref c, for: result, at: span, as: true, by: "its result comes back")
+    for set in errorSetsOf(ref c, for: fn) {
+        let check = computeErrorCheck(ref c, for: set)
+        continue if check.ok
+        let t = errorSetTypeOf(set)
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .notSendable,
+            at: span,
+            by: (typeDisplay(ref c, by: t), check.path, typeDisplay(ref c, by: check.type), "", ""),
+            label: "its error comes back from a `.compute` worker",
+            help: "return owned data instead (a `string`, a `List<T>`, a struct of them)",
+        )
+    }
+}
+
+/// Whether a failure of error set `set` may come back from another thread (T234): its cases' fields are sendable
+/// (`sendable.byn`, the path `Set.case.field`) and each can be relocated (`t68Shape`), as a compute child's payload is
+/// relocated at the join. An error set's own type has no relocation shape; its payload is one case's fields.
+SendCheck computeErrorCheck(ref Ctx c, for ErrorSetId set) uses alloc {
+    let t = errorSetTypeOf(set)
+    var seen = List<Type>()
+    let walk = t224Walk(ref c, for: t, at: null, by: ref seen, shareable: false)
+    return walk if !walk.ok
+    let name = typeDisplay(ref c, by: t)
+    for v in copyIds(in c.errorSets[set].variants) {
+        for field in copyIds(in c.errorVariants[v].fields) {
+            let ft = c.locals[field].type
+            if t68Shape(ref c, for: ft, at: 0) < 0 {
+                return SendCheck { ok: false, path: $"{name}.{c.errorVariants[v].name}.{c.locals[field].name}", type: ft }
+            }
+        }
+    }
+    return SendCheck {}
+}
+
+/// `NotSendable` when `moves` and `t` cannot move to another thread, else `NotShareable` when a read-only borrow of
+/// `t` cannot be read from one (T234). `what` labels a result or error set coming back from the child.
+void computeCrossReport(
+    ref Regions r,
+    through ref Ctx c,
+    for Type t,
+    at TextSpan span,
+    as bool moves,
+    by string what = ""
+) uses alloc {
+    if moves {
+        let check = sendableCheck(ref c, for: t)
+        return if check.ok
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .notSendable,
+            at: span,
+            by: (typeDisplay(ref c, by: t), check.path, typeDisplay(ref c, by: check.type), "", ""),
+            label: what == "" ? "moves to a `.compute` worker" : $"{what} from a `.compute` worker",
+            help: what == "" ? "pass owned data instead (a `string`, a `List<T>`, a struct of them)" : "return owned data instead (a `string`, a `List<T>`, a struct of them)",
+        )
+        return
+    }
+    let check = shareableCheck(ref c, for: t)
+    return if check.ok
+    regionReport(
+        ref r,
+        through: ref c,
+        for: .notShareable,
+        at: span,
+        by: (typeDisplay(ref c, by: t), check.path, typeDisplay(ref c, by: check.type), "", ""),
+        label: "a `.compute` worker reads it while this fiber holds it",
+        help: "pass data any thread may read, or move an owned copy into the child",
+    )
+}
+
+/// `ComputeRefArgument` at `argument`, passed to `ref name` (T234, Needs decision 2 (a)).
+void computeRefReport(ref Regions r, through ref Ctx c, for BExpr argument, as string name) {
+    regionReport(
+        ref r,
+        through: ref c,
+        for: .computeRefArgument,
+        at: nodeSpan(in c, for: argument),
+        by: (name, "", "", "", ""),
+        label: "a `.compute` worker would write this fiber's value from another thread",
+        help: "move the value into the child and return the new one from it",
+    )
 }
 
 /// Whether `e` is the conversion that makes a spawned call's `Task<T>`: only `spawn` makes one from a call.
@@ -3002,7 +3123,9 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
         // T81, T86: a `CancelSource`, `Sender<T>` or `Receiver<T>` is a pointer to runtime-heap state: relocating it
         // moves the pointer. Phase 2 (T270): so are `Child`, `ChildStdin` and `ChildReader`, and the lock and `Arc<T>`
         // handles, whose blocks are on the general heap (P13); an `Atomic<T>` holds a `bool` or an integer inline.
-        case .builtin: return builtinKindOf(i) is .cancelSource or .child or .childStdin or .childReader ? 0 : -1
+        // `Uptime` and `Symbol` are plain values (an integer, a table index), shape 0 (T238, T223).
+        case .builtin:
+            return builtinKindOf(i) is .cancelSource or .child or .childStdin or .childReader or .uptime or .symbol ? 0 : -1
         case .handle:
             return c.handleTypes[i].kind is .sender or .receiver or .mutex or .asyncMutex or .arc or .atomic ? 0 : -1
         case .untrusted: return t68Shape(ref c, for: c.untrustedTypes[i], at: depth + 1)

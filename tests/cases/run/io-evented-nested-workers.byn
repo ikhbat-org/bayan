@@ -1,0 +1,31 @@
+// Spec 027 R15, P1, P9 (T268): a nested `provide io: Io.Evented(workers: 4)` with a `.compute` scope inside starts
+// its own worker set, with `compute:` and `blocking:` given, and joins it when the block ends; the outer set's own
+// `.compute` scope runs before and after it.
+i64 square(i64 n) => n * n
+
+i64 sumOfSquares(i64 from) {
+    var total = 0
+    scope(workers: .compute) {
+        var tasks = List<Task<i64>>()
+        for k in from..from + 4 {
+            tasks.append(spawn square(k))
+        }
+        for t in tasks {
+            total += t.join()
+        }
+    }
+    return total
+}
+
+void main() {
+    print($"outer before: {sumOfSquares(1)}")
+    provide io: Io.Evented(workers: 4, compute: 2, blocking: 3) {
+        print($"inner: {sumOfSquares(5)}")
+        provide io: Io.Evented(workers: 2, compute: 1) {
+            print($"innermost: {sumOfSquares(9)}")
+        }
+        print("innermost joined")
+    }
+    print("inner joined")
+    print($"outer after: {sumOfSquares(13)}")
+}

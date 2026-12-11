@@ -1,0 +1,53 @@
+// Spec 027 R16, R17 (T271): the plan's Approach example. Two `Untrusted<string>` arguments are moved into a child of
+// `scope(workers: .compute, timeout: 30s)`, relocated into its arena on this worker, and reach it intact; the lines it
+// builds there come back at `join()`, relocated on this worker, and are sent on.
+List<string> diffLines(move Untrusted<string> left, to move Untrusted<string> right) {
+    let a = left.trustUnchecked() because "compared as text only"
+    let b = right.trustUnchecked() because "compared as text only"
+    var lines = List<string>()
+    var theirs = List<string>()
+    for line in b.lines {
+        theirs.append(line)
+    }
+    var k: i64 = 0
+    for line in a.lines {
+        if k < theirs.length && theirs[k] == line {
+            lines.append($"  {line}")
+        } else {
+            lines.append($"- {line}")
+            if k < theirs.length {
+                lines.append($"+ {theirs[k]}")
+            }
+        }
+        k += 1
+    }
+    return lines
+}
+
+i32 handle(ref Sender<string> replies, from move Untrusted<string> left, to move Untrusted<string> right) uses suspend, alloc fails ChannelError, DeadlineError {
+    var lines = List<string>()
+    scope(workers: .compute, timeout: 30s) {
+        let job = spawn diffLines(move left, to: move right)
+        lines = job.join()
+    }
+    for line in lines {
+        try replies.send(line)
+    }
+    return i32(lines.length)
+}
+
+void main() uses suspend fails ChannelError, DeadlineError {
+    let ends = Channel<string>.open(capacity: 16)
+    switch move ends {
+        case (let tx, let rx):
+            var replies = move tx
+            let left: Untrusted<string> = Untrusted("alpha\nbeta\ngamma")
+            let right: Untrusted<string> = Untrusted("alpha\nBETA\ngamma")
+            let n = try handle(ref replies, from: move left, to: move right)
+            replies.close()
+            while let line = rx.receive() {
+                print(line)
+            }
+            print($"{n} lines")
+    }
+}

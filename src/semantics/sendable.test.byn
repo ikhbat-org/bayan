@@ -281,3 +281,11 @@ test "sendable t270: `.receiver` keeps shape 0; a guard, a `Task<T>` and a funct
     assert t68Shape(ref c, for: internHandle(ref c, by: .task, for: prim(.i64)), at: 0) == -1
     assert t68Shape(ref c, for: t278Type(in c, for: "pFunction"), at: 0) == -1
 }
+
+test "sendable t238: `Uptime` and `Symbol` are plain values: shape 0, sendable and shareable" {
+    var c = t278Compile()
+    for k in [BuiltinKind.uptime, .symbol] {
+        assert t68Shape(ref c, for: builtinType(k), at: 0) == 0
+        assert isSendable(ref c, for: builtinType(k)) && isShareable(ref c, for: builtinType(k))
+    }
+}

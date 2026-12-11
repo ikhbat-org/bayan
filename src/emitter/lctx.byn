@@ -41,8 +41,9 @@ public union LCleanup {
     cancelCleanup(BStmt body)
     /// Spec 027 T81, T86: the drop of a `CancelSource`, `Sender<T>` or `Receiver<T>` local still owned (not moved).
     dropHandle(TextSpan span, LocalId local)
-    /// Spec 027 T95: leaving a `provide io:` block (`byn_ioN`, `slot` N) makes the outer scheduler current again.
-    exitIo(TextSpan span, i64 slot)
+    /// Spec 027 T95: leaving a `provide io:` block (`byn_ioN`, `slot` N) makes the outer scheduler current again;
+    /// `workers` (T266): the block started a worker set, which it then stops.
+    exitIo(TextSpan span, i64 slot, bool workers)
 }
 
 /// A `scope` being lowered (spec 027 T56): its C slot, the cleanup depth of its body, its status temporary and the
@@ -56,6 +57,8 @@ public struct LFiberScope {
     public i64     open    = -1
     /// `policy: .collectAll`.
     public bool    collect = false
+    /// Spec 027 R17 (T235): `workers: .compute`.
+    public bool    compute = false
 }
 
 /// Spec 027 T76: a `defer` body being lowered as an implicit shield, or an explicit `shield` body. Its cancel points

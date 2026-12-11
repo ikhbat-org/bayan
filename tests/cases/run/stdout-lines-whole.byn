@@ -1,0 +1,23 @@
+// Spec 027 R15, P3 (T223): four compute children print 200 lines each at the same time; every line reaches stdout
+// whole, never split by another worker's `print`. All lines are the same text, so a split shows as a line that differs
+// and the output does not depend on the order the children ran in.
+i64 shout(i64 times) {
+    for _ in 0..times {
+        print("abcdefghijklmnopqrstuvwxyz-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789")
+    }
+    return times
+}
+
+void main() {
+    var total = 0
+    scope(workers: .compute) {
+        var tasks = List<Task<i64>>()
+        for _ in 0..4 {
+            tasks.append(spawn shout(200))
+        }
+        for t in tasks {
+            total += t.join()
+        }
+    }
+    print($"{total} lines")
+}
