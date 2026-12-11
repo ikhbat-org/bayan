@@ -109,7 +109,7 @@ test "L025: bayan-emit --many in debug, safe and fast over the 79 seed programs,
     let seeds = l023SeedPrograms()
     // the bytes L023 pins to the C# `PinnedCorpus`
     assert(seeds.length == 79)
-    assert(l023SeedsHash(seeds) == "a38f8e5995f343c0eedf3062fe05e6119377dcf5114301df67504a53436290df")
+    assert(l023SeedsHash(seeds) == "1459d97b6d7c0988164db9f7dc15c38b6a3272d7120b557e9b17c91606619b9b")
     var seedNames = List<string>()
     var seedBytes = List<List<u8>>()
     for p in seeds {

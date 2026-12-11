@@ -147,8 +147,8 @@ test "bound: owned-dyn-no-leak: 5,000,000 `Owned<dyn I>` boxes made, called and 
     var text = StrBuf()
     text.append("interface ITick {\n    void tick(ref this, i64 n)\n}\n\n")
     text.append("struct Counter : ITick {\n    i64 count\n\n    void tick(ref this, i64 n) {\n        count += n\n    }\n}\n\n")
-    text.append("void main() {\n    var total: i64 = 0\n    for i in 0..5000000 {\n")
-    text.append("        let box: Owned<dyn ITick> = Owned(Counter { count: i })\n        box.tick(1)\n        total += 1\n    }\n")
+    text.append("void main() {\n    var i64 total = 0\n    for i in 0..5000000 {\n")
+    text.append("        let Owned<dyn ITick> box = Owned(Counter { count: i })\n        box.tick(1)\n        total += 1\n    }\n")
     text.append("    print($\"{total}\")\n}\n")
     Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
     let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
@@ -1048,7 +1048,7 @@ test "bound: doctor of a 256 MB cache stays under 100 MB" {
 /// A program that runs `Regex.findAll` with a 20,000-instruction pattern over 20,000 one-byte matches, then waits 200 ms
 /// on `sleep` with the matches still live. Without the wait it ended on the macOS and Linux runners before the sampler's
 /// first sample (peak 0, ci 45853205771).
-const string boundFindAll = "import std.regex\n\nvoid main() fails IoError {\n    let re = regex.Regex.parse(\"(a{1000}){20}|b\") catch panic(\"parse failed\")\n    let all = re.findAll(\"b\".repeated(20000))\n    let hold: string[2] = [\"-c\", \"sleep 0.2\"]\n    let _ = try Io.run(\"sh\", hold.span)\n    print($\"{all.length}\")\n}\n"
+const string boundFindAll = "import std.regex\n\nvoid main() fails IoError {\n    let re = regex.Regex.parse(\"(a{1000}){20}|b\") catch panic(\"parse failed\")\n    let all = re.findAll(\"b\".repeated(20000))\n    let string[2] hold = [\"-c\", \"sleep 0.2\"]\n    let _ = try Io.run(\"sh\", hold.span)\n    print($\"{all.length}\")\n}\n"
 
 // measured: 3.3 GB on macOS when each search made and zeroed its own work space (O(matches x program)), 10 MB with one
 // work space for all the searches of a findAll (2026-11-26); with the wait, sampled 11 MB on macOS and 20.9 MB on Linux
@@ -1102,7 +1102,7 @@ test "bound: stdin streamed through main stays under 10 MB" {
 /// fiber stack, yields, sums the buffer back (a buffer nothing reads is dropped by the C compiler at -O2) and builds 64
 /// strings in its child arena, so a stack or arena kept after its child ends shows in the resident set (about 160 MB
 /// of stacks alone).
-const string boundSpawns = "void work(i64 i) {\n    let stack = stackalloc u8[16384]\n    for k in 0..stack.length {\n        stack[k] = u8((i + k) % 251 + 1)\n    }\n    Fiber.yieldNow()\n    var sum: i64 = 0\n    for k in 0..stack.length {\n        sum += i64(stack[k])\n    }\n    var items = List<string>()\n    for k in 0..64 {\n        items.append($\"item {i} {k}\")\n    }\n    print(\"lost a write\") if sum == 0\n}\n\nvoid main() {\n    scope(limit: 8) {\n        for i in 0..10000 {\n            spawn work(i)\n        }\n    }\n    print(\"10000 spawned\")\n}\n"
+const string boundSpawns = "void work(i64 i) {\n    let stack = stackalloc u8[16384]\n    for k in 0..stack.length {\n        stack[k] = u8((i + k) % 251 + 1)\n    }\n    Fiber.yieldNow()\n    var i64 sum = 0\n    for k in 0..stack.length {\n        sum += i64(stack[k])\n    }\n    var items = List<string>()\n    for k in 0..64 {\n        items.append($\"item {i} {k}\")\n    }\n    print(\"lost a write\") if sum == 0\n}\n\nvoid main() {\n    scope(limit: 8) {\n        for i in 0..10000 {\n            spawn work(i)\n        }\n    }\n    print(\"10000 spawned\")\n}\n"
 
 // Spec 027 T131, R14 (plan T17): measured on Linux x86-64 (2026-12-08, ccc, stage-1 driver, five runs): peak 1696-1700 KB,
 // so 1.7 MB plus 5%, rounded up to the next 10 MB. The same program uncapped (`limit: 10000`) peaked at 202,264 KB.

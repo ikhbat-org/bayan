@@ -432,30 +432,30 @@ void l023Declarations(ref L023SplitMix r, for L023Case c, to ref StrBuf sb) uses
         let title = mode == "direct" ? "Direct" : mode == "local" ? "Local" : mode == "via1" ? "Via1" : "Via2"
         sb.append($"void host{c.i}{title}({l023ParamList(c.qTypes, for: "q")}) {{\n")
         for j in 0..c.kNames.length {
-            sb.append($"    let {c.kNames[j]}: {c.kTypes[j]} = {c.kInits[j]}\n")
+            sb.append($"    let {c.kTypes[j]} {c.kNames[j]} = {c.kInits[j]}\n")
         }
         let args = l023ArgList(c.args, by: c.params, for: "a0")
         let withBy = c.params.length == 0 ? "by: " : $"{args}, by: "
         if mode == "direct" && c.kind == 0 {
-            sb.append($"    let r: {c.ret} = fn{c.i}({l023ArgList(c.args, by: c.params, for: "p0")})\n")
+            sb.append($"    let {c.ret} r = fn{c.i}({l023ArgList(c.args, by: c.params, for: "p0")})\n")
         } else if mode == "direct" {
             for j in 0..c.params.length {
                 if l023Mentions(c.body, for: $"p{j}") {
-                    sb.append($"    let p{j}: {c.params[j]} = {c.args[j]}\n")
+                    sb.append($"    let {c.params[j]} p{j} = {c.args[j]}\n")
                 }
             }
-            sb.append($"    let r: {c.ret} = {c.body}\n")
+            sb.append($"    let {c.ret} r = {c.body}\n")
         } else if mode == "local" {
-            sb.append($"    let f: {localType} = {l023Value(ref r, for: c, at: "    ", as: false)}\n")
-            sb.append($"    let r: {c.ret} = f({l023Joined(c.args, by: ", ")})\n")
+            sb.append($"    let ({localType}) f = {l023Value(ref r, for: c, at: "    ", as: false)}\n")
+            sb.append($"    let {c.ret} r = f({l023Joined(c.args, by: ", ")})\n")
         } else if mode == "via1" {
-            sb.append($"    let r: {c.ret} = call{c.i}({withBy}{l023Value(ref r, for: c, at: "    ", as: true)})\n")
+            sb.append($"    let {c.ret} r = call{c.i}({withBy}{l023Value(ref r, for: c, at: "    ", as: true)})\n")
         } else if !c.alloc && r.hits(50) {
             // A `uses alloc` local is not a value of the parameter's effect-free type (BYN2202), so only an effect-free one is passed.
-            sb.append($"    let f: {localType} = {l023Value(ref r, for: c, at: "    ", as: false)}\n")
-            sb.append($"    let r: {c.ret} = relay{c.i}({withBy}f)\n")
+            sb.append($"    let ({localType}) f = {l023Value(ref r, for: c, at: "    ", as: false)}\n")
+            sb.append($"    let {c.ret} r = relay{c.i}({withBy}f)\n")
         } else {
-            sb.append($"    let r: {c.ret} = relay{c.i}({withBy}{l023Value(ref r, for: c, at: "    ", as: true)})\n")
+            sb.append($"    let {c.ret} r = relay{c.i}({withBy}{l023Value(ref r, for: c, at: "    ", as: true)})\n")
         }
         sb.append($"    print($\"c{c.i} {{r}}\")\n}}\n\n")
     }
@@ -811,7 +811,7 @@ List<string> l023FaultLines(i64 kind, at i64 k) uses alloc {
     } else if kind == 3 {
         lines.append("total = parseDigit(total)")
     } else {
-        lines.append($"var unset{k}: i64")
+        lines.append($"var i64 unset{k}")
         lines.append($"total = unset{k}")
     }
     return lines
@@ -1252,9 +1252,10 @@ test "L023: bayan-check --many over every golden, the 79 seed programs and their
     }
 
     let seeds = l023SeedPrograms()
-    // SelfhostSemanticsGeneratorTests.cs:106 `PinnedCorpus`: the port writes the C# generator's 79 programs byte for byte
+    // SelfhostSemanticsGeneratorTests.cs:106 `PinnedCorpus`: the port writes the C# generator's 79 programs byte for byte, but for
+    // L22, whose rewrite to type-first locals changed the pinned hash (a38f8e59… in the C# corpus)
     assert(seeds.length == 79)
-    assert(l023SeedsHash(seeds) == "a38f8e5995f343c0eedf3062fe05e6119377dcf5114301df67504a53436290df")
+    assert(l023SeedsHash(seeds) == "1459d97b6d7c0988164db9f7dc15c38b6a3272d7120b557e9b17c91606619b9b")
     if problem == "" {
         problem = l023Corpus(check, at: Path.combine(root, "seeds"), by: seeds, for: "seeds")
     }

@@ -108,7 +108,7 @@ test "deps t29: a branch name, a abbreviated sha and another commit fail the rev
         assert moved.exitCode == 1 && moved.stderr.contains("error BYN2868: `local/lawh` at `../lawh` is at ")
     }
     // `check` reports it and goes on to the rest of the package's diagnostics
-    goldenWrite(root, for: "midad/src/app/main.byn", as: "import lawh.kit.ui\n\nlet x: i64 = \"no\"\n")
+    goldenWrite(root, for: "midad/src/app/main.byn", as: "import lawh.kit.ui\n\nlet i64 x = \"no\"\n")
     let reportedCheck = depT29Run(root, by: ["check", "midad"])
     assert reportedCheck.exitCode == 1 && reportedCheck.stderr.contains("error BYN2868:") && reportedCheck.stderr.contains("error BYN2202:")
 }
