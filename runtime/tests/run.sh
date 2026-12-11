@@ -20,6 +20,15 @@ case "$(uname -s)" in
     *) windows=0; lib=-lm ;;
 esac
 
+# Linux ASan with high address-randomization entropy (vm.mmap_rnd_bits 32, kernel 6.5+; wp1 WSL 6.18) can loop forever on
+# "AddressSanitizer:DEADLYSIGNAL": 11 of 40 runs of assert-diff-asan hung on wp1 (2026-12-11), 0 of 40 under `setarch -R`.
+# The sanitized runs go through `asanrun`, which turns randomization off where setarch can.
+norand=0
+[ "$(uname -s)" = Linux ] && setarch "$(uname -m)" -R true 2>/dev/null && norand=1
+asanrun() {
+    if [ $norand = 1 ]; then setarch "$(uname -m)" -R "$@"; else "$@"; fi
+}
+
 mkdir -p "$root/tmp"
 work=$(mktemp -d "$root/tmp/rt-tests.XXXXXX") || exit 2
 pathcwd=$(mktemp -d "${TMPDIR:-/tmp}/rt-path.XXXXXX") || exit 2
@@ -376,11 +385,11 @@ if [ $windows = 1 ]; then
 elif "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address,undefined \
         -fno-sanitize-recover=undefined -I "$rt" "$here/sched-seed.c" "$rt/bayan-rt.c" -o "$work/sched-seed.exe" $lib \
         >"$work/sched-seed.build" 2>&1; then
-    ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 "$work/sched-seed.exe" >"$work/sched-seed.out" 2>"$work/sched-seed.err"
+    ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 asanrun "$work/sched-seed.exe" >"$work/sched-seed.out" 2>"$work/sched-seed.err"
     rc=$?
     if grep -q 'detect_leaks is not supported' "$work/sched-seed.err"; then
         skip "sched-seed.c leak check" "this ASan has none"
-        ASAN_OPTIONS=detect_leaks=0:abort_on_error=0 "$work/sched-seed.exe" >"$work/sched-seed.out" 2>"$work/sched-seed.err"
+        ASAN_OPTIONS=detect_leaks=0:abort_on_error=0 asanrun "$work/sched-seed.exe" >"$work/sched-seed.out" 2>"$work/sched-seed.err"
         rc=$?
     fi
     out=$(tr -d '\r' <"$work/sched-seed.out")
@@ -719,7 +728,7 @@ if "${cc[@]}" -fsanitize=address "$work/asan-probe.c" -o "$work/asan-probe.exe" 
         # LeakSanitizer runs on Linux only: elsewhere (macOS clang) `detect_leaks=1` is a fatal ASan error, so ASan runs there
         # without the leak check.
         leaks=0; [ "$(uname -s)" = Linux ] && leaks=1
-        out=$(ASAN_OPTIONS=detect_leaks=$leaks "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
+        out=$(ASAN_OPTIONS=detect_leaks=$leaks asanrun "$work/assert-diff-asan.exe" 2>&1 | tr -d '\r')
         [ "$out" = ok ] && ok "assert-diff.c (asan)" || bad "assert-diff.c (asan)" "$out"
     else bad "assert-diff.c (asan)" "build failed: $(cat "$work/assert-diff-asan.build")"; adfail=1; fi
 else
