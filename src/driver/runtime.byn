@@ -1336,6 +1336,26 @@ bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64
    fails the block; false otherwise. */
 bool byn_property_rerun_passed(void);
 
+/* `--fuzz <index> <file>`: the program runs one input of the `fuzz` test at test index `index`, read from `path` (byn_fuzz_input);
+   `main` then runs the block as under `--test <index>`. Panics when the file cannot be read or is not UTF-8. */
+void byn_fuzz_case(const char* path);
+/* The input being run; panics when there is none. The bytes live until the process ends. */
+byn_str byn_fuzz_input(void);
+/* Runs the generated inputs of the `fuzz` test at test index `index`, each a child of this program (`<self> --fuzz <index> <file>`,
+   its output dropped), and returns true when every input passes. Each input is written to `<dir>fuzz-input` before its child
+   starts, `<dir>` the block's `Test.tempDir()` directory (`tmp/test-<run id>-<index>/`) in a `bayan test` run, else
+   `tmp/fuzz-<pid>/`. The inputs are the same every run: the empty string, then BYN_FUZZ_INPUTS - 1 UTF-8 strings drawn from a
+   generator seeded by the FNV-1a hash of `title`, input k at most min(256, 1 + k / 2) code points of ASCII, the separators and
+   escapes of common formats, NUL and other controls, and two-, three- and four-byte code points. An input fails when its child
+   exits other than 0 or is ended by a signal. The first failing input is kept as `<dir>fuzz-first`, then minimized: runs of
+   code points are removed, halves first, while it still fails (at most BYN_FUZZ_RUNS more runs), and the result is kept as
+   `<dir>fuzz-smallest`. Then it prints both, escaped, keeps the smallest as the input to run, and returns false: `main` runs the
+   block's body on it, so the block fails with that input's own output. Panics when a child cannot be started or an input
+   cannot be written. */
+#define BYN_FUZZ_INPUTS 500
+#define BYN_FUZZ_RUNS 1000
+bool byn_fuzz_check(int64_t index, const char* title);
+
 /* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
 
 /* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
@@ -6707,6 +6727,9 @@ static int64_t byn_property_values[BYN_PROPERTY_MAX_ARGS];
 static int64_t byn_property_count = -1;
 static bool byn_property_child = false;
 static bool byn_property_rerun = false;
+/* `fuzz` (spec §20): the input being run, from `--fuzz` or the smallest failing one. */
+static uint8_t* byn_fuzz_bytes = NULL;
+static int64_t byn_fuzz_len = 0;
 
 /* A decimal i64 (an optional `-`, then digits) into *out; false on anything else or overflow. */
 static bool byn_property_parse(const char* s, int64_t* out) {
@@ -6867,9 +6890,187 @@ bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64
 bool byn_property_rerun_passed(void) {
     if (!byn_property_rerun) return false;
     byn_stdout_flush();
-    printf("the smallest failing case passed when run again: the property depends on more than its parameters\n");
+    printf("the smallest failing case passed when run again: the %s depends on more than its %s\n",
+           byn_fuzz_bytes ? "fuzz test" : "property", byn_fuzz_bytes ? "input" : "parameters");
     fflush(stdout);
     return true;
+}
+
+
+void byn_fuzz_case(const char* path) {
+    FILE* f = fopen(path, "rb");
+    if (!f) byn_panic("--fuzz: cannot read the input file", NULL, 0);
+    int64_t cap = 256;
+    int64_t len = 0;
+    uint8_t* bytes = (uint8_t*)malloc((size_t)cap);
+    if (!bytes) byn_panic("out of memory", NULL, 0);
+    for (;;) {
+        if (len == cap) {
+            cap *= 2;
+            uint8_t* grown = (uint8_t*)realloc(bytes, (size_t)cap);
+            if (!grown) byn_panic("out of memory", NULL, 0);
+            bytes = grown;
+        }
+        size_t got = fread(bytes + len, 1, (size_t)(cap - len), f);
+        if (got == 0) break;
+        len += (int64_t)got;
+    }
+    bool failed = ferror(f) != 0;
+    fclose(f);
+    if (failed) byn_panic("--fuzz: cannot read the input file", NULL, 0);
+    if (!byn_utf8_valid(bytes, len)) byn_panic("--fuzz: the input is not UTF-8", NULL, 0);
+    byn_fuzz_bytes = bytes;
+    byn_fuzz_len = len;
+    byn_property_child = true;
+}
+
+byn_str byn_fuzz_input(void) {
+    if (!byn_fuzz_bytes) byn_panic("a fuzz test's parameter has no input", NULL, 0);
+    return (byn_str){byn_fuzz_bytes, byn_fuzz_len};
+}
+
+/* The pieces inputs are drawn from: ASCII letters and digits are drawn apart; these are the rest. */
+static const char* const byn_fuzz_pieces[] = {
+    " ", "\n", "\r", "\t", "\"", "'", "\\", "{", "}", "[", "]", "(", ")", ",", ":", ";", "=", "-", "+", ".", "/", "#", "%", "$",
+    "<", ">", "&", "0", "-1", "\x00", "\x01", "\x1b", "\x7f", "\xc3\xa9", "\xd9\x85", "\xe2\x82\xac", "\xef\xbb\xbf",
+    "\xe2\x80\x8f", "\xf0\x9f\x98\x80",
+};
+
+/* Writes `n` bytes to `path`, replacing it; panics when it cannot. */
+static void byn_fuzz_write(const char* path, const uint8_t* p, int64_t n) {
+    FILE* f = fopen(path, "wb");
+    bool ok = f != NULL && (n == 0 || fwrite(p, 1, (size_t)n, f) == (size_t)n);
+    if (f && fclose(f) != 0) ok = false;
+    if (!ok) byn_panic("cannot write a fuzz input", NULL, 0);
+}
+
+/* Whether input `p` (`n` bytes) of the `fuzz` test at test index `index` fails; written to `path` first. */
+static bool byn_fuzz_fails(byn_str self, int64_t index, const char* path, const uint8_t* p, int64_t n) {
+    byn_fuzz_write(path, p, n);
+    char text[24];
+    snprintf(text, sizeof text, "%lld", (long long)index);
+    byn_str args[3] = {
+        {(const uint8_t*)"--fuzz", 6}, {(const uint8_t*)text, (int64_t)strlen(text)}, {(const uint8_t*)path, (int64_t)strlen(path)}};
+    byn_process out = {0, {NULL, 0}, {NULL, 0}};
+    uint32_t r = byn_io_run_impl(self, args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, true, &out, NULL, &byn_general);
+    byn_release(&byn_general, (void*)out.out.ptr);
+    byn_release(&byn_general, (void*)out.err.ptr);
+    if (r == BYN_IO_SIGNALED) return true;
+    if (r != 0) byn_panic("cannot run an input of the fuzz test: the test program did not start", NULL, 0);
+    return out.exit_code != 0;
+}
+
+/* `p` (`n` bytes) as a quoted string: `"` and `\` escaped, `\n`, `\r`, `\t`, other controls as `\u{h}`; other code points kept. */
+static void byn_fuzz_print(const uint8_t* p, int64_t n) {
+    putchar('"');
+    for (int64_t i = 0; i < n; i++) {
+        uint8_t b = p[i];
+        if (b == '"' || b == '\\') printf("\\%c", b);
+        else if (b == '\n') printf("\\n");
+        else if (b == '\r') printf("\\r");
+        else if (b == '\t') printf("\\t");
+        else if (b < 0x20 || b == 0x7f) printf("\\u{%x}", b);
+        else putchar(b);
+    }
+    putchar('"');
+}
+
+/* The length of the code point starting with byte `b` of valid UTF-8. */
+static int64_t byn_fuzz_rune_len(uint8_t b) { return b < 0x80 ? 1 : b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4; }
+
+bool byn_fuzz_check(int64_t index, const char* title) {
+    byn_str self;
+    if (!byn_rt_executable_path(&self, &byn_general)) byn_panic("cannot run an input of the fuzz test: no path to the test program", NULL, 0);
+    char dir[96];
+    const char* id = getenv("BAYAN_TEST_RUN_ID");
+    size_t idn = id ? strlen(id) : 0;
+    bool digits = idn > 0 && idn <= 32;
+    for (size_t i = 0; digits && i < idn; i++) digits = id[i] >= '0' && id[i] <= '9';
+    int dn = digits ? snprintf(dir, sizeof dir, "tmp/test-%s-%lld/", id, (long long)index)
+                    : snprintf(dir, sizeof dir, "tmp/fuzz-%lld/", (long long)byn_rt_process_id());
+    if (byn_io_create_directory((byn_str){(const uint8_t*)dir, dn}) != 0) byn_panic("cannot create the directory for fuzz inputs", NULL, 0);
+    char path[128];
+    snprintf(path, sizeof path, "%sfuzz-input", dir);
+    uint64_t state = 0xCBF29CE484222325ull;
+    for (const unsigned char* p = (const unsigned char*)title; *p; p++) state = (state ^ *p) * 0x100000001B3ull;
+    enum { BYN_FUZZ_MAX = 256 * 4 };
+    uint8_t input[BYN_FUZZ_MAX];
+    int64_t len = 0;
+    int64_t failed = -1;
+    const int64_t npieces = (int64_t)(sizeof byn_fuzz_pieces / sizeof byn_fuzz_pieces[0]);
+    for (int64_t k = 0; k < BYN_FUZZ_INPUTS && failed < 0; k++) {
+        len = 0;
+        if (k > 0) {
+            int64_t most = 1 + k / 2 < 256 ? 1 + k / 2 : 256;
+            int64_t runes = (int64_t)(byn_property_next(&state) % (uint64_t)(most + 1));
+            for (int64_t r = 0; r < runes; r++) {
+                uint64_t x = byn_property_next(&state);
+                uint64_t kind = x % 4;
+                if (kind == 0) input[len++] = (uint8_t)('a' + (x >> 8) % 26);
+                else if (kind == 1) input[len++] = (uint8_t)('0' + (x >> 8) % 10);
+                else {
+                    const char* piece = byn_fuzz_pieces[(x >> 8) % (uint64_t)npieces];
+                    /* "\x00" is one NUL byte, which strlen would read as empty */
+                    size_t pn = piece[0] == 0 ? 1 : strlen(piece);
+                    memcpy(input + len, piece, pn);
+                    len += (int64_t)pn;
+                }
+            }
+        }
+        if (byn_fuzz_fails(self, index, path, input, len)) failed = k;
+    }
+    if (failed < 0) {
+        byn_release(&byn_general, (void*)self.ptr);
+        return true;
+    }
+    char kept[128];
+    snprintf(kept, sizeof kept, "%sfuzz-first", dir);
+    byn_fuzz_write(kept, input, len);
+    int64_t firstLen = len;
+    uint8_t first[BYN_FUZZ_MAX];
+    memcpy(first, input, (size_t)len);
+    /* minimize: remove a run of `chunk` code points at each place, halving `chunk` down to 1 */
+    int64_t runs = 0;
+    int64_t removed = 0;
+    int64_t runes = 0;
+    for (int64_t i = 0; i < len; i += byn_fuzz_rune_len(input[i])) runes++;
+    for (int64_t chunk = runes / 2 > 0 ? runes / 2 : 1; chunk >= 1 && runs < BYN_FUZZ_RUNS; chunk /= 2) {
+        int64_t at = 0; /* the byte offset of the run's first code point */
+        while (at < len && runs < BYN_FUZZ_RUNS) {
+            int64_t end = at;
+            for (int64_t c = 0; c < chunk && end < len; c++) end += byn_fuzz_rune_len(input[end]);
+            uint8_t candidate[BYN_FUZZ_MAX];
+            memcpy(candidate, input, (size_t)at);
+            memcpy(candidate + at, input + end, (size_t)(len - end));
+            runs++;
+            if (byn_fuzz_fails(self, index, path, candidate, len - (end - at))) {
+                memcpy(input, candidate, (size_t)(len - (end - at)));
+                len -= end - at;
+                removed++;
+            } else {
+                at = end;
+            }
+        }
+        if (chunk == 1) break;
+    }
+    byn_release(&byn_general, (void*)self.ptr);
+    char smallest[128];
+    snprintf(smallest, sizeof smallest, "%sfuzz-smallest", dir);
+    byn_fuzz_write(smallest, input, len);
+    byn_stdout_flush();
+    printf("fuzz failed on input %lld of %d, %lld bytes, kept in %s: ", (long long)failed + 1, BYN_FUZZ_INPUTS, (long long)firstLen, kept);
+    byn_fuzz_print(first, firstLen);
+    printf("\nsmallest failing input, after %lld removal%s, %lld bytes, kept in %s: ", (long long)removed, removed == 1 ? "" : "s",
+           (long long)len, smallest);
+    byn_fuzz_print(input, len);
+    printf("\n");
+    fflush(stdout);
+    byn_fuzz_bytes = (uint8_t*)malloc(len > 0 ? (size_t)len : 1);
+    if (!byn_fuzz_bytes) byn_panic("out of memory", NULL, 0);
+    memcpy(byn_fuzz_bytes, input, (size_t)len);
+    byn_fuzz_len = len;
+    byn_property_rerun = true;
+    return false;
 }
 
 static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t nargs, const byn_str* directory, const uint8_t* input,
