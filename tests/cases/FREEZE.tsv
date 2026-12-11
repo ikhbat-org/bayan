@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1394
+cases	diag	1397
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	38
 cases	new	3
 cases	out	3
-cases	parse	941
-cases	run	688
+cases	parse	943
+cases	run	691
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14654,6 +14654,7 @@ file	e2f50c4bee29f6b4d1a828a0c1a15404724b9cce	tests/cases/diag/function-value-ca
 file	b3b1c6c2b7b9a359d97c1f7d37bd309395d4ee17	tests/cases/diag/function-value-mismatch.diag
 file	c57d7d8833b7b3cdc382db557993bd660f086b42	tests/cases/diag/function-value-not-a-function.diag
 file	5ee510f41e13ef06b847e686b6dca1e5725eb1f0	tests/cases/diag/function-value-stored-captures.diag
+file	7c7dd7b4f68e8066367212909f95fc1fda9b6e45	tests/cases/diag/fuzz-parameter.test.diag
 file	49039611942497464049ab472839a7f1671fd398	tests/cases/diag/generator-array-spilled-part.diag
 file	8873265f339dc7967fe16a31d4a3d051835cf748	tests/cases/diag/generator-bare-yield.diag
 file	1147a3ec56440ff5eef3e55ace9fa2f1d22c9ec7	tests/cases/diag/generator-borrow-local.diag
@@ -15113,6 +15114,8 @@ file	9a8710c939a1ac6e89a6523d6d926e331ebccb6b	tests/cases/diag/postfix-not-simpl
 file	c3d438c7f6223e3dd0a1493974ad172ace360dcf	tests/cases/diag/postfix-on-new-line.diag
 file	d594e510bebb9c42c726daec193b461bed0542b5	tests/cases/diag/prefix-pointer-input.diag
 file	e0af1b21ac4b8ae40277a1e09a5deb0276a3ca29	tests/cases/diag/propagate-from-infallible.diag
+file	9c292a6b5f1550849b4f21570d8499e891a72347	tests/cases/diag/property-parameter.test.diag
+file	de441d7fc8efa453a4f388375bde0e560f486fda	tests/cases/diag/property-with-cases.test.diag
 file	e9e39aa2b8fa0ba1fc661a6af239a28ba20a27b5	tests/cases/diag/provide-io-checked.diag
 file	8c2bd36e17898eb5def198e294592f4da3cfe31e	tests/cases/diag/provide-unknown-handler.diag
 file	c2a4c6dbecdb45952b976cc751771986599d006a	tests/cases/diag/public-inferred-fails.diag
@@ -27760,7 +27763,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	9e4134d2d06adb19edacc946ff9d979ad5ff58b1	tests/cases/emit/run-c.sha256
+file	28ecdedbd5b11598b49df7ad1167e8e962fd72ad	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49187,6 +49190,7 @@ file	785d7b36a91c9707a2e3a33fab6b6cd923282f71	tests/cases/parse/fails-bare-line-
 file	8c981c1cd668d925982bfd496c549848d9ee6650	tests/cases/parse/fails-bare-then-clause.ast
 file	3ae093e32ff0871050a1072c69354ddd6deacbbb	tests/cases/parse/for-input-form-missing-name.ast
 file	e82c5c13514c8e58d37c43df9af541a22b15f454	tests/cases/parse/function-types.ast
+file	4c3c81c5477f5ba4ffaddbf66642215cceea3238	tests/cases/parse/fuzz.ast
 file	d51b99fd0475395d5f124bd1590966c1f755155d	tests/cases/parse/generator-yield.ast
 file	835216646ca14278acf53a3034c0da1a5cc63717	tests/cases/parse/generics.ast
 file	ceca46ec659a62af896c6b45d04d8ace68a408f6	tests/cases/parse/head-first-keywords.ast
@@ -49204,6 +49208,7 @@ file	4899eabb19d1343dfd69967c68595cbb3df70e60	tests/cases/parse/particles.ast
 file	be7ccea477d928643c15d6014164affad2c953fb	tests/cases/parse/pattern-branches-unicode.ast
 file	27671acef023c2be9c2298013ba398a6a6be92b7	tests/cases/parse/patterns.ast
 file	dde39b558506bd40ec7ca945214fdf4d49636c86	tests/cases/parse/postfix.ast
+file	a7a2ccf14b188a1959d94f5c5ce5cec350a2cb4c	tests/cases/parse/property.ast
 file	6f2ff2a322ca7e8188c79124ad895b59158ac536	tests/cases/parse/provide-become.ast
 file	0f46d630e1eb26d537b8e1fbb186400bd15f5590	tests/cases/parse/receiver-pattern-property.ast
 file	3f3802cee0e49288709c54bc95bd22daf02db68b	tests/cases/parse/receiver-states.ast
@@ -49583,6 +49588,8 @@ file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-
 file	5586660b4d4f09e0956618b260d8d632a6b8cfba	tests/cases/run/function-type-ref-out.stdout
 file	b7985b71a3480c7b88d458f87e3d9cd76dfd34b0	tests/cases/run/function-value-receiver-once.stdout
 file	f50f57d4f7ca25bdb72fe530154a9de77cbffb47	tests/cases/run/function-value-stored.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fuzz-minimize.test.exitcode
+file	014568a0048d664f6620d4d3404ee29f7272944f	tests/cases/run/fuzz-minimize.test.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/generator-after-end.exitcode
 file	f9135db4fc094fb892ce46aab8e38cda8b1a8deb	tests/cases/run/generator-after-end.stderr
 file	09d79e659326644086c0f151b18010b46789a5f6	tests/cases/run/generator-after-end.stdout
@@ -49914,6 +49921,9 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/print-stderr.exitc
 file	751196ff80dc9e05dc88becd3d467d9b21271831	tests/cases/run/print-stderr.stderr
 file	7b46182c8cd500214f6cb4a6cf68c77ed96a13ce	tests/cases/run/print-stderr.stdout
 file	5d737c73be4cb3412b0523fe3eb1e51236019e56	tests/cases/run/property-block.stdout
+file	f039fe777a27aab810f441ac7fadb04f55eb826c	tests/cases/run/property-nested-distinct.test.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/property-requires-shrink.test.exitcode
+file	bc96c5621426d4a135313ef530a3564e15431f2c	tests/cases/run/property-requires-shrink.test.stdout
 file	9290688fa7995d643a841e69083fc3f1316a0ef8	tests/cases/run/provide-alloc.stdout
 file	8a7c7997a028e6e70608e36515be98432c8b548e	tests/cases/run/provide-io-outer-deadline.stdout
 file	da386bf67821f2e64bb6d83ccac28cb65e948ccf	tests/cases/run/provide-io-spawn-outer.stdout

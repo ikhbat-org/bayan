@@ -463,6 +463,50 @@ string t6ResolveResets(string text) uses alloc {
     return $"{sb.finish()}"
 }
 
+/// §20 `property` and `fuzz`: under `--test <index>`, a property's block runs its generated cases, each as `--property <index> <value>…`
+/// (a child of this program), and shrinks a failing one (`byn_property_check`); a `fuzz` test's block runs its generated inputs, each as
+/// `--fuzz <index> <file>`, and minimizes a failing one (`byn_fuzz_check`). When every case passes the block passes; otherwise the
+/// smallest failing case runs here, as the block, so its failure is the block's own. Not under `--property` or `--fuzz`, which run one
+/// case.
+string t6PropertyChecks(ref CCtx cc, from ref Ctx c, through in ltree.LoweredProgram program) uses alloc {
+    var sb = StrBuf()
+    sb.append("        if (!byn_property_replaying()) {\n            switch (atoi(argv[2])) {\n")
+    for i in 0..program.tests.length {
+        let body = c.testBodies.tryGet(at: program.testFunctions[i].symbol) ?? continue
+        if body.isFuzz {
+            let fuzzTitle = cString(c.tests[program.tests[i]].title)
+            sb.append($"            case {i}: if (byn_fuzz_check({i}, {fuzzTitle})) {{ byn_stdout_flush(); return 0; }} break;\n")
+            continue
+        }
+        continue if body.propertyAt < 0
+        var lo = StrBuf()
+        var hi = StrBuf()
+        var names = StrBuf()
+        for k in 0..body.propertyCount {
+            if k > 0 {
+                lo.append(", ")
+                hi.append(", ")
+                names.append(", ")
+            }
+            lo.append(t6I64(c.propertyBounds[body.propertyAt + 2 * k]))
+            hi.append(t6I64(c.propertyBounds[body.propertyAt + 2 * k + 1]))
+            names.append(cString(c.propertyNames[body.propertyAt / 2 + k]))
+        }
+        let title = cString(c.tests[program.tests[i]].title)
+        sb.append($"            case {i}: {{\n")
+        sb.append($"                static const int64_t lo[] = {{{lo.finish()}}};\n")
+        sb.append($"                static const int64_t hi[] = {{{hi.finish()}}};\n")
+        sb.append($"                static const char* const names[] = {{{names.finish()}}};\n")
+        sb.append($"                if (byn_property_check({i}, {body.propertyCount}, lo, hi, names, {title})) {{ byn_stdout_flush(); return 0; }}\n")
+        sb.append("                break;\n            }\n")
+    }
+    sb.append("            default: break;\n            }\n        }\n")
+    return $"{sb.finish()}"
+}
+
+/// An `i64` as a C constant: `INT64_MIN` has no literal, so it is written as an expression.
+string t6I64(i64 v) uses alloc => v == -9223372036854775807 - 1 ? "(-INT64_C(9223372036854775807) - 1)" : $"INT64_C({v})"
+
 /// CEmitter.cs:288 `EmitMain`.
 public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredProgram program) uses alloc {
     var sb = StrBuf()
@@ -477,6 +521,27 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             sb.append("    byn_cov_start(NULL);\n")
         }
     }
+    // §20 `property` and `fuzz`: `--property <index> <value>…` runs one generated case of property `index` as `--test <index>` would,
+    // its parameters read from the values, and `--fuzz <index> <file>` one input of `fuzz` test `index`, read from the file; a case's
+    // coverage is its own (`<prefix>.<pid>`), since the block merges only its own
+    var properties = false
+    var fuzzes = false
+    for i in 0..program.tests.length {
+        let body = c.testBodies.tryGet(at: program.testFunctions[i].symbol)
+        if (body is { } b) {
+            properties = properties || b.propertyAt >= 0
+            fuzzes = fuzzes || b.isFuzz
+        }
+    }
+    if properties {
+        sb.append("    if (argc >= 3 && strcmp(argv[1], \"--property\") == 0) {\n")
+        sb.append("        byn_property_case(argc - 3, (const char* const*)argv + 3);\n        argv[1] = (char*)\"--test\";\n        argc = 3;\n    }\n")
+    }
+    if fuzzes {
+        sb.append("    if (argc == 4 && strcmp(argv[1], \"--fuzz\") == 0) {\n")
+        sb.append("        byn_fuzz_case(argv[3]);\n        argv[1] = (char*)\"--test\";\n        argc = 3;\n    }\n")
+    }
+    let generates = properties || fuzzes
     // Map and symbol hashing is seeded per run; tests get a fixed seed so they are reproducible.
     if cc.hashes || cc.symbols {
         if program.tests.length > 0 {
@@ -496,6 +561,9 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
         var sites = StrBuf()
         if cc.testTempDir {
             sb.append("        byn_test_index = atoi(argv[2]);\n")
+        }
+        if generates {
+            sb.append(t6PropertyChecks(ref cc, from: ref c, through: in program))
         }
         for i in 0..program.tests.length {
             let fn = program.testFunctions[i].symbol
@@ -523,6 +591,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             sb.append($"        switch (atoi(argv[2])) {{\n{cases.finish()}        default: return 2;\n        }}\n")
         }
         sb.append("        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }\n")
+        if generates {
+            // the rerun of a property's or fuzz test's smallest failing case passed this time: still a failure, never a pass
+            sb.append("        if (byn_property_rerun_passed()) return 1;\n")
+        }
         sb.append("        byn_stdout_flush();\n        return 0;\n    }\n")
     } else {
         sb.append("    (void)argv;\n")
