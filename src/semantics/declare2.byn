@@ -886,10 +886,12 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
 }
 
 /// A C type for a callback's parameter or return: as `checkExternType`, a pointer's element must be a C pointee too, so
-/// `(string*) -> void` is refused as `string*` is in a direct parameter.
+/// `(string*) -> void` is refused as `string*` is in a direct parameter. `T*?` and `cstr?` are accepted.
 bool isExternCallbackValue(in Ctx c, for Type t) {
-    return false if !isExternValueType(in c, for: t)
-    return kindOf(t) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(t)].element)
+    // `T*?` and `cstr?` are C's nullable pointer, under the pointee rules of `T*` (spec §18, Q1341).
+    let inner = nullablePointee(in c, for: t) ?? t
+    return false if !isExternValueType(in c, for: inner)
+    return kindOf(inner) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
 }
 
 /// Spec §18.1 rules 1 and 4: a function type in an `extern` signature is a C function pointer. Its parameters and return

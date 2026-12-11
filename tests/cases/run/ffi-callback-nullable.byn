@@ -1,0 +1,35 @@
+// mode: debug
+// os: unix
+// Spec §18 (Q1341), §18.1: a callback's parameter and return may be `T*?`. C NULL reaches the Bayān function as `null`
+// and a non-NULL pointer as a pointer, with no trap from the thunk; a returned `null` is NULL on the C side. libc's
+// `bsearch` over one element calls the comparison with the key it was given, and `pthread_create` runs a start routine
+// whose returned pointer `pthread_join` hands back. The driver links no C helper, so libc stands in for the C caller.
+// Debug only for the NULL key: see ffi-callback-null-trap.
+extern c {
+    @cName("bsearch") cstr? cBsearch(cstr? key, cstr? base, u64 n, u64 size, (c_void*?, c_void*?) -> c_int uses console compare)
+    @cName("pthread_create") c_int cThreadCreate(out c_void*? thread, c_void*? attr, (c_void*?) -> c_void*? start, c_void*? arg)
+    @cName("pthread_join") c_int cThreadJoin(c_void*? thread, out c_void*? result)
+}
+
+@exportC("bayan_cmp")
+c_int compare(c_void*? key, c_void*? element) {
+    print(key is null ? "key got null" : "key got a pointer")
+    return c_int(0)
+}
+
+@exportC("bayan_start")
+c_void*? start(c_void*? arg) {
+    return null
+}
+
+void main() {
+    unsafe because "bsearch and pthread are libc" {
+        let found = cBsearch(null, c"x", u64(1), u64(1), compare)
+        let other = cBsearch(c"y", c"x", u64(1), u64(1), compare)
+        var thread: c_void*? = null
+        let _ = cThreadCreate(out thread, null, start, null)
+        var result: c_void*? = null
+        let _ = cThreadJoin(thread, out result)
+        print(result is null ? "start returned NULL" : "start returned a pointer")
+    }
+}

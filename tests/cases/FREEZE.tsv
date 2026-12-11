@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	943
-cases	run	690
+cases	run	691
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14599,6 +14599,7 @@ file	21976dd06513ed89cea7e81f5b409ce07a9a6164	tests/cases/diag/ffi-callback-effe
 file	0f541da72c3f343bea71c92774435323ce2767e3	tests/cases/diag/ffi-callback-fails.diag
 file	88638c55c41d047b796e4224059ca1cb79d70dab	tests/cases/diag/ffi-callback-local-value.diag
 file	8fc80db1c308b7170e295d0a4a221cfe2cdce207	tests/cases/diag/ffi-callback-non-c-type.diag
+file	57c8644e8b2ff4f96738f65ba90f5cd56a7a5cc5	tests/cases/diag/ffi-callback-nullable-pointee.diag
 file	f49d80f34c5291a15676de41ecef3fa978fe7fbc	tests/cases/diag/ffi-callback-out-ref.diag
 file	f49ac448b42867f78ae1b1c1dd26f3be0291a1e0	tests/cases/diag/ffi-callback-pointer-pointee.diag
 file	26a0721555753742536072c0def1eff064c20f71	tests/cases/diag/ffi-callback-suspends.diag
@@ -27763,7 +27764,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	a7ab786722233cdf892d122d38d9c8134c8c1381	tests/cases/emit/run-c.sha256
+file	28ecdedbd5b11598b49df7ad1167e8e962fd72ad	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49500,6 +49501,7 @@ file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.std
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-null-trap.exitcode
 file	a0a624eea53b3b1aea7bbe39015f85f4f5c1f5a3	tests/cases/run/ffi-callback-null-trap.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/ffi-callback-null-trap.stdout
+file	f2946d04a7b1722175e0b76dc2b75c047e5ab171	tests/cases/run/ffi-callback-nullable.stdout
 file	d5a7909ab06a1a08247d8d47c43d1f55aa95239e	tests/cases/run/ffi-callback-stateless-spilled-argument.stdout
 file	17267208097a33440117060e1cf4a65721944434	tests/cases/run/ffi-callback-stateless.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
