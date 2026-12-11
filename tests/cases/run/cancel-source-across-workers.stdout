@@ -1,0 +1,3 @@
+compute child cancels
+I/O scope ended: canceled true
+well before the sleep: true
