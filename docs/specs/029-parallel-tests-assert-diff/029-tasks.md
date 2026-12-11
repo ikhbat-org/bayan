@@ -135,6 +135,11 @@ emitter stream (T40, T54–T61).
   message — files: `src/emitter/cprint/` (`func.byn:713`, the write-part printer), `bootstrap/` — covers: R13 —
   after: T15a — done when: a `run/` case shows one `-`/`+` pair per changed element or field, and two map keys with
   equal printed forms keep left-then-right order.
+  Built (ccc, handoff 2026-12-09-ccc-029-assert-diff): strings and structs (`diffPanic`, `diffFields`, `diffable` in `cprint/func.byn`;
+  `byn_panic_with_diff`); run/assert-diff-struct.test shows one pair per changed field. Open: lists and maps (D029-9):
+  `==` on `List`, `Map` and a struct holding one is still BYN2208 (rechecked 2026-12-11 on `feat/029-rest`), so the
+  map-key order cannot be reached. Fixed arrays (`i32[2]`) have `==` and get no diff (Q1371; handoff 2026-12-11-2000
+  *Questions*).
 - [x] T17 Lowering: R11 decided at compile time, source labels passed, no diff call when R11 does not hold — files:
   `src/emitter/lowerassert.byn`, `src/emitter/powerassert.byn`, `bootstrap/` — covers: R11, R18 — after: T16 —
   done when: `run/` cases for the receipt example and a non-qualifying pair (unchanged output) pass.
