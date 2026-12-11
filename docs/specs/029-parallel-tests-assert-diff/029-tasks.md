@@ -138,7 +138,7 @@ emitter stream (T40, T54–T61).
   Built (ccc, handoff 2026-12-09-ccc-029-assert-diff): strings and structs (`diffPanic`, `diffFields`, `diffable` in `cprint/func.byn`;
   `byn_panic_with_diff`); run/assert-diff-struct.test shows one pair per changed field. Open: lists and maps (D029-9):
   `==` on `List`, `Map` and a struct holding one is still BYN2208 (rechecked 2026-12-11 on `feat/029-rest`), so the
-  map-key order cannot be reached. Fixed arrays (`i32[2]`) have `==` and get no diff (Q1371; handoff 2026-12-11-2000
+  map-key order cannot be reached. Fixed arrays (`i32[2]`) have `==` and get no diff (Q1372; handoff 2026-12-11-2000
   *Questions*).
 - [x] T17 Lowering: R11 decided at compile time, source labels passed, no diff call when R11 does not hold — files:
   `src/emitter/lowerassert.byn`, `src/emitter/powerassert.byn`, `bootstrap/` — covers: R11, R18 — after: T16 —

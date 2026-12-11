@@ -1735,7 +1735,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   §21.2's `bayan test` row names `--jobs N` and both defaults; `scripts/docs/check.sh` exit 0, prose findings 137 before
   and after. `work/tasklist.md` not edited (its T6 is now 027 phase 2; 029 is T13).
 - T16 stays open: the string and struct half landed earlier; `==` on `List`, `Map` and a struct holding one is still
-  BYN2208, so the list and map half (map-key order) cannot be reached. Fixed arrays have `==` and get no diff: Q1371.
+  BYN2208, so the list and map half (map-key order) cannot be reached. Fixed arrays have `==` and get no diff: Q1372.
 - No `src/` change, so no bootstrap regen. `bash scripts/test.sh --only bayan`: 1244 passed, 17 failed, 3 pending; the
   failures come from the container (root ignores permission bits: the `t29` unreadable-entry blocks; L023 and L025 time
   out at 60 s; the driver's golden blocks), not from this branch's docs-only commits. `tests/cases --only diag/` alone:
