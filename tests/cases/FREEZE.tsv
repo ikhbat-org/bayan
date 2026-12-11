@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1398
+cases	diag	1410
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	943
-cases	run	691
+cases	run	700
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14294,6 +14294,7 @@ file	de0dd514df33ff5401a747c0e276595caa108288	tests/cases/cli/TypedDumpTests/Sel
 file	b78842a09384e0f11e4b3cb8c2e1fd165da7875d	tests/cases/diag-json/fix-and-help.jsonl
 file	dfc672f0b4ca71e9df6101de3467afd210c59ebf	tests/cases/diag-json/unicode-columns.jsonl
 file	09c5a9fe7d69361d5317ce2ce29a3b6785b62de1	tests/cases/diag/ambiguous-variant.diag
+file	702d24f88b28713b06f2c49d8f3706ea8100e388	tests/cases/diag/arc-not-shareable.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/argument-implied-name.diag
 file	6620be680b44b74f9b5ac21cbd33eec326dfd1f5	tests/cases/diag/argument-modifier-mismatch.diag
 file	6c6bf934c57e14e94fb70735e99e13276e7328f0	tests/cases/diag/argument-must-be-named.diag
@@ -14920,6 +14921,17 @@ file	deb93f39a24cf8974550ace12fd94f57ea4de2bc	tests/cases/diag/moved-while-borro
 file	168ec6c9c4db304bcd7573a741e6971562f974d0	tests/cases/diag/mutate-temporary.diag
 file	439c793eacd8682f77d5570f1354835f3d3246f7	tests/cases/diag/mutated-while-borrowed.diag
 file	48f9b32f476fe59e68854e13b0913a7f90db8fca	tests/cases/diag/mutates-without-ref-this.diag
+file	509d9b4933166301c2f57073957bf9a6eb6596a9	tests/cases/diag/mutex-content-lent.diag
+file	fcc0958e135bb892990a2aaec2c3ed1e1817af6a	tests/cases/diag/mutex-content-not-sendable.diag
+file	d7b06268ad92a0b2346ec7023ac84022bc057d56	tests/cases/diag/mutex-guard-across-join.diag
+file	484e1609a831aa4a7305c64d536d312d407f52c1	tests/cases/diag/mutex-guard-across-loop.diag
+file	ad21e002d0d75c71e7772f55d3b4cefbb374cbed	tests/cases/diag/mutex-guard-across-scope.diag
+file	e2d37376e996464a46be4496b7e060be8432a70c	tests/cases/diag/mutex-guard-across-suspend.diag
+file	97ed84a09035d60a9f3ace0f09ad6d7d21760efb	tests/cases/diag/mutex-guard-defer-suspends.diag
+file	d9be0bceb7688e2a21c93861084762811393cdf3	tests/cases/diag/mutex-guard-escapes.diag
+file	0b4c464085ba63087611448af7c0ea232117dfbf	tests/cases/diag/mutex-guard-in-generic.diag
+file	8a3d61e390e28c717a7981eb4f73a45cfd0118ea	tests/cases/diag/mutex-guard-indirect-suspend.diag
+file	d80ffbe8e7a3c61a2b5f713bda0e016ea1b34020	tests/cases/diag/mutex-guard-used-after-unlock.diag
 file	03ba7e54f131cffc68d318b8fc2614f1fd4f3b85	tests/cases/diag/naming-grammar-ordinary.diag
 file	a41174e38863b632fc25593ff45bedd17d02b9ed	tests/cases/diag/naming-grammar-participles.diag
 file	94840a3a451c62babbf88d5c826b76fc277819e0	tests/cases/diag/naming-package-empty/main.diag
@@ -49235,6 +49247,7 @@ file	dd4a4f3f5803af641031e6c791bfd140168157fc	tests/cases/parse/uses-becomes.ast
 file	c1569df3f03a047d3cfcef2ed32d176f4af3c679	tests/cases/parse/where-becomes-uses.ast
 file	0f4fb46f2f5975088ecb76542a19a27cb239520b	tests/cases/parse/word-booleans.ast
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/alias-field-default-import/main.stdout
+file	c3611e792a1030474d614ea46ef1a24673a2937a	tests/cases/run/arc-share-drop.stdout
 file	95a0957d7513bd0f8da87315ea1a717f3441b1f8	tests/cases/run/arithmetic.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-and-right.exitcode
 file	98fd367365b839aeaa4030a1f4e5a71dc8697030	tests/cases/run/assert-and-right.stderr
@@ -49299,6 +49312,10 @@ file	b0aad4deb5bb3fb6b422e222ec14bf5e4b99babe	tests/cases/run/assert-values-type
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-values.exitcode
 file	084a35e72de73b2ebfff4c0ac62621f4b54bebb7	tests/cases/run/assert-values.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-values.stdout
+file	323aa71eb46847be6055b3c6bc81b13cec46eb8a	tests/cases/run/async-mutex-across-sleep.stdout
+file	3a01bef7f7f048295c36d27d50f5da7c9cdc42b3	tests/cases/run/async-mutex-cancel-waiting.stdout
+file	9af123310dc7ec3da7e5f9dfed47f41b4f8addf3	tests/cases/run/atomic-function-value.stdout
+file	b57fe13cc4d45b515adbba56519c9633cc864338	tests/cases/run/atomic-members.stdout
 file	0fe41e8344a4fc98d9353be59d9af133c2b88cb8	tests/cases/run/bare-imported-error-cases/main.stdout
 file	a572196cdae1f633d7b90c44c3d359c7a25ecabd	tests/cases/run/bare-imported-types.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/blocking-deadlock-panic.exitcode
@@ -49814,6 +49831,11 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/module-cname-same-
 file	ded68de125e533f27f36ad5be98ab10d19faecb4	tests/cases/run/move-after-borrow-last-use.stdout
 file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdout
 file	8bb26481d4cb557d389c5b54f6a2cf6a3fdb1648	tests/cases/run/mutable-span.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/mutex-relock-panics.exitcode
+file	cdff480715393ceeb0dff15d0341222281a030fb	tests/cases/run/mutex-relock-panics.stderr
+file	38860e927114e1dc844a27ba65ed343775139ccf	tests/cases/run/mutex-relock-panics.stdout
+file	48f33a2f12cfcf8de19512761a410aa944fdd48f	tests/cases/run/mutex-store-survives-fiber.stdout
+file	cbca5c7046c2131fd7959865f38644721c8d0ed1	tests/cases/run/mutex-unlock-then-suspend.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/narrowing-argument-order.stdout
 file	3c3efb3f1b3282509e797ac7f364de6e1047af2c	tests/cases/run/narrowing-block-carries.stdout
 file	947101ad081e9eb44d670023e807ce648af605e2	tests/cases/run/narrowing-block-ended.stdout
@@ -50000,6 +50022,7 @@ file	5abe939f0ff56bc79c5d8d856e3b720f283a107d	tests/cases/run/shield-nested.stdo
 file	a0afc47a46e65b76f19f9233f2a34e4130f10910	tests/cases/run/shield-timeout.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/simulated-all-parked.test.exitcode
 file	d0286d0fa1b79282087cc1d15cabe576dd0590fb	tests/cases/run/simulated-all-parked.test.stdout
+file	645b6ecc3caaf0ad4058b21d8feac1d80249918e	tests/cases/run/simulated-async-mutex-fifo.test.stdout
 file	ac2afcd42622bd90942b52019415ca67d23d7b55	tests/cases/run/simulated-interleave.test.stdout
 file	b45e72ed66d1730ecf56a02105c5aa1e0a3fb71e	tests/cases/run/simulated-provide-nested.test.stdout
 file	7afba8b85d113951f1404c0ba7c75a61d0d172c1	tests/cases/run/simulated-start-refused.test.stdout
