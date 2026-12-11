@@ -291,6 +291,11 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
         case .globalStatement(let d):
             doc(d.value.doc, at: depth, to: ref sb)
             attributes(in d.value.attributes, at: depth, from: ref p, to: ref sb)
+            if d.value.modifiers != modifierNone {
+                // An enum's constant (Q1370).
+                let m = mods(d.value.modifiers)
+                line($"Modifiers {m[0..m.length - 1]}", at: depth, to: ref sb)
+            }
             stmt(in d.value.statement, at: depth, from: ref p, to: ref sb)
         case .functionDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
@@ -524,6 +529,9 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
                     lexer.escape(mdoc.bytes, to: ref memberHead)
                 }
                 line($"{memberHead.finish()}", at: depth + 1, to: ref sb)
+            }
+            for st in d.value.statics {
+                decl(in st, at: depth + 1, from: ref p, to: ref sb)
             }
         case .unionDecl(let d):
             doc(d.value.doc, at: depth, to: ref sb)
