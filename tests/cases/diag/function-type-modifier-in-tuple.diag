@@ -33,11 +33,11 @@ error BYN1016: `out` is not allowed here
         `(ref App, i64) -> void`
 
 error BYN1043: `let f: (ref i64, i64) -> void` is an input form; write
-`let (ref i64, i64) -> void f`
+`let ((ref i64, i64) -> void) f`
 
   6 │     let f: (ref i64, i64) -> void = (ref a, b) => {
     │         ^^^^^^^^^^^^^^^^^^^^^^^^^ name before type
     │
-  help: write `let (ref i64, i64) -> void f`; local bindings put the type first
-    │ 6 │     let (ref i64, i64) -> void f = (ref a, b) => {
-    │   │         ++++++++++++++++++++++++
+  help: write `let ((ref i64, i64) -> void) f`; local bindings put the type first
+    │ 6 │     let ((ref i64, i64) -> void) f = (ref a, b) => {
+    │   │         ++++++++++++++++++++++++++

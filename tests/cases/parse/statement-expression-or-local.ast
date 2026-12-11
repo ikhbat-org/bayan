@@ -1,0 +1,10 @@
+CompilationUnit
+  Function f<T>(T x) -> void
+    Block
+      Assign x = (* a b)
+      Assign x = (* (paren a) b)
+      Expr (call f<T> x)
+      Let n: T? = null
+      Let xs: List<i32> = (list)
+      Let z: x.y = 1
+      Let c: i64 = (* a b)
