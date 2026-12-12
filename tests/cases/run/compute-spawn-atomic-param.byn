@@ -1,0 +1,25 @@
+// os: unix
+// Review fix 2026-12-12-2: a borrowed `Atomic` parameter of a function spawned on a `.compute` worker is passed by
+// address (wave 6, `paramByPointer`), in the fire-and-forget record and in the kept task's record alike, so both
+// children add to the caller's cell.
+void bump(Atomic<i64> c) {
+    let _ = c.add(1)
+}
+
+i64 bumpTo(Atomic<i64> c) {
+    return c.add(10)
+}
+
+void main() uses suspend {
+    let counter: Atomic<i64> = Atomic(0)
+    scope(workers: .compute) {
+        spawn bump(counter)
+    }
+    print($"{counter.load()}")
+    var seen = 0
+    scope(workers: .compute) {
+        let t = spawn bumpTo(counter)
+        seen = t.join()
+    }
+    print($"{seen} {counter.load()}")
+}
