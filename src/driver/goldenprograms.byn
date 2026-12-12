@@ -259,6 +259,23 @@ i64 goldenProgramParenClose(string text, at i64 at) {
     return -1
 }
 
+test "a plan key is one line of 64 hex digits, equal for equal mains and different for a changed one, however many lines the main has" {
+    let dir = Path.combine(Path.fullPath("tmp"), "golden-plan-key")
+    Io.createDirectory(dir) catch {}
+    let a = Path.combine(dir, "a.byn")
+    let b = Path.combine(dir, "b.byn")
+    Io.writeFile(a, "void main() {\n}\n// one\n// two\n".bytes) catch {}
+    Io.writeFile(b, "void main() {\n}\n// one\n// three\n".bytes) catch {}
+    var failure = ""
+    let ka = goldenProgram("semantics", by: "bayan", through: ref failure, main: a, plan: true)
+    let again = goldenProgram("semantics", by: "bayan", through: ref failure, main: a, plan: true)
+    let kb = goldenProgram("semantics", by: "bayan", through: ref failure, main: b, plan: true)
+    assert(failure == "")
+    assert(ka.length == 64 && !ka.contains("\n"))
+    assert(ka == again)
+    assert(ka != kb)
+}
+
 test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is split at its indentation, another receiver's kept (Q1321 (a))" {
     let one = "void f() {\n    c.structs[s].fields.append(newField(ref c, by: FieldSymbol { name: \"a)\" }))\n"
     let other = "    d.items.append(newField(ref c, by: 1))\n"
@@ -298,8 +315,10 @@ string goldenProgram(
     let mainText = main == "-" ? "" : goldenProgramSplitAppends(goldenProgramText(main, through: ref failure))
     let addText = goldenProgramSplitAppends(goldenProgramText(add, through: ref failure))
     return "" if failure != ""
-    // the plan key: the cache key's varying parts (the doc above says why they are enough), not the key itself
-    return $"{pkg}\0{main == "-" ? "drop" : main == "" ? "keep" : "replace"}\0{mainText}\0{addAs}\0{addText}\0{file ? "file" : "dir"}" if plan
+    // the plan key: the sha256 of the cache key's varying parts (the doc above says why they are enough), not the key itself; one line, as
+    // the runner splits a case's plan keys at LF and holds each one (a 4 MB shared input held its lines as keys: +20 MB runner peak)
+    let planned = $"{pkg}\0{main == "-" ? "drop" : main == "" ? "keep" : "replace"}\0{mainText}\0{addAs}\0{addText}\0{file ? "file" : "dir"}"
+    return Hex.encode(sha256(planned.bytes).span) if plan
     // the driver's bytes, not its path: scripts/test.sh copies it to a fresh directory each run
     let driver = t9HashFile(exe) catch exe
     var key = StrBuf()
