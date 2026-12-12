@@ -4,7 +4,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    var seal: i64 = 7
+    var i64 seal = 7
     var count = 0
     for line in read.value.lines {
         let text = line.trimmed()

@@ -3824,3 +3824,10 @@ parse/SelfhostParserTests/DiagGolden-47	2934de7c43	driver	BYN1067 names `@cLayou
 parse/SelfhostParserTests/DiagGolden-84	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
 parity/cli-cli/run-of-a-program-that-fails-to-compile-exits-one	Q1383	driver	L22 type-first locals: BYN1043 now rewrites the C# normal form `i32 x` to `let i32 x` (spec §8.1, L22); the C# CLI suggested `let x: i32`
 parity/cli-cli/json-is-never-capped	Q1383	driver	L22 type-first locals: each BYN1043 message, label, help and fix names `let i32 xN`; the C# CLI suggested `let xN: i32`
+parity/cli-cli/all-shows-every-error	Q1383	driver	L22 type-first locals: each BYN1043 message, label, help and fix names `let i32 xN`; the C# CLI suggested `let xN: i32`
+parity/cli-cli/ascii-cap-line-uses-three-dots	Q1383	driver	L22 type-first locals: each BYN1043 message, label, help and fix names `let i32 xN`; the C# CLI suggested `let xN: i32`
+parity/cli-cli/errors-past-twenty-are-capped-with-a-hint	Q1383	driver	L22 type-first locals: each BYN1043 message, label, help and fix names `let i32 xN`; the C# CLI suggested `let xN: i32`
+parity/cli-cli/diagnostics-json-prints-one-object-per-line	Q1383	driver	L22 type-first locals: the BYN1043 JSON message, label, help and fix name `let i32 x`; the C# CLI suggested `let x: i32`
+parity/cli-cli/diagnostics-json-is-accepted-by-every-building-command-build	Q1383	driver	L22 type-first locals: the BYN1043 JSON message, label, help and fix name `let i32 x`; the C# CLI suggested `let x: i32`
+parity/cli-cli/diagnostics-json-is-accepted-by-every-building-command-run	Q1383	driver	L22 type-first locals: the BYN1043 JSON message, label, help and fix name `let i32 x`; the C# CLI suggested `let x: i32`
+parity/cli-cli/diagnostics-json-is-accepted-by-every-building-command-test	Q1383	driver	L22 type-first locals: the BYN1043 JSON message, label, help and fix name `let i32 x`; the C# CLI suggested `let x: i32`

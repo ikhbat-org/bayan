@@ -43,8 +43,8 @@ void main() {
             fields.append(part)
         }
         if fields.length == 1 && fields[0] == "report" {
-            var pledged: i64 = 0
-            var paid: i64 = 0
+            var i64 pledged = 0
+            var i64 paid = 0
             for p in ledger {
                 print($"{p.name} {p.pledged} {p.paid} {status(p)}")
                 pledged += p.pledged

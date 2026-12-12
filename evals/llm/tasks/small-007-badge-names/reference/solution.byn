@@ -1,4 +1,4 @@
-const room: i64 = 6
+const i64 room = 6
 
 void main() {
     let read = Io.stdin.readAll()
@@ -15,7 +15,7 @@ void main() {
             continue
         }
         var badge = StrBuf()
-        var taken: i64 = 0
+        var i64 taken = 0
         for r in name.runes {
             break if taken == room - 1
             badge.append(r)

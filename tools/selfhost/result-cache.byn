@@ -5246,7 +5246,7 @@ test "the BAYAN_INTERRUPT_DEPTH string the key holds is what a child of the runt
     print("set BAYAN_EXE to the self-hosted driver") if exe == ""
     assert(exe != "")
     let dir = fixture("t5-interrupt-depth")
-    write(dir, for: "child.byn", as: "let args: List<string> = [\"-c\", \"printf %s \\\"${BAYAN_INTERRUPT_DEPTH-unset}\\\"\"]\nlet r = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\nprint(r.stdout)\n")
+    write(dir, for: "child.byn", as: "let List<string> args = [\"-c\", \"printf %s \\\"${BAYAN_INTERRUPT_DEPTH-unset}\\\"\"]\nlet r = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\nprint(r.stdout)\n")
     let program = Path.fullPath(Path.combine(dir, "child"))
     let List<string> build = ["build", Path.combine(dir, "child.byn"), "-o", program]
     let built = Io.run(exe, build.span) catch { panic($"cannot run {exe}") }

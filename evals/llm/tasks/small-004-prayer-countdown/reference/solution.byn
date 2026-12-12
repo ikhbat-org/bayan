@@ -16,10 +16,10 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    var now: i64 = -1
+    var i64 now = -1
     var first = true
     var nextName = ""
-    var nextAt: i64 = -1
+    var i64 nextAt = -1
     for line in read.value.lines {
         let text = line.trimmed()
         continue if text.isEmpty

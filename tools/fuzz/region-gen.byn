@@ -759,7 +759,7 @@ struct Gen {
                 let l = this.locals[s.local]
                 let kw = l.mutated ? "var" : "let"
                 switch l.ty {
-                    case tyI64: sb.append($"{pad}{kw} {l.name}: i64 = {this.exprText(s.a)}\n")
+                    case tyI64: sb.append($"{pad}{kw} i64 {l.name} = {this.exprText(s.a)}\n")
                     case tyList: sb.append($"{pad}{kw} {l.name} = List<i64>()\n")
                     case tyBox:
                         let n = this.hasMember("n") ? $"n: {s.num}, " : ""
@@ -795,7 +795,7 @@ struct Gen {
                 sb.append($"{pad}}}\n")
             case sWhile:
                 let w = this.locals[s.local].name
-                sb.append($"{pad}var {w}: i64 = 0\n")
+                sb.append($"{pad}var i64 {w} = 0\n")
                 sb.append($"{pad}while {w} < {s.num} {{\n")
                 this.emitBlock(this.blocks[s.blk], to: ref sb, at: depth + 1)
                 sb.append($"{inner}{w} += 1\n")
@@ -1525,7 +1525,7 @@ struct Gen {
                 this.tAdd(depth, for: $"print($\"{{%{v}%}}\")", by: "-")
             case 1:
                 let x = this.tLocal("x", isVar: false)
-                this.tAdd(depth, for: $"let %{u}%: Task<i32>? = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: $"let Task<i32>? %{u}% = spawn work@({k})", by: "-")
                 this.tAdd(depth, for: $"if (%{u}% is {{ }} %{x}%) {{", by: "}")
                 this.tAdd(depth + 1, for: "print(\"bound\")", by: "-")
             case 2:
@@ -1537,7 +1537,7 @@ struct Gen {
             case 3:
                 let x = this.tLocal("x", isVar: false)
                 let v = this.tLocal("v", isVar: false)
-                this.tAdd(depth, for: $"let %{u}%: Task<i32>? = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: $"let Task<i32>? %{u}% = spawn work@({k})", by: "-")
                 this.tAdd(depth, for: $"switch move %{u}% {{", by: "}")
                 this.tAdd(depth + 1, for: $"case {{ }} %{x}%:", by: "")
                 this.tAdd(depth + 2, for: $"let %{v}% = %{x}%.join()", by: "-")
@@ -1545,7 +1545,7 @@ struct Gen {
                 this.tAdd(depth + 1, for: "case null:", by: "")
                 this.tAdd(depth + 2, for: "print(\"none\")", by: "-")
             case 4:
-                this.tAdd(depth, for: $"var %{u}%: Task<i32>? = spawn work@({k})", by: "-")
+                this.tAdd(depth, for: $"var Task<i32>? %{u}% = spawn work@({k})", by: "-")
                 this.tAdd(depth, for: "if b {", by: "}")
                 this.tAdd(depth + 1, for: $"%{u}% = null", by: "-")
             case 5:
@@ -1555,7 +1555,7 @@ struct Gen {
             case 6:
                 let kp = this.tLocal("kp", isVar: true)
                 this.tAdd(depth, for: $"let %{u}% = spawn work@({k})", by: "-")
-                this.tAdd(depth, for: $"var %{kp}%: Task<i32>? = null", by: "-")
+                this.tAdd(depth, for: $"var Task<i32>? %{kp}% = null", by: "-")
                 f.keep = this.tlines.length - f.start
                 this.tAdd(depth, for: $"%{kp}% = b ? move %{u}% : null", by: "-")
                 f.kept = kp
@@ -1588,15 +1588,15 @@ struct Gen {
         if this.trng.odds(40) {
             f.n = this.tLocal("n", isVar: true)
             f.nAt = this.tlines.length - start
-            this.tAdd(1, for: $"var %{f.n}%: i64 = 0", by: "-")
+            this.tAdd(1, for: $"var i64 %{f.n}% = 0", by: "-")
             this.tAdd(1, for: $"bump@(ref %{f.n}%)", by: "-")
         }
         if sink == xAssign || sink == xAssignTuple || sink == xAppend || sink == xFieldMove {
             f.target = this.tLocal("o", isVar: true)
-            var text = $"var %{f.target}%: Task<i32>? = null"
-            if sink == xAssignTuple { text = $"var %{f.target}%: (Task<i32>, i32)? = null" }
+            var text = $"var Task<i32>? %{f.target}% = null"
+            if sink == xAssignTuple { text = $"var (Task<i32>, i32)? %{f.target}% = null" }
             if sink == xAppend { text = $"var %{f.target}% = List<Task<i32>>()" }
-            if sink == xFieldMove { text = $"var %{f.target}%: TBox@? = null" }
+            if sink == xFieldMove { text = $"var TBox@? %{f.target}% = null" }
             f.tdecl = this.tlines.length - start
             this.tAdd(1, for: text, by: "-")
         }
@@ -1623,9 +1623,9 @@ struct Gen {
         f.spawn = sink == xReturnCond ? "b ? spawn work@(1) : spawn work@(2)" : $"spawn work@({w})"
         if !fresh {
             f.task = this.tLocal("t", isVar: false)
-            let ty = f.opt ? ": Task<i32>?" : ""
+            let ty = f.opt ? "Task<i32>? " : ""
             f.decl = this.tlines.length - start
-            this.tAdd(depth, for: $"%k{f.task}% %{f.task}%{ty} = {f.spawn}", by: "-")
+            this.tAdd(depth, for: $"%k{f.task}% {ty}%{f.task}% = {f.spawn}", by: "-")
         }
         for _ in 0..this.trng.range(0, to: 2) { this.taskFiller(ref f, at: depth) }
         f.sinkAt = this.tlines.length - start
@@ -1804,7 +1804,7 @@ struct Gen {
         } else if name == "loopwrap" {
             if f.opt && this.trng.odds(50) {
                 this.tvars[f.task] = true
-                this.tlines[f.start + f.decl].text = $"%k{f.task}% %{f.task}%: Task<i32>? = null"
+                this.tlines[f.start + f.decl].text = $"%k{f.task}% Task<i32>? %{f.task}% = null"
                 lines.append(TLine { depth: depth, text: "for _ in 0..2 {", open: true, close: "}" })
                 for l in this.tCopy(f, from: f.sinkAt, until: f.sinkAt + f.sinkLen, by: 1) { lines.append(l) }
                 lines.append(TLine { depth: depth + 1, text: $"%{f.task}% = spawn work@(5)" })
@@ -1835,7 +1835,7 @@ struct Gen {
             let form = this.trng.next(3)
             if f.n < 0 && form < 2 {
                 let n = this.tLocal("n", isVar: true)
-                lines.append(TLine { depth: 1, text: $"var %{n}%: i64 = 0" })
+                lines.append(TLine { depth: 1, text: $"var i64 %{n}% = 0" })
                 this.tReplace(fi, at: 0, for: 0, to: move lines, by: 0)
                 this.tfuncs[fi].n = n
                 this.tfuncs[fi].nAt = 0
@@ -2280,14 +2280,14 @@ struct Fam {
                 this.put(this.suffixed("clearInner#(ref h.inner)"))
             } else if c <= 8 {
                 let d = $"d{this.fresh()}"
-                this.put(this.suffixed($"let {d}: dyn ref IClear# = h"))
+                this.put(this.suffixed($"let dyn ref IClear# {d} = h"))
                 if c == 4 {
                     this.put($"{d}.clear()")
                 } else if c == 5 {
                     this.put(this.suffixed($"viaDyn#({d})"))
                 } else {
                     let f = $"f{this.fresh()}"
-                    this.put($"let {f}: () -> i64 = () => {d}.drain()")
+                    this.put($"let () -> i64 {f} = () => {d}.drain()")
                     // A lambda captures the `dyn ref` view, never `h` itself: `h` is a `var` (BYN2821).
                     this.put(c == 6 ? $"let _ = {f}()" : this.suffixed($"callIt#({f})"))
                 }
@@ -2483,7 +2483,7 @@ struct Fam {
             this.put($"for i{k} in 0..{trips} {{")
             this.loopVars.append($"i{k}")
         } else if c <= 2 {
-            this.put($"var w{k}: i64 = 0")
+            this.put($"var i64 w{k} = 0")
             this.put($"while w{k} < {trips} {{")
             this.depth += 1
             this.put($"w{k} += 1")
@@ -2602,7 +2602,7 @@ struct Fam {
         this.addText("callIt", from: ["void callIt#(() -> i64 f) {", "    let _ = f()", "}"])
         this.addText("pick", from: ["void pick#<A, T>(A e, at i64 seen, by T b) {", "}"])
         this.addText("order", from: ["i64 order#(to i64 n, at i64 seen, from i64 e) => n"])
-        this.addText("total", from: ["i64 total#(rest ReadOnlySpan<i64> ns) {", "    var t: i64 = 0", "    for v in ns {", "        t += v",
+        this.addText("total", from: ["i64 total#(rest ReadOnlySpan<i64> ns) {", "    var i64 t = 0", "    for v in ns {", "        t += v",
                              "    }", "    return t", "}"])
         this.addText("both", from: ["void both#<T>(ref T? x, at i64 seen, by i64 r) {", "    x = null", "}"])
         this.addText("bump", from: ["void bump#<T>(ref T? x) {", "    x = null", "}"])
@@ -2621,9 +2621,9 @@ struct Fam {
     /// The roots, each a unit; `var` turns into `let` for a root nothing writes.
     void addRoots(ref this) uses alloc {
         var rows = List<string>()
-        rows.append(this.rng.odds(10) ? "var xs: List<string>? = null" : "var xs: List<string>? = [\"a\"]")
-        rows.append(this.rng.odds(10) ? "var s: string? = null" : "var s: string? = \"q\"")
-        rows.append(this.rng.odds(10) ? "var n: i64? = null" : "var n: i64? = 3")
+        rows.append(this.rng.odds(10) ? "var List<string>? xs = null" : "var List<string>? xs = [\"a\"]")
+        rows.append(this.rng.odds(10) ? "var string? s = null" : "var string? s = \"q\"")
+        rows.append(this.rng.odds(10) ? "var i64? n = null" : "var i64? n = 3")
         rows.append(this.rng.odds(10) ? "var h = Holder# { inner: Inner# { items: null }, label: \"l\", count: 3 }"
                                       : "var h = Holder# { inner: Inner# { items: [\"b\"] }, label: \"l\", count: 3 }")
         rows.append($"var it = Iter# {{ items: [\"c\"], left: {this.rng.next(3)} }}")
@@ -2674,21 +2674,21 @@ struct Fam {
         let c = this.rng.next(6)
         var use = ""
         if c == 0 {
-            this.put($"let s{k}: string = \"t\"")
+            this.put($"let string s{k} = \"t\"")
             use = $"s{k}.length"
         } else if c == 1 {
-            this.put($"var ar{k}: i64[2] = [{this.numberText()}, {this.numberText()}]")
+            this.put($"var i64[2] ar{k} = [{this.numberText()}, {this.numberText()}]")
             this.put($"let sp{k} = ar{k}.mutableSpan()")
             use = $"sp{k}[0]"
         } else if c == 2 {
             let n = this.numberText()
             this.put(this.suffixed($"var ce{k} = Cell# {{ v: {n} }}"))
-            this.put(this.suffixed($"let dy{k}: dyn ref IBump# = ce{k}"))
+            this.put(this.suffixed($"let dyn ref IBump# dy{k} = ce{k}"))
             this.put($"dy{k}.bump()")
             use = $"ce{k}.v"
         } else if c == 3 {
             // A literal body: a lambda may not capture a `var` local (BYN2821).
-            this.put($"let fn{k}: () -> i64 = () => {this.rng.next(5)}")
+            this.put($"let () -> i64 fn{k} = () => {this.rng.next(5)}")
             use = $"fn{k}()"
         } else if c == 4 {
             let n = this.numberText()
@@ -2721,7 +2721,7 @@ struct Fam {
             let _ = this.begin(0)
             let e = this.numberText()
             let name = $"a{this.fresh()}"
-            let k = this.addLine($"var {name}: i64 = {e}")
+            let k = this.addLine($"var i64 {name} = {e}")
             let _ = this.local(name, at: k)
             this.end()
         } else if roll < 44 {
@@ -2841,7 +2841,7 @@ struct Fam {
         let k = this.fresh()
         let trips = post ? this.rng.range(1, to: 3) : this.rng.next(4)
         let _ = this.begin(1)
-        this.put($"var w{k}: i64 = 0")
+        this.put($"var i64 w{k} = 0")
         this.put(post ? "do {" : $"while w{k} < {trips} {{")
         this.depth += 1
         this.put($"w{k} += 1")
@@ -2875,12 +2875,12 @@ struct Fam {
         let _ = this.begin(c == 0 || c == 1 || c == 2 || c == 6 || c == 7 || c == 8 || c == 9 || c == 13 ? 1 : 2)
         var it = ""
         if c == 0 {
-            this.put($"let ar{k}: i64[3] = [{this.numberText()}, {this.numberText()}, {this.numberText()}]")
+            this.put($"let i64[3] ar{k} = [{this.numberText()}, {this.numberText()}, {this.numberText()}]")
             it = $"ar{k}"
         } else if c == 1 || c == 2 {
             let a = this.numberText()
             let b = this.numberText()
-            this.put(this.suffixed($"let tr{k}: Trio#[2] = [Trio# {{ base: {a} }}, Trio# {{ base: {b} }}]"))
+            this.put(this.suffixed($"let Trio#[2] tr{k} = [Trio# {{ base: {a} }}, Trio# {{ base: {b} }}]"))
             it = c == 1 ? $"tr{k}[{this.rng.next(2)}]" : $"tr{k}[0..{this.rng.range(1, to: 2)}][0]"
         } else if c == 3 {
             it = this.suffixed("makeTrios#()[0]")
@@ -2890,7 +2890,7 @@ struct Fam {
             let n = this.numberText()
             it = this.suffixed($"makeTrio#({n})")
         } else if c == 6 {
-            this.put(this.suffixed($"var cs{k}: Count#[1] = [Count# {{ n: 0, stop: {trips} }}]"))
+            this.put(this.suffixed($"var Count#[1] cs{k} = [Count# {{ n: 0, stop: {trips} }}]"))
             it = $"cs{k}.mutableSpan()[0]"
         } else if c == 7 {
             this.put(this.suffixed($"var ct{k} = Count# {{ n: 0, stop: {trips} }}"))
@@ -3168,7 +3168,7 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
                 // A generator holding a List or a `unique` Box is unique: its lock-step copy is a second call and
                 // it moves with `move` (a plain copy is BYN2780).
                 (extra >= 5 && extra < 13 || f.owns ? $"    var c = gen{sfx}({args})" : "    var c = g"),
-                "    var i: i64 = 0", "    while true {", "        let a = g.moveNext()", "        let b = c.moveNext()",
+                "    var i64 i = 0", "    while true {", "        let a = g.moveNext()", "        let b = c.moveNext()",
                 "        if a != b || (a && (i >= want.length || g.current != c.current || g.current != want[i])) {"] {
         sb.append($"{row}\n")
     }
@@ -3198,15 +3198,15 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
 
 const fiberHelpers = [
     "union error StepError { late }", "",
-    "i64 work(i64 n, for i64 turns) {", "    var total: i64 = 0", "    for k in 0..turns {", "        total += n * (k + 1)",
+    "i64 work(i64 n, for i64 turns) {", "    var i64 total = 0", "    for k in 0..turns {", "        total += n * (k + 1)",
     "        Fiber.yieldNow()", "    }", "    return total", "}", "",
     "string label(i64 n) {", "    Fiber.yieldNow()", "    return $\"w{n}\"", "}", "",
-    "i64 fanout(i64 n, for i64 width) {", "    var sum: i64 = 0", "    scope {", "        let a = spawn work(n, for: width)",
+    "i64 fanout(i64 n, for i64 width) {", "    var i64 sum = 0", "    scope {", "        let a = spawn work(n, for: width)",
     "        let b = spawn work(n + 1, for: width)", "        Fiber.yieldNow()", "        sum = a.join() + b.join()", "    }",
     "    return sum", "}", "",
     "void produce(move Sender<i64> sink, from i64 base, for i64 n) fails ChannelError {", "    for k in 0..n {",
     "        try sink.send(base + k)", "        Fiber.yieldNow()", "    }", "}", "",
-    "i64 consume(move Receiver<i64> source) {", "    var total: i64 = 0", "    while let item = source.receive() {",
+    "i64 consume(move Receiver<i64> source) {", "    var i64 total = 0", "    while let item = source.receive() {",
     "        total += item", "        Fiber.yieldNow()", "    }", "    return total", "}", "",
     "void spin() {", "    while true {", "        Fiber.yieldNow()", "    }", "}", "",
     "void sleeper() {", "    Fiber.sleep(for: 10s)", "}", "",
@@ -3228,7 +3228,7 @@ void fiberYields(ref Rng rng, to ref StrBuf sb, at string indent) uses alloc {
 string fiberBlock(ref Rng rng, for i64 k, as i64 kind, to ref bool failing) uses alloc {
     var sb = StrBuf(capacity: 2048)
     if kind == 0 {
-        sb.append($"i64 block{k}() {{\n    var sum: i64 = 0\n    scope {{\n")
+        sb.append($"i64 block{k}() {{\n    var i64 sum = 0\n    scope {{\n")
         let n = rng.range(1, to: 4)
         var joins = List<string>()
         var i64 i = 0
@@ -3259,7 +3259,7 @@ string fiberBlock(ref Rng rng, for i64 k, as i64 kind, to ref bool failing) uses
     } else if kind == 1 {
         failing = true
         let child = rng.odds(50)
-        sb.append($"i64 block{k}() fails ChannelError {{\n    var total: i64 = 0\n    var count: i64 = 0\n")
+        sb.append($"i64 block{k}() fails ChannelError {{\n    var i64 total = 0\n    var i64 count = 0\n")
         sb.append($"    let ends = Channel<i64>.open(capacity: {rng.range(1, to: 4)})\n")
         sb.append("    switch move ends {\n        case (let tx, let rx):\n            scope {\n")
         if child { sb.append("                let drained = spawn consume(move rx)\n") }
@@ -3670,7 +3670,7 @@ test "struct with i64 and list fields" {
 }
 
 test "i64 list span and string locals" {
-    assert emits(": i64 = ")
+    assert emits("let i64 ") || emits("var i64 ")
     assert emits(" = List<i64>()\n")
     assert emits(" = b")
     assert emits(" = \"\"\n")
@@ -3800,7 +3800,7 @@ string sortedLines(string text) uses alloc {
 test "fixed model prints" {
     var g = fixedModel(tangled: false)
     let t = g.programText()
-    assert t.contains("void main() {\n    var l0 = List<i64>()\n    let s1 = l0.span\n    let a2: i64 = 4\n    l0.append(1)\n")
+    assert t.contains("void main() {\n    var l0 = List<i64>()\n    let s1 = l0.span\n    let i64 a2 = 4\n    l0.append(1)\n")
     assert t.contains("    for i3 in 0..2 {\n        l0.append(i3)\n    }\n}\n")
     assert g.mapFuncs.length == 2 && g.mapFuncs[0] == "Box" && g.mapLines[1] == 12
 }
@@ -3886,7 +3886,7 @@ test "reduction: units, drops and canonical names" {
     g.normalizeNames()
     let t = g.programText()
     assert t.startsWith("struct Box {\n    i64 n\n    List<i64> xs\n}\n")
-    assert t.contains("void main() {\n    var v0 = List<i64>()\n    let v1: i64 = 4\n    print($\"{v1}\")\n    for v2 in 0..2 {\n")
+    assert t.contains("void main() {\n    var v0 = List<i64>()\n    let i64 v1 = 4\n    print($\"{v1}\")\n    for v2 in 0..2 {\n")
     var h = fixedModel(tangled: false)
     assert h.drop("mbox,mn")
     assert h.programText().startsWith("void main() {\n")
@@ -3911,7 +3911,7 @@ Gen taskModel(i64 sink, bool opt, bool keep) uses alloc {
     if sink == xAssign {
         f.target = g.tLocal("o", isVar: true)
         f.tdecl = 0
-        g.tAdd(1, for: $"var %{f.target}%: Task<i32>? = null", by: "-")
+        g.tAdd(1, for: $"var Task<i32>? %{f.target}% = null", by: "-")
     }
     f.open = g.tlines.length
     g.tAdd(1, for: "scope {", by: "}")
@@ -3919,7 +3919,7 @@ Gen taskModel(i64 sink, bool opt, bool keep) uses alloc {
         let u = g.tLocal("u", isVar: false)
         let kp = g.tLocal("kp", isVar: true)
         g.tAdd(2, for: $"let %{u}% = spawn work@(4)", by: "-")
-        g.tAdd(2, for: $"var %{kp}%: Task<i32>? = null", by: "-")
+        g.tAdd(2, for: $"var Task<i32>? %{kp}% = null", by: "-")
         f.keep = g.tlines.length
         g.tAdd(2, for: $"%{kp}% = b ? move %{u}% : null", by: "-")
         f.kept = kp
@@ -3927,9 +3927,9 @@ Gen taskModel(i64 sink, bool opt, bool keep) uses alloc {
     }
     f.spawn = "spawn work@(3)"
     f.task = g.tLocal("t", isVar: false)
-    let ty = opt ? ": Task<i32>?" : ""
+    let ty = opt ? "Task<i32>? " : ""
     f.decl = g.tlines.length
-    g.tAdd(2, for: $"%k{f.task}% %{f.task}%{ty} = {f.spawn}", by: "-")
+    g.tAdd(2, for: $"%k{f.task}% {ty}%{f.task}% = {f.spawn}", by: "-")
     f.sinkAt = g.tlines.length
     let lines = g.escapeLines(f, from: $"%{f.task}%", local: true, at: 2)
     for l in lines { g.tAdd(l.depth, for: l.text, by: "-") }
@@ -3969,24 +3969,24 @@ test "tasks: off by default, deterministic, and the old model unchanged" {
 test "task model prints" {
     var g = taskModel(xAssign, opt: false, keep: false)
     let t = g.taskText(g.tfuncs[0])
-    assert t == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        let t1 = spawn work(3)\n        o0 = move t1\n    }\n}\n"
+    assert t == "void scopeA(bool b) {\n    var Task<i32>? o0 = null\n    scope {\n        let t1 = spawn work(3)\n        o0 = move t1\n    }\n}\n"
 }
 
 test "task sinks" {
     assert taskEmits("        return t")
-    assert taskEmits(", 0)\n") && taskEmits(": (Task<i32>, i32)? = null")
+    assert taskEmits(", 0)\n") && taskEmits("var (Task<i32>, i32)? ")
     assert taskEmits("TBox { t: move t")
     assert taskEmits("return b ? spawn work(1) : spawn work(2)")
     assert taskEmits("    scope {\n        var o") && taskEmits("        scope {\n")
     assert taskEmits(".append(move t") && taskEmits(" = List<Task<i32>>()\n")
-    assert taskEmits(".t = move t") && taskEmits(": TBox? = null")
+    assert taskEmits(".t = move t") && taskEmits("var TBox? ")
     assert taskEmits("(bool b) fails ChannelError {\n    let ch") && taskEmits(" = Channel<Task<i32>>.open(capacity: 1)\n")
     assert taskEmits(".item1.send(move t")
 }
 
 test "task fillers" {
     assert taskEmits(".join()\n        print($\"{v")
-    assert taskEmits(": Task<i32>? = spawn work(") && taskEmits(" is { } x")
+    assert taskEmits("let Task<i32>? t") &&taskEmits(" is { } x")
     assert taskEmits("var u") && taskEmits("        for x")
     assert taskEmits("switch move u") && taskEmits("case null:\n                print(\"none\")")
     assert taskEmits("            u") && taskEmits(" = null\n")
@@ -4005,16 +4005,16 @@ test "task fixed declarations, only when used" {
 
 test "relation nullguard" {
     var g = taskModel(xAssign, opt: true, keep: false)
-    assert relatedTask(ref g, by: "nullguard") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        var t1: Task<i32>? = spawn work(3)\n        if b {\n            t1 = null\n        }\n        o0 = move t1\n    }\n}\n"
+    assert relatedTask(ref g, by: "nullguard") == "void scopeA(bool b) {\n    var Task<i32>? o0 = null\n    scope {\n        var Task<i32>? t1 = spawn work(3)\n        if b {\n            t1 = null\n        }\n        o0 = move t1\n    }\n}\n"
     var h = taskModel(xAssign, opt: false, keep: false)
     assert !h.relate("nullguard")
 }
 
 test "relation loopwrap" {
     var g = taskModel(xAssign, opt: false, keep: false)
-    assert relatedTask(ref g, by: "loopwrap") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        for _ in 0..2 {\n            let t1 = spawn work(3)\n            o0 = move t1\n        }\n    }\n}\n"
+    assert relatedTask(ref g, by: "loopwrap") == "void scopeA(bool b) {\n    var Task<i32>? o0 = null\n    scope {\n        for _ in 0..2 {\n            let t1 = spawn work(3)\n            o0 = move t1\n        }\n    }\n}\n"
     var h = taskModel(xAssign, opt: true, keep: false)
-    assert relatedTask(ref h, by: "loopwrap") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        var t1: Task<i32>? = null\n        for _ in 0..2 {\n            o0 = move t1\n            t1 = spawn work(5)\n        }\n    }\n}\n"
+    assert relatedTask(ref h, by: "loopwrap") == "void scopeA(bool b) {\n    var Task<i32>? o0 = null\n    scope {\n        var Task<i32>? t1 = null\n        for _ in 0..2 {\n            o0 = move t1\n            t1 = spawn work(5)\n        }\n    }\n}\n"
     var r = taskModel(xReturn, opt: false, keep: false)
     assert !r.relate("loopwrap")
 }
@@ -4023,7 +4023,7 @@ test "relation rebind" {
     var g = taskModel(xReturn, opt: false, keep: false)
     assert relatedTask(ref g, by: "rebind") == "Task<i32> scopeA(bool b) {\n    scope {\n        let t0 = spawn work(3)\n        switch move t0 {\n            case let x1:\n                return x1\n        }\n    }\n}\n"
     var h = taskModel(xAssign, opt: true, keep: false)
-    assert relatedTask(ref h, by: "rebind") == "void scopeA(bool b) {\n    var o0: Task<i32>? = null\n    scope {\n        let t1: Task<i32>? = spawn work(3)\n        switch move t1 {\n            case { } x2:\n                o0 = move x2\n            case null:\n                print(\"none\")\n        }\n    }\n}\n"
+    assert relatedTask(ref h, by: "rebind") == "void scopeA(bool b) {\n    var Task<i32>? o0 = null\n    scope {\n        let Task<i32>? t1 = spawn work(3)\n        switch move t1 {\n            case { } x2:\n                o0 = move x2\n            case null:\n                print(\"none\")\n        }\n    }\n}\n"
 }
 
 test "relation rebind binds only through switch move" {
@@ -4038,7 +4038,7 @@ test "relation rebind binds only through switch move" {
 
 test "relation refnoise" {
     var g = taskModel(xAssign, opt: false, keep: false)
-    assert relatedTask(ref g, by: "refnoise") == "void scopeA(bool b) {\n    var n2: i64 = 0\n    var o0: Task<i32>? = null\n    scope {\n        let t1 = spawn work(3)\n        peek(ref n2, by: spawn work(7))\n        o0 = move t1\n    }\n}\n"
+    assert relatedTask(ref g, by: "refnoise") == "void scopeA(bool b) {\n    var i64 n2 = 0\n    var Task<i32>? o0 = null\n    scope {\n        let t1 = spawn work(3)\n        peek(ref n2, by: spawn work(7))\n        o0 = move t1\n    }\n}\n"
 }
 
 test "relation chanwrap" {
@@ -4059,7 +4059,7 @@ test "relation panicret" {
 
 test "relation innerscope" {
     var g = taskModel(xReturn, opt: false, keep: true)
-    assert relatedTask(ref g, by: "innerscope") == "Task<i32> scopeA(bool b) {\n    scope {\n        let u0 = spawn work(4)\n        var kp1: Task<i32>? = null\n        scope {\n            let w3 = spawn work(6)\n            kp1 = w3.join() > 0 ? move u0 : null\n        }\n        let t2 = spawn work(3)\n        return t2\n    }\n}\n"
+    assert relatedTask(ref g, by: "innerscope") == "Task<i32> scopeA(bool b) {\n    scope {\n        let u0 = spawn work(4)\n        var Task<i32>? kp1 = null\n        scope {\n            let w3 = spawn work(6)\n            kp1 = w3.join() > 0 ? move u0 : null\n        }\n        let t2 = spawn work(3)\n        return t2\n    }\n}\n"
     var h = taskModel(xReturn, opt: false, keep: false)
     assert !h.relate("innerscope")
 }
@@ -4067,7 +4067,7 @@ test "relation innerscope" {
 test "canonical names cover task locals" {
     var g = taskModel(xAssign, opt: false, keep: false)
     g.normalizeNames()
-    assert g.taskText(g.tfuncs[0]) == "void scopeA(bool b) {\n    var v0: Task<i32>? = null\n    scope {\n        let v1 = spawn work(3)\n        v0 = move v1\n    }\n}\n"
+    assert g.taskText(g.tfuncs[0]) == "void scopeA(bool b) {\n    var Task<i32>? v0 = null\n    scope {\n        let v1 = spawn work(3)\n        v0 = move v1\n    }\n}\n"
 }
 
 /// The first `--tasks` case of seed 1 (of 300) that task relation `name` applies to and whose related text contains
@@ -4160,7 +4160,7 @@ test "--family region is the default and unchanged" {
 }
 
 test "narrowing: optional roots, fields and nested paths" {
-    assert narrows("var xs: List<string>? = |var s: string? = |n: i64? = |Holder { inner: Inner { items: ")
+    assert narrows("var List<string>? xs = |var string? s = |i64? n = |Holder { inner: Inner { items: ")
     assert narrows("h.inner.items is not null {") && narrows("it.items is not null {") && narrows("h.label is null {")
 }
 
@@ -4174,8 +4174,8 @@ test "narrowing: tests, bindings, guards and assigning else" {
 test "narrowing: every end" {
     assert narrows(" = null\n") && narrows(".take()") && narrows("h.clear()") && narrows("let _ = h.drain()")
     assert narrows("reset(ref h)") && narrows("clearInner(ref h.inner)") && narrows("bump(ref ")
-    assert narrows(": dyn ref IClear = h|.clear()") && narrows("viaDyn(d")
-    assert narrows("() -> i64 = () => d|callIt(f") && narrows("() -> i64 = () => d|let _ = f")
+    assert narrows("let dyn ref IClear d|.clear()") && narrows("viaDyn(d")
+    assert narrows("let () -> i64 f| = () => d|callIt(f") && narrows("let () -> i64 f| = () => d|let _ = f")
     assert narrows("for _ in it {") && narrows("let _ = it.moveNext()")
     // No lambda captures the `var` owner (BYN2821).
     assert !narrows("() => h.")
@@ -4220,14 +4220,14 @@ test "generators: yield in every statement kind" {
 }
 
 test "generators: every iterable shape" {
-    assert yields("for x") && yields(": i64[3] = [") && yields(": Trio[2] = [")
+    assert yields("for x") && yields("let i64[3] ar") && yields("let Trio[2] tr")
     assert yields("[0..") && yields("makeTrios()[0]") && yields("makeHolder().t") && yields(" in makeTrio(")
     assert yields(".mutableSpan()[0]") && yields("var ct") && yields(".c {") && yields(".t {")
     assert yields(" in makeCount(") && yields(" in inner(") && yields("makeBoxes()[0].nums")
 }
 
 test "generators: borrowing, unique and droppable locals and parameters" {
-    assert yields(": string = ") && yields(".mutableSpan()\n") && yields("dyn ref IBump") && yields("() -> i64 = () =>")
+    assert yields("let string s") && yields(".mutableSpan()\n") && yields("dyn ref IBump") && yields("let () -> i64 fn")
     assert yields("= Box { nums:") && yields("= List<i64>()\n")
     assert yields("gen(i64 p, by string tag)") && yields("gen(i64 p, by Box b)") && yields("gen(i64 p, by List<i64> extra)")
 }

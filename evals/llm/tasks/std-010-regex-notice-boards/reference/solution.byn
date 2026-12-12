@@ -38,7 +38,7 @@ void main() {
     }
     var rules = List<Rule>()
     var boards = List<Board>()
-    var unsorted: i64 = 0
+    var i64 unsorted = 0
     var inRules = true
     var number = 0
     for line in read.value.lines {

@@ -152,5 +152,10 @@ BOUND_SAYS=pass BOUND_LOG="$tmp/bound-args" BAYAN_EXE="$tmp/stand-in" bash "$tmp
   || fail "bound alone without tests/cases/run failed" "$(cat "$tmp/out")"
 ! grep -q 'cd:\|No such file' "$tmp/out" || fail "bound alone printed a cd error" "$(cat "$tmp/out")"
 
+# a failing fuzz test prints its Test.tempDir path: the plain and instrumented binaries must print the same one
+mkdir -p "$tmp/fuzz/run" && cp "$root/tests/cases/run/fuzz-minimize.test.byn" "$tmp/fuzz/run/"
+BAYAN_EXE=$bayan bash "$tmp/repo/scripts/ci/nightly-modes.sh" --cases "$tmp/fuzz/run" --mode coverage --mode mutate > "$tmp/out" 2>&1 \
+  || fail "a fuzz test's scratch path differed between builds" "$(cat "$tmp/out")"
+
 [ "$(run "$bayan" --mode bad)" = fail ] && grep -q "unknown mode 'bad'" "$tmp/out" || fail "an unknown mode was not a usage error" "$(cat "$tmp/out")"
 echo "nightly-modes.test: ok"

@@ -83,11 +83,11 @@ test "announceBox can be called" {
 }
 
 test "each function declares no more than it needs" {
-    let save: (SadaqahBox, string) -> void uses fs, alloc fails IoError = saveBox
-    let count: string -> i64 uses fs, alloc fails IoError = savedGifts
-    let saved: string -> bool uses fs = boxSaved
-    let discard: string -> void uses fs fails IoError = discardBox
-    let announce: SadaqahBox -> void uses alloc, console = announceBox
+    let ((SadaqahBox, string) -> void uses fs, alloc fails IoError) save = saveBox
+    let (string -> i64 uses fs, alloc fails IoError) count = savedGifts
+    let (string -> bool uses fs) saved = boxSaved
+    let (string -> void uses fs fails IoError) discard = discardBox
+    let (SadaqahBox -> void uses alloc, console) announce = announceBox
     try save(fridayBox(), "sadaqah-bound.txt")
     assert saved("sadaqah-bound.txt")
     assert (try count("sadaqah-bound.txt")) == 3
