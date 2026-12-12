@@ -159,6 +159,7 @@ static bool bynh_eq_main__Card(bynt_main__Card a, bynt_main__Card b);
 static void bynh_add_list_main__Suit(bynt_list_main__Suit* l, byn_main_Suit v);
 static byn_main_Suit* bynh_at_list_main__Suit(bynt_list_main__Suit s, int64_t i, bool from_end, const char* file, int line);
 static bool bynh_eq_opt_main__Suit(bynt_opt_main__Suit a, bynt_opt_main__Suit b);
+static void bynh_rel_list_main__Suit(bynt_list_main__Suit* p);
 
 static bynt_opt_main__Color bynh_from_ordinal_main__Color(int64_t i) {
     if (i < 0 || i >= 3) return (bynt_opt_main__Color){0};
@@ -205,6 +206,13 @@ static bool bynh_eq_opt_main__Suit(bynt_opt_main__Suit a, bynt_opt_main__Suit b)
     return a.has == b.has && (!a.has || (a.value == b.value));
 }
 
+static void bynh_rel_list_main__Suit(bynt_list_main__Suit* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Suit){0};
+}
+
 byn_str byn_main__describe(byn_main_Color p_c) {
     byn_str t0 = {0};
 #line 24 "enums.byn"
@@ -227,7 +235,7 @@ switch_end_1:;
 #line 23 "enums.byn"
     return t0;
 }
-#line 231 "main.c"
+#line 239 "main.c"
 
 void byn_main__kind(byn_main_Suit p_s) {
 #line 29 "enums.byn"
@@ -268,7 +276,7 @@ void byn_main__kind(byn_main_Suit p_s) {
     }
 switch_end_1:;
 }
-#line 272 "main.c"
+#line 280 "main.c"
 
 void byn_main__main(void) {
     byn_main_Color l0_c = {0};
@@ -610,8 +618,10 @@ break_5:;
 switch_end_7:;
 #line 78 "enums.byn"
     (void)byn_print(((byn_builtin_Stream)0), t27);
+#line 68 "enums.byn"
+    bynh_rel_list_main__Suit(&l21_hand);
 }
-#line 615 "main.c"
+#line 625 "main.c"
 
 void byn_main__Card__formatInto(bynt_main__Card* self, byn_writer* p_sb) {
 #line 19 "enums.byn"
@@ -628,7 +638,7 @@ void byn_main__Card__formatInto(bynt_main__Card* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 632 "main.c"
+#line 642 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

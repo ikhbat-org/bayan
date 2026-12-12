@@ -164,6 +164,8 @@ byn_err byn_main__Order__markShipped(bynt_main__Order* self, byn_str p_tracking)
 byn_err byn_main__Order__cancel(bynt_main__Order* self, byn_str p_reason);
 
 static bool bynh_eq_err(byn_err a, byn_err b);
+static void bynh_rel_main__Order(bynt_main__Order* p);
+static void bynh_rel_list_main__Line(bynt_list_main__Line* p);
 static void bynh_fmt_main__Money(byn_writer* w, bynt_main__Money v);
 static void bynh_add_list_main__Line(bynt_list_main__Line* l, bynt_main__Line v);
 static bynt_main__Line* bynh_at_list_main__Line(bynt_list_main__Line s, int64_t i, bool from_end, const char* file, int line);
@@ -182,6 +184,17 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
+}
+
+static void bynh_rel_main__Order(bynt_main__Order* p) {
+    bynh_rel_list_main__Line(&p->lines);
+}
+
+static void bynh_rel_list_main__Line(bynt_list_main__Line* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Line){0};
 }
 
 static void bynh_fmt_main__Money(byn_writer* w, bynt_main__Money v) {
@@ -228,7 +241,7 @@ switch_end_1:;
 #line 12 "suq-order.byn"
     return t0;
 }
-#line 232 "main.c"
+#line 245 "main.c"
 
 byn_str byn_main__errorName(byn_err p_e) {
     byn_str t0 = {0};
@@ -273,13 +286,13 @@ switch_end_1:;
 #line 178 "suq-order.byn"
     return t0;
 }
-#line 277 "main.c"
+#line 290 "main.c"
 
 bynt_main__Line byn_main__tea(void) {
 #line 186 "suq-order.byn"
     return ((bynt_main__Line){BYN_STR("TEA-0001", 8), (byn_mutant_is(1) ? ((int32_t)3) : (byn_mutant_is(2) ? ((int32_t)1) : ((int32_t)2))), ((bynt_main__Money){(byn_mutant_is(3) ? INT64_C(1201) : (byn_mutant_is(4) ? INT64_C(1199) : INT64_C(1200))), ((byn_main_Currency)0)}), (byn_mutant_is(5) ? INT64_C(101) : (byn_mutant_is(6) ? INT64_C(99) : INT64_C(100))), ((byn_main_LineStatus)0)});
 }
-#line 283 "main.c"
+#line 296 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_main__Order l0_order = {0};
@@ -325,6 +338,8 @@ byn_err byn_main__main(void) {
     t1 = byn_main__Order__addLine(&l0_order, byn_main__tea());
 #line 190 "suq-order.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 190 "suq-order.byn"
         return t1;
     }
@@ -332,6 +347,8 @@ byn_err byn_main__main(void) {
     t2 = byn_main__Order__place(&l0_order);
 #line 191 "suq-order.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 191 "suq-order.byn"
         return t2;
     }
@@ -352,6 +369,8 @@ byn_err byn_main__main(void) {
     t4 = byn_main__Order__markPaid(&l0_order, BYN_STR("pay_123", 7));
 #line 193 "suq-order.byn"
     if ((!(t4.code == ((uint32_t)0)))) {
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 193 "suq-order.byn"
         return t4;
     }
@@ -359,6 +378,8 @@ byn_err byn_main__main(void) {
     t5 = byn_main__Order__markShipped(&l0_order, BYN_STR("EX123456789MY", 13));
 #line 194 "suq-order.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 194 "suq-order.byn"
         return t5;
     }
@@ -442,6 +463,14 @@ byn_err byn_main__main(void) {
     t18 = byn_main__Order__addLine(&l17_removed, byn_main__tea());
 #line 208 "suq-order.byn"
     if ((!(t18.code == ((uint32_t)0)))) {
+#line 207 "suq-order.byn"
+        bynh_rel_main__Order(&l17_removed);
+#line 203 "suq-order.byn"
+        bynh_rel_main__Order(&l12_early);
+#line 198 "suq-order.byn"
+        bynh_rel_main__Order(&l7_empty);
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 208 "suq-order.byn"
         return t18;
     }
@@ -449,6 +478,14 @@ byn_err byn_main__main(void) {
     t19 = byn_main__Order__removeLine(&l17_removed, BYN_STR("TEA-0001", 8));
 #line 209 "suq-order.byn"
     if ((!(t19.code == ((uint32_t)0)))) {
+#line 207 "suq-order.byn"
+        bynh_rel_main__Order(&l17_removed);
+#line 203 "suq-order.byn"
+        bynh_rel_main__Order(&l12_early);
+#line 198 "suq-order.byn"
+        bynh_rel_main__Order(&l7_empty);
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 209 "suq-order.byn"
         return t19;
     }
@@ -549,6 +586,18 @@ byn_err byn_main__main(void) {
     t36 = byn_main__Order__addLine(&l35_paidOrder, byn_main__tea());
 #line 220 "suq-order.byn"
     if ((!(t36.code == ((uint32_t)0)))) {
+#line 219 "suq-order.byn"
+        bynh_rel_main__Order(&l35_paidOrder);
+#line 214 "suq-order.byn"
+        bynh_rel_main__Order(&l24_bad);
+#line 207 "suq-order.byn"
+        bynh_rel_main__Order(&l17_removed);
+#line 203 "suq-order.byn"
+        bynh_rel_main__Order(&l12_early);
+#line 198 "suq-order.byn"
+        bynh_rel_main__Order(&l7_empty);
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 220 "suq-order.byn"
         return t36;
     }
@@ -556,6 +605,18 @@ byn_err byn_main__main(void) {
     t37 = byn_main__Order__place(&l35_paidOrder);
 #line 221 "suq-order.byn"
     if ((!(t37.code == ((uint32_t)0)))) {
+#line 219 "suq-order.byn"
+        bynh_rel_main__Order(&l35_paidOrder);
+#line 214 "suq-order.byn"
+        bynh_rel_main__Order(&l24_bad);
+#line 207 "suq-order.byn"
+        bynh_rel_main__Order(&l17_removed);
+#line 203 "suq-order.byn"
+        bynh_rel_main__Order(&l12_early);
+#line 198 "suq-order.byn"
+        bynh_rel_main__Order(&l7_empty);
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 221 "suq-order.byn"
         return t37;
     }
@@ -563,6 +624,18 @@ byn_err byn_main__main(void) {
     t38 = byn_main__Order__markPaid(&l35_paidOrder, BYN_STR("pay_9", 5));
 #line 222 "suq-order.byn"
     if ((!(t38.code == ((uint32_t)0)))) {
+#line 219 "suq-order.byn"
+        bynh_rel_main__Order(&l35_paidOrder);
+#line 214 "suq-order.byn"
+        bynh_rel_main__Order(&l24_bad);
+#line 207 "suq-order.byn"
+        bynh_rel_main__Order(&l17_removed);
+#line 203 "suq-order.byn"
+        bynh_rel_main__Order(&l12_early);
+#line 198 "suq-order.byn"
+        bynh_rel_main__Order(&l7_empty);
+#line 189 "suq-order.byn"
+        bynh_rel_main__Order(&l0_order);
 #line 222 "suq-order.byn"
         return t38;
     }
@@ -599,9 +672,21 @@ byn_err byn_main__main(void) {
         byn_w_str(w, byn_main__Order__statusLabel(&l35_paidOrder));
         byn_w_println(w);
     }
+#line 219 "suq-order.byn"
+    bynh_rel_main__Order(&l35_paidOrder);
+#line 214 "suq-order.byn"
+    bynh_rel_main__Order(&l24_bad);
+#line 207 "suq-order.byn"
+    bynh_rel_main__Order(&l17_removed);
+#line 203 "suq-order.byn"
+    bynh_rel_main__Order(&l12_early);
+#line 198 "suq-order.byn"
+    bynh_rel_main__Order(&l7_empty);
+#line 189 "suq-order.byn"
+    bynh_rel_main__Order(&l0_order);
     return (byn_err){0};
 }
-#line 605 "main.c"
+#line 690 "main.c"
 
 byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -624,7 +709,7 @@ byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, 
     *byn_out = ((bynt_main__Money){(byn_mutant_is(22) ? byn_sub_i64((*self).cents, p_other.cents, byn_file_0, 31) : byn_add_i64((*self).cents, p_other.cents, byn_file_0, 31)), (*self).currency});
     return (byn_err){0};
 }
-#line 628 "main.c"
+#line 713 "main.c"
 
 byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -639,13 +724,13 @@ byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other,
     *byn_out = ((bynt_main__Money){(byn_mutant_is(26) ? byn_add_i64((*self).cents, p_other.cents, byn_file_0, 36) : byn_sub_i64((*self).cents, p_other.cents, byn_file_0, 36)), (*self).currency});
     return (byn_err){0};
 }
-#line 643 "main.c"
+#line 728 "main.c"
 
 bynt_main__Money byn_main__Money__times(bynt_main__Money* self, int32_t p_qty) {
 #line 39 "suq-order.byn"
     return ((bynt_main__Money){(byn_mutant_is(27) ? byn_div_i64((*self).cents, ((int64_t)p_qty), byn_file_0, 39) : byn_mul_i64((*self).cents, ((int64_t)p_qty), byn_file_0, 39)), (*self).currency});
 }
-#line 649 "main.c"
+#line 734 "main.c"
 
 byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -660,7 +745,7 @@ byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, b
     *byn_out = ((bynt_main__Money){(byn_mutant_is(40) ? byn_mul_i64((byn_mutant_is(41) ? byn_sub_i64((byn_mutant_is(42) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(43) ? INT64_C(5001) : (byn_mutant_is(44) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44) : byn_add_i64((byn_mutant_is(42) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(43) ? INT64_C(5001) : (byn_mutant_is(44) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44)), (byn_mutant_is(45) ? INT64_C(10001) : (byn_mutant_is(46) ? INT64_C(9999) : INT64_C(10000))), byn_file_0, 44) : byn_div_i64((byn_mutant_is(41) ? byn_sub_i64((byn_mutant_is(42) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(43) ? INT64_C(5001) : (byn_mutant_is(44) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44) : byn_add_i64((byn_mutant_is(42) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(43) ? INT64_C(5001) : (byn_mutant_is(44) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44)), (byn_mutant_is(45) ? INT64_C(10001) : (byn_mutant_is(46) ? INT64_C(9999) : INT64_C(10000))), byn_file_0, 44)), (*self).currency});
     return (byn_err){0};
 }
-#line 664 "main.c"
+#line 749 "main.c"
 
 void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
     int64_t l0_whole = {0};
@@ -743,7 +828,7 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
         }
     }
 }
-#line 747 "main.c"
+#line 832 "main.c"
 
 bynt_main__Money byn_main__Order__total(bynt_main__Order* self) {
     int64_t l0_sum = {0};
@@ -787,7 +872,7 @@ break_1:;
 #line 111 "suq-order.byn"
     return ((bynt_main__Money){l0_sum, (*self).currency});
 }
-#line 791 "main.c"
+#line 876 "main.c"
 
 byn_str byn_main__Order__statusLabel(bynt_main__Order* self) {
     byn_str t0 = {0};
@@ -832,7 +917,7 @@ switch_end_1:;
 #line 114 "suq-order.byn"
     return t0;
 }
-#line 836 "main.c"
+#line 921 "main.c"
 
 byn_str byn_main__Order__tracking(bynt_main__Order* self) {
     byn_str t0 = {0};
@@ -878,7 +963,7 @@ switch_end_1:;
 #line 122 "suq-order.byn"
     return t0;
 }
-#line 882 "main.c"
+#line 967 "main.c"
 
 byn_err byn_main__Order__addLine(bynt_main__Order* self, bynt_main__Line p_line) {
     byn_err t0 = {0};
@@ -923,7 +1008,7 @@ byn_err byn_main__Order__addLine(bynt_main__Order* self, bynt_main__Line p_line)
     }
     return (byn_err){0};
 }
-#line 927 "main.c"
+#line 1012 "main.c"
 
 byn_err byn_main__Order__removeLine(bynt_main__Order* self, byn_str p_sku) {
     byn_err t0 = {0};
@@ -973,7 +1058,7 @@ byn_err byn_main__Order__removeLine(bynt_main__Order* self, byn_str p_sku) {
 break_1:;
     return (byn_err){0};
 }
-#line 977 "main.c"
+#line 1062 "main.c"
 
 byn_err byn_main__Order__place(bynt_main__Order* self) {
     byn_err t0 = {0};
@@ -1043,7 +1128,7 @@ break_1:;
     }
     return (byn_err){0};
 }
-#line 1047 "main.c"
+#line 1132 "main.c"
 
 byn_err byn_main__Order__markPaid(bynt_main__Order* self, byn_str p_payment) {
     byn_err t0 = {0};
@@ -1067,7 +1152,7 @@ byn_err byn_main__Order__markPaid(bynt_main__Order* self, byn_str p_payment) {
     }
     return (byn_err){0};
 }
-#line 1071 "main.c"
+#line 1156 "main.c"
 
 byn_err byn_main__Order__markShipped(bynt_main__Order* self, byn_str p_tracking) {
     byn_str l0_payment = {0};
@@ -1134,7 +1219,7 @@ switch_end_1:;
     }
     return (byn_err){0};
 }
-#line 1138 "main.c"
+#line 1223 "main.c"
 
 byn_err byn_main__Order__cancel(bynt_main__Order* self, byn_str p_reason) {
     byn_err t0 = {0};
@@ -1158,7 +1243,7 @@ byn_err byn_main__Order__cancel(bynt_main__Order* self, byn_str p_reason) {
     }
     return (byn_err){0};
 }
-#line 1162 "main.c"
+#line 1247 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

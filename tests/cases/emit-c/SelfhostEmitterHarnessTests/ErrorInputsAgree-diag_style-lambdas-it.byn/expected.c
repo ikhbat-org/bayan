@@ -73,11 +73,19 @@ bool byn_main__main__lambda2(void* env, bynt_main__Customer p_it);
 bool byn_main__main__lambda3(void* env, bynt_main__Customer p_c);
 
 static void bynh_add_list_main__Customer(bynt_list_main__Customer* l, bynt_main__Customer v);
+static void bynh_rel_list_main__Customer(bynt_list_main__Customer* p);
 
 static void bynh_add_list_main__Customer(bynt_list_main__Customer* l, bynt_main__Customer v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_main__Customer), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_main__Customer(bynt_list_main__Customer* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Customer){0};
 }
 
 bool byn_main__any(bynt_list_main__Customer p_customers, bynt_fn1_main__Customer_bool p_p) {
@@ -113,7 +121,7 @@ break_1:;
 #line 11 "style-lambdas-it.byn"
     return l0_found;
 }
-#line 117 "main.c"
+#line 125 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Customer l0_customers = {0};
@@ -143,29 +151,31 @@ void byn_main__main(void) {
         byn_w_bool(w, l4_grouped);
         byn_w_println(w);
     }
+#line 15 "style-lambdas-it.byn"
+    bynh_rel_list_main__Customer(&l0_customers);
 }
-#line 148 "main.c"
+#line 158 "main.c"
 
 bool byn_main__main__lambda1(void* env, bynt_main__Customer p_c) {
     (void)env;
 #line 16 "style-lambdas-it.byn"
     return p_c.isActive;
 }
-#line 155 "main.c"
+#line 165 "main.c"
 
 bool byn_main__main__lambda2(void* env, bynt_main__Customer p_it) {
     (void)env;
 #line 17 "style-lambdas-it.byn"
     return p_it.isActive;
 }
-#line 162 "main.c"
+#line 172 "main.c"
 
 bool byn_main__main__lambda3(void* env, bynt_main__Customer p_c) {
     (void)env;
 #line 18 "style-lambdas-it.byn"
     return p_c.isActive;
 }
-#line 169 "main.c"
+#line 179 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

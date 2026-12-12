@@ -196,6 +196,10 @@ static void bynh_add_list_main__Promotion(bynt_list_main__Promotion* l, byn_main
 static void bynh_add_list_main__ShippingBand(bynt_list_main__ShippingBand* l, bynt_main__ShippingBand v);
 static void bynh_add_list_main__PriceLine(bynt_list_main__PriceLine* l, bynt_main__PriceLine v);
 static bynt_span_main__PriceLine bynh_span_list_main__PriceLine(bynt_list_main__PriceLine l);
+static void bynh_rel_list_main__PriceLine(bynt_list_main__PriceLine* p);
+static void bynh_rel_main__Policy(bynt_main__Policy* p);
+static void bynh_rel_list_main__ShippingBand(bynt_list_main__ShippingBand* p);
+static void bynh_rel_list_main__Promotion(bynt_list_main__Promotion* p);
 
 static bool bynh_eq_err(byn_err a, byn_err b) {
     if (a.code != b.code) return false;
@@ -239,6 +243,32 @@ static bynt_span_main__PriceLine bynh_span_list_main__PriceLine(bynt_list_main__
     return (bynt_span_main__PriceLine){l.ptr, l.len};
 }
 
+static void bynh_rel_list_main__PriceLine(bynt_list_main__PriceLine* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__PriceLine){0};
+}
+
+static void bynh_rel_main__Policy(bynt_main__Policy* p) {
+    bynh_rel_list_main__ShippingBand(&p->bands);
+    bynh_rel_list_main__Promotion(&p->promotions);
+}
+
+static void bynh_rel_list_main__ShippingBand(bynt_list_main__ShippingBand* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__ShippingBand){0};
+}
+
+static void bynh_rel_list_main__Promotion(bynt_list_main__Promotion* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Promotion){0};
+}
+
 byn_str byn_main__code(byn_main_Currency p_c) {
     byn_str t0 = {0};
 #line 12 "suq-quote.byn"
@@ -268,7 +298,7 @@ switch_end_1:;
 #line 12 "suq-quote.byn"
     return t0;
 }
-#line 272 "main.c"
+#line 302 "main.c"
 
 byn_err byn_main__quote(bynt_span_main__PriceLine p_lines, bynt_main__Policy p_policy, bynt_main__Quote* byn_out) {
     bynt_main__Money l0_subtotal = {0};
@@ -507,7 +537,7 @@ break_3:;
     *byn_out = ((bynt_main__Quote){l0_subtotal, l8_discount, l19_shipping, l26_tax});
     return (byn_err){0};
 }
-#line 511 "main.c"
+#line 541 "main.c"
 
 bynt_main__Money byn_main__bestDiscount(bynt_main__Money p_subtotal, bynt_span_main__PriceLine p_lines, bynt_main__Policy p_policy) {
     int64_t l0_best = {0};
@@ -585,7 +615,7 @@ break_1:;
 #line 147 "suq-quote.byn"
     return ((bynt_main__Money){l0_best, p_subtotal.currency});
 }
-#line 589 "main.c"
+#line 619 "main.c"
 
 int64_t byn_main__percentDiscount(bynt_main__Money p_subtotal, int64_t p_rateBp, int64_t p_minimumCents) {
     bynt_main__Money l0_off = {0};
@@ -616,7 +646,7 @@ int64_t byn_main__percentDiscount(bynt_main__Money p_subtotal, int64_t p_rateBp,
 #line 153 "suq-quote.byn"
     return l0_off.cents;
 }
-#line 620 "main.c"
+#line 650 "main.c"
 
 int64_t byn_main__freeUnitsDiscount(bynt_span_main__PriceLine p_lines, byn_str p_key, bynt_main__Deal p_deal) {
     bynt_main__PriceLine l0_line = {0};
@@ -654,7 +684,7 @@ break_1:;
 #line 166 "suq-quote.byn"
     return INT64_C(0);
 }
-#line 658 "main.c"
+#line 688 "main.c"
 
 byn_err byn_main__shippingFee(int64_t p_grams, bynt_main__Policy p_policy, int64_t* byn_out) {
     bynt_main__ShippingBand l0_band = {0};
@@ -701,7 +731,7 @@ break_1:;
 #line 173 "suq-quote.byn"
     return t3;
 }
-#line 705 "main.c"
+#line 735 "main.c"
 
 byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, bynt_main__Policy p_policy) {
     bynt_main__Quote l0_q = {0};
@@ -817,13 +847,13 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
 #line 182 "suq-quote.byn"
     return byn_strbuf_str(t11);
 }
-#line 821 "main.c"
+#line 851 "main.c"
 
 bynt_main__Money byn_main__myr(int64_t p_cents) {
 #line 185 "suq-quote.byn"
     return ((bynt_main__Money){p_cents, ((byn_main_Currency)0)});
 }
-#line 827 "main.c"
+#line 857 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Policy l0_standard = {0};
@@ -921,8 +951,20 @@ void byn_main__main(void) {
     (void)byn_cov[69]++;
 #line 215 "suq-quote.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(bynh_span_list_main__PriceLine(l11_mixed), BYN_STR("mixed", 5), l0_standard));
+#line 206 "suq-quote.byn"
+    bynh_rel_list_main__PriceLine(&l11_mixed);
+#line 205 "suq-quote.byn"
+    bynh_rel_list_main__PriceLine(&l9_lamps);
+#line 204 "suq-quote.byn"
+    bynh_rel_list_main__PriceLine(&l7_bed);
+#line 203 "suq-quote.byn"
+    bynh_rel_list_main__PriceLine(&l5_rug);
+#line 202 "suq-quote.byn"
+    bynh_rel_list_main__PriceLine(&l3_tea);
+#line 187 "suq-quote.byn"
+    bynh_rel_main__Policy(&l0_standard);
 }
-#line 926 "main.c"
+#line 968 "main.c"
 
 byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -961,7 +1003,7 @@ byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, 
     *byn_out = ((bynt_main__Money){byn_add_i64((*self).cents, p_other.cents, byn_file_0, 31), (*self).currency});
     return (byn_err){0};
 }
-#line 965 "main.c"
+#line 1007 "main.c"
 
 byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -985,13 +1027,13 @@ byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other,
     *byn_out = ((bynt_main__Money){byn_sub_i64((*self).cents, p_other.cents, byn_file_0, 36), (*self).currency});
     return (byn_err){0};
 }
-#line 989 "main.c"
+#line 1031 "main.c"
 
 bynt_main__Money byn_main__Money__times(bynt_main__Money* self, int32_t p_qty) {
 #line 39 "suq-quote.byn"
     return ((bynt_main__Money){byn_mul_i64((*self).cents, ((int64_t)p_qty), byn_file_0, 39), (*self).currency});
 }
-#line 995 "main.c"
+#line 1037 "main.c"
 
 byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -1015,7 +1057,7 @@ byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, b
     *byn_out = ((bynt_main__Money){byn_div_i64(byn_add_i64(byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44), INT64_C(5000), byn_file_0, 44), INT64_C(10000), byn_file_0, 44), (*self).currency});
     return (byn_err){0};
 }
-#line 1019 "main.c"
+#line 1061 "main.c"
 
 void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
     int64_t l0_whole = {0};
@@ -1074,7 +1116,7 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
         byn_w_i64(w, (int64_t)(byn_rem_i64(l0_whole, INT64_C(100), byn_file_0, 58)));
     }
 }
-#line 1078 "main.c"
+#line 1120 "main.c"
 
 byn_err byn_main__Quote__total(bynt_main__Quote* self, bynt_main__Money* byn_out) {
     bynt_main__Money l0_afterDiscount = {0};
@@ -1150,7 +1192,7 @@ byn_err byn_main__Quote__total(bynt_main__Quote* self, bynt_main__Money* byn_out
     *byn_out = t7;
     return (byn_err){0};
 }
-#line 1154 "main.c"
+#line 1196 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

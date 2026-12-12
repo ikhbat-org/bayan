@@ -99,6 +99,7 @@ void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static void bynh_remove_through_list_i64(bynt_list_i64* l, int64_t start, int64_t end, int mode, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -118,6 +119,13 @@ static void bynh_remove_through_list_i64(bynt_list_i64* l, int64_t start, int64_
     byn_slice_check(start, end, l->len, file, line);
     if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));
     l->len -= end - start;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -157,8 +165,10 @@ void byn_main__main(void) {
     (void)byn_cov[6]++;
 #line 7 "list-remove-at-panics.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
+#line 1 "list-remove-at-panics.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 162 "main.c"
+#line 172 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

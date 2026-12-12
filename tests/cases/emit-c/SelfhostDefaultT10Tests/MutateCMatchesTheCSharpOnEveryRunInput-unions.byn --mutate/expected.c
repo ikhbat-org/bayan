@@ -154,6 +154,8 @@ static byn_main_Shape* bynh_at_list_main__Shape(bynt_list_main__Shape s, int64_t
 static void bynh_fmt_opt_main__Shape(byn_writer* w, bynt_opt_main__Shape v);
 static void bynh_add_list_main__Token(bynt_list_main__Token* l, byn_main_Token v);
 static void bynh_fmt_main__Token(byn_writer* w, byn_main_Token v);
+static void bynh_rel_list_main__Token(bynt_list_main__Token* p);
+static void bynh_rel_list_main__Shape(bynt_list_main__Shape* p);
 
 static void bynh_fmt_main__Shape(byn_writer* w, byn_main_Shape v) {
     switch (v.tag) {
@@ -238,6 +240,20 @@ static void bynh_fmt_main__Token(byn_writer* w, byn_main_Token v) {
     }
 }
 
+static void bynh_rel_list_main__Token(bynt_list_main__Token* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Token){0};
+}
+
+static void bynh_rel_list_main__Shape(bynt_list_main__Shape* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Shape){0};
+}
+
 float byn_main__area(byn_main_Shape p_s) {
     float t0 = {0};
     float l1_r = {0};
@@ -270,7 +286,7 @@ switch_end_1:;
 #line 22 "unions.byn"
     return t0;
 }
-#line 274 "main.c"
+#line 290 "main.c"
 
 void byn_main__describe(byn_main_Shape p_s) {
     float l0_r = {0};
@@ -326,13 +342,13 @@ void byn_main__describe(byn_main_Shape p_s) {
     }
 switch_end_1:;
 }
-#line 330 "main.c"
+#line 346 "main.c"
 
 byn_main_Shape byn_main__square(float p_side) {
 #line 41 "unions.byn"
     return ((byn_main_Shape){.tag = 1, .u.rect = {p_side, p_side}});
 }
-#line 336 "main.c"
+#line 352 "main.c"
 
 void byn_main__main(void) {
     byn_main_Shape l0_c = {0};
@@ -665,8 +681,12 @@ switch_end_3:;
         t23 = byn_addw_i64(t23, INT64_C(1));
     }
 break_4:;
+#line 86 "unions.byn"
+    bynh_rel_list_main__Token(&l20_tokens);
+#line 66 "unions.byn"
+    bynh_rel_list_main__Shape(&l7_shapes);
 }
-#line 670 "main.c"
+#line 690 "main.c"
 
 void byn_main__Slot__formatInto(bynt_main__Slot* self, byn_writer* p_sb) {
 #line 18 "unions.byn"
@@ -687,7 +707,7 @@ void byn_main__Slot__formatInto(bynt_main__Slot* self, byn_writer* p_sb) {
         }
     }
 }
-#line 691 "main.c"
+#line 711 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

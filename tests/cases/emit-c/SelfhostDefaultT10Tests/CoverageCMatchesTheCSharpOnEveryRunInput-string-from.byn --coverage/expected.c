@@ -129,6 +129,7 @@ byn_err byn_main__main(void);
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v);
 static uint32_t bynh_utf8_decode(bynt_span_u8 bytes, byn_str* out, int64_t* detail);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
 static bynt_opt_str bynh_utf8_try_decode(bynt_span_u8 bytes);
 static bynt_opt_i64 bynh_string_invalid_utf8_at(bynt_span_u8 bytes);
@@ -153,6 +154,13 @@ static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l) {
     return (bynt_span_u8){l.ptr, l.len};
 }
 
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
+}
+
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line) {
     int64_t from, to;
     byn_slice_range(x.len, a, am, b, bm, incl, file, line, &from, &to);
@@ -174,6 +182,7 @@ byn_err byn_main__decode(byn_str* byn_out) {
     byn_str l1_s = {0};
     byn_err t2 = {0};
     byn_str t3 = {0};
+    byn_str t4 = {0};
 #line 3 "string-from.byn"
     (void)byn_cov[0]++;
 #line 3 "string-from.byn"
@@ -196,6 +205,8 @@ byn_err byn_main__decode(byn_str* byn_out) {
     }
 #line 6 "string-from.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
+#line 3 "string-from.byn"
+        bynh_rel_list_u8(&l0_bytes);
 #line 6 "string-from.byn"
         if ((t2.code == ((uint32_t)15))) {
 #line 6 "string-from.byn"
@@ -213,10 +224,16 @@ byn_err byn_main__decode(byn_str* byn_out) {
 #line 8 "string-from.byn"
     (void)byn_cov[6]++;
 #line 8 "string-from.byn"
-    *byn_out = l1_s;
+    t4 = l1_s;
+#line 3 "string-from.byn"
+    bynh_rel_list_u8(&l0_bytes);
+#line 8 "string-from.byn"
+    *byn_out = t4;
     return (byn_err){0};
+#line 3 "string-from.byn"
+    bynh_rel_list_u8(&l0_bytes);
 }
-#line 220 "main.c"
+#line 237 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr2_u8 l0_hi = {0};
@@ -381,7 +398,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 385 "main.c"
+#line 402 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

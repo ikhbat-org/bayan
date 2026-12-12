@@ -138,6 +138,7 @@ void byn_main__main(void);
 static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, const char* file, int line);
 static bool bynh_eq_opt_i32(bynt_opt_i32 a, bynt_opt_i32 b);
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
+static void bynh_rel_list_i32(bynt_list_i32* p);
 
 static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
@@ -154,17 +155,24 @@ static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
+}
+
 bool byn_main__digit(uint32_t p_c) {
 #line 14 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(1) ? ((bool){0}) : ((p_c >= UINT32_C(48)) && (p_c <= UINT32_C(57))));
 }
-#line 162 "main.c"
+#line 170 "main.c"
 
 bool byn_main__small(int32_t p_x) {
 #line 18 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(2) ? ((bool){0}) : ((p_x >= ((int32_t)-1)) && (p_x <= ((int32_t)10))));
 }
-#line 168 "main.c"
+#line 176 "main.c"
 
 bool byn_main__additive(byn_main_Op p_op) {
     bool l0_yes = {0};
@@ -173,25 +181,25 @@ bool byn_main__additive(byn_main_Op p_op) {
 #line 23 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(3) ? ((bool){0}) : l0_yes);
 }
-#line 177 "main.c"
+#line 185 "main.c"
 
 bool byn_main__mixed(int32_t p_c) {
 #line 27 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(4) ? ((bool){0}) : (((p_c == ((int32_t)0)) || ((p_c >= ((int32_t)7)) && (p_c <= ((int32_t)9)))) || (p_c == ((int32_t)12))));
 }
-#line 183 "main.c"
+#line 191 "main.c"
 
 bool byn_main__named(byn_str p_s) {
 #line 31 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(5) ? ((bool){0}) : (byn_str_eq(p_s, BYN_STR("a", 1)) || byn_str_eq(p_s, BYN_STR("b", 1))));
 }
-#line 189 "main.c"
+#line 197 "main.c"
 
 bool byn_main__field(bynt_main__Box p_b) {
 #line 35 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(6) ? ((bool){0}) : ((p_b.op == ((byn_main_Op)2)) || (p_b.op == ((byn_main_Op)0))));
 }
-#line 195 "main.c"
+#line 203 "main.c"
 
 bool byn_main__indexed(bynt_list_i32 p_xs, int32_t p_i) {
     int32_t t0 = {0};
@@ -211,73 +219,73 @@ bool byn_main__indexed(bynt_list_i32 p_xs, int32_t p_i) {
 #line 39 "style-fix-conditions-patterns-fixed.byn"
     return t1;
 }
-#line 215 "main.c"
+#line 223 "main.c"
 
 bool byn_main__control(int32_t p_c) {
 #line 43 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(8) ? ((bool){0}) : (((p_c < ((int32_t)32)) || ((p_c >= ((int32_t)127)) && (p_c <= ((int32_t)159)))) || (p_c == ((int32_t)1564))));
 }
-#line 221 "main.c"
+#line 229 "main.c"
 
 bool byn_main__flipped(int32_t p_c) {
 #line 48 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(9) ? ((bool){0}) : ((p_c < ((int32_t)32)) || (p_c >= ((int32_t)127))));
 }
-#line 227 "main.c"
+#line 235 "main.c"
 
 bool byn_main__lone(int32_t p_c) {
 #line 53 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(10) ? ((bool){0}) : (byn_mutant_is(11) ? (p_c <= (byn_mutant_is(13) ? ((int32_t)33) : (byn_mutant_is(14) ? ((int32_t)31) : ((int32_t)32)))) : (byn_mutant_is(12) ? (p_c >= (byn_mutant_is(13) ? ((int32_t)33) : (byn_mutant_is(14) ? ((int32_t)31) : ((int32_t)32)))) : (p_c < (byn_mutant_is(13) ? ((int32_t)33) : (byn_mutant_is(14) ? ((int32_t)31) : ((int32_t)32)))))));
 }
-#line 233 "main.c"
+#line 241 "main.c"
 
 bool byn_main__between(int32_t p_c) {
 #line 58 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(15) ? ((bool){0}) : (byn_mutant_is(16) ? ((byn_mutant_is(17) ? (p_c >= (byn_mutant_is(19) ? ((int32_t)4) : (byn_mutant_is(20) ? ((int32_t)2) : ((int32_t)3)))) : (byn_mutant_is(18) ? (p_c <= (byn_mutant_is(19) ? ((int32_t)4) : (byn_mutant_is(20) ? ((int32_t)2) : ((int32_t)3)))) : (p_c > (byn_mutant_is(19) ? ((int32_t)4) : (byn_mutant_is(20) ? ((int32_t)2) : ((int32_t)3)))))) || (byn_mutant_is(21) ? (p_c <= (byn_mutant_is(23) ? ((int32_t)10) : (byn_mutant_is(24) ? ((int32_t)8) : ((int32_t)9)))) : (byn_mutant_is(22) ? (p_c >= (byn_mutant_is(23) ? ((int32_t)10) : (byn_mutant_is(24) ? ((int32_t)8) : ((int32_t)9)))) : (p_c < (byn_mutant_is(23) ? ((int32_t)10) : (byn_mutant_is(24) ? ((int32_t)8) : ((int32_t)9))))))) : ((byn_mutant_is(17) ? (p_c >= (byn_mutant_is(19) ? ((int32_t)4) : (byn_mutant_is(20) ? ((int32_t)2) : ((int32_t)3)))) : (byn_mutant_is(18) ? (p_c <= (byn_mutant_is(19) ? ((int32_t)4) : (byn_mutant_is(20) ? ((int32_t)2) : ((int32_t)3)))) : (p_c > (byn_mutant_is(19) ? ((int32_t)4) : (byn_mutant_is(20) ? ((int32_t)2) : ((int32_t)3)))))) && (byn_mutant_is(21) ? (p_c <= (byn_mutant_is(23) ? ((int32_t)10) : (byn_mutant_is(24) ? ((int32_t)8) : ((int32_t)9)))) : (byn_mutant_is(22) ? (p_c >= (byn_mutant_is(23) ? ((int32_t)10) : (byn_mutant_is(24) ? ((int32_t)8) : ((int32_t)9)))) : (p_c < (byn_mutant_is(23) ? ((int32_t)10) : (byn_mutant_is(24) ? ((int32_t)8) : ((int32_t)9)))))))));
 }
-#line 239 "main.c"
+#line 247 "main.c"
 
 int32_t byn_main__size(bynt_list_i32 p_xs) {
 #line 62 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(25) ? ((int32_t){0}) : (byn_mutant_is(26) ? ((int32_t)3) : (byn_mutant_is(27) ? ((int32_t)1) : ((int32_t)2))));
 }
-#line 245 "main.c"
+#line 253 "main.c"
 
 bool byn_main__calls(bynt_list_i32 p_xs) {
 #line 67 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(28) ? ((bool){0}) : (byn_mutant_is(29) ? ((byn_mutant_is(30) ? (!(byn_main__size(p_xs) == (byn_mutant_is(31) ? ((int32_t)2) : (byn_mutant_is(32) ? ((int32_t)0) : ((int32_t)1))))) : (byn_main__size(p_xs) == (byn_mutant_is(31) ? ((int32_t)2) : (byn_mutant_is(32) ? ((int32_t)0) : ((int32_t)1))))) && (byn_mutant_is(33) ? (!(byn_main__size(p_xs) == (byn_mutant_is(34) ? ((int32_t)3) : (byn_mutant_is(35) ? ((int32_t)1) : ((int32_t)2))))) : (byn_main__size(p_xs) == (byn_mutant_is(34) ? ((int32_t)3) : (byn_mutant_is(35) ? ((int32_t)1) : ((int32_t)2)))))) : ((byn_mutant_is(30) ? (!(byn_main__size(p_xs) == (byn_mutant_is(31) ? ((int32_t)2) : (byn_mutant_is(32) ? ((int32_t)0) : ((int32_t)1))))) : (byn_main__size(p_xs) == (byn_mutant_is(31) ? ((int32_t)2) : (byn_mutant_is(32) ? ((int32_t)0) : ((int32_t)1))))) || (byn_mutant_is(33) ? (!(byn_main__size(p_xs) == (byn_mutant_is(34) ? ((int32_t)3) : (byn_mutant_is(35) ? ((int32_t)1) : ((int32_t)2))))) : (byn_main__size(p_xs) == (byn_mutant_is(34) ? ((int32_t)3) : (byn_mutant_is(35) ? ((int32_t)1) : ((int32_t)2))))))));
 }
-#line 251 "main.c"
+#line 259 "main.c"
 
 bool byn_main__partial(int32_t p_x, bool p_y) {
 #line 72 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(36) ? ((bool){0}) : (byn_mutant_is(37) ? ((byn_mutant_is(38) ? ((byn_mutant_is(39) ? (!(p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) : (p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) && (byn_mutant_is(42) ? (!(p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2))))) : (p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2)))))) : ((byn_mutant_is(39) ? (!(p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) : (p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) || (byn_mutant_is(42) ? (!(p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2))))) : (p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2))))))) && p_y) : ((byn_mutant_is(38) ? ((byn_mutant_is(39) ? (!(p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) : (p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) && (byn_mutant_is(42) ? (!(p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2))))) : (p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2)))))) : ((byn_mutant_is(39) ? (!(p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) : (p_x == (byn_mutant_is(40) ? ((int32_t)2) : (byn_mutant_is(41) ? ((int32_t)0) : ((int32_t)1))))) || (byn_mutant_is(42) ? (!(p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2))))) : (p_x == (byn_mutant_is(43) ? ((int32_t)3) : (byn_mutant_is(44) ? ((int32_t)1) : ((int32_t)2))))))) || p_y)));
 }
-#line 257 "main.c"
+#line 265 "main.c"
 
 bool byn_main__single(int32_t p_x) {
 #line 76 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(45) ? ((bool){0}) : (byn_mutant_is(46) ? (!(p_x == (byn_mutant_is(47) ? ((int32_t)2) : (byn_mutant_is(48) ? ((int32_t)0) : ((int32_t)1))))) : (p_x == (byn_mutant_is(47) ? ((int32_t)2) : (byn_mutant_is(48) ? ((int32_t)0) : ((int32_t)1))))));
 }
-#line 263 "main.c"
+#line 271 "main.c"
 
 bool byn_main__reversed(int32_t p_x) {
 #line 80 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(49) ? ((bool){0}) : (byn_mutant_is(50) ? ((byn_mutant_is(51) ? (p_x > (byn_mutant_is(53) ? ((int32_t)10) : (byn_mutant_is(54) ? ((int32_t)8) : ((int32_t)9)))) : (byn_mutant_is(52) ? (p_x < (byn_mutant_is(53) ? ((int32_t)10) : (byn_mutant_is(54) ? ((int32_t)8) : ((int32_t)9)))) : (p_x >= (byn_mutant_is(53) ? ((int32_t)10) : (byn_mutant_is(54) ? ((int32_t)8) : ((int32_t)9)))))) || (byn_mutant_is(55) ? (p_x < (byn_mutant_is(57) ? ((int32_t)2) : (byn_mutant_is(58) ? ((int32_t)0) : ((int32_t)1)))) : (byn_mutant_is(56) ? (p_x > (byn_mutant_is(57) ? ((int32_t)2) : (byn_mutant_is(58) ? ((int32_t)0) : ((int32_t)1)))) : (p_x <= (byn_mutant_is(57) ? ((int32_t)2) : (byn_mutant_is(58) ? ((int32_t)0) : ((int32_t)1))))))) : ((byn_mutant_is(51) ? (p_x > (byn_mutant_is(53) ? ((int32_t)10) : (byn_mutant_is(54) ? ((int32_t)8) : ((int32_t)9)))) : (byn_mutant_is(52) ? (p_x < (byn_mutant_is(53) ? ((int32_t)10) : (byn_mutant_is(54) ? ((int32_t)8) : ((int32_t)9)))) : (p_x >= (byn_mutant_is(53) ? ((int32_t)10) : (byn_mutant_is(54) ? ((int32_t)8) : ((int32_t)9)))))) && (byn_mutant_is(55) ? (p_x < (byn_mutant_is(57) ? ((int32_t)2) : (byn_mutant_is(58) ? ((int32_t)0) : ((int32_t)1)))) : (byn_mutant_is(56) ? (p_x > (byn_mutant_is(57) ? ((int32_t)2) : (byn_mutant_is(58) ? ((int32_t)0) : ((int32_t)1)))) : (p_x <= (byn_mutant_is(57) ? ((int32_t)2) : (byn_mutant_is(58) ? ((int32_t)0) : ((int32_t)1)))))))));
 }
-#line 269 "main.c"
+#line 277 "main.c"
 
 bool byn_main__floats(double p_x) {
 #line 84 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(59) ? ((bool){0}) : (byn_mutant_is(60) ? ((byn_mutant_is(61) ? (!(p_x == (1.0))) : (p_x == (1.0))) && (byn_mutant_is(62) ? (!(p_x == (2.0))) : (p_x == (2.0)))) : ((byn_mutant_is(61) ? (!(p_x == (1.0))) : (p_x == (1.0))) || (byn_mutant_is(62) ? (!(p_x == (2.0))) : (p_x == (2.0))))));
 }
-#line 275 "main.c"
+#line 283 "main.c"
 
 bool byn_main__optional(bynt_opt_i32 p_x) {
 #line 88 "style-fix-conditions-patterns-fixed.byn"
     return (byn_mutant_is(63) ? ((bool){0}) : (byn_mutant_is(64) ? ((byn_mutant_is(65) ? (!bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(66) ? ((int32_t)2) : (byn_mutant_is(67) ? ((int32_t)0) : ((int32_t)1)))}))) : bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(66) ? ((int32_t)2) : (byn_mutant_is(67) ? ((int32_t)0) : ((int32_t)1)))}))) && (byn_mutant_is(68) ? (!bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(69) ? ((int32_t)3) : (byn_mutant_is(70) ? ((int32_t)1) : ((int32_t)2)))}))) : bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(69) ? ((int32_t)3) : (byn_mutant_is(70) ? ((int32_t)1) : ((int32_t)2)))})))) : ((byn_mutant_is(65) ? (!bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(66) ? ((int32_t)2) : (byn_mutant_is(67) ? ((int32_t)0) : ((int32_t)1)))}))) : bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(66) ? ((int32_t)2) : (byn_mutant_is(67) ? ((int32_t)0) : ((int32_t)1)))}))) || (byn_mutant_is(68) ? (!bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(69) ? ((int32_t)3) : (byn_mutant_is(70) ? ((int32_t)1) : ((int32_t)2)))}))) : bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, (byn_mutant_is(69) ? ((int32_t)3) : (byn_mutant_is(70) ? ((int32_t)1) : ((int32_t)2)))}))))));
 }
-#line 281 "main.c"
+#line 289 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -411,8 +419,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 92 "style-fix-conditions-patterns-fixed.byn"
+    bynh_rel_list_i32(&l0_xs);
 }
-#line 416 "main.c"
+#line 426 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

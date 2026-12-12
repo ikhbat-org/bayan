@@ -113,6 +113,7 @@ static uint8_t* bynh_at_span_u8(bynt_span_u8 s, int64_t i, bool from_end, const 
 static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes);
 static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
 
 static uint8_t* bynh_at_span_u8(bynt_span_u8 s, int64_t i, bool from_end, const char* file, int line) {
@@ -134,6 +135,13 @@ static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out) {
 
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l) {
     return (bynt_span_u8){l.ptr, l.len};
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line) {
@@ -188,7 +196,7 @@ break_1:;
 #line 7 "io-copy-file.byn"
     return true;
 }
-#line 192 "main.c"
+#line 200 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr6_u8 l0_original = {0};
@@ -377,6 +385,8 @@ byn_err byn_main__main(void) {
     t5 = (byn_err){ .code = bynh_io_write_file(BYN_STR("copy.bin", 8), bynh_span_list_u8(l2_read)) };
 #line 14 "io-copy-file.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
+#line 13 "io-copy-file.byn"
+        bynh_rel_list_u8(&l2_read);
 #line 14 "io-copy-file.byn"
         if ((t5.code == ((uint32_t)1))) {
 #line 14 "io-copy-file.byn"
@@ -456,6 +466,8 @@ byn_err byn_main__main(void) {
     t7 = (byn_err){ .code = bynh_io_read_file(BYN_STR("copy.bin", 8), &t8) };
 #line 15 "io-copy-file.byn"
     if ((!(t7.code == ((uint32_t)0)))) {
+#line 13 "io-copy-file.byn"
+        bynh_rel_list_u8(&l2_read);
 #line 15 "io-copy-file.byn"
         if ((t7.code == ((uint32_t)1))) {
 #line 15 "io-copy-file.byn"
@@ -567,6 +579,10 @@ byn_err byn_main__main(void) {
     t12 = (byn_err){ .code = bynh_io_write_file(BYN_STR("empty.bin", 9), bynh_slice_span_u8(t11, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(0), 0, false, byn_file_0, 18)) };
 #line 18 "io-copy-file.byn"
     if ((!(t12.code == ((uint32_t)0)))) {
+#line 15 "io-copy-file.byn"
+        bynh_rel_list_u8(&l6_copy);
+#line 13 "io-copy-file.byn"
+        bynh_rel_list_u8(&l2_read);
 #line 18 "io-copy-file.byn"
         if ((t12.code == ((uint32_t)1))) {
 #line 18 "io-copy-file.byn"
@@ -646,6 +662,10 @@ byn_err byn_main__main(void) {
     t14 = (byn_err){ .code = bynh_io_read_file(BYN_STR("empty.bin", 9), &t15) };
 #line 19 "io-copy-file.byn"
     if ((!(t14.code == ((uint32_t)0)))) {
+#line 15 "io-copy-file.byn"
+        bynh_rel_list_u8(&l6_copy);
+#line 13 "io-copy-file.byn"
+        bynh_rel_list_u8(&l2_read);
 #line 19 "io-copy-file.byn"
         if ((t14.code == ((uint32_t)1))) {
 #line 19 "io-copy-file.byn"
@@ -733,9 +753,15 @@ byn_err byn_main__main(void) {
         byn_w_str(w, BYN_STR(" bytes", 6));
         byn_w_println(w);
     }
+#line 19 "io-copy-file.byn"
+    bynh_rel_list_u8(&l13_empty);
+#line 15 "io-copy-file.byn"
+    bynh_rel_list_u8(&l6_copy);
+#line 13 "io-copy-file.byn"
+    bynh_rel_list_u8(&l2_read);
     return (byn_err){0};
 }
-#line 739 "main.c"
+#line 765 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

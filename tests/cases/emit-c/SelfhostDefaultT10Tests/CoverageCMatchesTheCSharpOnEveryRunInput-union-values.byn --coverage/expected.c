@@ -115,6 +115,7 @@ void byn_main__main(void);
 static void bynh_add_list_main__Mode(bynt_list_main__Mode* l, byn_main_Mode v);
 static void bynh_fmt_main__Mode(byn_writer* w, byn_main_Mode v);
 static bool bynh_eq_main__Mode(byn_main_Mode a, byn_main_Mode b);
+static void bynh_rel_list_main__Mode(bynt_list_main__Mode* p);
 
 static void bynh_add_list_main__Mode(bynt_list_main__Mode* l, byn_main_Mode v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -144,6 +145,13 @@ static bool bynh_eq_main__Mode(byn_main_Mode a, byn_main_Mode b) {
     switch (a.tag) {
     default: return true;
     }
+}
+
+static void bynh_rel_list_main__Mode(bynt_list_main__Mode* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Mode){0};
 }
 
 byn_str byn_main__describe(byn_main_Mode p_m) {
@@ -182,7 +190,7 @@ switch_end_1:;
 #line 14 "union-values.byn"
     return t0;
 }
-#line 186 "main.c"
+#line 194 "main.c"
 
 void byn_main__show(byn_main_Reply p_r) {
     byn_str l0_to = {0};
@@ -224,7 +232,7 @@ void byn_main__show(byn_main_Reply p_r) {
     }
 switch_end_1:;
 }
-#line 228 "main.c"
+#line 236 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Mode l0_modes = {0};
@@ -302,8 +310,10 @@ break_1:;
     (void)byn_cov[10]++;
 #line 39 "union-values.byn"
     (void)byn_main__show(((byn_main_Reply){.tag = 405, .u.moved = {BYN_STR("/home", 5)}}));
+#line 32 "union-values.byn"
+    bynh_rel_list_main__Mode(&l0_modes);
 }
-#line 307 "main.c"
+#line 317 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

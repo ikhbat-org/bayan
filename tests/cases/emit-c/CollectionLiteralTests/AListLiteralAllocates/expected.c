@@ -60,6 +60,7 @@ void byn_main__main(void);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
 static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i32(bynt_list_i32* p);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -72,9 +73,17 @@ static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
+}
+
 int32_t byn_main__first(void) {
     bynt_list_i32 l0_s = {0};
     bynt_list_i32 t1 = {0};
+    int32_t t2 = {0};
 #line 2 "input.byn"
     t1 = ((bynt_list_i32){NULL, 0, 0, byn_context});
 #line 2 "input.byn"
@@ -86,9 +95,15 @@ int32_t byn_main__first(void) {
 #line 2 "input.byn"
     l0_s = t1;
 #line 3 "input.byn"
-    return (*bynh_at_list_i32(l0_s, (int64_t)INT64_C(0), false, byn_file_0, 3));
+    t2 = (*bynh_at_list_i32(l0_s, (int64_t)INT64_C(0), false, byn_file_0, 3));
+#line 2 "input.byn"
+    bynh_rel_list_i32(&l0_s);
+#line 3 "input.byn"
+    return t2;
+#line 2 "input.byn"
+    bynh_rel_list_i32(&l0_s);
 }
-#line 92 "main.c"
+#line 107 "main.c"
 
 void byn_main__main(void) {
 #line 6 "input.byn"
@@ -100,7 +115,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 104 "main.c"
+#line 119 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
