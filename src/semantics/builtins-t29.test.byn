@@ -21,6 +21,22 @@ test "builtins t29: properties and methods a builtin type does not have" {
     assert !hasMethod(ref c, for: builtinType(.ioInput), by: "nope")
 }
 
+test "builtins: `appendAll` takes a read-only span of the element and `reserve` an i64, both mutating and void" {
+    var c = t29s2bCompile("void main() {}\n")
+    let list = internList(ref c, by: prim(.u8))
+    let all = method(ref c, for: list, by: "appendAll") ?? panic("no appendAll")
+    assert all.member == .listAppendAll
+    assert all.parameters[0].type == internSpan(ref c, by: prim(.u8), readOnly: true)
+    assert all.mutating && all.returns == prim(.void)
+    let room = method(ref c, for: list, by: "reserve") ?? panic("no reserve")
+    assert room.member == .listReserve
+    assert room.parameters[0].type == prim(.i64)
+    assert room.mutating && room.returns == prim(.void)
+    assert method(ref c, for: internSpan(ref c, by: prim(.u8), readOnly: false), by: "appendAll") is null
+    assert t41BuiltinStore(.listAppendAll) == 0
+    assert t41BuiltinStore(.listReserve) == -1
+}
+
 test "builtins t29: static members a builtin does not have" {
     var c = t29s2bCompile("void main() {}\n")
     assert findTime(ref c, for: "nope") == -1

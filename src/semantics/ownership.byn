@@ -1335,6 +1335,8 @@ bool t24AllocatingMember(BuiltinMember m) {
             or .intToString
             or .listAdd
             or .listReplace
+            or .listAppendAll
+            or .listReserve
             or .mapSlot
             or .mapIndexSet
             or .stringLowercased

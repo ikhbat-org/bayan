@@ -2015,6 +2015,8 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                     or .listRemoveAt
                     or .listRemoveAtRange
                     or .listReplace
+                    or .listAppendAll
+                    or .listReserve
                     or .listSort
                     or .listClear
                     or .strBufClear

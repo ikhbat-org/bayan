@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1417
+cases	diag	1418
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	943
-cases	run	712
+cases	run	718
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14887,6 +14887,7 @@ file	d2d2018bf5334f7d2a7bf07a14ad866dc4b8e545	tests/cases/diag/line-join-and.dia
 file	ca5bb5a411ee0b32152c18330873969da5a00dd3	tests/cases/diag/line-join-enum-shorthand.diag
 file	a10ce96dca0feda6fd8d1892981016d9008c1b73	tests/cases/diag/line-join-member.diag
 file	4a1e0961e206b49c672850aaa2b251fb96118e8b	tests/cases/diag/line-join-quiet.diag
+file	91ecf7d5d4ebc4178ccd5bfd4f58bdc1bbbc0738	tests/cases/diag/list-append-all-arguments.diag
 file	b31a5e79bfabd6133e5cc29bed89baf202579d13	tests/cases/diag/list-assign-while-borrowed.diag
 file	ac7e2fccb74243c38d22bca5ee087bcafac232f6	tests/cases/diag/literal-needs-try.diag
 file	c898bb90f298f2bf269489d92a6b5fbc0a7b33e9	tests/cases/diag/literal-out-of-range.diag
@@ -27783,7 +27784,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	ed64ac443fd96f2a80c335afede91bd32b1160b6	tests/cases/emit/run-c.sha256
+file	893af7e72a84cbe2dd7a63d29c6cb4b3e59f226b	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49760,6 +49761,10 @@ file	a57b07e9df1624af5ea8d4dc04c425f07b5f0e1f	tests/cases/run/lambda-nested-func
 file	dc7ace3f51a1c664ff6faaae309e0e625446ea02	tests/cases/run/lambda-non-capturing.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/lambda-uses-provide.stdout
 file	33afe38760e26a6cb96c61db1f05aa1450103426	tests/cases/run/lines-trailing-cr.stdout
+file	25dbda3ee8629c391fc27872157b4c8a0e5842e7	tests/cases/run/list-append-all-drop.stdout
+file	26d8a7dc0c77aff37484749080368190141249ee	tests/cases/run/list-append-all-mutex.stdout
+file	816b1701813bde62010ed9df8362e9743fe4a9b3	tests/cases/run/list-append-all-short-lived.stdout
+file	b4f0947e2a4d9e6f0d1a662580d2bf5be54e34f1	tests/cases/run/list-append-all.stdout
 file	4c46b0e15dcd3c7820611f5603886e3b2395f8cf	tests/cases/run/list-drop-arena.stdout
 file	03da55dda39a079539bf33bc0a6397d5b1c69837	tests/cases/run/list-drop-assign.stdout
 file	a6f676a391efd9e6b2dfa99eb82a79568ca7114c	tests/cases/run/list-drop-fail-payload.stdout
@@ -49785,6 +49790,10 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-throug
 file	e8764733f055e0a5cf0e48528937eda9c246cbbb	tests/cases/run/list-remove-through-panics.stderr
 file	06bd4de1f23ef6bc74c9c7b0294ab76e84350e47	tests/cases/run/list-remove-through-panics.stdout
 file	271aea5d855857047cc1b658b7fb767b53eccc46	tests/cases/run/list-replace.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-reserve-negative.exitcode
+file	6497c97e6d6935b6d229924c4a7598a799117606	tests/cases/run/list-reserve-negative.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/list-reserve-negative.stdout
+file	ac3c91dffeb14b3d2a90168c5a5acc6baa07590d	tests/cases/run/list-reserve.stdout
 file	1550b21d582f9128a60128561a9074cf6f5e1037	tests/cases/run/list-sort-receiver-once.stdout
 file	48de0eb113cb5b43bdef4750d0615a939e57e498	tests/cases/run/list-sort.stdout
 file	f0c06475bb0da6778b4305fcf477979853f7e7b2	tests/cases/run/list-try-get.stdout

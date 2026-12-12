@@ -6,6 +6,14 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-12 — `List<T>.appendAll(items)` and `List<T>.reserve(n)` (`feat/list-append-all`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-12-0900-ccc-list-append-all.md` (Midad ask 2026-12-11). New members `listAppendAll`,
+  `listReserve` (appended to `BuiltinMember`); helpers `bynh_append_all_<list>` (one `byn_list_reserve`, one `memcpy`;
+  items inside the receiver found by offset before the growth) and `bynh_reserve_<list>` (`length + n`, as
+  `Vec::reserve`; negative panics `reserve with a negative count`). Owning elements are BYN2784, as `copy()`; inside a
+  lock's `T` the new elements are relocated (P13), as `replace`. Region model as `replace`: items borrowed from a
+  shorter-lived list are BYN3002. 100 MB of `u8` in 64 KB spans, `bayan build` default: `append` loop 129 ms,
+  `appendAll` 35 ms. sabk has no list members. `bootstrap/bayan.c` untouched.
 - **2026-12-12 — Review of 027 phase 2 wave 6, locks (`review/1212-027-p2-w6`, ccc; not merged).**
   Per `docs/handoffs/2026-12-12-ccc-review-027-p2-w6.md`; result in `docs/handoffs/2026-12-12-ccc-review-027-p2-w6-result.md`.
   `feat/027-p2-w6-locks` merged in (`bootstrap/bayan.c`: `dev`'s side). HIGH 1, MEDIUM 4, all fixed: lends of a lock's

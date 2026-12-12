@@ -1,0 +1,37 @@
+error BYN2202: expected `ReadOnlySpan<i64>`, found `i32`
+
+  9 │     xs.appendAll(3)
+    │                  ^
+
+error BYN2202: expected `i64`, found `string`
+
+  10 │     xs.appendAll(["a"])
+     │                   ^^^
+
+error BYN2202: expected `ReadOnlySpan<i64>`, found `List<string>`
+
+  12 │     xs.appendAll(words)
+     │                  ^^^^^
+     │
+  help: use `.span` here; a `List` becomes a `Span` implicitly only as a call argument
+
+error BYN2202: expected `i64`, found `string`
+
+  13 │     xs.reserve("x")
+     │                ^^^
+
+error BYN2784: a `List<Holder>` holding `List<i64>` cannot be copied: the copy would share its
+storage
+
+  16 │     hs.appendAll(more)
+     │     ^^^^^^^^^^^^^^^^^^
+     │
+  help: append a copy of each element with a loop
+
+error BYN2784: a `List<List<i64>>` holding `List<i64>` cannot be copied: the copy would share its
+storage
+
+  18 │     ls.appendAll(ls)
+     │     ^^^^^^^^^^^^^^^^
+     │
+  help: append a copy of each element with a loop
