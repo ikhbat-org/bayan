@@ -155,6 +155,10 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.generator = -1
     l.resumes = 0
     l.releases = Map<LocalId, bool>()
+    l.temps = List<LocalId>()
+    l.tempScopes = List<i64>()
+    l.tempCalls = Map<semantics.BNode, bool>()
+    l.tempsOn = false
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.

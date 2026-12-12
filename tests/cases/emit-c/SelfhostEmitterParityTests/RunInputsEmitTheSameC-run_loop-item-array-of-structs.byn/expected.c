@@ -76,6 +76,8 @@ void byn_main__main(void);
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
 static byn_str* bynh_at_list_str(bynt_list_str s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_rel_list_str(bynt_list_str* p);
+static void bynh_rel_arr2_main__Inner(bynt_arr2_main__Inner* p);
+static void bynh_rel_main__Inner(bynt_main__Inner* p);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -95,11 +97,20 @@ static void bynh_rel_list_str(bynt_list_str* p) {
     *p = (bynt_list_str){0};
 }
 
+static void bynh_rel_arr2_main__Inner(bynt_arr2_main__Inner* p) {
+    for (int64_t k = 2 - 1; k >= 0; k--) bynh_rel_main__Inner(&p->v[k]);
+    *p = (bynt_arr2_main__Inner){0};
+}
+
+static void bynh_rel_main__Inner(bynt_main__Inner* p) {
+    bynh_rel_list_str(&p->list);
+}
+
 bynt_span_str byn_main__pass(bynt_span_str p_s) {
 #line 6 "loop-item-array-of-structs.byn"
     return p_s;
 }
-#line 103 "main.c"
+#line 114 "main.c"
 
 void byn_main__main(void) {
     bynt_list_str l0_ps = {0};
@@ -184,12 +195,14 @@ break_1:;
     }
 #line 13 "loop-item-array-of-structs.byn"
     bynh_rel_list_str(&l6_kept);
+#line 12 "loop-item-array-of-structs.byn"
+    bynh_rel_arr2_main__Inner(&l2_arr);
 #line 10 "loop-item-array-of-structs.byn"
     bynh_rel_list_str(&l1_qs);
 #line 8 "loop-item-array-of-structs.byn"
     bynh_rel_list_str(&l0_ps);
 }
-#line 193 "main.c"
+#line 206 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
