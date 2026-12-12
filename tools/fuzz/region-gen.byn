@@ -2602,7 +2602,7 @@ struct Fam {
         this.addText("callIt", from: ["void callIt#(() -> i64 f) {", "    let _ = f()", "}"])
         this.addText("pick", from: ["void pick#<A, T>(A e, at i64 seen, by T b) {", "}"])
         this.addText("order", from: ["i64 order#(to i64 n, at i64 seen, from i64 e) => n"])
-        this.addText("total", from: ["i64 total#(rest ReadOnlySpan<i64> ns) {", "    var t: i64 = 0", "    for v in ns {", "        t += v",
+        this.addText("total", from: ["i64 total#(rest ReadOnlySpan<i64> ns) {", "    var i64 t = 0", "    for v in ns {", "        t += v",
                              "    }", "    return t", "}"])
         this.addText("both", from: ["void both#<T>(ref T? x, at i64 seen, by i64 r) {", "    x = null", "}"])
         this.addText("bump", from: ["void bump#<T>(ref T? x) {", "    x = null", "}"])
@@ -2621,9 +2621,9 @@ struct Fam {
     /// The roots, each a unit; `var` turns into `let` for a root nothing writes.
     void addRoots(ref this) uses alloc {
         var rows = List<string>()
-        rows.append(this.rng.odds(10) ? "var xs: List<string>? = null" : "var xs: List<string>? = [\"a\"]")
-        rows.append(this.rng.odds(10) ? "var s: string? = null" : "var s: string? = \"q\"")
-        rows.append(this.rng.odds(10) ? "var n: i64? = null" : "var n: i64? = 3")
+        rows.append(this.rng.odds(10) ? "var List<string>? xs = null" : "var List<string>? xs = [\"a\"]")
+        rows.append(this.rng.odds(10) ? "var string? s = null" : "var string? s = \"q\"")
+        rows.append(this.rng.odds(10) ? "var i64? n = null" : "var i64? n = 3")
         rows.append(this.rng.odds(10) ? "var h = Holder# { inner: Inner# { items: null }, label: \"l\", count: 3 }"
                                       : "var h = Holder# { inner: Inner# { items: [\"b\"] }, label: \"l\", count: 3 }")
         rows.append($"var it = Iter# {{ items: [\"c\"], left: {this.rng.next(3)} }}")
@@ -3168,7 +3168,7 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
                 // A generator holding a List or a `unique` Box is unique: its lock-step copy is a second call and
                 // it moves with `move` (a plain copy is BYN2780).
                 (extra >= 5 && extra < 13 || f.owns ? $"    var c = gen{sfx}({args})" : "    var c = g"),
-                "    var i: i64 = 0", "    while true {", "        let a = g.moveNext()", "        let b = c.moveNext()",
+                "    var i64 i = 0", "    while true {", "        let a = g.moveNext()", "        let b = c.moveNext()",
                 "        if a != b || (a && (i >= want.length || g.current != c.current || g.current != want[i])) {"] {
         sb.append($"{row}\n")
     }
@@ -3198,15 +3198,15 @@ Fam buildGeneratorCase(u64 sub, for i64 index, by string sfx) uses alloc {
 
 const fiberHelpers = [
     "union error StepError { late }", "",
-    "i64 work(i64 n, for i64 turns) {", "    var total: i64 = 0", "    for k in 0..turns {", "        total += n * (k + 1)",
+    "i64 work(i64 n, for i64 turns) {", "    var i64 total = 0", "    for k in 0..turns {", "        total += n * (k + 1)",
     "        Fiber.yieldNow()", "    }", "    return total", "}", "",
     "string label(i64 n) {", "    Fiber.yieldNow()", "    return $\"w{n}\"", "}", "",
-    "i64 fanout(i64 n, for i64 width) {", "    var sum: i64 = 0", "    scope {", "        let a = spawn work(n, for: width)",
+    "i64 fanout(i64 n, for i64 width) {", "    var i64 sum = 0", "    scope {", "        let a = spawn work(n, for: width)",
     "        let b = spawn work(n + 1, for: width)", "        Fiber.yieldNow()", "        sum = a.join() + b.join()", "    }",
     "    return sum", "}", "",
     "void produce(move Sender<i64> sink, from i64 base, for i64 n) fails ChannelError {", "    for k in 0..n {",
     "        try sink.send(base + k)", "        Fiber.yieldNow()", "    }", "}", "",
-    "i64 consume(move Receiver<i64> source) {", "    var total: i64 = 0", "    while let item = source.receive() {",
+    "i64 consume(move Receiver<i64> source) {", "    var i64 total = 0", "    while let item = source.receive() {",
     "        total += item", "        Fiber.yieldNow()", "    }", "    return total", "}", "",
     "void spin() {", "    while true {", "        Fiber.yieldNow()", "    }", "}", "",
     "void sleeper() {", "    Fiber.sleep(for: 10s)", "}", "",
@@ -3228,7 +3228,7 @@ void fiberYields(ref Rng rng, to ref StrBuf sb, at string indent) uses alloc {
 string fiberBlock(ref Rng rng, for i64 k, as i64 kind, to ref bool failing) uses alloc {
     var sb = StrBuf(capacity: 2048)
     if kind == 0 {
-        sb.append($"i64 block{k}() {{\n    var sum: i64 = 0\n    scope {{\n")
+        sb.append($"i64 block{k}() {{\n    var i64 sum = 0\n    scope {{\n")
         let n = rng.range(1, to: 4)
         var joins = List<string>()
         var i64 i = 0
@@ -3259,7 +3259,7 @@ string fiberBlock(ref Rng rng, for i64 k, as i64 kind, to ref bool failing) uses
     } else if kind == 1 {
         failing = true
         let child = rng.odds(50)
-        sb.append($"i64 block{k}() fails ChannelError {{\n    var total: i64 = 0\n    var count: i64 = 0\n")
+        sb.append($"i64 block{k}() fails ChannelError {{\n    var i64 total = 0\n    var i64 count = 0\n")
         sb.append($"    let ends = Channel<i64>.open(capacity: {rng.range(1, to: 4)})\n")
         sb.append("    switch move ends {\n        case (let tx, let rx):\n            scope {\n")
         if child { sb.append("                let drained = spawn consume(move rx)\n") }
@@ -4160,7 +4160,7 @@ test "--family region is the default and unchanged" {
 }
 
 test "narrowing: optional roots, fields and nested paths" {
-    assert narrows("var xs: List<string>? = |var s: string? = |n: i64? = |Holder { inner: Inner { items: ")
+    assert narrows("var List<string>? xs = |var string? s = |i64? n = |Holder { inner: Inner { items: ")
     assert narrows("h.inner.items is not null {") && narrows("it.items is not null {") && narrows("h.label is null {")
 }
 
