@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	944
-cases	run	740
+cases	run	741
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49811,6 +49811,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-at-pan
 file	d02e036b5902a4db72ec8f43fbecd579fdc81345	tests/cases/run/list-remove-at-panics.stderr
 file	ad92772070bbf0f76b7adc2daf81cab4153436c5	tests/cases/run/list-remove-at-panics.stdout
 file	f4211f011fce094e657c9f149df306e25d57e7fb	tests/cases/run/list-remove-forms.stdout
+file	6999788683e7c359897be49ce1d156ed10d362f6	tests/cases/run/list-remove-owned.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-range-panics.exitcode
 file	8927cf9a2f4fbf4e041037ec6897bfadc7a4d773	tests/cases/run/list-remove-range-panics.stderr
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/list-remove-range-panics.stdout
