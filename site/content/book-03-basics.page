@@ -85,10 +85,10 @@ template: docs
 <p>A literal too big for its type is a compile error:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2203:</span> 300 does not fit in `u8`
-  <span class="gut">--&gt;</span> range.byn:1:17
+  <span class="gut">--&gt;</span> range.byn:1:16
 
-<span class="gut">  1 │</span> let small: u8 = 300
-<span class="gut">    │</span>                 ^^^
+<span class="gut">  1 │</span> let u8 small = 300
+<span class="gut">    │</span>                ^^^
 <span class="gut">    │</span>
 <span class="gut">  help: use a value from 0 to 255, the range of `u8`</span>
 

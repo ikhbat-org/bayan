@@ -35,7 +35,7 @@ template: docs
 <span class="gut">    │</span>     <span class="hl">^^ `append` modifies it; declared with `let` on line 2</span>
 <span class="gut">    │</span>
 <span class="gut">  help:</span> declare it with `var` if it should change
-<span class="gut">    │</span> 2 │     var xs: List&lt;i32&gt; = [1, 2]
+<span class="gut">    │</span> 2 │     var List&lt;i32&gt; xs = [1, 2]
 <span class="gut">    │   │</span>     <span class="add">+++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>

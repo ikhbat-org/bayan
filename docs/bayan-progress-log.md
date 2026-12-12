@@ -1991,3 +1991,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   Windows panics on a second worker thread (0bd9a69a4, re-recorded in 59f8d2cf4). LOWs in `work/todo.md`.
 - Tests: `run/` 708 passed, 3 pending; touched selectors after the fix pass; `runtime/tests/run.sh` 68 ok;
   `src/semantics` 500 and `src/emitter` 619 blocks pass (one flaky t29 block, LOW). Not run: `sem/`, Windows, T260.
+
+## 2026-12-12 — site pages follow L22 type-first locals
+
+- 15 pages in `site/content` rewritten type first; 22 diagnostic blocks regenerated from the L22 compiler (shifted columns, `var List<i32> xs` help); prose in ref-statements, ref-types, ref-design and the BYN1043 entry in ref-diagnostics (hand-written, no generator) now says locals put the type first.
+- `site/check-examples.sh` 271 checked, exit 0; `site/build.sh` exit 0.

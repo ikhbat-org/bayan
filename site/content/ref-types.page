@@ -80,14 +80,14 @@ print($"{s[1]}")</code></pre>
 let Qty q = 0</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN3204:</span> `0` is not a `Qty`
-  --&gt; union-lit.byn:3:14
+  --&gt; union-lit.byn:3:13
 
-<span class="gut">  3 │</span> let q: Qty = 0
-<span class="gut">    │</span>              <span class="hl">^</span>
+<span class="gut">  3 │</span> let Qty q = 0
+<span class="gut">    │</span>             <span class="hl">^</span>
 <span class="gut">    │</span>
   help: wrap it: `Qty(0)`
-<span class="gut">    │</span> 3 │ let q: Qty = Qty(0)
-<span class="gut">    │</span>   │              ++++++</pre>
+<span class="gut">    │</span> 3 │ let Qty q = Qty(0)
+<span class="gut">    │</span>   │             ++++++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <p>A <em>unit</em> is a distinct type with arithmetic and a literal suffix:</p>
@@ -120,10 +120,10 @@ let billed = t.ceiling&lt;Minutes&gt;()</code></pre>
 <pre><code class="byn">let Map&lt;f64, i64&gt; scores = []</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2760:</span> `f64` cannot be a `Map` key
-  --&gt; map-key.byn:1:17
+  --&gt; map-key.byn:1:9
 
-<span class="gut">  1 │</span> let scores: Map&lt;f64, i64&gt; = []
-<span class="gut">    │</span>                 <span class="hl">^^^</span>
+<span class="gut">  1 │</span> let Map&lt;f64, i64&gt; scores = []
+<span class="gut">    │</span>         <span class="hl">^^^</span>
 <span class="gut">    │</span>
   help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
         of those as the key</pre>
@@ -168,7 +168,7 @@ print($"{grid[7]}")</code></pre>
 <h2 id="structs">Structs</h2>
 <p>A struct is a value with named fields, the only type with fields; no classes, no inheritance.</p>
 <ul>
-  <li><strong>Type first.</strong> Fields, parameters and return types put the type first; a local puts the name first (<code>let w: Grams = 0g</code>). <code>Grams w = 0g</code> is BYN1043 with a fix.</li>
+  <li><strong>Type first.</strong> Fields, parameters and return types put the type first; a local puts the type first too (<code>let Grams w = 0g</code>). <code>let w: Grams = 0g</code> is BYN1043 with a fix.</li>
   <li><strong>Defaults and literals.</strong> <code>i32 y = 0</code> defaults a field, which <code>Point { x: 1 }</code> may omit; a <code>requires</code> rule is checked when built. A type is <em>defaultable</em>, creatable empty, only if every field has one.</li>
   <li><strong>Computed members.</strong> <code>i32 sum =&gt; x + y</code> is a property: no arguments, read not called.</li>
   <li><strong>Methods are read-only by default.</strong> A mutating method declares <code>ref this</code> first, or BYN2115 with a fix; it cannot be called on a <code>let</code> (BYN2104).</li>
@@ -381,10 +381,10 @@ void main() {
 let (i32 -&gt; bool) f = isBig</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `i32 -&gt; bool`, found `bool isBig(i64)`
-  --&gt; wrong-sig.byn:2:22
+  --&gt; wrong-sig.byn:2:23
 
-<span class="gut">  2 │</span> let f: i32 -&gt; bool = isBig
-<span class="gut">    │</span>                      <span class="hl">^^^^^</span>
+<span class="gut">  2 │</span> let (i32 -&gt; bool) f = isBig
+<span class="gut">    │</span>                       <span class="hl">^^^^^</span>
 <span class="gut">    │</span>
   help: pass a function of type `i32 -&gt; bool`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>

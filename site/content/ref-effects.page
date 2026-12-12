@@ -50,10 +50,10 @@ template: docs
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN6002:</span> `grow` uses `alloc` but does not declare it
-  --&gt; ef-alloc.byn:2:25
+  --&gt; ef-alloc.byn:2:24
 
-<span class="gut">  2 │</span>     let xs: List&lt;i64&gt; = [1]
-<span class="gut">    │</span>                         <span class="hl">^^^ uses `alloc`</span>
+<span class="gut">  2 │</span>     let List&lt;i64&gt; xs = [1]
+<span class="gut">    │</span>                        <span class="hl">^^^ uses `alloc`</span>
 <span class="gut">    │</span>
   help: add `alloc` to the `uses` clause, or remove the call
 <span class="gut">    │</span> 1 │ public i64 grow() uses alloc {
@@ -134,10 +134,10 @@ void main() {
 }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN6005:</span> `loud` uses `console`, beyond the bound `pure` declared by `i32 -&gt; i32`
-  --&gt; e4.byn:7:25
+  --&gt; e4.byn:7:26
 
-<span class="gut">  7 │</span>     let f: i32 -&gt; i32 = <span class="hl">loud</span>
-<span class="gut">    │</span>                         <span class="hl">^^^^ uses `console`</span>
+<span class="gut">  7 │</span>     let (i32 -&gt; i32) f = <span class="hl">loud</span>
+<span class="gut">    │</span>                          <span class="hl">^^^^ uses `console`</span>
 <span class="gut">    │</span>
 <span class="gut">  help:</span> add `console` to the function type’s `uses`, or pass a function without it</pre>
   <figcaption>The compiler’s message for this program.</figcaption>

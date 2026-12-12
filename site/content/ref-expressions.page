@@ -114,10 +114,10 @@ print(n.toString())</code></pre>
 let i64 c = .red</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2003:</span> `red` is not a member of `i64`
-  --&gt; x-ambig.byn:2:15
+  --&gt; x-ambig.byn:2:14
 
-<span class="gut">  2 │</span> let c: i64 = .red
-<span class="gut">    │</span>               <span class="hl">^^^</span></pre>
+<span class="gut">  2 │</span> let i64 c = .red
+<span class="gut">    │</span>              <span class="hl">^^^</span></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 
