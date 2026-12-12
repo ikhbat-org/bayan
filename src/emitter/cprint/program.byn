@@ -743,7 +743,9 @@ public string functionName(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn)
         }
     }
     let fnArgs = t2Copy(in c.functions[fn].typeArgs)
-    return $"byn_{module}__{name}{t6Overload(in overloads, for: template == -1 ? fn : template)}{t2TypeArgs(ref c, for: in fnArgs)}"
+    // Spec 031 R6: a namesake is named as the earlier overload it merged into.
+    let named = template == -1 ? fn : template
+    return $"byn_{module}__{name}{t6Overload(in overloads, for: c.namesakeOf.tryGet(at: named) ?? named)}{t2TypeArgs(ref c, for: in fnArgs)}"
 }
 
 /// `List.IndexOf`: the position of `f` in `fns`, -1 when it is not there.

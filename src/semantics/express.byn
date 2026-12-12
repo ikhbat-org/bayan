@@ -1652,7 +1652,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         return t21ConstantRef(ref b, through: ref c, at: n.span, for: kId, from: syntax)
     }
     if (c.modules[m].functions.tryGet(at: name) is { } fns) {
-        t031CheckAvailable(ref b, through: ref c, for: fns[0], at: n.span)
+        // A call checks the overload it selects (`bindCall`); any other use checks the group's head.
+        let isCallee = (b.calleeOf is { } active) && !active.isMember && active.span.start == n.span.start
+        if !isCallee {
+            t031CheckAvailable(ref b, through: ref c, for: fns[0], at: n.span)
+        }
         return recordSyntaxNode(
             ref c,
             for: addMethodGroup(ref c, from: BMethodGroup { span: n.span, receiver: -1, function: fns[0] }),

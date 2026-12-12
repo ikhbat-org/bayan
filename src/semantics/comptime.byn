@@ -196,10 +196,22 @@ public i64 nameTargets(in Ctx c, for FuncId f) => c.namesakeTargets.tryGet(at: f
 bool t031Namesake(ref Ctx c, for FuncId f, by in List<FuncId> overloads, until i64 i, as FuncId earlier) uses alloc {
     let set = functionTargets(in c, for: f)
     return false if set == 127
+    // Only an overload of the same signature (labels included) is a namesake; its branches must be disjoint from that one's.
+    var first: FuncId = -1
     for j in 0..i {
-        return false if (nameTargets(in c, for: overloads[j]) & set) != 0
+        if t031SameSignature(ref c, for: overloads[j], as: f) {
+            first = overloads[j]
+            break
+        }
     }
-    let first = overloads[0]
+    if first >= 0 {
+        return false if (nameTargets(in c, for: first) & set) != 0
+    } else {
+        for j in 0..i {
+            return false if (nameTargets(in c, for: overloads[j]) & set) != 0
+        }
+        first = overloads[0]
+    }
     if earlier < 0 || !t031SameSignature(ref c, for: first, as: f) {
         report(
             ref c,
@@ -219,7 +231,7 @@ bool t031Namesake(ref Ctx c, for FuncId f, by in List<FuncId> overloads, until i
 
 /// D4: whether namesakes `a` and `b` agree in kind and full signature (R6, OQ3).
 bool t031SameSignature(ref Ctx c, for FuncId a, as FuncId b) uses alloc {
-    return false if c.functions[a].kind != c.functions[b].kind
+    return false if c.functions[a].kind != c.functions[b].kind || c.functions[a].access != c.functions[b].access
     return false if c.functions[a].returnType != c.functions[b].returnType
     return false if c.functions[a].parameters.length != c.functions[b].parameters.length
     return false if c.functions[a].hasFails != c.functions[b].hasFails || c.functions[a].isMutating != c.functions[b].isMutating
