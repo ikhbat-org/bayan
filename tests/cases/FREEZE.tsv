@@ -20196,7 +20196,7 @@ file	fb22da043ef201c6f869baba7a7181f25ea5fd8d	tests/cases/emit-c/SelfhostEmitter
 file	94980de2a3d87e8d1e790f3060ba18cf1cacab9a	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-function-type.byn --all/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-function-type.byn --all/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-function-type.byn --all/expected.stderr
-file	39a408178eb1ca9cce605b0a72cf11511b389cd2	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-function-type.byn --diagnostics json/expected.c
+file	94980de2a3d87e8d1e790f3060ba18cf1cacab9a	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-function-type.byn --diagnostics json/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-function-type.byn --diagnostics json/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-function-type.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_type-name-order-locals.byn --all/expected.c
