@@ -17,7 +17,7 @@ public bool probe() {
 
 void main() uses fs {
     comptime if Target.os is .wasi {
-        let n: i32 = "not a number"
+        let i32 n = "not a number"
     }
     let _ = probe()
 }

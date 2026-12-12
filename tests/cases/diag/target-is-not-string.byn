@@ -3,7 +3,7 @@ void takes(string name) {}
 
 void main() uses console {
     let name = "linux"
-    let optional: string? = null
+    let string? optional = null
     if Target.os == "macos" {
         print("a")
     }
@@ -21,7 +21,7 @@ void main() uses console {
     }
     takes(Target.os)
     let text = optional ?? Target.arch
-    let typed: string = Target.os
+    let string typed = Target.os
     let picked = name == "" ? Target.os : name
     print($"{Target.os} {text} {typed} {picked}")
 }

@@ -1,5 +1,5 @@
 // Spec 031 R3 (BYN2900): a condition reads only `Target.os is …` and `Target.arch is …`; `==` and `!=` get a fix.
-const linux: bool = true
+const bool linux = true
 
 bool isLinux() => true
 

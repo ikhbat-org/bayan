@@ -20,7 +20,7 @@ comptime if Target.os is .wasi {
 }
 
 comptime if Target.arch is .wasm32 {
-    const wordBits: i64 = 32
+    const i64 wordBits = 32
 }
 
 void main() uses console {

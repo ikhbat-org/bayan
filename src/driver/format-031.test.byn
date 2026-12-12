@@ -8,7 +8,7 @@ string t031Format(string text) {
     for b in text.bytes {
         bytes.append(b)
     }
-    let declared: Map<string, bool> = []
+    let Map<string, bool> declared = []
     var unfixable = false
     let got = formatFile(
         "t031.byn",
