@@ -2,8 +2,16 @@
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-12
+
 ### Changed
 - Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
+
+### Revisions
+- 0035 — Type-first local and loop bindings (L22) (`docs/revisions/0035-l22-type-first-locals.md`)
+
+### Status changes
+- none
 
 ## [0.5.3] - 2026-12-12
 
