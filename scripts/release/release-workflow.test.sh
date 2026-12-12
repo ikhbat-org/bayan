@@ -12,7 +12,7 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 
 grep -qE '^      dry_run: \{.*type: boolean, default: true' "$wf" || fail "release.yml has no boolean dry_run input defaulting to true"
 awk '/^  pull_request:/{p=1;next} p&&/^  [^ #]/{exit} p' "$wf" | grep -qx '    branches: \[main\]' || fail "release.yml does not dry-run every pull request into main"
-awk '/^  release:/{r=1} r&&/^    if:/{print; exit}' "$wf" | grep -qF "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)" \
+awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf" | grep -qF "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)" \
   || fail "release.yml's release job can run on a pull request or a dry run"
 grep -qF 'package.sh check-tag "v$(head -n 1 VERSION)"' "$wf" || fail "release.yml does not check VERSION is a release version on a pull request"
 grep -q '^  laws:' "$wf" || fail "release.yml has no laws job"
