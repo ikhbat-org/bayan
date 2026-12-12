@@ -685,7 +685,7 @@ string t235Copies(ref CCtx cc, from ref Ctx c, for FuncId fn, as string into) us
     for k in 0..parameters.length {
         let p = parameters[k]
         let type = c.locals[p].type
-        let moved = c.locals[p].modifier == .moveKeyword && !semantics.paramIsByRef(ref c, by: p)
+        let moved = c.locals[p].modifier == .moveKeyword && !semantics.paramByPointer(ref c, by: p)
         if moved && semantics.t68Shape(ref c, for: type, at: 0) > 0 {
             copies.append($"    {into}a{k} = {t68Relocate(ref cc, from: ref c, for: type, as: $"a{k}", to: "to")};\n")
         } else {
@@ -708,7 +708,7 @@ string t235SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
         passed.append($"a.a{k}")
     }
     if !cc.statics.contains(args) {
@@ -747,7 +747,7 @@ string t235TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
         passed.append($"k->a{k}")
     }
     if !cc.statics.contains(rec) {
