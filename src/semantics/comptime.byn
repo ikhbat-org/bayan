@@ -196,10 +196,11 @@ public i64 nameTargets(in Ctx c, for FuncId f) => c.namesakeTargets.tryGet(at: f
 bool t031Namesake(ref Ctx c, for FuncId f, by in List<FuncId> overloads, until i64 i, as FuncId earlier) uses alloc {
     let set = functionTargets(in c, for: f)
     return false if set == 127
-    // Only an overload of the same signature (labels included) is a namesake; its branches must be disjoint from that one's.
+    // The namesake is the earlier overload with the same kind and labels; its branches must be disjoint from that
+    // one's, and D4 below checks the rest of the signature.
     var first: FuncId = -1
     for j in 0..i {
-        if t031SameSignature(ref c, for: overloads[j], as: f) {
+        if t031SameLabels(ref c, for: overloads[j], as: f) {
             first = overloads[j]
             break
         }
@@ -226,6 +227,18 @@ bool t031Namesake(ref Ctx c, for FuncId f, by in List<FuncId> overloads, until i
     }
     c.namesakeTargets[first] = nameTargets(in c, for: first) | set
     c.namesakeOf[f] = first
+    return true
+}
+
+/// R6: whether `a` and `b` are the same overload by kind and parameter labels (what a call selects by).
+bool t031SameLabels(ref Ctx c, for FuncId a, as FuncId b) uses alloc {
+    return false if c.functions[a].kind != c.functions[b].kind
+    let la = t12Params(in c, for: a)
+    let lb = t12Params(in c, for: b)
+    return false if la.length != lb.length
+    for k in 0..la.length {
+        return false if la[k].label != lb[k].label
+    }
     return true
 }
 
