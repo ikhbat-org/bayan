@@ -416,6 +416,7 @@ cc2451093d4d225de1f56cbfa722fb10f8d0dd977a4cf56515754f86f49519af  run/list-drop-
 258fa927771ce007ec84e784eaa3c146c3ebeb71c09929d3f91b1ab6c8500b8d  run/list-drop-temporary.byn
 0b87f86dd01c5b1ce063f54d98e82e17adce0ebd401b924e9e8e26eeca5911c3  run/list-remove-at-panics.byn
 0b64a4248425b17cbd498dde9a4bb562bce2d23d0780721b20068077d875ddc5  run/list-remove-forms.byn
+d8d86fdaddf7ed58440054a1b683364cbca60dbe680627fe7efdce5b912da74f  run/list-remove-owned.byn
 28d48c31ad61c1ea4644e29196ac9d01369a9b3c1ede827deb86665693798e03  run/list-remove-range-panics.byn
 6384817cfd605737a5474a1882743530be90f378a819a037ff35eea38a4c0d88  run/list-remove-range-past-end.byn
 9cf6b15cc07ae202cc2e0b5c174e49d9eaae3d4bfbbd1df1313f1b364990b91a  run/list-remove-range.byn

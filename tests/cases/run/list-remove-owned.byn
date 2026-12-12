@@ -1,0 +1,44 @@
+// mode: debug
+// Midad 2026-12-12: `remove(at:)`, `remove(from:until:)`, `remove(from:through:)` and `clear()` release what each removed
+// element owns; the elements left keep theirs.
+struct Holder {
+    List<i64> xs
+    string name
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 sum(List<Holder> held) {
+    var i64 total = 0
+    for h in held {
+        for x in h.xs {
+            total += x
+        }
+    }
+    return total
+}
+
+void main() {
+    var held = List<Holder>()
+    for i in 0..8 {
+        held.append(Holder { xs: fill(i + 1), name: $"h{i}" })
+    }
+    held.remove(at: 2)
+    print($"at: {held.length} {held[2].name} {sum(held)}")
+    held.remove(from: 1, until: 3)
+    print($"until: {held.length} {held[1].name} {sum(held)}")
+    held.remove(from: 0, through: 1)
+    print($"through: {held.length} {held[0].name} {sum(held)}")
+    held.remove(from: 1, until: 1)
+    print($"empty range: {held.length} {sum(held)}")
+    held.clear()
+    print($"clear: {held.length}")
+    held.append(Holder { xs: fill(3), name: "again" })
+    print($"again: {held[0].name} {sum(held)}")
+}
