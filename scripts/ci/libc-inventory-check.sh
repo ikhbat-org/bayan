@@ -26,7 +26,7 @@ say() { [ -z "$1" ] || { printf '%s\n' "$1" | sed 's/^/libc-inventory-check: /';
 
 # Words before `(` that are not functions (SelfhostDriverT8Tests.NotFunctions).
 not_functions='defined if elif for while switch return sizeof else void double bool int32_t int64_t uint8_t uint32_t uint64_t UINT64_C
-_Alignas _WIN32 __attribute__ WEXITSTATUS WIFSIGNALED WTERMSIG S_ISDIR hook eq less flush drop N X _i _u CAS XCHG XADD'
+_Alignas _Alignof _WIN32 __attribute__ WEXITSTATUS WIFSIGNALED WTERMSIG S_ISDIR hook eq less flush drop N X _i _u CAS XCHG XADD'
 # In emitted C also the `extern c` asm label `__asm__(BYN_CSYM(...))` and the type words of a function pointer `int (*)(...)` (an
 # extern prototype or callback thunk). Not in the runtime scan: runtime/libc-uses.txt lists the runtime's `__asm__`.
 emitted_not_functions='__asm__ asm char short int long float signed unsigned'
