@@ -165,7 +165,7 @@ test "bound: owned-dyn-no-leak: 5,000,000 `Owned<dyn I>` boxes made, called and 
 test "bound: list-drop: 500 lists of 800 KB dropped as a local, moved into a field and assigned over one stay under 64 MB" {
     // Q1229: a `List` frees its buffer when its block ends, when a field it is moved into is assigned again, and when a
     // field is assigned a new list. Without the releases each of the three loops keeps every list, about 400 MB each.
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
@@ -205,7 +205,7 @@ BoundRun boundDropRun(string name, from string source) uses alloc, console, env,
 test "bound: drop-leftovers: 500 lists of 800 KB each held by an optional, a union and a tuple stay under 64 MB" {
     // Q1380 leftovers: an optional, union or tuple local that holds a `List` releases it when its block ends. Without
     // the releases the loop keeps every list, about 1.2 GB (1,177,868 KB on Linux x86-64, 2026-12-12).
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var text = StrBuf()
@@ -226,7 +226,7 @@ test "bound: drop-leftovers: 500 lists of 800 KB each held by an optional, a uni
 test "bound: drop-leftovers: 1000 call results of 800 KB never bound stay under 64 MB" {
     // Q1380 leftovers: a call result read only by a member or passed to a plain parameter is released at the end of
     // its statement. Without the releases the loop keeps every list, about 790 MB (785,804 KB, Linux x86-64).
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var text = StrBuf()
@@ -244,7 +244,7 @@ test "bound: drop-leftovers: 1000 call results of 800 KB never bound stay under 
 test "bound: drop-leftovers: 1000 lists of 800 KB stored over map entries and array elements stay under 64 MB" {
     // Q1380 leftovers: `m[k] = v` and `a[i] = v` release the list they replace. Without the releases the loop keeps
     // every list, about 790 MB (785,488 KB, Linux x86-64).
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var text = StrBuf()
@@ -262,7 +262,7 @@ test "bound: drop-leftovers: 1000 lists of 800 KB stored over map entries and ar
 test "bound: drop-leftovers: 500 lists of 800 KB held by `scope` body locals stay under 64 MB" {
     // Q1380 leftovers: a local of a `scope` body is released once the scope has joined its children. Without the
     // releases the loop keeps every list, about 390 MB (393,864 KB, Linux x86-64).
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var text = StrBuf()
@@ -281,7 +281,7 @@ test "bound: drop-leftovers: 500 lists of 800 KB held by `scope` body locals sta
 test "bound: list-remove: 500 elements owning 800 KB each removed by at:, until:, through: and clear() stay under 64 MB" {
     // Midad 2026-12-12: `remove` and `clear()` moved over or forgot the removed elements without releasing what they own,
     // so each of the four loops kept every element's list, about 400 MB each.
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
