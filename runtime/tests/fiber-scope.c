@@ -13,6 +13,7 @@
  * Prints the traces, then "ok", else one line per failed check. An alarm ends a hung wait on POSIX. */
 #include "bayan-rt.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifndef _WIN32
 #include <sys/wait.h>
