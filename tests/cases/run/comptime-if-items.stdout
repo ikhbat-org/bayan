@@ -1,2 +1,3 @@
-where matches the target: true
+where: native
+kind: host
 bits: 64
