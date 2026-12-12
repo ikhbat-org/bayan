@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1409
+cases	diag	1412
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14389,12 +14389,15 @@ file	223c625c762620309c2db4d9e9aaf5cfb7c58156	tests/cases/diag/coalesce-not-opti
 file	23836c2571cf8e3f6d05c432f73ea6a92f69808e	tests/cases/diag/codec-renames.diag
 file	ef05b67a3fbdc11a57054afa237497cc5070b671	tests/cases/diag/collection-copy-unique-element.diag
 file	a7218cc77c9d466db66a135da859ae63bfa47b6d	tests/cases/diag/compact-format-spec.diag
+file	9260a7a24e61a78ffbe8d96e9a5c77ec98191118	tests/cases/diag/comptime-if-access-mismatch.diag
 file	2d9157796bdc9bb2bfa52263cd3595e1947adb4f	tests/cases/diag/comptime-if-checks-every-branch.diag
 file	6247ca742c358146bb36c2feb5b70f5966e7451a	tests/cases/diag/comptime-if-condition.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/comptime-if-label-overloads.diag
 file	f5ffb0e7cbfc20fb283d0e368b357d45e505e751	tests/cases/diag/comptime-if-link-os.diag
 file	00768247aa6cd895bfaf0419b4c9d4e009164e99	tests/cases/diag/comptime-if-never-taken.diag
 file	c110da0fbb42617b8dbb82ea5a0cfd84f21c3ac5	tests/cases/diag/comptime-if-no-build-target.diag
 file	847958c12184f222aa6518057ba2a12d5c0fe797	tests/cases/diag/comptime-if-placement.diag
+file	f793e7bd9b14a1b41955af237f64d8581bbb9b8c	tests/cases/diag/comptime-if-unavailable-overload.diag
 file	accb3a8c2fdba52fa31f61993de29706c6092b62	tests/cases/diag/comptime-if-unavailable.diag
 file	93126cef000b0957795ec6d02f40aecd1a0cc87a	tests/cases/diag/comptime-if-unknown-case.diag
 file	4e9ec5059a06b12a8076d9888ca3b3849e8a42d3	tests/cases/diag/comptime-if-variant-mismatch.diag
