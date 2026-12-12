@@ -43,6 +43,32 @@ test "format l22: name-first typed locals and loops rewrite to type first" {
     }
 }
 
+test "format l22: a name-first loop whose type starts with `(` rewrites to a form that parses" {
+    var bytes = List<u8>()
+    for b in "void main() {\n    for p: (i64, string) in ps {\n    }\n    for f: i64 -> bool in fs {\n    }\n}\n".bytes {
+        bytes.append(b)
+    }
+    let Map<string, bool> declared = []
+    var unfixable = false
+    let got = formatFile(
+        "t.byn",
+        from: in bytes,
+        by: semantics.BooleanStyle.symbols,
+        for: semantics.PrimitiveStyle.sized,
+        at: in declared,
+        until: 10,
+        to: ref unfixable,
+        as: LayoutOptions {},
+        inputOnly: true
+    )
+    assert !unfixable
+    if (got is { } fixed) {
+        assert l22Same(fixed, for: "void main() {\n    for (i64, string) p in ps {\n    }\n    for (i64 -> bool) f in fs {\n    }\n}\n")
+    } else {
+        assert false
+    }
+}
+
 test "format l22: a type-first local or loop is left as it is" {
     var bytes = List<u8>()
     for b in "void main() {\n    let i64 n = 0\n    for Item item in items {\n    }\n}\n".bytes {
