@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	943
-cases	run	738
+cases	run	739
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49404,6 +49404,7 @@ file	99dfa07fd63331ffbfe4c38e6d4621d2b20d0058	tests/cases/run/compute-collectall
 file	5c976bcd2659f422db8844e6006b9292abb5c6eb	tests/cases/run/compute-first-failure.stdout
 file	3bd73033a2f550ceefcc34d2f42515941b86f209	tests/cases/run/compute-join-string.stdout
 file	e7b9f8cad9cc0a3c6f64394a777fad913f660802	tests/cases/run/compute-limit.stdout
+file	794d965a50d61f5bc0f987ba7e5d1c31a05ddc4b	tests/cases/run/compute-spawn-atomic-param.stdout
 file	a0bbc26148d2ab22272acf4753cc478a1cc78520	tests/cases/run/compute-timeout.stdout
 file	ba6d75bf880736b13c5af8002ef25f01dd12e295	tests/cases/run/compute-under-blocking.stdout
 file	1229215e712a62e6e6d0889649c2dfd23c0abe20	tests/cases/run/compute-untrusted-arg.stdout
