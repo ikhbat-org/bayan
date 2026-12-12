@@ -18,6 +18,19 @@ struct byn_err {
     } p;
 };
 
+static const byn_str byn_builtin_Os_names[] = {
+    BYN_STR("linux", 5),
+    BYN_STR("macos", 5),
+    BYN_STR("windows", 7),
+    BYN_STR("wasi", 4),
+};
+
+static const byn_str byn_builtin_Arch_names[] = {
+    BYN_STR("x64", 3),
+    BYN_STR("arm64", 5),
+    BYN_STR("wasm32", 6),
+};
+
 static const byn_str byn_errors[] = {
     BYN_STR("The file does not exist.", 24),
     BYN_STR("Permission denied.", 18),
@@ -52,11 +65,11 @@ void byn_main__main(void);
 
 void byn_main__main(void) {
 #line 2 "main.byn"
-    (void)byn_print(((byn_builtin_Stream)0), BYN_HOST_OS);
+    (void)byn_print(((byn_builtin_Stream)0), byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
 #line 3 "main.byn"
-    (void)byn_print(((byn_builtin_Stream)0), BYN_HOST_ARCH);
+    (void)byn_print(((byn_builtin_Stream)0), byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
 }
-#line 60 "main.c"
+#line 73 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -28,6 +28,19 @@ struct byn_err {
     } p;
 };
 
+static const byn_str byn_builtin_Os_names[] = {
+    BYN_STR("linux", 5),
+    BYN_STR("macos", 5),
+    BYN_STR("windows", 7),
+    BYN_STR("wasi", 4),
+};
+
+static const byn_str byn_builtin_Arch_names[] = {
+    BYN_STR("x64", 3),
+    BYN_STR("arm64", 5),
+    BYN_STR("wasm32", 6),
+};
+
 static const byn_str byn_errors[] = {
     BYN_STR("The file does not exist.", 24),
     BYN_STR("Permission denied.", 18),
@@ -106,9 +119,11 @@ void byn_main__main(void) {
     bool l2_osKnown = {0};
     byn_str l3_name = {0};
     int64_t t4 = {0};
-    bool l5_archKnown = {0};
-    byn_str l6_name = {0};
-    int64_t t7 = {0};
+    byn_writer t5 = {0};
+    bool l6_archKnown = {0};
+    byn_str l7_name = {0};
+    int64_t t8 = {0};
+    byn_writer t9 = {0};
 #line 2 "target-host.byn"
     (void)byn_cov[0]++;
 #line 2 "target-host.byn"
@@ -137,7 +152,16 @@ void byn_main__main(void) {
 #line 6 "target-host.byn"
         (void)byn_cov[4]++;
 #line 6 "target-host.byn"
-        if ((byn_str_eq(BYN_HOST_OS, l3_name) ? (byn_cov[5]++, true) : (byn_cov[6]++, false))) {
+        t5 = byn_strbuf_grow(byn_context);
+#line 6 "target-host.byn"
+        {
+            byn_writer* w = &t5;
+            w->file = byn_file_0;
+            w->line = 6;
+            byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
+        }
+#line 6 "target-host.byn"
+        if ((byn_str_eq(byn_strbuf_str(t5), l3_name) ? (byn_cov[5]++, true) : (byn_cov[6]++, false))) {
 #line 6 "target-host.byn"
             (void)byn_cov[7]++;
 #line 6 "target-host.byn"
@@ -151,32 +175,41 @@ break_1:;
 #line 8 "target-host.byn"
     (void)byn_cov[8]++;
 #line 8 "target-host.byn"
-    l5_archKnown = false;
+    l6_archKnown = false;
 #line 9 "target-host.byn"
     (void)byn_cov[9]++;
 #line 9 "target-host.byn"
-    t7 = INT64_C(0);
+    t8 = INT64_C(0);
 #line 9 "target-host.byn"
     for (;;) {
 #line 9 "target-host.byn"
-        if ((!(t7 < ((void)l1_arches, INT64_C(2))))) {
+        if ((!(t8 < ((void)l1_arches, INT64_C(2))))) {
 #line 9 "target-host.byn"
             goto break_3;
         }
 #line 9 "target-host.byn"
-        l6_name = l1_arches.v[t7];
+        l7_name = l1_arches.v[t8];
 #line 10 "target-host.byn"
         (void)byn_cov[10]++;
 #line 10 "target-host.byn"
-        if ((byn_str_eq(BYN_HOST_ARCH, l6_name) ? (byn_cov[11]++, true) : (byn_cov[12]++, false))) {
+        t9 = byn_strbuf_grow(byn_context);
+#line 10 "target-host.byn"
+        {
+            byn_writer* w = &t9;
+            w->file = byn_file_0;
+            w->line = 10;
+            byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
+        }
+#line 10 "target-host.byn"
+        if ((byn_str_eq(byn_strbuf_str(t9), l7_name) ? (byn_cov[11]++, true) : (byn_cov[12]++, false))) {
 #line 10 "target-host.byn"
             (void)byn_cov[13]++;
 #line 10 "target-host.byn"
-            l5_archKnown = true;
+            l6_archKnown = true;
         }
     continue_4:;
 #line 9 "target-host.byn"
-        t7 = byn_addw_i64(t7, INT64_C(1));
+        t8 = byn_addw_i64(t8, INT64_C(1));
     }
 break_3:;
 #line 12 "target-host.byn"
@@ -198,11 +231,11 @@ break_3:;
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 13};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("arch known: ", 12));
-        byn_w_bool(w, l5_archKnown);
+        byn_w_bool(w, l6_archKnown);
         byn_w_println(w);
     }
 }
-#line 206 "main.c"
+#line 239 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
