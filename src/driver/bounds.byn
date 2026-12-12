@@ -173,7 +173,7 @@ test "bound: list-drop: 500 lists of 800 KB dropped as a local, moved into a fie
     var text = StrBuf()
     text.append("struct Holder {\n    List<i64> xs\n}\n\n")
     text.append("List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n")
-    text.append("void main() {\n    var total: i64 = 0\n    for _ in 0..500 {\n        let xs = fill(100000)\n        total += xs.length\n    }\n")
+    text.append("void main() {\n    var i64 total = 0\n    for _ in 0..500 {\n        let xs = fill(100000)\n        total += xs.length\n    }\n")
     text.append("    var h = Holder { xs: fill(1) }\n    for _ in 0..500 {\n        let xs = fill(100000)\n        h.xs = move xs\n    }\n")
     text.append("    for _ in 0..500 {\n        h.xs = fill(100000)\n    }\n    print($\"{total + h.xs.length}\")\n}\n")
     Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
