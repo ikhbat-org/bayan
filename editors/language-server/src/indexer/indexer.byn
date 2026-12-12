@@ -516,7 +516,11 @@ public struct Indexer {
             if wordAt(line, at: j, as: "try") {
                 j += 1
             }
-            if identAt(line, at: j) {
+            let typeEnd = identAt(line, at: j) ? scanType(line, at: j) : j
+            if typeEnd > j && identAt(line, at: typeEnd) {
+                let ty = typeText(line, from: j, until: typeEnd)
+                lineScoped.append(add(.local, for: line[typeEnd], at: line, from: k, as: ty, until: false))
+            } else if identAt(line, at: j) {
                 var ty = TextRange {}
                 if wordAt(line, at: j + 1, as: ":") {
                     ty = typeText(line, from: j + 2, until: -1, as: "in")
@@ -556,6 +560,13 @@ public struct Indexer {
     /// `scoped`: the local belongs to the line's header (`while let`); otherwise to the innermost frame.
     void declareLocal(ref this, ReadOnlySpan<lexer.Token> line, at i64 j, from i64 from, by bool scoped) uses alloc {
         return if j >= line.length || !(line[j].kind is .ident)
+        // Type first (L22): `let List<i64> xs`; the name-first `let xs: List<i64>` is an input form.
+        let typeEnd = scanType(line, at: j)
+        if typeEnd > j && identAt(line, at: typeEnd) {
+            let sym = add(.local, for: line[typeEnd], at: line, from: from, as: typeText(line, from: j, until: typeEnd), until: false)
+            finishLocal(sym, from: line, at: typeEnd, by: scoped)
+            return
+        }
         let nameTok = line[j]
         var ty = TextRange {}
         if j + 1 < line.length && isWord(line[j + 1], as: ":") {
@@ -564,6 +575,11 @@ public struct Indexer {
             ty = inferType(line, at: j + 2)
         }
         let sym = add(.local, for: nameTok, at: line, from: from, as: ty, until: false)
+        finishLocal(sym, from: line, at: j, by: scoped)
+    }
+
+    /// The scope and initializer of the local `sym` named by `line[j]`.
+    void finishLocal(ref this, i64 sym, from ReadOnlySpan<lexer.Token> line, at i64 j, by bool scoped) uses alloc {
         // Not visible in its own initializer.
         symbols[sym].scopeStart = line[line.length - 1].end
         var e = j + 1
