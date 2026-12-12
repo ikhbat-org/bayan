@@ -19,8 +19,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -68,6 +68,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -76,11 +77,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -134,7 +135,6 @@ byn_err byn_main__main(void);
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v);
 static uint32_t bynh_utf8_decode(bynt_span_u8 bytes, byn_str* out, int64_t* detail);
 static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l);
-static void bynh_rel_list_u8(bynt_list_u8* p);
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
 static bynt_opt_str bynh_utf8_try_decode(bynt_span_u8 bytes);
 static bynt_opt_i64 bynh_string_invalid_utf8_at(bynt_span_u8 bytes);
@@ -159,13 +159,6 @@ static bynt_span_u8 bynh_span_list_u8(bynt_list_u8 l) {
     return (bynt_span_u8){l.ptr, l.len};
 }
 
-static void bynh_rel_list_u8(bynt_list_u8* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_u8){0};
-}
-
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line) {
     int64_t from, to;
     byn_slice_range(x.len, a, am, b, bm, incl, file, line, &from, &to);
@@ -187,7 +180,6 @@ byn_err byn_main__decode(byn_str* byn_out) {
     byn_str l1_s = {0};
     byn_err t2 = {0};
     byn_str t3 = {0};
-    byn_str t4 = {0};
 #line 3 "string-from.byn"
     l0_bytes = ((bynt_list_u8){NULL, 0, 0, byn_context});
 #line 4 "string-from.byn"
@@ -210,12 +202,10 @@ byn_err byn_main__decode(byn_str* byn_out) {
     {
         int64_t detail = 0;
         t2 = (byn_err){ .code = bynh_utf8_decode(bynh_span_list_u8(l0_bytes), &t3, &detail) };
-        if (t2.code == UINT32_C(14)) t2.p.e14.at = (int64_t)detail;
+        if (t2.code == UINT32_C(15)) t2.p.e15.at = (int64_t)detail;
     }
 #line 6 "string-from.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
-#line 3 "string-from.byn"
-        bynh_rel_list_u8(&l0_bytes);
 #line 6 "string-from.byn"
         return t2;
     }
@@ -230,16 +220,10 @@ byn_err byn_main__decode(byn_str* byn_out) {
         }
     }
 #line 8 "string-from.byn"
-    t4 = (byn_mutant_is(8) ? ((byn_str){0}) : l1_s);
-#line 3 "string-from.byn"
-    bynh_rel_list_u8(&l0_bytes);
-#line 8 "string-from.byn"
-    *byn_out = t4;
+    *byn_out = (byn_mutant_is(8) ? ((byn_str){0}) : l1_s);
     return (byn_err){0};
-#line 3 "string-from.byn"
-    bynh_rel_list_u8(&l0_bytes);
 }
-#line 243 "main.c"
+#line 227 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr2_u8 l0_hi = {0};
@@ -268,7 +252,7 @@ byn_err byn_main__main(void) {
             {
                 int64_t detail = 0;
                 t1 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l0_hi.v, 2}), &t2, &detail) };
-                if (t1.code == UINT32_C(14)) t1.p.e14.at = (int64_t)detail;
+                if (t1.code == UINT32_C(15)) t1.p.e15.at = (int64_t)detail;
             }
 #line 13 "string-from.byn"
             if ((!(t1.code == ((uint32_t)0)))) {
@@ -285,7 +269,7 @@ byn_err byn_main__main(void) {
     {
         int64_t detail = 0;
         t5 = (byn_err){ .code = bynh_utf8_decode(bynh_slice_span_u8(t4, (int64_t)(byn_mutant_is(14) ? INT64_C(1) : (byn_mutant_is(15) ? INT64_C(-1) : INT64_C(0))), 0, (int64_t)(byn_mutant_is(16) ? INT64_C(1) : (byn_mutant_is(17) ? INT64_C(-1) : INT64_C(0))), 0, false, byn_file_0, 14), &t6, &detail) };
-        if (t5.code == UINT32_C(14)) t5.p.e14.at = (int64_t)detail;
+        if (t5.code == UINT32_C(15)) t5.p.e15.at = (int64_t)detail;
     }
 #line 14 "string-from.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
@@ -317,7 +301,7 @@ byn_err byn_main__main(void) {
     {
         int64_t detail = 0;
         t9 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){l7_multi.v, 9}), &t10, &detail) };
-        if (t9.code == UINT32_C(14)) t9.p.e14.at = (int64_t)detail;
+        if (t9.code == UINT32_C(15)) t9.p.e15.at = (int64_t)detail;
     }
 #line 17 "string-from.byn"
     if ((!(t9.code == ((uint32_t)0)))) {
@@ -396,7 +380,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 400 "main.c"
+#line 384 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

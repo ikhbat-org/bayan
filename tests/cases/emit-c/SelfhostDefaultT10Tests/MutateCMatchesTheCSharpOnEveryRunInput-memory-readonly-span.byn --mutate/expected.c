@@ -38,8 +38,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -57,6 +57,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -65,11 +66,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -125,7 +126,6 @@ static bynt_span_u8 bynh_str_bytes(byn_str s);
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static bynt_span_i64 bynh_slice_span_i64(bynt_span_i64 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
-static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static bynt_span_u8 bynh_str_bytes(byn_str s) {
     return (bynt_span_u8){(uint8_t*)s.ptr, s.len};
@@ -147,13 +147,6 @@ static bynt_span_i64 bynh_slice_span_i64(bynt_span_i64 x, int64_t a, int am, int
     int64_t from, to;
     byn_slice_range(x.len, a, am, b, bm, incl, file, line, &from, &to);
     return (bynt_span_i64){x.ptr + from, to - from};
-}
-
-static void bynh_rel_list_i64(bynt_list_i64* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_i64){0};
 }
 
 int64_t byn_main__count(bynt_span_u8 p_data, uint8_t p_target) {
@@ -210,7 +203,7 @@ break_1:;
 #line 6 "memory-readonly-span.byn"
     return (byn_mutant_is(10) ? ((int64_t){0}) : l0_n);
 }
-#line 214 "main.c"
+#line 207 "main.c"
 
 int64_t byn_main__sum(bynt_span_i64 p_values) {
     int64_t l0_total = {0};
@@ -254,7 +247,7 @@ break_1:;
 #line 14 "memory-readonly-span.byn"
     return (byn_mutant_is(15) ? ((int64_t){0}) : l0_total);
 }
-#line 258 "main.c"
+#line 251 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_text = {0};
@@ -325,10 +318,8 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(byn_main__sum(bynh_slice_span_i64(l5_view, (int64_t)INT64_C(1), 0, 0, 2, false, byn_file_0, 26))));
         byn_w_println(w);
     }
-#line 20 "memory-readonly-span.byn"
-    bynh_rel_list_i64(&l3_numbers);
 }
-#line 332 "main.c"
+#line 323 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

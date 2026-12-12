@@ -35,8 +35,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -54,6 +54,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -62,11 +63,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -131,7 +132,6 @@ void byn_main__main(void);
 static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, const char* file, int line);
 static bool bynh_eq_opt_i32(bynt_opt_i32 a, bynt_opt_i32 b);
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
-static void bynh_rel_list_i32(bynt_list_i32* p);
 
 static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
@@ -148,20 +148,13 @@ static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
     l->ptr[l->len++] = v;
 }
 
-static void bynh_rel_list_i32(bynt_list_i32* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_i32){0};
-}
-
 bool byn_main__digit(uint32_t p_c) {
 #line 14 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[0]++;
 #line 14 "style-fix-conditions-patterns-fixed.byn"
     return ((p_c >= UINT32_C(48)) && (p_c <= UINT32_C(57)));
 }
-#line 165 "main.c"
+#line 158 "main.c"
 
 bool byn_main__small(int32_t p_x) {
 #line 18 "style-fix-conditions-patterns-fixed.byn"
@@ -169,7 +162,7 @@ bool byn_main__small(int32_t p_x) {
 #line 18 "style-fix-conditions-patterns-fixed.byn"
     return ((p_x >= ((int32_t)-1)) && (p_x <= ((int32_t)10)));
 }
-#line 173 "main.c"
+#line 166 "main.c"
 
 bool byn_main__additive(byn_main_Op p_op) {
     bool l0_yes = {0};
@@ -182,7 +175,7 @@ bool byn_main__additive(byn_main_Op p_op) {
 #line 23 "style-fix-conditions-patterns-fixed.byn"
     return l0_yes;
 }
-#line 186 "main.c"
+#line 179 "main.c"
 
 bool byn_main__mixed(int32_t p_c) {
 #line 27 "style-fix-conditions-patterns-fixed.byn"
@@ -190,7 +183,7 @@ bool byn_main__mixed(int32_t p_c) {
 #line 27 "style-fix-conditions-patterns-fixed.byn"
     return (((p_c == ((int32_t)0)) || ((p_c >= ((int32_t)7)) && (p_c <= ((int32_t)9)))) || (p_c == ((int32_t)12)));
 }
-#line 194 "main.c"
+#line 187 "main.c"
 
 bool byn_main__named(byn_str p_s) {
 #line 31 "style-fix-conditions-patterns-fixed.byn"
@@ -198,7 +191,7 @@ bool byn_main__named(byn_str p_s) {
 #line 31 "style-fix-conditions-patterns-fixed.byn"
     return (byn_str_eq(p_s, BYN_STR("a", 1)) || byn_str_eq(p_s, BYN_STR("b", 1)));
 }
-#line 202 "main.c"
+#line 195 "main.c"
 
 bool byn_main__field(bynt_main__Box p_b) {
 #line 35 "style-fix-conditions-patterns-fixed.byn"
@@ -206,7 +199,7 @@ bool byn_main__field(bynt_main__Box p_b) {
 #line 35 "style-fix-conditions-patterns-fixed.byn"
     return ((p_b.op == ((byn_main_Op)2)) || (p_b.op == ((byn_main_Op)0)));
 }
-#line 210 "main.c"
+#line 203 "main.c"
 
 bool byn_main__indexed(bynt_list_i32 p_xs, int32_t p_i) {
     int32_t t0 = {0};
@@ -217,7 +210,7 @@ bool byn_main__indexed(bynt_list_i32 p_xs, int32_t p_i) {
 #line 39 "style-fix-conditions-patterns-fixed.byn"
     return ((t0 == ((int32_t)1)) || (t0 == ((int32_t)2)));
 }
-#line 221 "main.c"
+#line 214 "main.c"
 
 bool byn_main__control(int32_t p_c) {
 #line 43 "style-fix-conditions-patterns-fixed.byn"
@@ -225,7 +218,7 @@ bool byn_main__control(int32_t p_c) {
 #line 43 "style-fix-conditions-patterns-fixed.byn"
     return (((p_c < ((int32_t)32)) || ((p_c >= ((int32_t)127)) && (p_c <= ((int32_t)159)))) || (p_c == ((int32_t)1564)));
 }
-#line 229 "main.c"
+#line 222 "main.c"
 
 bool byn_main__flipped(int32_t p_c) {
 #line 48 "style-fix-conditions-patterns-fixed.byn"
@@ -233,7 +226,7 @@ bool byn_main__flipped(int32_t p_c) {
 #line 48 "style-fix-conditions-patterns-fixed.byn"
     return ((p_c < ((int32_t)32)) || (p_c >= ((int32_t)127)));
 }
-#line 237 "main.c"
+#line 230 "main.c"
 
 bool byn_main__lone(int32_t p_c) {
 #line 53 "style-fix-conditions-patterns-fixed.byn"
@@ -241,7 +234,7 @@ bool byn_main__lone(int32_t p_c) {
 #line 53 "style-fix-conditions-patterns-fixed.byn"
     return (p_c < ((int32_t)32));
 }
-#line 245 "main.c"
+#line 238 "main.c"
 
 bool byn_main__between(int32_t p_c) {
 #line 58 "style-fix-conditions-patterns-fixed.byn"
@@ -249,7 +242,7 @@ bool byn_main__between(int32_t p_c) {
 #line 58 "style-fix-conditions-patterns-fixed.byn"
     return (((p_c > ((int32_t)3)) ? (byn_cov[12]++, true) : (byn_cov[13]++, false)) && ((p_c < ((int32_t)9)) ? (byn_cov[14]++, true) : (byn_cov[15]++, false)));
 }
-#line 253 "main.c"
+#line 246 "main.c"
 
 int32_t byn_main__size(bynt_list_i32 p_xs) {
 #line 62 "style-fix-conditions-patterns-fixed.byn"
@@ -257,7 +250,7 @@ int32_t byn_main__size(bynt_list_i32 p_xs) {
 #line 62 "style-fix-conditions-patterns-fixed.byn"
     return ((int32_t)2);
 }
-#line 261 "main.c"
+#line 254 "main.c"
 
 bool byn_main__calls(bynt_list_i32 p_xs) {
 #line 67 "style-fix-conditions-patterns-fixed.byn"
@@ -265,7 +258,7 @@ bool byn_main__calls(bynt_list_i32 p_xs) {
 #line 67 "style-fix-conditions-patterns-fixed.byn"
     return (((byn_main__size(p_xs) == ((int32_t)1)) ? (byn_cov[18]++, true) : (byn_cov[19]++, false)) || ((byn_main__size(p_xs) == ((int32_t)2)) ? (byn_cov[20]++, true) : (byn_cov[21]++, false)));
 }
-#line 269 "main.c"
+#line 262 "main.c"
 
 bool byn_main__partial(int32_t p_x, bool p_y) {
 #line 72 "style-fix-conditions-patterns-fixed.byn"
@@ -273,7 +266,7 @@ bool byn_main__partial(int32_t p_x, bool p_y) {
 #line 72 "style-fix-conditions-patterns-fixed.byn"
     return ((((p_x == ((int32_t)1)) ? (byn_cov[25]++, true) : (byn_cov[26]++, false)) || ((p_x == ((int32_t)2)) ? (byn_cov[27]++, true) : (byn_cov[28]++, false))) || (p_y ? (byn_cov[23]++, true) : (byn_cov[24]++, false)));
 }
-#line 277 "main.c"
+#line 270 "main.c"
 
 bool byn_main__single(int32_t p_x) {
 #line 76 "style-fix-conditions-patterns-fixed.byn"
@@ -281,7 +274,7 @@ bool byn_main__single(int32_t p_x) {
 #line 76 "style-fix-conditions-patterns-fixed.byn"
     return (p_x == ((int32_t)1));
 }
-#line 285 "main.c"
+#line 278 "main.c"
 
 bool byn_main__reversed(int32_t p_x) {
 #line 80 "style-fix-conditions-patterns-fixed.byn"
@@ -289,7 +282,7 @@ bool byn_main__reversed(int32_t p_x) {
 #line 80 "style-fix-conditions-patterns-fixed.byn"
     return (((p_x >= ((int32_t)9)) ? (byn_cov[31]++, true) : (byn_cov[32]++, false)) && ((p_x <= ((int32_t)1)) ? (byn_cov[33]++, true) : (byn_cov[34]++, false)));
 }
-#line 293 "main.c"
+#line 286 "main.c"
 
 bool byn_main__floats(double p_x) {
 #line 84 "style-fix-conditions-patterns-fixed.byn"
@@ -297,7 +290,7 @@ bool byn_main__floats(double p_x) {
 #line 84 "style-fix-conditions-patterns-fixed.byn"
     return (((p_x == (1.0)) ? (byn_cov[36]++, true) : (byn_cov[37]++, false)) || ((p_x == (2.0)) ? (byn_cov[38]++, true) : (byn_cov[39]++, false)));
 }
-#line 301 "main.c"
+#line 294 "main.c"
 
 bool byn_main__optional(bynt_opt_i32 p_x) {
 #line 88 "style-fix-conditions-patterns-fixed.byn"
@@ -305,7 +298,7 @@ bool byn_main__optional(bynt_opt_i32 p_x) {
 #line 88 "style-fix-conditions-patterns-fixed.byn"
     return ((bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, ((int32_t)1)})) ? (byn_cov[41]++, true) : (byn_cov[42]++, false)) || (bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, ((int32_t)2)})) ? (byn_cov[43]++, true) : (byn_cov[44]++, false)));
 }
-#line 309 "main.c"
+#line 302 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -431,10 +424,8 @@ void byn_main__main(void) {
         byn_w_bool(w, byn_main__between(((int32_t)5)));
         byn_w_println(w);
     }
-#line 92 "style-fix-conditions-patterns-fixed.byn"
-    bynh_rel_list_i32(&l0_xs);
 }
-#line 438 "main.c"
+#line 429 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

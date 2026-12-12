@@ -27,8 +27,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -46,6 +46,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -54,11 +55,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_list_i64 byn_main__numbers(int64_t p_count);
 bynt_main__Ledger byn_main__ledger(byn_str p_name);
@@ -66,25 +67,12 @@ bynt_list_i64 byn_main__handOver(bynt_list_i64 p_xs);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
-static void bynh_rel_list_i64(bynt_list_i64* p);
-static void bynh_rel_main__Ledger(bynt_main__Ledger* p);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
-}
-
-static void bynh_rel_list_i64(bynt_list_i64* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_i64){0};
-}
-
-static void bynh_rel_main__Ledger(bynt_main__Ledger* p) {
-    bynh_rel_list_i64(&p->entries);
 }
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
@@ -97,8 +85,6 @@ bynt_list_i64 byn_main__numbers(int64_t p_count) {
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
-    bynt_list_i64 t4 = {0};
-    bynt_list_i64 t5 = {0};
 #line 8 "unique-return.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 9 "unique-return.byn"
@@ -122,60 +108,26 @@ bynt_list_i64 byn_main__numbers(int64_t p_count) {
     }
 break_1:;
 #line 10 "unique-return.byn"
-    t4 = l0_xs;
-#line 10 "unique-return.byn"
-    l0_xs = (bynt_list_i64){0};
-#line 10 "unique-return.byn"
-    t5 = t4;
-#line 8 "unique-return.byn"
-    bynh_rel_list_i64(&l0_xs);
-#line 10 "unique-return.byn"
-    return t5;
-#line 8 "unique-return.byn"
-    bynh_rel_list_i64(&l0_xs);
+    return l0_xs;
 }
-#line 138 "main.c"
+#line 114 "main.c"
 
 bynt_main__Ledger byn_main__ledger(byn_str p_name) {
     bynt_main__Ledger l0_l = {0};
-    bynt_main__Ledger t1 = {0};
-    bynt_main__Ledger t2 = {0};
 #line 14 "unique-return.byn"
     l0_l = ((bynt_main__Ledger){p_name, byn_main__numbers(INT64_C(3))});
 #line 15 "unique-return.byn"
     (void)bynh_add_list_i64(&l0_l.entries, INT64_C(100));
 #line 16 "unique-return.byn"
-    t1 = l0_l;
-#line 16 "unique-return.byn"
-    l0_l = (bynt_main__Ledger){0};
-#line 16 "unique-return.byn"
-    t2 = t1;
-#line 14 "unique-return.byn"
-    bynh_rel_main__Ledger(&l0_l);
-#line 16 "unique-return.byn"
-    return t2;
-#line 14 "unique-return.byn"
-    bynh_rel_main__Ledger(&l0_l);
+    return l0_l;
 }
-#line 161 "main.c"
+#line 125 "main.c"
 
 bynt_list_i64 byn_main__handOver(bynt_list_i64 p_xs) {
-    bynt_list_i64 t0 = {0};
-    bynt_list_i64 t1 = {0};
 #line 19 "unique-return.byn"
-    t0 = p_xs;
-#line 19 "unique-return.byn"
-    p_xs = (bynt_list_i64){0};
-#line 19 "unique-return.byn"
-    t1 = t0;
-#line 19 "unique-return.byn"
-    bynh_rel_list_i64(&p_xs);
-#line 19 "unique-return.byn"
-    return t1;
-#line 19 "unique-return.byn"
-    bynh_rel_list_i64(&p_xs);
+    return p_xs;
 }
-#line 179 "main.c"
+#line 131 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -217,14 +169,8 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l2_ys.len));
         byn_w_println(w);
     }
-#line 26 "unique-return.byn"
-    bynh_rel_list_i64(&l2_ys);
-#line 24 "unique-return.byn"
-    bynh_rel_main__Ledger(&l1_l);
-#line 22 "unique-return.byn"
-    bynh_rel_list_i64(&l0_xs);
 }
-#line 228 "main.c"
+#line 174 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

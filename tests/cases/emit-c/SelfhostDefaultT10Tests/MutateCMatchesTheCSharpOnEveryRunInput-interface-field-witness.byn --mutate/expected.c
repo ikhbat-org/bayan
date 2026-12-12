@@ -24,8 +24,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -43,6 +43,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -51,11 +52,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -129,7 +130,7 @@ void byn_main__main(void) {
 #line 23 "interface-field-witness.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__Empty__show(&t1));
 }
-#line 133 "main.c"
+#line 134 "main.c"
 
 byn_str byn_main__Box__show(bynt_main__Box* self) {
     byn_writer t0 = {0};
@@ -145,13 +146,13 @@ byn_str byn_main__Box__show(bynt_main__Box* self) {
 #line 8 "interface-field-witness.byn"
     return byn_strbuf_str(t0);
 }
-#line 149 "main.c"
+#line 150 "main.c"
 
 int64_t byn_main__Empty__get_size(bynt_main__Empty* self) {
 #line 7 "interface-field-witness.byn"
     return (byn_mutant_is(5) ? INT64_C(6) : (byn_mutant_is(6) ? INT64_C(4) : INT64_C(5)));
 }
-#line 155 "main.c"
+#line 156 "main.c"
 
 byn_str byn_main__Empty__show(bynt_main__Empty* self) {
     byn_writer t0 = {0};
@@ -167,7 +168,7 @@ byn_str byn_main__Empty__show(bynt_main__Empty* self) {
 #line 8 "interface-field-witness.byn"
     return byn_strbuf_str(t0);
 }
-#line 171 "main.c"
+#line 172 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

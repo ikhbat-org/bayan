@@ -39,8 +39,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -58,6 +58,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -66,11 +67,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -124,8 +125,6 @@ static void bynh_fmt_main__Node(byn_writer* w, bynt_main__Node v);
 static bool bynh_eq_main__Node(bynt_main__Node a, bynt_main__Node b);
 static bool bynh_eq_opt_own_main__Node(bynt_opt_own_main__Node a, bynt_opt_own_main__Node b);
 static void bynh_add_list_main__Tree(bynt_list_main__Tree* l, bynt_main__Tree v);
-static void bynh_rel_main__Tree(bynt_main__Tree* p);
-static void bynh_rel_list_main__Tree(bynt_list_main__Tree* p);
 static void bynh_fmt_opt_own_main__Node(byn_writer* w, bynt_opt_own_main__Node v);
 
 static bynt_main__Node* bynh_own_main__Node(bynt_main__Node v) {
@@ -151,18 +150,6 @@ static void bynh_add_list_main__Tree(bynt_list_main__Tree* l, bynt_main__Tree v)
     l->ptr[l->len++] = v;
 }
 
-static void bynh_rel_main__Tree(bynt_main__Tree* p) {
-    bynh_rel_list_main__Tree(&p->children);
-}
-
-static void bynh_rel_list_main__Tree(bynt_list_main__Tree* p) {
-    if (p->ptr) {
-        for (int64_t k = 0; k < p->len; k++) bynh_rel_main__Tree(&p->ptr[k]);
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_main__Tree){0};
-}
-
 static void bynh_fmt_opt_own_main__Node(byn_writer* w, bynt_opt_own_main__Node v) {
     if (v.has) bynh_fmt_main__Node(w, (*v.value));
     else byn_w_str(w, BYN_STR("null", 4));
@@ -172,7 +159,7 @@ bynt_opt_own_main__Node byn_main__push(int64_t p_item, bynt_opt_own_main__Node p
 #line 20 "owned-list.byn"
     return ((bynt_opt_own_main__Node){true, bynh_own_main__Node(((bynt_main__Node){p_item, p_head}))});
 }
-#line 176 "main.c"
+#line 163 "main.c"
 
 byn_str byn_main__show(bynt_opt_own_main__Node p_head) {
     bynt_main__Node* l0_n = {0};
@@ -205,7 +192,7 @@ byn_str byn_main__show(bynt_opt_own_main__Node p_head) {
 #line 24 "owned-list.byn"
     return BYN_STR("", 0);
 }
-#line 209 "main.c"
+#line 196 "main.c"
 
 int64_t byn_main__count(bynt_main__Tree p_t) {
     int64_t l0_n = {0};
@@ -251,7 +238,7 @@ break_1:;
 #line 32 "owned-list.byn"
     return l0_n;
 }
-#line 255 "main.c"
+#line 242 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -267,7 +254,6 @@ void byn_main__main(void) {
     bynt_main__Node* l10_two = {0};
     bynt_main__Tree l11_root = {0};
     bynt_main__Tree l12_leaf = {0};
-    bynt_main__Tree t13 = {0};
     byn_alloc* ctx0 = byn_context;
 #line 36 "owned-list.byn"
     (void)byn_cov[9]++;
@@ -386,11 +372,7 @@ break_1:;
 #line 52 "owned-list.byn"
     (void)byn_cov[26]++;
 #line 52 "owned-list.byn"
-    t13 = l12_leaf;
-#line 52 "owned-list.byn"
-    l12_leaf = (bynt_main__Tree){0};
-#line 52 "owned-list.byn"
-    (void)bynh_add_list_main__Tree(&l11_root.children, t13);
+    (void)bynh_add_list_main__Tree(&l11_root.children, l12_leaf);
 #line 53 "owned-list.byn"
     (void)byn_cov[27]++;
 #line 53 "owned-list.byn"
@@ -405,16 +387,12 @@ break_1:;
         byn_w_i64(w, (int64_t)(byn_main__count(l11_root)));
         byn_w_println(w);
     }
-#line 50 "owned-list.byn"
-    bynh_rel_main__Tree(&l12_leaf);
-#line 49 "owned-list.byn"
-    bynh_rel_main__Tree(&l11_root);
 #line 37 "owned-list.byn"
     byn_context = ctx0;
 #line 36 "owned-list.byn"
     byn_arena_free(l0_arena);
 }
-#line 418 "main.c"
+#line 396 "main.c"
 
 void byn_main__Node__formatInto(bynt_main__Node* self, byn_writer* p_sb) {
 #line 6 "owned-list.byn"
@@ -431,7 +409,7 @@ void byn_main__Node__formatInto(bynt_main__Node* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 435 "main.c"
+#line 413 "main.c"
 
 int64_t byn_main__Node__total(bynt_main__Node* self) {
     bynt_main__Node* l0_n = {0};
@@ -452,7 +430,7 @@ int64_t byn_main__Node__total(bynt_main__Node* self) {
 #line 11 "owned-list.byn"
     return (*self).item;
 }
-#line 456 "main.c"
+#line 434 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

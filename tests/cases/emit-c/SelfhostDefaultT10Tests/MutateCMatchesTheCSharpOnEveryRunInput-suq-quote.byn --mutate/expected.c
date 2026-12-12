@@ -26,8 +26,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -116,6 +116,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -127,11 +128,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 21) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 22) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -201,10 +202,6 @@ static void bynh_add_list_main__Promotion(bynt_list_main__Promotion* l, byn_main
 static void bynh_add_list_main__ShippingBand(bynt_list_main__ShippingBand* l, bynt_main__ShippingBand v);
 static void bynh_add_list_main__PriceLine(bynt_list_main__PriceLine* l, bynt_main__PriceLine v);
 static bynt_span_main__PriceLine bynh_span_list_main__PriceLine(bynt_list_main__PriceLine l);
-static void bynh_rel_list_main__PriceLine(bynt_list_main__PriceLine* p);
-static void bynh_rel_main__Policy(bynt_main__Policy* p);
-static void bynh_rel_list_main__ShippingBand(bynt_list_main__ShippingBand* p);
-static void bynh_rel_list_main__Promotion(bynt_list_main__Promotion* p);
 
 static bool bynh_eq_err(byn_err a, byn_err b) {
     if (a.code != b.code) return false;
@@ -216,8 +213,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
     case 13: return (a.p.e13.limit == b.p.e13.limit);
-    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
 }
@@ -246,32 +243,6 @@ static void bynh_add_list_main__PriceLine(bynt_list_main__PriceLine* l, bynt_mai
 
 static bynt_span_main__PriceLine bynh_span_list_main__PriceLine(bynt_list_main__PriceLine l) {
     return (bynt_span_main__PriceLine){l.ptr, l.len};
-}
-
-static void bynh_rel_list_main__PriceLine(bynt_list_main__PriceLine* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_main__PriceLine){0};
-}
-
-static void bynh_rel_main__Policy(bynt_main__Policy* p) {
-    bynh_rel_list_main__ShippingBand(&p->bands);
-    bynh_rel_list_main__Promotion(&p->promotions);
-}
-
-static void bynh_rel_list_main__ShippingBand(bynt_list_main__ShippingBand* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_main__ShippingBand){0};
-}
-
-static void bynh_rel_list_main__Promotion(bynt_list_main__Promotion* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_main__Promotion){0};
 }
 
 byn_str byn_main__code(byn_main_Currency p_c) {
@@ -303,7 +274,7 @@ switch_end_1:;
 #line 12 "suq-quote.byn"
     return t0;
 }
-#line 307 "main.c"
+#line 278 "main.c"
 
 byn_err byn_main__quote(bynt_span_main__PriceLine p_lines, bynt_main__Policy p_policy, bynt_main__Quote* byn_out) {
     bynt_main__Money l0_subtotal = {0};
@@ -486,7 +457,7 @@ break_3:;
     *byn_out = ((bynt_main__Quote){l0_subtotal, l8_discount, l20_shipping, l27_tax});
     return (byn_err){0};
 }
-#line 490 "main.c"
+#line 461 "main.c"
 
 bynt_main__Money byn_main__bestDiscount(bynt_main__Money p_subtotal, bynt_span_main__PriceLine p_lines, bynt_main__Policy p_policy) {
     int64_t l0_best = {0};
@@ -560,7 +531,7 @@ break_1:;
 #line 147 "suq-quote.byn"
     return ((bynt_main__Money){l0_best, p_subtotal.currency});
 }
-#line 564 "main.c"
+#line 535 "main.c"
 
 int64_t byn_main__percentDiscount(bynt_main__Money p_subtotal, int64_t p_rateBp, int64_t p_minimumCents) {
     bynt_main__Money l0_off = {0};
@@ -583,7 +554,7 @@ int64_t byn_main__percentDiscount(bynt_main__Money p_subtotal, int64_t p_rateBp,
 #line 153 "suq-quote.byn"
     return (byn_mutant_is(34) ? ((int64_t){0}) : l0_off.cents);
 }
-#line 587 "main.c"
+#line 558 "main.c"
 
 int64_t byn_main__freeUnitsDiscount(bynt_span_main__PriceLine p_lines, byn_str p_key, bynt_main__Deal p_deal) {
     bynt_main__PriceLine l0_line = {0};
@@ -615,7 +586,7 @@ break_1:;
 #line 166 "suq-quote.byn"
     return (byn_mutant_is(42) ? INT64_C(1) : (byn_mutant_is(43) ? INT64_C(-1) : INT64_C(0)));
 }
-#line 619 "main.c"
+#line 590 "main.c"
 
 byn_err byn_main__shippingFee(int64_t p_grams, bynt_main__Policy p_policy, int64_t* byn_out) {
     bynt_main__ShippingBand l0_band = {0};
@@ -647,11 +618,11 @@ byn_err byn_main__shippingFee(int64_t p_grams, bynt_main__Policy p_policy, int64
     }
 break_1:;
 #line 173 "suq-quote.byn"
-    t3 = ((byn_err){ .code = UINT32_C(21) });
+    t3 = ((byn_err){ .code = UINT32_C(22) });
 #line 173 "suq-quote.byn"
     return t3;
 }
-#line 655 "main.c"
+#line 626 "main.c"
 
 byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, bynt_main__Policy p_policy) {
     bynt_main__Quote l0_q = {0};
@@ -677,7 +648,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
 #line 177 "suq-quote.byn"
         t3 = t1;
 #line 178 "suq-quote.byn"
-        if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(21) }))) {
+        if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(22) }))) {
 #line 178 "suq-quote.byn"
             if (byn_mutant_is(48)) {
 #line 178 "suq-quote.byn"
@@ -704,7 +675,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
             goto switch_end_1;
         }
 #line 179 "suq-quote.byn"
-        if ((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(19) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) })))) {
+        if ((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(21) })))) {
 #line 179 "suq-quote.byn"
             if (byn_mutant_is(49)) {
 #line 179 "suq-quote.byn"
@@ -799,13 +770,13 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
 #line 182 "suq-quote.byn"
     return t15;
 }
-#line 803 "main.c"
+#line 774 "main.c"
 
 bynt_main__Money byn_main__myr(int64_t p_cents) {
 #line 185 "suq-quote.byn"
     return ((bynt_main__Money){p_cents, ((byn_main_Currency)0)});
 }
-#line 809 "main.c"
+#line 780 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Policy l0_standard = {0};
@@ -884,20 +855,8 @@ void byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(bynh_span_list_main__PriceLine(l10_lamps), BYN_STR("lamps", 5), l0_standard));
 #line 215 "suq-quote.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(bynh_span_list_main__PriceLine(l12_mixed), BYN_STR("mixed", 5), l0_standard));
-#line 206 "suq-quote.byn"
-    bynh_rel_list_main__PriceLine(&l12_mixed);
-#line 205 "suq-quote.byn"
-    bynh_rel_list_main__PriceLine(&l10_lamps);
-#line 204 "suq-quote.byn"
-    bynh_rel_list_main__PriceLine(&l8_bed);
-#line 203 "suq-quote.byn"
-    bynh_rel_list_main__PriceLine(&l6_rug);
-#line 202 "suq-quote.byn"
-    bynh_rel_list_main__PriceLine(&l4_tea);
-#line 187 "suq-quote.byn"
-    bynh_rel_main__Policy(&l0_standard);
 }
-#line 901 "main.c"
+#line 860 "main.c"
 
 byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -905,14 +864,14 @@ byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, 
 #line 29 "suq-quote.byn"
     if ((byn_mutant_is(76) ? (!(!(p_other.currency == (*self).currency))) : (byn_mutant_is(77) ? (p_other.currency == (*self).currency) : (!(p_other.currency == (*self).currency))))) {
 #line 29 "suq-quote.byn"
-        t0 = (byn_mutant_is(78) ? ((byn_err){ .code = UINT32_C(20) }) : ((byn_err){ .code = UINT32_C(19) }));
+        t0 = (byn_mutant_is(78) ? ((byn_err){ .code = UINT32_C(21) }) : ((byn_err){ .code = UINT32_C(20) }));
 #line 29 "suq-quote.byn"
         return t0;
     }
 #line 30 "suq-quote.byn"
     if ((byn_mutant_is(79) ? (!((byn_mutant_is(81) ? (p_other.cents >= (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(82) ? (p_other.cents <= (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))) : (p_other.cents > (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))))) && (byn_mutant_is(85) ? ((*self).cents >= (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))) : (byn_mutant_is(86) ? ((*self).cents <= (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))) : ((*self).cents > (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))))))) : (byn_mutant_is(80) ? ((byn_mutant_is(81) ? (p_other.cents >= (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(82) ? (p_other.cents <= (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))) : (p_other.cents > (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))))) || (byn_mutant_is(85) ? ((*self).cents >= (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))) : (byn_mutant_is(86) ? ((*self).cents <= (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))) : ((*self).cents > (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30)))))) : ((byn_mutant_is(81) ? (p_other.cents >= (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(82) ? (p_other.cents <= (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))) : (p_other.cents > (byn_mutant_is(83) ? INT64_C(1) : (byn_mutant_is(84) ? INT64_C(-1) : INT64_C(0)))))) && (byn_mutant_is(85) ? ((*self).cents >= (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))) : (byn_mutant_is(86) ? ((*self).cents <= (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))) : ((*self).cents > (byn_mutant_is(87) ? byn_add_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30) : byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 30))))))))) {
 #line 30 "suq-quote.byn"
-        t1 = (byn_mutant_is(88) ? ((byn_err){ .code = UINT32_C(19) }) : ((byn_err){ .code = UINT32_C(20) }));
+        t1 = (byn_mutant_is(88) ? ((byn_err){ .code = UINT32_C(20) }) : ((byn_err){ .code = UINT32_C(21) }));
 #line 30 "suq-quote.byn"
         return t1;
     }
@@ -920,14 +879,14 @@ byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, 
     *byn_out = ((bynt_main__Money){(byn_mutant_is(89) ? byn_sub_i64((*self).cents, p_other.cents, byn_file_0, 31) : byn_add_i64((*self).cents, p_other.cents, byn_file_0, 31)), (*self).currency});
     return (byn_err){0};
 }
-#line 924 "main.c"
+#line 883 "main.c"
 
 byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
 #line 35 "suq-quote.byn"
     if ((byn_mutant_is(90) ? (!(!(p_other.currency == (*self).currency))) : (byn_mutant_is(91) ? (p_other.currency == (*self).currency) : (!(p_other.currency == (*self).currency))))) {
 #line 35 "suq-quote.byn"
-        t0 = (byn_mutant_is(92) ? ((byn_err){ .code = UINT32_C(20) }) : ((byn_err){ .code = UINT32_C(19) }));
+        t0 = (byn_mutant_is(92) ? ((byn_err){ .code = UINT32_C(21) }) : ((byn_err){ .code = UINT32_C(20) }));
 #line 35 "suq-quote.byn"
         return t0;
     }
@@ -935,20 +894,20 @@ byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other,
     *byn_out = ((bynt_main__Money){(byn_mutant_is(93) ? byn_add_i64((*self).cents, p_other.cents, byn_file_0, 36) : byn_sub_i64((*self).cents, p_other.cents, byn_file_0, 36)), (*self).currency});
     return (byn_err){0};
 }
-#line 939 "main.c"
+#line 898 "main.c"
 
 bynt_main__Money byn_main__Money__times(bynt_main__Money* self, int32_t p_qty) {
 #line 39 "suq-quote.byn"
     return ((bynt_main__Money){(byn_mutant_is(94) ? byn_div_i64((*self).cents, ((int64_t)p_qty), byn_file_0, 39) : byn_mul_i64((*self).cents, ((int64_t)p_qty), byn_file_0, 39)), (*self).currency});
 }
-#line 945 "main.c"
+#line 904 "main.c"
 
 byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
 #line 43 "suq-quote.byn"
     if ((byn_mutant_is(95) ? (!((byn_mutant_is(97) ? (p_basisPoints >= (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(98) ? (p_basisPoints <= (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))) : (p_basisPoints > (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))))) && (byn_mutant_is(101) ? ((*self).cents >= (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))) : (byn_mutant_is(102) ? ((*self).cents <= (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))) : ((*self).cents > (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))))))) : (byn_mutant_is(96) ? ((byn_mutant_is(97) ? (p_basisPoints >= (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(98) ? (p_basisPoints <= (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))) : (p_basisPoints > (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))))) || (byn_mutant_is(101) ? ((*self).cents >= (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))) : (byn_mutant_is(102) ? ((*self).cents <= (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))) : ((*self).cents > (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43)))))) : ((byn_mutant_is(97) ? (p_basisPoints >= (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))) : (byn_mutant_is(98) ? (p_basisPoints <= (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))) : (p_basisPoints > (byn_mutant_is(99) ? INT64_C(1) : (byn_mutant_is(100) ? INT64_C(-1) : INT64_C(0)))))) && (byn_mutant_is(101) ? ((*self).cents >= (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))) : (byn_mutant_is(102) ? ((*self).cents <= (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))) : ((*self).cents > (byn_mutant_is(103) ? byn_mul_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43) : byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 43))))))))) {
 #line 43 "suq-quote.byn"
-        t0 = (byn_mutant_is(106) ? ((byn_err){ .code = UINT32_C(19) }) : ((byn_err){ .code = UINT32_C(20) }));
+        t0 = (byn_mutant_is(106) ? ((byn_err){ .code = UINT32_C(20) }) : ((byn_err){ .code = UINT32_C(21) }));
 #line 43 "suq-quote.byn"
         return t0;
     }
@@ -956,7 +915,7 @@ byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, b
     *byn_out = ((bynt_main__Money){(byn_mutant_is(107) ? byn_mul_i64((byn_mutant_is(108) ? byn_sub_i64((byn_mutant_is(109) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(110) ? INT64_C(5001) : (byn_mutant_is(111) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44) : byn_add_i64((byn_mutant_is(109) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(110) ? INT64_C(5001) : (byn_mutant_is(111) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44)), (byn_mutant_is(112) ? INT64_C(10001) : (byn_mutant_is(113) ? INT64_C(9999) : INT64_C(10000))), byn_file_0, 44) : byn_div_i64((byn_mutant_is(108) ? byn_sub_i64((byn_mutant_is(109) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(110) ? INT64_C(5001) : (byn_mutant_is(111) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44) : byn_add_i64((byn_mutant_is(109) ? byn_div_i64((*self).cents, p_basisPoints, byn_file_0, 44) : byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 44)), (byn_mutant_is(110) ? INT64_C(5001) : (byn_mutant_is(111) ? INT64_C(4999) : INT64_C(5000))), byn_file_0, 44)), (byn_mutant_is(112) ? INT64_C(10001) : (byn_mutant_is(113) ? INT64_C(9999) : INT64_C(10000))), byn_file_0, 44)), (*self).currency});
     return (byn_err){0};
 }
-#line 960 "main.c"
+#line 919 "main.c"
 
 void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
     int64_t l0_whole = {0};
@@ -1039,7 +998,7 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
         }
     }
 }
-#line 1043 "main.c"
+#line 1002 "main.c"
 
 byn_err byn_main__Quote__total(bynt_main__Quote* self, bynt_main__Money* byn_out) {
     bynt_main__Money l0_afterDiscount = {0};
@@ -1079,7 +1038,7 @@ byn_err byn_main__Quote__total(bynt_main__Quote* self, bynt_main__Money* byn_out
     *byn_out = t7;
     return (byn_err){0};
 }
-#line 1083 "main.c"
+#line 1042 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

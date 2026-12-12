@@ -36,8 +36,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -55,6 +55,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -63,11 +64,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -122,7 +123,6 @@ int64_t byn_main__total__main__Sq(bynt_list_main__Sq p_xs);
 
 static int64_t bynh_vt_main__Sq_main__IShape_area(void* self);
 static void bynh_add_list_main__Sq(bynt_list_main__Sq* l, bynt_main__Sq v);
-static void bynh_rel_list_main__Sq(bynt_list_main__Sq* p);
 
 static const struct byn_vt_main__IShape bynh_vtab_main__Sq_main__IShape = { bynh_vt_main__Sq_main__IShape_area };
 
@@ -134,13 +134,6 @@ static void bynh_add_list_main__Sq(bynt_list_main__Sq* l, bynt_main__Sq v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_main__Sq), l->alloc);
     l->ptr[l->len++] = v;
-}
-
-static void bynh_rel_list_main__Sq(bynt_list_main__Sq* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_main__Sq){0};
 }
 
 int64_t byn_main__totalDyn(bynt_list_main__Sq p_xs) {
@@ -200,7 +193,7 @@ break_1:;
 #line 24 "for-dyn-ref-list.byn"
     return (byn_mutant_is(5) ? ((int64_t){0}) : l0_sum);
 }
-#line 204 "main.c"
+#line 197 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Sq l0_xs = {0};
@@ -223,16 +216,14 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(byn_main__totalDyn(l0_xs)));
         byn_w_println(w);
     }
-#line 27 "for-dyn-ref-list.byn"
-    bynh_rel_list_main__Sq(&l0_xs);
 }
-#line 230 "main.c"
+#line 221 "main.c"
 
 int64_t byn_main__Sq__area(bynt_main__Sq* self) {
 #line 8 "for-dyn-ref-list.byn"
     return (byn_mutant_is(6) ? byn_div_i64((*self).s, (*self).s, byn_file_0, 8) : byn_mul_i64((*self).s, (*self).s, byn_file_0, 8));
 }
-#line 236 "main.c"
+#line 227 "main.c"
 
 int64_t byn_main__total__main__Sq(bynt_list_main__Sq p_xs) {
     int64_t l0_sum = {0};
@@ -288,7 +279,7 @@ break_1:;
 #line 16 "for-dyn-ref-list.byn"
     return (byn_mutant_is(11) ? ((int64_t){0}) : l0_sum);
 }
-#line 292 "main.c"
+#line 283 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

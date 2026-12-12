@@ -45,8 +45,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -64,6 +64,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -72,11 +73,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -124,10 +125,6 @@ void byn_main__main(void);
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
 static void bynh_add_list_main__Outer(bynt_list_main__Outer* l, bynt_main__Outer v);
 static byn_str* bynh_at_list_str(bynt_list_str s, int64_t i, bool from_end, const char* file, int line);
-static void bynh_rel_list_str(bynt_list_str* p);
-static void bynh_rel_list_main__Outer(bynt_list_main__Outer* p);
-static void bynh_rel_main__Outer(bynt_main__Outer* p);
-static void bynh_rel_main__Inner(bynt_main__Inner* p);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -146,46 +143,22 @@ static byn_str* bynh_at_list_str(bynt_list_str s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
-static void bynh_rel_list_str(bynt_list_str* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_str){0};
-}
-
-static void bynh_rel_list_main__Outer(bynt_list_main__Outer* p) {
-    if (p->ptr) {
-        for (int64_t k = 0; k < p->len; k++) bynh_rel_main__Outer(&p->ptr[k]);
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_main__Outer){0};
-}
-
-static void bynh_rel_main__Outer(bynt_main__Outer* p) {
-    bynh_rel_main__Inner(&p->a);
-}
-
-static void bynh_rel_main__Inner(bynt_main__Inner* p) {
-    bynh_rel_list_str(&p->list);
-}
-
 bynt_span_str byn_main__pass(bynt_span_str p_s) {
 #line 10 "loop-item-nested-field.byn"
     return p_s;
 }
-#line 177 "main.c"
+#line 151 "main.c"
 
 void byn_main__main(void) {
     bynt_list_str l0_ps = {0};
     bynt_list_main__Outer l1_xs = {0};
-    bynt_list_str t2 = {0};
-    bynt_list_str l3_kept = {0};
-    bynt_main__Outer l4_e = {0};
-    bynt_list_main__Outer t5 = {0};
-    int64_t t6 = {0};
-    byn_str l7_s = {0};
-    bynt_span_str t8 = {0};
-    int64_t t9 = {0};
+    bynt_list_str l2_kept = {0};
+    bynt_main__Outer l3_e = {0};
+    bynt_list_main__Outer t4 = {0};
+    int64_t t5 = {0};
+    byn_str l6_s = {0};
+    bynt_span_str t7 = {0};
+    int64_t t8 = {0};
 #line 12 "loop-item-nested-field.byn"
     (void)byn_cov[0]++;
 #line 12 "loop-item-nested-field.byn"
@@ -201,71 +174,61 @@ void byn_main__main(void) {
 #line 15 "loop-item-nested-field.byn"
     (void)byn_cov[3]++;
 #line 15 "loop-item-nested-field.byn"
-    t2 = l0_ps;
-#line 15 "loop-item-nested-field.byn"
-    l0_ps = (bynt_list_str){0};
-#line 15 "loop-item-nested-field.byn"
-    (void)bynh_add_list_main__Outer(&l1_xs, ((bynt_main__Outer){((bynt_main__Inner){t2})}));
+    (void)bynh_add_list_main__Outer(&l1_xs, ((bynt_main__Outer){((bynt_main__Inner){l0_ps})}));
 #line 16 "loop-item-nested-field.byn"
     (void)byn_cov[4]++;
 #line 16 "loop-item-nested-field.byn"
-    l3_kept = ((bynt_list_str){NULL, 0, 0, byn_context});
+    l2_kept = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 17 "loop-item-nested-field.byn"
     (void)byn_cov[5]++;
 #line 17 "loop-item-nested-field.byn"
-    t5 = l1_xs;
+    t4 = l1_xs;
 #line 17 "loop-item-nested-field.byn"
-    t6 = INT64_C(0);
+    t5 = INT64_C(0);
 #line 17 "loop-item-nested-field.byn"
     for (;;) {
 #line 17 "loop-item-nested-field.byn"
-        if ((!(t6 < t5.len))) {
+        if ((!(t5 < t4.len))) {
 #line 17 "loop-item-nested-field.byn"
             goto break_1;
         }
 #line 17 "loop-item-nested-field.byn"
-        l4_e = t5.ptr[t6];
+        l3_e = t4.ptr[t5];
 #line 18 "loop-item-nested-field.byn"
         (void)byn_cov[6]++;
 #line 18 "loop-item-nested-field.byn"
-        t8 = byn_main__pass(((bynt_span_str){l4_e.a.list.ptr, l4_e.a.list.len}));
+        t7 = byn_main__pass(((bynt_span_str){l3_e.a.list.ptr, l3_e.a.list.len}));
 #line 18 "loop-item-nested-field.byn"
-        t9 = INT64_C(0);
+        t8 = INT64_C(0);
 #line 18 "loop-item-nested-field.byn"
         for (;;) {
 #line 18 "loop-item-nested-field.byn"
-            if ((!(t9 < t8.len))) {
+            if ((!(t8 < t7.len))) {
 #line 18 "loop-item-nested-field.byn"
                 goto break_3;
             }
 #line 18 "loop-item-nested-field.byn"
-            l7_s = t8.ptr[t9];
+            l6_s = t7.ptr[t8];
 #line 19 "loop-item-nested-field.byn"
             (void)byn_cov[7]++;
 #line 19 "loop-item-nested-field.byn"
-            (void)bynh_add_list_str(&l3_kept, l7_s);
+            (void)bynh_add_list_str(&l2_kept, l6_s);
         continue_4:;
 #line 18 "loop-item-nested-field.byn"
-            t9 = byn_addw_i64(t9, INT64_C(1));
+            t8 = byn_addw_i64(t8, INT64_C(1));
         }
     break_3:;
     continue_2:;
 #line 17 "loop-item-nested-field.byn"
-        t6 = byn_addw_i64(t6, INT64_C(1));
+        t5 = byn_addw_i64(t5, INT64_C(1));
     }
 break_1:;
 #line 22 "loop-item-nested-field.byn"
     (void)byn_cov[8]++;
 #line 22 "loop-item-nested-field.byn"
-    (void)byn_print(((byn_builtin_Stream)0), (*bynh_at_list_str(l3_kept, (int64_t)INT64_C(0), false, byn_file_0, 22)));
-#line 16 "loop-item-nested-field.byn"
-    bynh_rel_list_str(&l3_kept);
-#line 14 "loop-item-nested-field.byn"
-    bynh_rel_list_main__Outer(&l1_xs);
-#line 12 "loop-item-nested-field.byn"
-    bynh_rel_list_str(&l0_ps);
+    (void)byn_print(((byn_builtin_Stream)0), (*bynh_at_list_str(l2_kept, (int64_t)INT64_C(0), false, byn_file_0, 22)));
 }
-#line 269 "main.c"
+#line 232 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

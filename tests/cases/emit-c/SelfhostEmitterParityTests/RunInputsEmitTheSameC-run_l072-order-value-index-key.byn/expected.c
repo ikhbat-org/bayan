@@ -21,8 +21,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -40,6 +40,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -48,11 +49,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 int64_t byn_main__inc(int64_t* p_k);
 void byn_main__show(int64_t p_v, int64_t p_z);
@@ -60,7 +61,6 @@ void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
-static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -73,13 +73,6 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
-static void bynh_rel_list_i64(bynt_list_i64* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_i64){0};
-}
-
 int64_t byn_main__inc(int64_t* p_k) {
     int64_t t0 = {0};
 #line 2 "l072-order-value-index-key.byn"
@@ -89,7 +82,7 @@ int64_t byn_main__inc(int64_t* p_k) {
 #line 3 "l072-order-value-index-key.byn"
     return INT64_C(0);
 }
-#line 93 "main.c"
+#line 86 "main.c"
 
 void byn_main__show(int64_t p_v, int64_t p_z) {
 #line 7 "l072-order-value-index-key.byn"
@@ -101,7 +94,7 @@ void byn_main__show(int64_t p_v, int64_t p_z) {
         byn_w_println(w);
     }
 }
-#line 105 "main.c"
+#line 98 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_o = {0};
@@ -122,10 +115,8 @@ void byn_main__main(void) {
     t3 = (*bynh_at_list_i64(l0_o, (int64_t)l2_k, false, byn_file_0, 13));
 #line 13 "l072-order-value-index-key.byn"
     (void)byn_main__show(t3, byn_main__inc(&l2_k));
-#line 11 "l072-order-value-index-key.byn"
-    bynh_rel_list_i64(&l0_o);
 }
-#line 129 "main.c"
+#line 120 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

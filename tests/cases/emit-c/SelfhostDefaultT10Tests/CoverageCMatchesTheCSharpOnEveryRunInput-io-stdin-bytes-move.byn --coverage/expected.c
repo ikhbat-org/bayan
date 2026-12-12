@@ -21,8 +21,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -40,6 +40,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -48,11 +49,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -99,7 +100,6 @@ void byn_main__main(void);
 static uint32_t bynh_io_read_all_bytes(bynt_list_u8* out);
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v);
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line);
-static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static uint32_t bynh_io_read_all_bytes(bynt_list_u8* out) {
     uint8_t* p = NULL;
@@ -118,13 +118,6 @@ static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v) {
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
-}
-
-static void bynh_rel_list_u8(bynt_list_u8* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_u8){0};
 }
 
 void byn_main__main(void) {
@@ -163,10 +156,8 @@ void byn_main__main(void) {
         byn_w_u64(w, (uint64_t)((*bynh_at_list_u8(l0_bytes, (int64_t)byn_sub_i64(l0_bytes.len, INT64_C(1), byn_file_0, 5), false, byn_file_0, 5))));
         byn_w_println(w);
     }
-#line 3 "io-stdin-bytes-move.byn"
-    bynh_rel_list_u8(&l0_bytes);
 }
-#line 170 "main.c"
+#line 161 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

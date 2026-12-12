@@ -335,6 +335,10 @@ check runtime-properties "ok
 check executable-path "ok
 "
 
+# runtime-version.c: BYN_RUNTIME_VERSION has a row of the built-in error codes it was given with, and they are today's.
+check runtime-version "ok
+"
+
 # extern-layout.c (spec §18): the emitted `@cLayout` struct text has div_t's, ldiv_t's and timespec's size, alignment and offsets.
 check extern-layout "ok
 "

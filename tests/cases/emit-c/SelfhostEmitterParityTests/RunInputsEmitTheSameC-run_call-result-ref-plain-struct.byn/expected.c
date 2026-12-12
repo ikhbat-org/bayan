@@ -32,8 +32,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -51,6 +51,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -59,11 +60,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_span_i64 byn_main__pick(bynt_main__C* p_c, bynt_span_i64 p_xs);
 void byn_main__main(void);
@@ -72,7 +73,6 @@ void byn_main__C__bump(bynt_main__C* self);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
 static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, const char* file, int line);
-static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -89,20 +89,13 @@ static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
-static void bynh_rel_list_i64(bynt_list_i64* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_i64){0};
-}
-
 bynt_span_i64 byn_main__pick(bynt_main__C* p_c, bynt_span_i64 p_xs) {
 #line 9 "call-result-ref-plain-struct.byn"
     (*p_c).n = byn_add_i64((*p_c).n, INT64_C(1), byn_file_0, 9);
 #line 10 "call-result-ref-plain-struct.byn"
     return p_xs;
 }
-#line 106 "main.c"
+#line 99 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -128,16 +121,14 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_c.n));
         byn_w_println(w);
     }
-#line 14 "call-result-ref-plain-struct.byn"
-    bynh_rel_list_i64(&l0_xs);
 }
-#line 135 "main.c"
+#line 126 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
 #line 5 "call-result-ref-plain-struct.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 5);
 }
-#line 141 "main.c"
+#line 132 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

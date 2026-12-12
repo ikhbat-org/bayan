@@ -68,8 +68,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -87,6 +87,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -95,11 +96,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -157,10 +158,6 @@ static void bynh_fmt_map_str_str(byn_writer* w, bynt_map_str_str v);
 static byn_str bynh_index_map_str_str(bynt_map_str_str m, byn_str k, const char* file, int line);
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
 static int32_t* bynh_at_span_i32(bynt_span_i32 s, int64_t i, bool from_end, const char* file, int line);
-static void bynh_rel_list_i32(bynt_list_i32* p);
-static void bynh_rel_map_str_str(bynt_map_str_str* p);
-static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
-static void bynh_rel_map_str_i32(bynt_map_str_i32* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -272,40 +269,6 @@ static int32_t* bynh_at_span_i32(bynt_span_i32 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
-static void bynh_rel_list_i32(bynt_list_i32* p) {
-    if (p->ptr) {
-        byn_release(p->alloc, p->ptr);
-    }
-    *p = (bynt_list_i32){0};
-}
-
-static void bynh_rel_map_str_str(bynt_map_str_str* p) {
-    byn_release(p->h.alloc, p->keys);
-    byn_release(p->h.alloc, p->vals);
-    byn_release(p->h.alloc, p->h.hashes);
-    byn_release(p->h.alloc, p->h.dead);
-    byn_release(p->h.alloc, p->h.index);
-    *p = (bynt_map_str_str){0};
-}
-
-static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
-    byn_release(p->h.alloc, p->keys);
-    byn_release(p->h.alloc, p->vals);
-    byn_release(p->h.alloc, p->h.hashes);
-    byn_release(p->h.alloc, p->h.dead);
-    byn_release(p->h.alloc, p->h.index);
-    *p = (bynt_map_str_i64){0};
-}
-
-static void bynh_rel_map_str_i32(bynt_map_str_i32* p) {
-    byn_release(p->h.alloc, p->keys);
-    byn_release(p->h.alloc, p->vals);
-    byn_release(p->h.alloc, p->h.hashes);
-    byn_release(p->h.alloc, p->h.dead);
-    byn_release(p->h.alloc, p->h.index);
-    *p = (bynt_map_str_i32){0};
-}
-
 void byn_main__show(bynt_span_i32 p_xs, byn_str p_name) {
     byn_writer l0_sb = {0};
     int32_t l1_x = {0};
@@ -364,7 +327,7 @@ break_1:;
         byn_w_println(w);
     }
 }
-#line 368 "main.c"
+#line 331 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i32 l0_stock = {0};
@@ -604,18 +567,8 @@ break_2:;
     (void)byn_cov[28]++;
 #line 38 "collection-literals.byn"
     (void)byn_main__show(l26_s, BYN_STR("stack", 5));
-#line 26 "collection-literals.byn"
-    bynh_rel_list_i32(&l12_all);
-#line 24 "collection-literals.byn"
-    bynh_rel_list_i32(&l9_xs);
-#line 18 "collection-literals.byn"
-    bynh_rel_map_str_str(&l6_headers);
-#line 12 "collection-literals.byn"
-    bynh_rel_map_str_i64(&l5_empty);
-#line 8 "collection-literals.byn"
-    bynh_rel_map_str_i32(&l0_stock);
 }
-#line 619 "main.c"
+#line 572 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
