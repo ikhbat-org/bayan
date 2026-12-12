@@ -100,6 +100,7 @@ typedef SRWLOCK byn_lock;
 #define BYN_LOCK_INIT SRWLOCK_INIT
 static void byn_lock_take(byn_lock* l) { AcquireSRWLockExclusive(l); }
 static void byn_lock_give(byn_lock* l) { ReleaseSRWLockExclusive(l); }
+static bool byn_lock_try(byn_lock* l) { return TryAcquireSRWLockExclusive(l) != 0; }
 static void byn_lock_init(byn_lock* l) { InitializeSRWLock(l); }
 static void byn_lock_fini(byn_lock* l) { (void)l; }
 #else
@@ -110,6 +111,9 @@ static void byn_lock_take(byn_lock* l) {
 }
 static void byn_lock_give(byn_lock* l) {
     if (pthread_mutex_unlock(l) != 0) abort();
+}
+static bool byn_lock_try(byn_lock* l) {
+    return pthread_mutex_trylock(l) == 0;
 }
 static void byn_lock_init(byn_lock* l) {
     if (pthread_mutex_init(l, NULL) != 0) byn_panic("cannot create a lock", NULL, 0);
@@ -400,7 +404,20 @@ static void byn_stdout_flush_locked(void) {
     fflush(stdout);
 }
 
+/* C `exit()` runs atexit handlers but not byn_out_buf's flush: this one does, unless another thread holds the lock
+ * (then the flush is skipped rather than risk a deadlock). Empty after main's own flush, so it writes nothing then. */
+static void byn_stdout_flush_at_exit(void) {
+    if (!byn_lock_try(&byn_out_lock)) return;
+    byn_stdout_flush_locked();
+    byn_lock_give(&byn_out_lock);
+}
+
 static void byn_out_locked(const uint8_t* p, int64_t n) {
+    static bool hooked; /* under byn_out_lock */
+    if (!hooked) {
+        hooked = true;
+        atexit(byn_stdout_flush_at_exit);
+    }
     if (n <= 0) return; /* an empty string has a null pointer; memcpy(NULL, 0) is undefined */
     if (byn_out_len + n > (int64_t)sizeof byn_out_buf) {
         byn_stdout_flush_locked();
@@ -5767,10 +5784,18 @@ void byn_test_temp_dir(byn_str* out, byn_alloc* alloc) {
     bool digits = n > 0 && n <= 32;
     for (size_t i = 0; digits && i < n; i++) digits = id[i] >= '0' && id[i] <= '9';
     if (!digits || byn_test_index < 0) byn_panic("Test.tempDir() runs only in a test block of a `bayan test` run", NULL, 0);
-    char path[80];
-    int len = snprintf(path, sizeof path, "tmp/test-%s-%lld/", id, (long long)byn_test_index);
+    /* Under $BAYAN_SCRATCH_DIR/bayan-scratch when it is set, absolute and not empty (as `scratchOf`), else tmp/. */
+    const char* scratch = getenv("BAYAN_SCRATCH_DIR");
+    size_t sn = scratch ? strlen(scratch) : 0;
+    bool use = sn > 0 && byn_path_is_rooted((byn_str){(const uint8_t*)scratch, (int64_t)sn});
+    size_t cap = (use ? sn : 0) + 80;
+    char* path = (char*)malloc(cap);
+    if (!path) byn_panic("out of memory", NULL, 0);
+    int len = use ? snprintf(path, cap, "%s%sbayan-scratch/test-%s-%lld/", scratch, byn_path_sep((uint8_t)scratch[sn - 1]) ? "" : "/", id, (long long)byn_test_index)
+                  : snprintf(path, cap, "tmp/test-%s-%lld/", id, (long long)byn_test_index);
     if (byn_io_create_directory((byn_str){(const uint8_t*)path, len}) != 0) byn_panic("Test.tempDir(): cannot create the directory", NULL, 0);
     *out = byn_str_copy((byn_str){(const uint8_t*)path, len}, alloc);
+    free(path);
 }
 
 static void byn_bytes_add(byn_bytes* b, const void* p, int64_t n) {
@@ -7984,6 +8009,7 @@ static byn_sched_state* byn_sched_state_now(void) {
 #define BYN_PARK_INLINE 8 /* Io.Blocking: a parent waiting for the child its `spawn` runs inline */
 #define BYN_PARK_PROVIDE 9 /* the end of a `provide io:` block, waiting for the block's other fibers (T95) */
 #define BYN_PARK_POST 10 /* byn_sched_await_post: a wake message from another worker (spec 027 P1) */
+#define BYN_PARK_LOCK 11 /* byn_async_mutex_lock: its turn at an AsyncMutex (spec 027 P14); chan_wait is its node */
 
 static int64_t byn_sched_now(void) {
     byn_sched_state* st = byn_sched_state_now();
@@ -7999,6 +8025,7 @@ static void byn_channel_unpark(byn_fiber* f);
 static void byn_loop_unpark(byn_fiber* f);
 static void byn_stdin_unpark(byn_fiber* f);
 static void byn_stdin_release(void);
+static void byn_async_mutex_unpark(byn_fiber* f);
 
 /* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. It is the
  * event loop's wait (poll on POSIX, T27; the completion port on Windows, T28), which also returns when a parked
@@ -8035,6 +8062,7 @@ void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until)) {
 #define BYN_MSG_STOP 4
 #define BYN_MSG_CANCEL_CELL 5 /* p: a shared handle of a cancel cell; cancel this worker's scopes on it (P4) */
 #define BYN_MSG_CANCEL_CHILD 6 /* p: the target scope; cancel fiber `id` with it (P4) */
+#define BYN_MSG_CHILD_END 7 /* p: a `.compute` child's record; its child ended, run the scope's bookkeeping (P6) */
 typedef struct byn_msg {
     int kind;
     uint64_t id;
@@ -8402,7 +8430,7 @@ static uint32_t byn_sched_park_on(int where, const char* op) {
     byn_fiber* f = byn_fiber_self();
     f->waits_on = op;
     if (byn_sched_state_now()->kind == BYN_IO_BLOCKING
-        && (where == BYN_PARK_SCOPE || where == BYN_PARK_CHANNEL || where == BYN_PARK_STDIN))
+        && (where == BYN_PARK_SCOPE || where == BYN_PARK_CHANNEL || where == BYN_PARK_STDIN || where == BYN_PARK_LOCK))
         byn_sched_deadlock(f);
     f->park_seq++;
     f->parked = where;
@@ -9167,6 +9195,7 @@ static void byn_loop_unpark(byn_fiber* f) {
 
 static void byn_cancel_cell_local(byn_cancel_cell* c, byn_worker* w);
 static void byn_fiber_cancel(byn_fiber* f, byn_scope* target);
+static void byn_compute_end(byn_scope_child* c);
 
 typedef struct byn_worker_set {
     int64_t nio;
@@ -9361,6 +9390,10 @@ static void byn_worker_drain(void) {
                 byn_atomic_add(&w->dropped, 1);
             }
             break;
+        case BYN_MSG_CHILD_END:
+            byn_atomic_add(&w->delivered, 1);
+            byn_compute_end(m->p);
+            break;
         default: /* BYN_MSG_STOP: w->stop is set; the loop ends once nothing is left */
             break;
         }
@@ -9418,6 +9451,12 @@ void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
     for (int64_t i = 0; i < compute; i++) s->compute[i] = byn_worker_new(i, true, s);
     s->outer = byn_worker_set_now;
     byn_worker_set_now = s;
+#ifdef BYN_DEBUG
+    /* Spec 027 T272: a debug program asked to (BAYAN_RT_TRACE_WORKERS=1) names each set's sizes on stderr. */
+    const char* trace = getenv("BAYAN_RT_TRACE_WORKERS");
+    if (trace && strcmp(trace, "1") == 0)
+        fprintf(stderr, "workers: io %lld, compute %lld, blocking %lld\n", (long long)io, (long long)compute, (long long)blocking);
+#endif
 }
 
 /* Stops and joins w if it started, then frees it. */
@@ -9534,7 +9573,7 @@ uint32_t byn_sched_await_post(void) {
 static byn_fiber* byn_sched_stuck(void) {
     byn_fiber* any = NULL;
     for (byn_fiber* f = byn_sched_state_now()->live_first; f; f = f->live_next) {
-        if (f->parked == BYN_PARK_CHANNEL || f->parked == BYN_PARK_STDIN) return f;
+        if (f->parked == BYN_PARK_CHANNEL || f->parked == BYN_PARK_STDIN || f->parked == BYN_PARK_LOCK) return f;
         if (!any && f->parked != BYN_PARK_NONE) any = f;
     }
     return any;
@@ -11388,15 +11427,34 @@ uint32_t byn_io_stdin_read_line(int64_t max, byn_str* out, bool* got, uint32_t t
 
 /* ── Scopes (spec 027 T29) ───────────────────────────────────────────────── */
 
-/* A live child of a scope, linked into its list until the child's body returns. */
+/* A live child of a scope, linked into its list until the child's body returns. A `.compute` child (P6) also holds
+ * its arena and its task; one placed on a compute worker holds that worker and its fiber's id instead of the fiber,
+ * which lives on another thread, and its end status and payload until the end message reaches the parent's worker. */
 struct byn_scope_child {
     byn_scope* scope;
     byn_scope_fn* fn;
     void* arg;
-    byn_fiber* fiber;
+    byn_fiber* fiber; /* NULL for a child on another worker */
     byn_scope_child* prev;
     byn_scope_child* next;
+    byn_arena* arena; /* a `.compute` child's, else NULL */
+    byn_task* task; /* a `.compute` child's task, else NULL (a plain task's runs byn_task_main) */
+    byn_worker* worker; /* the compute worker it was placed on, else NULL */
+    uint64_t id; /* and its fiber's id there */
+    byn_worker* home; /* the parent's worker, where its end is posted */
+    uint32_t status; /* the end, written by the child's thread before the end message */
+    void* payload;
+    const char* site_name;
+    const char* site_file;
+    int site_line;
 };
+
+/* A cancel with `target` for child c: directly on this worker, through its worker's inbox by id otherwise (P4). */
+static void byn_fiber_cancel(byn_fiber* f, byn_scope* target);
+static void byn_scope_child_cancel(byn_scope_child* c, byn_scope* target) {
+    if (c->worker) byn_scope_cancel_child(target, c->worker, c->id);
+    else byn_fiber_cancel(c->fiber, target);
+}
 
 /* Takes a parked fiber out of whatever it waits on and makes it ready, so it sees its cancel. */
 static void byn_sched_unpark(byn_fiber* f) {
@@ -11419,6 +11477,9 @@ static void byn_sched_unpark(byn_fiber* f) {
         break;
     case BYN_PARK_POST:
         break;
+    case BYN_PARK_LOCK:
+        byn_async_mutex_unpark(f);
+        break;
     default:
         return; /* running or already ready */
     }
@@ -11433,7 +11494,7 @@ static void byn_fiber_cancel(byn_fiber* f, byn_scope* target) {
     f->cancel = target;
     byn_sched_unpark(f);
     for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
-        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_scope_child_cancel(c, target);
 }
 
 static void byn_scope_park(byn_scope* s, const char* op) {
@@ -11441,20 +11502,45 @@ static void byn_scope_park(byn_scope* s, const char* op) {
     byn_sched_park_on(BYN_PARK_SCOPE, op);
 }
 
-static void byn_scope_child_main(void* p) {
-    byn_scope_child* c = p;
+/* Child c of its scope ended with st and payload: on the scope owner's thread, it leaves the scope's list and count, a
+ * first failure fails and cancels the scope, and a waiting owner wakes. For a `.compute` child (P6) its task is filled
+ * here first, as byn_task_main fills a plain one, and its arena goes with what points into it: a first failure's
+ * payload keeps it in s->arena, a task in t->arena; a dropped failure's payload and an arena nothing keeps are
+ * freed. */
+static void byn_scope_child_end(byn_scope_child* c, uint32_t st, void* payload) {
     byn_scope* s = c->scope;
-    void* payload = NULL;
-    uint32_t st = c->fn(c->arg, &payload);
+    byn_task* t = c->task;
+    byn_arena* arena = c->arena;
+    bool compute = arena != NULL;
     if (c->prev) c->prev->next = c->next;
     else s->children = c->next;
     if (c->next) c->next->prev = c->prev;
     free(c);
     s->live--;
+    if (t) {
+        t->status = st;
+        t->done = true;
+        if (t->collect && st != BYN_STATUS_CANCELED) {
+            t->payload = payload;
+            payload = NULL;
+            st = 0;
+        }
+        if (st == 0) {
+            t->arena = arena; /* the result, or the collected payload, is read at the join */
+            arena = NULL;
+        }
+    }
     if (st != 0 && st != BYN_STATUS_CANCELED && !s->canceled && s->failure == 0) {
         s->failure = st;
         s->payload = payload;
+        s->arena = arena;
+        payload = NULL;
+        arena = NULL;
         byn_scope_cancel(s);
+    }
+    if (compute) {
+        free(payload);
+        if (arena) byn_arena_free(arena);
     }
     if (s->waiting) {
         s->waiting = false;
@@ -11462,6 +11548,40 @@ static void byn_scope_child_main(void* p) {
     } else if (s->owner->parked == BYN_PARK_INLINE) {
         byn_sched_push(s->owner); /* Io.Blocking: the parent of an inline spawn continues */
     }
+}
+
+static void byn_scope_child_main(void* p) {
+    byn_scope_child* c = p;
+    void* payload = NULL;
+    uint32_t st = c->fn(c->arg, &payload);
+    byn_scope_child_end(c, st, payload);
+}
+
+/* A `.compute` child's fiber (P6): fn runs with byn_context on the child's arena. On the parent's worker its end is
+ * handled at once; on a compute worker it is posted to the parent's worker, after which c belongs to that thread. */
+static void byn_compute_main(void* p) {
+    byn_scope_child* c = p;
+    byn_fiber* f = byn_fiber_self();
+    f->scope = c->scope; /* read only here: the depth a cancel's target is compared with, and nested scopes' outer */
+    byn_sched_site(f, c->site_name, c->site_file, c->site_line);
+    byn_context = byn_arena_alloc(c->arena);
+    void* payload = NULL;
+    uint32_t st = c->fn(c->arg, &payload);
+    byn_context = &byn_general;
+    if (!c->worker) {
+        byn_scope_child_end(c, st, payload);
+        return;
+    }
+    c->status = st;
+    c->payload = payload;
+    byn_msg* m = byn_msg_new(BYN_MSG_CHILD_END, 0);
+    m->p = c;
+    byn_worker_post_msg(c->home, m);
+}
+
+/* The end message of a `.compute` child on another worker, drained on the parent's worker. */
+static void byn_compute_end(byn_scope_child* c) {
+    byn_scope_child_end(c, c->status, c->payload);
 }
 
 /* The depth of the running fiber's innermost scope or shield region, 0 when it has none: a scope or shield opened now
@@ -11503,6 +11623,71 @@ uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg) {
         byn_sched_park_on(BYN_PARK_INLINE, "spawn");
     }
     return 0;
+}
+
+/* The compute pool of the innermost worker set, when this thread runs Io.Evented in one; else NULL. */
+static byn_worker* byn_compute_place(void) {
+    if (byn_sched_state_now()->kind != BYN_IO_EVENTED || !byn_worker_now) return NULL;
+    byn_worker_set* set = byn_worker_set_now;
+    if (!set || set->ncompute == 0) return NULL;
+    return byn_worker_place(true);
+}
+
+static uint32_t byn_scope_spawn_compute_child(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg,
+                                              byn_arena* arena) {
+    byn_fiber* f = byn_fiber_self();
+    if (f != s->owner || f->scope != s) byn_panic("spawn into a scope that is not the running fiber's innermost", NULL, 0);
+    if (!arena) byn_panic("a .compute child with no arena", NULL, 0);
+    while (s->limit > 0 && s->live >= s->limit && !f->cancel) byn_scope_park(s, "limit:");
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_scope_child* c = malloc(sizeof *c);
+    if (!c) byn_panic("out of memory", NULL, 0);
+    *c = (byn_scope_child){.scope = s, .fn = fn, .arg = arg, .next = s->children, .arena = arena, .task = t};
+    c->site_name = s->site_name;
+    c->site_file = s->site_file;
+    c->site_line = s->site_line;
+    s->site_name = s->site_file = NULL;
+    s->site_line = 0;
+    if (c->next) c->next->prev = c;
+    s->children = c;
+    s->live++;
+    byn_worker* w = byn_compute_place();
+    if (w) {
+        c->home = byn_worker_now;
+        c->worker = w;
+        c->id = byn_worker_spawn(w, byn_compute_main, c); /* the child reads none of the three fields set here */
+        return 0;
+    }
+    c->fiber = byn_sched_spawn(byn_compute_main, c);
+    c->fiber->scope = s;
+    int kind = byn_sched_state_now()->kind;
+    if (kind == BYN_IO_BLOCKING || kind == BYN_IO_SIMULATED) {
+        /* R17: under Io.Blocking and Io.Simulated a `.compute` child runs inline, in spawn order, as an Io.Blocking
+         * spawn does (byn_scope_spawn). */
+        byn_sched_park_on(BYN_PARK_INLINE, "spawn");
+    }
+    return 0;
+}
+
+uint32_t byn_scope_spawn_compute(byn_scope* s, byn_scope_fn* fn, void* arg, byn_arena* arena) {
+    return byn_scope_spawn_compute_child(s, NULL, fn, arg, arena);
+}
+
+uint32_t byn_scope_spawn_compute_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect,
+                                      byn_task** list, byn_arena* arena) {
+    *t = (byn_task){.scope = s, .fn = fn, .arg = arg, .collect = collect};
+    uint32_t st = byn_scope_spawn_compute_child(s, t, fn, arg, arena);
+    if (st != 0) return st;
+    t->list = list;
+    t->next = *list;
+    if (t->next) t->next->prev = t;
+    *list = t;
+    return 0;
+}
+
+void byn_scope_release_arena(byn_scope* s) {
+    if (s->arena) byn_arena_free(s->arena);
+    s->arena = NULL;
 }
 
 void byn_scope_site(byn_scope* s, const char* name, const char* file, int line) {
@@ -11584,14 +11769,18 @@ uint32_t byn_scope_exit(byn_scope* s, bool early) {
     if (f != s->owner || f->scope != s) byn_panic("exit of a scope that is not the running fiber's innermost", NULL, 0);
     if (early) {
         byn_scope_disarm(s);
-        for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, s);
+        for (byn_scope_child* c = s->children; c; c = c->next) byn_scope_child_cancel(c, s);
     }
     while (s->live > 0) byn_scope_park(s, "scope");
     byn_scope_disarm(s);
     byn_scope_detach(s);
     f->scope = s->outer;
-    if (f->cancel && !byn_scope_cancel_is_mine(s)) return BYN_STATUS_CANCELED;
+    if (f->cancel && !byn_scope_cancel_is_mine(s)) {
+        byn_scope_release_arena(s);
+        return BYN_STATUS_CANCELED;
+    }
     f->cancel = NULL;
+    if (s->failure == 0) byn_scope_release_arena(s);
     return s->failure;
 }
 
@@ -11640,6 +11829,7 @@ void byn_task_release(byn_task* t) {
     else *t->list = t->next;
     if (t->next) t->next->prev = t->prev;
     free(t->payload);
+    if (t->arena) byn_arena_free(t->arena);
     free(t);
 }
 
@@ -11648,6 +11838,7 @@ void byn_task_free_all(byn_task** list) {
     while (t) {
         byn_task* next = t->next;
         free(t->payload);
+        if (t->arena) byn_arena_free(t->arena);
         free(t);
         t = next;
     }
@@ -11658,6 +11849,9 @@ void byn_task_free_all(byn_task** list) {
 
 uint32_t byn_fiber_check_canceled(void) {
     if (!byn_sched_home || byn_fiber_self() == byn_sched_home) return 0;
+    /* P4, R17: a cancel posted from another worker (a `.compute` child's) waits in this worker's inbox; a fiber that
+     * runs without suspending would never let the loop drain it, so its check drains it. */
+    byn_worker_drain();
     return byn_fiber_self()->cancel ? BYN_STATUS_CANCELED : 0;
 }
 
@@ -11702,7 +11896,7 @@ static bool byn_shield_hold(byn_fiber* f, byn_scope* target) {
     if (!outermost) return false;
     for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
         if (s->depth < outermost->region.depth)
-            for (byn_scope_child* c = s->children; c; c = c->next) byn_fiber_cancel(c->fiber, target);
+            for (byn_scope_child* c = s->children; c; c = c->next) byn_scope_child_cancel(c, target);
     return true;
 }
 
@@ -13084,3 +13278,268 @@ byn_str byn_decimal_string(byn_decimal d, byn_alloc* to) {
     byn_w_decimal(&w, d);
     return byn_str_copy((byn_str){buf, w.len}, to);
 }
+
+/* ── Locks (spec 027 phase 2, plan P12–P14; T245) ────────────────────────── */
+
+/* Each lock is one block on the general heap (P13): its header, then the payload at a 16-byte boundary. */
+#define BYN_LOCK_PAYLOAD(T) (((int64_t)sizeof(T) + 15) & ~(int64_t)15)
+
+/* A token per thread, its address: what byn_mutex records as the holder, so a second lock on the same thread is seen. */
+static _Thread_local char byn_mutex_token;
+
+struct byn_mutex {
+    byn_lock lock;
+    int64_t holder; /* atomic: the holding thread's token, 0 while free */
+    const char* decl_file; /* the `Mutex(…)` that made it */
+    int decl_line;
+    const char* lock_file; /* the holder's `lock()`, written and read by the holder only */
+    int lock_line;
+};
+
+static void* byn_lock_block(int64_t header, int64_t size, const char* file, int line) {
+    if (size < 0 || size > INT64_MAX - header) byn_panic("out of memory", file, line);
+    void* p = byn_general.resize(&byn_general, NULL, 0, header + size);
+    if (!p) byn_panic("out of memory", file, line);
+    memset(p, 0, (size_t)(header + size));
+    return p;
+}
+
+byn_mutex* byn_mutex_new(int64_t size, const char* file, int line) {
+    byn_mutex* m = byn_lock_block(BYN_LOCK_PAYLOAD(byn_mutex), size, file, line);
+    byn_lock_init(&m->lock);
+    m->decl_file = file;
+    m->decl_line = line;
+    return m;
+}
+
+void* byn_mutex_value(byn_mutex* m) {
+    return (unsigned char*)m + BYN_LOCK_PAYLOAD(byn_mutex);
+}
+
+/* P12: the relock panic, at the second `lock()`. */
+BYN_NORETURN static void byn_lock_relock(const char* kind, const char* decl_file, int decl_line, const char* lock_file,
+                                         int lock_line, const char* file, int line) {
+    char text[512];
+    snprintf(text, sizeof text, "`%s` declared at %s:%d is locked again by its holder, which locked it at %s:%d; "
+             "a second `lock()` would wait forever", kind, decl_file ? decl_file : "?", decl_line,
+             lock_file ? lock_file : "?", lock_line);
+    byn_panic(text, file, line);
+}
+
+void byn_mutex_lock(byn_mutex* m, const char* file, int line) {
+    int64_t me = (int64_t)(intptr_t)&byn_mutex_token;
+    if (byn_atomic_load(&m->holder) == me)
+        byn_lock_relock("Mutex", m->decl_file, m->decl_line, m->lock_file, m->lock_line, file, line);
+    byn_lock_take(&m->lock);
+    byn_atomic_store(&m->holder, me);
+    m->lock_file = file;
+    m->lock_line = line;
+}
+
+void byn_mutex_unlock(byn_mutex* m) {
+    byn_atomic_store(&m->holder, 0);
+    byn_lock_give(&m->lock);
+}
+
+void byn_mutex_free(byn_mutex* m) {
+    if (!m) return;
+    byn_lock_fini(&m->lock);
+    byn_release(&byn_general, m);
+}
+
+/* A fiber waiting for an AsyncMutex, on its own stack: the park it waits in, and whether it is still queued. */
+typedef struct byn_amutex_wait {
+    byn_async_mutex* m;
+    byn_fiber* f;
+    uint64_t seq;
+    bool linked;
+    struct byn_amutex_wait* next;
+} byn_amutex_wait;
+
+/* Everything below `lock` is under it, a runtime lock never held across a switch. The holder's fiber pointer is
+ * compared, never followed, by another worker; a waiter's is followed only under the lock while it is linked. */
+struct byn_async_mutex {
+    byn_lock lock;
+    byn_fiber* holder; /* NULL while free */
+    byn_amutex_wait* head; /* waiters, oldest first */
+    byn_amutex_wait* tail;
+    const char* decl_file;
+    int decl_line;
+    const char* lock_file; /* the holder's `lock()` */
+    int lock_line;
+};
+
+byn_async_mutex* byn_async_mutex_new(int64_t size, const char* file, int line) {
+    byn_async_mutex* m = byn_lock_block(BYN_LOCK_PAYLOAD(byn_async_mutex), size, file, line);
+    byn_lock_init(&m->lock);
+    m->decl_file = file;
+    m->decl_line = line;
+    return m;
+}
+
+void* byn_async_mutex_value(byn_async_mutex* m) {
+    return (unsigned char*)m + BYN_LOCK_PAYLOAD(byn_async_mutex);
+}
+
+/* Under m's lock: takes w off m's queue when it is still on it. */
+static void byn_async_mutex_unlink(byn_async_mutex* m, byn_amutex_wait* w) {
+    if (!w->linked) return;
+    byn_amutex_wait* prev = NULL;
+    for (byn_amutex_wait* q = m->head; q; prev = q, q = q->next) {
+        if (q != w) continue;
+        if (prev) prev->next = q->next;
+        else m->head = q->next;
+        if (m->tail == q) m->tail = prev;
+        break;
+    }
+    w->linked = false;
+    w->next = NULL;
+}
+
+/* A cancel takes a parked waiter off the queue, unless the hand-off settled it first (then it holds the mutex and its
+ * wake is on its way; byn_async_mutex_lock hands it on). Runs on f's home. */
+static void byn_async_mutex_unpark(byn_fiber* f) {
+    byn_amutex_wait* w = f->chan_wait;
+    if (!w) return;
+    byn_lock_take(&w->m->lock);
+    byn_async_mutex_unlink(w->m, w);
+    byn_lock_give(&w->m->lock);
+}
+
+uint32_t byn_async_mutex_lock(byn_async_mutex* m, const char* file, int line) {
+    byn_fiber* f = byn_fiber_self();
+    if (f->cancel) return BYN_STATUS_CANCELED;
+    byn_lock_take(&m->lock);
+    if (m->holder == f) {
+        const char* lf = m->lock_file;
+        int ll = m->lock_line;
+        byn_lock_give(&m->lock);
+        byn_lock_relock("AsyncMutex", m->decl_file, m->decl_line, lf, ll, file, line);
+    }
+    if (!m->holder) {
+        m->holder = f;
+        m->lock_file = file;
+        m->lock_line = line;
+        byn_lock_give(&m->lock);
+        return 0;
+    }
+    byn_amutex_wait w = {.m = m, .f = f, .seq = f->park_seq + 1, .linked = true};
+    if (m->tail) m->tail->next = &w;
+    else m->head = &w;
+    m->tail = &w;
+    byn_lock_give(&m->lock);
+    f->chan_wait = &w;
+    uint32_t st = byn_sched_park_on(BYN_PARK_LOCK, "AsyncMutex.lock");
+    f->chan_wait = NULL;
+    byn_lock_take(&m->lock);
+    byn_async_mutex_unlink(m, &w); /* a wake that was not the hand-off left it queued */
+    bool mine = m->holder == f;
+    if (mine) {
+        m->lock_file = file;
+        m->lock_line = line;
+    }
+    byn_lock_give(&m->lock);
+    if (st && mine) byn_async_mutex_unlock(m); /* canceled after the hand-off: hand it on */
+    if (!st && !mine) byn_panic("internal error: an AsyncMutex waiter woke without the mutex", file, line);
+    return st;
+}
+
+void byn_async_mutex_unlock(byn_async_mutex* m) {
+    byn_lock_take(&m->lock);
+    byn_amutex_wait* next = m->head;
+    m->holder = next ? next->f : NULL;
+    if (next) {
+        m->head = next->next;
+        if (!m->head) m->tail = NULL;
+        next->linked = false;
+        next->next = NULL;
+        byn_sched_wake_at(next->f, next->seq);
+    }
+    byn_lock_give(&m->lock);
+}
+
+void byn_async_mutex_free(byn_async_mutex* m) {
+    if (!m) return;
+    byn_lock_fini(&m->lock);
+    byn_release(&byn_general, m);
+}
+
+int64_t byn_async_mutex_waiting(byn_async_mutex* m) {
+    byn_lock_take(&m->lock);
+    int64_t n = 0;
+    for (byn_amutex_wait* q = m->head; q; q = q->next) n++;
+    byn_lock_give(&m->lock);
+    return n;
+}
+
+bool byn_async_mutex_held(byn_async_mutex* m) {
+    byn_lock_take(&m->lock);
+    bool held = m->holder != NULL;
+    byn_lock_give(&m->lock);
+    return held;
+}
+
+/* ── Arc (spec 027 phase 2, plan P16; T275) ──────────────────────────────── */
+
+struct byn_arc {
+    int64_t count; /* atomic: the live handles */
+};
+
+byn_arc* byn_arc_new(int64_t size, const char* file, int line) {
+    byn_arc* a = byn_lock_block(BYN_LOCK_PAYLOAD(byn_arc), size, file, line);
+    a->count = 1;
+    return a;
+}
+
+void* byn_arc_value(byn_arc* a) {
+    return (unsigned char*)a + BYN_LOCK_PAYLOAD(byn_arc);
+}
+
+byn_arc* byn_arc_share(byn_arc* a) {
+    byn_atomic_add(&a->count, 1);
+    return a;
+}
+
+/* The counts are sequentially consistent, so every other handle's reads of the payload happen before the last drop
+ * frees it. */
+void byn_arc_drop(byn_arc* a, void (*drop)(void* value)) {
+    if (!a || byn_atomic_add(&a->count, -1) != 0) return;
+    if (drop) drop(byn_arc_value(a));
+    byn_release(&byn_general, a);
+}
+
+int64_t byn_arc_count(byn_arc* a) {
+    return byn_atomic_load(&a->count);
+}
+
+/* ── Atomic (spec 027 phase 2, plan P16; T276) ───────────────────────────── */
+
+#if defined(_MSC_VER) && !defined(__clang__)
+/* W is the Interlocked operand type of the width; a load is a compare-exchange of 0 with 0. */
+#define BYN_ATOMIC_OPS(N, T, W, CAS, XCHG, XADD)                                                                     \
+    T byn_atomic##N##_load(T* p) { return (T)CAS((W volatile*)p, 0, 0); }                                           \
+    void byn_atomic##N##_store(T* p, T v) { (void)XCHG((W volatile*)p, (W)v); }                                     \
+    T byn_atomic##N##_add(T* p, T v) { return (T)XADD((W volatile*)p, (W)v); }                                      \
+    T byn_atomic##N##_exchange(T* p, T v) { return (T)XCHG((W volatile*)p, (W)v); }                                 \
+    bool byn_atomic##N##_compare_exchange(T* p, T expect, T to) {                                                   \
+        return (T)CAS((W volatile*)p, (W)to, (W)expect) == expect;                                                  \
+    }
+BYN_ATOMIC_OPS(8, uint8_t, char, _InterlockedCompareExchange8, _InterlockedExchange8, _InterlockedExchangeAdd8)
+BYN_ATOMIC_OPS(16, uint16_t, short, _InterlockedCompareExchange16, _InterlockedExchange16, _InterlockedExchangeAdd16)
+BYN_ATOMIC_OPS(32, uint32_t, long, _InterlockedCompareExchange, _InterlockedExchange, _InterlockedExchangeAdd)
+BYN_ATOMIC_OPS(64, uint64_t, LONG64, InterlockedCompareExchange64, InterlockedExchange64, InterlockedExchangeAdd64)
+#else
+#define BYN_ATOMIC_OPS(N, T)                                                                                         \
+    T byn_atomic##N##_load(T* p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }                                   \
+    void byn_atomic##N##_store(T* p, T v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }                             \
+    T byn_atomic##N##_add(T* p, T v) { return __atomic_fetch_add(p, v, __ATOMIC_SEQ_CST); }                         \
+    T byn_atomic##N##_exchange(T* p, T v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }                   \
+    bool byn_atomic##N##_compare_exchange(T* p, T expect, T to) {                                                   \
+        return __atomic_compare_exchange_n(p, &expect, to, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);              \
+    }
+BYN_ATOMIC_OPS(8, uint8_t)
+BYN_ATOMIC_OPS(16, uint16_t)
+BYN_ATOMIC_OPS(32, uint32_t)
+BYN_ATOMIC_OPS(64, uint64_t)
+#endif
+#undef BYN_ATOMIC_OPS
