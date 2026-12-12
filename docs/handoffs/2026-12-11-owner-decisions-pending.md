@@ -183,6 +183,24 @@ runs nightly and on the release dry run; a tag push reuses the dry run's green r
 
 **Your call:** 6b. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
 
+## 7. Calls into an `os:`-gated extern block on another OS (Lawh P3, 2026-12-12)
+
+`@link(framework: "AppKit", os: .macos)` (in v0.5.2) drops only the link flag off macOS. The extern functions and the
+Bayān code calling them still compile, so Lawh's `bayan build demo/window/main.byn --target linux-x64` fails in ld.lld
+with undefined symbols (`CFRetain`, `CGBitmapContextCreate`, …; lawh `feat/p3-ffi-platform` 7c6ab83). Lawh's 12-11 ask
+also wanted "calls into the block become a compile error or a trap off that OS"; that half was not built.
+
+| Pick | What happens on Linux | Unblocks Lawh now | Cost |
+|---|---|---|---|
+| (a) trapping stubs | links; calling `CFRetain` traps "linked only for macos" | yes | small emitter change, 0.5.4; a run-time failure where Bayān prefers compile-time |
+| (b) compile error at the call | `NativeHost.fontHandle` reports a BYN error | no, until `comptime if` (031) lets Lawh gate callers | waits on L22 then 031 |
+| (c) nothing now | Lawh moves the AppKit host into a module only the macOS entry imports | yes, if Lawh's module graph allows the split | Lawh work |
+| (d) (a) now, warning later | as (a), plus a warning once 031 lands | yes | as (a) |
+
+**Neon (neon-think1):** (c) now, then (b) with spec 031; (a)/(d) set a run-time-trap precedent that is hard to undo, and
+not on release day. **Claude:** agrees, provided Lawh can split the host; if the split is invasive, (a) as a 0.5.4 patch.
+0.5.3 ships without it either way.
+
 ## Answered 2026-12-11
 
 - PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.
