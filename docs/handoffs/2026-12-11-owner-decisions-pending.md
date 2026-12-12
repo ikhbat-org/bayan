@@ -157,6 +157,32 @@ is legal).
 
 **Your call:** (a) / (b) / (c).
 
+## 6. Process changes Neon proposed (2026-12-12, `tmp/neon/process-1212.out`)
+
+Already approved and in progress: golden shards across wp1 + bayan-test01 (+ wlt1), warm clones with a sha guard. The rest changes standing rules, so each is yours:
+
+| # | Neon's change | Saves (Neon's estimate) | Conflicts with |
+|---|---|---|---|
+| 6a | One full remote run per 3–4 landings, `git bisect` on failure; per-landing selectors only | ~50% of suite time | full run per landing |
+| 6b | Regenerate `bootstrap/bayan.c` per batch or release, not every landing | 15–25 min/landing | "bayan.c regen every land" (2026-11-05) |
+| 6c | Stop splitting commits into source / test input / expected / bootstrap | merge-queue time | "compiler and tests apart" |
+| 6d | Replace the end-of-session dev review with a review of each branch merged onto current dev at land time; plus a call-site check when a signature changes | avoids the 4,300-line review that hit its turn cap | review-nudge session-end review |
+| 6e | Run `pre-push.sh` on bayan-test01 or wp1 instead of mb1 | 15–25 min of mb1 per landing | none (process only) |
+| 6f | Release dry run on an RC branch before every tag; `laws` full tier nightly, not on the release path | 40–120 min/release | release gates (laws full tier on tag) |
+
+**Recommended:** 6e and 6f yes; 6a yes once sharding is measured; 6d yes with a ≤1,000-line cap per review; 6b and 6c no (they protect bisectability and the seed).
+
+**Answered 2026-12-12:** 6a, 6d (≤1,000 lines per review), 6e, 6f yes (rows where Claude and Neon agree). 6b and 6c open: owner asked for the trade-offs first (time saved, what each protects).
+
+Measured 2026-12-12: one `bayan.c` regeneration (stage 1, emit, bootstrap-check, emit hashes) takes 89 s on mb1 with
+stage 0 cached, about 3.5 min cold. 6b would save that per landing; Neon's 15–25 min included pre-push, which 6e moves.
+
+**Answered 2026-12-12 (2):** 6c **no**: keep the source / test input / expected / bootstrap split. Laws CI: full tier
+runs nightly and on the release dry run; a tag push reuses the dry run's green result by tree hash instead of rerunning it
+(dev 99d979e7da, `scripts/ci/laws-green-for-tree.sh`). A tag whose tree differs from the dry run's needs a new dry run.
+
+**Your call:** 6b. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
+
 ## Answered 2026-12-11
 
 - PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.
