@@ -243,6 +243,7 @@ e564c4c81b0cfc0559db950fe3339f811dddbf8b4f8e533a4eedb39deaa1ec7a  run/for-in.byn
 66068320dbab9f74c55f1d1cac8a6fc7c3b67d8f6560e748faabf067d6b0e5de  run/for-indexable-field-count.byn
 6ac0aa49d1acff2e2b10e97b7872b91ae5c03f1bfd1e44553082e46e300bc925  run/for-indexable-nested.byn
 c6964b406cd79cbffc1f84a458508c0bd2520cad2343e29d36ad7ef062783c13  run/for-paren-single-variable.byn
+4c3a2c4d09d97fe81b1df6fcc0d26051bde8be5c221f05602d41c47938835b9c  run/for-paren-type.byn
 e7b31fd476b53d74479f3e1a741a84fb69ae4deffa733840777c1994e6709d05  run/for-try-var.byn
 bfc4777a9e198377f598d8b3f95e5c69c36ceb7556e2ad550c16f2d2b33dbe0b  run/for-try.byn
 28d88dc52a29f474821ec563efbe8c55ebcb14f52c54330d9e48584c0df0652a  run/for-user-break-defer.byn
