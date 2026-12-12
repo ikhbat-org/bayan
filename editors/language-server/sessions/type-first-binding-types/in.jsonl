@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":"file://@WS@","capabilities":{}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://@WS@/main.byn"},"position":{"line":9,"character":8}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://@WS@/main.byn"},"position":{"line":10,"character":10}}}
+{"jsonrpc":"2.0","id":4,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://@WS@/main.byn"},"position":{"line":7,"character":38}}}
+{"jsonrpc":"2.0","id":5,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://@WS@/main.byn"},"position":{"line":8,"character":34}}}
+{"jsonrpc":"2.0","id":6,"method":"shutdown","params":null}
+{"jsonrpc":"2.0","method":"exit","params":null}
