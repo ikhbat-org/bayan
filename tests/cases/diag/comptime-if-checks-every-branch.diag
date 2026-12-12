@@ -1,0 +1,20 @@
+error BYN2401: `code` must return `i32` on every path
+
+  9 │ }
+    │ ^
+    │
+  help: add a `return` (or `panic(…)`) on the paths that reach the end
+
+error BYN6002: `probe` uses `fs` but does not declare it
+
+  13 │         return Fs.fileExists("C:/")
+     │                ^^^^^^^^^^^^^^^^^^^^ uses `fs`
+     │
+  help: add `fs` to the `uses` clause, or remove the call
+     │ 11 │ public bool probe() uses fs {
+     │    │                    ++++++++
+
+error BYN2202: expected `i32`, found `string`
+
+  20 │         let i32 n = "not a number"
+     │                     ^^^^^^^^^^^^^^

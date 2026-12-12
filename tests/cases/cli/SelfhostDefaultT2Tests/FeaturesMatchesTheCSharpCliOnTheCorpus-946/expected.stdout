@@ -6,10 +6,12 @@
     "CallExpr",
     "ExprStmt",
     "FunctionDecl",
+    "InterpolatedExpr",
     "LocalDecl",
     "MemberExpr"
   ],
   "builtins": [
+    "EnumName",
     "Print"
   ],
   "diagnostics": []

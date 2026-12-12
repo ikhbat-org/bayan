@@ -93,6 +93,8 @@ Stmt parseStatement(ref Parser p) {
             return parseLocal(ref p, from: start)
         case .ifKeyword:
             return parseIf(ref p, from: start, rejectPostfix: true)
+        case .comptimeKeyword:
+            return parseComptimeStatement(ref p, from: start)
         case .unlessKeyword:
             return parseUnless(ref p, from: start, rejectPostfix: true)
         case .whileKeyword:

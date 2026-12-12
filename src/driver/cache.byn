@@ -16,10 +16,10 @@ string cacheDirectory() uses alloc, env {
     let set = Env.get("BAYAN_CACHE") ?? ""
     return set if set.length > 0
     // coverage-exempt: Q1083 through `let home`
-    return Path.combine(Path.combine(Env.get("LOCALAPPDATA") ?? "", "bayan"), "cache") if Target.os == "windows"
+    return Path.combine(Path.combine(Env.get("LOCALAPPDATA") ?? "", "bayan"), "cache") if Target.os is .windows
     let home = Env.get("HOME") ?? ""
     // coverage-exempt: Q1083
-    return Path.combine(Path.combine(Path.combine(home, "Library"), "Caches"), "bayan") if Target.os == "macos"
+    return Path.combine(Path.combine(Path.combine(home, "Library"), "Caches"), "bayan") if Target.os is .macos
     // coverage-exempt: Q1083 through `return Path.combine(Path.combine(home, ".cache"), "bayan")`
     let xdg = Env.get("XDG_CACHE_HOME") ?? ""
     return Path.combine(xdg, "bayan") if xdg.length > 0 && Path.isRooted(xdg)
@@ -293,7 +293,7 @@ string t9FileStamp(string word) uses alloc, env, fs {
     // Toolchain.cs:239.
     var string? file = word
     unless Path.isRooted(word) {
-        file = ccFindOnPath(word, for: Target.os)
+        file = ccFindOnPath(word, for: $"{Target.os}")
     }
     // Toolchain.cs:242.
     if (file is { } f) {
@@ -395,7 +395,7 @@ T9Built t9BuildCached(
     let refusal = ccRefusal(in compiler, for: target)
     return T9Built { result: NativeBuild { errors: refusal } } if refusal != ""
     // coverage-exempt: Q1114 `target` is null only when `targetHost()` is, on a host no target names (Toolchain.cs:262's host build)
-    let targetOs = target ?? (Target.os == "windows" ? "windows" : "")
+    let targetOs = target ?? (Target.os is .windows ? "windows" : "")
     let exeName = targetExecutableName("program", for: targetOs)
     var string? triple = null
     if cross {
@@ -766,10 +766,10 @@ void t9DiscardLeft(string work, through ref DCtx d) uses alloc, clock, env, fs, 
 /// Spec §18: a framework is a macOS library; elsewhere no `-framework` exists to pass. The refusal for the first framework
 /// of `linkArgs` (`t9LinkArguments`) when `target` (null: the host) is not macOS, else "".
 string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc {
-    return "" if (target ?? Target.os).startsWith("macos")
+    return "" if (target ?? $"{Target.os}").startsWith("macos")
     for i in 0..linkArgs.length {
         if linkArgs[i] == "-framework" {
-            return $"`@link(framework: \"{linkArgs[i + 1]}\")` needs a macOS target; this build is for {target ?? Target.os}"
+            return $"`@link(framework: \"{linkArgs[i + 1]}\")` needs a macOS target; this build is for {target ?? $"{Target.os}"}"
         }
     }
     return ""
@@ -780,7 +780,7 @@ string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc 
 /// `bayan-link-framework@<os>` counts only when `<os>` is the OS of `target` (null: the host). They follow the first line.
 List<string> t9LinkArguments(string cSource, for string? target) uses alloc {
     var args = List<string>()
-    let targetOs = target is { } t ? semantics.hostTargetSplit(t).os : Target.os
+    let targetOs = target is { } t ? semantics.hostTargetSplit(t).os : $"{Target.os}"
     var at = (cSource.position("\n") ?? cSource.length) + 1
     while at < cSource.length {
         let end = cSource.position("\n", from: at) ?? cSource.length
@@ -1186,7 +1186,7 @@ void sweepOnce(ref DCtx d) uses alloc, clock, env, fs {
 /// `Path.GetTempPath()`: `$TMPDIR`, else `/tmp/`; on Windows `GetTempPath2W`'s `TMP`, `TEMP`, then `USERPROFILE`.
 string t9TempPath() uses alloc, env {
     // coverage-exempt: Q1083 through `return Env.get("USERPROFILE") ?? ""`
-    if Target.os == "windows" {
+    if Target.os is .windows {
         let tmp = Env.get("TMP") ?? ""
         return tmp if tmp.length > 0
         let temp = Env.get("TEMP") ?? ""
@@ -1907,7 +1907,7 @@ test "build-key: an absent package.byn row fails once the file is created" {
 // Windows refuses a newline in a file name, so there the directory carries the space alone.
 test "build-key: a path with a space and a newline round-trips through the manifest and its row is checked" {
     let root = t9TestRoot("key-odd")
-    let dir = Path.combine(root, Target.os == "windows" ? "a b" : "a b\nc")
+    let dir = Path.combine(root, Target.os is .windows ? "a b" : "a b\nc")
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     let file = Path.combine(dir, "main.byn")
     Io.writeFile(file, "print(1)\n".bytes) catch { panic($"cannot write {file}") }
@@ -1933,7 +1933,7 @@ test "build-key: a cc row holds with the found compiler's stamp and fails with a
 }
 
 test "build-key: a link under src, to a directory outside, to a file outside or to itself, leaves the tree without a key" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` makes the links")
     }
     let root = t9TestRoot("key-links")
@@ -2184,7 +2184,7 @@ string t9KilledCompiler(string root) uses alloc, fs, process {
 
 // Q53: a compiler killed by signal n is exit 128+n, a failed compile, for the runtime object and for the program.
 test "signaled-runtime: a compiler killed by a signal fails the runtime object build as exit 128+signal" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the compiler is a `sh` script")
     }
     let root = t9TestRoot("signaled-runtime")
@@ -2205,7 +2205,7 @@ test "signaled-runtime: a compiler killed by a signal fails the runtime object b
 }
 
 test "signaled-program: a compiler killed by a signal fails the program build as exit 128+signal" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the compiler is a `sh` script")
     }
     let root = t9TestRoot("signaled-program")

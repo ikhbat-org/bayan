@@ -1,0 +1,50 @@
+// Spec 031 R12 and D8: the build target of a compilation, and BYN2906 when a program with a `comptime if` has none. A
+// compiler only builds on a C compiler with a Bayān target (R22), so D8 is reached here through its check alone.
+
+import lexer
+
+/// `text` compiled as `a.byn`, for `target` when given.
+Ctx t031Compile(string text, for string? target = null) uses alloc, clock, fs {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create("a.byn", from: move bytes))
+    return create(from: move sources, at: ".", by: CompilationOptions { target: target })
+}
+
+/// The codes of `c`'s diagnostics, one `code message` line each.
+string t031Codes(in Ctx c) {
+    var sb = StrBuf()
+    for d in c.diagnostics {
+        sb.append($"{d.code} {d.message}\n")
+    }
+    return sb.finish()
+}
+
+string t031Program() => """
+    void main() uses console {
+        comptime if Target.os is .linux {
+            print("linux")
+        }
+    }
+    """
+
+test "031: the build target is --target, else the compiler's own machine" {
+    let c = t031Compile(t031Program(), for: "windows-arm64")
+    assert buildTargetName(in c) == "windows-arm64"
+    let host = t031Compile(t031Program())
+    let os = $"{Target.os}"
+    assert buildTargetName(in host) == (os == "wasi" ? "wasm32" : $"{os}-{Target.arch}")
+    assert host.hasComptime && t031Codes(in host) == ""
+}
+
+test "031: a comptime if with no build target is BYN2906 at its first comptime" {
+    var c = t031Compile(t031Program(), for: "linux-x64")
+    t031CheckBuildTarget(ref c, from: 0, at: TextSpan { start: 31, length: 8 }, as: null)
+    assert t031Codes(in c) == "BYN2906 this program has a `comptime if`, and the compiler's own machine is not a Bayān target\n"
+    assert c.diagnostics[0].span.start == 31 && !c.diagnostics[0].isWarning
+    t031CheckBuildTarget(ref c, from: 0, at: TextSpan { start: 31, length: 8 }, as: "linux-x64")
+    assert c.diagnostics.length == 1
+}

@@ -105,14 +105,14 @@ string? goldenCliSkip(string kind, at string input) uses alloc, fs {
     if kind == "cli" {
         let dir = Path.directoryName(input) ?? ""
         let cases = Path.directoryName(Path.directoryName(Path.directoryName(dir) ?? "") ?? "") ?? ""
-        let skip = goldenCliRunInputSkip(dir, from: cases, for: Target.os)
+        let skip = goldenCliRunInputSkip(dir, from: cases, for: $"{Target.os}")
         return skip if skip is not null
     }
     let os = Path.combine(kind == "cli" ? Path.directoryName(input) ?? "" : input, "os")
     return null unless Fs.fileExists(os)
     let line = goldenLines(goldenLf(Io.readText(os) catch ""))[0]
     for word in line.parts(by: " ") {
-        return null if $"{word.trimmed()}" == Target.os
+        return null if $"{word.trimmed()}" == $"{Target.os}"
     }
     return $"skipped: its `os` file names {line.trimmed()}, not {Target.os}"
 }
@@ -1919,7 +1919,7 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
                 as: goldenDirMasked(o.stdout, at: scratch, by: tag),
                 to: ref failures,
             )
-            let slashed = goldenCliSlashedAfter(err, at: tag, by: Target.os == "windows")
+            let slashed = goldenCliSlashedAfter(err, at: tag, by: Target.os is .windows)
             goldenCliCheck(dir, for: "expected.stderr", as: goldenCliT5(slashed), to: ref failures)
         case "masked":
             goldenCliCheck(dir, for: "expected.exitcode", as: exit, to: ref failures)
@@ -2722,7 +2722,7 @@ test "`dir-seconds-masked` masks the directory and times (SelfhostDriverTests.cs
 
 @serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stderr-prefix` compares stderr up to its first \"`:\" for SelfhostDriverT3Tests (:450-453), a changed one fails" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the case puts a `cc` with no execute mode on PATH, and Windows has no such mode")
     }
     let r = goldenCliPair(
@@ -2767,7 +2767,7 @@ test "`stdout-exact-stderr-masked` compares stdout byte for byte (SelfhostDriver
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "the T5 cases pass in their C# directories: emit in tmp/t5/emit, run in tmp/t5/cwd, a named build in tmp/t5/cs, stubs on PATH" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo(
             "OutputNamesAsCliApp-2's stdout names the export host `macos-arm64`, and the PATH stubs of goldenCliT5Stub are `#!/bin/sh` scripts made executable by `chmod`, which Windows cannot start",
         )
@@ -2801,7 +2801,7 @@ test "a cli case run as a golden case leaves neither its scratch directory nor i
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a SelfhostDriverStyleEnvironmentTests case runs in the C#'s terminal env, not under a host's UTF-8 LC_ALL, LC_CTYPE or TERM" {
     // TheEnvironmentPaintsAsCliAppRun-38 sets LANG=C, so its success line has `*`; a host LC_ALL naming UTF-8 would win over it (`t7Utf8`)
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the case's `os` file names macos and linux, so Windows skips it")
     }
     var failure = ""
@@ -2897,7 +2897,7 @@ test "a path below tests/cases is read below it with `/` or the OS separator, so
     let cases = Path.combine(Path.combine(Path.fullPath("tmp"), "tests"), "cases")
     assert(goldenCliBelow(Path.combine(cases, "diag"), at: cases) == "diag")
     assert(goldenCliBelow($"{cases}/diag", at: cases) == "diag")
-    assert(goldenCliBelow($"{cases}\\diag", at: cases) == (Target.os == "windows" ? "diag" : ""))
+    assert(goldenCliBelow($"{cases}\\diag", at: cases) == (Target.os is .windows ? "diag" : ""))
     assert(goldenCliBelow(cases, at: cases) == "")
     assert(goldenCliBelow($"{cases}-other/diag", at: cases) == "")
 }
@@ -2941,7 +2941,7 @@ test "`argv-masked` compares exit, stderr and the compiler's argv (SelfhostDrive
 
 @serial because "tmp/cli, which goldenTest empties when it ends"
 test "`argv-masked-arguments` compares the argv after the compiler's name (SelfhostDriverT3Tests.cs:410-423), a changed one fails" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     // this driver compiles main.c in its cache, not beside the output as the C# did (a T19 divergence), so a fake driver calls the
@@ -3046,7 +3046,7 @@ test "a SelfhostDefault plain `input` goes to the env path of its `input.name`, 
 }
 
 test "a T5 input tree no path names goes to its first env path, created even when empty, and `modes` lock it last" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`modes` is applied by `chmod` and read by `test -r` and `test -w`, and Windows has no POSIX modes")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-stage-env")
@@ -3086,7 +3086,7 @@ test "a T5 input tree no path names goes to its first env path, created even whe
 }
 
 test "SelfhostDefault `links` are made below the input's place, a target below its original place read there" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`links` are made by `ln -s`, which on Windows copies a file and fails on a dangling target")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-stage-links")
@@ -3130,7 +3130,7 @@ test "a SelfhostDefault env naming `<bin>` gets a fresh bin directory holding `e
 }
 
 test "a T9 step case replays the steps before it in one tree, each after its `Before`, and only when its first step is beside it" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the driver stand-in is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-t9")
@@ -3165,7 +3165,7 @@ test "a T9 step case replays the steps before it in one tree, each after its `Be
 }
 
 test "T9 seeds and PATH directories: an unwritable cache, a read-only `programs`, an odd `cc`, `$PATH` and `tmp/t9-cache/` read here" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the seeds lock directories and make a non-executable `cc` by `chmod`, and Windows has no POSIX modes")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-t9-seed")

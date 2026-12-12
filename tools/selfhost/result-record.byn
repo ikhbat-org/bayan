@@ -689,7 +689,7 @@ bool holds(List<string> lines, at string line) {
 
 /// Whether this host runs the tests' sh fakes (not on Windows); prints the skip when not.
 bool fakesRun() uses console {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         print("skipped: the fake strace and the fake scripts/test.sh are sh scripts, and Windows runs no sh here; verification is Linux only (R12)")
         return false
     }
@@ -1000,8 +1000,8 @@ test "off Linux or without strace the run says what is missing in one line, exit
     assert(hostMissing("linux", at: "").contains("no strace on PATH"))
     assert(hostMissing("linux", at: "/usr/bin/strace") == "")
     var why = ""
-    let strace = Target.os == "linux" ? commandPath("strace", to: ref why) : ""
-    if hostMissing(Target.os, at: strace) == "" {
+    let strace = Target.os is .linux ? commandPath("strace", to: ref why) : ""
+    if hostMissing($"{Target.os}", at: strace) == "" {
         print("this host records; the CLI's missing-host branch is not judged here")
         return
     }
@@ -1012,17 +1012,17 @@ test "off Linux or without strace the run says what is missing in one line, exit
     print(r.stdout)
     assert(r.exitCode == 2)
     assert(outLines(r.stdout).length == 1)
-    assert(outLines(r.stdout)[0] == hostMissing(Target.os, at: strace))
+    assert(outLines(r.stdout)[0] == hostMissing($"{Target.os}", at: strace))
 }
 
 test "on Linux a real strace -f -o trace of a part prefixes every line with its pid and holds the compiler's read (T13, R27)" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         print("skipped: verification records with Linux strace only, and Windows has none (R12)")
         return
     }
     var why = ""
-    let strace = Target.os == "linux" ? commandPath("strace", to: ref why) : ""
-    let missing = hostMissing(Target.os, at: strace)
+    let strace = Target.os is .linux ? commandPath("strace", to: ref why) : ""
+    let missing = hostMissing($"{Target.os}", at: strace)
     if missing != "" {
         print($"skipped: {missing}")
         return
@@ -1300,8 +1300,8 @@ i32 main(ReadOnlySpan<string> argv) {
         return 2
     }
     var why = ""
-    let strace = Target.os == "linux" ? commandPath("strace", to: ref why) : ""
-    let missing = hostMissing(Target.os, at: strace)
+    let strace = Target.os is .linux ? commandPath("strace", to: ref why) : ""
+    let missing = hostMissing($"{Target.os}", at: strace)
     if missing != "" {
         print(missing)
         return 2

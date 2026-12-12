@@ -11,8 +11,12 @@ import lexer
 
 public void dump(in CompilationUnit unit, from ref Parser p, to ref StrBuf sb) uses alloc {
     line("CompilationUnit", at: 0, to: ref sb)
-    for member in unit.members {
-        decl(in member, at: 1, from: ref p, to: ref sb)
+    for i in 0..unit.members.length {
+        // Spec 031 R2: a member of an item-level `comptime if` branch, with its target set.
+        if (unit.memberTargets.tryGet(at: i) is { } set) {
+            line($"Targets {comptimeSetText(set)}", at: 1, to: ref sb)
+        }
+        decl(in unit.members[i], at: 1, from: ref p, to: ref sb)
     }
     if p.lexed.diagnostics.length > 0 {
         using var arena = Arena()
@@ -709,6 +713,12 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
                     at: depth,
                     to: ref sb,
                 )
+            } else if s.value.targets >= 0 {
+                line(
+                    $"ComptimeIf {exprText(in s.value.condition, from: ref p)} [{comptimeSetText(s.value.targets)}]",
+                    at: depth,
+                    to: ref sb,
+                )
             } else {
                 line(
                     $"If {likelihoodText(s.value.likelihood)}{exprText(in s.value.condition, from: ref p)}",
@@ -718,7 +728,7 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             }
             stmt(in s.value.then, at: depth + 1, from: ref p, to: ref sb)
             unless s.value.elseKeyword is .none {
-                line("Else", at: depth, to: ref sb)
+                line(s.value.elseTargets >= 0 ? $"Else [{comptimeSetText(s.value.elseTargets)}]" : "Else", at: depth, to: ref sb)
                 stmt(in s.value.elseKeyword, at: depth + 1, from: ref p, to: ref sb)
             }
         case .unlessStmt(let s):

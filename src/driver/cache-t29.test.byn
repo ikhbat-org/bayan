@@ -43,7 +43,7 @@ string t29Discard(string dir, at string staging, for bool moving) uses alloc, cl
 test "driver t29: a launcher's identity, its stamp, and a rooted word naming no file" {
     t29Same(t9FileStamp("/t29/no/such/cc"), as: "")
     // the launcher is `/bin/echo` and its word `/bin/ls`, which Windows lacks
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`/bin/echo` and `/bin/ls` are Unix-only")
     }
     let identity = t9ComputeIdentity(boundList(["/bin/echo", "x"]))
@@ -65,9 +65,9 @@ test "driver t29: t9Intact and t9DirectoryExists on entries that cannot be read"
     t29Same(t29Intact(exe, by: sum), as: "true")
     t29Same(t29Intact(exe, by: Path.combine(dir, "missing")), as: "false")
     // a directory read as a file is a permission error on Windows (.NET's `UnauthorizedAccessException`), else an IO error
-    t29Same(t29Intact(dir, by: sum), as: Target.os == "windows" ? "fails Permission denied." : "false")
+    t29Same(t29Intact(dir, by: sum), as: Target.os is .windows ? "fails Permission denied." : "false")
     // the unreadable entries are made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`chmod` permission bits are Unix-only")
     }
     t29CacheRun("chmod", by: ["000", sum])
@@ -113,7 +113,7 @@ test "driver t29: zigTrimEntries keeps an unreadable and an empty entry and remo
         Fs.setModified(Path.combine(dir, name), to: at) catch { panic("stamp") }
     }
     // the unreadable entry is made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`chmod` permission bits are Unix-only")
     }
     let lock = Path.combine(dir, "lock")
@@ -129,11 +129,11 @@ test "driver t29: zigTrimEntries keeps an unreadable and an empty entry and remo
 }
 
 test "driver t29: zigTrimEntries removes the manifest of a trimmed object, so zig cc builds it again" {
-    if ccFindOnPath("zig", for: Target.os) is null {
+    if ccFindOnPath("zig", for: $"{Target.os}") is null {
         print("skipped: no zig on PATH")
         return
     }
-    let zig = ccFindOnPath("zig", for: Target.os) ?? ""
+    let zig = ccFindOnPath("zig", for: $"{Target.os}") ?? ""
     let dir = t29CacheDir("zigrebuild")
     goldenWrite(dir, for: "src/main.c", as: "int main(void) { return 0; }\n")
     let compiler = boundList([zig, "cc"])
@@ -201,7 +201,7 @@ test "driver t29: t9Evict passes over a file among the programs" {
 
 test "driver t29: sweepStale removes a stale link, skips a file and a tree it cannot delete" {
     // the link and the read-only tree are made by `/bin/ln` and `/bin/chmod`, which Windows lacks
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ln -s` and `chmod` permission bits are Unix-only")
     }
     let root = t29CacheDir("sweep")
@@ -230,7 +230,7 @@ test "driver t29: discard and t9MoveAndDelete when staging or the delete fails" 
     let victim = Path.combine(root, "victim")
     t29Same(t29Discard(victim, at: Path.combine(Path.combine(root, "file"), "staging"), for: false), as: "ok")
     // the read-only directories are made by `/bin/chmod 555`, which Windows lacks
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`chmod` permission bits are Unix-only")
     }
     goldenWrite(root, for: "ro/keep", as: "x")
@@ -277,7 +277,7 @@ test "driver t29: t9CompileIn with a compiler that cannot start, and touch on a 
     assert built.errors.startsWith("cannot run the C compiler `/t29/no/such/cc`: ")
     deleteWorkDir(work)
     // `/` is not the user's on Unix, so permission bits refuse its stamp; a Windows runner may stamp the drive's root
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the root's permission bits are Unix-only")
     }
     let before = Fs.modified("/") catch { panic("stat") }
@@ -288,7 +288,7 @@ test "driver t29: t9CompileIn with a compiler that cannot start, and touch on a 
 
 test "driver t29: recall and remember on an unreadable, a damaged, an intact and a blocked manifest" {
     // the unreadable manifest and sum are made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`chmod` permission bits are Unix-only")
     }
     var d = newDCtx()
@@ -345,7 +345,7 @@ test "driver t29: identity of a second command, a cc that is not zig, and a laun
     t29Same(t9CompilerIdentity(boundList(["/t29/no/a"]), through: ref d), as: "/t29/no/a\u{0}")
     assert t9CompilerIdentity(boundList(["/t29/no/b", "cc"]), through: ref d).startsWith("/t29/no/b cc\u{0}")
     // the launcher is `/bin/echo`, which Windows lacks
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`/bin/echo` is Unix-only")
     }
     let stamp = t9CompilerStamp(boundList(["/bin/echo", "-n"]))
@@ -375,7 +375,7 @@ test "driver t29: zigCacheEnvFor, zigTrimEntries under the limit and over a link
     assert Fs.fileExists(Path.combine(trim, "a"))
     Io.remove(Path.combine(trim, "a")) catch { panic("remove") }
     // the link is made by `/bin/ln -s`, which Windows lacks
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ln -s` is Unix-only")
     }
     t29CacheRun("ln", by: ["-s", Path.combine(dir, "target"), Path.combine(trim, "l")])
@@ -418,12 +418,12 @@ test "driver t29: t9CompileIn when the compiler exits non-zero or leaves no prog
     // Discard moves the entry into staging, under %LOCALAPPDATA% on Windows, and a directory move cannot cross volumes: with the
     // checkout on another drive (D: against C: on windows-latest, ci run 44793805775) the move fails as the C# caught IOException
     // does, and the entry stays. Cache entries live beside staging, so only this test's entry can sit on another drive.
-    let sameVolume = Target.os != "windows" || $"{t9Staging().runes.take(2)}".lowercased() == $"{entry.runes.take(2)}".lowercased()
+    let sameVolume = Target.os is not .windows || $"{t9Staging().runes.take(2)}".lowercased() == $"{entry.runes.take(2)}".lowercased()
     if sameVolume {
         assert !t9DirectoryExists(entry)
     }
     // the compiler is `/bin/sh -c 'exit N'`, and Windows has no `/bin/sh`
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`/bin/sh` is Unix-only")
     }
     let work = t29CacheDir("compile-fails")
@@ -454,7 +454,7 @@ test "driver t29: t9Build of C the compiler rejects" {
 
 test "driver t29: t9CompileIn keeps the entry another build put under its key first" {
     // the compiler is `/bin/sh -c` writing the `-o` file, and Windows has no `/bin/sh`
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`/bin/sh` is Unix-only")
     }
     var d = newDCtx()
@@ -493,7 +493,7 @@ test "driver t29: t9TreeSize counts the files of subdirectories" {
 }
 
 test "driver t29: t9CompileIn unlinks a directory link the compiler left, keeping its target" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`/bin/sh` and `ln -s` are Unix-only")
     }
     var d = newDCtx()
@@ -524,7 +524,7 @@ test "driver t29: t9CompileIn unlinks a directory link the compiler left, keepin
 }
 
 test "driver t29: t9TreeSize does not enter a link to a directory" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`/bin/sh` and `ln -s` are Unix-only")
     }
     let dir = t29CacheDir("tree-size-link")
@@ -541,7 +541,7 @@ test "driver t29: t9TreeSize does not enter a link to a directory" {
 }
 
 test "driver t29: t9CompileIn drops a directory the compiler left beside the program" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`/bin/sh` is Unix-only")
     }
     var d = newDCtx()

@@ -432,6 +432,8 @@ public struct LoweredProgram {
     public bool                  mutants  = false
     public bool                  covering = false
     public CoverageProbes        coverage = {}
+    /// Spec 031 R14: the tests in a `comptime if` branch not taken on this target, checked but not compiled.
+    public List<TestId>          otherTargets = []
 }
 
 // ── Arenas ───────────────────────────────────────────────────────────────────

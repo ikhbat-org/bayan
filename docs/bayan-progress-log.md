@@ -1951,6 +1951,33 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   block; no lock in `assign` → `wave-brief.test.sh` (1) fails.
 - Not run: wp1 (the four lock tests on Windows; the Windows rename mapping), the full `scripts/test.sh`, the C# replay
   (`DIVERGENCES.tsv` rows not added). T15 stays unticked until the wp1 run. Coordination board not in this container.
+
+## 2026-12-11 — ccc: spec 031 `comptime if` over the build target (`feat/031-comptime-if-target`)
+
+- Brief `docs/handoffs/2026-12-11-2330-ccc-031-build.md`. Spec 031 approved; plan and tasks written first. Built
+  T2–T14 and T16: `Os`/`Arch` built-in enums, `Target.os`/`Target.arch` typed (host values as `BYN_HOST_OS`/`_ARCH`
+  ordinals, runtime version 13), D2 (BYN2901) a warning in landing step 1 (seed regen) and an error in step 2 after
+  the migration (`bayan fix`-shaped rewrites over src, lib, tools, editors, tests); statement and item `comptime if`
+  in the parser with target sets; every branch checked, only the taken one lowered and emitted (functions, extern
+  prototypes, `@link` lines, tests skipped "for other targets"); namesake functions in disjoint branches; D3 use and
+  `public` checks; `@link(os:)` D6/D9 with `bayan fix`/`bayan format` removing a redundant `os:`.
+- New codes: BYN1092 (D7), BYN2900–BYN2907 (D1–D6, D8, D9); an unknown case is BYN2003 with the nearest case.
+  `docs/diagnostics/` pages, `bayan explain` regen, `scripts/ci/diagnostic-codes.test.sh` OK (443 codes, 443 docs).
+  Laws L076–L079 proposed. §12.4 and §18 text, changelog.
+- Open: T15 LSP (Q1386); per-target `const`s and types are BYN2006 (Q1384); D8 only reachable through a diag case's
+  unknown `// target:` (Q1385). Frozen cli/emit-c inputs that compared `Target.os` with strings were rewritten and
+  repointed, one `DIVERGENCES.tsv` row each (question `031`), as Q1309 (a) did for `Millis`.
+- Checks (container, no wp1): parse/ 938 passed, 6 failed (the same 6 as `dev`: BYN1067 wording, code count 72 vs 70);
+  diag/ 1408 passed, 1 pending; run/ 691 passed, 3 pending; cli/ 4416 passed, 64 failed, none outside the 65 that
+  `dev`'s compiler fails here (root permission bits, no zig, timeouts); emit-c/ 7805 cases, the 13 frozen
+  target-host/target-os-arch ones repointed, then passing; sem/ 6350 cases, 10 repointed or regenerated, the 2 left
+  (`SelfhostSemanticsT8Tests/Errors*`, `dec` text) are not this branch's; emit/ 1 passed (run-c.sha256 regenerated);
+  manifest, new, quality, typed, style, diag-json pass; out/dist needs zig. `lex/` not run (no lexer change). Test blocks: parser 72 passed; semantics 499 passed after the fixes;
+  emitter 031 4 passed; driver 031 7 passed, the driver module's other failures are the container's (root, timeouts).
+  Cross-target: `--target linux-x64` builds and runs (`linux Aisha`, `x64 linux/windows`); `--emit-c` for
+  `macos-arm64` holds the AppKit link line, the prototype and `"mac "`, linux-x64 none of them; a macOS executable
+  needs zig, which this container cannot fetch (ziglang.org not allowed). Break-check: inverting `lowerIf`'s
+  selection fails both `run/comptime-if-*` cases; restored with `git checkout --`. `bootstrap-check.sh` OK.
 ## 2026-12-10 — L22 type-first local and loop bindings (`feat/l22-type-first`, ccc brief `docs/handoffs/2026-12-10-2335-ccc-l22-type-first.md`)
 
 - Parser (`src/parser/stmts.byn`): `let|var|const T x [= e]` and `for T x in e` are the normal forms. `let x: T` and `for x: T in e` are input forms (BYN1043, fix `let T x`), and a typed local with no keyword is an input form too (fix `let T x` or `var T x`, see Q1329). A function type in a fix is parenthesized (`let (i32 -> bool) f`).

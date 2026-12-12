@@ -68,6 +68,11 @@ const string childStreamSource = "public enum ChildStream {\n    stdout,\n    st
 /// Spec 027 P9: a worker-set size of `Io.Evented` that follows the machine, one worker per core.
 const string workerCountSource = "public enum WorkerCount {\n    perCore,\n}"
 
+/// Spec 031 R19: the build target's OS and architecture, the `--target` names of §21 split at `-`.
+const string osSource = "public enum Os {\n    linux,\n    macos,\n    windows,\n    wasi,\n}"
+
+const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,\n}"
+
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
@@ -721,6 +726,9 @@ ModId t9Create(ref Ctx c) {
     let _ = t9Interface(ref c, from: iteration, at: 0)
     let _ = t9Interface(ref c, from: iteration, at: 1)
     t9Concurrency(ref c, by: m, at: ioError)
+    // Spec 031 R19: made last so every earlier builtin keeps its id.
+    let _ = t9Enum(ref c, from: osSource, by: m)
+    let _ = t9Enum(ref c, from: archSource, by: m)
     return m
 }
 

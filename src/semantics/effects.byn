@@ -456,7 +456,7 @@ void analyzeEffects(ref Ctx c) {
     }
 
     // Spec 027 R12 and R20.
-    let wasm = (c.target ?? Target.arch) == "wasm32"
+    let wasm = (c.target ?? $"{Target.arch}") == "wasm32"
     for k in 0..functions.length {
         let fn = functions[k]
         continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1 || c.functions[fn].file == -1

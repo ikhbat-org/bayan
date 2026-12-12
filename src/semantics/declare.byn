@@ -903,6 +903,11 @@ void checkOverloads(ref Ctx c, for ModId module) {
                     earlier = overloads[j]
                 }
             }
+            // Spec 031 R6: the same name in disjoint `comptime if` branches is one function per target.
+            if t031Namesake(ref c, for: overloads[i], by: in overloads, until: i, as: earlier) {
+                overloads.remove(at: i)
+                continue
+            }
             if earlier < 0 {
                 i += 1
                 continue

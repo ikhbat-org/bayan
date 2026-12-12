@@ -3,7 +3,7 @@
 
 test "golden a040: a non-ASCII case path is slashed whole" {
     let p = Path.combine(Path.combine("run", "x"), "بيت")
-    assert goldenSlashed(p) == (Target.os == "windows" ? "run/x/بيت" : p)
+    assert goldenSlashed(p) == (Target.os is .windows ? "run/x/بيت" : p)
 }
 
 test "golden a040: a non-ASCII T9 step name is scanned for its dash without a panic" {

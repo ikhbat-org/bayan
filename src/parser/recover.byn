@@ -22,6 +22,20 @@ void expectEnd(ref Parser p) {
     return if p.atEnd() || p.kind() == .closeBrace || p.current().hasNewlineBefore
     // The token after the statement was already reported (e.g. as a bad expression); one error is enough.
     return if p.lastErrorAt == p.current().start
+    // Spec 031 R1 (D7): `stmt comptime if C` is not a form.
+    if p.kind() == .comptimeKeyword {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "`comptime if`",
+            arg1: "as a postfix condition",
+            help: "put the statement in a `comptime if … { … }` block",
+        )
+        while !p.atEnd() && p.kind() != .closeBrace && !(p.pos > 0 && p.current().hasNewlineBefore) {
+            let _ = p.advance()
+        }
+        return
+    }
     let _ = p.reportFix(
         .missingLineBreak,
         at: TextSpan { start: p.prevEnd, length: 0 },
@@ -536,7 +550,7 @@ bool isName(TokenKind kind) => kind == .identifier || isContextualKeyword(kind)
 // ── Recovery ─────────────────────────────────────────────────────────────────
 
 bool isStatementKeyword(TokenKind kind) => kind switch {
-    .letKeyword or .varKeyword or .constKeyword or .ifKeyword or
+    .letKeyword or .varKeyword or .constKeyword or .ifKeyword or .comptimeKeyword or
         .unlessKeyword or .whileKeyword or .doKeyword or .forKeyword or
         .foreachKeyword or .switchKeyword or .returnKeyword or .failKeyword or .breakKeyword or
         .continueKeyword or .deferKeyword or .errdeferKeyword or .usingKeyword or .yieldKeyword or

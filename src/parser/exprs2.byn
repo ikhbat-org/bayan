@@ -87,6 +87,18 @@ Expr parsePrimary(ref Parser p) {
                 )
             }
     }
+    // Spec 031 R1 (D7): `comptime if` is a statement, not a value.
+    if p.kind() == .comptimeKeyword {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "`comptime if`",
+            arg1: "as an expression",
+            help: "use a `comptime if` statement that assigns or returns in each branch",
+        )
+        skipComptimeChain(ref p)
+        return Expr.errorExpr(Owned(ErrorExpr { span: p.spanFrom(start) }))
+    }
     let _ = p.report(.expectedExpression, at: spanOf(p.current()), arg0: p.describe(p.current()))
     return Expr.errorExpr(Owned(ErrorExpr { span: TextSpan { start: start, length: 0 } }))
 }

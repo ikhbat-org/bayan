@@ -219,6 +219,13 @@ BExpr convert(
         && kindOf(vt) == .enumType
         && isString(target)
 
+    // Spec 031 R21 (D2): `Target.os` where a `string` or `string?` is expected.
+    if isTargetValue(in c, for: value) && target != -1
+            && (isString(target) || kindOf(target) == .optional && isString(c.optionalTypes[typeIndex(target)])) {
+        let text = t031ConvertToString(ref b, through: ref c, for: value, at: span)
+        return convert(ref b, through: ref c, for: text, to: target, at: span, argument: argument, constrains: false)
+    }
+
     if boundKind(value) == .staticArray && kindOf(target) == .span && !c.spanTypes[typeIndex(target)].readOnly {
         let elemDisp = typeDisplay(ref c, by: c.spanTypes[typeIndex(target)].element)
         report(
@@ -1645,6 +1652,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         return t21ConstantRef(ref b, through: ref c, at: n.span, for: kId, from: syntax)
     }
     if (c.modules[m].functions.tryGet(at: name) is { } fns) {
+        // A call checks the overload it selects (`bindCall`); any other use checks the group's head.
+        let isCallee = (b.calleeOf is { } active) && !active.isMember && active.span.start == n.span.start
+        if !isCallee {
+            t031CheckAvailable(ref b, through: ref c, for: fns[0], at: n.span)
+        }
         return recordSyntaxNode(
             ref c,
             for: addMethodGroup(ref c, from: BMethodGroup { span: n.span, receiver: -1, function: fns[0] }),
@@ -1705,7 +1717,9 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "ValidationError"
             or "ProcessResult"
             or "Panic"
-            or "WorkerCount" {
+            or "WorkerCount"
+            or "Os"
+            or "Arch" {
         var path = List<TextSpan>()
         path.append(n.name)
         let t = resolveType(
