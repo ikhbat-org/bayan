@@ -1,0 +1,11 @@
+// Spec 031 R6 (BYN2902): a call is checked against the overload it selects, not the first one declared.
+void f(at i64 x) {}
+
+comptime if Target.os is .macos {
+    void f(by i64 x) {}
+}
+
+void main() {
+    f(at: 1)
+    f(by: 2)
+}

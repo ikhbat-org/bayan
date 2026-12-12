@@ -6,11 +6,11 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
-        struct { int64_t after; } e19;
-        struct { byn_str reason; int64_t code; } e20;
-        struct { int64_t age; } e22;
+        struct { int64_t at; } e16;
+        struct { int64_t after; } e20;
+        struct { byn_str reason; int64_t code; } e21;
+        struct { int64_t age; } e23;
     } p;
 };
 struct bynt_res_i64 {

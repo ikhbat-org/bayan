@@ -206,7 +206,7 @@ test "an unknown relocation target, section or alignment is refused" {
 }
 
 test "the object is written to tmp/sabk and otool -l accepts it" {
-    return if Target.os != "macos"
+    return if Target.os is not .macos
     let sections = moduleSections()
     let symbols = moduleSymbols()
     let obj = try writeObject(sections, for: symbols)

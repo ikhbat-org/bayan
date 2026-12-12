@@ -55,7 +55,7 @@ bool intrClean(string line) uses alloc {
 
 @serial because "R6 measures 2 s, which a busy pool would eat into"
 test "interrupt: SIGINT to bayan test --jobs 4 ends the pool, its timed children and one that ignores SIGTERM within 2 s" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("runs are serial on Windows; its Job objects are checked in runtime/tests")
     }
     var failure = ""
@@ -71,7 +71,7 @@ test "interrupt: SIGINT to bayan test --jobs 4 ends the pool, its timed children
 
 @serial because "R6 measures 2 s, which a busy pool would eat into"
 test "interrupt: SIGINT to bayan test ends the @serial worker's block and to --jobs 1 the in-process run, within 2 s" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("runs are serial on Windows; its Job objects are checked in runtime/tests")
     }
     var failure = ""
@@ -90,7 +90,7 @@ test "interrupt: SIGINT to bayan test ends the @serial worker's block and to --j
 
 @serial because "R6 measures 2 s, which a busy pool would eat into"
 test "interrupt: SIGINT to a golden run with --jobs 4 ends its workers and case programs within 2 s" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("runs are serial on Windows; its Job objects are checked in runtime/tests")
     }
     var failure = ""
@@ -110,7 +110,7 @@ test "interrupt: SIGINT to a golden run with --jobs 4 ends its workers and case 
 
 @serial because "R6 measures 2 s, which a busy pool would eat into"
 test "interrupt: SIGINT to bayan mutate with two external workers ends them and their commands within 2 s" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("runs are serial on Windows; its Job objects are checked in runtime/tests")
     }
     var failure = ""
@@ -141,7 +141,7 @@ test "interrupt: SIGINT to bayan mutate with two external workers ends them and 
 
 @serial because "R6 measures 2 s, which a busy pool would eat into"
 test "interrupt: SIGINT reaches a nested bayan test's timed grandchild that ignores SIGTERM and SIGINT, three run levels down, within 2 s" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("runs are serial on Windows; its Job objects are checked in runtime/tests")
     }
     var failure = ""
@@ -163,7 +163,7 @@ test "interrupt: SIGINT reaches a nested bayan test's timed grandchild that igno
 /// on Linux, BSD `script -q /dev/null` on macOS.
 GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, process {
     var List<string> args = ["-qec", command, "/dev/null"]
-    if Target.os == "macos" {
+    if Target.os is .macos {
         args = ["-q", "/dev/null", "sh", "-c", command]
     }
     // a CI runner's own `CI` turns the progress line off (`start`), so the terminal run must not inherit it
@@ -181,7 +181,7 @@ const string intrSleepers = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3\
 
 @serial because "it reads the progress line of its own run"
 test "interrupt: a terminal run under stty tostop draws the progress line and does not stop" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("runs are serial on Windows")
     }
     var failure = ""
@@ -198,7 +198,7 @@ test "interrupt: a terminal run under stty tostop draws the progress line and do
 
 @serial because "it kills the progress watcher of its own run"
 test "interrupt: a progress watcher that exits early ends the pool, and the run fails" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("runs are serial on Windows")
     }
     var failure = ""

@@ -32,8 +32,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -51,6 +51,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -59,11 +60,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -122,6 +123,7 @@ static bynt_list_i64* bynh_chk_move_list_i64(bynt_list_i64* p, byn_own_slot* s, 
 static byn_main_Slot bynh_chk_set_main__Slot(byn_main_Slot* p, byn_main_Slot v, byn_own_slot* s, bool claim, const char* file, int line);
 static void bynh_chk_claim_main__Slot(byn_main_Slot* p, const char* file, int line);
 static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s, const char* file, int line);
+static void bynh_rel_main__Slot(byn_main_Slot* p);
 
 static void bynh_rel_list_i64(bynt_list_i64* p) {
     if (p->ptr) {
@@ -178,6 +180,16 @@ static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s
     return p;
 }
 
+static void bynh_rel_main__Slot(byn_main_Slot* p) {
+    switch (p->tag) {
+    case 1:
+        bynh_rel_list_i64(&p->u.full.items);
+        break;
+    default: break;
+    }
+    *p = (byn_main_Slot){0};
+}
+
 void byn_main__consume(bynt_list_i64 p_xs) {
     byn_own_slot own_p_xs = {0};
 #line 9 "switch-move-loop.byn"
@@ -197,7 +209,7 @@ void byn_main__consume(bynt_list_i64 p_xs) {
 #line 8 "switch-move-loop.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 201 "main.c"
+#line 213 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_i = {0};
@@ -274,6 +286,8 @@ void byn_main__main(void) {
         (void)bynh_chk_set_main__Slot(&l7_s, ((byn_main_Slot){.tag = 1, .u.full = {t8}}), &own_l7_s, true, byn_file_0, 16);
 #line 17 "switch-move-loop.byn"
         t9 = (*bynh_chk_move_main__Slot(&l7_s, &own_l7_s, byn_file_0, 17));
+#line 17 "switch-move-loop.byn"
+        l7_s = (byn_main_Slot){0};
 #line 18 "switch-move-loop.byn"
         if (((t9.tag == ((int32_t)1)) && (bynh_chk_set_list_i64(&l10_items, t9.u.full.items, &own_l10_items, false, byn_file_0, 18), true))) {
 #line 18 "switch-move-loop.byn"
@@ -298,6 +312,8 @@ void byn_main__main(void) {
             }
         }
     switch_end_5:;
+#line 16 "switch-move-loop.byn"
+        bynh_rel_main__Slot(&l7_s);
 #line 14 "switch-move-loop.byn"
         bynh_rel_list_i64(&l3_xs);
     continue_2:;
@@ -318,6 +334,8 @@ break_1:;
         (void)bynh_chk_set_main__Slot(&l13_s, ((byn_main_Slot){.tag = 1, .u.full = {((bynt_list_i64){NULL, 0, 0, byn_context})}}), &own_l13_s, true, byn_file_0, 26);
 #line 27 "switch-move-loop.byn"
         t15 = (*bynh_chk_move_main__Slot(&l13_s, &own_l13_s, byn_file_0, 27));
+#line 27 "switch-move-loop.byn"
+        l13_s = (byn_main_Slot){0};
 #line 28 "switch-move-loop.byn"
         if (((t15.tag == ((int32_t)1)) && (bynh_chk_set_list_i64(&l17_items, t15.u.full.items, &own_l17_items, false, byn_file_0, 28), true))) {
 #line 28 "switch-move-loop.byn"
@@ -371,11 +389,13 @@ break_1:;
                 }
             }
         }
+#line 26 "switch-move-loop.byn"
+        bynh_rel_main__Slot(&l13_s);
     continue_7:;
     }
 break_6:;
 }
-#line 379 "main.c"
+#line 399 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

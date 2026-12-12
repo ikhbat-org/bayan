@@ -154,6 +154,14 @@ public struct LCtx {
     /// Q1229: the locals whose `List` or `Map` storage a `.releaseLocal` cleanup releases (lowerdrop.byn); a move,
     /// a return or a `fail` payload clears exactly these.
     public Map<LocalId, bool> releases     = []
+    /// Q1380 leftovers: the call results held in temporaries until the end of the statement being lowered, released
+    /// there (or by an early exit's cleanups); `tempScopes` holds the index of the scope whose cleanups release each.
+    public List<LocalId>      temps        = []
+    public List<i64>          tempScopes   = []
+    /// The calls whose result only a borrowing use reads (lowerdrop.byn `ldMarkTemporary`).
+    public Map<semantics.BNode, bool> tempCalls = []
+    /// Whether the statement being lowered holds such call results in temporaries.
+    public bool               tempsOn      = false
     /// Spec 027 T76: the `defer` bodies being lowered as implicit shields, innermost last.
     public List<LShield>      shields      = []
     /// The C slots of the current function's shields (`byn_shN`).

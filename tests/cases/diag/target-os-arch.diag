@@ -1,0 +1,4 @@
+error BYN2208: `==` cannot be applied to `Os` and `Arch`
+
+  6 │     let same = Target.os == Target.arch
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^

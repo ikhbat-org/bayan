@@ -1,0 +1,23 @@
+// Spec 031 R6, R7 (BYN2902): a use on a target where its name is not declared, and a `public` declaration that does not
+// cover every target.
+comptime if Target.os is .macos {
+    void openWindow(string title) uses console {
+        print($"{title} on macOS")
+    }
+} else if Target.os is .linux {
+    void openWindow(string title) uses console {
+        print($"{title} on Linux")
+    }
+
+    public void linuxOnly() {}
+}
+
+void main() uses console {
+    openWindow("Aisha")
+    comptime if Target.os is .macos or .linux {
+        openWindow("Bilal")
+    }
+    if Target.os is .macos {
+        openWindow("Khadija")
+    }
+}

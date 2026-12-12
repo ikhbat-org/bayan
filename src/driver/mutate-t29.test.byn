@@ -40,7 +40,7 @@ List<string> t29Args(string dir, by List<string> extra) uses alloc {
 const string t29Totals = "\"totals\": {\n    \"killed\": 1,\n    \"survived\": 2,\n    \"timeout\": 0,\n    \"marked\": 0,\n    \"not_reached\": 0,\n    \"not_emitted\": 1\n  }"
 
 test "mutate t29: --jobs 2 runs the sites through workers of $BAYAN_EXE and writes the report beside the binary" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the replay command is a `sh` script and the workers start through `sh`")
     }
     let dir = t29Fixture("mutate-t29-jobs")
@@ -66,7 +66,7 @@ test "mutate t29: a worker flag alone, --jobs without its value and --jobs 0 exi
 }
 
 test "mutate t29: a mutation gate of 100% fails on survivors and the report is still written" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the replay command is a `sh` script")
     }
     let dir = t29Fixture("mutate-t29-gate")
@@ -110,7 +110,7 @@ test "mutate t29: a worker refuses bad arguments and a missing site list" {
 }
 
 test "mutate t29: a worker writes each of its sites' outcomes and stops at a bad id, a command that cannot start or a write that fails" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the command is a `sh` script")
     }
     let dir = t29Fixture("mutate-t29-worker")
@@ -153,7 +153,7 @@ test "mutate t29: the workers' directory is a new bayan-mutate-* name under the 
 }
 
 test "mutate t29: a worker touches its directory before each mutant, so a sweep does not take it mid-run" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the command is a `sh` script")
     }
     let dir = t29Fixture("mutate-t29-worker-touch")

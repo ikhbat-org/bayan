@@ -1,0 +1,4 @@
+// A bare literal never initializes `Milliseconds`: the value goes through `Milliseconds(n)`.
+void main() {
+    let t: Milliseconds = 5
+}

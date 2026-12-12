@@ -347,7 +347,15 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             return bindContinue(ref b, through: ref c, for: in cont.value)
         case .ifStmt(let i):
             return bindIfLet(ref b, through: ref c, for: i.value) if i.value.variable.length > 0
-            let cond = bindCondition(ref b, through: ref c, for: in i.value.condition)
+            // Spec 031 R5, R8: a `comptime if` condition is unknown to the checker, the same on every target; the parser
+            // computed its set and reported its operands.
+            var BExpr cond = -1
+            if i.value.targets >= 0 {
+                let conditionSpan = parser.exprSpan(in i.value.condition)
+                cond = addHostTarget(ref c, from: BHostTarget { span: conditionSpan, isOs: true, type: prim(.bool) })
+            } else {
+                cond = bindCondition(ref b, through: ref c, for: in i.value.condition)
+            }
             var thenCond = (false, TextSpan { start: 0, length: 0 }, TextSpan { start: 0, length: 0 })
             switch i.value.condition {
                 case .memberExpr(let me):
@@ -365,7 +373,13 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let start = branchStart(in b)
             var after = branchStart(in b)
             let sThen = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: true)
+            // Spec 031 R6: a `comptime if` arm's code runs only on its set.
+            let siteTargets = b.siteTargets
+            if i.value.targets >= 0 {
+                b.siteTargets = i.value.targets
+            }
             let thenBranch = bindBody(ref b, through: ref c, for: in i.value.then)
+            b.siteTargets = siteTargets
             paths.append(livePaths(in b, for: sThen.body))
             branches.append(narrowedEnd(ref b, through: ref c, by: move sThen))
             branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: thenBranch))
@@ -377,7 +391,11 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                 default:
                     b.stateFacts = before.copy()
                     let sElse = narrowedBegin(ref b, through: ref c, for: cond, whenTrue: false)
+                    if i.value.elseTargets >= 0 {
+                        b.siteTargets = i.value.elseTargets
+                    }
                     elseBranch = bindBody(ref b, through: ref c, for: in i.value.elseKeyword)
+                    b.siteTargets = siteTargets
                     paths.append(livePaths(in b, for: sElse.body))
                     branches.append(narrowedEnd(ref b, through: ref c, by: move sElse))
                     branchDone(ref b, from: in start, to: ref after, exits: leavesFunction(c, for: elseBranch))
@@ -389,6 +407,8 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                 then: thenBranch,
                 elseBranch: elseBranch,
                 isNever: i.value.likelihood == .neverKeyword,
+                targets: i.value.targets,
+                elseTargets: i.value.elseTargets,
             }), as: .ifStmt, at: i.value.span)
             joinIf(ref b, through: ref c, for: node, by: branches, from: before, at: scope)
             joinPaths(ref b, through: ref c, for: node, by: in paths)

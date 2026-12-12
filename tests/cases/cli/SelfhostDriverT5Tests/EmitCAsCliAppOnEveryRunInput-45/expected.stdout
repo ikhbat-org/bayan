@@ -14,9 +14,9 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
-        struct { int64_t at; } e19;
+        struct { int64_t at; } e16;
+        struct { int64_t at; } e20;
     } p;
 };
 
@@ -39,6 +39,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -49,11 +50,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 21) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_res_i64 byn_main__held(int64_t p_n);
 void byn_main__main(void);
@@ -71,9 +72,9 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
     case 13: return (a.p.e13.limit == b.p.e13.limit);
-    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
-    case 19: return (a.p.e19.at == b.p.e19.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
+    case 20: return (a.p.e20.at == b.p.e20.at);
     }
     return true;
 }
@@ -86,12 +87,12 @@ bynt_res_i64 byn_main__held(int64_t p_n) {
 #line 7 "error-equality-payload.byn"
     if ((p_n > INT64_C(0))) {
 #line 7 "error-equality-payload.byn"
-        return ((bynt_res_i64){((byn_err){ .code = UINT32_C(19), .p.e19 = { p_n } })});
+        return ((bynt_res_i64){((byn_err){ .code = UINT32_C(20), .p.e20 = { p_n } })});
     }
 #line 8 "error-equality-payload.byn"
     return ((bynt_res_i64){{0}, ((int32_t)0)});
 }
-#line 95 "main.c"
+#line 96 "main.c"
 
 void byn_main__main(void) {
     byn_err l0_a = {0};
@@ -103,11 +104,11 @@ void byn_main__main(void) {
     bool t6 = {0};
     bool t7 = {0};
 #line 11 "error-equality-payload.byn"
-    l0_a = ((byn_err){ .code = UINT32_C(19), .p.e19 = { INT64_C(1) } });
+    l0_a = ((byn_err){ .code = UINT32_C(20), .p.e20 = { INT64_C(1) } });
 #line 12 "error-equality-payload.byn"
-    l1_b = ((byn_err){ .code = UINT32_C(19), .p.e19 = { INT64_C(5) } });
+    l1_b = ((byn_err){ .code = UINT32_C(20), .p.e20 = { INT64_C(5) } });
 #line 13 "error-equality-payload.byn"
-    l2_c = ((byn_err){ .code = UINT32_C(19), .p.e19 = { INT64_C(1) } });
+    l2_c = ((byn_err){ .code = UINT32_C(20), .p.e20 = { INT64_C(1) } });
 #line 14 "error-equality-payload.byn"
     {
         uint8_t wb[256];
@@ -119,7 +120,7 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_bool(w, (!bynh_eq_err(l0_a, l1_b)));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_bool(w, bynh_eq_err(l0_a, ((byn_err){ .code = UINT32_C(20) })));
+        byn_w_bool(w, bynh_eq_err(l0_a, ((byn_err){ .code = UINT32_C(21) })));
         byn_w_println(w);
     }
 #line 16 "error-equality-payload.byn"
@@ -127,9 +128,9 @@ void byn_main__main(void) {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 16};
         byn_writer* w = &wv;
-        byn_w_bool(w, (l0_a.code == ((byn_err){ .code = UINT32_C(19) }).code));
+        byn_w_bool(w, (l0_a.code == ((byn_err){ .code = UINT32_C(20) }).code));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_bool(w, (l1_b.code == ((byn_err){ .code = UINT32_C(19) }).code));
+        byn_w_bool(w, (l1_b.code == ((byn_err){ .code = UINT32_C(20) }).code));
         byn_w_println(w);
     }
 #line 17 "error-equality-payload.byn"
@@ -155,7 +156,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 159 "main.c"
+#line 160 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

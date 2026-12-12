@@ -35,8 +35,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -54,6 +54,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -62,11 +63,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -135,7 +136,7 @@ void byn_main__main(void) {
 #line 7 "lambda-generic.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__twice__str(BYN_STR("a", 1), ((bynt_fn1_str_str){byn_main__main__lambda2, NULL})));
 }
-#line 139 "main.c"
+#line 140 "main.c"
 
 int32_t byn_main__twice__i32(int32_t p_x, bynt_fn1_i32_i32 p_step) {
     bynt_tup1_fn1_i32_i32 t0 = {0};
@@ -144,14 +145,14 @@ int32_t byn_main__twice__i32(int32_t p_x, bynt_fn1_i32_i32 p_step) {
 #line 3 "lambda-generic.byn"
     return byn_main__apply__i32(((bynt_fn1_i32_i32){byn_main__twice__i32__lambda1, &t0}), p_x);
 }
-#line 148 "main.c"
+#line 149 "main.c"
 
 int32_t byn_main__main__lambda1(void* env, int32_t p_it) {
     (void)env;
 #line 6 "lambda-generic.byn"
     return byn_mul_i32(p_it, ((int32_t)2), byn_file_0, 6);
 }
-#line 155 "main.c"
+#line 156 "main.c"
 
 byn_str byn_main__twice__str(byn_str p_x, bynt_fn1_str_str p_step) {
     bynt_tup1_fn1_str_str t0 = {0};
@@ -160,7 +161,7 @@ byn_str byn_main__twice__str(byn_str p_x, bynt_fn1_str_str p_step) {
 #line 3 "lambda-generic.byn"
     return byn_main__apply__str(((bynt_fn1_str_str){byn_main__twice__str__lambda1, &t0}), p_x);
 }
-#line 164 "main.c"
+#line 165 "main.c"
 
 byn_str byn_main__main__lambda2(void* env, byn_str p_s) {
     byn_writer t0 = {0};
@@ -178,31 +179,31 @@ byn_str byn_main__main__lambda2(void* env, byn_str p_s) {
 #line 7 "lambda-generic.byn"
     return byn_strbuf_str(t0);
 }
-#line 182 "main.c"
+#line 183 "main.c"
 
 int32_t byn_main__apply__i32(bynt_fn1_i32_i32 p_f, int32_t p_x) {
 #line 1 "lambda-generic.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 188 "main.c"
+#line 189 "main.c"
 
 int32_t byn_main__twice__i32__lambda1(void* env, int32_t p_v) {
 #line 3 "lambda-generic.byn"
     return ((bynt_tup1_fn1_i32_i32*)env)->item1.fn(((bynt_tup1_fn1_i32_i32*)env)->item1.env, ((bynt_tup1_fn1_i32_i32*)env)->item1.fn(((bynt_tup1_fn1_i32_i32*)env)->item1.env, p_v));
 }
-#line 194 "main.c"
+#line 195 "main.c"
 
 byn_str byn_main__apply__str(bynt_fn1_str_str p_f, byn_str p_x) {
 #line 1 "lambda-generic.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 200 "main.c"
+#line 201 "main.c"
 
 byn_str byn_main__twice__str__lambda1(void* env, byn_str p_v) {
 #line 3 "lambda-generic.byn"
     return ((bynt_tup1_fn1_str_str*)env)->item1.fn(((bynt_tup1_fn1_str_str*)env)->item1.env, ((bynt_tup1_fn1_str_str*)env)->item1.fn(((bynt_tup1_fn1_str_str*)env)->item1.env, p_v));
 }
-#line 206 "main.c"
+#line 207 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

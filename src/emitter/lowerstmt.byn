@@ -25,8 +25,19 @@ type T3BIndex            = semantics.BIndex
 type T3BTupleElement     = semantics.BTupleElement
 type T3UserIteration     = semantics.UserIteration
 
-/// Lowerer.cs:352 `Statement`: lowers `s`, appending to the current output list.
+/// Lowerer.cs:352 `Statement`: lowers `s`, appending to the current output list. The call results it holds in
+/// temporaries are released at its end (Q1380 leftovers, lowerdrop.byn).
 public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
+    let outer = l.tempsOn
+    let mark = l.temps.length
+    l.tempsOn = ldTempsAllowed(c, through: in l, for: s)
+    lowerStatementNode(ref c, through: ref l, for: s)
+    ldEndTemporaries(ref c, through: ref l, for: s, from: mark)
+    l.tempsOn = outer
+}
+
+/// `lowerStatement` without the release of its temporaries.
+void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let i = i64(s & 0xFFFFFFFF)
     let span = semantics.nodeSpan(in c, for: s)
     if l.covering && l.coverage.statements.contains(s) && !l.plain.contains(s) {
@@ -79,6 +90,7 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
                 let _ = t56LowerSpawn(ref c, through: ref l, for: c.bExprStmts[i].expr)
                 return
             }
+            ldMarkTemporary(ref c, through: ref l, for: c.bExprStmts[i].expr)
             let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
             emitEffect(ref c, through: ref l, for: value)
         case .assertStmt:
@@ -343,6 +355,15 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let thenStmt = c.bIfs[i].then
     let elseStmt = c.bIfs[i].elseBranch
     let isNeverIf = c.bIfs[i].isNever
+    // Spec 031 R11: a `comptime if` arm is its taken branch alone, with no condition.
+    if c.bIfs[i].targets >= 0 {
+        if semantics.targetTaken(in c, for: c.bIfs[i].targets) {
+            lowerStatement(ref c, through: ref l, for: thenStmt)
+        } else if elseStmt != -1 && (c.bIfs[i].elseTargets < 0 || semantics.targetTaken(in c, for: c.bIfs[i].elseTargets)) {
+            lowerStatement(ref c, through: ref l, for: elseStmt)
+        }
+        return
+    }
     let condition = lowerExpr(ref c, through: ref l, for: c.bIfs[i].condition)
     return if isNeverExpr(condition)
     captureBegin(ref l)

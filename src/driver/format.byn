@@ -439,6 +439,12 @@ List<u8>? formatFile(
             continue if inputOnly
             fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
         }
+        // Spec 031 R15: a redundant `@link` `os:` in a `comptime if` branch (BYN2907) goes; the parser found it from the text.
+        for n in root.comptimeNotes {
+            if n.kind == .redundantLinkOs && n.hasFix {
+                fixes.append(T8Fix { span: n.fixSpan, replacement: n.fixReplacement })
+            }
+        }
         var next = List<u8>()
         if fixes.length > 0 {
             next = applyFixes(in current, for: in fixes)

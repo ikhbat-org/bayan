@@ -5,8 +5,8 @@
 //
 // Port of scripts/selfhost/wave-brief.py (spec 015 T15 part 2a). specs.tsv, writer-protocol.md and bayan-cheatsheet.md
 // are read under $BAYAN_REPO_ROOT/scripts/selfhost (set by scripts/bayan-tool.sh; the Python read them beside itself).
-// Each `re.M` pattern runs on one line at a time. Divergences from the Python: q-ranges.tsv is written with no lock
-// (see `assign`); a questions file on a local branch that is not UTF-8 stops the run (the Python decoded it with
+// Each `re.M` pattern runs on one line at a time. Divergences from the Python: q-ranges.tsv is guarded by a lock
+// directory (Q1140, see `lockRanges`), not an flock, and a run that waits for it says so once on stderr; a questions file on a local branch that is not UTF-8 stops the run (the Python decoded it with
 // U+FFFD); `\b \w \s \d` are ASCII (std.regex); the task name is matched as text, not as a regex; a file under
 // docs/specs/ is skipped (the Python's os.listdir raised on it); every failure other than a missing brief text prints
 // one `wave-brief: <Error>: …` line and exits 1, not a traceback; the stdout line's list repr escapes only `\` and `'`.
@@ -358,19 +358,117 @@ i64 taken(string wt) uses fs, process, alloc fails BriefError {
     return top
 }
 
+// A lock older than this (10 minutes, in nanoseconds) belongs to a killed run and is taken over (Q1140).
+const i64 staleAge = 600000000000
+
+/// Removes the directory `dir` and the `pid` file in it; nothing else is ever put there.
+void removeLockDir(string dir) uses fs, alloc {
+    Io.remove(Path.combine(dir, "pid")) catch {}
+    Io.removeDirectory(dir) catch {}
+}
+
+/// Takes `<qranges>.lock`, the lock around the read and rewrite of `qranges` (Q1140 (a), plan U4), and returns the
+/// owner token written in it. Acquire: a fresh temp directory beside the lock holds a `pid` file and is renamed onto the
+/// lock path; `.alreadyExists` means another run holds it. Builtins give no process id outside the compiler, so `pid`
+/// holds a random token of this run (Questions, 015 T15). A held lock is retried every 0.1 s, with one line on stderr
+/// (unbuffered, so a caller sees it while the run waits);
+/// one older than `staleAge` is taken over (`takeOver`).
+string lockRanges(string qranges) uses fs, clock, process, random, console, alloc fails BriefError {
+    let lock = $"{qranges}.lock"
+    let token = $"{Io.randomU64()}"
+    let List<string> pause = ["0.1"]
+    var told = false
+    while true {
+        let temp = $"{lock}.{Io.randomU64()}.tmp"
+        Io.createDirectory(temp) catch {
+            fail .failed(message: $"OSError: cannot create {temp}")
+        }
+        Io.writeFile(Path.combine(temp, "pid"), token.bytes) catch {
+            removeLockDir(temp)
+            fail .failed(message: $"OSError: cannot write {temp}/pid")
+        }
+        var held = false
+        Fs.rename(temp, to: lock) catch switch {
+            .alreadyExists => {
+                held = true
+            },
+            _ => {
+                removeLockDir(temp)
+                fail .failed(message: $"OSError: cannot rename {temp} to {lock}")
+            },
+        }
+        return token unless held
+        removeLockDir(temp)
+        if !told {
+            Io.stderr.write($"wave-brief: {lock} is held by another run; waiting\n")
+            told = true
+        }
+        continue if takeOver(lock)
+        // no builtin sleeps (Q1149), as tools/selfhost/result-cache.byn's lock
+        let _ = Io.run("sleep", pause.span) catch { continue }
+    }
+}
+
+/// Takes over `lock` when `Fs.modified` shows it older than `staleAge`: reads its `pid`, renames it away to a fresh
+/// temp name, and reads `pid` again there. The same owner: the directory is deleted and true is returned (acquire
+/// again). Another owner (a taker or the holder moved first): the directory is renamed back and false is returned.
+bool takeOver(string lock) uses fs, clock, random, console, alloc {
+    let at = (Fs.modified(lock) catch Time.now()).nanos
+    return false if at >= Time.now().nanos - staleAge
+    let before = Io.readText(Path.combine(lock, "pid")) catch {
+        return false
+    }
+    let away = $"{lock}.{Io.randomU64()}.tmp"
+    Fs.rename(lock, to: away) catch {
+        return false
+    }
+    return verified(away, for: lock, by: before)
+}
+
+/// `takeOver`'s verify, once the lock is moved to `away`: its `pid` still `before` (the stale owner's), the directory is
+/// deleted and true is returned; another owner's, it is renamed back to `lock` and false is returned.
+bool verified(string away, for string lock, by string before) uses fs, console, alloc {
+    let after = Io.readText(Path.combine(away, "pid")) catch ""
+    if after != before {
+        Fs.rename(away, to: lock) catch {
+            Io.stderr.write($"wave-brief: cannot rename {away} back to {lock}; left at {away}\n")
+        }
+        return false
+    }
+    removeLockDir(away)
+    Io.stderr.write($"wave-brief: took over the stale lock {lock} (owner {before}, older than 10 minutes)\n")
+    return true
+}
+
+/// Gives back the lock `lockRanges` took: renames it away to a fresh temp name, then deletes that (the lock path is
+/// never emptied in place).
+void unlockRanges(string qranges) uses fs, random, alloc {
+    let lock = $"{qranges}.lock"
+    let away = $"{lock}.{Io.randomU64()}.tmp"
+    Fs.rename(lock, to: away) catch {
+        return
+    }
+    removeLockDir(away)
+}
+
 /// Question ranges (plan D6): an open task with none in its line gets the next five numbers after every Question in this
 /// checkout's questions docs, every local branch's, every range in a tasks file and every range already assigned,
-/// recorded in `qranges`; a task with a row there keeps it.
-// No mutual exclusion yet: the Python held an flock over the read and the append, so briefs written at once did not
-// overlap. Here two runs at once can take the same range, or one can lose the other's row. The Q1140 lock (a lock
-// directory holding the owner's pid, spec 015 T15 part 2b) goes around this function's body.
-List<string> assign(string t, for string spec, at string wt, to string qranges) uses fs, process, random, alloc fails BriefError {
+/// recorded in `qranges`; a task with a row there keeps it. The read and the rewrite run under `lockRanges`, as the
+/// Python's flock, so briefs written at once do not overlap.
+List<string> assign(string t, for string spec, at string wt, to string qranges) uses fs, clock, process, random, console, alloc fails BriefError {
     let dir = Path.directoryName(qranges) ?? ""
     if !dir.isEmpty {
         Io.createDirectory(dir) catch {
             fail .failed(message: $"OSError: cannot create {dir}")
         }
     }
+    let _ = try lockRanges(qranges)
+    defer unlockRanges(qranges)
+    return try assignLocked(t, for: spec, at: wt, to: qranges)
+}
+
+/// `assign`'s body, run under the lock.
+List<string> assignLocked(string t, for string spec, at string wt, to string qranges) uses fs, process, random, alloc fails BriefError {
     var old = ""
     if Fs.fileExists(qranges) {
         old = Io.readText(qranges) catch {
@@ -442,7 +540,7 @@ Row rowOf(string spec, at string here) uses fs, alloc fails BriefError {
 }
 
 /// Writes each task's brief and prints its line.
-void run(List<string> args, for string spec, by Brief b) uses fs, env, process, random, console, alloc fails BriefError {
+void run(List<string> args, for string spec, by Brief b) uses fs, env, clock, process, random, console, alloc fails BriefError {
     let here = Path.combine(Env.get("BAYAN_REPO_ROOT") ?? ".", "scripts/selfhost")
     let row = try rowOf(spec, at: here)
     let shared = split(row.shared, by: ",")
@@ -663,4 +761,64 @@ i32 main(ReadOnlySpan<string> argv) {
         },
     }
     return 0
+}
+
+// The Q1140 lock (spec 015 T15 part 2b); wave-brief.test.sh runs these blocks and the contended, release and stale
+// cases on whole runs.
+
+/// A lock directory at `lock` whose `pid` file holds `owner`.
+void makeLock(string lock, by string owner) uses fs, alloc {
+    Io.createDirectory(lock) catch {}
+    Io.writeFile(Path.combine(lock, "pid"), owner.bytes) catch {}
+}
+
+test "Q1140 release: the lock is renamed away and deleted, and a second acquire succeeds" {
+    let qranges = Path.combine(Test.tempDir(), "q-ranges.tsv")
+    let first = lockRanges(qranges) catch ""
+    assert !first.isEmpty
+    assert (Io.readText($"{qranges}.lock/pid") catch "") == first
+    unlockRanges(qranges)
+    assert !Fs.fileExists($"{qranges}.lock/pid")
+    assert (Io.listDir(Test.tempDir()) catch ["?"]).length == 0
+    let second = lockRanges(qranges) catch ""
+    assert !second.isEmpty && second != first
+    unlockRanges(qranges)
+    assert (Io.listDir(Test.tempDir()) catch ["?"]).length == 0
+}
+
+test "Q1140 stale takeover: a lock older than the fixed age is taken over and holds the taker's pid" {
+    let qranges = Path.combine(Test.tempDir(), "q-ranges.tsv")
+    let lock = $"{qranges}.lock"
+    makeLock(lock, by: "999999999")
+    Fs.setModified(lock, to: Time.fromNanos(Time.now().nanos - staleAge - 60000000000)) catch {}
+    let taker = lockRanges(qranges) catch ""
+    assert !taker.isEmpty && taker != "999999999"
+    assert (Io.readText($"{lock}/pid") catch "") == taker
+    assert (Io.listDir(Test.tempDir()) catch ["?"]).length == 1
+    unlockRanges(qranges)
+}
+
+test "Q1140 live lock: a lock younger than the fixed age is not taken over" {
+    let lock = Path.combine(Test.tempDir(), "q-ranges.tsv.lock")
+    makeLock(lock, by: "holder")
+    assert !takeOver(lock)
+    assert (Io.readText($"{lock}/pid") catch "") == "holder"
+    assert (Io.listDir(Test.tempDir()) catch ["?"]).length == 1
+}
+
+test "Q1140 live lock: a failed verify renames the directory back and the holder keeps it" {
+    let lock = Path.combine(Test.tempDir(), "q-ranges.tsv.lock")
+    let away = $"{lock}.1.tmp"
+    makeLock(away, by: "holder")
+    assert !verified(away, for: lock, by: "999999999")
+    assert (Io.readText($"{lock}/pid") catch "") == "holder"
+    assert !Fs.fileExists($"{away}/pid")
+}
+
+test "Q1140 stale takeover: a verified takeover deletes the moved lock" {
+    let lock = Path.combine(Test.tempDir(), "q-ranges.tsv.lock")
+    let away = $"{lock}.1.tmp"
+    makeLock(away, by: "999999999")
+    assert verified(away, for: lock, by: "999999999")
+    assert (Io.listDir(Test.tempDir()) catch ["?"]).length == 0
 }

@@ -1,0 +1,13 @@
+error BYN2410: `switch` does not handle every `Os`
+
+  2 │ string name() => Target.os switch {
+    │                  ^^^^^^^^^ not covered: .windows, .wasi
+    │
+  help: add the missing arms, or `_ => …` for the rest
+
+error BYN2410: `switch` does not handle every `Arch`
+
+  9 │         switch Target.arch {
+    │                ^^^^^^^^^^^ not covered: .arm64, .wasm32
+    │
+  help: add the missing cases or a `default:` section

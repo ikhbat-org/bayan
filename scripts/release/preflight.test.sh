@@ -22,7 +22,10 @@ done
 
 # The listed commands are the workflows' own.
 out="$("$BASH" "$p" --host local --dry-run)" || fail "--host local --dry-run failed"
-[ "$(echo "$out" | cut -d: -f1 | tr '\n' ' ')" = "memory-gate laws nightly-modes " ] || fail "the steps are not memory-gate, laws, nightly-modes: $out"
+[ "$(echo "$out" | cut -d: -f1 | tr '\n' ' ')" = "memory-gate nightly-modes laws " ] || fail "the steps are not memory-gate, nightly-modes, laws: $out"
+modes_at="$(grep -n 'name: Run cases under coverage, mutate, ownership and libc' "$root/.github/workflows/laws-nightly.yml" | cut -d: -f1)"
+laws_at="$(grep -n 'name: Laws (full tier)' "$root/.github/workflows/laws-nightly.yml" | cut -d: -f1)"
+[ -n "$modes_at" ] && [ -n "$laws_at" ] && [ "$modes_at" -lt "$laws_at" ] || fail "laws-nightly.yml does not run the modes step before the laws step"
 grep -qx '        run: bash scripts/release/memory-gate.sh' "$root/.github/workflows/release.yml" || fail "release.yml's memory-gate step no longer runs memory-gate.sh"
 grep -q '^memory-gate: .*bash scripts/release/memory-gate.sh$' <<<"$out" || fail "memory-gate does not run memory-gate.sh: $out"
 ln="$root/.github/workflows/laws-nightly.yml"

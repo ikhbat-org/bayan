@@ -1,0 +1,59 @@
+// mode: debug
+// Q1380 leftovers: `m[k] = v` and `xs[i] = v` release the element value they replace when it holds a `List` or `Map`;
+// a missing key is inserted empty first, so nothing is released for it. Under an arena the release does nothing.
+struct Entry {
+    List<i64> xs
+    i64 n
+}
+
+struct Book {
+    Map<string, List<i64>> groups
+    List<Entry?> slots
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+string name(i64 n) => n % 2 == 0 ? "even" : "odd"
+
+void main() {
+    var i64 total = 0
+    var m = Map<i64, List<i64>>()
+    var entries = Map<string, Entry>()
+    var maybes = Map<i64, List<i64>?>()
+    var rows = List<List<i64>>()
+    rows.append(fill(1))
+    rows.append(fill(2))
+    var Entry[2] grid = [Entry { xs: fill(1), n: 1 }, Entry { xs: fill(2), n: 2 }]
+    var book = Book { groups: [], slots: [null, null] }
+    for round in 0..300 {
+        let k = round % 5
+        m[k] = fill(k)
+        m[k] = fill(k + 1)
+        entries[name(round)] = Entry { xs: fill(k), n: k }
+        entries["odd"] = Entry { xs: fill(2), n: 2 }
+        maybes[k] = k == 0 ? null : fill(k)
+        rows[round % 2] = fill(k)
+        grid[round % 2] = Entry { xs: fill(3), n: 3 }
+        grid[round % 2].xs = fill(k)
+        book.groups[name(round)] = fill(k)
+        book.slots[round % 2] = Entry { xs: fill(k), n: k }
+        total += m[k].length + entries[name(round)].xs.length + rows[0].length + grid[1].xs.length
+        total += book.groups[name(round)].length + (maybes[k] ?? []).length
+    }
+    for round in 0..50 {
+        using let arena = Arena()
+        provide alloc: arena {
+            var local = Map<i64, List<i64>>()
+            local[1] = fill(round)
+            local[1] = fill(2)
+            total += local[1].length
+        }
+    }
+    print($"total {total}")
+}

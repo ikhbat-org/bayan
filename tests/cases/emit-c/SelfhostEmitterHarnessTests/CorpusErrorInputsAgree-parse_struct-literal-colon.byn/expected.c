@@ -19,8 +19,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -44,6 +44,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -53,11 +54,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_main__Money byn_main__pick(void);
 byn_err byn_main__mk(bool p_ok, bynt_main__Money* byn_out);
@@ -68,14 +69,14 @@ bynt_main__Money byn_main__pick(void) {
 #line 15 "struct-literal-colon.byn"
     return ((bynt_main__Money){INT64_C(1)});
 }
-#line 72 "main.c"
+#line 73 "main.c"
 
 byn_err byn_main__mk(bool p_ok, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
 #line 23 "struct-literal-colon.byn"
     if ((!p_ok)) {
 #line 23 "struct-literal-colon.byn"
-        t0 = ((byn_err){ .code = UINT32_C(19) });
+        t0 = ((byn_err){ .code = UINT32_C(20) });
 #line 23 "struct-literal-colon.byn"
         return t0;
     }
@@ -83,7 +84,7 @@ byn_err byn_main__mk(bool p_ok, bynt_main__Money* byn_out) {
     *byn_out = ((bynt_main__Money){INT64_C(7)});
     return (byn_err){0};
 }
-#line 87 "main.c"
+#line 88 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Money l0_price = {0};
@@ -141,7 +142,7 @@ break_1:;
 #line 26 "struct-literal-colon.byn"
     l8_caught = t10;
 }
-#line 145 "main.c"
+#line 146 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

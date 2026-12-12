@@ -1,0 +1,7 @@
+error BYN2906: this program has a `comptime if`, and the compiler's own machine is not a Bayān
+target
+
+  5 │     comptime if Target.os is .linux {
+    │     ^^^^^^^^
+    │
+  help: pass `--target` with a Bayān target, such as `--target linux-x64`

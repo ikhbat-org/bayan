@@ -175,6 +175,37 @@ public struct CompilationUnit {
     public IoMode?    ioMode = null
     /// The span of every `#:io` directive, in source order (BYN1084).
     public List<TextSpan> ioDirectives = []
+    /// Spec 031 R2, R4: the target set of each member declared in an item-level `comptime if` branch, by its index in
+    /// `members`; a member not listed is available on every target.
+    public Map<i64, i64> memberTargets = []
+    /// Spec 031: what the parser found about the file's `comptime if` chains, reported by the checker (D1, D5, D6, D9).
+    public List<ComptimeNote> comptimeNotes = []
+    /// Spec 031 R12: whether the file has a `comptime if`.
+    public bool hasComptime = false
+    /// Spec 031 D8: the file's first `comptime` keyword.
+    public TextSpan comptimeSpan = TextSpan { start: 0, length: 0 }
+}
+
+/// Spec 031: a finding about a `comptime if` chain that the parser computes from the text alone (R4) and the checker
+/// reports with its semantic code.
+public enum ComptimeNoteKind {
+    conditionNotTarget
+    unknownCase
+    neverTaken
+    linkNeverApplies
+    redundantLinkOs
+}
+
+public struct ComptimeNote {
+    public ComptimeNoteKind kind
+    public TextSpan         span
+    public string           arg0           = ""
+    public string           arg1           = ""
+    public string           label          = ""
+    public string           help           = ""
+    public bool             hasFix         = false
+    public TextSpan         fixSpan        = TextSpan { start: 0, length: 0 }
+    public string           fixReplacement = ""
 }
 
 /// What a `#:io` directive chooses: `Io.Evented(workers: 1)` or `Io.Blocking`.
@@ -772,6 +803,10 @@ public struct IfStmt {
     public List<AttributeSyntax> attributes = []
     /// `if let x = e { … }`: the name `x`, with `e` in `condition`; empty for a plain `if`.
     public TextSpan   variable   = TextSpan { start: 0, length: 0 }
+    /// Spec 031: a `comptime if` branch's target set (R4), a bit per target of `comptimeUniverse`; -1 for a runtime `if`.
+    public i64        targets    = -1
+    /// The set of a `comptime if` chain's final `else { … }` (R4); -1 when there is none or it is an `else if`.
+    public i64        elseTargets = -1
 }
 
 public struct UnlessStmt {

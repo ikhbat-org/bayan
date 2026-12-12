@@ -115,7 +115,7 @@ List<u8> objectOf(sir.Function f, for Module m) uses alloc {
 }
 
 test "salam.o: the R8 program is written to tmp/sabk" {
-    return if Target.os != "macos"
+    return if Target.os is not .macos
     var m = Module { functions: List<sir.Function>(), strings: List<string>(), globals: List<Global>() }
     let f = salam(ref m)
     let obj = objectOf(f, for: m)

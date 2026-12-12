@@ -152,9 +152,10 @@ public string t6Run(ref CCtx cc, from ref Ctx c, through in ltree.LTree t, for i
 }
 
 /// Whether the program declares an `extern c` function or constant, which need `BYN_CSYM`.
-bool t6HasExterns(in Ctx c) {
+bool t6HasExterns(in Ctx c) uses alloc {
     for f in c.functions {
         return true if semantics.isExternModifier(f.modifiers) && f.kind == .function && f.owner == -1
+            && semantics.targetTaken(in c, for: semantics.declTargets(in c, from: f.file, at: f.declIndex))
     }
     for k in c.consts {
         return true if k.isExtern
@@ -170,6 +171,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
         continue if !semantics.isExternModifier(c.functions[fn].modifiers)
             || c.functions[fn].kind != .function
             || c.functions[fn].owner != -1
+            || !semantics.functionInBuild(in c, for: fn)
         let key = semantics.declKey(c.functions[fn].file, at: c.functions[fn].declIndex)
         let symbol = c.externCNames.contains(key) ? c.externCNames[key] : c.functions[fn].name
         // BYN2884 refuses any other `@cName`; the symbol sits inside a C string literal, so check again here.
@@ -776,7 +778,9 @@ public string functionName(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn)
         }
     }
     let fnArgs = t2Copy(in c.functions[fn].typeArgs)
-    return $"byn_{module}__{name}{t6Overload(in overloads, for: template == -1 ? fn : template)}{t2TypeArgs(ref c, for: in fnArgs)}"
+    // Spec 031 R6: a namesake is named as the earlier overload it merged into.
+    let named = template == -1 ? fn : template
+    return $"byn_{module}__{name}{t6Overload(in overloads, for: c.namesakeOf.tryGet(at: named) ?? named)}{t2TypeArgs(ref c, for: in fnArgs)}"
 }
 
 /// `List.IndexOf`: the position of `f` in `fns`, -1 when it is not there.

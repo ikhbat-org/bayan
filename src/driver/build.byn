@@ -611,7 +611,7 @@ T9Remembered? t5Recall(string key, by string exeName, to string? given, for bool
 string t5ProgramName(string? target) uses alloc {
     let t = target ?? targetHost()
     // coverage-exempt: Q1114 `t` is null only on a host no target names, as in `t9BuildCached`
-    return targetExecutableName("program", for: t ?? (Target.os == "windows" ? "windows" : ""))
+    return targetExecutableName("program", for: t ?? (Target.os is .windows ? "windows" : ""))
 }
 
 /// CliApp.cs:420 `HostTarget`.
@@ -1017,7 +1017,7 @@ test "Rt.Internal: cpuCount, createExclusive, lockFile and tryLockFile" {
 
 // Spec 029 T12a: the run id of `bayan test` starts with the driver's process id (plan, Data / interfaces).
 test "Rt.Internal.processId: the parent id a child `sh` reports" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("no `sh` to report the parent id")
     }
     let r = Io.run("sh", ["-c", "echo $PPID"]) catch { panic("cannot run sh") }

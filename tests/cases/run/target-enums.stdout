@@ -1,0 +1,7 @@
+linux macos windows wasi
+x64 arm64 wasm32
+4 3
+unix windows sandbox
+host family known: true
+text is the case name: true
+separator: 1

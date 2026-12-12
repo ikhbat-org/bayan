@@ -1,0 +1,20 @@
+error BYN2003: `macOS` is not a member of `Os`
+
+  3 │     comptime if Target.os is .macOS {
+    │                               ^^^^^
+    │
+  help: did you mean `.macos`?
+
+error BYN2003: `amd64` is not a member of `Arch`
+
+  6 │     comptime if Target.arch is .amd64 or .arm64 {
+    │                                 ^^^^^
+    │
+  help: did you mean `.arm64`?
+
+error BYN2003: `windwos` is not a member of `Os`
+
+  11 │ comptime if Target.os is .windwos {
+     │                           ^^^^^^^
+     │
+  help: did you mean `.windows`?

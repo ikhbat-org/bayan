@@ -236,7 +236,7 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
     // runner's `--jobs` workers (golden.byn `goldenJobs`); Windows has no `sh` to start them
     var driver = ""
     // coverage-exempt: Q1286 through `jobs = 1` the Windows arm
-    if jobs > 1 && Target.os == "windows" {
+    if jobs > 1 && Target.os is .windows {
         Io.stderr.write($"bayan: Windows has no `sh` to start mutant workers: {jobsName} {jobs} runs as 1\n")
         jobs = 1
     } else if jobs > 1 {
@@ -422,7 +422,7 @@ void t13AppendUtf8(ref List<u8> utf8, for i64 cp) uses alloc {
 /// CliApp.cs:928 `ShellCommand`.
 List<string> shellCommand(string command) uses alloc {
     // coverage-exempt: Q1258 through `["cmd", "/c", command]` Windows
-    if Target.os == "windows" {
+    if Target.os is .windows {
         return ["cmd", "/c", command]
     }
     return ["/bin/sh", "-c", command]
@@ -1075,7 +1075,7 @@ bool t13RunnerHas(in List<string> log, for string line) {
 // ATimedOutMutantCountsAsKilledAndIsNamed and SitesJsonCarriesTheMark, on the C#'s one shared run: the fixture built once, every
 // mutant run through a wrapper that logs `mutant test` per process. Sites are found by line, as `ExternalSite` has no function.
 test "mutation-runner: statuses, reach, the first failure, timeouts and the mark" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the wrapper is a `sh` script")
     }
     var dir = ""
@@ -1163,7 +1163,7 @@ test "mutation-runner: the work directory is touched so another process does not
 // MutationRunner.cs:44: the work directory is made before each unmutated test run, so a test still writes its reach file when
 // another process swept the directory first.
 test "mutation-runner: a work directory swept before the unmutated runs is made again for their reach files" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the test is a `sh` script")
     }
     var root = ""
@@ -1194,7 +1194,7 @@ test "mutation-runner: a work directory swept before the unmutated runs is made 
 
 // MutationRunnerTests.AWorkDirectoryAnotherProcessSweptIsRecreatedAndARemovedReachFileReachesNothing.
 test "mutation-runner: a work directory another process swept leaves a removed reach file reaching nothing" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the test is a `sh` script")
     }
     var root = ""

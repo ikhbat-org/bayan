@@ -1,0 +1,14 @@
+// Spec 031 R5, R19: a `switch` over `Target.os` needs every case of `Os`, in a `comptime if` branch too.
+string name() => Target.os switch {
+    .linux => "Linux",
+    .macos => "macOS",
+}
+
+void main() uses console {
+    comptime if Target.os is .linux {
+        switch Target.arch {
+            case .x64: print("x64")
+        }
+    }
+    print(name())
+}

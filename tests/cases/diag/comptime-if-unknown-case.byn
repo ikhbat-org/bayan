@@ -1,0 +1,13 @@
+// Spec 031 R3: an unknown case name in a condition is the unknown-member error of `Os` or `Arch`, with the nearest case.
+void main() uses console {
+    comptime if Target.os is .macOS {
+        print("a")
+    }
+    comptime if Target.arch is .amd64 or .arm64 {
+        print("b")
+    }
+}
+
+comptime if Target.os is .windwos {
+    void c() {}
+}

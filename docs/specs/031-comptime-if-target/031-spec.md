@@ -1,6 +1,6 @@
 # 031 — `comptime if` on the build target
 
-Status: draft
+Status: approved
 Release: unscheduled (owner 2026-12-11: `@link(os:)` first, then `comptime if`)
 Sources: `docs/bayan-spec.md` §12.4 (`comptime if target.os is .windows { … }` replaces `#if`; all branches are
 type-checked for all targets), §18 (`@link(…, os:)`, "`comptime if` is the later general mechanism", owner

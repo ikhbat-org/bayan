@@ -771,18 +771,23 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             }
             if bKind == .target {
                 if name is "os" or "arch" {
+                    // Spec 031 R20: an `Os` or `Arch`; with `--target` the target's case, else chosen by the C preprocessor.
+                    let enumType = t9Type(ref c, for: name == "os" ? "Os" : "Arch")
                     if (c.target is { } buildTarget) {
                         let split = hostTargetSplit(buildTarget)
-                        let text = Constant { kind: .text, text: name == "os" ? split.os : split.arch }
-                        return recordSyntaxNode(
-                            ref c,
-                            for: literal(ref c, at: m.span, as: prim(.string), by: text),
-                            at: syntax,
-                        )
+                        let member = findEnumMember(ref c, by: typeIndex(enumType), for: name == "os" ? split.os : split.arch)
+                        if member != -1 {
+                            let bound = addEnumMember(ref c, from: BEnumMember { span: m.span, member: member })
+                            c.targetMembers[bound] = true
+                            return recordSyntaxNode(ref c, for: bound, at: syntax)
+                        }
                     }
                     return recordSyntaxNode(
                         ref c,
-                        for: addHostTarget(ref c, from: BHostTarget { span: m.span, isOs: name == "os" }),
+                        for: addHostTarget(
+                            ref c,
+                            from: BHostTarget { span: m.span, isOs: name == "os", type: enumType },
+                        ),
                         at: syntax,
                     )
                 }

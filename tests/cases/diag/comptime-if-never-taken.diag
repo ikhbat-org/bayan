@@ -1,0 +1,27 @@
+warning BYN2904: this `comptime if` branch is never taken on any target
+
+  2 │ comptime if Target.os is .wasi and Target.arch is .x64 {
+    │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no target is left for it
+    │
+  help: remove the branch, or change its condition
+
+warning BYN2904: this `comptime if` branch is never taken on any target
+
+  8 │         comptime if Target.os is .windows {
+    │                     ^^^^^^^^^^^^^^^^^^^^^ no target is left for it
+    │
+  help: remove the branch, or change its condition
+
+warning BYN2904: this `comptime if` branch is never taken on any target
+
+  11 │     } else if Target.os is .linux {
+     │               ^^^^^^^^^^^^^^^^^^^ no target is left for it
+     │
+  help: remove the branch, or change its condition
+
+warning BYN2904: this `comptime if` branch is never taken on any target
+
+  15 │     } else {
+     │       ^^^^ no target is left for it
+     │
+  help: remove the branch, or change its condition

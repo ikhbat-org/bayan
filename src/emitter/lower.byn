@@ -41,6 +41,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()
+    var otherTargets = List<TestId>()
     for k in 0..c.moduleOrder.length {
         let m = c.moduleOrder[k]
         for i in 0..c.modules[m].allFunctions.length {
@@ -48,6 +49,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             continue if c.functions[fn].body == -1
                 || c.functions[fn].kind == .testKeyword
                 || semantics.functionIsGeneric(ref c, by: fn)
+                || !semantics.functionInBuild(in c, for: fn)
             if semantics.isGenerator(in c, for: fn) {
                 lowerGenerator(ref c, through: ref l, for: fn, to: ref functions)
                 continue
@@ -56,6 +58,10 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         }
         for i in 0..c.modules[m].tests.length {
             let t = c.modules[m].tests[i]
+            if !semantics.targetTaken(in c, for: semantics.declTargets(in c, from: c.tests[t].file, at: c.tests[t].declIndex)) {
+                otherTargets.append(t)
+                continue
+            }
             tests.append(t)
             testFunctions.append(lowerFunction(ref c, through: ref l, for: c.tests[t].function))
         }
@@ -74,6 +80,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         mutants: l.mutating,
         covering: l.covering,
         coverage: move coverage,
+        otherTargets: move otherTargets,
     }
 }
 
@@ -155,6 +162,10 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.generator = -1
     l.resumes = 0
     l.releases = Map<LocalId, bool>()
+    l.temps = List<LocalId>()
+    l.tempScopes = List<i64>()
+    l.tempCalls = Map<semantics.BNode, bool>()
+    l.tempsOn = false
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.

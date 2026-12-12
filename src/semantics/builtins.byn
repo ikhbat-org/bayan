@@ -57,7 +57,7 @@ const string validationErrorSource = "public union error ValidationError {\n    
 
 const string ruleSource = "public union Rule {\n    /// `it.runeCount in a..=b`.\n    length(Range<i64> bounds)\n    /// `it in a..=b`.\n    range(Range<i64> bounds)\n    /// Any other rule.\n    custom\n}\n\npublic struct Violation {\n    i64 field\n    i64 rule\n}"
 
-const string ioErrorSource = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n}"
+const string ioErrorSource = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n    /// The destination already exists: a rename onto a non-empty directory.\n    alreadyExists,\n}"
 
 const string deadlineErrorSource = "public union error DeadlineError {\n    /// The deadline passed.\n    exceeded,\n}"
 
@@ -67,6 +67,11 @@ const string childStreamSource = "public enum ChildStream {\n    stdout,\n    st
 
 /// Spec 027 P9: a worker-set size of `Io.Evented` that follows the machine, one worker per core.
 const string workerCountSource = "public enum WorkerCount {\n    perCore,\n}"
+
+/// Spec 031 R19: the build target's OS and architecture, the `--target` names of §21 split at `-`.
+const string osSource = "public enum Os {\n    linux,\n    macos,\n    windows,\n    wasi,\n}"
+
+const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
@@ -721,6 +726,9 @@ ModId t9Create(ref Ctx c) {
     let _ = t9Interface(ref c, from: iteration, at: 0)
     let _ = t9Interface(ref c, from: iteration, at: 1)
     t9Concurrency(ref c, by: m, at: ioError)
+    // Spec 031 R19: made last so every earlier builtin keeps its id.
+    let _ = t9Enum(ref c, from: osSource, by: m)
+    let _ = t9Enum(ref c, from: archSource, by: m)
     return m
 }
 

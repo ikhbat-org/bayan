@@ -1,0 +1,24 @@
+error BYN2902: `linuxOnly` is not declared for `macos-x64`, `macos-arm64`, `windows-x64`,
+`windows-arm64`, `wasm32`
+
+  12 │     public void linuxOnly() {}
+     │                 ^^^^^^^^^ `public` here
+     │
+  help: declare it in a branch for those targets too, or drop `public`: a package's API is the same
+        on every target
+
+error BYN2902: `openWindow` is not declared for `windows-x64`, `windows-arm64`, `wasm32`
+
+  16 │     openWindow("Aisha")
+     │     ^^^^^^^^^^ used here
+     │
+  help: declare it for those targets too, or use it only inside a `comptime if` branch that leaves
+        them out
+
+error BYN2902: `openWindow` is not declared for `windows-x64`, `windows-arm64`, `wasm32`
+
+  21 │         openWindow("Khadija")
+     │         ^^^^^^^^^^ used here
+     │
+  help: declare it for those targets too, or use it only inside a `comptime if` branch that leaves
+        them out

@@ -53,8 +53,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -72,6 +72,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -80,11 +81,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 int64_t byn_main__sum(bynt_list_i64 p_xs);
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count);
@@ -120,6 +121,7 @@ static void bynh_chk_claim_strbuf(byn_writer* p, const char* file, int line);
 static byn_writer* bynh_chk_move_strbuf(byn_writer* p, byn_own_slot* s, const char* file, int line);
 static byn_main_Payload bynh_chk_set_main__Payload(byn_main_Payload* p, byn_main_Payload v, byn_own_slot* s, bool claim, const char* file, int line);
 static void bynh_chk_claim_main__Payload(byn_main_Payload* p, const char* file, int line);
+static void bynh_rel_main__Payload(byn_main_Payload* p);
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 static void bynh_rel_list_list_i64(bynt_list_list_i64* p);
 
@@ -302,6 +304,16 @@ static byn_main_Payload bynh_chk_set_main__Payload(byn_main_Payload* p, byn_main
 static void bynh_chk_claim_main__Payload(byn_main_Payload* p, const char* file, int line) {
 }
 
+static void bynh_rel_main__Payload(byn_main_Payload* p) {
+    switch (p->tag) {
+    case 0:
+        bynh_rel_list_i64(&p->u.items.items);
+        break;
+    default: break;
+    }
+    *p = (byn_main_Payload){0};
+}
+
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
     byn_own_release(p->keys);
     byn_release(p->h.alloc, p->keys);
@@ -359,7 +371,7 @@ break_1:;
 #line 14 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 363 "main.c"
+#line 375 "main.c"
 
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     bynt_list_i64 l0_ys = {0};
@@ -414,7 +426,7 @@ break_1:;
 #line 20 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 418 "main.c"
+#line 430 "main.c"
 
 bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     bynt_list_i64 l0_items = {0};
@@ -474,7 +486,7 @@ break_1:;
 #line 27 "unique-checker-clean.byn"
     bynh_rel_list_i64(&l0_items);
 }
-#line 478 "main.c"
+#line 490 "main.c"
 
 int64_t byn_main__count(byn_main_Payload p_p) {
     int64_t t0 = {0};
@@ -499,7 +511,7 @@ switch_end_1:;
 #line 34 "unique-checker-clean.byn"
     return t0;
 }
-#line 503 "main.c"
+#line 515 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_batches = {0};
@@ -882,6 +894,8 @@ break_11:;
 #line 83 "unique-checker-clean.byn"
     t49 = ((byn_main_Payload){.tag = 0, .u.items = {t48}});
 #line 83 "unique-checker-clean.byn"
+    bynh_rel_main__Payload(&l46_p);
+#line 83 "unique-checker-clean.byn"
     (void)bynh_chk_set_main__Payload(&l46_p, t49, &own_l46_p, true, byn_file_0, 83);
 #line 84 "unique-checker-clean.byn"
     {
@@ -972,6 +986,8 @@ break_13:;
     }
 #line 80 "unique-checker-clean.byn"
     bynh_rel_list_i64(&l47_inner);
+#line 79 "unique-checker-clean.byn"
+    bynh_rel_main__Payload(&l46_p);
 #line 70 "unique-checker-clean.byn"
     bynh_rel_map_str_i64(&l38_moved);
 #line 67 "unique-checker-clean.byn"
@@ -989,7 +1005,7 @@ break_13:;
 #line 40 "unique-checker-clean.byn"
     bynh_rel_list_list_i64(&l0_batches);
 }
-#line 993 "main.c"
+#line 1009 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

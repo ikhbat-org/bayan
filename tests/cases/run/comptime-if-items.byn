@@ -1,0 +1,37 @@
+// Spec 031 R2, R6, R9, R11: item-level branches declare one function per target set, and an `extern c` block of a branch
+// this target does not take leaves no prototype, so a C function no host has is never linked. Every condition has the
+// same value on all six native targets, so the output is the same on every host.
+comptime if Target.os is .wasi {
+    extern c {
+        c_int t031NoHostHasThis()
+    }
+
+    string where() {
+        unsafe because "the branch is never built on a host" {
+            let _ = t031NoHostHasThis()
+        }
+        return "wasi"
+    }
+} else if Target.os is .linux or .macos or .windows {
+    string where() => "native"
+}
+
+comptime if Target.os is .wasi {
+    string kind() => "wasm"
+} else {
+    string kind() => "host"
+}
+
+comptime if Target.arch is .wasm32 {
+    const i64 wordBits = 32
+}
+
+void main() uses console {
+    print($"where: {where()}")
+    print($"kind: {kind()}")
+    comptime if Target.arch is .wasm32 {
+        print($"bits: {wordBits}")
+    } else {
+        print("bits: 64")
+    }
+}

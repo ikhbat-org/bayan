@@ -3,7 +3,7 @@
 
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows).
 bool linked(string link, to string target) uses fs, alloc, process {
-    return false if Target.os == "windows"
+    return false if Target.os is .windows
     let string[3] args = ["-s", target, link]
     let _ = Io.run("ln", args.span) catch { return false }
     return true

@@ -6,6 +6,20 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-12 — Release the `List`/`Map` storage list-drop missed (`feat/drop-leftovers`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-12-1000-ccc-drop-leftovers.md`; plan `docs/plans/2026-12-12-032-drop-leftovers.md`. The
+  four Q1380 leftovers other than `StrBuf`, on plan 031's release statement and moved-from clear: (1) `ownsHeap` and
+  `t25FreesStorage` walk optionals, tuples, fixed arrays and unions, so such locals release at scope end and on
+  assignment; (2) a call result read only by a borrowing use whose result is plain is held in a temporary released at
+  the end of its statement or by an early exit's cleanups (`ldMarkTemporary`, `ldTemporary`, `ldEndTemporaries`); (3)
+  `m[k] = v` and fixed-array `a[i] = v` release the replaced value (`ldStablePlace`); (4) `scope` body locals release
+  after the join (one more scope level in `t56LowerScope`); generator locals cannot hold one (R7, BYN2844). Checker: a
+  pattern binding that borrows its subject and holds such storage is a share of the subject's place, so assigning over
+  that place while the binding is used is BYN3004 (`t25NoteShare`, `t25ShareChanges`); this also closes the plan 031
+  hole `switch h { case { xs: let xs }: h.xs = …; use xs }` (ASan use after free before). Max RSS of 500 rounds of
+  800 KB lists, Linux x86-64 safe, before/after: 1,177,868/3,920 KB (optional, union, tuple), 785,804/3,152 KB
+  (temporaries), 785,488/6,224 KB (map entries, array elements), 393,864/2,560 KB (`scope` body). Stage 2 and stage 3
+  emit the same C for `src/driver`. Coordination board not reachable from this container.
 - **2026-12-12 — `List<T>.appendAll(items)` and `List<T>.reserve(n)` (`feat/list-append-all`, ccc; not merged).**
   Per `docs/handoffs/2026-12-12-0900-ccc-list-append-all.md` (Midad ask 2026-12-11). New members `listAppendAll`,
   `listReserve` (appended to `BuiltinMember`); helpers `bynh_append_all_<list>` (one `byn_list_reserve`, one `memcpy`;
@@ -1912,6 +1926,58 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   - Land tree `land/g6` is being built; `emit/run-c.sha256` and `FREEZE.tsv` took dev's side and are regenerated there.
 - Review of 907c8c7..85fe134: docs plus one `check.sh` pattern line, clean.
 - Midad asked whether to pin v0.5.2: not published, so no; the BoundErrorExpr fix is in its tree.
+## 2026-12-11 — spec 015 T15 part 2b: `IoError.alreadyExists` and the Q1140 lock (`feat/015-g6`)
+
+- Brief `docs/handoffs/2026-12-11-2000-ccc-015-g6.md`. Part 1 and 2a (the three ports) had landed; this is part 2b.
+- `IoError.alreadyExists` (code 14, ported from the held 6fdbf256): `Fs.rename` maps EEXIST/ENOTEMPTY (Windows:
+  `ERROR_ALREADY_EXISTS`, `ERROR_FILE_EXISTS`, `ERROR_DIR_NOT_EMPTY`, access denied onto a directory) to it. §8 codes:
+  `Utf8Error` 15, `ParseError` 16–17, `DeadlineError` 18, `ChannelError` 19, user variants from 20. `BYN_RUNTIME_VERSION`
+  11 → 12 (the task line's "3 to 4" predates later bumps). Case `run/fs-rename-exists`.
+- `tools/wave-brief.byn`: `lockRanges`/`unlockRanges`/`takeOver`/`verified` around `assign` (U4 as decided); `pid` holds a
+  random token (no process id builtin outside the compiler); stale after 10 minutes; retried every 0.1 s through `sleep`
+  (Q1149), one stderr line. Five `Q1140` test blocks; `wave-brief.test.sh` cases (1)–(4) on whole runs, the three briefs
+  back to running at once.
+- Goldens (one golden-only commit each, cause 47fbc9d6c): `emit/run-c.sha256` all 676 lines; `emit-c/` 1340 files;
+  `cli/SelfhostDriverT5Tests` 343; `sem/` T9, T11 (-23, -27), P2 bound nodes (5); `tests/parity/cli-line-directive` one
+  stdout; t29 emitter test blocks; the goldenexport fixture. `bootstrap/` regenerated; `bootstrap-check.sh` OK.
+- Tests (Linux, a compiler built from the branch): `emit-c/` 7805 passed; `sem/SelfhostDefaultP2Tests` 1014;
+  `sem/` T9+T11 41; `cli/SelfhostDriverT5Tests` 761; `typed/` 18; `run/` 673 + 3 pending; `diag/ manifest/ diag-json/`
+  1421 + 1 pending; parity `wave-brief` 10, `guard-checks` 6, `coverage-gate` 7; `wave-brief` Q1140 blocks 5;
+  `wave-brief.test.sh` passes through the lock cases, then fails at the 012 T8 review filter, as on plain `dev`
+  (`src/tests/` is gone). `test.sh --only bayan`: the three t29 emitter blocks fixed; 13 driver blocks fail here and on
+  plain `dev` too (root ignores permissions; no zig). Root also fails 12 cli permission cases (not re-recorded).
+- Break-checks: runtime mapping removed → `run/fs-rename-exists` and the stale-takeover block fail; five lock edits
+  (no takeover, no rename back, no verify, release leaves the directory, release renames onto itself) each fail a
+  block; no lock in `assign` → `wave-brief.test.sh` (1) fails.
+- Not run: wp1 (the four lock tests on Windows; the Windows rename mapping), the full `scripts/test.sh`, the C# replay
+  (`DIVERGENCES.tsv` rows not added). T15 stays unticked until the wp1 run. Coordination board not in this container.
+
+## 2026-12-11 — ccc: spec 031 `comptime if` over the build target (`feat/031-comptime-if-target`)
+
+- Brief `docs/handoffs/2026-12-11-2330-ccc-031-build.md`. Spec 031 approved; plan and tasks written first. Built
+  T2–T14 and T16: `Os`/`Arch` built-in enums, `Target.os`/`Target.arch` typed (host values as `BYN_HOST_OS`/`_ARCH`
+  ordinals, runtime version 13), D2 (BYN2901) a warning in landing step 1 (seed regen) and an error in step 2 after
+  the migration (`bayan fix`-shaped rewrites over src, lib, tools, editors, tests); statement and item `comptime if`
+  in the parser with target sets; every branch checked, only the taken one lowered and emitted (functions, extern
+  prototypes, `@link` lines, tests skipped "for other targets"); namesake functions in disjoint branches; D3 use and
+  `public` checks; `@link(os:)` D6/D9 with `bayan fix`/`bayan format` removing a redundant `os:`.
+- New codes: BYN1092 (D7), BYN2900–BYN2907 (D1–D6, D8, D9); an unknown case is BYN2003 with the nearest case.
+  `docs/diagnostics/` pages, `bayan explain` regen, `scripts/ci/diagnostic-codes.test.sh` OK (443 codes, 443 docs).
+  Laws L076–L079 proposed. §12.4 and §18 text, changelog.
+- Open: T15 LSP (Q1386); per-target `const`s and types are BYN2006 (Q1384); D8 only reachable through a diag case's
+  unknown `// target:` (Q1385). Frozen cli/emit-c inputs that compared `Target.os` with strings were rewritten and
+  repointed, one `DIVERGENCES.tsv` row each (question `031`), as Q1309 (a) did for `Millis`.
+- Checks (container, no wp1): parse/ 938 passed, 6 failed (the same 6 as `dev`: BYN1067 wording, code count 72 vs 70);
+  diag/ 1408 passed, 1 pending; run/ 691 passed, 3 pending; cli/ 4416 passed, 64 failed, none outside the 65 that
+  `dev`'s compiler fails here (root permission bits, no zig, timeouts); emit-c/ 7805 cases, the 13 frozen
+  target-host/target-os-arch ones repointed, then passing; sem/ 6350 cases, 10 repointed or regenerated, the 2 left
+  (`SelfhostSemanticsT8Tests/Errors*`, `dec` text) are not this branch's; emit/ 1 passed (run-c.sha256 regenerated);
+  manifest, new, quality, typed, style, diag-json pass; out/dist needs zig. `lex/` not run (no lexer change). Test blocks: parser 72 passed; semantics 499 passed after the fixes;
+  emitter 031 4 passed; driver 031 7 passed, the driver module's other failures are the container's (root, timeouts).
+  Cross-target: `--target linux-x64` builds and runs (`linux Aisha`, `x64 linux/windows`); `--emit-c` for
+  `macos-arm64` holds the AppKit link line, the prototype and `"mac "`, linux-x64 none of them; a macOS executable
+  needs zig, which this container cannot fetch (ziglang.org not allowed). Break-check: inverting `lowerIf`'s
+  selection fails both `run/comptime-if-*` cases; restored with `git checkout --`. `bootstrap-check.sh` OK.
 ## 2026-12-10 — L22 type-first local and loop bindings (`feat/l22-type-first`, ccc brief `docs/handoffs/2026-12-10-2335-ccc-l22-type-first.md`)
 
 - Parser (`src/parser/stmts.byn`): `let|var|const T x [= e]` and `for T x in e` are the normal forms. `let x: T` and `for x: T in e` are input forms (BYN1043, fix `let T x`), and a typed local with no keyword is an input form too (fix `let T x` or `var T x`, see Q1329). A function type in a fix is parenthesized (`let (i32 -> bool) f`).

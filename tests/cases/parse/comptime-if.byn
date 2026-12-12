@@ -1,0 +1,22 @@
+comptime if Target.os is .macos {
+    @link(framework: "AppKit")
+    extern c {
+        c_void* NSApplicationLoad()
+    }
+
+    void openWindow() {}
+} else if Target.os is .linux and Target.arch is .x64 {
+    void openWindow() {}
+} else {
+    void openWindow() {}
+}
+
+void main() {
+    comptime if Target.arch is .arm64 {
+        print("arm64")
+    } else if not (Target.os is .wasi) {
+        print("native")
+    } else {
+        print("wasm")
+    }
+}

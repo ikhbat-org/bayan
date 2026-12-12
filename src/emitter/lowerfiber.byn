@@ -126,6 +126,9 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     )
     t71ArmDeadlines(ref l, at: span, for: slot, by: deadlines)
     t81LowerAttach(ref c, through: ref l, at: span, by: key, for: slot, from: open)
+    // Q1380 leftovers: the releases of the body's own locals, which run once the scope has joined its children (a
+    // child may borrow them until then), on every exit (`ldNoteDrop`).
+    l.scopes.append(LScope {})
     var exit = LScope {}
     exit.cleanups.append(.exitScope(span, slot))
     l.scopes.append(move exit)
@@ -157,6 +160,8 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         ),
     )
     t3Label(ref l, at: span, for: done)
+    l.scopes.remove(at: l.scopes.length - 1)
+    emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
     l.scopes.remove(at: l.scopes.length - 1)
     t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status))
     return if !c.functions[l.fn].hasFails

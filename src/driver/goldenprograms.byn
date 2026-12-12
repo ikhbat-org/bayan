@@ -949,7 +949,7 @@ void goldenProgramSections(
         stdout,
         for: expected,
         as: goldenWindowsClass(path),
-        by: windows ?? (Target.os == "windows"),
+        by: windows ?? (Target.os is .windows),
     )
     let header = want.length > 0 && want[0].startsWith("== ")
     let printed = header ? want[0][3..want[0].length] : ""
@@ -1181,7 +1181,7 @@ void goldenProgramGenSem(GoldenExportCase k, to ref List<string> failures, throu
     var given = goldenArgLines(Path.combine(k.dir, "args"))
     var args = List<string>()
     for a in given {
-        args.append(goldenProgramNative(a, at: k.scratch, for: Path.fileName(k.dir), by: Target.os == "windows"))
+        args.append(goldenProgramNative(a, at: k.scratch, for: Path.fileName(k.dir), by: Target.os is .windows))
     }
     var none = List<u8>()
     let o = goldenProgramRun(k, for: prog, by: ref args, at: k.scratch, from: ref none, to: ref failures) ?? return
@@ -1925,10 +1925,12 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
     var got = List<string>()
     for line in goldenLines(goldenLf(o.stdout)) {
         // BYN1081 (spec 027 D6), BYN1082–BYN1084 (R12), BYN1086–BYN1087 (plan 028 `if let`), BYN1089 (spawn takes a call) and
-        // BYN1090 (spec 030 R3) and BYN1091 (Q1370 enum statics) came after the C# reference, so they have no descriptor to match
+        // BYN1090 (spec 030 R3), BYN1091 (Q1370 enum statics) and BYN1092 (spec 031 comptime if placement) came after the C#
+        // reference, so they have no descriptor to match
         let post = line.startsWith("BYN1081\t") || line.startsWith("BYN1082\t") || line.startsWith("BYN1083\t")
             || line.startsWith("BYN1084\t") || line.startsWith("BYN1086\t") || line.startsWith("BYN1087\t")
             || line.startsWith("BYN1089\t") || line.startsWith("BYN1090\t") || line.startsWith("BYN1091\t")
+            || line.startsWith("BYN1092\t")
         if line.length > 0 && !post {
             got.append(line)
         }
@@ -2174,7 +2176,7 @@ string goldenProgramsFake(
     by ref List<string> files
 )
         uses alloc, clock, env, fs, process {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     let root = Path.combine(Path.fullPath("tmp"), $"golden-programs-{tag}")
@@ -2486,7 +2488,7 @@ test "an emit-c harness case runs bayan-emit without `build` and `--emit-c` (Sel
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "an emit-c T7 case compares the section its name ends with, the thunk case on its local (SelfhostEmitterT7Tests.cs:352-360, :515-522)" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-programs-t7")
@@ -2514,7 +2516,7 @@ test "an emit-c T7 case compares the section its name ends with, the thunk case 
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "an emit-c case with `input.name` runs on its input staged under that name, which `args` and the C name; without it the plain name" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-programs-original")
@@ -2944,7 +2946,7 @@ test "a parse case runs bayan-parse on its input (SelfhostParserTests.cs:501-512
 /// too, after sourcing `root`/env when there is one (a test block cannot set a variable, so the recording ones set BAYAN_SNAPSHOT there).
 /// Its path.
 string goldenPrebuildFake(string root, as string body, for string sleep) uses alloc, env, fs, process {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     var failure = ""
@@ -3075,7 +3077,7 @@ test "an exported case whose program prints 1 MiB compares every byte: it passes
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an exported case whose program never exits is timed out at the case limit, leaves no process, and the case after it still runs" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ps` lists the processes left; Windows has none")
     }
     let root = goldenPrebuildRoot("hang")
@@ -3257,7 +3259,7 @@ test "a section line or a program file expecting `import one of <std modules>` m
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "one driver copied to two paths builds a program once, and a build removes the staging directories older than a day" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `sh` script")
     }
     let root = goldenPrebuildRoot("copy")
@@ -3299,7 +3301,7 @@ test "one driver copied to two paths builds a program once, and a build removes 
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "a build removes the program entries unused for more than 3 days: one reused since stays, as does a fresh one; staging keeps its day" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `sh` script")
     }
     let root = goldenPrebuildRoot("used")

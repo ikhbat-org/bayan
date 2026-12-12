@@ -27,7 +27,8 @@ public type BNode              = semantics.BNode
 public type LNode = i64
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, or a
-/// struct (or a typestate of one) with such a field. A struct cannot hold itself by value, so the walk ends.
+/// struct (or a typestate of one), optional, tuple, fixed array or union with such a part (Q1380 leftovers). A value
+/// cannot hold itself without a box, so the walk ends; `Owned<T>`, `Result` and error values are not walked.
 public bool ownsHeap(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
@@ -38,6 +39,20 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
             }
             return false
         case .state: return ownsHeap(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        case .optional: return ownsHeap(c, for: c.optionalTypes[i])
+        case .array: return ownsHeap(c, for: c.arrayTypes[i].element)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                return true if ownsHeap(c, for: f.type)
+            }
+            return false
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    return true if ownsHeap(c, for: c.locals[f].type)
+                }
+            }
+            return false
         default: return false
     }
 }
@@ -417,6 +432,8 @@ public struct LoweredProgram {
     public bool                  mutants  = false
     public bool                  covering = false
     public CoverageProbes        coverage = {}
+    /// Spec 031 R14: the tests in a `comptime if` branch not taken on this target, checked but not compiled.
+    public List<TestId>          otherTargets = []
 }
 
 // ── Arenas ───────────────────────────────────────────────────────────────────

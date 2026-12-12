@@ -21,8 +21,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -80,6 +80,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -88,11 +89,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -105,7 +106,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[60];
+static uint64_t byn_cov[64];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -289,14 +290,19 @@ byn_err byn_main__main(void) {
             (void)byn_cov[13]++;
         }
 #line 5 "io-run-env-path.byn"
+        if ((t0.code == ((uint32_t)14))) {
+#line 5 "io-run-env-path.byn"
+            (void)byn_cov[14]++;
+        }
+#line 5 "io-run-env-path.byn"
         return t0;
     }
 #line 6 "io-run-env-path.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov[15]++;
 #line 6 "io-run-env-path.byn"
     l1_setup = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("printf '#!/bin/sh\134necho decoy\134n' > bin/sh && chmod +x bin/sh", 60)}});
 #line 7 "io-run-env-path.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov[16]++;
 #line 7 "io-run-env-path.byn"
     {
         int64_t detail = 0;
@@ -313,67 +319,72 @@ byn_err byn_main__main(void) {
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)1))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[16]++;
+            (void)byn_cov[17]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)2))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[17]++;
+            (void)byn_cov[18]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)3))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov[19]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)4))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov[20]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)5))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov[21]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)6))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov[22]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)7))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov[23]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)8))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov[24]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)9))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov[25]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)10))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov[26]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)11))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov[27]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)12))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov[28]++;
         }
 #line 7 "io-run-env-path.byn"
         if ((t3.code == ((uint32_t)13))) {
 #line 7 "io-run-env-path.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov[29]++;
+        }
+#line 7 "io-run-env-path.byn"
+        if ((t3.code == ((uint32_t)14))) {
+#line 7 "io-run-env-path.byn"
+            (void)byn_cov[30]++;
         }
 #line 7 "io-run-env-path.byn"
         return t3;
@@ -381,21 +392,21 @@ byn_err byn_main__main(void) {
 #line 7 "io-run-env-path.byn"
     l2__ = t4;
 #line 8 "io-run-env-path.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov[31]++;
 #line 8 "io-run-env-path.byn"
     l5_env = ((bynt_map_str_opt_str){{.alloc = byn_context}, NULL, NULL});
 #line 9 "io-run-env-path.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov[32]++;
 #line 9 "io-run-env-path.byn"
     t6 = ((bynt_opt_str){true, BYN_STR("bin", 3)});
 #line 9 "io-run-env-path.byn"
     (*bynh_slot_map_str_opt_str(&l5_env, BYN_STR("PATH", 4), ((bynt_opt_str){0}))) = t6;
 #line 10 "io-run-env-path.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov[33]++;
 #line 10 "io-run-env-path.byn"
     l7_show = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("echo \042real sh, PATH=$PATH\042", 26)}});
 #line 11 "io-run-env-path.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov[34]++;
 #line 11 "io-run-env-path.byn"
     {
         int64_t detail = 0;
@@ -414,67 +425,72 @@ byn_err byn_main__main(void) {
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)1))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[33]++;
+            (void)byn_cov[35]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)2))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[34]++;
+            (void)byn_cov[36]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)3))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[35]++;
+            (void)byn_cov[37]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)4))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[36]++;
+            (void)byn_cov[38]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)5))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[37]++;
+            (void)byn_cov[39]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)6))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[38]++;
+            (void)byn_cov[40]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)7))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov[41]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)8))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov[42]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)9))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov[43]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)10))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov[44]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)11))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov[45]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)12))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov[46]++;
         }
 #line 11 "io-run-env-path.byn"
         if ((t8.code == ((uint32_t)13))) {
 #line 11 "io-run-env-path.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov[47]++;
+        }
+#line 11 "io-run-env-path.byn"
+        if ((t8.code == ((uint32_t)14))) {
+#line 11 "io-run-env-path.byn"
+            (void)byn_cov[48]++;
         }
 #line 11 "io-run-env-path.byn"
         return t8;
@@ -482,7 +498,7 @@ byn_err byn_main__main(void) {
 #line 11 "io-run-env-path.byn"
     (void)byn_print(((byn_builtin_Stream)0), t9.out);
 #line 12 "io-run-env-path.byn"
-    (void)byn_cov[46]++;
+    (void)byn_cov[49]++;
 #line 12 "io-run-env-path.byn"
     {
         int64_t detail = 0;
@@ -501,67 +517,72 @@ byn_err byn_main__main(void) {
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)1))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[47]++;
+            (void)byn_cov[50]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)2))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[48]++;
+            (void)byn_cov[51]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)3))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[49]++;
+            (void)byn_cov[52]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)4))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[50]++;
+            (void)byn_cov[53]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)5))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[51]++;
+            (void)byn_cov[54]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)6))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[52]++;
+            (void)byn_cov[55]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)7))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[53]++;
+            (void)byn_cov[56]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)8))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[54]++;
+            (void)byn_cov[57]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)9))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[55]++;
+            (void)byn_cov[58]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)10))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[56]++;
+            (void)byn_cov[59]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)11))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[57]++;
+            (void)byn_cov[60]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)12))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[58]++;
+            (void)byn_cov[61]++;
         }
 #line 12 "io-run-env-path.byn"
         if ((t10.code == ((uint32_t)13))) {
 #line 12 "io-run-env-path.byn"
-            (void)byn_cov[59]++;
+            (void)byn_cov[62]++;
+        }
+#line 12 "io-run-env-path.byn"
+        if ((t10.code == ((uint32_t)14))) {
+#line 12 "io-run-env-path.byn"
+            (void)byn_cov[63]++;
         }
 #line 12 "io-run-env-path.byn"
         return t10;
@@ -572,7 +593,7 @@ byn_err byn_main__main(void) {
     bynh_rel_map_str_opt_str(&l5_env);
     return (byn_err){0};
 }
-#line 576 "main.c"
+#line 597 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

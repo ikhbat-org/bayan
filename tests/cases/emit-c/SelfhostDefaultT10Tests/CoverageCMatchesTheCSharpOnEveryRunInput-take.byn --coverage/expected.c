@@ -64,8 +64,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -83,6 +83,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -91,11 +92,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -149,6 +150,7 @@ static uint64_t bynh_hash_str(byn_str k);
 static bool bynh_keq_str(const void* a, const void* b);
 static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d);
 static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char* file, int line);
+static void bynh_rel_opt_list_i64(bynt_opt_list_i64* p);
 static void bynh_add_list_list_i64(bynt_list_list_i64* l, bynt_list_i64 v);
 static bynt_list_i64* bynh_at_list_list_i64(bynt_list_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_add_list_list_list_i64(bynt_list_list_list_i64* l, bynt_list_list_i64 v);
@@ -202,6 +204,11 @@ static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char*
     int64_t i = byn_map_find(&m.h, m.keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
     if (i < 0) byn_panic("key not found in map", file, line);
     return m.vals[i];
+}
+
+static void bynh_rel_opt_list_i64(bynt_opt_list_i64* p) {
+    if (p->has) bynh_rel_list_i64(&p->value);
+    *p = (bynt_opt_list_i64){0};
 }
 
 static void bynh_add_list_list_i64(bynt_list_list_i64* l, bynt_list_i64 v) {
@@ -282,6 +289,7 @@ static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
 }
 
 static void bynh_rel_main__Ledger(bynt_main__Ledger* p) {
+    bynh_rel_opt_list_i64(&p->pending);
     bynh_rel_list_i64(&p->items);
 }
 
@@ -330,7 +338,7 @@ break_1:;
 #line 8 "take.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 334 "main.c"
+#line 342 "main.c"
 
 bynt_list_i64 byn_main__drain(bynt_list_i64* p_xs) {
     bynt_list_i64 t0 = {0};
@@ -341,7 +349,7 @@ bynt_list_i64 byn_main__drain(bynt_list_i64* p_xs) {
 #line 14 "take.byn"
     return t0;
 }
-#line 345 "main.c"
+#line 353 "main.c"
 
 int64_t byn_main__pick(void) {
 #line 17 "take.byn"
@@ -353,7 +361,7 @@ int64_t byn_main__pick(void) {
 #line 18 "take.byn"
     return INT64_C(0);
 }
-#line 357 "main.c"
+#line 365 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Ledger l0_ledger = {0};
@@ -586,6 +594,8 @@ void byn_main__main(void) {
 #line 48 "take.byn"
     t17 = ((bynt_opt_list_i64){true, t16});
 #line 48 "take.byn"
+    bynh_rel_opt_list_i64(&(l0_ledger.pending));
+#line 48 "take.byn"
     l0_ledger.pending = t17;
 #line 49 "take.byn"
     (void)byn_cov[30]++;
@@ -757,6 +767,8 @@ void byn_main__main(void) {
 #line 74 "take.byn"
     l34_g = (bynt_list_i64){0};
 #line 74 "take.byn"
+    bynh_rel_list_i64(&((*bynh_slot_map_str_list_i64(&l33_groups, BYN_STR("x", 1), ((bynt_list_i64){0})))));
+#line 74 "take.byn"
     (*bynh_slot_map_str_list_i64(&l33_groups, BYN_STR("x", 1), ((bynt_list_i64){0}))) = t35;
 #line 75 "take.byn"
     (void)byn_cov[56]++;
@@ -845,6 +857,8 @@ void byn_main__main(void) {
     bynh_rel_list_i64(&l24_first);
 #line 55 "take.byn"
     bynh_rel_list_list_i64(&l23_lists);
+#line 52 "take.byn"
+    bynh_rel_opt_list_i64(&l21_none);
 #line 49 "take.byn"
     bynh_rel_list_i64(&l18_pending);
 #line 46 "take.byn"
@@ -858,7 +872,7 @@ void byn_main__main(void) {
 #line 22 "take.byn"
     bynh_rel_main__Ledger(&l0_ledger);
 }
-#line 862 "main.c"
+#line 876 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
