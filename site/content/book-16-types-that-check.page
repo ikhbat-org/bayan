@@ -39,14 +39,14 @@ void main() {
 }</code></pre>
     <figure class="diag">
 <pre><span class="err">error BYN3204:</span> `0` is not a `UserId`
-<span class="gut">  --&gt;</span> raw-int.byn:4:23
+<span class="gut">  --&gt;</span> raw-int.byn:4:22
 
-<span class="gut">  4 │</span>     let bad: UserId = <span class="hl">0</span>
-<span class="gut">    │</span>                       <span class="hl">^</span>
+<span class="gut">  4 │</span>     let UserId bad = <span class="hl">0</span>
+<span class="gut">    │</span>                      <span class="hl">^</span>
 <span class="gut">    │</span>
 <span class="gut">  help:</span> wrap it: `UserId(0)`
-<span class="gut">    │ 4 │</span>     let bad: UserId = <span class="add">UserId(0)</span>
-<span class="gut">    │   │</span>                       <span class="add">+++++++++</span>
+<span class="gut">    │ 4 │</span>     let UserId bad = <span class="add">UserId(0)</span>
+<span class="gut">    │   │</span>                      <span class="add">+++++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN3204</span></pre>
