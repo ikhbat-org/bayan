@@ -1,0 +1,12 @@
+import std.regex
+
+void use(regex.Regex x) {}
+
+void f(regex.Regex q, List<(i64, string)> ps, List<regex.Regex> rs) {
+    let regex.Regex r = q
+    let (i64, string) t = (1, "a")
+    for (i64, string) p in ps { print(p.1) }
+    for regex.Regex s in rs { use(s) }
+    use(r)
+    print(t.1)
+}
