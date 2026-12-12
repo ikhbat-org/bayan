@@ -89,7 +89,7 @@ test "builtins 027: a wrong argument, `join` on a non-`Task` and an unknown `Fib
         void main() uses suspend, alloc {
             let ends = Channel<i32>.open(capacity: 4)
             ends.sender.send("x")
-            let n: i64 = 3
+            let i64 n = 3
             let v = n.join()
             Fiber.nap()
         }
@@ -106,8 +106,8 @@ test "builtins 027: the members fail and use what the plan says" {
         void main() uses process, suspend, alloc {
             let pChild = Io.start("ls", args: ["-l"]) catch return
             let pCode = pChild.wait()
-            let r: () -> void = () => Fiber.yieldNow()
-            let s: () -> void = () => {
+            let (() -> void) r = () => Fiber.yieldNow()
+            let (() -> void) s = () => {
                 let made = CancelSource()
             }
         }
@@ -205,13 +205,13 @@ test "callbacks rule 22: `Sender<T>.trySend` returns `T?`, takes `ref this`, fai
 test "builtins 027 phase 2: `Mutex`, `AsyncMutex`, their guards, `Arc` and `Atomic` bind" {
     let text = """
         void main() uses suspend, alloc {
-            let items: List<i64> = [1, 2]
+            let List<i64> items = [1, 2]
             let pMutex = Mutex(move items)
             let pGuard = pMutex.lock()
             pGuard.value.append(3)
             let pCount = pGuard.value.length
             pGuard.unlock()
-            let pAsync: AsyncMutex<i32> = AsyncMutex(7)
+            let AsyncMutex<i32> pAsync = AsyncMutex(7)
             let pAsyncGuard = pAsync.lock()
             pAsyncGuard.value = 8
             pAsyncGuard.unlock()
@@ -225,8 +225,8 @@ test "builtins 027 phase 2: `Mutex`, `AsyncMutex`, their guards, `Arc` and `Atom
             let pLoaded = pAtomic.load()
             let pSwapped = pAtomic.exchange(5)
             let pStored = pAtomic.compareExchange(expect: 5, to: 6)
-            let pFlag: Atomic<bool> = Atomic(true)
-            let pByte: Atomic<u8> = Atomic(1)
+            let Atomic<bool> pFlag = Atomic(true)
+            let Atomic<u8> pByte = Atomic(1)
         }
 
         void more(MutexGuard<string> g, by AsyncMutexGuard<i64> h) {
@@ -269,9 +269,9 @@ test "builtins 027 phase 2: `Mutex`, `AsyncMutex`, their guards, `Arc` and `Atom
 test "builtins 027 phase 2: a wrong argument to each type is refused" {
     let text = """
         void main() uses suspend, alloc {
-            let m: Mutex<i64> = Mutex("x")
-            let a: AsyncMutex<i64> = AsyncMutex("y")
-            let r: Arc<i64> = Arc("z")
+            let Mutex<i64> m = Mutex("x")
+            let AsyncMutex<i64> a = AsyncMutex("y")
+            let Arc<i64> r = Arc("z")
             let n = Atomic(0)
             n.store("w")
             let b = n.compareExchange(expect: 1, to: "v")
@@ -301,7 +301,7 @@ test "builtins 027 phase 2: a wrong argument to each type is refused" {
 test "builtins 027 phase 2: each `Io.Evented` size binds as an `i64` or a `WorkerCount`" {
     let text = """
         void main(ReadOnlySpan<string> args) {
-            let n: i64 = args.length
+            let i64 n = args.length
             let pDefault = Io.Evented()
             let pWorkers = Io.Evented(workers: 4)
             let pCompute = Io.Evented(compute: 2)
@@ -310,7 +310,7 @@ test "builtins 027 phase 2: each `Io.Evented` size binds as an `i64` or a `Worke
             let pCores = Io.Evented(workers: .perCore, compute: .perCore, blocking: .perCore)
             let pNamed = Io.Evented(workers: WorkerCount.perCore, compute: WorkerCount.perCore)
             let pNamedBlocking = Io.Evented(blocking: WorkerCount.perCore)
-            let pCount: WorkerCount = .perCore
+            let WorkerCount pCount = .perCore
             let pVariable = Io.Evented(workers: pCount)
         }
         """

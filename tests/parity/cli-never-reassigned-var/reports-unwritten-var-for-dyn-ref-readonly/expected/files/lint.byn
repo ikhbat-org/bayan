@@ -25,6 +25,6 @@ struct C : IC {
 
 void f(U u) {
     var a = [C { n: 0 }]
-    for x: dyn ref readonly IC in a { print($"{x.n}") }
+    for dyn ref readonly IC x in a { print($"{x.n}") }
 }
 f(U.a)

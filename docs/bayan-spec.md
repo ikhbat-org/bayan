@@ -1,7 +1,7 @@
 # Bayān — Language Specification
 
 Version: 0.5.1 (matches `bayan --version`)
-Revisions applied: 0001–0029
+Revisions applied: 0001–0035
 
 > **Status:** normative for `bayan 0.5` unless a section says otherwise. It describes the language as designed; a `(not in 0.5)` or `(partial in 0.5: …)` tag marks what `bayan 0.5` does not implement yet.
 > **Provisional text (rev 0023):** a section or item tagged `(not in 0.5)`, `(not in 0.x)`, `(partial in 0.5: …)` or `spec-only` describes a design, not a promise: building it may change it by revision at no compatibility cost (§19.4), and a conflict between provisional texts is resolved when the feature is built.
@@ -33,7 +33,7 @@ Bayan (بيان, "clarity, eloquent exposition") is a value-oriented, natively c
 9. **Checks are never a build-mode option.** Bounds, region, overflow, `if never`, `expects` and `requires` checks apply in every build. (rev 0022)
 10. **Promise as little as possible.** Anything specified exactly is permanent; leave room where it costs nothing (§19.4).
 11. **Bayan follows its own principles.** C# familiarity is a benefit, never a deciding reason.
-12. **Head-first word order** (Arabic). Statements: the verb comes first and ḥāl modifiers follow (`defer failing`). Declarations: the kind comes first and modifiers follow (`struct unique`, `type distinct`, `union error`). Local bindings: the name comes first and the type follows (`let w: Grams`); declarations keep the type first (`Grams weight(Order order)`, §3.10).
+12. **Head-first word order** (Arabic). Statements: the verb comes first and ḥāl modifiers follow (`defer failing`). Declarations: the kind comes first and modifiers follow (`struct unique`, `type distinct`, `union error`). Local bindings put the type first, like declarations (`Grams weight(Order order)`, §3.10), with `let`, `var` or `const` in front (`let Grams w`, L22).
 
 > Round 3 §1, §28: "one form, one meaning" banned paraphrase and ellipsis along with synonyms; the new wording bans only synonyms, and head-first order gives every declaration and statement one shape. A third spelling pair would need the same three criteria, so none other qualifies.
 
@@ -44,11 +44,11 @@ Bayan (بيان, "clarity, eloquent exposition") is a value-oriented, natively c
 | Area | Rule |
 |---|---|
 | Data | Structs only (value types). No classes, no inheritance, no `object`; there is no GC tier (revision 0019). |
-| Syntax | Newlines end statements (no `;`). Attributes use `@`. Declaration keywords are head-first; declarations are type-first, local bindings name-first. |
+| Syntax | Newlines end statements (no `;`). Attributes use `@`. Declaration keywords are head-first; declarations and local bindings are type-first. |
 | Strings | `string` is an immutable, validated UTF-8 slice. `rune` is a 32-bit Unicode scalar. |
 | Errors | `T f() fails E` in signatures; `Result<T, E>` as a type; `try` / `catch`; panics abort. |
 | Effects | `uses alloc, suspend, net, …` on public functions; no `uses` clause means pure. Handlers are supplied with `provide`. |
-| Bindings | `let w: Grams = 0g` (immutable, default), `var` (mutable), `const` (compile-time). Parameters are immutable. |
+| Bindings | `let Grams w = 0g` (immutable, default), `var` (mutable), `const` (compile-time). Parameters are immutable. |
 | Parameters | Read-only by default (compiler chooses copy or reference); `ref` mutable borrow; `move` ownership transfer. Required parameters after the object take a particle (`from:`, `to:`, `at:`, …). |
 | Typestate | One `states { … }` block in a struct; `Order.paid` is a type; `becomes` / `become` transition. |
 | Memory | Stack, arenas, `Owned<T>`, `.rodata`. Allocators flow through `context`. Borrows are region-checked. |
@@ -105,7 +105,7 @@ print("Salam, world!")
 
 > Revision 0003 §3, §4: `b"…"` names bytes as bytes, and `$"…"` allocates unless a formatting sink takes it directly, so the allocation is visible. Codes: none.
 
-An integer literal (or a negated one) that initializes an unannotated `var` takes the type of the variable's first constraining use in the same function, in bind order: an assignment to or from a typed value, a comparison or arithmetic with one, or an argument for a typed parameter. `var i = 0` followed by `while i < xs.length { i += 1 }` makes `i` an `i64`. Literals and other such `var`s do not constrain, so `var n = 0` followed by `n += 1` leaves `n` an `i32`. Only an integer type retypes the variable: when the first use is a float or a string, or there is none, it keeps the literal's default type (`i32` when it fits). A literal that does not fit the inferred type is the usual out-of-range error at the literal (`var n = 300` followed by `let b: u8 = n` is BYN2203 on `300`). Bare literals never initialize a unit type or a distinct type (§3.4). `bayan types` shows the resolved types (`docs/typed-dump.md`).
+An integer literal (or a negated one) that initializes an unannotated `var` takes the type of the variable's first constraining use in the same function, in bind order: an assignment to or from a typed value, a comparison or arithmetic with one, or an argument for a typed parameter. `var i = 0` followed by `while i < xs.length { i += 1 }` makes `i` an `i64`. Literals and other such `var`s do not constrain, so `var n = 0` followed by `n += 1` leaves `n` an `i32`. Only an integer type retypes the variable: when the first use is a float or a string, or there is none, it keeps the literal's default type (`i32` when it fits). A literal that does not fit the inferred type is the usual out-of-range error at the literal (`var n = 300` followed by `let u8 b = n` is BYN2203 on `300`). Bare literals never initialize a unit type or a distinct type (§3.4). `bayan types` shows the resolved types (`docs/typed-dump.md`).
 
 ### 2.4 Keywords
 
@@ -239,8 +239,8 @@ Symbol readName(string src, from i64 start, until i64 end) uses alloc {
 }
 
 void main() {
-    let keywords: Map<Symbol, i32> = ["let": 1, "var": 2]
-    var members: Map<MemberKey, i32> = []
+    let Map<Symbol, i32> keywords = ["let": 1, "var": 2]
+    var Map<MemberKey, i32> members = []
     let name = readName("let x", from: 0, until: 3)
     if keywords.contains(name) {
         members[MemberKey { owner: 1, name: name }] = keywords[name]
@@ -282,7 +282,7 @@ type distinct UserId = i64       // a unit without arithmetic
 - **Declarations.** A base unit is `unit Name(sym): S` or `unit Name: S`, where `S` is an integer type, signed or unsigned; any other storage type is BYN2237, and the name is `PascalCase` (BYN2008, §5.1). A scaled unit is `unit Name(sym) = N sym2` or `unit Name = N sym2`, where `N` is a positive integer constant above 1 and `sym2` is the symbol of a unit already in the family; a factor that is not, a scale that does not fit `S`, an unknown right-hand symbol or a cyclic declaration is BYN2238. A family's finest unit is always its base, and a derived unit has a symbol only when it declares one. A compound right-hand side (`unit Speed = Meters / Seconds`) is BYN2022. `unit` is a contextual keyword and stays a valid identifier elsewhere (`let unit = 1`). A unit type is a copyable value with the size and runtime representation of `S`.
 - **Literals.** A decimal integer literal followed by a visible unit symbol (`5s`, `250ms`, `4KiB`) is a value of that unit; the symbol is visible from `core`, the current module or an explicit import. An unknown symbol is BYN2239; a suffix on a hexadecimal or binary literal is BYN0011; a suffix on a float literal is BYN2240, whose help names a finer whole-number rewrite (`1.5s` → `1500ms`). A literal outside `S`'s range is BYN2203. The built-in suffixes stay reserved (§2.3): a unit that declares one of their symbols, a `core` time-unit symbol (`unit Spins(s): i64`) or a symbol another visible unit already has is BYN2241, reported at the declaration or at the import that brings the clash in; `µs` (U+00B5 and U+03BC) counts as `us`. A literal with suffix `m` when no visible unit has that symbol is BYN2242; `1d` is BYN2243.
 - Mismatched units are compile errors. Conversion is implicit **only toward finer units** (`2s + 500ms` is `Milliseconds 2500`). A unit `A` is finer than `B` in the same family when `A`'s scale divides `B`'s and they differ; conversion, arithmetic and rounding all use this order, so every factor is an exact integer. Two members of a branching family whose scales do not divide (`unit Two(tw) = 2 b`, `unit Three(th) = 3 b`) do not convert or combine: each converts to the base, or to any common finer member, and they meet there. Converting to a coarser unit is explicit and names the rounding with a type argument that is always written (a missing one is BYN2023): `t.floor<Seconds>()`, `t.ceiling<Seconds>()`, `t.rounded<Seconds>()` (nearest, ties away from zero). A target that is not a coarser unit of the receiver's family is BYN2244. An implicit coarser conversion is BYN3205; a constant conversion that overflows is BYN2204, and a runtime one traps in every build mode (§0, §17).
-- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). `U(x)` wraps any `x` that converts implicitly to `S`, and converts a coarser family member with the checked multiply; a finer or unordered member is BYN3205 with the rounding help, and any other operand is BYN2206. `T(u)` unwraps only when `T` is exactly `S` (`i32(Seconds(42))` is BYN2206). **A bare literal never takes a unit, `0` included:** `let w: Grams = 0` is an error with a fix-it to `0g`, or to `Name(0)` when the unit has no symbol (BYN3203). The same error covers a bare constant beside a unit anywhere: `2s + 500`, `2s == 0`, `t += 1`. Likewise for distinct types: `let id: ParcelId = 0` is an error; write `ParcelId(0)` (BYN3204).
+- Wrap and unwrap with conversions: `Seconds(raw)`, `i64(t)` (§6.2). `U(x)` wraps any `x` that converts implicitly to `S`, and converts a coarser family member with the checked multiply; a finer or unordered member is BYN3205 with the rounding help, and any other operand is BYN2206. `T(u)` unwraps only when `T` is exactly `S` (`i32(Seconds(42))` is BYN2206). **A bare literal never takes a unit, `0` included:** `let Grams w = 0` is an error with a fix-it to `0g`, or to `Name(0)` when the unit has no symbol (BYN3203). The same error covers a bare constant beside a unit anywhere: `2s + 500`, `2s == 0`, `t += 1`. Likewise for distinct types: `let ParcelId id = 0` is an error; write `ParcelId(0)` (BYN3204).
 - **Arithmetic.** Two values of one family support `+`, `-`, `==`, `!=`, `<`, `<=`, `>`, `>=`; the coarser operand converts to the finer, and `+` and `-` return the finer unit. Unary `-` needs a signed storage type. An integer scalar multiplies on either side (`3 * 250ms`, `250ms * 3`), and dividing two values of one family, after the coarser converts, yields the storage type's plain integer (`1s / 250ms` is `4`). `+=` and `-=` take a same-or-coarser right side. Multiplying two unit values, `u / n`, `%` on units and `*=` are BYN2208, as is any operator across families. All unit arithmetic is pure, never allocates, and traps on overflow and division by zero in every build mode (§0, §17).
 - A unit formats as its value plus its symbol (`524288 B`), or as its value alone when it declares none (`Cents(50)` is `50`); `size.rounded<KiB>()` converts for display (`512 KiB`). There is no separate `convert` member.
 - A unit type is a `Map` key (§3.5), and a module-level `const` may hold a unit value given by a unit literal or a constant unit expression; a `const` unit array is still BYN2229.
@@ -301,15 +301,17 @@ type distinct UserId = i64       // a unit without arithmetic
 - `List<T>`, `Deque<T>`, `Map<K, V>`, `Set<T>`, `Pool<T>`, `Ring<T, const i32 N>`, `NonEmpty<T>`: standard library, allocator-backed (API: §16) (partial in 0.5: `List` and `Map` only).
 - `Map` **preserves insertion order** and is the only hash map. `HashMap<K, V>` is BYN2830 with a fix to `Map<K, V>`, wherever a type is written; the type is then read as `Map<K, V>`, so it is reported once (spec 008). An unordered `HashMap` would iterate in seed order; whether to add one later is Question 371.
 - **`Map` keys:** an integer type, a unit type (§3.4, `Duration` included), `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2831, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection, `Uptime` (§16.5)) is BYN2760. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
+- `xs.appendAll(items)` appends a `ReadOnlySpan<T>` (a `List<T>` argument converts): one growth to `xs.length + items.length`, then one bulk copy; items read from `xs` itself are correct. Elements that own memory are BYN2784, as `copy()`.
+- `xs.reserve(n)` makes room for `n` more elements (capacity `>= xs.length + n`, as Rust's `Vec::reserve`), so that many appends keep the buffer in place; a negative `n` panics (`reserve with a negative count`).
 - `xs.remove(from: start, until: end)` removes the elements in `[start, end)` and keeps the order of the rest; `xs.remove(from: start, through: end)` includes `end`; `xs.remove(at: range)` takes a range. `start > end` or `end > xs.length` panics (`slice out of range`). Like `append` and `removeLast`, they are structural modifications (§9.4 rule 5).
-- A module-level `const T[N]` with literal or constant elements is static data in `.rodata` when `T` is a number type, `bool`, `rune` or `string` (`const names: string[2] = ["a", "b"]`); it can be indexed, iterated and asked its `.length`. Any other module-level `const` array is BYN2229.
+- A module-level `const T[N]` with literal or constant elements is static data in `.rodata` when `T` is a number type, `bool`, `rune` or `string` (`const string[2] names = ["a", "b"]`); it can be indexed, iterated and asked its `.length`. Any other module-level `const` array is BYN2229.
 - **Typed indices (opt-in; not in 0.5: `List<T, I>` is BYN2023 and there is no `Index` type).** There are no automatic `T.Count` or `T.Index` types. A collection may take an index type as a second parameter, keyed by the collection rather than the element type, so parallel arrays share one:
 
   ```csharp
   type distinct RowId = Index
 
-  let names: List<string, RowId> = …
-  let prices: List<Money, RowId> = …
+  let List<string, RowId> names = …
+  let List<Money, RowId> prices = …
   for i in names.indices {       // i: RowId
       print(names[i], prices[i])
   }
@@ -375,7 +377,7 @@ public struct Order : IEquatable<Order>, IJsonEncode {
 - Fields, the `states` block (§3.17), events, properties, constructors, methods, operators, indexers, static members. The order is the style order (`docs/bayan-style.md`).
 - **Field visibility (O11).** A public field is readable anywhere. A field of a struct that has a `requires` rule, a `states` block or the `@sealed` attribute (§4.4) is writable only from the struct's own `ref this` methods or through `with` (§6.4), which re-checks `requires`. This matches `{ get; private set; }` and keeps `requires` and typestate invariants in one place. Writing it elsewhere is BYN3216, whose message names the reason. A plain data struct allows direct field writes everywhere (`modes[depth].braceDepth += 1`).
 - **A stored function field is named with a noun for its role** (`handler`, `pricer`, `formatter`), never `onX`. Events are past participles or adjectives (`placed`, `low`, §16). BYN5010 (plan).
-- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T` and payload `case(x: T)` are input forms (BYN1043). Local bindings are the exception: they put the name first (§7.1).
+- **Type first.** Fields, parameters and return types put the type first (`Sku sku`, `Grams weight(Order order)`); `void` marks a function that returns nothing; visibility (`public`, `static`) leads the whole declaration. A computed property takes a type like a field: `public bool isEmpty => lines.isEmpty`. Union and state payloads follow the same order (`timeout(Duration after)`). The name-first forms `f() -> T`, `f(x: T)`, field `x: T`, payload `case(x: T)`, local `let x: T` and loop `for x: T in e` are input forms (BYN1043). Local and loop bindings put the type first too, after their keyword: `let Grams w = 0g`, `for Item item in items` (§7.1, L22).
 - **The receiver.** `this` is the receiver parameter's name; its type is the enclosing struct and is elided. Not written: read-only, any state. `this is .shipped`: read-only, only in that state (§3.17). `ref this`: mutating, any state. `ref this is .placed`: mutating, only in that state.
 - **Members are read-only by default.** A member that modifies `this` declares `ref this` as its first parameter (Form V, §5.2); see §10 for the call-site rules.
 - `required` fields must be set at construction. Definite assignment as in C#.
@@ -473,7 +475,7 @@ union Permission {
     delete
     admin
 }
-let editor: Set<Permission> = [.read, .write]
+let Set<Permission> editor = [.read, .write]
 return .forbidden unless user.grants.containsAll(editor)
 ```
 
@@ -602,7 +604,7 @@ i64 apply(i64 x, by (i64 -> i64) f) => f(x)
 bool isBig(i64 x) => x > 2
 
 void main() {
-    let xs: Span<i64> = [1, 2, 3]
+    let Span<i64> xs = [1, 2, 3]
     let base = 10
     print($"{any(xs, by: it > 2)} {any(xs, by: x => x > 5)} {any(xs, by: isBig)}")   // true false true
     print($"{apply(1, by: x => x + base)}")                                          // 11
@@ -610,7 +612,7 @@ void main() {
 ```
 
 - **Function types** `A -> B`, `(A, B) -> C`, `() -> void`, with `uses e, f` and then `fails E, F` after the return type (the other order is BYN1065). `->` is right-associative; `?` and `[N]` bind to the type they follow (`A -> B?` returns `B?`). Two function types are the same type when parameters, return, error sets and effects are equal; there is no variance. A type displays in source form, error sets with their type arguments (`() -> Form fails ValidationError<Form>`); a bare `ValidationError` is BYN2023 and an unknown effect BYN6003.
-- **Placement:** a parameter type (parenthesized before the name, `by (Token -> bool) p`, or through an alias), a `type` alias target and a local's type (`let f: Pred = isBig`). A field, property, return type, constant, union or error payload, type argument, or an optional, span, list, map, array or tuple of a function type is BYN2822, so the stored `(Line -> Money uses net) pricer` above is not in 0.5. Aliases take no type parameters: `type Predicate<T>` is later; spell one alias per type.
+- **Placement:** a parameter type (parenthesized before the name, `by (Token -> bool) p`, or through an alias), a `type` alias target and a local's type (`let Pred f = isBig`). A field, property, return type, constant, union or error payload, type argument, or an optional, span, list, map, array or tuple of a function type is BYN2822, so the stored `(Line -> Money uses net) pricer` above is not in 0.5. Aliases take no type parameters: `type Predicate<T>` is later; spell one alias per type.
 - **Named functions as values:** a module-level, non-generic function whose signature matches exactly. Particles are part of the name, not the type: `i32 clamp(i32 x, to i32 max)` is a `(i32, i32) -> i32`. A built-in, generic function, method, constructor or variant named as a value is BYN2824 (wrap it in a lambda); a signature mismatch is BYN2202 showing both signatures. `Panic.handler` keeps its own rule (§7.6).
 - **Lambdas** are `x => …`, `(a, b) => …` or `() => …` with an expression or block body. Parameters are names only; a typed, modified or particle-labelled parameter is BYN1001. A lambda takes its parameter types, return type and error sets from the function type expected where it appears: none expected is BYN2218, a parameter count that differs is BYN2820. `return`, `break`, `continue` and `defer` in the body are the lambda's own; a non-`void` expression body where `void` is returned is BYN3201.
 - **`it`:** an argument that mentions `it`, where a one-parameter function type is expected, is a lambda with the parameter `it`. A second `it` shorthand inside it, or one inside a `requires` rule (where `it` is the checked value), is BYN2029; name one lambda. `.member` where a function type is expected is BYN2823 with a fix to `it.member`.
@@ -628,7 +630,7 @@ void main() {
 - No `ref` captures: a lambda that must update a counter becomes a `ref` parameter of the called function, or the loop is written out.
 - No built-in `where`/`select`/`sort(by:)`: the port writes `any`, `indexWhere` and a sort over spans once in its own prelude.
 - No generic aliases: `type Predicate<T>` is spelled per type (`type TokenPred = Token -> bool`).
-- No effect variables: a function-typed local that may use an effect declares it (`let hook: string -> string uses fs = …`); parameters need nothing.
+- No effect variables: a function-typed local that may use an effect declares it (`let (string -> string uses fs) hook = …`); parameters need nothing.
 - No lambdas in `const` initializers and no function values in static data: keyword tables stay arrays of names, not of handlers.
 - No `this` capture: a method that passes a lambda copies the fields it needs into `let` values first.
 
@@ -666,7 +668,7 @@ public Order.shipped ship(move Order.paid order, by Carrier carrier)
 ```
 
 1. `T.s` is the type of `T` values in state `s`. It is valid anywhere a type is: parameters, returns, fields, locals and generics (`List<Order.paid>`). Passing a value not known to be in that state is an error (BYN7001).
-2. Several states: `Type name is .a or .b` inline in a parameter or field, `let x: T is .a or .b` in a local, or an alias (`type Fulfilled = Order is .paid or .shipped`). Return types use `T.s` or an alias.
+2. Several states: `Type name is .a or .b` inline in a parameter or field, `let T x is .a or .b` in a local, or an alias (`type Fulfilled = Order is .paid or .shipped`). Return types use `T.s` or an alias.
 3. The receiver keeps its own form: `this is .s`, `ref this is .s`, `move this is .s`, and the same with `or` (§3.10, §10).
 4. Widening is implicit and free: `Order.paid` → `Fulfilled` → `Order`. Narrowing happens only through `is`, `switch`, or a `becomes` call on a `var`. A state changes in place only through `become`, or by consuming a value and returning a new one (`move Order.paid` → `Order.shipped`); so a call to a method without `becomes` leaves what the caller knows unchanged.
 5. Narrowing results: `if o is .paid { … }` gives `Order.paid`; `.paid p => …` binds `p: Order.paid`.
@@ -703,10 +705,10 @@ Lint: a type with `@noDefault` or a constructor-like pattern (`parse`, `validate
 - **A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`** (§13.10; not in 0.4, phase 2 of spec 027). Such a `var` is module storage in any module: a module member, visible across modules by §4.1's rules, with a constant initializer. A `Mutex<T>` is initialized as `Mutex(<constant>)` (`Mutex([])`, `Mutex(0)`), in static storage that lives until exit; `Atomic<T>` holds its value inline; a `@threadLocal` `var` has one copy per worker, initialized when the worker starts. Any other top-level `var` outside the entry module is BYN6023; in the entry module it is a statement of the program's `main` and declares a local of `main`, not module storage. `@threadLocal` on a local, a field or a `let` is BYN1016. (rev 0029)
 
   ```csharp
-  var served: Atomic<i64> = Atomic(0)
-  var arrivals: Mutex<List<string>> = Mutex([])
-  @threadLocal var greeting: string = "Salam, world!"
-  var guests: List<string> = []      // error BYN6023 outside the entry module: module-level `var guests` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`
+  var Atomic<i64> served = Atomic(0)
+  var Mutex<List<string>> arrivals = Mutex([])
+  @threadLocal var string greeting = "Salam, world!"
+  var List<string> guests = []      // error BYN6023 outside the entry module: module-level `var guests` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`
   ```
 - **No runtime static initializers.** Runtime setup uses `static let x = lazy load()` (thread-safe, runs once on first use).
 
@@ -793,7 +795,7 @@ Users may create roots, never patterns. Derived members are generated only when 
 - **Events** (§16) are named for what happened: a past participle (`placed`, `changed`) or an adjective (`low`). The `on` prefix (`onChange`, `onPaid`) is rejected, and so is any stored function field named with it: a member is named with a verb or a noun, a stored function field with a noun for its role (`handler`, `pricer`, `formatter`), and subscribing is spelled `subscribe(by:)` (BYN5010, plan).
 - **Particle words are not member names.** `at(k)`, `to(x)`, `by(f)` fail the grammar check; members are verbs or nouns (BYN5009).
 - **No `toX` or `asX` instance members.** `as` and `to` are particles, and a member named `asSpan` or `toList` spells a conversion that already has a form: a view is a noun (`xs.span`), an owned copy is `copy()`, a conversion is `T(x)` (§16, §6.2) (BYN5009). Beside `copy()`, an independent value, `share()` makes another handle to the same shared thing: `sender.share()` is a second `Sender<T>` for the same channel (§13.6). (rev 0027)
-- **Nouns with no arguments are properties** (`x.abs`, `v.magnitude`, `rows.isEmpty`); with arguments or type arguments they are calls (`x.pow(2)`, `t.floor<Seconds>()`). A generic member stays a call when its type argument is inferred (`let s: Seconds = t.floor()`). A noun member that needs `ref this` is a call (`xs.mutableSpan()`), because mutable access must be visible at the call site. Static factories keep `from` (`T.fromJson(…)`, `T.tryFrom(x)`, `fromBounds(start, until:)`): a factory names the source a `T` is built from.
+- **Nouns with no arguments are properties** (`x.abs`, `v.magnitude`, `rows.isEmpty`); with arguments or type arguments they are calls (`x.pow(2)`, `t.floor<Seconds>()`). A generic member stays a call when its type argument is inferred (`let Seconds s = t.floor()`). A noun member that needs `ref this` is a call (`xs.mutableSpan()`), because mutable access must be visible at the call site. Static factories keep `from` (`T.fromJson(…)`, `T.tryFrom(x)`, `fromBounds(start, until:)`): a factory names the source a `T` is built from.
 - **Math vocabulary is a documented naming exemption** (a naming rule, not a synonym): `abs`, `sign`, `sqrt`, `cbrt`, `pow`, `exp`, `ln`, `log2`, `log10`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan2`, `radians`, `degrees`. There is no `log` member: `log` is the logging verb.
 - **Effect names are a documented naming exemption** (decided 2026-12-04, L20): the effect words `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` (§2.4) are contextual keywords, short like the rest of the keyword list, and the `provide` handler for an effect uses the same word (`provide alloc:`, §7.7).
 - **No abbreviations** applies to tools as well: the formatter is `bayan format` (§21.2).
@@ -1151,11 +1153,11 @@ A statement may be preceded by attributes from an allow-list (§4.4), one per li
 
 ```csharp
 let w = 0g              // immutable, inferred
-let w: Grams = 0g       // immutable, explicit type
-var w: Grams = 0g       // mutable, explicit type
+let Grams w = 0g        // immutable, explicit type
+var Grams w = 0g        // mutable, explicit type
 ```
 
-A local binding puts the name first and the type after it; declarations (fields, parameters, returns, payloads) put the type first (§3.10). In a function body, `Grams w = 0g` is an input form for `let w: Grams = 0g` (BYN1043); in a struct body the same text is a field with a default, which is canonical.
+Local bindings put the type first, like every declaration (fields, parameters, returns, payloads; §3.10): the keyword leads, then the type, then the name. `let w: Grams = 0g` and `Grams w = 0g` in a function body are input forms (BYN1043); the formatter writes `let Grams w = 0g`, or `var Grams w = 0g` for a binding the block assigns later. In a struct body `Grams w = 0g` is a field with a default, which is canonical.
 
 **Shadowing** is allowed with `let`, in the same scope, only when the type changes. Same-type shadowing is a lint warning.
 
@@ -1184,7 +1186,7 @@ switch day {
 - **`if never`** panics if the condition is true, **in every build mode**, and lays the block out cold.
 - **Null checks** are `is null` / `is not null`. `x ?? return …`, `?? break` and `?? continue` exit early.
 - **Narrowing targets:** after `is not null`, on the false side of `is null`, on the right side of `&&` after `is not null` (and of `||` after `is null`), and for the rest of a block after an `if` whose other branch exits, a `T?` is narrowed to `T`. Every exit counts: `return`, `break`, `continue`, `fail` and a call that returns `never` (`panic`), so after `if p is null || p.age < 18 { return }` the path `p` is narrowed. After an `if`, a path narrowed where each branch that goes on ends stays narrowed: `if iftar.guest is null { iftar.guest = Guest { name: "Aisha" } }` narrows `iftar.guest` after it. A bare `{ … }` block is not a branch: when control leaves it normally, any narrowing on a path whose root is declared outside the block carries into the enclosing block unless ended inside it (including by its `defer` bodies on exit). The target is a `let` or `var` local, a loop variable, a parameter, or a path of stored fields `root.f1.….fn` whose root is one of those: `if iftar.guest is not null { table.seat(iftar.guest) }`. Locals and field paths follow the same rules. Data is structs only, so nothing outside the function can change the path. Index (`guests[i]`) and call results are never narrowed; bind them with `?? return` or `if let`.
-- **Ending a narrowing:** in program order within the narrowed region, the narrowing of path `p` ends at an assignment of `null` or of a `T?` value to `p`, or an assignment to a prefix of `p`; passing `p` or a prefix as `ref` or `out`; moving a prefix of `p` (`move iftar`); a call of a user method whose receiver is `p` or a prefix and which takes `ref this` or `move this`; `take()` on `p` or a prefix; and a `spawn` (once bound) that captures `p` or a prefix. Writing `guest` or calling `guest.reset()` ends `guest.plusOne`. A use after the end has type `T?` again, and its type error has a note naming the statement that ended the narrowing. One rule covers assignment: storing a `T` in `p` (`p = value` of type `T`, `p ??= value`, and `op=`, `++` and `--` on a narrowed `p`) keeps the narrowing or starts one. A write to a longer path (`p.plates = 2`) or to a sibling field does not end the narrowing of `p`, nor does a built-in method that changes `p`'s value in place (`iftar.dishes.append("dates")` on a narrowed `List<string>?`). `take()` on a narrowed `p` is the optional's own `take`, which leaves `p` null, not the `take` of the value inside; since `p` held a value, the call returns the payload `T`, not `T?` (`let dishes: List<string> = iftar.dishes.take()`). Un-narrowed, `p.take()` returns `T?`. (BYN2247, which warned about this call, is retired.) Moving `p` itself needs no rule: a moved value cannot be read until it is assigned again (BYN2781), and the assignment ends the narrowing. In a `defer` body the narrowings of paths rooted at a `var` local or a `ref` or `out` parameter do not hold, since the body runs after any later write; those rooted at a `let` local or a plain parameter do. A check inside the body narrows as usual: `defer { if guest is not null { seat(guest) } }`. The guard of `defer stmt if c` is read at registration (§7.6), so it narrows nothing in the statement for those paths. A body that ends a narrowing (`take()`, assignment) ends it from the `defer` statement on, since the body may run at any scope exit after it.
+- **Ending a narrowing:** in program order within the narrowed region, the narrowing of path `p` ends at an assignment of `null` or of a `T?` value to `p`, or an assignment to a prefix of `p`; passing `p` or a prefix as `ref` or `out`; moving a prefix of `p` (`move iftar`); a call of a user method whose receiver is `p` or a prefix and which takes `ref this` or `move this`; `take()` on `p` or a prefix; and a `spawn` (once bound) that captures `p` or a prefix. Writing `guest` or calling `guest.reset()` ends `guest.plusOne`. A use after the end has type `T?` again, and its type error has a note naming the statement that ended the narrowing. One rule covers assignment: storing a `T` in `p` (`p = value` of type `T`, `p ??= value`, and `op=`, `++` and `--` on a narrowed `p`) keeps the narrowing or starts one. A write to a longer path (`p.plates = 2`) or to a sibling field does not end the narrowing of `p`, nor does a built-in method that changes `p`'s value in place (`iftar.dishes.append("dates")` on a narrowed `List<string>?`). `take()` on a narrowed `p` is the optional's own `take`, which leaves `p` null, not the `take` of the value inside; since `p` held a value, the call returns the payload `T`, not `T?` (`let List<string> dishes = iftar.dishes.take()`). Un-narrowed, `p.take()` returns `T?`. (BYN2247, which warned about this call, is retired.) Moving `p` itself needs no rule: a moved value cannot be read until it is assigned again (BYN2781), and the assignment ends the narrowing. In a `defer` body the narrowings of paths rooted at a `var` local or a `ref` or `out` parameter do not hold, since the body runs after any later write; those rooted at a `let` local or a plain parameter do. A check inside the body narrows as usual: `defer { if guest is not null { seat(guest) } }`. The guard of `defer stmt if c` is read at registration (§7.6), so it narrows nothing in the statement for those paths. A body that ends a narrowing (`take()`, assignment) ends it from the `defer` statement on, since the body may run at any scope exit after it.
 - **Narrowing in loops:** before a loop is checked, every statement in its body and in a `while` or `do`-`while` condition that ends a narrowing (above), nested loops and `continue` and `?? continue` included, ends the narrowing of that path, and of every longer path, at the loop's top, since the loop may repeat after it. A `for` loop's iterable runs once before the loop and is not part of this. So `while guest is null { … }` after `guest.take()` in the body checks again on every pass, and a read of `guest` as `T` at the top of a loop whose body takes it is BYN2202, with a note naming the statement that ends the narrowing and a help to test first (`while guest is not null { … }`, or `guest ?? break`). After the loop, a path holds where it holds at every exit: each `break` to the loop and, unless the condition is the constant `true`, the condition being false.
 - **Null tests on a narrowed path:** `is null`, `is not null`, `??` (and `??=`), `if let` and `while let` test a path as its declared type. On a declared `T` they stay errors (BYN2411, BYN2210; BYN2246 for `if let`, BYN2234 for `while let`). On a declared `T?` that is narrowed where the test is, the test is legal and gets warning BYN2248 with a note at the check or assignment that narrowed it: "`guest` always holds a value here, so `is null` is always false" (`is not null` is always true; the `??` fallback is never used; the `if let` always matches; the `while let` always matches). A `while let` whose body ends the narrowing is not narrowed at the loop's top (above) and gets no warning. `let` and `var` locals follow the same rule. When the path is a `let` or `var` local (not a parameter, field or field path) that nothing in the function sets to `null` or to a `T?` value, that is never the receiver of `take()`, never passed as `ref` or `out`, and never the receiver of a `ref this` or `move this` method, the warning's help says to declare it `T` and drop the check.
 - **`if let`:** `if let name = expr { … }`, with optional `else if` and `else`, binds a call's result for the hit branch when both branches go on (a miss that leaves stays `?? return`): `if let guest = guests.find("Aisha") { table.seat(guest) } else { print("no guest") }`. `expr`'s declared type must be `T?`, as for `while let` (§7.4); `name` is `T` and is in scope in the first block only. One binding; there is no `unless let`. `try` is allowed inside `expr`, and a condition holding a brace needs parentheses as above. It does not combine with `&&` or `||`.
@@ -1216,7 +1218,7 @@ d++ if debtor.amount == 0
 ```csharp
 for i in 0..n { … }
 for x in xs { … }
-for x: Token in tokens { … }                  // loop bindings follow the local rule (§7.1)
+for Token x in tokens { … }                   // loop bindings put the type first (§7.1)
 for line in order.lines except inactive { … }
 for (i, x) in xs.indexed() { … }
 for (key, value) in prices { … }
@@ -1229,7 +1231,7 @@ while queue.hasItems { … }
 do { … } while try socket.hasMore()
 ```
 
-- A typed loop binding puts the name first, like a local: `for x: T in e`. `for T x in e` is an input form (BYN1043). A tuple pattern destructures: `for (a, b) in pairs`.
+- A typed loop binding puts the type first, like a local: `for T x in e`. `for x: T in e` is an input form (BYN1043). A tuple pattern destructures: `for (a, b) in pairs`.
 - `for x in xs except p` subtracts a pattern from the sequence and narrows the loop variable (§6.8).
 - **`for` and `for try` are pattern-based**, like C#'s `foreach`: any type with `bool moveNext(ref this)` and `current` iterates, and the loop takes the effects and error set of the concrete `moveNext`. `IIterator<T>` stays as the bounded interface for generic code; `Rows<T>` does not claim to implement it.
 
@@ -1510,6 +1512,7 @@ let resp = signUp(form) catch switch {
 
 - **`x = x with { … }` is a move.** When an assignment's target is the variable its `with` expression reads, the old value is consumed: no copy, no BYN2780, for `unique` and every other struct. Assigning a `with` of a `unique` value anywhere else (`let copy = tx with { … }`) needs `move tx`: `let copy = move tx with { label: "copy" }` (BYN2780 otherwise). Revisions 0007, 0008.
 
+- **Assigning over an owning place disposes of the value it held.** `xs = …`, `h.items = …` and `rows[i] = …` dispose of the old value once the new one is computed, so the assignment is a structural change (§9.4 rule 5: BYN3004 while a borrow of the place is alive); `x = x with { … }` carries the old value over and disposes of nothing. A local or `move` parameter that is returned, or named in the payload of `fail`, moves out before the cleanups run; any other unique value in an error payload needs `move` (BYN2780). (Q1229, revised 2026-12-11)
 - **Only a local or a `move` parameter can be moved from.** Moving out of a field, element or plain parameter is a compile error (it would leave a half-moved value). `x.take()` moves the value out of any place it can write and leaves that type's empty value behind: `let items = ledger.items.take()` leaves `ledger.items` an empty list. `take()` exists on `List`, `Map`, `StrBuf` (empty value: an empty one) and on optionals of those (`null`); on any other type it is BYN2788, and on a place that can't be written (a `let` local, a plain parameter) it reports the usual mutation error. `map[k].take()` panics on a missing key, like `map[k]`.
 - **Pattern bindings on a `unique` subject borrow.** `switch x` and `x is …` bind borrows of `x`'s parts, so `x` stays usable after the switch. `switch move x` moves `x` into the switch, and its bindings then own their parts; `x` is moved afterwards on every path. The subject must be a local or a `move` parameter (BYN2789 otherwise). An owning pattern may not bind a value and a part of it, through both sides of an `and` or through a designation with bindings inside it (BYN2790): two bindings would own one storage. Two bindings overlap only when one's path is a prefix of the other's, and only bindings of a `unique` type count (`{ a: { b: let x }, a: { c: let y } }` and `{ items: let x, items.length: let n }` are accepted). In a `when` guard of an owning switch the arm's bindings and their parts are read-only (BYN2791): a guard that fails gives the value back to the switch. As an expression the subject needs parentheses, `(move x) switch { … }`: `move x switch { … }` parses as `move (x switch { … })`.
 
@@ -1616,7 +1619,7 @@ xs.remove(from: 2, until: 5)
 1. (not in 0.5: type overloads) Until overloads exist, two same-name functions with different parameter types are a BYN2006 duplicate declaration, never first- or last-wins. Overloads that differ only by type must not overlap through any implicit conversion (finer units, integer widening, state widening). `void f(Grams g)` beside `void f(Kilograms k)` is an error, because `Kilograms` converts to `Grams` (BYN3213).
 2. (not in 0.5: type overloads, rule 1) Overloads may not differ only by function-type parameters, since `it` lambdas need one target type.
 3. (not in 0.5: type overloads, rule 1) Defaults may not make two overloads accept the same argument list.
-4. (not in 0.5: type overloads, rule 1) A reference to an overloaded name needs a target type: `let f: i32 -> i32 = abs` (BYN3215, reserved).
+4. (not in 0.5: type overloads, rule 1) A reference to an overloaded name needs a target type: `let (i32 -> i32) f = abs` (BYN3215, reserved).
 5. (not in 0.5: type overloads, rule 1) Type variation over number families uses generics, not overloads: `public T abs<T>(T x) where T : ISignedNumber<T>`.
 
 ```csharp
@@ -1889,7 +1892,7 @@ scope {
 List<string> diffLines(move Untrusted<string> left, move Untrusted<string> right) uses alloc { … }
 
 i64 reply(ref Sender<string> replies, move Untrusted<string> left, move Untrusted<string> right) uses suspend, alloc fails ChannelError {
-    var lines: List<string>
+    var List<string> lines
     scope(workers: .compute) {
         let job = spawn diffLines(move left, move right)   // the arguments are sendable
         lines = job.join()                                 // the result is relocated on this worker
@@ -1916,7 +1919,7 @@ i64 reply(ref Sender<string> replies, move Untrusted<string> left, move Untruste
 ### 13.10 Locks and shared state (not in 0.5; phase 2)
 
 ```csharp
-var arrivals: Mutex<List<string>> = Mutex([])      // module level (§4.2)
+var Mutex<List<string>> arrivals = Mutex([])      // module level (§4.2)
 
 void arrive(string guest) uses suspend, alloc {
     let list = arrivals.lock()
@@ -1939,7 +1942,7 @@ void arriveLate(string guest) uses suspend, alloc {
 - **`Atomic(value)`** holds a `bool` or an integer type inline; another `T` is BYN6022. It is `unique`, because a copy would be a second, independent cell. Its members are `load()`, `store(value)`, `add(value)` (returns the old value), `exchange(value)` (returns the old value) and `compareExchange(expect: old, to: new)` (returns whether it stored), all sequentially consistent; there are no memory-order parameters.
 
   ```csharp
-  var served: Atomic<i64> = Atomic(0)              // module level (§4.2)
+  var Atomic<i64> served = Atomic(0)              // module level (§4.2)
 
   i64 serve() {
       return served.add(1) + 1
@@ -2138,12 +2141,12 @@ Function `expects` contracts (§7.9) detect bugs and panic in every build mode (
 **Literals:**
 
 ```csharp
-let xs: List<i32> = [1, 2, 3]
-let p: Set<Permission> = [.read, .write]
-let s: Span<i32> = [1, 2, 3]                         // stack, no allocation
+let List<i32> xs = [1, 2, 3]
+let Set<Permission> p = [.read, .write]
+let Span<i32> s = [1, 2, 3]                         // stack, no allocation
 let all = [..xs, ..more, 4]                          // spread
-let stock: Map<string, i32> = ["A-1": 12, "B-2": 0]  // map literal
-let prices: Map<Sku, Money> = []
+let Map<string, i32> stock = ["A-1": 12, "B-2": 0]  // map literal
+let Map<Sku, Money> prices = []
 let fixed = [1, 2, 3]                                // no target type: i32[3] on the stack
 let headers = ["Accept": "*/*"]                      // no target type: Map<string, string>
 ```
@@ -3207,7 +3210,7 @@ Input forms are alternate spellings that the editor and `bayan format` accept an
 | `toString()`, `ToString()` | `format()`, or `string(x)` / `$"{x}"` for a conversion | BYN2031 |
 | Trailing `;`, `a; b` on one line | Newlines | BYN1040 |
 | `else` at the start of a line | `} else` on one line | BYN1041 |
-| `Grams w = 0g` (local binding in a function body) | `let w: Grams = 0g` | BYN1043 |
+| `Grams w = 0g` (local binding in a function body) | `let Grams w = 0g` | BYN1043 |
 | `f() -> i32` (return), `f(x: i32)` (param), `name: string` (field), `timeout(after: Duration)` (payload) | `i32 f()`, `f(i32 x)`, `string name`, `timeout(Duration after)` | BYN1043 |
 | `unique struct`, `distinct type`, `error union`, `error enum`, `attribute struct`, `open enum` | `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open` | BYN1044 |
 | `[Derive(Json)]` | `@derive(Json)` | BYN1045 |
@@ -3233,7 +3236,7 @@ Input forms are alternate spellings that the editor and `bayan format` accept an
 | Interface property `Type name { get }` | `Type name` | BYN1060 |
 | `fails` before `uses`, or any clause out of order | `where`, `expects`, `uses`, `becomes`, `fails` | BYN1065 |
 | `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` | `{n, as: .hex}`, `{n, as: .binary}`, `{n, as: .octal}`, `{x, digits: 2}`, `{d, as: .iso}`, `{x, as: .debug}` | BYN1068 |
-| `for T x in e` | `for x: T in e` | BYN1043 |
+| `for x: T in e` | `for T x in e` | BYN1043 |
 
 The `add` through `toString()` rows are beyond the round-2 design doc's table; the plan added them because each retired form gets the same treatment. The rows from trailing `;` on are round 3 §20, with the codes this spec allocates. Round 3 removes `if !x { … }` → `unless x { … }`: both are paraphrases, and BYN1032 retires. The `return .x` and `(T)x` rows are Sūq review A2 and A4. BYN1049, once drafted for `unless not`, duplicated BYN1007 `UnlessNegated`; the earlier code survives and BYN1049 is retired, never reused.
 
@@ -3345,7 +3348,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 
 - **Round 3 (2026-10-22):**
   - One spelling per construct: synonyms are banned, paraphrase and ellipsis are allowed (§0).
-  - Head-first order: `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open`; names before types in local bindings, types before names in fields, parameters, returns and payloads (revised 2026-10-22: names first was meant only for local bindings); `->` only in function types (§0, §3.10, §3.16, §7.1).
+  - Head-first order: `struct unique`, `type distinct`, `union error`, `struct attribute`, `enum open`; types before names in local and loop bindings, fields, parameters, returns and payloads (L22, 2026-12-04; revised 2026-10-22 had names first for local bindings); `->` only in function types (§0, §3.10, §3.16, §7.1).
   - No `;`; waqf newline rules; an unused non-void value is an error (§2.5).
   - `@` attributes; `because` purpose clauses on every bypass (§4.4).
   - `union error` replaces `error set` (§3.14).
@@ -3377,6 +3380,8 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 > Round 2 §15, §19: `!` survives only as an input form (C22); the `with` decision of 2026-10-21.
 
 > Revision 0003 §1 (amends revision 0002 item 24): bytes decode through codecs (`try Utf8.decode(bytes)`, `Utf8.tryDecode(bytes)`), and `string(x)` always formats. Codes: BYN2230.
+
+- **Local and loop bindings are type first** (decided 2026-12-04, L22): `let Grams w = 0g`, `var List<i64> xs = []`, `const string name = …`, `for Item item in items`, the same order as fields and parameters (§3, §7.1). The name-first typed forms are input forms (BYN1043); `bayan format` rewrites them. Revision `docs/revisions/0035-l22-type-first-locals.md`.
 
 > Round 3, Rejected and "Resolved 2026-10-22": recorded here so they are not re-proposed.
 

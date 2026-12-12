@@ -1,0 +1,10 @@
+// Statements that start like a typed local but are expressions, beside the type-first locals they resemble (L22).
+void f<T>(T x) {
+    x = a * b
+    x = (a) * b
+    f<T>(x)
+    let T? n = null
+    let List<i32> xs = []
+    let x.y z = 1
+    let i64 c = a * b
+}

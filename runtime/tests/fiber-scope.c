@@ -6,9 +6,14 @@
  * exit ends the unwind; (e) the cancel status is no built-in error code; (f) a scope of 20 children leaves the stack
  * cache full at its cap; (g, POSIX) a cancel wakes fibers parked on a descriptor and on a child, and a descriptor or
  * child wait begun with the cancel pending returns at once, before a fiber outside the scope ends both waits 100 ms
- * later. Prints the traces, then "ok", else one line per failed check. An alarm ends a hung wait on POSIX. */
+ * later; (h, POSIX, T295) a `.compute` child (byn_scope_spawn_compute) runs on a compute worker with byn_context on
+ * its arena and its task is filled on the parent's worker, the arena kept for the join; an early exit cancels a
+ * sleeping compute child through its worker's inbox; a compute child's failure fails the scope with its payload,
+ * whose arena the scope keeps, and cancels a compute sibling on the other worker; byn_worker_stop joins the pool.
+ * Prints the traces, then "ok", else one line per failed check. An alarm ends a hung wait on POSIX. */
 #include "bayan-rt.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifndef _WIN32
 #include <sys/wait.h>
@@ -262,6 +267,96 @@ static void watchdog(void* p) {
 }
 #endif
 
+/* ── (h) `.compute` children ── */
+
+#ifndef _WIN32
+/* A task of a compute child that returns a string built in its arena: the task first, then the result. */
+typedef struct {
+    byn_task task;
+    byn_str r;
+} compute_task;
+
+static byn_worker* parent_worker;
+
+/* Reports where it ran: on a compute worker, not the parent's, with byn_context on its arena. */
+static uint32_t compute_builds(void* arg, void** payload) {
+    compute_task* k = arg;
+    (void)payload;
+    byn_worker* w = byn_worker_current();
+    if (!w || !byn_worker_is_compute(w) || w == parent_worker) fail("a compute child ran off the compute pool");
+    if (byn_context == &byn_general) fail("a compute child ran in the general heap");
+    k->r = byn_str_copy(BYN_STR("built on a compute worker", 25), byn_context);
+    return 0;
+}
+
+static uint32_t compute_sleeps(void* arg, void** payload) {
+    (void)arg;
+    (void)payload;
+    return byn_sched_sleep((int64_t)10000 * MS) == BYN_STATUS_CANCELED ? BYN_STATUS_CANCELED : 0;
+}
+
+/* A failure whose payload points into the child's arena. */
+static uint32_t compute_fails(void* arg, void** payload) {
+    (void)arg;
+    byn_sched_sleep(20 * MS);
+    byn_str* e = malloc(sizeof *e);
+    if (!e) fail("out of memory");
+    *e = byn_str_copy(BYN_STR("failed on a compute worker", 26), byn_context);
+    *payload = e;
+    return 42;
+}
+
+static int64_t wall_ms(void) {
+    return byn_io_monotonic_nanos() / MS;
+}
+
+static void compute_main(void* p) {
+    (void)p;
+    parent_worker = byn_worker_current();
+    char line[160];
+
+    /* ends */
+    byn_scope s;
+    byn_task* tasks = NULL;
+    byn_scope_open(&s, 0);
+    compute_task* k = calloc(1, sizeof *k);
+    if (byn_scope_spawn_compute_task(&s, &k->task, compute_builds, k, false, &tasks, byn_arena_new())) fail("spawn");
+    uint32_t st = byn_task_join(&k->task);
+    snprintf(line, sizeof line, "ends status:%u arena-kept:%d result:%.*s", st, k->task.arena != NULL, (int)k->r.len,
+             (const char*)k->r.ptr);
+    note(line);
+    byn_task_release(&k->task);
+    snprintf(line, sizeof line, "exit:%u", byn_scope_exit(&s, false));
+    note(line);
+    byn_task_free_all(&tasks);
+    flush("compute");
+
+    /* canceled: an early exit reaches the child on its worker */
+    int64_t t0 = wall_ms();
+    byn_scope_open(&s, 0);
+    if (byn_scope_spawn_compute(&s, compute_sleeps, NULL, byn_arena_new())) fail("spawn");
+    byn_sched_sleep(20 * MS); /* the child parks in its sleep */
+    st = byn_scope_exit(&s, true);
+    snprintf(line, sizeof line, "canceled exit:%u fast:%d arena:%d", st, wall_ms() - t0 < 2000, s.arena != NULL);
+    note(line);
+    flush("compute");
+
+    /* fails: the failure cancels a sibling on the other compute worker */
+    t0 = wall_ms();
+    byn_scope_open(&s, 0);
+    if (byn_scope_spawn_compute(&s, compute_sleeps, NULL, byn_arena_new())) fail("spawn");
+    if (byn_scope_spawn_compute(&s, compute_fails, NULL, byn_arena_new())) fail("spawn");
+    st = byn_scope_exit(&s, false);
+    byn_str* e = s.payload;
+    snprintf(line, sizeof line, "fails exit:%u fast:%d arena:%d payload:%.*s", st, wall_ms() - t0 < 2000,
+             s.arena != NULL, e ? (int)e->len : 0, e ? (const char*)e->ptr : "");
+    note(line);
+    free(e);
+    byn_scope_release_arena(&s);
+    flush("compute");
+}
+#endif
+
 /* ── (f) stack cache ── */
 
 static uint32_t yield_once(void* arg, void** payload) {
@@ -339,6 +434,15 @@ int main(void) {
     byn_sched_spawn(cache_main, NULL);
     byn_sched_run();
     printf("cache after 21 fibers %d\n", byn_fiber_cache_count());
+
+#ifndef _WIN32
+    byn_worker_start(1, 2, 64);
+    byn_sched_spawn(compute_main, NULL);
+    byn_sched_run();
+    int64_t started = byn_worker_threads();
+    byn_worker_stop();
+    printf("compute pool threads:%lld->%lld\n", (long long)started, (long long)byn_worker_threads());
+#endif
     if (!failed) printf("ok\n");
     return failed;
 }

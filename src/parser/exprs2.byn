@@ -15,11 +15,11 @@ Expr parsePrimary(ref Parser p) {
     switch kind {
         case .integerLiteral or .floatLiteral:
             let _ = p.advance()
-            var suffix: TextSpan? = null
+            var TextSpan? suffix = null
             if p.kind() == .numericSuffix && !p.current().hasTriviaBefore {
                 suffix = spanOf(p.advance())
             }
-            let literal: LiteralKind = kind == .integerLiteral ? .integer : .floatKeyword
+            let LiteralKind literal = kind == .integerLiteral ? .integer : .floatKeyword
             return Expr.literalExpr(
                 Owned(LiteralExpr { span: p.spanFrom(start), kind: literal, text: p.textOf(token), suffix: suffix }),
             )
@@ -139,7 +139,7 @@ Expr parseLambda(ref Parser p) {
                 continue
             }
             let from = p.pos
-            var depth: i64 = 0
+            var i64 depth = 0
             while p.pos < close && !(depth == 0 && p.kind() == .comma) {
                 switch p.kind() {
                     case .openParen or .openBracket or .openBrace:
@@ -312,7 +312,7 @@ TypeSyntax parseTypeNameOnly(ref Parser p) {
 /// Whether the brace body opening at the current token separates statements at its own depth: a line
 /// break not after `,` or `{` (fields of a struct literal end their lines with `,`), or a `;`.
 bool braceBodyHasStatementBreak(ref Parser p) {
-    var depth: i64 = 0
+    var i64 depth = 0
     for i in p.pos + 1..p.count {
         if depth == 0 && p.lexed.tokens[i].hasNewlineBefore && p.kindAt(i) != .closeBrace
                 && p.kindAt(i - 1) != .comma && p.kindAt(i - 1) != .openBrace {
@@ -413,7 +413,7 @@ TupleElement parseTupleElement(ref Parser p) {
 
 /// The `name:` of a tuple element, or `null`.
 TextSpan? parseTupleName(ref Parser p) {
-    var name: TextSpan? = null
+    var TextSpan? name = null
     if isName(p.kind()) && p.peek(1) == .colon {
         name = spanOf(p.advance())
         let _ = p.advance()

@@ -36,7 +36,7 @@ void main() {
     // An early exit narrows the rest of the block.
     if iftar.table.guest is null { return }
     print(iftar.table.guest.name)
-    var guests: i64? = 2
+    var i64? guests = 2
     if guests is not null {
         guests += 1
         guests = 7

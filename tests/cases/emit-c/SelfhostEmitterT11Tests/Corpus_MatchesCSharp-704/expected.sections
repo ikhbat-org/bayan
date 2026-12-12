@@ -1,5 +1,5 @@
 == locals
-everyone: all n t t
+everyone: all n t t t t
 credit:
-names: totals e t t name t t
-main: ps xs n t t
+names: totals e t t name t t t t
+main: ps xs t n t t

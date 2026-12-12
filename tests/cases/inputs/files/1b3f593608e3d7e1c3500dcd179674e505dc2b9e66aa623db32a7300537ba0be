@@ -1,0 +1,8 @@
+void main() uses alloc {
+    let string? d = Path.directoryName("/a/b")
+    let c = Path.combine("/a", "b")
+    let f = Path.fullPath("x")
+    print(c)
+    print(f)
+    print(d ?? "")
+}

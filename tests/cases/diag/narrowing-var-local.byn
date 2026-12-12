@@ -21,7 +21,7 @@ Seat? find(string name) => name == "Aisha" ? Seat { name: name, plates: 1 } : nu
 void host() {
     var guest = find("Aisha")
     if guest is not null {
-        let seat: string = guest
+        let string seat = guest
     }
     guest = find("Bilal")
 }

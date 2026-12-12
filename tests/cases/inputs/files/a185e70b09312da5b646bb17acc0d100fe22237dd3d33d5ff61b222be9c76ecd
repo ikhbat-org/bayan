@@ -1,0 +1,13 @@
+// Only a string literal converts to `Symbol`; any other `string` is interned with `Symbol.intern` (BYN2832).
+void keep<T>(T value) {
+}
+
+void main() {
+    let string name = "total"
+    let Symbol local = name
+    let Symbol interpolated = $"{name}x"
+    let Symbol slice = name[0..2]
+    let Symbol? optional = name
+    keep<Symbol>(name)
+    let Symbol fine = Symbol.intern(name)
+}

@@ -5,4 +5,4 @@ enum Color {
 }
 
 let c = Color.gren
-let d: Color = .purple
+let Color d = .purple

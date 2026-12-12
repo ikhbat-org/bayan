@@ -16,12 +16,12 @@ Tally reader() {
             return t
         }
         if line is null { return t }
-        let s: string = line.trustUnchecked() because "the test's own input"
+        let string s = line.trustUnchecked() because "the test's own input"
         // A whole line is `line NNNNN ` and 40 dots.
         if s.length != 51 || !s.startsWith("line ") {
             t.broken += 1
         } else {
-            var n: i64 = 0
+            var i64 n = 0
             for i in 5..10 {
                 n = n * 10 + i64(s.bytes[i]) - 48
             }

@@ -23,7 +23,7 @@ struct Counter {
 }
 
 void counts() {
-    var n: i64 = 0
+    var i64 n = 0
     var xs = List<i64>()
     var counter = Counter {}
     scope {

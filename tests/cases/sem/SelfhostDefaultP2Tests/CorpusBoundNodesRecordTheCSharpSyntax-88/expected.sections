@@ -14,21 +14,21 @@
 160..181 localDecl
 171..181 callExpr
 171..172 nameExpr
-182..233 localDecl
-200..233 interpolatedExpr
-203..207 nameExpr
-234..298 exprStmt
-234..298 callExpr
-240..297 interpolatedExpr
-243..259 memberExpr
-243..252 memberExpr
-243..246 nameExpr
-262..277 indexExpr
-262..271 memberExpr
-262..265 nameExpr
-272..276 literalExpr integer
-280..295 indexExpr
-280..289 memberExpr
-280..283 nameExpr
-290..294 literalExpr integer
-234..298 callExpr
+182..232 localDecl
+199..232 interpolatedExpr
+202..206 nameExpr
+233..297 exprStmt
+233..297 callExpr
+239..296 interpolatedExpr
+242..258 memberExpr
+242..251 memberExpr
+242..245 nameExpr
+261..276 indexExpr
+261..270 memberExpr
+261..264 nameExpr
+271..275 literalExpr integer
+279..294 indexExpr
+279..288 memberExpr
+279..282 nameExpr
+289..293 literalExpr integer
+233..297 callExpr

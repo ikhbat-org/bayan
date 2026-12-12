@@ -38,7 +38,7 @@ public union error JsonSyntaxError {
 }
 
 /// `JsonReaderOptions.MaxDepth` at its default: 64 open objects and arrays are read, a 65th is refused.
-const maxDepth: i64 = 64
+const i64 maxDepth = 64
 
 /// One value of a document. A string's `start` and `end` are inside its quotes. An object's children alternate key and value.
 struct JsonNode {
@@ -83,7 +83,7 @@ public struct JsonDocument {
         let n = bytes.length
         var pos = skipSpace(bytes.span, from: 0)
         fail .syntax(message: "no JSON tokens", offset: pos) if pos >= n
-        var state: ParseState = .value
+        var ParseState state = .value
         while true {
             pos = skipSpace(bytes.span, from: pos)
             switch state {
@@ -163,7 +163,7 @@ public struct JsonDocument {
     /// `TryGetProperty`: the value of the last member named `name` (as `JsonDocument` matches a repeated name), or null.
     public JsonElement? find(string name, at JsonElement e) uses alloc fails JsonUseError {
         try expect(e, as: .object)
-        var found: JsonElement? = null
+        var JsonElement? found = null
         var key = nodes[e.index].first
         while key >= 0 {
             let value = nodes[key].next
@@ -211,14 +211,14 @@ public struct JsonDocument {
         if negative {
             i += 1
         }
-        var value: i64 = 0
+        var i64 value = 0
         while i < node.end {
             let b = bytes[i]
             fail .invalid(message: "One of the identified items was in an invalid format.") if !isDigit(b) || value > 2147483648
             value = value * 10 + i64(b - '0')
             i += 1
         }
-        let limit: i64 = negative ? 2147483648 : 2147483647
+        let i64 limit = negative ? 2147483648 : 2147483647
         fail .invalid(message: "One of the identified items was in an invalid format.") if value > limit
         return i32(negative ? -value : value)
     }
@@ -406,10 +406,10 @@ bool isHex(u8 b) => isDigit(b) || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F
 
 /// The four hex digits at `at` (already checked by the parser).
 u32 hex4(ReadOnlySpan<u8> bytes, at i64 at) {
-    var value: u32 = 0
+    var u32 value = 0
     for i in at..at + 4 {
         let b = bytes[i]
-        let d: u32 = isDigit(b) ? u32(b - '0') : (b >= 'a' ? u32(b - 'a') + 10 : u32(b - 'A') + 10)
+        let u32 d = isDigit(b) ? u32(b - '0') : (b >= 'a' ? u32(b - 'a') + 10 : u32(b - 'A') + 10)
         value = value * 16 + d
     }
     return value
@@ -546,16 +546,16 @@ Decoded decodeAt(ReadOnlySpan<u8> bytes, at i64 pos) {
         return Decoded { value: (u32(b0 & 0x1F) << 6) | u32(bytes[pos + 1] & 0x3F), length: 2, valid: true }
     }
     if b0 >= 0xE0 && b0 <= 0xEF {
-        let lo: u8 = b0 == 0xE0 ? 0xA0 : 0x80
-        let hi: u8 = b0 == 0xED ? 0x9F : 0xBF
+        let u8 lo = b0 == 0xE0 ? 0xA0 : 0x80
+        let u8 hi = b0 == 0xED ? 0x9F : 0xBF
         return Decoded { value: 0xFFFD, length: 1, valid: false } unless continuationAt(bytes, at: pos + 1, from: lo, through: hi)
         return Decoded { value: 0xFFFD, length: 2, valid: false } unless continuationAt(bytes, at: pos + 2, from: 0x80, through: 0xBF)
         let value = (u32(b0 & 0x0F) << 12) | (u32(bytes[pos + 1] & 0x3F) << 6) | u32(bytes[pos + 2] & 0x3F)
         return Decoded { value: value, length: 3, valid: true }
     }
     if b0 >= 0xF0 && b0 <= 0xF4 {
-        let lo: u8 = b0 == 0xF0 ? 0x90 : 0x80
-        let hi: u8 = b0 == 0xF4 ? 0x8F : 0xBF
+        let u8 lo = b0 == 0xF0 ? 0x90 : 0x80
+        let u8 hi = b0 == 0xF4 ? 0x8F : 0xBF
         return Decoded { value: 0xFFFD, length: 1, valid: false } unless continuationAt(bytes, at: pos + 1, from: lo, through: hi)
         return Decoded { value: 0xFFFD, length: 2, valid: false } unless continuationAt(bytes, at: pos + 2, from: 0x80, through: 0xBF)
         return Decoded { value: 0xFFFD, length: 3, valid: false } unless continuationAt(bytes, at: pos + 3, from: 0x80, through: 0xBF)
@@ -567,7 +567,7 @@ Decoded decodeAt(ReadOnlySpan<u8> bytes, at i64 pos) {
 }
 
 bool inRanges(ReadOnlySpan<u32> ranges, for u32 cp) {
-    var lo: i64 = 0
+    var i64 lo = 0
     var hi = ranges.length / 2
     while lo < hi {
         let mid = lo + (hi - lo) / 2
@@ -628,8 +628,8 @@ void appendEscaped(u32 cp, to ref List<u8> sb) {
 /// Appends `bytes` as the inside of a JSON string; an invalid UTF-8 sequence is written `�`.
 void appendQuoted(ReadOnlySpan<u8> bytes, to ref List<u8> sb) uses alloc {
     appendText("\"", to: ref sb)
-    var run: i64 = 0
-    var pos: i64 = 0
+    var i64 run = 0
+    var i64 pos = 0
     while pos < bytes.length {
         let d = decodeAt(bytes, at: pos)
         if d.valid && !escapes(d.value) {

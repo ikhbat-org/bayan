@@ -435,10 +435,17 @@ ok
 fi
 
 # fiber-scope.c (spec 027 T29): the limit cap, first-failure cancel, wait-for-all, the outermost cancel target, the
-# reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows).
+# reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows);
+# `.compute` children on a compute worker that end, are canceled and fail, on POSIX only (T295; worker threads beyond
+# worker 0 are not on Windows yet, spec 027 P2W1-4).
 parked="parked fails child-canceled child-again-canceled fd-canceled fd-again-canceled exit:7 watchdog
 "
-[ $windows = 1 ] && parked=
+compute="compute ends status:0 arena-kept:1 result:built on a compute worker exit:0
+compute canceled exit:0 fast:1 arena:0
+compute fails exit:42 fast:1 arena:1 payload:failed on a compute worker
+compute pool threads:2->0
+"
+[ $windows = 1 ] && parked= && compute=
 check fiber-scope "limit max running 2, finished 5
 first-failure B-fails@10 C-canceled@10 A-canceled@10 exit:42:B@10
 wait-for-all child@10 child@20 child@30 exit@30
@@ -448,7 +455,7 @@ outer-then-inner C-target-outer P-exit-inner-canceled exit-outer-0
 inner-only C-target-inner P-exit-inner-0 exit-outer-0
 cancel status clashes 0, nonzero 1
 ${parked}cache after 21 fibers 16
-ok
+${compute}ok
 "
 
 # fiber-l059.c (law L059, spec 027 R2): seeded random scope trees left by every exit form; after each exit every child
@@ -890,6 +897,39 @@ to-worker items:1000 order:1
 closed senders:99 99 dropped-items:1
 cancel receive:canceled send-after:0 buffered:1
 race rounds:200 consistent:1
+ok
+"
+fi
+
+# lock-threads.c (spec 027 T245, T273, P12, P14): fibers on four workers add under one Mutex (exact total, never two
+# inside); a second lock() by a Mutex's holding thread and an AsyncMutex's holding fiber panics naming the declaration
+# and the first lock (forked); AsyncMutex waiters on workers 1-3 take it in FIFO order, each on its own worker; a parked
+# waiter canceled by id leaves the queue; 200 rounds of a hand-off racing a cancel end consistent and free; (T292) 200
+# rounds of four Arc handles dropped at once on workers 0-3 run the payload's drop once a round, after every read; (T276)
+# 64-, 32- (compare-exchange loop), 16- and 8-bit atomic adds from workers 0-3 are exact.
+if [ $windows = 1 ]; then skip lock-threads.c "POSIX only (fork; worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check lock-threads "relock mutex panics:1 names-both:1
+relock async panics:1 names-both:1
+mutex total:8000 exact:1 overlap:0
+async fifo queued:3 order:123 on-home:3 free:1
+async cancel lock:canceled queue-after:0 free:1
+async race rounds:200 consistent:1
+arc drop race rounds:200 counted:1 drops:200 reads:800 early:0
+atomic add64:8000 cas32:8000 add16:8000 add8:64 exchange-old:8000 cas-miss-kept:1
+ok
+"
+fi
+
+# fiber-stays-on-worker.c (spec 027 T210, R15, L065's proof case): fibers on workers 1-3 woken from another worker by
+# a channel item, a cancel by id, their child's exit and an AsyncMutex hand-off each resume on the worker they were
+# placed on, 20 rounds each; a runtime that pushed a remote fiber onto the waker's queue fails it.
+if [ $windows = 1 ]; then skip fiber-stays-on-worker.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
+else
+    check fiber-stays-on-worker "channel woken:20 on-home:20
+cancel woken:20 on-home:20
+child woken:20 on-home:20
+lock woken:20 on-home:20
 ok
 "
 fi

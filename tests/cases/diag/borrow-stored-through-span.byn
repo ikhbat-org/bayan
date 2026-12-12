@@ -4,7 +4,7 @@ void fill(Span<string> dst) {
     sb.append("hello")
     dst[0] = sb.finish()
 }
-var arr: string[1] = ["x"]
+var string[1] arr = ["x"]
 fill(arr.mutableSpan())
 print(arr[0])
 
@@ -12,7 +12,7 @@ void either(Span<string> dst, bool useCaller) {
     let buf = stackalloc u8[16]
     var sb = StrBuf(buf)
     sb.append("hi")
-    var mine: string[1] = ["y"]
+    var string[1] mine = ["y"]
     var view = mine.mutableSpan()
     if useCaller {
         view = dst

@@ -3,7 +3,7 @@
 
 /// Makes `dir` an empty directory: removes what an earlier run left (with `rm`; none on Windows, where the leftovers stay).
 void fresh(string dir) uses fs, alloc, process {
-    let args: string[2] = ["-rf", dir]
+    let string[2] args = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch {
         Io.createDirectory(dir) catch {}
         return
@@ -71,7 +71,7 @@ test "scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp" {
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).
 bool link(string link, to string target) uses fs, alloc, process {
     return false if Target.os == "windows"
-    let args: string[3] = ["-s", target, link]
+    let string[3] args = ["-s", target, link]
     let _ = Io.run("ln", args.span) catch { return false }
     return true
 }
@@ -98,7 +98,7 @@ test "copy-has-a-new-write-time" {
     let file = $"{work}/old.txt"
     Io.writeFile(file, "old".bytes) catch { assert false }
     // 2001-01-01T00:00:00Z
-    let old: i64 = 978307200000000000
+    let i64 old = 978307200000000000
     assert stamped(file, to: old) == "ok"
     assert copied(file, to: $"{work}/copy.txt") == "ok"
     let source = Fs.modified(file) catch { panic("Fs.modified of the source failed") }
@@ -115,7 +115,7 @@ test "write-times-match-dotnet" {
     let file = $"{work}/file.txt"
     Io.writeFile(file, "x".bytes) catch { assert false }
     // 2001-01-01T00:00:00.1234567Z
-    let nanos: i64 = 978307200123456700
+    let i64 nanos = 978307200123456700
     assert stamped(file, to: nanos) == "ok"
     // To the second at least.
     assert modifiedNanos(file) / 1000000000 == 978307200

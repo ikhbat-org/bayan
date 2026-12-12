@@ -16,8 +16,8 @@ error BYN2845: a generator cannot yield `Order` in v1
 
 error BYN2844: `o` is a `Order`, which a generator cannot hold in v1
 
-  32 │     let o: Order = Order.paid { id: 1, items: [1, 2] }
-     │         ^
+  32 │     let Order o = Order.paid { id: 1, items: [1, 2] }
+     │               ^
      │
   help: do the work that needs this value in the loop that steps the generator
 

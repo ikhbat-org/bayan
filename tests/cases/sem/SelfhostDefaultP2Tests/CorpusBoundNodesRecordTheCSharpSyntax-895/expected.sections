@@ -1,14 +1,14 @@
 == tests/cases/diag/trust-unchecked-because.byn
-0..41 globalStatement
-0..41 localDecl
-27..41 callExpr
-37..40 literalExpr string
-42..67 exprStmt
-42..67 callExpr
-48..66 callExpr
-48..49 nameExpr
-42..67 callExpr
-68..115 exprStmt
-68..115 callExpr
-74..94 callExpr because
-68..115 callExpr
+0..40 globalStatement
+0..40 localDecl
+26..40 callExpr
+36..39 literalExpr string
+41..66 exprStmt
+41..66 callExpr
+47..65 callExpr
+47..48 nameExpr
+41..66 callExpr
+67..114 exprStmt
+67..114 callExpr
+73..93 callExpr because
+67..114 callExpr

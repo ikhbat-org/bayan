@@ -2,7 +2,7 @@ import other
 
 void main() {
     let source = CancelSource()
-    var cut: i64
+    var i64 cut
     scope(cancel: source) {
         cut = 2
     }

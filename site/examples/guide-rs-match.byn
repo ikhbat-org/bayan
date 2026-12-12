@@ -11,7 +11,7 @@ string describe(Event e) => e switch {
 }
 
 void main() {
-    let events: List<Event> = [.key('a'), .click(3, 4), .quit]
+    let List<Event> events = [.key('a'), .click(3, 4), .quit]
     for e in events {
         print(describe(e))
     }

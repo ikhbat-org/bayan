@@ -47,12 +47,12 @@ public struct Finding {
 }
 
 /// Caller-saved registers: x0..x17 are clobbered by a call.
-const callerSavedCount: i64 = 18
-const minRegCount: i64 = 32
+const i64 callerSavedCount = 18
+const i64 minRegCount = 32
 
-const unwritten: i64 = -1
-const mixed: i64 = -2
-const clobbered: i64 = -3
+const i64 unwritten = -1
+const i64 mixed = -2
+const i64 clobbered = -3
 
 struct Ctx {
     string        name

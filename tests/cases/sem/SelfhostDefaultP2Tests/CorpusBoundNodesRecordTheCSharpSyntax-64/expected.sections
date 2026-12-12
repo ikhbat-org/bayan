@@ -1,25 +1,25 @@
 == tests/cases/run/for-dyn-ref-array.byn
-174..216 globalStatement
-174..216 localDecl
-190..216 collectionExpr
-191..202 structLiteralExpr
-199..200 literalExpr integer
-204..215 structLiteralExpr
-212..213 literalExpr integer
-217..228 localDecl
-227..228 literalExpr integer
-229..289 forStmt
-263..265 nameExpr
-266..289 blockStmt
-272..287 assignStmt add target 272..275 value 279..287
-272..275 nameExpr
-279..287 callExpr
-279..280 nameExpr
-290..305 exprStmt
-290..305 callExpr
-296..304 interpolatedExpr
-299..302 nameExpr
-290..305 callExpr
+174..215 globalStatement
+174..215 localDecl
+189..215 collectionExpr
+190..201 structLiteralExpr
+198..199 literalExpr integer
+203..214 structLiteralExpr
+211..212 literalExpr integer
+216..227 localDecl
+226..227 literalExpr integer
+228..287 forStmt
+261..263 nameExpr
+264..287 blockStmt
+270..285 assignStmt add target 270..273 value 277..285
+270..273 nameExpr
+277..285 callExpr
+277..278 nameExpr
+288..303 exprStmt
+288..303 callExpr
+294..302 interpolatedExpr
+297..300 nameExpr
+288..303 callExpr
 165..170 binaryExpr mul right 169..170
 165..170 binaryExpr mul right 169..170
 165..170 binaryExpr mul right 169..170

@@ -1,0 +1,8 @@
+error BYN1043: `for x: i32` is an input form; write `for i32 x`
+
+  2 │     for x: i32 in xs {
+    │         ^^^^^^ name before type
+    │
+  help: write `for i32 x`; loop variables put the type first
+    │ 2 │     for i32 x in xs {
+    │   │         +++++

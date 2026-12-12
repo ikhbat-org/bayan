@@ -19,13 +19,13 @@
 203..219 exprStmt
 203..219 callExpr
 208..218 memberExpr
-220..249 localDecl
-243..249 collectionExpr
-244..245 literalExpr integer
-247..248 literalExpr integer
-250..269 exprStmt
-250..269 callExpr
-258..268 memberExpr
+220..248 localDecl
+242..248 collectionExpr
+243..244 literalExpr integer
+246..247 literalExpr integer
+249..268 exprStmt
+249..268 callExpr
+257..267 memberExpr
 47..52 nameExpr
 47..52 nameExpr
 47..52 nameExpr

@@ -19,14 +19,14 @@ For every unit value `u` of a coarser unit `C` and every finer unit `F` in the s
 
 ```bayan
 let u = 2kg
-let f: Grams = u                    // 2000g, implicit finer conversion
+let Grams f = u                    // 2000g, implicit finer conversion
 f.floor<Kilograms>() == u           // must be true; a false one is the counterexample
 ```
 
 also with `.ceiling<Kilograms>()` and `.rounded<Kilograms>()`, and with the `core` time families (`2s` through `Milliseconds` and back): one of the three methods returning a value other than `u` is the counterexample.
 
 ## Proof notes
-The case loops over all 15 coarser-to-finer pairs of the `core` time units (`us`, `ms`, `s`, `min`, `h` to each finer unit) with every raw value in -300..=300 and four values at the pair's overflow edge (`i64 max / factor`, one less, and both negated), 605 per pair, and over the `u64` family `Packets`/`Bundles (7 pk)`/`Crates (3 bd)` (three pairs, 0..=600 and `u64 max / factor` and one less, 603 per pair). Each value is converted with `let f: F = u` and checked with `.floor`, `.ceiling` and `.rounded` back to the coarser unit; the output prints the count and failures per pair.
+The case loops over all 15 coarser-to-finer pairs of the `core` time units (`us`, `ms`, `s`, `min`, `h` to each finer unit) with every raw value in -300..=300 and four values at the pair's overflow edge (`i64 max / factor`, one less, and both negated), 605 per pair, and over the `u64` family `Packets`/`Bundles (7 pk)`/`Crates (3 bd)` (three pairs, 0..=600 and `u64 max / factor` and one less, 603 per pair). Each value is converted with `let F f = u` and checked with `.floor`, `.ceiling` and `.rounded` back to the coarser unit; the output prints the count and failures per pair.
 Mutation: in src/emitter/cprint/builtin.byn:618 the `.toFinerUnit` multiply used `{scale + 1}` for `{scale}`; run/l053-unit-round-trip failed at expected line 1, `us->ns: 605 values, 0 failed`, actual `L053 us->ns fails at -300` (and the overflow-edge rows trapped, adding stderr and an exit code).
 Restored by copying the saved original back and rebuilding.
 

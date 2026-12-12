@@ -1,16 +1,16 @@
 error BYN2101: `let limit` needs a value
-  --> input.byn:4:9
+  --> input.byn:4:13
 
-  4 │     let limit: i32
-    │         ^^^^^
+  4 │     let i32 limit
+    │             ^^^^^
     │
   help: give it a value, or declare it with `var` and assign it on every path before use
 
 error BYN2101: `let name` needs a value
-  --> input.byn:5:9
+  --> input.byn:5:16
 
-  5 │     let name: string
-    │         ^^^^
+  5 │     let string name
+    │                ^^^^
     │
   help: give it a value, or declare it with `var` and assign it on every path before use
 

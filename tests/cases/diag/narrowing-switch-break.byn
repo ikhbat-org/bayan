@@ -1,5 +1,5 @@
 void main() {
-    var xs: List<string>? = ["Aisha"]
+    var List<string>? xs = ["Aisha"]
     if xs is not null {
         switch 1 {
             case 1:

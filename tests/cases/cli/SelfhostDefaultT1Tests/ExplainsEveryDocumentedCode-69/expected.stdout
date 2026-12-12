@@ -5,14 +5,14 @@
 **Example.**
 
 ```
-let name: Untrusted<string> = Untrusted("x")
+let Untrusted<string> name = Untrusted("x")
 print(trust(name, reason: "checked against the allow list"))
 ```
 
 **Fix.** Call `trustUnchecked()` on the value and give the reason in `because`:
 
 ```
-let name: Untrusted<string> = Untrusted("x")
+let Untrusted<string> name = Untrusted("x")
 print(name.trustUnchecked() because "checked against the allow list")
 ```
 

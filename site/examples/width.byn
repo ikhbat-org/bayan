@@ -1,5 +1,5 @@
 i32 width(i32 start, until i32 end) => end - start
 
-let start: i32 = 2
-let end: i32 = 5
+let i32 start = 2
+let i32 end = 5
 print($"{width(start, until: end)}")

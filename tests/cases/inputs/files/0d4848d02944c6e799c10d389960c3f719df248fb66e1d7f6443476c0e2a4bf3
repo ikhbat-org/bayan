@@ -1,0 +1,4 @@
+void main() uses alloc {
+    let ReadOnlySpan<string> parts = ["/a", "b", "c"]
+    print(Path.combine(parts))
+}

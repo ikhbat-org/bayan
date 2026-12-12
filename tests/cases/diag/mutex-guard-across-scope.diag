@@ -1,0 +1,13 @@
+error BYN6020: the `Mutex` guard `g` is held across `scope`, which suspends
+
+  13 │     }
+     │     ^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
+
+error BYN6020: the `Mutex` guard `g` is held across `spawn`, which suspends
+
+  21 │         spawn work()
+     │               ^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`

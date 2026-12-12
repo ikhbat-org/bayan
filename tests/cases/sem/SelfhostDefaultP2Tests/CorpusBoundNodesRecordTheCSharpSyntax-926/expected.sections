@@ -2,7 +2,7 @@
 118..129 callExpr
 118..129 callExpr
 118..129 callExpr
-158..374 blockStmt
+158..373 blockStmt
 164..200 localDecl
 174..200 structLiteralExpr
 187..198 callExpr
@@ -23,16 +23,16 @@
 315..334 localDecl
 323..327 moveExpr
 328..334 callExpr
-339..353 localDecl
-352..353 literalExpr integer
-358..372 localDecl
-366..370 moveExpr
-371..372 nameExpr
-414..441 blockStmt
-420..439 localDecl
-428..432 moveExpr
-433..439 nameExpr
-480..506 blockStmt
-486..504 localDecl
-494..498 moveExpr
-499..504 nameExpr
+339..352 localDecl
+351..352 literalExpr integer
+357..371 localDecl
+365..369 moveExpr
+370..371 nameExpr
+413..440 blockStmt
+419..438 localDecl
+427..431 moveExpr
+432..438 nameExpr
+479..505 blockStmt
+485..503 localDecl
+493..497 moveExpr
+498..503 nameExpr

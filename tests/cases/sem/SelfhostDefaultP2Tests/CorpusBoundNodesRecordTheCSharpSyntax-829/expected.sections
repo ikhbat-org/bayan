@@ -2,11 +2,11 @@
 0..9 globalStatement
 0..9 localDecl
 8..9 literalExpr integer
-10..38 localDecl
-30..38 collectionExpr
-39..77 localDecl
-69..77 collectionExpr
-70..73 literalExpr string
-75..76 literalExpr integer
-78..110 localDecl
-98..110 collectionExpr
+10..37 localDecl
+29..37 collectionExpr
+38..75 localDecl
+67..75 collectionExpr
+68..71 literalExpr string
+73..74 literalExpr integer
+76..107 localDecl
+95..107 collectionExpr

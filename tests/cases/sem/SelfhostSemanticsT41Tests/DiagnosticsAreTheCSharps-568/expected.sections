@@ -2,7 +2,7 @@
 BYN2807 25:30 `T` does not conform to `IShape`: missing `area`
   label the generic code needs this of its type arguments
   help add `where T : IShape` to the declaration of `T`
-BYN2807 34:12 `Square` does not conform to `IShape`: missing `area`
+BYN2807 34:9 `Square` does not conform to `IShape`: missing `area`
   label the generic code needs this of its type arguments
   help add `: IShape` to `Square` and provide `area`
 BYN2807 30:31 `Square` does not conform to `IShape`: missing `area`

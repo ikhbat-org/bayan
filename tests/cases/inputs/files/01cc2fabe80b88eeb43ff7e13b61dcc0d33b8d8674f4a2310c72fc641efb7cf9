@@ -1,0 +1,8 @@
+let i32 n = -1
+let i8 m = -128
+let i64 small = 255
+let u64 u = 18446744073709551615
+print($"binary {string(m, as: .binary)} {string(small, as: .binary)}")
+print($"octal {string(small, as: .octal)} {string(n, as: .octal)}")
+print($"decimal {string(m)} {string(n, as: .decimal)} {string(u, as: .decimal)}")
+print($"hex {string(n, as: .hex)} {string(small, as: .hex)}")

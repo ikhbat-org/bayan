@@ -35,7 +35,7 @@ a generated signed or unsigned value (negatives, ties and whole multiples includ
 
 ```bayan
 let u = 2kg
-let f: Grams = u                    // 2000g, implicit finer conversion
+let Grams f = u                    // 2000g, implicit finer conversion
 f.floor<Kilograms>() == u           // must be true; a false one is the counterexample
 ```
 

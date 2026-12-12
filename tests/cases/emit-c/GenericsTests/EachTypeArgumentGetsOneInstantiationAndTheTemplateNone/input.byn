@@ -23,7 +23,7 @@ i64 countDown<T>(T x, from i64 n) {
     return 1 + countDown(x, from: n - 1)
 }
 
-let one: i64 = 1
+let i64 one = 1
 print($"{pick(one, by: 2, first: true)}")
 print(pick("left", by: "right", first: false))
 let p = pick(Point { x: 1, y: 2 }, by: Point { x: 3, y: 4 }, first: true)

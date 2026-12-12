@@ -4,50 +4,50 @@
 61..65 callExpr
 61..62 nameExpr
 63..64 nameExpr
-79..410 blockStmt
+79..411 blockStmt
 85..110 localDecl
 103..110 callExpr
 115..128 localDecl
 127..128 literalExpr integer
-133..308 localDecl
-167..171 lambdaExpr
-253..258 nameExpr
-313..408 contextStmt
-328..333 nameExpr
-334..408 blockStmt
-344..363 exprStmt
-344..363 callExpr
-350..362 interpolatedExpr
-353..360 callExpr
-353..357 nameExpr
-358..359 literalExpr integer
-344..363 callExpr
-372..402 exprStmt
-372..402 callExpr
-378..401 interpolatedExpr
-381..399 callExpr
-387..388 literalExpr integer
-394..398 nameExpr
-372..402 callExpr
-172..308 blockStmt
-182..202 localDecl
-191..202 callExpr
-211..269 forStmt
-220..224 rangeExpr
-220..221 literalExpr integer
-223..224 nameExpr
-225..269 blockStmt
-239..259 exprStmt
-239..259 callExpr
-239..241 nameExpr
-249..258 binaryExpr add right 253..258
-249..250 nameExpr
-253..258 nameExpr
-253..258 nameExpr
-278..302 returnStmt value 285..302
-285..302 binaryExpr add right 297..302
-285..294 memberExpr
-285..287 nameExpr
-297..302 indexExpr
-297..299 nameExpr
-300..301 literalExpr integer
+133..309 localDecl
+168..172 lambdaExpr
+254..259 nameExpr
+314..409 contextStmt
+329..334 nameExpr
+335..409 blockStmt
+345..364 exprStmt
+345..364 callExpr
+351..363 interpolatedExpr
+354..361 callExpr
+354..358 nameExpr
+359..360 literalExpr integer
+345..364 callExpr
+373..403 exprStmt
+373..403 callExpr
+379..402 interpolatedExpr
+382..400 callExpr
+388..389 literalExpr integer
+395..399 nameExpr
+373..403 callExpr
+173..309 blockStmt
+183..203 localDecl
+192..203 callExpr
+212..270 forStmt
+221..225 rangeExpr
+221..222 literalExpr integer
+224..225 nameExpr
+226..270 blockStmt
+240..260 exprStmt
+240..260 callExpr
+240..242 nameExpr
+250..259 binaryExpr add right 254..259
+250..251 nameExpr
+254..259 nameExpr
+254..259 nameExpr
+279..303 returnStmt value 286..303
+286..303 binaryExpr add right 298..303
+286..295 memberExpr
+286..288 nameExpr
+298..303 indexExpr
+298..300 nameExpr
+301..302 literalExpr integer

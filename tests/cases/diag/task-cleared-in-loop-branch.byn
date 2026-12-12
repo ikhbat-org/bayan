@@ -3,9 +3,9 @@
 i32 work(i32 n) => n
 
 void f(bool b) {
-    var outer: Task<i32>? = null
+    var Task<i32>? outer = null
     scope {
-        var t: Task<i32>? = null
+        var Task<i32>? t = null
         for i in 0..2 {
             outer = move t
             t = spawn work(i)

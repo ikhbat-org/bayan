@@ -1,45 +1,45 @@
 == tests/cases/diag/run-batch-untrusted.byn
-26..613 blockStmt
-32..86 localDecl
-62..86 callExpr
-72..85 literalExpr string
-91..135 localDecl
-121..135 callExpr
-131..134 literalExpr string
-140..201 localDecl
-176..201 callExpr
-206..259 localDecl
-250..259 memberExpr
-250..254 nameExpr
-264..303 localDecl
-289..303 callExpr
-308..348 localDecl
-316..348 tryExpr
-320..348 callExpr
-332..336 nameExpr
-338..347 memberExpr
-338..342 nameExpr
-353..404 localDecl
-361..404 tryExpr
-365..404 callExpr
-377..390 literalExpr string
-392..403 collectionExpr
-393..396 literalExpr string
-398..402 nameExpr
-409..453 localDecl
-417..453 tryExpr
-421..453 callExpr
-433..446 literalExpr string
-448..452 nameExpr
-458..502 localDecl
-466..502 tryExpr
-470..502 callExpr
-482..495 literalExpr string
-497..501 nameExpr
-507..611 localDecl
-515..611 tryExpr
-519..611 callExpr
-531..544 literalExpr string
-546..610 collectionExpr
-547..568 callExpr because
-547..551 nameExpr
+26..608 blockStmt
+32..85 localDecl
+61..85 callExpr
+71..84 literalExpr string
+90..133 localDecl
+119..133 callExpr
+129..132 literalExpr string
+138..198 localDecl
+173..198 callExpr
+203..255 localDecl
+246..255 memberExpr
+246..250 nameExpr
+260..298 localDecl
+284..298 callExpr
+303..343 localDecl
+311..343 tryExpr
+315..343 callExpr
+327..331 nameExpr
+333..342 memberExpr
+333..337 nameExpr
+348..399 localDecl
+356..399 tryExpr
+360..399 callExpr
+372..385 literalExpr string
+387..398 collectionExpr
+388..391 literalExpr string
+393..397 nameExpr
+404..448 localDecl
+412..448 tryExpr
+416..448 callExpr
+428..441 literalExpr string
+443..447 nameExpr
+453..497 localDecl
+461..497 tryExpr
+465..497 callExpr
+477..490 literalExpr string
+492..496 nameExpr
+502..606 localDecl
+510..606 tryExpr
+514..606 callExpr
+526..539 literalExpr string
+541..605 collectionExpr
+542..563 callExpr because
+542..546 nameExpr

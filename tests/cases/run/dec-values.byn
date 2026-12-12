@@ -1,5 +1,5 @@
 // Spec §3.1 (revision 0024): a `dec` as a constant, a field, an optional and a `switch` subject; equality is by value.
-const rate: dec = 0.025dec
+const dec rate = 0.025dec
 
 struct Line {
     string name
@@ -20,8 +20,8 @@ void main() {
     print($"{a == b} {a.price} {b, as: .debug}")
     let lines = [a, b, Line { name: "c" }]
     print($"{total(lines)} {rate}")
-    let none: dec? = null
-    let some: dec? = 1.0dec
+    let dec? none = null
+    let dec? some = 1.0dec
     print($"{none} {some} {none == some} {some == 1dec}")
     switch 3.00dec {
         case 3dec: print("three")

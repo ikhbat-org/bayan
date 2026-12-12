@@ -1,0 +1,21 @@
+// Write bytes, read them back, copy them to a second file, and compare byte by byte.
+bool same(ReadOnlySpan<u8> a, as ReadOnlySpan<u8> b) {
+    return false if a.length != b.length
+    for i in 0..a.length {
+        return false if a[i] != b[i]
+    }
+    return true
+}
+
+void main() fails IoError {
+    let u8[6] original = [0x00, 0xFF, 0x0A, 0x0D, 0x41, 0x80]
+    try Io.writeFile("input.bin", original.span)
+    let List<u8> read = try Io.readFile("input.bin")
+    try Io.writeFile("copy.bin", read.span)
+    let List<u8> copy = try Io.readFile("copy.bin")
+    print($"read {read.length} bytes, copied {copy.length}")
+    print($"identical: {same(original.span, as: copy.span)}")
+    try Io.writeFile("empty.bin", copy.span[0..0])
+    let List<u8> empty = try Io.readFile("empty.bin")
+    print($"empty file: {empty.length} bytes")
+}

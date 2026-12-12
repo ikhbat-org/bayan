@@ -21,7 +21,7 @@ elapsed = time.monotonic_ns() - start</code></pre>
 <h2 id="sleep">Sleep and run something on a timer</h2>
 <p><strong>Runnable.</strong> <code>Fiber.sleep(for: 500ms)</code> waits a <code>Duration</code> and lets other tasks run meanwhile; <code>scope(timeout: 2s) { … }</code> puts a deadline on a group of tasks (<a href="book-17-concurrency.html">Concurrency</a>). <code>sleep(until:)</code> in <code>std.time</code> waits for a wall-clock time. A ticker is not in the standard library; loop over <code>Fiber.sleep</code>.</p>
 <p><strong>Durations are units.</strong> Seconds cannot be added to a bare number, and a coarser conversion names its rounding (§3.4). The time units and <code>Duration</code> need no <code>import</code>:</p>
-<pre><code class="byn">let wait: Milliseconds = 2s + 500ms         // 2500 ms
+<pre><code class="byn">let Milliseconds wait = 2s + 500ms         // 2500 ms
 let whole = wait.floor&lt;Seconds&gt;()          // 2 s
 let billed = wait.ceiling&lt;Seconds&gt;()       // 3 s</code></pre>
 <p><code>Uptime.now()</code> in <code>std.time</code> reads a monotonic clock under <code>uses clock</code>; <code>Uptime - Uptime</code> is a <code>Duration</code>.</p>

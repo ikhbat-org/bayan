@@ -6,9 +6,9 @@
 
 ```
 void main() {
-    let name: string = "total"
-    let s: Symbol = name
+    let string name = "total"
+    let Symbol s = name
 }
 ```
 
-**Fix.** Intern it: `let s: Symbol = Symbol.intern(name)`. A function that calls it declares `uses alloc`; `main` needs none.
+**Fix.** Intern it: `let Symbol s = Symbol.intern(name)`. A function that calls it declares `uses alloc`; `main` needs none.

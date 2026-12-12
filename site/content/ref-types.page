@@ -73,11 +73,11 @@ print($"{s[1]}")</code></pre>
 <example name="ref-types-symbol"/>
 
 <h2 id="units">Units and distinct types</h2>
-<p>A distinct type wraps an existing type so values of different meaning cannot mix: <code>type distinct UserId = i64</code> does not convert to or from <code>i64</code>. Build with <code>UserId(7)</code>, read <code>.value</code>. A bare literal never becomes one: <code>let id: UserId = 0</code> is BYN3204, so write <code>UserId(0)</code>. Distinct types compare only with their own, and a <code>requires</code> rule can make building fail (see <a href="ref-statements.html#requires">Statements</a>).</p>
+<p>A distinct type wraps an existing type so values of different meaning cannot mix: <code>type distinct UserId = i64</code> does not convert to or from <code>i64</code>. Build with <code>UserId(7)</code>, read <code>.value</code>. A bare literal never becomes one: <code>let UserId id = 0</code> is BYN3204, so write <code>UserId(0)</code>. Distinct types compare only with their own, and a <code>requires</code> rule can make building fail (see <a href="ref-statements.html#requires">Statements</a>).</p>
 <example name="ref-types-distinct"/>
 <pre><code class="byn">type distinct Qty = i32 requires it &gt; 0
 
-let q: Qty = 0</code></pre>
+let Qty q = 0</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN3204:</span> `0` is not a `Qty`
   --&gt; union-lit.byn:3:14
@@ -117,7 +117,7 @@ let billed = t.ceiling&lt;Minutes&gt;()</code></pre>
   <li><code>List</code>, <code>Map</code> and <code>StrBuf</code> are <code>unique</code>: assigning one moves it (see <a href="#unique">Move-only types</a>); copy with <code>xs.copy()</code>.</li>
 </ul>
 <example name="ref-types-collections"/>
-<pre><code class="byn">let scores: Map&lt;f64, i64&gt; = []</code></pre>
+<pre><code class="byn">let Map&lt;f64, i64&gt; scores = []</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2760:</span> `f64` cannot be a `Map` key
   --&gt; map-key.byn:1:17
@@ -129,7 +129,7 @@ let billed = t.ceiling&lt;Minutes&gt;()</code></pre>
         of those as the key</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<pre><code class="byn">let grid: i32[3] = [1, 2, 3]
+<pre><code class="byn">let i32[3] grid = [1, 2, 3]
 print($"{grid[7]}")</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2213:</span> index 7 is out of range for `i32[3]`
@@ -378,7 +378,7 @@ void main() {
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">bool isBig(i64 x) =&gt; x &gt; 2
-let f: i32 -&gt; bool = isBig</code></pre>
+let (i32 -&gt; bool) f = isBig</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `i32 -&gt; bool`, found `bool isBig(i64)`
   --&gt; wrong-sig.byn:2:22

@@ -16,7 +16,7 @@ A span read after its list grew, accepted:
 
 ```bayan
 void main() {
-    var xs: List<i64> = [1, 2, 3]
+    var List<i64> xs = [1, 2, 3]
     let s = xs.span
     xs.append(4)
     print($"{s[0]}")

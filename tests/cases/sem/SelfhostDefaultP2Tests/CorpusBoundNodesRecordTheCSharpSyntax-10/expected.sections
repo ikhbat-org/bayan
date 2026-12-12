@@ -1,14 +1,14 @@
 == tests/cases/run/assert-plain.byn
-0..14 globalStatement
-0..14 localDecl
-13..14 literalExpr integer
-15..29 localDecl
-28..29 literalExpr integer
-30..52 assertStmt
-37..51 binaryExpr logicalAnd right 46..51
-37..42 binaryExpr gt right 41..42
-37..38 nameExpr
-41..42 literalExpr integer
-46..51 binaryExpr lt right 50..51
-46..47 nameExpr
-50..51 literalExpr integer
+0..13 globalStatement
+0..13 localDecl
+12..13 literalExpr integer
+14..27 localDecl
+26..27 literalExpr integer
+28..50 assertStmt
+35..49 binaryExpr logicalAnd right 44..49
+35..40 binaryExpr gt right 39..40
+35..36 nameExpr
+39..40 literalExpr integer
+44..49 binaryExpr lt right 48..49
+44..45 nameExpr
+48..49 literalExpr integer

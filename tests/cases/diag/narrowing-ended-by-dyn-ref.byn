@@ -15,7 +15,7 @@ struct Box : IClearable {
 void main() {
     var box = Box { guests: ["a"] }
     if box.guests is null { return }
-    let d: dyn ref IClearable = box
+    let dyn ref IClearable d = box
     d.clear()
     print($"{box.guests.length}")
 }

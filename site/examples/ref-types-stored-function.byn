@@ -18,9 +18,9 @@ void main() {
     for shop in shops {
         print($"{shop.name}: {shop.pricer(500)}")
     }
-    let rules: List<i64 -> i64> = [full, x => x - 100]
+    let List<i64 -> i64> rules = [full, x => x - 100]
     print($"{rules[1](500)}")
-    let steps: List<(ref i64) -> void> = [addOne, (ref n) => { n *= 10 }]
+    let List<(ref i64) -> void> steps = [addOne, (ref n) => { n *= 10 }]
     var count = 1
     for step in steps {
         step(ref count)

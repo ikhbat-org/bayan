@@ -109,9 +109,9 @@ test "types t29: keys and occurs over tuples, structs and interfaces" {
     sources.append(lexer.SourceText.create("a.byn", from: move bytes))
     var c = create(from: move sources, at: ".", by: CompilationOptions {})
     assert t29s1Diags(in c) == ""
-    var thing: Type = -1
-    var node: Type = -1
-    var pair: Type = -1
+    var Type thing = -1
+    var Type node = -1
+    var Type pair = -1
     for m in c.modules {
         thing = m.types["IThing"] if m.types.contains("IThing")
         node = m.types["Node"] if m.types.contains("Node")

@@ -1,0 +1,7 @@
+void main() {
+    let i32? x = null
+    let a = true
+    if x is not null and not a { print("x") }
+    if a or not
+        a { print("y") }
+}

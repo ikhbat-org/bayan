@@ -25,8 +25,8 @@ bool check(i64 x, by (i64 -> bool fails LexError) p) fails LexError => try p(x)
 bool holds<T>((T -> bool) p) => true
 
 void main() {
-    let f: i64 -> bool = isBig
-    let g: (i64, i64) -> i64 = clamp
+    let i64 -> bool f = isBig
+    let (i64, i64) -> i64 g = clamp
     let big = f(3)
     let low = g(1, 2)
     let kept = keep(3, by: isBig)

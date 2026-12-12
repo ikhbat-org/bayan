@@ -33,18 +33,18 @@ error BYN2302: `timeout` takes 1 argument(s)
      │                                  ^
 
 error BYN2706: variant `closed` has no payload
-  --> tmp/t26-tests/cli/diag_error-payload-mismatch.byn/error-payload-mismatch.byn:27:27
+  --> tmp/t26-tests/cli/diag_error-payload-mismatch.byn/error-payload-mismatch.byn:27:26
 
-  27 │     let e: CarrierError = .closed()
-     │                           ^^^^^^^^^
+  27 │     let CarrierError e = .closed()
+     │                          ^^^^^^^^^
      │
   help: write `.closed` without parentheses
 
 error BYN2705: variant `timeout` carries a payload
-  --> tmp/t26-tests/cli/diag_error-payload-mismatch.byn/error-payload-mismatch.byn:31:27
+  --> tmp/t26-tests/cli/diag_error-payload-mismatch.byn/error-payload-mismatch.byn:31:26
 
-  31 │     let e: CarrierError = .timeout
-     │                           ^^^^^^^^
+  31 │     let CarrierError e = .timeout
+     │                          ^^^^^^^^
      │
   help: pass it: `.timeout(after)`
 

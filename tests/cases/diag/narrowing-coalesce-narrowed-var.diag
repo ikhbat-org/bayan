@@ -6,8 +6,8 @@ warning BYN2248: `guest` always holds a value here, so the `??` fallback is neve
   4 │     print(guest ?? "nobody")
     │           ^^^^^
     │
-  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
-        drop the check
+  help: `guest` is never set to null; declare it `var string guest` (or `let string guest`) and drop
+        the check
 
 warning BYN2248: `guest` always holds a value here, so the `??` fallback is never used
 
@@ -17,5 +17,5 @@ warning BYN2248: `guest` always holds a value here, so the `??` fallback is neve
   5 │     guest ??= "Fatima"
     │     ^^^^^
     │
-  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
-        drop the check
+  help: `guest` is never set to null; declare it `var string guest` (or `let string guest`) and drop
+        the check
