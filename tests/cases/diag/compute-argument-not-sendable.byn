@@ -1,0 +1,24 @@
+// Spec 027 R16, R17 (T234): a value moved into a child of `scope(workers: .compute)` goes to another thread, so its
+// type must be sendable; `NotSendable` names the field path. An owned `string` and a `List<string>` move.
+struct Feed {
+    string name
+    Receiver<string> updates
+}
+
+i64 drain(move Feed feed) => 1
+
+i64 count(move List<string> lines) => lines.length
+
+void main() {
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            let feed = Feed { name: "news", updates: move rx }
+            var lines = List<string>()
+            lines.append("a")
+            scope(workers: .compute) {
+                let first = spawn drain(move feed)
+                let second = spawn count(move lines)
+            }
+    }
+}

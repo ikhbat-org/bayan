@@ -1,0 +1,6 @@
+error BYN6017: `Feed` can't move to another thread: `Feed.updates` is `Receiver<string>`
+
+  20 │                 let first = spawn drain(move feed)
+     │                                         ^^^^^^^^^ moves to a `.compute` worker
+     │
+  help: pass owned data instead (a `string`, a `List<T>`, a struct of them)

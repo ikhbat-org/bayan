@@ -767,16 +767,16 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [x] T269 Manifest cases — files: `tests/cases/manifest/workers-bad-value.{byn,diag}`,
   `tests/cases/manifest/workers-in-lib.{byn,diag}` (new) — covers: R17, R12 — done when: recorded and read against
   P9 — after: T220
-- [ ] T221 Sizes reach the runtime — files: `src/emitter/cprint/program.byn` (line 303), `src/driver/build.byn` —
+- [x] T221 Sizes reach the runtime — files: `src/emitter/cprint/program.byn` (line 303), `src/driver/build.byn` —
   covers: R15, R17 — done when: a built program starts `byn_worker_start(io, compute, blocking)` from the manifest and stops
   with `byn_worker_stop` when `main` returns; `bayan run` and scripts use one I/O worker and the manifest's compute
   size; T272's `cli/` cases prove both — after: T220, T267
-- [ ] T266 `provide io:` with `workers:` — files: `src/emitter/lowerstmt.byn` (`lowerProvide`, line 169, and the
+- [x] T266 `provide io:` with `workers:` — files: `src/emitter/lowerstmt.byn` (`lowerProvide`, line 169, and the
   `provide io:` lowering of T95 and T98) — covers: R15 — done when: `.perCore` calls `byn_rt_cpu_count`, integer
   `workers:`/`compute:`/`blocking:` expressions are each evaluated once, any value below 1 traps with BYN6011's
   message, and the block starts and stops its I/O and compute worker sets and records its blocking pool size (P1, P9);
   `run/io-evented-workers-dynamic-trap` and `run/io-evented-nested-workers` (T268) prove it — after: T219, T221
-- [ ] T222 Worker run cases — files: `tests/cases/run/workers-four-main.{byn,stdout}`,
+- [x] T222 Worker run cases — files: `tests/cases/run/workers-four-main.{byn,stdout}`,
   `tests/cases/run/workers-percore.{byn,stdout}` (new) — covers: R15 — done when: recorded and read against R15;
   because plain `spawn` stays on its parent's worker, workers 1–3 never start here, so these prove acceptance and a
   clean exit while `worker-placement.c` and `worker-stop.c` prove start and join — after: T266
@@ -848,53 +848,53 @@ by the revisions; tasks run in the order they appear, not in number order.
   token-only; `audit-t29.test.byn` covers sorted output and a package that does not compile — after: T229
 
 ### `.compute` (plan P6)
-- [ ] T233 `workers: .compute` option — files: `src/semantics/binder2.byn` (`bindScopeOptions`, line 1339),
+- [x] T233 `workers: .compute` option — files: `src/semantics/binder2.byn` (`bindScopeOptions`, line 1339),
   `tests/cases/diag/scope-workers-unknown.{byn,diag}` (new) — covers: R17 — done when: accepted as `policy:
   .collectAll` is; any other value is `.typeMismatch`, recorded — after: T200
-- [ ] T234 `.compute` spawn checks — files: `src/semantics/region2.byn` (or the spawn-argument walk, found first),
+- [x] T234 `.compute` spawn checks — files: `src/semantics/region2.byn` (or the spawn-argument walk, found first),
   `src/semantics/codes.byn` — covers: R16, R17 — done when: arguments and the call's receiver are sendable, read-only
   borrows are shareable, result type and error set are sendable, and a `ref` argument reports `ComputeRefArgument`;
   T284 proves it — after: T224, T233, T201 — lands with: T284
-- [ ] T284 `.compute` diag cases — files: `tests/cases/diag/compute-argument-not-sendable.{byn,diag}`,
+- [x] T284 `.compute` diag cases — files: `tests/cases/diag/compute-argument-not-sendable.{byn,diag}`,
   `tests/cases/diag/compute-borrow-not-shareable.{byn,diag}`, `tests/cases/diag/compute-result-not-sendable.{byn,diag}`,
   `tests/cases/diag/compute-ref-argument.{byn,diag}` (new), the `NotShareable` page (new), and the
   `ComputeRefArgument` page (new) — covers: R16, R17, R14 — done when: recorded — after: T234 — lands with: T234
-- [ ] T236 Compute pool — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R17 — done when: the pool,
+- [x] T236 Compute pool — files: `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — covers: R17 — done when: the pool,
   `byn_scope_spawn_compute`, placement on compute workers, end messages carrying the arena, the pool stopped by
   `byn_worker_stop`; T295 proves a compute child — after: T209, T211, T267
-- [ ] T295 Compute child runtime test — files: `runtime/tests/fiber-scope.c` — covers: R17 — done when: the file is
+- [x] T295 Compute child runtime test — files: `runtime/tests/fiber-scope.c` — covers: R17 — done when: the file is
   extended with a compute child that ends, is cancelled, and fails — after: T236
-- [ ] T235 `.compute` lowering — files: `src/emitter/lowerfiber.byn` (`t56LowerSpawn`, line 174; `t56LowerScope`, line
+- [x] T235 `.compute` lowering — files: `src/emitter/lowerfiber.byn` (`t56LowerSpawn`, line 174; `t56LowerScope`, line
   104) — covers: R17 — done when: P6: arguments relocated into the child arena at spawn, result and payload relocated
   at `join()` on the parent, arena freed there; method and lambda spawns stay unlowered (P6); T238 proves it — after:
   T234, T236, T221
-- [ ] T271 Relocation of the new shapes — files: `src/emitter/cprint/fiber.byn` (`t68Relocate`, line 233),
+- [x] T271 Relocation of the new shapes — files: `src/emitter/cprint/fiber.byn` (`t68Relocate`, line 233),
   `tests/cases/run/compute-untrusted-arg.{byn,stdout}` (new) — covers: R16, R17 — done when: each shape of T270 is
   copied; the Approach example's `Untrusted<string>` arguments reach a compute child intact — after: T235, T270
-- [ ] T237 `.compute` inline — files: `runtime/bayan-rt.c` (`Io.Blocking`, `Io.Simulated`) — covers: R17 — done
+- [x] T237 `.compute` inline — files: `runtime/bayan-rt.c` (`Io.Blocking`, `Io.Simulated`) — covers: R17 — done
   when: children run inline in order, as R17 says; T281 proves it — after: T236
-- [ ] T238 `.compute` run cases — files: `tests/cases/run/compute-join-string.{byn,stdout}`,
+- [x] T238 `.compute` run cases — files: `tests/cases/run/compute-join-string.{byn,stdout}`,
   `tests/cases/run/compute-cancel.{byn,stdout}`, `tests/cases/run/compute-first-failure.{byn,stdout}`,
   `tests/cases/run/compute-collectall.{byn,stdout}`, `tests/cases/run/compute-limit.{byn,stdout}`,
   `tests/cases/run/compute-timeout.{byn,stdout}` (new) — covers: R17 — done when: recorded and read against R17 —
   after: T235, T237
-- [ ] T281 Inline `.compute` cases — files: `tests/cases/run/compute-under-blocking.{byn,stdout}`,
+- [x] T281 Inline `.compute` cases — files: `tests/cases/run/compute-under-blocking.{byn,stdout}`,
   `tests/cases/run/simulated-compute-inline.test.{byn,stdout}`,
   `tests/cases/run/simulated-compute-virtual-time.test.{byn,stdout}` (new) — covers: R17, R12b — done when: recorded;
   children run inline in spawn order, and virtual time advances as under one worker — after: T237, T238
-- [ ] T223 Shared-runtime run cases — files: `tests/cases/run/stdout-lines-whole.{byn,stdout}`,
+- [x] T223 Shared-runtime run cases — files: `tests/cases/run/stdout-lines-whole.{byn,stdout}`,
   `tests/cases/run/panic-two-workers.{byn,stdout,stderr,exitcode}`, `tests/cases/run/symbol-intern-workers.{byn,stdout}`
   (new) — covers: R15, R12c — done when: recorded; the workers are compute workers — after:
   T214, T215, T216, T238
-- [ ] T232 Values across workers — files: `tests/cases/run/cancel-source-across-workers.{byn,stdout}`,
+- [x] T232 Values across workers — files: `tests/cases/run/cancel-source-across-workers.{byn,stdout}`,
   `tests/cases/run/channel-across-workers.{byn,stdout}` (new) — covers: R16 — done when: recorded and read against R16
   — after: T211, T212, T238
-- [ ] T268 `Io.Evented` run cases — files: `tests/cases/run/io-evented-workers-dynamic-trap.{byn,stderr,exitcode}`,
+- [x] T268 `Io.Evented` run cases — files: `tests/cases/run/io-evented-workers-dynamic-trap.{byn,stderr,exitcode}`,
   `tests/cases/run/io-evented-nested-workers.{byn,stdout}` (new) — covers: R15 — done when: a computed 0 traps with
   BYN6011's message; a nested `provide io: Io.Evented(workers: 4)` with a `.compute` scope inside ends with its
   workers joined; `compute:` and `blocking:` overrides take effect, and a computed value below 1 for either traps the
   same way — after: T266, T238
-- [ ] T272 Manifest sizes end to end — files: `runtime/bayan-rt.c` (`BAYAN_RT_TRACE_WORKERS`, debug builds only),
+- [x] T272 Manifest sizes end to end — files: `runtime/bayan-rt.c` (`BAYAN_RT_TRACE_WORKERS`, debug builds only),
   `tests/cases/cli/WorkersManifestTests/` (new, named here) — covers: R17, R15 — done when: for a `package.byn` with
   `workers:`, a built program prints the manifest's sizes and `bayan run` one I/O worker and the manifest's compute
   size; the `cli/` runner question is phase 1's Questions 3 — after: T221, T238

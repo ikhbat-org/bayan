@@ -1,0 +1,30 @@
+// Spec 027 R16, R17 (T234): a `.compute` child's result and error come back to the parent from another thread, so
+// the result type and each error set must be sendable. A `string` result comes back.
+struct Pipe {
+    i64 id
+    Receiver<i64> source
+}
+
+union error PipeError {
+    /// The pipe broke; its source is handed back.
+    broken(Receiver<i64> source)
+}
+
+Pipe open() {
+    let ends = Channel<i64>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx): return Pipe { id: 1, source: move rx }
+    }
+}
+
+i64 check(i64 id) fails PipeError => id
+
+string label(i64 id) => "pipe"
+
+void main() fails PipeError {
+    scope(workers: .compute) {
+        let first = spawn open()
+        let second = spawn check(1)
+        let third = spawn label(2)
+    }
+}

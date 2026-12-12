@@ -57,6 +57,9 @@ public struct CCtx {
     // ── spec 027 T54 state
     /// A call that suspends was emitted (`Fiber.*`, `join`, a `scope`), so `main` runs as a scheduled fiber.
     public bool             runsFibers = false
+    /// Spec 027 P6 (T235): the program has a `.compute` spawn, so a join and a scope's failure read relocate what a
+    /// compute child's arena holds.
+    public bool             computeSpawns = false
     /// `Io.stdin.read(to:)` was emitted: test blocks run as a fiber of `Io.Simulated` (it fails `unsupported` there), `main` stays on the thread stack.
     public bool             readsStdinChunk = false
 }

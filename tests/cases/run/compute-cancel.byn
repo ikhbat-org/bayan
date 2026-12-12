@@ -1,0 +1,22 @@
+// os: unix
+// Spec 027 R17, R6b (T238): canceling the source of a `scope(workers: .compute)` reaches its child on a compute worker
+// at the child's `Fiber.checkCanceled()`; the child runs its `defer canceling` there and the scope ends.
+void spin() {
+    defer canceling { print("spin: canceled at its check") }
+    var rounds: i64 = 0
+    while true {
+        rounds += 1
+        Fiber.checkCanceled()
+    }
+}
+
+void main() {
+    let source = CancelSource()
+    scope(workers: .compute, cancel: source) {
+        spawn spin()
+        Fiber.sleep(for: 20ms)
+        print("main: cancels the scope")
+        source.cancel()
+    }
+    print($"scope ended, canceled {source.isCanceled}")
+}

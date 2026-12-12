@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4525
-cases	diag	1418
+cases	cli	4527
+cases	diag	1423
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	943
-cases	run	718
+cases	run	738
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -14291,6 +14291,12 @@ file	84f59b2f2556e226f97fce09442a9ff931ada3d4	tests/cases/cli/SymbolLawTests/l01
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/TypedDumpTests/SelfHostSymbolTablesTypesAreByteIdentical/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/TypedDumpTests/SelfHostSymbolTablesTypesAreByteIdentical/expected.stderr
 file	de0dd514df33ff5401a747c0e276595caa108288	tests/cases/cli/TypedDumpTests/SelfHostSymbolTablesTypesAreByteIdentical/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/WorkersManifestTests/ABuiltProgramUsesTheManifestSizes/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/WorkersManifestTests/ABuiltProgramUsesTheManifestSizes/expected.stderr
+file	0ef64337d8962a940788712d2ee66ea492cbca3b	tests/cases/cli/WorkersManifestTests/ABuiltProgramUsesTheManifestSizes/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/WorkersManifestTests/BayanRunUsesOneIoWorker/expected.exitcode
+file	41d7cfbfa1192e4308760748d0b18176d405324e	tests/cases/cli/WorkersManifestTests/BayanRunUsesOneIoWorker/expected.stderr
+file	6376e80b9c8b68dd85731ff94a1b497ddab989ed	tests/cases/cli/WorkersManifestTests/BayanRunUsesOneIoWorker/expected.stdout
 file	b78842a09384e0f11e4b3cb8c2e1fd165da7875d	tests/cases/diag-json/fix-and-help.jsonl
 file	dfc672f0b4ca71e9df6101de3467afd210c59ebf	tests/cases/diag-json/unicode-columns.jsonl
 file	09c5a9fe7d69361d5317ce2ce29a3b6785b62de1	tests/cases/diag/ambiguous-variant.diag
@@ -14391,6 +14397,10 @@ file	223c625c762620309c2db4d9e9aaf5cfb7c58156	tests/cases/diag/coalesce-not-opti
 file	23836c2571cf8e3f6d05c432f73ea6a92f69808e	tests/cases/diag/codec-renames.diag
 file	ef05b67a3fbdc11a57054afa237497cc5070b671	tests/cases/diag/collection-copy-unique-element.diag
 file	a7218cc77c9d466db66a135da859ae63bfa47b6d	tests/cases/diag/compact-format-spec.diag
+file	06d13bb7ce091332d4d5ea284d3c6b67f68eb1fe	tests/cases/diag/compute-argument-not-sendable.diag
+file	c08b3635d13643dae6abc9f68dceff5adc40614f	tests/cases/diag/compute-borrow-not-shareable.diag
+file	46fd6b5c95a21c8c02d4deaa3ecec5dd0b5e49cf	tests/cases/diag/compute-ref-argument.diag
+file	62064e795ffcad044fa719a2a4e8509ed6bebaf0	tests/cases/diag/compute-result-not-sendable.diag
 file	b587a1020814b7a08aa17aa50fb0326e518f1178	tests/cases/diag/conformance-inferred-excluded.diag
 file	9f5d246737fbf26bf47f19634a1a5bb287b01e70	tests/cases/diag/conformance-inferred-generic.diag
 file	8aea94ed0822ab7d1ed10e41b27248f2abb440b1	tests/cases/diag/conformance-inferred-overflow.diag
@@ -15358,6 +15368,7 @@ file	e838974246680a13dea4c925743419123c75165b	tests/cases/diag/saturating-from-i
 file	4d28f8b21e08ad8dbe330c8a1e627ad7ddc445d4	tests/cases/diag/scope-cancel-definite-assignment.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/scope-cancel-offset-other-file/main.diag
 file	b132e1405f2da4c33b6230471b90042b8a635234	tests/cases/diag/scope-limit-zero.diag
+file	0ee7950fa3fcc28b5a7b0fba19ac1251e788e2b8	tests/cases/diag/scope-workers-unknown.diag
 file	f51519cb466d11ccafba05167edc25122de2c6ad	tests/cases/diag/sealed-misplaced.diag
 file	a639d06f40d04ff1fce8d0d4404a2a24eed7c48f	tests/cases/diag/self-member.diag
 file	7a835be13eb347cf878d34ac1979f8e061af5411	tests/cases/diag/semicolon-input.diag
@@ -27784,7 +27795,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	893af7e72a84cbe2dd7a63d29c6cb4b3e59f226b	tests/cases/emit/run-c.sha256
+file	cdd26b6e05a86285ccb6596fdfdee55fb52dcb02	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49344,6 +49355,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/cancel-panic-defer
 file	7fbac1d1949d37e8e8c154e164af07f14b41d5be	tests/cases/run/cancel-panic-defer-shield.stderr
 file	4ba3d0ac5549f4a3c8861b0b8e2fa01b7d1c8d4a	tests/cases/run/cancel-panic-defer-shield.stdout
 file	436289416bd936555ea0c0b7ed27e25e27a530c2	tests/cases/run/cancel-pure-runs-through.stdout
+file	d854b315e66c26cb87816a2afb32e02b16f21fdc	tests/cases/run/cancel-source-across-workers.stdout
 file	9ecbc5ed62081e0b8106eb2a50142fa74349e068	tests/cases/run/cancel-source-after.stdout
 file	d5048114f02ad1799e7e504561b0060851ae762f	tests/cases/run/cancel-source-attached-twice.stdout
 file	bcc2537b08ca3d365bcfff2cbe5f16ec9a2f9dbd	tests/cases/run/cancel-source-outer-and-inner.stdout
@@ -49351,6 +49363,7 @@ file	2895b921e102c4cd0978a157522b0d5780330801	tests/cases/run/cancel-source-retu
 file	2ed013956b5049acde9623b4e666f2b462b91032	tests/cases/run/cancel-source-two-scopes.stdout
 file	f2cf038e5fcd63e2ac0c3be2bb9d3f0e6b85da5b	tests/cases/run/cancel-status-propagates.stdout
 file	8253c6c3df1762477a1877780996580e6d5291c2	tests/cases/run/catch-switch-block-arm.stdout
+file	782d135995d77a16a5f20eb870c6a85c5f05b0d1	tests/cases/run/channel-across-workers.stdout
 file	5fa4bfe72758ad329a262a822ae658ff0c80d47b	tests/cases/run/channel-cancel-parked.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/channel-capacity-dynamic-trap.exitcode
 file	09f3ae8763fac95f5107fe5e75c482fb8e21ce3c	tests/cases/run/channel-capacity-dynamic-trap.stderr
@@ -49386,6 +49399,14 @@ file	c8b5dff1e41f216d91d352b21bca4739c1d398b5	tests/cases/run/collection-copy.st
 file	42ef6efeaeb2d5cf536b2dc80a6d9f1807c5435f	tests/cases/run/collection-literals.stdout
 file	6fe0d7af0c83451d3639d07a9592e96148079f16	tests/cases/run/compound-assign-target-once.stdout
 file	6345077b861ba541321f6fac1e07a7b54c3493e4	tests/cases/run/compound-assign-this-index.stdout
+file	970706c7745ed4d3bb15acc1fbda640f4878ecbb	tests/cases/run/compute-cancel.stdout
+file	99dfa07fd63331ffbfe4c38e6d4621d2b20d0058	tests/cases/run/compute-collectall.stdout
+file	5c976bcd2659f422db8844e6006b9292abb5c6eb	tests/cases/run/compute-first-failure.stdout
+file	3bd73033a2f550ceefcc34d2f42515941b86f209	tests/cases/run/compute-join-string.stdout
+file	e7b9f8cad9cc0a3c6f64394a777fad913f660802	tests/cases/run/compute-limit.stdout
+file	a0bbc26148d2ab22272acf4753cc478a1cc78520	tests/cases/run/compute-timeout.stdout
+file	ba6d75bf880736b13c5af8002ef25f01dd12e295	tests/cases/run/compute-under-blocking.stdout
+file	1229215e712a62e6e6d0889649c2dfd23c0abe20	tests/cases/run/compute-untrusted-arg.stdout
 file	efc7498dbcd7a218d81572147b054cc140e9d3c9	tests/cases/run/condition-cast.stdout
 file	35ebd06180d6d893b558728f3f0f66f0d282d210	tests/cases/run/condition-paren-in.stdout
 file	c67a85fa0a8b80c24ba4b735b4ba4d9dbc98d9b2	tests/cases/run/const-mul-sat-u64.stdout
@@ -49685,9 +49706,16 @@ file	2b5084f8365e05b91ece7c905491cd8fd0ad198d	tests/cases/run/io-blocking-direct
 file	9e31139999785c5d0c6cf7e7802b1f03a7b5edd3	tests/cases/run/io-copy-file.stdout
 file	b91be1f507390030e1043871c00a7d1795c9955a	tests/cases/run/io-create-directory.stdout
 file	7300e7cce5f5392d72c922c1924b95dfa0898647	tests/cases/run/io-error-signaled-timeout.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-evented-blocking-dynamic-trap.exitcode
+file	132f27e533777d2ea09db4688416fdb004559501	tests/cases/run/io-evented-blocking-dynamic-trap.stderr
+file	6619add10204cf66354cd6eea0d038a0c2cb8004	tests/cases/run/io-evented-blocking-dynamic-trap.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-evented-compute-dynamic-trap.exitcode
+file	bf5eb70eeebda04a57d6c8bc9faea1328acbd0e9	tests/cases/run/io-evented-compute-dynamic-trap.stderr
+file	af09e035e57e79d90ca928a45d5cd57512fd7b06	tests/cases/run/io-evented-compute-dynamic-trap.stdout
+file	bc52a8bf03251fab979724b53decd1f9c06a3477	tests/cases/run/io-evented-nested-workers.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-evented-workers-dynamic-trap.exitcode
-file	3e05bc1e493bfb6e375cf0457daab7d21224598b	tests/cases/run/io-evented-workers-dynamic-trap.stderr
-file	025b96c4e386008a34202c71b7e549244322f619	tests/cases/run/io-evented-workers-dynamic-trap.stdout
+file	d1c84eaaa5408e6591e579e5c44443754d2199e5	tests/cases/run/io-evented-workers-dynamic-trap.stderr
+file	f8f87923b5809b1171d78aaa3d358203db84ba6f	tests/cases/run/io-evented-workers-dynamic-trap.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/io-invalid-utf8.exitcode
 file	dc9cf4c68e9f4c22a15b7a045cd27bf63773c141	tests/cases/run/io-invalid-utf8.stderr
 file	e392a0aabcd1bb1e5e9b4bf57a21f7b3fadd1059	tests/cases/run/io-invalid-utf8.stdout
@@ -49930,6 +49958,9 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/panic-message-utf8
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-second-fiber-same-worker.exitcode
 file	1cb7f34c7c378b21e7aecb23472245f6a063a841	tests/cases/run/panic-second-fiber-same-worker.stderr
 file	c54bcbaf00a00eae50f7f9f6c7fbd12b4b1519c7	tests/cases/run/panic-second-fiber-same-worker.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-two-workers.exitcode
+file	e080f6602ba337c27ae368cb2b143bff94bc391c	tests/cases/run/panic-two-workers.stderr
+file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/panic-two-workers.stdout
 file	f189d29a025746cf582137099a686750ee20cdd1	tests/cases/run/path-combine-span.stdout
 file	17f6bfecc44aa3cb83164f320b31ee2426695bff	tests/cases/run/path-combine.stdout
 file	0a3c7c3850a87adec11cae05d4dd846c1257341b	tests/cases/run/path-directory-name.stdout
@@ -50051,6 +50082,8 @@ file	a0afc47a46e65b76f19f9233f2a34e4130f10910	tests/cases/run/shield-timeout.std
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/simulated-all-parked.test.exitcode
 file	d0286d0fa1b79282087cc1d15cabe576dd0590fb	tests/cases/run/simulated-all-parked.test.stdout
 file	645b6ecc3caaf0ad4058b21d8feac1d80249918e	tests/cases/run/simulated-async-mutex-fifo.test.stdout
+file	4502c12ab6b0a110a69d16133cc4358da4568f4f	tests/cases/run/simulated-compute-inline.test.stdout
+file	3760a028b01a3edeb22b22462b25ed3e3fe6c8c1	tests/cases/run/simulated-compute-virtual-time.test.stdout
 file	ac2afcd42622bd90942b52019415ca67d23d7b55	tests/cases/run/simulated-interleave.test.stdout
 file	b45e72ed66d1730ecf56a02105c5aa1e0a3fb71e	tests/cases/run/simulated-provide-nested.test.stdout
 file	7afba8b85d113951f1404c0ba7c75a61d0d172c1	tests/cases/run/simulated-start-refused.test.stdout
@@ -50078,6 +50111,7 @@ file	2541d828c62844401fd0a7775a98da32b2285a50	tests/cases/run/stdin-readline-sim
 file	1fbee027cfb94276172af92b14d605d49dc553b2	tests/cases/run/stdin-readline-then-readall.stdout
 file	b71299d4264b2afe2bdcc2b596f80465b09b2f76	tests/cases/run/stdin-stream.stdout
 file	11977d4cf74e2767bbd61db52ba8a2bfd9d313b4	tests/cases/run/stdin-two-readers.stdout
+file	251a9aca20110276e3dc129e81e8f452ee986e31	tests/cases/run/stdout-lines-whole.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/strbuf-append-repeated-negative.exitcode
 file	5c99abbe35fe739564b576ec08c8fa6b5b64aa93	tests/cases/run/strbuf-append-repeated-negative.stderr
 file	4ba280517af592b8942721394f804259e7b2d6dd	tests/cases/run/strbuf-append-repeated-negative.stdout
@@ -50134,6 +50168,7 @@ file	725f61aa4e27060288b08420b4d5db41297668cb	tests/cases/run/switch-move.stdout
 file	001d8c179552a541252ff75927c85a64f261b943	tests/cases/run/switch.stdout
 file	b656e1e6f058a728b75e42ce0cd3c577bd352e1a	tests/cases/run/symbol-const.stdout
 file	9158f3f97564ad4d86a33f7cd92d6b1a02a149e5	tests/cases/run/symbol-debug-field.stdout
+file	dd7d4ba56a03307b4e5123fde2290667efcdba3e	tests/cases/run/symbol-intern-workers.stdout
 file	da29283aaa47cd5d0ac424a424fe51351b767933	tests/cases/run/symbol-literal-runtime.stdout
 file	edd37a7513c4bd8897ec925f96ab9ca4799baaaa	tests/cases/run/symbol-literals.stdout
 file	bd7a33a4d2c822a9e42ccd29c42f21566f315837	tests/cases/run/symbol-order.stdout
@@ -50205,6 +50240,8 @@ file	1c3bf527acc329745505a1000aca0f79548934ef	tests/cases/run/while-let.stdout
 file	484dd545321f8ddcc235745a2b4c4e4a18421bda	tests/cases/run/whole-value-binding.stdout
 file	d10ff7bd2c417b3ca04f4e4bf82bd6321f8beeda	tests/cases/run/with-move-unique.stdout
 file	034c65469d345d4e35a0e278ebfd807769e82db0	tests/cases/run/with-self-move.stdout
+file	0d0e312f426b571e832d356f236f21c6a7bf7962	tests/cases/run/workers-four-main.stdout
+file	5aa646f88334f360616a160708f23389ff0b6cea	tests/cases/run/workers-percore.stdout
 file	b81cbfebc1a38e037ff41959e061df86902a0266	tests/cases/run/wrapping-fast.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/sem/BuiltinResultsTests/AFreshBuiltinResultDoesNotBorrowItsArguments-10/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/sem/BuiltinResultsTests/AFreshBuiltinResultDoesNotBorrowItsArguments-10/expected.stderr

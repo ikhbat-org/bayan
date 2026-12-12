@@ -431,10 +431,17 @@ ok
 fi
 
 # fiber-scope.c (spec 027 T29): the limit cap, first-failure cancel, wait-for-all, the outermost cancel target, the
-# reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows).
+# reserved cancel status, the stack cache; descriptor and child waits woken by a cancel on POSIX only (T28 for Windows);
+# `.compute` children on a compute worker that end, are canceled and fail, on POSIX only (T295; worker threads beyond
+# worker 0 are not on Windows yet, spec 027 P2W1-4).
 parked="parked fails child-canceled child-again-canceled fd-canceled fd-again-canceled exit:7 watchdog
 "
-[ $windows = 1 ] && parked=
+compute="compute ends status:0 arena-kept:1 result:built on a compute worker exit:0
+compute canceled exit:0 fast:1 arena:0
+compute fails exit:42 fast:1 arena:1 payload:failed on a compute worker
+compute pool threads:2->0
+"
+[ $windows = 1 ] && parked= && compute=
 check fiber-scope "limit max running 2, finished 5
 first-failure B-fails@10 C-canceled@10 A-canceled@10 exit:42:B@10
 wait-for-all child@10 child@20 child@30 exit@30
@@ -444,7 +451,7 @@ outer-then-inner C-target-outer P-exit-inner-canceled exit-outer-0
 inner-only C-target-inner P-exit-inner-0 exit-outer-0
 cancel status clashes 0, nonzero 1
 ${parked}cache after 21 fibers 16
-ok
+${compute}ok
 "
 
 # fiber-l059.c (law L059, spec 027 R2): seeded random scope trees left by every exit form; after each exit every child

@@ -1,0 +1,28 @@
+// os: unix
+// Spec 027 R16, P4 (T232): a `CancelSource` shared into a compute child is canceled there, on another worker; the
+// I/O scope on worker 0 it is attached to is canceled, and its parked child unwinds instead of sleeping on.
+import std.time
+
+void trigger(move CancelSource source) {
+    Fiber.sleep(for: 5ms)
+    print("compute child cancels")
+    source.cancel()
+}
+
+void waitLong() {
+    Fiber.sleep(for: 10s)
+    print("not reached")
+}
+
+void main() {
+    let source = CancelSource()
+    let start = Uptime.now()
+    scope(workers: .compute) {
+        spawn trigger(source.share())
+        scope(cancel: source) {
+            spawn waitLong()
+        }
+        print($"I/O scope ended: canceled {source.isCanceled}")
+    }
+    print($"well before the sleep: {Uptime.now() - start < 5s}")
+}
