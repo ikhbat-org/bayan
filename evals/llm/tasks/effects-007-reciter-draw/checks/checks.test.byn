@@ -32,6 +32,6 @@ test "every reciter can be drawn" {
 }
 
 test "drawReciter declares no effect beyond random" {
-    let draw: i64 -> i64 uses random = drawReciter
+    let (i64 -> i64 uses random) draw = drawReciter
     assert draw(2) < 2
 }

@@ -16,7 +16,7 @@ public void announcePledge(Pledge pledge) uses alloc, console {
 
 /// What all the pledges come to.
 public i64 pledgedTotal(List<Pledge> pledges) {
-    var total: i64 = 0
+    var i64 total = 0
     for pledge in pledges {
         total += pledge.amount
     }

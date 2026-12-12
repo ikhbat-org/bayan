@@ -7,8 +7,8 @@ union error TimeError {
 
 /// Minutes since midnight for a time written `HH:MM`.
 i64 minutesOfDay(string text) fails TimeError {
-    var hour: i64 = 0
-    var minute: i64 = 0
+    var i64 hour = 0
+    var i64 minute = 0
     var fields = 0
     for part in text.parts(by: ":") {
         let n = u8.tryParse(part) ?? fail .badFormat

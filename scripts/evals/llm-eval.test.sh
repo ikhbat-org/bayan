@@ -745,7 +745,7 @@ check "retry: an error caused only by the hidden checks is not sent" \
   '0 2 "no-compile" 0 1'
 # Without the flag, records and summary are the base commit's for the same replies (wall times set to 0). The base tool runs
 # from a copy of the files it needs; its llm-eval.byn and llm-sandbox.sh are commit 52b9b1ce's, kept in fixtures/ (CI checks out
-# depth 2). The current launcher refuses that tool's outputs inside the sample dir.
+# depth 2); the llm-eval.byn copy has its bindings rewritten type first (L22), nothing else. The current launcher refuses that tool's outputs inside the sample dir.
 brepo=$root/base-repo
 mkdir -p "$brepo/scripts/evals" "$brepo/tools" "$brepo/evals/llm"
 cp scripts/bayan-tool.sh scripts/pinned-bayan.sh "$brepo/scripts/"
