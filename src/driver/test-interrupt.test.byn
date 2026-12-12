@@ -168,7 +168,7 @@ GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, pr
     }
     // a CI runner's own `CI` turns the progress line off (`start`), so the terminal run must not inherit it
     var env = goldenEnv()
-    let none: string? = null
+    let string? none = null
     env["CI"] = none
     let r = Io.run("script", args.span, directory: at, env: env, timeout: Milliseconds(120000)) catch {
         return GoldenOutcome { stdout: "script did not run or timed out", exitCode: -1 }
