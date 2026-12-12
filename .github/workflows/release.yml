@@ -133,9 +133,33 @@ jobs:
   editor-gate:
     uses: ./.github/workflows/editor-gate.yml
 
-  # The full tier of every enacted law (laws-nightly.yml, also its nightly schedule): 37 min on wp1, 180 min allowed.
+  # The full tier of every enacted law (laws-nightly.yml, also its nightly schedule): 37 min on wp1, 180 min allowed. It runs
+  # once per release, on the dry run (a pull request into main or a dispatch); the tag push does not run it again but reuses
+  # the dry run's result by tree hash (laws-reuse). A green run uploads the artifact laws-green-<tree hash>.
   laws:
+    if: github.event_name != 'push'
     uses: ./.github/workflows/laws-nightly.yml
+
+  # The tag's laws gate: a green full-tier run of the exact tree being tagged must exist (scripts/ci/laws-green-for-tree.sh).
+  # A tag whose tree differs from the dry run's (main moved, an extra commit) fails here and needs a new dry run.
+  laws-reuse:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Require a green laws run for this tree
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/laws-green-for-tree.sh "$(git rev-parse 'HEAD^{tree}')"
 
   # Diverse double-compiling from the frozen C# compiler (ddc.yml, also its weekly schedule; spec 019 R27).
   ddc:
@@ -177,8 +201,11 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, memory-gate, editor-gate, laws, ddc, docs]
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+    needs: [build, memory-gate, editor-gate, laws, laws-reuse, ddc, docs]
+    # laws runs on the dry run and laws-reuse on the tag push; the other is skipped, so `!cancelled()` lets this job start and the
+    # condition names each result.
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.memory-gate.result == 'success' && needs.editor-gate.result == 'success' && needs.ddc.result == 'success' && needs.docs.result == 'success' && (needs.laws.result == 'success' || needs.laws-reuse.result == 'success') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
