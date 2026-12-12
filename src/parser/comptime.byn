@@ -9,7 +9,7 @@ public List<string> comptimeTargets() uses alloc =>
     ["linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64", "windows-arm64", "wasm32"]
 
 /// Every target (R4).
-const comptimeUniverse: i64 = 127
+const i64 comptimeUniverse = 127
 
 /// The set of the target named `target` (`linux-x64`, …), or 0 for a name outside the universe.
 public i64 comptimeTargetSet(string target) uses alloc {
@@ -256,8 +256,8 @@ Stmt parseComptimeArm(ref Parser p, from i64 start, through i64 enclosing, by i6
     p.comptimeSet = set
     let then = parseBlock(ref p)
     p.comptimeSet = saved
-    var otherwise: Stmt = .none
-    var elseSet: i64 = -1
+    var Stmt otherwise = .none
+    var i64 elseSet = -1
     if p.kind() == .elseKeyword {
         if p.current().hasNewlineBefore {
             let _ = p.reportFix(
@@ -303,7 +303,7 @@ void parseComptimeItems(ref Parser p, to ref List<Decl> members, through ref Map
         return
     }
     let enclosing = p.comptimeSet
-    var taken: i64 = 0
+    var i64 taken = 0
     while true {
         let _ = p.advance()
         let c = comptimeCondition(ref p)
@@ -496,7 +496,7 @@ void skipComptimeChain(ref Parser p) {
 
 /// Skip a `{ … }` at `{`, nested braces included.
 void skipBraces(ref Parser p) {
-    var depth: i64 = 0
+    var i64 depth = 0
     while !p.atEnd() {
         let kind = p.kind()
         let _ = p.advance()
@@ -511,7 +511,7 @@ void skipBraces(ref Parser p) {
 
 /// After a refused `comptime` in a parameter list (D7): skip to its `)`, parentheses balanced.
 void skipToCloseParen(ref Parser p) {
-    var depth: i64 = 0
+    var i64 depth = 0
     while !p.atEnd() {
         if p.kind() == .openParen {
             depth += 1
@@ -570,7 +570,7 @@ i64 comptimeCaseSet(ref Parser p, at TextSpan name, by string member) uses alloc
         }
     }
     var near = ""
-    var best: i64 = 3
+    var i64 best = 3
     for c in cases {
         let d = comptimeDistance(text.lowercased(), as: c)
         if d < best {

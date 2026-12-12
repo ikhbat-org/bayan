@@ -69,9 +69,9 @@ const string childStreamSource = "public enum ChildStream {\n    stdout,\n    st
 const string workerCountSource = "public enum WorkerCount {\n    perCore,\n}"
 
 /// Spec 031 R19: the build target's OS and architecture, the `--target` names of §21 split at `-`.
-const osSource: string = "public enum Os {\n    linux,\n    macos,\n    windows,\n    wasi,\n}"
+const string osSource = "public enum Os {\n    linux,\n    macos,\n    windows,\n    wasi,\n}"
 
-const archSource: string = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,\n}"
+const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"

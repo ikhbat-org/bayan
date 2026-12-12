@@ -68,7 +68,7 @@ BExpr t031CompareWithString(
 ) uses alloc {
     let targetText = t15Text(in c, from: b.file, at: targetSpan)
     let typeName = t031TypeName(ref c, for: target)
-    var literal: string? = null
+    var string? literal = null
     if boundKind(other) == .literal && hasSyntax(in c, for: other, by: syntaxLiteral) {
         if (exprConstant(in c, for: other) is { } k) && k.kind == .text {
             literal = k.text
@@ -92,7 +92,7 @@ BExpr t031CompareWithString(
         } else {
             // The nearest case, however far: the text names a target, and one of the cases is the one meant.
             var near = ""
-            var best: i64 = -1
+            var i64 best = -1
             for candidate in t031CaseNames(ref c, for: target) {
                 let d = parser.comptimeDistance(name.lowercased(), as: candidate)
                 if best < 0 || d < best {
@@ -198,7 +198,7 @@ bool t031Namesake(ref Ctx c, for FuncId f, by in List<FuncId> overloads, until i
     return false if set == 127
     // The namesake is the earlier overload with the same kind and labels; its branches must be disjoint from that
     // one's, and D4 below checks the rest of the signature.
-    var first: FuncId = -1
+    var FuncId first = -1
     for j in 0..i {
         if t031SameLabels(ref c, for: overloads[j], as: f) {
             first = overloads[j]

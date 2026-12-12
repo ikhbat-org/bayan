@@ -11,7 +11,7 @@
 
 public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
     var members = List<Decl>()
-    var targets: Map<i64, i64> = []
+    var Map<i64, i64> targets = []
     while !p.atEnd() {
         let start = p.pos
         let errors = p.syntaxErrors

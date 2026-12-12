@@ -631,7 +631,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     for t in program.otherTargets {
         var otherFile = ""
-        var otherLine: i64 = 0
+        var i64 otherLine = 0
         let f = compiled.tests[t].file
         if f != -1 {
             otherFile = compiled.files[f].path
