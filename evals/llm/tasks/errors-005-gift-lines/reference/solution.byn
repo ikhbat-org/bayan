@@ -44,7 +44,7 @@ i64 giftFrom(List<Donor> donors, for string line) fails AmountError, GiftError {
         fields.append(part)
     }
     fail .badLine if fields.length != 2
-    var limit: i64 = -1
+    var i64 limit = -1
     for donor in donors {
         if donor.name == fields[0] {
             limit = donor.limit

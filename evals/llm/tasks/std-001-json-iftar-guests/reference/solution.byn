@@ -32,7 +32,7 @@ void main() {
     }
     let root = (move parsed).trustUnchecked() because "every member is checked before use"
     print($"host: {textOf(root, at: "host") ?? "unknown"}")
-    var dishes: i64 = 0
+    var i64 dishes = 0
     if root is .object(let members) {
         for m in members {
             if m.key == "guests" && m.value is .list(let guests) {

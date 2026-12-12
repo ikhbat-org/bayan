@@ -22,8 +22,8 @@ void main() {
         return
     }
     var days = 0
-    var total: f64 = 0
-    var longest: f64 = -1
+    var f64 total = 0
+    var f64 longest = -1
     var longestDay = ""
     for line in read.value.lines {
         let text = line.trimmed()

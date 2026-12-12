@@ -20,7 +20,7 @@ void main() {
     }
     for _ in phrases {
         var best = -1
-        var bestCount: i64 = 0
+        var i64 bestCount = 0
         for i in 0..phrases.length {
             continue if printed[i]
             let count = counts[phrases[i]]

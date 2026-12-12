@@ -10,7 +10,7 @@ void main() {
         return
     }
     let readers = 0
-    let pages: i64 = 0
+    let i64 pages = 0
     for line in read.value.lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {
@@ -45,7 +45,7 @@ error BYN2104: `pages` is immutable
      │         ^^^^^ declared with `let` on line 8
      │
   help: declare it with `var` if it should change
-     │  8 │     var pages: i64 = 0
+     │  8 │     var i64 pages = 0
      │    │     +++
 
 ✗ build failed: 2 errors, 0 warnings
