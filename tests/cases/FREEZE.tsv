@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4525
-cases	diag	1412
+cases	diag	1413
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14396,6 +14396,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/comptime-if-label
 file	f5ffb0e7cbfc20fb283d0e368b357d45e505e751	tests/cases/diag/comptime-if-link-os.diag
 file	00768247aa6cd895bfaf0419b4c9d4e009164e99	tests/cases/diag/comptime-if-never-taken.diag
 file	c110da0fbb42617b8dbb82ea5a0cfd84f21c3ac5	tests/cases/diag/comptime-if-no-build-target.diag
+file	1c7ea3dcccd2a03c7ed1344426096192a1670bd1	tests/cases/diag/comptime-if-overload-variant-mismatch.diag
 file	847958c12184f222aa6518057ba2a12d5c0fe797	tests/cases/diag/comptime-if-placement.diag
 file	f793e7bd9b14a1b41955af237f64d8581bbb9b8c	tests/cases/diag/comptime-if-unavailable-overload.diag
 file	accb3a8c2fdba52fa31f61993de29706c6092b62	tests/cases/diag/comptime-if-unavailable.diag
