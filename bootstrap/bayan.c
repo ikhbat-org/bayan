@@ -354398,11 +354398,11 @@ break_1:;
         }
 #line 1926 "driver/goldenprograms.byn"
         l8_line = t9.ptr[t10];
-#line 1929 "driver/goldenprograms.byn"
-        l11_post = ((((((((byn_str_starts_with(l8_line, BYN_STR("BYN1081\011", 8)) || byn_str_starts_with(l8_line, BYN_STR("BYN1082\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1083\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1084\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1086\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1087\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1089\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1090\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1091\011", 8)));
-#line 1932 "driver/goldenprograms.byn"
+#line 1930 "driver/goldenprograms.byn"
+        l11_post = (((((((((byn_str_starts_with(l8_line, BYN_STR("BYN1081\011", 8)) || byn_str_starts_with(l8_line, BYN_STR("BYN1082\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1083\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1084\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1086\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1087\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1089\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1090\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1091\011", 8))) || byn_str_starts_with(l8_line, BYN_STR("BYN1092\011", 8)));
+#line 1934 "driver/goldenprograms.byn"
         if (((l8_line.len > INT64_C(0)) && (!l11_post))) {
-#line 1933 "driver/goldenprograms.byn"
+#line 1935 "driver/goldenprograms.byn"
             (void)bynh_add_list_str(&l7_got, l8_line);
         }
     continue_4:;
@@ -354410,157 +354410,157 @@ break_1:;
         t10 = byn_addw_i64(t10, INT64_C(1));
     }
 break_3:;
-#line 1937 "driver/goldenprograms.byn"
+#line 1939 "driver/goldenprograms.byn"
     if ((!(l7_got.len == INT64_C(70)))) {
-#line 1938 "driver/goldenprograms.byn"
+#line 1940 "driver/goldenprograms.byn"
         t12 = byn_strbuf_grow(byn_context);
-#line 1938 "driver/goldenprograms.byn"
+#line 1940 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t12;
             w->file = byn_file_123;
-            w->line = 1938;
+            w->line = 1940;
             byn_w_str(w, l0_path);
             byn_w_str(w, BYN_STR("\012expected 70 codes\012actual ", 26));
             byn_w_i64(w, (int64_t)(l7_got.len));
             byn_w_str(w, BYN_STR(" codes", 6));
         }
-#line 1938 "driver/goldenprograms.byn"
+#line 1940 "driver/goldenprograms.byn"
         (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t12));
 #line 1925 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l7_got);
 #line 1919 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l3_want);
-#line 1939 "driver/goldenprograms.byn"
+#line 1941 "driver/goldenprograms.byn"
         return;
     }
-#line 1941 "driver/goldenprograms.byn"
+#line 1943 "driver/goldenprograms.byn"
     t14 = l7_got;
-#line 1941 "driver/goldenprograms.byn"
+#line 1943 "driver/goldenprograms.byn"
     t15 = INT64_C(0);
-#line 1941 "driver/goldenprograms.byn"
+#line 1943 "driver/goldenprograms.byn"
     for (;;) {
-#line 1941 "driver/goldenprograms.byn"
+#line 1943 "driver/goldenprograms.byn"
         if ((!(t15 < t14.len))) {
-#line 1941 "driver/goldenprograms.byn"
+#line 1943 "driver/goldenprograms.byn"
             goto break_5;
         }
-#line 1941 "driver/goldenprograms.byn"
-        l13_line = t14.ptr[t15];
-#line 1942 "driver/goldenprograms.byn"
-        l16_tab = byn_main__goldenOffset(l13_line, BYN_STR("\011", 1));
 #line 1943 "driver/goldenprograms.byn"
+        l13_line = t14.ptr[t15];
+#line 1944 "driver/goldenprograms.byn"
+        l16_tab = byn_main__goldenOffset(l13_line, BYN_STR("\011", 1));
+#line 1945 "driver/goldenprograms.byn"
         if ((l16_tab <= INT64_C(0))) {
-#line 1944 "driver/goldenprograms.byn"
+#line 1946 "driver/goldenprograms.byn"
             t17 = byn_strbuf_grow(byn_context);
-#line 1944 "driver/goldenprograms.byn"
+#line 1946 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t17;
                 w->file = byn_file_123;
-                w->line = 1944;
+                w->line = 1946;
                 byn_w_str(w, l0_path);
                 byn_w_str(w, BYN_STR("\012no tab in --codes line: ", 25));
                 byn_w_str(w, l13_line);
             }
-#line 1944 "driver/goldenprograms.byn"
+#line 1946 "driver/goldenprograms.byn"
             (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t17));
 #line 1925 "driver/goldenprograms.byn"
             bynh_rel_list_str(&l7_got);
 #line 1919 "driver/goldenprograms.byn"
             bynh_rel_list_str(&l3_want);
-#line 1945 "driver/goldenprograms.byn"
+#line 1947 "driver/goldenprograms.byn"
             return;
         }
-#line 1947 "driver/goldenprograms.byn"
-        l18_code = bynh_slice_str(l13_line, (int64_t)INT64_C(0), 0, (int64_t)l16_tab, 0, false, byn_file_123, 1947);
-#line 1948 "driver/goldenprograms.byn"
-        l19_found = false;
 #line 1949 "driver/goldenprograms.byn"
+        l18_code = bynh_slice_str(l13_line, (int64_t)INT64_C(0), 0, (int64_t)l16_tab, 0, false, byn_file_123, 1949);
+#line 1950 "driver/goldenprograms.byn"
+        l19_found = false;
+#line 1951 "driver/goldenprograms.byn"
         l20_same = false;
-#line 1950 "driver/goldenprograms.byn"
+#line 1952 "driver/goldenprograms.byn"
         t22 = l3_want;
-#line 1950 "driver/goldenprograms.byn"
+#line 1952 "driver/goldenprograms.byn"
         t23 = INT64_C(0);
-#line 1950 "driver/goldenprograms.byn"
+#line 1952 "driver/goldenprograms.byn"
         for (;;) {
-#line 1950 "driver/goldenprograms.byn"
+#line 1952 "driver/goldenprograms.byn"
             if ((!(t23 < t22.len))) {
-#line 1950 "driver/goldenprograms.byn"
+#line 1952 "driver/goldenprograms.byn"
                 goto break_7;
             }
-#line 1950 "driver/goldenprograms.byn"
+#line 1952 "driver/goldenprograms.byn"
             l21_w = t22.ptr[t23];
-#line 1951 "driver/goldenprograms.byn"
+#line 1953 "driver/goldenprograms.byn"
             t24 = byn_strbuf_grow(byn_context);
-#line 1951 "driver/goldenprograms.byn"
+#line 1953 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t24;
                 w->file = byn_file_123;
-                w->line = 1951;
+                w->line = 1953;
                 byn_w_str(w, l18_code);
                 byn_w_str(w, BYN_STR("\011", 1));
             }
-#line 1951 "driver/goldenprograms.byn"
+#line 1953 "driver/goldenprograms.byn"
             if (byn_str_starts_with(l21_w, byn_strbuf_str(t24))) {
-#line 1952 "driver/goldenprograms.byn"
+#line 1954 "driver/goldenprograms.byn"
                 l19_found = true;
-#line 1953 "driver/goldenprograms.byn"
-                t25 = (byn_str_eq(l21_w, l13_line) || (byn_str_eq(l18_code, BYN_STR("BYN1042", 7)) && byn_str_eq(bynh_slice_str(l13_line, (int64_t)byn_add_i64(l16_tab, INT64_C(1), byn_file_123, 1953), 0, (int64_t)l13_line.len, 0, false, byn_file_123, 1953), BYN_STR("a postfix `{0}` must be on the line of its statement", 52))));
-#line 1953 "driver/goldenprograms.byn"
+#line 1955 "driver/goldenprograms.byn"
+                t25 = (byn_str_eq(l21_w, l13_line) || (byn_str_eq(l18_code, BYN_STR("BYN1042", 7)) && byn_str_eq(bynh_slice_str(l13_line, (int64_t)byn_add_i64(l16_tab, INT64_C(1), byn_file_123, 1955), 0, (int64_t)l13_line.len, 0, false, byn_file_123, 1955), BYN_STR("a postfix `{0}` must be on the line of its statement", 52))));
+#line 1955 "driver/goldenprograms.byn"
                 l20_same = t25;
             }
         continue_8:;
-#line 1950 "driver/goldenprograms.byn"
+#line 1952 "driver/goldenprograms.byn"
             t23 = byn_addw_i64(t23, INT64_C(1));
         }
     break_7:;
-#line 1956 "driver/goldenprograms.byn"
+#line 1958 "driver/goldenprograms.byn"
         if ((!l19_found)) {
-#line 1957 "driver/goldenprograms.byn"
+#line 1959 "driver/goldenprograms.byn"
             t26 = byn_strbuf_grow(byn_context);
-#line 1957 "driver/goldenprograms.byn"
+#line 1959 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t26;
                 w->file = byn_file_123;
-                w->line = 1957;
+                w->line = 1959;
                 byn_w_str(w, l0_path);
                 byn_w_str(w, BYN_STR("\012no C# descriptor for ", 22));
                 byn_w_str(w, l18_code);
             }
-#line 1957 "driver/goldenprograms.byn"
+#line 1959 "driver/goldenprograms.byn"
             (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t26));
 #line 1925 "driver/goldenprograms.byn"
             bynh_rel_list_str(&l7_got);
 #line 1919 "driver/goldenprograms.byn"
             bynh_rel_list_str(&l3_want);
-#line 1958 "driver/goldenprograms.byn"
+#line 1960 "driver/goldenprograms.byn"
             return;
         }
-#line 1960 "driver/goldenprograms.byn"
+#line 1962 "driver/goldenprograms.byn"
         if ((!l20_same)) {
-#line 1961 "driver/goldenprograms.byn"
+#line 1963 "driver/goldenprograms.byn"
             t27 = byn_strbuf_grow(byn_context);
-#line 1961 "driver/goldenprograms.byn"
+#line 1963 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t27;
                 w->file = byn_file_123;
-                w->line = 1961;
+                w->line = 1963;
                 byn_w_str(w, l0_path);
                 byn_w_str(w, BYN_STR("\012", 1));
                 byn_w_str(w, l18_code);
                 byn_w_str(w, BYN_STR(" message differs\012actual line: ", 30));
                 byn_w_str(w, l13_line);
             }
-#line 1961 "driver/goldenprograms.byn"
+#line 1963 "driver/goldenprograms.byn"
             (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t27));
 #line 1925 "driver/goldenprograms.byn"
             bynh_rel_list_str(&l7_got);
 #line 1919 "driver/goldenprograms.byn"
             bynh_rel_list_str(&l3_want);
-#line 1962 "driver/goldenprograms.byn"
+#line 1964 "driver/goldenprograms.byn"
             return;
         }
     continue_6:;
-#line 1941 "driver/goldenprograms.byn"
+#line 1943 "driver/goldenprograms.byn"
         t15 = byn_addw_i64(t15, INT64_C(1));
     }
 break_5:;
@@ -354594,195 +354594,195 @@ void byn_main__goldenProgramLex(bynt_main__GoldenExportCase p_k, bynt_list_str* 
     bynt_main__GoldenOutcome t19 = {0};
     byn_writer t20 = {0};
     byn_writer t21 = {0};
-#line 1969 "driver/goldenprograms.byn"
-    l0_failure = BYN_STR("", 0);
-#line 1970 "driver/goldenprograms.byn"
-    l1_plain = byn_main__goldenProgramPlain(p_k.dir);
 #line 1971 "driver/goldenprograms.byn"
-    if ((!byn_str_eq(l1_plain, BYN_STR("", 0)))) {
+    l0_failure = BYN_STR("", 0);
 #line 1972 "driver/goldenprograms.byn"
+    l1_plain = byn_main__goldenProgramPlain(p_k.dir);
+#line 1973 "driver/goldenprograms.byn"
+    if ((!byn_str_eq(l1_plain, BYN_STR("", 0)))) {
+#line 1974 "driver/goldenprograms.byn"
         (void)byn_main__goldenProgramPut(p_k.dir, l1_plain, byn_path_combine(p_k.scratch, l1_plain, byn_context), &l0_failure);
     }
-#line 1974 "driver/goldenprograms.byn"
-    if (byn_str_eq(p_k.cls, BYN_STR("SelfhostLexerCaseTests", 22))) {
 #line 1976 "driver/goldenprograms.byn"
+    if (byn_str_eq(p_k.cls, BYN_STR("SelfhostLexerCaseTests", 22))) {
+#line 1978 "driver/goldenprograms.byn"
         l2_prog = byn_main__goldenProgram(BYN_STR("lexer", 5), p_k.exe, &l0_failure, BYN_STR("", 0), byn_main__goldenProgramInput(p_k.dir, l1_plain), BYN_STR("t-case.byn", 10), true, p_k.buildMs, ((bynt_opt_str){0}), p_k.plan);
-#line 1986 "driver/goldenprograms.byn"
+#line 1988 "driver/goldenprograms.byn"
         if ((p_k.plan && (!byn_str_eq(l2_prog, BYN_STR("", 0))))) {
-#line 1986 "driver/goldenprograms.byn"
+#line 1988 "driver/goldenprograms.byn"
             (void)bynh_add_list_str(&(*p_plan), l2_prog);
         }
-#line 1987 "driver/goldenprograms.byn"
+#line 1989 "driver/goldenprograms.byn"
         if ((!byn_str_eq(l0_failure, BYN_STR("", 0)))) {
-#line 1988 "driver/goldenprograms.byn"
+#line 1990 "driver/goldenprograms.byn"
             t3 = byn_strbuf_grow(byn_context);
-#line 1988 "driver/goldenprograms.byn"
+#line 1990 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t3;
                 w->file = byn_file_123;
-                w->line = 1988;
+                w->line = 1990;
                 byn_w_str(w, p_k.dir);
                 byn_w_str(w, BYN_STR("\012", 1));
                 byn_w_str(w, l0_failure);
             }
-#line 1988 "driver/goldenprograms.byn"
+#line 1990 "driver/goldenprograms.byn"
             (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t3));
-#line 1989 "driver/goldenprograms.byn"
+#line 1991 "driver/goldenprograms.byn"
             return;
         }
-#line 1991 "driver/goldenprograms.byn"
+#line 1993 "driver/goldenprograms.byn"
         l4_args = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 1992 "driver/goldenprograms.byn"
+#line 1994 "driver/goldenprograms.byn"
         l5_none = ((bynt_list_u8){NULL, 0, 0, byn_context});
-#line 1993 "driver/goldenprograms.byn"
+#line 1995 "driver/goldenprograms.byn"
         t7 = byn_main__goldenProgramRun(p_k, l2_prog, &l4_args, p_k.scratch, &l5_none, &(*p_failures));
-#line 1993 "driver/goldenprograms.byn"
+#line 1995 "driver/goldenprograms.byn"
         if (t7.has) {
-#line 1993 "driver/goldenprograms.byn"
+#line 1995 "driver/goldenprograms.byn"
             t8 = t7.value;
         } else {
-#line 1992 "driver/goldenprograms.byn"
+#line 1994 "driver/goldenprograms.byn"
             bynh_rel_list_u8(&l5_none);
-#line 1991 "driver/goldenprograms.byn"
-            bynh_rel_list_str(&l4_args);
 #line 1993 "driver/goldenprograms.byn"
+            bynh_rel_list_str(&l4_args);
+#line 1995 "driver/goldenprograms.byn"
             return;
         }
-#line 1993 "driver/goldenprograms.byn"
-        l6_o = t8;
-#line 1994 "driver/goldenprograms.byn"
-        (void)byn_main__goldenCliCheck(p_k.dir, BYN_STR("expected.stdout", 15), byn_main__goldenLf(l6_o.stdout_), &(*p_failures));
-#line 1992 "driver/goldenprograms.byn"
-        bynh_rel_list_u8(&l5_none);
-#line 1991 "driver/goldenprograms.byn"
-        bynh_rel_list_str(&l4_args);
 #line 1995 "driver/goldenprograms.byn"
-        return;
-#line 1992 "driver/goldenprograms.byn"
+        l6_o = t8;
+#line 1996 "driver/goldenprograms.byn"
+        (void)byn_main__goldenCliCheck(p_k.dir, BYN_STR("expected.stdout", 15), byn_main__goldenLf(l6_o.stdout_), &(*p_failures));
+#line 1994 "driver/goldenprograms.byn"
         bynh_rel_list_u8(&l5_none);
-#line 1991 "driver/goldenprograms.byn"
+#line 1993 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l4_args);
-    }
 #line 1997 "driver/goldenprograms.byn"
-    l9_prog = byn_main__goldenProgram(BYN_STR("lexer", 5), p_k.exe, &l0_failure, BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), false, p_k.buildMs, ((bynt_opt_str){0}), p_k.plan);
-#line 1998 "driver/goldenprograms.byn"
-    if ((p_k.plan && (!byn_str_eq(l9_prog, BYN_STR("", 0))))) {
-#line 1998 "driver/goldenprograms.byn"
-        (void)bynh_add_list_str(&(*p_plan), l9_prog);
+        return;
+#line 1994 "driver/goldenprograms.byn"
+        bynh_rel_list_u8(&l5_none);
+#line 1993 "driver/goldenprograms.byn"
+        bynh_rel_list_str(&l4_args);
     }
 #line 1999 "driver/goldenprograms.byn"
+    l9_prog = byn_main__goldenProgram(BYN_STR("lexer", 5), p_k.exe, &l0_failure, BYN_STR("", 0), BYN_STR("", 0), BYN_STR("", 0), false, p_k.buildMs, ((bynt_opt_str){0}), p_k.plan);
+#line 2000 "driver/goldenprograms.byn"
+    if ((p_k.plan && (!byn_str_eq(l9_prog, BYN_STR("", 0))))) {
+#line 2000 "driver/goldenprograms.byn"
+        (void)bynh_add_list_str(&(*p_plan), l9_prog);
+    }
+#line 2001 "driver/goldenprograms.byn"
     if ((!byn_str_eq(l0_failure, BYN_STR("", 0)))) {
-#line 2000 "driver/goldenprograms.byn"
+#line 2002 "driver/goldenprograms.byn"
         t10 = byn_strbuf_grow(byn_context);
-#line 2000 "driver/goldenprograms.byn"
+#line 2002 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t10;
             w->file = byn_file_123;
-            w->line = 2000;
+            w->line = 2002;
             byn_w_str(w, p_k.dir);
             byn_w_str(w, BYN_STR("\012", 1));
             byn_w_str(w, l0_failure);
         }
-#line 2000 "driver/goldenprograms.byn"
+#line 2002 "driver/goldenprograms.byn"
         (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t10));
-#line 2001 "driver/goldenprograms.byn"
+#line 2003 "driver/goldenprograms.byn"
         return;
     }
-#line 2003 "driver/goldenprograms.byn"
-    l11_args = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 2004 "driver/goldenprograms.byn"
-    l12_input = ((bynt_list_u8){NULL, 0, 0, byn_context});
 #line 2005 "driver/goldenprograms.byn"
-    l13_json = byn_fs_file_exists(byn_path_combine(p_k.dir, BYN_STR("expected.json", 13), byn_context));
+    l11_args = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 2006 "driver/goldenprograms.byn"
-    if (l13_json) {
+    l12_input = ((bynt_list_u8){NULL, 0, 0, byn_context});
+#line 2007 "driver/goldenprograms.byn"
+    l13_json = byn_fs_file_exists(byn_path_combine(p_k.dir, BYN_STR("expected.json", 13), byn_context));
 #line 2008 "driver/goldenprograms.byn"
+    if (l13_json) {
+#line 2010 "driver/goldenprograms.byn"
         (void)bynh_add_list_str(&l11_args, BYN_STR("--json", 6));
-#line 2009 "driver/goldenprograms.byn"
+#line 2011 "driver/goldenprograms.byn"
         if (byn_str_starts_with(p_k.name, BYN_STR("RunOnStdin", 10))) {
-#line 2010 "driver/goldenprograms.byn"
+#line 2012 "driver/goldenprograms.byn"
             t14 = bynh_copy_span_u8(bynh_str_bytes(BYN_STR("x\012", 2)), byn_context);
-#line 2010 "driver/goldenprograms.byn"
+#line 2012 "driver/goldenprograms.byn"
             bynh_rel_list_u8(&l12_input);
-#line 2010 "driver/goldenprograms.byn"
+#line 2012 "driver/goldenprograms.byn"
             l12_input = t14;
         } else {
-#line 2012 "driver/goldenprograms.byn"
+#line 2014 "driver/goldenprograms.byn"
             t15 = (byn_err){ .code = bynh_io_read_file(byn_main__goldenProgramInput(p_k.dir, l1_plain), &t16) };
-#line 2012 "driver/goldenprograms.byn"
+#line 2014 "driver/goldenprograms.byn"
             if ((!(t15.code == ((uint32_t)0)))) {
-#line 2012 "driver/goldenprograms.byn"
+#line 2014 "driver/goldenprograms.byn"
                 t16 = ((bynt_list_u8){NULL, 0, 0, byn_context});
             }
-#line 2012 "driver/goldenprograms.byn"
+#line 2014 "driver/goldenprograms.byn"
             bynh_rel_list_u8(&l12_input);
-#line 2012 "driver/goldenprograms.byn"
+#line 2014 "driver/goldenprograms.byn"
             l12_input = t16;
         }
     } else {
-#line 2016 "driver/goldenprograms.byn"
+#line 2018 "driver/goldenprograms.byn"
         (void)bynh_add_list_str(&l11_args, l1_plain);
     }
-#line 2018 "driver/goldenprograms.byn"
+#line 2020 "driver/goldenprograms.byn"
     t18 = byn_main__goldenProgramRun(p_k, l9_prog, &l11_args, p_k.scratch, &l12_input, &(*p_failures));
-#line 2018 "driver/goldenprograms.byn"
+#line 2020 "driver/goldenprograms.byn"
     if (t18.has) {
-#line 2018 "driver/goldenprograms.byn"
+#line 2020 "driver/goldenprograms.byn"
         t19 = t18.value;
     } else {
-#line 2004 "driver/goldenprograms.byn"
+#line 2006 "driver/goldenprograms.byn"
         bynh_rel_list_u8(&l12_input);
-#line 2003 "driver/goldenprograms.byn"
+#line 2005 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l11_args);
-#line 2018 "driver/goldenprograms.byn"
+#line 2020 "driver/goldenprograms.byn"
         return;
     }
-#line 2018 "driver/goldenprograms.byn"
-    l17_o = t19;
-#line 2019 "driver/goldenprograms.byn"
-    if (l13_json) {
 #line 2020 "driver/goldenprograms.byn"
-        (void)byn_main__goldenProgramCheck(p_k.dir, BYN_STR("expected.json", 13), l17_o.stdout_, BYN_STR("bytes", 5), &(*p_failures));
+    l17_o = t19;
 #line 2021 "driver/goldenprograms.byn"
+    if (l13_json) {
+#line 2022 "driver/goldenprograms.byn"
+        (void)byn_main__goldenProgramCheck(p_k.dir, BYN_STR("expected.json", 13), l17_o.stdout_, BYN_STR("bytes", 5), &(*p_failures));
+#line 2023 "driver/goldenprograms.byn"
         if (byn_fs_file_exists(byn_path_combine(p_k.dir, BYN_STR("expected.exitcode", 17), byn_context))) {
-#line 2022 "driver/goldenprograms.byn"
+#line 2024 "driver/goldenprograms.byn"
             t20 = byn_strbuf_grow(byn_context);
-#line 2022 "driver/goldenprograms.byn"
+#line 2024 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t20;
                 w->file = byn_file_123;
-                w->line = 2022;
+                w->line = 2024;
                 byn_w_i64(w, (int64_t)(l17_o.exitCode));
                 byn_w_str(w, BYN_STR("\012", 1));
             }
-#line 2022 "driver/goldenprograms.byn"
+#line 2024 "driver/goldenprograms.byn"
             (void)byn_main__goldenCliCheck(p_k.dir, BYN_STR("expected.exitcode", 17), byn_strbuf_str(t20), &(*p_failures));
         }
     } else {
-#line 2024 "driver/goldenprograms.byn"
-        if (byn_fs_file_exists(byn_path_combine(p_k.dir, BYN_STR("expected.tokens", 15), byn_context))) {
 #line 2026 "driver/goldenprograms.byn"
+        if (byn_fs_file_exists(byn_path_combine(p_k.dir, BYN_STR("expected.tokens", 15), byn_context))) {
+#line 2028 "driver/goldenprograms.byn"
             (void)byn_main__goldenProgramCheck(p_k.dir, BYN_STR("expected.tokens", 15), l17_o.stdout_, (byn_str_starts_with(p_k.name, BYN_STR("Corpus", 6)) ? BYN_STR("bytes", 5) : BYN_STR("", 0)), &(*p_failures));
         } else {
-#line 2035 "driver/goldenprograms.byn"
+#line 2037 "driver/goldenprograms.byn"
             t21 = byn_strbuf_grow(byn_context);
-#line 2035 "driver/goldenprograms.byn"
+#line 2037 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t21;
                 w->file = byn_file_123;
-                w->line = 2035;
+                w->line = 2037;
                 byn_w_str(w, p_k.dir);
                 byn_w_str(w, BYN_STR("\012no row of 019-export-runners.md runs a `lex` case of ", 54));
                 byn_w_str(w, p_k.cls);
                 byn_w_str(w, BYN_STR(" with these expected files", 26));
             }
-#line 2034 "driver/goldenprograms.byn"
+#line 2036 "driver/goldenprograms.byn"
             (void)bynh_add_list_str(&(*p_failures), byn_strbuf_str(t21));
         }
     }
-#line 2004 "driver/goldenprograms.byn"
+#line 2006 "driver/goldenprograms.byn"
     bynh_rel_list_u8(&l12_input);
-#line 2003 "driver/goldenprograms.byn"
+#line 2005 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l11_args);
 }
 #line 354789 "main.c"
@@ -354792,31 +354792,31 @@ byn_str byn_main__goldenProgramScratch(byn_str p_cls, byn_str p_name) {
     byn_writer t1 = {0};
     byn_writer t2 = {0};
     byn_str t3 = {0};
-#line 2044 "driver/goldenprograms.byn"
+#line 2046 "driver/goldenprograms.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 2044 "driver/goldenprograms.byn"
+#line 2046 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_123;
-        w->line = 2044;
+        w->line = 2046;
         byn_w_str(w, p_cls);
         byn_w_str(w, BYN_STR("_", 1));
         byn_w_str(w, p_name);
     }
-#line 2044 "driver/goldenprograms.byn"
+#line 2046 "driver/goldenprograms.byn"
     l0_hash = byn_main__t9Hash(byn_strbuf_str(t1));
-#line 2045 "driver/goldenprograms.byn"
+#line 2047 "driver/goldenprograms.byn"
     t3 = byn_path_combine(byn_main__goldenScratchRoot(), BYN_STR("p", 1), byn_context);
-#line 2045 "driver/goldenprograms.byn"
+#line 2047 "driver/goldenprograms.byn"
     t2 = byn_strbuf_grow(byn_context);
-#line 2045 "driver/goldenprograms.byn"
+#line 2047 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_123;
-        w->line = 2045;
-        byn_w_str(w, bynh_slice_str(l0_hash, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(8), 0, false, byn_file_123, 2045));
+        w->line = 2047;
+        byn_w_str(w, bynh_slice_str(l0_hash, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(8), 0, false, byn_file_123, 2047));
     }
-#line 2045 "driver/goldenprograms.byn"
+#line 2047 "driver/goldenprograms.byn"
     return byn_path_combine(t3, byn_strbuf_str(t2), byn_context);
 }
 #line 354823 "main.c"
@@ -354833,54 +354833,54 @@ byn_str byn_main__goldenProgramClaim(byn_str p_scratch, byn_str p_key) {
     byn_str l8_now = {0};
     byn_err t9 = {0};
     byn_str t10 = {0};
-#line 2051 "driver/goldenprograms.byn"
+#line 2053 "driver/goldenprograms.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 2051 "driver/goldenprograms.byn"
+#line 2053 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_123;
-        w->line = 2051;
+        w->line = 2053;
         byn_w_str(w, p_scratch);
         byn_w_str(w, BYN_STR(".case", 5));
     }
-#line 2051 "driver/goldenprograms.byn"
+#line 2053 "driver/goldenprograms.byn"
     l0_claim = byn_strbuf_str(t1);
-#line 2052 "driver/goldenprograms.byn"
+#line 2054 "driver/goldenprograms.byn"
     t3 = (byn_err){ .code = byn_io_read_text(l0_claim, &t4, byn_context) };
-#line 2052 "driver/goldenprograms.byn"
+#line 2054 "driver/goldenprograms.byn"
     if ((!(t3.code == ((uint32_t)0)))) {
-#line 2052 "driver/goldenprograms.byn"
+#line 2054 "driver/goldenprograms.byn"
         t4 = BYN_STR("", 0);
     }
-#line 2052 "driver/goldenprograms.byn"
+#line 2054 "driver/goldenprograms.byn"
     l2_held = t4;
-#line 2053 "driver/goldenprograms.byn"
+#line 2055 "driver/goldenprograms.byn"
     if (((!byn_str_eq(l2_held, BYN_STR("", 0))) && (!byn_str_eq(l2_held, p_key)))) {
-#line 2053 "driver/goldenprograms.byn"
+#line 2055 "driver/goldenprograms.byn"
         return l2_held;
     }
-#line 2054 "driver/goldenprograms.byn"
+#line 2056 "driver/goldenprograms.byn"
     t5 = bynh_path_directory_name(l0_claim);
-#line 2054 "driver/goldenprograms.byn"
+#line 2056 "driver/goldenprograms.byn"
     t6 = (byn_err){ .code = byn_io_create_directory((t5.has ? t5.value : BYN_STR(".", 1))) };
-#line 2054 "driver/goldenprograms.byn"
+#line 2056 "driver/goldenprograms.byn"
     if ((!(t6.code == ((uint32_t)0)))) {
     }
-#line 2055 "driver/goldenprograms.byn"
+#line 2057 "driver/goldenprograms.byn"
     t7 = (byn_err){ .code = bynh_io_write_file(l0_claim, bynh_str_bytes(p_key)) };
-#line 2055 "driver/goldenprograms.byn"
+#line 2057 "driver/goldenprograms.byn"
     if ((!(t7.code == ((uint32_t)0)))) {
     }
-#line 2056 "driver/goldenprograms.byn"
+#line 2058 "driver/goldenprograms.byn"
     t9 = (byn_err){ .code = byn_io_read_text(l0_claim, &t10, byn_context) };
-#line 2056 "driver/goldenprograms.byn"
+#line 2058 "driver/goldenprograms.byn"
     if ((!(t9.code == ((uint32_t)0)))) {
-#line 2056 "driver/goldenprograms.byn"
+#line 2058 "driver/goldenprograms.byn"
         t10 = BYN_STR("", 0);
     }
-#line 2056 "driver/goldenprograms.byn"
+#line 2058 "driver/goldenprograms.byn"
     l8_now = t10;
-#line 2057 "driver/goldenprograms.byn"
+#line 2059 "driver/goldenprograms.byn"
     return (byn_str_eq(l8_now, p_key) ? BYN_STR("", 0) : l8_now);
 }
 #line 354887 "main.c"
@@ -354892,51 +354892,51 @@ byn_str byn_main__goldenProgramRelease(byn_str p_scratch, byn_str p_key) {
     byn_err t3 = {0};
     byn_str t4 = {0};
     byn_err t5 = {0};
-#line 2062 "driver/goldenprograms.byn"
+#line 2064 "driver/goldenprograms.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 2062 "driver/goldenprograms.byn"
+#line 2064 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_123;
-        w->line = 2062;
+        w->line = 2064;
         byn_w_str(w, p_scratch);
         byn_w_str(w, BYN_STR(".case", 5));
     }
-#line 2062 "driver/goldenprograms.byn"
+#line 2064 "driver/goldenprograms.byn"
     l0_claim = byn_strbuf_str(t1);
-#line 2063 "driver/goldenprograms.byn"
+#line 2065 "driver/goldenprograms.byn"
     t3 = (byn_err){ .code = byn_io_read_text(l0_claim, &t4, byn_context) };
-#line 2063 "driver/goldenprograms.byn"
+#line 2065 "driver/goldenprograms.byn"
     if ((!(t3.code == ((uint32_t)0)))) {
-#line 2063 "driver/goldenprograms.byn"
+#line 2065 "driver/goldenprograms.byn"
         t4 = BYN_STR("", 0);
     }
-#line 2063 "driver/goldenprograms.byn"
+#line 2065 "driver/goldenprograms.byn"
     l2_held = t4;
-#line 2064 "driver/goldenprograms.byn"
+#line 2066 "driver/goldenprograms.byn"
     if (((!byn_str_eq(l2_held, BYN_STR("", 0))) && (!byn_str_eq(l2_held, p_key)))) {
-#line 2064 "driver/goldenprograms.byn"
+#line 2066 "driver/goldenprograms.byn"
         return l2_held;
     }
-#line 2065 "driver/goldenprograms.byn"
+#line 2067 "driver/goldenprograms.byn"
     t5 = (byn_err){ .code = byn_io_remove(l0_claim) };
-#line 2065 "driver/goldenprograms.byn"
+#line 2067 "driver/goldenprograms.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
     }
-#line 2066 "driver/goldenprograms.byn"
+#line 2068 "driver/goldenprograms.byn"
     return BYN_STR("", 0);
 }
 #line 354930 "main.c"
 
 byn_str byn_main__goldenProgramShared(byn_str p_dir, byn_str p_key, byn_str p_scratch, byn_str p_other) {
     byn_writer t0 = {0};
-#line 2071 "driver/goldenprograms.byn"
+#line 2073 "driver/goldenprograms.byn"
     t0 = byn_strbuf_grow(byn_context);
-#line 2071 "driver/goldenprograms.byn"
+#line 2073 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t0;
         w->file = byn_file_123;
-        w->line = 2071;
+        w->line = 2073;
         byn_w_str(w, p_dir);
         byn_w_str(w, BYN_STR("\012the scratch directory ", 23));
         byn_w_str(w, p_scratch);
@@ -354946,7 +354946,7 @@ byn_str byn_main__goldenProgramShared(byn_str p_dir, byn_str p_key, byn_str p_sc
         byn_w_str(w, p_other);
         byn_w_str(w, BYN_STR("'s: their names hash alike, rename one of the two cases", 55));
     }
-#line 2071 "driver/goldenprograms.byn"
+#line 2073 "driver/goldenprograms.byn"
     return byn_strbuf_str(t0);
 }
 #line 354953 "main.c"
@@ -354985,254 +354985,254 @@ bynt_opt_str byn_main__goldenProgramsCase(byn_str p_kind, byn_str p_dir, byn_str
     byn_writer t30 = {0};
     byn_str t31 = {0};
     bynt_opt_str t32 = {0};
-#line 2088 "driver/goldenprograms.byn"
-    t1 = bynh_path_directory_name(p_dir);
-#line 2088 "driver/goldenprograms.byn"
-    l0_classDir = (t1.has ? t1.value : BYN_STR("", 0));
-#line 2089 "driver/goldenprograms.byn"
-    l2_cls = byn_path_file_name(l0_classDir, byn_context);
 #line 2090 "driver/goldenprograms.byn"
-    l3_name = byn_path_file_name(p_dir, byn_context);
+    t1 = bynh_path_directory_name(p_dir);
+#line 2090 "driver/goldenprograms.byn"
+    l0_classDir = (t1.has ? t1.value : BYN_STR("", 0));
 #line 2091 "driver/goldenprograms.byn"
+    l2_cls = byn_path_file_name(l0_classDir, byn_context);
+#line 2092 "driver/goldenprograms.byn"
+    l3_name = byn_path_file_name(p_dir, byn_context);
+#line 2093 "driver/goldenprograms.byn"
     l4_scratch = byn_main__goldenProgramScratch(l2_cls, l3_name);
-#line 2092 "driver/goldenprograms.byn"
+#line 2094 "driver/goldenprograms.byn"
     t6 = byn_strbuf_grow(byn_context);
-#line 2092 "driver/goldenprograms.byn"
+#line 2094 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t6;
         w->file = byn_file_123;
-        w->line = 2092;
+        w->line = 2094;
         byn_w_str(w, l2_cls);
         byn_w_str(w, BYN_STR("_", 1));
         byn_w_str(w, l3_name);
     }
-#line 2092 "driver/goldenprograms.byn"
+#line 2094 "driver/goldenprograms.byn"
     l5_other = byn_main__goldenProgramClaim(l4_scratch, byn_strbuf_str(t6));
-#line 2093 "driver/goldenprograms.byn"
+#line 2095 "driver/goldenprograms.byn"
     if ((!byn_str_eq(l5_other, BYN_STR("", 0)))) {
-#line 2094 "driver/goldenprograms.byn"
+#line 2096 "driver/goldenprograms.byn"
         if (p_plan) {
-#line 2094 "driver/goldenprograms.byn"
+#line 2096 "driver/goldenprograms.byn"
             return ((bynt_opt_str){true, BYN_STR("", 0)});
         }
-#line 2095 "driver/goldenprograms.byn"
+#line 2097 "driver/goldenprograms.byn"
         t7 = byn_strbuf_grow(byn_context);
-#line 2095 "driver/goldenprograms.byn"
+#line 2097 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t7;
             w->file = byn_file_123;
-            w->line = 2095;
+            w->line = 2097;
             byn_w_str(w, l2_cls);
             byn_w_str(w, BYN_STR("_", 1));
             byn_w_str(w, l3_name);
         }
-#line 2095 "driver/goldenprograms.byn"
+#line 2097 "driver/goldenprograms.byn"
         return ((bynt_opt_str){true, byn_main__goldenProgramShared(p_dir, byn_strbuf_str(t7), l4_scratch, l5_other)});
     }
-#line 2097 "driver/goldenprograms.byn"
+#line 2099 "driver/goldenprograms.byn"
     if ((!byn_main__goldenFresh(l4_scratch))) {
-#line 2098 "driver/goldenprograms.byn"
+#line 2100 "driver/goldenprograms.byn"
         t9 = byn_strbuf_grow(byn_context);
-#line 2098 "driver/goldenprograms.byn"
+#line 2100 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t9;
             w->file = byn_file_123;
-            w->line = 2098;
+            w->line = 2100;
             byn_w_str(w, l2_cls);
             byn_w_str(w, BYN_STR("_", 1));
             byn_w_str(w, l3_name);
         }
-#line 2098 "driver/goldenprograms.byn"
+#line 2100 "driver/goldenprograms.byn"
         l8__ = byn_main__goldenProgramRelease(l4_scratch, byn_strbuf_str(t9));
-#line 2099 "driver/goldenprograms.byn"
+#line 2101 "driver/goldenprograms.byn"
         if (p_plan) {
-#line 2099 "driver/goldenprograms.byn"
+#line 2101 "driver/goldenprograms.byn"
             return ((bynt_opt_str){true, BYN_STR("", 0)});
         }
-#line 2100 "driver/goldenprograms.byn"
+#line 2102 "driver/goldenprograms.byn"
         t10 = byn_strbuf_grow(byn_context);
-#line 2100 "driver/goldenprograms.byn"
+#line 2102 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t10;
             w->file = byn_file_123;
-            w->line = 2100;
+            w->line = 2102;
             byn_w_str(w, p_dir);
             byn_w_str(w, BYN_STR("\012cannot create ", 15));
             byn_w_str(w, l4_scratch);
         }
-#line 2100 "driver/goldenprograms.byn"
+#line 2102 "driver/goldenprograms.byn"
         return ((bynt_opt_str){true, byn_strbuf_str(t10)});
     }
-#line 2106 "driver/goldenprograms.byn"
+#line 2108 "driver/goldenprograms.byn"
     t12 = bynh_path_directory_name(l0_classDir);
-#line 2106 "driver/goldenprograms.byn"
+#line 2108 "driver/goldenprograms.byn"
     t13 = bynh_path_directory_name((t12.has ? t12.value : BYN_STR("", 0)));
-#line 2102 "driver/goldenprograms.byn"
+#line 2104 "driver/goldenprograms.byn"
     l11_k = ((bynt_main__GoldenExportCase){p_dir, l2_cls, l3_name, (t13.has ? t13.value : BYN_STR("", 0)), l4_scratch, p_exe, p_prebuild, p_buildMs, p_plan});
-#line 2113 "driver/goldenprograms.byn"
+#line 2115 "driver/goldenprograms.byn"
     l14_failures = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 2114 "driver/goldenprograms.byn"
+#line 2116 "driver/goldenprograms.byn"
     l15_keys = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 2116 "driver/goldenprograms.byn"
+#line 2118 "driver/goldenprograms.byn"
     if (byn_str_eq(p_kind, BYN_STR("sem", 3))) {
-#line 2117 "driver/goldenprograms.byn"
-        (void)byn_main__goldenProgramSem(l11_k, &l14_failures, &l15_keys);
-#line 2116 "driver/goldenprograms.byn"
-        goto switch_end_1;
-    }
-#line 2118 "driver/goldenprograms.byn"
-    if (byn_str_eq(p_kind, BYN_STR("emit-c", 6))) {
 #line 2119 "driver/goldenprograms.byn"
-        (void)byn_main__goldenProgramEmit(l11_k, &l14_failures, &l15_keys);
+        (void)byn_main__goldenProgramSem(l11_k, &l14_failures, &l15_keys);
 #line 2118 "driver/goldenprograms.byn"
         goto switch_end_1;
     }
 #line 2120 "driver/goldenprograms.byn"
-    if (byn_str_eq(p_kind, BYN_STR("parse", 5))) {
+    if (byn_str_eq(p_kind, BYN_STR("emit-c", 6))) {
 #line 2121 "driver/goldenprograms.byn"
-        (void)byn_main__goldenProgramParse(l11_k, &l14_failures, &l15_keys);
+        (void)byn_main__goldenProgramEmit(l11_k, &l14_failures, &l15_keys);
 #line 2120 "driver/goldenprograms.byn"
         goto switch_end_1;
     }
+#line 2122 "driver/goldenprograms.byn"
+    if (byn_str_eq(p_kind, BYN_STR("parse", 5))) {
 #line 2123 "driver/goldenprograms.byn"
+        (void)byn_main__goldenProgramParse(l11_k, &l14_failures, &l15_keys);
+#line 2122 "driver/goldenprograms.byn"
+        goto switch_end_1;
+    }
+#line 2125 "driver/goldenprograms.byn"
     (void)byn_main__goldenProgramLex(l11_k, &l14_failures, &l15_keys);
 switch_end_1:;
-#line 2126 "driver/goldenprograms.byn"
+#line 2128 "driver/goldenprograms.byn"
     t16 = bynh_env_get(BYN_STR("BAYAN_SNAPSHOT", 14));
-#line 2126 "driver/goldenprograms.byn"
+#line 2128 "driver/goldenprograms.byn"
     if (byn_str_eq((t16.has ? t16.value : BYN_STR("", 0)), BYN_STR("", 0))) {
-#line 2127 "driver/goldenprograms.byn"
+#line 2129 "driver/goldenprograms.byn"
         (void)byn_main__deleteWorkDir(l4_scratch);
     }
-#line 2129 "driver/goldenprograms.byn"
+#line 2131 "driver/goldenprograms.byn"
     t18 = byn_strbuf_grow(byn_context);
-#line 2129 "driver/goldenprograms.byn"
+#line 2131 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t18;
         w->file = byn_file_123;
-        w->line = 2129;
+        w->line = 2131;
         byn_w_str(w, l2_cls);
         byn_w_str(w, BYN_STR("_", 1));
         byn_w_str(w, l3_name);
     }
-#line 2129 "driver/goldenprograms.byn"
+#line 2131 "driver/goldenprograms.byn"
     l17_late = byn_main__goldenProgramRelease(l4_scratch, byn_strbuf_str(t18));
-#line 2130 "driver/goldenprograms.byn"
-    if (p_plan) {
 #line 2132 "driver/goldenprograms.byn"
+    if (p_plan) {
+#line 2134 "driver/goldenprograms.byn"
         l19_named = byn_strbuf_grow(byn_context);
-#line 2133 "driver/goldenprograms.byn"
+#line 2135 "driver/goldenprograms.byn"
         l20_i = INT64_C(0);
-#line 2134 "driver/goldenprograms.byn"
+#line 2136 "driver/goldenprograms.byn"
         t22 = l15_keys;
-#line 2134 "driver/goldenprograms.byn"
+#line 2136 "driver/goldenprograms.byn"
         t23 = INT64_C(0);
-#line 2134 "driver/goldenprograms.byn"
+#line 2136 "driver/goldenprograms.byn"
         for (;;) {
-#line 2134 "driver/goldenprograms.byn"
+#line 2136 "driver/goldenprograms.byn"
             if ((!(t23 < t22.len))) {
-#line 2134 "driver/goldenprograms.byn"
+#line 2136 "driver/goldenprograms.byn"
                 goto break_2;
             }
-#line 2134 "driver/goldenprograms.byn"
-            l21_key = t22.ptr[t23];
-#line 2135 "driver/goldenprograms.byn"
-            (void)byn_w_str(&l19_named, ((l20_i == INT64_C(0)) ? BYN_STR("", 0) : BYN_STR("\012", 1)));
 #line 2136 "driver/goldenprograms.byn"
-            (void)byn_w_str(&l19_named, byn_main__t9Hash(l21_key));
+            l21_key = t22.ptr[t23];
 #line 2137 "driver/goldenprograms.byn"
-            l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_123, 2137);
+            (void)byn_w_str(&l19_named, ((l20_i == INT64_C(0)) ? BYN_STR("", 0) : BYN_STR("\012", 1)));
+#line 2138 "driver/goldenprograms.byn"
+            (void)byn_w_str(&l19_named, byn_main__t9Hash(l21_key));
+#line 2139 "driver/goldenprograms.byn"
+            l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_123, 2139);
         continue_3:;
-#line 2134 "driver/goldenprograms.byn"
+#line 2136 "driver/goldenprograms.byn"
             t23 = byn_addw_i64(t23, INT64_C(1));
         }
     break_2:;
-#line 2139 "driver/goldenprograms.byn"
+#line 2141 "driver/goldenprograms.byn"
         t24 = ((bynt_opt_str){true, byn_strbuf_str(l19_named)});
-#line 2114 "driver/goldenprograms.byn"
+#line 2116 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l15_keys);
-#line 2113 "driver/goldenprograms.byn"
+#line 2115 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l14_failures);
-#line 2139 "driver/goldenprograms.byn"
+#line 2141 "driver/goldenprograms.byn"
         return t24;
     }
-#line 2141 "driver/goldenprograms.byn"
+#line 2143 "driver/goldenprograms.byn"
     if ((!byn_str_eq(l17_late, BYN_STR("", 0)))) {
-#line 2142 "driver/goldenprograms.byn"
+#line 2144 "driver/goldenprograms.byn"
         t25 = byn_strbuf_grow(byn_context);
-#line 2142 "driver/goldenprograms.byn"
+#line 2144 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t25;
             w->file = byn_file_123;
-            w->line = 2142;
+            w->line = 2144;
             byn_w_str(w, l2_cls);
             byn_w_str(w, BYN_STR("_", 1));
             byn_w_str(w, l3_name);
         }
-#line 2142 "driver/goldenprograms.byn"
+#line 2144 "driver/goldenprograms.byn"
         (void)bynh_add_list_str(&l14_failures, byn_main__goldenProgramShared(p_dir, byn_strbuf_str(t25), l4_scratch, l17_late));
     }
-#line 2144 "driver/goldenprograms.byn"
+#line 2146 "driver/goldenprograms.byn"
     if ((l14_failures.len == INT64_C(0))) {
-#line 2114 "driver/goldenprograms.byn"
+#line 2116 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l15_keys);
-#line 2113 "driver/goldenprograms.byn"
+#line 2115 "driver/goldenprograms.byn"
         bynh_rel_list_str(&l14_failures);
-#line 2144 "driver/goldenprograms.byn"
+#line 2146 "driver/goldenprograms.byn"
         return ((bynt_opt_str){0});
     }
-#line 2145 "driver/goldenprograms.byn"
+#line 2147 "driver/goldenprograms.byn"
     l26_text = BYN_STR("", 0);
-#line 2146 "driver/goldenprograms.byn"
+#line 2148 "driver/goldenprograms.byn"
     t28 = l14_failures;
-#line 2146 "driver/goldenprograms.byn"
+#line 2148 "driver/goldenprograms.byn"
     t29 = INT64_C(0);
-#line 2146 "driver/goldenprograms.byn"
+#line 2148 "driver/goldenprograms.byn"
     for (;;) {
-#line 2146 "driver/goldenprograms.byn"
+#line 2148 "driver/goldenprograms.byn"
         if ((!(t29 < t28.len))) {
-#line 2146 "driver/goldenprograms.byn"
+#line 2148 "driver/goldenprograms.byn"
             goto break_4;
         }
-#line 2146 "driver/goldenprograms.byn"
+#line 2148 "driver/goldenprograms.byn"
         l27_f = t28.ptr[t29];
-#line 2147 "driver/goldenprograms.byn"
+#line 2149 "driver/goldenprograms.byn"
         if (byn_str_eq(l26_text, BYN_STR("", 0))) {
-#line 2147 "driver/goldenprograms.byn"
+#line 2149 "driver/goldenprograms.byn"
             t31 = l27_f;
         } else {
-#line 2147 "driver/goldenprograms.byn"
+#line 2149 "driver/goldenprograms.byn"
             t30 = byn_strbuf_grow(byn_context);
-#line 2147 "driver/goldenprograms.byn"
+#line 2149 "driver/goldenprograms.byn"
             {
                 byn_writer* w = &t30;
                 w->file = byn_file_123;
-                w->line = 2147;
+                w->line = 2149;
                 byn_w_str(w, l26_text);
                 byn_w_str(w, BYN_STR("\012", 1));
                 byn_w_str(w, l27_f);
             }
-#line 2147 "driver/goldenprograms.byn"
+#line 2149 "driver/goldenprograms.byn"
             t31 = byn_strbuf_str(t30);
         }
-#line 2147 "driver/goldenprograms.byn"
+#line 2149 "driver/goldenprograms.byn"
         l26_text = t31;
     continue_5:;
-#line 2146 "driver/goldenprograms.byn"
+#line 2148 "driver/goldenprograms.byn"
         t29 = byn_addw_i64(t29, INT64_C(1));
     }
 break_4:;
-#line 2149 "driver/goldenprograms.byn"
+#line 2151 "driver/goldenprograms.byn"
     t32 = ((bynt_opt_str){true, l26_text});
-#line 2114 "driver/goldenprograms.byn"
+#line 2116 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l15_keys);
-#line 2113 "driver/goldenprograms.byn"
+#line 2115 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l14_failures);
-#line 2149 "driver/goldenprograms.byn"
+#line 2151 "driver/goldenprograms.byn"
     return t32;
-#line 2114 "driver/goldenprograms.byn"
+#line 2116 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l15_keys);
-#line 2113 "driver/goldenprograms.byn"
+#line 2115 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l14_failures);
 }
 #line 355239 "main.c"
@@ -355242,26 +355242,26 @@ void byn_main__goldenPrebuild(bynt_list_main__GoldenCase* p_cases, byn_str p_exe
     bynt_list_main__GoldenCase t1 = {0};
     int64_t t2 = {0};
     bynt_opt_str l3__ = {0};
-#line 2159 "driver/goldenprograms.byn"
+#line 2161 "driver/goldenprograms.byn"
     t1 = (*p_cases);
-#line 2159 "driver/goldenprograms.byn"
+#line 2161 "driver/goldenprograms.byn"
     t2 = INT64_C(0);
-#line 2159 "driver/goldenprograms.byn"
+#line 2161 "driver/goldenprograms.byn"
     for (;;) {
-#line 2159 "driver/goldenprograms.byn"
+#line 2161 "driver/goldenprograms.byn"
         if ((!(t2 < t1.len))) {
-#line 2159 "driver/goldenprograms.byn"
+#line 2161 "driver/goldenprograms.byn"
             goto break_1;
         }
-#line 2159 "driver/goldenprograms.byn"
-        l0_c = t1.ptr[t2];
-#line 2160 "driver/goldenprograms.byn"
-        if (byn_main__goldenExported(l0_c.kind, l0_c.input)) {
 #line 2161 "driver/goldenprograms.byn"
+        l0_c = t1.ptr[t2];
+#line 2162 "driver/goldenprograms.byn"
+        if (byn_main__goldenExported(l0_c.kind, l0_c.input)) {
+#line 2163 "driver/goldenprograms.byn"
             l3__ = byn_main__goldenProgramsCase(l0_c.kind, l0_c.input, p_exe, true, p_buildMs, false);
         }
     continue_2:;
-#line 2159 "driver/goldenprograms.byn"
+#line 2161 "driver/goldenprograms.byn"
         t2 = byn_addw_i64(t2, INT64_C(1));
     }
 break_1:;
@@ -355280,105 +355280,105 @@ byn_str byn_main__goldenProgramsFake(byn_str p_tag, byn_str p_kind, byn_str p_cl
     byn_str l8_r = {0};
     byn_writer t9 = {0};
     bynt_opt_str t10 = {0};
-#line 2177 "driver/goldenprograms.byn"
+#line 2179 "driver/goldenprograms.byn"
     if ((((byn_builtin_Os)BYN_HOST_OS) == ((byn_builtin_Os)2))) {
-#line 2178 "driver/goldenprograms.byn"
-        (void)byn_todo_str(BYN_STR("the fake driver and program are `sh` scripts", 44), byn_file_123, 2178);
+#line 2180 "driver/goldenprograms.byn"
+        (void)byn_todo_str(BYN_STR("the fake driver and program are `sh` scripts", 44), byn_file_123, 2180);
     }
-#line 2180 "driver/goldenprograms.byn"
-    t2 = byn_path_full_path(BYN_STR("tmp", 3), byn_context, byn_file_123, 2180);
-#line 2180 "driver/goldenprograms.byn"
+#line 2182 "driver/goldenprograms.byn"
+    t2 = byn_path_full_path(BYN_STR("tmp", 3), byn_context, byn_file_123, 2182);
+#line 2182 "driver/goldenprograms.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 2180 "driver/goldenprograms.byn"
+#line 2182 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_123;
-        w->line = 2180;
+        w->line = 2182;
         byn_w_str(w, BYN_STR("golden-programs-", 16));
         byn_w_str(w, p_tag);
     }
-#line 2180 "driver/goldenprograms.byn"
-    l0_root = byn_path_combine(t2, byn_strbuf_str(t1), byn_context);
-#line 2181 "driver/goldenprograms.byn"
-    (void)byn_main__deleteWorkDir(l0_root);
 #line 2182 "driver/goldenprograms.byn"
+    l0_root = byn_path_combine(t2, byn_strbuf_str(t1), byn_context);
+#line 2183 "driver/goldenprograms.byn"
+    (void)byn_main__deleteWorkDir(l0_root);
+#line 2184 "driver/goldenprograms.byn"
     (void)byn_main__goldenWrite(l0_root, BYN_STR("stdout", 6), p_stdout);
-#line 2183 "driver/goldenprograms.byn"
+#line 2185 "driver/goldenprograms.byn"
     t3 = byn_strbuf_grow(byn_context);
-#line 2183 "driver/goldenprograms.byn"
+#line 2185 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t3;
         w->file = byn_file_123;
-        w->line = 2183;
+        w->line = 2185;
         byn_w_str(w, BYN_STR("#!/bin/sh\012", 10));
-        byn_w_str(w, byn_str_replaced(p_body, BYN_STR("STDOUT", 6), byn_path_combine(l0_root, BYN_STR("stdout", 6), byn_context), byn_context, byn_file_123, 2183));
+        byn_w_str(w, byn_str_replaced(p_body, BYN_STR("STDOUT", 6), byn_path_combine(l0_root, BYN_STR("stdout", 6), byn_context), byn_context, byn_file_123, 2185));
         byn_w_str(w, BYN_STR("\012", 1));
     }
-#line 2183 "driver/goldenprograms.byn"
+#line 2185 "driver/goldenprograms.byn"
     (void)byn_main__goldenWrite(l0_root, BYN_STR("prog", 4), byn_strbuf_str(t3));
-#line 2187 "driver/goldenprograms.byn"
+#line 2189 "driver/goldenprograms.byn"
     t5 = byn_strbuf_grow(byn_context);
-#line 2187 "driver/goldenprograms.byn"
+#line 2189 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t5;
         w->file = byn_file_123;
-        w->line = 2187;
+        w->line = 2189;
         byn_w_str(w, BYN_STR("while [ $# -gt 0 ]; do [ \042$1\042 = -o ] && out=$2; shift; done\012cp '", 64));
         byn_w_str(w, byn_path_combine(l0_root, BYN_STR("prog", 4), byn_context));
         byn_w_str(w, BYN_STR("' \042$out\042\012chmod +x \042$out\042", 24));
     }
-#line 2184 "driver/goldenprograms.byn"
+#line 2186 "driver/goldenprograms.byn"
     l4_exe = byn_main__goldenCliFake(l0_root, BYN_STR("bayan", 5), byn_strbuf_str(t5));
-#line 2189 "driver/goldenprograms.byn"
+#line 2191 "driver/goldenprograms.byn"
     l6_i = INT64_C(0);
-#line 2190 "driver/goldenprograms.byn"
+#line 2192 "driver/goldenprograms.byn"
     for (;;) {
-#line 2190 "driver/goldenprograms.byn"
-        if ((!(byn_add_i64(l6_i, INT64_C(1), byn_file_123, 2190) < (*p_files).len))) {
-#line 2190 "driver/goldenprograms.byn"
+#line 2192 "driver/goldenprograms.byn"
+        if ((!(byn_add_i64(l6_i, INT64_C(1), byn_file_123, 2192) < (*p_files).len))) {
+#line 2192 "driver/goldenprograms.byn"
             goto break_1;
         }
-#line 2191 "driver/goldenprograms.byn"
+#line 2193 "driver/goldenprograms.byn"
         t7 = byn_strbuf_grow(byn_context);
-#line 2191 "driver/goldenprograms.byn"
+#line 2193 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t7;
             w->file = byn_file_123;
-            w->line = 2191;
+            w->line = 2193;
             byn_w_str(w, BYN_STR("cases/", 6));
             byn_w_str(w, p_kind);
             byn_w_str(w, BYN_STR("/", 1));
             byn_w_str(w, p_cls);
             byn_w_str(w, BYN_STR("/Case/", 6));
-            byn_w_str(w, (*bynh_at_list_str((*p_files), (int64_t)l6_i, false, byn_file_123, 2191)));
+            byn_w_str(w, (*bynh_at_list_str((*p_files), (int64_t)l6_i, false, byn_file_123, 2193)));
         }
-#line 2191 "driver/goldenprograms.byn"
-        (void)byn_main__goldenWrite(l0_root, byn_strbuf_str(t7), (*bynh_at_list_str((*p_files), (int64_t)byn_add_i64(l6_i, INT64_C(1), byn_file_123, 2191), false, byn_file_123, 2191)));
-#line 2192 "driver/goldenprograms.byn"
-        l6_i = byn_add_i64(l6_i, INT64_C(2), byn_file_123, 2192);
+#line 2193 "driver/goldenprograms.byn"
+        (void)byn_main__goldenWrite(l0_root, byn_strbuf_str(t7), (*bynh_at_list_str((*p_files), (int64_t)byn_add_i64(l6_i, INT64_C(1), byn_file_123, 2193), false, byn_file_123, 2193)));
+#line 2194 "driver/goldenprograms.byn"
+        l6_i = byn_add_i64(l6_i, INT64_C(2), byn_file_123, 2194);
     continue_2:;
     }
 break_1:;
-#line 2194 "driver/goldenprograms.byn"
+#line 2196 "driver/goldenprograms.byn"
     t9 = byn_strbuf_grow(byn_context);
-#line 2194 "driver/goldenprograms.byn"
+#line 2196 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t9;
         w->file = byn_file_123;
-        w->line = 2194;
+        w->line = 2196;
         byn_w_str(w, BYN_STR("cases/", 6));
         byn_w_str(w, p_kind);
         byn_w_str(w, BYN_STR("/", 1));
         byn_w_str(w, p_cls);
         byn_w_str(w, BYN_STR("/Case", 5));
     }
-#line 2194 "driver/goldenprograms.byn"
-    t10 = byn_main__goldenProgramsCase(p_kind, byn_path_combine(l0_root, byn_strbuf_str(t9), byn_context), l4_exe, false, INT64_C(1200000), false);
-#line 2194 "driver/goldenprograms.byn"
-    l8_r = (t10.has ? t10.value : BYN_STR("", 0));
-#line 2195 "driver/goldenprograms.byn"
-    (void)byn_main__deleteWorkDir(l0_root);
 #line 2196 "driver/goldenprograms.byn"
+    t10 = byn_main__goldenProgramsCase(p_kind, byn_path_combine(l0_root, byn_strbuf_str(t9), byn_context), l4_exe, false, INT64_C(1200000), false);
+#line 2196 "driver/goldenprograms.byn"
+    l8_r = (t10.has ? t10.value : BYN_STR("", 0));
+#line 2197 "driver/goldenprograms.byn"
+    (void)byn_main__deleteWorkDir(l0_root);
+#line 2198 "driver/goldenprograms.byn"
     return l8_r;
 }
 #line 355385 "main.c"
@@ -355390,45 +355390,45 @@ byn_str byn_main__goldenProgramsWordCase(byn_str p_tag, byn_str p_word, byn_str 
     bynt_arr8_str t3 = {0};
     int64_t t4 = {0};
     byn_str t5 = {0};
-#line 2202 "driver/goldenprograms.byn"
+#line 2204 "driver/goldenprograms.byn"
     l0_files = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
     t2 = byn_strbuf_grow(byn_context);
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_123;
-        w->line = 2203;
+        w->line = 2205;
         byn_w_str(w, p_word);
         byn_w_str(w, BYN_STR("\012", 1));
     }
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
     t3 = ((bynt_arr8_str){{BYN_STR("input.byn", 9), BYN_STR("", 0), BYN_STR("section", 7), BYN_STR("s\012", 2), BYN_STR("compare", 7), byn_strbuf_str(t2), BYN_STR("expected.sections", 17), p_expected}});
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
     t4 = INT64_C(0);
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
     for (;;) {
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
         if ((!(t4 < ((void)t3, INT64_C(8))))) {
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
             goto break_1;
         }
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
         l1_f = t3.v[t4];
-#line 2204 "driver/goldenprograms.byn"
+#line 2206 "driver/goldenprograms.byn"
         (void)bynh_add_list_str(&l0_files, l1_f);
     continue_2:;
-#line 2203 "driver/goldenprograms.byn"
+#line 2205 "driver/goldenprograms.byn"
         t4 = byn_addw_i64(t4, INT64_C(1));
     }
 break_1:;
-#line 2206 "driver/goldenprograms.byn"
+#line 2208 "driver/goldenprograms.byn"
     t5 = byn_main__goldenProgramsFake(p_tag, BYN_STR("sem", 3), BYN_STR("Words", 5), BYN_STR("cat 'STDOUT'", 12), p_stdout, &l0_files);
-#line 2202 "driver/goldenprograms.byn"
+#line 2204 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_files);
-#line 2206 "driver/goldenprograms.byn"
+#line 2208 "driver/goldenprograms.byn"
     return t5;
-#line 2202 "driver/goldenprograms.byn"
+#line 2204 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_files);
 }
 #line 355435 "main.c"
@@ -355438,35 +355438,35 @@ byn_str byn_main__goldenPrebuildFake(byn_str p_root, byn_str p_body, byn_str p_s
     byn_str l1_real = {0};
     byn_writer t2 = {0};
     byn_writer t3 = {0};
-#line 2947 "driver/goldenprograms.byn"
+#line 2949 "driver/goldenprograms.byn"
     if ((((byn_builtin_Os)BYN_HOST_OS) == ((byn_builtin_Os)2))) {
-#line 2948 "driver/goldenprograms.byn"
-        (void)byn_todo_str(BYN_STR("the fake driver and program are `sh` scripts", 44), byn_file_123, 2948);
-    }
 #line 2950 "driver/goldenprograms.byn"
+        (void)byn_todo_str(BYN_STR("the fake driver and program are `sh` scripts", 44), byn_file_123, 2950);
+    }
+#line 2952 "driver/goldenprograms.byn"
     l0_failure = BYN_STR("", 0);
-#line 2951 "driver/goldenprograms.byn"
+#line 2953 "driver/goldenprograms.byn"
     l1_real = byn_main__goldenExe(&l0_failure);
-#line 2952 "driver/goldenprograms.byn"
+#line 2954 "driver/goldenprograms.byn"
     t2 = byn_strbuf_grow(byn_context);
-#line 2952 "driver/goldenprograms.byn"
+#line 2954 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_123;
-        w->line = 2952;
+        w->line = 2954;
         byn_w_str(w, BYN_STR("#!/bin/sh\012", 10));
         byn_w_str(w, p_body);
         byn_w_str(w, BYN_STR("\012", 1));
     }
-#line 2952 "driver/goldenprograms.byn"
+#line 2954 "driver/goldenprograms.byn"
     (void)byn_main__goldenWrite(p_root, BYN_STR("prog", 4), byn_strbuf_str(t2));
-#line 2956 "driver/goldenprograms.byn"
+#line 2958 "driver/goldenprograms.byn"
     t3 = byn_strbuf_grow(byn_context);
-#line 2956 "driver/goldenprograms.byn"
+#line 2958 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t3;
         w->file = byn_file_123;
-        w->line = 2956;
+        w->line = 2958;
         byn_w_str(w, BYN_STR("if [ \042$1\042 = build ]; then\012  echo \042$*\042 >> '", 42));
         byn_w_str(w, p_root);
         byn_w_str(w, BYN_STR("/args'\012  while [ $# -gt 0 ]; do [ \042$1\042 = -o ] && out=$2; [ \042$1\042 = --schemata-files ] && keep=$2; shift; done\012  echo \042$out\042 >> '", 127));
@@ -355485,7 +355485,7 @@ byn_str byn_main__goldenPrebuildFake(byn_str p_root, byn_str p_body, byn_str p_s
         byn_w_str(w, l1_real);
         byn_w_str(w, BYN_STR("' \042$@\042", 6));
     }
-#line 2953 "driver/goldenprograms.byn"
+#line 2955 "driver/goldenprograms.byn"
     return byn_main__goldenCliFake(p_root, BYN_STR("bayan", 5), byn_strbuf_str(t3));
 }
 #line 355492 "main.c"
@@ -355495,41 +355495,41 @@ void byn_main__goldenPrebuildCase(byn_str p_root, byn_str p_name, byn_str p_toke
     byn_writer t1 = {0};
     byn_writer t2 = {0};
     byn_writer t3 = {0};
-#line 2962 "driver/goldenprograms.byn"
+#line 2964 "driver/goldenprograms.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 2962 "driver/goldenprograms.byn"
+#line 2964 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_123;
-        w->line = 2962;
+        w->line = 2964;
         byn_w_str(w, BYN_STR("cases/lex/SelfhostLexerTests/", 29));
         byn_w_str(w, p_name);
     }
-#line 2962 "driver/goldenprograms.byn"
+#line 2964 "driver/goldenprograms.byn"
     l0_dir = byn_strbuf_str(t1);
-#line 2963 "driver/goldenprograms.byn"
+#line 2965 "driver/goldenprograms.byn"
     t2 = byn_strbuf_grow(byn_context);
-#line 2963 "driver/goldenprograms.byn"
+#line 2965 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_123;
-        w->line = 2963;
+        w->line = 2965;
         byn_w_str(w, l0_dir);
         byn_w_str(w, BYN_STR("/input.byn", 10));
     }
-#line 2963 "driver/goldenprograms.byn"
+#line 2965 "driver/goldenprograms.byn"
     (void)byn_main__goldenWrite(p_root, byn_strbuf_str(t2), BYN_STR("a\012", 2));
-#line 2964 "driver/goldenprograms.byn"
+#line 2966 "driver/goldenprograms.byn"
     t3 = byn_strbuf_grow(byn_context);
-#line 2964 "driver/goldenprograms.byn"
+#line 2966 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t3;
         w->file = byn_file_123;
-        w->line = 2964;
+        w->line = 2966;
         byn_w_str(w, l0_dir);
         byn_w_str(w, BYN_STR("/expected.tokens", 16));
     }
-#line 2964 "driver/goldenprograms.byn"
+#line 2966 "driver/goldenprograms.byn"
     (void)byn_main__goldenWrite(p_root, byn_strbuf_str(t3), p_tokens);
 }
 #line 355536 "main.c"
@@ -355546,54 +355546,54 @@ bynt_list_str byn_main__goldenPrebuildBuilds(byn_str p_root) {
     bynt_opt_str t8 = {0};
     bynt_list_str t9 = {0};
     bynt_list_str t10 = {0};
-#line 2969 "driver/goldenprograms.byn"
+#line 2971 "driver/goldenprograms.byn"
     l0_entries = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 2970 "driver/goldenprograms.byn"
+#line 2972 "driver/goldenprograms.byn"
     t2 = byn_main__goldenCliLines(byn_path_combine(p_root, BYN_STR("builds", 6), byn_context));
-#line 2970 "driver/goldenprograms.byn"
+#line 2972 "driver/goldenprograms.byn"
     t3 = INT64_C(0);
-#line 2970 "driver/goldenprograms.byn"
+#line 2972 "driver/goldenprograms.byn"
     for (;;) {
-#line 2970 "driver/goldenprograms.byn"
+#line 2972 "driver/goldenprograms.byn"
         if ((!(t3 < t2.len))) {
-#line 2970 "driver/goldenprograms.byn"
+#line 2972 "driver/goldenprograms.byn"
             goto break_1;
         }
-#line 2970 "driver/goldenprograms.byn"
+#line 2972 "driver/goldenprograms.byn"
         l1_path = t2.ptr[t3];
-#line 2971 "driver/goldenprograms.byn"
+#line 2973 "driver/goldenprograms.byn"
         if (byn_str_eq(l1_path, BYN_STR("", 0))) {
-#line 2971 "driver/goldenprograms.byn"
+#line 2973 "driver/goldenprograms.byn"
             goto continue_2;
         }
-#line 2972 "driver/goldenprograms.byn"
-        t5 = bynh_path_directory_name(l1_path);
-#line 2972 "driver/goldenprograms.byn"
-        l4_stage = (t5.has ? t5.value : BYN_STR("", 0));
-#line 2973 "driver/goldenprograms.byn"
-        l6_name = byn_path_file_name(l4_stage, byn_context);
 #line 2974 "driver/goldenprograms.byn"
+        t5 = bynh_path_directory_name(l1_path);
+#line 2974 "driver/goldenprograms.byn"
+        l4_stage = (t5.has ? t5.value : BYN_STR("", 0));
+#line 2975 "driver/goldenprograms.byn"
+        l6_name = byn_path_file_name(l4_stage, byn_context);
+#line 2976 "driver/goldenprograms.byn"
         l7_dot = byn_main__goldenOffset(l6_name, BYN_STR(".", 1));
-#line 2975 "driver/goldenprograms.byn"
+#line 2977 "driver/goldenprograms.byn"
         t8 = bynh_path_directory_name(l4_stage);
-#line 2975 "driver/goldenprograms.byn"
-        (void)bynh_add_list_str(&l0_entries, byn_path_combine((t8.has ? t8.value : BYN_STR("", 0)), ((l7_dot < INT64_C(0)) ? l6_name : bynh_slice_str(l6_name, (int64_t)INT64_C(0), 0, (int64_t)l7_dot, 0, false, byn_file_123, 2975)), byn_context));
+#line 2977 "driver/goldenprograms.byn"
+        (void)bynh_add_list_str(&l0_entries, byn_path_combine((t8.has ? t8.value : BYN_STR("", 0)), ((l7_dot < INT64_C(0)) ? l6_name : bynh_slice_str(l6_name, (int64_t)INT64_C(0), 0, (int64_t)l7_dot, 0, false, byn_file_123, 2977)), byn_context));
     continue_2:;
-#line 2970 "driver/goldenprograms.byn"
+#line 2972 "driver/goldenprograms.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
-#line 2977 "driver/goldenprograms.byn"
+#line 2979 "driver/goldenprograms.byn"
     t9 = l0_entries;
-#line 2977 "driver/goldenprograms.byn"
+#line 2979 "driver/goldenprograms.byn"
     l0_entries = (bynt_list_str){0};
-#line 2977 "driver/goldenprograms.byn"
+#line 2979 "driver/goldenprograms.byn"
     t10 = t9;
-#line 2969 "driver/goldenprograms.byn"
+#line 2971 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_entries);
-#line 2977 "driver/goldenprograms.byn"
+#line 2979 "driver/goldenprograms.byn"
     return t10;
-#line 2969 "driver/goldenprograms.byn"
+#line 2971 "driver/goldenprograms.byn"
     bynh_rel_list_str(&l0_entries);
 }
 #line 355600 "main.c"
@@ -355602,27 +355602,27 @@ void byn_main__goldenPrebuildClean(byn_str p_root) {
     byn_str l0_entry = {0};
     bynt_list_str t1 = {0};
     int64_t t2 = {0};
-#line 2982 "driver/goldenprograms.byn"
+#line 2984 "driver/goldenprograms.byn"
     t1 = byn_main__goldenPrebuildBuilds(p_root);
-#line 2982 "driver/goldenprograms.byn"
+#line 2984 "driver/goldenprograms.byn"
     t2 = INT64_C(0);
-#line 2982 "driver/goldenprograms.byn"
+#line 2984 "driver/goldenprograms.byn"
     for (;;) {
-#line 2982 "driver/goldenprograms.byn"
+#line 2984 "driver/goldenprograms.byn"
         if ((!(t2 < t1.len))) {
-#line 2982 "driver/goldenprograms.byn"
+#line 2984 "driver/goldenprograms.byn"
             goto break_1;
         }
-#line 2982 "driver/goldenprograms.byn"
+#line 2984 "driver/goldenprograms.byn"
         l0_entry = t1.ptr[t2];
-#line 2983 "driver/goldenprograms.byn"
+#line 2985 "driver/goldenprograms.byn"
         (void)byn_main__deleteWorkDir(l0_entry);
     continue_2:;
-#line 2982 "driver/goldenprograms.byn"
+#line 2984 "driver/goldenprograms.byn"
         t2 = byn_addw_i64(t2, INT64_C(1));
     }
 break_1:;
-#line 2985 "driver/goldenprograms.byn"
+#line 2987 "driver/goldenprograms.byn"
     (void)byn_main__deleteWorkDir(p_root);
 }
 #line 355629 "main.c"
@@ -355631,25 +355631,25 @@ byn_str byn_main__goldenPrebuildRoot(byn_str p_tag) {
     byn_str l0_root = {0};
     byn_writer t1 = {0};
     byn_str t2 = {0};
-#line 2990 "driver/goldenprograms.byn"
-    t2 = byn_path_full_path(BYN_STR("tmp", 3), byn_context, byn_file_123, 2990);
-#line 2990 "driver/goldenprograms.byn"
+#line 2992 "driver/goldenprograms.byn"
+    t2 = byn_path_full_path(BYN_STR("tmp", 3), byn_context, byn_file_123, 2992);
+#line 2992 "driver/goldenprograms.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 2990 "driver/goldenprograms.byn"
+#line 2992 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_123;
-        w->line = 2990;
+        w->line = 2992;
         byn_w_str(w, BYN_STR("golden-prebuild-", 16));
         byn_w_str(w, p_tag);
         byn_w_str(w, BYN_STR("-", 1));
         byn_w_i64(w, (int64_t)(byn_io_monotonic_nanos()));
     }
-#line 2990 "driver/goldenprograms.byn"
-    l0_root = byn_path_combine(t2, byn_strbuf_str(t1), byn_context);
-#line 2991 "driver/goldenprograms.byn"
-    (void)byn_main__deleteWorkDir(l0_root);
 #line 2992 "driver/goldenprograms.byn"
+    l0_root = byn_path_combine(t2, byn_strbuf_str(t1), byn_context);
+#line 2993 "driver/goldenprograms.byn"
+    (void)byn_main__deleteWorkDir(l0_root);
+#line 2994 "driver/goldenprograms.byn"
     return l0_root;
 }
 #line 355656 "main.c"
@@ -355663,57 +355663,57 @@ byn_str byn_main__goldenSnapshotField(byn_str p_line, byn_str p_name) {
     int64_t l5_end = {0};
     byn_writer t6 = {0};
     byn_str t7 = {0};
-#line 3348 "driver/goldenprograms.byn"
+#line 3350 "driver/goldenprograms.byn"
     t1 = byn_strbuf_grow(byn_context);
-#line 3348 "driver/goldenprograms.byn"
+#line 3350 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_123;
-        w->line = 3348;
+        w->line = 3350;
         byn_w_str(w, BYN_STR("\042", 1));
         byn_w_str(w, p_name);
         byn_w_str(w, BYN_STR("\042: \042", 4));
     }
-#line 3348 "driver/goldenprograms.byn"
+#line 3350 "driver/goldenprograms.byn"
     l0_at = byn_main__goldenOffset(p_line, byn_strbuf_str(t1));
-#line 3349 "driver/goldenprograms.byn"
+#line 3351 "driver/goldenprograms.byn"
     if ((l0_at < INT64_C(0))) {
-#line 3349 "driver/goldenprograms.byn"
+#line 3351 "driver/goldenprograms.byn"
         return BYN_STR("", 0);
     }
-#line 3350 "driver/goldenprograms.byn"
+#line 3352 "driver/goldenprograms.byn"
     t3 = byn_strbuf_grow(byn_context);
-#line 3350 "driver/goldenprograms.byn"
-    t4 = byn_add_i64(byn_add_i64(l0_at, p_name.len, byn_file_123, 3350), INT64_C(5), byn_file_123, 3350);
-#line 3350 "driver/goldenprograms.byn"
+#line 3352 "driver/goldenprograms.byn"
+    t4 = byn_add_i64(byn_add_i64(l0_at, p_name.len, byn_file_123, 3352), INT64_C(5), byn_file_123, 3352);
+#line 3352 "driver/goldenprograms.byn"
     {
         byn_writer* w = &t3;
         w->file = byn_file_123;
-        w->line = 3350;
-        byn_w_str(w, bynh_slice_str(p_line, (int64_t)t4, 0, (int64_t)p_line.len, 0, false, byn_file_123, 3350));
+        w->line = 3352;
+        byn_w_str(w, bynh_slice_str(p_line, (int64_t)t4, 0, (int64_t)p_line.len, 0, false, byn_file_123, 3352));
     }
-#line 3350 "driver/goldenprograms.byn"
+#line 3352 "driver/goldenprograms.byn"
     l2_rest = byn_strbuf_str(t3);
-#line 3351 "driver/goldenprograms.byn"
+#line 3353 "driver/goldenprograms.byn"
     l5_end = byn_main__goldenOffset(l2_rest, BYN_STR("\042", 1));
-#line 3352 "driver/goldenprograms.byn"
+#line 3354 "driver/goldenprograms.byn"
     if ((l5_end < INT64_C(0))) {
-#line 3352 "driver/goldenprograms.byn"
+#line 3354 "driver/goldenprograms.byn"
         t7 = BYN_STR("", 0);
     } else {
-#line 3352 "driver/goldenprograms.byn"
+#line 3354 "driver/goldenprograms.byn"
         t6 = byn_strbuf_grow(byn_context);
-#line 3352 "driver/goldenprograms.byn"
+#line 3354 "driver/goldenprograms.byn"
         {
             byn_writer* w = &t6;
             w->file = byn_file_123;
-            w->line = 3352;
-            byn_w_str(w, bynh_slice_str(l2_rest, (int64_t)INT64_C(0), 0, (int64_t)l5_end, 0, false, byn_file_123, 3352));
+            w->line = 3354;
+            byn_w_str(w, bynh_slice_str(l2_rest, (int64_t)INT64_C(0), 0, (int64_t)l5_end, 0, false, byn_file_123, 3354));
         }
-#line 3352 "driver/goldenprograms.byn"
+#line 3354 "driver/goldenprograms.byn"
         t7 = byn_strbuf_str(t6);
     }
-#line 3352 "driver/goldenprograms.byn"
+#line 3354 "driver/goldenprograms.byn"
     return t7;
 }
 #line 355720 "main.c"
