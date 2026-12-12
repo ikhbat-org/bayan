@@ -359,7 +359,7 @@ i64 taken(string wt) uses fs, process, alloc fails BriefError {
 }
 
 // A lock older than this (10 minutes, in nanoseconds) belongs to a killed run and is taken over (Q1140).
-const staleAge: i64 = 600000000000
+const i64 staleAge = 600000000000
 
 /// Removes the directory `dir` and the `pid` file in it; nothing else is ever put there.
 void removeLockDir(string dir) uses fs, alloc {
@@ -376,7 +376,7 @@ void removeLockDir(string dir) uses fs, alloc {
 string lockRanges(string qranges) uses fs, clock, process, random, console, alloc fails BriefError {
     let lock = $"{qranges}.lock"
     let token = $"{Io.randomU64()}"
-    let pause: List<string> = ["0.1"]
+    let List<string> pause = ["0.1"]
     var told = false
     while true {
         let temp = $"{lock}.{Io.randomU64()}.tmp"
