@@ -12,6 +12,7 @@ static const struct {
 } rows[] = {
     {12, 14u}, /* dec, property and fuzz tests: `IoError` 1-13 */
     {13, 15u}, /* `IoError.alreadyExists` 14 (spec 015 T15, Q1140) */
+    {14, 15u}, /* spec 031 `Os`/`Arch` ordinals for BYN_HOST_OS/ARCH; error codes unchanged */
 };
 
 int main(void) {
