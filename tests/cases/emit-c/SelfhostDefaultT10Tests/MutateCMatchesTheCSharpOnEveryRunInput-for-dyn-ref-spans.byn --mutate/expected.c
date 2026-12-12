@@ -130,6 +130,7 @@ static bynt_span_main__C bynh_mutable_span_list_main__C(bynt_list_main__C l);
 static void bynh_vt_main__C_main__IC_bump(void* self);
 static int64_t bynh_vt_main__C_main__IC_get_n(void* self);
 static bynt_span_main__C bynh_span_list_main__C(bynt_list_main__C l);
+static void bynh_rel_list_main__C(bynt_list_main__C* p);
 
 static const struct byn_vt_main__IC bynh_vtab_main__C_main__IC = { bynh_vt_main__C_main__IC_bump, bynh_vt_main__C_main__IC_get_n };
 
@@ -153,6 +154,13 @@ static int64_t bynh_vt_main__C_main__IC_get_n(void* self) {
 
 static bynt_span_main__C bynh_span_list_main__C(bynt_list_main__C l) {
     return (bynt_span_main__C){l.ptr, l.len};
+}
+
+static void bynh_rel_list_main__C(bynt_list_main__C* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__C){0};
 }
 
 void byn_main__main(void) {
@@ -248,8 +256,10 @@ break_1:;
         t8 = byn_addw_i64(t8, INT64_C(1));
     }
 break_3:;
+#line 15 "for-dyn-ref-spans.byn"
+    bynh_rel_list_main__C(&l0_l);
 }
-#line 253 "main.c"
+#line 263 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
     int64_t t0 = {0};
@@ -273,7 +283,7 @@ void byn_main__C__bump(bynt_main__C* self) {
         }
     }
 }
-#line 277 "main.c"
+#line 287 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

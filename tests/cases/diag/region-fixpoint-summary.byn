@@ -11,12 +11,12 @@ void g(ref ReadOnlySpan<i64> o, from ReadOnlySpan<i64> p, by ReadOnlySpan<i64> q
 }
 ReadOnlySpan<i64> h(ReadOnlySpan<i64> q) {
     var o = q
-    let xs: i64[2] = [1, 2]
+    let i64[2] xs = [1, 2]
     g(ref o, from: xs.span, by: q)
     return o
 }
 void main() {
-    let base: i64[2] = [7, 8]
+    let i64[2] base = [7, 8]
     let s = h(base.span)
     print($"{s[0]}")
 }

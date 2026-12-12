@@ -1,0 +1,21 @@
+error BYN6017: `Session` can't move to another thread: `Session.updates` is `Receiver<i64>`
+
+  14 │     let a = Mutex(move session)
+     │             ^^^^^^^^^^^^^^^^^^^ `Mutex<Session>` hands it to whichever thread holds the lock
+     │
+  help: keep owned data in it: no borrow and no handle bound to one worker
+
+error BYN6017: `Job` can't move to another thread: `Job.process` is `Child`
+
+  15 │     let b = AsyncMutex(move job)
+     │             ^^^^^^^^^^^^^^^^^^^^ `AsyncMutex<Job>` hands it to whichever thread holds the
+     │                                  lock
+     │
+  help: keep owned data in it: no borrow and no handle bound to one worker
+
+error BYN6017: `Receiver<i64>` can't move to another thread: `Receiver<i64>` is `Receiver<i64>`
+
+  16 │     let c = Arc(move rx)
+     │             ^^^^^^^^^^^^ the last `Arc<Receiver<i64>>` handle may drop it on any thread
+     │
+  help: keep owned data in it: no borrow and no handle bound to one worker

@@ -1,0 +1,18 @@
+// Spec 027 R12b, R17 (T281): on the virtual clock of `Io.Simulated` the inline children of `scope(workers: .compute)`
+// move time as one worker would: each sleep advances the clock at once, so the hour-long sleeps take no wall time and
+// end at exact virtual times, one child after the other.
+import std.time
+
+void nap(string name, for Duration d, from Uptime start) {
+    Fiber.sleep(for: d)
+    print($"{name} woke at {(Uptime.now() - start).floor<Milliseconds>()}")
+}
+
+test "inline compute children advance virtual time in order" {
+    let start = Uptime.now()
+    scope(workers: .compute) {
+        spawn nap("first", for: 3600s, from: start)
+        spawn nap("second", for: 10ms, from: start)
+    }
+    print($"scope ended at {(Uptime.now() - start).floor<Milliseconds>()}")
+}

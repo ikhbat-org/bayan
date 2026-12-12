@@ -24,11 +24,11 @@ void many() fails CarrierError {
 }
 
 void value() {
-    let e: CarrierError = .closed()
+    let CarrierError e = .closed()
 }
 
 void bareLet() {
-    let e: CarrierError = .timeout
+    let CarrierError e = .timeout
     let f = CarrierError.timeout
 }
 

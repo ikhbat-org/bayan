@@ -1,8 +1,8 @@
 error BYN2202: expected `i32`, found `string`
-  --> <repo>/tmp/t5/self/broken/broken.byn:2:18
+  --> <repo>/tmp/t5/self/broken/broken.byn:2:17
 
-  2 │     let x: i32 = "no"
-    │                  ^^^^
+  2 │     let i32 x = "no"
+    │                 ^^^^
 
 error BYN2001: `y` is not defined
   --> <repo>/tmp/t5/self/broken/broken.byn:3:11

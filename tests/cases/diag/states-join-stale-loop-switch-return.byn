@@ -15,7 +15,7 @@ struct Order {
 }
 void run(i64 k, by i64 n) {
     var o = Order.draft { msg: "hi" }
-    var i: i64 = 0
+    var i64 i = 0
     while i < n {
         o = Order.paid { code: 1 }
         i += 1

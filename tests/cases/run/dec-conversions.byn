@@ -1,8 +1,8 @@
 // Spec §3.1, §6.2 (revision 0024): integers convert to `dec` exactly; `dec` to an integer truncates toward zero; to a
 // float it rounds once; `I.tryFrom(d)` is null on a fraction or out of range.
-let i: i64 = -9_223_372_036_854_775_808
-let u: u64 = 18_446_744_073_709_551_615
-let small: u8 = 200
+let i64 i = -9_223_372_036_854_775_808
+let u64 u = 18_446_744_073_709_551_615
+let u8 small = 200
 print($"{dec(i)} {dec(u)} {dec(small)} {dec(42)}")
 print($"{i64(-2.9dec)} {i64(2.9dec)} {u8(255.99dec)} {i8(-128.5dec)} {u64(18_446_744_073_709_551_615.9dec)}")
 print($"{f64(0.1dec)} {f32(0.1dec)} {f64(-1.50dec)} {f64(79_228_162_514_264_337_593_543_950_335dec)}")

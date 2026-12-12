@@ -1,2 +1,2 @@
-let b: u8 = 300
-let c: i8 = -129
+let u8 b = 300
+let i8 c = -129

@@ -115,6 +115,7 @@ static bool bynh_keq_main__Pad(const void* a, const void* b);
 static bool bynh_eq_main__Pad(bynt_main__Pad a, bynt_main__Pad b);
 static int32_t* bynh_slot_map_main__Pad_i32(bynt_map_main__Pad_i32* m, bynt_main__Pad k, int32_t d);
 static int32_t bynh_index_map_main__Pad_i32(bynt_map_main__Pad_i32 m, bynt_main__Pad k, const char* file, int line);
+static void bynh_rel_map_main__Pad_i32(bynt_map_main__Pad_i32* p);
 
 static uint64_t bynh_hash_main__Pad(bynt_main__Pad k) {
     uint64_t h = byn_hash_bytes(NULL, 0);
@@ -157,6 +158,15 @@ static int32_t bynh_index_map_main__Pad_i32(bynt_map_main__Pad_i32 m, bynt_main_
     return m.vals[i];
 }
 
+static void bynh_rel_map_main__Pad_i32(bynt_map_main__Pad_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_main__Pad_i32){0};
+}
+
 bynt_main__Pad byn_main__build(int64_t p_id) {
     bynt_main__Pad l0_p = {0};
     bool t1 = {0};
@@ -183,7 +193,7 @@ bynt_main__Pad byn_main__build(int64_t p_id) {
 #line 11 "map-key-struct-padding.byn"
     return l0_p;
 }
-#line 187 "main.c"
+#line 197 "main.c"
 
 void byn_main__main(void) {
     bynt_map_main__Pad_i32 l0_m = {0};
@@ -239,8 +249,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 15 "map-key-struct-padding.byn"
+    bynh_rel_map_main__Pad_i32(&l0_m);
 }
-#line 244 "main.c"
+#line 256 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

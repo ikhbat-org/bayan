@@ -84,6 +84,8 @@ void byn_main__C__bump(bynt_main__C* self);
 
 static void bynh_add_list_main__C(bynt_list_main__C* l, bynt_main__C v);
 static void bynh_add_list_list_main__C(bynt_list_list_main__C* l, bynt_list_main__C v);
+static void bynh_rel_list_list_main__C(bynt_list_list_main__C* p);
+static void bynh_rel_list_main__C(bynt_list_main__C* p);
 static bynt_list_main__C* bynh_at_list_list_main__C(bynt_list_list_main__C s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_vt_main__C_main__IC_bump(void* self);
 static int64_t bynh_vt_main__C_main__IC_get_n(void* self);
@@ -102,6 +104,21 @@ static void bynh_add_list_list_main__C(bynt_list_list_main__C* l, bynt_list_main
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_list_list_main__C(bynt_list_list_main__C* p) {
+    if (p->ptr) {
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_list_main__C(&p->ptr[k]);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_list_main__C){0};
+}
+
+static void bynh_rel_list_main__C(bynt_list_main__C* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__C){0};
+}
+
 static bynt_list_main__C* bynh_at_list_list_main__C(bynt_list_list_main__C s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
@@ -118,6 +135,9 @@ static int64_t bynh_vt_main__C_main__IC_get_n(void* self) {
 bynt_list_list_main__C byn_main__make(void) {
     bynt_list_main__C l0_l = {0};
     bynt_list_list_main__C l1_ll = {0};
+    bynt_list_main__C t2 = {0};
+    bynt_list_list_main__C t3 = {0};
+    bynt_list_list_main__C t4 = {0};
 #line 11 "for-dyn-ref-temporary-index.byn"
     l0_l = ((bynt_list_main__C){NULL, 0, 0, byn_context});
 #line 12 "for-dyn-ref-temporary-index.byn"
@@ -125,11 +145,29 @@ bynt_list_list_main__C byn_main__make(void) {
 #line 13 "for-dyn-ref-temporary-index.byn"
     l1_ll = ((bynt_list_list_main__C){NULL, 0, 0, byn_context});
 #line 14 "for-dyn-ref-temporary-index.byn"
-    (void)bynh_add_list_list_main__C(&l1_ll, l0_l);
+    t2 = l0_l;
+#line 14 "for-dyn-ref-temporary-index.byn"
+    l0_l = (bynt_list_main__C){0};
+#line 14 "for-dyn-ref-temporary-index.byn"
+    (void)bynh_add_list_list_main__C(&l1_ll, t2);
 #line 15 "for-dyn-ref-temporary-index.byn"
-    return l1_ll;
+    t3 = l1_ll;
+#line 15 "for-dyn-ref-temporary-index.byn"
+    l1_ll = (bynt_list_list_main__C){0};
+#line 15 "for-dyn-ref-temporary-index.byn"
+    t4 = t3;
+#line 13 "for-dyn-ref-temporary-index.byn"
+    bynh_rel_list_list_main__C(&l1_ll);
+#line 11 "for-dyn-ref-temporary-index.byn"
+    bynh_rel_list_main__C(&l0_l);
+#line 15 "for-dyn-ref-temporary-index.byn"
+    return t4;
+#line 13 "for-dyn-ref-temporary-index.byn"
+    bynh_rel_list_list_main__C(&l1_ll);
+#line 11 "for-dyn-ref-temporary-index.byn"
+    bynh_rel_list_main__C(&l0_l);
 }
-#line 133 "main.c"
+#line 171 "main.c"
 
 void byn_main__main(void) {
     byn_dyn_main__IC l0_x = {0};
@@ -164,13 +202,13 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 168 "main.c"
+#line 206 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
 #line 8 "for-dyn-ref-temporary-index.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 8);
 }
-#line 174 "main.c"
+#line 212 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

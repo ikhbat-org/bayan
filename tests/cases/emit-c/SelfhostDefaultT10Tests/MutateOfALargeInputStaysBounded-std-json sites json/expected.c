@@ -4050,7 +4050,7 @@ switches 338
       "id": 449,
       "file": "<std>/json/reader.byn",
       "line": 346,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -4095,7 +4095,7 @@ switches 338
       "id": 454,
       "file": "<std>/json/reader.byn",
       "line": 349,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "1"

@@ -1,0 +1,9 @@
+// Spec 027 R15, R17 (T272): `main` suspends, so it runs on a worker set sized by `package.byn`'s `workers:`.
+i64 square(i64 n) => n * n
+
+void main() {
+    scope(workers: .compute) {
+        let t = spawn square(7)
+        print($"square: {t.join()}")
+    }
+}

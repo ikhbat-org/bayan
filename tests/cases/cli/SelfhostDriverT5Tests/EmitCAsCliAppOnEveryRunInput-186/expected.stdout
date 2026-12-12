@@ -80,6 +80,7 @@ static bool bynh_keq_tup2_i32_sym(const void* a, const void* b);
 static bool bynh_eq_tup2_i32_sym(bynt_tup2_i32_sym a, bynt_tup2_i32_sym b);
 static int32_t* bynh_slot_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* m, bynt_tup2_i32_sym k, int32_t d);
 static bool bynh_remove_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* m, bynt_tup2_i32_sym k);
+static void bynh_rel_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* p);
 
 static uint64_t bynh_hash_tup2_i32_sym(bynt_tup2_i32_sym k) {
     uint64_t h = byn_hash_bytes(NULL, 0);
@@ -118,6 +119,15 @@ static int32_t* bynh_slot_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* m, byn
 
 static bool bynh_remove_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* m, bynt_tup2_i32_sym k) {
     return byn_map_remove(&m->h, m->keys, (int64_t)sizeof(bynt_tup2_i32_sym), &k, bynh_hash_tup2_i32_sym(k), bynh_keq_tup2_i32_sym);
+}
+
+static void bynh_rel_map_tup2_i32_sym_i32(bynt_map_tup2_i32_sym_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_tup2_i32_sym_i32){0};
 }
 
 void byn_main__main(void) {
@@ -200,8 +210,10 @@ break_1:;
         byn_w_i64(w, (int64_t)(l0_m.h.live));
         byn_w_println(w);
     }
+#line 3 "map-key-tuple.byn"
+    bynh_rel_map_tup2_i32_sym_i32(&l0_m);
 }
-#line 205 "main.c"
+#line 217 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

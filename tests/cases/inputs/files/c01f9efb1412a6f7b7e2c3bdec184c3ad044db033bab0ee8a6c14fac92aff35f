@@ -1,3 +1,0 @@
-let u: Untrusted<string> = Untrusted("x")
-print(u.trustUnchecked())
-print("x".trustUnchecked() because "a literal")

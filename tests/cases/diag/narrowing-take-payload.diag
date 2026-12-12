@@ -1,7 +1,7 @@
 error BYN2211: `length` is not a member of `List<string>?`; the value may be null
 
-  4 │         let ys: List<string> = xs.take()
-    │                                ------- `take` empties it here, which ends the narrowing
+  4 │         let List<string> ys = xs.take()
+    │                               ------- `take` empties it here, which ends the narrowing
     │
   6 │         print($"{xs.length}")
     │                     ^^^^^^

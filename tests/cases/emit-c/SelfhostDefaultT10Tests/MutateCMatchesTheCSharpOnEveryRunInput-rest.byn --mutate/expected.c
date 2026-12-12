@@ -120,11 +120,19 @@ int64_t byn_main__total(bynt_span_i64 p_xs, int64_t p_scale);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 int64_t byn_main__total(bynt_span_i64 p_xs, int64_t p_scale) {
@@ -169,7 +177,7 @@ break_1:;
 #line 8 "rest.byn"
     return (byn_mutant_is(5) ? ((int64_t){0}) : (byn_mutant_is(6) ? byn_div_i64(l0_sum, p_scale, byn_file_0, 8) : byn_mul_i64(l0_sum, p_scale, byn_file_0, 8)));
 }
-#line 173 "main.c"
+#line 181 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_more = {0};
@@ -230,8 +238,10 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(byn_main__total(((bynt_span_i64){t7.v, 2}), INT64_C(10))));
         byn_w_println(w);
     }
+#line 11 "rest.byn"
+    bynh_rel_list_i64(&l0_more);
 }
-#line 235 "main.c"
+#line 245 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

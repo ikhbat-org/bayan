@@ -1,0 +1,9 @@
+running 1 test in 1 module
+  ◆ run_simulated-compute-inline.test: compute children run inline in spawn order
+      first done
+      test: after the first spawn
+      second done
+      third done
+      first! second! third!
+
+◆ 1 passed · Ts

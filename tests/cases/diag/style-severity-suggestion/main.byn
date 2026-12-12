@@ -10,6 +10,6 @@ void check(List<i32> lines) fails CartError {
 }
 
 void main() fails CartError {
-    let lines: List<i32> = [1]
+    let List<i32> lines = [1]
     try check(lines)
 }

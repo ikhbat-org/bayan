@@ -112,6 +112,7 @@ static uint64_t bynh_hash_i64(int64_t k);
 static bool bynh_keq_i64(const void* a, const void* b);
 static bool bynh_remove_map_i64_i64(bynt_map_i64_i64* m, int64_t k);
 static int64_t* bynh_slot_map_i64_i64(bynt_map_i64_i64* m, int64_t k, int64_t d);
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p);
 
 static uint64_t bynh_hash_i64(int64_t k) {
     return byn_hash_bytes(&k, (int64_t)sizeof k);
@@ -134,6 +135,15 @@ static int64_t* bynh_slot_map_i64_i64(bynt_map_i64_i64* m, int64_t k, int64_t d)
         m->vals[i] = d;
     }
     return &m->vals[i];
+}
+
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_i64){0};
 }
 
 uint64_t byn_main__next(uint64_t* p_state) {
@@ -184,7 +194,7 @@ uint64_t byn_main__next(uint64_t* p_state) {
 #line 9 "map-model.byn"
     return (byn_mutant_is(11) ? ((uint64_t){0}) : l0_x);
 }
-#line 188 "main.c"
+#line 198 "main.c"
 
 void byn_main__main(void) {
     uint64_t l0_state = {0};
@@ -277,8 +287,10 @@ break_1:;
         t11 = byn_addw_i64(t11, INT64_C(1));
     }
 break_3:;
+#line 13 "map-model.byn"
+    bynh_rel_map_i64_i64(&l1_m);
 }
-#line 282 "main.c"
+#line 294 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

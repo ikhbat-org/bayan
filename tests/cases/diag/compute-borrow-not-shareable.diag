@@ -1,0 +1,15 @@
+error BYN6018: `Inbox` can't be read from another thread: `Inbox.messages` is `Receiver<string>`
+
+  27 │                 let first = spawn peek(inbox)
+     │                                        ^^^^^ a `.compute` worker reads it while this fiber
+     │                                              holds it
+     │
+  help: pass data any thread may read, or move an owned copy into the child
+
+error BYN6018: `Inbox` can't be read from another thread: `Inbox.messages` is `Receiver<string>`
+
+  29 │                 let third = spawn inbox.size()
+     │                                   ^^^^^ a `.compute` worker reads it while this fiber holds
+     │                                         it
+     │
+  help: pass data any thread may read, or move an owned copy into the child

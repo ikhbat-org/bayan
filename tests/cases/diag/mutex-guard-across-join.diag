@@ -1,0 +1,6 @@
+error BYN6020: the `Mutex` guard `g` is held across `t.join`, which suspends
+
+  13 │         g.value += t.join()
+     │                    ^^^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`

@@ -1,5 +1,5 @@
 // `string(bytes)` formats a byte span as a list; it never decodes.
-let a: u8[3] = [104, 105, 0]
+let u8[3] a = [104, 105, 0]
 print(string(a.span))
 print(string("hi".bytes))
 let none = List<u8>()

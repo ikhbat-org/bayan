@@ -19,7 +19,7 @@ void main() fails ChannelError {
                 while let item = rx.receive() {
                     seen.append(item)
                 }
-                var total: i64 = 0
+                var i64 total = 0
                 for x in seen {
                     total += x
                 }

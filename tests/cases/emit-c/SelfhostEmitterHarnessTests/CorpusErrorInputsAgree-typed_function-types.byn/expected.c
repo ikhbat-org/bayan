@@ -118,11 +118,19 @@ void byn_main__main(void);
 byn_err byn_main__Order__requires(bynt_main__Order* self);
 
 static void bynh_add_list_builtin__Violation__main__Order(bynt_list_builtin__Violation__main__Order* l, bynt_builtin__Violation__main__Order v);
+static void bynh_rel_list_builtin__Violation__main__Order(bynt_list_builtin__Violation__main__Order* p);
 
 static void bynh_add_list_builtin__Violation__main__Order(bynt_list_builtin__Violation__main__Order* l, bynt_builtin__Violation__main__Order v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Order), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_builtin__Violation__main__Order(bynt_list_builtin__Violation__main__Order* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_builtin__Violation__main__Order){0};
 }
 
 bool byn_main__keep(bynt_fn1_i32_bool p_p) {
@@ -135,38 +143,39 @@ bool byn_main__keep(bynt_fn1_i32_bool p_p) {
 #line 11 "function-types.byn"
     return true;
 }
-#line 139 "main.c"
+#line 147 "main.c"
 
 bool byn_main__check(bynt_fn1_i32_bool p_q) {
 #line 14 "function-types.byn"
     return true;
 }
-#line 145 "main.c"
+#line 153 "main.c"
 
 bool byn_main__save(bynt_fn1f_main__Order_void p_store) {
 #line 16 "function-types.byn"
     return true;
 }
-#line 151 "main.c"
+#line 159 "main.c"
 
 bool byn_main__fetch(bynt_fn0u1_net_str p_get) {
 #line 18 "function-types.byn"
     return true;
 }
-#line 157 "main.c"
+#line 165 "main.c"
 
 bool byn_main__pair(bynt_fn2_i32_i32_i32 p_add) {
 #line 20 "function-types.byn"
     return true;
 }
-#line 163 "main.c"
+#line 171 "main.c"
 
 void byn_main__main(void) {
 }
 
 byn_err byn_main__Order__requires(bynt_main__Order* self) {
     bynt_list_builtin__Violation__main__Order l0_violations = {0};
-    byn_err t1 = {0};
+    bynt_list_builtin__Violation__main__Order t1 = {0};
+    byn_err t2 = {0};
 #line 1 "function-types.byn"
     l0_violations = ((bynt_list_builtin__Violation__main__Order){NULL, 0, 0, byn_context});
 #line 3 "function-types.byn"
@@ -177,13 +186,21 @@ byn_err byn_main__Order__requires(bynt_main__Order* self) {
 #line 1 "function-types.byn"
     if ((!(l0_violations.len == 0))) {
 #line 1 "function-types.byn"
-        t1 = ((byn_err){ .code = UINT32_C(19), .p.e19 = { l0_violations } });
+        t1 = l0_violations;
 #line 1 "function-types.byn"
-        return t1;
+        l0_violations = (bynt_list_builtin__Violation__main__Order){0};
+#line 1 "function-types.byn"
+        t2 = ((byn_err){ .code = UINT32_C(19), .p.e19 = { t1 } });
+#line 1 "function-types.byn"
+        bynh_rel_list_builtin__Violation__main__Order(&l0_violations);
+#line 1 "function-types.byn"
+        return t2;
     }
+#line 1 "function-types.byn"
+    bynh_rel_list_builtin__Violation__main__Order(&l0_violations);
     return (byn_err){0};
 }
-#line 187 "main.c"
+#line 204 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

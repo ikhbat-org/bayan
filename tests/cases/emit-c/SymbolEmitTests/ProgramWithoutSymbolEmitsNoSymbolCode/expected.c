@@ -58,6 +58,7 @@ void byn_main__main(void);
 static uint64_t bynh_hash_str(byn_str k);
 static bool bynh_keq_str(const void* a, const void* b);
 static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -78,6 +79,15 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     return &m->vals[i];
 }
 
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
 void byn_main__main(void) {
     bynt_map_str_i64 l0_m = {0};
 #line 2 "input.byn"
@@ -92,8 +102,10 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_m.h.live));
         byn_w_println(w);
     }
+#line 2 "input.byn"
+    bynh_rel_map_str_i64(&l0_m);
 }
-#line 97 "main.c"
+#line 109 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

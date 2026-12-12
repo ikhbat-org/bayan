@@ -27,13 +27,13 @@ void main() {
     for s in steps {
         print($"step: {s(10)}")
     }
-    let table: Step[2] = [inc, twice]
+    let Step[2] table = [inc, twice]
     print($"table: {table[0](7)} {table[1](7)}")
     var named = Map<string, Step>()
     named["inc"] = inc
     named["neg"] = n => -n
     print($"named: {named["inc"](1)} {named["neg"](1)}")
     rows[0].step = inc
-    let f: Step = rows[1].step
+    let Step f = rows[1].step
     print($"assigned: {rows[0].step(5)} {f(3)}")
 }

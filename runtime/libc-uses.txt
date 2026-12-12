@@ -86,6 +86,7 @@ SwitchToFiber
 SwitchToThread
 TerminateJobObject
 TerminateProcess
+TryAcquireSRWLockExclusive
 UnregisterWaitEx
 WaitForMultipleObjects
 WaitForSingleObject
@@ -98,6 +99,7 @@ __asm__
 __atomic_add_fetch
 __atomic_compare_exchange_n
 __atomic_exchange_n
+__atomic_fetch_add
 __atomic_load_n
 __atomic_store_n
 __atomic_sub_fetch
@@ -199,6 +201,7 @@ pthread_join
 pthread_mutex_destroy
 pthread_mutex_init
 pthread_mutex_lock
+pthread_mutex_trylock
 pthread_mutex_unlock
 pthread_sigmask
 putchar

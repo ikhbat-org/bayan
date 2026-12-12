@@ -59,8 +59,8 @@
           "name": "x",
           "kind": "let",
           "span": {
-            "start": 197,
-            "end": 198
+            "start": 204,
+            "end": 205
           },
           "type": "Symbol"
         },
@@ -68,8 +68,8 @@
           "name": "ne",
           "kind": "let",
           "span": {
-            "start": 219,
-            "end": 221
+            "start": 223,
+            "end": 225
           },
           "type": "bool"
         },
@@ -77,8 +77,8 @@
           "name": "lt",
           "kind": "let",
           "span": {
-            "start": 245,
-            "end": 247
+            "start": 248,
+            "end": 250
           },
           "type": "bool"
         },
@@ -86,8 +86,8 @@
           "name": "le",
           "kind": "let",
           "span": {
-            "start": 270,
-            "end": 272
+            "start": 272,
+            "end": 274
           },
           "type": "bool"
         },
@@ -95,8 +95,8 @@
           "name": "gt",
           "kind": "let",
           "span": {
-            "start": 296,
-            "end": 298
+            "start": 297,
+            "end": 299
           },
           "type": "bool"
         },
@@ -115,16 +115,16 @@
       "path": "symbol-type.byn",
       "name": "copyTwice",
       "span": {
-        "start": 391,
-        "end": 400
+        "start": 385,
+        "end": 394
       },
       "bindings": [
         {
           "name": "a",
           "kind": "param",
           "span": {
-            "start": 408,
-            "end": 409
+            "start": 402,
+            "end": 403
           },
           "type": "Symbol"
         },
@@ -132,8 +132,8 @@
           "name": "first",
           "kind": "let",
           "span": {
-            "start": 421,
-            "end": 426
+            "start": 415,
+            "end": 420
           },
           "type": "Symbol"
         },
@@ -141,8 +141,8 @@
           "name": "second",
           "kind": "let",
           "span": {
-            "start": 439,
-            "end": 445
+            "start": 433,
+            "end": 439
           },
           "type": "Symbol"
         }
@@ -152,16 +152,16 @@
       "path": "symbol-type.byn",
       "name": "fill",
       "span": {
-        "start": 475,
-        "end": 479
+        "start": 469,
+        "end": 473
       },
       "bindings": [
         {
           "name": "names",
           "kind": "param",
           "span": {
-            "start": 501,
-            "end": 506
+            "start": 495,
+            "end": 500
           },
           "type": "Map<i32, Symbol>"
         },
@@ -169,8 +169,8 @@
           "name": "name",
           "kind": "let",
           "span": {
-            "start": 518,
-            "end": 522
+            "start": 519,
+            "end": 523
           },
           "type": "Symbol"
         }
@@ -180,8 +180,8 @@
       "path": "symbol-type.byn",
       "name": "main",
       "span": {
-        "start": 555,
-        "end": 559
+        "start": 548,
+        "end": 552
       },
       "bindings": []
     }

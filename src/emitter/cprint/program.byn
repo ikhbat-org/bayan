@@ -8,6 +8,9 @@ import emitter.ltree
 public string emit(ref Ctx c, from in ltree.LTree t, through in ltree.LoweredProgram program, by bool ownershipChecks)
         uses alloc {
     var cc = CCtx { ownershipChecks: ownershipChecks, packageRoot: c.packageRoot }
+    for n in t.fibers {
+        cc.computeSpawns = cc.computeSpawns || n.op == .spawn && n.compute
+    }
     for i in 0..program.testFunctions.length {
         cc.testIndex[program.testFunctions[i].symbol] = i
     }
@@ -182,7 +185,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
         for p in parameters {
             let t = c.locals[p].type
             wrapped = wrapped || t6NullablePointee(in c, for: t) is not null
-                || semantics.paramIsByRef(ref c, by: p) && t6PlainPointer(in c, for: t)
+                || semantics.paramByPointer(ref c, by: p) && t6PlainPointer(in c, for: t)
         }
         let name = functionName(ref cc, from: ref c, for: fn)
         var ps = StrBuf()
@@ -198,7 +201,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
             // Spec §18.1 rule 1: a callback is a C function pointer.
             ps.append(semantics.kindOf(t) == .function
                 ? t7CallbackDeclarator(ref cc, from: ref c, for: t, as: "")
-                : $"{cType(ref cc, from: ref c, for: t)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""}")
+                : $"{cType(ref cc, from: ref c, for: t)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""}")
         }
         let rawResult = cType(ref cc, from: ref c, for: t6NullablePointee(in c, for: returns) ?? returns)
         let rawName = wrapped ? $"{name}__c" : name
@@ -219,7 +222,7 @@ semantics.Type? t6NullablePointee(in Ctx c, for semantics.Type t) => semantics.n
 string t6Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) uses alloc {
     let file = c.functions[fn].file
     return "NULL, 0" if file == -1
-    var line: i64 = 1
+    var i64 line = 1
     for k in 0..c.functions[fn].span.start {
         if c.files[file].text[k] == 10 {
             line += 1
@@ -250,7 +253,7 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
         }
         let p = parameters[i]
         let t = c.locals[p].type
-        let byRef = semantics.paramIsByRef(ref c, by: p)
+        let byRef = semantics.paramByPointer(ref c, by: p)
         // Spec §18.1 rule 1: a callback is a C function pointer.
         ps.append(semantics.kindOf(t) == .function
             ? t7CallbackDeclarator(ref cc, from: ref c, for: t, as: $"a{i}")
@@ -314,7 +317,7 @@ string t6ExportWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
     var site = "NULL, 0"
     let file = c.functions[fn].file
     if file != -1 {
-        var line: i64 = 1
+        var i64 line = 1
         for k in 0..c.functions[fn].span.start {
             if c.files[file].text[k] == 10 {
                 line += 1
@@ -645,8 +648,15 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             let file = c.functions[main].file
             let blocking = file != -1 && c.files[file].unit.ioMode is .blocking
             let mainSpan = c.functions[main].nameSpan
+            if !blocking {
+                sb.append($"    {t221WorkerStart(ref c)}\n")
+            }
             sb.append($"    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n")
             sb.append($"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n")
+            if !blocking {
+                // P1: every worker `main`'s `Io` started is joined when `main` returns, before the final flush.
+                sb.append("    byn_worker_stop();\n")
+            }
             if returnsCode {
                 sb.append("    code = bynh_main_code;\n")
             }
@@ -659,10 +669,35 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
     return $"{testFiber.finish()}{sb.finish()}{t6MainExit(exit)}"
 }
 
+/// Spec 027 P9, R17 (T221): the call that starts `main`'s worker set with the manifest's `workers:` sizes (`.perCore`,
+/// null, is `byn_rt_cpu_count()`; no manifest is `.perCore`, `.perCore`, 64); under `bayan run` one I/O worker.
+string t221WorkerStart(ref Ctx c) uses alloc {
+    var i64? io = null
+    var i64? compute = null
+    var i64? blocking = 64
+    if (c.manifest is { } m) {
+        io = m.workersIo
+        compute = m.workersCompute
+        blocking = m.workersBlocking
+    }
+    if c.oneIoWorker {
+        io = 1
+    }
+    return $"byn_worker_start({t221Size(io)}, {t221Size(compute)}, {t221Size(blocking)});"
+}
+
+/// A worker count's C: the integer, or `byn_rt_cpu_count()` for `.perCore` (null).
+string t221Size(i64? n) uses alloc {
+    if (n is { } k) {
+        return $"{k}"
+    }
+    return "byn_rt_cpu_count()"
+}
+
 /// Spec 027 D7: `name, file, line` for `byn_sched_site`: the fiber's name and the line `span` starts on in `fn`'s file.
 string t95Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string name, at semantics.TextSpan span) uses alloc {
     let file = c.functions[fn].file
-    var line: i64 = 0
+    var i64 line = 0
     if file != -1 {
         let at = span.start
         for start in lineStartsOf(in c, for: file) {
@@ -796,7 +831,7 @@ public string filePath(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) use
 }
 
 /// CEmitter.cs:184 `MutantSelector`: a `--mutate` build's selector, `BAYAN_MUTANT`, and its reach log, `BAYAN_SITE_REACH`.
-const t10MutantSelector: string = """
+const string t10MutantSelector = """
     #include <stdio.h>
 
     static int64_t byn_mutant;
@@ -851,7 +886,7 @@ string t10CoverageCounters(i64 count) uses alloc {
     return $"{t10CoverageHead}static uint64_t byn_cov[{count > 1 ? count : 1}];\n{t10CoverageTail}"
 }
 
-const t10CoverageHead: string = """
+const string t10CoverageHead = """
     #include <stdio.h>
     #ifdef _WIN32
     #include <process.h>
@@ -866,7 +901,7 @@ const t10CoverageHead: string = """
 
     """
 
-const t10CoverageTail: string = """
+const string t10CoverageTail = """
     static char* byn_cov_path;
 
     static void byn_cov_write(void) {

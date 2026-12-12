@@ -119,6 +119,7 @@ static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, cons
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
 static int64_t* bynh_at_arr2_i64(bynt_arr2_i64* a, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -147,6 +148,13 @@ static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l) {
 static int64_t* bynh_at_arr2_i64(bynt_arr2_i64* a, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = 2 - i;
     return &a->v[byn_index(i, 2, file, line)];
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -229,8 +237,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 3 "mutable-span.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 234 "main.c"
+#line 244 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

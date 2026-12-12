@@ -119,6 +119,8 @@ int64_t byn_main__S__get(bynt_main__S* self);
 byn_dyn_main__IThing byn_main__Bag__first(bynt_main__Bag* self);
 
 static void bynh_add_list_main__S(bynt_list_main__S* l, bynt_main__S v);
+static void bynh_rel_main__Bag(bynt_main__Bag* p);
+static void bynh_rel_list_main__S(bynt_list_main__S* p);
 static bynt_main__S* bynh_at_list_main__S(bynt_list_main__S s, int64_t i, bool from_end, const char* file, int line);
 static int64_t bynh_vt_main__S_main__IThing_get(void* self);
 
@@ -128,6 +130,17 @@ static void bynh_add_list_main__S(bynt_list_main__S* l, bynt_main__S v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_main__S), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_main__Bag(bynt_main__Bag* p) {
+    bynh_rel_list_main__S(&p->items);
+}
+
+static void bynh_rel_list_main__S(bynt_list_main__S* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__S){0};
 }
 
 static bynt_main__S* bynh_at_list_main__S(bynt_list_main__S s, int64_t i, bool from_end, const char* file, int line) {
@@ -164,20 +177,22 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_d.vt->get(l1_d.data)));
         byn_w_println(w);
     }
+#line 18 "dyn-ref-this-list-field.byn"
+    bynh_rel_main__Bag(&l0_b);
 }
-#line 169 "main.c"
+#line 184 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 8 "dyn-ref-this-list-field.byn"
     return (*self).n;
 }
-#line 175 "main.c"
+#line 190 "main.c"
 
 byn_dyn_main__IThing byn_main__Bag__first(bynt_main__Bag* self) {
 #line 14 "dyn-ref-this-list-field.byn"
     return ((byn_dyn_main__IThing){&(*bynh_at_list_main__S((*self).items, (int64_t)INT64_C(0), false, byn_file_0, 14)), &bynh_vtab_main__S_main__IThing});
 }
-#line 181 "main.c"
+#line 196 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,7 +1,7 @@
 == tests/cases/diag/interface-as-type.byn
-57..82 blockStmt
-63..80 localDecl
-79..80 nameExpr
-96..133 blockStmt
-102..131 localDecl
-129..131 collectionExpr
+57..81 blockStmt
+63..79 localDecl
+78..79 nameExpr
+95..131 blockStmt
+101..129 localDecl
+127..129 collectionExpr

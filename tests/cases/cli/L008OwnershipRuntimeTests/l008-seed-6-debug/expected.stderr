@@ -19,13 +19,13 @@ warning BYN2311: `v9` is never reassigned; declare it with `let`
      │    │             +++
 
 warning BYN2311: `v3` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:126:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:126:24
 
-  126 │         var v3: List<i64>? = fresh(6)
-      │             ^^
+  126 │         var List<i64>? v3 = fresh(6)
+      │                        ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 126 │         let v3: List<i64>? = fresh(6)
+      │ 126 │         let List<i64>? v3 = fresh(6)
       │     │         +++
 
 warning BYN2311: `v6` is never reassigned; declare it with `let`
@@ -89,13 +89,13 @@ warning BYN2311: `v24` is never reassigned; declare it with `let`
       │     │         +++
 
 warning BYN2311: `v26` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:301:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:301:24
 
-  301 │         var v26: List<i64>? = fresh(7)
-      │             ^^^
+  301 │         var List<i64>? v26 = fresh(7)
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 301 │         let v26: List<i64>? = fresh(7)
+      │ 301 │         let List<i64>? v26 = fresh(7)
       │     │         +++
 
 warning BYN2311: `v29` is never reassigned; declare it with `let`
@@ -119,13 +119,13 @@ warning BYN2311: `v31` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v33` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:329:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:329:24
 
-  329 │         var v33: List<i64>? = fresh(5)
-      │             ^^^
+  329 │         var List<i64>? v33 = fresh(5)
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 329 │         let v33: List<i64>? = fresh(5)
+      │ 329 │         let List<i64>? v33 = fresh(5)
       │     │         +++
 
 warning BYN2311: `v34` is never reassigned; declare it with `let`
@@ -157,13 +157,13 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
       │              ^^
 
 warning BYN2311: `v1` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:354:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:354:24
 
-  354 │         var v1: List<i64>? = move v0
-      │             ^^
+  354 │         var List<i64>? v1 = move v0
+      │                        ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 354 │         let v1: List<i64>? = move v0
+      │ 354 │         let List<i64>? v1 = move v0
       │     │         +++
 
 warning BYN2248: `v0` always holds a value here, so `is null` is always false
@@ -176,33 +176,33 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
       │                  ^^
 
 warning BYN2311: `v3` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:359:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:359:28
 
-  359 │             var v3: List<i64>? = fresh(9)
-      │                 ^^
+  359 │             var List<i64>? v3 = fresh(9)
+      │                            ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 359 │             let v3: List<i64>? = fresh(9)
+      │ 359 │             let List<i64>? v3 = fresh(9)
       │     │             +++
 
 warning BYN2311: `v4` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:361:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:361:28
 
-  361 │             var v4: List<i64>? = move v0
-      │                 ^^
+  361 │             var List<i64>? v4 = move v0
+      │                            ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 361 │             let v4: List<i64>? = move v0
+      │ 361 │             let List<i64>? v4 = move v0
       │     │             +++
 
 warning BYN2311: `v7` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:370:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:370:24
 
-  370 │         var v7: List<i64>? = fresh(5)
-      │             ^^
+  370 │         var List<i64>? v7 = fresh(5)
+      │                        ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 370 │         let v7: List<i64>? = fresh(5)
+      │ 370 │         let List<i64>? v7 = fresh(5)
       │     │         +++
 
 warning BYN2248: `v0` always holds a value here, so `is null` is always false
@@ -224,23 +224,23 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
       │                  ^^
 
 warning BYN2311: `v14` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:398:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:398:24
 
-  398 │         var v14: List<i64>? = move v12
-      │             ^^^
+  398 │         var List<i64>? v14 = move v12
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 398 │         let v14: List<i64>? = move v12
+      │ 398 │         let List<i64>? v14 = move v12
       │     │         +++
 
 warning BYN2311: `v15` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:399:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:399:24
 
-  399 │         var v15: List<i64>? = move v0
-      │             ^^^
+  399 │         var List<i64>? v15 = move v0
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 399 │         let v15: List<i64>? = move v0
+      │ 399 │         let List<i64>? v15 = move v0
       │     │         +++
 
 warning BYN2311: `v18` is never reassigned; declare it with `let`
@@ -264,13 +264,13 @@ warning BYN2311: `v8` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v18` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:471:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:471:24
 
-  471 │         var v18: List<i64>? = move v1
-      │             ^^^
+  471 │         var List<i64>? v18 = move v1
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 471 │         let v18: List<i64>? = move v1
+      │ 471 │         let List<i64>? v18 = move v1
       │     │         +++
 
 warning BYN2311: `v2` is never reassigned; declare it with `let`
@@ -284,23 +284,23 @@ warning BYN2311: `v2` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v3` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:501:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:501:28
 
-  501 │             var v3: List<i64>? = fresh(1)
-      │                 ^^
+  501 │             var List<i64>? v3 = fresh(1)
+      │                            ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 501 │             let v3: List<i64>? = fresh(1)
+      │ 501 │             let List<i64>? v3 = fresh(1)
       │     │             +++
 
 warning BYN2311: `v6` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:509:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:509:28
 
-  509 │             var v6: List<i64>? = fresh(9)
-      │                 ^^
+  509 │             var List<i64>? v6 = fresh(9)
+      │                            ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 509 │             let v6: List<i64>? = fresh(9)
+      │ 509 │             let List<i64>? v6 = fresh(9)
       │     │             +++
 
 warning BYN2311: `v7` is never reassigned; declare it with `let`
@@ -364,53 +364,53 @@ warning BYN2311: `v14` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v17` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:544:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:544:28
 
-  544 │             var v17: List<i64>? = fresh(9)
-      │                 ^^^
+  544 │             var List<i64>? v17 = fresh(9)
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 544 │             let v17: List<i64>? = fresh(9)
+      │ 544 │             let List<i64>? v17 = fresh(9)
       │     │             +++
 
 warning BYN2311: `v18` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:545:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:545:28
 
-  545 │             var v18: List<i64>? = move v17
-      │                 ^^^
+  545 │             var List<i64>? v18 = move v17
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 545 │             let v18: List<i64>? = move v17
+      │ 545 │             let List<i64>? v18 = move v17
       │     │             +++
 
 warning BYN2311: `v20` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:554:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:554:24
 
-  554 │         var v20: List<i64>? = fresh(7)
-      │             ^^^
+  554 │         var List<i64>? v20 = fresh(7)
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 554 │         let v20: List<i64>? = fresh(7)
+      │ 554 │         let List<i64>? v20 = fresh(7)
       │     │         +++
 
 warning BYN2311: `v21` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:555:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:555:24
 
-  555 │         var v21: List<i64>? = move v20
-      │             ^^^
+  555 │         var List<i64>? v21 = move v20
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 555 │         let v21: List<i64>? = move v20
+      │ 555 │         let List<i64>? v21 = move v20
       │     │         +++
 
 warning BYN2311: `v25` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:563:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:563:28
 
-  563 │             var v25: List<i64>? = move v24
-      │                 ^^^
+  563 │             var List<i64>? v25 = move v24
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 563 │             let v25: List<i64>? = move v24
+      │ 563 │             let List<i64>? v25 = move v24
       │     │             +++
 
 warning BYN2311: `v26` is never reassigned; declare it with `let`
@@ -462,33 +462,33 @@ warning BYN2311: `v34` is never reassigned; declare it with `let`
       │     │     +++
 
 warning BYN2311: `v4` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:615:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:615:28
 
-  615 │             var v4: List<i64>? = move v2
-      │                 ^^
+  615 │             var List<i64>? v4 = move v2
+      │                            ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 615 │             let v4: List<i64>? = move v2
+      │ 615 │             let List<i64>? v4 = move v2
       │     │             +++
 
 warning BYN2311: `v11` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:633:9
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:633:20
 
-  633 │     var v11: List<i64>? = fresh(0)
-      │         ^^^
+  633 │     var List<i64>? v11 = fresh(0)
+      │                    ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 633 │     let v11: List<i64>? = fresh(0)
+      │ 633 │     let List<i64>? v11 = fresh(0)
       │     │     +++
 
 warning BYN2311: `v15` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:639:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:639:24
 
-  639 │         var v15: List<i64>? = fresh(4)
-      │             ^^^
+  639 │         var List<i64>? v15 = fresh(4)
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 639 │         let v15: List<i64>? = fresh(4)
+      │ 639 │         let List<i64>? v15 = fresh(4)
       │     │         +++
 
 warning BYN2311: `v2` is never reassigned; declare it with `let`
@@ -522,53 +522,53 @@ warning BYN2311: `v7` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v9` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:681:9
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:681:20
 
-  681 │     var v9: List<i64>? = move v8
-      │         ^^
+  681 │     var List<i64>? v9 = move v8
+      │                    ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 681 │     let v9: List<i64>? = move v8
+      │ 681 │     let List<i64>? v9 = move v8
       │     │     +++
 
 warning BYN2311: `v13` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:689:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:689:24
 
-  689 │         var v13: List<i64>? = move v10
-      │             ^^^
+  689 │         var List<i64>? v13 = move v10
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 689 │         let v13: List<i64>? = move v10
+      │ 689 │         let List<i64>? v13 = move v10
       │     │         +++
 
 warning BYN2311: `v14` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:692:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:692:28
 
-  692 │             var v14: List<i64>? = move v11
-      │                 ^^^
+  692 │             var List<i64>? v14 = move v11
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 692 │             let v14: List<i64>? = move v11
+      │ 692 │             let List<i64>? v14 = move v11
       │     │             +++
 
 warning BYN2311: `v15` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:695:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:695:28
 
-  695 │             var v15: List<i64>? = move v10
-      │                 ^^^
+  695 │             var List<i64>? v15 = move v10
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 695 │             let v15: List<i64>? = move v10
+      │ 695 │             let List<i64>? v15 = move v10
       │     │             +++
 
 warning BYN2311: `v16` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:696:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:696:28
 
-  696 │             var v16: List<i64>? = move v15
-      │                 ^^^
+  696 │             var List<i64>? v16 = move v15
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 696 │             let v16: List<i64>? = move v15
+      │ 696 │             let List<i64>? v16 = move v15
       │     │             +++
 
 warning BYN2311: `v20` is never reassigned; declare it with `let`
@@ -582,23 +582,23 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v23` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:718:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:718:28
 
-  718 │             var v23: List<i64>? = move v8
-      │                 ^^^
+  718 │             var List<i64>? v23 = move v8
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 718 │             let v23: List<i64>? = move v8
+      │ 718 │             let List<i64>? v23 = move v8
       │     │             +++
 
 warning BYN2311: `v24` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:723:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:723:24
 
-  723 │         var v24: List<i64>? = move v8
-      │             ^^^
+  723 │         var List<i64>? v24 = move v8
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 723 │         let v24: List<i64>? = move v8
+      │ 723 │         let List<i64>? v24 = move v8
       │     │         +++
 
 warning BYN2311: `v25` is never reassigned; declare it with `let`
@@ -621,23 +621,23 @@ warning BYN2248: `v10` always holds a value here, so `is null` is always false
       │              ^^^
 
 warning BYN2311: `v26` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:729:9
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:729:20
 
-  729 │     var v26: List<i64>? = move v10
-      │         ^^^
+  729 │     var List<i64>? v26 = move v10
+      │                    ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 729 │     let v26: List<i64>? = move v10
+      │ 729 │     let List<i64>? v26 = move v10
       │     │     +++
 
 warning BYN2311: `v9` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:751:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:751:24
 
-  751 │         var v9: List<i64>? = move v5
-      │             ^^
+  751 │         var List<i64>? v9 = move v5
+      │                        ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 751 │         let v9: List<i64>? = move v5
+      │ 751 │         let List<i64>? v9 = move v5
       │     │         +++
 
 warning BYN2311: `v11` is never reassigned; declare it with `let`
@@ -681,23 +681,23 @@ warning BYN2311: `v3` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v6` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:787:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:787:24
 
-  787 │         var v6: List<i64>? = fresh(6)
-      │             ^^
+  787 │         var List<i64>? v6 = fresh(6)
+      │                        ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 787 │         let v6: List<i64>? = fresh(6)
+      │ 787 │         let List<i64>? v6 = fresh(6)
       │     │         +++
 
 warning BYN2311: `v9` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:797:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:797:28
 
-  797 │             var v9: List<i64>? = fresh(5)
-      │                 ^^
+  797 │             var List<i64>? v9 = fresh(5)
+      │                            ^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 797 │             let v9: List<i64>? = fresh(5)
+      │ 797 │             let List<i64>? v9 = fresh(5)
       │     │             +++
 
 warning BYN2311: `v10` is never reassigned; declare it with `let`
@@ -831,13 +831,13 @@ warning BYN2311: `v14` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v16` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:968:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:968:28
 
-  968 │             var v16: List<i64>? = fresh(4)
-      │                 ^^^
+  968 │             var List<i64>? v16 = fresh(4)
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 968 │             let v16: List<i64>? = fresh(4)
+      │ 968 │             let List<i64>? v16 = fresh(4)
       │     │             +++
 
 warning BYN2311: `v17` is never reassigned; declare it with `let`
@@ -861,23 +861,23 @@ warning BYN2311: `v18` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v19` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:981:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:981:24
 
-  981 │         var v19: List<i64>? = fresh(2)
-      │             ^^^
+  981 │         var List<i64>? v19 = fresh(2)
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 981 │         let v19: List<i64>? = fresh(2)
+      │ 981 │         let List<i64>? v19 = fresh(2)
       │     │         +++
 
 warning BYN2311: `v20` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:982:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:982:24
 
-  982 │         var v20: List<i64>? = move v19
-      │             ^^^
+  982 │         var List<i64>? v20 = move v19
+      │                        ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 982 │         let v20: List<i64>? = move v19
+      │ 982 │         let List<i64>? v20 = move v19
       │     │         +++
 
 warning BYN2311: `v22` is never reassigned; declare it with `let`
@@ -891,53 +891,53 @@ warning BYN2311: `v22` is never reassigned; declare it with `let`
       │     │             +++
 
 warning BYN2311: `v23` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:990:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:990:28
 
-  990 │             var v23: List<i64>? = fresh(4)
-      │                 ^^^
+  990 │             var List<i64>? v23 = fresh(4)
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 990 │             let v23: List<i64>? = fresh(4)
+      │ 990 │             let List<i64>? v23 = fresh(4)
       │     │             +++
 
 warning BYN2311: `v24` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:993:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:993:28
 
-  993 │             var v24: List<i64>? = fresh(1)
-      │                 ^^^
+  993 │             var List<i64>? v24 = fresh(1)
+      │                            ^^^
       │
   help: declare it with `let` to tell the reader the value never changes
-      │ 993 │             let v24: List<i64>? = fresh(1)
+      │ 993 │             let List<i64>? v24 = fresh(1)
       │     │             +++
 
 warning BYN2311: `v27` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1012:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1012:28
 
-  1012 │             var v27: List<i64>? = fresh(5)
-       │                 ^^^
+  1012 │             var List<i64>? v27 = fresh(5)
+       │                            ^^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1012 │             let v27: List<i64>? = fresh(5)
+       │ 1012 │             let List<i64>? v27 = fresh(5)
        │      │             +++
 
 warning BYN2311: `v32` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1035:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1035:24
 
-  1035 │         var v32: List<i64>? = fresh(9)
-       │             ^^^
+  1035 │         var List<i64>? v32 = fresh(9)
+       │                        ^^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1035 │         let v32: List<i64>? = fresh(9)
+       │ 1035 │         let List<i64>? v32 = fresh(9)
        │      │         +++
 
 warning BYN2311: `v2` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1051:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1051:28
 
-  1051 │             var v2: List<i64>? = fresh(0)
-       │                 ^^
+  1051 │             var List<i64>? v2 = fresh(0)
+       │                            ^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1051 │             let v2: List<i64>? = fresh(0)
+       │ 1051 │             let List<i64>? v2 = fresh(0)
        │      │             +++
 
 warning BYN2311: `v3` is never reassigned; declare it with `let`
@@ -961,13 +961,13 @@ warning BYN2311: `v10` is never reassigned; declare it with `let`
        │      │             +++
 
 warning BYN2311: `v17` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1095:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1095:24
 
-  1095 │         var v17: List<i64>? = fresh(0)
-       │             ^^^
+  1095 │         var List<i64>? v17 = fresh(0)
+       │                        ^^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1095 │         let v17: List<i64>? = fresh(0)
+       │ 1095 │         let List<i64>? v17 = fresh(0)
        │      │         +++
 
 warning BYN2311: `v18` is never reassigned; declare it with `let`
@@ -1041,13 +1041,13 @@ warning BYN2311: `v31` is never reassigned; declare it with `let`
        │      │             +++
 
 warning BYN2311: `v3` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1145:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1145:24
 
-  1145 │         var v3: List<i64>? = fresh(6)
-       │             ^^
+  1145 │         var List<i64>? v3 = fresh(6)
+       │                        ^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1145 │         let v3: List<i64>? = fresh(6)
+       │ 1145 │         let List<i64>? v3 = fresh(6)
        │      │         +++
 
 warning BYN2311: `v13` is never reassigned; declare it with `let`
@@ -1061,53 +1061,53 @@ warning BYN2311: `v13` is never reassigned; declare it with `let`
        │      │     +++
 
 warning BYN2311: `v4` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1204:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1204:24
 
-  1204 │         var v4: List<i64>? = move v0
-       │             ^^
+  1204 │         var List<i64>? v4 = move v0
+       │                        ^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1204 │         let v4: List<i64>? = move v0
+       │ 1204 │         let List<i64>? v4 = move v0
        │      │         +++
 
 warning BYN2311: `v7` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1211:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1211:28
 
-  1211 │             var v7: List<i64>? = move v0
-       │                 ^^
+  1211 │             var List<i64>? v7 = move v0
+       │                            ^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1211 │             let v7: List<i64>? = move v0
+       │ 1211 │             let List<i64>? v7 = move v0
        │      │             +++
 
 warning BYN2311: `v8` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1217:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1217:24
 
-  1217 │         var v8: List<i64>? = move v0
-       │             ^^
+  1217 │         var List<i64>? v8 = move v0
+       │                        ^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1217 │         let v8: List<i64>? = move v0
+       │ 1217 │         let List<i64>? v8 = move v0
        │      │         +++
 
 warning BYN2311: `v15` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1239:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1239:24
 
-  1239 │         var v15: List<i64>? = move v0
-       │             ^^^
+  1239 │         var List<i64>? v15 = move v0
+       │                        ^^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1239 │         let v15: List<i64>? = move v0
+       │ 1239 │         let List<i64>? v15 = move v0
        │      │         +++
 
 warning BYN2311: `v16` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1242:9
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1242:20
 
-  1242 │     var v16: List<i64>? = fresh(2)
-       │         ^^^
+  1242 │     var List<i64>? v16 = fresh(2)
+       │                    ^^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1242 │     let v16: List<i64>? = fresh(2)
+       │ 1242 │     let List<i64>? v16 = fresh(2)
        │      │     +++
 
 warning BYN2311: `v19` is never reassigned; declare it with `let`
@@ -1131,13 +1131,13 @@ warning BYN2311: `v20` is never reassigned; declare it with `let`
        │      │     +++
 
 warning BYN2311: `v4` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1276:17
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1276:28
 
-  1276 │             var v4: List<i64>? = fresh(9)
-       │                 ^^
+  1276 │             var List<i64>? v4 = fresh(9)
+       │                            ^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1276 │             let v4: List<i64>? = fresh(9)
+       │ 1276 │             let List<i64>? v4 = fresh(9)
        │      │             +++
 
 warning BYN2311: `v6` is never reassigned; declare it with `let`
@@ -1171,23 +1171,23 @@ warning BYN2311: `v15` is never reassigned; declare it with `let`
        │      │             +++
 
 warning BYN2311: `v18` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1314:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1314:24
 
-  1314 │         var v18: List<i64>? = fresh(5)
-       │             ^^^
+  1314 │         var List<i64>? v18 = fresh(5)
+       │                        ^^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1314 │         let v18: List<i64>? = fresh(5)
+       │ 1314 │         let List<i64>? v18 = fresh(5)
        │      │         +++
 
 warning BYN2311: `v24` is never reassigned; declare it with `let`
-  --> <repo>/tmp/l008/seed-6-debug/main.byn:1330:13
+  --> <repo>/tmp/l008/seed-6-debug/main.byn:1330:24
 
-  1330 │         var v24: List<i64>? = fresh(4)
-       │             ^^^
+  1330 │         var List<i64>? v24 = fresh(4)
+       │                        ^^^
        │
   help: declare it with `let` to tell the reader the value never changes
-       │ 1330 │         let v24: List<i64>? = fresh(4)
+       │ 1330 │         let List<i64>? v24 = fresh(4)
        │      │         +++
 
 warning BYN2248: `v25` always holds a value here, so `is null` is always false

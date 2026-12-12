@@ -10,7 +10,7 @@
 281..289 indexExpr
 281..286 nameExpr
 287..288 literalExpr integer
-321..538 blockStmt
+321..537 blockStmt
 327..336 localDecl
 335..336 literalExpr integer
 341..423 whileStmt
@@ -36,13 +36,13 @@
 448..462 callExpr
 454..461 literalExpr string
 448..462 callExpr
-473..499 localDecl
-496..499 collectionExpr
-497..498 literalExpr integer
-504..536 exprStmt
-504..536 callExpr
-510..535 interpolatedExpr
-513..533 tryExpr
-517..533 callExpr
-527..532 nameExpr
-504..536 callExpr
+473..498 localDecl
+495..498 collectionExpr
+496..497 literalExpr integer
+503..535 exprStmt
+503..535 callExpr
+509..534 interpolatedExpr
+512..532 tryExpr
+516..532 callExpr
+526..531 nameExpr
+503..535 callExpr

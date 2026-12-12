@@ -29,7 +29,7 @@ Seq<i64> ids(Doc d) {
 }
 
 Seq<Order> orders() uses alloc {
-    let o: Order = Order.paid { id: 1, items: [1, 2] }
+    let Order o = Order.paid { id: 1, items: [1, 2] }
     yield o
 }
 

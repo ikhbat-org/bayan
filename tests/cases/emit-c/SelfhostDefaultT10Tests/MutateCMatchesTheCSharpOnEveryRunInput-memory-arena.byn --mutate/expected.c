@@ -124,6 +124,7 @@ bynt_list_i64 byn_main__squares(int64_t p_n);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static int64_t bynh_pop_list_i64(bynt_list_i64* l, const char* file, int line);
 static void bynh_add_list_main__Item(bynt_list_main__Item* l, bynt_main__Item v);
@@ -131,11 +132,19 @@ static bynt_main__Item* bynh_at_list_main__Item(bynt_list_main__Item s, int64_t 
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
 static bynt_list_i64 bynh_copy_span_i64(bynt_span_i64 s, byn_alloc* a);
 static bynt_span_i64 bynh_slice_span_i64(bynt_span_i64 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
+static void bynh_rel_list_main__Item(bynt_list_main__Item* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
@@ -178,11 +187,20 @@ static bynt_span_i64 bynh_slice_span_i64(bynt_span_i64 x, int64_t a, int am, int
     return (bynt_span_i64){x.ptr + from, to - from};
 }
 
+static void bynh_rel_list_main__Item(bynt_list_main__Item* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Item){0};
+}
+
 bynt_list_i64 byn_main__squares(int64_t p_n) {
     bynt_list_i64 l0_xs = {0};
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+    bynt_list_i64 t4 = {0};
+    bynt_list_i64 t5 = {0};
 #line 7 "memory-arena.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 8 "memory-arena.byn"
@@ -212,9 +230,19 @@ bynt_list_i64 byn_main__squares(int64_t p_n) {
     }
 break_1:;
 #line 11 "memory-arena.byn"
-    return l0_xs;
+    t4 = l0_xs;
+#line 11 "memory-arena.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 11 "memory-arena.byn"
+    t5 = t4;
+#line 7 "memory-arena.byn"
+    bynh_rel_list_i64(&l0_xs);
+#line 11 "memory-arena.byn"
+    return t5;
+#line 7 "memory-arena.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 218 "main.c"
+#line 246 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -419,6 +447,12 @@ break_1:;
             (void)byn_print(((byn_builtin_Stream)0), l13_name);
         }
     }
+#line 30 "memory-arena.byn"
+    bynh_rel_list_i64(&l10_copy);
+#line 22 "memory-arena.byn"
+    bynh_rel_list_main__Item(&l5_items);
+#line 17 "memory-arena.byn"
+    bynh_rel_list_i64(&l1_xs);
 #line 16 "memory-arena.byn"
     byn_context = ctx0;
 #line 37 "memory-arena.byn"
@@ -473,10 +507,12 @@ break_3:;
             (void)byn_arena_reset(l0_arena);
         }
     }
+#line 37 "memory-arena.byn"
+    bynh_rel_list_i64(&l14_many);
 #line 15 "memory-arena.byn"
     byn_arena_free(l0_arena);
 }
-#line 480 "main.c"
+#line 516 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

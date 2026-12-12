@@ -65,6 +65,7 @@ void byn_main__main(void);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static int64_t* bynh_at_arr2_i64(bynt_arr2_i64* a, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -82,11 +83,18 @@ static int64_t* bynh_at_arr2_i64(bynt_arr2_i64* a, int64_t i, bool from_end, con
     return &a->v[byn_index(i, 2, file, line)];
 }
 
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 void byn_main__bump(int64_t* p_x) {
 #line 2 "ref-list-element-in-loop.byn"
     (*p_x) = byn_add_i64((*p_x), INT64_C(1), byn_file_0, 2);
 }
-#line 90 "main.c"
+#line 98 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -152,8 +160,10 @@ break_3:;
         byn_w_i64(w, (int64_t)((*bynh_at_arr2_i64(&l4_ys, (int64_t)INT64_C(0), false, byn_file_0, 15))));
         byn_w_println(w);
     }
+#line 5 "ref-list-element-in-loop.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 157 "main.c"
+#line 167 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

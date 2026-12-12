@@ -57,8 +57,8 @@ List<string> bynFiles(
 )
         uses alloc, console, fs {
     var files = List<string>()
-    var seenFiles: Map<string, bool> = []
-    var seenDirs: Map<string, bool> = []
+    var Map<string, bool> seenFiles = []
+    var Map<string, bool> seenDirs = []
     var failed = false
     var pending = List<T6Pending>()
     let root = realPath(dir) catch switch {
@@ -160,7 +160,7 @@ Map<string, bool> t6OtherUses(
 T6Found? manifestFor(string file, through ref Map<string, T6Found?> cache) uses alloc, fs fails IoError {
     var dir = Path.directoryName(try realPath(file))
     var seen = List<string>()
-    var found: T6Found? = null
+    var T6Found? found = null
     while let current = dir {
         if cache.contains(current) {
             found = cache[current]
@@ -190,7 +190,7 @@ T6Found? manifestFor(string file, through ref Map<string, T6Found?> cache) uses 
 /// Format.cs:255 `PackageNames`: every name the package's `.byn` files under `dir` use other than as a type, callee or receiver (the C#
 /// `HashSet<string>`, as the keys of a map).
 Map<string, bool> packageNames(string dir) uses alloc, console, fs {
-    var names: Map<string, bool> = []
+    var Map<string, bool> names = []
     var ignored = exitOk
     // coverage-exempt: Q1106
     let root = realPath(dir) catch return names

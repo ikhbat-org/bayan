@@ -120,6 +120,8 @@ static int64_t* bynh_slot_map_i64_i64(bynt_map_i64_i64* m, int64_t k, int64_t d)
 static bool bynh_remove_map_i64_i64(bynt_map_i64_i64* m, int64_t k);
 static bynt_map_i64_i64 bynh_copy_map_i64_i64(bynt_map_i64_i64 m, byn_alloc* a);
 static void bynh_fmt_map_i64_i64(byn_writer* w, bynt_map_i64_i64 v);
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -189,6 +191,22 @@ static void bynh_fmt_map_i64_i64(byn_writer* w, bynt_map_i64_i64 v) {
     byn_w_str(w, BYN_STR("}", 1));
 }
 
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_i64){0};
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 void byn_main__showList(bynt_span_i64 p_xs, byn_str p_name) {
     byn_writer l0_line = {0};
     int64_t l1_x = {0};
@@ -245,7 +263,7 @@ break_1:;
         byn_w_println(w);
     }
 }
-#line 249 "main.c"
+#line 267 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -565,10 +583,18 @@ break_9:;
         byn_w_str(w, byn_strbuf_str(l27_bufCopy));
         byn_w_println(w);
     }
+#line 27 "collection-copy.byn"
+    bynh_rel_map_i64_i64(&l18_mapCopy);
+#line 24 "collection-copy.byn"
+    bynh_rel_map_i64_i64(&l12_map);
+#line 11 "collection-copy.byn"
+    bynh_rel_list_i64(&l5_listCopy);
+#line 9 "collection-copy.byn"
+    bynh_rel_list_i64(&l1_list);
 #line 7 "collection-copy.byn"
     byn_arena_free(l0_arena);
 }
-#line 572 "main.c"
+#line 598 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

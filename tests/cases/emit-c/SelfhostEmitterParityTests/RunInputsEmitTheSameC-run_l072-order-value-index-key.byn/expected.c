@@ -60,6 +60,7 @@ void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -72,6 +73,13 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 int64_t byn_main__inc(int64_t* p_k) {
     int64_t t0 = {0};
 #line 2 "l072-order-value-index-key.byn"
@@ -81,7 +89,7 @@ int64_t byn_main__inc(int64_t* p_k) {
 #line 3 "l072-order-value-index-key.byn"
     return INT64_C(0);
 }
-#line 85 "main.c"
+#line 93 "main.c"
 
 void byn_main__show(int64_t p_v, int64_t p_z) {
 #line 7 "l072-order-value-index-key.byn"
@@ -93,7 +101,7 @@ void byn_main__show(int64_t p_v, int64_t p_z) {
         byn_w_println(w);
     }
 }
-#line 97 "main.c"
+#line 105 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_o = {0};
@@ -114,8 +122,10 @@ void byn_main__main(void) {
     t3 = (*bynh_at_list_i64(l0_o, (int64_t)l2_k, false, byn_file_0, 13));
 #line 13 "l072-order-value-index-key.byn"
     (void)byn_main__show(t3, byn_main__inc(&l2_k));
+#line 11 "l072-order-value-index-key.byn"
+    bynh_rel_list_i64(&l0_o);
 }
-#line 119 "main.c"
+#line 129 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

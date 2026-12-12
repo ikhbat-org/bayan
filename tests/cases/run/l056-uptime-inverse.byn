@@ -40,7 +40,7 @@ void main() uses clock, console {
             row += 1
         }
     }
-    var state: u64 = 0x9E3779B97F4A7C15
+    var u64 state = 0x9E3779B97F4A7C15
     for _ in 0..400 {
         let off = i64(next(ref state) >> 2) - 2_305_843_009_213_693_952
         let d = Nanoseconds(i64(next(ref state) >> 1) - 4_611_686_018_427_387_904)

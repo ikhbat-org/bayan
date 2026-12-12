@@ -1,3 +1,0 @@
-type Alpha = Beta
-type Beta = Alpha
-var x: Alpha

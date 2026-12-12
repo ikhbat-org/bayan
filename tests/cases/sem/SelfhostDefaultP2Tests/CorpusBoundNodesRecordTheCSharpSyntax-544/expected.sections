@@ -1,11 +1,11 @@
 == tests/cases/diag/index-out-of-range.byn
-0..26 globalStatement
-0..26 localDecl
-17..26 collectionExpr
-18..19 literalExpr integer
-21..22 literalExpr integer
-24..25 literalExpr integer
-27..40 localDecl
-35..40 indexExpr
-35..37 nameExpr
-38..39 literalExpr integer
+0..25 globalStatement
+0..25 localDecl
+16..25 collectionExpr
+17..18 literalExpr integer
+20..21 literalExpr integer
+23..24 literalExpr integer
+26..39 localDecl
+34..39 indexExpr
+34..36 nameExpr
+37..38 literalExpr integer

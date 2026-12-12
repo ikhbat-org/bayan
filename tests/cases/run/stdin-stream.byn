@@ -3,14 +3,14 @@
 // checks its peak resident set. Each chunk is a view of the one buffer (Q1326 (a)): no allocation per read.
 void main() {
     let buffer = Untrusted(stackalloc u8[65536])
-    var total: i64 = 0
+    var i64 total = 0
     while true {
         let chunk = Io.stdin.read(to: buffer) catch {
             print("read failed")
             return
         }
         if chunk is null { break }
-        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "only the length is used"
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "only the length is used"
         total += bytes.length
     }
     print($"{total} bytes")

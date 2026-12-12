@@ -104,12 +104,20 @@ bynt_list_i64 byn_main__evens(int64_t p_n);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
@@ -122,6 +130,8 @@ bynt_list_i64 byn_main__evens(int64_t p_n) {
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+    bynt_list_i64 t4 = {0};
+    bynt_list_i64 t5 = {0};
 #line 2 "provide-alloc.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 3 "provide-alloc.byn"
@@ -151,9 +161,19 @@ bynt_list_i64 byn_main__evens(int64_t p_n) {
     }
 break_1:;
 #line 6 "provide-alloc.byn"
-    return l0_xs;
+    t4 = l0_xs;
+#line 6 "provide-alloc.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 6 "provide-alloc.byn"
+    t5 = t4;
+#line 2 "provide-alloc.byn"
+    bynh_rel_list_i64(&l0_xs);
+#line 6 "provide-alloc.byn"
+    return t5;
+#line 2 "provide-alloc.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 157 "main.c"
+#line 177 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -182,12 +202,14 @@ void byn_main__main(void) {
             }
         }
     }
+#line 12 "provide-alloc.byn"
+    bynh_rel_list_i64(&l1_xs);
 #line 11 "provide-alloc.byn"
     byn_context = ctx0;
 #line 10 "provide-alloc.byn"
     byn_arena_free(l0_arena);
 }
-#line 191 "main.c"
+#line 213 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

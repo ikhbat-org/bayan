@@ -17,7 +17,7 @@ string owner(string name) {
         print($"{name}: no pid")
         return ""
     }
-    let s: string = pid.trustUnchecked() because "the test's own child"
+    let string s = pid.trustUnchecked() because "the test's own child"
     return s
 }
 

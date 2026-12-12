@@ -109,6 +109,8 @@ static void byn_mutant_read(void) {
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_main__Ledger(bynt_main__Ledger* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -116,11 +118,24 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_main__Ledger(bynt_main__Ledger* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 void byn_main__main(void) {
     bynt_list_i64 l0_items = {0};
     bynt_main__Ledger l1_tx = {0};
-    bynt_main__Ledger l2_copy = {0};
-    bynt_main__Ledger t3 = {0};
+    bynt_list_i64 t2 = {0};
+    bynt_main__Ledger l3_copy = {0};
+    bynt_main__Ledger t4 = {0};
+    bynt_main__Ledger t5 = {0};
 #line 8 "with-move-unique.byn"
     l0_items = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 9 "with-move-unique.byn"
@@ -140,13 +155,21 @@ void byn_main__main(void) {
         }
     }
 #line 11 "with-move-unique.byn"
-    l1_tx = ((bynt_main__Ledger){BYN_STR("daily", 5), l0_items});
+    t2 = l0_items;
+#line 11 "with-move-unique.byn"
+    l0_items = (bynt_list_i64){0};
+#line 11 "with-move-unique.byn"
+    l1_tx = ((bynt_main__Ledger){BYN_STR("daily", 5), t2});
 #line 12 "with-move-unique.byn"
-    t3 = l1_tx;
+    t4 = l1_tx;
 #line 12 "with-move-unique.byn"
-    t3.label = BYN_STR("copy", 4);
+    l1_tx = (bynt_main__Ledger){0};
 #line 12 "with-move-unique.byn"
-    l2_copy = t3;
+    t5 = t4;
+#line 12 "with-move-unique.byn"
+    t5.label = BYN_STR("copy", 4);
+#line 12 "with-move-unique.byn"
+    l3_copy = t5;
 #line 13 "with-move-unique.byn"
     if (byn_mutant_is(7)) {
     } else {
@@ -156,15 +179,21 @@ void byn_main__main(void) {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 13};
                 byn_writer* w = &wv;
-                byn_w_str(w, l2_copy.label);
+                byn_w_str(w, l3_copy.label);
                 byn_w_str(w, BYN_STR(" ", 1));
-                byn_w_i64(w, (int64_t)(l2_copy.items.len));
+                byn_w_i64(w, (int64_t)(l3_copy.items.len));
                 byn_w_println(w);
             }
         }
     }
+#line 12 "with-move-unique.byn"
+    bynh_rel_main__Ledger(&l3_copy);
+#line 11 "with-move-unique.byn"
+    bynh_rel_main__Ledger(&l1_tx);
+#line 8 "with-move-unique.byn"
+    bynh_rel_list_i64(&l0_items);
 }
-#line 168 "main.c"
+#line 197 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

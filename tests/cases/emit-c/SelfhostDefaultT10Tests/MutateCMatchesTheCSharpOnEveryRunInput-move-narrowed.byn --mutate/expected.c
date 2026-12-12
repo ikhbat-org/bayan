@@ -110,12 +110,20 @@ bynt_opt_list_i64 byn_main__make(int64_t p_n);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
@@ -125,6 +133,8 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
 
 bynt_opt_list_i64 byn_main__make(int64_t p_n) {
     bynt_list_i64 l0_a = {0};
+    bynt_list_i64 t1 = {0};
+    bynt_opt_list_i64 t2 = {0};
 #line 3 "move-narrowed.byn"
     if ((byn_mutant_is(1) ? (!(p_n < (byn_mutant_is(4) ? INT64_C(2) : (byn_mutant_is(5) ? INT64_C(0) : INT64_C(1))))) : (byn_mutant_is(2) ? (p_n <= (byn_mutant_is(4) ? INT64_C(2) : (byn_mutant_is(5) ? INT64_C(0) : INT64_C(1)))) : (byn_mutant_is(3) ? (p_n >= (byn_mutant_is(4) ? INT64_C(2) : (byn_mutant_is(5) ? INT64_C(0) : INT64_C(1)))) : (p_n < (byn_mutant_is(4) ? INT64_C(2) : (byn_mutant_is(5) ? INT64_C(0) : INT64_C(1)))))))) {
 #line 3 "move-narrowed.byn"
@@ -149,9 +159,19 @@ bynt_opt_list_i64 byn_main__make(int64_t p_n) {
         }
     }
 #line 7 "move-narrowed.byn"
-    return ((bynt_opt_list_i64){true, l0_a});
+    t1 = l0_a;
+#line 7 "move-narrowed.byn"
+    l0_a = (bynt_list_i64){0};
+#line 7 "move-narrowed.byn"
+    t2 = ((bynt_opt_list_i64){true, t1});
+#line 4 "move-narrowed.byn"
+    bynh_rel_list_i64(&l0_a);
+#line 7 "move-narrowed.byn"
+    return t2;
+#line 4 "move-narrowed.byn"
+    bynh_rel_list_i64(&l0_a);
 }
-#line 155 "main.c"
+#line 175 "main.c"
 
 void byn_main__main(void) {
     bynt_opt_list_i64 l0_b = {0};
@@ -179,6 +199,8 @@ void byn_main__main(void) {
                 }
             }
         }
+#line 13 "move-narrowed.byn"
+        bynh_rel_list_i64(&l1_c);
     }
 #line 16 "move-narrowed.byn"
     l2_d = byn_main__make((byn_mutant_is(15) ? INT64_C(6) : (byn_mutant_is(16) ? INT64_C(4) : INT64_C(5))));
@@ -205,12 +227,14 @@ void byn_main__main(void) {
                 }
             }
 #line 19 "move-narrowed.byn"
+            bynh_rel_list_i64(&l4_l);
+#line 19 "move-narrowed.byn"
             goto switch_end_1;
         }
     switch_end_1:;
     }
 }
-#line 214 "main.c"
+#line 238 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -42,7 +42,7 @@ test "fold t29: binary operators on reals, flags, runes and text" {
     var c = t2Ctx()
     var sb = StrBuf()
     let f = prim(.f64)
-    let ops: List<parser.BinaryOp> = [
+    let List<parser.BinaryOp> ops = [
         .add,
         .sub,
         .mul,
@@ -85,7 +85,7 @@ test "fold t29: binary operators on reals, flags, runes and text" {
 
 test "fold t29: integer operators, wrapping, saturating and shifts" {
     var sb = StrBuf()
-    let ops: List<parser.BinaryOp> = [
+    let List<parser.BinaryOp> ops = [
         .div,
         .rem,
         .bitAnd,
@@ -130,8 +130,8 @@ test "fold t29: casts of constants" {
     var sb = StrBuf()
     let z = 0.0
     let nan = z / z
-    let targets: List<PrimitiveKind> = [.u8, .i64, .f32, .f64, .char, .bool]
-    let values: List<Constant> = [
+    let List<PrimitiveKind> targets = [.u8, .i64, .f32, .f64, .char, .bool]
+    let List<Constant> values = [
         t29s0Int(65),
         t29s0Int(300),
         t29s0Int(-1),
@@ -163,7 +163,7 @@ test "fold t29: saturating casts of float constants" {
     let z = 0.0
     let nan = z / z
     var sb = StrBuf()
-    let values: List<Constant> = [t6Real(nan), t6Real(-1e30), t6Real(1e30), t6Real(-0.5), t6Real(255.9), t29s0Int(7)]
+    let List<Constant> values = [t6Real(nan), t6Real(-1e30), t6Real(1e30), t6Real(-0.5), t6Real(255.9), t29s0Int(7)]
     for v in values {
         sb.append($"{t29s0K(foldSaturating(in v, to: prim(.u8)))} {t29s0K(foldSaturating(in v, to: prim(.i64)))} ;")
     }
@@ -185,7 +185,7 @@ test "fold t29: `expects` clauses fold casts, unary operators, short circuits an
 test "fold t29: flag bit operators and equal reals" {
     var c = t2Ctx()
     var sb = StrBuf()
-    let ops: List<parser.BinaryOp> = [.bitAnd, .bitOr]
+    let List<parser.BinaryOp> ops = [.bitAnd, .bitOr]
     for op in ops {
         sb.append(
             $"{t29s0K(foldBinary(ref c, for: op, from: in t6Flag(flag: false), by: in t6Flag(flag: true), as: prim(.bool)))} ",

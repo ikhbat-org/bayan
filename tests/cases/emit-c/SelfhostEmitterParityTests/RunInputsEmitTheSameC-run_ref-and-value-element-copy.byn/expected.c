@@ -67,6 +67,7 @@ void byn_main__main(void);
 static int64_t* bynh_at_arr2_i64(bynt_arr2_i64* a, int64_t i, bool from_end, const char* file, int line);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static int64_t* bynh_at_arr2_i64(bynt_arr2_i64* a, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = 2 - i;
@@ -84,23 +85,30 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 int64_t byn_main__sum(int64_t p_a, bynt_list_i64* p_xs) {
 #line 2 "ref-and-value-element-copy.byn"
     return byn_add_i64(p_a, (*p_xs).len, byn_file_0, 2);
 }
-#line 92 "main.c"
+#line 100 "main.c"
 
 int64_t byn_main__sumArr(int64_t p_a, bynt_arr2_i64* p_xs) {
 #line 3 "ref-and-value-element-copy.byn"
     return byn_add_i64(p_a, (*bynh_at_arr2_i64(&(*p_xs), (int64_t)INT64_C(1), false, byn_file_0, 3)), byn_file_0, 3);
 }
-#line 98 "main.c"
+#line 106 "main.c"
 
 void byn_main__add(int64_t p_a, int64_t* p_b) {
 #line 4 "ref-and-value-element-copy.byn"
     (*p_b) = byn_add_i64((*p_b), p_a, byn_file_0, 4);
 }
-#line 104 "main.c"
+#line 112 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -149,8 +157,10 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)((*bynh_at_arr2_i64(&l1_ys, (int64_t)INT64_C(1), false, byn_file_0, 16))));
         byn_w_println(w);
     }
+#line 7 "ref-and-value-element-copy.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 154 "main.c"
+#line 164 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

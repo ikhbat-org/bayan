@@ -89,6 +89,8 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
 static void bynh_vt_main__C_main__IC_bump(void* self);
 static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_main__B(bynt_main__B* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static const struct byn_vt_main__IC bynh_vtab_main__C_main__IC = { bynh_vt_main__C_main__IC_bump };
 
@@ -111,11 +113,22 @@ static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_main__B(bynt_main__B* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 void byn_main__poke(byn_dyn_main__IC p_r) {
 #line 11 "dyn-ref-argument-plain-field.byn"
     (void)p_r.vt->bump(p_r.data);
 }
-#line 119 "main.c"
+#line 132 "main.c"
 
 void byn_main__main(void) {
     bynt_main__B l0_b = {0};
@@ -138,14 +151,16 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_b.c.n));
         byn_w_println(w);
     }
+#line 13 "dyn-ref-argument-plain-field.byn"
+    bynh_rel_main__B(&l0_b);
 }
-#line 143 "main.c"
+#line 158 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
 #line 5 "dyn-ref-argument-plain-field.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 5);
 }
-#line 149 "main.c"
+#line 164 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

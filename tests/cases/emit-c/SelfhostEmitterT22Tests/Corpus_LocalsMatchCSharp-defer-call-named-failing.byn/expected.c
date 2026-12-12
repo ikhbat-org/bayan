@@ -1,4 +1,4 @@
 failing:
 panicking:
-work: 0:x@152
+work: 0:x@156
 main:

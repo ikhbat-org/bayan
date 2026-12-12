@@ -18,12 +18,12 @@ void main() {
     let k = 3
     let row = Row { step: n => n + k }
     var steps = List<Step>()
-    let g: Step = n => n * k
+    let Step g = n => n * k
     steps.append(g)
     var app = App { rows: List<Row>() }
     add(ref app, by: n => n - k)
     add(ref app, by: n => n - 1)
-    var table: Step[1] = [n => n]
+    var Step[1] table = [n => n]
     table[0] = n => n + k
     var named = Map<string, Step>()
     named["k"] = g

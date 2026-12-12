@@ -17,7 +17,7 @@ string t29s0Literal(string text) uses alloc {
     var sb = StrBuf()
     sb.append("\"")
     let bytes = text.bytes
-    var i: i64 = 0
+    var i64 i = 0
     while i < bytes.length {
         let d = decodeAt(bytes, at: i)
         let v = i64(d.value)
@@ -61,7 +61,7 @@ string t29s0Diags(string text) uses alloc, clock, fs {
 /// The decodings of `bytes` from its start, each as `value/length/valid;`.
 string t29s0Decode(ReadOnlySpan<u8> bytes) uses alloc {
     var sb = StrBuf()
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < bytes.length {
         let d = decodeAt(bytes, at: pos)
         sb.append($"{d.value}/{d.length}/{d.valid};")
@@ -71,7 +71,7 @@ string t29s0Decode(ReadOnlySpan<u8> bytes) uses alloc {
 }
 
 test "diag t29: invalid UTF-8 sequences decode as their maximal subparts" {
-    let a: List<u8> = [
+    let List<u8> a = [
         0xC2, 0x41, 0xE0, 0x80, 0xE1, 0x80, 0x41, 0xF0, 0x80, 0xF1, 0x80, 0x41, 0xF1, 0x80, 0x80, 0x41, 0xFF,
     ]
     assert t29s0Same(
@@ -81,7 +81,7 @@ test "diag t29: invalid UTF-8 sequences decode as their maximal subparts" {
 }
 
 test "diag t29: the highest scalars and the last before the surrogates decode" {
-    let b: List<u8> = [0xF4, 0x8F, 0xBF, 0xBF, 0xED, 0x9F, 0xBF]
+    let List<u8> b = [0xF4, 0x8F, 0xBF, 0xBF, 0xED, 0x9F, 0xBF]
     assert t29s0Same(t29s0Decode(b), as: "1114111/4/true;55295/3/true;")
 }
 

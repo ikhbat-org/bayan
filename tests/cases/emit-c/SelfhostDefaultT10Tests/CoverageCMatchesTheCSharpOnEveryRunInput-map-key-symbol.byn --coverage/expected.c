@@ -119,6 +119,7 @@ static bool bynh_has_map_sym_i32(bynt_map_sym_i32 m, byn_sym k);
 static bool bynh_remove_map_sym_i32(bynt_map_sym_i32* m, byn_sym k);
 static void bynh_fmt_map_sym_i32(byn_writer* w, bynt_map_sym_i32 v);
 static bynt_map_sym_i32 bynh_copy_map_sym_i32(bynt_map_sym_i32 m, byn_alloc* a);
+static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p);
 
 static uint64_t bynh_hash_sym(byn_sym k) {
     return byn_hash_bytes(&k.id, (int64_t)sizeof k.id);
@@ -176,13 +177,22 @@ static bynt_map_sym_i32 bynh_copy_map_sym_i32(bynt_map_sym_i32 m, byn_alloc* a) 
     return r;
 }
 
+static void bynh_rel_map_sym_i32(bynt_map_sym_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_sym_i32){0};
+}
+
 void byn_main__bump(int32_t* p_n) {
 #line 3 "map-key-symbol.byn"
     (void)byn_cov[0]++;
 #line 3 "map-key-symbol.byn"
     (*p_n) = byn_add_i32((*p_n), ((int32_t)10), byn_file_0, 3);
 }
-#line 186 "main.c"
+#line 196 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_i32 l0_m = {0};
@@ -349,10 +359,14 @@ break_1:;
         bynh_fmt_map_sym_i32(w, l0_m);
         byn_w_println(w);
     }
+#line 21 "map-key-symbol.byn"
+    bynh_rel_map_sym_i32(&l12_copied);
 #line 20 "map-key-symbol.byn"
     byn_arena_free(l11_arena);
+#line 7 "map-key-symbol.byn"
+    bynh_rel_map_sym_i32(&l0_m);
 }
-#line 356 "main.c"
+#line 370 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

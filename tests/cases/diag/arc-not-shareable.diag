@@ -1,0 +1,6 @@
+error BYN6018: `Feed` can't be read from another thread: `Feed.updates` is `Receiver<i64>`
+
+  11 │     let all = Arc(move feed)
+     │               ^^^^^^^^^^^^^^ every `Arc<Feed>` handle reads it from its own thread
+     │
+  help: keep it in a `Mutex<T>` instead, which lets one thread at a time change it

@@ -1,4 +1,4 @@
 void main() {
     let w = 1500ms.floor<Seconds>()
-    let s: string = w
+    let string s = w
 }

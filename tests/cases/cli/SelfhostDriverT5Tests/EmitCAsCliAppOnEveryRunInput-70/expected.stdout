@@ -83,6 +83,7 @@ static int64_t bynh_vt_main__C_main__IC_get_n(void* self);
 static void bynh_add_list_main__C(bynt_list_main__C* l, bynt_main__C v);
 static bynt_main__C* bynh_at_arr2_main__C(bynt_arr2_main__C* a, int64_t i, bool from_end, const char* file, int line);
 static bynt_main__C* bynh_at_list_main__C(bynt_list_main__C s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_main__C(bynt_list_main__C* p);
 
 static const struct byn_vt_main__IC bynh_vtab_main__C_main__IC = { bynh_vt_main__C_main__IC_bump, bynh_vt_main__C_main__IC_get_n };
 
@@ -108,6 +109,13 @@ static bynt_main__C* bynh_at_arr2_main__C(bynt_arr2_main__C* a, int64_t i, bool 
 static bynt_main__C* bynh_at_list_main__C(bynt_list_main__C s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_list_main__C(bynt_list_main__C* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__C){0};
 }
 
 void byn_main__main(void) {
@@ -174,14 +182,16 @@ break_3:;
         byn_w_i64(w, (int64_t)((*bynh_at_list_main__C(l3_l, (int64_t)INT64_C(0), false, byn_file_0, 15)).n));
         byn_w_println(w);
     }
+#line 12 "for-dyn-ref-var-array.byn"
+    bynh_rel_list_main__C(&l3_l);
 }
-#line 179 "main.c"
+#line 189 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
 #line 7 "for-dyn-ref-var-array.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 7);
 }
-#line 185 "main.c"
+#line 195 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

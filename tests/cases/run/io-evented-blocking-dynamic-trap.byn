@@ -1,0 +1,12 @@
+// Spec 027 R15, P9 (T266, T268): a `blocking:` known only at run time below 1 traps with BYN6011's message when its
+// `provide io:` block starts, as `workers:` does (`run/io-evented-workers-dynamic-trap`).
+i64 size(i64 n) => n - 3
+
+void main() {
+    provide io: Io.Evented(blocking: size(4)) {
+        print("a blocking pool of one")
+    }
+    provide io: Io.Evented(workers: 1, blocking: size(2)) {
+        print("not reached")
+    }
+}

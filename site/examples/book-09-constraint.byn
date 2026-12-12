@@ -36,7 +36,7 @@ T larger<T>(move T a, by move T b) where T : IShape => a.area() >= b.area() ? mo
 void main() {
     print(show(Square { side: 3 }))
     print(show(Rect { w: 2, h: 5 }))
-    let squares: List<Square> = [Square { side: 1 }, Square { side: 2 }]
+    let List<Square> squares = [Square { side: 1 }, Square { side: 2 }]
     print($"{totalArea(squares.span)}")
     print($"{larger(Square { side: 3 }, by: Square { side: 4 }).side}")
 }

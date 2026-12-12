@@ -113,7 +113,7 @@ List<string> helpAllowed() => ["did you mean `", "`"]
 
 /// `StartsWithVerb`: the help's first word, up to ` `, `,`, `;` or `:`, is a verb, or the help starts with an allowed prefix.
 bool helpStartsWithVerb(string help, by in List<string> verbs) uses alloc {
-    var end: i64 = 0
+    var i64 end = 0
     while end < help.length && !(help.bytes[end] is 0x20 or 0x2C or 0x3B or 0x3A) {
         end += 1
     }
@@ -148,7 +148,7 @@ List<string> helpLines(string text) uses alloc {
 
 /// `HelpLine`, `^\s*help: (.*)$`: the help of a rendered `help:` line, null for another line.
 string? helpLine(string line) uses alloc {
-    var i: i64 = 0
+    var i64 i = 0
     while i < line.length && (line.bytes[i] is 0x20 or 0x09 or 0x0B or 0x0C or 0x0D) {
         i += 1
     }
@@ -167,7 +167,7 @@ bool helpSpace(u8 b) => b is 0x20 or 0x09 or 0x0A or 0x0B or 0x0C or 0x0D
 List<string> helpLiterals(string line) uses alloc {
     var found = List<string>()
     let t = line.bytes
-    var at: i64 = 0
+    var i64 at = 0
     while at + 4 <= t.length {
         var matched = false
         let word = at == 0 || !helpWordByte(t[at - 1])
@@ -247,7 +247,7 @@ test "help-language: source helps start with a verb" {
     var all = List<string>()
     helpFiles("csharp", by: ".cs", to: ref all)
     helpFiles("src", by: ".byn", to: ref all)
-    var helps: i64 = 0
+    var i64 helps = 0
     var bad = 0
     for f in all {
         for line in helpLines(Io.readText(f) catch "") {

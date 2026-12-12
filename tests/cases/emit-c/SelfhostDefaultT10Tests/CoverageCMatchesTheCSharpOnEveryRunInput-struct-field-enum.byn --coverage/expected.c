@@ -141,11 +141,19 @@ void byn_main__main(void);
 byn_err byn_main__Booking__requires(bynt_main__Booking* self);
 
 static void bynh_add_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* l, bynt_builtin__Violation__main__Booking v);
+static void bynh_rel_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* p);
 
 static void bynh_add_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* l, bynt_builtin__Violation__main__Booking v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Booking), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_builtin__Violation__main__Booking){0};
 }
 
 byn_str byn_main__describe(byn_main_Booking_Field p_f) {
@@ -170,7 +178,7 @@ switch_end_1:;
 #line 7 "struct-field-enum.byn"
     return t0;
 }
-#line 174 "main.c"
+#line 182 "main.c"
 
 void byn_main__main(void) {
     byn_main_Booking_Field l0_first = {0};
@@ -246,12 +254,13 @@ break_1:;
         }
     }
 }
-#line 250 "main.c"
+#line 258 "main.c"
 
 byn_err byn_main__Booking__requires(bynt_main__Booking* self) {
     bool l0_broken_nights = {0};
     bynt_list_builtin__Violation__main__Booking l1_violations = {0};
-    byn_err t2 = {0};
+    bynt_list_builtin__Violation__main__Booking t2 = {0};
+    byn_err t3 = {0};
 #line 1 "struct-field-enum.byn"
     l0_broken_nights = false;
 #line 1 "struct-field-enum.byn"
@@ -271,18 +280,26 @@ byn_err byn_main__Booking__requires(bynt_main__Booking* self) {
 #line 1 "struct-field-enum.byn"
     if ((!(l1_violations.len == 0))) {
 #line 1 "struct-field-enum.byn"
-        t2 = ((byn_err){ .code = UINT32_C(19), .p.e19 = { l1_violations } });
+        t2 = l1_violations;
 #line 1 "struct-field-enum.byn"
-        if ((t2.code == ((uint32_t)19))) {
+        l1_violations = (bynt_list_builtin__Violation__main__Booking){0};
+#line 1 "struct-field-enum.byn"
+        t3 = ((byn_err){ .code = UINT32_C(19), .p.e19 = { t2 } });
+#line 1 "struct-field-enum.byn"
+        bynh_rel_list_builtin__Violation__main__Booking(&l1_violations);
+#line 1 "struct-field-enum.byn"
+        if ((t3.code == ((uint32_t)19))) {
 #line 1 "struct-field-enum.byn"
             (void)byn_cov[5]++;
         }
 #line 1 "struct-field-enum.byn"
-        return t2;
+        return t3;
     }
+#line 1 "struct-field-enum.byn"
+    bynh_rel_list_builtin__Violation__main__Booking(&l1_violations);
     return (byn_err){0};
 }
-#line 286 "main.c"
+#line 303 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

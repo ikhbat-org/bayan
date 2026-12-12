@@ -56,6 +56,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 
 void byn_main__main(void);
 
+static void bynh_rel_list_i32(bynt_list_i32* p);
+
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
+}
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -94,8 +102,10 @@ break_1:;
         byn_w_i64(w, (int64_t)(l2_total));
         byn_w_println(w);
     }
+#line 1 "pending-peers-accumulator.byn"
+    bynh_rel_list_i32(&l0_xs);
 }
-#line 99 "main.c"
+#line 109 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

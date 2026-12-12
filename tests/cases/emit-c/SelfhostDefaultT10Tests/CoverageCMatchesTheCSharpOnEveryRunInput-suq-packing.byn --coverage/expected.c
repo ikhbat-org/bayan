@@ -159,6 +159,7 @@ static bynt_main__PackedBox* bynh_at_span_main__PackedBox(bynt_span_main__Packed
 static void bynh_add_list_main__PackItem(bynt_list_main__PackItem* l, bynt_main__PackItem v);
 static bynt_span_main__PackItem bynh_span_list_main__PackItem(bynt_list_main__PackItem l);
 static bynt_main__PackItem* bynh_at_list_main__PackItem(bynt_list_main__PackItem s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_main__PackItem(bynt_list_main__PackItem* p);
 
 static int32_t* bynh_at_span_i32(bynt_span_i32 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
@@ -190,6 +191,13 @@ static bynt_main__PackItem* bynh_at_list_main__PackItem(bynt_list_main__PackItem
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_main__PackItem(bynt_list_main__PackItem* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__PackItem){0};
+}
+
 bynt_main__BoxSize byn_main__boxSizes(int64_t p_i) {
     bynt_main__BoxSize t0 = {0};
 #line 20 "suq-packing.byn"
@@ -219,7 +227,7 @@ switch_end_1:;
 #line 19 "suq-packing.byn"
     return t0;
 }
-#line 223 "main.c"
+#line 231 "main.c"
 
 int32_t byn_main__findSmallestBox(int64_t p_grams) {
     int32_t l0_i = {0};
@@ -260,7 +268,7 @@ break_1:;
 #line 35 "suq-packing.byn"
     return ((int32_t)-1);
 }
-#line 264 "main.c"
+#line 272 "main.c"
 
 byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, bynt_span_main__PackedBox p_boxes, int32_t* byn_out) {
     int64_t l0_n = {0};
@@ -492,7 +500,7 @@ break_7:;
     *byn_out = l12_count;
     return (byn_err){0};
 }
-#line 496 "main.c"
+#line 504 "main.c"
 
 void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order) {
     int64_t l0_i = {0};
@@ -589,7 +597,7 @@ break_1:;
     }
 break_3:;
 }
-#line 593 "main.c"
+#line 601 "main.c"
 
 uint8_t byn_main__computeCheckDigit(byn_str p_text) {
     uint32_t l0_h = {0};
@@ -630,7 +638,7 @@ break_1:;
 #line 105 "suq-packing.byn"
     return byn_cast_u8_u((uint64_t)byn_rem_u32(l0_h, ((uint32_t)10), byn_file_0, 105), byn_file_0, 105);
 }
-#line 634 "main.c"
+#line 642 "main.c"
 
 void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     bynt_span_i32 l0_order = {0};
@@ -729,7 +737,7 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     }
 break_1:;
 }
-#line 733 "main.c"
+#line 741 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__PackItem l0_mixed = {0};
@@ -954,14 +962,20 @@ break_3:;
         byn_w_i64(w, (int64_t)(byn_subs_i64(l19_signedRoom, INT64_C(250))));
         byn_w_println(w);
     }
+#line 128 "suq-packing.byn"
+    bynh_rel_list_main__PackItem(&l4_sample);
+#line 126 "suq-packing.byn"
+    bynh_rel_list_main__PackItem(&l2_bed);
+#line 121 "suq-packing.byn"
+    bynh_rel_list_main__PackItem(&l0_mixed);
 }
-#line 959 "main.c"
+#line 973 "main.c"
 
 bool byn_main__PackItem__comesAfter(bynt_main__PackItem* self, bynt_main__PackItem p_other) {
 #line 10 "suq-packing.byn"
     return ((((*self).aisle > p_other.aisle) ? (byn_cov[100]++, true) : (byn_cov[101]++, false)) || ((((*self).aisle == p_other.aisle) ? (byn_cov[102]++, true) : (byn_cov[103]++, false)) && (((*self).bay > p_other.bay) ? (byn_cov[104]++, true) : (byn_cov[105]++, false))));
 }
-#line 965 "main.c"
+#line 979 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

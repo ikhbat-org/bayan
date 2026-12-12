@@ -8,9 +8,9 @@ Result<i64, ParseError> held(i64 n) {
     return 0
 }
 
-let a: ParseError = .badDigit(at: 1)
-let b: ParseError = .badDigit(at: 5)
-let c: ParseError = .badDigit(at: 1)
+let ParseError a = .badDigit(at: 1)
+let ParseError b = .badDigit(at: 5)
+let ParseError c = .badDigit(at: 1)
 print($"{a == b} {a == c} {a != b} {a == .empty}")
 // `==` against a bare case with a payload tests the case only.
 print($"{a == .badDigit} {b == .badDigit}")

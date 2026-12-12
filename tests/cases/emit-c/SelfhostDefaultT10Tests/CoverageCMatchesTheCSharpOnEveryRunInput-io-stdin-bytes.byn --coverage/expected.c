@@ -97,6 +97,7 @@ static void byn_cov_start(const char* test) {
 void byn_main__main(void);
 
 static uint32_t bynh_io_read_all_bytes(bynt_list_u8* out);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static uint32_t bynh_io_read_all_bytes(bynt_list_u8* out) {
     uint8_t* p = NULL;
@@ -104,6 +105,13 @@ static uint32_t bynh_io_read_all_bytes(bynt_list_u8* out) {
     uint32_t err = byn_io_read_stdin_bytes(&p, &n, byn_context);
     if (err == 0 && out) *out = (bynt_list_u8){p, n, n, byn_context};
     return err;
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 void byn_main__main(void) {
@@ -171,8 +179,10 @@ void byn_main__main(void) {
         t5 = byn_addw_i64(t5, INT64_C(1));
     }
 break_1:;
+#line 3 "io-stdin-bytes.byn"
+    bynh_rel_list_u8(&l0_input);
 }
-#line 176 "main.c"
+#line 186 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

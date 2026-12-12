@@ -19,7 +19,7 @@ GoldenOutcome t13Run(List<string> args) uses alloc, clock, console, env, fs, pro
 
 /// The line index of `line` in `text`, or -1.
 i64 t13LineAt(string text, for string line) uses alloc {
-    var i: i64 = 0
+    var i64 i = 0
     for l in text.parts(by: "\n") {
         return i if l == line
         i += 1

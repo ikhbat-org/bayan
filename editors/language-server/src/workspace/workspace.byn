@@ -205,7 +205,7 @@ public struct Document {
     /// The line of `offset`, clamped to the text.
     public i64 lineOf(i64 offset) {
         let o = clamped(offset)
-        var lo: i64 = 0
+        var i64 lo = 0
         var hi = lineStarts.length - 1
         while lo < hi {
             let mid = (lo + hi + 1) / 2
@@ -242,7 +242,7 @@ public struct Document {
 
     /// Token containing or ending at `offset`, or -1.
     public i64 tokenIndexAt(i64 offset) {
-        var lo: i64 = 0
+        var i64 lo = 0
         var hi = tokens.length - 1
         while lo <= hi {
             let mid = (lo + hi) >> 1
@@ -264,9 +264,9 @@ public struct Document {
 
     /// Token containing the character at `offset`, else the last token before it.
     public i64 tokenBefore(i64 offset) {
-        var lo: i64 = 0
+        var i64 lo = 0
         var hi = tokens.length - 1
-        var best: i64 = -1
+        var i64 best = -1
         while lo <= hi {
             let mid = (lo + hi) >> 1
             if i64(tokens[mid].start) <= offset {
@@ -318,7 +318,7 @@ public struct ParsedUri {
 public ParsedUri parseUri(string uri) uses alloc {
     let b = uri.bytes
     return ParsedUri { kind: .file, localPath: uri } if b.length > 0 && b[0] == '/'
-    var i: i64 = 0
+    var i64 i = 0
     while i < b.length && isSchemeByte(b[i], as: i == 0) {
         i += 1
     }
@@ -359,7 +359,7 @@ u8 hexValue(u8 b) => b <= '9' ? b - '0' : (b | 0x20) - 'a' + 10
 string unescaped(string s) uses alloc {
     let b = s.bytes
     var result = List<u8>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < b.length {
         if !(b[i] == '%' && i + 2 < b.length && isHexByte(b[i + 1]) && isHexByte(b[i + 2])) {
             result.append(b[i])
@@ -413,8 +413,8 @@ u8 hexDigit(u8 v) => v < 10 ? '0' + v : 'A' + v - 10
 
 /// `Encoding.UTF8.GetByteCount`: a surrogate without its pair counts as U+FFFD.
 i64 utf8Length(ReadOnlySpan<u16> s) {
-    var n: i64 = 0
-    var i: i64 = 0
+    var i64 n = 0
+    var i64 i = 0
     while i < s.length {
         let c = s[i]
         if c < 0x80 {
@@ -437,13 +437,13 @@ List<u16> decodeFile(ReadOnlySpan<u8> b) uses alloc {
     if b.length >= 2 && ((b[0] == 0xFE && b[1] == 0xFF) || (b[0] == 0xFF && b[1] == 0xFE)) {
         let big = b[0] == 0xFE
         var units = List<u16>()
-        var i: i64 = 2
+        var i64 i = 2
         while i + 1 < b.length {
             units.append(big ? u16(b[i]) << 8 | u16(b[i + 1]) : u16(b[i + 1]) << 8 | u16(b[i]))
             i += 2
         }
         var t = List<u16>()
-        var k: i64 = 0
+        var i64 k = 0
         while k < units.length {
             let c = units[k]
             if c >= 0xD800 && c <= 0xDBFF && k + 1 < units.length && units[k + 1] >= 0xDC00 && units[k + 1] <= 0xDFFF {
@@ -460,7 +460,7 @@ List<u16> decodeFile(ReadOnlySpan<u8> b) uses alloc {
         }
         return t
     }
-    let from: i64 = b.length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF ? 3 : 0
+    let i64 from = b.length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF ? 3 : 0
     return Utf8.decode(b[from..b.length], invalid: .replace).utf16.copy()
 }
 
@@ -1215,7 +1215,7 @@ public struct Workspace {
     /// The plain `import` lines of `doc` (not `as`): the module as written and as a directory suffix.
     public List<ModuleImport> plainImports(ref this, Document doc) uses alloc {
         var mods = List<ModuleImport>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < doc.tokens.length {
             if !doc.isTextAt(i, as: "import") {
                 i += 1
@@ -1392,7 +1392,7 @@ public struct Workspace {
         }
         return null if i >= doc.tokens.length
         let t = doc.tokens[i]
-        var type: string? = null
+        var string? type = null
         if t.kind is .text {
             type = "string"
         } else if !(t.kind is .ident or .keyword) {
@@ -1418,7 +1418,7 @@ public struct Workspace {
             let current = type ?? ""
             let name = doc.textOf(doc.tokens[i + 1])
             let m = member(current, for: name)
-            var next: string? = null
+            var string? next = null
             if m is not null {
                 next = typeOfSymbol(doc, for: m, depth: depth + 1)
             }
@@ -1462,7 +1462,7 @@ public string directoryOf(string uri) uses alloc {
 
 /// The innermost type declaration around `offset`, or -1.
 public i64 enclosingType(Document doc, at i64 offset) {
-    var best: i64 = -1
+    var i64 best = -1
     for i in 0..doc.symbols.length {
         let s = doc.symbols[i]
         if s.isType && i64(s.declStart) <= offset && offset < i64(s.declEnd) && (best < 0 || s.declStart > doc.symbols[best].declStart) {
@@ -1494,7 +1494,7 @@ public List<i64> localsAt(Document doc, at i64 offset) uses alloc {
 i64 skipCall(Document doc, at i64 start) {
     var i = start
     return i if i >= doc.tokens.length || !(doc.isText(doc.tokens[i], as: "(") || doc.isText(doc.tokens[i], as: "{"))
-    var depth: i64 = 0
+    var i64 depth = 0
     while i < doc.tokens.length {
         let t = doc.tokens[i]
         if t.kind is .punct && t.length == 1 {
@@ -1524,7 +1524,7 @@ public string? normalize(string? type) uses alloc {
             break
         }
     }
-    var dot: i64 = -1
+    var i64 dot = -1
     for i in 0..span.length {
         if span[i] == 0x2E {
             dot = i
@@ -1540,7 +1540,7 @@ public string? normalize(string? type) uses alloc {
 
 /// The UTF-16 length of `s`.
 public i64 utf16Length(string s) {
-    var n: i64 = 0
+    var i64 n = 0
     for b in s.bytes {
         if (b & 0xC0) != 0x80 {
             n += b >= 0xF0 ? 2 : 1
@@ -1671,7 +1671,7 @@ test "realPath of a path with thousands of missing parts returns in bounded dept
     freshDir(base)
     let real = Path.combine(base, "real")
     let link = Path.combine(base, "link")
-    let mk: string[2] = ["-p", real]
+    let string[2] mk = ["-p", real]
     let _ = Io.run("mkdir", mk.span) catch { panic($"cannot make {real}") }
     if !linked(link, to: real) {
         todo("`ln` makes the symbolic link; Windows has none")
@@ -1684,7 +1684,7 @@ test "realPath of a path with thousands of missing parts returns in bounded dept
     // Unix, not only where /tmp is itself a link (macOS).
     let got = realPath(p)
     freshDir(base)
-    let rmdir: string[1] = [base]
+    let string[1] rmdir = [base]
     let _ = Io.run("rmdir", rmdir.span) catch { panic($"cannot remove {base}") }
     assert(got == p)
 }
@@ -1713,7 +1713,7 @@ test "load does not re-read an indexed file that was swapped for a symbolic link
     var ws = Workspace.create()
     let _ = ws.loadFromDisk(file)
     assert(ws.slots().length == 1)
-    let rm: string[2] = ["-f", file]
+    let string[2] rm = ["-f", file]
     let _ = Io.run("rm", rm.span) catch { return }
     if linked(file, to: outside) {
         let _ = ws.loadFromDisk(file)
@@ -1724,7 +1724,7 @@ test "load does not re-read an indexed file that was swapped for a symbolic link
 test "dirExists is true for a folder that holds a name that is not UTF-8" {
     let base = Path.fullPath("tmp/lsp-low6")
     freshDir(base)
-    let sh: string[2] = ["-c", "touch \"$(printf 'tmp/lsp-low6/a\\377b')\""]
+    let string[2] sh = ["-c", "touch \"$(printf 'tmp/lsp-low6/a\\377b')\""]
     let _ = Io.run("sh", sh.span) catch { return }
     assert(dirExists(base))
 }

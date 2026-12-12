@@ -1,4 +1,4 @@
 void main() {
-    var x: i32 = 1
+    var i32 x = 1
     print($"{x}")
 }

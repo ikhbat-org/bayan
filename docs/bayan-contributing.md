@@ -128,7 +128,7 @@ The same checks run earlier, through the owner's global hooks:
 3. The owner merges with **Create a merge commit**, never squash or rebase, so every task merge and its commits stay in `dev`; the task merges then sit on the batch's side of the merge commit, so first-parent tools (`git log --first-parent dev`) see one merge per batch.
 4. Then the `dev` checkout runs `git merge --ff-only origin/dev`.
 
-Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh` and the six L028 shards of `laws-nightly.yml`, on wp1 by default (the current branch's commit, through `scripts/selfhost/wp1-test.sh`) or here with `--host local`; `--dry-run` lists them.
+Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh`, the full laws tier and the nightly modes of `laws-nightly.yml`, here by default (`--host local`) or on wp1 with `--host wp1` (the current branch's commit, through `scripts/selfhost/wp1-test.sh`; wp1 runs Windows, where memory-gate's bound blocks are pending); `--dry-run` lists them.
 
 macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only when its line runs, so a bare `pat)` case arm closes the substitution; `bash -n` passes and the script dies later. Inside one, write `(pat)`. `scripts/ci/bash32-parse.test.sh` enforces this on every tracked `.sh` on every OS.
 

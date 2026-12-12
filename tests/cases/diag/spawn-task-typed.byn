@@ -8,8 +8,8 @@ i32 fetch(i32 id) fails FetchError {
 void main() fails FetchError {
     scope {
         let t = spawn fetch(1)
-        let u: string = t
+        let string u = t
         let v = spawn fetch(2)
-        let w: string = try v.join()
+        let string w = try v.join()
     }
 }

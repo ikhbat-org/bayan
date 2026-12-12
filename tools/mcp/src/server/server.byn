@@ -4,24 +4,24 @@
 import transport
 
 /// The protocol revision this server speaks.
-const protocolVersion: string = "2026-07-28"
+const string protocolVersion = "2026-07-28"
 
 /// The `version` of tools/mcp/package.byn (a test block checks the two agree).
-const serverVersion: string = "0.0.1"
+const string serverVersion = "0.0.1"
 
-const versionKey: string = "io.modelcontextprotocol/protocolVersion"
-const capabilitiesKey: string = "io.modelcontextprotocol/clientCapabilities"
+const string versionKey = "io.modelcontextprotocol/protocolVersion"
+const string capabilitiesKey = "io.modelcontextprotocol/clientCapabilities"
 
 /// The JSON-RPC and MCP error codes the server answers with.
-const parseError: i64 = -32700
-const invalidRequest: i64 = -32600
-const methodNotFound: i64 = -32601
-const invalidParams: i64 = -32602
-const unsupportedVersion: i64 = -32022
+const i64 parseError = -32700
+const i64 invalidRequest = -32600
+const i64 methodNotFound = -32601
+const i64 invalidParams = -32602
+const i64 unsupportedVersion = -32022
 
 /// How long a child may run: `test` gets 600 s, the other tools 120 s.
-const childSeconds: i64 = 120
-const testSeconds: i64 = 600
+const i64 childSeconds = 120
+const i64 testSeconds = 600
 
 /// A tool: its argument names (all strings; the first `required` of them are required) and the exit codes that are not an error.
 struct Tool {
@@ -371,7 +371,7 @@ public struct Server {
     /// a result with `isError`.
     void call(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id) uses alloc, console, fs, process {
         let nameFound = msg.find("name", at: params) catch null
-        var name: string? = null
+        var string? name = null
         if nameFound is not null && msg.kind(nameFound) is .text {
             name = msg.text(nameFound) catch null
         }
@@ -381,7 +381,7 @@ public struct Server {
         }
         let toolName = name ?? ""
         let tools = allTools()
-        var at: i64 = -1
+        var i64 at = -1
         for i in 0..tools.length {
             if tools[i].name == toolName && (!tools[i].writes || allowWrite) {
                 at = i
@@ -410,7 +410,7 @@ public struct Server {
             let keys = msg.keys(argsFound) catch List<transport.JsonElement>()
             for key in keys {
                 let keyText = (msg.text(key) catch null) ?? "\u{FFFD}"
-                var slot: i64 = -1
+                var i64 slot = -1
                 for i in 0..t.args.length {
                     if t.args[i] == keyText {
                         slot = i
@@ -472,7 +472,7 @@ public struct Server {
     Outcome check(ref this, Tool t, by in List<string> args) uses alloc, process {
         var printed = ""
         var errors = ""
-        var code: i32 = 0
+        var i32 code = 0
         let ran = spawn(t, by: args, at: childSeconds, for: ref printed, to: ref errors, as: ref code)
         return ran if ran.failed
         var w = transport.JsonWriter.create()
@@ -489,7 +489,7 @@ public struct Server {
     Outcome text(ref this, Tool t, by in List<string> args) uses alloc, process {
         var printed = ""
         var errors = ""
-        var code: i32 = 0
+        var i32 code = 0
         let ran = spawn(t, by: args, at: childSeconds, for: ref printed, to: ref errors, as: ref code)
         return ran if ran.failed
         var w = transport.JsonWriter.create()
@@ -506,7 +506,7 @@ public struct Server {
     Outcome output(ref this, Tool t, by in List<string> args, at i64 seconds) uses alloc, process {
         var printed = ""
         var errors = ""
-        var code: i32 = 0
+        var i32 code = 0
         let ran = spawn(t, by: args, at: seconds, for: ref printed, to: ref errors, as: ref code)
         return ran if ran.failed
         var w = transport.JsonWriter.create()

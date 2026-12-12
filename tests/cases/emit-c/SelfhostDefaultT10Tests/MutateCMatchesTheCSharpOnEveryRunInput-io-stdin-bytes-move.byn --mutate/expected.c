@@ -105,6 +105,7 @@ void byn_main__main(void);
 static uint32_t bynh_io_read_all_bytes(bynt_list_u8* out);
 static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v);
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static uint32_t bynh_io_read_all_bytes(bynt_list_u8* out) {
     uint8_t* p = NULL;
@@ -123,6 +124,13 @@ static void bynh_add_list_u8(bynt_list_u8* l, uint8_t v) {
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 void byn_main__main(void) {
@@ -165,8 +173,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 3 "io-stdin-bytes-move.byn"
+    bynh_rel_list_u8(&l0_bytes);
 }
-#line 170 "main.c"
+#line 180 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

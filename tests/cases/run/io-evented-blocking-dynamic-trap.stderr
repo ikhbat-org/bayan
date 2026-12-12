@@ -1,0 +1,2 @@
+panic: `blocking` must be at least 1
+  at io-evented-blocking-dynamic-trap.byn:9

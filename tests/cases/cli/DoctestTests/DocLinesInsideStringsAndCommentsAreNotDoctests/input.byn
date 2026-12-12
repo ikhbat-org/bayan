@@ -1,4 +1,4 @@
-let text: string = """
+let string text = """
 /// ```
 /// assert false
 /// ```

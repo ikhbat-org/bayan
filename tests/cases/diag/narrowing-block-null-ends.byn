@@ -1,5 +1,5 @@
 void main() {
-    var s: string? = "a"
+    var string? s = "a"
     return if s is null
     {
         s = null

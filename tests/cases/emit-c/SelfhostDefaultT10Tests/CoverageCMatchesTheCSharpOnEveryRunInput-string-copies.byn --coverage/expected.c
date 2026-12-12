@@ -106,6 +106,7 @@ static void bynh_add_list_str(bynt_list_str* l, byn_str v);
 static byn_str bynh_joined_list_str(bynt_list_str xs, byn_str sep);
 static byn_str bynh_joined_span_str(bynt_span_str xs, byn_str sep);
 static bynt_span_str bynh_span_list_str(bynt_list_str l);
+static void bynh_rel_list_str(bynt_list_str* p);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -123,6 +124,13 @@ static byn_str bynh_joined_span_str(bynt_span_str xs, byn_str sep) {
 
 static bynt_span_str bynh_span_list_str(bynt_list_str l) {
     return (bynt_span_str){l.ptr, l.len};
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 void byn_main__main(void) {
@@ -176,8 +184,10 @@ void byn_main__main(void) {
     (void)byn_cov[8]++;
 #line 11 "string-copies.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_joined_span_str(bynh_span_list_str(l1_xs), BYN_STR("", 0)));
+#line 6 "string-copies.byn"
+    bynh_rel_list_str(&l1_xs);
 }
-#line 181 "main.c"
+#line 191 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

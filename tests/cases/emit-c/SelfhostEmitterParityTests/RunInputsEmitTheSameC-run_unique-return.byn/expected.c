@@ -66,12 +66,25 @@ bynt_list_i64 byn_main__handOver(bynt_list_i64 p_xs);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
+static void bynh_rel_main__Ledger(bynt_main__Ledger* p);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
+static void bynh_rel_main__Ledger(bynt_main__Ledger* p) {
+    bynh_rel_list_i64(&p->entries);
 }
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
@@ -84,6 +97,8 @@ bynt_list_i64 byn_main__numbers(int64_t p_count) {
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+    bynt_list_i64 t4 = {0};
+    bynt_list_i64 t5 = {0};
 #line 8 "unique-return.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 9 "unique-return.byn"
@@ -107,26 +122,60 @@ bynt_list_i64 byn_main__numbers(int64_t p_count) {
     }
 break_1:;
 #line 10 "unique-return.byn"
-    return l0_xs;
+    t4 = l0_xs;
+#line 10 "unique-return.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 10 "unique-return.byn"
+    t5 = t4;
+#line 8 "unique-return.byn"
+    bynh_rel_list_i64(&l0_xs);
+#line 10 "unique-return.byn"
+    return t5;
+#line 8 "unique-return.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 113 "main.c"
+#line 138 "main.c"
 
 bynt_main__Ledger byn_main__ledger(byn_str p_name) {
     bynt_main__Ledger l0_l = {0};
+    bynt_main__Ledger t1 = {0};
+    bynt_main__Ledger t2 = {0};
 #line 14 "unique-return.byn"
     l0_l = ((bynt_main__Ledger){p_name, byn_main__numbers(INT64_C(3))});
 #line 15 "unique-return.byn"
     (void)bynh_add_list_i64(&l0_l.entries, INT64_C(100));
 #line 16 "unique-return.byn"
-    return l0_l;
+    t1 = l0_l;
+#line 16 "unique-return.byn"
+    l0_l = (bynt_main__Ledger){0};
+#line 16 "unique-return.byn"
+    t2 = t1;
+#line 14 "unique-return.byn"
+    bynh_rel_main__Ledger(&l0_l);
+#line 16 "unique-return.byn"
+    return t2;
+#line 14 "unique-return.byn"
+    bynh_rel_main__Ledger(&l0_l);
 }
-#line 124 "main.c"
+#line 161 "main.c"
 
 bynt_list_i64 byn_main__handOver(bynt_list_i64 p_xs) {
+    bynt_list_i64 t0 = {0};
+    bynt_list_i64 t1 = {0};
 #line 19 "unique-return.byn"
-    return p_xs;
+    t0 = p_xs;
+#line 19 "unique-return.byn"
+    p_xs = (bynt_list_i64){0};
+#line 19 "unique-return.byn"
+    t1 = t0;
+#line 19 "unique-return.byn"
+    bynh_rel_list_i64(&p_xs);
+#line 19 "unique-return.byn"
+    return t1;
+#line 19 "unique-return.byn"
+    bynh_rel_list_i64(&p_xs);
 }
-#line 130 "main.c"
+#line 179 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -168,8 +217,14 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l2_ys.len));
         byn_w_println(w);
     }
+#line 26 "unique-return.byn"
+    bynh_rel_list_i64(&l2_ys);
+#line 24 "unique-return.byn"
+    bynh_rel_main__Ledger(&l1_l);
+#line 22 "unique-return.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 173 "main.c"
+#line 228 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

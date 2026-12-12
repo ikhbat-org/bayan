@@ -8,7 +8,7 @@ test "driver t29: formatFile with no pass left reports the file as still changin
     for b in "let x = 1\n".bytes {
         bytes.append(b)
     }
-    let declared: Map<string, bool> = []
+    let Map<string, bool> declared = []
     var unfixable = false
     let got = formatFile(
         "t.byn",

@@ -48,7 +48,7 @@ bayan_release_docs="$bayan_header_docs docs/RELEASING.md docs/bayan-contributing
 # (tab-separated). bootstrap/bayan.c is not one: scripts/selfhost/land.sh regenerates it from src/.
 bayan_mirrors() {
   printf '%s\t%s\t%s\n' \
-    src/driver/main.byn '^(const version: string = ")' '(")' \
+    src/driver/main.byn '^(const string version = ")' '(")' \
     tests/cases/out/dist.tree '("compiler": "bayan )' '(")' \
     README.md '(scripts/dist\.sh .*dist/[a-z0-9-]+/)' '(/bayan)' \
     tests/parity/cli-cli/version-prints-version/expected/stdout '^(bayan )' '($)' \

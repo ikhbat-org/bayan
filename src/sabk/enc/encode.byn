@@ -147,7 +147,7 @@ u32 reg(Reg r, for string mnemonic, as string operand, at Width width, bool allo
 
 // `imm` is a `u16`, so an immediate above 65535 cannot reach here; only `shift` can be out of range.
 u32 moveWide(string mnemonic, from u32 base, at Width width, to Reg rd, by u16 imm, for u8 shift) uses alloc fails EncodeError {
-    let limit: u8 = width == .x ? 48 : 16
+    let u8 limit = width == .x ? 48 : 16
     if shift % 16 != 0 || shift > limit {
         let allowed = width == .x ? "0, 16, 32 or 48" : "0 or 16"
         fail .refused(mnemonic, $"operand shift: {shift} is not {allowed} for this width")
@@ -167,11 +167,11 @@ u32 arithImm(string mnemonic, from u32 base, at Width width, to Reg rd, by Reg r
 
 /// add/sub/subs/cmp/and/orr/eor with a shifted register: no `sp`, the zero register allowed.
 u32 shifted(string mnemonic, from u32 base, at Width width, to Reg rd, by Reg rn, for Reg rm, as ShiftKind shift, through u8 amount) uses alloc fails EncodeError {
-    let limit: u8 = width == .x ? 63 : 31
+    let u8 limit = width == .x ? 63 : 31
     if amount > limit {
         fail .refused(mnemonic, $"operand shift amount: {amount} is outside 0..{limit}")
     }
-    let kind: u32 = shift == .lsl ? 0 : shift == .lsr ? 1 : 2
+    let u32 kind = shift == .lsl ? 0 : shift == .lsr ? 1 : 2
     let rdn = try reg(rd, for: mnemonic, as: "rd", at: width, allowSp: false, allowZr: true)
     let rnn = try reg(rn, for: mnemonic, as: "rn", at: width, allowSp: false, allowZr: true)
     let rmn = try reg(rm, for: mnemonic, as: "rm", at: width, allowSp: false, allowZr: true)
@@ -188,7 +188,7 @@ u32 threeReg(string mnemonic, from u32 base, at Width width, to Reg rd, by Reg r
 
 /// ldr/str with an unsigned offset, a multiple of the access size (8 for x, 4 for w), at most 4095 accesses.
 u32 memImm(string mnemonic, from u32 base, at Width width, to Reg rt, by Reg rn, for u16 offset) uses alloc fails EncodeError {
-    let size: u16 = width == .x ? 8 : 4
+    let u16 size = width == .x ? 8 : 4
     if offset % size != 0 || offset / size > 4095 {
         fail .refused(mnemonic, $"operand offset: {offset} is not a multiple of {size} in 0..{size * 4095}")
     }

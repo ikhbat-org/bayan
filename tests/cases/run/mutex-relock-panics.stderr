@@ -1,0 +1,2 @@
+panic: `Mutex` declared at mutex-relock-panics.byn:4 is locked again by its holder, which locked it at mutex-relock-panics.byn:5; a second `lock()` would wait forever
+  at mutex-relock-panics.byn:7

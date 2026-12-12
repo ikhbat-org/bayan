@@ -3,7 +3,7 @@ void bump(ref i32 n) {
 }
 
 i32 total(ReadOnlySpan<i32> xs) {
-    var sum: i32 = 0
+    var i32 sum = 0
     for x in xs {
         sum += x
     }
@@ -11,10 +11,10 @@ i32 total(ReadOnlySpan<i32> xs) {
 }
 
 void main() {
-    var a: i32 = 1
+    var i32 a = 1
     bump(ref a)
     bump(ref a)
     print($"{a}")
-    let xs: List<i32> = [1, 2, 3]
+    let List<i32> xs = [1, 2, 3]
     print($"{total(xs.span)} {total(xs.span[1..3])}")
 }

@@ -1,14 +1,14 @@
 error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
 
-  1 │ var a: List<u8*> = List<u8*>()
-    │             ^^^ a pointer type
+  1 │ var List<u8*> a = List<u8*>()
+    │          ^^^ a pointer type
     │
   help: wrap the C call in an `extern` declaration
 
 error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
 
-  1 │ var a: List<u8*> = List<u8*>()
-    │                         ^^^ a pointer type
+  1 │ var List<u8*> a = List<u8*>()
+    │                        ^^^ a pointer type
     │
   help: wrap the C call in an `extern` declaration
 

@@ -1,210 +1,210 @@
 == tests/cases/run/arithmetic.byn
-0..15 globalStatement
-0..15 localDecl
-13..15 literalExpr integer
-16..30 localDecl
-29..30 literalExpr integer
-31..80 exprStmt
-31..80 callExpr
-37..79 interpolatedExpr
-40..45 binaryExpr add right 44..45
-40..41 nameExpr
-44..45 nameExpr
-48..53 binaryExpr sub right 52..53
-48..49 nameExpr
-52..53 nameExpr
-56..61 binaryExpr mul right 60..61
-56..57 nameExpr
-60..61 nameExpr
-64..69 binaryExpr div right 68..69
-64..65 nameExpr
-68..69 nameExpr
-72..77 binaryExpr rem right 76..77
-72..73 nameExpr
-76..77 nameExpr
-31..80 callExpr
-81..117 exprStmt
-81..117 callExpr
-87..116 interpolatedExpr
-90..96 binaryExpr div right 95..96
-90..92 unaryExpr negate operand 91..92
-91..92 nameExpr
-95..96 nameExpr
-99..105 binaryExpr rem right 104..105
-99..101 unaryExpr negate operand 100..101
-100..101 nameExpr
-104..105 nameExpr
-108..114 binaryExpr div right 112..114
-108..109 nameExpr
-112..114 unaryExpr negate operand 113..114
-113..114 nameExpr
-81..117 callExpr
-118..133 localDecl
-130..133 literalExpr integer
-134..197 exprStmt
-134..197 callExpr
-140..196 interpolatedExpr
-143..150 binaryExpr addWrap right 148..150
-143..144 nameExpr
-148..150 literalExpr integer
-153..160 binaryExpr addSat right 158..160
-153..154 nameExpr
-158..160 literalExpr integer
-163..177 binaryExpr subSat right 172..177
-166..167 literalExpr integer
-175..176 literalExpr integer
-180..194 binaryExpr subWrap right 189..194
-183..184 literalExpr integer
-192..193 literalExpr integer
-134..197 callExpr
-198..223 localDecl
-213..223 literalExpr integer
-224..266 exprStmt
-224..266 callExpr
-230..265 interpolatedExpr
-233..241 binaryExpr addSat right 240..241
-233..236 nameExpr
-240..241 literalExpr integer
-244..252 binaryExpr addWrap right 251..252
-244..247 nameExpr
-251..252 literalExpr integer
-255..263 binaryExpr mulSat right 262..263
-255..258 nameExpr
-262..263 literalExpr integer
-224..266 callExpr
-267..338 exprStmt
-267..338 callExpr
-273..337 interpolatedExpr
-276..282 binaryExpr shl right 281..282
-276..277 literalExpr integer
-281..282 literalExpr integer
-285..293 binaryExpr shr right 292..293
-285..288 literalExpr integer
-292..293 literalExpr integer
-296..307 binaryExpr bitAnd right 303..307
-296..300 literalExpr integer
-303..307 literalExpr integer
-310..321 binaryExpr bitOr right 317..321
-310..314 literalExpr integer
-317..321 literalExpr integer
-324..335 binaryExpr bitXor right 331..335
-324..328 literalExpr integer
-331..335 literalExpr integer
-267..338 callExpr
-339..361 localDecl
-352..361 binaryExpr div right 358..361
-352..355 literalExpr floatKeyword
-358..361 literalExpr floatKeyword
-362..411 exprStmt
-362..411 callExpr
-368..410 interpolatedExpr
-371..372 nameExpr
-375..384 binaryExpr add right 381..384
-375..378 literalExpr floatKeyword
-381..384 literalExpr floatKeyword
-387..396 binaryExpr mul right 393..396
-387..390 literalExpr floatKeyword
-393..396 literalExpr floatKeyword
-399..408 binaryExpr rem right 405..408
-399..402 literalExpr floatKeyword
-405..408 literalExpr floatKeyword
-362..411 callExpr
-412..433 localDecl
-430..433 literalExpr floatKeyword
-434..466 exprStmt
-434..466 callExpr
-440..465 interpolatedExpr
-443..449 nameExpr
-452..463 callExpr
-456..462 nameExpr
-434..466 callExpr
-467..530 exprStmt
-467..530 callExpr
-473..529 interpolatedExpr
-476..485 callExpr
-480..484 literalExpr floatKeyword
-488..498 callExpr
-492..497 unaryExpr negate operand 493..497
-501..510 callExpr
-504..509 literalExpr floatKeyword
-513..527 callExpr
-517..526 binaryExpr div right 523..526
+0..14 globalStatement
+0..14 localDecl
+12..14 literalExpr integer
+15..28 localDecl
+27..28 literalExpr integer
+29..78 exprStmt
+29..78 callExpr
+35..77 interpolatedExpr
+38..43 binaryExpr add right 42..43
+38..39 nameExpr
+42..43 nameExpr
+46..51 binaryExpr sub right 50..51
+46..47 nameExpr
+50..51 nameExpr
+54..59 binaryExpr mul right 58..59
+54..55 nameExpr
+58..59 nameExpr
+62..67 binaryExpr div right 66..67
+62..63 nameExpr
+66..67 nameExpr
+70..75 binaryExpr rem right 74..75
+70..71 nameExpr
+74..75 nameExpr
+29..78 callExpr
+79..115 exprStmt
+79..115 callExpr
+85..114 interpolatedExpr
+88..94 binaryExpr div right 93..94
+88..90 unaryExpr negate operand 89..90
+89..90 nameExpr
+93..94 nameExpr
+97..103 binaryExpr rem right 102..103
+97..99 unaryExpr negate operand 98..99
+98..99 nameExpr
+102..103 nameExpr
+106..112 binaryExpr div right 110..112
+106..107 nameExpr
+110..112 unaryExpr negate operand 111..112
+111..112 nameExpr
+79..115 callExpr
+116..130 localDecl
+127..130 literalExpr integer
+131..194 exprStmt
+131..194 callExpr
+137..193 interpolatedExpr
+140..147 binaryExpr addWrap right 145..147
+140..141 nameExpr
+145..147 literalExpr integer
+150..157 binaryExpr addSat right 155..157
+150..151 nameExpr
+155..157 literalExpr integer
+160..174 binaryExpr subSat right 169..174
+163..164 literalExpr integer
+172..173 literalExpr integer
+177..191 binaryExpr subWrap right 186..191
+180..181 literalExpr integer
+189..190 literalExpr integer
+131..194 callExpr
+195..219 localDecl
+209..219 literalExpr integer
+220..262 exprStmt
+220..262 callExpr
+226..261 interpolatedExpr
+229..237 binaryExpr addSat right 236..237
+229..232 nameExpr
+236..237 literalExpr integer
+240..248 binaryExpr addWrap right 247..248
+240..243 nameExpr
+247..248 literalExpr integer
+251..259 binaryExpr mulSat right 258..259
+251..254 nameExpr
+258..259 literalExpr integer
+220..262 callExpr
+263..334 exprStmt
+263..334 callExpr
+269..333 interpolatedExpr
+272..278 binaryExpr shl right 277..278
+272..273 literalExpr integer
+277..278 literalExpr integer
+281..289 binaryExpr shr right 288..289
+281..284 literalExpr integer
+288..289 literalExpr integer
+292..303 binaryExpr bitAnd right 299..303
+292..296 literalExpr integer
+299..303 literalExpr integer
+306..317 binaryExpr bitOr right 313..317
+306..310 literalExpr integer
+313..317 literalExpr integer
+320..331 binaryExpr bitXor right 327..331
+320..324 literalExpr integer
+327..331 literalExpr integer
+263..334 callExpr
+335..356 localDecl
+347..356 binaryExpr div right 353..356
+347..350 literalExpr floatKeyword
+353..356 literalExpr floatKeyword
+357..406 exprStmt
+357..406 callExpr
+363..405 interpolatedExpr
+366..367 nameExpr
+370..379 binaryExpr add right 376..379
+370..373 literalExpr floatKeyword
+376..379 literalExpr floatKeyword
+382..391 binaryExpr mul right 388..391
+382..385 literalExpr floatKeyword
+388..391 literalExpr floatKeyword
+394..403 binaryExpr rem right 400..403
+394..397 literalExpr floatKeyword
+400..403 literalExpr floatKeyword
+357..406 callExpr
+407..427 localDecl
+424..427 literalExpr floatKeyword
+428..460 exprStmt
+428..460 callExpr
+434..459 interpolatedExpr
+437..443 nameExpr
+446..457 callExpr
+450..456 nameExpr
+428..460 callExpr
+461..524 exprStmt
+461..524 callExpr
+467..523 interpolatedExpr
+470..479 callExpr
+474..478 literalExpr floatKeyword
+482..492 callExpr
+486..491 unaryExpr negate operand 487..491
+495..504 callExpr
+498..503 literalExpr floatKeyword
+507..521 callExpr
+511..520 binaryExpr div right 517..520
+511..514 literalExpr floatKeyword
 517..520 literalExpr floatKeyword
-523..526 literalExpr floatKeyword
-467..530 callExpr
-531..551 localDecl
-547..551 literalExpr integer
-552..585 exprStmt
-552..585 callExpr
-558..584 interpolatedExpr
-561..570 callExpr
-565..569 nameExpr
-573..582 callExpr
-577..581 nameExpr
-552..585 callExpr
-586..597 localDecl
-594..597 literalExpr char
-598..644 exprStmt
-598..644 callExpr
-604..643 interpolatedExpr
-607..608 nameExpr
-611..618 memberExpr
-611..612 nameExpr
-621..634 callExpr
-626..633 literalExpr integer
-637..641 literalExpr char
-598..644 callExpr
-645..660 localDecl
-655..660 literalExpr string
-661..731 exprStmt
-661..731 callExpr
-667..730 interpolatedExpr
-670..674 literalExpr trueKeyword
-677..682 literalExpr falseKeyword
-685..690 binaryExpr lt right 689..690
-685..686 literalExpr integer
-689..690 literalExpr integer
-693..699 binaryExpr le right 698..699
-693..694 literalExpr integer
-698..699 literalExpr integer
-702..713 binaryExpr lt right 708..713
-702..705 nameExpr
-708..713 literalExpr string
-716..728 binaryExpr eq right 723..728
-716..719 nameExpr
-723..728 literalExpr string
-661..731 callExpr
-732..767 localDecl
-747..767 unaryExpr negate operand 748..767
-768..804 localDecl
-784..804 literalExpr integer
-805..837 exprStmt
-805..837 callExpr
-811..836 interpolatedExpr
-814..817 nameExpr
-820..824 nameExpr
-827..834 binaryExpr sub right 833..834
-827..830 nameExpr
-833..834 literalExpr integer
-805..837 callExpr
-838..861 localDecl
-854..861 literalExpr floatKeyword
-862..885 localDecl
-879..885 literalExpr floatKeyword
-886..920 localDecl
-902..920 literalExpr floatKeyword
-921..955 localDecl
-938..955 literalExpr floatKeyword
-956..1035 exprStmt
-956..1035 callExpr
-962..1034 interpolatedExpr
-965..969 nameExpr
-972..977 nameExpr
-980..984 nameExpr
-987..992 nameExpr
-995..999 unaryExpr negate operand 996..999
-1002..1009 literalExpr floatKeyword
-1012..1015 literalExpr floatKeyword
-1018..1022 unaryExpr negate operand 1019..1022
-1025..1032 literalExpr floatKeyword
-956..1035 callExpr
+461..524 callExpr
+525..544 localDecl
+540..544 literalExpr integer
+545..578 exprStmt
+545..578 callExpr
+551..577 interpolatedExpr
+554..563 callExpr
+558..562 nameExpr
+566..575 callExpr
+570..574 nameExpr
+545..578 callExpr
+579..590 localDecl
+587..590 literalExpr char
+591..637 exprStmt
+591..637 callExpr
+597..636 interpolatedExpr
+600..601 nameExpr
+604..611 memberExpr
+604..605 nameExpr
+614..627 callExpr
+619..626 literalExpr integer
+630..634 literalExpr char
+591..637 callExpr
+638..653 localDecl
+648..653 literalExpr string
+654..724 exprStmt
+654..724 callExpr
+660..723 interpolatedExpr
+663..667 literalExpr trueKeyword
+670..675 literalExpr falseKeyword
+678..683 binaryExpr lt right 682..683
+678..679 literalExpr integer
+682..683 literalExpr integer
+686..692 binaryExpr le right 691..692
+686..687 literalExpr integer
+691..692 literalExpr integer
+695..706 binaryExpr lt right 701..706
+695..698 nameExpr
+701..706 literalExpr string
+709..721 binaryExpr eq right 716..721
+709..712 nameExpr
+716..721 literalExpr string
+654..724 callExpr
+725..759 localDecl
+739..759 unaryExpr negate operand 740..759
+760..795 localDecl
+775..795 literalExpr integer
+796..828 exprStmt
+796..828 callExpr
+802..827 interpolatedExpr
+805..808 nameExpr
+811..815 nameExpr
+818..825 binaryExpr sub right 824..825
+818..821 nameExpr
+824..825 literalExpr integer
+796..828 callExpr
+829..851 localDecl
+844..851 literalExpr floatKeyword
+852..874 localDecl
+868..874 literalExpr floatKeyword
+875..908 localDecl
+890..908 literalExpr floatKeyword
+909..942 localDecl
+925..942 literalExpr floatKeyword
+943..1022 exprStmt
+943..1022 callExpr
+949..1021 interpolatedExpr
+952..956 nameExpr
+959..964 nameExpr
+967..971 nameExpr
+974..979 nameExpr
+982..986 unaryExpr negate operand 983..986
+989..996 literalExpr floatKeyword
+999..1002 literalExpr floatKeyword
+1005..1009 unaryExpr negate operand 1006..1009
+1012..1019 literalExpr floatKeyword
+943..1022 callExpr

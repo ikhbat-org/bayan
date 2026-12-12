@@ -1,2 +1,2 @@
 twice:
-main: 0:count@50 0:ratio@73
+main: 0:count@54 0:ratio@79
