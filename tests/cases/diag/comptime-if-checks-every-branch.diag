@@ -16,5 +16,5 @@ error BYN6002: `probe` uses `fs` but does not declare it
 
 error BYN2202: expected `i32`, found `string`
 
-  20 │         let n: i32 = "not a number"
-     │                      ^^^^^^^^^^^^^^
+  20 │         let i32 n = "not a number"
+     │                     ^^^^^^^^^^^^^^

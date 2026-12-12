@@ -61,12 +61,12 @@ error BYN2901: `Target.arch` is an `Arch`, not a `string`
 
 error BYN2901: `Target.os` is an `Os`, not a `string`
 
-  24 │     let typed: string = Target.os
-     │                         ^^^^^^^^^
+  24 │     let string typed = Target.os
+     │                        ^^^^^^^^^
      │
   help: write `$"{Target.os}"` for its name as text
-     │ 24 │     let typed: string = $"{Target.os}"
-     │    │                         ++++++++++++++
+     │ 24 │     let string typed = $"{Target.os}"
+     │    │                        ++++++++++++++
 
 error BYN2901: `Target.os` is an `Os`, not a `string`
 

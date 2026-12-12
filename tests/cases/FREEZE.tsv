@@ -14398,7 +14398,7 @@ file	23836c2571cf8e3f6d05c432f73ea6a92f69808e	tests/cases/diag/codec-renames.dia
 file	ef05b67a3fbdc11a57054afa237497cc5070b671	tests/cases/diag/collection-copy-unique-element.diag
 file	a7218cc77c9d466db66a135da859ae63bfa47b6d	tests/cases/diag/compact-format-spec.diag
 file	9260a7a24e61a78ffbe8d96e9a5c77ec98191118	tests/cases/diag/comptime-if-access-mismatch.diag
-file	2d9157796bdc9bb2bfa52263cd3595e1947adb4f	tests/cases/diag/comptime-if-checks-every-branch.diag
+file	eca6a2c4e90abc80e0585ebcc6c715b0be74d9dc	tests/cases/diag/comptime-if-checks-every-branch.diag
 file	6247ca742c358146bb36c2feb5b70f5966e7451a	tests/cases/diag/comptime-if-condition.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/comptime-if-label-overloads.diag
 file	f5ffb0e7cbfc20fb283d0e368b357d45e505e751	tests/cases/diag/comptime-if-link-os.diag
@@ -15546,7 +15546,7 @@ file	57fa3be339196468aeff65a7641bc92d3b7d9be1	tests/cases/diag/symbol-intern-nee
 file	0a155d6abee238ba8864a0c165665088ccd6abab	tests/cases/diag/symbol-user-struct.diag
 file	8d7847f2bdb98a376b3d8da4ed56b7dd8a87dc1f	tests/cases/diag/take-immutable.diag
 file	1a162833bdfa35001bf391aea2ffa0ce8991c498	tests/cases/diag/take-unsupported.diag
-file	ef5933a5ace1b99b9e614ebfbeb1bba8e013881b	tests/cases/diag/target-is-not-string.diag
+file	7dde130a91626ba681f98d93b6868ec1e467d0b5	tests/cases/diag/target-is-not-string.diag
 file	18f7887a5ae75a367495199a8204fc430f41d608	tests/cases/diag/target-os-arch.diag
 file	d354983f1510d7b856da93170169ea5f6e616447	tests/cases/diag/target-os-switch.diag
 file	248ecc7d4274324409466e16fe4bfaec1299e741	tests/cases/diag/target-unknown-member.diag
@@ -27812,7 +27812,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	9278740b0fcd0dd9e171c7f890fd8791ea13bb10	tests/cases/emit/run-c.sha256
+file	d73f22dd200a4a7beb371dc9b3cc5d5535574334	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
