@@ -1,0 +1,6 @@
+// Spec §18: an `@exportC` parameter is not a function type. C passes a bare function pointer, where a Bayān function
+// value is a function and its environment, so the wrapper would read the wrong value (BYN2881).
+@exportC("bayan_apply")
+public c_int apply((c_int) -> c_int f, c_int x) {
+    return f(x)
+}
