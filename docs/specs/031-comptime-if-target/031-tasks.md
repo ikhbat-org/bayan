@@ -49,12 +49,12 @@ separate commits. Run only the touched selectors locally; the full suite goes to
 
 Notes (2026-12-11, build):
 - T10: the per-`--target` C check is the test block `src/emitter/comptime-031.test.byn` (four targets) and a manual
-  `--emit-c` for `linux-x64` and `macos-arm64`; D8 (BYN2906) is reached by `diag/comptime-if-no-build-target` only (Q1381).
-- T11: per-target declarations are functions; per-target `const`s and types are BYN2006 (Q1380).
+  `--emit-c` for `linux-x64` and `macos-arm64`; D8 (BYN2906) is reached by `diag/comptime-if-no-build-target` only (Q1385).
+- T11: per-target declarations are functions; per-target `const`s and types are BYN2006 (Q1384).
 - T13: the skip shows in the `running` line and as `"skipped": "other target"` in `results.json`; checked by hand, no
   golden case yet.
 - T14: covered by test blocks (`src/driver/format-031.test.byn`), not `style/` cases; the formatter keeps each branch's
   indentation and does not reindent a branch.
-- T15 open (Q1382): bayan-lsp does not run the checker.
+- T15 open (Q1386): bayan-lsp does not run the checker.
 - Frozen `cli` inputs that compared `Target.os` with strings were rewritten and repointed (ten `DIVERGENCES.tsv` rows,
   question `031`), as Q1309 (a) did for `Millis`.
