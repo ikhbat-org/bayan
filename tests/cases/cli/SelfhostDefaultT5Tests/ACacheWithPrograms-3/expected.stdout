@@ -1,7 +1,6 @@
 ◆ bayan       <version>
 ◆ host        <host>
 ◆ C compiler  <host>
-◆ zig         not found; building for other targets needs it
-  help: install zig (https://ziglang.org)
+◆ zig         <host>
 ◆ git         <host>
 ◆ cache       <host>
