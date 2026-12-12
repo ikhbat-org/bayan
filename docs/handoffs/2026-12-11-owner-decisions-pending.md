@@ -172,7 +172,9 @@ Already approved and in progress: golden shards across wp1 + bayan-test01 (+ wlt
 
 **Recommended:** 6e and 6f yes; 6a yes once sharding is measured; 6d yes with a ≤1,000-line cap per review; 6b and 6c no (they protect bisectability and the seed).
 
-**Your call:** yes / no per row. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
+**Answered 2026-12-12:** 6a, 6d (≤1,000 lines per review), 6e, 6f yes (rows where Claude and Neon agree). 6b and 6c open: owner asked for the trade-offs first (time saved, what each protects).
+
+**Your call:** 6b, 6c. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
 
 ## Answered 2026-12-11
 
