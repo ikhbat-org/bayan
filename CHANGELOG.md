@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-12
+
+Programs can use every core: `scope(workers: .compute)` runs children on compute workers, and `Mutex`, `AsyncMutex`, `Arc` and `Atomic` share state between them (spec 027 phase 2). `dec` is a 128-bit decimal type. `List<T>.appendAll` and `reserve` grow a list in one step, and `List` and `Map` storage is freed at the end of its block. The runtime gains a float text engine, not yet used by `string(x)`. `@link(..., os:)`, listed here, was already in the 0.5.2 compiler but missing from its notes.
+
+### Known limits
+- Spec 027 phase 2 is partial: module storage shared between workers, `@threadLocal`, the watchdog and the deadlock detector are not built (`docs/specs/027-concurrency/027-tasks.md` T251–T258, T263–T265 open); sockets belong to a separate spec.
+- Only `List` and `Map` storage is released at scope end: `StrBuf` (Q1380), optionals, unions, tuples and temporaries are not yet.
+- The float text engine is not wired in: `string(x)`, `{x, digits: n}` and `tryParse` move to it in F3 (`docs/float.md`).
+- `dec` has open choices Q1375–Q1378 (`docs/bayan-questions.md`).
+- Fibers still have no Fil-C backend: `scripts/hardening/filc.sh` lists fiber cases as unchecked.
+- C callbacks that carry state (the spec §18.1 registry) are not built; stateless callbacks only, as in 0.5.2.
+
 ### Added
 - `provide io: Io.Evented(workers:, compute:, blocking:)` starts its own worker set when the block starts and stops and joins it when the block ends (spec 027 R15, P1, P9): each size is evaluated once, `.perCore` is the machine's core count, a size not given is the manifest's, and a size below 1 known only at run time traps with BYN6011's message ("`workers` must be at least 1"); the phase 1 trap for `workers:` other than 1 is gone.
 - `scope(workers: .compute)` runs its children on the compute pool (spec 027 R17, P6): `move` arguments are relocated into the child's own arena at the spawn, and the result and a failure's payload are relocated into the parent's allocator at `join()` or where the scope's failure is read, on the parent's thread. A built program's `main` starts its workers with the `workers:` sizes of `package.byn` (`.perCore`, `.perCore`, 64 by default) and joins them when `main` returns; `bayan run` uses one I/O worker. `Fiber.checkCanceled()` sees a cancel sent from another worker. `Uptime` and `Symbol` are sendable.
@@ -29,7 +41,13 @@
 - Spec §20 and §21.2 (spec 029 T14): parallel test blocks and their source-order report, `Test.tempDir()` and the `bayan test --jobs N` defaults are documented; the assert diff and `@serial` already were.
 - FFI (spec §18, Q1365, Q1366): a `@cLayout` struct takes `T*` and `T*?` fields of any C pointee (a NULL read into a plain `T*` traps; BYN2881 for a pointee C cannot take), and `span.pointer` of an empty span is a non-null address aligned for the element, so `write(fd, s.pointer, 0)` and `memcpy` with length 0 take it (every supported libc accepts a non-null pointer there). A pointer nested in a field's type (`List<c_void*>`) stays BYN1067.
 
+### Revisions
+- 0034 — Concurrency phase 2: workers, sending and sharing, locks and shared state (`docs/revisions/0034-concurrency-phase-2.md`)
+
 ### Status changes
+- `dec` (Features): spec-only → built
+- `fuzz` (Keywords not built): spec-only → partial
+- `property` (Keywords not built): spec-only → partial
 - Doctests (spec §20): `bayan test` compiles and runs the fenced code blocks of `///` doc comments, each as a test named `doc <declaration> #<n>` at the fence's line. `assert` lines report as in a `test` block, a `// prints: …` line checks what the doctest printed since the previous check, and a fence tagged other than bare or `bayan` (` ```text `) is skipped (Q1368).
 
 ## [0.5.2] - 2026-12-11
