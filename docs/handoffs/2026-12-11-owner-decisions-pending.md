@@ -181,7 +181,12 @@ stage 0 cached, about 3.5 min cold. 6b would save that per landing; Neon's 15–
 runs nightly and on the release dry run; a tag push reuses the dry run's green result by tree hash instead of rerunning it
 (dev 99d979e7da, `scripts/ci/laws-green-for-tree.sh`). A tag whose tree differs from the dry run's needs a new dry run.
 
-**Your call:** 6b. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
+**Answered 2026-12-12 (3):** 6b: "whichever takes less time without sacrificing quality" → regenerate `bayan.c` once per
+landing batch (with the 6a batch full run, `bootstrap-check` before it), not per landing. Exception: a landing whose `src/`
+starts using a language feature the current seed cannot compile regenerates at that landing (a stale seed must always
+build `src/`). Release trees regenerate as before. L22: lands right after the 0.5.3 tag, no further delay.
+
+Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
 
 ## 7. Calls into an `os:`-gated extern block on another OS (Lawh P3, 2026-12-12)
 
@@ -200,6 +205,8 @@ also wanted "calls into the block become a compile error or a trap off that OS";
 **Neon (neon-think1):** (c) now, then (b) with spec 031; (a)/(d) set a run-time-trap precedent that is hard to undo, and
 not on release day. **Claude:** agrees, provided Lawh can split the host; if the split is invasive, (a) as a 0.5.4 patch.
 0.5.3 ships without it either way.
+
+**Answered 2026-12-12:** (c): the owner told Lawh to split its macOS host now; (b) with spec 031 later.
 
 ## Answered 2026-12-11
 
