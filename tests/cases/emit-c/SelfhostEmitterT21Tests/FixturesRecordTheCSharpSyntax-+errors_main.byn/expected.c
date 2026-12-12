@@ -1,36 +1,36 @@
 structLiteralExpr 79..93
 literalExpr 90..91
-callExpr 109..124 callee(targetMemberExpr 109..116)
-literalExpr 120..123
-collectionExpr 151..159
-literalExpr 152..155
-literalExpr 157..158
-binaryExpr 167..178 left(memberExpr 167..173 member(169..173))
-nameExpr 186..199
-binaryExpr 207..219 left(binaryExpr 207..214 left(literalExpr 207..208))
-binaryExpr 227..239 left(callExpr 227..234 callee(nameExpr 227..229))
-binaryExpr 247..274 left(binaryExpr 247..270 left(literalExpr 247..266))
-binaryExpr 282..291 left(memberExpr 282..285 member(284..285))
-binaryExpr 299..310 left(indexExpr 299..305 target(nameExpr 299..300))
-indexExpr 299..305 target(nameExpr 299..300)
-nameExpr 299..300
-literalExpr 301..304
-literalExpr 309..310
-binaryExpr 318..342 left(binaryExpr 318..337 left(memberExpr 318..331 member(325..331)))
-binaryExpr 318..337 left(memberExpr 318..331 member(325..331))
-memberExpr 318..331 member(325..331)
-collectionExpr 318..324
-literalExpr 319..320
-literalExpr 322..323
-memberExpr 334..337 member(336..337)
-nameExpr 334..335
-literalExpr 341..342
-binaryExpr 350..378 left(binaryExpr 350..360 left(unaryExpr 350..355 operand(negate parenExpr 351..355 inner(unaryExpr 352..354 operand(negate literalExpr 353..354)))))
-binaryExpr 350..360 left(unaryExpr 350..355 operand(negate parenExpr 351..355 inner(unaryExpr 352..354 operand(negate literalExpr 353..354))))
-unaryExpr 350..355 operand(negate parenExpr 351..355 inner(unaryExpr 352..354 operand(negate literalExpr 353..354)))
-unaryExpr 352..354 operand(negate literalExpr 353..354)
-literalExpr 359..360
-binaryExpr 364..378 left(unaryExpr 364..369 operand(notKeyword literalExpr 365..369))
-unaryExpr 364..369 operand(notKeyword literalExpr 365..369)
-literalExpr 365..369
-literalExpr 373..378
+callExpr 108..123 callee(targetMemberExpr 108..115)
+literalExpr 119..122
+collectionExpr 149..157
+literalExpr 150..153
+literalExpr 155..156
+binaryExpr 165..176 left(memberExpr 165..171 member(167..171))
+nameExpr 184..197
+binaryExpr 205..217 left(binaryExpr 205..212 left(literalExpr 205..206))
+binaryExpr 225..237 left(callExpr 225..232 callee(nameExpr 225..227))
+binaryExpr 245..272 left(binaryExpr 245..268 left(literalExpr 245..264))
+binaryExpr 280..289 left(memberExpr 280..283 member(282..283))
+binaryExpr 297..308 left(indexExpr 297..303 target(nameExpr 297..298))
+indexExpr 297..303 target(nameExpr 297..298)
+nameExpr 297..298
+literalExpr 299..302
+literalExpr 307..308
+binaryExpr 316..340 left(binaryExpr 316..335 left(memberExpr 316..329 member(323..329)))
+binaryExpr 316..335 left(memberExpr 316..329 member(323..329))
+memberExpr 316..329 member(323..329)
+collectionExpr 316..322
+literalExpr 317..318
+literalExpr 320..321
+memberExpr 332..335 member(334..335)
+nameExpr 332..333
+literalExpr 339..340
+binaryExpr 348..376 left(binaryExpr 348..358 left(unaryExpr 348..353 operand(negate parenExpr 349..353 inner(unaryExpr 350..352 operand(negate literalExpr 351..352)))))
+binaryExpr 348..358 left(unaryExpr 348..353 operand(negate parenExpr 349..353 inner(unaryExpr 350..352 operand(negate literalExpr 351..352))))
+unaryExpr 348..353 operand(negate parenExpr 349..353 inner(unaryExpr 350..352 operand(negate literalExpr 351..352)))
+unaryExpr 350..352 operand(negate literalExpr 351..352)
+literalExpr 357..358
+binaryExpr 362..376 left(unaryExpr 362..367 operand(notKeyword literalExpr 363..367))
+unaryExpr 362..367 operand(notKeyword literalExpr 363..367)
+literalExpr 363..367
+literalExpr 371..376

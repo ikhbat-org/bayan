@@ -6,4 +6,4 @@ Seq<i32> evens(i32 limit) {
     }
 }
 
-let values: Seq<i32> = evens(4)
+let Seq<i32> values = evens(4)

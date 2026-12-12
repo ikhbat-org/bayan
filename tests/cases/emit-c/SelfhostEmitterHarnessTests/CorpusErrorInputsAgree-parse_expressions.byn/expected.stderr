@@ -1,8 +1,12 @@
-error BYN2022: the suffix `dec` is not supported in v0.1
-  --> input.byn:2:38
+error BYN2202: expected `f64`, found `dec`
+  --> input.byn:2:34
 
   2 │ let floats = [3.14, 1e5, 2.5e-3, 1.50dec]
-    │                                      ^^^
+    │                                  ^^^^^^^
+    │
+  help: convert it explicitly
+    │ 2 │ let floats = [3.14, 1e5, 2.5e-3, f64(1.50dec)]
+    │   │                                  ++++++++++++
 
 error BYN2202: expected `string`, found `cstr`
   --> input.byn:4:24
@@ -154,4 +158,4 @@ error BYN2001: `xs` is not defined
 … and 38 more errors (use --all to show them)
 
 ✗ build failed: 58 errors, 0 warnings
-  explain: bayan explain BYN2022
+  explain: bayan explain BYN2202

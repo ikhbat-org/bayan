@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 11
+#define BYN_RUNTIME_VERSION 13
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -110,6 +110,10 @@ static inline void byn_panic_push(byn_panic_handler* h) {
 
 static inline void byn_panic_pop(byn_panic_handler* h) { byn_panic_handlers = h->prev; }
 
+/* Whether a panic has started the process's abort (spec 027 P7): the first panic, on any worker, sets it; a worker
+ * that panics after it runs none of its handlers and waits for that abort, so the children are killed and the abort
+ * runs once. For tests. */
+int64_t byn_panic_aborting(void);
 /* The panic in progress, for a handler's `(p)`. */
 byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
@@ -173,6 +177,13 @@ void byn_w_i64(byn_writer* w, int64_t v);
 void byn_w_u64(byn_writer* w, uint64_t v);
 void byn_w_f64(byn_writer* w, double v);
 void byn_w_f32(byn_writer* w, float v);
+/* The float text engine (docs/float.md F2; F3 routes byn_w_f64, byn_w_f32 and byn_float_parse to it). `bits` is the f64
+ * bit pattern, or the f32 one when single. Shortest round-trip text in SPEC §6.6 form; `{x, digits: n}`, n fractional
+ * digits rounded once from the exact value, ties to even (draft revision 0030); the correctly rounded parse of the
+ * tryParse form, no allocation, time linear in the input. */
+void byn_fp_w_short(byn_writer* w, uint64_t bits, bool single);
+void byn_fp_w_digits(byn_writer* w, uint64_t bits, bool single, int64_t digits);
+bool byn_fp_parse(byn_str s, bool single, double* out);
 void byn_w_bool(byn_writer* w, bool v);
 void byn_w_char(byn_writer* w, uint32_t c);
 /* Ends a print: appends a newline and flushes the buffer to standard output, or to standard error. */
@@ -298,8 +309,9 @@ struct byn_alloc {
 
 /* The default allocator for `main` (malloc/realloc; never freed in v0.1). */
 extern byn_alloc byn_general;
-/* `context.allocator`; set by `context (allocator: …)`. */
-extern byn_alloc* byn_context;
+/* `context.allocator`; set by `context (allocator: …)`. One per thread (spec 027 P7): each worker has its own, and the
+ * fiber switch saves and restores it per fiber. */
+extern _Thread_local byn_alloc* byn_context;
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
  * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
  * leaks under it. */
@@ -875,6 +887,56 @@ void byn_io_provide_exit(byn_io_frame* fr);
  * default, byn_io_monotonic_nanos and the OS wait: the poll loop on POSIX, the completion port on Windows. */
 void byn_sched_set_clock(int64_t (*now)(void), void (*wait)(int64_t until));
 
+/* ── Workers (internal, spec 027 phase 2, plan P1, P2) ─────────────────── */
+
+/* A worker is one OS thread running the scheduler over its own ready queue, timers and event loop (R15). A fiber is
+ * placed on one worker at spawn, its home, and never moves (L065): only its home makes it ready. Another thread wakes it
+ * by a message in the home's inbox naming the fiber by id, never by pointer, so a message for a fiber that has ended
+ * finds nothing and is dropped. Workers belong to the innermost worker set (`Io.Evented(workers:, compute:)`): the
+ * thread that starts the set is its I/O worker 0, and every other I/O and compute worker starts lazily, the first time
+ * a fiber is placed on it. POSIX only for now: on Windows a worker other than 0 panics when it would start. */
+typedef struct byn_worker byn_worker;
+/* Starts a worker set on this thread with `io` I/O workers (this thread is worker 0) and `compute` compute workers;
+ * `blocking` is recorded for phase 3. No thread starts here. Sets nest: the innermost is the current one. */
+void byn_worker_start(int64_t io, int64_t compute, int64_t blocking);
+/* Stops the innermost set: each started worker other than this thread gets a stop message and is joined, and its
+ * inbox and stack cache are freed; then the outer set is current again. Every fiber placed on those workers must have
+ * ended (each scope waits for its children). The abort path never calls it. */
+void byn_worker_stop(void);
+/* This thread's worker, NULL when no set was started on it (phase 1). */
+byn_worker* byn_worker_current(void);
+/* The innermost set's I/O worker k (0 is the thread that started it) or compute worker k; NULL when out of range. */
+byn_worker* byn_worker_io(int64_t k);
+byn_worker* byn_worker_compute(int64_t k);
+/* P2: the innermost set's least-loaded I/O (compute false) or compute worker: the fewest resident fibers (running,
+ * ready or parked, plus those placed and not yet created), ties to the lowest index. The counts are read without a
+ * lock, a hint. */
+byn_worker* byn_worker_place(bool compute);
+/* A worker's index in its pool, whether it is a compute worker, whether its thread runs, and its resident count. */
+int64_t byn_worker_index(const byn_worker* w);
+bool byn_worker_is_compute(const byn_worker* w);
+bool byn_worker_started(const byn_worker* w);
+int64_t byn_worker_resident(const byn_worker* w);
+/* Messages w's inbox delivered to a fiber, and dropped (its fiber had ended, or was not parked for it); for tests. */
+int64_t byn_worker_delivered(const byn_worker* w);
+int64_t byn_worker_dropped(const byn_worker* w);
+/* Worker threads alive in the process (started and not yet joined), for tests. */
+int64_t byn_worker_threads(void);
+/* Called on a worker thread just before it ends, with its index, its pool, and the stacks in its cache before and after
+ * it freed them (0); for tests. NULL for none. */
+extern void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached_before, int cached_after);
+/* Places a new fiber running fn(arg) on w, starting w's thread if it has not started; w creates the fiber when it
+ * drains its inbox. Returns the fiber's id. Callable from any thread. */
+uint64_t byn_worker_spawn(byn_worker* w, byn_fiber_fn* fn, void* arg);
+/* A fiber's id, unique in the process and never 0, and the running fiber's (0 outside a scheduled fiber). */
+uint64_t byn_fiber_id(const byn_fiber* f);
+uint64_t byn_fiber_current_id(void);
+/* Posts a wake for fiber `fiber_id` to w's inbox, from any thread: when w drains it, a fiber of that id parked in
+ * byn_sched_await_post is made ready, once; for an id that ended, or a fiber not parked there, it is dropped. */
+void byn_sched_post(byn_worker* w, uint64_t fiber_id);
+/* Parks the running fiber until a byn_sched_post names it. Returns 0, or BYN_STATUS_CANCELED. */
+uint32_t byn_sched_await_post(void);
+
 /* ── Event loop (internal, POSIX poll T27, Windows completion port T28) ──── */
 
 /* POSIX: the scheduler's OS wait is one poll(2) over the parked descriptors and a wake pipe, its timeout the earliest
@@ -992,13 +1054,18 @@ bool byn_child_signal_sent(int sig, int code, int pid);
  * process leads its group (T167). For tests. */
 void byn_child_set_notice_wait(int64_t ms);
 #endif
-/* For tests: the pid, the pipe's descriptor (-1 on Windows), the live-list length, the number of children this
+/* For tests: the pid, the pipe's descriptor (-1 on Windows), this worker's live-list length, the number of children this
  * thread's event loop has registered and not yet given back (a reaped orphan leaves it; w3b review B), and the drop's
  * signal (0: SIGKILL; on Windows any other value skips the terminate) and wait in ms (< 0: 1000). */
 int64_t byn_child_pid(const byn_child* c);
 int byn_child_pipe_fd(const byn_child_pipe* p);
 int64_t byn_child_live_count(void);
 int64_t byn_sched_child_count(void);
+#ifndef _WIN32
+/* For tests: the live slots of the process's child table (spec 027 P7), every worker's children; the abort path and
+ * the fatal-signal handler read this table, and the live-list length above is the calling worker's. */
+int64_t byn_child_slot_count(void);
+#endif
 void byn_child_set_kill(int sig, int64_t wait_ms);
 
 /* ── Scopes (internal, spec 027 T29) ─────────────────────────────────────── */
@@ -1047,6 +1114,7 @@ struct byn_scope {
     const char* site_name; /* the next spawn's name and location for the deadlock panic (byn_scope_site), else NULL */
     const char* site_file;
     int site_line;
+    byn_arena* arena; /* the arena the first failure's payload points into (a `.compute` child's), or NULL */
 };
 /* Opens s in the running scheduled fiber; limit is the `limit:` cap, 0 for none. */
 void byn_scope_open(byn_scope* s, int64_t limit);
@@ -1054,10 +1122,27 @@ void byn_scope_open(byn_scope* s, int64_t limit);
  * child ends. Returns 0, or BYN_STATUS_CANCELED (nothing spawned) when a cancel is pending. A child's first failure
  * is recorded and cancels the scope (owner and unfinished children); later failures are dropped, payload and all. */
 uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg);
+/* `scope(workers: .compute)` (spec 027 R17, P6): byn_scope_spawn of a child that runs fn(arg) with byn_context on
+ * `arena`, a byn_arena_new() the caller made and moved the arguments into. Under Io.Evented with a compute pool it is
+ * placed on the least-loaded compute worker (P2), whose thread starts on first use; the child never touches s, and its
+ * end reaches the parent's worker as a message, where the scope's bookkeeping runs. Under Io.Blocking and
+ * Io.Simulated it runs inline to its end before the parent continues (R17); with no compute pool (no worker set on
+ * this thread) it runs on this worker as a plain child does. The arena then goes where the child's values are read on
+ * the parent's thread: a first failure's payload keeps it in s->arena (the reader relocates the payload, then frees
+ * it with byn_scope_release_arena); a task's in t->arena (byn_task_release and byn_task_free_all free it, after the
+ * join relocated the result); otherwise it is freed. Returns 0, or BYN_STATUS_CANCELED (nothing spawned, the arena
+ * still the caller's) when a cancel is pending. */
+uint32_t byn_scope_spawn_compute(byn_scope* s, byn_scope_fn* fn, void* arg, byn_arena* arena);
+/* Frees s->arena, if any, and clears it. byn_scope_exit does when it returns anything but a failure. */
+void byn_scope_release_arena(byn_scope* s);
 /* Names the next child spawned into s, and its source location, for the deadlock panic (spec 027 D7). */
 void byn_scope_site(byn_scope* s, const char* name, const char* file, int line);
 /* Requests cancel of s: its owner and every unfinished child, with s as target. */
 void byn_scope_cancel(byn_scope* s);
+/* A cancel with target s for the fiber `id` resident on worker w, from any thread (P4): a child of s that lives on
+ * another worker is canceled by id, through w's inbox, so a child that has already ended is skipped. On the calling
+ * worker it acts at once. s must outlive the message: its owner's exit waits for its children. */
+void byn_scope_cancel_child(byn_scope* s, byn_worker* w, uint64_t id);
 /* Whether the running fiber's pending cancel targets s, so that s, and no other scope, ends the unwind. */
 bool byn_scope_cancel_is_mine(const byn_scope* s);
 /* Closes s: when `early` (the body left by return, break, continue or a failure) first cancels the unfinished
@@ -1093,27 +1178,34 @@ struct byn_task {
     byn_task** list; /* the list's head, NULL until spawned */
     byn_task* prev;
     byn_task* next;
+    byn_arena* arena; /* a `.compute` child's arena, which its result and a collected payload point into, or NULL */
 };
 /* byn_scope_spawn of fn(arg) into s that fills t when the child ends, and links t into the list at *list. Returns 0, or
  * BYN_STATUS_CANCELED (nothing spawned, t not linked) when a cancel is pending. */
 uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect, byn_task** list);
+/* byn_scope_spawn_compute of fn(arg) into s that fills t when the child ends, on the parent's worker, as
+ * byn_scope_spawn_task does. Returns 0, or BYN_STATUS_CANCELED (nothing spawned, t not linked, the arena still the
+ * caller's). */
+uint32_t byn_scope_spawn_compute_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void* arg, bool collect,
+                                      byn_task** list, byn_arena* arena);
 /* `t.join()`, called by the owner of t's scope: parks until the child has ended. Returns BYN_STATUS_CANCELED when a
  * cancel is pending on the owner (under the default policy a child failure cancels the owner first, so the scope's
  * exit reports it), else the child's status; a collected failure's payload is in t->payload. */
 uint32_t byn_task_join(byn_task* t);
-/* After a join has read t: when its child has ended, unlinks t and frees it and its payload, so a loop that spawns and
- * joins keeps no block per round; a child still running (a join that returned the cancel status) leaves t to
- * byn_task_free_all. */
+/* After a join has read t: when its child has ended, unlinks t and frees it, its payload and its arena, so a loop
+ * that spawns and joins keeps no block per round; a child still running (a join that returned the cancel status)
+ * leaves t to byn_task_free_all. */
 void byn_task_release(byn_task* t);
-/* Frees each task left on the list at *list and its payload, then empties the list. Called after the tasks' scope has
- * exited, when every child has ended. */
+/* Frees each task left on the list at *list, its payload and its arena, then empties the list. Called after the tasks'
+ * scope has exited, when every child has ended. */
 void byn_task_free_all(byn_task** list);
 
 /* ── Fiber (spec 027 T70, R8) ────────────────────────────────────────────── */
 
 /* Fiber.yieldNow() is byn_sched_yield and Fiber.sleep(for: d) is byn_sched_sleep(d in nanoseconds): both park and
  * return 0, or BYN_STATUS_CANCELED. Fiber.checkCanceled(): BYN_STATUS_CANCELED when the running fiber has a pending
- * cancel, else 0, without suspending (0 outside a scheduled fiber). */
+ * cancel, else 0, without suspending (0 outside a scheduled fiber); on a worker it first acts on the messages in the
+ * worker's inbox, so a cancel posted from another worker is seen (P4). */
 uint32_t byn_fiber_check_canceled(void);
 
 /* ── Shields (spec 027 T76, R7) ───────────────────────────────────────────── */
@@ -1151,9 +1243,12 @@ uint32_t byn_shield_exit(byn_shield* sh, uint32_t code);
 /* ── Cancel cells (spec 027 T80, R6b, D2) ────────────────────────────────── */
 
 /* A CancelSource's shared state, on storage its creator keeps (context.allocator, plan Decision 8): the canceled flag
- * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. */
+ * and an intrusive doubly linked list of the scopes attached to it, linked through their byn_scope frames. Shared by
+ * workers (phase 2, P4): the flag is atomic, and the list is under the cell's lock, a spin lock that is never held
+ * across a fiber switch; each scope is linked and unlinked by its owner. */
 struct byn_cancel_cell {
-    bool canceled;
+    int64_t canceled; /* atomic */
+    int64_t lock; /* atomic: 1 while a thread walks or changes the list */
     byn_scope* scopes;
     int64_t handles; /* the live handles of a byn_cancel_source_new cell; unused by an init'ed one */
 };
@@ -1167,8 +1262,11 @@ byn_cancel_cell* byn_cancel_source_share(byn_cancel_cell* c);
 /* A handle's drop: one handle fewer; the last frees the cell. NULL (a moved handle) does nothing. An attached scope
  * holds its own handle until its exit, so the cell outlives every scope on its list. */
 void byn_cancel_source_drop(byn_cancel_cell* c);
-/* src.cancel(): sets the flag and cancels every attached scope (its owner and children, without failing it). Later
- * calls, and calls after every attached scope ended, change nothing more. */
+/* src.cancel(), from any thread: sets the flag and cancels every attached scope (its owner and children, without
+ * failing it). A scope owned by the calling worker is canceled at once; each other worker that owns one gets one
+ * message holding a shared handle (so the cell outlives it), and cancels its own scopes when it drains it (P4); a
+ * cell made by byn_cancel_cell_init has no handle count and panics when it would cross. Later calls, and calls after
+ * every attached scope ended, change nothing more. */
 void byn_cancel_cell_cancel(byn_cancel_cell* c);
 /* src.isCanceled: whether a cancel was requested. */
 bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c);
@@ -1239,6 +1337,51 @@ extern int64_t byn_test_index;
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
 
+/* ── Property tests (spec §20) ───────────────────────────────────────────── */
+
+/* `--property <index> <value>…`: the program runs one case of the property at test index `index`, its parameters the `n` decimal
+   `values` (byn_property_arg); `main` then runs the block as under `--test <index>`. Panics on a value that is not a decimal i64. */
+void byn_property_case(int n, const char* const* values);
+/* Whether this process runs one case (`--property`), so the block's body runs instead of its generated cases. */
+bool byn_property_replaying(void);
+/* The value of parameter `index` of the case being run; panics when there is none. */
+int64_t byn_property_arg(int64_t index);
+/* Runs the generated cases of the property at test index `index` with `n` parameters, parameter k from lo[k] through hi[k] and named
+   names[k], each case a child of this program (`<self> --property <index> <value>…`, its output dropped), and returns true when
+   every case passes. The cases are the same every run: first every parameter at its origin (0, or the bound nearest it), then at
+   its lowest, then at its highest value, then BYN_PROPERTY_CASES - 3 drawn from a generator seeded by the FNV-1a hash of `title`,
+   case k within 2^(k-3) of the origin until that covers the bounds. A case fails when its child exits other than 0 or is ended by
+   a signal. On the first failure the case is shrunk: each parameter in turn, and again until none moves, takes the value closest
+   to its origin that still fails (at most BYN_PROPERTY_SHRINKS more runs). Then it prints which case failed and the smallest
+   failing case, keeps that case as the one to run, and returns false: `main` runs the block's body on it, so the block fails with
+   that case's own output. Panics when a child cannot be started. */
+#define BYN_PROPERTY_CASES 100
+#define BYN_PROPERTY_SHRINKS 1000
+bool byn_property_check(int64_t index, int64_t n, const int64_t* lo, const int64_t* hi, const char* const* names, const char* title);
+/* After the block's body ran on the smallest failing case without failing (a flaky property): prints so and returns true, which
+   fails the block; false otherwise. */
+bool byn_property_rerun_passed(void);
+
+/* `--fuzz <index> <file>`: the program runs one input of the `fuzz` test at test index `index`, read from `path` (byn_fuzz_input);
+   `main` then runs the block as under `--test <index>`. Panics when the file cannot be read or is not UTF-8. */
+void byn_fuzz_case(const char* path);
+/* The input being run; panics when there is none. The bytes live until the process ends. */
+byn_str byn_fuzz_input(void);
+/* Runs the generated inputs of the `fuzz` test at test index `index`, each a child of this program (`<self> --fuzz <index> <file>`,
+   its output dropped), and returns true when every input passes. Each input is written to `<dir>fuzz-input` before its child
+   starts, `<dir>` the block's `Test.tempDir()` directory (`tmp/test-<run id>-<index>/`) in a `bayan test` run, else
+   `tmp/fuzz-<pid>/`. The inputs are the same every run: the empty string, then BYN_FUZZ_INPUTS - 1 UTF-8 strings drawn from a
+   generator seeded by the FNV-1a hash of `title`, input k at most min(256, 1 + k / 2) code points of ASCII, the separators and
+   escapes of common formats, NUL and other controls, and two-, three- and four-byte code points. An input fails when its child
+   exits other than 0 or is ended by a signal. The first failing input is kept as `<dir>fuzz-first`, then minimized: runs of
+   code points are removed, halves first, while it still fails (at most BYN_FUZZ_RUNS more runs), and the result is kept as
+   `<dir>fuzz-smallest`. Then it prints both, escaped, keeps the smallest as the input to run, and returns false: `main` runs the
+   block's body on it, so the block fails with that input's own output. Panics when a child cannot be started or an input
+   cannot be written. */
+#define BYN_FUZZ_INPUTS 500
+#define BYN_FUZZ_RUNS 1000
+bool byn_fuzz_check(int64_t index, const char* title);
+
 /* ── Assert diff (spec 029 R11–R17) ──────────────────────────────────────── */
 
 /* The diff printed under a failed `assert a == b` (R11–R17), from the printed sides `left` and `right` (one line, element,
@@ -1257,5 +1400,123 @@ void byn_assert_diff_free(byn_str diff);
    message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
 BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                                       byn_str left_label, byn_str right_label, const char* file, int line);
+
+
+/* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */
+
+/* `dec`: .NET `System.Decimal`'s layout. `flags` holds the scale (0..=28) in bits 16..23 and the sign in bit 31; `hi`
+   and `lo` are the 96-bit unsigned coefficient. A zero is never negative here. The value is ±coefficient / 10^scale. */
+typedef struct byn_decimal {
+    uint32_t flags;
+    uint32_t hi;
+    uint64_t lo;
+} byn_decimal;
+
+/* `a + b`, `a - b`, `a * b`, `a / b`, `a % b`: scale rules of spec §3.1 (the larger scale, the sum, the quotient's
+   own, the larger), at most 28, rounded once to nearest, ties to even, when digits must go. Overflow and division by
+   zero trap. `%` takes the dividend's sign. */
+byn_decimal byn_decimal_add(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_sub(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_mul(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_div(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_rem(byn_decimal a, byn_decimal b, const char* file, int line);
+byn_decimal byn_decimal_neg(byn_decimal a);
+/* -1, 0 or 1 by numerical value: `1.50dec` and `1.5dec` compare equal. */
+int byn_decimal_cmp(byn_decimal a, byn_decimal b);
+/* `dec(n)` from a signed or an unsigned integer: exact, scale 0. */
+byn_decimal byn_decimal_from_i64(int64_t v);
+byn_decimal byn_decimal_from_u64(uint64_t v);
+/* `I(d)`: truncated toward zero; traps when the result is out of the integer type of `bits` and `is_signed`. The bits
+   come back in an int64_t (a u64 result as its two's complement). */
+int64_t byn_decimal_to_int(byn_decimal d, int32_t bits, bool is_signed, const char* file, int line);
+/* `I.tryFrom(d)`: false when `d` has a nonzero fraction or is out of the integer type's range. */
+bool byn_decimal_try_int(byn_decimal d, int32_t bits, bool is_signed, int64_t* out);
+/* `f64(d)`, `f32(d)` (`single`): the value rounded once to the target, to nearest, ties to even. */
+double byn_decimal_to_f64(byn_decimal d, bool single);
+/* `dec.tryFromF64(x, digits: n)`: `x` rounded to `digits` fractional digits (nearest, ties to even) at scale `digits`.
+   False on nan, ±inf, or a coefficient past 2^96 - 1; `digits` outside 0..=28 traps. */
+bool byn_decimal_try_from_f64(double x, int64_t digits, byn_decimal* out, const char* file, int line);
+/* `dec.fromF64(x, digits: n)`: as byn_decimal_try_from_f64, trapping where it returns false. */
+byn_decimal byn_decimal_from_f64(double x, int64_t digits, const char* file, int line);
+/* `d.rounded(digits: n)`: to nearest, ties away from zero, at scale `digits` when `d`'s scale is larger (else `d`);
+   `digits` outside 0..=28 traps. */
+byn_decimal byn_decimal_rounded(byn_decimal d, int64_t digits, const char* file, int line);
+/* `d.floor()`, `d.ceiling()`: toward −∞ and +∞, at scale 0. */
+byn_decimal byn_decimal_floor(byn_decimal d);
+byn_decimal byn_decimal_ceiling(byn_decimal d);
+/* `dec.tryParse(text)`: an optional `-`, digits, then an optional `.` and 1..=28 digits; the written scale is kept.
+   False when invalid or past 2^96 - 1. */
+bool byn_decimal_parse(byn_str s, byn_decimal* out);
+/* The digits with the scale's fractional digits after a `.` (`1.50`, `-0.025`); no exponent. */
+void byn_w_decimal(byn_writer* w, byn_decimal d);
+byn_str byn_decimal_string(byn_decimal d, byn_alloc* to);
+
+
+/* ── Locks (spec 027 phase 2, plan P12–P14) ─────────────────────────────── */
+
+/* `Mutex<T>`: an OS lock (pthread_mutex_t, SRWLOCK on Windows) and its `T`, in one block on the general heap (P13),
+ * the payload at byn_mutex_value. The guard is the handle itself: byn_mutex_lock takes the lock and byn_mutex_unlock
+ * releases it, on the same thread with no suspend point between (L064, checked by the compiler). A second lock by the
+ * thread that holds it panics, naming the mutex's declaration and the first lock's line, instead of hanging (P12).
+ * byn_mutex_free frees the block once the payload was dropped; the lock must be free. file and line name the
+ * declaration (new) or the call (lock) and must outlive the mutex. */
+typedef struct byn_mutex byn_mutex;
+byn_mutex* byn_mutex_new(int64_t size, const char* file, int line);
+void* byn_mutex_value(byn_mutex* m);
+void byn_mutex_lock(byn_mutex* m, const char* file, int line);
+void byn_mutex_unlock(byn_mutex* m);
+void byn_mutex_free(byn_mutex* m);
+/* `AsyncMutex<T>` (P14): its holder is a fiber; byn_async_mutex_lock parks the running fiber in a FIFO queue while
+ * another holds it, and returns 0 holding it, or BYN_STATUS_CANCELED (not holding it, out of the queue) when a cancel
+ * is pending. byn_async_mutex_unlock hands it to the first waiter, which is woken on its own worker (L065); the queue
+ * and the holder are under a runtime lock, so the mutex may be shared between workers. A second lock by the holding
+ * fiber panics as byn_mutex_lock's does; under Io.Blocking a lock that would wait panics at once (R12). */
+typedef struct byn_async_mutex byn_async_mutex;
+byn_async_mutex* byn_async_mutex_new(int64_t size, const char* file, int line);
+void* byn_async_mutex_value(byn_async_mutex* m);
+uint32_t byn_async_mutex_lock(byn_async_mutex* m, const char* file, int line);
+void byn_async_mutex_unlock(byn_async_mutex* m);
+void byn_async_mutex_free(byn_async_mutex* m);
+/* For tests: the fibers waiting in m's queue, and whether m is held. */
+int64_t byn_async_mutex_waiting(byn_async_mutex* m);
+bool byn_async_mutex_held(byn_async_mutex* m);
+
+/* `Arc<T>` (P16): a count and its `T` in one block on the general heap (P13), the payload at byn_arc_value. The handle
+ * is the block's address: byn_arc_share counts one more handle and returns the same address; byn_arc_drop counts one
+ * fewer, and the drop that takes the count to 0, on whichever thread it runs, calls drop (may be NULL) on the payload
+ * and frees the block. The count is atomic, so handles may be dropped on several threads at once; the payload is read
+ * only, so it needs no lock. */
+typedef struct byn_arc byn_arc;
+byn_arc* byn_arc_new(int64_t size, const char* file, int line);
+void* byn_arc_value(byn_arc* a);
+byn_arc* byn_arc_share(byn_arc* a);
+void byn_arc_drop(byn_arc* a, void (*drop)(void* value));
+/* For tests: the handles counted on a. */
+int64_t byn_arc_count(byn_arc* a);
+
+/* `Atomic<T>` (P16): the cell is a plain `T` in place (a local, a field, an `Arc`'s or a module's storage); these act on
+ * it by address, per width, every one sequentially consistent (`__atomic` builtins, `Interlocked*` under MSVC). A
+ * signed or `bool` `T` goes through the unsigned type of its width. add returns the old value and wraps;
+ * compare_exchange stores `to` only when the cell holds `expect`, and returns whether it stored. */
+uint8_t byn_atomic8_load(uint8_t* p);
+void byn_atomic8_store(uint8_t* p, uint8_t v);
+uint8_t byn_atomic8_add(uint8_t* p, uint8_t v);
+uint8_t byn_atomic8_exchange(uint8_t* p, uint8_t v);
+bool byn_atomic8_compare_exchange(uint8_t* p, uint8_t expect, uint8_t to);
+uint16_t byn_atomic16_load(uint16_t* p);
+void byn_atomic16_store(uint16_t* p, uint16_t v);
+uint16_t byn_atomic16_add(uint16_t* p, uint16_t v);
+uint16_t byn_atomic16_exchange(uint16_t* p, uint16_t v);
+bool byn_atomic16_compare_exchange(uint16_t* p, uint16_t expect, uint16_t to);
+uint32_t byn_atomic32_load(uint32_t* p);
+void byn_atomic32_store(uint32_t* p, uint32_t v);
+uint32_t byn_atomic32_add(uint32_t* p, uint32_t v);
+uint32_t byn_atomic32_exchange(uint32_t* p, uint32_t v);
+bool byn_atomic32_compare_exchange(uint32_t* p, uint32_t expect, uint32_t to);
+uint64_t byn_atomic64_load(uint64_t* p);
+void byn_atomic64_store(uint64_t* p, uint64_t v);
+uint64_t byn_atomic64_add(uint64_t* p, uint64_t v);
+uint64_t byn_atomic64_exchange(uint64_t* p, uint64_t v);
+bool byn_atomic64_compare_exchange(uint64_t* p, uint64_t expect, uint64_t to);
 
 #endif

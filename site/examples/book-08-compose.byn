@@ -28,7 +28,7 @@ i64 retrying(ref Map<string, i64> stock, from string item, by string qty) fails 
 }
 
 void main() {
-    var stock: Map<string, i64> = ["tea": 5]
+    var Map<string, i64> stock = ["tea": 5]
     print($"{take(ref stock, from: "tea", by: "2") catch -1}")
     let r = take(ref stock, from: "tea", by: "9") catch switch {
         ParseError e => -1,

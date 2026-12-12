@@ -1,0 +1,11 @@
+running 2 tests in 1 module
+
+  ✗ run_fuzz-minimize.test: counting fields never panics
+      fuzz failed on input 86 of 500, 7 bytes, kept in {tmp}/fuzz-first: ",-1/sk="
+      smallest failing input, after 4 removals, 1 bytes, kept in {tmp}/fuzz-smallest: ","
+      an empty field
+      fuzz-minimize.test.byn:8
+  ◆ run_fuzz-minimize.test: a string is valid UTF-8
+
+◆ 1 passed · ✗ 1 failed · 0 pending · Ts
+  rerun the failure: bayan test --only "counting fields never panics"

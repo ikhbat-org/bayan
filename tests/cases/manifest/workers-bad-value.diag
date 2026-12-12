@@ -1,0 +1,14 @@
+error BYN3102: `workers.io` must be `.perCore` or an integer of at least 1, e.g. `4`
+
+  4 │     workers: Workers { io: 0, compute: .many, blocking: "64" },
+    │                            ^
+
+error BYN3102: `workers.compute` must be `.perCore` or an integer of at least 1, e.g. `4`
+
+  4 │     workers: Workers { io: 0, compute: .many, blocking: "64" },
+    │                                        ^^^^^
+
+error BYN3102: `workers.blocking` must be `.perCore` or an integer of at least 1, e.g. `4`
+
+  4 │     workers: Workers { io: 0, compute: .many, blocking: "64" },
+    │                                                         ^^^^

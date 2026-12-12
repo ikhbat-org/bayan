@@ -1,4 +1,4 @@
-error BYN2891: `@exportC` cannot apply to the method `get`
+error BYN2892: `@exportC` cannot apply to the method `get`
 
   6 │     @exportC("bayan_counter_get")
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

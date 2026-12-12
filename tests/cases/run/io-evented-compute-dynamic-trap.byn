@@ -1,0 +1,12 @@
+// Spec 027 R15, P9 (T266, T268): a `compute:` known only at run time below 1 traps with BYN6011's message when its
+// `provide io:` block starts, as `workers:` does (`run/io-evented-workers-dynamic-trap`).
+i64 size(i64 n) => n - 3
+
+void main() {
+    provide io: Io.Evented(workers: 1, compute: size(4)) {
+        print("one compute worker")
+    }
+    provide io: Io.Evented(compute: size(3)) {
+        print("not reached")
+    }
+}

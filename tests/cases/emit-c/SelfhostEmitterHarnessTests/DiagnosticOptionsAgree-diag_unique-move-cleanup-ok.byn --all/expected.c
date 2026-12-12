@@ -62,6 +62,14 @@ void byn_main__reassign(void);
 void byn_main__assignOnly(void);
 void byn_main__main(void);
 
+static void bynh_rel_list_i64(bynt_list_i64* p);
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
 
 byn_err byn_main__step(void) {
     return (byn_err){0};
@@ -76,13 +84,16 @@ void byn_main__consume(bynt_list_i64 p_xs) {
         byn_w_i64(w, (int64_t)(p_xs.len));
         byn_w_println(w);
     }
+#line 8 "unique-move-cleanup-ok.byn"
+    bynh_rel_list_i64(&p_xs);
 }
-#line 81 "main.c"
+#line 91 "main.c"
 
 byn_err byn_main__build(bynt_list_i64* byn_out) {
     bynt_list_i64 l0_xs = {0};
     byn_err t1 = {0};
     bynt_list_i64 t2 = {0};
+    bynt_list_i64 t3 = {0};
 #line 14 "unique-move-cleanup-ok.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 16 "unique-move-cleanup-ok.byn"
@@ -97,28 +108,45 @@ byn_err byn_main__build(bynt_list_i64* byn_out) {
             byn_w_i64(w, (int64_t)(l0_xs.len));
             byn_w_println(w);
         }
+#line 14 "unique-move-cleanup-ok.byn"
+        bynh_rel_list_i64(&l0_xs);
 #line 16 "unique-move-cleanup-ok.byn"
         return t1;
     }
 #line 17 "unique-move-cleanup-ok.byn"
     t2 = l0_xs;
 #line 17 "unique-move-cleanup-ok.byn"
-    *byn_out = t2;
+    l0_xs = (bynt_list_i64){0};
+#line 17 "unique-move-cleanup-ok.byn"
+    t3 = t2;
+#line 14 "unique-move-cleanup-ok.byn"
+    bynh_rel_list_i64(&l0_xs);
+#line 17 "unique-move-cleanup-ok.byn"
+    *byn_out = t3;
     return (byn_err){0};
+#line 14 "unique-move-cleanup-ok.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 110 "main.c"
+#line 131 "main.c"
 
 void byn_main__reassign(void) {
     bynt_list_i64 l0_xs = {0};
     bynt_list_i64 t1 = {0};
+    bynt_list_i64 t2 = {0};
 #line 22 "unique-move-cleanup-ok.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 24 "unique-move-cleanup-ok.byn"
-    (void)byn_main__consume(l0_xs);
+    t1 = l0_xs;
+#line 24 "unique-move-cleanup-ok.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 24 "unique-move-cleanup-ok.byn"
+    (void)byn_main__consume(t1);
 #line 25 "unique-move-cleanup-ok.byn"
-    t1 = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    t2 = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 25 "unique-move-cleanup-ok.byn"
-    l0_xs = t1;
+    bynh_rel_list_i64(&l0_xs);
+#line 25 "unique-move-cleanup-ok.byn"
+    l0_xs = t2;
 #line 23 "unique-move-cleanup-ok.byn"
     {
         uint8_t wb[256];
@@ -127,22 +155,33 @@ void byn_main__reassign(void) {
         byn_w_i64(w, (int64_t)(l0_xs.len));
         byn_w_println(w);
     }
+#line 22 "unique-move-cleanup-ok.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 132 "main.c"
+#line 162 "main.c"
 
 void byn_main__assignOnly(void) {
     bynt_list_i64 l0_xs = {0};
     bynt_list_i64 t1 = {0};
+    bynt_list_i64 t2 = {0};
 #line 30 "unique-move-cleanup-ok.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 32 "unique-move-cleanup-ok.byn"
-    (void)byn_main__consume(l0_xs);
+    t1 = l0_xs;
+#line 32 "unique-move-cleanup-ok.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 32 "unique-move-cleanup-ok.byn"
+    (void)byn_main__consume(t1);
 #line 31 "unique-move-cleanup-ok.byn"
-    t1 = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    t2 = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 31 "unique-move-cleanup-ok.byn"
-    l0_xs = t1;
+    bynh_rel_list_i64(&l0_xs);
+#line 31 "unique-move-cleanup-ok.byn"
+    l0_xs = t2;
+#line 30 "unique-move-cleanup-ok.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 146 "main.c"
+#line 185 "main.c"
 
 void byn_main__main(void) {
 }

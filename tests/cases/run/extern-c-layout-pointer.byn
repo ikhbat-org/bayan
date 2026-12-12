@@ -1,0 +1,60 @@
+// os: unix
+// Spec §18 (Q1365): a `@cLayout` struct takes `T*` and `T*?` fields of any C pointee, laid out as C's bare pointer.
+// `writev` reads an array of `c_void*` fields; `memchr` and `memcpy`, bound under `@cName` to return a one-pointer
+// struct (it comes back in the register a pointer does), fill a `c_void*?` and an `i32*` field from C.
+@cLayout
+struct IoVec {
+    c_void* base
+    c_size  length
+}
+
+@cLayout
+struct Found {
+    c_void*? at
+}
+
+@cLayout
+struct Slot {
+    i32* value
+}
+
+@cLayout
+struct Pair {
+    i32*  first
+    i32*? second
+}
+
+extern c {
+    c_long writev(c_int fd, readonly IoVec* vectors, c_int count)
+    @cName("memchr")
+    Found find(readonly u8* s, c_int c, c_size n)
+    @cName("memcpy")
+    Slot copyInts(i32* to, readonly i32* from, c_size n)
+    c_void* malloc(c_size n)
+    void free(c_void* p)
+}
+
+let hello = [u8(104), u8(105), u8(32)]
+let there = [u8(116), u8(104), u8(101), u8(114), u8(101), u8(10)]
+let ones = [i32(7), i32(9)]
+unsafe because "writev, memchr, memcpy, malloc and free are libc calls on buffers that outlive them" {
+    let vectors = [
+        IoVec { base: bitcast<c_void*>(hello.span.pointer), length: c_size(3) },
+        IoVec { base: bitcast<c_void*>(there.span.pointer), length: c_size(6) },
+    ]
+    print($"written: {i64(writev(c_int(1), vectors.span.pointer, c_int(2)))}")
+    let hit = find(there.span.pointer, c_int(114), c_size(6))
+    let miss = find(there.span.pointer, c_int(122), c_size(6))
+    print($"hit: {hit.at is not null}, miss: {miss.at is null}")
+    let block = malloc(c_size(8))
+    let to = bitcast<i32*>(block)
+    let slot = copyInts(to, ones.span.pointer, c_size(8))
+    print($"same address: {slot.value == to}")
+    var pair = Pair { first: slot.value, second: null }
+    print($"literal: {pair.second is null}")
+    pair.second = slot.value
+    let copy = pair
+    pair.second = null
+    print($"copy: {copy.second is not null}, cleared: {pair.second is null}")
+    free(block)
+}

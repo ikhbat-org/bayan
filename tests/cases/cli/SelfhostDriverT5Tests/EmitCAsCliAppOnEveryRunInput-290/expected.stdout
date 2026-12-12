@@ -77,11 +77,35 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_main__main(void);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
+static void bynh_rel_map_str_i32(bynt_map_str_i32* p);
+static void bynh_rel_list_i32(bynt_list_i32* p);
+static void bynh_rel_main__Bag(bynt_main__Bag* p);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int32_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_map_str_i32(bynt_map_str_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i32){0};
+}
+
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
+}
+
+static void bynh_rel_main__Bag(bynt_main__Bag* p) {
+    bynh_rel_map_str_i32(&p->counts);
+    bynh_rel_list_i32(&p->items);
 }
 
 void byn_main__main(void) {
@@ -126,8 +150,14 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(byn_add_i32(l3_p.x, l3_p.y, byn_file_0, 20)));
         byn_w_println(w);
     }
+#line 17 "style-fix-literals-empty-fixed.byn"
+    bynh_rel_map_str_i32(&l2_m);
+#line 16 "style-fix-literals-empty-fixed.byn"
+    bynh_rel_list_i32(&l1_xs);
+#line 14 "style-fix-literals-empty-fixed.byn"
+    bynh_rel_main__Bag(&l0_b);
 }
-#line 131 "main.c"
+#line 161 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

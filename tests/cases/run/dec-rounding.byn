@@ -1,0 +1,10 @@
+// Spec §3.1 (revision 0024): `rounded` goes to nearest, ties away from zero; `floor` and `ceiling` go toward −∞ and +∞
+// at scale 0.
+let wealth = 12_345.67dec
+let zakat = wealth * 0.025dec
+print($"{zakat} {zakat.rounded(digits: 2)}")
+let a = 2.345dec
+let b = -2.345dec
+print($"{a.rounded(digits: 2)} {b.rounded(digits: 2)} {2.5dec.rounded()} {b.rounded()} {1.5dec.rounded(digits: 2)}")
+let c = -2.5dec
+print($"{c.floor()} {c.ceiling()} {2.01dec.ceiling()} {2.99dec.floor()} {2.00dec.floor()}")

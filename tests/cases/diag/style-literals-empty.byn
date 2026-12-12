@@ -11,12 +11,12 @@ struct Bag {
 }
 
 void main() {
-    let xs: List<i32> = List<i32>()
-    let m: Map<string, i32> = Map<string, i32>()
-    let p: Point = Point {}
+    let List<i32> xs = List<i32>()
+    let Map<string, i32> m = Map<string, i32>()
+    let Point p = Point {}
     var ys = List<i32>()
     let zs = List<i32>()
-    let other: List<i64> = List<i64>()
+    let List<i64> other = List<i64>()
     let b = Bag {}
     ys.append(1)
     print($"{xs.length}{m.length}{p.x}{ys.length}{zs.length}{other.length}{b.items.length}")

@@ -5,7 +5,7 @@ public void say(string text) uses console {
 }
 
 public i64 count(i64 n) uses alloc {
-    let xs: List<i64> = [n, n]
+    let List<i64> xs = [n, n]
     return xs.length
 }
 

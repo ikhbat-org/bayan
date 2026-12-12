@@ -1,7 +1,7 @@
 string host() => "Aisha"
 
 void main() {
-    let name: string = "Fatima"
+    let string name = "Fatima"
     if let v = host() {
         print(v)
     }

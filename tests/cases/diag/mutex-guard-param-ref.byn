@@ -1,0 +1,9 @@
+// Spec 027 P15 (T243), L064: a `ref MutexGuard<T>` parameter holds the lock from the start of the function, so
+// suspending before the guard is unlocked is BYN6020.
+void hold(ref MutexGuard<i64> g, as string name) uses suspend, console {
+    print($"{name} holds the lock, sleeping")
+    Fiber.sleep(for: 10ms)
+    g.value += 1
+}
+
+void main() {}

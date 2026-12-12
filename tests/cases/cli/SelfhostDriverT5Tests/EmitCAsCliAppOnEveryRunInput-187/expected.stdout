@@ -86,6 +86,8 @@ static bynt_opt_i64 bynh_try_get_map_str_i64(bynt_map_str_i64 m, byn_str k);
 static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d);
 static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char* file, int line);
 static bool bynh_has_map_str_i64(bynt_map_str_i64 m, byn_str k);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p);
 
 static uint64_t bynh_hash_i64(int64_t k) {
     return byn_hash_bytes(&k, (int64_t)sizeof k);
@@ -152,6 +154,24 @@ static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char*
 
 static bool bynh_has_map_str_i64(bynt_map_str_i64 m, byn_str k) {
     return byn_map_find(&m.h, m.keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str) >= 0;
+}
+
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_i64){0};
 }
 
 void byn_main__main(void) {
@@ -478,8 +498,12 @@ break_13:;
         byn_w_bool(w, bynh_has_map_str_i64(l28_words, BYN_STR("w500", 4)));
         byn_w_println(w);
     }
+#line 37 "map-many.byn"
+    bynh_rel_map_str_i64(&l28_words);
+#line 2 "map-many.byn"
+    bynh_rel_map_i64_i64(&l0_m);
 }
-#line 483 "main.c"
+#line 507 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

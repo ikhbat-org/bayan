@@ -4,10 +4,10 @@
 
 **Message.** "`{0}` is overloaded; give the reference a function type"
 
-**Help.** "annotate it: `let f: A -> B = {0}`"
+**Help.** "annotate it: `let (A -> B) f = {0}`"
 
 **What.** An overloaded function's name is used as a value without a function type to choose the overload.
 
 **Why.** Each overload is a different function. Without a target type there is no way to tell which one the reference means.
 
-**Fix.** Give the reference a function type, as in `let f: i32 -> i32 = abs`.
+**Fix.** Give the reference a function type, as in `let (i32 -> i32) f = abs`.

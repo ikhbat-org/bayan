@@ -23,7 +23,7 @@ template: docs
 
 <h3 id="target-typed">Target-typed <code>.member</code></h3>
 <pre><code class="byn">return .notFound
-let c: Color = .red
+let Color c = .red
 fail .told if shouldFail</code></pre>
 <p>A leading dot names a member of the type the compiler already expects: a union case, error variant or enum value. <code>.red</code> here is <code>Color.red</code>. It has one meaning only, never a lambda shortcut.</p>
 <example name="reading-target"/>
@@ -112,7 +112,7 @@ sum(move list)</code></pre>
 <h2 id="optionals">Optionals</h2>
 
 <h3 id="optional"><code>?</code> types and narrowing</h3>
-<pre><code class="byn">let name: string? = null
+<pre><code class="byn">let string? name = null
 if name is not null {
     print(name)          // `name` is a string here
 }

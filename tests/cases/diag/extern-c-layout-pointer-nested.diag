@@ -1,0 +1,13 @@
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
+
+  7 │     List<c_void*>      xs
+    │          ^^^^^^^ a pointer type
+    │
+  help: wrap the C call in an `extern` declaration
+
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
+
+  8 │     Owned<i32*>?       o
+    │           ^^^^ a pointer type
+    │
+  help: wrap the C call in an `extern` declaration

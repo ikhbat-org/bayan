@@ -29,7 +29,7 @@ void show(Reply r) {
     }
 }
 
-let modes: List<Mode> = [.read, .write, .append, .none]
+let List<Mode> modes = [.read, .write, .append, .none]
 for m in modes {
     print($"{describe(m)} {m}")
 }

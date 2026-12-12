@@ -38,7 +38,7 @@ public Ledger newLedger(i64 nisab) => Ledger { nisab: nisab, holdings: List<Hold
 
 /// Adds `amount` of `kind` to the holding of `owner`.
 public void record(ref Ledger ledger, for string owner, as Kind kind, by i64 amount) {
-    var at: i64 = -1
+    var i64 at = -1
     for i in 0..ledger.holdings.length {
         at = i if ledger.holdings[i].owner == owner
     }

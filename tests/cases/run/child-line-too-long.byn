@@ -8,7 +8,7 @@ void main() {
     }
     let output = child.takeStdout() ?? return
     var failures = 0
-    var limit: i64 = 0
+    var i64 limit = 0
     while true {
         let line = output.readLine(max: 16) catch switch {
             .lineTooLong(let max) => {
@@ -22,7 +22,7 @@ void main() {
             },
         }
         if line is null { break }
-        let s: string = line.trustUnchecked() because "the test's own child"
+        let string s = line.trustUnchecked() because "the test's own child"
         print($"line: {s.length} bytes, {s.length <= 16 ? s : "long"}")
     }
     print($"lineTooLong {failures} times, limit {limit}")

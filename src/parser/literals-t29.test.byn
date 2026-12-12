@@ -56,7 +56,7 @@ test "parser t29: literal decoding at the edges" {
     unescape(runesOf("a{{b{".bytes).span, to: ref runes, interpolated: true)
     sb.append($"interpolated {t29Escaped(stringOf(move runes))}\n")
     sb.append($"startsWith {startsWith(runesOf("ab".bytes).span, by: runesOf("b".bytes).span)}\n")
-    let invalid: List<List<u8>> = [
+    let List<List<u8>> invalid = [
         [0xC2, 0x41],
         [0xC2],
         [0xE0, 0xA0, 0x80],

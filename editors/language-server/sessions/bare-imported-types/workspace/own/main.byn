@@ -5,5 +5,5 @@ struct Box {
 }
 
 void run() {
-    let b: Box
+    let Box b
 }

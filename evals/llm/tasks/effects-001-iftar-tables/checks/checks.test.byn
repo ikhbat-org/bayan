@@ -27,6 +27,6 @@ test "tableSizes gives no tables to no guests" {
 }
 
 test "tableSizes declares no effect beyond alloc" {
-    let seat: (i64, i64) -> List<i64> uses alloc = tableSizes
+    let ((i64, i64) -> List<i64> uses alloc) seat = tableSizes
     assert seat(1, 1).length == 1
 }

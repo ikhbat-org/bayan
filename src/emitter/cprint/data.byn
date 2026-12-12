@@ -132,6 +132,10 @@ public string constant(ref CCtx cc, from ref Ctx c, for semantics.Constant k, as
         case .flag: return k.flag ? "true" : "false"
         case .text: return stringLiteral(k.text)
         case .cText: return cString(k.text)
+        // `dec` (spec §3.1): the .NET layout, scale in bits 16..23 of `flags`, the sign in bit 31.
+        case .decimal:
+            let flags = (u64(k.rune) << 16) | (k.flag ? 0x80000000 : 0)
+            return $"((byn_decimal){{UINT32_C({flags}), UINT32_C({k.integer.hi}), UINT64_C({k.integer.lo})}})"
         case .rune: return $"UINT32_C({k.rune})"
         case .real: return t6FloatLiteral(k.real, by: type == semantics.prim(.f32))
         case .integer:

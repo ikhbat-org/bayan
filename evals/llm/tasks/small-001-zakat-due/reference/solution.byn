@@ -1,4 +1,4 @@
-const nisab: i64 = 5000
+const i64 nisab = 5000
 
 /// Zakat due on `savings`: one fortieth once it reaches the nisab, otherwise nothing.
 i64 zakat(i64 savings) => savings >= nisab ? savings / 40 : 0
@@ -9,12 +9,12 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    var total: i64 = 0
+    var i64 total = 0
     for line in read.value.lines {
         let text = line.trimmed()
         continue if text.isEmpty
         var name = ""
-        var amount: i64 = -1
+        var i64 amount = -1
         var fields = 0
         for part in text.parts(by: " ") {
             if fields == 0 {

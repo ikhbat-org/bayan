@@ -102,7 +102,7 @@
 45 call l20_un
 45 call-result l20_un
 46 ((bynt_main__St){p_k, .tag = 0})
-47 ((bynt_arr0_i64){0})
+47 ((bynt_arr0_i64){})
 48 byn_strbuf_grow(byn_context)
 48 call byn_strbuf_grow(byn_context)
 48 call-result byn_strbuf_grow(byn_context)

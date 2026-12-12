@@ -1,4 +1,4 @@
-error BYN2892: `bayan_one` cannot be the C symbol of `two`: another `@exportC` function already
+error BYN2893: `bayan_one` cannot be the C symbol of `two`: another `@exportC` function already
 takes it
 
   7 │ @exportC("bayan_one")

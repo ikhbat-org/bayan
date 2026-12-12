@@ -73,7 +73,7 @@ Constant? foldBinary(ref Ctx c, for parser.BinaryOp op, from in Constant l, by i
                 default: return null
             }
         case .rune:
-            var order: i64 = 0
+            var i64 order = 0
             if l.rune < r.rune {
                 order = -1
             }
@@ -86,6 +86,9 @@ Constant? foldBinary(ref Ctx c, for parser.BinaryOp op, from in Constant l, by i
             return null
         case .cText:
             // Not equatable (spec §18): never folded.
+            return null
+        case .decimal:
+            // `dec` arithmetic runs in the runtime only (spec §3.1).
             return null
     }
 }

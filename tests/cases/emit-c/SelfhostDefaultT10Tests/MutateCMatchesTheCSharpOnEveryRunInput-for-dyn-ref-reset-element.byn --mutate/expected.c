@@ -130,6 +130,9 @@ static void bynh_add_list_main__B(bynt_list_main__B* l, bynt_main__B v);
 static void bynh_vt_main__B_main__IReset_reset(void* self);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static bynt_main__B* bynh_at_list_main__B(bynt_list_main__B s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_main__B(bynt_list_main__B* p);
+static void bynh_rel_main__B(bynt_main__B* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 
 static const struct byn_vt_main__IReset bynh_vtab_main__B_main__IReset = { bynh_vt_main__B_main__IReset_reset };
@@ -152,6 +155,25 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
 static bynt_main__B* bynh_at_list_main__B(bynt_list_main__B s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_list_main__B(bynt_list_main__B* p) {
+    if (p->ptr) {
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_main__B(&p->ptr[k]);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__B){0};
+}
+
+static void bynh_rel_main__B(bynt_main__B* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
@@ -215,8 +237,10 @@ break_1:;
             }
         }
     }
+#line 11 "for-dyn-ref-reset-element.byn"
+    bynh_rel_list_main__B(&l0_bs);
 }
-#line 220 "main.c"
+#line 244 "main.c"
 
 void byn_main__B__reset(bynt_main__B* self) {
 #line 6 "for-dyn-ref-reset-element.byn"
@@ -236,7 +260,7 @@ void byn_main__B__reset(bynt_main__B* self) {
         }
     }
 }
-#line 240 "main.c"
+#line 264 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -34,7 +34,7 @@ void main() {
     let a = keep(isChecked)
     let b = keepChecked(isBig)
     let c = keepRead(isChecked)
-    let d: i64 -> i64 = isBig
+    let i64 -> i64 d = isBig
     let e = keepChecked(isInferred)
     let f = keepVoid(bump)
 }

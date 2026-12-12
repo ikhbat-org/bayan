@@ -1,0 +1,6 @@
+Package {
+    name: "local/tally",
+    version: "0.1.0",
+    kind: .lib,
+    workers: Workers { io: .perCore },
+}

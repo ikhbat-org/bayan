@@ -1,0 +1,33 @@
+// Spec §18: a `@cLayout` field cannot have a function type or an array of them (BYN2890). A plain struct may.
+@cLayout
+struct Vtbl {
+    (c_int) -> c_int addRef
+}
+
+@cLayout
+struct Other {
+    (c_long) -> c_long release
+    c_int tag
+}
+
+@cLayout
+struct Table {
+    ((c_int) -> c_int)[2] slots
+}
+
+@cLayout
+struct Nested {
+    ((c_int) -> c_int)[2][2] grid
+}
+
+@cLayout
+struct Maybe {
+    ((c_int) -> c_int)[2]? maybe
+}
+
+struct Plain {
+    (c_int) -> c_int f
+}
+
+void main() {
+}

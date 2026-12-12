@@ -1,38 +1,38 @@
 error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
 
-  7 │     let local: Symbol = name
-    │                         ^^^^
+  7 │     let Symbol local = name
+    │                        ^^^^
     │
   help: convert it with `Symbol.intern(name)`
-    │ 7 │     let local: Symbol = Symbol.intern(name)
-    │   │                         +++++++++++++++++++
+    │ 7 │     let Symbol local = Symbol.intern(name)
+    │   │                        +++++++++++++++++++
 
 error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
 
-  8 │     let interpolated: Symbol = $"{name}x"
-    │                                ^^^^^^^^^^
+  8 │     let Symbol interpolated = $"{name}x"
+    │                               ^^^^^^^^^^
     │
   help: convert it with `Symbol.intern($"{name}x")`
-    │ 8 │     let interpolated: Symbol = Symbol.intern($"{name}x")
-    │   │                                +++++++++++++++++++++++++
+    │ 8 │     let Symbol interpolated = Symbol.intern($"{name}x")
+    │   │                               +++++++++++++++++++++++++
 
 error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
 
-  9 │     let slice: Symbol = name[0..2]
-    │                         ^^^^^^^^^^
+  9 │     let Symbol slice = name[0..2]
+    │                        ^^^^^^^^^^
     │
   help: convert it with `Symbol.intern(name[0..2])`
-    │ 9 │     let slice: Symbol = Symbol.intern(name[0..2])
-    │   │                         +++++++++++++++++++++++++
+    │ 9 │     let Symbol slice = Symbol.intern(name[0..2])
+    │   │                        +++++++++++++++++++++++++
 
 error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
 
-  10 │     let optional: Symbol? = name
-     │                             ^^^^
+  10 │     let Symbol? optional = name
+     │                            ^^^^
      │
   help: convert it with `Symbol.intern(name)`
-     │ 10 │     let optional: Symbol? = Symbol.intern(name)
-     │    │                             +++++++++++++++++++
+     │ 10 │     let Symbol? optional = Symbol.intern(name)
+     │    │                            +++++++++++++++++++
 
 error BYN2832: a `string` value is not a `Symbol`; only a string literal converts
 

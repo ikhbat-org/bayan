@@ -71,6 +71,8 @@ static bool bynh_less_i64(const void* a, const void* b);
 static void bynh_sort_list_i64(bynt_list_i64* l);
 static bynt_list_i64* bynh_at_list_list_i64(bynt_list_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
+static void bynh_rel_list_list_i64(bynt_list_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -102,17 +104,33 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
+static void bynh_rel_list_list_i64(bynt_list_list_i64* p) {
+    if (p->ptr) {
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_list_i64(&p->ptr[k]);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_list_i64){0};
+}
+
 int64_t byn_main__pick(void) {
 #line 2 "list-sort-receiver-once.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("pick", 4));
 #line 3 "list-sort-receiver-once.byn"
     return INT64_C(0);
 }
-#line 112 "main.c"
+#line 129 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_ls = {0};
     bynt_list_i64 l1_inner = {0};
+    bynt_list_i64 t2 = {0};
 #line 6 "list-sort-receiver-once.byn"
     l0_ls = ((bynt_list_list_i64){NULL, 0, 0, byn_context});
 #line 7 "list-sort-receiver-once.byn"
@@ -122,7 +140,11 @@ void byn_main__main(void) {
 #line 9 "list-sort-receiver-once.byn"
     (void)bynh_add_list_i64(&l1_inner, INT64_C(1));
 #line 10 "list-sort-receiver-once.byn"
-    (void)bynh_add_list_list_i64(&l0_ls, l1_inner);
+    t2 = l1_inner;
+#line 10 "list-sort-receiver-once.byn"
+    l1_inner = (bynt_list_i64){0};
+#line 10 "list-sort-receiver-once.byn"
+    (void)bynh_add_list_list_i64(&l0_ls, t2);
 #line 11 "list-sort-receiver-once.byn"
     (void)bynh_sort_list_i64(&(*bynh_at_list_list_i64(l0_ls, (int64_t)byn_main__pick(), false, byn_file_0, 11)));
 #line 12 "list-sort-receiver-once.byn"
@@ -134,8 +156,12 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)((*bynh_at_list_i64((*bynh_at_list_list_i64(l0_ls, (int64_t)INT64_C(0), false, byn_file_0, 12)), (int64_t)INT64_C(0), false, byn_file_0, 12))));
         byn_w_println(w);
     }
+#line 7 "list-sort-receiver-once.byn"
+    bynh_rel_list_i64(&l1_inner);
+#line 6 "list-sort-receiver-once.byn"
+    bynh_rel_list_list_i64(&l0_ls);
 }
-#line 139 "main.c"
+#line 165 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

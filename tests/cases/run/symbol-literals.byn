@@ -11,13 +11,13 @@ Symbol keyword() {
 }
 
 void main() {
-    let typed: Symbol = "total"
-    var mutable: Symbol = """raw"""
-    let optional: Symbol? = "maybe"
+    let Symbol typed = "total"
+    var Symbol mutable = """raw"""
+    let Symbol? optional = "maybe"
     let entry = Entry { name: "field", rank: 1 }
     let defaulted = Entry { rank: 2 }
-    let names: List<Symbol> = ["x", "y"]
-    let keys: Map<Symbol, i32> = ["one": 1, "two": 2]
+    let List<Symbol> names = ["x", "y"]
+    let Map<Symbol, i32> keys = ["one": 1, "two": 2]
     print(typed.text)
     print(mutable.text)
     print($"{optional ?? "none"}")

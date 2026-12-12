@@ -1,0 +1,4 @@
+running 1 test in 1 module
+  ◆ DocLinesInsideStringsAndCommentsAreNotDoctests: doc inc #1
+
+◆ 1 passed · 0.00s

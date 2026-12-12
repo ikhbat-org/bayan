@@ -1,0 +1,7 @@
+/// Greets by name; an empty name gets the Arabic greeting. The code line below has multi-byte UTF-8 before a quote.
+///
+/// ```
+/// print(greet("Aisha"))
+/// // prints: Salam, Aisha!
+/// ```
+string greet(string name) => name == "" ? "السلام عليكم" : $"Salam, {name}!"

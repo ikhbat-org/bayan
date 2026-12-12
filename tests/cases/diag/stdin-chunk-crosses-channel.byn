@@ -1,4 +1,5 @@
-// Q1326 (a), T164: a chunk of `Io.stdin.read(to:)` borrows the buffer, so a channel of chunks is BYN3217 at its `open`.
+// Q1326 (a), T164: a chunk of `Io.stdin.read(to:)` borrows the buffer, so a channel of chunks is `NotSendable`
+// (BYN6017; BYN3217 before phase 2) at its `open`.
 void forward() {
     let ends = Channel<Untrusted<ReadOnlySpan<u8>>>.open(capacity: 1)
     print("never built")

@@ -1,7 +1,11 @@
-// Spec §18: an `@exportC` function is not `fails`. A C caller has no error to receive, so it is refused (BYN2890).
-union error Oops { bad }
+// Spec §18: an exported function is not `fails`; its C caller has no error to receive.
+union error Bad {
+    /// Below zero.
+    oops
+}
 
 @exportC("bayan_check")
-public c_int check(c_int x) fails Oops {
-    return x
+public i64 check(i64 a) fails Bad {
+    fail .oops if a < 0
+    return a
 }

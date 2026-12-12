@@ -8,7 +8,7 @@ void main() {
     let pair = (name: "Ali", age: 36)
     print($"{pair.name} is {pair.age}")
     print($"{pair}")
-    let points: List<(i32, i32)> = [(1, 2), (3, 4)]
+    let List<(i32, i32)> points = [(1, 2), (3, 4)]
     for (x, y) in points {
         print($"{x} + {y} = {x + y}")
     }

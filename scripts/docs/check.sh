@@ -24,7 +24,9 @@
 #   (i) every docs/revisions/NNNN-*.md is cited in docs/bayan-feature-history.md and every numbered section of the spec
 #       has a row there (scripts/docs/check-history.sh prints one line per problem);
 #   (j) the writing rules scripts/docs/prose-check.sh checks. Warn-only (plan 022): prints the count and does not fail
-#       until the brevity pass is done.
+#       until the brevity pass is done;
+#   (k) no table row of the spec, grammar and style writes a name-first local (`let x: T`, `for x: T`) in its second
+#       cell, the Canonical (or After) column (revision 0035).
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -99,6 +101,13 @@ if [ -f "$root/docs/DIAGNOSTICS.md" ]; then
   done
 fi
 
+# (k) canonical cells: the second cell of a table row in the spec, grammar and style writes no name-first local
+for doc in docs/bayan-spec.md docs/bayan-grammar.md docs/bayan-style.md; do
+  [ -f "$root/$doc" ] || continue
+  while IFS= read -r line; do fail "$doc:$line"; done < <(sed 's/\\|/¦/g' "$root/$doc" | awk -F'|' '/^\|/ && $3 ~ /`(let|var|const|for) [a-z][A-Za-z0-9_]*: / {
+    print NR " writes a name-first local in its second (canonical) cell; locals are type first (revision 0035)" }')
+done
+
 # (g) cited spec sections
 if [ -f "$root/docs/bayan-spec.md" ]; then
   heads="$(sed -nE 's/^#{2,3} ([0-9]+(\.[0-9]+)?)\.? .*/\1/p' "$root/docs/bayan-spec.md")"
@@ -134,7 +143,8 @@ while IFS= read -r doc; do
     |docs/bayan-dev-process.md|docs/design/2026-12-05-dev-process-review.md|docs/design/2026-12-08-editor-in-bayan-evaluation.md \
     |docs/design/2026-12-09-kit-ui-decisions-so-far.md|docs/design/2026-12-09-kit-ui-what-it-takes.md \
     |docs/design/2026-12-10-local-path-dependencies.md|docs/design/2026-12-10-stored-callbacks-options.md \
-    |docs/design/2026-12-10-swift-cross-ui-lessons.md|docs/design/2026-12-10-closures-on-owned-dyn.md)
+    |docs/design/2026-12-10-swift-cross-ui-lessons.md|docs/design/2026-12-10-closures-on-owned-dyn.md \
+    |docs/design/2026-12-11-ffi-state-and-pointers.md|docs/design/2026-12-11-objc-instance-state.md)
       head -n 10 "$root/$doc" | grep -q '^Snapshot: ' || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
     docs/assets/*) ;;   # brand kit and images: assets, not docs
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot

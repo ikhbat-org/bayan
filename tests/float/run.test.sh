@@ -46,4 +46,10 @@ export STUB_RUN=0
 unset STUB_BUILDFAIL
 run > /dev/null
 check "a healthy stub run does not fail on a step" "$(grep -c 'failed' "$t/err")" 0
+# ENGINE: an unknown value is a usage error; preview builds from `build --emit-c`, so a bayan that cannot emit C fails
+# the build step by name.
+check "an unknown ENGINE is refused" "$(ENGINE=nope run)" 2
+check "the unknown ENGINE is named" "$(grep -c "not 'nope'" "$t/err")" 1
+check "a preview build failure fails the run" "$(STUB_BUILDFAIL=1 ENGINE=preview run)" 2
+check "the preview build is named" "$(grep -c 'check.byn (preview) failed to build' "$t/err")" 1
 exit $fail

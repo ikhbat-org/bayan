@@ -227,8 +227,12 @@ else
   pgid=""
   trap 'sweep; exit 143' TERM INT
   set -m
-  ( "${runner[@]}" "$prog" "$@" < "$stdin" | head -c $((cap + 1)) > "$stdout"; exit "${PIPESTATUS[0]}" ) &
+  # stderr points at /dev/null across the fork only: on macOS the child's own setpgid can lose the race with the parent's and
+  # bash prints `child setpgid (…): Operation not permitted`, which would reach the program's stderr; the job puts it back first.
+  exec 4>&2 2>/dev/null
+  ( exec 2>&4 4>&-; "${runner[@]}" "$prog" "$@" < "$stdin" | head -c $((cap + 1)) > "$stdout"; exit "${PIPESTATUS[0]}" ) &
   pgid=$!
+  exec 2>&4 4>&-
   wait "$pgid"
   code=$?
   set +m

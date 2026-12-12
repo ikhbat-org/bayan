@@ -51,7 +51,7 @@ void main() {
         continue if companion.isEmpty || has(group, for: companion)
         group.append(companion)
     }
-    var seat: i64 = 0
+    var i64 seat = 0
     for name in group {
         seat += 1
         print($"{seat}. {name}")

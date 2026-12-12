@@ -8,7 +8,7 @@ void g(out List<i64> o) fails E {
 }
 
 void main() {
-    var x: List<i64>
+    var List<i64> x
     g(out x) catch {
         print($"{x.length}")
         return

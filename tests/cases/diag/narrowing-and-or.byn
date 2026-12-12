@@ -12,7 +12,7 @@ void host(Seat seat) {
         print(seat.guest.name)
     }
     if seat.guest is null || seat.guest.age < 18 { return }
-    let guest: string = seat.guest
+    let string guest = seat.guest
 }
 
 void either(Seat seat, by Seat other) {

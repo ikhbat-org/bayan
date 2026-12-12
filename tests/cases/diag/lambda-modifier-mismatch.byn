@@ -14,10 +14,10 @@ void add(ref App app, by i64 n) {
 
 void main() {
     var app = App { total: 0 }
-    let missing: Clicked = (a, n) => print($"{a.total + n}")
-    let extra: Plain = (ref a, n) => print($"{a.total + n}")
-    let wrong: Plain = add
-    let fine: Clicked = add
+    let Clicked missing = (a, n) => print($"{a.total + n}")
+    let Plain extra = (ref a, n) => print($"{a.total + n}")
+    let Plain wrong = add
+    let Clicked fine = add
     fine(app, 1)
     print($"{app.total}")
 }

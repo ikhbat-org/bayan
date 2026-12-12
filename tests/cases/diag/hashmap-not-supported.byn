@@ -6,8 +6,8 @@ struct Counter {
 i64 total(HashMap<string, i32> counts) => counts.length
 
 void main() {
-    var local: HashMap<string, i32> = []
+    var HashMap<string, i32> local = []
     local["a"] = 1
-    let nested: List<HashMap<string, i32>> = []
+    let List<HashMap<string, i32>> nested = []
     print($"{total(local)} {nested.length}")
 }

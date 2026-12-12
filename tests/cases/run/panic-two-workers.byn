@@ -1,0 +1,21 @@
+// os: unix
+// Spec 027 R12c, R15, P7 (T223): two compute children panic at the same time on two workers; the process aborts
+// once, with one panic report, and the parent's scope never ends.
+import std.time
+
+i64 boom(Uptime start) {
+    while Uptime.now() - start < 20ms {
+    }
+    panic("boom")
+}
+
+void main() {
+    print("before")
+    let start = Uptime.now()
+    scope(workers: .compute) {
+        let a = spawn boom(start)
+        let b = spawn boom(start)
+        print($"{a.join() + b.join()}")
+    }
+    print("not reached")
+}

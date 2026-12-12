@@ -1,4 +1,4 @@
-error BYN2890: the `@exportC` function `wait` cannot be `suspend`
+error BYN2891: the `@exportC` function `wait` cannot be `suspend`
 
   4 │ public c_int wait(c_int x) uses suspend {
     │                                 ^^^^^^^

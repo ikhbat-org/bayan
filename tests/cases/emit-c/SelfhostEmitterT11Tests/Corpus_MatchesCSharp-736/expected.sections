@@ -1,6 +1,6 @@
 == locals
-fresh: m
-passThrough:
+fresh: m t t
+passThrough: t t
 total: sum e t t
 bump: t t
 found:

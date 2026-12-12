@@ -8,4 +8,4 @@ error BYN3101: `if` is not a field of `Package`
     │                                                             ^^
     │
   help: use one of the fields `name`, `version`, `edition`, `kind`, `codes`, `capabilities`, `deps`,
-        `test`, `dist`, `style`, `grammar`
+        `test`, `dist`, `style`, `grammar`, `workers`

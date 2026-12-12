@@ -120,31 +120,31 @@ test "binder2 t29: writable dyn ref loops over borrowed and owned places" {
             }
             List<C> make() fails E => List<C>()
             void t1(List<C> a, i64 n) {
-                for x: dyn ref IC in (n switch { 1 => a, _ => a }) { x.bump() }
+                for dyn ref IC x in (n switch { 1 => a, _ => a }) { x.bump() }
             }
             void t2(List<C> a) {
-                for x: dyn ref IC in a.copy() { x.bump() }
+                for dyn ref IC x in a.copy() { x.bump() }
             }
             void t3(List<C> a) {
                 let t = (a, 1)
-                for x: dyn ref IC in t.item1 { x.bump() }
+                for dyn ref IC x in t.item1 { x.bump() }
             }
             void t4(W w) {
-                for x: dyn ref IC in (w with { items: List<C>() }).items { x.bump() }
+                for dyn ref IC x in (w with { items: List<C>() }).items { x.bump() }
             }
             void t5(List<C> a) {
-                for x: dyn ref IC in (make() catch a) { x.bump() }
+                for dyn ref IC x in (make() catch a) { x.bump() }
             }
             void t6(List<C> a) fails E {
-                for x: dyn ref IC in try make() { x.bump() }
+                for dyn ref IC x in try make() { x.bump() }
             }
             void t7(List<C>? a) {
-                for x: dyn ref IC in a ?? List<C>() { x.bump() }
+                for dyn ref IC x in a ?? List<C>() { x.bump() }
             }
             """
     assert t29b2Is(
         text,
-        as: "BYN5004 222+2 `t1` has 2 unlabeled parameters; give each but one a particle | BYN5006 240+1 `n` is a required parameter besides the object and needs a particle | BYN2106 270+29 cannot modify this value | BYN2104 450+7 `t` is immutable | BYN2106 610+16 cannot modify this value | BYN2106 769+14 cannot modify this value | BYN2780 419+1 implicit copy of a unique value: `List<C>` is unique: it owns its storage",
+        as: "BYN5004 222+2 `t1` has 2 unlabeled parameters; give each but one a particle | BYN5006 240+1 `n` is a required parameter besides the object and needs a particle | BYN2106 269+29 cannot modify this value | BYN2104 447+7 `t` is immutable | BYN2106 605+16 cannot modify this value | BYN2106 762+14 cannot modify this value | BYN2780 417+1 implicit copy of a unique value: `List<C>` is unique: it owns its storage",
     )
 }
 
@@ -191,7 +191,7 @@ test "binder2 t29: exit codes, assert fails, labels, consts and using" {
                     }
                 }
                 const k = seven()
-                const m: i64
+                const i64 m
                 let w = v()
                 let p = panic("x")
                 using u = n
@@ -205,7 +205,7 @@ test "binder2 t29: exit codes, assert fails, labels, consts and using" {
             """
     assert t29b2Is(
         text,
-        as: "BYN2772 48+15 `@exitCode` needs one integer constant from 1 to 255 | BYN2001 88+4 `nope` is not defined | BYN2772 120+7 `@exitCode` needs one integer constant from 1 to 255 | BYN2772 152+2 `@exitCode` needs one integer constant from 1 to 255 | BYN2605 416+1 `assert … fails` needs a call that can fail | BYN2001 446+7 `missing` is not defined | BYN2411 496+1 `5` cannot match `ParseError` | BYN2411 521+15 `ParseError.empy` cannot match `ParseError` | BYN2006 572+5 `outer` is declared twice | BYN2219 643+7 a `const` must be a compile-time constant | BYN2101 661+1 `const m` needs a value | BYN2025 680+3 `void` is not a value type | BYN2226 717+1 `using` needs a value that owns memory, not `i64` | BYN2001 737+8 `missing2` is not defined | BYN3209 812+5 a `unique` type cannot be `const` | BYN2405 711+11 unreachable code | BYN2405 772+14 unreachable code",
+        as: "BYN2772 48+15 `@exitCode` needs one integer constant from 1 to 255 | BYN2001 88+4 `nope` is not defined | BYN2772 120+7 `@exitCode` needs one integer constant from 1 to 255 | BYN2772 152+2 `@exitCode` needs one integer constant from 1 to 255 | BYN2605 416+1 `assert … fails` needs a call that can fail | BYN2001 446+7 `missing` is not defined | BYN2411 496+1 `5` cannot match `ParseError` | BYN2411 521+15 `ParseError.empy` cannot match `ParseError` | BYN2006 572+5 `outer` is declared twice | BYN2219 643+7 a `const` must be a compile-time constant | BYN2101 665+1 `const m` needs a value | BYN2025 679+3 `void` is not a value type | BYN2226 716+1 `using` needs a value that owns memory, not `i64` | BYN2001 736+8 `missing2` is not defined | BYN3209 811+5 a `unique` type cannot be `const` | BYN2405 710+11 unreachable code | BYN2405 771+14 unreachable code",
     )
 }
 
@@ -231,15 +231,15 @@ test "binder2 t29: borrowed places through every arm, Panic members, patterns an
             W mk() => W { items: List<C>(), k: 0 }
             i64 h() fails => 1
             void t8(List<C> a, by i64 n) {
-                for x: dyn ref IC in (n > 0 ? a.copy() : a) { x.bump() }
-                for x: dyn ref IC in (n > 0 ? a.copy() : a.copy()) { x.bump() }
-                for x: dyn ref IC in (maybe() ?? a) { x.bump() }
-                for x: dyn ref IC in (n switch { 1 => a.copy(), _ => List<C>() }) { x.bump() }
-                for x: dyn ref IC in (mk() with { k: 1 }).items { x.bump() }
-                for x: dyn ref IC in (make() catch List<C>()) { x.bump() }
+                for dyn ref IC x in (n > 0 ? a.copy() : a) { x.bump() }
+                for dyn ref IC x in (n > 0 ? a.copy() : a.copy()) { x.bump() }
+                for dyn ref IC x in (maybe() ?? a) { x.bump() }
+                for dyn ref IC x in (n switch { 1 => a.copy(), _ => List<C>() }) { x.bump() }
+                for dyn ref IC x in (mk() with { k: 1 }).items { x.bump() }
+                for dyn ref IC x in (make() catch List<C>()) { x.bump() }
             }
             void t9(Owned<List<C>> o) {
-                for x: dyn ref IC in o.value { x.bump() }
+                for dyn ref IC x in o.value { x.bump() }
             }
             void t10() {
                 Panic.other = 1
@@ -273,7 +273,7 @@ test "binder2 t29: borrowed places through every arm, Panic members, patterns an
             """
     assert t29b2Is(
         text,
-        as: "BYN2106 356+22 cannot modify this value | BYN2106 485+14 cannot modify this value | BYN2106 779+7 cannot modify this value | BYN2003 825+5 `other` is not a member of `Panic` | BYN2230 845+7 `onPanic` is now `handler` | BYN2202 855+1 expected `void f(Panic p)`, found `i32` | BYN2614 839+17 `Panic.handler` may be set only as the first statement of `main` | BYN2009 880+5 `Panic` must be camelCase | BYN2003 903+7 `handler` is not a member of `W` | BYN2202 1033+1 expected `bool`, found `i32` | BYN2411 1109+1 `W` cannot match `E` | BYN2001 1211+8 `missing3` is not defined | BYN2219 1238+11 a `const` must be a compile-time constant | BYN2311 880+5 `Panic` is never reassigned; declare it with `let`",
+        as: "BYN2106 355+22 cannot modify this value | BYN2106 482+14 cannot modify this value | BYN2106 772+7 cannot modify this value | BYN2003 818+5 `other` is not a member of `Panic` | BYN2230 838+7 `onPanic` is now `handler` | BYN2202 848+1 expected `void f(Panic p)`, found `i32` | BYN2614 832+17 `Panic.handler` may be set only as the first statement of `main` | BYN2009 873+5 `Panic` must be camelCase | BYN2003 896+7 `handler` is not a member of `W` | BYN2202 1026+1 expected `bool`, found `i32` | BYN2411 1102+1 `W` cannot match `E` | BYN2001 1204+8 `missing3` is not defined | BYN2219 1231+11 a `const` must be a compile-time constant | BYN2311 873+5 `Panic` is never reassigned; declare it with `let`",
     )
 }
 
@@ -320,7 +320,7 @@ test "binder2 t29: exit code modifiers, bang conditions and owned places" {
                 if !(a is null) {
                     print("x")
                 }
-                for x: dyn ref IC in (maybe() ?? List<C>()) { x.bump() }
+                for dyn ref IC x in (maybe() ?? List<C>()) { x.bump() }
             }
             """
     assert t29b2Is(text, as: "BYN2772 20+16 `@exitCode` needs one integer constant from 1 to 255")

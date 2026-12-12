@@ -8,7 +8,7 @@ void show(i64 v, by i64 z) {
 }
 
 void main() {
-    let o: List<i64> = [10, 20]
-    var k: i64 = 0
+    let List<i64> o = [10, 20]
+    var i64 k = 0
     show(o[k], by: inc(ref k))
 }

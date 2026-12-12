@@ -1,5 +1,5 @@
 // Spec §18: `@exportC` applies to a function outside a struct, not to a method, which C has no receiver to call with
-// (BYN2891).
+// (BYN2892).
 struct Counter {
     i64 n
 

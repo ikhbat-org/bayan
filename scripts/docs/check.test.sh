@@ -4,7 +4,7 @@
 # spec index, (d) a mirror that disagrees with VERSION, (e) a status tag for another release, (f) a cited code with no
 # entry, (g) a cited spec section with no heading, (h) a record header that is missing or names an unknown release, a
 # law with no release key, a -dev release, a doc of no kind, a snapshot with no Snapshot line, (i) a revision the feature history does not cite and a spec
-# section with no row.
+# section with no row, (k) a name-first local in a table's canonical cell.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 t="$root/tmp/docs-check-test"
@@ -70,6 +70,10 @@ printf 'Only in prose: BYN7777.\n' >> "$t/repo/docs/bayan-style.md"
 sed -i.bak 's/^\(| \[BYN0001\].*\)$/\1 see BYN7777/' "$t/repo/docs/DIAGNOSTICS.md"
 grep -qF 'see BYN7777' "$t/repo/docs/DIAGNOSTICS.md" || fail "fixture edit did not apply"
 expect "(f) code only in another row's text" "docs/bayan-style.md cites BYN7777, which has no row in docs/DIAGNOSTICS.md"
+printf '| `Grams w = 0g` | `let Grams w = 0g` |\n| `let w: Grams` \\| `T w` | `let Grams w` |\n' >> "$t/repo/docs/bayan-grammar.md"
+bash "$s" >/dev/null || fail "(k) type-first canonical cells fail the check"
+printf '| `Grams w = 0g` | `let w: Grams = 0g` |\n' >> "$t/repo/docs/bayan-spec.md"
+expect "(k) name-first canonical cell" "writes a name-first local in its second (canonical) cell"
 
 # (g) the spec gets headings; a bare §N, a historical doc and a good cite pass, a missing heading fails with file:line
 printf '\n## 6. Expressions\n\n### 6.6 Interpolation\n' >> "$t/repo/docs/bayan-spec.md"

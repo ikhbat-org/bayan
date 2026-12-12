@@ -1,0 +1,6 @@
+build exit 0
+program exit 0
+square: 49
+
+workers: io 3, compute 2, blocking 5
+

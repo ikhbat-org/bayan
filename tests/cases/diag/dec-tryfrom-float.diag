@@ -1,0 +1,9 @@
+error BYN2206: cannot convert `dec` to `f64`
+
+  2 │ let a = f64.tryFrom(1.5dec)
+    │                     ^^^^^^
+
+error BYN2206: cannot convert `dec` to `f32`
+
+  3 │ let b = f32.tryFrom(2dec)
+    │                     ^^^^

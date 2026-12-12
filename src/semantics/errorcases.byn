@@ -5,7 +5,7 @@ import parser
 // ── Error-case payloads ──────────────────────────────────────────────────────
 
 BExpr bindErrorNew(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to Type expected) {
-    var callee: BExpr = -1
+    var BExpr callee = -1
     switch call.callee {
         case .targetMemberExpr(let t):
             var inner = expected
@@ -172,7 +172,7 @@ BPattern bindErrorCasePattern(
 ) {
     let span = parser.patternSpan(in p)
     let target = unwrap(ref c, for: input)
-    var variant: VariantId = -1
+    var VariantId variant = -1
     if boundKind(bound) == .errorVariant {
         let ev = c.bErrorVariants[boundIndex(bound)].variant
         let set = c.errorVariants[ev].set

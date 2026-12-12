@@ -10,19 +10,19 @@
 import lexer
 
 // The C# `Prec`, as `i64` so that `prec + 1` past the last level binds nothing, as in C#.
-const precNone: i64           = 0
-const precCoalesce: i64       = 1
-const precLogicalOr: i64      = 2
-const precLogicalAnd: i64     = 3
-const precBitOr: i64          = 4
-const precBitXor: i64         = 5
-const precBitAnd: i64         = 6
-const precEquality: i64       = 7
-const precRelational: i64     = 8
-const precRange: i64          = 9
-const precShift: i64          = 10
-const precAdditive: i64       = 11
-const precMultiplicative: i64 = 12
+const i64 precNone           = 0
+const i64 precCoalesce       = 1
+const i64 precLogicalOr      = 2
+const i64 precLogicalAnd     = 3
+const i64 precBitOr          = 4
+const i64 precBitXor         = 5
+const i64 precBitAnd         = 6
+const i64 precEquality       = 7
+const i64 precRelational     = 8
+const i64 precRange          = 9
+const i64 precShift          = 10
+const i64 precAdditive       = 11
+const i64 precMultiplicative = 12
 
 bool canStartExpression(TokenKind kind) => isContextualKeyword(kind) || kind switch {
     .identifier or .integerLiteral or .floatLiteral or .charLiteral or
@@ -91,7 +91,7 @@ Expr parseBinary(ref Parser p, at i64 minPrec) {
     let start = p.current().start
     if (p.kind() == .dotDot || p.kind() == .dotDotEquals) && minPrec <= precRange {
         let inclusive = p.advance().kind == .dotDotEquals
-        var end: Expr = .none
+        var Expr end = .none
         if canStartRangeEnd(ref p) {
             end = parseBinary(ref p, at: precShift)
         }
@@ -130,7 +130,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
         }
         if (p.kind() == .dotDot || p.kind() == .dotDotEquals) && minPrec <= precRange {
             let inclusive = p.advance().kind == .dotDotEquals
-            var end: Expr = .none
+            var Expr end = .none
             if canStartRangeEnd(ref p) {
                 end = parseBinary(ref p, at: precShift)
             }
@@ -176,7 +176,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
 /// the whole condition is parsed so the statement still ends where it should.
 Pattern parseExceptPattern(ref Parser p) {
     let pattern = parsePattern(ref p)
-    var constantStart: i64 = -1
+    var i64 constantStart = -1
     switch pattern {
         case .constantPattern(let constant):
             constantStart = constant.value.span.start
@@ -228,8 +228,8 @@ bool canStartRangeEnd(ref Parser p) {
 
 Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
     let _ = p.advance()
-    var binding: TextSpan? = null
-    var variant: Expr = .none
+    var TextSpan? binding = null
+    var Expr variant = .none
     if p.kind() == .openParen && isName(p.peek(1)) && p.peek(2) == .closeParen {
         let openToken = p.advance()
         let name = spanOf(p.advance())
@@ -259,7 +259,7 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
         let _ = p.expect(.closeParen)
     }
 
-    var handler: Expr = .none
+    var Expr handler = .none
     if p.kind() == .switchKeyword {
         let switchStart = p.current().start
         var subject = Expr.caughtErrorExpr(Owned(CaughtErrorExpr { span: spanOf(p.current()) }))
@@ -319,7 +319,7 @@ Expr parseSpawnBlock(ref Parser p) {
     let blockStart = p.current().start
     let block = parseBlock(ref p)
     let blockSpan = p.spanFrom(blockStart)
-    var call: TextSpan? = null
+    var TextSpan? call = null
     switch block {
         case .blockStmt(let b):
             if b.value.statements.length == 1 {
@@ -394,7 +394,7 @@ Expr parsePrefixed(ref Parser p) {
     if kind == .returnKeyword {
         let _ = p.advance()
         let next = p.kind()
-        var value: Expr = .none
+        var Expr value = .none
         if canStartExpression(next) && !breaksLine(ref p, at: p.pos)
                 && next != .returnKeyword && next != .breakKeyword && next != .continueKeyword {
             value = parseBinary(ref p, at: precLogicalOr)
@@ -412,7 +412,7 @@ Expr parsePrefixed(ref Parser p) {
     if kind is .breakKeyword or .continueKeyword {
         let _ = p.advance()
         let span = p.spanFrom(start)
-        var label: TextSpan? = null
+        var TextSpan? label = null
         if p.kind() == .identifier && !p.current().hasNewlineBefore {
             label = spanOf(p.advance())
         }
@@ -490,7 +490,7 @@ Expr parseSwitchArms(ref Parser p, from i64 start, by move Expr value) {
         let armStart = p.current().start
         let before = p.pos
         let pattern = parseArmPattern(ref p, for: "")
-        var guard: Expr = .none
+        var Expr guard = .none
         if atContextual(ref p, as: "when") {
             let _ = p.advance()
             let saved = p.setNoLambda(value: true)
@@ -499,7 +499,7 @@ Expr parseSwitchArms(ref Parser p, from i64 start, by move Expr value) {
         }
         let _ = p.expect(.fatArrow)
         // A `catch switch` arm may be a block, read as a `catch` block is (J49); elsewhere `{` starts a struct literal.
-        var result: Expr = .none
+        var Expr result = .none
         if caught
                 && p.kind() == .openBrace
                 && !(isName(p.peek(1)) && p.peek(2) == .colon && !braceBodyHasStatementBreak(ref p)) {
@@ -646,7 +646,7 @@ List<Argument> parseArgumentList(ref Parser p) {
         while true {
             break if p.kind() == .closeParen
             let start = p.current().start
-            var name: TextSpan? = null
+            var TextSpan? name = null
             // `for` and `as` are keywords, but labels in argument position (`for: user`).
             if (isName(p.kind()) || p.kind() == .forKeyword || p.kind() == .asKeyword) && p.peek(1) == .colon {
                 name = spanOf(p.advance())

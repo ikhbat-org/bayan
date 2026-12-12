@@ -30,7 +30,7 @@ test "ctx t29: a call whose second argument has a modifier" {
         }
 
         void main() {
-            var x: i64 = 0
+            var i64 x = 0
             f(1, ref x)
             print($"{x}")
         }
@@ -65,9 +65,9 @@ test "ctx t29: per-file unit symbol lookup sees core, own module and public impo
     c.modules.append(Mod { name: "builtin", files: List<FileId>(), cName: "builtin" })
     c.modules.append(Mod { name: "other", files: List<FileId>() })
     c.modules.append(Mod { name: "unrelated", files: List<FileId>() })
-    let core: ModId = c.modules.length - 3
-    let other: ModId = c.modules.length - 2
-    let unrelated: ModId = c.modules.length - 1
+    let ModId core = c.modules.length - 3
+    let ModId other = c.modules.length - 2
+    let ModId unrelated = c.modules.length - 1
     c.files[0].imports["other"] = other
     // The table below replaces the `core` time units the compile declared (spec 028 T8).
     c.units = List<UnitEntry>()
@@ -77,7 +77,7 @@ test "ctx t29: per-file unit symbol lookup sees core, own module and public impo
     c.units.append(UnitEntry { name: "Packets", module: other, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.u32), symbol: "pk" })
     c.units.append(UnitEntry { name: "Pounds", module: unrelated, isPublic: true, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "lb" })
     c.units.append(UnitEntry { name: "Microseconds", module: core, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "us" })
-    let file: FileId = 0
+    let FileId file = 0
     assert (unitBySymbol(ref c, from: file, for: "ns") ?? -1) == makeType(.unitType, at: 0)
     assert (unitBySymbol(ref c, from: file, for: "g") ?? -1) == makeType(.unitType, at: 1)
     assert (unitBySymbol(ref c, from: file, for: "kg") ?? -1) == makeType(.unitType, at: 2)

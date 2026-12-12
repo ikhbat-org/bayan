@@ -8,7 +8,7 @@ i64 total(rest ReadOnlySpan<i64> xs, by i64 scale = 1) {
     return sum * scale
 }
 
-let more: List<i64> = [7, 8]
-let fixed: i64[3] = [1, 2, 3]
+let List<i64> more = [7, 8]
+let i64[3] fixed = [1, 2, 3]
 print($"{total(1, 2, 3)} {total()} {total(4, 5, by: 10)}")
 print($"{total(..more)} {total(..fixed, by: 2)} {total(4, by: 10, 5)}")

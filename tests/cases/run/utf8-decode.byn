@@ -10,13 +10,13 @@ string describe(ReadOnlySpan<u8> bytes) {
 }
 
 void main() fails Utf8Error {
-    let hi: u8[2] = [0x68, 0x69]
+    let u8[2] hi = [0x68, 0x69]
     print(describe(hi.span))
-    let overlongNul: u8[3] = [0x68, 0xC0, 0x80]
+    let u8[3] overlongNul = [0x68, 0xC0, 0x80]
     print(describe(overlongNul.span))
-    let truncated: u8[4] = [0x61, 0xE2, 0x82, 0x62]
+    let u8[4] truncated = [0x61, 0xE2, 0x82, 0x62]
     print(describe(truncated.span))
-    let lone: u8[3] = [0x80, 0x80, 0x61]
+    let u8[3] lone = [0x80, 0x80, 0x61]
     print(describe(lone.span))
     let e = Utf8.decode(lone.span) catch switch {
         .invalidSequence e => $"whole value: at {e.at}",

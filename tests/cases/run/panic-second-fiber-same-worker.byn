@@ -1,0 +1,23 @@
+// Spec 027 P7 (027 fold review): a panic on another fiber of the worker whose first panic set the abort runs as in
+// phase 1, so it ends the process instead of waiting for an abort that `a`'s suspended handler never reaches.
+void a() {
+    defer panicking {
+        print("A handler: sleeping")
+        Fiber.sleep(for: 300ms)
+        print("A handler: resumed")
+    }
+    panic("A boom")
+}
+
+void b() {
+    Fiber.yieldNow()
+    Fiber.yieldNow()
+    panic("B boom")
+}
+
+void main() {
+    scope {
+        spawn a()
+        spawn b()
+    }
+}

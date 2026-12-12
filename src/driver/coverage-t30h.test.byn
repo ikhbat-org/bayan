@@ -103,7 +103,7 @@ emitter.CoverageCounter t30h4At(
     i64 nth = 0
 ) uses alloc {
     let line = t30h4LineOf(t30h4Paths(), by: snippet)
-    var seen: i64 = 0
+    var i64 seen = 0
     for c in map.counters {
         continue if c.kind != kind || c.line != line
         if (outcome is { } want) {
@@ -124,7 +124,7 @@ string t30h4Branch(T11CoverageMap map, by Map<i64, u64> counts, for string snipp
 
 /// CoverageTests.cs:196 `Paths`.
 string t30h4Paths() =>
-    "union error E {\n    bad\n    worse\n}\n\ni64 check(i64 n) fails E {\n    fail .bad if n < 0\n    return n\n}\n\ni64 pass(i64 n) fails E {\n    return try check(n)\n}\n\ni64 count(i64 n) {\n    var i: i64 = 0\n    while i < n {\n        i += 1\n    }\n    return i\n}\n\nstring sign(i64 n) {\n    if n > 0 {\n        return \"pos\"\n    }\n    return n == 0 ? \"zero\" : \"neg\"\n}\n\nbool both(bool a, bool b) => a && b\n\nbool either(bool a, bool b) => a || b\n\nprint(sign(1))\nprint(sign(-1))\nprint($\"{count(3)}\")\nprint($\"{both(a: true, b: false)} {either(a: false, b: false)}\")\nlet r = pass(-1) catch switch {\n    E.bad => 1,\n    E.worse => 2\n}\nprint($\"{r}\")\n"
+    "union error E {\n    bad\n    worse\n}\n\ni64 check(i64 n) fails E {\n    fail .bad if n < 0\n    return n\n}\n\ni64 pass(i64 n) fails E {\n    return try check(n)\n}\n\ni64 count(i64 n) {\n    var i64 i = 0\n    while i < n {\n        i += 1\n    }\n    return i\n}\n\nstring sign(i64 n) {\n    if n > 0 {\n        return \"pos\"\n    }\n    return n == 0 ? \"zero\" : \"neg\"\n}\n\nbool both(bool a, bool b) => a && b\n\nbool either(bool a, bool b) => a || b\n\nprint(sign(1))\nprint(sign(-1))\nprint($\"{count(3)}\")\nprint($\"{both(a: true, b: false)} {either(a: false, b: false)}\")\nlet r = pass(-1) catch switch {\n    E.bad => 1,\n    E.worse => 2\n}\nprint($\"{r}\")\n"
 
 // CoverageTests.cs:240 `ProbesCountWhatRan` (R9): statements, both outcomes of if, while, ternary, `&&` and `||`, and error
 // paths by (function, variant) with their origin.

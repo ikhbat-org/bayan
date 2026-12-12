@@ -149,7 +149,7 @@ void analyzeEffects(ref Ctx c) {
                 changed = true
             }
             // `move this` and `ref this` likewise.
-            var thisSpan: TextSpan? = c.functions[fn].moveThis
+            var TextSpan? thisSpan = c.functions[fn].moveThis
             if c.functions[fn].refThis is not null {
                 thisSpan = c.functions[fn].refThis
             }
@@ -274,7 +274,7 @@ void analyzeEffects(ref Ctx c) {
         c.usesSuspend[fn] = source != -1 && listContainsString(t23Visible(ref c, by: e, for: source), by: "suspend")
     }
     // Spec §18: C calls an `@exportC` function on the thread stack, where nothing parks, so it cannot suspend, declared
-    // or inferred (BYN2890).
+    // or inferred (BYN2891).
     for fn in functions {
         continue if functionIsInstance(ref c, by: fn) || c.functions[fn].file == -1 || fn >= c.usesSuspend.length
             || !c.usesSuspend[fn]
@@ -406,8 +406,8 @@ void analyzeEffects(ref Ctx c) {
                     }
                 }
             }
-            var function: FuncId = -1
-            var type: Type = -1
+            var FuncId function = -1
+            var Type type = -1
             if kind == .lambda {
                 function = c.bLambdas[i].lambda
                 type = c.bLambdas[i].functionType
@@ -491,24 +491,25 @@ void analyzeEffects(ref Ctx c) {
     }
 }
 
-/// Spec 027 R12: phase 1 runs one worker, so a constant `workers:` of `Io.Evented` other than 1 is BYN6013; another value traps.
+/// Spec 027 P9 (T219): a constant `workers:`, `compute:` or `blocking:` of `Io.Evented` below 1 is BYN6011; any other
+/// value is accepted (a computed one below 1 traps when the `Io` is made). BYN6013 is retired in phase 2.
 void t102EventedWorkers(ref Ctx c, for FuncId fn) {
+    let names = ["workers", "compute", "blocking"]
     for node in descendants(in c, for: c.functions[fn].body) {
         continue if boundKind(node) != .call
         let i = boundIndex(node)
-        continue if c.functions[c.bCalls[i].function].builtin != .ioEvented || c.bCalls[i].arguments.length != 1
-        let workers = c.bCalls[i].arguments[0]
-        if (exprConstant(in c, for: workers) is { } k) {
-            continue if k.kind != .integer || bigEq(k.integer, as: Big { lo: 1, hi: 0 })
-            report(
-                ref c,
-                for: .workersNotOne,
-                from: c.functions[fn].file,
-                at: nodeSpan(in c, for: workers),
-                by: ("", "", "", "", ""),
-                label: "not 1",
-                help: "write `workers: 1`; more workers come in a later phase",
-            )
+        continue if c.functions[c.bCalls[i].function].builtin != .ioEvented
+        for a in 0..c.bCalls[i].arguments.length {
+            let size = c.bCalls[i].arguments[a]
+            if (exprConstant(in c, for: size) is { } k) && k.kind == .integer && bigToF64(k.integer) < 1.0 {
+                report(
+                    ref c,
+                    for: .countBelowOne,
+                    from: c.functions[fn].file,
+                    at: nodeSpan(in c, for: size),
+                    by: (names[a], "", "", "", ""),
+                )
+            }
         }
     }
 }
@@ -623,7 +624,7 @@ List<T23Passed> t23Passed(ref Ctx c, for i64 call) {
     var result = List<T23Passed>()
     let arguments = copyIds(in c.bCalls[call].arguments)
     let parameters = copyIds(in c.functions[c.bCalls[call].function].parameters)
-    var k: i64 = 0
+    var i64 k = 0
     while k < arguments.length && k < parameters.length {
         if kindOf(c.locals[parameters[k]].type) == .function {
             var value = arguments[k]
@@ -647,7 +648,7 @@ List<string> t23PassedValues(ref Ctx c, for i64 call) {
     var result = List<string>()
     let arguments = copyIds(in c.bCalls[call].arguments)
     let parameters = copyIds(in c.functions[c.bCalls[call].function].parameters)
-    var k: i64 = 0
+    var i64 k = 0
     while k < arguments.length && k < parameters.length {
         if kindOf(c.locals[parameters[k]].type) == .function {
             var value = arguments[k]
@@ -675,7 +676,7 @@ List<string> t23PassedValues(ref Ctx c, for i64 call) {
 FuncId t23LambdaTemplate(ref Ctx c, for FuncId fn) {
     return -1 if c.functions[fn].kind != .lambda || c.functions[fn].enclosing == -1
     let outer = c.functions[fn].enclosing
-    var target: FuncId = -1
+    var FuncId target = -1
     if (templateOf(ref c, for: outer) is { } template) {
         target = template
     } else if functionIsInstance(ref c, by: outer) {
@@ -858,7 +859,7 @@ Map<string, List<string>> t23ResolveAliases(ref Ctx c, for ModId module) {
         a.visiting = List<string>()
         let _ = t23Expand(ref a, through: ref c, for: name)
     }
-    var resolved: Map<string, List<string>> = []
+    var Map<string, List<string>> resolved = []
     for name in copyStrings(in a.order) {
         resolved[name] = copyStrings(in a.resolved[name])
     }
@@ -915,7 +916,7 @@ List<string> t23Expand(ref T23Aliases a, through ref Ctx c, for string name) {
     return distinct
 }
 
-const t23UnknownEffectHelp: string = "choose one of `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, or a declared effect alias"
+const string t23UnknownEffectHelp = "choose one of `alloc`, `suspend`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, or a declared effect alias"
 
 void reportUnknown(ref Ctx c, from FileId f, at TextSpan name) {
     report(
@@ -1017,6 +1018,7 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
 List<string> t23Builtin(BuiltinFunction f) {
     return ["console"] if f is .print or .ioStdout or .ioStderr or .ioStdin
     return ["fs", "alloc"] if f is .ioReadFile or .ioReadText or .ioListDir or .fsRealPath or .rtInternalExecutablePath or .testTempDir
+    return ["alloc"] if f == .testFuzzInput
     return ["fs"] if f is .ioWriteFile
         or .ioRemove
         or .ioCreateDirectory
@@ -1052,6 +1054,10 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["alloc"] if f == .senderTrySend
     return ["suspend"] if f is .fiberYieldNow or .fiberSleep or .fiberCheckCanceled or .taskJoin or .receiverReceive
     return ["alloc"] if f is .cancelSourceNew or .channelOpen
+    // Spec 027 phase 2 (P14, T279): `AsyncMutex.lock` parks when the mutex is held; P13: the constructors move the
+    // value into the general heap.
+    return ["suspend"] if f == .asyncMutexLock
+    return ["alloc"] if f is .mutexNew or .asyncMutexNew or .arcNew
     return ["alloc"] if f is .listNew
         or .ownedNew
         or .strBufGrow
@@ -1083,6 +1089,8 @@ List<string> t23Member(BuiltinMember m) {
         or .intToString
         or .listAdd
         or .listReplace
+        or .listAppendAll
+        or .listReserve
         or .mapSlot
         or .mapIndexSet
         or .stringLowercased

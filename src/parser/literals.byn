@@ -24,7 +24,7 @@ string decodeString(ReadOnlySpan<u8> token) {
 string decodeRawString(ReadOnlySpan<u8> token) {
     let text = runesOf(token)
     let n = text.length
-    let open: i64 = n < 3 ? n : 3
+    let i64 open = n < 3 ? n : 3
     let closed = n >= 6 && text[n - 1] == '"' && text[n - 2] == '"' && text[n - 3] == '"'
     var body = List<rune>()
     withoutCarriageReturns(text.span[open..(closed ? n - 3 : n)], to: ref body)
@@ -41,7 +41,7 @@ string decodeRawString(ReadOnlySpan<u8> token) {
     }
     let lines = lastBreak >= 0 ? rest[0..lastBreak] : rest[0..0]
     var result = List<rune>()
-    var lineStart: i64 = 0
+    var i64 lineStart = 0
     for i in 0..lines.length + 1 {
         continue if i < lines.length && lines[i] != '\n'
         var from = lineStart
@@ -70,7 +70,7 @@ string decodeInterpolatedText(ReadOnlySpan<u8> text) {
 /// The scalar value of a char literal, or -1 if it does not hold exactly one.
 public i64 decodeChar(ReadOnlySpan<u8> tokenText) uses alloc {
     let text = runesOf(tokenText)
-    let start: i64 = text.length < 1 ? text.length : 1
+    let i64 start = text.length < 1 ? text.length : 1
     let end = text.length > 1 && text[text.length - 1] == '\'' ? text.length - 1 : text.length
     var result = List<rune>()
     unescape(text.span[start..end], to: ref result, interpolated: false)
@@ -83,7 +83,7 @@ string decodeDoc(ReadOnlySpan<u8> doc) {
     var text = List<rune>()
     withoutCarriageReturns(runesOf(doc).span, to: ref text)
     var result = List<rune>()
-    var lineStart: i64 = 0
+    var i64 lineStart = 0
     for i in 0..text.length + 1 {
         continue if i < text.length && text[i] != '\n'
         var from = lineStart
@@ -108,7 +108,7 @@ string decodeDoc(ReadOnlySpan<u8> doc) {
 }
 
 void unescape(ReadOnlySpan<rune> text, to ref List<rune> result, bool interpolated) {
-    var i: i64 = 0
+    var i64 i = 0
     while i < text.length {
         let c = text[i]
         if interpolated && (c is '{' or '}') && i + 1 < text.length && text[i + 1] == c {
@@ -157,9 +157,9 @@ void unescape(ReadOnlySpan<rune> text, to ref List<rune> result, bool interpolat
 /// Leading zeros do not count against the eight digits an `int` holds, and every value an `int` holds past
 /// U+10FFFF (negative ones included) is not a scalar, so the value saturates instead of overflowing.
 i64 hexValue(ReadOnlySpan<rune> digits) {
-    var value: i64 = 0
+    var i64 value = 0
     for d in digits {
-        var digit: i64 = -1
+        var i64 digit = -1
         if d is '0'..='9' {
             digit = i64(u32(d)) - 0x30
         } else if d is 'a'..='f' {
@@ -235,11 +235,11 @@ string stringOf(move List<rune> runes) {
 /// `decodeAt` does this but is not `public`; this is its body (T15 may share it).
 List<rune> runesOf(ReadOnlySpan<u8> bytes) {
     var runes = List<rune>()
-    var pos: i64 = 0
+    var i64 pos = 0
     while pos < bytes.length {
         let b0 = bytes[pos]
-        var value: u32 = 0xFFFD
-        var length: i64 = 1
+        var u32 value = 0xFFFD
+        var i64 length = 1
         if b0 < 0x80 {
             value = b0
         } else if b0 is 0xC2..=0xDF {
@@ -248,8 +248,8 @@ List<rune> runesOf(ReadOnlySpan<u8> bytes) {
                 length = 2
             }
         } else if b0 is 0xE0..=0xEF {
-            let lo: u8 = b0 == 0xE0 ? 0xA0 : 0x80
-            let hi: u8 = b0 == 0xED ? 0x9F : 0xBF
+            let u8 lo = b0 == 0xE0 ? 0xA0 : 0x80
+            let u8 hi = b0 == 0xED ? 0x9F : 0xBF
             if continues(bytes, at: pos + 1, from: lo, through: hi) {
                 length = 2
                 if continues(bytes, at: pos + 2, from: 0x80, through: 0xBF) {
@@ -258,8 +258,8 @@ List<rune> runesOf(ReadOnlySpan<u8> bytes) {
                 }
             }
         } else if b0 is 0xF0..=0xF4 {
-            let lo: u8 = b0 == 0xF0 ? 0x90 : 0x80
-            let hi: u8 = b0 == 0xF4 ? 0x8F : 0xBF
+            let u8 lo = b0 == 0xF0 ? 0x90 : 0x80
+            let u8 hi = b0 == 0xF4 ? 0x8F : 0xBF
             if continues(bytes, at: pos + 1, from: lo, through: hi) {
                 length = 2
                 if continues(bytes, at: pos + 2, from: 0x80, through: 0xBF) {

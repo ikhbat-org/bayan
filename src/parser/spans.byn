@@ -250,6 +250,9 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             for m in n.value.members {
                 walkEnumMember(in m, through: s, until: length, to: ref sb)
             }
+            for st in n.value.statics {
+                walkDecl(in st, through: s, until: length, to: ref sb)
+            }
             for b in n.value.bases {
                 walkType(in b, through: s, until: length, to: ref sb)
             }

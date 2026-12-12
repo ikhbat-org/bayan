@@ -4,13 +4,13 @@
 import std.time
 
 i32 main() {
-    var n: i64 = 0
+    var i64 n = 0
     while true {
         let line = Io.stdin.readLine(max: 1024) catch {
             return 2
         }
         if line is null { return 7 }
-        let s: string = line.trustUnchecked() because "the parent test's own lines"
+        let string s = line.trustUnchecked() because "the parent test's own lines"
         print($"out {s}")
         Io.stderr.write($"err {s}\n")
         n += 1

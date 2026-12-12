@@ -1,0 +1,14 @@
+// Break: a module-level `var` is not visible inside a function (case 6).
+var count: i64 = 0
+
+@exportC("probe_bump") void bump(c_void* self, c_void* cmd) {
+    count += 1
+}
+
+void helper() {
+    count += 1
+}
+
+void main() {
+    helper()
+}

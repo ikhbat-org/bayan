@@ -84,6 +84,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     let bodySpan = semantics.nodeSpan(in c, for: body)
     l.scopes.append(LScope {})
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
+    ldNoteParameterDrops(c, through: ref l, at: bodySpan)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
@@ -153,6 +154,7 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.shieldSlots = 0
     l.generator = -1
     l.resumes = 0
+    l.releases = Map<LocalId, bool>()
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.
@@ -234,8 +236,8 @@ BExpr boolLiteral(ref Ctx c, at TextSpan span, by bool value) uses alloc {
 
 /// Lowerer.cs:142 `I64`.
 BExpr i64Literal(ref Ctx c, at TextSpan span, by i64 value) uses alloc {
-    let lo: u64 = value >= 0 ? u64(value) : ~u64(-(value + 1))
-    let hi: u64 = value >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
+    let u64 lo = value >= 0 ? u64(value) : ~u64(-(value + 1))
+    let u64 hi = value >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
     let e = semantics.addLiteral(
         ref c,
         from: BLiteral {
@@ -416,7 +418,9 @@ bool isLvalue(in Ctx c, through in LCtx l, for BExpr e) {
     let i = i64(e & 0xFFFFFFFF)
     switch semantics.boundKind(e) {
         case .local or .thisRef or .index or .staticArray: return true
-        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+        // Spec 027 T246: a guard's `value` is the `T` in its lock's block, written in place; T276: an `Arc`'s `value`
+        // is the `T` in its block, an `Atomic` there acted on in place.
+        case .builtinCall: return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
         case .field: return isLvalue(in c, through: in l, for: c.bFields[i].receiver)
         case .tupleElement: return isLvalue(in c, through: in l, for: c.bTupleElements[i].receiver)
         default: return false
@@ -485,8 +489,8 @@ void lowerBecome(ref Ctx c, through ref LCtx l, for BStmt b) uses alloc {
         emitAssign(ref c, through: ref l, to: field, as: values[k])
     }
     let tag = c.unionVariants[state].tag
-    let lo: u64 = tag >= 0 ? u64(tag) : ~u64(-(tag + 1))
-    let hi: u64 = tag >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
+    let u64 lo = tag >= 0 ? u64(tag) : ~u64(-(tag + 1))
+    let u64 hi = tag >= 0 ? 0 : 0xFFFFFFFFFFFFFFFF
     let tagValue = semantics.addLiteral(
         ref c,
         from: BLiteral {
@@ -536,7 +540,7 @@ void emitEffect(ref Ctx c, through ref LCtx l, for BExpr value) uses alloc {
 /// fixed-size array or union made only of such values, `depth` levels deep at most 8. Strings, lists, type parameters and
 /// other storage are not.
 bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
-    return true if semantics.isNumeric(t) || semantics.isBool(t) || t == semantics.prim(.char)
+    return true if semantics.isNumeric(t) || semantics.isDecimal(t) || semantics.isBool(t) || t == semantics.prim(.char)
     return false if depth >= 8
     let i = i64(t & 0xFFFFFFFF)
     switch semantics.kindOf(t) {
@@ -589,7 +593,7 @@ bool operands(
         )
         pres.append(move pre)
     }
-    var barrier: i64 = -1
+    var i64 barrier = -1
     for i in 0..n {
         if pres[i].length > 0 {
             barrier = i
@@ -685,7 +689,7 @@ bool sourceOperands(
     to ref List<BExpr> values
 ) uses alloc {
     var keys = List<i64>()
-    var last: i64 = -1
+    var i64 last = -1
     var sorted = true
     for k in 0..ops.length {
         let s = t2Span(c, through: l, for: ops[k])
@@ -914,7 +918,7 @@ bool isWrittenRoot(Ctx c, through LCtx l, for BExpr e, by LocalId local) {
         case .thisRef: return local == -1
         case .index: return isWrittenRoot(c, through: l, for: c.bIndexes[i].target, by: local)
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .ownedValue or .mapSlot or .mapIndexSet
+            return c.bBuiltinCalls[i].member is .ownedValue or .mapSlot or .mapIndexSet or .guardValue
                 && isWrittenRoot(c, through: l, for: c.bBuiltinCalls[i].receiver, by: local)
         case .conversion:
             return c.bConversions[i].kind == .toDynRef
@@ -1060,8 +1064,10 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             emit(ref l, for: ltree.addLPopPanicHandler(ref l.tree, from: LPopPanicHandler { span: span, slot: slot }))
         case .dropHandle(let span, let local):
             t81Drop(ref c, through: ref l, at: span, for: local)
-        case .exitIo(let span, let slot):
-            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot }))
+        case .releaseLocal(let span, let local):
+            ldRelease(ref c, through: ref l, at: span, for: local)
+        case .exitIo(let span, let slot, let workers):
+            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot, compute: workers }))
         case .exitScope(let span, let slot):
             t169EarlyScopeExit(ref c, through: ref l, at: scopeIndex, by: span, for: slot, as: error)
         case .exitShield(let span, let slot):
@@ -1073,7 +1079,7 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
 /// as its normal exit does: the remaining outer cleanups run and the function returns that error (the value is
 /// dropped). A failure exit, a cancel unwind and a function that cannot fail keep the plain early exit.
 void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by TextSpan span, for i64 slot, as LocalId error) uses alloc {
-    var status: LocalId = -1
+    var LocalId status = -1
     if error == -1 && !l.canceling && c.functions[l.fn].hasFails {
         for entry in l.fiberScopes {
             if entry.slot == slot {

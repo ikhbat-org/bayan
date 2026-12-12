@@ -5,7 +5,7 @@ error BYN3101: `verison` is not a field of `Package`
     │     ^^^^^^^
     │
   help: use one of the fields `name`, `version`, `edition`, `kind`, `codes`, `capabilities`, `deps`,
-        `test`, `dist`, `style`, `grammar`
+        `test`, `dist`, `style`, `grammar`, `workers`
 error BYN3101: `target` is not a field of `Dist`
   5 │     dist: Dist { target: [.host] },
     │                  ^^^^^^

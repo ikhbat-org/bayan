@@ -20,6 +20,8 @@ template: docs
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 
+<p><code>suspend</code> marks a function that can wait and let other fibers run: it reaches a suspend point (<code>join</code>, the end of a <code>scope</code>, channel <code>send</code> and <code>receive</code>, <code>Fiber.sleep</code>, <code>Fiber.yieldNow</code>, <code>Fiber.checkCanceled</code>, <code>Io.start</code> and the streamed reads and writes of children and stdin), or calls a function that does. <code>scope(timeout:)</code> needs <code>suspend</code>, not <code>clock</code>. A function-typed parameter of an <code>extern c</code> function cannot have it (BYN2888), and a program with any <code>suspend</code> function cannot target <code>wasm32</code> (BYN6012). <a href="book-17-concurrency.html">Concurrency</a> teaches it.</p>
+
 <h2 id="declared">Declared and inferred</h2>
 <ul>
   <li>A <code>public</code> function declares every effect it has, including printing, allocating and <code>console</code> from calling a <code>uses console</code> function; a missing one is BYN6002.</li>
@@ -43,7 +45,7 @@ template: docs
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">public i64 grow() {
-    let xs: List&lt;i64&gt; = [1]
+    let List&lt;i64&gt; xs = [1]
     return xs.length
 }</code></pre>
 <figure class="diag">
@@ -127,7 +129,7 @@ public i32 run() =&gt; apply(1, by: loud)</code></pre>
 }
 
 void main() {
-    let f: i32 -&gt; i32 = loud
+    let (i32 -&gt; i32) f = loud
     print($"{f(1)}")
 }</code></pre>
 <figure class="diag">
@@ -140,13 +142,13 @@ void main() {
 <span class="gut">  help:</span> add `console` to the function type’s `uses`, or pass a function without it</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p>The bound in the type allows it: <code>let f: i32 -&gt; i32 uses console = loud</code> compiles.</p>
+<p>The bound in the type allows it: <code>let (i32 -&gt; i32 uses console) f = loud</code> compiles.</p>
 
 <h2 id="logging">Logging</h2>
 <p><code>log</code> writes a diagnostic line to standard error, never mixing with program output, and needs no <code>uses</code> clause, so pure functions may log. The level is a particle argument: <code>as: .debug</code>, <code>.warn</code> or <code>.error</code>, default <code>.info</code>; any other level is BYN2720. <code>print</code> is program output and <code>uses console</code>.</p>
 <pre><code class="byn">log("starting")
 log("detail", as: .debug)
-let n: i32 = 3
+let i32 n = 3
 log($"count {n}", as: .warn)
 print("done")</code></pre>
 <figure class="diag">

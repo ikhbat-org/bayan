@@ -1,6 +1,6 @@
 # Revisions
 
-Version: 0.5.1 (matches `bayan --version`)
+Version: 0.5.3 (matches `bayan --version`)
 
 After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-grammar.md` and `docs/bayan-style.md` change only through a numbered revision here (HANDOFF round 3 §32).
 
@@ -25,3 +25,5 @@ After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-gr
 | [0031](0031-float-case.md) | `case:` on floats | draft |
 | [0032](0032-float-notation.md) | A notation option for floats | draft |
 | [0033](0033-float-parse-guarantees.md) | Float parse guarantees | draft |
+| [0034](0034-concurrency-phase-2.md) | Concurrency phase 2: workers, sending and sharing, locks and shared state | draft |
+| [0035](0035-l22-type-first-locals.md) | Type-first local and loop bindings (L22) | applied |

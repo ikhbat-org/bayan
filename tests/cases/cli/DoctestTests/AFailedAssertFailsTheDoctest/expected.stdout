@@ -1,0 +1,11 @@
+running 2 tests in 1 module
+
+  ✗ AFailedAssertFailsTheDoctest: doc half #1
+      assert half(7) == 4
+             │       │
+             │       false
+             3
+      lib.byn:4
+
+◆ 1 passed · ✗ 1 failed · 0 pending · 0.00s
+  rerun the failure: bayan test --only "doc half #1"

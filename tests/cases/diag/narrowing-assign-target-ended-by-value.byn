@@ -8,7 +8,7 @@ string clearAndName(ref Seat? s) {
 }
 
 void main() {
-    var s: Seat? = Seat { name: "Aisha" }
+    var Seat? s = Seat { name: "Aisha" }
     if s is not null {
         s.name = clearAndName(ref s)
     }

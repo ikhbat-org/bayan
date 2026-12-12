@@ -1,5 +1,5 @@
 == tests/cases/run/dyn-ref-this-map-slot.byn
-203..338 blockStmt
+203..337 blockStmt
 209..245 localDecl
 217..245 structLiteralExpr
 230..243 callExpr
@@ -10,16 +10,16 @@
 258..259 literalExpr integer
 263..273 structLiteralExpr
 270..271 literalExpr integer
-278..312 localDecl
-302..312 callExpr
-302..303 nameExpr
-310..311 literalExpr integer
-317..336 exprStmt
-317..336 callExpr
-323..335 interpolatedExpr
-326..333 callExpr
-326..327 nameExpr
-317..336 callExpr
+278..311 localDecl
+301..311 callExpr
+301..302 nameExpr
+309..310 literalExpr integer
+316..335 exprStmt
+316..335 callExpr
+322..334 interpolatedExpr
+325..332 callExpr
+325..326 nameExpr
+316..335 callExpr
 88..89 nameExpr
 88..89 nameExpr
 88..89 nameExpr

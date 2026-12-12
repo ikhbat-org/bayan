@@ -1,0 +1,6 @@
+holder locked
+canceling
+waiter defer
+after scope: true
+holder releases
+value 1

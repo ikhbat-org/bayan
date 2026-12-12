@@ -5,8 +5,8 @@
 **Example.**
 
 ```
-const a: i64 = b + 1
-const b: i64 = a
+const i64 a = b + 1
+const i64 b = a
 ```
 
 **Fix.** Break the cycle by giving one constant a literal value.

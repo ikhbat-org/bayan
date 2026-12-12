@@ -4,7 +4,7 @@
 
 *Syntax is a contract. Ten axioms for a language that says what it means, explained for developers who have never written Bayān or studied Arabic.*
 
-Version: 0.5.1 (matches `bayan --version`)
+Version: 0.5.3 (matches `bayan --version`)
 
 Edition 1 · November 2026 · written against the Bayān specification at commit 821afa40 (revisions 0001–0019) and compiler 0.2.0
 
@@ -192,7 +192,7 @@ Swift comes closest: its API guidelines ask for `sort()` and `sorted()`. Bayān 
 *Bayān*
 
 ```csharp
-var xs: List<i64> = [3, 1, 2]
+var List<i64> xs = [3, 1, 2]
 xs.sort()                        // a verb on `ref this`: changes xs
 let ys = xs.sorted()             // -ed: a sorted view or copy; xs is untouched
 
@@ -883,13 +883,13 @@ Zig's `errdefer` gets the idea right with a new keyword. Bayān makes it a **fam
 
 ## Where names lead
 
-Local bindings put the **name** first and the type after it, because a binding introduces a name. Declarations put the **type** first, because a signature is a contract about types.
+Local bindings and declarations both put the **type** first, because a signature is a contract about types and a local reads like a field. A local's keyword goes in front of it and says whether the name may change (decided 2026-12-04, L22).
 
 *Bayān*
 
 ```csharp
-let w: Grams = 0g                 // binding: name first
-var total: Money = Money.zero(currency)
+let Grams w = 0g                 // binding: type first, keyword in front
+var Money total = Money.zero(currency)
 
 Grams weight(Order order) { … }   // declaration: type first
 struct Parcel {
@@ -1232,7 +1232,7 @@ unit Kilograms(kg) = 1000 g
 
 let timeout = 2s + 500ms                     // Milliseconds 2500: finer is implicit
 let billed = talk.ceiling<Minutes>()         // coarser: name the rounding
-let w: Grams = 0                      // ✗ a bare number has no unit: write 0g
+let Grams w = 0                      // ✗ a bare number has no unit: write 0g
 ```
 
 ![Conversion toward a finer unit is free and implicit. Toward a coarser unit you must say how to round.](assets/units.svg)

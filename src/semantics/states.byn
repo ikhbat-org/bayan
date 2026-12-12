@@ -66,7 +66,7 @@ Fix? t22BecomesFixOf(ref Binder b, through ref Ctx c, for FuncId fn, by string s
     let d = c.functions[fn].declIndex
     let m = c.functions[fn].memberIndex
     return null if d < 0
-    var fix: Fix? = null
+    var Fix? fix = null
     switch c.files[f].unit.members[d] {
         case .functionDecl(let n): fix = becomesFix(ref b, through: ref c, for: fn, from: in n.value, by: state)
         case .structDecl(let n):
@@ -245,7 +245,7 @@ void checkBecomesCall(
     let toText = t15Text(in c, from: c.functions[fn].file, at: state)
     let decl = t22DeclFacts(ref c, for: caller)
     return if (decl.becomes is { } own) && t15Text(in c, from: c.functions[caller].file, at: own) == toText
-    var fix: Fix? = null
+    var Fix? fix = null
     if decl.found && decl.becomes is null {
         fix = t22BecomesFixOf(ref b, through: ref c, for: caller, by: toText)
     }
@@ -406,7 +406,7 @@ string? stateTestHelp(ref Binder b, through ref Ctx c, for string value, as Type
         let memberName = t9Text(ref c, for: b.file, at: b.thenOf[k].item3)
         let p = findProperty(ref c, by: s, for: memberName)
         continue if p == -1
-        var tested: TextSpan? = null
+        var TextSpan? tested = null
         switch c.files[c.properties[p].file].unit.members[c.properties[p].declIndex] {
             case .structDecl(let n):
                 switch n.value.members[c.properties[p].memberIndex] {
@@ -485,7 +485,7 @@ BExpr t21BindPayloadField(
     to i64 syntax
 ) {
     let name = t15Text(in c, from: b.file, at: member)
-    var holder: VariantId = -1
+    var VariantId holder = -1
     for v in copyIds(in c.unions[states].variants) {
         if t22FieldIndex(c, for: copyIds(in c.unionVariants[v].fields), by: name) >= 0 {
             holder = v
@@ -599,7 +599,7 @@ bool checkStatesExhaustive(
         let rest = t15Text(in c, from: b.file, at: TextSpan.fromBounds(valueEnd, until: length))
         keyword = valueEnd + (rest.position("switch") ?? -1)
     }
-    var indent: i64 = 0
+    var i64 indent = 0
     if lastSection is not null {
         while lastSection.start - indent > 0
                 && (c.files[b.file].text[lastSection.start - indent - 1] == 32
@@ -828,8 +828,8 @@ void unlearnStates(ref Binder b, by in List<(i64, LocalId, Type)> learned) {
 
 void learnArmState(ref Binder b, through ref Ctx c, for BExpr subject, by BPattern pattern) {
     // C# `Subject(subject)`, inlined: the parameter hides the function (Q628).
-    var key: LocalId = -1
-    var type: Type = -1
+    var LocalId key = -1
+    var Type type = -1
     switch boundKind(subject) {
         case .local:
             key = c.bLocals[boundIndex(subject)].local

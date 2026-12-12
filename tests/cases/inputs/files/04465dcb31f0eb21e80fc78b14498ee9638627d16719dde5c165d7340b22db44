@@ -1,0 +1,3 @@
+void main() {
+    let i32 x = "no"
+}

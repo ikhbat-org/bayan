@@ -73,13 +73,13 @@
 
 /// Where this tool's probe programs live, the directory the canaries name as the parse root: version-controlled,
 /// and no traced path is inside it, so every observed path prints absolute.
-const probeDir: string = "tools/selfhost/result-canary"
+const string probeDir = "tools/selfhost/result-canary"
 
 /// The marker's name under `<store>/v1` (the plan's store layout).
-const provenName: string = "recorder-proven"
+const string provenName = "recorder-proven"
 
 /// The canary table (R19), one kind per test block, plus the wrong-path control; `prove` runs them in this order.
-const canaryKinds: string[12] = [
+const string[12] canaryKinds = [
     "read",
     "exec",
     "absent",
@@ -95,7 +95,7 @@ const canaryKinds: string[12] = [
 ]
 
 /// How many kinds `canaryKinds` holds.
-const canaryCount: i64 = 12
+const i64 canaryCount = 12
 
 /// Python-style text-mode read (copied verbatim from result-cache.byn, where it is file-local): `\r\n` and a lone
 /// `\r` become `\n`; "" when the file is unreadable.
@@ -225,7 +225,7 @@ bool isLink(string path) uses alloc, fs {
 /// Removes what an earlier run left and makes `dir` an empty directory (copied verbatim from
 /// result-cache.byn, where it is file-local).
 void fresh(string dir) uses fs, alloc, process {
-    let args: string[2] = ["-rf", dir]
+    let string[2] args = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch {
         Io.createDirectory(dir) catch {}
         return
@@ -243,7 +243,7 @@ void write(string dir, for string rel, as string text) uses fs, alloc {
 
 /// Removes `dir`, a canary's scratch, after its run.
 void gone(string dir) uses alloc, process {
-    let args: string[2] = ["-rf", dir]
+    let string[2] args = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch { return }
 }
 
@@ -270,7 +270,7 @@ string shown(List<string> lines) uses alloc {
 /// The path of `name` on PATH, "" with `why` set when it is not there (a `sh` builtin lookup, the way a host runs
 /// a command).
 string commandPath(string name, to ref string why) uses alloc, process {
-    let args: List<string> = ["-c", $"command -v {name}"]
+    let List<string> args = ["-c", $"command -v {name}"]
     return output("sh", by: args, at: ".", from: "", to: ref why)
 }
 
@@ -303,7 +303,7 @@ string zigSkip() uses alloc {
 /// is the subdirectory and lets one in — and "." when git cannot say (no checkout, no git), the working directory
 /// judging the store as before.
 string checkoutTop() uses alloc, process {
-    let args: List<string> = ["rev-parse", "--show-toplevel"]
+    let List<string> args = ["rev-parse", "--show-toplevel"]
     let r = Io.run("git", args.span, timeout: 60s) catch {
         return "."
     }
@@ -357,7 +357,7 @@ string probeSource(string rel) uses fs, alloc, process {
 
 /// The `cc` argv that builds `rel` of this tool's probe directory into `scratch`/`name`, its source absolute.
 List<string> buildArgs(string scratch, from string rel, as string name) uses fs, alloc, process {
-    let args: List<string> = [probeSource(rel), "-o", Path.combine(scratch, name)]
+    let List<string> args = [probeSource(rel), "-o", Path.combine(scratch, name)]
     return args
 }
 
@@ -384,7 +384,7 @@ string canaryBuild(string scratch, from string source, as string name, to ref st
 string staticBuild(string scratch, to ref string why) uses fs, alloc, process {
     let binary = Path.combine(scratch, "static-child")
     let source = probeSource("static-child.c")
-    let staticArgs: List<string> = ["cc", "-static", source, "-o", binary]
+    let List<string> staticArgs = ["cc", "-static", source, "-o", binary]
     let first = Io.run("zig", staticArgs.span, directory: scratch, timeout: 600s) catch switch {
         IoError e => {
             why = $"zig cannot run in {scratch}: {e}"
@@ -392,7 +392,7 @@ string staticBuild(string scratch, to ref string why) uses fs, alloc, process {
         }
     }
     return binary if first.exitCode == 0
-    let muslArgs: List<string> = ["cc", "-target", "x86_64-linux-musl", source, "-o", binary]
+    let List<string> muslArgs = ["cc", "-target", "x86_64-linux-musl", source, "-o", binary]
     let second = Io.run("zig", muslArgs.span, directory: scratch, timeout: 600s) catch switch {
         IoError e => {
             why = $"zig cannot run in {scratch}: {e}"
@@ -408,7 +408,7 @@ string staticBuild(string scratch, to ref string why) uses fs, alloc, process {
 /// (the exec canary's second binary, the zig-static child's child binary). The recorder passes exactly this after its
 /// own flags.
 List<string> probeArgs(string scratch, by List<string> rest) uses alloc {
-    var args: List<string> = [scratch]
+    var List<string> args = [scratch]
     for extra in rest { args.append($"{extra}") }
     return args
 }
@@ -418,7 +418,7 @@ List<string> probeArgs(string scratch, by List<string> rest) uses alloc {
 /// `desc` call, not a `file` one, which the wp1 run found as the listing canary failing exactly there — then the
 /// probe path and the probe's own argv.
 List<string> recordArgs(string scratch, at string trace, from string probe, by List<string> rest) uses alloc {
-    var args: List<string> = ["-f", "-o", trace, probe]
+    var List<string> args = ["-f", "-o", trace, probe]
     for extra in probeArgs(scratch, by: rest) { args.append($"{extra}") }
     return args
 }
@@ -446,7 +446,7 @@ List<string> canaryObserved(string trace, to ref string why) uses fs, alloc, pro
         why = "BAYAN_EXE is not set; the canaries parse their traces with the T11 tool through it"
         return List<string>()
     }
-    let run: List<string> = ["run", toolFile("tools/selfhost/result-cache.byn"), "--", "parse-trace", trace, toolFile(probeDir)]
+    let List<string> run = ["run", toolFile("tools/selfhost/result-cache.byn"), "--", "parse-trace", trace, toolFile(probeDir)]
     let r = Io.run(exe, run.span, timeout: 600s) catch switch {
         IoError e => {
             why = $"{exe} cannot run: {e}"
@@ -481,7 +481,7 @@ string canary(string kind, at string scratch, from string source, by List<string
 /// Makes `dir`/`name` a symlink to `target` (the builtins have no symlink).
 void linked(string dir, for string name, as string target) uses alloc, process {
     let path = Path.combine(dir, name)
-    let args: List<string> = ["-s", target, path]
+    let List<string> args = ["-s", target, path]
     let r = Io.run("ln", args.span, timeout: 60s) catch { panic($"cannot run ln for {path}") }
     panic($"ln -s {target} {path} exited {r.exitCode}") if r.exitCode != 0
 }
@@ -904,17 +904,17 @@ i32 provePassBy(string root, at string store, as string host, for string reason,
         return proveFinish(root, at: store, by: failures, for: "", as: "", through: "")
     }
     var trouble = ""
-    let versionArgs: List<string> = ["-V"]
+    let List<string> versionArgs = ["-V"]
     let version = firstLine(output("strace", by: versionArgs, at: ".", from: "", to: ref trouble))
     if trouble != "" || version == "" {
         return proveStopped(root, at: store, as: $"prove: cannot read the strace version: {trouble}")
     }
-    let kernelArgs: List<string> = ["-r"]
+    let List<string> kernelArgs = ["-r"]
     let kernel = firstLine(output("uname", by: kernelArgs, at: ".", from: "", to: ref trouble))
     if trouble != "" || kernel == "" {
         return proveStopped(root, at: store, as: $"prove: cannot read the kernel: {trouble}")
     }
-    let dateArgs: List<string> = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
+    let List<string> dateArgs = ["-u", "+%Y-%m-%dT%H:%M:%SZ"]
     let date = output("date", by: dateArgs, at: ".", from: "", to: ref trouble)
     if trouble != "" || date == "" {
         return proveStopped(root, at: store, as: $"prove: cannot read the date: {trouble}")
@@ -1155,7 +1155,7 @@ test "the strace argv is -f -o <trace> <probe> <scratch> <rest...> (R19)" {
     // at once, and then found the `-e trace=file,process,network` filter hiding every `getdents64` (a `desc` call,
     // not a `file` one), so the listing canary never saw its listing; the argv is one pure function's, so it
     // cannot drift from what the recorder runs or the smoke test hands a probe
-    let rest: List<string> = ["/scratch/static-child"]
+    let List<string> rest = ["/scratch/static-child"]
     let args = recordArgs("/scratch", at: "/scratch/trace", from: "/scratch/probe", by: rest)
     assert(args.length == 6)
     assert(args[0] == "-f")
@@ -1540,7 +1540,7 @@ test "prove judges the store against the checkout top, not the working directory
     assert(exe != "")
     let store = Path.fullPath(Path.combine(Path.combine("tmp", "result-canary"), "subdir-store"))
     fresh(store)
-    let run: List<string> = ["run", Path.fullPath("tools/selfhost/result-canary.byn"), "--", "prove", store]
+    let List<string> run = ["run", Path.fullPath("tools/selfhost/result-canary.byn"), "--", "prove", store]
     let r = Io.run(exe, run.span, directory: Path.fullPath("tools/selfhost"), timeout: 60s) catch switch {
         IoError e => {
             print($"{exe} cannot run in tools/selfhost: {e}")
@@ -1591,7 +1591,7 @@ test "the smoke builds and runs every probe from a subdirectory of the checkout 
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
     let only = "every probe runs to exit 0 with the argv the recorder passes it, off Linux too (R19)"
-    let run: List<string> = ["test", "--only", only, Path.fullPath("tools/selfhost/result-canary.byn")]
+    let List<string> run = ["test", "--only", only, Path.fullPath("tools/selfhost/result-canary.byn")]
     let r = Io.run(exe, run.span, directory: Path.fullPath("tools/selfhost"), timeout: 600s) catch switch {
         IoError e => {
             print($"{exe} cannot run in tools/selfhost: {e}")
@@ -1628,7 +1628,7 @@ test "a block whose tool the host lacks skips naming the tool (R12, R19)" {
 
 test "L069: every canary kind's input is observed absolute, a miss writes no marker and names the canary, a host that cannot record does not pass" {
     // the guard table, one row per consultation kind the statement names plus the control, in the order prove runs them
-    let named: List<string> = ["read", "exec", "absent", "listing", "link", "child", "grandchild", "zig-static child", "relative open after chdir in a child", "openat relative to a directory fd", "read through a relative symlink", "control"]
+    let List<string> named = ["read", "exec", "absent", "listing", "link", "child", "grandchild", "zig-static child", "relative open after chdir in a child", "openat relative to a directory fd", "read through a relative symlink", "control"]
     assert(named.length == canaryCount)
     var message = ""
     let links = toolHost("ln", for: "the link canaries' scratch holds links made with ln", by: ref message)
@@ -1691,7 +1691,7 @@ test "L069: every canary kind's input is observed absolute, a miss writes no mar
     print(message) if host != "run"
     assert(host != "skip" || (Target.os != "linux" && message.contains("proves nothing")))
     assert(host != "fail" || (Target.os == "linux" && message.contains("no strace")))
-    let verdicts: List<string> = ["skip", "fail"]
+    let List<string> verdicts = ["skip", "fail"]
     for verdict in verdicts {
         fresh(store)
         write(store, for: $"v1/{provenName}", as: stale)

@@ -1,7 +1,7 @@
 // Bayan syntax highlighting at build time. `highlight` takes raw source and returns HTML: the text
 // escaped, and each token wrapped in `<span class="…">` with the classes of FORMAT.md §Highlighting.
 
-const keywords: string[80] = [
+const string[80] keywords = [
     "struct", "unique", "union", "enum", "open", "extensible", "interface", "extension", "derivation",
     "attribute", "error", "unit", "distinct", "type", "effect", "law", "import", "as",
     "public", "private", "static", "readonly", "required", "const", "let", "var", "embed",
@@ -13,12 +13,12 @@ const keywords: string[80] = [
     "comptime", "checked", "test", "property", "fuzz", "assert", "failing", "panicking",
 ]
 
-const primitives: string[20] = [
+const string[20] primitives = [
     "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "isize", "usize", "f32", "f64",
     "bool", "rune", "string", "never", "dec", "void", "c_int", "c_char",
 ]
 
-const particles: string[8] = ["from", "to", "until", "through", "at", "by", "for", "as"]
+const string[8] particles = ["from", "to", "until", "through", "at", "by", "for", "as"]
 
 bool isDigit(u8 c) => c >= '0' && c <= '9'
 
@@ -51,7 +51,7 @@ bool isParticle(string word) {
 
 /// Appends `s` with `<`, `>`, `&` and `"` escaped.
 void escapeInto(string s, to ref StrBuf sb) {
-    var start: i64 = 0
+    var i64 start = 0
     for i in 0..s.length {
         let c = s.bytes[i]
         if c == '<' || c == '>' || c == '&' || c == '"' {
@@ -116,7 +116,7 @@ i64 stringEnd(string code, from i64 start) {
         return close + 3
     }
     i += 1
-    var depth: i64 = 0
+    var i64 depth = 0
     while i < n {
         let c = code.bytes[i]
         if c == '\\' {
@@ -182,11 +182,11 @@ string highlight(string code) {
     var sb = StrBuf()
     var brackets = List<u8>()
     let n = code.length
-    var i: i64 = 0
-    var plain: i64 = 0
+    var i64 i = 0
+    var i64 plain = 0
     while i < n {
         let c = code.bytes[i]
-        let next: u8 = i + 1 < n ? code.bytes[i + 1] : 0
+        let u8 next = i + 1 < n ? code.bytes[i + 1] : 0
         var cls = ""
         var end = i + 1
         if c == '/' && next == '/' {
@@ -204,7 +204,7 @@ string highlight(string code) {
         } else if isIdentStart(c) {
             end = identEnd(code, from: i)
             let word = code[i..end]
-            let after: u8 = end < n ? code.bytes[end] : 0
+            let u8 after = end < n ? code.bytes[end] : 0
             let inParens = brackets.length > 0 && brackets[brackets.length - 1] == '('
             let afterBlanks = skipBlanks(code, from: end)
             if after == '"' && (word == "b" || word == "c" || word == "u16") {

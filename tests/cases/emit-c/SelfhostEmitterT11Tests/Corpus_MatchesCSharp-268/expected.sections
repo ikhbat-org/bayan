@@ -1,4 +1,4 @@
 == locals
-make: l ll
+make: l ll t t t
 main: x t t
 bump:

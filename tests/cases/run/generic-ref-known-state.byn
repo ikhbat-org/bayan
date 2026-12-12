@@ -9,7 +9,7 @@ struct Order {
 
 i64 touch<T>(T v, to ref T x) => 0
 
-var o: Order = Order.paid { id: 1, payment: 5 }
+var Order o = Order.paid { id: 1, payment: 5 }
 if o is .paid {
     print($"{touch(Order.draft { id: 2 }, to: ref o)} {o.payment}")
 }

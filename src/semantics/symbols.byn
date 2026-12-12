@@ -152,6 +152,25 @@ public enum BuiltinFunction {
     rtInternalProcessId
     rtInternalRunGroup
     testTempDir
+    // Spec 027 phase 2 (P12, P14, P16): bound for the checker; the runtime and lowering come with T245, T275, T276.
+    mutexNew
+    asyncMutexNew
+    arcNew
+    atomicNew
+    mutexLock
+    mutexGuardUnlock
+    asyncMutexLock
+    asyncMutexGuardUnlock
+    arcShare
+    atomicLoad
+    atomicStore
+    atomicAdd
+    atomicExchange
+    atomicCompareExchange
+    /// §20 `property`: a parameter's generated value (`t9PropertyArg`).
+    testPropertyArg
+    /// §20 `fuzz`: the input being run (`t9FuzzInput`).
+    testFuzzInput
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────
@@ -225,6 +244,9 @@ public struct FunctionSymbol {
     public i64               declIndex      = -1
     public i64               memberIndex    = -1
     public StructId          owner          = -1
+    /// Q1370: the enum whose body declares this `static` function, or -1. Its syntax is a top-level `FunctionDecl`
+    /// (the loader splices it after the enum), but it is reached only as `E.name`, never by its bare name.
+    public EnumId            enumOwner      = -1
     public InterfaceId       iface          = -1
     public bool              isAbstract     = false
     public bool              isStatic       = false
@@ -330,6 +352,9 @@ public struct ConstSymbol {
     public List<Constant> elements      = []
     /// Declared in `extern c` (`c_int kFoo`, spec §18): defined by C, no initializer, read by its C name.
     public bool           isExtern      = false
+    /// Q1370: the enum whose body declares this constant, or -1, and its `public`/`private` (reached only as `E.name`).
+    public EnumId         enumOwner     = -1
+    public Accessibility  access        = .module
 }
 
 public struct ErrorSetSymbol {
@@ -373,6 +398,8 @@ public struct TestSymbol {
     public bool     serial    = false
     /// §20: marked `@nightly`; a plain `bayan test` skips the block, `bayan test --nightly` runs it.
     public bool     nightly   = false
+    /// A doctest (doctest.byn): the runner checks its `// prints:` markers.
+    public bool     doctest   = false
 }
 
 public struct EnumSymbol {
@@ -391,6 +418,9 @@ public struct EnumSymbol {
     public FuncId             parse       = -1
     /// For `T.Field` (J23): the struct whose fields are the members, or -1.
     public StructId           fieldsOf    = -1
+    /// Q1370: the `static` functions and constants of the enum's body, in declaration order.
+    public List<FuncId>       statics     = []
+    public List<ConstId>      constants   = []
 }
 
 public struct EnumFieldSymbol {
@@ -934,6 +964,42 @@ public bool localIsMutable(ref Ctx c, by LocalId l) =>
 /// The C# `ParameterSymbol.IsByRef`.
 public bool paramIsByRef(ref Ctx c, by LocalId l) =>
     c.locals[l].isParameter && (c.locals[l].modifier is .refKeyword or .outKeyword)
+
+/// Whether the C of parameter `l` is a pointer: a `ref` or `out` parameter, and (spec 027 T276, P16) a borrowed one
+/// holding an `Atomic<T>` in place (itself, or in a field, tuple element, fixed array element or optional), whose cell
+/// is the caller's, so the callee's `add` and `store` reach it. A `move` one is the moved cell.
+public bool paramByPointer(ref Ctx c, by LocalId l) {
+    return true if paramIsByRef(ref c, by: l)
+    return false if !c.locals[l].isParameter || c.locals[l].modifier == .moveKeyword
+    return t276HoldsAtomic(ref c, for: c.locals[l].type, at: 0)
+}
+
+/// Whether a borrowed parameter of type `t` is passed by address (`paramByPointer`): the C of a function type's
+/// parameter follows it, so a call through a function value reaches the caller's cell too.
+public bool typeByPointer(ref Ctx c, for Type t) => t276HoldsAtomic(ref c, for: t, at: 0)
+
+/// Whether a value of type `t` holds an `Atomic<T>` cell in place, not behind a pointer (a list's or map's elements
+/// are shared by every copy of it).
+bool t276HoldsAtomic(ref Ctx c, for Type t, at i64 depth) {
+    return false if depth >= 16
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .handle: return c.handleTypes[i].kind == .atomic
+        case .optional: return t276HoldsAtomic(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return t276HoldsAtomic(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .tuple:
+            for k in 0..c.tupleTypes[i].length {
+                return true if t276HoldsAtomic(ref c, for: c.tupleTypes[i][k].type, at: depth + 1)
+            }
+            return false
+        case .structType:
+            for k in 0..c.structs[i].fields.length {
+                return true if t276HoldsAtomic(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
+            }
+            return false
+        default: return false
+    }
+}
 
 /// The C# `TypeParameterType`'s name.
 public string typeParamDisplayName(ref Ctx c, by TypeParamId tp) => c.typeParams[tp].name

@@ -464,7 +464,8 @@ R15–R18c and IDE row P5: planned in *Phase 2 — Draft (owner review pending)*
 T200 onward in `027-tasks.md`.
 
 ### Phase 3
-R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its own plan.
+R19 and what phases 1 and 2 leave open: planned in *Phase 3 — Draft (owner review pending)* at the end of this file
+(T143); tasks follow the owner's approval.
 
 ## Testing
 - `diag/` cases, one per new diagnostic and one per changed message:
@@ -613,12 +614,12 @@ R19: `@blocking` externs on the bounded pool, after spec 023 #17. Planned in its
 | R18 | Phase 2 section (draft, owner review pending); *Coverage check (phase 2)* |
 | R18b | Phase 2 section (draft, owner review pending); *Coverage check (phase 2)* |
 | R18c | Phase 2 section (draft, owner review pending); *Coverage check (phase 2)* |
-| R19 | Phase 3; not covered by this plan (phase 3 plan, after spec 023 #17) |
+| R19 | Phase 3 section (draft, owner review pending); *Coverage check (phase 3)* |
 | R20 | Semantics (effects, BYN6012); Driver (`cc.byn`); Testing `suspend-on-wasm32`; T15 |
 | D6 (`async`/`await`) | Decision 10; Lexer and parser (BYN1081); Testing `async-await-input`; T2 |
 | P1–P4 | Testing (IDE rows); T18 |
 
-Gaps: R15–R19 and P5 are phase 2 and 3 work (phase 2 drafted below), as the spec's acceptance criteria say. In phase 1, R11's chunk
+Gaps: R15–R19 and P5 are phase 2 and 3 work (phase 2 approved and phase 3 drafted below), as the spec's acceptance criteria say. In phase 1, R11's chunk
 read is T162–T165 (Needs decision 2 answered (c) on 2026-12-06); everything else is covered.
 
 ## Review response (Neon, 2026-11-27)
@@ -1242,3 +1243,361 @@ BYN3221.
 | R14 (new codes) | Data / interfaces; T201, T219, T226, T261, T277, T294; the pages land in T231, T244, T283, T284, T288, T289, T290 |
 
 Gaps: none beyond the partial row for R16 (the C-handle case), which waits on spec 023 #17.
+
+## Phase 3 — Draft (owner review pending)
+Status: draft for T143, written 2026-12-11 (`docs/handoffs/2026-12-11-2000-ccc-027-p3-plan.md`). Covers R19 and what
+phases 1 and 2 leave open: R16's C-handle case (phase 2's partial row), R17's `blocking` size (read and checked only,
+P9), and the phase 3 parts of R8b, R12c, R13, R14, R18 and R20 that `@blocking` calls and C callbacks touch. Builds on
+spec 023 #17 (`extern c`, row 17 *Complete* in `023-spec.md`), §18.1 rules 1, 4 and 18 (stateless callbacks, 0.5.2) and
+phase 2 as it stands on `dev`. Line numbers are from `dev` at 3fb514c44. The owner decisions it needs are
+*Phase 3 — Open questions* 1–5; the plan is written for the option marked conservative in each. **Owner answered
+2026-12-11** (*Phase 3 — Answers*, after the open questions); where an answer differs from the conservative option,
+the answer wins over the text above it.
+
+### Approach (phase 3)
+Phase 3 adds one runtime pool and two emitter hooks. A call to an extern marked `@blocking` does not run on the
+worker: the extern's Bayān-side wrapper (`t6ExternWrapper`, `src/emitter/cprint/program.byn:232`) packs the arguments
+into a frame on the calling fiber's stack, hands the frame to a thread of the blocking pool, and parks the fiber. The
+pool thread calls the C symbol and wakes the fiber on its home worker (`byn_sched_wake_at`,
+`runtime/bayan-rt.c:7446`, so L065 holds). The fiber's stack, and every pointer and `out` slot in the frame, stay valid
+because a parked fiber keeps its stack (phase 1 Approach). The NULL checks the wrapper makes today (Q1341) run after
+the wake, on the fiber.
+
+The pool is the `blocking` size phase 2 already reads: `byn_worker_set.blocking` (`runtime/bayan-rt.c:7319`, "recorded
+for phase 3", `runtime/bayan-rt.h:893`), set from `package.byn` `workers.blocking` (`src/semantics/manifest.byn:99`,
+default 64) or `Io.Evented(blocking:)` (`src/semantics/builtins.byn:759`). When all of its threads are in C, a caller
+parks in a FIFO queue (R19).
+
+Cancellation never unwinds across C frames (R19). While its C call runs the fiber cannot leave: the C code holds
+pointers into its stack. So the park is not a cancel point while the call is in C. A cancel, a deadline or a `defer`
+grace that expires meanwhile is acted on when the call returns, at the cancel check that follows every suspend call
+(phase 1 Approach). A fiber still queued for a pool thread has no C frame yet, and a cancel takes it out of the queue
+as any parked fiber.
+
+The second hook is the callback thunk (`t7CallbackThunk`, `src/emitter/cprint/types.byn:379`), which every C callback
+goes through (§18.1 rule 4). When C calls back onto a fiber, the thunk switches to the thread stack before it runs the
+Bayān function (R19, §18), and it cuts the panic chain so that a panic in the callback aborts instead of `longjmp`ing
+across C frames (R19, R12c). A callback cannot suspend (§18.1 rule 1, BYN2888), so no cancel point is ever inside C
+frames; that rule already holds and phase 3 only tests it.
+
+`bayan audit` gains the listing R19 asks for, and the R16 C-handle case that phase 2 left pending
+(`tests/cases/diag/sendable-because-c-handle.pending`) is finished, because the pointer types it needs exist now.
+
+Order: the spec revision; the `@blocking` flag, effect and argument checks; the pool; the wrapper lowering; the
+callback thunk; the audit listing; the R16 C-handle case; bounds, cases and the IDE-shaped run case.
+
+```cs
+extern c {
+    @blocking c_long read(c_int fd, u8* buffer, c_size count)   // inotify: waits until a file changes
+}
+
+i64 nextChange(c_int watch, Span<u8> buffer) uses suspend {
+    unsafe because "watch is the inotify descriptor this module opened" {
+        let c_long n = read(watch, buffer.pointer, c_size(buffer.length))   // the fiber parks; the worker serves pings
+        return i64(n)
+    }
+}
+```
+
+### Decisions (phase 3)
+B1. **The flag.** Chosen: `@blocking` is accepted today and dropped (`src/semantics/compile.byn:1740`, `continue`);
+    it is recorded on the extern function instead, in a table keyed as `externCNames` is (`declKey`), so the checker
+    and the emitter can read it. Its placement rules stay as built: only on an `extern c` function (line 1722), bare
+    (line 1731), both BYN1016.
+B2. **Effect of a `@blocking` call.** Chosen: the call has `suspend` (Open question 1, conservative). `callSuspends`
+    (`src/semantics/effects.byn:687`) and `analyzeEffects` treat a call to a `@blocking` extern as a suspend call, so a
+    private caller infers `suspend`, a public one declares it (BYN6002), a function that reaches one on `wasm32` is
+    BYN6012 (R20), and phase 2's held-across pass reports a `Mutex` guard alive across it (BYN6020, R18), which is the
+    right report: an OS lock held while the fiber parks. The call is a cancel point after it returns (B4).
+B3. **The pool.** Chosen: one pool per worker set, beside its I/O and compute workers (`byn_worker_set`,
+    `runtime/bayan-rt.c:7316`). Threads start lazily, one per call in flight up to `blocking`, and stay until the set
+    stops (Open question 4, conservative); `byn_worker_stop` (line 7582) joins them after every fiber of the set has
+    ended, so no call is in flight then. A request is the fiber's frame and a node in a FIFO queue under a
+    runtime lock; a fiber has at most one request, so the queue holds at most one node per parked fiber (memory-leaks
+    rule 6). A pool thread is not a worker: it runs no fibers, its `byn_context` is `byn_general` (the
+    `_Thread_local` default, line 1607) and its panic chain is empty. Pool threads are created with an explicit
+    stack size, 8 MiB reserved (POSIX `pthread_attr_setstacksize`, Windows `CreateThread`'s reserve), because macOS
+    gives a secondary thread 512 KiB and C libraries are written for a main-thread stack; provisional, measured in
+    the bounds task. The wake is `byn_sched_wake_at` on the fiber's home worker (P1's inbox), on Windows through the
+    port as phase 2 posts. Rejected: one process-wide pool, which a nested `provide io:` set could not stop and join
+    (P1's rule); a pool that grows past `blocking`, which R19 forbids.
+B4. **Cancellation, deadlines and grace.** Chosen: the wait for a pool thread is a cancel point; the wait for the C
+    call to return is not (Approach). On return the wrapper runs its NULL checks, then the cancel check: a pending
+    cancel unwinds from there, the call's result dropped. A `scope(timeout:)` or `until:` that expires during the call
+    fails the scope after the call returns (R5's ordering unchanged); a `defer` whose 5 s grace expires during the call
+    abandons the rest of its body after the call returns (R7). The §13 text says that a deadline cannot bound a C call,
+    and a caller that needs one uses a C API with a timeout. Rejected: unwinding the fiber and leaving the C call
+    running, which would free the stack the C code writes into.
+B5. **`Io.Blocking`, `Io.Simulated` and no scheduler.** Chosen: the `@blocking` call runs inline on the calling thread,
+    as `.compute` children run inline there (R17): under `Io.Blocking`, under `Io.Simulated` (whose virtual clock does
+    not advance during it), and on any thread that is not a worker with a running set (a pool thread calling a
+    `@blocking` extern from a callback, B6). The wrapper decides at run time, so one C body serves every `Io`.
+B6. **Callbacks onto a fiber (R19, §18).** Chosen: the thunk asks whether it runs on a fiber (`byn_fiber_now`,
+    `runtime/bayan-rt.c:5855`, is non-NULL). If it does, it stores the call (thunk, arguments, result slot) in a
+    per-worker request and switches to the worker's thread context, which is parked in `byn_sched_run`
+    (line 7815). The scheduler loop checks for the request each time it regains control, runs the callback on the
+    thread stack, and switches straight back to the same fiber, running no other fiber in between, so the C frames on
+    the fiber's stack see a plain function call. A callback that arrives already on a thread stack (a nested callback,
+    a pool thread, worker 0 outside any fiber) is called directly. One mechanism on POSIX and Windows (the Fibers API
+    has no portable way to run a function on another fiber's stack). Rejected: running the callback below the
+    scheduler's saved stack pointer, which needs per-ABI assembly and has no Windows counterpart; a separate
+    per-worker callback stack, which the spec's "thread stack" does not name.
+B7. **A panic in a callback aborts (R19, R12c).** Chosen: the thunk saves `byn_panic_handlers` and sets it to NULL
+    for the callback's run, restoring it on return. `defer panicking` handlers registered inside the callback still
+    run (they link above the NULL); when the chain reaches the NULL, `byn_panic_resume` (line 225) takes the abort path:
+    the callback registry closes, every live child is killed, `Panic.handler` runs, stdout is flushed and the process
+    aborts. No `longjmp` crosses a C frame. Handlers registered by the fiber below the C frames do not run; the §13.8
+    and §18 text say so.
+B8. **Arguments of a `@blocking` call cross threads (R16, R19).** Chosen (Open question 2, conservative): each
+    pointer argument's pointee must be sendable; a primitive C value and a pointer to a primitive or to a `@cLayout`
+    struct whose fields are sendable pass. An opaque `extern c` struct (`isOpaqueStruct`,
+    `src/semantics/typeresolve.byn:302`) is not sendable unless it is marked `@sendable because "…"`, which
+    `t11CheckAttributeList` (`src/semantics/compile.byn`, `isStruct` at line 1501, which excludes extern structs today)
+    learns to accept on it. A refused argument is BYN6017 (`NotSendable`) at the argument, naming the extern, with a
+    help line that points to `@sendable because`. The same attribute is design §8.6's "the connection must then be
+    `@sendable because` SQLite runs in serialized mode", and `bayan audit` lists it with the other bypasses (P11).
+B9. **R16's C-handle case.** Chosen: `t68Shape` (`src/semantics/region2.byn`) gives `T*` and `T*?` shape 0, as P10
+    names ("a C pointer from spec 023 #17 will be too"), so a type with a pointer field relocates by moving the
+    pointer. `sendable.byn`'s walk (`t224Walk`) treats a pointer as not sendable unless its pointee is vouched (B8) or
+    the enclosing type carries `@sendable because` (`t224Vouched`, line 155). The pending case
+    `diag/sendable-because-c-handle` is run again: if BYN1067 refuses its `sqlite3* handle` field in a plain struct
+    (§18: a pointer field only in a `struct unique` with `dispose(move this)` or a `@cLayout` struct), the case is
+    rewritten to the allowed form before its pending marker is removed; its expected output (no diagnostic) is P11's.
+B10. **The audit listing (R19).** Chosen: `t6Bypasses` (`src/driver/audit.byn:126`) lists each `extern` keyword with
+    no reason today. It gains one row per function of an `extern c` block that has neither `@blocking` nor the
+    non-blocking note, read from tokens as every other row is (the audit does not parse, `audit.byn:1-2`). The note's
+    spelling is Open question 3; under its conservative option there is no note and every unmarked extern function is
+    listed.
+B11. **Watchdog and inline externs (R18c, design R6).** Chosen (Open question 5, conservative): nothing in phase 3. A
+    fiber stalled in an unmarked extern is already reported by P18's watchdog as running without a suspend point,
+    named by its spawn site.
+
+### Tech / dependencies (phase 3)
+- Phase 2 complete (T262), including the held-across pass (T243, `src/semantics/heldacross.byn`, not on `dev` yet),
+  which B2 relies on for R18.
+- Spec 023 #17 is complete except `comptime CImport` (`023-spec.md` row 17), which phase 3 does not need. §18.1's
+  registry (rules 2, 3, 5–17, 19–24) is not built; phase 3 needs none of it. When it lands, a keyed callback reached
+  on a pool thread panics `callback on a foreign thread` by its rule 13, since its slot belongs to a worker.
+- No new tool or library: `pthread_create` with `pthread_attr_setstacksize`, the phase 2 locks and atomics; Windows
+  `CreateThread` and `PostQueuedCompletionStatus`.
+
+### Changes by area (phase 3)
+#### Spec and documents
+- `docs/revisions/` — new revision, next free number at its task: §13 (a new §13.11 *Blocking C calls*: the pool, its
+  size, parking, B4's cancel rule), §13's opening paragraph (line 1767, "phase 3, with their own revision"),
+  §14's `suspend` row (a `@blocking` call, Open question 1), §18 (the `@blocking` bullet, B6's switch, B7's abort,
+  `@sendable because` on an opaque extern struct), §19.3 (line 2979) and §21.2's `bayan audit` row (line 3132), Appendix A — R19, R16
+- `docs/bayan-concurrency.md` §7 — points to §13.11 — R19
+- `docs/memory-leaks.md` — rows for pool threads (`blocking` × 8 MiB reserved), the request queue (one node per parked
+  fiber) and the per-worker callback request; release-gate lines for the bound blocks below — R14
+- `docs/diagnostics/BYN6017.md`, `BYN6002.md`, `BYN6012.md`, `BYN6020.md` — a `@blocking` example each; `BYN1016.md`
+  — `@sendable` on an opaque extern struct is no longer refused — R14
+- `docs/specs/023-spec-catch-up/023-spec.md` row 17 — note that `@blocking` runs on the pool (spec 027 phase 3)
+
+#### Semantics
+- `src/semantics/compile.byn` (line 1740) — record `@blocking` (B1); `t11CheckAttributeList` accepts `@sendable because`
+  on an opaque extern struct (B8), and the non-blocking note if Open question 3 adds one
+- `src/semantics/effects.byn` (`callSuspends`, line 687; `analyzeEffects`) — a `@blocking` call suspends (B2) — R19,
+  R8b, R20
+- `src/semantics/calls.byn` (line 959, the extern call) — each argument of a `@blocking` call checked with
+  `sendableCheck` (B8) — R19, R16
+- `src/semantics/sendable.byn` (`t224Walk`, `t224Vouched`) and `src/semantics/region2.byn` (`t68Shape`) — pointers
+  (B8, B9) — R16
+
+#### Emitter
+- `src/emitter/cprint/program.byn` (`t6ExternWrapper`, line 232) — for a `@blocking` extern: an argument frame, a
+  thunk `bynh_blk_<fn>` (named here) run on the pool thread, the call through the runtime, then today's NULL checks
+  and the cancel check; the wrapper takes the C shape of a suspending function (phase 1 Approach) — R19
+- `src/emitter/cprint/types.byn` (`t7CallbackThunk`, line 379) — the thread-stack switch and the panic barrier around
+  the call (B6, B7) — R19, R12c
+
+#### Runtime
+- `runtime/bayan-rt.c`, `runtime/bayan-rt.h` — the pool in `byn_worker_set`, its queue, lazy threads, the join in
+  `byn_worker_stop`, the inline path (B3, B5); the per-worker callback request served by `byn_sched_run` (B6); the panic
+  barrier helpers (B7); `BYN_RUNTIME_VERSION` bumped once; `src/driver/runtime.byn` regenerated
+
+#### Driver and tooling
+- `src/driver/audit.byn` (`t6Bypasses`, line 126) — B10 — R19
+- `src/driver/bounds.byn`, `scripts/release/memory-gate.sh` — the bound blocks below — R14
+
+#### Not touched
+- `bootstrap/` beyond its regeneration through `scripts/selfhost/land.sh` (the compiler declares no `extern c`, so its
+  C gains no pool call, R13); `src/sabk/`; `lib/std/`.
+
+### Data / interfaces (phase 3)
+```cs
+extern c {
+    @sendable because "libgit2 is built with threads; one repository is used by one call at a time"   // B8
+    struct GitRepository
+    @blocking c_int git_repository_index(out GitIndex* index, GitRepository* repo)   // runs on the pool; uses suspend
+    readonly u8* git_repository_path(GitRepository* repo)                              // inline; listed by bayan audit
+}
+```
+
+- Runtime ABI (new, names proposed here): `uint32_t byn_blocking_call(void (*thunk)(void*), void* frame, const char*
+  name, const char* file, int line)` returns 0 once the call has returned, or the cancel status while the request was
+  still queued; it runs `thunk(frame)` inline in the cases of B5. `byn_worker_set` gains the pool (threads, queue,
+  lock). `byn_callback_call`, one entry point that runs the thunk's call on the thread stack inside the panic barrier
+  (B6, B7; renamed from a `byn_callback_enter`/`byn_callback_leave` pair, *Phase 3 — Answers*).
+- Contracts:
+  - At most `blocking` pool threads of a set are in C at once; a further caller parks in FIFO order.
+  - A fiber whose call is in C resumes only after the call returns, on its home worker (L065).
+  - A cancel never unwinds a frame below a C frame: on a pool call it is acted on after return; in a callback it waits
+    until the callback's extern returns to Bayān.
+  - A panic whose chain reaches a callback's barrier aborts.
+  - Every pool thread a set started is joined before its `provide io:` block (or `main`) returns.
+- Diagnostics: no new code under the conservative options. Reused: BYN6017 (B8), BYN6002 and BYN6012 (B2), BYN6020
+  (B2, R18), BYN1016 and BYN8001 (attribute placement and an empty `because`), BYN2888 and BYN6005 (callbacks, as
+  built). Open question 3 (a) would add none either (BYN1016 for a note beside `@blocking`, BYN8001 for an empty one).
+
+### Testing (phase 3)
+Acceptance rows for R19 (the spec leaves them to this plan; timing bounds scale with `BAYAN_TEST_TIME_SCALE`):
+- Given `blocking: 2` and four fibers each calling a `@blocking` extern that sleeps 200 ms, when a ping arrives, then
+  its reply is written while they sleep, at most two calls are in C at once, and the four end no earlier than 400 ms.
+- Given a fiber in a 300 ms `@blocking` call whose `CancelSource` is canceled at 50 ms, then the call returns, its
+  `defer canceling` runs after that (no earlier than 300 ms), and no other fiber is affected.
+- Given a fiber queued behind a full pool, when its scope is canceled, then it leaves the queue without calling C.
+- Given a C function that calls back while a fiber is running it, then the callback runs on the thread stack and
+  returns to the fiber's C frame.
+- Given a callback that panics inside an extern called under the fiber's `defer panicking`, then that handler does not
+  run, the panic text is printed and the process aborts, killing live children.
+- Given an `extern c` block with one `@blocking` function and one unmarked, then `bayan audit` lists only the unmarked
+  one.
+
+Cases:
+- `run/` (`// os: unix` where they use libc `usleep`, a Windows twin with kernel32 `Sleep`): `blocking-extern-pool-bound`,
+  `blocking-extern-ping`, `blocking-extern-cancel-waits`, `blocking-extern-queued-cancel`,
+  `blocking-extern-deadline-after-return` (`scope(timeout: 50ms)` around a 200 ms call fails with
+  `DeadlineError.exceeded` after the call), `blocking-extern-under-blocking` (inline, `#:io blocking`),
+  `blocking-extern-out-pointer` (an `out` slot and a NULL check after the wake), `callback-on-fiber` (`qsort` with a
+  comparator, called from a spawned child), `callback-panic-aborts` (`.stderr`, `.exitcode`),
+  `callback-on-pool-thread` (a `@blocking` extern that calls back; the callback prints).
+- `run/*.test` under `Io.Simulated`: `run/simulated-blocking-extern-inline.test` (inline, virtual clock unchanged).
+- `diag/`: `blocking-extern-undeclared-suspend` (BYN6002), `blocking-extern-on-wasm32` (BYN6012),
+  `mutex-guard-across-blocking-extern` (BYN6020), `blocking-extern-argument-not-sendable` (BYN6017 on an unvouched
+  opaque pointer), `sendable-because-on-extern-struct` (accepted, no diagnostic), `sendable-because-c-handle` (the
+  pending case finished, B9).
+- `cli/`: `tests/cases/cli/BlockingAuditTests/` (new, named here) for B10; `src/driver/audit-t29.test.byn` gains a block
+  for the per-function rows.
+- Compiler test blocks: `src/semantics/sendable.test.byn` (pointer rows, B8, B9).
+- Runtime C tests: `runtime/tests/blocking-pool.c` (new: the bound, FIFO order, the queued cancel, the join at stop,
+  the inline path), `runtime/tests/callback-stack.c` (new: the callback's stack address is outside the fiber's
+  stack; the scheduler runs no other fiber during it), `runtime/tests/callback-panic-barrier.c` (new).
+- Memory bounds: a `bound: ` block for 10,000 `@blocking` calls from 1,000 fibers under `blocking: 4`; the pool's
+  thread count and RSS recorded in `docs/memory-leaks.md`.
+- Stress: the `run/` cases above with four I/O workers, and the runtime C tests under ThreadSanitizer, on wp1 or wlt1.
+
+### Risks & mitigations (phase 3)
+- A thread-affine C library (GUI toolkits, OpenGL, a non-thread-safe SQLite build) breaks when its calls move to a pool
+  thread. Mitigation: B8 makes the handle's author write `@sendable because`; the §13.11 text says not to mark such
+  calls `@blocking`.
+- C thread-local state (`errno`, `GetLastError`) lives on the pool thread. Bayān has no `errno` access today; a later
+  one must read it in the pool thunk. Mitigation: a note in §13.11.
+- A deadline cannot cut a C call short (B4). Mitigation: documented; the watchdog of P18 reports a long cancel.
+- Every pool thread blocked in a call that waits for another pool call deadlocks the pool. Not detected, as R12 does
+  not detect waits through the OS. Mitigation: the §13.11 text; `blocking` is sized per program.
+- Two switches per callback (B6) slow callback-heavy C (`qsort` over a million items). Mitigation: measured in the
+  bounds task; a direct call when the fiber's stack has room is a later option, not phase 3.
+- `Io.Simulated` runs a `@blocking` call inline, so a test whose C call waits on another fiber hangs. Mitigation: the
+  §20 text; Decision 7's refusal of real waits is the model.
+
+### Phase 3 — Answers
+Owner, 2026-12-11, after a Neon review (neon-think2) of the questions below.
+- Q1 (a), Q2 (a), Q4 (a) as drafted. Risks Neon named, kept here: marking an existing extern `@blocking` later changes
+  every public signature above it (authors may leave blocking C calls unmarked); a per-type `@sendable because` cannot
+  express per-instance C thread safety (SQLite `FULLMUTEX` per connection), and primitive pointers pass unchecked; a
+  burst of calls keeps its threads' touched stack pages and C allocator state (malloc arenas, TLS) until the set stops,
+  so the release gate measures RSS after a burst.
+- Q3: (b) in phase 3; (a) `@nonBlocking because` later, as its own change.
+- Q5: (a) **in every build**, not debug only. The wrapper saves the worker's extern-name slot, stores its name before the
+  C call and restores the saved value after, so a callback that calls another extern does not clobber it. Phase 3
+  measures a tight extern loop with and without the store; a measurable regression is reported to the owner, with
+  debug-only as the fallback.
+- Names: `byn_blocking_call`, `bynh_blk_<fn>` and `BlockingAuditTests` stay. The callback entry is one function,
+  `byn_callback_call`: an enter/leave pair fits the panic barrier, not the switch from fiber stack to thread stack.
+
+### Phase 3 — Open questions
+1. **Does a `@blocking` call have `suspend`?** R19 says callers park; R8b's list of `suspend` operations predates it.
+   - (a) Yes (B2). Callers declare or infer `suspend`; BYN6012 on `wasm32` and BYN6020 for a guard follow. **Most
+     conservative.**
+   - (b) No effect: the parking is the runtime's business, like an inline extern call. No signature changes, but a
+     `Mutex` guard held across the call is not reported and `wasm32` runs it inline.
+   ```cs
+   // (a): Aisha's public function declares suspend; under (b) its `uses` would stay empty
+   public i64 nextChange(c_int watch, Span<u8> buffer) uses suspend {
+       unsafe because "watch is the inotify descriptor this module opened" {
+           let c_long n = read(watch, buffer.pointer, c_size(buffer.length))
+           return i64(n)
+       }
+   }
+   ```
+   Recommended: (a).
+2. **What may cross to the pool thread?** R16 asks for C handles admitted by `@sendable because`; design §8.6 asks for
+   it on the SQLite connection.
+   - (a) Each pointer argument's pointee must be sendable; an opaque extern struct is vouched with `@sendable because`
+     on its declaration (B8). **Most conservative.**
+   - (b) No check: the `unsafe because` around the call vouches for it.
+   - (c) As (a) for opaque structs only; pointers to primitives and `@cLayout` structs (buffers) always pass.
+   ```cs
+   extern c {
+       @sendable because "sqlite3 is opened with SQLITE_OPEN_FULLMUTEX"   // (a), (c): required; (b): not needed
+       struct Sqlite3Stmt
+       @blocking c_int sqlite3_step(Sqlite3Stmt* stmt)
+   }
+   ```
+   Recommended: (a); under (a) and (c) primitive buffers pass anyway, so (c) differs only in `@cLayout` structs with
+   pointer fields.
+3. **The "non-blocking note" of R19's audit listing.**
+   - (a) An attribute `@nonBlocking because "…"` on an extern function (name proposed here; listed by `bayan audit`
+     with its reason, BYN8001 when empty, BYN1016 beside `@blocking`).
+   - (b) No note: `bayan audit` lists every extern function without `@blocking`. **Most conservative** (adds no
+     syntax; never hides an unmarked call).
+   - (c) A doc-comment marker (`/// non-blocking: …`), read by the token-only audit.
+   ```cs
+   extern c {
+       @blocking c_int git_fetch(GitRemote* remote)
+       @nonBlocking because "reads a field; no I/O"           // (a)
+       readonly u8* git_reference_name(GitReference* reference)
+   }
+   ```
+   Recommended: (a), after (b) ships.
+4. **Pool threads when idle.**
+   - (a) Started lazily, kept until the set stops (B3). **Most conservative.**
+   - (b) As (a), and a thread idle for 10 s exits.
+   ```cs
+   provide io: Io.Evented(workers: 1, blocking: 4) {
+       scope {
+           spawn reindex(bilalRepo)   // the first @blocking call starts one pool thread; under (a) it stays
+       }
+   }
+   ```
+   Recommended: (a); (b) can follow without breaking code.
+5. **Should the watchdog name the extern a fiber is stalled in?** Design R6 lists "watchdog names the stalling
+   extern"; R18c does not.
+   - (a) In debug builds the extern wrapper records its name in the worker's counters before the C call, and P18's
+     long-run line says ``in the extern `{name}` ``.
+   - (b) Not in phase 3; P18 names the fiber and its spawn site. **Most conservative.**
+   ```cs
+   // (a): watchdog: fiber `serveAisha` (main.byn:12) has run 340 ms in the extern `sqlite3_exec` without a suspend point
+   ```
+   Recommended: (a), as a small debug-only addition.
+
+### Coverage check (phase 3)
+| R | Covered by |
+|---|---|
+| R19 pool, park when full | B3, B5; Runtime; Testing `blocking-extern-pool-bound`, `-ping`, `-queued-cancel`, `blocking-pool.c` |
+| R19 no unwind across C frames | B4, B6; Testing `blocking-extern-cancel-waits`, `-deadline-after-return`; §18.1 rule 1 as built (`diag/ffi-callback-suspends`) |
+| R19 callback switches to the thread stack | B6; Testing `callback-on-fiber`, `callback-on-pool-thread`, `callback-stack.c` |
+| R19 panic in a callback aborts | B7; Testing `callback-panic-aborts`, `callback-panic-barrier.c` |
+| R19 `bayan audit` listing | B10; Open question 3; Testing `BlockingAuditTests` |
+| R16 (C-handle case, phase 2's partial row) | B8, B9; Testing `sendable-because-c-handle`, `sendable-because-on-extern-struct`, `blocking-extern-argument-not-sendable` |
+| R17 (`blocking` size used) | B3; Testing `blocking-extern-pool-bound` |
+| R8b, R20 (effect of a `@blocking` call) | B2; Open question 1; Testing `blocking-extern-undeclared-suspend`, `blocking-extern-on-wasm32` |
+| R18 (guard across a `@blocking` call) | B2; Testing `mutex-guard-across-blocking-extern` |
+| R12c (abort from a callback) | B7 |
+| R13 | Not touched (no `extern c` in the compiler) |
+| R14 | Data / interfaces (no new code); Spec and documents (pages, memory rows); Testing (bounds) |
+| R18c (stalled extern named) | Open question 5; not in phase 3 under (b) |
+
+Gaps: none under the conservative options. Left to other specs, as phases 1 and 2 left them: kqueue and epoll (the
+sockets spec, Needs decision 7 (a) of phase 2), `Fiber.sleep(until:)` (R8, `std.time`), the §18.1 registry (spec 023).

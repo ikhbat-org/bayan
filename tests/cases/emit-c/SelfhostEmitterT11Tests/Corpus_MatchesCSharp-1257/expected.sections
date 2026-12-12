@@ -49,13 +49,13 @@
 58 bynh_add_list_i64(&l34_g, INT64_C(8))
 59 (*bynh_slot_map_str_list_i64(&l33_groups, BYN_STR("x", 1), ((bynt_list_i64){0})))
 61 (*bynh_slot_map_str_list_i64(&l33_groups, BYN_STR("x", 1), ((bynt_list_i64){0})))
-62 l35_x.len
+62 l36_x.len
 63 bynh_index_map_str_list_i64(l33_groups, BYN_STR("x", 1), byn_file_0, 76).len
 64 bynh_index_map_str_list_i64(l33_groups, BYN_STR("x", 1), byn_file_0, 76)
-65 bynh_add_list_i64(&l38_shared, INT64_C(9))
-66 bynh_add_list_i64(&l38_shared, INT64_C(10))
-67 l39_drained.len
-68 l38_shared.len
-69 bynh_add_list_i64(&l38_shared, INT64_C(11))
-70 (*bynh_at_list_i64(l38_shared, (int64_t)INT64_C(0), false, byn_file_0, 84))
+65 bynh_add_list_i64(&l39_shared, INT64_C(9))
+66 bynh_add_list_i64(&l39_shared, INT64_C(10))
+67 l40_drained.len
+68 l39_shared.len
+69 bynh_add_list_i64(&l39_shared, INT64_C(11))
+70 (*bynh_at_list_i64(l39_shared, (int64_t)INT64_C(0), false, byn_file_0, 84))
 count 71

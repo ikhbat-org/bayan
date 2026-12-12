@@ -8,7 +8,7 @@ import parser
 import semantics
 
 /// Features.cs:17 `Version`.
-const featuresVersion: i64 = 1
+const i64 featuresVersion = 1
 
 /// Insertion into the set `items`, kept as a list in first-seen order (sorted by `t2Sorted`).
 void t2Add(string item, to ref List<string> items) uses alloc {

@@ -27,7 +27,7 @@ public struct SadaqahBox {
     public Gift entryAt(i64 index) => gifts[index]
 
     i64 sum() {
-        var total: i64 = 0
+        var i64 total = 0
         for gift in gifts {
             total += gift.amount
         }
@@ -50,7 +50,7 @@ public void saveBox(SadaqahBox box, to string path) uses fs, alloc fails IoError
 /// How many gifts the file at `path` holds: one for each line.
 public i64 savedGifts(string path) uses fs, alloc fails IoError {
     let text = try Io.readText(path)
-    var lines: i64 = 0
+    var i64 lines = 0
     for b in text.bytes {
         if b == 10 {
             lines += 1

@@ -126,6 +126,8 @@ byn_dyn_main__IThing byn_main__Bag__entry(bynt_main__Bag* self, int64_t p_k);
 static uint64_t bynh_hash_i64(int64_t k);
 static bool bynh_keq_i64(const void* a, const void* b);
 static bynt_main__S* bynh_slot_map_i64_main__S(bynt_map_i64_main__S* m, int64_t k, bynt_main__S d);
+static void bynh_rel_main__Bag(bynt_main__Bag* p);
+static void bynh_rel_map_i64_main__S(bynt_map_i64_main__S* p);
 static int64_t bynh_vt_main__S_main__IThing_get(void* self);
 
 static const struct byn_vt_main__IThing bynh_vtab_main__S_main__IThing = { bynh_vt_main__S_main__IThing_get };
@@ -147,6 +149,19 @@ static bynt_main__S* bynh_slot_map_i64_main__S(bynt_map_i64_main__S* m, int64_t 
         m->vals[i] = d;
     }
     return &m->vals[i];
+}
+
+static void bynh_rel_main__Bag(bynt_main__Bag* p) {
+    bynh_rel_map_i64_main__S(&p->items);
+}
+
+static void bynh_rel_map_i64_main__S(bynt_map_i64_main__S* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_main__S){0};
 }
 
 static int64_t bynh_vt_main__S_main__IThing_get(void* self) {
@@ -185,20 +200,22 @@ void byn_main__main(void) {
             }
         }
     }
+#line 18 "dyn-ref-this-map-slot.byn"
+    bynh_rel_main__Bag(&l0_b);
 }
-#line 190 "main.c"
+#line 207 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 8 "dyn-ref-this-map-slot.byn"
     return (*self).n;
 }
-#line 196 "main.c"
+#line 213 "main.c"
 
 byn_dyn_main__IThing byn_main__Bag__entry(bynt_main__Bag* self, int64_t p_k) {
 #line 14 "dyn-ref-this-map-slot.byn"
     return ((byn_dyn_main__IThing){&(*bynh_slot_map_i64_main__S(&(*self).items, p_k, ((bynt_main__S){INT64_C(0)}))), &bynh_vtab_main__S_main__IThing});
 }
-#line 202 "main.c"
+#line 219 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

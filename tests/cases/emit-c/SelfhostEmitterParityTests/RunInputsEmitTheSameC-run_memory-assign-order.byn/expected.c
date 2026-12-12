@@ -59,6 +59,7 @@ void byn_main__main(void);
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
@@ -69,6 +70,13 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 int64_t byn_main__grow(bynt_list_i64* p_xs) {
@@ -100,7 +108,7 @@ break_1:;
 #line 6 "memory-assign-order.byn"
     return INT64_C(7);
 }
-#line 104 "main.c"
+#line 112 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -149,8 +157,12 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l2_ys.len));
         byn_w_println(w);
     }
+#line 12 "memory-assign-order.byn"
+    bynh_rel_list_i64(&l2_ys);
+#line 9 "memory-assign-order.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 154 "main.c"
+#line 166 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

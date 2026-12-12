@@ -9,7 +9,7 @@ Borrow t37CopyBorrow(in Borrow b) {
     }
     let owners = copyIds(in b.owners)
     if (b.lends is { } lends) {
-        var copied: Map<LocalId, i64> = []
+        var Map<LocalId, i64> copied = []
         for (k, v) in lends {
             copied[k] = v
         }
@@ -118,7 +118,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             r.mutations.append(Mutation { target: local, span: span })
         }
     }
-    var i: i64 = 0
+    var i64 i = 0
     while i < arguments.length && i < parameters.length {
         let argument = arguments[i]
         let argSpan = nodeSpan(in c, for: argument)
@@ -163,7 +163,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     }
     // Only a `ref` or `out` argument, or the receiver of a `ref this` method (index -1), is passed by `ref` (BYN3005).
     for k in -1..arguments.length {
-        var root: LocalId = -1
+        var LocalId root = -1
         // `this` itself has no local: it stands for the fields of `this` the callee may change.
         var whole = false
         var hit = List<LocalId>()
@@ -247,7 +247,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     let stores = t41Stores(ref c, for: fn, by: call)
     for pair in stores {
         continue if pair.target == regionResult
-        var target: BExpr = -1
+        var BExpr target = -1
         if pair.target == regionThis {
             // coverage-exempt: Q746
             if mutating {
@@ -274,7 +274,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 source = unionBorrow(source, by: t41LentArgument(ref r, through: ref c, for: arguments[pair.source], by: args[pair.source], at: span.end))
             }
         }
-        var note: Related? = null
+        var Related? note = null
         // coverage-exempt: Q746
         if (pair.site is { } at) && c.functions[template].file != -1 && c.functions[template].file == r.source {
             let callee = c.functions[template].name
@@ -335,7 +335,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // So may a function returning one: the result lives no longer than any argument passed by `ref` (`in` is by value),
     // and borrows the storage of those with storage to lend.
     if t37SpanOrDynRef(callType) {
-        var k: i64 = 0
+        var i64 k = 0
         while k < arguments.length && k < parameters.length {
             if t37RefOrOut(in c, for: parameters[k]) {
                 let lentArg = lendBorrow(ref r, through: ref c, for: arguments[k], by: in args[k], at: span.end)
@@ -360,6 +360,15 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // into that buffer, which modifies it (above), is BYN3004 while the chunk is still used.
     if c.functions[fn].builtin is .childReaderRead or .childRead or .ioStdinRead && arguments.length > 0 {
         result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: arguments[0], by: in args[0], at: span.end))
+    }
+    // Spec 027 P12, P14 (T242): a guard borrows its mutex (§9.4 rule 8), as `list.span` borrows its list, so it cannot be
+    // stored or returned past the mutex (BYN3002, BYN3003), and `unlock(move this)` ends every borrow of its `value`
+    // (BYN3006).
+    if c.functions[fn].builtin is .mutexLock or .asyncMutexLock && recv != -1 {
+        result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: recv, by: in receiver, at: span.end))
+    }
+    if c.functions[fn].builtin is .mutexGuardUnlock or .asyncMutexGuardUnlock && recv != -1 {
+        mutateBorrow(ref r, through: ref c, for: recv, at: span, moved: true)
     }
     // And one whose body returns a borrow of a `ref` argument's own storage, whatever the result's type (`string`, an optional).
     for pair in stores {
@@ -397,6 +406,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             || builtin == .utf8DecodeReplace
             || builtin == .hexEncode
             || builtin == .envGet || builtin == .fsRealPath || builtin == .rtInternalExecutablePath || builtin == .testTempDir
+            || builtin == .testFuzzInput
             || builtin == .pathRelative
             || builtin == .pathFileName
             || builtin == .pathDirectoryName
@@ -417,7 +427,7 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
     var result = List<StorePair>()
     if t41IsBroad(c, for: fn) {
         var targets = List<i64>()
-        var i: i64 = 0
+        var i64 i = 0
         // coverage-exempt: Q746
         while i < arguments.length && i < parameters.length {
             if writtenArgument(c, for: parameters[i], by: arguments[i]) != -1 {
@@ -630,7 +640,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
             let m = c.bBuiltinCalls[i].member
             let receiver = c.bBuiltinCalls[i].receiver
             // An `Owned` value lives in the box its holder owns, which replacing the holder frees.
-            if m is .mapIndex or .mapSlot or .ownedValue {
+            if m is .mapIndex or .mapSlot or .ownedValue or .guardValue or .arcValue {
                 return false if !argPath(ref c, for: receiver, to: ref path)
                 path.append(argPathElement)
                 return true
@@ -705,7 +715,7 @@ bool t41PassesAllocating(ref Ctx c, for FuncId fn, from List<BExpr> arguments) {
         while boundKind(value) == .conversion {
             value = c.bConversions[boundIndex(value)].operand
         }
-        var passed: FuncId = -1
+        var FuncId passed = -1
         if boundKind(value) == .lambda {
             passed = c.bLambdas[boundIndex(value)].lambda
         } else if boundKind(value) == .functionRef {
@@ -753,6 +763,7 @@ bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .fsRealPath
     or .rtInternalExecutablePath
     or .testTempDir
+    or .testFuzzInput
     or .symbolIntern
     or .pathRelative
     or .pathFileName
@@ -874,7 +885,7 @@ void t37BindPattern(ref Regions r, through ref Ctx c, for BPattern pattern, by i
     let nodes = descendants(in c, for: pattern)
     for node in nodes {
         let ni = boundIndex(node)
-        var local: LocalId = -1
+        var LocalId local = -1
         switch boundKind(node) {
             case .bindPattern:
                 local = c.bBindPatterns[ni].local
@@ -1112,7 +1123,7 @@ void t41StoreIntoBorrow(
                 }
                 r.loans.append(Loan { owner: owner, holder: view, created: created, loopEnd: 0 })
             }
-            var depth: i64 = 0
+            var i64 depth = 0
             if r.locals.contains(view) {
                 var first = true
                 for x in r.locals[view].regions {
@@ -1285,7 +1296,7 @@ i64 lastUse(
     from i64 created
 ) {
     let declared = r.declaredAt.tryGet(at: holder) ?? -1
-    var end: i64 = -1
+    var i64 end = -1
     return end if !useOf.contains(holder)
     for use in useLists[useOf[holder]] {
         var pos = use
@@ -1321,7 +1332,7 @@ i64 lastUse(
 /// The smallest of `scopes` around `span`, or `span` itself.
 TextSpan innermostScope(List<TextSpan> scopes, for TextSpan span) {
     var inner = span
-    var size: i64 = -1
+    var i64 size = -1
     for s in scopes {
         if s.start <= span.start && span.end <= s.end && (size == -1 || s.length < size) {
             inner = s
@@ -1348,7 +1359,7 @@ i64 backEdgeUse(
 ) {
     let lower = window.start
     let upper = window.end
-    var first: i64 = -1
+    var i64 first = -1
     for u in reads {
         var deferred = false
         var inner = -1
@@ -1425,7 +1436,7 @@ bool storesWhole(Ctx c, for BNode stmt, as LocalId holder, at List<i64> jumps, b
 
 void checkMutations(ref Regions r, through ref Ctx c) {
     return if r.mutations.length == 0 || r.loans.length == 0
-    var useOf: Map<LocalId, i64> = []
+    var Map<LocalId, i64> useOf = []
     var useLists = List<List<i64>>()
     var loops = List<TextSpan>()
     var whiles = List<bool>()
@@ -1538,7 +1549,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
     var deferEnds = List<i64>()
     for d in defers {
         var runs = d.end
-        var size: i64 = -1
+        var i64 size = -1
         for b in blocks {
             if b.start <= d.start && d.end <= b.end && (size == -1 || b.length < size) {
                 runs = b.end
@@ -1556,7 +1567,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             let holder = r.loans[li].holder
             let created = r.loans[li].created
             continue if r.loans[li].owner != target
-            var end: i64 = -1
+            var i64 end = -1
             if created >= mSpan.end {
                 // A loan made after the mutation in the same loop is still held when the next iteration mutates.
                 continue if holder == -1 || !useOf.contains(holder)
@@ -1578,7 +1589,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 // runs the loop in text order, and a store after the mutation in its own deferred block runs right after it.
                 // A failing or panic defer runs only on an exit that leaves the loop, so it is not moved.
                 var mAt = mSpan
-                var outerDefer: i64 = -1
+                var i64 outerDefer = -1
                 for d in 0..defers.length {
                     let holds = defers[d].start <= mSpan.start && mSpan.end <= defers[d].end
                     let inLoop = bodies[p].start <= defers[d].start && defers[d].end <= bodies[p].end
@@ -1618,7 +1629,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                     closes = w != -1
                     // A jump before the mutation in a loop around it inside the scope runs after it on that loop's next turn.
                     var from = mAt.end
-                    var fromSize: i64 = -1
+                    var i64 fromSize = -1
                     for loop in loops {
                         let around = loop.start <= mSpan.start && mSpan.end <= loop.end
                         let inside = candidate.start <= loop.start && loop.end <= candidate.end
@@ -1658,7 +1669,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 // around this one that the holder outlives.
                 var lower = mAt.end
                 var upper = loops[p].end
-                var size: i64 = -1
+                var i64 size = -1
                 for loop in loops {
                     let around = loop.start <= mSpan.start && mSpan.end <= loop.end
                     let inside = scope.start <= loop.start && loop.end <= scope.end
@@ -1763,6 +1774,10 @@ LocalId rootLocal(ref Ctx c, for BExpr e) {
             let k = kindOf(exprType(in c, for: c.bIndexes[i].target))
             return rootLocal(ref c, for: c.bIndexes[i].target) if k is .array or .list
             return -1
+        // Spec 027 T242: a guard's `value` is reached through the guard, so a borrow of it ends with the guard.
+        case .builtinCall:
+            return rootLocal(ref c, for: c.bBuiltinCalls[i].receiver) if c.bBuiltinCalls[i].member == .guardValue
+            return -1
         default:
             return -1
     }
@@ -1829,7 +1844,7 @@ void t41Roots(ref Regions r, through ref Ctx c, for BExpr e, to ref List<LocalId
                 t41Roots(ref r, through: ref c, for: c.bIndexes[i].target, to: ref roots)
             }
         case .builtinCall:
-            if c.bBuiltinCalls[i].member is .mapIndex or .mapSlot or .ownedValue {
+            if c.bBuiltinCalls[i].member is .mapIndex or .mapSlot or .ownedValue or .guardValue or .arcValue {
                 t41Roots(ref r, through: ref c, for: c.bBuiltinCalls[i].receiver, to: ref roots)
             }
         default: {}
@@ -2000,6 +2015,8 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                     or .listRemoveAt
                     or .listRemoveAtRange
                     or .listReplace
+                    or .listAppendAll
+                    or .listReserve
                     or .listSort
                     or .listClear
                     or .strBufClear
@@ -2029,7 +2046,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                 }
                 let arguments = copyIds(in c.bCalls[i].arguments)
                 let parameters = copyIds(in c.functions[callee].parameters)
-                var k: i64 = 0
+                var i64 k = 0
                 while k < arguments.length && k < parameters.length {
                     let written = writtenArgument(in c, for: parameters[k], by: arguments[k])
                     k += 1
@@ -2091,6 +2108,9 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
             return isString(t)
         case .span or .list or .map or .owned or .dynRef or .textView or .function:
             return true
+        // Spec 027 T242: a guard borrows its mutex.
+        case .handle:
+            return c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard
         case .builtin:
             return t == builtinType(.strBuf) || t == builtinType(.processResult)
         case .untrusted:
@@ -2339,8 +2359,8 @@ struct SpawnBorrow {
 
 /// The start of the innermost `scope` body of `file` around `position`, or -1; its end is `c.scopeBodies[declKey(file, at: start)]`.
 i64 spawnScopeStart(in Ctx c, for FileId file, at i64 position) {
-    var found: i64 = -1
-    var size: i64 = -1
+    var i64 found = -1
+    var i64 size = -1
     for (key, stop) in c.scopeBodies {
         let start = key & 4294967295
         if key >> 32 == file && start <= position && position < stop && (size == -1 || stop - start < size) {
@@ -2351,7 +2371,7 @@ i64 spawnScopeStart(in Ctx c, for FileId file, at i64 position) {
     return found
 }
 
-const spawnBorrowHelp: string = "finish with the task first by ending its `scope`, or give the task its own copy"
+const string spawnBorrowHelp = "finish with the task first by ending its `scope`, or give the task its own copy"
 
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
 /// what it borrows (R2). A `ref` borrow is exclusive: the parent and the siblings may not use the local (BYN3220) and
@@ -2361,19 +2381,20 @@ const spawnBorrowHelp: string = "finish with the task first by ending its `scope
 void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     // The fiber rules this pass reports: a channel item that holds a reference (R9) needs no `scope` around it.
     checkChannelItems(ref r, through: ref c)
+    checkLockContents(ref r, through: ref c)
     return if c.scopeBodies.length == 0
     checkTaskEscape(ref r, through: ref c)
     let nodes = descendants(in c, for: c.functions[r.fn].body)
     // `spawnCalls` holds a bare `spawn` and a `let` initializer's; a spawn assigned or returned is found by its task.
-    var spawned: Map<i64, i64> = []
+    var Map<i64, i64> spawned = []
     for node in nodes {
         spawned[nodeSpan(in c, for: c.bConversions[boundIndex(node)].operand).start] = 1 if isTaskConversion(ref c, for: node)
     }
     var spawns = List<BNode>()
     var spans = List<TextSpan>()
-    var writeAt: Map<i64, LocalId> = []
-    var moveAt: Map<i64, LocalId> = []
-    var declared: Map<LocalId, i64> = []
+    var Map<i64, LocalId> writeAt = []
+    var Map<i64, LocalId> moveAt = []
+    var Map<LocalId, i64> declared = []
     var blocks = List<TextSpan>()
     var loops = List<TextSpan>()
     for node in nodes {
@@ -2434,9 +2455,12 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let scopeStart = spawnScopeStart(in c, for: r.source, at: span.start)
         continue if scopeStart == -1
         let end = c.scopeBodies[declKey(r.source, at: scopeStart)]
+        if c.scopeOptions.contains(declKey(r.source, at: scopeStart)) && c.scopeOptions[declKey(r.source, at: scopeStart)].compute {
+            checkComputeSpawn(ref r, through: ref c, for: call)
+        }
         // The outermost loop of the scope body around the spawn: each iteration spawns another sibling (R2).
-        var loopStart: i64 = -1
-        var loopEnd: i64 = -1
+        var i64 loopStart = -1
+        var i64 loopEnd = -1
         for lp in loops {
             if lp.start >= scopeStart && lp.start <= span.start && span.end <= lp.end && (loopStart == -1 || lp.start < loopStart) {
                 loopStart = lp.start
@@ -2471,8 +2495,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             let name = c.locals[borrow.local].name
             // A local declared in a block that ends before the scope does cannot be borrowed by a task of the scope.
             if declared.contains(borrow.local) {
-                var home: i64 = -1
-                var size: i64 = -1
+                var i64 home = -1
+                var i64 size = -1
                 for bl in blocks {
                     if bl.start <= declared[borrow.local] && declared[borrow.local] < bl.end && (size == -1 || bl.length < size) {
                         home = bl.end
@@ -2554,6 +2578,124 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     }
 }
 
+/// Spec 027 R16, R17 (P6, T234): a child of `scope(workers: .compute)` runs on another thread. What moves into it (a
+/// `move` argument or `move this`) and what comes back (the result type, each error set) must be sendable; what it
+/// reads through a read-only borrow (a plain argument, the receiver) must be shareable; a `ref` or `out` argument or
+/// `ref this` is `ComputeRefArgument` (Needs decision 2 (a)). Each report names the field path (`sendable.byn`).
+void checkComputeSpawn(ref Regions r, through ref Ctx c, for BExpr call) uses alloc {
+    let i = boundIndex(call)
+    let fn = c.bCalls[i].function
+    let receiver = c.bCalls[i].receiver
+    if receiver != -1 {
+        let at = nodeSpan(in c, for: receiver)
+        if c.functions[fn].refThis is not null {
+            computeRefReport(ref r, through: ref c, for: receiver, as: "this")
+        } else {
+            let type = exprType(in c, for: receiver)
+            computeCrossReport(ref r, through: ref c, for: type, at: at, as: c.functions[fn].moveThis is not null)
+        }
+    }
+    let arguments = copyIds(in c.bCalls[i].arguments)
+    for a in 0..arguments.length {
+        continue if a >= c.functions[fn].parameters.length
+        let modifier = c.locals[c.functions[fn].parameters[a]].modifier
+        if modifier == .refKeyword || modifier == .outKeyword {
+            let name = c.locals[c.functions[fn].parameters[a]].name
+            computeRefReport(ref r, through: ref c, for: arguments[a], as: name)
+            continue
+        }
+        let type = exprType(in c, for: arguments[a])
+        computeCrossReport(ref r, through: ref c, for: type, at: nodeSpan(in c, for: arguments[a]), as: modifier == .moveKeyword)
+    }
+    let span = nodeSpan(in c, for: call)
+    let result = c.functions[fn].returnType
+    computeCrossReport(ref r, through: ref c, for: result, at: span, as: true, by: "its result comes back")
+    for set in errorSetsOf(ref c, for: fn) {
+        let check = computeErrorCheck(ref c, for: set)
+        continue if check.ok
+        let t = errorSetTypeOf(set)
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .notSendable,
+            at: span,
+            by: (typeDisplay(ref c, by: t), check.path, typeDisplay(ref c, by: check.type), "", ""),
+            label: "its error comes back from a `.compute` worker",
+            help: "return owned data instead (a `string`, a `List<T>`, a struct of them)",
+        )
+    }
+}
+
+/// Whether a failure of error set `set` may come back from another thread (T234): its cases' fields are sendable
+/// (`sendable.byn`, the path `Set.case.field`) and each can be relocated (`t68Shape`), as a compute child's payload is
+/// relocated at the join. An error set's own type has no relocation shape; its payload is one case's fields.
+SendCheck computeErrorCheck(ref Ctx c, for ErrorSetId set) uses alloc {
+    let t = errorSetTypeOf(set)
+    var seen = List<Type>()
+    let walk = t224Walk(ref c, for: t, at: null, by: ref seen, shareable: false)
+    return walk if !walk.ok
+    let name = typeDisplay(ref c, by: t)
+    for v in copyIds(in c.errorSets[set].variants) {
+        for field in copyIds(in c.errorVariants[v].fields) {
+            let ft = c.locals[field].type
+            if t68Shape(ref c, for: ft, at: 0) < 0 {
+                return SendCheck { ok: false, path: $"{name}.{c.errorVariants[v].name}.{c.locals[field].name}", type: ft }
+            }
+        }
+    }
+    return SendCheck {}
+}
+
+/// `NotSendable` when `moves` and `t` cannot move to another thread, else `NotShareable` when a read-only borrow of
+/// `t` cannot be read from one (T234). `what` labels a result or error set coming back from the child.
+void computeCrossReport(
+    ref Regions r,
+    through ref Ctx c,
+    for Type t,
+    at TextSpan span,
+    as bool moves,
+    by string what = ""
+) uses alloc {
+    if moves {
+        let check = sendableCheck(ref c, for: t)
+        return if check.ok
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .notSendable,
+            at: span,
+            by: (typeDisplay(ref c, by: t), check.path, typeDisplay(ref c, by: check.type), "", ""),
+            label: what == "" ? "moves to a `.compute` worker" : $"{what} from a `.compute` worker",
+            help: what == "" ? "pass owned data instead (a `string`, a `List<T>`, a struct of them)" : "return owned data instead (a `string`, a `List<T>`, a struct of them)",
+        )
+        return
+    }
+    let check = shareableCheck(ref c, for: t)
+    return if check.ok
+    regionReport(
+        ref r,
+        through: ref c,
+        for: .notShareable,
+        at: span,
+        by: (typeDisplay(ref c, by: t), check.path, typeDisplay(ref c, by: check.type), "", ""),
+        label: "a `.compute` worker reads it while this fiber holds it",
+        help: "pass data any thread may read, or move an owned copy into the child",
+    )
+}
+
+/// `ComputeRefArgument` at `argument`, passed to `ref name` (T234, Needs decision 2 (a)).
+void computeRefReport(ref Regions r, through ref Ctx c, for BExpr argument, as string name) {
+    regionReport(
+        ref r,
+        through: ref c,
+        for: .computeRefArgument,
+        at: nodeSpan(in c, for: argument),
+        by: (name, "", "", "", ""),
+        label: "a `.compute` worker would write this fiber's value from another thread",
+        help: "move the value into the child and return the new one from it",
+    )
+}
+
 /// Whether `e` is the conversion that makes a spawned call's `Task<T>`: only `spawn` makes one from a call.
 bool isTaskConversion(ref Ctx c, for BExpr e) {
     return false if boundKind(e) != .conversion
@@ -2563,7 +2705,7 @@ bool isTaskConversion(ref Ctx c, for BExpr e) {
         && c.handleTypes[typeIndex(t)].kind == .task
 }
 
-const taskEscapeHelp: string = "join the task before its `scope` ends; a `Task` cannot leave the block that spawned it"
+const string taskEscapeHelp = "join the task before its `scope` ends; a `Task` cannot leave the block that spawned it"
 
 /// Whether a value of type `t` holds a `Task<T>` anywhere inside it.
 bool typeHoldsTask(ref Ctx c, for Type t, by ref List<Type> seen) {
@@ -2628,7 +2770,7 @@ i64 taskScopeOf(ref Ctx c, for FileId file, by BExpr e, from Map<LocalId, i64> h
         let id = c.bLocals[boundIndex(e)].local
         return held.contains(id) ? held[id] : -1
     }
-    var best: i64 = -1
+    var i64 best = -1
     for child in children(in c, for: e) {
         let found = taskScopeOf(ref c, for: file, by: child, from: held)
         if found > best {
@@ -2695,7 +2837,7 @@ void checkTaskEscape(ref Regions r, through ref Ctx c) {
                 }
             }
         }
-        var body: BStmt = -1
+        var BStmt body = -1
         switch boundKind(node) {
             case .whileStmt: body = c.bWhiles[boundIndex(node)].body
             case .doWhile: body = c.bDoWhiles[boundIndex(node)].body
@@ -2750,7 +2892,7 @@ void walkTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
     // nothing. `held` only grows (a local is added or its scope start rises), so this ends after at most one pass per
     // (local, scope start) pair plus one.
     while true {
-        var before: Map<LocalId, i64> = []
+        var Map<LocalId, i64> before = []
         for (k, v) in w.held {
             before[k] = v
         }
@@ -2769,7 +2911,7 @@ void walkTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
         break if !changed
     }
     return if !report
-    var head: Map<LocalId, i64> = []
+    var Map<LocalId, i64> head = []
     for (k, v) in w.held {
         head[k] = v
     }
@@ -2890,7 +3032,7 @@ void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
         for section in c.bSwitches[i].sections {
             continue if section.pattern == -1
             for pn in descendants(in c, for: section.pattern) {
-                var local: LocalId = -1
+                var LocalId local = -1
                 switch boundKind(pn) {
                     case .bindPattern: local = c.bBindPatterns[boundIndex(pn)].local
                     case .propertyPattern: local = c.bPropertyPatterns[boundIndex(pn)].designation
@@ -2936,8 +3078,8 @@ void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
 /// at `end`, the end of the scope body.
 i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 end) {
     let spawnAt = nodeSpan(in c, for: spawn).start
-    var task: LocalId = -1
-    var home: BStmt = -1
+    var LocalId task = -1
+    var BStmt home = -1
     for node in nodes {
         continue if boundKind(node) != .block
         for st in c.bBlocks[boundIndex(node)].statements {
@@ -2982,59 +3124,13 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
     return end
 }
 
-/// Spec 027 R9, §9.4 rule 8: whether a channel item of type `t` holds a reference: a borrow (`isBorrow`) other than a
-/// function value (BYN3221 rejects that one: it cannot be relocated), a `Task<T>` (which borrows its `scope`), or one in
-/// a field, variant, element or `Untrusted` value.
-bool itemHoldsBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
-    return false if kindOf(t) == .function
-    return true if kindOf(t) is .span or .textView or .dynRef
-    return true if kindOf(t) == .builtin && builtinKindOf(typeIndex(t)) == .strBuf
-    let i = typeIndex(t)
-    var parts = List<Type>()
-    switch kindOf(t) {
-        case .handle: return c.handleTypes[i].kind == .task
-        case .untrusted: parts.append(c.untrustedTypes[i])
-        case .optional: parts.append(c.optionalTypes[i])
-        case .list: parts.append(c.listTypes[i])
-        case .map:
-            parts.append(c.mapTypes[i].key)
-            parts.append(c.mapTypes[i].value)
-        case .owned: parts.append(c.ownedTypes[i])
-        case .result:
-            parts.append(c.resultTypes[i].value)
-            parts.append(c.resultTypes[i].error)
-        case .state: parts.append(structTypeOf(c.stateTypes[i].s))
-        case .array: parts.append(c.arrayTypes[i].element)
-        case .tuple:
-            for f in c.tupleTypes[i] {
-                parts.append(f.type)
-            }
-        case .structType:
-            return false if t37HasId(in seen, for: t)
-            seen.append(t)
-            for f in c.structs[i].fields {
-                parts.append(c.fields[f].type)
-            }
-        case .unionType:
-            return false if t37HasId(in seen, for: t)
-            seen.append(t)
-            for v in c.unions[i].variants {
-                for f in c.unionVariants[v].fields {
-                    parts.append(c.locals[f].type)
-                }
-            }
-        default: return false
-    }
-    for p in parts {
-        return true if itemHoldsBorrow(ref c, for: p, by: ref seen)
-    }
-    return false
-}
-
 /// Spec 027 T68, R9: 0 when a value of `type` holds no heap buffer (relocating it is a copy), 1 when the emitter's
-/// `t68Relocate` copies one it holds (a `string`, `List`, `Map` or union payload, through structs, tuples, optionals
-/// and fixed arrays), -1 when it cannot be relocated (an `Owned`, a function value, a state type, any type holding
-/// one, a type nested deeper than 16).
+/// `t68Relocate` copies one it holds (a `string`, `List`, `Map` or union payload, through structs, tuples, optionals,
+/// `Untrusted` values and fixed arrays), -1 when it cannot be relocated (an `Owned`, a function value, a state type,
+/// any type holding one, a type nested deeper than 16). Phase 2 (P10, T270): `Untrusted<T>` has `T`'s shape; the
+/// handles to a block on the general heap (`Mutex<T>`, `AsyncMutex<T>`, `Arc<T>`, P13) or on the runtime heap
+/// (`Child`, `ChildStdin`, `ChildReader`) and `Atomic<T>`, which holds its value inline, are 0. A function value stays
+/// -1: its type does not say whether it captures anything (P2W2-3).
 public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
     return -1 if depth > 16
     let i = typeIndex(type)
@@ -3044,9 +3140,14 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
         case .primitive: return primKindOf(i) == .string ? 1 : 0
         case .enumType: return 0
         // T81, T86: a `CancelSource`, `Sender<T>` or `Receiver<T>` is a pointer to runtime-heap state: relocating it
-        // moves the pointer.
-        case .builtin: return builtinKindOf(i) == .cancelSource ? 0 : -1
-        case .handle: return c.handleTypes[i].kind is .sender or .receiver ? 0 : -1
+        // moves the pointer. Phase 2 (T270): so are `Child`, `ChildStdin` and `ChildReader`, and the lock and `Arc<T>`
+        // handles, whose blocks are on the general heap (P13); an `Atomic<T>` holds a `bool` or an integer inline.
+        // `Uptime` and `Symbol` are plain values (an integer, a table index), shape 0 (T238, T223).
+        case .builtin:
+            return builtinKindOf(i) is .cancelSource or .child or .childStdin or .childReader or .uptime or .symbol ? 0 : -1
+        case .handle:
+            return c.handleTypes[i].kind is .sender or .receiver or .mutex or .asyncMutex or .arc or .atomic ? 0 : -1
+        case .untrusted: return t68Shape(ref c, for: c.untrustedTypes[i], at: depth + 1)
         case .unitType: return t68Shape(ref c, for: c.units[i].storage, at: depth + 1)
         case .optional: return t68Shape(ref c, for: c.optionalTypes[i], at: depth + 1)
         case .array: return t68Shape(ref c, for: c.arrayTypes[i].element, at: depth + 1)
@@ -3072,7 +3173,7 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
             }
         default: return -1
     }
-    var shape: i64 = buffer ? 1 : 0
+    var i64 shape = buffer ? 1 : 0
     for p in parts {
         let s = t68Shape(ref c, for: p, at: depth + 1)
         return -1 if s < 0
@@ -3083,9 +3184,9 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
     return shape
 }
 
-/// BYN3217 at each `Channel<T>.open` whose `T` holds a reference: phase 1 sends no borrow to another fiber, which may
-/// outlive what it points into (R9; phase 2's `ISendable` replaces the rule). BYN3221 at one whose `T` holds no
-/// reference but cannot be relocated (`t68Shape` -1): `send` and `receive` could not move it between allocators.
+/// Spec 027 R9, R16 (P10, T225): `NotSendable` at each `Channel<T>.open` whose `T` cannot move to another thread,
+/// naming the field path (`sendable.byn`). It replaces phase 1's BYN3217 (an item holding a reference) and BYN3221
+/// (an item `t68Shape` cannot relocate), both retired.
 void checkChannelItems(ref Regions r, through ref Ctx c) {
     for node in descendants(in c, for: c.functions[r.fn].body) {
         continue if boundKind(node) != .call
@@ -3096,28 +3197,60 @@ void checkChannelItems(ref Regions r, through ref Ctx c) {
         let sender = c.tupleTypes[typeIndex(ends)][0].type
         continue if kindOf(sender) != .handle
         let item = c.handleTypes[typeIndex(sender)].item
-        var seen = List<Type>()
-        if !itemHoldsBorrow(ref c, for: item, by: ref seen) {
-            continue if t68Shape(ref c, for: item, at: 0) >= 0
-            regionReport(
-                ref r,
-                through: ref c,
-                for: .channelItemNotRelocatable,
-                at: nodeSpan(in c, for: node),
-                by: (typeDisplay(ref c, by: item), "", "", "", ""),
-                label: "the item cannot be moved to another fiber's allocator",
-                help: "send the data as strings, lists, maps, structs, tuples or unions of them",
-            )
-            continue
-        }
+        let check = sendableCheck(ref c, for: item)
+        continue if check.ok
         regionReport(
             ref r,
             through: ref c,
-            for: .borrowCrossesFiber,
+            for: .notSendable,
             at: nodeSpan(in c, for: node),
-            by: (typeDisplay(ref c, by: item), "", "", "", ""),
-            label: "the item holds a reference",
-            help: "send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what it points into",
+            by: (typeDisplay(ref c, by: item), check.path, typeDisplay(ref c, by: check.type), "", ""),
+            label: "the item would cross to another fiber or thread",
+            help: "send owned data instead (a `string`, a `List<T>`, a struct of them)",
+        )
+    }
+}
+
+/// Spec 027 R16, R18, R18b (P10, T274): `Mutex(move value)` and `AsyncMutex(move value)` hand `T` to whichever thread
+/// holds the lock, so a `T` that cannot move to another thread is `NotSendable` at the call; `Arc(move value)`'s `T` is
+/// dropped by whichever thread drops the last handle and read by every holder, so it must be sendable too, else
+/// `NotSendable`, and shareable, else `NotShareable`. Each names the field path (`sendable.byn`).
+void checkLockContents(ref Regions r, through ref Ctx c) {
+    for node in descendants(in c, for: c.functions[r.fn].body) {
+        continue if boundKind(node) != .call
+        let fn = c.bCalls[boundIndex(node)].function
+        let builtin = c.functions[fn].builtin
+        continue if !(builtin is .mutexNew or .asyncMutexNew or .arcNew)
+        let handle = c.functions[fn].returnType
+        continue if kindOf(handle) != .handle
+        let item = c.handleTypes[typeIndex(handle)].item
+        let shown = typeDisplay(ref c, by: handle)
+        let check = sendableCheck(ref c, for: item)
+        if !check.ok {
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .notSendable,
+                at: nodeSpan(in c, for: node),
+                by: (typeDisplay(ref c, by: item), check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: builtin == .arcNew
+                    ? $"the last `{shown}` handle may drop it on any thread"
+                    : $"`{shown}` hands it to whichever thread holds the lock",
+                help: "keep owned data in it: no borrow and no handle bound to one worker",
+            )
+            continue
+        }
+        continue if builtin != .arcNew
+        let read = shareableCheck(ref c, for: item)
+        continue if read.ok
+        regionReport(
+            ref r,
+            through: ref c,
+            for: .notShareable,
+            at: nodeSpan(in c, for: node),
+            by: (typeDisplay(ref c, by: item), read.path, typeDisplay(ref c, by: read.type), "", ""),
+            label: $"every `{shown}` handle reads it from its own thread",
+            help: "keep it in a `Mutex<T>` instead, which lets one thread at a time change it",
         )
     }
 }

@@ -4,7 +4,7 @@
  *      four fatal signals (SIGINT, SIGTERM, SIGHUP, SIGQUIT) blocked, and unblocks them afterwards.
  *   2. byn_child_fatal_on sets all four fatal signals in sa.sa_mask for each installed handler.
  *   3. byn_child_link (on posix_spawn start) and byn_child_unlink (on free of an already-reaped child) each block all
- *      four fatal signals with sigprocmask.
+ *      four fatal signals with pthread_sigmask.
  * Prints one line per check, then "ok". */
 #define _DARWIN_C_SOURCE
 #define _GNU_SOURCE
@@ -61,6 +61,16 @@ int sigprocmask(int how, const sigset_t* set, sigset_t* oldset) {
         real_sigprocmask = (int (*)(int, const sigset_t*, sigset_t*))dlsym(RTLD_NEXT, "sigprocmask");
     if (how == SIG_BLOCK && set && all_fatal_in(set)) block_calls++;
     return real_sigprocmask(how, set, oldset);
+}
+
+/* byn_child_fatal_block uses pthread_sigmask (macOS's sigprocmask sets every thread's mask). */
+static int (*real_pthread_sigmask)(int, const sigset_t*, sigset_t*);
+
+int pthread_sigmask(int how, const sigset_t* set, sigset_t* oldset) {
+    if (!real_pthread_sigmask)
+        real_pthread_sigmask = (int (*)(int, const sigset_t*, sigset_t*))dlsym(RTLD_NEXT, "pthread_sigmask");
+    if (how == SIG_BLOCK && set && all_fatal_in(set)) block_calls++;
+    return real_pthread_sigmask(how, set, oldset);
 }
 
 pid_t waitpid(pid_t pid, int* status, int options) {

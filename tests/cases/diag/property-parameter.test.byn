@@ -1,0 +1,28 @@
+type distinct Odd = i64 requires it % 2 == 1
+type distinct Never = i32 requires it > 5 requires it < 3
+type distinct Name = string requires it != ""
+
+property "a string" (string s) {
+    assert(s == s)
+}
+
+property "an odd number" (Odd o) {
+    assert(o.value != 0)
+}
+
+property "no value" (Never n) {
+    assert(n.value > 0)
+}
+
+property "a name" (Name n) {
+    assert(n.value != "")
+}
+
+property "no parameters" {
+    assert(true)
+}
+
+@serial
+property "attributed" {
+    assert(true)
+}

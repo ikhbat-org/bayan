@@ -33,7 +33,7 @@ ErrorSetId validationErrorOf(ref Ctx c, for Type t) {
         of: t,
     })
     var vName = TextSpan { start: 0, length: 0 }
-    var vDoc: string? = null
+    var string? vDoc = null
     switch c.files[source].unit.members[dIdx] {
         case .errorEnumDecl(let d):
             vName = d.value.variants[0].name
@@ -74,7 +74,7 @@ ErrorSetId validationErrorOf(ref Ctx c, for Type t) {
                 var types = List<Type>()
                 types.append(enumTypeOf(c.structs[s].fieldEnum))
                 types.append(rule)
-                var k: i64 = 0
+                var i64 k = 0
                 for mIdx in 0..decl.value.members.length {
                     switch decl.value.members[mIdx] {
                         case .fieldDecl(let f):
@@ -189,7 +189,7 @@ UnionId statesOf(ref Ctx c, for StructId s) {
     // A struct with no declaration (one a harness builds) has no states.
     return -1 if dIdx < 0
     // `s.Decl.States`: a `type distinct` has none.
-    var count: i64 = 0
+    var i64 count = 0
     switch c.files[file].unit.members[dIdx] {
         case .structDecl(let node):
             count = node.value.states.length
@@ -224,7 +224,7 @@ UnionId statesOf(ref Ctx c, for StructId s) {
     switch c.files[file].unit.members[dIdx] {
         case .structDecl(let node):
             for member in node.value.members {
-                var name: string? = null
+                var string? name = null
                 switch member {
                     case .functionDecl(let f):
                         if (f.value.modifiers & 4) != 0 {
@@ -367,7 +367,7 @@ void declareInterfaceMembers(ref Ctx c, for InterfaceId i) {
                         checkValue(ref c, from: file, at: m.value.name)
                         rejectStatic(ref c, from: file, by: m.value.modifiers, at: m.value.name)
                         // C# `Decl = m`: the symbol keeps its `becomes`, `ref this` and `move this` scalars (Q656 (e)).
-                        var becomes: string? = null
+                        var string? becomes = null
                         if (m.value.becomes is { } becomesAt) {
                             becomes = t12Text(in c, from: file, at: becomesAt)
                         }
@@ -616,7 +616,7 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         if (decl.moveThis is { } mt) {
             start = mt.start
         }
-        var receiver: TextSpan? = decl.moveThis
+        var TextSpan? receiver = decl.moveThis
         if decl.receiverStates.length > 0 {
             receiver = TextSpan.fromBounds(start, until: decl.receiverStates[decl.receiverStates.length - 1].end)
         }
@@ -690,15 +690,27 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         checkExternSignature(ref c, for: fn, from: in decl, by: file)
     } else if c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file, exported: true)
-        // The wrapper returns the C value itself; C has no error to receive (`uses suspend` is refused in effects.byn).
+        // A C caller has one signature and no error to receive: a generic or `fails` export has no C wrapper to call
+        // (`uses suspend` is refused in effects.byn; a method gets BYN2892 instead).
+        let name = c.functions[fn].name
+        if decl.typeParams.length > 0 {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: decl.typeParams[0],
+                by: (t12Text(in c, from: file, at: decl.typeParams[0]), $"the type parameters of `{name}`", "", "", ""),
+                help: "remove the type parameters; an exported C symbol has one signature",
+            )
+        }
         if (decl.failsKeyword is { } clause) && !functionIsInstance(ref c, by: fn) {
             report(
                 ref c,
-                for: .exportCEffect,
+                for: .notCType,
                 from: file,
                 at: clause.span,
-                by: (c.functions[fn].name, "fails", "", "", ""),
-                help: "handle the failure inside the function and return a C value that reports it",
+                by: ("fails", $"the signature of `{name}`", "", "", ""),
+                help: "drop `fails` and return a C status the caller can test",
             )
         }
     }
@@ -832,6 +844,20 @@ public bool isCLayoutPointerField(in Ctx c, for FieldId f) {
     return nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr)
 }
 
+/// Whether `t` is a function type, or an array or optional of one at any depth.
+bool isFunctionOrArrayOfFunction(in Ctx c, for Type t) {
+    return true if kindOf(t) == .function
+    return isFunctionOrArrayOfFunction(in c, for: c.arrayTypes[typeIndex(t)].element) if kindOf(t) == .array
+    return isFunctionOrArrayOfFunction(in c, for: c.optionalTypes[typeIndex(t)]) if kindOf(t) == .optional
+    return false
+}
+
+/// Whether field `f` belongs to a `@cLayout` struct.
+bool isCLayoutField(in Ctx c, for FieldId f) {
+    let s = c.fields[f].owner
+    return s != -1 && listContainsString(in c.structs[s].attributes, by: "cLayout")
+}
+
 /// What a pointer may point at: an extern value type, any number type (`u8* buf`), `c_void` or an opaque struct.
 bool isExternPointee(in Ctx c, for Type t) {
     return true if isExternValueType(in c, for: t) || isNumeric(t) || t == prim(.cVoid)
@@ -847,7 +873,7 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
         checkExternType(ref c, for: returns, from: file, at: t8TypeSpan(in decl.returnType), as: $"the return type of `{name}`")
     }
     let ps = copyIds(in c.functions[fn].parameters)
-    var i: i64 = -1
+    var i64 i = -1
     for p in decl.params {
         i += 1
         let site = $"a parameter of `{name}`"
@@ -910,10 +936,12 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
 }
 
 /// A C type for a callback's parameter or return: as `checkExternType`, a pointer's element must be a C pointee too, so
-/// `(string*) -> void` is refused as `string*` is in a direct parameter.
+/// `(string*) -> void` is refused as `string*` is in a direct parameter. `T*?` and `cstr?` are accepted.
 bool isExternCallbackValue(in Ctx c, for Type t) {
-    return false if !isExternValueType(in c, for: t)
-    return kindOf(t) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(t)].element)
+    // `T*?` and `cstr?` are C's nullable pointer, under the pointee rules of `T*` (spec §18, Q1341).
+    let inner = nullablePointee(in c, for: t) ?? t
+    return false if !isExternValueType(in c, for: inner)
+    return kindOf(inner) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
 }
 
 /// Spec §18.1 rules 1 and 4: a function type in an `extern` signature is a C function pointer. Its parameters and return
@@ -1010,6 +1038,22 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 by: (typeDisplay(ref c, by: type), "", "", "", ""),
                 help: help,
             )
+        }
+        // Spec §18: a `@cLayout` field has a C layout, and a function value ({fn, env}) does not.
+        if isFunctionOrArrayOfFunction(in c, for: type) && isCLayoutField(in c, for: f) {
+            report(
+                ref c,
+                for: .cLayoutFunctionField,
+                from: file,
+                at: span,
+                by: (c.fields[f].name, "", "", "", ""),
+                help: "keep the function table in a C source file, or pass the function as an `extern` callback parameter",
+            )
+        }
+        // Spec §18 (Q1365): a `@cLayout` pointer field points at what an `extern c` signature's pointer may.
+        let pointee = nullablePointee(in c, for: type) ?? type
+        if kindOf(pointee) == .pointer && isCLayoutPointerField(in c, for: f) {
+            checkExternType(ref c, for: type, from: file, at: span, as: $"the `@cLayout` field `{c.fields[f].name}`")
         }
     }
     // A state's payload is a field of the struct.

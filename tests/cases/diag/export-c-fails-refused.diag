@@ -1,6 +1,6 @@
-error BYN2890: the `@exportC` function `check` cannot be `fails`
+error BYN2881: `fails` cannot cross the C boundary in the signature of `check`
 
-  5 │ public c_int check(c_int x) fails Oops {
-    │                             ^^^^^^^^^^
+  8 │ public i64 check(i64 a) fails Bad {
+    │                         ^^^^^^^^^
     │
-  help: handle the failure inside the function and return a C value that reports it
+  help: drop `fails` and return a C status the caller can test

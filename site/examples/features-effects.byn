@@ -1,5 +1,5 @@
 public i64 checksum(ReadOnlySpan<i32> xs) {
-    var total: i64 = 0
+    var i64 total = 0
     for x in xs {
         total = total * 31 + x
     }

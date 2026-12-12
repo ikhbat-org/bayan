@@ -20,13 +20,13 @@ void main() uses clock, console {
     t += 1500ms
     t -= 1500000000ns
     print($"{t == start}")
-    var d: Duration = 2s
+    var Duration d = 2s
     t += d
     t -= 2s
     print($"{t == start}")
 
-    var c: i64 = 0
-    var marks: List<Mark> = [Mark { at: start }, Mark { at: start }]
+    var i64 c = 0
+    var List<Mark> marks = [Mark { at: start }, Mark { at: start }]
     marks[next(ref c)].at += 3s
     print($"{marks[0].at - start == 3s} {marks[1].at == start} {c}")
     marks[next(ref c)].at -= 3s

@@ -3,7 +3,7 @@ void show(List<i64>? a, by List<i64> ys) {
 }
 
 void main() {
-    var ys: List<i64>? = [1, 2, 3]
+    var List<i64>? ys = [1, 2, 3]
     if ys is not null {
         show(ys.take(), by: ys)
     }

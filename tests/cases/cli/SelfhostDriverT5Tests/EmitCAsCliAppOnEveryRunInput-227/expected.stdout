@@ -57,11 +57,19 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -106,8 +114,10 @@ break_1:;
         byn_w_i64(w, (int64_t)(l2_total));
         byn_w_println(w);
     }
+#line 1 "pending-peers-negate-accumulator.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 111 "main.c"
+#line 121 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

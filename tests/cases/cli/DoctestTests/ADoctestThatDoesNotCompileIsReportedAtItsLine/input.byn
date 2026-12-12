@@ -1,0 +1,6 @@
+/// Squares `x`.
+///
+/// ```
+/// let string s = square(3)
+/// ```
+i64 square(i64 x) => x * x

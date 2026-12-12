@@ -1,0 +1,14 @@
+i64 prepare(string dish, for i64 minutes) {
+    Fiber.sleep(for: Nanoseconds(minutes * 1000000))
+    print($"{dish} ready")
+    return minutes
+}
+
+void main() {
+    scope {
+        let dates = spawn prepare("dates", for: 30)
+        let soup = spawn prepare("soup", for: 10)
+        let total = dates.join() + soup.join()
+        print($"{total} minutes of cooking, done at once")
+    }
+}

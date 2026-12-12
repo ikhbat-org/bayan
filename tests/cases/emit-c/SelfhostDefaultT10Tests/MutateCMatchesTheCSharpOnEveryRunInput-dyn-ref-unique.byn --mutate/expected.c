@@ -127,6 +127,8 @@ int64_t byn_main__Stack__top(bynt_main__Stack* self);
 static void bynh_vt_main__Stack_main__IStack_push(void* self, int64_t a0);
 static int64_t bynh_vt_main__Stack_main__IStack_top(void* self);
 static int64_t bynh_vt_main__Stack_main__IStack_get_count(void* self);
+static void bynh_rel_main__Stack(bynt_main__Stack* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
@@ -142,6 +144,17 @@ static int64_t bynh_vt_main__Stack_main__IStack_top(void* self) {
 
 static int64_t bynh_vt_main__Stack_main__IStack_get_count(void* self) {
     return byn_main__Stack__get_count((bynt_main__Stack*)self);
+}
+
+static void bynh_rel_main__Stack(bynt_main__Stack* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
@@ -181,7 +194,7 @@ void byn_main__fill(byn_dyn_main__IStack p_s) {
         }
     }
 }
-#line 185 "main.c"
+#line 198 "main.c"
 
 void byn_main__report(byn_dyn_main__IStack p_s) {
     int64_t t0 = {0};
@@ -198,7 +211,7 @@ void byn_main__report(byn_dyn_main__IStack p_s) {
         byn_w_println(w);
     }
 }
-#line 202 "main.c"
+#line 215 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Stack l0_s = {0};
@@ -251,14 +264,16 @@ void byn_main__main(void) {
             }
         }
     }
+#line 28 "dyn-ref-unique.byn"
+    bynh_rel_main__Stack(&l0_s);
 }
-#line 256 "main.c"
+#line 271 "main.c"
 
 int64_t byn_main__Stack__get_count(bynt_main__Stack* self) {
 #line 10 "dyn-ref-unique.byn"
     return (*self).items.len;
 }
-#line 262 "main.c"
+#line 277 "main.c"
 
 void byn_main__Stack__push(bynt_main__Stack* self, int64_t p_v) {
 #line 13 "dyn-ref-unique.byn"
@@ -270,13 +285,13 @@ void byn_main__Stack__push(bynt_main__Stack* self, int64_t p_v) {
         }
     }
 }
-#line 274 "main.c"
+#line 289 "main.c"
 
 int64_t byn_main__Stack__top(bynt_main__Stack* self) {
 #line 16 "dyn-ref-unique.byn"
     return (*bynh_at_list_i64((*self).items, (int64_t)(byn_mutant_is(16) ? byn_add_i64((*self).items.len, (byn_mutant_is(17) ? INT64_C(2) : (byn_mutant_is(18) ? INT64_C(0) : INT64_C(1))), byn_file_0, 16) : byn_sub_i64((*self).items.len, (byn_mutant_is(17) ? INT64_C(2) : (byn_mutant_is(18) ? INT64_C(0) : INT64_C(1))), byn_file_0, 16)), false, byn_file_0, 16));
 }
-#line 280 "main.c"
+#line 295 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

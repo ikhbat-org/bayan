@@ -1,0 +1,21 @@
+#:io blocking
+// Spec 027 R12, R17 (T281): under `Io.Blocking` each child of `scope(workers: .compute)` runs inline, to its end,
+// before the parent continues, so the children run in spawn order even though the first sleeps longest; each result
+// is still kept for `join()`.
+import std.time
+
+string step(move string name, for Duration d) {
+    Fiber.sleep(for: d)
+    print($"{name} done")
+    return $"{name}!"
+}
+
+void main() {
+    scope(workers: .compute) {
+        let a = spawn step("first", for: 30ms)
+        print("main: after the first spawn")
+        let b = spawn step("second", for: 20ms)
+        let c = spawn step("third", for: 10ms)
+        print($"{a.join()} {b.join()} {c.join()}")
+    }
+}

@@ -4,6 +4,9 @@
 # Env: BAYAN    the bayan to test (default: scripts/pinned-bayan.sh); its runtime is the engine under test
 #      ORACLE_ZIG  a zig that contains ziglang/zig PR 37793 (default: tmp/zig/zig when present); unset = Zig skipped
 #      SEED, N64, N32  random stream (default 1, 200000, 100000)
+#      ENGINE   unset: the bayan's runtime is the engine. `preview`: the F2 engine before the F3 swap: check.byn's C
+#               (`build --emit-c`) is compiled against the working tree's runtime with its float entry points renamed to
+#               tests/float/engine/preview.c; the literals step (the compiler's own literals) is skipped. CC: the C compiler.
 # Steps: corpus + rejection + long inputs + random bits through tools/float/check.byn; literals vs tryParse
 # (literals.sh); the Zig oracle when a zig is there; the same check under LC_NUMERIC=de_DE.UTF-8 when installed (its diffs
 # join the same comparison). A step that exits badly, fails to build or writes no fresh log exits 2, naming the step.
@@ -19,7 +22,21 @@ seed="${SEED:-1}"; n64="${N64:-200000}"; n32="${N32:-100000}"
 zig="${ORACLE_ZIG:-}"; [ -z "$zig" ] && [ -x "$root/tmp/zig/zig" ] && zig="$root/tmp/zig/zig"
 
 sh tests/float/gen-corpus.sh --long "$out" || exit 2
-"$bayan" build -o "$out/check" tools/float/check.byn > "$out/build.log" 2>&1 || { echo "run.sh: check.byn failed to build; $out/build.log" >&2; exit 2; }
+engine="${ENGINE:-}"
+case "$engine" in
+  "") "$bayan" build -o "$out/check" tools/float/check.byn > "$out/build.log" 2>&1 \
+        || { echo "run.sh: check.byn failed to build; $out/build.log" >&2; exit 2; } ;;
+  preview)
+    case "$(uname -s)" in Linux) libs="-lm -ldl -lpthread" ;; MINGW*|MSYS*|CYGWIN*) libs="-lshell32" ;; *) libs="-lm" ;; esac
+    rm -f "$out/check"
+    { "$bayan" build --emit-c tools/float/check.byn > "$out/check.c" \
+      && ${CC:-cc} -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG -I runtime \
+        -Dbyn_w_f64=byn_preview_w_f64 -Dbyn_w_f32=byn_preview_w_f32 -Dbyn_float_parse=byn_preview_float_parse -c "$out/check.c" -o "$out/check.o" \
+      && ${CC:-cc} -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG -I runtime "$out/check.o" tests/float/engine/preview.c \
+        runtime/bayan-rt.c -o "$out/check" $libs; } > "$out/build.log" 2>&1 \
+      || { echo "run.sh: check.byn (preview) failed to build; $out/build.log" >&2; exit 2; } ;;
+  *) echo "run.sh: ENGINE is unset or preview, not '$engine'" >&2; exit 2 ;;
+esac
 
 die() { echo "run.sh: step $1 failed: $2" >&2; exit 2; }
 
@@ -37,11 +54,15 @@ check() { # $1 = log name, rest = check options; exit 0 (no diffs) and 1 (diffs)
 
 rm -f "$out/check.log" "$out/literals.out" "$out/literals.byn"
 check check
-BAYAN="$bayan" sh tests/float/literals.sh "$out" tests/float/corpus/curated.tsv tests/float/corpus/generated.tsv > "$out/literals.out" 2>&1 \
-  || die literals "literals.sh exited non-zero; $out/literals.out"
-tail -n 1 "$out/literals.out" | grep -Eq '^literal: [0-9]+ diffs / [0-9]+ checks$' || die literals "no result line; $out/literals.out"
-echo "== literals"; tail -n 1 "$out/literals.out"
-grep '^literal ' "$out/literals.out" | sed 's/^literal /literal\t/' >> "$out/check.log"
+if [ "$engine" = preview ]; then
+  echo "== literals: skipped (ENGINE=preview: the compiler's literals use its own runtime until F3)"
+else
+  BAYAN="$bayan" sh tests/float/literals.sh "$out" tests/float/corpus/curated.tsv tests/float/corpus/generated.tsv > "$out/literals.out" 2>&1 \
+    || die literals "literals.sh exited non-zero; $out/literals.out"
+  tail -n 1 "$out/literals.out" | grep -Eq '^literal: [0-9]+ diffs / [0-9]+ checks$' || die literals "no result line; $out/literals.out"
+  echo "== literals"; tail -n 1 "$out/literals.out"
+  grep '^literal ' "$out/literals.out" | sed 's/^literal /literal\t/' >> "$out/check.log"
+fi
 
 if [ -n "$zig" ]; then
   echo "== zig $("$zig" version)"

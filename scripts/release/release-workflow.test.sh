@@ -11,6 +11,10 @@ wf="$root/.github/workflows/release.yml"; ln="$root/.github/workflows/laws-night
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
 grep -qE '^      dry_run: \{.*type: boolean, default: true' "$wf" || fail "release.yml has no boolean dry_run input defaulting to true"
+awk '/^  pull_request:/{p=1;next} p&&/^  [^ #]/{exit} p' "$wf" | grep -qx '    branches: \[main\]' || fail "release.yml does not dry-run every pull request into main"
+awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf" | grep -qF "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)" \
+  || fail "release.yml's release job can run on a pull request or a dry run"
+grep -qF 'package.sh check-tag "v$(head -n 1 VERSION)"' "$wf" || fail "release.yml does not check VERSION is a release version on a pull request"
 grep -q '^  laws:' "$wf" || fail "release.yml has no laws job"
 awk '/^  laws:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf" | grep -qx '    uses: ./.github/workflows/laws-nightly.yml' || fail "release.yml's laws job does not call laws-nightly.yml"
 awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -E 'needs:.*\bbuild\b' | grep -q 'memory-gate' || fail "release job lost build or memory-gate"
@@ -55,6 +59,16 @@ grep -qi 'dotnet' <<<"$build" && fail "release.yml's build job still uses .NET"
 grep -q 'bash scripts/bootstrap-build.sh' <<<"$build" || fail "release.yml's build job does not build from the bootstrap"
 grep -qF -- '--mode safe --package src -o publish/' <<<"$build" || fail "release.yml's build job does not build the shipped stage from src/"
 grep -qF -- '--version | grep -Fx "bayan $(cat VERSION)"' <<<"$build" || fail "release.yml's build job lost the bayan <VERSION> smoke test"
+# The docs job runs the linux-x64 bayan the build job shipped: it needs build, downloads and unpacks bayan-linux-x64, and
+# builds no compiler of its own (no zig, no bootstrap).
+docs=$(awk '/^  docs:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
+[ -n "$docs" ] || fail "release.yml has no docs job"
+grep -qx '    needs: build' <<<"$docs" || fail "release.yml's docs job does not need build"
+grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$docs" | grep -qx '          name: bayan-linux-x64' || fail "release.yml's docs job does not download bayan-linux-x64"
+grep -qF 'tar -xzf "$d"/bayan-*-linux-x64.tar.gz' <<<"$docs" && grep -qF 'echo "BAYAN_EXE=$1" >> "$GITHUB_ENV"' <<<"$docs" \
+  || fail "release.yml's docs job does not unpack the linux-x64 archive and run its bayan"
+grep -qF 'BAYAN="$BAYAN_EXE" bash scripts/release/docs-pdf.sh' <<<"$docs" || fail "release.yml's docs job does not run docs-pdf.sh with that bayan"
+! grep -nE 'install-zig|bootstrap-build' <<<"$docs" || fail "release.yml's docs job builds stage 1 itself"
 mg=$(awk '/^  memory-gate:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
 [ -n "$mg" ] || fail "release.yml has no memory-gate job"
 grep -qi 'dotnet' <<<"$mg" && fail "release.yml's memory-gate job still uses .NET"

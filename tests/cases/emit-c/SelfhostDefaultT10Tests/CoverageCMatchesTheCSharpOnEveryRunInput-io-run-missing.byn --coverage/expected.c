@@ -106,6 +106,7 @@ void byn_main__main(void);
 
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail);
 static bynt_span_str bynh_span_list_str(bynt_list_str l);
+static void bynh_rel_list_str(bynt_list_str* p);
 static bool bynh_eq_err(byn_err a, byn_err b);
 
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail) {
@@ -114,6 +115,13 @@ static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* ou
 
 static bynt_span_str bynh_span_list_str(bynt_list_str l) {
     return (bynt_span_str){l.ptr, l.len};
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 static bool bynh_eq_err(byn_err a, byn_err b) {
@@ -138,6 +146,7 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
     byn_err t2 = {0};
     byn_process t3 = {0};
     byn_writer t4 = {0};
+    byn_str t5 = {0};
 #line 3 "io-run-missing.byn"
     (void)byn_cov[0]++;
 #line 3 "io-run-missing.byn"
@@ -157,6 +166,8 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
     }
 #line 4 "io-run-missing.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
+#line 3 "io-run-missing.byn"
+        bynh_rel_list_str(&l0_none);
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)1))) {
 #line 4 "io-run-missing.byn"
@@ -240,10 +251,16 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
         byn_w_i64(w, (int64_t)(l1_r.exit_code));
     }
 #line 5 "io-run-missing.byn"
-    *byn_out = byn_strbuf_str(t4);
+    t5 = byn_strbuf_str(t4);
+#line 3 "io-run-missing.byn"
+    bynh_rel_list_str(&l0_none);
+#line 5 "io-run-missing.byn"
+    *byn_out = t5;
     return (byn_err){0};
+#line 3 "io-run-missing.byn"
+    bynh_rel_list_str(&l0_none);
 }
-#line 247 "main.c"
+#line 264 "main.c"
 
 byn_str byn_main__describe(byn_str p_program) {
     byn_err t0 = {0};
@@ -279,7 +296,7 @@ byn_str byn_main__describe(byn_str p_program) {
 #line 8 "io-run-missing.byn"
     return t1;
 }
-#line 283 "main.c"
+#line 300 "main.c"
 
 void byn_main__main(void) {
 #line 14 "io-run-missing.byn"
@@ -291,7 +308,7 @@ void byn_main__main(void) {
 #line 15 "io-run-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("./no-such-dir/program", 21)));
 }
-#line 295 "main.c"
+#line 312 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

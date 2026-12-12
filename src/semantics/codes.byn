@@ -225,6 +225,12 @@ enum SemaCode {
     pairwiseParameter
     /// Bayan only (§20): no `DiagnosticCodes.cs` descriptor.
     casesWithPairwise
+    /// Bayan only (§20 `property`): no `DiagnosticCodes.cs` descriptor.
+    propertyParameter
+    /// Bayan only (§20 `property`): no `DiagnosticCodes.cs` descriptor.
+    propertyWithCases
+    /// Bayan only (§20 `fuzz`): no `DiagnosticCodes.cs` descriptor.
+    fuzzParameter
     seqOutsideGenerator
     generatorWithoutYield
     yieldOutsideGenerator
@@ -270,6 +276,7 @@ enum SemaCode {
     cLayoutPointerByRef
     externCallbackType // spec §18.1 rule 1 (023 T5)
     externCallbackCaptures
+    cLayoutFunctionField
     exportCEffect // spec §18 (`@exportC` review fixes)
     exportCMethod
     exportCSymbolTaken
@@ -351,6 +358,13 @@ enum SemaCode {
     suspendOnWasm // target: 6xxx concurrency
     workersNotOne // target: 6xxx concurrency
     deferFailingSkipsCancel // target: 6xxx concurrency
+    notSendable // target: 6xxx concurrency
+    notShareable // target: 6xxx concurrency
+    sendableContractBroken // target: 6xxx concurrency
+    atomicTypeNotSupported // target: 6xxx concurrency
+    computeRefArgument // target: 6xxx concurrency
+    guardAcrossSuspend // target: 6xxx concurrency
+    sharedPlaceLent // target: 6xxx concurrency
     wrongState
     payloadNotInState
     becomeUndeclared
@@ -584,6 +598,9 @@ string codeText(SemaCode code) => code switch {
     .misplacedSerial             => "BYN2837",
     .pairwiseParameter           => "BYN2851",
     .casesWithPairwise           => "BYN2852",
+    .propertyParameter           => "BYN2873",
+    .propertyWithCases           => "BYN2874",
+    .fuzzParameter               => "BYN2875",
     .seqOutsideGenerator         => "BYN2850",
     .generatorWithoutYield       => "BYN2838",
     .yieldOutsideGenerator       => "BYN2839",
@@ -628,9 +645,10 @@ string codeText(SemaCode code) => code switch {
     .cLayoutPointerByRef         => "BYN2887",
     .externCallbackType          => "BYN2888",
     .externCallbackCaptures      => "BYN2889",
-    .exportCEffect               => "BYN2890",
-    .exportCMethod               => "BYN2891",
-    .exportCSymbolTaken          => "BYN2892",
+    .cLayoutFunctionField        => "BYN2890",
+    .exportCEffect               => "BYN2891",
+    .exportCMethod               => "BYN2892",
+    .exportCSymbolTaken          => "BYN2893",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -709,6 +727,13 @@ string codeText(SemaCode code) => code switch {
     .suspendOnWasm               => "BYN6012",
     .workersNotOne               => "BYN6013",
     .deferFailingSkipsCancel     => "BYN6015",
+    .notSendable                 => "BYN6017",
+    .notShareable                => "BYN6018",
+    .sendableContractBroken      => "BYN6019",
+    .atomicTypeNotSupported      => "BYN6022",
+    .computeRefArgument          => "BYN6024",
+    .guardAcrossSuspend          => "BYN6020",
+    .sharedPlaceLent             => "BYN6025",
     .wrongState                  => "BYN7001",
     .payloadNotInState           => "BYN7002",
     .becomeUndeclared            => "BYN7003",
@@ -942,6 +967,9 @@ string messageFormat(SemaCode code) => code switch {
     .misplacedSerial => "`{0}` goes only on a test block, with no arguments",
     .pairwiseParameter => "`@pairwise` combines `bool` and enum parameters; {0}",
     .casesWithPairwise => "a test takes `@cases` or `@pairwise`, not both",
+    .propertyParameter => "a `property` generates its parameters from their types; {0}",
+    .propertyWithCases => "a `{0}` generates its cases; `{1}` does not apply to it",
+    .fuzzParameter => "a `fuzz` test takes one `string` parameter; {0}",
     .seqOutsideGenerator => "`Seq<T>` is valid only as the return type of a generator",
     .generatorWithoutYield => "`{0}` returns `Seq<{1}>` but never yields",
     .yieldOutsideGenerator => "`yield` in `{0}`, which does not return `Seq<T>`",
@@ -986,6 +1014,7 @@ string messageFormat(SemaCode code) => code switch {
     .cLayoutPointerByRef => "the `@cLayout` pointer field `{0}` cannot be passed as `{1}`",
     .externCallbackType => "`{0}` cannot be a C callback in {1}: {2}",
     .externCallbackCaptures => "a lambda that captures `{0}` cannot be a C callback",
+    .cLayoutFunctionField => "the `@cLayout` field `{0}` cannot have a function type: a function value has no C layout yet",
     .exportCEffect => "the `@exportC` function `{0}` cannot be `{1}`",
     .exportCMethod => "`@exportC` cannot apply to the method `{0}`",
     .exportCSymbolTaken => "`{0}` cannot be the C symbol of `{1}`: {2}",
@@ -1067,6 +1096,13 @@ string messageFormat(SemaCode code) => code switch {
     .suspendOnWasm => "`{0}` suspends, and `wasm32` has no fibers",
     .workersNotOne => "phase 1 runs one worker; write `Io.Evented(workers: 1)`",
     .deferFailingSkipsCancel => "`defer failing ({0})` in `{1}` runs on failure only, not when `{1}` is canceled",
+    .notSendable => "`{0}` can't move to another thread: `{1}` is `{2}`",
+    .notShareable => "`{0}` can't be read from another thread: `{1}` is `{2}`",
+    .sendableContractBroken => "`{0}` is marked `@sendable`, but `{1}` is `{2}`",
+    .atomicTypeNotSupported => "`Atomic<{0}>` holds `bool` or an integer type",
+    .computeRefArgument => "a `.compute` child cannot take `ref {0}`",
+    .guardAcrossSuspend => "the `Mutex` guard `{0}` is held across `{1}`, which suspends",
+    .sharedPlaceLent => "`{0}` is in a lock's content and holds heap data, so it cannot be {1}",
     .wrongState => "`{0}` needs `{1}` to be `.{2}`, but it is `{3}`",
     .payloadNotInState => "`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`",
     .becomeUndeclared => "`become` needs `becomes .{0}` on `{1}`",
@@ -1105,7 +1141,8 @@ bool isWarning(SemaCode code) => code switch {
 /// The FFI codes (spec §18, 023 T4.3–T4.4): Bayān only, with no `DiagnosticCodes.cs` descriptor to match.
 bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
     or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .externCallbackType
-    or .externCallbackCaptures or .exportCEffect or .exportCMethod or .exportCSymbolTaken or .unsafeOperation
+    or .externCallbackCaptures or .cLayoutFunctionField or .exportCEffect or .exportCMethod or .exportCSymbolTaken
+    or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {
@@ -1121,8 +1158,8 @@ List<SemaCode> allSemaCodes() {
 string format(string template, by (string a0, string a1, string a2, string a3, string a4) args) {
     var sb = StrBuf()
     let t = template.bytes
-    var i: i64 = 0
-    var run: i64 = 0
+    var i64 i = 0
+    var i64 run = 0
     while i < t.length {
         let b = t[i]
         if (b == '{' || b == '}') && i + 1 < t.length && t[i + 1] == b {

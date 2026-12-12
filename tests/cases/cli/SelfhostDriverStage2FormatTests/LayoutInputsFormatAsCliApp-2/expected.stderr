@@ -22,7 +22,7 @@ error BYN1012: this expression does nothing as a statement
     │
   help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
         alone
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> <repo>/tmp/t8-layout/LayoutTests-14/case044.byn:2:1
 
   2 │ u8* p = q
@@ -85,7 +85,7 @@ error BYN1001: expected `)`, found `]`
 
   3 │         case .pair(let first, let second): return f(first, by: grid[rowNumber, columnNumber])
     │                                                                                            ^
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> <repo>/tmp/t8-layout/LayoutTests-14/case142.byn:2:5
 
   2 │     u8* p
@@ -134,7 +134,7 @@ error BYN1012: this expression does nothing as a statement
     │
   help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
         alone
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> <repo>/tmp/t8-layout/LayoutTests-14/case155.byn:1:8
 
   1 │ void f(u8*p) {

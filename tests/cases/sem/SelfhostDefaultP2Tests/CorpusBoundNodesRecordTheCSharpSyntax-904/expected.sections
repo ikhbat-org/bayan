@@ -1,1 +1,31 @@
 == tests/cases/diag/type-name-order-locals.byn
+12..227 blockStmt
+18..36 localDecl
+35..36 literalExpr integer
+41..58 localDecl
+57..58 literalExpr integer
+63..73 assignStmt add target 63..68 value 72..73
+63..68 nameExpr
+72..73 literalExpr integer
+78..91 localDecl
+96..105 assignStmt assign target 96..101 value 104..105
+96..101 nameExpr
+104..105 literalExpr integer
+110..126 localDecl
+125..126 literalExpr integer
+131..150 localDecl
+149..150 literalExpr integer
+155..208 localDecl
+171..208 binaryExpr add right 203..208
+171..200 binaryExpr add right 196..200
+171..193 binaryExpr add right 188..193
+171..185 binaryExpr add right 180..185
+171..177 nameExpr
+180..185 nameExpr
+188..193 nameExpr
+196..200 nameExpr
+203..208 nameExpr
+213..225 exprStmt
+213..225 callExpr
+219..224 nameExpr
+213..225 callExpr
