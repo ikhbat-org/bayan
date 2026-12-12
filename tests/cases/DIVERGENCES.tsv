@@ -3712,3 +3712,8 @@ parse/SelfhostParserT6Tests/TypesMatchTheCSharpParser-18	2934de7c43	driver	BYN10
 parse/SelfhostParserT6Tests/TypesMatchTheCSharpParser-26	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
 parse/SelfhostParserT6Tests/TypesMatchTheCSharpParser-30	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
 emit-c/SelfhostEmitterT10Tests/Expr_MatchesCSharp	235a95c2f3	driver	a zero-length array literal is `{}`: clang rejects `{0}` for an aggregate with no elements; the frozen C# emitted `{0}`
+cli/SelfhostDriverT2Tests/CheckAsCliApp-413	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
+cli/SelfhostDriverT2Tests/CheckAsCliApp-597	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
+parse/SelfhostParserTests/CodesMatchDiagnosticCodes	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
+parse/SelfhostParserTests/DiagGolden-47	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
+parse/SelfhostParserTests/DiagGolden-84	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
