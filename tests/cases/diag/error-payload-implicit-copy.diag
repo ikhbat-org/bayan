@@ -1,12 +1,12 @@
 error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
-  14 │     let e: ParseError = .bad(xs)
-     │                              ^^
+  14 │     let ParseError e = .bad(xs)
+     │                             ^^
      │
   help: hand the value over with `move xs`; make an independent copy with `xs.copy(to: alloc)`; pass
         it by `ref` to share it instead
-     │ 14 │     let e: ParseError = .bad(move xs)
-     │    │                              +++++
+     │ 14 │     let ParseError e = .bad(move xs)
+     │    │                             +++++
 
 error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
