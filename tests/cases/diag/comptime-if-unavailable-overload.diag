@@ -1,0 +1,8 @@
+error BYN2902: `f` is not declared for `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`,
+`wasm32`
+
+  10 │     f(by: 2)
+     │     ^ used here
+     │
+  help: declare it for those targets too, or use it only inside a `comptime if` branch that leaves
+        them out

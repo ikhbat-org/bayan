@@ -1,0 +1,10 @@
+// Spec 031 R6 (BYN2903): one name in disjoint branches must also agree on `public`.
+comptime if Target.os is .macos {
+    public void f() {}
+} else {
+    void f() {}
+}
+
+void main() {
+    f()
+}
