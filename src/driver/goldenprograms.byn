@@ -130,6 +130,14 @@ string goldenProgramText(string path, through ref string failure) uses alloc, fs
     return text
 }
 
+/// The sha256 (hex) of the file `path`, or empty with `failure` set as `goldenProgramText` sets it.
+string goldenProgramHash(string path, through ref string failure) uses alloc, fs {
+    return t9HashFile(path) catch {
+        failure = $"cannot read {path}"
+        return ""
+    }
+}
+
 /// `text` with each statement `<receiver>.append(<call>(ref <root>, ...))` whose `<receiver>` is rooted at `<root>`, which BYN3004 rejects
 /// (Q1321 (a)), split into `let <fresh> = <call>(ref <root>, ...)` and `<receiver>.append(<fresh>)` at its indentation; the frozen
 /// inputs/files keep their bytes. `<fresh>` takes a prefix `text` does not hold.
@@ -312,13 +320,19 @@ string goldenProgram(
     for p in goldenProgramPackages(pkg) {
         goldenProgramFiles(Path.combine(src, p), at: p, to: ref files)
     }
+    if plan {
+        // the plan key: the cache key's varying parts (the doc above says why they are enough), the main and added files by their sha256
+        // (equal bytes split equally), as one line: the runner splits a case's plan keys at LF and holds each, and a 4 MB shared input
+        // read, split and joined into the key held its copies there (+20 MB runner peak, sem/SelfhostSemanticsT17Tests)
+        let mainHash = main == "-" || main == "" ? "" : goldenProgramHash(main, through: ref failure)
+        let addHash = add == "" ? "" : goldenProgramHash(add, through: ref failure)
+        return "" if failure != ""
+        let mode = main == "-" ? "drop" : main == "" ? "keep" : "replace"
+        return Hex.encode(sha256($"{pkg}\0{mode}\0{mainHash}\0{addAs}\0{addHash}\0{file ? "file" : "dir"}".bytes).span)
+    }
     let mainText = main == "-" ? "" : goldenProgramSplitAppends(goldenProgramText(main, through: ref failure))
     let addText = goldenProgramSplitAppends(goldenProgramText(add, through: ref failure))
     return "" if failure != ""
-    // the plan key: the sha256 of the cache key's varying parts (the doc above says why they are enough), not the key itself; one line, as
-    // the runner splits a case's plan keys at LF and holds each one (a 4 MB shared input held its lines as keys: +20 MB runner peak)
-    let planned = $"{pkg}\0{main == "-" ? "drop" : main == "" ? "keep" : "replace"}\0{mainText}\0{addAs}\0{addText}\0{file ? "file" : "dir"}"
-    return Hex.encode(sha256(planned.bytes).span) if plan
     // the driver's bytes, not its path: scripts/test.sh copies it to a fresh directory each run
     let driver = t9HashFile(exe) catch exe
     var key = StrBuf()
