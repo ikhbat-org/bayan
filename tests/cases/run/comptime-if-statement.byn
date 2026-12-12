@@ -1,21 +1,28 @@
 // Spec 031 R1, R4, R11: a statement `comptime if` runs the arm its target takes; `else if`, `else`, nesting and `or`
-// patterns. Each arm prints what a runtime test says of the same target, so the output is the same on every host.
+// patterns. Every condition has the same value on all six native targets (the test host is never `wasi`), so the output
+// is the same on every host; which arm each target takes is checked in `src/emitter/comptime-031.test.byn`.
 void main() uses console {
-    comptime if Target.os is .linux {
-        print($"linux arm: {Target.os is .linux}")
-    } else if Target.os is .macos or .windows {
-        print($"macos/windows arm: {Target.os is .macos or .windows}")
-    } else {
-        print($"else arm: {Target.os is .wasi}")
+    comptime if Target.os is .wasi {
+        print("wasi arm")
+    } else if Target.os is .linux or .macos or .windows {
+        print("native arm")
     }
-    comptime if Target.arch is .arm64 {
-        comptime if Target.os is .macos {
-            print($"nested: {Target.os is .macos && Target.arch is .arm64}")
-        } else {
-            print($"nested: {Target.os is not .macos && Target.arch is .arm64}")
+    comptime if Target.os is .wasi {
+        print("wasi arm")
+    } else {
+        print("else arm")
+    }
+    comptime if Target.os is not .wasi {
+        comptime if Target.arch is .x64 or .arm64 {
+            print("nested: native arch")
+        }
+        comptime if Target.arch is .wasm32 {
+            print("nested: wasm32")
         }
     } else {
-        print($"nested: {Target.arch is not .arm64}")
+        comptime if Target.arch is .wasm32 {
+            print("nested: wasi")
+        }
     }
     comptime if not (Target.os is .wasi) {
         print("not wasi: true")
