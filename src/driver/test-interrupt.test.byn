@@ -166,7 +166,11 @@ GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, pr
     if Target.os == "macos" {
         args = ["-q", "/dev/null", "sh", "-c", command]
     }
-    let r = Io.run("script", args.span, directory: at, env: goldenEnv(), timeout: Milliseconds(120000)) catch {
+    // a CI runner's own `CI` turns the progress line off (`start`), so the terminal run must not inherit it
+    var env = goldenEnv()
+    let none: string? = null
+    env["CI"] = none
+    let r = Io.run("script", args.span, directory: at, env: env, timeout: Milliseconds(120000)) catch {
         return GoldenOutcome { stdout: "script did not run or timed out", exitCode: -1 }
     }
     return GoldenOutcome { stdout: r.stdout.replaced("\r", by: ""), exitCode: r.exitCode }

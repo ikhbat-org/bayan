@@ -121,7 +121,8 @@ run() {
     while IFS= read -r l || [ -n "$l" ]; do a+=("${l%$'\r'}"); done < "$argf"
   fi
   [ -n "$stdin" ] && [ -f "$stdin" ] || stdin=/dev/null
-  ( unset BAYAN_MUTANT BAYAN_COVERAGE
+  # a fixed run id: a test binary prints its Test.tempDir path (tmp/test-<runid>-<n>), so the plain and instrumented runs agree
+  ( unset BAYAN_MUTANT BAYAN_COVERAGE; export BAYAN_TEST_RUN_ID=1
     [ "$mut" = - ] || export BAYAN_MUTANT="$mut"
     [ "$cov" = - ] || export BAYAN_COVERAGE="$cov"
     cd "$work" && exec "$bin" ${a[@]+"${a[@]}"} < "$stdin" > "$work.out" 2> "$work.err" ) &
