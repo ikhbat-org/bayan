@@ -1,2 +1,1 @@
-<repo>/tmp/t6-audit/locked-root-file/main.byn:1:1  unsafe void poke()  no reason given
-◆ 1 bypass in <repo>/tmp/t6-audit/locked-root-file/main.byn
+◆ 0 bypasses in <repo>/tmp/t6-audit/locked-root-file/main.byn

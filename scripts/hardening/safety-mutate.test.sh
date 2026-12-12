@@ -70,9 +70,9 @@ E
 one effp effect-outside-uses BYN6002 '    print("mutant")'; check "a public function without uses gets a print" $?
 
 cat >"$tmp/untd.byn" <<'E'
-let u: Untrusted<List<string>> = Untrusted(List<string>())
+let Untrusted<List<string>> u = Untrusted(List<string>())
 E
-one untd untrusted-to-trusted BYN2202 'let mutantTrusted: List<string> = u'; check "an Untrusted local is read as its T" $?
+one untd untrusted-to-trusted BYN2202 'let List<string> mutantTrusted = u'; check "an Untrusted local is read as its T" $?
 
 cat >"$tmp/untr.byn" <<'E'
 void main() fails IoError {
@@ -98,7 +98,7 @@ void h(List<i64> y) uses console {
     let v = this.xs.span
 }
 void k() {
-    let s: List<Untrusted<string>> = []
+    let List<Untrusted<string>> s = []
 }
 public void main() uses fs {
 }

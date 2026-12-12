@@ -8,7 +8,7 @@ void main() {
     }
     var pattern = ""
     var seen = false
-    var matched: i64 = 0
+    var i64 matched = 0
     for line in read.value.lines {
         if !seen {
             pattern = line

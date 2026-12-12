@@ -16,9 +16,9 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    let day: i64 = 24 * 60
+    let i64 day = 24 * 60
     let week = 7 * day
-    var moved: i64 = 0
+    var i64 moved = 0
     for line in read.value.lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {

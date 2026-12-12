@@ -13,7 +13,7 @@ void main() {
     }
     var readers = List<JsonValue>()
     var skipped = List<JsonValue>()
-    var total: i64 = 0
+    var i64 total = 0
     var number = 0
     for line in read.value.lines {
         number += 1
