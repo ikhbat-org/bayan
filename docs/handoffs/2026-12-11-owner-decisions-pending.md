@@ -177,7 +177,11 @@ Already approved and in progress: golden shards across wp1 + bayan-test01 (+ wlt
 Measured 2026-12-12: one `bayan.c` regeneration (stage 1, emit, bootstrap-check, emit hashes) takes 89 s on mb1 with
 stage 0 cached, about 3.5 min cold. 6b would save that per landing; Neon's 15–25 min included pre-push, which 6e moves.
 
-**Your call:** 6b, 6c. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
+**Answered 2026-12-12 (2):** 6c **no**: keep the source / test input / expected / bootstrap split. Laws CI: full tier
+runs nightly and on the release dry run; a tag push reuses the dry run's green result by tree hash instead of rerunning it
+(dev 99d979e7da, `scripts/ci/laws-green-for-tree.sh`). A tag whose tree differs from the dry run's needs a new dry run.
+
+**Your call:** 6b. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
 
 ## Answered 2026-12-11
 
