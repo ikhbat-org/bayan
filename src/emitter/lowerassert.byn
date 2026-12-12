@@ -78,7 +78,7 @@ bool t5Mutating(semantics.BuiltinMember m) {
             or .listRemoveThrough
             or .listRemoveAt
             or .listRemoveAtRange: return true
-        case .listReplace or .listSort: return true
+        case .listReplace or .listSort or .listAppendAll or .listReserve: return true
         case .mapIndexSet or .mapSlot or .mapRemove or .mapClear: return true
         case .strBufAppend
             or .strBufAppendRepeated

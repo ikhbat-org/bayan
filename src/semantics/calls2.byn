@@ -942,10 +942,10 @@ BExpr bindBuiltinMethodCall(
             help: "read with `map[key]` or `map.tryGet(at: key) ?? fallback`, and write with `map[key] = value`",
         )
     }
-    if m.member is .listCopy or .mapCopy {
+    if m.member is .listCopy or .mapCopy or .listAppendAll {
         let rt = exprType(in c, for: target)
         var held: Type = -1
-        if m.member == .listCopy {
+        if m.member is .listCopy or .listAppendAll {
             held = uniquePart(ref c, for: c.listTypes[typeIndex(rt)])
         } else {
             held = uniquePart(ref c, for: c.mapTypes[typeIndex(rt)].key)
@@ -960,7 +960,9 @@ BExpr bindBuiltinMethodCall(
                 for: .copyUniqueElement,
                 at: call.span,
                 by: (typeDisplay(ref c, by: rt), typeDisplay(ref c, by: held), "", "", ""),
-                help: "build the copy with a loop that copies each element, or share the original by `ref`",
+                help: m.member == .listAppendAll
+                    ? "append a copy of each element with a loop"
+                    : "build the copy with a loop that copies each element, or share the original by `ref`",
             )
         }
     }

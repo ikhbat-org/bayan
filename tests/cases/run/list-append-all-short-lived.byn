@@ -1,0 +1,16 @@
+// appendAll copies plain elements, so the source may be freed before the list (Midad's chunked reads).
+void main() uses alloc, console {
+    var acc = List<i64>()
+    var i: i64 = 0
+    while i < 3 {
+        let chunk: i64[2] = [i, i * 10]
+        acc.appendAll(chunk.span)
+        i += 1
+    }
+    var bytes = List<u8>()
+    {
+        let tmp: u8[3] = [1, 2, 3]
+        bytes.appendAll(tmp.span)
+    }
+    print($"{acc.length} {acc[5]} {bytes.length} {bytes[2]}")
+}

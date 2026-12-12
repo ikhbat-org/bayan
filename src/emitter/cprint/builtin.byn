@@ -269,6 +269,45 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             let item = t246InShared(in c, through: in t, for: r) ? t246Shared(ref cc, from: ref c, for: c.listTypes[ri], as: arg) : arg
             let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {item})"
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
+        // One growth to `length + items.length`, then one bulk copy; items read from the list itself are found by
+        // address before the growth and read from the grown buffer after it.
+        case .listAppendAll:
+            let lt = cType(ref cc, from: ref c, for: rt)
+            let items = cType(ref cc, from: ref c, for: ltree.typeOf(in c, through: in t, for: args[0]))
+            let name = $"bynh_append_all_{key(ref c, for: rt)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static void {name}({lt}* l, {items} items, const char* file, int line)",
+                as: "{\n    if (!l->alloc) l->alloc = byn_context;\n    if (items.len <= 0) return;\n    if (items.len > INT64_MAX - l->len) byn_panic(\"list is too long\", file, line);\n    int64_t self = -1;\n    if (l->ptr && items.ptr >= l->ptr && items.ptr < l->ptr + l->len) self = items.ptr - l->ptr;\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + items.len, (int64_t)sizeof(*l->ptr), l->alloc);\n    memcpy(l->ptr + l->len, self >= 0 ? l->ptr + self : items.ptr, (size_t)items.len * sizeof(*l->ptr));\n    l->len += items.len;\n}\n",
+            )
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            let element = c.listTypes[ri]
+            var appended = $"{name}(&{rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+            if t246InShared(in c, through: in t, for: r) && semantics.t68Shape(ref c, for: element, at: 0) > 0 {
+                // P13 (T246): the new elements of a list in a lock's `T` are relocated into `byn_general` in place.
+                let shared = $"bynh_append_all_shared_{key(ref c, for: rt)}"
+                let one = t246Shared(ref cc, from: ref c, for: element, as: "l->ptr[k]")
+                let _ = helper(
+                    ref cc,
+                    for: shared,
+                    from: $"static void {shared}({lt}* l, {items} items, const char* file, int line)",
+                    as: $"{{\n    int64_t from = l->len;\n    {name}(l, items, file, line);\n    for (int64_t k = from; k < l->len; k++) l->ptr[k] = {one};\n}}\n",
+                )
+                appended = $"{shared}(&{rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+            }
+            return claimed(ref cc, for: ref f, from: ref c, through: t, at: appended, by: r, to: syntax)
+        case .listReserve:
+            let lt = cType(ref cc, from: ref c, for: rt)
+            let name = $"bynh_reserve_{key(ref c, for: rt)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static void {name}({lt}* l, int64_t count, const char* file, int line)",
+                as: "{\n    if (count < 0) byn_panic(\"reserve with a negative count\", file, line);\n    if (!l->alloc) l->alloc = byn_context;\n    if (count > INT64_MAX - l->len) byn_panic(\"list is too long\", file, line);\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + count, (int64_t)sizeof(*l->ptr), l->alloc);\n}\n",
+            )
+            let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg}, {loc(in c, by: in f, at: syntax)})"
+            return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         case .listAsSpan:
             let lt = cType(ref cc, from: ref c, for: rt)
             let st = cType(ref cc, from: ref c, for: bType)

@@ -1,0 +1,58 @@
+// `xs.appendAll(items)`: one growth to `length + items.length`, then one bulk copy. Items may be a span, a list (read as
+// its span), a list literal, or a span of the receiver itself.
+struct Point {
+    i64 x
+    i64 y
+}
+
+void show(ReadOnlySpan<i64> xs) {
+    var line = StrBuf()
+    for x in xs { line.append($" {x}") }
+    print($"{xs.length}:{line.finish()}")
+}
+
+var xs = List<i64>()
+let none = List<i64>()
+xs.appendAll(none)
+xs.appendAll(none.span)
+show(xs.span)
+
+// Onto an empty list, then onto a non-empty one, from a list and from a literal.
+xs.appendAll([1, 2, 3])
+let more: List<i64> = [4, 5]
+xs.appendAll(more)
+show(xs.span)
+xs.appendAll(more.span[1..])
+show(xs.span)
+
+// Items read from the list itself: all of it, then a slice, across a growth.
+var ys: List<i64> = [7, 8, 9]
+ys.appendAll(ys.span)
+show(ys.span)
+ys.appendAll(ys.span[2..4])
+show(ys.span)
+for round in 0..4 {
+    ys.appendAll(ys)
+}
+print($"{ys.length} {ys[0]} {ys[95]}")
+
+// Strings and plain structs.
+var words = List<string>()
+words.appendAll(["a", "bc"])
+words.appendAll(words)
+print(words.joined(by: ", "))
+var points = List<Point>()
+let some: List<Point> = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }]
+points.appendAll(some)
+points.appendAll(points.span[1..])
+print($"{points.length} {points[2].x} {points[2].y}")
+
+// Bytes in chunks.
+var bytes = List<u8>()
+let chunk: List<u8> = [0x61, 0x62, 0x63, 0x64]
+for i in 0..1000 {
+    bytes.appendAll(chunk.span[i % 4..])
+}
+var sum: i64 = 0
+for b in bytes { sum += i64(b) }
+print($"{bytes.length} {sum}")

@@ -226,6 +226,9 @@ public enum BuiltinMember {
     decimalTryFromF64
     /// `I.tryFrom(d)` of a `dec`, made when `T.tryFrom` is lowered.
     decimalTryInt
+    /// `xs.appendAll(items)` and `xs.reserve(n)` on a `List<T>` (Midad ask 2026-12-11).
+    listAppendAll
+    listReserve
 }
 
 /// C# `ConversionKind`, in C# order.
