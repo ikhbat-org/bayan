@@ -24,7 +24,7 @@ List<i64> fill(i64 n) {
 
 List<i64>? maybe(i64 n) {
     return null if n == 0
-    let xs: List<i64>? = fill(n)
+    let List<i64>? xs = fill(n)
     return xs
 }
 
@@ -60,7 +60,7 @@ i64 consume(move Shape s) {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..200 {
         var o = maybe(round % 3)
         if let xs = o {
@@ -83,7 +83,7 @@ void main() {
         h.extra = fill(3)
         h.extra = fill(4)
         total += h.xs.length + h.n
-        var grid: List<i64>[2] = [fill(1), fill(2)]
+        var List<i64>[2] grid = [fill(1), fill(2)]
         grid[1] = fill(3)
         total += grid[0].length + grid[1].length
         let early = maybe(round % 4)

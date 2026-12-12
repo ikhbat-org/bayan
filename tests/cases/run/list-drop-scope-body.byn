@@ -16,7 +16,7 @@ List<i64> fill(i64 n) {
 }
 
 i64 sum(List<i64> xs) {
-    var total: i64 = 0
+    var i64 total = 0
     for x in xs {
         total += x
     }
@@ -28,7 +28,7 @@ i64 size(Batch b) => b.xs.length + b.names.length
 i64 work(i64 n) => n * 2
 
 i64 run(i64 n) {
-    var total: i64 = 0
+    var i64 total = 0
     scope {
         let xs = fill(n)
         var b = Batch { xs: fill(n + 1), names: [] }
@@ -58,7 +58,7 @@ Seq<i64> lengths(i64 n) uses alloc {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..200 {
         total += run(round % 6)
         let e = early(round % 5)

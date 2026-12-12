@@ -22,14 +22,14 @@ List<i64> fill(i64 n) {
 string name(i64 n) => n % 2 == 0 ? "even" : "odd"
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     var m = Map<i64, List<i64>>()
     var entries = Map<string, Entry>()
     var maybes = Map<i64, List<i64>?>()
     var rows = List<List<i64>>()
     rows.append(fill(1))
     rows.append(fill(2))
-    var grid: Entry[2] = [Entry { xs: fill(1), n: 1 }, Entry { xs: fill(2), n: 2 }]
+    var Entry[2] grid = [Entry { xs: fill(1), n: 1 }, Entry { xs: fill(2), n: 2 }]
     var book = Book { groups: [], slots: [null, null] }
     for round in 0..300 {
         let k = round % 5

@@ -15,20 +15,20 @@ union Shape {
 }
 
 void main() {
-    var t: (List<i64> xs, i64 n) = (xs: [1, 2], n: 2)
+    var (List<i64> xs, i64 n) t = (xs: [1, 2], n: 2)
     let s = t.xs.span
     t = (xs: [3], n: 1)
     print($"{s[0]}")
-    var grid: List<i64>[2] = [List<i64>(), List<i64>()]
+    var List<i64>[2] grid = [List<i64>(), List<i64>()]
     let g = grid[0].span
     grid = [List<i64>(), List<i64>()]
     print($"{g.length}")
-    var o: List<i64>? = [1, 2]
+    var List<i64>? o = [1, 2]
     if let xs = o {
         o = null
         print($"{xs.length}")
     }
-    var u: Shape = .many([1])
+    var Shape u = .many([1])
     switch u {
         case .many(let xs):
             u = .empty
@@ -42,7 +42,7 @@ void main() {
             print($"{xs.length}")
     }
     var k = Holder { xs: [1], ys: [2], n: 0 }
-    var other: List<i64>? = [4]
+    var List<i64>? other = [4]
     switch k {
         case { xs: let xs }:
             k.n = 1

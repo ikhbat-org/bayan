@@ -30,7 +30,7 @@ Map<i64, List<i64>> table(i64 n) {
 }
 
 i64 sum(List<i64> xs) {
-    var total: i64 = 0
+    var i64 total = 0
     for x in xs {
         total += x
     }
@@ -57,7 +57,7 @@ i64 failing(i64 n) fails StepError {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..300 {
         let n = round % 8
         total += fill(n).length
