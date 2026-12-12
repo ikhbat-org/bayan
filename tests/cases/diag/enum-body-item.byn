@@ -1,0 +1,12 @@
+// Q1370: an enum body holds members, `static` functions and constants; anything else is BYN1091.
+enum Size {
+    small
+    large
+
+    string label() => "size"
+    string title => "Size"
+    i64 weight
+    Size(i64 w) {
+    }
+    static string named(Size s) => s.name
+}

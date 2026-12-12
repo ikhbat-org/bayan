@@ -37,3 +37,42 @@ test "driver t29: t6Bypasses reads an unsafe that is the last token" {
     var lexed = t29AuditLex("unsafe", by: true)
     t29Same(t29AuditShow(in t6Bypasses(ref lexed)), as: "1:1 unsafe -\n")
 }
+
+test "audit t229: t6Bypasses lists `@sendable because` with its reason" {
+    var lexed = t29AuditLex("@sendable because \"one owner at a time\"\nstruct S {\n    i32 x\n}\n", by: false)
+    t29Same(t29AuditShow(in t6Bypasses(ref lexed)), as: "1:1 @sendable \"one owner at a time\"\n")
+}
+
+/// `bayan --color never audit --sendable <dir>` on a package whose `main.byn` is `main` and `geo/geo.byn` is `geo`.
+ProcessResult t230Audit(string name, for string main, by string geo) uses alloc, console, env, fs, process {
+    var failure = ""
+    let exe = goldenExe(through: ref failure)
+    print(failure) if exe == ""
+    assert(exe != "")
+    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "t230-audit"), name)
+    goldenWrite(dir, for: "main.byn", as: main)
+    goldenWrite(dir, for: "geo/geo.byn", as: geo)
+    var args = List<string>()
+    for a in ["--color", "never", "audit", "--sendable", dir] {
+        args.append(a)
+    }
+    return Io.run(exe, args.span) catch { panic($"cannot run {exe}") }
+}
+
+test "audit t230: --sendable lists each public type's sendability, sorted" {
+    let main = "import geo\n\npublic struct Session {\n    string name\n    Receiver<string> inbox\n}\n\npublic enum Color {\n    red\n    green\n}\n\nstruct Hidden {\n    i32 x\n}\n\npublic union Shape {\n    dot\n    circle(f64 radius)\n}\n\nvoid main() {\n}\n"
+    let r = t230Audit("sorted", for: main, by: "public struct Point {\n    f64 x\n    f64 y\n}\n")
+    let listing = "Color  sendable\nSession  not sendable: `Session.inbox` is `Receiver<string>`\nShape  sendable\ngeo.Point  sendable\n"
+    print(r.stdout) if !r.stdout.startsWith(listing)
+    assert(r.exitCode == 0)
+    assert(r.stdout.startsWith(listing))
+    assert(r.stdout.contains("4 public types in "))
+}
+
+test "audit t230: --sendable fails with the diagnostics of a package that does not compile" {
+    let r = t230Audit("broken", for: "import geo\n\nvoid main() {\n    let x: i32 = \"a\"\n}\n", by: "public struct Point {\n    f64 x\n}\n")
+    print(r.stderr) if !r.stderr.contains("error BYN2202: expected `i32`, found `string`")
+    assert(r.exitCode == 1)
+    assert(r.stderr.contains("error BYN2202: expected `i32`, found `string`"))
+    assert(r.stdout == "")
+}

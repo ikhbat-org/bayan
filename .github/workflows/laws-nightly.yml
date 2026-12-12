@@ -82,6 +82,19 @@ jobs:
             tmp/test.*/
             tmp/bootstrap-build/stage*.log
           if-no-files-found: ignore
+      # Last, on success only: the tree this run proved. A release tag's laws-reuse job looks this artifact up by tree hash
+      # (scripts/ci/laws-green-for-tree.sh) instead of running the full tier again.
+      - name: Record the green tree
+        shell: bash
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "TREE=$tree" >> "$GITHUB_ENV"
+          echo "$tree" > laws-green-tree.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: laws-green-${{ env.TREE }}
+          path: laws-green-tree.txt
+          retention-days: 30
 
   # The golden runner bound (docs/memory-leaks.md rule 8) over the full tests/cases tree, which the release memory gate samples
   # one shard of (Decision 2026-11-20, Fable for the owner): a hosted runner took 889 s for one twelfth of the tree at --jobs 3,

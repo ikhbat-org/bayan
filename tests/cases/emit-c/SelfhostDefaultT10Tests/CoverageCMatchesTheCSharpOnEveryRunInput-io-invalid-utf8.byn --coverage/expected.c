@@ -111,6 +111,7 @@ static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes);
 static bool bynh_eq_err(byn_err a, byn_err b);
 static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out);
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes) {
     return byn_io_write_file(path, bytes.ptr, bytes.len);
@@ -143,6 +144,13 @@ static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out) {
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 byn_err byn_main__main(void) {
@@ -373,6 +381,8 @@ byn_err byn_main__main(void) {
     t11 = (byn_err){ .code = byn_io_read_text(BYN_STR("bad.txt", 7), &t12, byn_context) };
 #line 12 "io-invalid-utf8.byn"
     if ((!(t11.code == ((uint32_t)0)))) {
+#line 10 "io-invalid-utf8.byn"
+        bynh_rel_list_u8(&l7_bytes);
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)1))) {
 #line 12 "io-invalid-utf8.byn"
@@ -443,9 +453,11 @@ byn_err byn_main__main(void) {
     }
 #line 12 "io-invalid-utf8.byn"
     l10__ = t12;
+#line 10 "io-invalid-utf8.byn"
+    bynh_rel_list_u8(&l7_bytes);
     return (byn_err){0};
 }
-#line 449 "main.c"
+#line 461 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

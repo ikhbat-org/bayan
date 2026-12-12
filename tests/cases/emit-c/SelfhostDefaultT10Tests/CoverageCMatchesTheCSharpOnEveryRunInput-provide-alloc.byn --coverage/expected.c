@@ -98,12 +98,20 @@ bynt_list_i64 byn_main__evens(int64_t p_n);
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
@@ -116,6 +124,8 @@ bynt_list_i64 byn_main__evens(int64_t p_n) {
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+    bynt_list_i64 t4 = {0};
+    bynt_list_i64 t5 = {0};
 #line 2 "provide-alloc.byn"
     (void)byn_cov[0]++;
 #line 2 "provide-alloc.byn"
@@ -147,9 +157,19 @@ break_1:;
 #line 6 "provide-alloc.byn"
     (void)byn_cov[3]++;
 #line 6 "provide-alloc.byn"
-    return l0_xs;
+    t4 = l0_xs;
+#line 6 "provide-alloc.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 6 "provide-alloc.byn"
+    t5 = t4;
+#line 2 "provide-alloc.byn"
+    bynh_rel_list_i64(&l0_xs);
+#line 6 "provide-alloc.byn"
+    return t5;
+#line 2 "provide-alloc.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 153 "main.c"
+#line 173 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -180,12 +200,14 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)((*bynh_at_list_i64(l1_xs, (int64_t)INT64_C(3), false, byn_file_0, 13))));
         byn_w_println(w);
     }
+#line 12 "provide-alloc.byn"
+    bynh_rel_list_i64(&l1_xs);
 #line 11 "provide-alloc.byn"
     byn_context = ctx0;
 #line 10 "provide-alloc.byn"
     byn_arena_free(l0_arena);
 }
-#line 189 "main.c"
+#line 211 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

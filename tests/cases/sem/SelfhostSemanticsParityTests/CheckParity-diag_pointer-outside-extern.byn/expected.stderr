@@ -1,4 +1,4 @@
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> tmp/t26-tests/cli/diag_pointer-outside-extern.byn/pointer-outside-extern.byn:1:11
 
   1 │ void fill(u8* buffer) {

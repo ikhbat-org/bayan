@@ -1,6 +1,6 @@
 # Bayān — Language Specification
 
-Version: 0.5.2 (matches `bayan --version`)
+Version: 0.5.3 (matches `bayan --version`)
 Revisions applied: 0001–0029
 
 > **Status:** normative for `bayan 0.5` unless a section says otherwise. It describes the language as designed; a `(not in 0.5)` or `(partial in 0.5: …)` tag marks what `bayan 0.5` does not implement yet.
@@ -55,7 +55,7 @@ Bayan (بيان, "clarity, eloquent exposition") is a value-oriented, natively c
 | Naming | Types `PascalCase`; everything else `camelCase`. Casing encodes part of speech (§5). |
 | Derivation | A closed set of patterns derives forms (`tryX`, `xInto`, `xOp`, `T.Builder`, …). |
 | Generics | C# syntax, constraints checked at definition, monomorphized. |
-| Async | Colorless: no `async` on declarations. Fibers start with `spawn` inside a `scope` block, which waits for all of them; `Io.Evented(workers: 1)`, `Io.Blocking` and `Io.Simulated` run them; I/O through `context.Io` (§13). (rev 0027) |
+| Async | Colorless: no `async` on declarations. Fibers start with `spawn` inside a `scope` block, which waits for all of them; `Io.Evented` (one worker in phase 1, one per core in phase 2), `Io.Blocking` and `Io.Simulated` run them; I/O through `context.Io` (§13; not in 0.4). (rev 0027, rev 0034) |
 | Comptime | Ordinary Bayan run at compile time by the interpreter; deterministic and sandboxed. |
 | Modules | A directory is a module. `import`. No cycles. Default visibility: module. |
 | Safety | No undefined behavior outside `unsafe`. Taint tracking, `Secret<T>`, capability declarations. |
@@ -89,7 +89,7 @@ print("Salam, world!")
 | Integer | `42`, `1_000_000`, `0xFF`, `0b1010` | **Untyped** until context gives a type; out-of-range is a compile error |
 | Float | `3.14`, `1e5`, `2.5e-3` | `e` followed by a digit or sign is an exponent |
 | Unit-suffixed | `5s`, `250ms`, `4KiB`, `100m` | Suffix must be an imported unit symbol; not allowed on hex/binary literals (§3.4) |
-| Built-in suffixes | `u`, `l`, `ul`, `f`, `dec` | Reserved. C#'s `m`/`d` suffixes are retired; decimal is `1.50dec`, `40dec` (not in 0.5, §3.1) |
+| Built-in suffixes | `u`, `l`, `ul`, `f`, `dec` | Reserved. C#'s `m`/`d` suffixes are retired; decimal is `1.50dec`, `40dec` (§3.1) |
 | Rune | `'a'`, `'\n'`, `'\u{1F600}'` | 32-bit scalar; ASCII rune literals narrow to `u8` in comparisons |
 | String | `"text"`, `"""raw multi-line"""` | Stored in `.rodata` |
 | Interpolated | `$"total {x}"`, `$"{n, as: .hex}"` | Allocates, except when passed directly to a formatting sink (`print`, `log`, `panic`, `StrBuf.append`); specs are named arguments in the hole (§16.4) |
@@ -174,7 +174,7 @@ There is no `;`. `bayan format` strips trailing semicolons and splits same-line 
 | `rune` | | **32-bit Unicode scalar** (differs from C#); `char` is an input form |
 | `string` | | UTF-8 slice, 16 bytes (pointer, length) |
 | `never` | | Bottom type; see §3.9 |
-| `dec` | | Decimal arithmetic type; `decimal` is not accepted (not in 0.5) |
+| `dec` | | Decimal arithmetic type; `decimal` is not accepted (BYN2022, help "write `dec`") |
 
 C# primitive names are accepted per project (`style.primitives: .sized | .csharp`, default `.sized`, §19.2), the second documented synonym exception (§0). The pairs map one to one; `bool` and `string` are shared. `char` (16-bit in C#; it stays the input form for `rune`), `decimal` and `object` have no equivalent and are not accepted. The compiler accepts both spellings and raises no diagnostic; `bayan format` normalizes each project to its spelling, and tooling (diagnostics, hover, generated docs, `bayan explain`, and `bayan expand` once it lands, §21.2) renders types in the reader's project style. The standard library, this spec's examples and the self-hosted compiler are written in `.sized`. Conversions read the same in both styles: `int(x)`, `int.tryFrom(x)`.
 
@@ -186,7 +186,7 @@ C# primitive names are accepted per project (`style.primitives: .sized | .csharp
 
 Lowercase type names are reserved for the language. C interop types: `c_int`, `c_long`, `c_char`, … (`c_long` follows the platform). BYN1030 is retired; the C# primitive names stay reserved words, so none can be declared as an identifier (revision 0001).
 
-**`dec` (decimal arithmetic; not in 0.5).**
+**`dec` (decimal arithmetic).**
 - **Representation:** a 128-bit value with a .NET-compatible layout: a 96-bit unsigned integer coefficient (`0` to `2^96 - 1`, `79_228_162_514_264_337_593_543_950_335`), a sign bit, and a scale `0..=28` (divisor `10^scale`). The C ABI layout matches .NET `System.Decimal` and database numeric columns directly.
 - **Literals and scale:** written with the `dec` suffix on an integer or decimal literal (`2.50dec`, `85dec`, `0.025dec`; no exponent, no hex or binary). A literal preserves its written trailing fractional zeros in its scale: `1.50dec` has scale 2, prints `1.50` (`string(1.50dec)` is `"1.50"`), and compares equal to `1.5dec` (`1.50dec == 1.5dec` is `true`, and `<`, `<=`, `>`, `>=` compare numerical values). A literal with more than 28 fractional digits or a coefficient above `2^96 - 1` is a compile error.
 - **Arithmetic, rounding and overflow:** `+`, `-`, `*`, `/`, `%` and unary `-` operate on `dec`. Addition and subtraction keep the larger of the operands' scales, multiplication adds scales, and division uses the scale needed for the quotient, each capped at 28; when a result exceeds 96 bits of coefficient or 28 fractional digits and can be brought in range by discarding fractional digits, it rounds once to nearest, ties to even. Overflow (a magnitude above `(2^96 - 1)` at scale 0) and division by zero trap in every build mode (§0, §17); `+% -% *%` and `+| -| *|` do not apply to `dec`.
@@ -301,6 +301,8 @@ type distinct UserId = i64       // a unit without arithmetic
 - `List<T>`, `Deque<T>`, `Map<K, V>`, `Set<T>`, `Pool<T>`, `Ring<T, const i32 N>`, `NonEmpty<T>`: standard library, allocator-backed (API: §16) (partial in 0.5: `List` and `Map` only).
 - `Map` **preserves insertion order** and is the only hash map. `HashMap<K, V>` is BYN2830 with a fix to `Map<K, V>`, wherever a type is written; the type is then read as `Map<K, V>`, so it is reported once (spec 008). An unordered `HashMap` would iterate in seed order; whether to add one later is Question 371.
 - **`Map` keys:** an integer type, a unit type (§3.4, `Duration` included), `rune`, `bool`, `string`, a plain enum, `Symbol` (§3.3), a tuple whose elements are all keys, or a struct whose fields are all keys and which is not `@noEquality`. Two keys are equal when `==` says so (§6.7). A struct or tuple that is not a key is BYN2831, naming the first field or element that rules it out and its type; any other key type (a float, an optional, an enum with data, a collection, `Uptime` (§16.5)) is BYN2760. A type parameter used as a key is checked at each instantiation. A key hashes its value only: a `Symbol` its ID, a `string` its text, a tuple or struct its parts in declaration order, never padding bytes, so two `==` keys built apart are one entry.
+- `xs.appendAll(items)` appends a `ReadOnlySpan<T>` (a `List<T>` argument converts): one growth to `xs.length + items.length`, then one bulk copy; items read from `xs` itself are correct. Elements that own memory are BYN2784, as `copy()`.
+- `xs.reserve(n)` makes room for `n` more elements (capacity `>= xs.length + n`, as Rust's `Vec::reserve`), so that many appends keep the buffer in place; a negative `n` panics (`reserve with a negative count`).
 - `xs.remove(from: start, until: end)` removes the elements in `[start, end)` and keeps the order of the rest; `xs.remove(from: start, through: end)` includes `end`; `xs.remove(at: range)` takes a range. `start > end` or `end > xs.length` panics (`slice out of range`). Like `append` and `removeLast`, they are structural modifications (§9.4 rule 5).
 - A module-level `const T[N]` with literal or constant elements is static data in `.rodata` when `T` is a number type, `bool`, `rune` or `string` (`const names: string[2] = ["a", "b"]`); it can be indexed, iterated and asked its `.length`. Any other module-level `const` array is BYN2229.
 - **Typed indices (opt-in; not in 0.5: `List<T, I>` is BYN2023 and there is no `Index` type).** There are no automatic `T.Count` or `T.Index` types. A collection may take an index type as a second parameter, keyed by the collection rather than the element type, so parallel arrays share one:
@@ -462,6 +464,7 @@ public enum Planet(f64 mass, f64 radius) {
   - Mark a set that mirrors something outside the program: the operating system now; network, process and database conditions later. The built-in `IoError` is extensible; `Utf8Error`, `ParseError` and the other built-in sets are closed, and a user set is closed unless marked.
   - A closed public set gains a case only at a minor version, listed as breaking in `CHANGELOG.md`; this binds the built-in sets and is the convention for packages. An extensible set may gain a case in any release, and the changelog names the case.
   - New conditions do not arrive as `other(detail)` with a platform code: the meaning would move into numbers that differ by platform (17 is `EEXIST` on Linux and macOS and nothing a reader can name), the checker cannot catch a wrong number, a caller that needs "already exists" as a named branch (the wave-brief lock, Q1140) cannot have one, and promoting a code to a real case later makes every `.other(17)` test silently stop matching. `other` stays as the case for conditions not yet modelled.
+- **Static functions and constants (Q1370).** After the members, an enum body may declare `static` functions and `const` constants, each `public`, `private` (visible only in the enum's own static functions and the constant initializers of its file) or neither (its module). Callers write `E.named("a")` and `E.limit`; the bare name is not in scope, inside the body too. A static or constant named after a member or a generated name (`count`, `values`, `fromOrdinal`, `parse`) is BYN2006. Instance functions, properties (such as `Planet`'s `surfaceGravity` above), fields and constructors are BYN1091 until union members land (not in 0.5).
 - No cast from integer to enum.
 - **No flags construct.** `Set<T>` of a payload-free union with at most 64 cases is guaranteed to be a single bitmask. `Set` supports `|`, `&`, `-`, `contains`, `containsAll`, `.bits` (`u64`) and `T.tryFromBits(bits)` (fails on bits matching no case) (not in 0.5).
 
@@ -699,7 +702,14 @@ Lint: a type with `@noDefault` or a constructor-like pattern (`parse`, `validate
 - Functions may be declared at module level.
 - Module-level `let` must be a compile-time constant.
 - A named constant is declared with `const` and the type first, and takes the visibility keywords of §4.1: `public const i64 MaxGuests = 40` is readable from other packages. (revised 2026-12-04)
-- A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`.
+- **A mutable module-level `var` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`** (§13.10; not in 0.4, phase 2 of spec 027). Such a `var` is module storage in any module: a module member, visible across modules by §4.1's rules, with a constant initializer. A `Mutex<T>` is initialized as `Mutex(<constant>)` (`Mutex([])`, `Mutex(0)`), in static storage that lives until exit; `Atomic<T>` holds its value inline; a `@threadLocal` `var` has one copy per worker, initialized when the worker starts. Any other top-level `var` outside the entry module is BYN6023; in the entry module it is a statement of the program's `main` and declares a local of `main`, not module storage. `@threadLocal` on a local, a field or a `let` is BYN1016. (rev 0029)
+
+  ```csharp
+  var served: Atomic<i64> = Atomic(0)
+  var arrivals: Mutex<List<string>> = Mutex([])
+  @threadLocal var greeting: string = "Salam, world!"
+  var guests: List<string> = []      // error BYN6023 outside the entry module: module-level `var guests` must be `Atomic<T>`, `Mutex<T>` or `@threadLocal`
+  ```
 - **No runtime static initializers.** Runtime setup uses `static let x = lazy load()` (thread-safe, runs once on first use).
 
 ### 4.3 Extensions (not in 0.5: `extension` declarations are reported as unsupported, BYN2022)
@@ -854,7 +864,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i8` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i8` → `f32` | Implicit (lossless widening) |
 | `i8` → `f64` | Implicit (lossless widening) |
-| `i8` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i8` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `i16` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `i16` → `i32` | Implicit (lossless widening) |
 | `i16` → `i64` | Implicit (lossless widening) |
@@ -866,7 +876,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i16` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i16` → `f32` | Implicit (lossless widening) |
 | `i16` → `f64` | Implicit (lossless widening) |
-| `i16` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i16` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `i32` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `i32` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `i32` → `i64` | Implicit (lossless widening) |
@@ -878,7 +888,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i32` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i32` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `i32` → `f64` | Implicit (lossless widening) |
-| `i32` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i32` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `i64` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `i64` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `i64` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -890,7 +900,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `i64` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `i64` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `i64` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `i64` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `i64` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `isize` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `isize` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `isize` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -902,7 +912,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `isize` → `usize` | Explicit (`usize(x)`); traps in every build mode if negative. `usize.tryFrom(x)` returns `usize?` (`null` when negative) |
 | `isize` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `isize` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `isize` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `isize` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u8` → `i8` | Explicit (`i8(x)`); traps in every build mode if above `127`. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u8` → `i16` | Implicit (lossless widening) |
 | `u8` → `i32` | Implicit (lossless widening) |
@@ -914,7 +924,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u8` → `usize` | Implicit (lossless widening; 64-bit `usize`) |
 | `u8` → `f32` | Implicit (lossless widening) |
 | `u8` → `f64` | Implicit (lossless widening) |
-| `u8` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u8` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u16` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u16` → `i16` | Explicit (`i16(x)`); traps in every build mode if above `32767`. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `u16` → `i32` | Implicit (lossless widening) |
@@ -926,7 +936,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u16` → `usize` | Implicit (lossless widening; 64-bit `usize`) |
 | `u16` → `f32` | Implicit (lossless widening) |
 | `u16` → `f64` | Implicit (lossless widening) |
-| `u16` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u16` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u32` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u32` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `u32` → `i32` | Explicit (`i32(x)`); traps in every build mode if above `2147483647`. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -938,7 +948,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u32` → `usize` | Implicit (lossless widening; 64-bit `usize`) |
 | `u32` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `u32` → `f64` | Implicit (lossless widening) |
-| `u32` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u32` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `u64` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `u64` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `u64` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -950,7 +960,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `u64` → `usize` | Explicit (`usize(x)`); both are 64-bit unsigned, so `usize(x)` and `usize.tryFrom(x)` always succeed |
 | `u64` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `u64` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `u64` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `u64` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `usize` → `i8` | Explicit (`i8(x)`); traps in every build mode if out of range. `i8.tryFrom(x)` returns `i8?` (`null` when out of range) |
 | `usize` → `i16` | Explicit (`i16(x)`); traps in every build mode if out of range. `i16.tryFrom(x)` returns `i16?` (`null` when out of range) |
 | `usize` → `i32` | Explicit (`i32(x)`); traps in every build mode if out of range. `i32.tryFrom(x)` returns `i32?` (`null` when out of range) |
@@ -962,7 +972,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `usize` → `u64` | Explicit (`u64(x)`); both are 64-bit unsigned, so `u64(x)` and `u64.tryFrom(x)` always succeed |
 | `usize` → `f32` | Explicit (`f32(n)`); rounds the mathematical value once to nearest, ties to even |
 | `usize` → `f64` | Explicit (`f64(n)`); rounds the mathematical value once to nearest, ties to even |
-| `usize` → `dec` | Explicit (`dec(n)`); exact and infallible (not in 0.5, §3.1) |
+| `usize` → `dec` | Explicit (`dec(n)`); exact and infallible (§3.1) |
 | `f32` → `i8` | Explicit (`i8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i8.saturatingFrom(x)` saturates to `i8`'s bounds and maps `nan` to `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `i16` | Explicit (`i16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i16.saturatingFrom(x)` saturates to `i16`'s bounds and maps `nan` to `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `i32` | Explicit (`i32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i32.saturatingFrom(x)` saturates to `i32`'s bounds and maps `nan` to `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
@@ -974,7 +984,7 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `f32` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f32` → `f64` | Implicit (lossless widening) |
-| `f32` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value; not in 0.5, §3.1) |
+| `f32` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value; §3.1) |
 | `f64` → `i8` | Explicit (`i8(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i8.saturatingFrom(x)` saturates to `i8`'s bounds and maps `nan` to `0`. `i8.tryFrom(x)` returns `i8?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `i16` | Explicit (`i16(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i16.saturatingFrom(x)` saturates to `i16`'s bounds and maps `nan` to `0`. `i16.tryFrom(x)` returns `i16?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `i32` | Explicit (`i32(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `i32.saturatingFrom(x)` saturates to `i32`'s bounds and maps `nan` to `0`. `i32.tryFrom(x)` returns `i32?` (`null` on `nan`, out of range or a nonzero fraction) |
@@ -986,19 +996,19 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | `f64` → `u64` | Explicit (`u64(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `u64.saturatingFrom(x)` saturates to `u64`'s bounds (`0` for negative) and maps `nan` to `0`. `u64.tryFrom(x)` returns `u64?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `usize` | Explicit (`usize(x)`); truncates toward zero and traps in every build mode on `nan` or if out of range. `usize.saturatingFrom(x)` saturates to `usize`'s bounds (`0` for negative) and maps `nan` to `0`. `usize.tryFrom(x)` returns `usize?` (`null` on `nan`, out of range or a nonzero fraction) |
 | `f64` → `f32` | Explicit (`f32(x)`); rounds the mathematical value once to nearest, ties to even (overflow gives `±∞`) |
-| `f64` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value); `dec.fromF64(x, digits: n)` and `dec.tryFromF64(x, digits: n)` convert with explicit decimal places (not in 0.5, §3.1) |
-| `dec` → `i8` | Explicit (`i8(d)`); truncates toward zero and traps in every build mode if out of range. `i8.tryFrom(d)` returns `i8?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `i16` | Explicit (`i16(d)`); truncates toward zero and traps in every build mode if out of range. `i16.tryFrom(d)` returns `i16?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `i32` | Explicit (`i32(d)`); truncates toward zero and traps in every build mode if out of range. `i32.tryFrom(d)` returns `i32?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `i64` | Explicit (`i64(d)`); truncates toward zero and traps in every build mode if out of range. `i64.tryFrom(d)` returns `i64?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `isize` | Explicit (`isize(d)`); truncates toward zero and traps in every build mode if out of range. `isize.tryFrom(d)` returns `isize?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u8` | Explicit (`u8(d)`); truncates toward zero and traps in every build mode if out of range. `u8.tryFrom(d)` returns `u8?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u16` | Explicit (`u16(d)`); truncates toward zero and traps in every build mode if out of range. `u16.tryFrom(d)` returns `u16?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u32` | Explicit (`u32(d)`); truncates toward zero and traps in every build mode if out of range. `u32.tryFrom(d)` returns `u32?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `u64` | Explicit (`u64(d)`); truncates toward zero and traps in every build mode if out of range. `u64.tryFrom(d)` returns `u64?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `usize` | Explicit (`usize(d)`); truncates toward zero and traps in every build mode if out of range. `usize.tryFrom(d)` returns `usize?` (`null` if out of range or if `d` has a nonzero fraction) (not in 0.5) |
-| `dec` → `f32` | Explicit (`f32(d)`); rounds the mathematical value once to nearest, ties to even (not in 0.5) |
-| `dec` → `f64` | Explicit (`f64(d)`); rounds the mathematical value once to nearest, ties to even (not in 0.5) |
+| `f64` → `dec` | Rejected: `dec(x)` is BYN2206 (fix-it `0.1dec` on a literal, `dec.fromF64(x, digits: n)` on a runtime value); `dec.fromF64(x, digits: n)` and `dec.tryFromF64(x, digits: n)` convert with explicit decimal places (§3.1) |
+| `dec` → `i8` | Explicit (`i8(d)`); truncates toward zero and traps in every build mode if out of range. `i8.tryFrom(d)` returns `i8?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `i16` | Explicit (`i16(d)`); truncates toward zero and traps in every build mode if out of range. `i16.tryFrom(d)` returns `i16?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `i32` | Explicit (`i32(d)`); truncates toward zero and traps in every build mode if out of range. `i32.tryFrom(d)` returns `i32?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `i64` | Explicit (`i64(d)`); truncates toward zero and traps in every build mode if out of range. `i64.tryFrom(d)` returns `i64?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `isize` | Explicit (`isize(d)`); truncates toward zero and traps in every build mode if out of range. `isize.tryFrom(d)` returns `isize?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u8` | Explicit (`u8(d)`); truncates toward zero and traps in every build mode if out of range. `u8.tryFrom(d)` returns `u8?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u16` | Explicit (`u16(d)`); truncates toward zero and traps in every build mode if out of range. `u16.tryFrom(d)` returns `u16?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u32` | Explicit (`u32(d)`); truncates toward zero and traps in every build mode if out of range. `u32.tryFrom(d)` returns `u32?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `u64` | Explicit (`u64(d)`); truncates toward zero and traps in every build mode if out of range. `u64.tryFrom(d)` returns `u64?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `usize` | Explicit (`usize(d)`); truncates toward zero and traps in every build mode if out of range. `usize.tryFrom(d)` returns `usize?` (`null` if out of range or if `d` has a nonzero fraction) |
+| `dec` → `f32` | Explicit (`f32(d)`); rounds the mathematical value once to nearest, ties to even |
+| `dec` → `f64` | Explicit (`f64(d)`); rounds the mathematical value once to nearest, ties to even |
 | Truncation | `x.truncate<u8>()` (low bits of an integer) |
 | Bit reinterpretation | `bitcast<T>(x)` (same size; non-plain types require `unsafe`) |
 | Units / distinct types | `Seconds(raw)`, `i64(t)` |
@@ -1012,11 +1022,11 @@ No user-defined operator symbols. Operator implementations must not allocate, su
 | Integer → text in a radix | `string(n, as: .hex)`; `as:` takes a `Radix` and defaults to `.decimal`; output is lowercase with no prefix (§3.2). Integers only |
 | Text → integer | `u64.tryParse(text)` returns `u64?`; `tryParse(text, as: .hex)` accepts the same `Radix` |
 | Text → float | `f64.tryParse(text)` returns `f64?` (`f32.tryParse` likewise; no `as:`): the float literal form without `_`, an optional leading `-`, no spaces, no `inf`/`nan`/hex; correctly rounded; out of range gives `±∞` (revision 0015) |
-| Text → `dec` | `dec.tryParse(text)` returns `dec?`: optional `-`, digits, optional `.` and 1..=28 fractional digits, no exponent, no `_`, no spaces; preserves scale (not in 0.5, §3.1) |
+| Text → `dec` | `dec.tryParse(text)` returns `dec?`: optional `-`, digits, optional `.` and 1..=28 fractional digits, no exponent, no `_`, no spaces; preserves scale (§3.1) |
 | Bytes → text | A codec: `try Utf8.decode(bytes)` (fails `Utf8Error`), `Utf8.tryDecode(bytes)` (`string?`), `Utf8.decode(bytes, invalid: .replace)` (lossy, never fails); `try Latin1.decode(bytes)` (`kit`), `try Utf16.decode(units)` (`std.text`) (§3.2). Hex and base64 are codecs too: `Hex.encode(bytes)`, `try Hex.decode(text)` |
 | User-defined implicit conversions | Not allowed |
 
-There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2206. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero and traps in every build mode on `nan` or when the truncated value is out of `I`'s range, like every other narrowing (revision 0028); `I.saturatingFrom(x)` saturates to `I`'s bounds (`0` for negative inputs to unsigned types) and maps `nan` to `0`; `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.5: `checked(expr)`, `dec`; rev 0024)
+There are no implicit user conversions; a conversion is `T(x)` (`T(x)` on a value already of type `T`, or on a type that widens implicitly to `T`, is also accepted), never an instance `toX` or `asX` member (§5.2), and any cast outside the table is BYN2206. Every explicit conversion that rounds (`i32`/`u32`/`i64`/`u64`/`isize`/`usize` → `f32`, `i64`/`u64`/`isize`/`usize` → `f64`, `f64` → `f32`, `dec` → `f32`/`f64`) rounds the mathematical value once to the target type, to nearest, ties to even. `checked(expr)` evaluates a whole expression with overflow detection and returns `T?` (`null` on overflow). Unlike C#, where `checked` throws, it never traps. Float-to-integer `I(x)` truncates toward zero and traps in every build mode on `nan` or when the truncated value is out of `I`'s range, like every other narrowing (revision 0028); `I.saturatingFrom(x)` saturates to `I`'s bounds (`0` for negative inputs to unsigned types) and maps `nan` to `0`; `I.tryFrom(x)` returns `null` on `nan`, out of range or a nonzero fractional part. Integer and `dec` division by zero traps. (not in 0.5: `checked(expr)`; rev 0024)
 
 The C# cast `(T)x` is an input form for `T(x)` (BYN1057).
 
@@ -1502,6 +1512,7 @@ let resp = signUp(form) catch switch {
 
 - **`x = x with { … }` is a move.** When an assignment's target is the variable its `with` expression reads, the old value is consumed: no copy, no BYN2780, for `unique` and every other struct. Assigning a `with` of a `unique` value anywhere else (`let copy = tx with { … }`) needs `move tx`: `let copy = move tx with { label: "copy" }` (BYN2780 otherwise). Revisions 0007, 0008.
 
+- **Assigning over an owning place disposes of the value it held.** `xs = …`, `h.items = …` and `rows[i] = …` dispose of the old value once the new one is computed, so the assignment is a structural change (§9.4 rule 5: BYN3004 while a borrow of the place is alive); `x = x with { … }` carries the old value over and disposes of nothing. A local or `move` parameter that is returned, or named in the payload of `fail`, moves out before the cleanups run; any other unique value in an error payload needs `move` (BYN2780). (Q1229, revised 2026-12-11)
 - **Only a local or a `move` parameter can be moved from.** Moving out of a field, element or plain parameter is a compile error (it would leave a half-moved value). `x.take()` moves the value out of any place it can write and leaves that type's empty value behind: `let items = ledger.items.take()` leaves `ledger.items` an empty list. `take()` exists on `List`, `Map`, `StrBuf` (empty value: an empty one) and on optionals of those (`null`); on any other type it is BYN2788, and on a place that can't be written (a `let` local, a plain parameter) it reports the usual mutation error. `map[k].take()` panics on a missing key, like `map[k]`.
 - **Pattern bindings on a `unique` subject borrow.** `switch x` and `x is …` bind borrows of `x`'s parts, so `x` stays usable after the switch. `switch move x` moves `x` into the switch, and its bindings then own their parts; `x` is moved afterwards on every path. The subject must be a local or a `move` parameter (BYN2789 otherwise). An owning pattern may not bind a value and a part of it, through both sides of an `and` or through a designation with bindings inside it (BYN2790): two bindings would own one storage. Two bindings overlap only when one's path is a prefix of the other's, and only bindings of a `unique` type count (`{ a: { b: let x }, a: { c: let y } }` and `{ items: let x, items.length: let n }` are accepted). In a `when` guard of an owning switch the arm's bindings and their parts are read-only (BYN2791): a guard that fails gives the value back to the switch. As an expression the subject needs parentheses, `(move x) switch { … }`: `move x switch { … }` parses as `move (x switch { … })`.
 
@@ -1757,17 +1768,30 @@ Packages reserve a code prefix in `package.byn`; the registry enforces uniquenes
 
 ## 13. Concurrency
 
-Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and the block does not end until every fiber it started has ended. Fibers are colorless: a function that waits on I/O, a timer or another fiber has the `suspend` effect (§14) and is called like any other. This section is phase 1: one worker thread runs many fibers. Several workers (`Io.Evented(workers: .perCore)`), sendable and shareable types, `scope(workers: .compute)`, `Mutex`, `AsyncMutex`, `Arc<T>`, `@threadLocal` and `@blocking` externs are phases 2 and 3, each with its own revision; `docs/bayan-concurrency.md` is their design. The compiler's own source uses none of this section. (rev 0027)
+Concurrent work runs in fibers: `spawn` starts one inside a `scope` block, and the block does not end until every fiber it started has ended. Fibers are colorless: a function that waits on I/O, a timer or another fiber has the `suspend` effect (§14) and is called like any other. §13.1–§13.8 are phase 1, planned for 0.5.0: one worker thread runs many fibers. Phase 2, after 0.5.0, runs them on several workers and adds what crosses threads: §13.1's worker sizes, §13.9 (sendable and shareable types, `scope(workers: .compute)`) and §13.10 (`Mutex`, `AsyncMutex`, `Arc<T>`, `Atomic<T>`, `@threadLocal`, the debug watchdog); text marked phase 2 describes it. `@blocking` externs and the blocking pool are phase 3, with their own revision; `docs/bayan-concurrency.md` is their design. The compiler's own source uses none of this section. (rev 0027, rev 0034)
 
 ### 13.1 `Io` implementations
 
 | `Io` | Runs fibers |
 |---|---|
-| `Io.Evented(workers: 1)` | On one worker thread with an event loop; a parked fiber keeps its stack and the worker runs another |
+| `Io.Evented(workers:, compute:, blocking:)` | On worker threads, each with its own event loop; a parked fiber keeps its stack and its worker runs another. Phase 1 runs one worker |
 | `Io.Blocking` | Inline, in order; every wait blocks the thread |
 | `Io.Simulated` | On a deterministic single-threaded scheduler with a virtual clock, for tests (§20) |
 
-- **Every entry point uses `Io.Evented(workers: 1)`:** `bayan run`, a built program's `main` and scripts. A constant `workers:` other than 1 is BYN6013; another value traps. There is no `Io.Threaded`.
+- **Every entry point uses `Io.Evented`:** `bayan run`, a built program's `main` and scripts. There is no `Io.Threaded`. In phase 1 each runs `Io.Evented(workers: 1)`, and a constant `workers:` other than 1 is BYN6013; another value traps.
+- **Worker sizes (phase 2).** `Io.Evented(workers:, compute:, blocking:)` takes each argument optionally, as an `i64` or `.perCore` (`enum WorkerCount { perCore }`, the machine's core count): `workers:` sizes the I/O workers, `compute:` the compute pool (§13.9), `blocking:` the blocking pool of phase 3, read and checked only. A constant below 1 is BYN6011; a computed one below 1 traps. BYN6013 is retired. `package.byn` sets the sizes for a built program:
+
+  ```text
+  workers: Workers {
+      io: .perCore,         // or n >= 1
+      compute: .perCore,
+      blocking: 64,
+  }
+  ```
+
+  Each field is `.perCore` or an integer of at least 1; the defaults are `.perCore`, `.perCore` and 64. A library manifest (`kind: .lib`) with `workers:` is invalid. A built program's `main` runs on `Io.Evented(workers: <io>)` with the manifest's sizes; `bayan run` and scripts run one I/O worker (`#:io evented` keeps that meaning) and a compute pool of the manifest's or default size, so `.compute` works there too. Code overrides any size with `provide io: Io.Evented(…)`.
+- **Workers and placement (phase 2).** A fiber never moves: it runs only on the worker it was placed on, and a wake from another worker (a channel item, a cancel, a child's exit, a lock handed over) reaches it through that worker's queue. A plain `spawn` child runs on its parent's worker, so it may borrow the parent's locals (§13.2). A `.compute` child goes to the least-loaded worker of the compute pool: the one with the fewest resident fibers (running, ready or parked), ties to the lowest. The least-loaded rule also places work that arrives with no parent fiber (accepted connections, with the sockets spec); until then I/O workers past the first stay idle. Each worker runs one `poll(2)` loop (an I/O completion port on Windows); kqueue and epoll come with the sockets spec. Fibers on one worker never race, so `Rc`, arenas and `@threadLocal` data need no lock.
+- **Workers start and stop with their `Io` (phase 2).** A worker starts the first time a fiber is placed on it, so a program that places nothing elsewhere runs one thread. The workers belong to the `Io.Evented` value that started them: when its `provide io:` block ends (for `main`'s `Io`, when `main` returns, before the final flush), every fiber it placed has ended, and every worker it started is stopped and joined. A nested `provide io: Io.Evented(…) { … }` runs its block on the current thread as worker 0 of its own set, and starts and joins its own workers and compute pool. An abort (§13.8) does not join.
 - **A script chooses with one `#:io` line in its entry file:** `#:io evented` or `#:io blocking`. `#:io threaded` is an input form for `#:io evented` (BYN1082); any other word is BYN1083; a `#:io` line in any other file, or a second one in the entry file, is BYN1084. Libraries never choose an `Io`.
 - **`provide io: X { … }`** runs its block under `X` (§14).
 - **`Io.Blocking`** runs each `spawn` child inline, in order. A wait on another fiber (a channel, `join`, the `limit:` cap) that cannot complete panics at once instead of hanging, naming the blocked fiber and its operation:
@@ -1809,6 +1833,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
   | `until:` | `Uptime` | As `timeout:`, at `t`; a `t` already past cancels at once |
   | `policy:` | `.collectAll` | As above |
   | `cancel:` | `CancelSource` | Attaches a source (§13.3) |
+  | `workers:` | `.compute` | Runs the children on the compute pool (§13.9; phase 2). Another value is a type mismatch |
 
   `union error DeadlineError { exceeded }` is in the scope's set only when `timeout:` or `until:` is given; neither needs `clock`. With both, the earlier deadline wins. A child's failure before the deadline wins over it. With `cancel:` and a deadline, whichever comes first decides: a source cancel ends the scope normally, the deadline fails it with `DeadlineError.exceeded`.
 
@@ -1827,7 +1852,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 ### 13.5 `Fiber`
 
 - `Fiber.yieldNow()`, `Fiber.sleep(for: d)` (a `Duration`) and `Fiber.checkCanceled()` are suspend points and use `suspend`. `Fiber.checkCanceled()` unwinds on a pending cancel and otherwise does nothing. `Fiber.isCanceled()` is pure: it returns `true` when a cancel is pending for the calling fiber and never unwinds.
-- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Fiber.checkCanceled`, `Io.start`, the reads and writes of §13.7 and dropping a running `Child`. Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
+- **Suspend points** are `scope` exits, `join`, `send`, `receive`, `Fiber.yieldNow`, `Fiber.sleep`, `Fiber.checkCanceled`, `Io.start`, the reads and writes of §13.7, dropping a running `Child` and `AsyncMutex.lock` (§13.10; phase 2). Each has `suspend`, and so does a `defer` body that reaches one. Public functions declare `suspend`; private functions infer it (BYN6002, §14). `scope(timeout:)` needs `suspend`, not `clock`.
 
 ### 13.6 Channels
 
@@ -1842,7 +1867,7 @@ scope {
 - **`Channel<T>.open(capacity: n)`** (`uses alloc`) returns a `unique` `Sender<T>` and a `unique` `Receiver<T>`. A constant `n` below 1 is BYN6011; a value below 1 traps.
 - **`sender.share()`** makes another sender for the same channel, so many fibers send (§5.2); `copy()` keeps its meaning of an independent value and does not apply. `sender.close(move this)` ends that sender, as dropping it does.
 - **`send(value)`** parks when the channel is full and fails `ChannelError.closed` when the receiver is gone (`union error ChannelError { closed }`).
-- **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2024). In phase 1, `T` may not hold a borrowed reference (BYN3217).
+- **`receive()` returns `T?`:** it parks when empty, drains the buffered items after every sender is closed or dropped, then returns `null`. `T` may not be optional (BYN2024). `T` must be sendable (BYN6017, §13.9), so a sender and the receiver may be on different workers; phase 1 reports a borrowed reference in `T` as BYN3217, which phase 2 retires with BYN3221.
 - Both are suspend points that unwind on cancel.
 
 ### 13.7 Child processes and stdin
@@ -1860,6 +1885,73 @@ scope {
 - **A panic in any fiber aborts the process:** only `defer panicking` handlers and `Panic.handler` run (§7.6, §7.7); no scope catches a fiber's panic. Out of memory aborts. On abort the runtime kills every live child's process tree before exiting.
 - **On the `wasm32` target, a program in which any function has `suspend`,** declared or inferred, is BYN6012.
 - **`async` and `await` stay reserved:** in source they are an input form, BYN1081, whose help writes `scope { spawn … }` and `join()`.
+
+### 13.9 Sending and sharing (not in 0.5; phase 2)
+
+```csharp
+List<string> diffLines(move Untrusted<string> left, move Untrusted<string> right) uses alloc { … }
+
+i64 reply(ref Sender<string> replies, move Untrusted<string> left, move Untrusted<string> right) uses suspend, alloc fails ChannelError {
+    var lines: List<string>
+    scope(workers: .compute) {
+        let job = spawn diffLines(move left, move right)   // the arguments are sendable
+        lines = job.join()                                 // the result is relocated on this worker
+    }
+    for line in lines {
+        try replies.send(line)
+    }
+    return lines.length
+}
+```
+
+- **Only channels, `.compute` scopes and `Arc<T>` cross threads.** What crosses is checked at compile time by two properties derived from a type's fields; nobody writes them. `ISendable` means a value can move to another thread; `IShareable` means it can be read from several threads at once.
+- **Sendable:** primitives, `string` and enums; a struct, tuple, union, `List<T>`, `Map<K, V>`, `T?` or `Untrusted<T>` whose parts are sendable; `Sender<T>` when `T` is; `CancelSource`; `Arc<T>` when `T` is sendable and shareable; `Atomic<T>`; `Mutex<T>` and `AsyncMutex<T>` when `T` is sendable; a function value that captures nothing; a type marked `@sendable because "…"`. **Not sendable:** every borrow (`Span<T>`, `ReadOnlySpan<T>`, text views, `dyn ref`, `ref` captures, `Task<T>`, guards), `Receiver<T>`, `Child`, `ChildStdin` and `ChildReader` (each bound to one worker's event loop), and borrows of `@threadLocal` data (§13.10).
+- **Shareable:** every plain value whose parts are shareable; `Mutex<T>` and `AsyncMutex<T>` when `T` is sendable (the lock hands `T` to whichever thread holds it); `Atomic<T>`; `Arc<T>` when `T` is sendable and shareable; `Sender<T>` when `T` is sendable; `CancelSource`; a read-only borrow of a shareable value. **Not shareable:** `Span<T>` and every other mutable borrow, `Receiver<T>`, `Child` and its split handles, and anything not sendable for a reason other than holding a borrow.
+- **The error names the field path.** A value that is not sendable reaching a channel item (§13.6), a `.compute` argument, result or error set, or `Mutex(…)`/`AsyncMutex(…)` is BYN6017; a read-only borrow into `.compute` or an `Arc<T>` content that is not shareable is BYN6018:
+
+  ```text
+  error[BYN6017]: `Session` can't move to another thread: `Session.cache` is `Rc<UserCache>`
+  ```
+- **`@sendable`** on a type declaration (a struct, union, enum or distinct type) locks the property: bare, it asserts that the derivation holds, and BYN6019 names the field path where it does not, so a library sees the loss of sendability, not its users. `@sendable because "…"` makes the type sendable whatever thread-bound handles its fields hold (`Receiver<T>`, `Child`, `ChildStdin`, `ChildReader`, and C handles from §18); its fields must still hold no borrow and no `Owned<T>`, since the reason vouches for thread safety, not for moving the value (BYN6017 at the attribute, naming the field). An empty reason is BYN8001; `@sendable` on anything else is BYN1016. `bayan audit` lists every `@sendable because` with the other bypasses, and `bayan audit --sendable` compiles the package and prints every public type's sendability, sorted, so a change shows in the diff of two runs.
+- **`CancelSource` crosses threads:** `src.cancel()` works from any worker and reaches its scopes on every worker.
+- **`scope(workers: .compute)`** runs its children on the compute pool (§13.1), each in its own child arena on its compute worker. Its spawn arguments are moved values, which must be sendable, or read-only borrows, which must be shareable; a `ref` argument is BYN6024. The result and every error of the error set must be sendable. The parent relocates the result at `join()` and then frees the child's arena. The other options and the failure policy are §13.2's. Under `Io.Blocking` and `Io.Simulated`, `.compute` children run inline, in order.
+
+### 13.10 Locks and shared state (not in 0.5; phase 2)
+
+```csharp
+var arrivals: Mutex<List<string>> = Mutex([])      // module level (§4.2)
+
+void arrive(string guest) uses suspend, alloc {
+    let list = arrivals.lock()
+    list.value.append(guest)
+    list.unlock()
+    Fiber.yieldNow()                               // suspends; the lock is already released
+}
+
+void arriveLate(string guest) uses suspend, alloc {
+    let list = arrivals.lock()
+    Fiber.yieldNow()                               // error BYN6020: the `Mutex` guard `list` is held across `Fiber.yieldNow()`, which suspends
+    list.value.append(guest)
+}
+```
+
+- **`Mutex(move value)`** (`uses alloc`) moves `value` into a lock; a `T` that is not sendable is BYN6017. `m.lock()` takes the OS lock and returns a `unique` `MutexGuard<T>` that borrows `m` (§9.4 rule 8), so it cannot be stored or returned past `m` (BYN3002, BYN3003). `guard.value` is a `ref` to the content for the guard's life. The lock is released when the guard's block ends, or early by the consuming method `guard.unlock()` (declared `unlock(move this)`); a use of the guard after it is BYN3006. There is no `Mutex.with`.
+- **No `Mutex` guard lives across a suspend point.** Holding an OS lock while the fiber parks would block every fiber of its worker, so a guard alive at a suspend point (§13.5), or alive when a `defer` body that suspends would run, is BYN6020. Release it first, or use `AsyncMutex`. A `lock()` by the worker that already holds the mutex panics, naming the mutex and the line of the first lock, instead of hanging. Two mutexes taken in opposite orders on two workers can deadlock and are not detected: take locks in one order.
+- **`AsyncMutex(move value)`** (`uses alloc`) parks the fiber instead of the thread: `lock()` uses `suspend`, waits in FIFO order while the mutex is held, and unwinds on cancel, leaving the queue. Its `AsyncMutexGuard<T>` reaches the content through `.value`, may be held across suspend points, and hands the mutex to the first waiter when dropped or unlocked with `guard.unlock()`. A second `lock()` by the fiber that holds it panics.
+- **`Arc(move value)`** (`uses alloc`) moves `value` into a counted block shared by every handle; `arc.share()` makes another handle (§5.2), and `arc.value` reads the content, read-only. The last handle dropped, on whichever thread, drops the content, so `T` must be sendable and shareable (BYN6018 otherwise). `Arc<T>` is `unique`; `Arc<Mutex<T>>` shares mutable state.
+- **`Atomic(value)`** holds a `bool` or an integer type inline; another `T` is BYN6022. It is `unique`, because a copy would be a second, independent cell. Its members are `load()`, `store(value)`, `add(value)` (returns the old value), `exchange(value)` (returns the old value) and `compareExchange(expect: old, to: new)` (returns whether it stored), all sequentially consistent; there are no memory-order parameters.
+
+  ```csharp
+  var served: Atomic<i64> = Atomic(0)              // module level (§4.2)
+
+  i64 serve() {
+      return served.add(1) + 1
+  }
+  ```
+- **`@threadLocal`** marks a module-level `var` (§4.2) with one copy per worker, I/O and compute alike, initialized from its constant initializer when the worker starts; a `.compute` child sees its compute worker's copy, not its parent's. A borrow of it is not sendable, and one alive at a suspend point is BYN6021, since the fiber may resume after another fiber of the same worker changed it.
+- **Shared places live in the general heap.** The content of a `Mutex<T>`, `AsyncMutex<T>`, `Arc<T>` and a `@threadLocal` variable outlives every fiber that touches it, so it is never in a child or request arena: every value stored into it is relocated into the general heap first, and none holds a reference into an arena.
+- **Process-wide behavior.** `Symbol.intern` is safe from every worker, and equal texts get equal symbols. One `print` call's bytes are never split by another worker's. A panic on any worker aborts the process once (§13.8).
+- **Debug builds watch the workers.** In a debug build of a program with `suspend`, a watchdog thread reports on stderr, once per occurrence: a fiber that has run past 100 ms without a suspend point, naming it and its spawn site; a cancel not finished after 1 s, naming the `defer` that holds it; and a deadlock, when a scope tree's fibers are all parked on `join()`, scope exits or `AsyncMutex` locks held inside the tree, or every fiber of the program is parked on such waits with no timer, descriptor or child pending. A deadlock through a channel is not reported. The thresholds are provisional. The watchdog never stops the program; it is off under `Io.Simulated` and `Io.Blocking`, which report their own deadlocks (§13.1), and safe and fast builds contain none of it.
 
 ---
 
@@ -1879,7 +1971,7 @@ public u32 crc(ReadOnlySpan<u8> data) { … }   // no `uses`: no alloc, no suspe
   | Effect | Covers |
   |---|---|
   | `alloc` | Heap allocation |
-  | `suspend` | Parking the current fiber (waiting on I/O, a timer or another fiber): `scope`, `join`, channels, `Fiber.yieldNow`, `Fiber.sleep`, child processes and incremental stdin reads (§13.5) |
+  | `suspend` | Parking the current fiber (waiting on I/O, a timer or another fiber): `scope`, `join`, channels, `Fiber.yieldNow`, `Fiber.sleep`, child processes, incremental stdin reads and `AsyncMutex.lock` (§13.5, §13.10); the effect is checked, fiber parking is not in 0.4 |
   | `net` | Any socket: TCP, UDP, Unix domain sockets, named pipes |
   | `fs` | Files and directories |
   | `clock` | Reading the time |
@@ -2535,7 +2627,7 @@ Diagnostic numbers are allocated at merge:
 |---|---|
 | debug, safe, fast, small | Traps |
 
-Overflow is a bug and traps in every build mode, for integers and `dec` alike (`dec` is not in 0.5, §3.1). `+% -% *%` wrap; `+| -| *|` saturate; compound forms `+%=` etc. (integers only). The compiler removes checks it can prove unnecessary (loop counters, values of distinct types with `requires` ranges; not in 0.5).
+Overflow is a bug and traps in every build mode, for integers and `dec` alike (§3.1). `+% -% *%` wrap; `+| -| *|` saturate; compound forms `+%=` etc. (integers only). The compiler removes checks it can prove unnecessary (loop counters, values of distinct types with `requires` ranges; not in 0.5).
 
 Floats are IEEE 754; C is emitted with `-ffp-contract=off`; `@fastMath` opts in per function at run time and is ignored during comptime evaluation, so a `@fastMath` function's comptime and runtime results may differ (§12.4). Derived equality on structs containing floats uses IEEE `totalOrder` (so a struct containing NaN equals itself, and `0.0` and `-0.0` differ there, unlike `==`); floats and types containing them are not `Map` keys (§3.5, BYN2760, BYN2831). (rev 0024)
 
@@ -2564,11 +2656,15 @@ public c_int settleC(…) { … }
 
 - C types: `c_char`, `c_schar`, `c_uchar`, `c_short`, `c_ushort`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_longlong`, `c_ulonglong`, `c_size`, `c_float`, `c_double`, `c_void` (only behind a pointer) and `cstr`; `c_size`, `c_float` and `c_double` stay by the owner's decision of 2026-12-10 (spec 023 OQ10).
 - `@link("m")` on an `extern c` block links a library (`-lm`); a macOS framework is `@link(framework: "AppKit")` there, refused for a target that is not macOS (owner, 2026-12-10, spec 023 FFI Q5). A second, named argument `os: .linux`, `.macos`, `.windows` or `.wasi` (`@link("m", os: .linux)`, `@link(framework: "AppKit", os: .macos)`) links the library only when building for that OS and ignores it otherwise; a framework limited to `.macos` is then not refused elsewhere. `os:` follows the one string literal, and any other argument shape is BYN1016. `comptime if` (§12.4) is the later general mechanism (owner, 2026-12-11).
-- A pointer type `T*` holds a non-null address; `T*?` is C's nullable pointer and may appear wherever `T*` may in an `extern c` signature or `@cLayout` field. C NULL crosses as `null`. A NULL crossing into a plain `T*` (return, `out T*`, or `@cLayout` field read) traps in every build mode. Two pointers of the same type compare with `==`/`!=` by address. The same rule covers `cstr` and `cstr?` (owner, 2026-12-10, Q1341).
+- A pointer type `T*` holds a non-null address; `T*?` is C's nullable pointer and may appear wherever `T*` may in an `extern c` signature or `@cLayout` field. C NULL crosses as `null`. A callback's parameter and return types may be `T*?` or `cstr?` too (§18.1). A NULL crossing into a plain `T*` (return, `out T*`, or `@cLayout` field read) traps in every build mode. Two pointers of the same type compare with `==`/`!=` by address. The same rule covers `cstr` and `cstr?` (owner, 2026-12-10, Q1341).
 - Pointer types are postfix: `T*` (`Sqlite3* db`, `u8* buf`). A pointer C must not write through is `readonly T*` (C `const char*` is `readonly u8*`). The prefix forms `*T`, `*mut T` and `*const T` are input forms (BYN1066).
-- Pointer types are allowed only in `extern` declarations and as a private `T*` field of a `struct unique` with `dispose(move this)`, touched only in `unsafe` (BYN1067, revision 0019); `unsafe because` blocks extend the rule when they first parse (not in 0.5).
+- Pointer types are allowed only in `extern` declarations, in the signature of an `@exportC` function, as a field of a `@cLayout` struct typed exactly `T*` or `T*?`, never nested in another type (any pointee an `extern c` signature takes, BYN2881 otherwise; owner, 2026-12-11, Q1365), and as a private `T*` field of a `struct unique` with `dispose(move this)`, touched only in `unsafe` (BYN1067, revision 0019); `unsafe because` blocks extend the rule when they first parse (not in 0.5).
+- A `@cLayout` field cannot have a function type (BYN2890): a function value is not a C function pointer (owner question pending on C function pointer fields, Q1379).
+- `@exportC("sym")` on a function outside `extern c` makes `sym` its C symbol. Its parameters and result take the types an `extern` signature may take (C types, `cstr`, `T*`, `T*?`, `cstr?`, `c_void*` and `@cLayout` structs; `out` is refused, BYN2881), and a C caller reaches the Bayān function through a wrapper with C types: a C NULL into a plain `T*` or `cstr` parameter traps in every build mode, a `T*?` or `cstr?` one arrives as `null`, and a `null` result returns NULL. The particle rule (BYN5004, BYN5006) does not apply to it, since its C caller fixes its signature. The symbol must be a C identifier (BYN2884). An exported function is neither generic nor `fails`, since its C caller has one signature and no error to receive (BYN2881).
+- `~` applies to an unsigned C integer (`c_uchar`, `c_ushort`, `c_uint`, `c_ulong`, `c_ulonglong`, `c_size`) as it does to `u64`, with the result of the same C type. The other operators still refuse a C type (BYN2883). A C integer literal must fit the narrowest width of its type on every target, 32 bits for `c_long` and `c_ulong`, so all bits of a `c_ulong` are `~c_ulong(0)` (BYN2203; question Q1369).
 - `comptime CImport("header.h")` translates headers.
 - Calling `extern` functions requires `unsafe`; libraries wrap them once in safe APIs.
+- `span.pointer` of an empty span is a non-null address aligned for the element, never read since the length is 0, so `write(fd, s.pointer, c_size(s.length))` and `memcpy` with length 0 take it, as every supported libc accepts a non-null pointer there (owner, 2026-12-11, Q1366).
 - `build.addCSource(…)` compiles C dependencies from source via `zig cc`.
 - `kind: .sharedLib` / `.staticLib` generates a C header automatically.
 - Callbacks from C onto fibers switch to the thread stack. A panic in a callback aborts.
@@ -2580,7 +2676,7 @@ public c_int settleC(…) { … }
 Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter); the registry, key types, `trySend` and `Io.Hosted` (rules 2, 3, 5–17, 19–24) are not built yet.
 
 1. A function type may be the type of a parameter of an `extern c` function. Its parameters and return are C types or
-   key types; it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
+   key types, and may be `T*?` or `cstr?` (C NULL arrives as `null`, a `null` result returns NULL; Q1341); it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
    captures nothing (§9.4 rule 7).
 2. A key type (`ScopedKey<I>`, `UnregisterKey<I>`, `NotifyKey<I>`, `OnceKey<I>`, `PermanentKey<I>`, `PostKey<P>`) is
    pointer-sized, is C `void*` and is never null. `I` is the handler's interface. Only the registry makes a key. A key
@@ -2962,10 +3058,12 @@ model test "cart behaves like a list" {
 - **`@cases(...)`** takes single values, tuples, or a const list. Each case is a separate test, reported with its values: `✗ quantity bounds (input: 101, valid: false)`. The value count must match the test's parameters, and every value must be a constant. (partial in 0.5: a const list holds single values and is declared in the test's own file, Q1329)
 - **`@pairwise`** on a test whose parameters are all `bool`s or enums runs an all-pairs covering set of their values, the same set every run; each combination is a case, reported like a `@cases` case. Another parameter type is BYN2851; `@pairwise` with `@cases` is BYN2852 (Q1330).
 - **`@nightly`** on a test block leaves it out of `bayan test`, which reports it skipped; `bayan test --nightly` runs it (Q1330).
+- **Parallel test blocks:** `bayan test` runs up to `--jobs N` test blocks at once, each in its own worker process (default: the CPU count, at most 8; `--jobs 1` runs one at a time). A worker takes the next unrun block when it finishes one. The report lists results in source order, so it equals a serial run's report with the same outcomes, timings aside. On a terminal the progress line on stderr names every running block, cut to the terminal width. Interrupting the run ends every worker and every test child it started. Windows and `--mutate` run serially; an explicit `--jobs` above 1 there prints a warning.
 - **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial`, `@pairwise` or `@nightly` anywhere but on a test block, or with arguments, is BYN2837.
-- **Doctests:** fenced code in `///` comments is compiled and run by `bayan test`. `assert` lines are checked; a `// prints: …` comment is compared with the output (not in 0.5).
+- **`Test.tempDir()`** returns a scratch directory for the running block, `tmp/test-<runid>-<n>/` under the working directory, created empty by the block on its first call; outside a test block of a `bayan test` run it panics. No two blocks, in one run or in concurrent runs, get the same directory. A passing or pending block's directory is removed when the block ends; a failed or timed-out block's stays until the next `bayan test` in the package starts, which removes it once the run that made it has ended (that run no longer holds its lock on `tmp/test-<runid>.lock`). Where the lock does not hold (Windows, WSL drvfs), no other run's directory is removed. The run id reaches the block in `BAYAN_TEST_RUN_ID`, which `bayan test` sets over any caller's value and `Env.get` never returns.
+- **Doctests:** fenced code in `///` comments is compiled and run by `bayan test`. `assert` lines are checked; a `// prints: …` comment is compared with the output. Each doctest is reported as `doc <declaration> #<n>` at the fence's `file:line`; a fence tagged other than bare or `bayan` (` ```text `) is skipped (Q1368).
 - **Benchmarks:** `bench "name" { measure expr }` reports time per op, allocations per op and variance, with seeded randomness. `bench` and `measure` are contextual words (not in 0.5).
-- **`property`** tests generate inputs from the parameter types' `requires` rules (§7.9) and shrink failures into `testdata/` (not in 0.5).
+- **`property "name" (T a, …) { … }`** generates its cases from the parameter types' `requires` rules (§7.9), the same cases every run, and shrinks a failing case to the smallest one that fails; failures are shrunk into `testdata/`. The block reports the first failing case and the smallest, then fails with the smallest case's own output. A parameter type with no generator is BYN2873; `@cases` or `@pairwise` on a property is BYN2874. (partial in 0.5: parameters are integers, `bool` and `type distinct` integers whose `requires` rules are ranges of `it`; the smallest failing case is printed, not saved into `testdata/`, Q1373)
 - **Laws** are opt-in, never imposed, and never feed the optimizer: the release binary is byte-identical with laws on or off. When on, laws generate property tests, and a violated law fails `bayan test` with a minimal counterexample.
 - Tests live in the same file or in a sibling `x.test.byn` (same module, private access). Integration tests in `tests/` see only the public API. Release builds strip tests.
 - Tests run with a **simulated context** by default (fixed clock, seeded randomness, `Io.Simulated`). `Io.Simulated` runs a test's fibers on a deterministic single-threaded scheduler with a virtual clock and refuses `Io.start` (§13.1); a test that needs a real child writes `provide io: Io.Evented(workers: 1) { … }` (not in 0.5). (rev 0027) The test runner provides `console` per test as a capture buffer: output is shown when the test fails, or always with `bayan test --verbose` (§14).
@@ -3001,7 +3099,7 @@ model test "cart behaves like a list" {
       return x
   }
   ```
-- Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (not in 0.5: `fuzz` and `model test` declarations).
+- **`fuzz "name" (string s) { … }`** runs generated inputs, the same every run; each input is saved before it runs, in a child of the test program, so a crash is reported with its input, and a failing input is minimized. Another parameter list is BYN2875; `@cases` or `@pairwise` on it is BYN2874. Fuzz findings are minimized into `testdata/fuzz/<test>/` and require a name and a reason to be committed (partial in 0.5: the first failing and the smallest input are kept in the block's `Test.tempDir()` directory and printed, not saved into `testdata/fuzz/<test>/`, and no saved corpus is run, Q1374). (not in 0.5: `model test` declarations)
 - `bayan test --explore` enumerates interleavings for small concurrent tests; `--sanitize` builds with ASan/UBSan.
 - `snapshot(x)` with `bayan test --update`. `Io.Recording` / `Io.Replay` capture and replay traffic (untrusted fields redacted).
 - CI gates live in `package.byn` (§19.2); diff coverage is preferred over global coverage.
@@ -3026,7 +3124,7 @@ Every diagnostic states **what**, **where**, **why** and a **fix** (machine-appl
 | `bayan new X`, `bayan init` | Create an app (`--lib` library, `--script` script) in a new or existing directory (§21.4) |
 | `bayan run` | Build and run a program or script |
 | `bayan build` | Build (`--mode debug\|safe\|fast`, `small` (not in 0.5), `--target`, `--cpu baseline\|native`). `--cpu` (also on `run`, `test` and `dist`) picks the CPU the C compiler builds for: `baseline` (the default) runs on any CPU of the target's architecture, `native` is tuned for the build machine (with `zig cc`; other C compilers get no `-mcpu` flag) and is an error with a `--target` other than the host. It is part of the build cache key |
-| `bayan test` | Tests (`--json`, `--changed [--base <ref>]`, `--tier`, `--mutate`, `--explore`, `--sanitize`, `--update`, `--triage`; `--tier`, `--explore`, `--sanitize`, `--update` and `--triage` not in 0.5) |
+| `bayan test` | Tests (`--json`, `--changed [--base <ref>]`, `--jobs N` (default: the CPU count, at most 8, for test blocks; 4 for a directory of golden cases; serial on Windows and with `--mutate`, §20), `--tier`, `--mutate`, `--explore`, `--sanitize`, `--update`, `--triage`; `--tier`, `--explore`, `--sanitize`, `--update` and `--triage` not in 0.5) |
 | `bayan dist` | Release builds into `dist/<version>/` (`--target t\|all`, `--mode`, `--cpu`, `--force`, `--allow-dirty`; §21.4) |
 | `bayan clean` | Remove `out/` (`--dist` also `dist/`, `--cache` the build cache) |
 | `bayan cache stats` | Location, entries and size of the shared build cache (§21.4) |
@@ -3227,7 +3325,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 | `Count` / `Count()` / `Length` | `length`; `count(p)` for a predicate count |
 | `ToString()` | `format()` / `formatInto(ref StrBuf)` (§6.6); a conversion is `string(x)` |
 | `foreach`, `if (…)`, `x == null`, `;`, `T x` (local), `[Attr]`, `/* */`, `char` | Input forms, rewritten (§21.5) |
-| `m` / `d` literal suffixes, `(decimal)x` | `dec` suffix (`2.50dec`), doubles unsuffixed; `dec(0.1)` is BYN2206 (fix-it `0.1dec`), runtime `f64` converts via `dec.fromF64(x, digits: n)` (not in 0.5, §3.1, §6.2) |
+| `m` / `d` literal suffixes, `(decimal)x` | `dec` suffix (`2.50dec`), doubles unsuffixed; `dec(0.1)` is BYN2206 (fix-it `0.1dec`), runtime `f64` converts via `dec.fromF64(x, digits: n)` (§3.1, §6.2) |
 
 > Round 2 §1, §8, §11, §13, §15: compatibility rows follow the new forms.
 
@@ -3245,6 +3343,7 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 - No language-level JSON; JSON is a first-class standard-library feature.
 - `Op` suffix; `fails`; `.byn`; Bayan. `async`/`await` was settled here; user decision 2026-11-04 supersedes it with `scope`/`spawn` (revision 0019), specified in §13 (revision 0027). `async` and `await` stay reserved, and in source are an input form (BYN1081).
 - One copy-with-changes form: `x with { f: v }`. No derived `withF(v)`.
+- A fiber never moves between worker threads; no work stealing (§13.1). `ISendable` and `IShareable` are derived from fields, never written; `@sendable because "…"` is the one override (§13.9). No `Mutex.with`: a lock is a guard, released at its block's end or by `unlock(move this)`, and no `Mutex` guard lives across a suspend point (§13.10). (rev 0029)
 - No `ensures`: postconditions are `@cases` tests, `property` tests and laws (§20). Re-propose only with a Sūq or selfhost case that none of them can express. (rev 0022)
 
 - **Round 3 (2026-10-22):**

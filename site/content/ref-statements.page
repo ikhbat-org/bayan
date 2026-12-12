@@ -81,7 +81,12 @@ print("x") unless not a</code></pre>
 <span class="gut">    │</span>   │            ++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note>Planned: the <code>if unlikely</code> hint is specified but unchecked; <code>if let x = e</code> is deferred. <code>while let</code> exists.</note>
+<ul>
+  <li><code>if let name = expr { … }</code>, with optional <code>else if</code> and <code>else</code>, runs the first block when <code>expr</code> (of type <code>T?</code>) is not null, with <code>name</code> bound to the <code>T</code> in that block only. One binding; it does not combine with <code>&amp;&amp;</code> or <code>||</code> (BYN1086), and <code>unless let</code> is BYN1087. On a value that is not <code>T?</code> it is BYN2246.</li>
+  <li>A null test (<code>is null</code>, <code>??</code>, <code>if let</code>, <code>while let</code>) on a <code>T?</code> path already narrowed to <code>T</code> compiles with warning BYN2248, since its result is known.</li>
+  <li>A narrowing carries out of a bare <code>{ … }</code> block, and a narrowed <code>T?</code> path passes as <code>T</code> wherever a <code>T</code> is expected.</li>
+</ul>
+<note>Planned: the <code>if unlikely</code> hint is specified but unchecked.</note>
 
 <h2 id="postfix">Postfix modifiers</h2>
 <p>A single simple statement may end with <code>if</code>/<code>unless</code>: <code>return</code>, <code>fail</code>, <code>break</code>, <code>continue</code>, <code>panic</code>, one call, one assignment, <code>++</code>/<code>--</code>.</p>
@@ -104,6 +109,7 @@ print("slow") unless fast</code></pre>
   <li><code>for x: T in xs</code> types the loop variable; <code>for T x in xs</code> is BYN1043.</li>
   <li><code>while cond</code> and <code>do { … } while cond</code> work as usual.</li>
   <li><code>while let x = e</code> loops while <code>e</code> (<code>T?</code>) is not null, binding <code>x</code>.</li>
+  <li>A function returning <code>Seq&lt;T&gt;</code> whose body holds <code>yield e</code> is a generator: <code>for x in gen(…)</code> runs its body to each <code>yield</code>, and <code>moveNext()</code> / <code>current</code> step it by hand. It allocates nothing. Limits: free or <code>static</code>, non-generic, by-value parameters, no failure, no <code>defer</code> or <code>using</code>, items that neither borrow nor need cleanup (BYN2838–BYN2850). A bare <code>yield</code> is BYN1090.</li>
   <li>A label precedes the loop (<code>outer: for …</code>); <code>break outer</code> / <code>continue outer</code> use it, the only exit from nested loops since <code>goto</code> does not exist (BYN1010).</li>
   <li><code>for try x in seq</code> / <code>while try cond</code> may fail; failures pass to the caller. A fallible sequence without <code>try</code> is BYN2221 with a fix.</li>
 </ul>

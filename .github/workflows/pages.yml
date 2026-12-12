@@ -19,6 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       # The same shell checkout as ci.yml (spec 015 T4).
       - name: Checkout
@@ -39,6 +41,12 @@ jobs:
           echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
       - name: Build the site
         run: BAYAN="$BAYAN_EXE" sh site/build.sh
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          . scripts/release/version.sh
+          echo "version=$(bayan_version .)" >> "$GITHUB_OUTPUT"
       # GitHub's own Pages actions, kept like upload-artifact (decision 2026-11-02-002 T4).
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5
@@ -58,3 +66,16 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+      # The live home page names the version just built, or the deploy fails (owner 2026-12-11). Retries cover the CDN.
+      - name: Check the live site
+        shell: bash
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS "$URL" | grep -qF "$VERSION"; then echo "live: $URL names $VERSION"; exit 0; fi
+            sleep 30
+          done
+          echo "pages: $URL does not name $VERSION after 5 minutes" >&2
+          exit 1

@@ -154,7 +154,9 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self);
 byn_err byn_main__Address__requires(bynt_main__Address* self);
 
 static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v);
+static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p);
 static void bynh_add_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* l, bynt_builtin__Violation__main__Address v);
+static void bynh_rel_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* p);
 
 static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -162,10 +164,24 @@ static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Vi
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_builtin__Violation__main__Signup){0};
+}
+
 static void bynh_add_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* l, bynt_builtin__Violation__main__Address v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Address), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_builtin__Violation__main__Address){0};
 }
 
 byn_err byn_main__register(byn_str p_name, byn_str p_city) {
@@ -226,7 +242,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
     }
     return (byn_err){0};
 }
-#line 230 "main.c"
+#line 246 "main.c"
 
 byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err t0 = {0};
@@ -271,7 +287,7 @@ byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
     }
     return (byn_err){0};
 }
-#line 275 "main.c"
+#line 291 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
@@ -295,12 +311,13 @@ void byn_main__main(void) {
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("outer address", 13));
     }
 }
-#line 299 "main.c"
+#line 315 "main.c"
 
 byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bool l0_broken_name = {0};
     bynt_list_builtin__Violation__main__Signup l1_violations = {0};
-    byn_err t2 = {0};
+    bynt_list_builtin__Violation__main__Signup t2 = {0};
+    byn_err t3 = {0};
 #line 1 "validation-error-partial.byn"
     l0_broken_name = false;
 #line 1 "validation-error-partial.byn"
@@ -315,23 +332,32 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
 #line 1 "validation-error-partial.byn"
     if ((!(l1_violations.len == 0))) {
 #line 1 "validation-error-partial.byn"
-        t2 = ((byn_err){ .code = UINT32_C(19), .p.e19 = { l1_violations } });
+        t2 = l1_violations;
 #line 1 "validation-error-partial.byn"
-        if ((t2.code == ((uint32_t)19))) {
+        l1_violations = (bynt_list_builtin__Violation__main__Signup){0};
+#line 1 "validation-error-partial.byn"
+        t3 = ((byn_err){ .code = UINT32_C(19), .p.e19 = { t2 } });
+#line 1 "validation-error-partial.byn"
+        bynh_rel_list_builtin__Violation__main__Signup(&l1_violations);
+#line 1 "validation-error-partial.byn"
+        if ((t3.code == ((uint32_t)19))) {
 #line 1 "validation-error-partial.byn"
             (void)byn_cov[10]++;
         }
 #line 1 "validation-error-partial.byn"
-        return t2;
+        return t3;
     }
+#line 1 "validation-error-partial.byn"
+    bynh_rel_list_builtin__Violation__main__Signup(&l1_violations);
     return (byn_err){0};
 }
-#line 330 "main.c"
+#line 355 "main.c"
 
 byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bool l0_broken_city = {0};
     bynt_list_builtin__Violation__main__Address l1_violations = {0};
-    byn_err t2 = {0};
+    bynt_list_builtin__Violation__main__Address t2 = {0};
+    byn_err t3 = {0};
 #line 6 "validation-error-partial.byn"
     l0_broken_city = false;
 #line 6 "validation-error-partial.byn"
@@ -346,18 +372,26 @@ byn_err byn_main__Address__requires(bynt_main__Address* self) {
 #line 6 "validation-error-partial.byn"
     if ((!(l1_violations.len == 0))) {
 #line 6 "validation-error-partial.byn"
-        t2 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { l1_violations } });
+        t2 = l1_violations;
 #line 6 "validation-error-partial.byn"
-        if ((t2.code == ((uint32_t)20))) {
+        l1_violations = (bynt_list_builtin__Violation__main__Address){0};
+#line 6 "validation-error-partial.byn"
+        t3 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { t2 } });
+#line 6 "validation-error-partial.byn"
+        bynh_rel_list_builtin__Violation__main__Address(&l1_violations);
+#line 6 "validation-error-partial.byn"
+        if ((t3.code == ((uint32_t)20))) {
 #line 6 "validation-error-partial.byn"
             (void)byn_cov[11]++;
         }
 #line 6 "validation-error-partial.byn"
-        return t2;
+        return t3;
     }
+#line 6 "validation-error-partial.byn"
+    bynh_rel_list_builtin__Violation__main__Address(&l1_violations);
     return (byn_err){0};
 }
-#line 361 "main.c"
+#line 395 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

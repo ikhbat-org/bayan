@@ -72,6 +72,8 @@ int64_t byn_main__W__grow(bynt_main__W* self);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
 static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_main__W(bynt_main__W* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -88,11 +90,22 @@ static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_main__W(bynt_main__W* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 bynt_span_i64 byn_main__second(int64_t p_a, int64_t p_b, bynt_span_i64 p_s) {
 #line 11 "loan-starts-at-stored-borrow.byn"
     return p_s;
 }
-#line 96 "main.c"
+#line 109 "main.c"
 
 void byn_main__main(void) {
     bynt_main__W l0_w = {0};
@@ -117,8 +130,10 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)((*bynh_at_span_i64(l1_s, (int64_t)INT64_C(0), false, byn_file_0, 17))));
         byn_w_println(w);
     }
+#line 14 "loan-starts-at-stored-borrow.byn"
+    bynh_rel_main__W(&l0_w);
 }
-#line 122 "main.c"
+#line 137 "main.c"
 
 int64_t byn_main__W__grow(bynt_main__W* self) {
 #line 6 "loan-starts-at-stored-borrow.byn"
@@ -126,7 +141,7 @@ int64_t byn_main__W__grow(bynt_main__W* self) {
 #line 7 "loan-starts-at-stored-borrow.byn"
     return INT64_C(0);
 }
-#line 130 "main.c"
+#line 145 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

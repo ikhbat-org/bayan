@@ -1,0 +1,29 @@
+// Spec 027 R16, P10, P11 (T228): `@sendable because "…"` makes a type sendable whatever thread-bound handles its fields
+// hold, so `Worker` and `Listener` may be channel items. The reason vouches for thread safety only: `Boxed` holds an
+// `Owned<T>`, which cannot be relocated, and `View` a borrow, so each is `NotSendable` at the attribute, naming the field.
+@sendable because "the child is only waited on by the fiber that receives the worker"
+struct Worker {
+    string name
+    Child process
+}
+
+@sendable because "the receiver is drained by one fiber at a time"
+union Listener {
+    idle
+    listening(Receiver<string> inbox)
+}
+
+@sendable because "the box is read on one thread at a time"
+struct Boxed {
+    Owned<string> text
+}
+
+@sendable because "the bytes are not changed while shared"
+struct View {
+    List<ReadOnlySpan<u8>> parts
+}
+
+void open() {
+    let workers = Channel<Worker>.open(capacity: 1)
+    let listeners = Channel<Listener>.open(capacity: 1)
+}

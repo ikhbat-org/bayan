@@ -8,6 +8,7 @@ fn declared locals=2 ctx=0 panic=0
   block
     assign - x n
     assign - xs ?
+    ?
 fn bare locals=0 ctx=0 panic=0
   block
     if (17 n lit:i64 0:1):bool

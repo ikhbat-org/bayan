@@ -182,6 +182,10 @@ Decl parseFieldOrProperty(
     p.collectField = false
     var type: TypeSyntax = .none
     var name = TextSpan { start: 0, length: 0 }
+    // Spec §18 (Q1365): a `@cLayout` struct's field may be `T*`/`T*?`; whether this is a field is known after the type.
+    let outerDefer = p.deferPointers
+    let deferredAt = p.deferredPointers.length
+    p.deferPointers = collect && p.cLayoutStruct
     if isNameThenType(ref p, at: p.pos) {
         name = parseNameThenType(ref p, to: ref type)
     } else if isTypeThenName(ref p, at: p.pos) {
@@ -190,6 +194,7 @@ Decl parseFieldOrProperty(
         type = parseRefinement(ref p, from: move parsed, name: name)
     } else {
         let _ = p.report(.expectedMember, at: spanOf(p.current()), arg0: p.describe(p.current()))
+        endPointerDeferral(ref p, from: deferredAt, by: outerDefer, for: TextSpan { start: 0, length: 0 })
         synchronize(ref p)
         return Decl.globalStatement(Owned(GlobalStatement {
             span: p.spanFrom(start),
@@ -198,6 +203,22 @@ Decl parseFieldOrProperty(
             attributes: move attributes,
         }))
     }
+    // Only a pointer that is the whole field type, or the whole type before `?`, is allowed; one nested deeper is not.
+    var allowed = TextSpan { start: 0, length: 0 }
+    if !(p.kind() == .fatArrow || p.kind() == .openBrace) {
+        switch type {
+            case .pointerType(let n):
+                allowed = n.value.span
+            case .optionalType(let o):
+                switch o.value.inner {
+                    case .pointerType(let n):
+                        allowed = n.value.span
+                    default:
+                }
+            default:
+        }
+    }
+    endPointerDeferral(ref p, from: deferredAt, by: outerDefer, for: allowed)
     if p.accept(.fatArrow) {
         let body = parseExpression(ref p)
         expectEnd(ref p)
@@ -249,6 +270,21 @@ Decl parseFieldOrProperty(
         return .none
     }
     return Decl.fieldDecl(Owned(move field))
+}
+
+/// Ends the deferral `parseFieldOrProperty` began: the BYN1067 spans kept since `from` are reported, except the one
+/// at `allowed` (the `T*` or `T*?` of a `@cLayout` field, spec §18, Q1365; a zero length allows none).
+void endPointerDeferral(ref Parser p, from i64 deferredAt, by bool outerDefer, for TextSpan allowed) {
+    p.deferPointers = outerDefer
+    var spans = List<TextSpan>()
+    while p.deferredPointers.length > deferredAt {
+        spans.append(p.deferredPointers.removeLast())
+    }
+    while spans.length > 0 {
+        let span = spans.removeLast()
+        continue if allowed.length > 0 && span.start == allowed.start && span.length == allowed.length
+        reportPointerOutsideExtern(ref p, at: span)
+    }
 }
 
 /// The `requires` rules of a field or type: on its line, then one per line with no blank line between.
@@ -441,7 +477,8 @@ void reportKeywordOrder(ref Parser p, from Token modifier, to Token kind, as str
 bool isWhiteSpace(u8 b) => b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 0x0B || b == 0x0C
 
 /// `enum Name { a b c }`, one member per line, or `enum Name(T x) { a(1) b(2) }`; members separated by
-/// `,` are the input form (BYN1053), and a `;` after the last is BYN1040.
+/// `,` are the input form (BYN1053), and a `;` after the last is BYN1040. After the members come `static` functions
+/// and `const` constants (Q1370); any other declaration there is BYN1091.
 EnumDecl parseEnum(ref Parser p, at i64 start, by Modifiers modifiers) {
     let _ = p.advance()
     let name = expectName(ref p, what: "an enum name")
@@ -455,7 +492,7 @@ EnumDecl parseEnum(ref Parser p, at i64 start, by Modifiers modifiers) {
     var members = List<EnumMember>()
     var cases = List<TextSpan>()
     var commas = List<Token>()
-    while isName(p.kind()) {
+    while isName(p.kind()) && !atEnumBodyItem(ref p) {
         let doc = docOf(ref p, for: p.current())
         let memberStart = p.current().start
         let member = expectName(ref p, what: "a member name")
@@ -474,16 +511,102 @@ EnumDecl parseEnum(ref Parser p, at i64 start, by Modifiers modifiers) {
         reportSemicolon(ref p, for: p.advance())
     }
     reportCaseCommas(ref p, for: p.lexed.source.getText(name), from: open, through: in cases, by: in commas)
+    var statics = parseEnumStatics(ref p, for: name)
     expectClose(ref p, from: open, for: "enum")
+    let staticCount = statics.length
+    if p.spliceExtern {
+        // The semantics loader declares them as top-level declarations that follow the enum (`staticCount` of them).
+        p.externMembers = move statics
+        statics = List<Decl>()
+    }
     return EnumDecl {
         span: p.spanFrom(start),
         modifiers: modifiers,
         name: name,
         params: move parameters,
         members: move members,
+        statics: move statics,
+        staticCount: staticCount,
         bases: move bases,
         where : move where,
     }
+}
+
+/// Whether the name at the cursor starts a declaration rather than a member: a type then a name on the same line,
+/// then `(`, `<`, `=>`, `=`, `{` or the end of the line (`string label() => …`, `i64 count`), so the member list ends
+/// there and BYN1091 names it. `b c }` stays a member followed by a stray name.
+bool atEnumBodyItem(ref Parser p) {
+    let after = scanType(ref p, at: p.pos)
+    return false if after <= 0 || !isName(p.kindAt(after)) || p.lexed.tokens[after].hasNewlineBefore
+    let next = p.kindAt(after + 1)
+    return next is .openParen or .less or .fatArrow or .equals or .openBrace || breaksLine(ref p, at: after + 1)
+}
+
+/// Q1370: the items after an enum's members: `static` functions, and `const` constants with `public` or `private`.
+/// An instance function, property, field or constructor is BYN1091 and is dropped. Anything else ends the body, so
+/// `expectClose` reports it as before.
+List<Decl> parseEnumStatics(ref Parser p, for TextSpan enumName) {
+    var statics = List<Decl>()
+    while p.kind() != .closeBrace && !p.atEnd()
+            && (p.kind() is .publicKeyword or .privateKeyword or .staticKeyword or .constKeyword or .unsafeKeyword or .at
+                || atEnumBodyItem(ref p)
+                || p.peek(1) == .openParen && p.textOf(p.current()) == p.lexed.source.getText(enumName)) {
+        let before = p.pos
+        let errors = p.syntaxErrors
+        var k = p.pos
+        while p.kindAt(k) is .publicKeyword or .privateKeyword or .staticKeyword {
+            k += 1
+        }
+        if p.kindAt(k) == .constKeyword {
+            let first = p.current()
+            let doc = docOf(ref p, for: first)
+            let startIndex = p.pos
+            let modifiers = parseModifiers(ref p)
+            rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
+            let statement = parseLocal(ref p, from: p.current().start)
+            statics.append(Decl.globalStatement(Owned(GlobalStatement {
+                span: p.spanFrom(first.start),
+                statement: move statement,
+                doc: doc,
+                modifiers: modifiers,
+            })))
+        } else {
+            p.collectField = true
+            let member = parseDeclaration(ref p, topLevel: false, for: enumName)
+            p.collectField = false
+            if p.collectedFields.length > 0 {
+                let field = p.collectedFields.removeLast()
+                reportEnumBodyItem(ref p, at: field.name, as: "a field")
+            } else {
+                switch member {
+                    case .functionDecl(let f):
+                        if (f.value.modifiers & modifierStatic) != 0 {
+                            statics.append(move member)
+                        } else {
+                            reportEnumBodyItem(ref p, at: f.value.name, as: "an instance function")
+                        }
+                    case .propertyDecl(let x): reportEnumBodyItem(ref p, at: x.value.name, as: "a property")
+                    case .fieldDecl(let x): reportEnumBodyItem(ref p, at: x.value.name, as: "a field")
+                    case .constructorDecl(let x): reportEnumBodyItem(ref p, at: x.value.name, as: "a constructor")
+                    default: {}
+                }
+            }
+        }
+        recoverIfNeeded(ref p, from: errors)
+        if p.pos == before {
+            let _ = p.advance()
+        }
+    }
+    return statics
+}
+
+void reportEnumBodyItem(ref Parser p, at TextSpan name, as string what) {
+    let help = what switch {
+        "an instance function" => "mark it `static` and take the member as a parameter; enums have no instance functions",
+        "a constructor" => "remove it; an enum's values are its members",
+        _ => "make it a `static` function or a `const`; data per member goes in the enum's parameters",
+    }
+    let _ = p.report(.enumBodyItem, at: name, arg0: what, help: help)
 }
 
 /// `union Name { circle(f32 r) rect(f32 w, f32 h) none }` or `union Mode { read = 1 write = 2 }`, one
@@ -705,8 +828,13 @@ EffectDecl parseEffect(ref Parser p, at i64 start, by Modifiers modifiers) {
     return EffectDecl { span: p.spanFrom(start), modifiers: modifiers, name: name, effects: move effects }
 }
 
+/// `test "name" …`, `property "name" (T a, …) { … }` or `fuzz "name" (string s) { … }` (§20), whose cases are generated from
+/// their parameter types.
 TestDecl parseTest(ref Parser p, at i64 start) {
-    let _ = p.advance()
+    let keywordStart = spanOf(p.current()).start
+    let keyword = p.advance().kind
+    let isProperty = keyword == .propertyKeyword
+    let isFuzz = keyword == .fuzzKeyword
     var title = ""
     if p.kind() == .stringLiteral {
         let token = p.advance()
@@ -724,7 +852,7 @@ TestDecl parseTest(ref Parser p, at i64 start) {
         parameters = parseParams(ref p)
     }
     let body = parseBlock(ref p)
-    return TestDecl { span: p.spanFrom(start), title: title, params: move parameters, body: move body }
+    return TestDecl { span: p.spanFrom(start), title: title, params: move parameters, body: move body, isProperty: isProperty, isFuzz: isFuzz, keywordStart: keywordStart }
 }
 
 /// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`

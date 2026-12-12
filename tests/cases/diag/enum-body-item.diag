@@ -1,0 +1,27 @@
+error BYN1091: an enum body cannot hold an instance function
+
+  6 │     string label() => "size"
+    │            ^^^^^
+    │
+  help: mark it `static` and take the member as a parameter; enums have no instance functions
+
+error BYN1091: an enum body cannot hold a property
+
+  7 │     string title => "Size"
+    │            ^^^^^
+    │
+  help: make it a `static` function or a `const`; data per member goes in the enum's parameters
+
+error BYN1091: an enum body cannot hold a field
+
+  8 │     i64 weight
+    │         ^^^^^^
+    │
+  help: make it a `static` function or a `const`; data per member goes in the enum's parameters
+
+error BYN1091: an enum body cannot hold a constructor
+
+  9 │     Size(i64 w) {
+    │     ^^^^
+    │
+  help: remove it; an enum's values are its members

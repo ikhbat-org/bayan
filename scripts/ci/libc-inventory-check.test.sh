@@ -2,6 +2,7 @@
 # Tests scripts/ci/libc-inventory-check.sh on a fixture tree under tmp/.
 # Runtime list (LibcListIsTheRuntimesLibcCalls): a clean pass (calls in comments and literals, after `.` and `->`, of byn_
 # names and of statements not counted; a call split over two lines and one in the header counted), then a call not listed,
+# a token-paste tail and a `drop` function pointer not counted,
 # a listed name not called, an unsorted list, a list without memcpy, a table line that is not a row.
 # Emitted C (--emitted <dir>): ScanFindsAnUnlistedLibcCall's unit gives exactly strlen (passes when the inventory lists only
 # strlen, reports it when not); ScanFindsABraceAssembledAcrossLiterals's unit reports `({`, against the fixture and the repo
@@ -79,6 +80,11 @@ printf 'int byn_q(void) { return 1 +\n    abort\n' >> "$t/runtime/bayan-rt.c"; p
 cat "$t/runtime/bayan-rt.h" >> "$t/runtime/hdr"; mv "$t/runtime/hdr" "$t/runtime/bayan-rt.h"
 expect "runtime name open at the end of a file" 0 "libc-inventory-check: ok" "$t"
 
+# the tail of a token paste and a `drop` function pointer parameter are not calls (027 P2 wave 6 atomics and arc)
+good
+printf '#define BYN_OPS(N, T) void byn_a##N##_store(T* p, T v) { *p = v; }\nvoid byn_d(void* a, void (*drop)(void* v)) { if (drop) drop(a); }\n' >> "$t/runtime/bayan-rt.c"
+expect "runtime token paste and drop" 0 "libc-inventory-check: ok" "$t"
+
 # ScanFindsAnUnlistedLibcCall: the unit's direct calls are exactly strlen (f is defined at column 0, return is a statement)
 good
 printf 'int f(const char* s) {\n    return strlen(s);\n}\nint g(void) {\n    return f("a");\n}\n' > "$u/unlisted.c"
@@ -97,7 +103,7 @@ printf 'int h(const char* s) {\n    return strlen(s);\n}\n' > "$u/call.c"
 expect "emitted brace" 1 "extension token without a row in 011-c-inventory.md: ({ (first in brace.c)" --emitted "$u" "$t"
 expect "emitted brace, repo inventory" 1 "extension token without a row in 011-c-inventory.md: ({" --emitted "$u" "$root"
 rm "$u/brace.c"
-printf 'static __attribute__((noreturn)) int z;\nint m(int x) {\n    return __builtin_expect(x, 0) + strlen("");\n}\n' > "$u/rows.c"
+printf 'static __attribute__((noreturn)) int z;\nint m(int x) {\n    return __builtin_expect(x, 0) + _Alignof(int) + strlen("");\n}\n' > "$u/rows.c"
 expect "emitted row tokens" 0 "libc-inventory-check: ok" --emitted "$u" "$t"
 edit 's/((noreturn))/((noreturn, cold))/' "$u/rows.c"
 expect "emitted attribute list split" 1 "extension token without a row in 011-c-inventory.md: __attribute__((cold)) (first in rows.c)" --emitted "$u" "$t"

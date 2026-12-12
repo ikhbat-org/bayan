@@ -9,7 +9,7 @@
 #     (byn_, BYN_, bynt_, bayan_, __builtin_), not a keyword, type or *_C macro, and not defined at column 0 of its unit.
 #     Nothing here emits the C: scripts/ci/nightly-modes.sh --mode libc emits every tests/cases/run input in debug, safe and
 #     fast mode and runs this on it (019 T30d, laws-nightly.yml).
-# A called name is an identifier not after `.`, `->` or a word character (`a >f(x)` is a call), then white space and `(`, in the text with
+# A called name is an identifier not after `.`, `->`, `##` or a word character (`a >f(x)` is a call), then white space and `(`, in the text with
 # comments, string and character literals blanked. Exit 1 prints one line per violation; 2 on a usage or file error.
 set -uo pipefail
 emitted=""
@@ -26,7 +26,7 @@ say() { [ -z "$1" ] || { printf '%s\n' "$1" | sed 's/^/libc-inventory-check: /';
 
 # Words before `(` that are not functions (SelfhostDriverT8Tests.NotFunctions).
 not_functions='defined if elif for while switch return sizeof else void double bool int32_t int64_t uint8_t uint32_t uint64_t UINT64_C
-_Alignas _WIN32 __attribute__ WEXITSTATUS WIFSIGNALED WTERMSIG S_ISDIR hook eq less flush N X _i _u'
+_Alignas _Alignof _WIN32 __attribute__ WEXITSTATUS WIFSIGNALED WTERMSIG S_ISDIR hook eq less flush drop N X _i _u CAS XCHG XADD'
 # In emitted C also the `extern c` asm label `__asm__(BYN_CSYM(...))` and the type words of a function pointer `int (*)(...)` (an
 # extern prototype or callback thunk). Not in the runtime scan: runtime/libc-uses.txt lists the runtime's `__asm__`.
 emitted_not_functions='__asm__ asm char short int long float signed unsigned'
@@ -52,6 +52,8 @@ calls() {
         pos += RSTART + RLENGTH - 1; rest = substr(rest, RSTART + RLENGTH)
         if (name ~ /^[0-9]/) continue
         if (start > 1 && substr(l, start - 1, 1) == ".") continue
+        # the tail of a macro token paste (`byn_atomic##N##_store(`) is part of a pasted name, not a call
+        if (start > 2 && substr(l, start - 2, 2) == "##") continue
         if (start > 2 && substr(l, start - 2, 2) == "->") continue
         if (rest ~ /^[ \t\r\f\v]*\(/) print "C " f " " name
         else if (rest ~ /^[ \t\r\f\v]*$/) { pending = name; pfile = f; pdef = (def_open == name) }

@@ -1,0 +1,42 @@
+// Spec 027 P13 (review 2026-12-12 of 027-p2-w6): a store a callee makes through a `ref` or `out` parameter or a
+// `ref this` receiver, or one through a mutable span, is not moved to the general heap, so a place in a lock's content
+// that holds heap data is not lent that way (BYN6025). A place of plain values may be lent, and a built-in collection
+// method on the content is accepted.
+struct Box {
+    List<string> items
+    i64 count
+
+    void add(ref this, as string s) {
+        items.append(s)
+    }
+}
+
+void fill(ref List<string> l, as string s) {
+    l.append(s)
+}
+
+void reset(out string s) {
+    s = "new"
+}
+
+void bump(ref i64 n) {
+    n += 1
+}
+
+void lent(Mutex<Box> m) uses alloc {
+    let g = m.lock()
+    fill(ref g.value.items, as: "x")
+    g.value.add(as: "y")
+    reset(out g.value.items[0])
+    let s = g.value.items.mutableSpan()
+    s[0] = "z"
+    bump(ref g.value.count)
+    g.value.items.append("w")
+}
+
+void lentAsync(AsyncMutex<List<string>> a) uses alloc, suspend {
+    let h = a.lock()
+    fill(ref h.value, as: "v")
+}
+
+void main() {}

@@ -119,8 +119,11 @@ jobs:
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
+      # BAYAN_TEST_TIMEOUT_MS is the value ci.yml's Test step sets (ci.yml line 129); the 60 s default fails slow cases.
       - name: Verify golden ${{ matrix.shard }}/4
         shell: bash
+        env:
+          BAYAN_TEST_TIMEOUT_MS: 300000
         run: |
           rc=0; mkdir -p tmp/nightly/traces tmp/nightly/bar; df -h /
           "$BAYAN_EXE" run tools/selfhost/result-record.byn -- golden . --shard ${{ matrix.shard }}/4 --keep-trace tmp/nightly/traces 2>&1 | tee tmp/nightly/golden-${{ matrix.shard }}.log || rc=${PIPESTATUS[0]}
@@ -195,6 +198,8 @@ jobs:
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
       - name: Verify bayan, parity, scripts, runtime
         shell: bash
+        env:
+          BAYAN_TEST_TIMEOUT_MS: 300000
         run: |
           mkdir -p tmp/nightly/traces tmp/nightly/bar; df -h /
           for part in bayan parity scripts runtime; do
@@ -291,12 +296,14 @@ jobs:
         shell: bash
         env:
           BAYAN_RESULT_CACHE: record
+          BAYAN_TEST_KEEP_UNITS: 1
+          BAYAN_TEST_TIMEOUT_MS: 300000
         run: |
           rc=0; mkdir -p tmp/nightly
           bash scripts/test.sh ${{ matrix.args }} 2>&1 | tee tmp/nightly/record-${{ matrix.slice }}.log || rc=${PIPESTATUS[0]}
           exit $rc
-      # scripts/test.sh keeps its log directory (and units.tsv) only when a part failed; with every part passing there is no
-      # run that ended other than pass for shadow to find. A `skip` row (a part --only or --skip left out) did not run, so it
+      # scripts/test.sh keeps its log directory (and units.tsv) only when a part failed, or when BAYAN_TEST_KEEP_UNITS=1 (the
+      # record step sets it), so shadow compares passing runs too; no units.tsv after record ran is a failure. A `skip` row (a part --only or --skip left out) did not run, so it
       # is left out of the comparison. Under a golden shard shadow sees BAYAN_TEST_SHARD as scripts/test.sh's lookups do (R4).
       - name: Shadow the copy
         if: always() && steps.copy.outcome == 'success'
@@ -304,10 +311,16 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           SLICE: ${{ matrix.slice }}
+          RECORD: ${{ steps.record.outcome }}
         run: |
           rc=0; mkdir -p tmp/nightly/bar
           units=$(ls -t tmp/test.*/units.tsv 2>/dev/null | head -n 1) || true
-          if [ -z "$units" ]; then echo "shadow: every part passed, nothing to compare"; exit 0; fi
+          if [ -z "$units" ]; then
+            case "$RECORD" in
+              (success|failure) echo "shadow: the record step ended $RECORD but left no tmp/test.*/units.tsv, so there is nothing to compare" >&2; exit 1 ;;
+            esac
+            echo "shadow: the record step did not run to its end ($RECORD), nothing to compare"; exit 0
+          fi
           grep -v $'^[^\t]*\tskip\t' "$units" > tmp/nightly/units.tsv || true
           [ -z "$SHARD" ] || export BAYAN_TEST_SHARD="$SHARD"
           "$BAYAN_EXE" run tools/selfhost/result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot" tmp/nightly/units.tsv . 2>&1 | tee "tmp/nightly/shadow-$SLICE.log" || rc=${PIPESTATUS[0]}
@@ -426,3 +439,30 @@ jobs:
         with:
           path: tmp/result-cache-nightly-state
           key: result-cache-nightly-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # Opens or comments on the issue `result-cache-nightly is failing` when any other job failed or was cancelled, so a failing
+  # night is seen. The script is fetched at the run's commit (unauthenticated, as the other jobs' checkouts);
+  # scripts/ci/nightly-alert.sh takes the issue title from the workflow name, so laws-nightly.yml can use it too.
+  alert:
+    name: alert on failure
+    needs: [gate, verify-golden, verify-others, record, prune, bar, done]
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir src && cd src
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          failed=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key' <<< "$NEEDS" | paste -sd ' ' -)
+          bash scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed"

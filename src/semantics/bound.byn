@@ -212,6 +212,23 @@ public enum BuiltinMember {
     childChunkBytes
     /// `span.pointer` (spec §18, inside `unsafe` only): the address of the first element, as `T*`.
     spanPointer
+    // Spec 027 P12, P14 (Needs decision 5 (a)): a guard's `value`, a `ref` to its `T`; P16: an `Arc<T>`'s read-only
+    // `value`.
+    guardValue
+    arcValue
+    /// `d.rounded(digits: n)`, `d.floor()`, `d.ceiling()` on a `dec` (spec §3.1, revision 0024).
+    decimalRounded
+    decimalFloor
+    decimalCeiling
+    /// `dec.tryParse(text)`, `dec.fromF64(x, digits: n)`, `dec.tryFromF64(x, digits: n)`: the receiver is the text or `x`.
+    decimalTryParse
+    decimalFromF64
+    decimalTryFromF64
+    /// `I.tryFrom(d)` of a `dec`, made when `T.tryFrom` is lowered.
+    decimalTryInt
+    /// `xs.appendAll(items)` and `xs.reserve(n)` on a `List<T>` (Midad ask 2026-12-11).
+    listAppendAll
+    listReserve
 }
 
 /// C# `ConversionKind`, in C# order.
@@ -259,6 +276,8 @@ public enum ConstantKind {
     rune
     /// A `c"…"` literal: emitted as a C string, never as a `byn_str`.
     cText
+    /// A `dec` literal (spec §3.1): `integer` is the coefficient, `flag` the sign, `rune` the scale. Never folded.
+    decimal
 }
 
 /// C# `ConstantValue`: only the field named by `kind` is meaningful.
@@ -279,8 +298,19 @@ string constantText(in Constant k) {
         case .flag: return k.flag ? "true" : "false"
         case .text: return $"\"{k.text}\""
         case .cText: return $"c\"{k.text}\""
+        case .decimal: return $"{decimalText(k)}dec"
         case .rune: return $"{rune(k.rune)}"
     }
+}
+
+/// A `dec` constant's digits, `.` before its scale's fractional digits (`1.50`, `-0.025`).
+public string decimalText(Constant k) uses alloc {
+    let digits = bigText(k.integer)
+    let scale = i64(k.rune)
+    let padded = digits.length > scale ? digits : $"{"0".repeated(scale + 1 - digits.length)}{digits}"
+    let whole = padded[0..padded.length - scale]
+    let sign = k.flag ? "-" : ""
+    return scale == 0 ? $"{sign}{whole}" : $"{sign}{whole}.{padded[padded.length - scale..]}"
 }
 
 /// C#'s `double.ToString()` under the invariant culture: the shortest round-trip digits, in exponent form

@@ -71,7 +71,7 @@ BYN1063	`requires` on a function is an input form; write `expects`
 BYN1064	payload `{0}` of `.{1}` needs a name
 BYN1065	`{0}` must come before `{1}`; the order is `where`, `expects`, `uses`, `becomes`, `fails`
 BYN1066	`{0}` is an input form; write `{1}`
-BYN1067	pointer types are allowed only in `extern` declarations
+BYN1067	pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
 BYN1068	`{0}` is an input form; write `{1}`
 BYN1069	attribute `{0}` is not allowed before a statement
 BYN2001	`{0}` is not defined

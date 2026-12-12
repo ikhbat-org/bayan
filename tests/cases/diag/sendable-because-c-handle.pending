@@ -1,0 +1,1 @@
+Spec 027 T228: waits on spec 023 #17 (`extern c` and `T*`); the expected output is no diagnostic (plan P11).

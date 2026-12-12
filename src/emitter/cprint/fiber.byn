@@ -49,7 +49,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 ref cc,
                 for: "bynh_scope_drop",
                 from: "static void bynh_scope_drop(byn_scope* s)",
-                as: "{\n    free(s->payload);\n    s->payload = NULL;\n}\n",
+                as: $"{{\n    free(s->payload);\n    s->payload = NULL;\n{cc.computeSpawns ? "    byn_scope_release_arena(s);\n" : ""}}}\n",
             )
             if n.status == -1 {
                 line(ref sb, by: in f, for: $"(void)byn_scope_exit(&{scope}, {early});")
@@ -80,10 +80,10 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 for: $"byn_scope_site(&{scope}, {cString(c.functions[fn].name)}, {loc(in c, by: in f, at: n.span)});",
             )
             if n.task == -1 {
-                let launcher = t56SpawnHelpers(ref cc, from: ref c, for: fn)
+                let launcher = n.compute ? t235SpawnHelpers(ref cc, from: ref c, for: fn) : t56SpawnHelpers(ref cc, from: ref c, for: fn)
                 line(ref sb, by: in f, for: $"(void){launcher}(&{scope}{rest});")
             } else {
-                let launcher = t56TaskHelpers(ref cc, from: ref c, for: fn)
+                let launcher = n.compute ? t235TaskHelpers(ref cc, from: ref c, for: fn) : t56TaskHelpers(ref cc, from: ref c, for: fn)
                 let collect = n.collect ? "true" : "false"
                 line(ref sb, by: in f, for: $"{f.names[n.task]} = {launcher}(&{scope}, &{scope}_tasks, {collect}{rest});")
             }
@@ -122,12 +122,20 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             }
         case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
         case .ioEnter:
-            // Spec 027 T95: the block runs on a new scheduler of the `Io` kind `value`.
-            let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
-            line(ref sb, by: in f, for: $"byn_io_frame byn_io{n.slot};")
-            line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{n.slot}, {value});")
+            // Spec 027 T95: the block runs on a new scheduler of the `Io` kind `value`; T266: an `Io.Evented(…)` call
+            // also starts its worker set.
+            if n.compute {
+                t266Enter(ref cc, for: ref f, from: ref c, through: in t, to: ref sb, at: n.value & 0xFFFFFFFF, by: n.slot)
+            } else {
+                let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+                line(ref sb, by: in f, for: $"byn_io_frame byn_io{n.slot};")
+                line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{n.slot}, {value});")
+            }
         case .ioExit:
             line(ref sb, by: in f, for: $"byn_io_provide_exit(&byn_io{n.slot});")
+            if n.compute {
+                line(ref sb, by: in f, for: "byn_worker_stop();")
+            }
         default: panic("cannot emit this LFiber as a statement")
     }
 }
@@ -155,11 +163,19 @@ string t56FiberExpression(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .failed: return $"({f.names[n.status]} != 0)"
         case .scopeError:
             let err = errorCType(ref cc, from: ref c)
+            // T235 (P6): a `.compute` child's payload points into its arena, which the scope keeps until it is read:
+            // relocated into this fiber's allocator, then the arena is freed.
+            var relocate = ""
+            var release = ""
+            if cc.computeSpawns {
+                relocate = $"        if (s->arena) e = {t235RelocateErrorHelper(ref cc, from: ref c)}(e, byn_context);\n"
+                release = "    byn_scope_release_arena(s);\n"
+            }
             let name = helper(
                 ref cc,
                 for: "bynh_scope_error",
                 from: $"static {err} bynh_scope_error(byn_scope* s, uint32_t code)",
-                as: $"{{\n    {err} e = {{0}};\n    if (s->payload) {{\n        e = *({err}*)s->payload;\n        free(s->payload);\n        s->payload = NULL;\n    }} else {{\n        e.code = code;\n    }}\n    return e;\n}}\n",
+                as: $"{{\n    {err} e = {{0}};\n    if (s->payload) {{\n        e = *({err}*)s->payload;\n{relocate}        free(s->payload);\n        s->payload = NULL;\n    }} else {{\n        e.code = code;\n    }}\n{release}    return e;\n}}\n",
             )
             return $"{name}(&byn_s{n.slot}, {f.names[n.status]})"
         case .shieldError:
@@ -189,7 +205,7 @@ string t56SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
         copies.append($"    a->a{k} = a{k};\n")
         passed.append($"a.a{k}")
     }
@@ -215,16 +231,19 @@ string t56Parameters(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        sb.append($", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k}")
+        sb.append($", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k}")
     }
     return $"{sb.finish()}"
 }
 
 /// The rest of a child's body after its arguments are in `passed`: calls `fn`, storing its result through `result` (C
 /// text of a pointer, "" to drop it), and returns the status `byn_scope_fn` wants. A child that may run in its own
-/// arena (`t68OwnArena`) does (T68).
-string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result) uses alloc {
-    return t68ArenaBody(ref cc, from: ref c, for: fn, by: ref passed, to: result) if t68OwnArena(ref cc, from: ref c, for: fn)
+/// arena (`t68OwnArena`) does (T68), unless `arena` is false: a `.compute` child's arena is the runtime's (T235).
+string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result, bool arena = true)
+        uses alloc {
+    if arena && t68OwnArena(ref cc, from: ref c, for: fn) {
+        return t68ArenaBody(ref cc, from: ref c, for: fn, by: ref passed, to: result)
+    }
     let callee = functionName(ref cc, from: ref c, for: fn)
     let returnType = c.functions[fn].returnType
     let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
@@ -271,6 +290,8 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
     let kind = semantics.kindOf(type)
     return $"byn_str_copy({v}, {a})" if kind == .primitive
     return t68Relocate(ref cc, from: ref c, for: c.units[i].storage, as: v, to: a) if kind == .unitType
+    // Spec 027 P10 (T270): an `Untrusted<T>` is its `T` in C.
+    return t68Relocate(ref cc, from: ref c, for: c.untrustedTypes[i], as: v, to: a) if kind == .untrusted
     let ct = cType(ref cc, from: ref c, for: type)
     let name = $"bynh_reloc_{key(ref c, for: type)}"
     let proto = $"static {ct} {name}({ct} v, byn_alloc* a)"
@@ -456,7 +477,7 @@ bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     for p in parameters {
         let type = c.locals[p].type
         let kind = semantics.kindOf(type)
-        return false if semantics.paramIsByRef(ref c, by: p) && kind != .handle
+        return false if semantics.paramByPointer(ref c, by: p) && kind != .handle
         return false if t68Writable(ref c, for: type, at: 0)
     }
     let returnType = c.functions[fn].returnType
@@ -543,7 +564,7 @@ string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
         copies.append($"    k->a{k} = a{k};\n")
         passed.append($"k->a{k}")
     }
@@ -573,6 +594,7 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
     let ctype = value ? cType(ref cc, from: ref c, for: type) : "void"
     let task = value ? "&k->task" : "k"
     let payload = value ? "k->task.payload" : "k->payload"
+    let arena = value ? "k->task.arena" : "k->arena"
     let suffix = value ? $"{type}" : "void"
     if failing {
         let err = errorCType(ref cc, from: ref c)
@@ -583,9 +605,12 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
         body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    if (!k) {{\n        {zero}return e;\n    }}\n")
         body.append($"    uint32_t st = byn_task_join({task});\n    if (st == BYN_STATUS_CANCELED) {{\n        {zero}return e;\n    }}\n")
         if value {
-            body.append("    if (st == 0 && out) *out = k->r;\n")
+            body.append($"    if (st == 0 && out) *out = {t235Joined(ref cc, from: ref c, for: type, at: arena)};\n")
         }
         body.append($"    if (st != 0 && {payload}) {{\n        e = *({err}*){payload};\n")
+        if cc.computeSpawns {
+            body.append($"        if ({arena}) e = {t235RelocateErrorHelper(ref cc, from: ref c)}(e, byn_context);\n")
+        }
         body.append($"        free({payload});\n        {payload} = NULL;\n")
         body.append($"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    byn_task_release({task});\n    return e;\n}}\n")
         return helper(ref cc, for: name, from: $"static {err} {name}(void* p{outParam})", as: body.finish())
@@ -594,9 +619,214 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
     var body = StrBuf()
     body.append($"{{\n    {head}* k = p;\n")
     if value {
-        body.append($"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = k->r;\n    byn_task_release({task});\n    return r;\n}}\n")
+        let joined = t235Joined(ref cc, from: ref c, for: type, at: arena)
+        body.append($"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    byn_task_release({task});\n    return r;\n}}\n")
     } else {
         body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    byn_task_release({task});\n}}\n")
     }
     return helper(ref cc, for: name, from: $"static {ctype} {name}(void* p)", as: body.finish())
+}
+
+// ── T235: `.compute` spawns (spec 027 R17, P6) ────────────────────────────────
+//
+// A child of `scope(workers: .compute)` runs on a compute worker, in an arena of its own that the parent makes: the
+// launcher (`bynh_cspawn_<f>`, `bynh_cspawn_<f>_task`) relocates each `move` argument into it, on the parent's
+// worker, and passes it to `byn_scope_spawn_compute` (a read-only argument is shareable and not copied; T234 checks
+// both). The child (`bynh_cspawn_<f>_run`, `_trun`) runs `f` with `byn_context` on that arena, set by the runtime, and
+// relocates nothing: its result stays in the arena, which the runtime keeps with the task, and its failure's payload
+// points into it too. The parent relocates the result at `join()`, and a payload where the scope or the join reads it,
+// into its own allocator (`byn_context`), then the arena is freed (`byn_task_release`, `byn_scope_release_arena`).
+
+/// The C of a joined result `k->r` of `type`: relocated out of a `.compute` child's arena (`arena`, C text) when the
+/// program has `.compute` spawns and the result holds buffers; `k->r` otherwise.
+string t235Joined(ref CCtx cc, from ref Ctx c, for Type type, at string arena) uses alloc {
+    return "k->r" if !cc.computeSpawns || semantics.t68Shape(ref c, for: type, at: 0) <= 0
+    return $"({arena} ? {t68Relocate(ref cc, from: ref c, for: type, as: "k->r", to: "byn_context")} : k->r)"
+}
+
+/// `bynh_reloc_error`: the program's error value with its payload fields relocated into `a`, for every error variant
+/// whose fields hold buffers and can be relocated (a `.compute` child's error sets are sendable, T234); the name.
+string t235RelocateErrorHelper(ref CCtx cc, from ref Ctx c) uses alloc {
+    let err = errorCType(ref cc, from: ref c)
+    let name = "bynh_reloc_error"
+    let proto = $"static {err} {name}({err} e, byn_alloc* a)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n    (void)a;\n")
+    var done = Map<i64, bool>()
+    for v in 0..c.errorVariants.length {
+        let code = c.errorVariants[v].code
+        continue if done.contains(code)
+        done[code] = true
+        let fields = t9Copy(c.errorVariants[v].fields)
+        var relocatable = true
+        for field in fields {
+            relocatable = relocatable && semantics.t68Shape(ref c, for: c.locals[field].type, at: 0) >= 0
+        }
+        continue if !relocatable
+        for field in fields {
+            let ft = c.locals[field].type
+            if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
+                let place = $"e.p.e{code}.{fieldName(c.locals[field].name)}"
+                body.append($"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: "a")};\n")
+            }
+        }
+    }
+    body.append("    return e;\n}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return name
+}
+
+/// The assignments of the launcher's arguments into `into` (`a->` or `k->`): a `move` argument relocated into the
+/// child's arena (`to`), any other copied as it is.
+string t235Copies(ref CCtx cc, from ref Ctx c, for FuncId fn, as string into) uses alloc {
+    var copies = StrBuf()
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        let p = parameters[k]
+        let type = c.locals[p].type
+        let moved = c.locals[p].modifier == .moveKeyword && !semantics.paramByPointer(ref c, by: p)
+        if moved && semantics.t68Shape(ref c, for: type, at: 0) > 0 {
+            copies.append($"    {into}a{k} = {t68Relocate(ref cc, from: ref c, for: type, as: $"a{k}", to: "to")};\n")
+        } else {
+            copies.append($"    {into}a{k} = a{k};\n")
+        }
+    }
+    return copies.finish()
+}
+
+/// The helpers that spawn a `.compute` child running the plain function `fn` (see above); the launcher's name.
+string t235SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
+    let callee = functionName(ref cc, from: ref c, for: fn)
+    let name = $"bynh_cspawn_{callee}"
+    let args = $"{name}_args"
+    let run = $"{name}_run"
+    let proto = $"static uint32_t {name}(byn_scope* s{t56Parameters(ref cc, from: ref c, for: fn)})"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var fields = StrBuf()
+    var passed = List<string>()
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        let p = parameters[k]
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
+        passed.append($"a.a{k}")
+    }
+    if !cc.statics.contains(args) {
+        cc.statics[args] = $"typedef struct {{{fields.finish()} char none; }} {args};\n"
+        cc.staticOrder.append(args)
+    }
+    var body = StrBuf()
+    body.append($"{{\n    {args} a = *({args}*)p;\n    free(p);\n    (void)a;\n")
+    body.append(t56RunBody(ref cc, from: ref c, for: fn, by: ref passed, to: "", arena: false))
+    let _ = helper(ref cc, for: run, from: $"static uint32_t {run}(void* p, void** payload)", as: body.finish())
+    var launch = StrBuf()
+    launch.append($"{{\n    {args}* a = malloc(sizeof *a);\n    if (!a) byn_panic(\"out of memory\", NULL, 0);\n")
+    launch.append("    byn_arena* arena = byn_arena_new();\n    byn_alloc* to = byn_arena_alloc(arena);\n    (void)to;\n")
+    launch.append(t235Copies(ref cc, from: ref c, for: fn, as: "a->"))
+    launch.append($"    uint32_t st = byn_scope_spawn_compute(s, {run}, a, arena);\n")
+    launch.append("    if (st != 0) {\n        free(a);\n        byn_arena_free(arena);\n    }\n    return st;\n}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
+    return name
+}
+
+/// The helpers that spawn a kept `.compute` task of the plain function `fn` (see above); the launcher's name, which
+/// returns the task's handle, or NULL when a pending cancel spawned nothing. The record is `t56TaskHelpers`' layout,
+/// so `t56JoinHelper` reads it.
+string t235TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
+    let callee = functionName(ref cc, from: ref c, for: fn)
+    let name = $"bynh_cspawn_{callee}_task"
+    let rec = $"bynh_cspawn_{callee}_rec"
+    let run = $"bynh_cspawn_{callee}_trun"
+    let proto = $"static void* {name}(byn_scope* s, byn_task** list, bool collect{t56Parameters(ref cc, from: ref c, for: fn)})"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    let returnType = c.functions[fn].returnType
+    let head = t56TaskOf(ref cc, from: ref c, for: returnType)
+    let value = head != "byn_task"
+    var fields = StrBuf()
+    var passed = List<string>()
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        let p = parameters[k]
+        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
+        passed.append($"k->a{k}")
+    }
+    if !cc.statics.contains(rec) {
+        cc.statics[rec] = $"typedef struct {{ {head} h;{fields.finish()} }} {rec};\n"
+        cc.staticOrder.append(rec)
+    }
+    var body = StrBuf()
+    body.append($"{{\n    {rec}* k = p;\n")
+    body.append(t56RunBody(ref cc, from: ref c, for: fn, by: ref passed, to: value ? "&k->h.r" : "", arena: false))
+    let _ = helper(ref cc, for: run, from: $"static uint32_t {run}(void* p, void** payload)", as: body.finish())
+    var launch = StrBuf()
+    launch.append($"{{\n    {rec}* k = malloc(sizeof *k);\n    if (!k) byn_panic(\"out of memory\", NULL, 0);\n")
+    launch.append("    byn_arena* arena = byn_arena_new();\n    byn_alloc* to = byn_arena_alloc(arena);\n    (void)to;\n")
+    launch.append(t235Copies(ref cc, from: ref c, for: fn, as: "k->"))
+    let task = value ? "&k->h.task" : "&k->h"
+    launch.append($"    if (byn_scope_spawn_compute_task(s, {task}, {run}, k, collect, list, arena) != 0) {{\n")
+    launch.append("        free(k);\n        byn_arena_free(arena);\n        return NULL;\n    }\n    return k;\n}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
+    return name
+}
+
+// ── `provide io: Io.Evented(workers:, compute:, blocking:)` (spec 027 P1, P9; T266) ──────────────────────────────
+
+/// The helper that traps when a size of `Io.Evented` is below 1, with BYN6011's message.
+string t266Check(ref CCtx cc) uses alloc => helper(
+    ref cc,
+    for: "bynh_io_evented",
+    from: "static void bynh_io_evented(int64_t workers, int64_t compute, int64_t blocking, const char* file, int line)",
+    as: "{\n    if (workers < 1) byn_panic(\"`workers` must be at least 1\", file, line);\n    if (compute < 1) byn_panic(\"`compute` must be at least 1\", file, line);\n    if (blocking < 1) byn_panic(\"`blocking` must be at least 1\", file, line);\n}\n",
+)
+
+/// The C of the three sizes of the `Io.Evented` call `n` (a `bCalls` index): an argument not given is the manifest's
+/// (`t221WorkerStart`'s sizes), `.perCore` (a `WorkerCount`) is `byn_rt_cpu_count()`, an integer is its expression.
+List<string> t266Sizes(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, at i64 n) uses alloc {
+    var io: i64? = null
+    var compute: i64? = null
+    var blocking: i64? = 64
+    if (c.manifest is { } m) {
+        io = m.workersIo
+        compute = m.workersCompute
+        blocking = m.workersBlocking
+    }
+    if c.oneIoWorker {
+        io = 1
+    }
+    let defaults = [t221Size(io), t221Size(compute), t221Size(blocking)]
+    var sizes = List<string>()
+    for k in 0..3 {
+        let a = c.bCalls[n].arguments[k]
+        if !ltree.isLowered(a) && semantics.boundKind(a) == .defaultValue {
+            sizes.append(defaults[k])
+            continue
+        }
+        if semantics.kindOf(ltree.typeOf(in c, through: in t, for: a)) == .enumType {
+            if !ltree.isLowered(a) && semantics.boundKind(a) == .enumMember {
+                sizes.append("byn_rt_cpu_count()")
+            } else {
+                sizes.append($"((void)({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: a)}), byn_rt_cpu_count())")
+            }
+            continue
+        }
+        sizes.append(emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: a))
+    }
+    return sizes
+}
+
+/// The entry of a `provide io:` block whose value is the `Io.Evented` call `n`: each size evaluated once, in order,
+/// into `byn_ioN_w`, `_c`, `_b`; a size below 1 traps; then the new scheduler and the block's worker set (P1), which
+/// the exit (`ioExit` with `compute`) stops and joins after the block's fibers have ended.
+void t266Enter(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, to ref StrBuf sb, at i64 n, by i64 slot)
+        uses alloc {
+    let sizes = t266Sizes(ref cc, for: ref f, from: ref c, through: in t, at: n)
+    let names = [$"byn_io{slot}_w", $"byn_io{slot}_c", $"byn_io{slot}_b"]
+    for k in 0..3 {
+        line(ref sb, by: in f, for: $"int64_t {names[k]} = {sizes[k]};")
+    }
+    let check = t266Check(ref cc)
+    line(ref sb, by: in f, for: $"{check}({names[0]}, {names[1]}, {names[2]}, {loc(in c, by: in f, at: c.bCalls[n].span)});")
+    line(ref sb, by: in f, for: $"byn_io_frame byn_io{slot};")
+    line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{slot}, BYN_IO_EVENTED);")
+    line(ref sb, by: in f, for: $"byn_worker_start({names[0]}, {names[1]}, {names[2]});")
 }

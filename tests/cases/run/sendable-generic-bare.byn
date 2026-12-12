@@ -1,0 +1,14 @@
+// Spec 027 P11 (Q1367): bare `@sendable` on a generic type is checked with `T` taken as sendable, so `Box<T>` is
+// accepted, and `Box<i64>` crosses a channel.
+@sendable struct Box<T> { T value }
+
+void main() fails ChannelError {
+    let ends = Channel<Box<i64>>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            try tx.send(Box<i64> { value: 3 })
+            if let b = rx.receive() {
+                print($"{b.value}")
+            }
+    }
+}

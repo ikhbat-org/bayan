@@ -1,4 +1,4 @@
-// Spec 027 R12b: `provide io:` keeps its bound value in the tree, so worker-count (BYN6013) and effect (BYN6002)
+// Spec 027 R12b: `provide io:` keeps its bound value in the tree, so worker-count (BYN6011) and effect (BYN6002)
 // checks visit it.
 i64 count() {
     print("counting")
@@ -11,6 +11,6 @@ public void run() {
 }
 
 void main() {
-    provide io: Io.Evented(workers: 2) {
+    provide io: Io.Evented(workers: 0) {
     }
 }

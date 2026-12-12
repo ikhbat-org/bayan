@@ -61,6 +61,8 @@ public struct SourceFile {
     public bool               isEntry    = false
     /// A `tests/*.test.byn` file; the C# `FileContext.IsTestFile`.
     public bool               isTestFile = false
+    /// A doctest companion (doctest.byn): the file whose doc comments it holds as `test` blocks; -1 for a file read from disk.
+    public FileId             doctestOf  = -1
     /// The modules this file imports, by the name it uses (the C# `FileContext.Imports`).
     public Map<string, ModId> imports
     /// The `imports` keys written without `as`, in import order: their modules' `public` types are usable bare (plan 027).
@@ -275,9 +277,17 @@ public enum HandleKind {
     channel
     sender
     receiver
+    // Spec 027 phase 2 (P12, P14, P16).
+    mutex
+    mutexGuard
+    asyncMutex
+    asyncMutexGuard
+    arc
+    atomic
 }
 
-/// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>` or `Receiver<T>`.
+/// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>`, `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`,
+/// `AsyncMutexGuard<T>`, `Arc<T>` or `Atomic<T>`.
 public struct HandleData {
     public HandleKind kind
     public Type       item
@@ -295,6 +305,22 @@ public struct FunctionData {
     public List<ErrorSetId> markedSets = []
     /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `parameters`; empty when every one is plain.
     public List<parser.ParamModifier> modifiers = []
+}
+
+/// Spec 027 P10: why a type is not sendable or not shareable: the field path from the outermost named type (or the
+/// whole type when none is named) and the type found there; `ok` when it is.
+public struct SendCheck {
+    public bool   ok   = true
+    public string path = ""
+    public Type   type = -1
+}
+
+/// Spec 027 P11: a nominal type declaration marked `@sendable`: member `declIndex` of `file`, its attribute `attribute`.
+public struct SendableMark {
+    public FileId   file
+    public i64      declIndex
+    public i64      attribute
+    public TextSpan name
 }
 
 /// The value and error of a `Result<T, E>`.
@@ -349,6 +375,12 @@ public struct TestBody {
     public bool      fromList  = false
     /// §20 `@pairwise`: where this case's values start in `Ctx.pairwiseValues`, one per parameter; -1 for other tests.
     public i64       pairwiseAt = -1
+    /// §20 `property`: where its parameters' bounds start in `Ctx.propertyBounds`, two per parameter; -1 for other tests.
+    public i64       propertyAt = -1
+    /// §20 `property`: how many parameters it generates.
+    public i64       propertyCount = 0
+    /// §20 `fuzz`: its one `string` parameter takes each generated input.
+    public bool      isFuzz = false
 }
 
 /// A `@pairwise` test (§20): declaration `declIndex` of `file`, whose cases go at `position` in `module`'s test list.
@@ -367,6 +399,7 @@ public struct ScopeOptions {
     public BExpr until      = -1
     public BExpr cancel     = -1
     public bool  collectAll = false
+    public bool  compute    = false
 }
 
 public struct TypedLintSite {
@@ -462,6 +495,13 @@ public struct Ctx {
     public Map<string, i64> errorUnionIntern = []
     public Map<string, i64> handleIntern     = []
     public Map<string, i64> pointerIntern    = []
+    /// Spec 027 P10 (`sendable.byn`): the derivation per type, memoized.
+    public Map<Type, SendCheck> sendableMemo  = []
+    public Map<Type, SendCheck> shareableMemo = []
+    /// Spec 027 P11: the declarations marked `@sendable`, in declaration order; the types marked
+    /// `@sendable because "…"`, with the reason (T228).
+    public List<SendableMark>   sendableMarks   = []
+    public Map<Type, string>    sendableBecause = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -503,6 +543,12 @@ public struct Ctx {
     public List<PairwiseSlot> pairwiseSlots  = []
     /// §20: the values of every `@pairwise` case (`TestBody.pairwiseAt`), a `bool` as 0 or 1, an enum as its member's id.
     public List<i64> pairwiseValues          = []
+    /// §20: the bounds of every `property` parameter (`TestBody.propertyAt`), the lowest then the highest value generated, a `bool`
+    /// as 0 or 1.
+    public List<i64> propertyBounds          = []
+    /// §20: the name of every `property` parameter, in `propertyBounds` order (parameter `k` of a property at `propertyAt` is
+    /// `propertyNames[propertyAt / 2 + k]`).
+    public List<string> propertyNames        = []
     public Map<i64, i64> invokeSymbols       = []
     public Map<i64, i64> validationErrors    = []
     public Map<i64, i64> conformancesChecked = []
@@ -618,6 +664,8 @@ public struct Ctx {
     /// C# `Options.IncludeTests` and `Options.SkipOwnershipCheck` (T11 sets them when it creates the compilation).
     public bool                  includeTests       = false
     public bool                  skipOwnershipCheck = false
+    /// `CompilationOptions.doctests`: each loaded file's doc-comment fences join its module as `test` blocks (doctest.byn).
+    public bool                  doctests           = false
     /// C# `_associatedBindings` (T12 fills it in `declareMembers`, T14 reads it): `"{s} {name}"` to the resolved `type name = …;`.
     public Map<string, Type>     associatedBindings = []
     /// C# `_baseSpans` (T12 fills it in `declareMembers`, T14 reads it): `"{s} {i}"` to where the base is listed.
@@ -658,6 +706,8 @@ public struct Ctx {
     public Map<i64, TestCases>      testCases       = []
     /// `@cName("sym")` of each extern function, by `declKey(file, declIndex)` (spec §18): the C symbol it calls.
     public Map<i64, string>         externCNames    = []
+    /// `@exportC("sym")` of each function outside `extern c`, by `declKey(file, declIndex)` (spec §18): the C symbol that calls it.
+    public Map<i64, string>         exportCNames    = []
     /// The `@link` of every `extern c` block, deduplicated in declaration order: `m`, or `framework:AppKit`.
     public List<string>             cLinks          = []
     /// C# `_wheres` and `_associatedTypes` (key `"<owner> <name>"`).
@@ -715,6 +765,9 @@ public struct Ctx {
     // ── T26 state
     /// C# `CliApp.Compiled.Manifest`: the project's manifest, null outside a project (read by `programName`).
     public Manifest? manifest = null
+    /// Spec 027 P9 (T221): `bayan run` (and so a script) runs `main` on one I/O worker whatever the manifest says; its
+    /// compute pool keeps the manifest's size. Set by the driver before the emit.
+    public bool oneIoWorker = false
     // ── T27 state
     // ── T28 state
     /// The text of each name `for try` synthesizes (Binder.cs:1113-1115), by `-1 - span.start` (Q679).

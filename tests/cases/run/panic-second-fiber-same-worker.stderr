@@ -1,0 +1,2 @@
+panic: B boom
+  at panic-second-fiber-same-worker.byn:15

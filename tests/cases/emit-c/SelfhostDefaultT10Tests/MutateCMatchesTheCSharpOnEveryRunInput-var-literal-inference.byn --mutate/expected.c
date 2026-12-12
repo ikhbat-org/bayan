@@ -114,6 +114,7 @@ int64_t byn_main__pick__i64(int64_t p_a, int64_t p_b, bool p_first);
 
 static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
@@ -124,6 +125,13 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 int64_t byn_main__sum(bynt_span_i64 p_xs) {
@@ -183,13 +191,13 @@ break_1:;
 #line 12 "var-literal-inference.byn"
     return (byn_mutant_is(14) ? ((int64_t){0}) : byn_main__echo__i64(l0_total));
 }
-#line 187 "main.c"
+#line 195 "main.c"
 
 uint8_t byn_main__low(uint8_t p_b) {
 #line 15 "var-literal-inference.byn"
     return p_b;
 }
-#line 193 "main.c"
+#line 201 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -260,20 +268,22 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l4_k));
         byn_w_println(w);
     }
+#line 17 "var-literal-inference.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 265 "main.c"
+#line 275 "main.c"
 
 int64_t byn_main__echo__i64(int64_t p_x) {
 #line 1 "var-literal-inference.byn"
     return p_x;
 }
-#line 271 "main.c"
+#line 281 "main.c"
 
 int64_t byn_main__pick__i64(int64_t p_a, int64_t p_b, bool p_first) {
 #line 3 "var-literal-inference.byn"
     return (p_first ? p_a : p_b);
 }
-#line 277 "main.c"
+#line 287 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

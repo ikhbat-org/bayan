@@ -1,0 +1,18 @@
+// Q1370: after the members, an enum body holds `static` functions and constants.
+public enum Planet(f64 mass) {
+    mercury(3.303e23)
+    earth(5.976e24)
+
+    public const count2 = 2
+    private const label: string = "planet"
+
+    /// The planet named `text`, or null.
+    public static Planet? named(string text) {
+        for p in Planet.values {
+            return p if p.name == text
+        }
+        return null
+    }
+
+    static f64 heaviest() => Planet.earth.mass
+}

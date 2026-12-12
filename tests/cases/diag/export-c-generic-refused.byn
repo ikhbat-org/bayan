@@ -1,0 +1,5 @@
+// Spec §18: an exported function is not generic; its C symbol has one signature.
+@exportC("bayan_ident")
+public i64 ident<T>(i64 b) {
+    return b
+}

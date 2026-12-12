@@ -225,7 +225,7 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
             t24RunCleanups(ref a, through: ref c, for: ref state, from: 0, failing: false)
             return t24Unreachable()
         case .failStmt:
-            var after = t24Expr(ref a, through: ref c, for: c.bFails[i].error, by: move state)
+            var after = t24Fail(ref a, through: ref c, for: c.bFails[i].error, by: move state)
             t24RunCleanups(ref a, through: ref c, for: ref after, from: 0, failing: true)
             return t24Unreachable()
         case .breakStmt:
@@ -690,6 +690,29 @@ OwnState t24Default(ref Ownership a, through ref Ctx c, for BExpr e, by move Own
     return isNever(exprType(in c, for: e)) && boundKind(e) != .errorExpr ? t24Unreachable() : move state
 }
 
+/// Q1229: `fail error`. A local or `move` parameter in the payload of `fail .variant(…)` goes out of scope with the
+/// failure, so it moves before the cleanups run, as a returned one does; any other unique payload is a store
+/// (BYN2780).
+OwnState t24Fail(ref Ownership a, through ref Ctx c, for BExpr error, by move OwnState start) {
+    var state = move start
+    let core = t24StripConversions(in c, for: error)
+    return t24Expr(ref a, through: ref c, for: error, by: move state) if boundKind(core) != .errorVariant
+    let payload = copyIds(in c.bErrorVariants[boundIndex(core)].payload)
+    for p in payload {
+        state = t24Expr(ref a, through: ref c, for: p, by: move state)
+        let moved = t24StripConversions(in c, for: p)
+        if !t24IsMovable(in c, for: moved) {
+            t24CheckStore(ref a, through: ref c, for: p)
+            continue
+        }
+        let l = c.bLocals[boundIndex(moved)].local
+        if isUnique(ref c, for: c.locals[l].type) {
+            t24Set(ref state.moved, for: l, at: c.bLocals[boundIndex(moved)].span)
+        }
+    }
+    return move state
+}
+
 /// Operands that `e` stores into a new location: elements, fields, payloads, inserted values.
 List<BExpr> t24StoredOperands(in Ctx c, for BExpr e) {
     var r = List<BExpr>()
@@ -705,6 +728,11 @@ List<BExpr> t24StoredOperands(in Ctx c, for BExpr e) {
             }
         case .unionNew:
             for x in c.bUnionNews[i].payload {
+                r.append(x)
+            }
+        // Q1229: an error's payload is stored as a union's is (a bare local in a `fail` payload moves, `t24Fail`).
+        case .errorVariant:
+            for x in c.bErrorVariants[i].payload {
                 r.append(x)
             }
         case .tuple:
@@ -845,6 +873,9 @@ bool t24IsPlace(ref Ctx c, for BExpr e) {
                 case .listTake or .mapTake or .strBufTake or .optionalTake:
                     return false
                 case .ownedValue or .resultValue or .mapIndex or .mapIndexSet or .mapSlot or .mapTryGet or .listTryGet:
+                    return true
+                // Spec 027 phase 2: a guard's and an `Arc`'s `value` is the content they reach.
+                case .guardValue or .arcValue:
                     return true
                 default:
                     return false
@@ -1285,7 +1316,8 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .envGet
             or .fsRealPath
             or .rtInternalExecutablePath
-            or .testTempDir:
+            or .testTempDir
+            or .testFuzzInput:
             return true
         default:
             return false
@@ -1303,6 +1335,8 @@ bool t24AllocatingMember(BuiltinMember m) {
             or .intToString
             or .listAdd
             or .listReplace
+            or .listAppendAll
+            or .listReserve
             or .mapSlot
             or .mapIndexSet
             or .stringLowercased

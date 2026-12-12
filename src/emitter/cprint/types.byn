@@ -318,8 +318,10 @@ string t7FunctionSignature(ref CCtx cc, from ref Ctx c, for Type f, by string de
     let mods = c.functionTypes[i].modifiers.length
     for k in 0..parameters.length {
         args.append($"a{k}")
-        // Callbacks task 1: a `ref` or `out` parameter is a pointer, as in `Signature`.
-        let star = k < mods && c.functionTypes[i].modifiers[k] != .none ? "*" : ""
+        // Callbacks task 1: a `ref` or `out` parameter is a pointer, as in `Signature`; so is a borrowed one holding an
+        // `Atomic` in place (spec 027 T276, `semantics.paramByPointer`), as the function it calls takes it.
+        let borrowed = k >= mods || c.functionTypes[i].modifiers[k] == .none
+        let star = !borrowed || semantics.typeByPointer(ref c, for: parameters[k]) ? "*" : ""
         ps.append($"{cType(ref cc, from: ref c, for: parameters[k])}{star} a{k}")
     }
     if failing && !semantics.isVoid(ret) && !semantics.isNever(ret) {
@@ -367,10 +369,11 @@ public string t7CallbackDeclarator(ref CCtx cc, from ref Ctx c, for Type f, as s
     let parameters = t9Copy(c.functionTypes[i].parameters)
     var ps = List<string>()
     for p in parameters {
-        ps.append(cType(ref cc, from: ref c, for: p))
+        ps.append(cType(ref cc, from: ref c, for: t6NullablePointee(in c, for: p) ?? p))
     }
     let params = ps.length == 0 ? "void" : t7Join(in ps)
-    return $"{cType(ref cc, from: ref c, for: c.functionTypes[i].ret)} (*{name})({params})"
+    let ret = c.functionTypes[i].ret
+    return $"{cType(ref cc, from: ref c, for: t6NullablePointee(in c, for: ret) ?? ret)} (*{name})({params})"
 }
 
 /// Spec §18.1 rule 4: the C function that calls `target`, a named function or a lambda (`lambda`, which takes its
@@ -387,10 +390,16 @@ public string t7CallbackThunk(ref CCtx cc, from ref Ctx c, for semantics.FuncId 
         args.append("NULL")
     }
     let parameters = t9Copy(c.functionTypes[i].parameters)
-    // Spec §18 (Q1341): a C NULL crossing into a plain `T*` or `cstr` parameter traps in every build mode.
+    // Spec §18 (Q1341): a C NULL crossing into a plain `T*` or `cstr` parameter traps in every build mode; a `T*?` or
+    // `cstr?` one arrives as `null`, and a `null` result returns NULL.
     var checks = StrBuf()
     for k in 0..parameters.length {
-        ps.append($"{cType(ref cc, from: ref c, for: parameters[k])} a{k}")
+        let nullable = t6NullablePointee(in c, for: parameters[k])
+        ps.append($"{cType(ref cc, from: ref c, for: nullable ?? parameters[k])} a{k}")
+        if nullable is not null {
+            args.append($"(({cType(ref cc, from: ref c, for: parameters[k])}){{a{k} != NULL, a{k}}})")
+            continue
+        }
         args.append($"a{k}")
         if t6PlainPointer(in c, for: parameters[k]) {
             let message = $"callback `{c.functions[target].name}` got C NULL into `{semantics.typeDisplay(ref c, by: parameters[k])}`"
@@ -398,9 +407,14 @@ public string t7CallbackThunk(ref CCtx cc, from ref Ctx c, for semantics.FuncId 
         }
     }
     let params = ps.length == 0 ? "void" : t7Join(in ps)
-    let proto = $"static {cType(ref cc, from: ref c, for: ret)} {name}({params})"
+    let nullableResult = t6NullablePointee(in c, for: ret)
+    let proto = $"static {cType(ref cc, from: ref c, for: nullableResult ?? ret)} {name}({params})"
+    let call = $"{fname}({t7Join(in args)})"
+    if nullableResult is not null {
+        return helper(ref cc, for: name, from: proto, as: $"{{\n{checks.finish()}    {cType(ref cc, from: ref c, for: ret)} r = {call};\n    return r.has ? r.value : NULL;\n}}\n")
+    }
     let returnWord = semantics.isVoid(ret) ? "" : "return "
-    return helper(ref cc, for: name, from: proto, as: $"{{\n{checks.finish()}    {returnWord}{fname}({t7Join(in args)});\n}}\n")
+    return helper(ref cc, for: name, from: proto, as: $"{{\n{checks.finish()}    {returnWord}{call};\n}}\n")
 }
 
 /// CEmitter.cs:661 `Vtable`: the name of struct `s`'s vtable for interface `i`, registering it; a thunk per slot casts `self` to the conformer.

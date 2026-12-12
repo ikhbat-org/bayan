@@ -11,6 +11,8 @@ import parser
 /// The C# `CompilationOptions` record.
 public struct CompilationOptions {
     public bool             includeTests       = false
+    /// With `includeTests`: the fenced code of `///` comments runs as tests (spec §20, doctest.byn); only `bayan test` sets it.
+    public bool             doctests           = false
     public bool             library            = false
     public bool             skipOwnershipCheck = false
     public List<string>?    capabilities       = null
@@ -245,6 +247,7 @@ CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
     }
     return CompilationOptions {
         includeTests: o.includeTests,
+        doctests: o.doctests,
         library: o.library,
         skipOwnershipCheck: o.skipOwnershipCheck,
         capabilities: move capabilities,
@@ -283,6 +286,7 @@ Ctx t2Create(
         entryDir: entryDir,
         includeTests: options.includeTests,
         skipOwnershipCheck: options.skipOwnershipCheck,
+        doctests: options.includeTests && options.doctests,
     }
     c.options = t2CopyOptions(in options)
     c.packages = depCopyPackages(in options.packages)
@@ -299,6 +303,7 @@ Ctx t2Create(
     var clock = Io.monotonicNanos()
     c.entryModule = loadModule(ref c, for: "main", at: packageRoot, from: move entryFiles, by: -1)
     t11OrderModules(ref c)
+    doctestImports(ref c)
     for f in copyIds(in c.modules[c.entryModule].files) {
         c.files[f].isEntry = true
     }
@@ -310,6 +315,7 @@ Ctx t2Create(
     // C# `Lexicon` is static (Lexicon.cs:9), built before anything reads it.
     buildLexicon(ref c)
     declare(ref c)
+    t227CheckSendable(ref c)
     bindAll(ref c)
     checkGenerators(ref c)
     checkUptimeTarget(ref c)
@@ -321,6 +327,20 @@ Ctx t2Create(
     }
     c.checkTime = Io.monotonicNanos() - clock
     return c
+}
+
+/// Spec §20: a doctest companion sees what its file imports (doctest.byn); after `t11OrderModules`, so the ModIds are final.
+void doctestImports(ref Ctx c) uses alloc {
+    for f in 0..c.files.length {
+        let origin = c.files[f].doctestOf
+        continue if origin < 0
+        var imports = Map<string, ModId>()
+        for (alias, m) in c.files[origin].imports {
+            imports[alias] = m
+        }
+        c.files[f].imports = move imports
+        c.files[f].plainImports = copyStrings(in c.files[origin].plainImports)
+    }
 }
 
 /// Spec 027 R12: `#:io` chooses the program's `Io`, so every `#:io` but the first in the entry file reports BYN1084. The
@@ -491,13 +511,18 @@ ModId loadModule(
     c.loading.append(module)
     var pending = move sources
     var inOrder = List<lexer.SourceText>()
+    // per `inOrder` entry: -1 for a file, else the file a doctest companion (doctest.byn) comes from
+    var origins = List<FileId>()
     while pending.length > 0 {
         inOrder.append(pending.removeLast())
+        origins.append(-1)
     }
+    let std = dir.startsWith("<std>/")
     // Whether each file's tree has an error (the C# `f.Tree.Diagnostics.Any(d => d.IsError)`).
     var broken = List<bool>()
     while inOrder.length > 0 {
         let source = inOrder.removeLast()
+        let origin = origins.removeLast()
         let path = source.path
         var text = List<u8>()
         for b in source.bytes {
@@ -531,8 +556,9 @@ ModId loadModule(
             })
             hasError = true
         }
-        // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics.
+        // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics; a doctest companion has no lints.
         for d in parser.lintLineJoins(ref p) {
+            continue if origin >= 0
             addDiag(ref c, by: Diag {
                 code: d.code,
                 file: fileId,
@@ -548,7 +574,7 @@ ModId loadModule(
             })
         }
         // Compilation.cs: LoadModule. The style lints (BYN1072–BYN1076) are kept apart for `bayan check`; the standard library has none.
-        unless dir.startsWith("<std>/") {
+        if !std && origin < 0 {
             for d in p.styleLints {
                 c.styleLints.append(Diag {
                     code: d.code,
@@ -584,9 +610,21 @@ ModId loadModule(
             isTestFile: path.endsWith(".test.byn"),
             imports: Map<string, ModId>(),
             plainImports: List<string>(),
+            doctestOf: origin,
         })
         c.modules[module].files.append(fileId)
         broken.append(hasError)
+        // spec §20: the file's doc-comment fences, as a companion of the same path parsed next (doctest.byn)
+        if c.doctests && !std && origin < 0 && !hasError {
+            if (doctestSource(c, from: fileId) is { } companion) {
+                var bytes = List<u8>()
+                for b in companion.bytes {
+                    bytes.append(b)
+                }
+                inOrder.append(lexer.SourceText.create(path, from: move bytes))
+                origins.append(fileId)
+            }
+        }
     }
     let files = copyIds(in c.modules[module].files)
     for i in 0..files.length {
@@ -1454,17 +1492,26 @@ void t11CheckAttributeList(
     var isFunction = false
     var isExternFunction = false
     var isExternBlock = false
+    // Spec 027 P11: a nominal type declaration, which `@sendable` may mark: its name, else null.
+    var nominal: TextSpan? = null
     switch decl {
         case .testDecl(_):
             isTest = true
         case .structDecl(let s):
             isStruct = !isExternModifier(i64(s.value.modifiers))
             hasStates = s.value.states.length > 0
+            nominal = s.value.name
         case .functionDecl(let f):
             isExternFunction = isExternModifier(i64(f.value.modifiers))
             isFunction = !isExternFunction
         case .externBlockDecl(_):
             isExternBlock = true
+        case .unionDecl(let u): nominal = u.value.name
+        case .enumDecl(let e): nominal = e.value.name
+        case .typeAliasDecl(let a):
+            if a.value.distinct {
+                nominal = a.value.name
+            }
         default:
             break
     }
@@ -1477,10 +1524,30 @@ void t11CheckAttributeList(
         }
     }
     var hasCName = false
+    // §20: a `property` or `fuzz` test generates its cases; this is its keyword, else ""
+    var generates = ""
+    switch decl {
+        case .testDecl(let t):
+            generates = t.value.isProperty ? "property" : t.value.isFuzz ? "fuzz" : ""
+        default:
+            break
+    }
     for ai in 0..attributes.length {
         let name = t11Text(in c, from: file, at: attributes[ai].name)
         let span = attributes[ai].span
         let bare = attributes[ai].args.length == 0 && attributes[ai].becauseKeyword is null
+        if generates.length > 0 && (name is "cases" or "pairwise") {
+            // §20: a `property` or `fuzz` test draws its cases from its parameter types; it names none and combines none
+            report(
+                ref c,
+                for: .propertyWithCases,
+                from: file,
+                at: span,
+                by: (generates, $"@{name}", "", "", ""),
+                help: $"remove `@{name}`, or write a `test` to choose its cases with `@{name}`",
+            )
+            continue
+        }
         if name is "pairwise" or "nightly" {
             t11CheckTestFlag(ref c, from: file, for: in attributes[ai], by: in decl, at: declIndex, as: anyCases)
             // a rejected `@pairwise` on a test still names its parameters' cases: no BYN1016 for them as well
@@ -1752,8 +1819,38 @@ void t11CheckAttributeList(
         } else if name == "cName" {
             hasCName = true
             c.externCNames[declKey(file, at: declIndex)] = t11StringArg(in attributes[ai])
+        } else if name == "exportC" && !t11CIdentifier(t11StringArg(in attributes[ai])) {
+            // The symbol is the exported C name: only an identifier may be one (as for `@cName`, BYN2884).
+            report(
+                ref c,
+                for: .cNameNotIdentifier,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write the C symbol with ASCII letters, digits and `_`, not starting with a digit",
+            )
         } else if name == "exportC" {
             continue
+        } else if name == "sendable" && nominal is null {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: ("@sendable", "", "", "", ""),
+                help: "put `@sendable` on a struct, union, enum or `type distinct`",
+            )
+        } else if name == "sendable" && attributes[ai].args.length > 0 {
+            report(
+                ref c,
+                for: .modifierNotAllowed,
+                from: file,
+                at: span,
+                by: (t11Text(in c, from: file, at: span), "", "", "", ""),
+                help: "write `@sendable` with no arguments, and an optional `because \"…\"`",
+            )
+        } else if name == "sendable" && (nominal is { } typeName) {
+            c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
         } else {
             report(
                 ref c,
@@ -1767,7 +1864,25 @@ void t11CheckAttributeList(
     }
     switch decl {
         case .testDecl(let t):
-            if t.value.params.length > 0 && !hasCases && !hasPairwise {
+            if t.value.isProperty && t.value.params.length == 0 {
+                report(
+                    ref c,
+                    for: .propertyParameter,
+                    from: file,
+                    at: TextSpan { start: t.value.keywordStart, length: 8 },
+                    by: ("this property takes no parameters", "", "", "", ""),
+                    help: "give the property the parameters to generate, or write it as a `test`",
+                )
+            } else if t.value.isFuzz && t.value.params.length == 0 {
+                report(
+                    ref c,
+                    for: .fuzzParameter,
+                    from: file,
+                    at: TextSpan { start: t.value.keywordStart, length: 4 },
+                    by: ("this one takes no parameters", "", "", "", ""),
+                    help: "give the `fuzz` test one `string` parameter to take each input",
+                )
+            } else if t.value.params.length > 0 && !hasCases && !hasPairwise && !t.value.isProperty && !t.value.isFuzz {
                 let span = TextSpan.fromBounds(
                     t.value.params[0].span.start,
                     until: t.value.params[t.value.params.length - 1].span.end,
@@ -1858,6 +1973,110 @@ void t11CheckTestFlag(
         return
     }
     c.pairwise[declKey(file, at: declIndex)] = 1
+}
+
+// ── Spec 027 P11: `@sendable` ─────────────────────────────────────────────────
+
+/// Spec 027 P11 (T227, T228): each type marked `@sendable`. Bare, the derivation must hold: where it does not is
+/// `SendableContractBroken` at the attribute, with the field path. With `because "…"` the type is sendable whatever
+/// thread-bound handles its fields hold (`sendable.byn` reads `sendableBecause`), but they must still hold no borrow
+/// and be relocatable: a field that is not is `NotSendable` at the attribute. An empty reason is the parser's BYN8001,
+/// and marks nothing. On a generic type (Q1367), bare `@sendable` is checked with each type parameter taken as
+/// sendable, and `because` is `ModifierNotAllowed`. Runs after `declare`, when the fields have their types, and before
+/// anything asks the derivation.
+void t227CheckSendable(ref Ctx c) {
+    var types = List<Type>()
+    for k in 0..c.sendableMarks.length {
+        let mark = c.sendableMarks[k]
+        let module = c.files[mark.file].module
+        var t = c.modules[module].types.tryGet(at: t11Text(in c, from: mark.file, at: mark.name)) ?? -1
+        let reason = t227Because(in c, for: mark) ?? ""
+        if t != -1 && !reason.trimmed().isEmpty {
+            if t227Generic(in c, for: mark) {
+                report(
+                    ref c,
+                    for: .modifierNotAllowed,
+                    from: mark.file,
+                    at: t227AttributeSpan(in c, for: mark),
+                    by: ("because", "", "", "", ""),
+                    help: "`because` can't vouch for a generic type: mark it bare, or vouch for a non-generic wrapper",
+                )
+                t = -1
+            } else {
+                c.sendableBecause[t] = reason
+            }
+        }
+        types.append(t)
+    }
+    for k in 0..types.length {
+        let t = types[k]
+        continue if t == -1
+        let mark = c.sendableMarks[k]
+        let span = t227AttributeSpan(in c, for: mark)
+        let check = t227Generic(in c, for: mark) ? sendableTemplateCheck(ref c, for: t) : sendableCheck(ref c, for: t)
+        continue if check.ok
+        let shown = typeDisplay(ref c, by: t)
+        if c.sendableBecause.contains(t) {
+            report(
+                ref c,
+                for: .notSendable,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "`because` vouches for thread safety, not for a borrow or an `Owned`",
+                help: "hold owned data in the field: no borrow and no `Owned<T>`",
+            )
+        } else {
+            report(
+                ref c,
+                for: .sendableContractBroken,
+                from: mark.file,
+                at: span,
+                by: (shown, check.path, typeDisplay(ref c, by: check.type), "", ""),
+                label: "the type can't move to another thread",
+                help: "change the field, or write `@sendable because \"…\"` if the handle is safe to move",
+            )
+        }
+    }
+}
+
+/// The span of `mark`'s `@sendable` attribute.
+TextSpan t227AttributeSpan(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.attributes[mark.attribute].span
+        case .unionDecl(let u): return u.value.attributes[mark.attribute].span
+        case .enumDecl(let e): return e.value.attributes[mark.attribute].span
+        case .typeAliasDecl(let a): return a.value.attributes[mark.attribute].span
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// Whether `mark`'s type declares type parameters (Q1367).
+bool t227Generic(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return s.value.typeParams.length > 0
+        case .unionDecl(let u): return u.value.typeParams.length > 0
+        default: return false
+    }
+}
+
+/// The reason of `mark`'s `because`, or null when it has none.
+string? t227Because(in Ctx c, for SendableMark mark) {
+    switch c.files[mark.file].unit.members[mark.declIndex] {
+        case .structDecl(let s): return t227Reason(in s.value.attributes[mark.attribute])
+        case .unionDecl(let u): return t227Reason(in u.value.attributes[mark.attribute])
+        case .enumDecl(let e): return t227Reason(in e.value.attributes[mark.attribute])
+        case .typeAliasDecl(let a): return t227Reason(in a.value.attributes[mark.attribute])
+        default: panic("`@sendable` marks a struct, union, enum or `type distinct`")
+    }
+}
+
+/// `a`'s `because` reason, or null.
+string? t227Reason(in parser.AttributeSyntax a) {
+    if (a.becauseKeyword is { } b) {
+        return b.reason
+    }
+    return null
 }
 
 // ── Compilation.cs:322 CheckCases ────────────────────────────────────────────
@@ -2055,7 +2274,10 @@ void t11DeclareTest(
     as i64 attribute,
     to i64 arg,
     i64 list = -1,
-    i64 pairwiseAt = -1
+    i64 pairwiseAt = -1,
+    i64 propertyAt = -1,
+    i64 propertyCount = 0,
+    bool isFuzz = false
 ) {
     let module = c.files[file].module
     // Symbols.cs:207: `ReturnType` defaults to `PrimitiveType.Void`, which DeclareTest never changes.
@@ -2081,11 +2303,27 @@ void t11DeclareTest(
             declIndex: declIndex,
             serial: c.serial.contains(declKey(file, at: declIndex)),
             nightly: c.nightly.contains(declKey(file, at: declIndex)),
+            doctest: c.files[file].doctestOf >= 0,
         },
     )
     c.modules[module].tests.append(testId)
     c.modules[module].allFunctions.append(fn)
-    if pairwiseAt >= 0 {
+    if isFuzz {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            isFuzz: true,
+        }
+    } else if propertyAt >= 0 {
+        c.testBodies[fn] = TestBody {
+            decl: SyntaxRef { file: file, declIndex: declIndex },
+            hasValues: true,
+            caseArgument: SyntaxRef {},
+            propertyAt: propertyAt,
+            propertyCount: propertyCount,
+        }
+    } else if pairwiseAt >= 0 {
         c.testBodies[fn] = TestBody {
             decl: SyntaxRef { file: file, declIndex: declIndex },
             hasValues: true,
@@ -2171,6 +2409,14 @@ void t11DeclarePairwise(ref Ctx c) {
 void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
     switch c.files[file].unit.members[declIndex] {
         case .testDecl(let t):
+            if t.value.isProperty {
+                t11ExpandProperty(ref c, from: file, at: declIndex, for: t.value)
+                return
+            }
+            if t.value.isFuzz {
+                t11ExpandFuzz(ref c, from: file, at: declIndex, for: t.value)
+                return
+            }
             let r = TypeResolver { file: file }
             var sizes = List<i64>()
             var types = List<Type>()
@@ -2230,6 +2476,263 @@ void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
         default:
             panic("a `@pairwise` slot names a test")
     }
+}
+
+// ── §20 property ─────────────────────────────────────────────────────────────
+
+/// §20 `property` test `t`, declaration `declIndex` of `file`: one test whose parameters are generated when it runs. Each parameter
+/// needs a generator (BYN2873): its bounds go to `Ctx.propertyBounds`, two per parameter, and the test to its module's list.
+void t11ExpandProperty(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
+    let r = TypeResolver { file: file }
+    let first = c.propertyBounds.length
+    var ok = true
+    for i in 0..t.params.length {
+        let type = resolve(ref c, through: in r, for: in t.params[i].type)
+        if isError(type) {
+            ok = false
+            continue
+        }
+        var lo = 0
+        var hi = 0
+        var why = ""
+        if !t11PropertyBounds(ref c, for: type, to: ref lo, as: ref hi, by: ref why) {
+            let name = t11Text(in c, from: file, at: t.params[i].name)
+            report(
+                ref c,
+                for: .propertyParameter,
+                from: file,
+                at: t8TypeSpan(in t.params[i].type),
+                by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`, {why}", "", "", "", ""),
+                help: "give the parameter an integer or `bool` type, or a `type distinct` over an integer whose `requires` rules bound `it`; or write a `test` with `@cases(...)`",
+            )
+            ok = false
+            continue
+        }
+        c.propertyBounds.append(lo)
+        c.propertyBounds.append(hi)
+        c.propertyNames.append(t11Text(in c, from: file, at: t.params[i].name))
+    }
+    if !ok || !c.includeTests {
+        while c.propertyBounds.length > first {
+            let _ = c.propertyBounds.removeLast()
+        }
+        while c.propertyNames.length > first / 2 {
+            let _ = c.propertyNames.removeLast()
+        }
+        return
+    }
+    t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, propertyAt: first, propertyCount: t.params.length)
+}
+
+/// §20 `fuzz` test `t`, declaration `declIndex` of `file`: one test whose one `string` parameter takes each generated input
+/// (BYN2875 for any other parameter list).
+void t11ExpandFuzz(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
+    if t.params.length > 1 {
+        report(
+            ref c,
+            for: .fuzzParameter,
+            from: file,
+            at: TextSpan.fromBounds(t.params[1].span.start, until: t.params[t.params.length - 1].span.end),
+            by: ($"this one takes {t.params.length}", "", "", "", ""),
+            help: "keep one `string` parameter; build other values from it in the body",
+        )
+        return
+    }
+    let type = resolve(ref c, through: in TypeResolver { file: file }, for: in t.params[0].type)
+    return if isError(type)
+    if type != prim(.string) {
+        let name = t11Text(in c, from: file, at: t.params[0].name)
+        report(
+            ref c,
+            for: .fuzzParameter,
+            from: file,
+            at: t8TypeSpan(in t.params[0].type),
+            by: ($"`{name}` is `{typeDisplay(ref c, by: type)}`", "", "", "", ""),
+            help: "take the input as a `string` and build the value from it in the body, or write a `property`",
+        )
+        return
+    }
+    return if !c.includeTests
+    t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, isFuzz: true)
+}
+
+/// §20 `property`: the bounds `lo` and `hi` of the values generated for a parameter of `type`, true when it has a generator. An
+/// integer type gives its range (a 64-bit unsigned one up to `i64.max`); a `bool` 0 and 1; a `type distinct` over an integer its
+/// target's range narrowed by each of its `requires` rules, which must be ranges of `it` (`t11NarrowBounds`). False with `why`
+/// set otherwise.
+bool t11PropertyBounds(ref Ctx c, for Type type, to ref i64 lo, as ref i64 hi, by ref string why) {
+    if type == prim(.bool) {
+        lo = 0
+        hi = 1
+        return true
+    }
+    if kindOf(type) == .primitive && typeIndex(type) is 0..=9 {
+        let i = typeIndex(type)
+        let bits = i is 0 or 4 ? 8 : i is 1 or 5 ? 16 : i is 2 or 6 ? 32 : 64
+        let signed = i is 0..=3 or 8
+        lo = signed ? bigToI64(bigMin(bits, signed: true)) : 0
+        hi = !signed && bits == 64 ? 9223372036854775807 : bigToI64(bigMax(bits, signed: signed))
+        return true
+    }
+    if kindOf(type) == .structType && c.distinct.contains(typeIndex(type)) {
+        let s = typeIndex(type)
+        let file = c.structs[s].file
+        switch c.files[file].unit.members[c.structs[s].declIndex] {
+            case .typeAliasDecl(let a):
+                let target = resolve(ref c, through: in TypeResolver { file: file }, for: in a.value.target)
+                if target == prim(.bool) || !t11PropertyBounds(ref c, for: target, to: ref lo, as: ref hi, by: ref why) {
+                    why = $"a `type distinct` over `{typeDisplay(ref c, by: target)}`, which has no generator"
+                    return false
+                }
+                for rule in a.value.requiresClauses {
+                    unless t11NarrowBounds(ref c, from: file, for: in rule.condition, to: ref lo, as: ref hi) {
+                        why = $"whose rule `{t11Text(in c, from: file, at: parser.exprSpan(in rule.condition))}` is not a range of `it`"
+                        return false
+                    }
+                }
+                if lo > hi {
+                    why = "whose `requires` rules allow no value"
+                    return false
+                }
+                return true
+            default:
+                panic("a `type distinct` is declared by a `TypeAliasDecl`")
+        }
+    }
+    why = "which has no generator"
+    return false
+}
+
+/// §20 `property`: narrows `lo` and `hi` by rule `e` of a `type distinct` in `file`, true when `e` is a range of `it`: `it in a..=b`,
+/// `it in a..b` (either end may be left out), a comparison of `it` with an integer literal (`it > 0`, `100 >= it`), a parenthesized
+/// rule or two joined by `&&`. Any other rule is false (no generator is guessed for it).
+bool t11NarrowBounds(ref Ctx c, from FileId file, for parser.Expr e, to ref i64 lo, as ref i64 hi) {
+    switch e {
+        case .parenExpr(let p):
+            return t11NarrowBounds(ref c, from: file, for: p.value.inner, to: ref lo, as: ref hi)
+        case .binaryExpr(let b):
+            if b.value.op == .logicalAnd {
+                return t11NarrowBounds(ref c, from: file, for: b.value.left, to: ref lo, as: ref hi)
+                    && t11NarrowBounds(ref c, from: file, for: b.value.right, to: ref lo, as: ref hi)
+            }
+            return false unless b.value.op is .lt or .le or .gt or .ge
+            var op = b.value.op
+            var bound: i64? = null
+            if t11IsIt(in c, from: file, for: b.value.left) {
+                bound = t11PropertyLiteral(b.value.right)
+            } else if t11IsIt(in c, from: file, for: b.value.right) {
+                bound = t11PropertyLiteral(b.value.left)
+                // `n < it` is `it > n`
+                op = op switch {
+                    .lt => .gt,
+                    .le => .ge,
+                    .gt => .lt,
+                    _ => .le,
+                }
+            }
+            let n = bound ?? return false
+            switch op {
+                case .lt:
+                    t11Below(n, to: ref lo, as: ref hi, inclusive: false)
+                case .le:
+                    t11Below(n, to: ref lo, as: ref hi, inclusive: true)
+                case .gt:
+                    t11Above(n, to: ref lo, as: ref hi, inclusive: false)
+                default:
+                    t11Above(n, to: ref lo, as: ref hi, inclusive: true)
+            }
+            return true
+        case .inExpr(let x):
+            return false unless t11IsIt(in c, from: file, for: x.value.value)
+            switch x.value.range {
+                case .rangeExpr(let r):
+                    var start: i64? = null
+                    var end: i64? = null
+                    switch r.value.start {
+                        case .none:
+                            break
+                        default:
+                            start = t11PropertyLiteral(r.value.start) ?? return false
+                    }
+                    switch r.value.end {
+                        case .none:
+                            break
+                        default:
+                            end = t11PropertyLiteral(r.value.end) ?? return false
+                    }
+                    if (start is { } a) {
+                        t11Above(a, to: ref lo, as: ref hi, inclusive: true)
+                    }
+                    if (end is { } z) {
+                        t11Below(z, to: ref lo, as: ref hi, inclusive: r.value.inclusive)
+                    }
+                    return true
+                default:
+                    return false
+            }
+        default:
+            return false
+    }
+}
+
+/// Whether `e` is the name `it`.
+bool t11IsIt(in Ctx c, from FileId file, for parser.Expr e) {
+    switch e {
+        case .nameExpr(let n):
+            return n.value.typeArgs.length == 0 && t11Text(in c, from: file, at: n.value.name) == "it"
+        default:
+            return false
+    }
+}
+
+/// An integer literal with no suffix, optionally negated, that fits `i64`; else null.
+i64? t11PropertyLiteral(parser.Expr e) {
+    switch e {
+        case .unaryExpr(let u):
+            return null if u.value.op != .negate
+            return t11PropertyInteger(u.value.operand, negate: true)
+        default:
+            return t11PropertyInteger(e, negate: false)
+    }
+}
+
+/// An integer literal with no suffix, negated when `negate`, that fits `i64`; else null.
+i64? t11PropertyInteger(parser.Expr e, bool negate) {
+    switch e {
+        case .literalExpr(let l):
+            return null if l.value.kind != .integer || l.value.suffix is not null
+            var n = parseInteger(l.value.text)
+            if negate {
+                n = bigNeg(n)
+            }
+            return null unless bigFits(n, to: 64, signed: true)
+            return bigToI64(n)
+        default:
+            return null
+    }
+}
+
+/// `it < n` (`it <= n` when `inclusive`): `hi` drops to the bound; `it < i64.min` leaves no value (`lo > hi`, which no later rule
+/// undoes).
+void t11Below(i64 n, to ref i64 lo, as ref i64 hi, bool inclusive) {
+    if !inclusive && n == -9223372036854775807 - 1 {
+        lo = 1
+        hi = 0
+        return
+    }
+    let top = inclusive ? n : n - 1
+    hi = top if top < hi
+}
+
+/// `it > n` (`it >= n` when `inclusive`): `lo` rises to the bound; `it > i64.max` leaves no value (`lo > hi`).
+void t11Above(i64 n, to ref i64 lo, as ref i64 hi, bool inclusive) {
+    if !inclusive && n == 9223372036854775807 {
+        lo = 1
+        hi = 0
+        return
+    }
+    let bottom = inclusive ? n : n + 1
+    lo = bottom if bottom > lo
 }
 
 /// An all-pairs covering set over parameters with `sizes` values each, flat, `sizes.length` values per row: every value pair of
@@ -2350,7 +2853,14 @@ string t11CaseTitle(in Ctx c, from FileId file, for in parser.TestDecl t, by in 
 void declareFile(ref Ctx c, for FileId file) {
     let module = c.files[file].module
     var mainStatements = List<SyntaxRef>()
+    // Q1370: the enum whose `static` functions and constants follow it (`EnumDecl.staticCount`), and how many are left.
+    var staticOwner: EnumId = -1
+    var staticsLeft: i64 = 0
     for d in 0..c.files[file].unit.members.length {
+        let enumOwner = staticsLeft > 0 ? staticOwner : -1
+        if staticsLeft > 0 {
+            staticsLeft -= 1
+        }
         let decl = t8TakeDecl(ref c, from: file, at: d, by: .none)
         t11CheckAttributes(ref c, from: file, for: in decl, at: d)
         let _ = t8TakeDecl(ref c, from: file, at: d, by: move decl)
@@ -2456,6 +2966,8 @@ void declareFile(ref Ctx c, for FileId file) {
                     c.modules[module].enums.append(sym)
                 }
                 checkType(ref c, from: file, at: e.value.name)
+                staticOwner = sym
+                staticsLeft = e.value.staticCount
                 t11RejectBases(ref c, from: file, for: in e.value.bases, by: name, as: "an enum")
                 c.wheres.append(
                     Work {
@@ -2656,6 +3168,7 @@ void declareFile(ref Ctx c, for FileId file) {
                     becomes: becomes,
                     refThis: f.value.refThis,
                     moveThis: f.value.moveThis,
+                    enumOwner: enumOwner,
                 })
                 if !isExternModifier(i64(f.value.modifiers)) {
                     checkValue(ref c, from: file, at: f.value.name)
@@ -2676,6 +3189,13 @@ void declareFile(ref Ctx c, for FileId file) {
                         declIndex: d,
                     },
                 )
+                if enumOwner >= 0 {
+                    if t11AddEnumStatic(ref c, for: enumOwner, from: file, at: f.value.name) {
+                        c.enums[enumOwner].statics.append(sym)
+                    }
+                    c.modules[module].allFunctions.append(sym)
+                    continue
+                }
                 if name == "main" && module == c.entryModule {
                     if c.modules[module].main >= 0 {
                         report(ref c, for: .duplicateMain, from: file, at: f.value.name, by: ("", "", "", "", ""))
@@ -2700,9 +3220,16 @@ void declareFile(ref Ctx c, for FileId file) {
                                     module: module,
                                     file: file,
                                     declIndex: d,
+                                    enumOwner: enumOwner,
+                                    access: accessOf(g.value.modifiers),
                                 },
                             )
-                            if checkUnique(ref c, from: file, at: k.value.name) {
+                            if enumOwner >= 0 {
+                                if t11AddEnumStatic(ref c, for: enumOwner, from: file, at: k.value.name) {
+                                    c.enums[enumOwner].constants.append(sym)
+                                }
+                                c.modules[module].allConstants.append(sym)
+                            } else if checkUnique(ref c, from: file, at: k.value.name) {
                                 c.modules[module].constants[name] = sym
                                 c.modules[module].allConstants.append(sym)
                             }
@@ -2749,6 +3276,16 @@ void declareFile(ref Ctx c, for FileId file) {
                 continue
             case .testDecl(let t):
                 continue if t11InDependency(in c, for: file)
+                if t.value.isProperty || t.value.isFuzz {
+                    // §20: the bounds need every parameter type declared (`t11DeclarePairwise`); the types are checked with or
+                    // without tests, as the attributes are
+                    if t.value.params.length > 0 {
+                        c.pairwiseSlots.append(
+                            PairwiseSlot { module: module, position: c.modules[module].tests.length, file: file, declIndex: d },
+                        )
+                    }
+                    continue
+                }
                 if c.pairwise.contains(declKey(file, at: d)) {
                     // §20: the cases need the parameters' enum members, declared after every file (`t11DeclarePairwise`); the
                     // parameter types are checked with or without tests, as the attributes are
@@ -3022,6 +3559,38 @@ bool addType(ref Ctx c, from FileId file, at TextSpan name, as Type type) {
 }
 
 // ── Compilation.cs:645 AddFunction ───────────────────────────────────────────
+
+/// Q1370: whether the `static` function or constant `name` of enum `e` is new: a second static or constant of the name,
+/// or one named after a generated member (`count`, `values`, `fromOrdinal`, `parse`), is BYN2006. A clash with a member
+/// is reported once the members are declared (`declareEnumMembers`).
+bool t11AddEnumStatic(ref Ctx c, for EnumId e, from FileId file, at TextSpan name) {
+    let text = t11Text(in c, from: file, at: name)
+    if text is "count" or "values" or "fromOrdinal" or "parse" {
+        report(
+            ref c,
+            for: .duplicateDeclaration,
+            from: file,
+            at: name,
+            by: (text, "", "", "", ""),
+            label: "every enum has it",
+            help: "rename it",
+        )
+        return false
+    }
+    for f in copyIds(in c.enums[e].statics) {
+        if c.functions[f].name == text {
+            reportDuplicate(ref c, from: file, at: name, as: loc(c.functions[f].file, at: c.functions[f].nameSpan))
+            return false
+        }
+    }
+    for k in copyIds(in c.enums[e].constants) {
+        if c.consts[k].name == text {
+            reportDuplicate(ref c, from: file, at: name, as: loc(c.consts[k].file, at: c.consts[k].nameSpan))
+            return false
+        }
+    }
+    return true
+}
 
 void addFunction(ref Ctx c, from FileId file, at TextSpan name, for FuncId f) {
     // Another function of the name is an overload, kept if its signature cannot overlap (CheckOverloads, J65).

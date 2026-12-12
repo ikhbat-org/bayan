@@ -1,13 +1,15 @@
 # BYN3217: a channel item holds a reference
 
+**No longer reported since phase 2 of the concurrency model.** `ISendable` replaced this rule: a channel item that holds a reference is not sendable, and `Channel<T>.open` reports `NotSendable` (BYN6017) with the field path. The code stays reserved.
+
 **Message.** "`{0}` holds a reference and cannot be a channel item"
 
 **Help.** "send an owned copy instead (a `string`, a `List<T>`); the receiving fiber may outlive what it points into"
 
-**What.** `Channel<T>.open` is given an item type `T` that holds a reference: a `Span<T>`, a `ReadOnlySpan<T>`, a
+**What (phase 1).** `Channel<T>.open` is given an item type `T` that holds a reference: a `Span<T>`, a `ReadOnlySpan<T>`, a
 text view, a `dyn ref`, or a tuple, `Untrusted` value or struct holding one.
 
-**Why.** A channel carries items from one fiber to another. The receiver may run after the sender's frame, buffer
+**Why (phase 1).** A channel carries items from one fiber to another. The receiver may run after the sender's frame, buffer
 or arena is gone, so a reference in the item would point into freed memory. In phase 1 a channel item may not hold
 a reference at all; phase 2's `ISendable` replaces this rule with one derived from the item's fields.
 

@@ -386,7 +386,7 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                 to: type,
                 from: in call.args[0].value,
                 as: syntaxOfCall(ref c, from: in call),
-            ) if (isNumeric(type) || type == prim(.char)) && call.args.length == 1
+            ) if (isNumeric(type) || isDecimal(type) || type == prim(.char)) && call.args.length == 1
                 && call.args[0].name is null
             return bindIntegerText(ref b, through: ref c, for: in call) if isString(type)
                 && call.args.length > 0
@@ -429,7 +429,8 @@ BExpr bindIntegerText(ref Binder b, through ref Ctx c, for in parser.CallExpr ca
         && c.spanTypes[typeIndex(vt)].element == prim(.u8)
         && call.args.length == 1
     // `string(u)` of a unit is the hole `$"{u}"`: its value, then a space and its symbol when it has one (spec 028 R11).
-    if kindOf(vt) == .unitType && call.args.length == 1 {
+    // `string(d)` of a `dec` is `$"{d}"`, its digits at its scale (`"1.50"`, spec §3.1).
+    if (kindOf(vt) == .unitType || isDecimal(vt)) && call.args.length == 1 {
         var parts = List<BInterpolationPart>()
         parts.append(BInterpolationPart { text: null, value: value })
         return recordSyntaxNode(
@@ -594,6 +595,87 @@ BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call
                 receiver: -1,
                 arguments: [value],
                 type: internUntrusted(ref c, by: t),
+            },
+        ),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+}
+
+/// Spec 027 phase 2 (T241, T249, T250): `Mutex(move value)`, `AsyncMutex(move value)`, `Arc(move value)` or
+/// `Atomic(value)`. `T` is the expected handle's item, else the argument's type, as `Owned(value)` finds it; the
+/// arguments then bind against that `T`'s function (`t241SyncNew`). `Atomic<T>` of a `T` other than `bool` or an
+/// integer is `AtomicTypeNotSupported` (T287).
+BExpr t241BindSyncNew(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.CallExpr call,
+    by BuiltinFunction kind,
+    as Type expected
+) {
+    let handle = t241NewKind(kind)
+    let name = handleName(handle)
+    var item: Type = -1
+    if expected != -1 && kindOf(expected) == .handle && c.handleTypes[typeIndex(expected)].kind == handle {
+        item = c.handleTypes[typeIndex(expected)].item
+    }
+    let single = call.args.length == 1
+        && call.args[0].name is null
+        && (call.args[0].modifier is .none or .moveKeyword)
+    if item == -1 && single {
+        let value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+        item = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
+        return value if isError(item) || isNever(item)
+        b.prebound[call.args[0].span.start] = value
+    }
+    if item == -1 {
+        var ps = List<LocalId>()
+        ps.append(t21Param(ref c, by: "value", as: errorType(), at: 0))
+        let _ = bindArguments(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: in ps,
+            as: -1,
+            enforceNames: false,
+            displayName: name,
+        )
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    if handle == .atomic && !t287AtomicItem(item) {
+        let span = single ? parser.exprSpan(in call.args[0].value) : call.span
+        t287ReportAtomicItem(ref c, from: b.file, at: span, for: item)
+        bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
+    }
+    let fn = t241SyncNew(ref c, for: kind, by: item)
+    let ps = copyIds(in c.functions[fn].parameters)
+    let args = bindArguments(
+        ref b,
+        through: ref c,
+        for: in call,
+        by: in ps,
+        as: fn,
+        enforceNames: false,
+        displayName: name,
+    )
+    return recordSyntaxNode(
+        ref c,
+        for: addCall(
+            ref c,
+            from: BCall {
+                span: call.span,
+                function: fn,
+                receiver: -1,
+                arguments: move args,
+                type: c.functions[fn].returnType,
             },
         ),
         at: syntaxOfCall(ref c, from: in call),
@@ -860,10 +942,10 @@ BExpr bindBuiltinMethodCall(
             help: "read with `map[key]` or `map.tryGet(at: key) ?? fallback`, and write with `map[key] = value`",
         )
     }
-    if m.member is .listCopy or .mapCopy {
+    if m.member is .listCopy or .mapCopy or .listAppendAll {
         let rt = exprType(in c, for: target)
         var held: Type = -1
-        if m.member == .listCopy {
+        if m.member is .listCopy or .listAppendAll {
             held = uniquePart(ref c, for: c.listTypes[typeIndex(rt)])
         } else {
             held = uniquePart(ref c, for: c.mapTypes[typeIndex(rt)].key)
@@ -878,7 +960,9 @@ BExpr bindBuiltinMethodCall(
                 for: .copyUniqueElement,
                 at: call.span,
                 by: (typeDisplay(ref c, by: rt), typeDisplay(ref c, by: held), "", "", ""),
-                help: "build the copy with a loop that copies each element, or share the original by `ref`",
+                help: m.member == .listAppendAll
+                    ? "append a copy of each element with a loop"
+                    : "build the copy with a loop that copies each element, or share the original by `ref`",
             )
         }
     }

@@ -117,6 +117,7 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static bynt_list_i64 bynh_copy_span_i64(bynt_span_i64 s, byn_alloc* a);
 static bynt_list_i64 bynh_copy_list_i64(bynt_list_i64 l, byn_alloc* a);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -145,6 +146,13 @@ static bynt_list_i64 bynh_copy_list_i64(bynt_list_i64 l, byn_alloc* a) {
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -189,8 +197,14 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_ys.len));
         byn_w_println(w);
     }
+#line 7 "copy-default-allocator.byn"
+    bynh_rel_list_i64(&l3_b);
+#line 5 "copy-default-allocator.byn"
+    bynh_rel_list_i64(&l2_a);
+#line 3 "copy-default-allocator.byn"
+    bynh_rel_list_i64(&l1_ys);
 }
-#line 194 "main.c"
+#line 208 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

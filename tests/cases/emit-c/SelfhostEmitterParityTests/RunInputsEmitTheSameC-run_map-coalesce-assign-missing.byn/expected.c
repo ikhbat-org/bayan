@@ -67,6 +67,7 @@ static bynt_opt_i64* bynh_slot_map_str_opt_i64(bynt_map_str_opt_i64* m, byn_str 
 static bynt_opt_i64 bynh_index_map_str_opt_i64(bynt_map_str_opt_i64 m, byn_str k, const char* file, int line);
 static void bynh_fmt_map_str_opt_i64(byn_writer* w, bynt_map_str_opt_i64 v);
 static void bynh_fmt_opt_i64(byn_writer* w, bynt_opt_i64 v);
+static void bynh_rel_map_str_opt_i64(bynt_map_str_opt_i64* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -112,6 +113,15 @@ static void bynh_fmt_opt_i64(byn_writer* w, bynt_opt_i64 v) {
     else byn_w_str(w, BYN_STR("null", 4));
 }
 
+static void bynh_rel_map_str_opt_i64(bynt_map_str_opt_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_opt_i64){0};
+}
+
 void byn_main__main(void) {
     bynt_map_str_opt_i64 l0_m = {0};
     bynt_opt_i64 t1 = {0};
@@ -138,8 +148,10 @@ void byn_main__main(void) {
     (*bynh_slot_map_str_opt_i64(&l0_m, BYN_STR("y", 1), ((bynt_opt_i64){0}))) = (t2.has ? t2 : ((bynt_opt_i64){true, INT64_C(1)}));
 #line 7 "map-coalesce-assign-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
+#line 2 "map-coalesce-assign-missing.byn"
+    bynh_rel_map_str_opt_i64(&l0_m);
 }
-#line 143 "main.c"
+#line 155 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

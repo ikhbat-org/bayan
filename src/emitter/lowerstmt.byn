@@ -70,6 +70,7 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
             t81NoteDrop(c, through: ref l, at: span, for: local)
+            ldNoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
                 l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
             }
@@ -210,7 +211,8 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             for: parts[1],
         ) ? parts[1] : spill(ref c, through: ref l, for: parts[1])
         let value = t81BeforeAssign(ref c, through: ref l, to: parts[0], as: assigned, at: span)
-        emitAssign(ref c, through: ref l, to: parts[0], as: value)
+        let place = ldBeforeAssign(ref c, through: ref l, to: parts[0], from: aValue, at: span)
+        emitAssign(ref c, through: ref l, to: place, as: value)
         return
     }
     // `t op= v`: the target is evaluated once, so its index (if any) must be stable.
@@ -285,6 +287,10 @@ void lowerReturn(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         value = t81LowerMove(ref c, through: ref l, for: result, at: span)
         if value == -1 {
             value = lowerExpr(ref c, through: ref l, for: result)
+            // Q1229: a returned local that owns `List` or `Map` storage moves out the same way.
+            if !isNeverExpr(value) {
+                value = ldHandOver(ref c, through: ref l, for: result, as: value, at: span)
+            }
         }
         return if isNeverExpr(value)
         // coverage-exempt: Q777 through `value = -1`
@@ -1060,6 +1066,8 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
         case .builtinCall:
             return lowerBuiltinCall(ref c, through: ref l, for: e) if c.bBuiltinCalls[i].member is .mapIndexSet
                 or .mapSlot
+                or .guardValue
+                or .arcValue
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         case .conversion:
             // A narrowed path (spec §7.2) is written in place: its optional's value.
@@ -1088,7 +1096,8 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
         case .local or .thisRef or .index or .staticArray:
             return true
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+            // Spec 027 T276: an `Atomic` in an `Arc` is acted on in place.
+            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
         case .field:
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:

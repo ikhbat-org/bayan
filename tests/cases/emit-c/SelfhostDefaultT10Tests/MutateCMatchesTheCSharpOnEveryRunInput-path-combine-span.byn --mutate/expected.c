@@ -126,6 +126,7 @@ void byn_main__main(void);
 
 static byn_str bynh_path_combine_span(bynt_span_str paths);
 static bynt_span_str bynh_span_list_str(bynt_list_str l);
+static void bynh_rel_list_str(bynt_list_str* p);
 
 static byn_str bynh_path_combine_span(bynt_span_str paths) {
     return byn_path_combine_span(paths.ptr, paths.len, byn_context);
@@ -135,11 +136,18 @@ static bynt_span_str bynh_span_list_str(bynt_list_str l) {
     return (bynt_span_str){l.ptr, l.len};
 }
 
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
+}
+
 byn_str byn_main__join(bynt_span_str p_parts) {
 #line 3 "path-combine-span.byn"
     return bynh_path_combine_span(p_parts);
 }
-#line 143 "main.c"
+#line 151 "main.c"
 
 void byn_main__main(void) {
     bynt_arr1_str l0_one = {0};
@@ -175,8 +183,10 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR("]", 1));
         byn_w_println(w);
     }
+#line 9 "path-combine-span.byn"
+    bynh_rel_list_str(&l4_none);
 }
-#line 180 "main.c"
+#line 190 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

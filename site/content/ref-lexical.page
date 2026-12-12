@@ -88,7 +88,8 @@ print($"{a}")</code></pre>
 
 <h2 id="other-literals">Collection, struct and tuple literals</h2>
 <p>Their type comes from context, so each is covered where used: <code>[1, 2, 3]</code> and <code>["Aisha": 500]</code> in <a href="ref-types.html#collections">Types</a>, <code>{ x: 1, y: 2 }</code> in <a href="ref-expressions.html#target-typed">Expressions</a>, and <code>(1, "a")</code> in <a href="ref-types.html#tuples">Types</a>.</p>
-<note>Planned: byte strings <code>b"text"</code>, C strings <code>c"text"</code> and UTF-16 strings <code>u16"text"</code> are in the specification but not in the compiler yet.</note>
+<p>A C string literal <code>c"text"</code> is a <code>cstr</code>, NUL-terminated, for <code>extern c</code> calls (<a href="book-19-c.html">Talking to C</a>).</p>
+<note>Planned: byte strings <code>b"text"</code> and UTF-16 strings <code>u16"text"</code> are in the specification but not in the compiler yet.</note>
 
 <h2 id="keywords">Keywords</h2>
 <p>These words are reserved and cannot be names.</p>
@@ -127,7 +128,8 @@ print($"{a}")</code></pre>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Words</th><th scope="col">Special in</th></tr></thead>
   <tbody>
-    <tr><td><code>failing</code>, <code>panicking</code></td><td>after <code>defer</code></td></tr>
+    <tr><td><code>failing</code>, <code>panicking</code>, <code>canceling</code></td><td>after <code>defer</code></td></tr>
+    <tr><td><code>scope</code>, <code>spawn</code>, <code>shield</code></td><td>at the start of a statement or expression (<a href="book-17-concurrency.html">Concurrency</a>); <code>let scope = 1</code> is still a local</td></tr>
     <tr><td><code>unlikely</code>, <code>never</code></td><td>after <code>if</code></td></tr>
     <tr><td><code>it</code></td><td>inside a lambda argument and inside a <code>requires</code> clause</td></tr>
     <tr><td><code>bench</code>, <code>measure</code></td><td>in benchmarks</td></tr>

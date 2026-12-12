@@ -640,9 +640,41 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
             fixReplacement: fix.replacement,
         )
     }
+    // `@exportC("sym")`: the C symbol the function is called by (spec §18). Its naming is fixed by the C caller, so
+    // it is exempt from the particle rule (checkParticles), and its signature is checked as an `extern` one is.
+    for a in decl.attributes {
+        if c.functions[fn].kind == .function && c.functions[fn].owner == -1 && t12Text(in c, from: file, at: a.name) == "exportC"
+                && a.args.length == 1 && t11CIdentifier(t11StringArg(in a)) {
+            c.exportCNames[declKey(file, at: c.functions[fn].declIndex)] = t11StringArg(in a)
+        }
+    }
     declareParameters(ref c, for: fn, from: in decl.params, by: file, through: in types)
     if isExternModifier(i64(decl.modifiers)) {
         checkExternSignature(ref c, for: fn, from: in decl, by: file)
+    } else if c.exportCNames.contains(declKey(file, at: c.functions[fn].declIndex)) {
+        checkExternSignature(ref c, for: fn, from: in decl, by: file, exported: true)
+        // A C caller has one signature and no error to receive: a generic or `fails` export has no C wrapper to call.
+        let name = c.functions[fn].name
+        if decl.typeParams.length > 0 {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: decl.typeParams[0],
+                by: (t12Text(in c, from: file, at: decl.typeParams[0]), $"the type parameters of `{name}`", "", "", ""),
+                help: "remove the type parameters; an exported C symbol has one signature",
+            )
+        }
+        if (decl.failsKeyword is { } clause) {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: clause.span,
+                by: ("fails", $"the signature of `{name}`", "", "", ""),
+                help: "drop `fails` and return a C status the caller can test",
+            )
+        }
     }
     finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
     if (decl.failsKeyword is { } clause) {
@@ -774,6 +806,20 @@ public bool isCLayoutPointerField(in Ctx c, for FieldId f) {
     return nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr)
 }
 
+/// Whether `t` is a function type, or an array or optional of one at any depth.
+bool isFunctionOrArrayOfFunction(in Ctx c, for Type t) {
+    return true if kindOf(t) == .function
+    return isFunctionOrArrayOfFunction(in c, for: c.arrayTypes[typeIndex(t)].element) if kindOf(t) == .array
+    return isFunctionOrArrayOfFunction(in c, for: c.optionalTypes[typeIndex(t)]) if kindOf(t) == .optional
+    return false
+}
+
+/// Whether field `f` belongs to a `@cLayout` struct.
+bool isCLayoutField(in Ctx c, for FieldId f) {
+    let s = c.fields[f].owner
+    return s != -1 && listContainsString(in c.structs[s].attributes, by: "cLayout")
+}
+
 /// What a pointer may point at: an extern value type, any number type (`u8* buf`), `c_void` or an opaque struct.
 bool isExternPointee(in Ctx c, for Type t) {
     return true if isExternValueType(in c, for: t) || isNumeric(t) || t == prim(.cVoid)
@@ -782,7 +828,7 @@ bool isExternPointee(in Ctx c, for Type t) {
 
 /// BYN2881 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
 /// parameter modifiers other than `out` (Q3) are rejected the same way.
-void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file) {
+void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file, bool exported = false) {
     let name = c.functions[fn].name
     let returns = c.functions[fn].returnType
     if !isVoid(returns) {
@@ -814,6 +860,9 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
             modifier = "move"
         } else if p.modifier == .inKeyword {
             modifier = "in"
+        } else if p.modifier == .outKeyword && exported {
+            // An exported parameter is a C value or pointer; the wrapper passes it on, with no `out` to fill in.
+            modifier = "out"
         } else if p.rest {
             modifier = "rest"
         } else if (p.particle is { } particle) {
@@ -826,7 +875,9 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
                 from: file,
                 at: p.span,
                 by: (modifier, site, "", "", ""),
-                help: "remove it; an extern parameter takes `out` only, for C's `T**`",
+                help: exported
+                    ? "remove it; an exported parameter takes a C type or a pointer by value"
+                    : "remove it; an extern parameter takes `out` only, for C's `T**`",
             )
             continue
         }
@@ -835,10 +886,12 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
 }
 
 /// A C type for a callback's parameter or return: as `checkExternType`, a pointer's element must be a C pointee too, so
-/// `(string*) -> void` is refused as `string*` is in a direct parameter.
+/// `(string*) -> void` is refused as `string*` is in a direct parameter. `T*?` and `cstr?` are accepted.
 bool isExternCallbackValue(in Ctx c, for Type t) {
-    return false if !isExternValueType(in c, for: t)
-    return kindOf(t) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(t)].element)
+    // `T*?` and `cstr?` are C's nullable pointer, under the pointee rules of `T*` (spec §18, Q1341).
+    let inner = nullablePointee(in c, for: t) ?? t
+    return false if !isExternValueType(in c, for: inner)
+    return kindOf(inner) != .pointer || isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
 }
 
 /// Spec §18.1 rules 1 and 4: a function type in an `extern` signature is a C function pointer. Its parameters and return
@@ -935,6 +988,22 @@ void checkStructShape(ref Ctx c, for StructId s) {
                 by: (typeDisplay(ref c, by: type), "", "", "", ""),
                 help: help,
             )
+        }
+        // Spec §18: a `@cLayout` field has a C layout, and a function value ({fn, env}) does not.
+        if isFunctionOrArrayOfFunction(in c, for: type) && isCLayoutField(in c, for: f) {
+            report(
+                ref c,
+                for: .cLayoutFunctionField,
+                from: file,
+                at: span,
+                by: (c.fields[f].name, "", "", "", ""),
+                help: "keep the function table in a C source file, or pass the function as an `extern` callback parameter",
+            )
+        }
+        // Spec §18 (Q1365): a `@cLayout` pointer field points at what an `extern c` signature's pointer may.
+        let pointee = nullablePointee(in c, for: type) ?? type
+        if kindOf(pointee) == .pointer && isCLayoutPointerField(in c, for: f) {
+            checkExternType(ref c, for: type, from: file, at: span, as: $"the `@cLayout` field `{c.fields[f].name}`")
         }
     }
     // A state's payload is a field of the struct.

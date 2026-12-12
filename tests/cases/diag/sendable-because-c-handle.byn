@@ -1,0 +1,14 @@
+// Spec 027 R16, P11 (T228): `@sendable because "…"` admits a C handle from `extern c` (spec 023 #17), a pointer that
+// relocates as shape 0, so `Database` is a channel item with no diagnostic. Pending until spec 023 #17 lands.
+extern c {
+    struct sqlite3
+}
+
+@sendable because "the connection is opened in serialized mode, so any thread may use it"
+struct Database {
+    sqlite3* handle
+}
+
+void open() {
+    let ends = Channel<Database>.open(capacity: 1)
+}

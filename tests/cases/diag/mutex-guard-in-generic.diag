@@ -1,0 +1,6 @@
+error BYN6020: the `Mutex` guard `g` is held across `Fiber.sleep`, which suspends
+
+  5 │     Fiber.sleep(for: 1ms)
+    │     ^^^^^^^^^^^^^^^^^^^^^ `g` still holds the lock here
+    │
+  help: call `g.unlock()` first, or use an `AsyncMutex`

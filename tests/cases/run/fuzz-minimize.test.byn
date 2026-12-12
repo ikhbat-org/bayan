@@ -1,0 +1,23 @@
+/// Counts the fields of a comma-separated line; a planted bug panics on a leading empty field.
+i64 fieldCount(string line) {
+    var n = 1
+    var last = -1
+    for i in 0..line.bytes.length {
+        if line.bytes[i] == 0x2c {
+            if i == last + 1 {
+                panic("an empty field")
+            }
+            last = i
+            n += 1
+        }
+    }
+    return n
+}
+
+fuzz "counting fields never panics" (string line) {
+    assert(fieldCount(line) >= 1)
+}
+
+fuzz "a string is valid UTF-8" (string text) {
+    assert(string.invalidUtf8At(text.bytes) is null)
+}

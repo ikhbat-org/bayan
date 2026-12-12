@@ -87,6 +87,7 @@ byn_sym byn_main__keyword(void);
 void byn_main__main(void);
 
 static void bynh_add_list_sym(bynt_list_sym* l, byn_sym v);
+static void bynh_rel_list_sym(bynt_list_sym* p);
 
 static void bynh_add_list_sym(bynt_list_sym* l, byn_sym v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -94,17 +95,24 @@ static void bynh_add_list_sym(bynt_list_sym* l, byn_sym v) {
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_list_sym(bynt_list_sym* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_sym){0};
+}
+
 bool byn_main__same(byn_sym p_a, byn_sym p_b) {
 #line 7 "symbol-literals.byn"
     return ((p_a).id == (p_b).id);
 }
-#line 102 "main.c"
+#line 110 "main.c"
 
 byn_sym byn_main__keyword(void) {
 #line 10 "symbol-literals.byn"
     return ((byn_sym){3});
 }
-#line 108 "main.c"
+#line 116 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_typed = {0};
@@ -155,8 +163,10 @@ void byn_main__main(void) {
     l13_ge = (byn_str_cmp(byn_sym_text(((byn_sym){12})), byn_sym_text(l0_typed)) >= 0);
 #line 27 "symbol-literals.byn"
     l1_mutable = ((byn_sym){5});
+#line 20 "symbol-literals.byn"
+    bynh_rel_list_sym(&l6_names);
 }
-#line 160 "main.c"
+#line 170 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

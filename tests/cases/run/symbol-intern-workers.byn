@@ -1,0 +1,34 @@
+// os: unix
+// Spec 027 R15, P8 (T223): compute children intern the same texts at the same time, each building them at run time;
+// every child gets the same symbol for a text as `main` does.
+List<Symbol> internAll(i64 seed) {
+    var symbols = List<Symbol>()
+    for k in 0..50 {
+        var buf = StrBuf(capacity: 16)
+        buf.append("name-")
+        buf.append($"{(k + seed) % 50}")
+        symbols.append(Symbol.intern(buf.view))
+    }
+    return symbols
+}
+
+void main() {
+    var results = List<List<Symbol>>()
+    scope(workers: .compute) {
+        var tasks = List<Task<List<Symbol>>>()
+        for seed in 0..8 {
+            tasks.append(spawn internAll(seed * 7))
+        }
+        for t in tasks {
+            results.append(t.join())
+        }
+    }
+    var equal = 0
+    for seed in 0..8 {
+        for k in 0..50 {
+            let text = $"name-{(k + seed * 7) % 50}"
+            equal += 1 if results[seed][k] == Symbol.intern(text)
+        }
+    }
+    print($"{equal} of 400 equal")
+}

@@ -1,9 +1,20 @@
-title: What's new in 0.5.2
+title: What's new in 0.5.3
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.2 is the current release, a prerelease. This page covers 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.2/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.3 is the current release, a prerelease. This page covers 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.3/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="workers">Work on every core (0.5.3)</h2>
+<p><code>scope(workers: .compute) { … }</code> runs its children on a pool of compute threads, one per core by default, so heavy work no longer shares one thread. What a child takes with <code>move</code> and what it returns must be safe to send between threads; the compiler checks this (BYN6017, BYN6018). <code>provide io: Io.Evented(workers:, compute:, blocking:)</code> starts a set of workers for one block, and a built program reads its sizes from <code>package.byn</code>.</p>
+<p>Shared state has four tools. <code>Mutex&lt;T&gt;</code> guards a value: <code>lock()</code> gives a guard, <code>g.value</code> reads and writes it, <code>g.unlock()</code> releases it, and a guard held across a wait is BYN6020. <code>AsyncMutex&lt;T&gt;</code> may be held across a wait. <code>Arc&lt;T&gt;</code> shares a read-only value between threads and frees it with its last handle. <code>Atomic&lt;T&gt;</code> holds a <code>bool</code> or an integer with <code>load</code>, <code>store</code>, <code>add</code>, <code>exchange</code> and <code>compareExchange</code>.</p>
+
+<h2 id="dec">Decimals and lists (0.5.3)</h2>
+<p><code>dec</code> is a 128-bit decimal for money and other exact sums. <code>1.50dec</code> keeps its two digits when printed, arithmetic rounds to nearest with ties to even, and overflow or division by zero stops the program in every build mode. <code>dec(0.1)</code> is refused with the fix <code>0.1dec</code>; <code>dec.fromF64(x, digits: n)</code> converts a float on purpose.</p>
+<p><code>list.appendAll(items)</code> appends a span or another list in one step, and <code>list.reserve(n)</code> makes room for <code>n</code> more elements. A <code>List</code> or <code>Map</code> now frees its storage when its block ends, when it is assigned over, or when it is moved away; a loop that refills a large list stays at its size instead of growing without end.</p>
+
+<h2 id="more-053">Also in 0.5.3</h2>
+<p><code>@link("m", os: .linux)</code> links a library only when building for that OS (the compiler already accepted it in 0.5.2, unlisted). The runtime has a new float text engine for printing and parsing; <code>string(x)</code> and <code>tryParse</code> move to it in a later release. <code>property</code> and <code>fuzz</code> blocks generate test inputs and shrink a failing one. An <code>enum</code> may declare <code>static</code> functions and constants. Output a program printed is no longer lost when C code calls <code>exit()</code>.</p>
 
 <h2 id="deps">Packages that use other packages (0.5.2)</h2>
 <p>A package can now use another package on disk. List it in <code>package.byn</code> as <code>deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v0.4.0" }]</code> and import its modules under the last part of its name: <code>import lawh.kit.ui</code>. The path is relative to <code>package.byn</code>. The optional <code>rev</code>, a tag or a full commit, pins the dependency: every build checks that the dependency's git checkout is at that commit with nothing changed in <code>package.byn</code> or <code>src/</code>.</p>
@@ -54,7 +65,7 @@ template: docs
 <p><code>IoError</code> is <code>extensible</code>: a <code>switch</code> or <code>catch switch</code> over it needs a fallback arm (<code>_ =&gt; …</code>), even when it names every case, else BYN2412. A case added to <code>IoError</code> later then reaches that arm and breaks no program. Mark your own set the same way with <code>union error extensible Name { … }</code>.</p>
 
 <h2 id="cli">Command line (0.4.2)</h2>
-<p><code>bayan --help</code> prints a short help grouped by task; <code>bayan help &lt;command&gt;</code> prints one command's options. <code>bayan parse &lt;file&gt;</code> checks syntax only. <code>bayan --version</code> prints <code>bayan 0.5.2</code>.</p>
+<p><code>bayan --help</code> prints a short help grouped by task; <code>bayan help &lt;command&gt;</code> prints one command's options. <code>bayan parse &lt;file&gt;</code> checks syntax only. <code>bayan --version</code> prints <code>bayan 0.5.3</code>.</p>
 
 <h2 id="fixes">Safety fixes (0.4.2)</h2>
 <p>All twenty HIGH findings of the 0.4.0 audit are fixed, each with a regression test. A writable <code>Span</code> argument must be a writable place: a function result or a map value passed as <code>Span&lt;T&gt;</code> is BYN2106, and a slice of a <code>let</code> is read-only. <code>bump(ref n) + n</code> reads the new <code>n</code>. <code>requires</code> checks on fields cover <code>ref</code> and <code>out</code> arguments and nested fields. <code>bayan run</code> no longer starts a stale binary after a script's imported module changes.</p>
@@ -73,9 +84,10 @@ template: docs
 <example name="start-whats-new"/>
 
 <h2 id="limits">Known limits</h2>
-<p>Still open in 0.5.2:</p>
+<p>Still open in 0.5.3:</p>
 <ul>
-<li>Concurrency phase 2 is not built: <code>Mutex</code>, worker pools, sockets. All fibers share one thread.</li>
+<li>There are no sockets yet, and per-thread variables (<code>@threadLocal</code>), module variables shared between threads and the deadlock watchdog are not built.</li>
+<li>Only <code>List</code> and <code>Map</code> free their storage at the end of a block; <code>StrBuf</code>, optionals, unions, tuples and temporaries do not yet.</li>
 <li>Under the Fil-C memory checker, fibers have no backend yet.</li>
 <li>A stored function cannot capture state (no closures yet), and a C callback cannot carry state (only named functions and capture-free lambdas cross).</li>
 <li>Dependencies come only from a path on disk; there is no registry and no lockfile.</li>

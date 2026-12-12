@@ -1,0 +1,17 @@
+extern c {
+    @cName("signal") void onSignal(c_int sig, (c_int) -> void uses console handler)
+    @cName("raise") c_int raiseSignal(c_int sig)
+}
+
+void announce(c_int sig) {
+    print($"signal {i64(sig)} arrived")
+}
+
+void main() {
+    unsafe because "signal installs the handler; raise runs it before it returns" {
+        onSignal(c_int(2), announce)
+        let _ = raiseSignal(c_int(2))
+        onSignal(c_int(2), (sig) => print($"the lambda got {i64(sig)}"))
+        let _ = raiseSignal(c_int(2))
+    }
+}

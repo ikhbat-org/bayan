@@ -40,6 +40,8 @@ T value.trustUnchecked() because "reason"</code></pre>
 <pre><code class="byn">Owned&lt;T&gt; Owned(T value)</code></pre>
 <p>Copies the value into memory from <code>context.allocator</code> and returns an owner. Read it with <code>.value</code>.</p>
 <example name="std-owned"/>
+<p><code>Owned&lt;dyn I&gt;</code> owns a value of any type that conforms to the interface <code>I</code>: an <code>Owned(Formal { … })</code> converts to it, and calls go through the interface. It can be a field, a list element or a local, so one list holds owners of different types. Each <code>Owned</code> records the allocator that made it and is freed with it when its owner goes away.</p>
+<example name="std-owned-dyn"/>
 
 <h2 id="io"><code>Io</code></h2>
 <p><code>Io</code> is the door to the outside world; failing calls use the error set <code>IoError</code>.</p>
@@ -84,13 +86,33 @@ IoStream Io.stderr
 void stream.write(string text)
 IoInput Io.stdin
 Result&lt;string, IoError&gt; stdin.readAll()
+Untrusted&lt;ReadOnlySpan&lt;u8&gt;&gt;? stdin.read(to: Untrusted&lt;Span&lt;u8&gt;&gt; buffer) uses console, suspend fails IoError
+Untrusted&lt;string&gt;? stdin.readLine(max: i64) uses console, suspend fails IoError
 i64 Io.monotonicNanos()</code></pre>
 <p><code>Io.stdout.write(text)</code> and <code>Io.stderr.write(text)</code> write text as is, no newline. <code>Io.stdin.readAll()</code> reads standard input to the end and returns a result: read <code>value</code> or <code>err</code> after <code>isOk</code>; no <code>fails</code> call, so no <code>try</code>.</p>
 <pre><code class="byn">let input = Io.stdin.readAll()
 if input.isOk {
     print($"{input.value.length} bytes read")
 }</code></pre>
+<p><code>Io.stdin.read(to:)</code> fills a buffer you own with the bytes available now, without waiting for the end of input, and returns the filled part, or <code>null</code> at the end; an empty buffer stops the program. <code>readLine(max:)</code> returns one line without its line break, and fails <code>IoError.lineTooLong</code> past <code>max</code> bytes. Both results are <code>Untrusted</code>, and both let other fibers run while they wait.</p>
+<pre><code class="byn">let buffer = Untrusted(stackalloc u8[4096])
+let chunk = Io.stdin.read(to: buffer) catch return</code></pre>
 <p><code>Io.monotonicNanos()</code> is a forward-only nanosecond clock. The start point is unspecified, so subtract two readings. See the <a href="cookbook-time.html">time cookbook</a>.</p>
+
+<h2 id="tasks">Fibers, tasks and channels</h2>
+<pre><code class="byn">void Fiber.sleep(for: Duration d) uses suspend
+void Fiber.yieldNow() uses suspend
+void Fiber.checkCanceled() uses suspend
+bool Fiber.isCanceled()
+T task.join(move this)                       // Task&lt;T&gt; from spawn
+(Sender&lt;T&gt;, Receiver&lt;T&gt;) Channel&lt;T&gt;.open(capacity: i64) uses alloc
+void sender.send(T value) uses suspend fails ChannelError
+T? sender.trySend(T value) fails ChannelError
+Sender&lt;T&gt; sender.share()
+void sender.close(move this)
+T? receiver.receive() uses suspend
+string Test.tempDir()                        // in a test block</code></pre>
+<p><code>trySend</code> never waits: <code>null</code> when the value is queued, the value back when the channel is full. <code>receive()</code> returns <code>null</code> once every sender is gone and the buffer is empty. <code>Test.tempDir()</code> gives each test block a directory of its own. <a href="book-17-concurrency.html">Concurrency</a> explains <code>scope</code> and <code>spawn</code>.</p>
 
 <h2 id="codecs">Codecs and parsing</h2>
 

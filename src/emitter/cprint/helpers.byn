@@ -24,6 +24,8 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
     switch semantics.kindOf(t) {
         case .primitive:
             return $"byn_str_eq({a}, {b})" if semantics.isString(t)
+            // `1.50dec == 1.5dec` (spec §3.1): by numerical value.
+            return $"(byn_decimal_cmp({a}, {b}) == 0)" if semantics.isDecimal(t)
             return $"({a} == {b})"
         case .enumType: return $"({a} == {b})"
         // Spec §18: two pointers of one type compare by address.
@@ -330,6 +332,7 @@ public string format(ref CCtx cc, from ref Ctx c, for Type t, at string v, to st
                 case .string: return $"byn_w_str({w}, {v});"
                 case .f64: return $"byn_w_f64({w}, {v});"
                 case .f32: return $"byn_w_f32({w}, {v});"
+                case .dec: return $"byn_w_decimal({w}, {v});"
                 case .bool: return $"byn_w_bool({w}, {v});"
                 case .char: return $"byn_w_char({w}, {v});"
                 default:
@@ -455,10 +458,10 @@ public semantics.FuncId formatInto(ref Ctx c, for semantics.StructId s) {
                 && !c.functions[fn].isStatic
                 && !c.functions[fn].hasFails
                 && (n is 1 or 2)
-                && semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[0])
+                && semantics.paramByPointer(ref c, by: c.functions[fn].parameters[0])
                 && c.locals[c.functions[fn].parameters[0]].type == semantics.builtinType(.strBuf)
                 && (n == 1
-                || (!semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[1])
+                || (!semantics.paramByPointer(ref c, by: c.functions[fn].parameters[1])
                 && c.locals[c.functions[fn].parameters[1]].type == semantics.builtinType(.formatSpec))) {
             // `OrderBy(m => m.Parameters.Count).FirstOrDefault()`: the fewest parameters, the first of them.
             if found == -1 || n < c.functions[found].parameters.length {
@@ -477,9 +480,9 @@ public semantics.FuncId formatIntoWithSpec(ref Ctx c, for semantics.StructId s) 
                 && !c.functions[fn].isStatic
                 && !c.functions[fn].hasFails
                 && c.functions[fn].parameters.length == 2
-                && semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[0])
+                && semantics.paramByPointer(ref c, by: c.functions[fn].parameters[0])
                 && c.locals[c.functions[fn].parameters[0]].type == semantics.builtinType(.strBuf)
-                && !semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[1])
+                && !semantics.paramByPointer(ref c, by: c.functions[fn].parameters[1])
                 && c.locals[c.functions[fn].parameters[1]].type == semantics.builtinType(.formatSpec) {
             return fn
         }

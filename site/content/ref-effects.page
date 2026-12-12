@@ -20,6 +20,8 @@ template: docs
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 
+<p><code>suspend</code> marks a function that can wait and let other fibers run: it reaches a suspend point (<code>join</code>, the end of a <code>scope</code>, channel <code>send</code> and <code>receive</code>, <code>Fiber.sleep</code>, <code>Fiber.yieldNow</code>, <code>Fiber.checkCanceled</code>, <code>Io.start</code> and the streamed reads and writes of children and stdin), or calls a function that does. <code>scope(timeout:)</code> needs <code>suspend</code>, not <code>clock</code>. A function-typed parameter of an <code>extern c</code> function cannot have it (BYN2888), and a program with any <code>suspend</code> function cannot target <code>wasm32</code> (BYN6012). <a href="book-17-concurrency.html">Concurrency</a> teaches it.</p>
+
 <h2 id="declared">Declared and inferred</h2>
 <ul>
   <li>A <code>public</code> function declares every effect it has, including printing, allocating and <code>console</code> from calling a <code>uses console</code> function; a missing one is BYN6002.</li>

@@ -1,0 +1,34 @@
+// os: unix
+// Spec 027 R16, P5 (T232): three compute children send on one channel to a receiver on worker 0; every item arrives
+// once, and `receive` returns `null` once all three senders are dropped on their workers.
+void produce(move Sender<i64> sink, from i64 base) fails ChannelError {
+    for i in 0..50 {
+        try sink.send(base + i)
+    }
+}
+
+void main() fails ChannelError {
+    let ends = Channel<i64>.open(capacity: 4)
+    switch move ends {
+        case (let tx, let rx):
+            scope(workers: .compute) {
+                spawn produce(tx.share(), from: 1000)
+                spawn produce(tx.share(), from: 2000)
+                spawn produce(move tx, from: 3000)
+                var seen = Map<i64, i64>()
+                var count = 0
+                while let item = rx.receive() {
+                    seen[item] = (seen.tryGet(at: item) ?? 0) + 1
+                    count += 1
+                }
+                var once = 0
+                for base in [1000, 2000, 3000] {
+                    for i in 0..50 {
+                        once += 1 if (seen.tryGet(at: base + i) ?? 0) == 1
+                    }
+                }
+                print($"received {count} items, {once} of 150 exactly once")
+            }
+    }
+    print("scope ended")
+}

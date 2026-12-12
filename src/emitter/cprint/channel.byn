@@ -6,7 +6,8 @@
 // the item relocated into a fresh arena and the arena, so `send` copies what the sender built out of the sender's
 // allocator, and `receive` relocates it into the receiver's `context.allocator` and frees the arena (D8). A channel
 // therefore holds at most `capacity` items' memory, and the receiver's drop frees what is still buffered. An item
-// that cannot be relocated (`semantics.t68Shape` -1) is BYN3221 at `Channel<T>.open`, so none reaches the emitter.
+// that cannot be relocated (`semantics.t68Shape` -1) is not sendable, `NotSendable` (BYN6017) at `Channel<T>.open`,
+// so none reaches the emitter.
 
 import semantics
 import emitter.ltree
@@ -62,6 +63,10 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
         return $"byn_child_pipe_drop({v})"
+    }
+    // Spec 027 T246, T291: a lock, a guard or an `Arc` handle (cprint/lock.byn).
+    if c.handleTypes[i].kind is .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard or .arc {
+        return t246DropCall(ref cc, from: ref c, for: type, as: v)
     }
     let item = c.handleTypes[i].item
     if c.handleTypes[i].kind == .sender {

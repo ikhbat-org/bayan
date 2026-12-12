@@ -249,7 +249,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                 let shown = cString(semantics.typeDisplay(ref c, by: c.bLocals[i].type))
                 return $"(*(byn_own_read(&{slotName}, {shown}, {loc(in c, by: in f, at: c.bLocals[i].span)}), &{f.names[l]}))"
             }
-            return $"(*{f.names[l]})" if semantics.paramIsByRef(ref c, by: l) || isPointerTemp(c, for: l)
+            return $"(*{f.names[l]})" if semantics.paramByPointer(ref c, by: l) || isPointerTemp(c, for: l)
             return f.names[l]
         case .thisRef:
             return "(*self)"
@@ -362,6 +362,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                     return $"(({cType(ref cc, from: ref c, for: ct)}){{{{.alloc = byn_context}}, NULL, NULL}})"
                 case .array:
                     let ctype = cType(ref cc, from: ref c, for: ct)
+                    // A zero-element array has no member for `{0}` to set.
+                    return $"(({ctype}){{}})" if c.arrayTypes[i64(ct & 0xFFFFFFFF)].length == 0
                     return $"(({ctype}){{0}})" if c.bCollections[i].elements.length == 0
                     var parts = List<string>()
                     for k in 0..c.bCollections[i].elements.length {
@@ -451,6 +453,11 @@ public string call(
         case .cancelSourceNew or .cancelSourceShare or .cancelSourceCancel or .channelOpen or .senderSend or .senderShare
             or .senderClose or .receiverReceive or .senderTrySend:
             return t86Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
+        // Spec 027 T246: the locks (cprint/lock.byn).
+        case .mutexNew or .asyncMutexNew or .mutexLock or .asyncMutexLock or .mutexGuardUnlock or .asyncMutexGuardUnlock
+            or .arcNew or .arcShare or .atomicNew or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange
+            or .atomicCompareExchange:
+            return t246Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
@@ -779,6 +786,37 @@ public string call(
             )
             let program = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({program}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        // §20 `property`: the generated value of a parameter, an `i64` within the parameter type's bounds; a `type distinct` is
+        // wrapped as it is, since the generator kept to its `requires` rules.
+        case .testPropertyArg:
+            let type = c.bCalls[n].type
+            let raw = $"byn_property_arg({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+            return $"({raw} != 0)" if type == semantics.prim(.bool)
+            if semantics.kindOf(type) == .structType {
+                var layers = List<i64>()
+                var inner = type
+                while semantics.kindOf(inner) == .structType {
+                    layers.append(inner)
+                    inner = c.fields[c.structs[inner & 0xFFFFFFFF].fields[0]].type
+                }
+                var wrapped = $"({cType(ref cc, from: ref c, for: inner)}){raw}"
+                var li = layers.length - 1
+                while li >= 0 {
+                    wrapped = $"({cType(ref cc, from: ref c, for: layers[li])}){{{wrapped}}}"
+                    li -= 1
+                }
+                return wrapped
+            }
+            return $"(({cType(ref cc, from: ref c, for: type)}){raw})"
+        // §20 `fuzz`: the input being run, copied as `Test.tempDir()` is.
+        case .testFuzzInput:
+            let name = helper(
+                ref cc,
+                for: "bynh_fuzz_input",
+                from: "static byn_str bynh_fuzz_input(void)",
+                as: "{\n    return byn_str_copy(byn_fuzz_input(), byn_context);\n}\n",
+            )
+            return $"{name}()"
         case .testTempDir:
             cc.testTempDir = true
             let name = helper(
@@ -832,17 +870,13 @@ public string call(
             return "INT32_C(2)"
         case .ioStdin:
             return "INT32_C(0)"
-        // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Phase 1 runs one worker: a `workers:` other than 1
-        // that no constant check caught (BYN6013) traps (R12, T102).
+        // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Spec 027 P9 (T266): each size below 1 that no
+        // constant check caught (BYN6011) traps with BYN6011's message; a `provide io:` of this call starts the set
+        // (`t266Enter`).
         case .ioEvented:
-            let name = helper(
-                ref cc,
-                for: "bynh_io_evented",
-                from: "static int32_t bynh_io_evented(int64_t workers, const char* file, int line)",
-                as: "{\n    if (workers != 1) byn_panic(\"phase 1 runs one worker; Io.Evented(workers:) must be 1\", file, line);\n    return BYN_IO_EVENTED;\n}\n",
-            )
-            let workers = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
-            return $"{name}({workers}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+            let name = t266Check(ref cc)
+            let sizes = t266Sizes(ref cc, for: ref f, from: ref c, through: in t, at: n)
+            return $"({name}({sizes[0]}, {sizes[1]}, {sizes[2]}, {loc(in c, by: in f, at: c.bCalls[n].span)}), INT32_C(BYN_IO_EVENTED))"
         case .ioBlocking:
             return "INT32_C(BYN_IO_BLOCKING)"
         case .ioSimulated:
@@ -909,7 +943,7 @@ public string call(
     for i in 0..argCount {
         let param = c.functions[fn].parameters[i]
         let argument = c.bCalls[n].arguments[i]
-        if semantics.paramIsByRef(ref c, by: param) {
+        if semantics.paramByPointer(ref c, by: param) {
             claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: argument, to: c.bCalls[n].span)
         }
         // Spec §18.1 rule 4: a callback for an extern parameter is a plain C function pointer, not a function value.
@@ -924,7 +958,7 @@ public string call(
         }
         if outLocal != -1 && hasSlot(ref cc, for: ref f, from: ref c, at: outLocal) {
             args.append($"({slot(ref cc, for: ref f, from: ref c, at: outLocal)}.line = 0, &{f.names[outLocal]})")
-        } else if semantics.paramIsByRef(ref c, by: param) {
+        } else if semantics.paramByPointer(ref c, by: param) {
             args.append($"&{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)}")
         } else {
             args.append(emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument))

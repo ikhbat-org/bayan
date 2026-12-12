@@ -1,0 +1,34 @@
+// Spec 027 R18b, plan P16 (T291): `Arc(move value)` relocates the value into one counted block (P13), `share()` makes
+// another handle to it, and each handle reads the same `T` through `value`. Fibers given shared handles read a string
+// and a list built in `main`; an `Arc<Mutex<i64>>` lets them add through the lock, and the last handle's drop frees
+// the mutex in it. Each child's handle is dropped when it returns, so `main` reads on after its children ended.
+struct Table {
+    string name
+    List<string> words
+}
+
+void reader(move Arc<Table> t, as i64 n) {
+    print($"{n}: {t.value.name} {t.value.words[n]}")
+}
+
+void adder(move Arc<Mutex<i64>> a, as i64 n) {
+    let g = a.value.lock()
+    g.value += n
+}
+
+void main() {
+    let t: Arc<Table> = Arc(Table { name: $"table {1 + 1}", words: ["zero", "one", "two"] })
+    scope {
+        spawn reader(t.share(), as: 0)
+        spawn reader(t.share(), as: 2)
+    }
+    print($"main: {t.value.name} {t.value.words.length}")
+    let m: Mutex<i64> = Mutex(0)
+    let a: Arc<Mutex<i64>> = Arc(move m)
+    scope {
+        spawn adder(a.share(), as: 5)
+        spawn adder(a.share(), as: 7)
+    }
+    let g = a.value.lock()
+    print($"sum {g.value}")
+}

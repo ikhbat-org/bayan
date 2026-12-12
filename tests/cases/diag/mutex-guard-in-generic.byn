@@ -1,0 +1,20 @@
+// Spec 027 P15 (review 2026-12-12 of 027-p2-w6): a generic function's guards are checked on its template, so a guard
+// held across a suspend point there is BYN6020 once, whatever the instances. An `AsyncMutex` guard there is accepted.
+void hold<T>(Mutex<T> m) uses suspend {
+    let g = m.lock()
+    Fiber.sleep(for: 1ms)
+}
+
+void holdAsync<T>(AsyncMutex<T> m) uses suspend {
+    let g = m.lock()
+    Fiber.sleep(for: 1ms)
+}
+
+void main() {
+    let m: Mutex<i64> = Mutex(0)
+    hold<i64>(m)
+    let s: Mutex<string> = Mutex("")
+    hold<string>(s)
+    let a: AsyncMutex<i64> = AsyncMutex(0)
+    holdAsync<i64>(a)
+}

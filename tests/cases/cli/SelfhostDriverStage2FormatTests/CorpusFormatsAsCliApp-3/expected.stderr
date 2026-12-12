@@ -258,7 +258,7 @@ error BYN1064: payload `f64` of `.circle` needs a name
     │            ^^^ no name
     │
   help: name the payload: `.circle(f64 name)`
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> {D}/diag/pointer-outside-extern.byn:1:11
 
   1 │ void fill(u8* buffer) {
@@ -287,7 +287,7 @@ error BYN1008: a postfix `if` applies only to a simple statement
     │               ^^
     │
   help: declare the variable, then assign it conditionally; a declaration cannot be conditional
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> {D}/diag/prefix-pointer-input.byn:1:11
 
   1 │ void copy(*const u8 from, *mut u8 to) {
@@ -295,7 +295,7 @@ error BYN1067: pointer types are allowed only in `extern` declarations
     │
   help: wrap the C call in an `extern` declaration
 
-error BYN1067: pointer types are allowed only in `extern` declarations
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
   --> {D}/diag/prefix-pointer-input.byn:1:27
 
   1 │ void copy(*const u8 from, *mut u8 to) {

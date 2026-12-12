@@ -65,11 +65,24 @@ void byn_main__main(void);
 void byn_main__Bag__run(bynt_main__Bag* self);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_main__Bag(bynt_main__Bag* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int64_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_main__Bag(bynt_main__Bag* p) {
+    bynh_rel_list_i64(&p->xs);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 int64_t byn_main__grow(bynt_list_i64* p_xs) {
@@ -99,7 +112,7 @@ break_1:;
 #line 5 "l072-order-this-field.byn"
     return INT64_C(0);
 }
-#line 103 "main.c"
+#line 116 "main.c"
 
 void byn_main__show(int64_t p_v, bynt_list_i64 p_xs) {
 #line 9 "l072-order-this-field.byn"
@@ -113,7 +126,7 @@ void byn_main__show(int64_t p_v, bynt_list_i64 p_xs) {
         byn_w_println(w);
     }
 }
-#line 117 "main.c"
+#line 130 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Bag l0_b = {0};
@@ -126,8 +139,10 @@ void byn_main__main(void) {
     l0_b = ((bynt_main__Bag){t1});
 #line 22 "l072-order-this-field.byn"
     (void)byn_main__Bag__run(&l0_b);
+#line 21 "l072-order-this-field.byn"
+    bynh_rel_main__Bag(&l0_b);
 }
-#line 131 "main.c"
+#line 146 "main.c"
 
 void byn_main__Bag__run(bynt_main__Bag* self) {
     int64_t t0 = {0};
@@ -136,7 +151,7 @@ void byn_main__Bag__run(bynt_main__Bag* self) {
 #line 16 "l072-order-this-field.byn"
     (void)byn_main__show(t0, (*self).xs);
 }
-#line 140 "main.c"
+#line 155 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

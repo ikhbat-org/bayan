@@ -1,0 +1,11 @@
+running 1 test in 1 module
+
+  ✗ APrintsMismatchFailsTheDoctest: doc greet #1
+      `// prints:` at lib.byn:7 does not match
+        expected: hi, bob
+        printed:  hello, bob
+      hello, ada
+      hello, bob
+
+◆ 0 passed · ✗ 1 failed · 0 pending · 0.00s
+  rerun the failure: bayan test --only "doc greet #1"

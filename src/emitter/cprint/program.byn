@@ -8,6 +8,9 @@ import emitter.ltree
 public string emit(ref Ctx c, from in ltree.LTree t, through in ltree.LoweredProgram program, by bool ownershipChecks)
         uses alloc {
     var cc = CCtx { ownershipChecks: ownershipChecks, packageRoot: c.packageRoot }
+    for n in t.fibers {
+        cc.computeSpawns = cc.computeSpawns || n.op == .spawn && n.compute
+    }
     for i in 0..program.testFunctions.length {
         cc.testIndex[program.testFunctions[i].symbol] = i
     }
@@ -34,6 +37,7 @@ public string t6Run(ref CCtx cc, from ref Ctx c, through in ltree.LTree t, for i
     for f in program.testFunctions {
         t6EmitFunction(ref cc, from: ref c, through: in t, for: in f, to: ref protos, by: ref bodies)
     }
+    t6ExportWrappers(ref cc, from: ref c, to: ref protos)
     let main = t6EmitMain(ref cc, from: ref c, through: in program)
 
     var errors = StrBuf()
@@ -179,7 +183,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
         for p in parameters {
             let t = c.locals[p].type
             wrapped = wrapped || t6NullablePointee(in c, for: t) is not null
-                || semantics.paramIsByRef(ref c, by: p) && t6PlainPointer(in c, for: t)
+                || semantics.paramByPointer(ref c, by: p) && t6PlainPointer(in c, for: t)
         }
         let name = functionName(ref cc, from: ref c, for: fn)
         var ps = StrBuf()
@@ -195,7 +199,7 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
             // Spec §18.1 rule 1: a callback is a C function pointer.
             ps.append(semantics.kindOf(t) == .function
                 ? t7CallbackDeclarator(ref cc, from: ref c, for: t, as: "")
-                : $"{cType(ref cc, from: ref c, for: t)}{semantics.paramIsByRef(ref c, by: p) ? "*" : ""}")
+                : $"{cType(ref cc, from: ref c, for: t)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""}")
         }
         let rawResult = cType(ref cc, from: ref c, for: t6NullablePointee(in c, for: returns) ?? returns)
         let rawName = wrapped ? $"{name}__c" : name
@@ -247,7 +251,7 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
         }
         let p = parameters[i]
         let t = c.locals[p].type
-        let byRef = semantics.paramIsByRef(ref c, by: p)
+        let byRef = semantics.paramByPointer(ref c, by: p)
         // Spec §18.1 rule 1: a callback is a C function pointer.
         ps.append(semantics.kindOf(t) == .function
             ? t7CallbackDeclarator(ref cc, from: ref c, for: t, as: $"a{i}")
@@ -287,6 +291,75 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
         } else {
             sb.append("    return r;\n")
         }
+    }
+    sb.append("}\n")
+    return sb.finish()
+}
+
+/// Spec §18 (`@exportC`): the C function `symbol` that C calls, over the Bayān function of `fn` with C types. A plain
+/// `T*` or `cstr` parameter traps on NULL; a `T*?` or `cstr?` one takes NULL as `null`; a `null` result returns NULL.
+void t6ExportWrappers(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses alloc {
+    for fn in 0..c.functions.length {
+        continue if c.functions[fn].kind != .function || c.functions[fn].owner != -1 || c.functions[fn].template >= 0
+        let key = semantics.declKey(c.functions[fn].file, at: c.functions[fn].declIndex)
+        continue unless c.exportCNames.contains(key)
+        let symbol = c.exportCNames[key]
+        protos.append(t6ExportWrapper(ref cc, from: ref c, for: fn, as: symbol))
+    }
+}
+
+string t6ExportWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string symbol) uses alloc {
+    let parameters = t9Copy(c.functions[fn].parameters)
+    let returns = c.functions[fn].returnType
+    let fname = c.functions[fn].name
+    var site = "NULL, 0"
+    let file = c.functions[fn].file
+    if file != -1 {
+        var line: i64 = 1
+        for k in 0..c.functions[fn].span.start {
+            if c.files[file].text[k] == 10 {
+                line += 1
+            }
+        }
+        site = $"{fileName(ref cc, from: ref c, for: fn)}, {line}"
+    }
+    var ps = StrBuf()
+    var checks = StrBuf()
+    var args = StrBuf()
+    if parameters.length == 0 {
+        ps.append("void")
+    }
+    for i in 0..parameters.length {
+        if i > 0 {
+            ps.append(", ")
+            args.append(", ")
+        }
+        let t = c.locals[parameters[i]].type
+        let nullable = t6NullablePointee(in c, for: t)
+        ps.append($"{cType(ref cc, from: ref c, for: nullable ?? t)} a{i}")
+        if nullable is not null {
+            args.append($"(({cType(ref cc, from: ref c, for: t)}){{a{i} != NULL, a{i}}})")
+        } else {
+            if t6PlainPointer(in c, for: t) {
+                let typeText = semantics.typeDisplay(ref c, by: t)
+                let message = $"`{fname}` received C NULL in `{typeText}`; declare it `{typeText}?`"
+                checks.append($"    if (BYN_UNLIKELY(a{i} == NULL)) byn_panic({cString(message)}, {site});\n")
+            }
+            args.append($"a{i}")
+        }
+    }
+    let nullableResult = t6NullablePointee(in c, for: returns)
+    var sb = StrBuf()
+    sb.append($"{cType(ref cc, from: ref c, for: nullableResult ?? returns)} {symbol}({ps.finish()}) {{\n")
+    sb.append(checks.finish())
+    let call = $"{functionName(ref cc, from: ref c, for: fn)}({args.finish()})"
+    if semantics.isVoid(returns) {
+        sb.append($"    {call};\n")
+    } else if nullableResult is not null {
+        sb.append($"    {cType(ref cc, from: ref c, for: returns)} r = {call};\n")
+        sb.append("    return r.has ? r.value : NULL;\n")
+    } else {
+        sb.append($"    return {call};\n")
     }
     sb.append("}\n")
     return sb.finish()
@@ -393,6 +466,50 @@ string t6ResolveResets(string text) uses alloc {
     return $"{sb.finish()}"
 }
 
+/// §20 `property` and `fuzz`: under `--test <index>`, a property's block runs its generated cases, each as `--property <index> <value>…`
+/// (a child of this program), and shrinks a failing one (`byn_property_check`); a `fuzz` test's block runs its generated inputs, each as
+/// `--fuzz <index> <file>`, and minimizes a failing one (`byn_fuzz_check`). When every case passes the block passes; otherwise the
+/// smallest failing case runs here, as the block, so its failure is the block's own. Not under `--property` or `--fuzz`, which run one
+/// case.
+string t6PropertyChecks(ref CCtx cc, from ref Ctx c, through in ltree.LoweredProgram program) uses alloc {
+    var sb = StrBuf()
+    sb.append("        if (!byn_property_replaying()) {\n            switch (atoi(argv[2])) {\n")
+    for i in 0..program.tests.length {
+        let body = c.testBodies.tryGet(at: program.testFunctions[i].symbol) ?? continue
+        if body.isFuzz {
+            let fuzzTitle = cString(c.tests[program.tests[i]].title)
+            sb.append($"            case {i}: if (byn_fuzz_check({i}, {fuzzTitle})) {{ byn_stdout_flush(); return 0; }} break;\n")
+            continue
+        }
+        continue if body.propertyAt < 0
+        var lo = StrBuf()
+        var hi = StrBuf()
+        var names = StrBuf()
+        for k in 0..body.propertyCount {
+            if k > 0 {
+                lo.append(", ")
+                hi.append(", ")
+                names.append(", ")
+            }
+            lo.append(t6I64(c.propertyBounds[body.propertyAt + 2 * k]))
+            hi.append(t6I64(c.propertyBounds[body.propertyAt + 2 * k + 1]))
+            names.append(cString(c.propertyNames[body.propertyAt / 2 + k]))
+        }
+        let title = cString(c.tests[program.tests[i]].title)
+        sb.append($"            case {i}: {{\n")
+        sb.append($"                static const int64_t lo[] = {{{lo.finish()}}};\n")
+        sb.append($"                static const int64_t hi[] = {{{hi.finish()}}};\n")
+        sb.append($"                static const char* const names[] = {{{names.finish()}}};\n")
+        sb.append($"                if (byn_property_check({i}, {body.propertyCount}, lo, hi, names, {title})) {{ byn_stdout_flush(); return 0; }}\n")
+        sb.append("                break;\n            }\n")
+    }
+    sb.append("            default: break;\n            }\n        }\n")
+    return $"{sb.finish()}"
+}
+
+/// An `i64` as a C constant: `INT64_MIN` has no literal, so it is written as an expression.
+string t6I64(i64 v) uses alloc => v == -9223372036854775807 - 1 ? "(-INT64_C(9223372036854775807) - 1)" : $"INT64_C({v})"
+
 /// CEmitter.cs:288 `EmitMain`.
 public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredProgram program) uses alloc {
     var sb = StrBuf()
@@ -407,6 +524,27 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             sb.append("    byn_cov_start(NULL);\n")
         }
     }
+    // §20 `property` and `fuzz`: `--property <index> <value>…` runs one generated case of property `index` as `--test <index>` would,
+    // its parameters read from the values, and `--fuzz <index> <file>` one input of `fuzz` test `index`, read from the file; a case's
+    // coverage is its own (`<prefix>.<pid>`), since the block merges only its own
+    var properties = false
+    var fuzzes = false
+    for i in 0..program.tests.length {
+        let body = c.testBodies.tryGet(at: program.testFunctions[i].symbol)
+        if (body is { } b) {
+            properties = properties || b.propertyAt >= 0
+            fuzzes = fuzzes || b.isFuzz
+        }
+    }
+    if properties {
+        sb.append("    if (argc >= 3 && strcmp(argv[1], \"--property\") == 0) {\n")
+        sb.append("        byn_property_case(argc - 3, (const char* const*)argv + 3);\n        argv[1] = (char*)\"--test\";\n        argc = 3;\n    }\n")
+    }
+    if fuzzes {
+        sb.append("    if (argc == 4 && strcmp(argv[1], \"--fuzz\") == 0) {\n")
+        sb.append("        byn_fuzz_case(argv[3]);\n        argv[1] = (char*)\"--test\";\n        argc = 3;\n    }\n")
+    }
+    let generates = properties || fuzzes
     // Map and symbol hashing is seeded per run; tests get a fixed seed so they are reproducible.
     if cc.hashes || cc.symbols {
         if program.tests.length > 0 {
@@ -426,6 +564,9 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
         var sites = StrBuf()
         if cc.testTempDir {
             sb.append("        byn_test_index = atoi(argv[2]);\n")
+        }
+        if generates {
+            sb.append(t6PropertyChecks(ref cc, from: ref c, through: in program))
         }
         for i in 0..program.tests.length {
             let fn = program.testFunctions[i].symbol
@@ -453,6 +594,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             sb.append($"        switch (atoi(argv[2])) {{\n{cases.finish()}        default: return 2;\n        }}\n")
         }
         sb.append("        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }\n")
+        if generates {
+            // the rerun of a property's or fuzz test's smallest failing case passed this time: still a failure, never a pass
+            sb.append("        if (byn_property_rerun_passed()) return 1;\n")
+        }
         sb.append("        byn_stdout_flush();\n        return 0;\n    }\n")
     } else {
         sb.append("    (void)argv;\n")
@@ -501,8 +646,15 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             let file = c.functions[main].file
             let blocking = file != -1 && c.files[file].unit.ioMode is .blocking
             let mainSpan = c.functions[main].nameSpan
+            if !blocking {
+                sb.append($"    {t221WorkerStart(ref c)}\n")
+            }
             sb.append($"    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n")
             sb.append($"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n")
+            if !blocking {
+                // P1: every worker `main`'s `Io` started is joined when `main` returns, before the final flush.
+                sb.append("    byn_worker_stop();\n")
+            }
             if returnsCode {
                 sb.append("    code = bynh_main_code;\n")
             }
@@ -513,6 +665,31 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
         sb.append("    (void)argc;\n")
     }
     return $"{testFiber.finish()}{sb.finish()}{t6MainExit(exit)}"
+}
+
+/// Spec 027 P9, R17 (T221): the call that starts `main`'s worker set with the manifest's `workers:` sizes (`.perCore`,
+/// null, is `byn_rt_cpu_count()`; no manifest is `.perCore`, `.perCore`, 64); under `bayan run` one I/O worker.
+string t221WorkerStart(ref Ctx c) uses alloc {
+    var io: i64? = null
+    var compute: i64? = null
+    var blocking: i64? = 64
+    if (c.manifest is { } m) {
+        io = m.workersIo
+        compute = m.workersCompute
+        blocking = m.workersBlocking
+    }
+    if c.oneIoWorker {
+        io = 1
+    }
+    return $"byn_worker_start({t221Size(io)}, {t221Size(compute)}, {t221Size(blocking)});"
+}
+
+/// A worker count's C: the integer, or `byn_rt_cpu_count()` for `.perCore` (null).
+string t221Size(i64? n) uses alloc {
+    if (n is { } k) {
+        return $"{k}"
+    }
+    return "byn_rt_cpu_count()"
 }
 
 /// Spec 027 D7: `name, file, line` for `byn_sched_site`: the fiber's name and the line `span` starts on in `fn`'s file.
@@ -584,6 +761,12 @@ public string functionName(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn)
         }
         let typeArgs = t2Copy(in c.structs[owner].typeArgs)
         return $"byn_{module}__{c.structs[owner].name}{t2TypeArgs(ref c, for: in typeArgs)}__{member}"
+    }
+    // Q1370: an enum's `static` function, named after its enum so a free function of the same name cannot take it.
+    let enumOwner = c.functions[fn].enumOwner
+    if enumOwner != -1 {
+        let fnArgs = t2Copy(in c.functions[fn].typeArgs)
+        return $"byn_{module}__{c.enums[enumOwner].name}__{name}{t2TypeArgs(ref c, for: in fnArgs)}"
     }
     let template = c.functions[fn].template
     var overloads = List<semantics.FuncId>()

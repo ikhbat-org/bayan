@@ -1,0 +1,2 @@
+// Spec §3.1: the type is `dec`; `decimal` is not accepted.
+void f(decimal x) {}

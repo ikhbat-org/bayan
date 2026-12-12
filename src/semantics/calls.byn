@@ -70,6 +70,8 @@ BExpr bindCall(
                         ) if member == "tryFrom"
                             && (primitiveByName(target) is { } tf)
                             && isNumeric(tf)
+                        return bindDecimalStatic(ref b, through: ref c, for: call, by: member) if target == "dec"
+                            && (member is "tryParse" or "fromF64" or "tryFromF64")
                         return bindSaturatingFrom(
                             ref b,
                             through: ref c,
@@ -204,6 +206,8 @@ BExpr bindCall(
                 )
             case .trust:
                 return bindTrust(ref b, through: ref c, for: in call)
+            case .mutexNew or .asyncMutexNew or .arcNew or .atomicNew:
+                return t241BindSyncNew(ref b, through: ref c, for: in call, by: c.functions[fn].builtin, as: expected)
             default:
                 break
         }
@@ -597,7 +601,8 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
         at: syntaxOfCall(ref c, from: in call),
     ) if isError(type)
-    if !isNumeric(type) {
+    // `I.tryFrom(d)` of a `dec` (spec §6.2): integer targets only; floats and C types take no `dec`.
+    if !isNumeric(type) && !(isDecimal(type) && isInteger(prim(target)) && !isCType(prim(target))) {
         report(
             ref b,
             through: ref c,
@@ -617,6 +622,81 @@ BExpr bindTryFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, 
         for: addTryFrom(
             ref c,
             from: BTryFrom { span: call.span, operand: operand, target: prim(target), type: optional },
+        ),
+        at: syntaxOfCall(ref c, from: in call),
+    )
+}
+
+/// `dec.tryParse(text)` (`dec?`), `dec.fromF64(x, digits: n)` (`dec`) and `dec.tryFromF64(x, digits: n)` (`dec?`), spec
+/// §3.1. The parameters are new locals, as in `bindTryParse` (Q619).
+BExpr bindDecimalStatic(ref Binder b, through ref Ctx c, for parser.CallExpr call, by string member) {
+    var ps = List<LocalId>()
+    let parse = member == "tryParse"
+    ps.append(
+        newLocal(
+            ref c,
+            by: LocalSymbol {
+                name: parse ? "text" : "x",
+                type: parse ? prim(.string) : prim(.f64),
+                kind: .parameter,
+                isParameter: true,
+                modifier: .none,
+                ordinal: 0,
+            },
+        ),
+    )
+    if !parse {
+        ps.append(
+            newLocal(
+                ref c,
+                by: LocalSymbol {
+                    name: "digits",
+                    type: prim(.i64),
+                    kind: .parameter,
+                    isParameter: true,
+                    modifier: .none,
+                    ordinal: 1,
+                },
+            ),
+        )
+    }
+    let args = bindArguments(
+        ref b,
+        through: ref c,
+        for: in call,
+        by: in ps,
+        as: -1,
+        enforceNames: false,
+        displayName: $"dec.{member}",
+    )
+    return recordSyntaxNode(
+        ref c,
+        for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+        at: syntaxOfCall(ref c, from: in call),
+    ) if args.length != ps.length
+    for a in args {
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        ) if isError(exprType(in c, for: a))
+    }
+    var rest = List<BExpr>()
+    if !parse {
+        rest.append(args[1])
+    }
+    let kind: BuiltinMember = parse ? .decimalTryParse : member == "fromF64" ? .decimalFromF64 : .decimalTryFromF64
+    return recordSyntaxNode(
+        ref c,
+        for: addBuiltinCall(
+            ref c,
+            from: BBuiltinCall {
+                span: call.span,
+                member: kind,
+                receiver: args[0],
+                arguments: move rest,
+                type: member == "fromF64" ? prim(.dec) : internOptional(ref c, by: prim(.dec)),
+            },
         ),
         at: syntaxOfCall(ref c, from: in call),
     )
@@ -1795,7 +1875,11 @@ List<BExpr> t21BindArgumentList(
             given[o] = true
             continue
         }
-        result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
+        if fn != -1 && c.functions[fn].builtin == .ioEvented {
+            result[o] = t218BindWorkerSize(ref b, through: ref c, for: args[ai], as: name)
+        } else {
+            result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
+        }
         given[o] = true
     }
     if rest != -1 && !given[c.locals[rest].ordinal] {
@@ -1837,7 +1921,11 @@ List<BExpr> t21BindArgumentList(
             )
             continue
         }
-        if fn != -1 && (c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2 {
+        // Spec 027 P9 (T218): an `Io.Evented` size not given is the manifest's, else `.perCore` (64 for `blocking:`),
+        // which the lowering supplies.
+        if fn != -1
+                && (((c.functions[fn].builtin is .ioRun or .ioStart) && c.locals[p].ordinal >= 2)
+                || c.functions[fn].builtin == .ioEvented) {
             result[i] = recordSyntaxNode(
                 ref c,
                 for: addDefault(ref c, from: BDefault { span: span, type: c.locals[p].type }),
@@ -2097,6 +2185,22 @@ bool preboundStale(in Binder b, at i64 start) {
         }
     }
     return false
+}
+
+/// Spec 027 P9 (T218): a size of `Io.Evented` is an `i64` or a `WorkerCount`, one parameter checked as either rather
+/// than two overloads. `.perCore` binds against `WorkerCount`; any other value binds alone, stays a `WorkerCount` if it
+/// is one, and is converted to `i64` otherwise, so another type is `.typeMismatch` against `i64`.
+BExpr t218BindWorkerSize(ref Binder b, through ref Ctx c, for parser.Argument arg, as string callee) {
+    let workerCount = t9Type(ref c, for: "WorkerCount")
+    switch arg.value {
+        case .targetMemberExpr(let _):
+            return t20BindArgumentValue(ref b, through: ref c, for: arg, as: workerCount, by: callee)
+        default: break
+    }
+    let value = t20BindArgumentValue(ref b, through: ref c, for: arg, as: -1, by: callee)
+    let type = exprType(in c, for: value)
+    return value if type == workerCount || isError(type)
+    return convert(ref b, through: ref c, for: value, to: prim(.i64), at: parser.exprSpan(in arg.value), argument: true)
 }
 
 /// Spec §18.1 rules 1 and 4 at a call of extern function `fn`: a function-typed argument is a named function, or a lambda

@@ -1,0 +1,20 @@
+error BYN1016: `@sendable` is not allowed here
+
+  3 │ @sendable
+    │ ^^^^^^^^^
+    │
+  help: put `@sendable` on a struct, union, enum or `type distinct`
+
+error BYN1016: `@sendable` is not allowed here
+
+  7 │ @sendable
+    │ ^^^^^^^^^
+    │
+  help: put `@sendable` on a struct, union, enum or `type distinct`
+
+error BYN1016: `@sendable(strict)` is not allowed here
+
+  10 │ @sendable(strict)
+     │ ^^^^^^^^^^^^^^^^^
+     │
+  help: write `@sendable` with no arguments, and an optional `because "…"`

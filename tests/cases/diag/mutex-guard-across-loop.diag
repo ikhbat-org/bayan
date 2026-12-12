@@ -1,0 +1,20 @@
+error BYN6020: the `Mutex` guard `g` is held across `Fiber.sleep`, which suspends
+
+  9 │         Fiber.sleep(for: 1ms)
+    │         ^^^^^^^^^^^^^^^^^^^^^ `g` still holds the lock here
+    │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
+
+error BYN6020: the `Mutex` guard `g` is held across `Fiber.yieldNow`, which suspends
+
+  23 │         Fiber.yieldNow()
+     │         ^^^^^^^^^^^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
+
+error BYN6020: the `Mutex` guard `g` is held across `Fiber.yieldNow`, which suspends
+
+  41 │     Fiber.yieldNow()
+     │     ^^^^^^^^^^^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
