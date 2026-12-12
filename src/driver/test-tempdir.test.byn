@@ -80,7 +80,8 @@ test "Test.tempDir: under $BAYAN_SCRATCH_DIR/bayan-scratch/ when it is absolute 
     deleteWorkDir(dir)
     deleteWorkDir(root)
     assert(failure == "")
-    assert(set.exitCode == 0 && set.stdout == $"{Path.combine(root, "bayan-scratch")}/test-123-1/\n")
+    // the runtime joins with `/` on every OS (`byn_test_temp_dir`), so not `Path.combine`, which is `\` on Windows
+    assert(set.exitCode == 0 && set.stdout == $"{root}/bayan-scratch/test-123-1/\n")
     assert(made.length == 0)
     assert(!inDir)
     for o in [unset, empty, relative] {
@@ -347,8 +348,9 @@ test "bayan test under an absolute BAYAN_SCRATCH_DIR: a passed block's directory
     assert(failure == "")
     assert(o.exitCode != 0)
     assert(goldenLf(o.stdout).contains("1 failed"))
-    // the failed block 0 stays with the run's lock; the passed block 1 is gone; nothing went to tmp/
-    assert(entries.joined(by: " ") == "test-N-0 test-N.lock")
+    // the failed block 0 stays with the run's lock; the passed block 1 is gone; nothing went to tmp/. Windows writes no lock file
+    // (`byn_rt_lock_file` holds nothing there)
+    assert(entries.joined(by: " ") == (Target.os == "windows" ? "test-N-0" : "test-N-0 test-N.lock"))
     assert(!none)
 }
 
