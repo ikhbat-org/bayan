@@ -1127,7 +1127,7 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
   1211 │     print($"{v0 is null}")
        │              ^^
        │
-  help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
+  help: `v0` is never set to null; declare it `var List<i64> v0` (or `let List<i64> v0`) and drop
         the check
 
 warning BYN2248: `v0` always holds a value here, so `is null` is always false
@@ -1139,7 +1139,7 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
   1213 │         print($"{v0 is null}")
        │                  ^^
        │
-  help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
+  help: `v0` is never set to null; declare it `var List<i64> v0` (or `let List<i64> v0`) and drop
         the check
 
 warning BYN2311: `v3` is never reassigned; declare it with `let`
@@ -1171,7 +1171,7 @@ warning BYN2248: `v0` always holds a value here, so `is null` is always false
   1221 │     print($"{v0 is null}")
        │              ^^
        │
-  help: `v0` is never set to null; declare it `var v0: List<i64>` (or `let v0: List<i64>`) and drop
+  help: `v0` is never set to null; declare it `var List<i64> v0` (or `let List<i64> v0`) and drop
         the check
 
 warning BYN2311: `v7` is never reassigned; declare it with `let`

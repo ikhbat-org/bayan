@@ -107,8 +107,8 @@ warning BYN2248: `v14` always holds a value here, so `is null` is always false
   153 │     print($"{v14 is null}")
       │              ^^^
       │
-  help: `v14` is never set to null; declare it `var v14: List<i64>` (or `let v14: List<i64>`) and
-        drop the check
+  help: `v14` is never set to null; declare it `var List<i64> v14` (or `let List<i64> v14`) and drop
+        the check
 
 warning BYN2311: `v0` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-14-debug/main.byn:164:17

@@ -157,7 +157,7 @@ warning BYN2248: `v7` always holds a value here, so `is null` is always false
   219 │             print($"{v7 is null}")
       │                      ^^
       │
-  help: `v7` is never set to null; declare it `var v7: List<i64>` (or `let v7: List<i64>`) and drop
+  help: `v7` is never set to null; declare it `var List<i64> v7` (or `let List<i64> v7`) and drop
         the check
 
 warning BYN2311: `v8` is never reassigned; declare it with `let`
@@ -939,8 +939,8 @@ warning BYN2248: `v19` always holds a value here, so `is null` is always false
   1110 │     print($"{v19 is null}")
        │              ^^^
        │
-  help: `v19` is never set to null; declare it `var v19: List<i64>` (or `let v19: List<i64>`) and
-        drop the check
+  help: `v19` is never set to null; declare it `var List<i64> v19` (or `let List<i64> v19`) and drop
+        the check
 
 warning BYN2248: `v19` always holds a value here, so `is null` is always false
   --> <repo>/tmp/l008/seed-1-debug/main.byn:1111:14
@@ -951,8 +951,8 @@ warning BYN2248: `v19` always holds a value here, so `is null` is always false
   1111 │     print($"{v19 is null}")
        │              ^^^
        │
-  help: `v19` is never set to null; declare it `var v19: List<i64>` (or `let v19: List<i64>`) and
-        drop the check
+  help: `v19` is never set to null; declare it `var List<i64> v19` (or `let List<i64> v19`) and drop
+        the check
 
 warning BYN2311: `v24` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-1-debug/main.byn:1119:20

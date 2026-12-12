@@ -347,7 +347,7 @@ warning BYN2248: `v2` always holds a value here, so `is null` is always false
   383 │         print($"{v2 is null}")
       │                  ^^
       │
-  help: `v2` is never set to null; declare it `var v2: List<i64>` (or `let v2: List<i64>`) and drop
+  help: `v2` is never set to null; declare it `var List<i64> v2` (or `let List<i64> v2`) and drop
         the check
 
 warning BYN2311: `v5` is never reassigned; declare it with `let`

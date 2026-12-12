@@ -397,8 +397,8 @@ warning BYN2248: `v17` always holds a value here, so `is null` is always false
   616 │             print($"{v17 is null}")
       │                      ^^^
       │
-  help: `v17` is never set to null; declare it `var v17: List<i64>` (or `let v17: List<i64>`) and
-        drop the check
+  help: `v17` is never set to null; declare it `var List<i64> v17` (or `let List<i64> v17`) and drop
+        the check
 
 warning BYN2311: `v23` is never reassigned; declare it with `let`
   --> <repo>/tmp/l008/seed-8-debug/main.byn:623:28
