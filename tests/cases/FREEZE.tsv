@@ -24828,7 +24828,7 @@ file	8a087ebaaaa55ae191a1616cb02956759a2a8c39	tests/cases/emit-c/SelfhostEmitter
 file	5688915224ac6959c7dd330d41fa80a7bf108166	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-slice-from-end-min.byn/expected.c
 file	66924a8d5f2953ad9ce1650f6a11bec4246f4580	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-slice-inclusive-max.byn/expected.c
 file	708c173f1766344c6e54b0086d0e88ceac48a53f	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-static-arrays.byn/expected.c
-file	735772b55ff1a047d63f5921aab064d77ba9cd72	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-std-json.byn/expected.c
+file	3dac64fffdf5198721cfbfac08e5e63ad1e87f24	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-std-json.byn/expected.c
 file	76399932ce1fb1baca474694384c3bd2703d0e09	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-strbuf-append-repeated-negative.byn/expected.c
 file	35a2bc89c686d6d79cb91c2058330233c26084df	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-strbuf-finish-then-append.byn/expected.c
 file	37bfb8ebd1452d17e03e6db4373d347a2ac32285	tests/cases/emit-c/SelfhostEmitterT22Tests/Corpus_LocalsMatchCSharp-strbuf-grow.byn/expected.c
