@@ -248417,7 +248417,7 @@ byn_str byn_emitter_cprint__t235Copies(bynt_emitter_cprint__CCtx* p_cc, bynt_sem
 #line 687 "emitter/cprint/fiber.byn"
         l6_type = (*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l5_p, false, byn_file_79, 687)).type;
 #line 688 "emitter/cprint/fiber.byn"
-        l7_moved = (((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l5_p, false, byn_file_79, 688)).modifier == ((byn_parser_ParamModifier)2)) && (!byn_semantics__paramIsByRef(&(*p_c), l5_p)));
+        l7_moved = (((*bynh_at_list_semantics__LocalSymbol((*p_c).locals, (int64_t)l5_p, false, byn_file_79, 688)).modifier == ((byn_parser_ParamModifier)2)) && (!byn_semantics__paramByPointer(&(*p_c), l5_p)));
 #line 689 "emitter/cprint/fiber.byn"
         if ((l7_moved && (byn_semantics__t68Shape(&(*p_c), l6_type, INT64_C(0)) > INT64_C(0)))) {
 #line 690 "emitter/cprint/fiber.byn"
@@ -248590,7 +248590,7 @@ byn_str byn_emitter_cprint__t235SpawnHelpers(bynt_emitter_cprint__CCtx* p_cc, by
             w->line = 711;
             byn_w_str(w, BYN_STR(" ", 1));
             byn_w_str(w, t16);
-            byn_w_str(w, (byn_semantics__paramIsByRef(&(*p_c), l15_p) ? BYN_STR("*", 1) : BYN_STR("", 0)));
+            byn_w_str(w, (byn_semantics__paramByPointer(&(*p_c), l15_p) ? BYN_STR("*", 1) : BYN_STR("", 0)));
             byn_w_str(w, BYN_STR(" a", 2));
             byn_w_i64(w, (int64_t)(l12_k));
             byn_w_str(w, BYN_STR(";", 1));
@@ -248836,7 +248836,7 @@ byn_str byn_emitter_cprint__t235TaskHelpers(bynt_emitter_cprint__CCtx* p_cc, byn
             w->line = 750;
             byn_w_str(w, BYN_STR(" ", 1));
             byn_w_str(w, t19);
-            byn_w_str(w, (byn_semantics__paramIsByRef(&(*p_c), l18_p) ? BYN_STR("*", 1) : BYN_STR("", 0)));
+            byn_w_str(w, (byn_semantics__paramByPointer(&(*p_c), l18_p) ? BYN_STR("*", 1) : BYN_STR("", 0)));
             byn_w_str(w, BYN_STR(" a", 2));
             byn_w_i64(w, (int64_t)(l15_k));
             byn_w_str(w, BYN_STR(";", 1));
