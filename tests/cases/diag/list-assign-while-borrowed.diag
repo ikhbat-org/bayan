@@ -1,0 +1,20 @@
+error BYN3004: `xs` is modified while `s` still borrows it
+
+  11 │     xs = [3]
+     │     ^^^^^^^^ `s` is used again on line 12
+     │
+  help: finish using `s` first, or copy what it needs before changing `xs`
+
+error BYN3004: `h` is modified while `t` still borrows it
+
+  15 │     h.xs = [3]
+     │     ^^^^^^^^^^ `t` is used again on line 17
+     │
+  help: finish using `t` first, or copy what it needs before changing `h`
+
+error BYN3004: `m` is modified while the `for` loop still borrows it
+
+  21 │         m = Map<string, i64>()
+     │         ^^^^^^^^^^^^^^^^^^^^^^ the loop over `m` is still running
+     │
+  help: collect the changes in another list and apply them to `m` after the loop

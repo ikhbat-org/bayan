@@ -369,5 +369,6 @@ elif [ -n "$rkey" ]; then
   printf '%s' "$reused"
 fi
 if [ -n "$failed" ]; then echo "test: FAILED$failed"; exit 1; fi
-rm -rf "$logs"
+# BAYAN_TEST_KEEP_UNITS=1 keeps the log directory (and units.tsv) of a passing run too, for the nightly's shadow step.
+if [ "${BAYAN_TEST_KEEP_UNITS:-}" = 1 ]; then echo "test: units kept in $logs"; else rm -rf "$logs"; fi
 echo "test: all passed"

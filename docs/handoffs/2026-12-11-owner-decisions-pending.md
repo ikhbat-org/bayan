@@ -121,3 +121,95 @@ Still failing after any pick: UNRESOLVED renameat/unlinkat on directory fds (a t
 **Recommended:** (b), plus a task to stop the project-root walk at the checkout instead of (c).
 
 **Your call:** (a) / (b) / (c) / (b) + root-walk task.
+
+## 4. Borrows through `dyn ref` interface calls (Lawh ask, 2026-12-12)
+
+A call through an interface method has no body, so the borrow checker assumes it may store the receiver or any argument
+into every writable argument (`src/semantics/region2.byn:428`, `t41IsBroad` `:743`, ported from C#). Lawh hit it:
+`ui.frame(through: app)` with `rows.bind(ref this, …)` leaves `ui` borrowing `app` (BYN3004 on the next change to `app`)
+because `Ui` holds a `List<string>`. A generic `uiFrame<R>(ref Ui, through ref R)` compiles, since it checks the real
+conformer. Lawh has that workaround; nothing blocks.
+
+| Option | What changes | Cost |
+|---|---|---|
+| (a) keep as is | nothing; doc the rule in spec §9 and BYN3004's page | users reach for generics when a `dyn` call takes another `ref` |
+| (b) union of every conformer's summary | whole-program: the call stores what any conformer of the interface stores | sound only while every conformer is in the build (true today; breaks with separately compiled packages or FFI conformers) |
+| (c) declared "stores nothing" on the interface method | a new modifier, checked against every conformer | new syntax; Appendix A review |
+
+**Recommended:** (a) now with the doc line; revisit (c) if a second consumer hits it.
+
+**Your call:** (a) / (b) / (c).
+
+## 5. Release a `StrBuf` at scope end (Q1380)
+
+List/Map release landed (dev c55a83fa03). Midad's 4,000-frame peak fell from 188 MB to 46 MB; ~1.2 KB per frame
+remains (~21 MB/hour typing), mostly `StrBuf` blocks and the other leftovers in Q1380. A `StrBuf` cannot be freed today
+because `finish()`/`view` strings may outlive the buffer (`string f() { var b = StrBuf(); b.append("hi"); return b.finish() }`
+is legal).
+
+| Option | Effect | Cost |
+|---|---|---|
+| (a) `finish()` borrows the buffer local | release at scope end; the example becomes BYN3003 | callers copy or build into a caller's buffer; breaks existing code |
+| (b) consuming `finish()` (`move this`) hands the block to the string | buffer frees only what it kept | needs the round-4 `move this` receiver (design draft §7) |
+| (c) keep the leak | nothing | ~21 MB/hour in Midad |
+
+**Recommended:** (b); (a) breaks working programs, (c) leaves long editor sessions growing.
+
+**Your call:** (a) / (b) / (c).
+
+## 6. Process changes Neon proposed (2026-12-12, `tmp/neon/process-1212.out`)
+
+Already approved and in progress: golden shards across wp1 + bayan-test01 (+ wlt1), warm clones with a sha guard. The rest changes standing rules, so each is yours:
+
+| # | Neon's change | Saves (Neon's estimate) | Conflicts with |
+|---|---|---|---|
+| 6a | One full remote run per 3–4 landings, `git bisect` on failure; per-landing selectors only | ~50% of suite time | full run per landing |
+| 6b | Regenerate `bootstrap/bayan.c` per batch or release, not every landing | 15–25 min/landing | "bayan.c regen every land" (2026-11-05) |
+| 6c | Stop splitting commits into source / test input / expected / bootstrap | merge-queue time | "compiler and tests apart" |
+| 6d | Replace the end-of-session dev review with a review of each branch merged onto current dev at land time; plus a call-site check when a signature changes | avoids the 4,300-line review that hit its turn cap | review-nudge session-end review |
+| 6e | Run `pre-push.sh` on bayan-test01 or wp1 instead of mb1 | 15–25 min of mb1 per landing | none (process only) |
+| 6f | Release dry run on an RC branch before every tag; `laws` full tier nightly, not on the release path | 40–120 min/release | release gates (laws full tier on tag) |
+
+**Recommended:** 6e and 6f yes; 6a yes once sharding is measured; 6d yes with a ≤1,000-line cap per review; 6b and 6c no (they protect bisectability and the seed).
+
+**Answered 2026-12-12:** 6a, 6d (≤1,000 lines per review), 6e, 6f yes (rows where Claude and Neon agree). 6b and 6c open: owner asked for the trade-offs first (time saved, what each protects).
+
+Measured 2026-12-12: one `bayan.c` regeneration (stage 1, emit, bootstrap-check, emit hashes) takes 89 s on mb1 with
+stage 0 cached, about 3.5 min cold. 6b would save that per landing; Neon's 15–25 min included pre-push, which 6e moves.
+
+**Answered 2026-12-12 (2):** 6c **no**: keep the source / test input / expected / bootstrap split. Laws CI: full tier
+runs nightly and on the release dry run; a tag push reuses the dry run's green result by tree hash instead of rerunning it
+(dev 99d979e7da, `scripts/ci/laws-green-for-tree.sh`). A tag whose tree differs from the dry run's needs a new dry run.
+
+**Answered 2026-12-12 (3):** 6b: "whichever takes less time without sacrificing quality" → regenerate `bayan.c` once per
+landing batch (with the 6a batch full run, `bootstrap-check` before it), not per landing. Exception: a landing whose `src/`
+starts using a language feature the current seed cannot compile regenerates at that landing (a stale seed must always
+build `src/`). Release trees regenerate as before. L22: lands right after the 0.5.3 tag, no further delay.
+
+Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
+
+## 7. Calls into an `os:`-gated extern block on another OS (Lawh P3, 2026-12-12)
+
+`@link(framework: "AppKit", os: .macos)` (in v0.5.2) drops only the link flag off macOS. The extern functions and the
+Bayān code calling them still compile, so Lawh's `bayan build demo/window/main.byn --target linux-x64` fails in ld.lld
+with undefined symbols (`CFRetain`, `CGBitmapContextCreate`, …; lawh `feat/p3-ffi-platform` 7c6ab83). Lawh's 12-11 ask
+also wanted "calls into the block become a compile error or a trap off that OS"; that half was not built.
+
+| Pick | What happens on Linux | Unblocks Lawh now | Cost |
+|---|---|---|---|
+| (a) trapping stubs | links; calling `CFRetain` traps "linked only for macos" | yes | small emitter change, 0.5.4; a run-time failure where Bayān prefers compile-time |
+| (b) compile error at the call | `NativeHost.fontHandle` reports a BYN error | no, until `comptime if` (031) lets Lawh gate callers | waits on L22 then 031 |
+| (c) nothing now | Lawh moves the AppKit host into a module only the macOS entry imports | yes, if Lawh's module graph allows the split | Lawh work |
+| (d) (a) now, warning later | as (a), plus a warning once 031 lands | yes | as (a) |
+
+**Neon (neon-think1):** (c) now, then (b) with spec 031; (a)/(d) set a run-time-trap precedent that is hard to undo, and
+not on release day. **Claude:** agrees, provided Lawh can split the host; if the split is invasive, (a) as a 0.5.4 patch.
+0.5.3 ships without it either way.
+
+**Answered 2026-12-12:** (c): the owner told Lawh to split its macOS host now; (b) with spec 031 later.
+
+## Answered 2026-12-11
+
+- PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.
+- `core.bare`: set to false on the main checkout (done).
+- "the current pr also has some things that are broken": the cancelled release dry run on PR #17; the CI changes (compile once per OS, nightly fix + alert, PR result cache, unchain + local preflight) follow.

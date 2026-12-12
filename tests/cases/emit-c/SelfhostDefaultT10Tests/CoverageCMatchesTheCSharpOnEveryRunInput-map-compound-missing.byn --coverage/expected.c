@@ -100,6 +100,7 @@ static bool bynh_keq_str(const void* a, const void* b);
 static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d);
 static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char* file, int line);
 static void bynh_fmt_map_str_i64(byn_writer* w, bynt_map_str_i64 v);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -138,6 +139,15 @@ static void bynh_fmt_map_str_i64(byn_writer* w, bynt_map_str_i64 v) {
         byn_w_i64(w, (int64_t)(v.vals[i]));
     }
     byn_w_str(w, BYN_STR("}", 1));
+}
+
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
 }
 
 void byn_main__main(void) {
@@ -189,8 +199,10 @@ void byn_main__main(void) {
     (void)byn_cov[7]++;
 #line 9 "map-compound-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
+#line 2 "map-compound-missing.byn"
+    bynh_rel_map_str_i64(&l0_m);
 }
-#line 194 "main.c"
+#line 206 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

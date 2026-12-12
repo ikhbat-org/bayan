@@ -63,6 +63,8 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_main__main(void);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static void bynh_rel_main__Ledger(bynt_main__Ledger* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -70,11 +72,23 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_main__Ledger(bynt_main__Ledger* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 void byn_main__main(void) {
     bynt_list_i64 l0_items = {0};
     bynt_main__Ledger l1_ledger = {0};
-    bynt_main__Ledger t2 = {0};
+    bynt_list_i64 t2 = {0};
     bynt_main__Ledger t3 = {0};
+    bynt_main__Ledger t4 = {0};
 #line 7 "with-self-move.byn"
     l0_items = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 8 "with-self-move.byn"
@@ -82,19 +96,23 @@ void byn_main__main(void) {
 #line 9 "with-self-move.byn"
     (void)bynh_add_list_i64(&l0_items, INT64_C(2));
 #line 10 "with-self-move.byn"
-    l1_ledger = ((bynt_main__Ledger){BYN_STR("daily", 5), l0_items});
+    t2 = l0_items;
+#line 10 "with-self-move.byn"
+    l0_items = (bynt_list_i64){0};
+#line 10 "with-self-move.byn"
+    l1_ledger = ((bynt_main__Ledger){BYN_STR("daily", 5), t2});
 #line 11 "with-self-move.byn"
-    t2 = l1_ledger;
-#line 11 "with-self-move.byn"
-    t2.label = BYN_STR("nightly", 7);
-#line 11 "with-self-move.byn"
-    l1_ledger = t2;
-#line 12 "with-self-move.byn"
     t3 = l1_ledger;
-#line 12 "with-self-move.byn"
-    t3.label = BYN_STR("weekly", 6);
-#line 12 "with-self-move.byn"
+#line 11 "with-self-move.byn"
+    t3.label = BYN_STR("nightly", 7);
+#line 11 "with-self-move.byn"
     l1_ledger = t3;
+#line 12 "with-self-move.byn"
+    t4 = l1_ledger;
+#line 12 "with-self-move.byn"
+    t4.label = BYN_STR("weekly", 6);
+#line 12 "with-self-move.byn"
+    l1_ledger = t4;
 #line 13 "with-self-move.byn"
     {
         uint8_t wb[256];
@@ -105,8 +123,12 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l1_ledger.items.len));
         byn_w_println(w);
     }
+#line 10 "with-self-move.byn"
+    bynh_rel_main__Ledger(&l1_ledger);
+#line 7 "with-self-move.byn"
+    bynh_rel_list_i64(&l0_items);
 }
-#line 110 "main.c"
+#line 132 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

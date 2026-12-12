@@ -1,0 +1,18 @@
+// Spec 027 P15 (T243): the accepted forms for a guard parameter: the callee unlocks it, or moves it out, before it
+// suspends.
+void unlockFirst(move MutexGuard<i64> g) uses suspend {
+    g.value += 1
+    g.unlock()
+    Fiber.sleep(for: 10ms)
+}
+
+void release(move MutexGuard<i64> g) {
+    g.unlock()
+}
+
+void moveOut(move MutexGuard<i64> g) uses suspend {
+    release(move g)
+    Fiber.sleep(for: 10ms)
+}
+
+void main() {}

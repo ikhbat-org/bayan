@@ -1970,6 +1970,20 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                     returns: prim(.void),
                     mutating: true,
                 }
+                // The items are copied in, one bulk copy, like `copy()`: elements that own memory are BYN2784.
+                case "appendAll": return BuiltinMethod {
+                    member: .listAppendAll,
+                    parameters: t9One("items", as: internSpan(ref c, by: e, readOnly: true)),
+                    returns: prim(.void),
+                    mutating: true,
+                }
+                // Room for `count` more elements (`length + count`), as Rust's `Vec::reserve`; a negative count panics.
+                case "reserve": return BuiltinMethod {
+                    member: .listReserve,
+                    parameters: t9One("count", as: prim(.i64)),
+                    returns: prim(.void),
+                    mutating: true,
+                }
                 case "clear": return BuiltinMethod {
                     member: .listClear,
                     parameters: List<BuiltinParameter>(),

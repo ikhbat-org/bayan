@@ -1,0 +1,15 @@
+// Spec 027 R15, R17 (T272): a built program starts `main`'s worker set with the sizes of its `package.byn`'s
+// `workers:`; the debug runtime names them on stderr when BAYAN_RT_TRACE_WORKERS=1.
+void main() uses alloc, console, env, fs, process fails IoError {
+    let exe = Env.get("BAYAN_EXE") ?? "bayan"
+    let build: string[6] = ["build", "app", "--mode", "debug", "-o", Path.fullPath("prog")]
+    let built = try Io.run(exe, build.span)
+    print($"build exit {built.exitCode}")
+    var env = Map<string, string?>()
+    env["BAYAN_RT_TRACE_WORKERS"] = "1"
+    let none: string[0] = []
+    let ran = try Io.run(Path.fullPath("prog"), none.span, env: env)
+    print($"program exit {ran.exitCode}")
+    print(ran.stdout)
+    print(ran.stderr)
+}

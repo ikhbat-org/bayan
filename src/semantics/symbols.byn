@@ -965,5 +965,41 @@ public bool localIsMutable(ref Ctx c, by LocalId l) =>
 public bool paramIsByRef(ref Ctx c, by LocalId l) =>
     c.locals[l].isParameter && (c.locals[l].modifier is .refKeyword or .outKeyword)
 
+/// Whether the C of parameter `l` is a pointer: a `ref` or `out` parameter, and (spec 027 T276, P16) a borrowed one
+/// holding an `Atomic<T>` in place (itself, or in a field, tuple element, fixed array element or optional), whose cell
+/// is the caller's, so the callee's `add` and `store` reach it. A `move` one is the moved cell.
+public bool paramByPointer(ref Ctx c, by LocalId l) {
+    return true if paramIsByRef(ref c, by: l)
+    return false if !c.locals[l].isParameter || c.locals[l].modifier == .moveKeyword
+    return t276HoldsAtomic(ref c, for: c.locals[l].type, at: 0)
+}
+
+/// Whether a borrowed parameter of type `t` is passed by address (`paramByPointer`): the C of a function type's
+/// parameter follows it, so a call through a function value reaches the caller's cell too.
+public bool typeByPointer(ref Ctx c, for Type t) => t276HoldsAtomic(ref c, for: t, at: 0)
+
+/// Whether a value of type `t` holds an `Atomic<T>` cell in place, not behind a pointer (a list's or map's elements
+/// are shared by every copy of it).
+bool t276HoldsAtomic(ref Ctx c, for Type t, at i64 depth) {
+    return false if depth >= 16
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .handle: return c.handleTypes[i].kind == .atomic
+        case .optional: return t276HoldsAtomic(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return t276HoldsAtomic(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .tuple:
+            for k in 0..c.tupleTypes[i].length {
+                return true if t276HoldsAtomic(ref c, for: c.tupleTypes[i][k].type, at: depth + 1)
+            }
+            return false
+        case .structType:
+            for k in 0..c.structs[i].fields.length {
+                return true if t276HoldsAtomic(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
+            }
+            return false
+        default: return false
+    }
+}
+
 /// The C# `TypeParameterType`'s name.
 public string typeParamDisplayName(ref Ctx c, by TypeParamId tp) => c.typeParams[tp].name

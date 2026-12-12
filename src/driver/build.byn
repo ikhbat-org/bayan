@@ -918,6 +918,8 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
                     }
                 }
             }
+            // Spec 027 P9 (T221): `bayan run` runs `main` on one I/O worker; the compute pool keeps the manifest's size.
+            compiled.oneIoWorker = true
             let source = t5EmitC(ref compiled, by: o.mode)
             if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
                 // Plan 026: as in `buildCommand`, a project's hit holds only beside the C it was built from.

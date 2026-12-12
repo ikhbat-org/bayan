@@ -120,6 +120,8 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static bynt_opt_i64 bynh_try_get_list_i64(bynt_list_i64 l, int64_t i);
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
 static bynt_opt_str bynh_try_get_list_str(bynt_list_str l, int64_t i);
+static void bynh_rel_list_str(bynt_list_str* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -139,6 +141,20 @@ static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
 
 static bynt_opt_str bynh_try_get_list_str(bynt_list_str l, int64_t i) {
     return i < 0 || i >= l.len ? (bynt_opt_str){0} : (bynt_opt_str){true, l.ptr[i]};
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -227,8 +243,12 @@ void byn_main__main(void) {
         byn_w_str(w, (t9.has ? t9.value : BYN_STR("none", 4)));
         byn_w_println(w);
     }
+#line 6 "list-try-get.byn"
+    bynh_rel_list_str(&l7_names);
+#line 1 "list-try-get.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 232 "main.c"
+#line 252 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

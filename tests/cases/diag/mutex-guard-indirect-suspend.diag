@@ -1,0 +1,13 @@
+error BYN6020: the `Mutex` guard `g` is held across `step`, which suspends
+
+  14 │     step()
+     │     ^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
+
+error BYN6020: the `Mutex` guard `g` is held across `run`, which suspends
+
+  21 │     run(pause)
+     │     ^^^^^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`

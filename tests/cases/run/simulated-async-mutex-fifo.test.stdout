@@ -1,0 +1,9 @@
+running 1 test in 1 module
+  ◆ run_simulated-async-mutex-fifo.test: waiters take the lock in FIFO order
+      a locked
+      b locked
+      c locked
+      d locked
+      abcd
+
+◆ 1 passed · Ts

@@ -116,6 +116,7 @@ int64_t byn_main__S__get(bynt_main__S* self);
 static void bynh_add_list_main__S(bynt_list_main__S* l, bynt_main__S v);
 static bynt_main__S* bynh_at_list_main__S(bynt_list_main__S s, int64_t i, bool from_end, const char* file, int line);
 static int64_t bynh_vt_main__S_main__IThing_get(void* self);
+static void bynh_rel_list_main__S(bynt_list_main__S* p);
 
 static const struct byn_vt_main__IThing bynh_vtab_main__S_main__IThing = { bynh_vt_main__S_main__IThing_get };
 
@@ -134,6 +135,13 @@ static int64_t bynh_vt_main__S_main__IThing_get(void* self) {
     return byn_main__S__get((bynt_main__S*)self);
 }
 
+static void bynh_rel_list_main__S(bynt_list_main__S* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__S){0};
+}
+
 void byn_main__show(byn_dyn_main__IThing p_d) {
 #line 11 "dyn-ref-list-element.byn"
     {
@@ -144,7 +152,7 @@ void byn_main__show(byn_dyn_main__IThing p_d) {
         byn_w_println(w);
     }
 }
-#line 148 "main.c"
+#line 156 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__S l0_xs = {0};
@@ -198,14 +206,16 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l2_e.vt->get(l2_e.data)));
         byn_w_println(w);
     }
+#line 14 "dyn-ref-list-element.byn"
+    bynh_rel_list_main__S(&l0_xs);
 }
-#line 203 "main.c"
+#line 213 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 8 "dyn-ref-list-element.byn"
     return (*self).n;
 }
-#line 209 "main.c"
+#line 219 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

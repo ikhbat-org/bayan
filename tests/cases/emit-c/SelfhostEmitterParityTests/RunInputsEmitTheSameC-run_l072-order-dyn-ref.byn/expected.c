@@ -76,6 +76,8 @@ int64_t byn_main__G__grow(bynt_main__G* self);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t bynh_vt_main__G_main__IGrower_grow(void* self);
+static void bynh_rel_main__G(bynt_main__G* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static const struct byn_vt_main__IGrower bynh_vtab_main__G_main__IGrower = { bynh_vt_main__G_main__IGrower_grow };
 
@@ -89,11 +91,22 @@ static int64_t bynh_vt_main__G_main__IGrower_grow(void* self) {
     return byn_main__G__grow((bynt_main__G*)self);
 }
 
+static void bynh_rel_main__G(bynt_main__G* p) {
+    bynh_rel_list_i64(&p->xs);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
+
 int64_t byn_main__bump(byn_dyn_main__IGrower p_d) {
 #line 16 "l072-order-dyn-ref.byn"
     return p_d.vt->grow(p_d.data);
 }
-#line 97 "main.c"
+#line 110 "main.c"
 
 void byn_main__show(int64_t p_v, bynt_main__G p_g) {
 #line 19 "l072-order-dyn-ref.byn"
@@ -107,7 +120,7 @@ void byn_main__show(int64_t p_v, bynt_main__G p_g) {
         byn_w_println(w);
     }
 }
-#line 111 "main.c"
+#line 124 "main.c"
 
 void byn_main__main(void) {
     bynt_main__G l0_g = {0};
@@ -123,8 +136,10 @@ void byn_main__main(void) {
     t2 = byn_main__bump(((byn_dyn_main__IGrower){&l0_g, &bynh_vtab_main__G_main__IGrower}));
 #line 24 "l072-order-dyn-ref.byn"
     (void)byn_main__show(t2, l0_g);
+#line 23 "l072-order-dyn-ref.byn"
+    bynh_rel_main__G(&l0_g);
 }
-#line 128 "main.c"
+#line 143 "main.c"
 
 int64_t byn_main__G__grow(bynt_main__G* self) {
     int32_t l0_i = {0};
@@ -153,7 +168,7 @@ break_1:;
 #line 12 "l072-order-dyn-ref.byn"
     return INT64_C(0);
 }
-#line 157 "main.c"
+#line 172 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

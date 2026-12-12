@@ -6,6 +6,41 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-12 — `List<T>.appendAll(items)` and `List<T>.reserve(n)` (`feat/list-append-all`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-12-0900-ccc-list-append-all.md` (Midad ask 2026-12-11). New members `listAppendAll`,
+  `listReserve` (appended to `BuiltinMember`); helpers `bynh_append_all_<list>` (one `byn_list_reserve`, one `memcpy`;
+  items inside the receiver found by offset before the growth) and `bynh_reserve_<list>` (`length + n`, as
+  `Vec::reserve`; negative panics `reserve with a negative count`). Owning elements are BYN2784, as `copy()`; inside a
+  lock's `T` the new elements are relocated (P13), as `replace`. Region model as `replace`: items borrowed from a
+  shorter-lived list are BYN3002. 100 MB of `u8` in 64 KB spans, `bayan build` default: `append` loop 129 ms,
+  `appendAll` 35 ms. sabk has no list members. `bootstrap/bayan.c` untouched.
+- **2026-12-12 — Review of 027 phase 2 wave 6, locks (`review/1212-027-p2-w6`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-12-ccc-review-027-p2-w6.md`; result in `docs/handoffs/2026-12-12-ccc-review-027-p2-w6-result.md`.
+  `feat/027-p2-w6-locks` merged in (`bootstrap/bayan.c`: `dev`'s side). HIGH 1, MEDIUM 4, all fixed: lends of a lock's
+  heap-holding content through `ref`/`out`/`ref this`/mutable span are BYN6025 (ASan use after free before); BYN6020
+  over a loop's next iteration, `break`/`continue` and generic templates; `Atomic` parameters through function types
+  (BYN4001 before); BYN2780 for a changing `Atomic` member on a loop or pattern variable's copy. Q1381 records the
+  three conservative choices. LOW 3 to `work/todo.md`.
+- **2026-12-11 — Runtime object cache: not built, premise does not hold (`feat/rt-object-cache`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-2330-ccc-rt-object-cache.md`. The real build path (`t9Build`) already caches
+  `bayan-rt.o` in `<cacheData>/runtime/<rkey>/`. `ZigOrCc.compile` is test-only. Measured with a logging `BAYAN_CC`
+  (cc, Linux x64): `run/` (691 cases) compiles the runtime 3 times; `style/` 14 and `cli/` 90 times (per-case caches).
+  Findings and options in the brief. No `src/` change; `bootstrap/bayan.c` untouched.
+- **2026-12-11 — Spec 027 phase 2 wave 6: locks, `Arc<T>`, `Atomic<T>` (`feat/027-p2-w6-locks`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-11-1700-ccc-027-p2-w6-locks.md`. Landed and ticked: T242, T285 (a guard borrows its mutex,
+  `unlock(move this)` ends borrows of `g.value`), T243, T244 (`src/semantics/heldacross.byn`: BYN6020
+  `GuardAcrossSuspend`), T245, T273, T210 (lock runtime; `lock-threads.c`, `fiber-stays-on-worker.c`), T274 (lock and
+  `Arc` contents sendable, BYN6018 `NotShareable`), T246 (`src/emitter/cprint/lock.byn`), T286, T275, T292, T291, T276.
+  Partly: T247 (three of four cases; `mutex-compute-counter` needs T238) and T282 (`arc-not-shareable` only; the two run
+  cases need T238). T246's store paths into a lock's `T` (P13), each relocated into `byn_general` by `t246Shared`
+  (`t68Relocate` to `&byn_general`): the constructor `Mutex(move v)` / `AsyncMutex(move v)` (and `Arc(move v)`);
+  an assignment or compound assignment whose target is `g.value` or a place inside it (field, tuple element, list
+  index, map index, whose key is relocated too: `func.byn` `assign`, `checkedStore`); `append` (`listAdd`); a range
+  replace (`listReplace`, through `bynh_replace_shared_*`); a map slot (`mapIndexSet`, `mapSlot`, the key). Not a
+  store path: a `ref` into the `T` passed to a user function (P2W6-4). A borrowed parameter holding an `Atomic` in
+  place (itself, a struct, tuple, fixed array or optional) is passed by address (`semantics.paramByPointer`, used by
+  the emitter only), so the callee acts on the caller's cell (P2W6-6). Tests and break-checks: the handoff's
+  *Status*. Stage 1 from `scripts/bootstrap-build.sh`; later compilers rebuilt from `src/` with the previous one.
 - **2026-12-11 — Per-instance state for an Objective-C class built from Bayān (`docs/objc-instance-state`, ccc; not merged).**
   Per `docs/handoffs/2026-12-11-1500-ccc-objc-instance-state.md`: snapshot doc
   `docs/design/2026-12-11-objc-instance-state.md`, input to owner decision 2a. Options: (a) an `^v` ivar added before
@@ -1905,3 +1940,54 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Reverted regressions from the previous branch: `lex/generics` and the L002 corpus back to the frozen C# bytes; the T10 edge blob and the unrestored-list entry; L023/L025 seed hash; help line over 80 columns.
 - L22F-1: every failing test block fixed, using expected values from compiler output. L22F-2: spec, grammar, style, laws, manifesto, diagnostics pages, book, site pages, README; `site/check-examples.sh` 271 pass; 32 explain goldens regenerated (doc text only).
 - Bootstrap fixpoint; `bootstrap-check.sh HEAD` OK. Counts match the dev baseline except `diag/export-c-body-pointer-refused`, a message-text finding that was not committed. Full report, L22F-3 list and open items are in the brief's *Status*.
+
+## 2026-12-11 — ccc: free `List` and `Map` storage at scope end, on move and on reassignment (`feat/list-drop`)
+
+- Brief `docs/handoffs/2026-12-11-2054-ccc-list-drop.md`; plan `docs/plans/2026-12-11-031-list-drop.md` (owner-change
+  table); Q1229 answered in `docs/decisions/2026-12-11-021-q1229-list-drop.md`; `StrBuf` left open as Q1380.
+- Emitter (`src/emitter/lowerdrop.byn`, `cprint/drop.byn`): an owning local, owning `switch move` binding or `move`
+  parameter holding a `List`, a `Map` or a struct with one gets a `.releaseLocal` cleanup and a per-type
+  `bynh_rel_<T>` helper (through `l->alloc`; a no-op under an arena); `move x`, `return x` and a local in a `fail`
+  payload clear it; assigning over a local, `ref` parameter, field or list element releases the old value first.
+- Semantics: assigning over such a place while a borrow of its root is alive is BYN3004; an error payload is a store
+  (BYN2780), a local in a `fail` payload moves. No existing `diag/` or `sem/` case changed.
+- RSS (Linux x86-64, safe, 800 KB `List<i64>` × 2000): local 1,569,672 → 12,968 KB, `h.xs = move xs` 1,569,660 →
+  13,036 KB, `h.xs = fill(…)` 1,569,692 → 13,016 KB. The driver's `build --emit-c` of `src/driver`: 1,261,120 →
+  989,888 KB. Stage 2 (dev's stage 1 building this source) builds stage 3; both emit identical C for `src/driver`.
+- Tests (driver built from e76ac3c8d): `run/` 698 passed, 3 pending (10 new); `diag/` 1399 passed, 1 pending (2 new);
+  `typed/` 18, `typed-dump/` 718, `diag-json/` 2, `manifest/` 38, `new/` 3, `quality/` 1 passed; `emit/` and 461
+  `emit-c` plus 117 cli `EmitCAsCliAppOnEveryRunInput` expected files regenerated (DIVERGENCES rows, FREEZE.tsv
+  rewritten). Failing the same with dev's compiler (not touched): 49 `emit-c` (T11 `.sections`, T3, two `dec` harness
+  stderr), `sem/` 2 (`dec`), `parse/` 6 (`@cLayout` message), `out/dist` (no zig), cli 73 (no zig, root). 14 cli cases
+  that failed once under load (T12 `dist`, mutate) pass on a quiet rerun. `bound: list-drop` passes at 3,040 KB
+  (bound 64 MB; dev's compiler: 1,177,804 KB). ASan (debug, safe, fast) clean on the new cases; LSan stays off (the
+  `byn_args` block, plan 031).
+- Break-check: without the clear after `move x` in `ldLowerMove` (file 10,279 → 10,221 bytes), 4 of the
+  `run/list-drop-*` cases fail; restored to 10,279 bytes.
+- Open: `StrBuf` (Q1380); optionals, unions, tuples, arrays, `Owned<T>` holding a list; temporaries; `m[k] = v`;
+  generator locals and locals inside a `scope` body. Not run: full suite on wp1, Windows, macOS `leaks`.
+## 2026-12-11 — ccc: spec 027 phase 2 wave 5 (`.compute`) and wave 4 (`feat/027-p2-w5-compute`)
+
+- Per `docs/handoffs/2026-12-11-1700-ccc-027-p2-w5-compute.md`; branch pushed, not merged. Per-task commits, test
+  counts and break-checks are in that brief's *Status*; open points P2W5-1 to P2W5-12 in its *Questions*.
+- Wave 5: `scope(workers: .compute)` binds (T233); its spawns are checked for sendable `move` arguments, results and
+  error sets (BYN6017), shareable borrows (BYN6018, new) and `ref`/`out` (BYN6024, new) (T234, T284). The runtime
+  places a `.compute` child on the least-loaded compute worker with its own arena, and its end returns to the parent's
+  worker as a message (T236, T295); under `Io.Blocking` and `Io.Simulated` it runs inline (T237, T281). The lowering
+  relocates `move` arguments into the child arena and the result and failure payload into the parent's allocator at
+  `join()` (T235, T271, T238). `Fiber.checkCanceled()` drains the inbox; `Uptime` and `Symbol` are sendable.
+- Wave 4: `main` starts its worker set with the manifest's sizes, one I/O worker under `bayan run` (T221);
+  `provide io: Io.Evented(workers:, compute:, blocking:)` starts and joins its own set, a computed size below 1 traps
+  with BYN6011's message (T266, T268); run cases for workers, shared stdout, one abort, symbols, cancel sources and
+  channels across workers (T222, T223, T232); `BAYAN_RT_TRACE_WORKERS=1` in debug builds and
+  `cli/WorkersManifestTests` (T272); `BYN_RUNTIME_VERSION` 13 (T217, not ticked: P2W5-9).
+- `bootstrap/` regenerated once at the end. Not run: Windows, T260, the full `scripts/test.sh`, `emit-c/`.
+
+## 2026-12-12 — ccc: independent review of 027 phase 2 wave 5 and 4 (`review/1212-027-p2-w5`)
+
+- Per `docs/handoffs/2026-12-12-ccc-review-027-p2-w5.md`; result in `…-result.md`. `feat/027-p2-w5-compute` merged
+  in (1d3768c11; one conflict, `bootstrap/bayan.c`, the feature's side). Branch pushed, not merged.
+- 0 HIGH, 1 MEDIUM, 5 LOW. MEDIUM fixed: the 14 new run cases that place compute workers are `// os: unix`, since
+  Windows panics on a second worker thread (0bd9a69a4, re-recorded in 59f8d2cf4). LOWs in `work/todo.md`.
+- Tests: `run/` 708 passed, 3 pending; touched selectors after the fix pass; `runtime/tests/run.sh` 68 ok;
+  `src/semantics` 500 and `src/emitter` 619 blocks pass (one flaky t29 block, LOW). Not run: `sem/`, Windows, T260.

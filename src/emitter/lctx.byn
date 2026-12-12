@@ -41,8 +41,11 @@ public union LCleanup {
     cancelCleanup(BStmt body)
     /// Spec 027 T81, T86: the drop of a `CancelSource`, `Sender<T>` or `Receiver<T>` local still owned (not moved).
     dropHandle(TextSpan span, LocalId local)
-    /// Spec 027 T95: leaving a `provide io:` block (`byn_ioN`, `slot` N) makes the outer scheduler current again.
-    exitIo(TextSpan span, i64 slot)
+    /// Q1229: the release of the `List` or `Map` storage a local still owns (lowerdrop.byn).
+    releaseLocal(TextSpan span, LocalId local)
+    /// Spec 027 T95: leaving a `provide io:` block (`byn_ioN`, `slot` N) makes the outer scheduler current again;
+    /// `workers` (T266): the block started a worker set, which it then stops.
+    exitIo(TextSpan span, i64 slot, bool workers)
 }
 
 /// A `scope` being lowered (spec 027 T56): its C slot, the cleanup depth of its body, its status temporary and the
@@ -56,6 +59,8 @@ public struct LFiberScope {
     public i64     open    = -1
     /// `policy: .collectAll`.
     public bool    collect = false
+    /// Spec 027 R17 (T235): `workers: .compute`.
+    public bool    compute = false
 }
 
 /// Spec 027 T76: a `defer` body being lowered as an implicit shield, or an explicit `shield` body. Its cancel points
@@ -146,6 +151,9 @@ public struct LCtx {
     /// Spec 027 7B: the temp holding a returned runtime handle while a `return`'s cleanups run, else -1; an early
     /// scope exit that fails drops it.
     public LocalId            returnTemp   = -1
+    /// Q1229: the locals whose `List` or `Map` storage a `.releaseLocal` cleanup releases (lowerdrop.byn); a move,
+    /// a return or a `fail` payload clears exactly these.
+    public Map<LocalId, bool> releases     = []
     /// Spec 027 T76: the `defer` bodies being lowered as implicit shields, innermost last.
     public List<LShield>      shields      = []
     /// The C slots of the current function's shields (`byn_shN`).

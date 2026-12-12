@@ -399,6 +399,7 @@ public struct ScopeOptions {
     public BExpr until      = -1
     public BExpr cancel     = -1
     public bool  collectAll = false
+    public bool  compute    = false
 }
 
 public struct TypedLintSite {
@@ -764,6 +765,9 @@ public struct Ctx {
     // ── T26 state
     /// C# `CliApp.Compiled.Manifest`: the project's manifest, null outside a project (read by `programName`).
     public Manifest? manifest = null
+    /// Spec 027 P9 (T221): `bayan run` (and so a script) runs `main` on one I/O worker whatever the manifest says; its
+    /// compute pool keeps the manifest's size. Set by the driver before the emit.
+    public bool oneIoWorker = false
     // ── T27 state
     // ── T28 state
     /// The text of each name `for try` synthesizes (Binder.cs:1113-1115), by `-1 - span.start` (Q679).

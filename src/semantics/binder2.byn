@@ -2437,8 +2437,13 @@ bool scopeCollectsAll(ref Binder b, through ref Ctx c, for in List<parser.NamedA
 
 /// Whether `e` is `.collectAll`.
 bool isCollectAll(ref Binder b, through ref Ctx c, for in parser.Expr e) {
+    return isTargetMember(ref b, through: ref c, for: e, as: "collectAll")
+}
+
+/// Whether `e` is the target-typed member `.name` (a scope option's enum-like value).
+bool isTargetMember(ref Binder b, through ref Ctx c, for parser.Expr e, as string name) {
     switch e {
-        case .targetMemberExpr(let m): return t15Text(in c, from: b.file, at: m.value.member) == "collectAll"
+        case .targetMemberExpr(let m): return t15Text(in c, from: b.file, at: m.value.member) == name
         default: return false
     }
 }
@@ -2482,7 +2487,7 @@ BExpr bindStatementOrSpawn(ref Binder b, through ref Ctx c, for in parser.Expr e
     return bindStatementExpression(ref b, through: ref c, for: in e)
 }
 
-/// Binds the options of a `scope` (`limit:`, `timeout:`, `until:`, `policy:`, `cancel:`) or a `shield` (`timeout:`)
+/// Binds the options of a `scope` (`limit:`, `timeout:`, `until:`, `policy:`, `cancel:`, `workers:`) or a `shield` (`timeout:`)
 /// against their types. A constant `limit:` below 1 is BYN6011. `DeadlineError` joins the error set with `timeout:` or
 /// `until:`, and in every explicit `shield`, so the enclosing function must be able to fail with it. Returns the bound
 /// values (`policy:` is left to `scopeCollectsAll`).
@@ -2521,6 +2526,20 @@ ScopeOptions bindScopeOptions(
                             for: .typeMismatch,
                             at: parser.exprSpan(in o.value),
                             by: (t15Text(in c, from: b.file, at: parser.exprSpan(in o.value)), ".collectAll", "", "", ""),
+                        )
+                    }
+                    continue
+                case "workers":
+                    // Spec 027 R17 (T233): `.compute` is the one value, accepted as `policy:` accepts `.collectAll`.
+                    if isTargetMember(ref b, through: ref c, for: o.value, as: "compute") {
+                        bound.compute = true
+                    } else {
+                        report(
+                            ref b,
+                            through: ref c,
+                            for: .typeMismatch,
+                            at: parser.exprSpan(in o.value),
+                            by: (t15Text(in c, from: b.file, at: parser.exprSpan(in o.value)), ".compute", "", "", ""),
                         )
                     }
                     continue

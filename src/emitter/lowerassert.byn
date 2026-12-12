@@ -78,7 +78,7 @@ bool t5Mutating(semantics.BuiltinMember m) {
             or .listRemoveThrough
             or .listRemoveAt
             or .listRemoveAtRange: return true
-        case .listReplace or .listSort: return true
+        case .listReplace or .listSort or .listAppendAll or .listReserve: return true
         case .mapIndexSet or .mapSlot or .mapRemove or .mapClear: return true
         case .strBufAppend
             or .strBufAppendRepeated
@@ -522,7 +522,7 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         let p = k
         lvalues.append(
             p < c.functions[function].parameters.length
-                && semantics.paramIsByRef(ref c, by: c.functions[function].parameters[p]),
+                && semantics.paramByPointer(ref c, by: c.functions[function].parameters[p]),
         )
     }
     var parts = List<BExpr>()

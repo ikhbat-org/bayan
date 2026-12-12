@@ -26,6 +26,22 @@ public type BNode              = semantics.BNode
 /// A lowered node, or a bound one: `(kind << 32) | index`; -1 is null.
 public type LNode = i64
 
+/// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, or a
+/// struct (or a typestate of one) with such a field. A struct cannot hold itself by value, so the walk ends.
+public bool ownsHeap(semantics.Ctx c, for Type type) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .list or .map: return true
+        case .structType:
+            for f in c.structs[i].fields {
+                return true if ownsHeap(c, for: c.fields[f].type)
+            }
+            return false
+        case .state: return ownsHeap(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        default: return false
+    }
+}
+
 // ── Kinds ────────────────────────────────────────────────────────────────────
 
 /// The first `LKind` ordinal; `BoundKind` has 78 members (0..77).
@@ -311,6 +327,9 @@ public enum LFiberOp {
     ioEnter
     /// Spec 027 T95: `byn_io_provide_exit(&byn_ioN);`, the outer scheduler back on every exit of the block.
     ioExit
+    /// Q1229: frees the `List` or `Map` storage of local `local` (or of the place `value` when `local` is -1) of type
+    /// `type` through its own allocator and clears it; with `early`, only clears it (its value has a new owner).
+    release
 }
 
 /// A `scope`/`spawn` operation, statement or expression by `op`.
@@ -325,6 +344,8 @@ public struct LFiber {
     public BExpr    value  = -1
     public LocalId  task   = -1
     public bool     collect = false
+    /// Spec 027 R17 (T235): on a `spawn`, the scope has `workers: .compute`.
+    public bool     compute = false
     /// T81: on a `scopeOpen`, the scope has `cancel:` (declares `byn_sN_cell`).
     public bool     cell    = false
     /// T81, T86: the local a `drop` drops.

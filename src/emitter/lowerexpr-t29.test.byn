@@ -206,6 +206,8 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
             (void)bynh_add_list_i64(&t1, INT64_C(1));
         #line 46 "t29.byn"
             (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 46);
+        #line 46 "t29.byn"
+            bynh_rel_list_i64(&l0_xs);
         }
         void byn_main__n10(bool p_b) {
             bool l0_x = {0};
@@ -255,6 +257,8 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
             t1 = ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL});
         #line 62 "t29.byn"
             (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 62);
+        #line 62 "t29.byn"
+            bynh_rel_map_str_i64(&l0_m);
         }
         void byn_main__n14(void) {
             int64_t l0_x = {0};
@@ -807,6 +811,8 @@ test "emitter t29: operands that are not trivial are stored first" {
         break_1:;
         #line 32 "t29.byn"
             l0_l = t1;
+        #line 32 "t29.byn"
+            bynh_rel_list_i64(&l0_l);
         }
         """,
     )

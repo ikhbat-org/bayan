@@ -1,0 +1,19 @@
+// `appendAll` takes a `ReadOnlySpan<T>` of the list's own `T` (a list converts), `reserve` an `i64`; elements that own
+// memory cannot be bulk-copied in (BYN2784, as `copy()`).
+struct Holder {
+    List<i64> items
+}
+
+void main() {
+    var xs = List<i64>()
+    xs.appendAll(3)
+    xs.appendAll(["a"])
+    let words = List<string>()
+    xs.appendAll(words)
+    xs.reserve("x")
+    var hs = List<Holder>()
+    let more = List<Holder>()
+    hs.appendAll(more)
+    var ls = List<List<i64>>()
+    ls.appendAll(ls)
+}

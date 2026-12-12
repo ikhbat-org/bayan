@@ -113,6 +113,10 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ) {
                     return t4Never(ref c, through: ref l, for: e)
                 }
+                // Q1229: a bare local in the payload hands its `List` or `Map` storage over, as a `move` would.
+                for k in 0..payload.length {
+                    payload[k] = ldHandOver(ref c, through: ref l, for: ops[k], as: payload[k], at: span)
+                }
                 let n = semantics.addErrorVariant(
                     ref c,
                     from: BErrorVariant { span: span, variant: c.bErrorVariants[i].variant, payload: move payload },
@@ -446,6 +450,8 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .moveExpr:
             let moved = t81LowerMove(ref c, through: ref l, for: c.bMoves[i].operand, at: span)
             return moved if moved != -1
+            let released = ldLowerMove(ref c, through: ref l, for: c.bMoves[i].operand, at: span)
+            return released if released != -1
             let operand = lowerExpr(ref c, through: ref l, for: c.bMoves[i].operand)
             return semantics.addMove(ref c, from: T4BMove { span: span, operand: operand })
         case .catchExpr:

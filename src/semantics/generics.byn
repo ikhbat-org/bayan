@@ -237,6 +237,13 @@ void bindAll(ref Ctx c) {
             if hasBody && !isInstance {
                 checkPanicHandler(ref c, for: fn)
             }
+            // Spec 027 P15, P13: a generic function's guards and lends are judged on its template, once, as ownership
+            // is (review 2026-12-12 of 027-p2-w6); its instances repeat nothing it reports.
+            if hasBody && functionIsGeneric(ref c, by: fn) {
+                checkHeldAcross(ref c, for: fn)
+                checkSharedPlaceLent(ref c, for: fn)
+                checkAtomicThroughCopy(ref c, for: fn)
+            }
             if hasBody && !functionIsGeneric(ref c, by: fn) {
                 if isInstance {
                     t13AnalyzeInstance(ref c, for: fn)
@@ -244,6 +251,10 @@ void bindAll(ref Ctx c) {
                 }
                 analyzeFlow(ref c, for: fn)
                 t42AnalyzeRegions(ref c, for: fn)
+                // Spec 027 P15 (T243): after `analyzeEffects`, so `callSuspends` is valid.
+                checkHeldAcross(ref c, for: fn)
+                checkSharedPlaceLent(ref c, for: fn)
+                checkAtomicThroughCopy(ref c, for: fn)
                 lintSpanParameter(ref c, for: fn)
                 // coverage-exempt: Q746
             } else if hasBody && c.functions[fn].iface != -1 && !c.functions[fn].isAbstract {

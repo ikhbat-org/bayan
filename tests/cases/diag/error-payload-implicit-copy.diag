@@ -1,0 +1,45 @@
+error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+
+  14 │     let e: ParseError = .bad(xs)
+     │                              ^^
+     │
+  help: hand the value over with `move xs`; make an independent copy with `xs.copy(to: alloc)`; pass
+        it by `ref` to share it instead
+     │ 14 │     let e: ParseError = .bad(move xs)
+     │    │                              +++++
+
+error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+
+  15 │     return .bad(xs)
+     │                 ^^
+     │
+  help: hand the value over with `move xs`; make an independent copy with `xs.copy(to: alloc)`; pass
+        it by `ref` to share it instead
+     │ 15 │     return .bad(move xs)
+     │    │                 +++++
+
+error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+
+  19 │     fail .bad(xs)
+     │               ^^
+     │
+  help: make an independent copy with `xs.copy(to: alloc)`; declare the parameter `move xs` to take
+        ownership; pass it by `ref` to share it instead
+     │ 19 │     fail .bad(xs.copy(to: alloc))
+     │    │                 ++++++++++++++++
+
+error BYN2780: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
+
+  23 │     fail .bad(h.xs)
+     │               ^^^^
+     │
+  help: make an independent copy with `h.xs.copy(to: alloc)`; pass it by `ref` to share it instead
+     │ 23 │     fail .bad(h.xs.copy(to: alloc))
+     │    │                   ++++++++++++++++
+
+error BYN2781: `xs` is used after it was moved
+
+  29 │     fail .bad(xs)
+     │               ^^ a `defer failing` on line 28 uses it at scope exit
+     │
+  help: move `xs` before the `defer failing`, or move a `.copy(to: alloc)` of it instead

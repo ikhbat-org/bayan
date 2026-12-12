@@ -1,2 +1,2 @@
 == locals
-main: items tx copy t
+main: items tx t copy t t

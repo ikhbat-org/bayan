@@ -1,0 +1,7 @@
+running 1 test in 1 module
+  ◆ run_simulated-compute-virtual-time.test: inline compute children advance virtual time in order
+      first woke at 3600000 ms
+      second woke at 3600010 ms
+      scope ended at 3600010 ms
+
+◆ 1 passed · Ts

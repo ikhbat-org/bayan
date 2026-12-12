@@ -1,0 +1,92 @@
+// Q1229 (plan docs/plans/2026-12-11-031-list-drop.md): the C of `LFiber` `release`, the freeing of `List` and `Map`
+// storage the lowering emits (emitter/lowerdrop.byn).
+//
+// Each type gets one helper `bynh_rel_<key>(T* p)`: a `List` releases its elements that own storage, then its buffer
+// through its own allocator (`l->alloc`; `byn_release` frees only `General` blocks, so under an arena it does
+// nothing); a `Map` its keys and values that own storage, then its five arrays; a struct its fields that own storage,
+// in reverse declaration order (spec §3.11). The value is then cleared, so a second release does nothing. Under the
+// ownership checker the buffer's record is dropped first, or a later block at the same address would be a second
+// owner.
+
+import semantics
+import emitter.ltree
+
+/// The statement `LFiber` `i` of op `.release`.
+void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, to ref StrBuf sb, at i64 i)
+        uses alloc {
+    let n = t.fibers[i]
+    var place = ""
+    if n.local != -1 {
+        place = semantics.paramIsByRef(ref c, by: n.local) ? $"(*{f.names[n.local]})" : f.names[n.local]
+    } else {
+        place = $"({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)})"
+    }
+    if n.early {
+        line(ref sb, by: in f, for: $"{place} = ({cType(ref cc, from: ref c, for: n.type)}){{0}};")
+        return
+    }
+    line(ref sb, by: in f, for: $"{ldReleaseHelper(ref cc, from: ref c, for: n.type)}(&{place});")
+}
+
+/// The name of the helper that frees what a `*p` of `type` owns and clears it, registering it.
+string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let i = i64(type & 0xFFFFFFFF)
+    if semantics.kindOf(type) == .state {
+        return ldReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+    }
+    let ct = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_rel_{key(ref c, for: type)}"
+    let proto = $"static void {name}({ct}* p)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n")
+    switch semantics.kindOf(type) {
+        case .list:
+            let element = c.listTypes[i]
+            body.append("    if (p->ptr) {\n")
+            if ltree.ownsHeap(c, for: element) {
+                let inner = ldReleaseHelper(ref cc, from: ref c, for: element)
+                body.append($"        for (int64_t k = 0; k < p->len; k++) {inner}(&p->ptr[k]);\n")
+            }
+            if cc.ownershipChecks {
+                body.append("        byn_own_release(p->ptr);\n")
+            }
+            body.append("        byn_release(p->alloc, p->ptr);\n    }\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        case .map:
+            let entry = c.mapTypes[i]
+            let keys = ltree.ownsHeap(c, for: entry.key)
+            let values = ltree.ownsHeap(c, for: entry.value)
+            if keys || values {
+                body.append("    for (int64_t k = 0; k < p->h.len; k++) {\n        if (p->h.dead[k]) continue;\n")
+                if keys {
+                    body.append($"        {ldReleaseHelper(ref cc, from: ref c, for: entry.key)}(&p->keys[k]);\n")
+                }
+                if values {
+                    body.append($"        {ldReleaseHelper(ref cc, from: ref c, for: entry.value)}(&p->vals[k]);\n")
+                }
+                body.append("    }\n")
+            }
+            if cc.ownershipChecks {
+                body.append("    byn_own_release(p->keys);\n")
+            }
+            body.append("    byn_release(p->h.alloc, p->keys);\n    byn_release(p->h.alloc, p->vals);\n")
+            body.append("    byn_release(p->h.alloc, p->h.hashes);\n    byn_release(p->h.alloc, p->h.dead);\n")
+            body.append("    byn_release(p->h.alloc, p->h.index);\n")
+            body.append($"    *p = ({ct}){{0}};\n")
+        default:
+            // A struct: its fields that own storage, last declared first.
+            var k = c.structs[i].fields.length - 1
+            while k >= 0 {
+                let field = c.structs[i].fields[k]
+                if ltree.ownsHeap(c, for: c.fields[field].type) {
+                    let inner = ldReleaseHelper(ref cc, from: ref c, for: c.fields[field].type)
+                    body.append($"    {inner}(&p->{fieldName(c.fields[field].name)});\n")
+                }
+                k -= 1
+            }
+    }
+    body.append("}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return name
+}

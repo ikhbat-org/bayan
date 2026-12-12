@@ -160,6 +160,11 @@ static void bynh_sort_list_rune(bynt_list_rune* l);
 static uint32_t* bynh_at_list_rune(bynt_list_rune s, int64_t i, bool from_end, const char* file, int line);
 static bool bynh_less_i32(const void* a, const void* b);
 static void bynh_sort_list_i32(bynt_list_i32* l);
+static void bynh_rel_list_i32(bynt_list_i32* p);
+static void bynh_rel_list_rune(bynt_list_rune* p);
+static void bynh_rel_list_str(bynt_list_str* p);
+static void bynh_rel_list_f64(bynt_list_f64* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -233,6 +238,41 @@ static bool bynh_less_i32(const void* a, const void* b) {
 
 static void bynh_sort_list_i32(bynt_list_i32* l) {
     byn_sort(l->ptr, l->len, sizeof(*l->ptr), bynh_less_i32);
+}
+
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
+}
+
+static void bynh_rel_list_rune(bynt_list_rune* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_rune){0};
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
+}
+
+static void bynh_rel_list_f64(bynt_list_f64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_f64){0};
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 void byn_main__main(void) {
@@ -611,8 +651,18 @@ break_13:;
             }
         }
     }
+#line 36 "list-sort.byn"
+    bynh_rel_list_i32(&l33_empty);
+#line 32 "list-sort.byn"
+    bynh_rel_list_rune(&l29_runes);
+#line 26 "list-sort.byn"
+    bynh_rel_list_str(&l21_names);
+#line 17 "list-sort.byn"
+    bynh_rel_list_f64(&l13_zs);
+#line 3 "list-sort.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 616 "main.c"
+#line 666 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
