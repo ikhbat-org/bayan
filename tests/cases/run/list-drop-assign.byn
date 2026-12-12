@@ -23,10 +23,10 @@ void reset(ref List<i64> xs) {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     var h = Holder { xs: fill(1), n: 0 }
     var b = Box { h: Holder { xs: fill(1), n: 0 } }
-    var grid: List<List<i64>> = [[1], [2]]
+    var List<List<i64>> grid = [[1], [2]]
     var local = fill(1)
     for round in 0..100 {
         let xs = fill(round % 7)

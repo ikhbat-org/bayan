@@ -1,4 +1,4 @@
-const words: string[2] = ["a", "b"]
+const string[2] words = ["a", "b"]
 
 @cases(words)
 test "wrong element type" (i32 n) {

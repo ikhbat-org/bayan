@@ -3,7 +3,7 @@
 // at the child's `Fiber.checkCanceled()`; the child runs its `defer canceling` there and the scope ends.
 void spin() {
     defer canceling { print("spin: canceled at its check") }
-    var rounds: i64 = 0
+    var i64 rounds = 0
     while true {
         rounds += 1
         Fiber.checkCanceled()

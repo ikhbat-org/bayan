@@ -1,0 +1,3 @@
+void f() {
+    let i32 x = "s"
+}

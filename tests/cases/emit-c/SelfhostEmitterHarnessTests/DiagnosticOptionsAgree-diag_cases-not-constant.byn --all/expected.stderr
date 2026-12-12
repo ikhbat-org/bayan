@@ -4,8 +4,8 @@ error BYN2774: each `@cases` value must be a constant
   7 │ @cases(limit, next(), 1 + 1, 2)
     │        ^^^^^ a `const` list must be the only argument of `@cases`
     │
-  help: declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write
-        each case as a literal
+  help: declare `const T[N] name = [ … ]` in the test's file and write `@cases(name)`, or write each
+        case as a literal
 
 error BYN2774: each `@cases` value must be a constant
   --> input.byn:7:15
@@ -29,8 +29,8 @@ error BYN2774: each `@cases` value must be a constant
   12 │ @cases(discountCases)
      │        ^^^^^^^^^^^^^ `discountCases` is not a `const` list declared in this file
      │
-  help: declare `const name: T[N] = [ … ]` in the test's file and write `@cases(name)`, or write
-        each case as a literal
+  help: declare `const T[N] name = [ … ]` in the test's file and write `@cases(name)`, or write each
+        case as a literal
 
 ✗ build failed: 4 errors, 0 warnings
   explain: bayan explain BYN2774

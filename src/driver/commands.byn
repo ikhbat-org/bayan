@@ -166,7 +166,7 @@ test "diag-secondary: a related span renders as tests/cases/style/diag-secondary
         },
     )
     for ending in goldenStyleEndings() {
-        var omitted: i64 = 0
+        var i64 omitted = 0
         let rendered = semantics.renderAllBy(
             in c,
             from: in diags,

@@ -14,7 +14,7 @@ i64 check(i64 n) fails ParseError {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..100 {
         total += check(round % 5) catch switch {
             .bad(let seen) => 100 + seen.length,

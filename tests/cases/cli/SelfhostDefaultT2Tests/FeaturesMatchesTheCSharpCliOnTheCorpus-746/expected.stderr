@@ -1,5 +1,5 @@
 error BYN2024: `i64??` is already optional
-  --> <repo>/tests/cases/diag/nested-optional.byn:2:8
+  --> <repo>/tests/cases/diag/nested-optional.byn:2:5
 
-  2 │ let x: MaybeCount? = null
-    │        ^^^^^^^^^^^
+  2 │ let MaybeCount? x = null
+    │     ^^^^^^^^^^^

@@ -1,9 +1,9 @@
 // No flag library yet: a loop over the arguments. Try: -- -v --count 3 Bayan
 void main(ReadOnlySpan<string> args) {
-    let demo: string[4] = ["--verbose", "--count", "3", "Bayan"]
+    let string[4] demo = ["--verbose", "--count", "3", "Bayan"]
     let list = args.length == 0 ? demo.span : args
     var verbose = false
-    var count: i32 = 1
+    var i32 count = 1
     var name = "world"
     var i = 0
     while i < list.length {

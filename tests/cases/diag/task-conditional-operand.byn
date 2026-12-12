@@ -5,7 +5,7 @@ i32 work(i32 n) => n
 void main() {
     scope {
         let t = spawn work(1)
-        var o: Task<i32>? = null
+        var Task<i32>? o = null
         scope {
             let u = spawn work(2)
             o = u.join() > 0 ? move t : null

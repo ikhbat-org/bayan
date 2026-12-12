@@ -12,7 +12,7 @@ docs_fixture() {
   for f in cut next-dev; do [ ! -f "$root/scripts/release/$f.sh" ] || cp "$root/scripts/release/$f.sh" "$r/scripts/release/"; done
   cp "$root"/scripts/docs/{gen-diagnostics,gen-status,gen-spec-index,check,check-history}.sh "$r/scripts/docs/"
   printf '1.2.3-dev\n' > "$r/VERSION"
-  printf '// driver\nconst version: string = "1.2.3-dev"\n' > "$r/src/driver/main.byn"
+  printf '// driver\nconst string version = "1.2.3-dev"\n' > "$r/src/driver/main.byn"
   printf '{\n  "compiler": "bayan 1.2.3-dev",\n  "x": 1\n}\n{\n  "compiler": "bayan 1.2.3-dev"\n}\n' > "$r/tests/cases/out/dist.tree"
   printf '# Bayan\n\n```sh\nscripts/dist.sh                                # this host: dist/macos-arm64/1.2.3-dev/bayan\n```\n' > "$r/README.md"
   mkdir -p "$r/tests/parity/cli-cli/version-prints-version/expected" "$r/tests/parity/cli-environment/doctor-reports-a-healthy-toolchain/expected"

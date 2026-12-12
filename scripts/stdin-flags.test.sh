@@ -42,7 +42,7 @@ void reader(i64 n) {
             print("end")
             return
         }
-        let s: string = line.trustUnchecked() because "the test's own input"
+        let string s = line.trustUnchecked() because "the test's own input"
         print($"got {s}")
     }
 }

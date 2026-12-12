@@ -2,7 +2,7 @@
 // that suspends holds the lock across its suspend point (BYN6020, at the `defer`). A `defer` registered before the
 // guard runs after the guard is dropped, and one registered after `g.unlock()` runs with no lock held.
 void after() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     defer {
         Fiber.yieldNow()
@@ -14,13 +14,13 @@ void before() uses alloc, suspend {
     defer {
         Fiber.yieldNow()
     }
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     g.value += 1
 }
 
 void released() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     g.unlock()
     defer {

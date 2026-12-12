@@ -5,15 +5,15 @@
 // `TimerFramesMayDifferInCountButNotInAFrame` test the C# harness's own `TimerFrames` helpers and have no block.
 
 /// SelfhostDriverTests.cs:1734 `ProgressProbe`: the probe `main` the C# compiled beside dctx.byn and progress.byn.
-const styleEnvProgressProbe: string = """
+const string styleEnvProgressProbe = """
 i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env {
     if args[0] == "timed" {
         // timed <phase> <after ms> <ascii> <wait ms>: a timer start, a busy wait, done
-        var after: i64 = 0
+        var i64 after = 0
         for b in args[2].bytes {
             after = after * 10 + i64(b) - 48
         }
-        var wait: i64 = 0
+        var i64 wait = 0
         for b in args[4].bytes {
             wait = wait * 10 + i64(b) - 48
         }
@@ -26,7 +26,7 @@ i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env {
     }
     if args[0] == "fit" {
         let ascii = args[3] == "true"
-        var room: i64 = 0
+        var i64 room = 0
         for b in args[2].bytes {
             room = room * 10 + i64(b) - 48
         }
@@ -37,11 +37,11 @@ i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env {
         Io.stdout.write(visible(args[1]))
         return 0
     }
-    var width: i64 = 0
+    var i64 width = 0
     for b in args[2].bytes {
         width = width * 10 + i64(b) - 48
     }
-    var extra: i64 = 0
+    var i64 extra = 0
     if args.length > 6 {
         for b in args[6].bytes {
             extra = extra * 10 + i64(b) - 48
@@ -85,7 +85,7 @@ GoldenOutcome styleEnvProgress(string name, by List<string> args, for string ci)
     let built = goldenChild(exe, by: in build, at: Path.fullPath("."), from: in none, through: ref failure)
     print($"{failure}{built.stdout}{built.stderr}") if failure != "" || built.exitCode != 0
     assert(failure == "" && built.exitCode == 0)
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["CI"] = ci
     let o = goldenChild(program, by: in args, at: dir, from: in none, through: ref failure, env: env)
     print(failure) if failure != ""
@@ -134,8 +134,8 @@ test "style env: the palette is the one the environment names" (string vars, str
         for: "main.byn",
         as: "@allow(BYN2230) because \"kept for the C ABI\"\nvoid toHex() {\n}\n\nunsafe void poke() {\n}\n",
     )
-    let none: string? = null
-    var env: Map<string, string?> = []
+    let string? none = null
+    var Map<string, string?> env = []
     for name in ["NO_COLOR", "FORCE_COLOR", "TERM", "COLORTERM", "BAYAN_THEME", "COLORFGBG", "LC_ALL", "LC_CTYPE"] {
         env[name] = none
     }

@@ -6,25 +6,25 @@ struct Holder {
 }
 
 MutexGuard<i64> leak() uses alloc {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     return g
 }
 
 void store(ref Holder h) uses alloc {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     h.kept = m.lock()
 }
 
 MutexGuard<i64> lockIt(Mutex<i64> m) => m.lock()
 
 void main() uses alloc {
-    var outer: MutexGuard<i64>? = null
+    var MutexGuard<i64>? outer = null
     {
-        let inner: Mutex<i64> = Mutex(1)
+        let Mutex<i64> inner = Mutex(1)
         outer = inner.lock()
     }
-    let m: Mutex<i64> = Mutex(5)
+    let Mutex<i64> m = Mutex(5)
     let g = lockIt(m)
     g.value += 1
 }

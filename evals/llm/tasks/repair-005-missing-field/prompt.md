@@ -47,7 +47,7 @@ bool seat(ref Hall hall, for Table table) {
 
 /// Counts what `hall` holds.
 Summary countHall(Hall hall) {
-    var guests: i64 = 0
+    var i64 guests = 0
     for table in hall.tables {
         guests += table.guests
     }

@@ -46,7 +46,7 @@ public void giveAll<S>(ref S sink, from List<string> donors, for i64 amount) whe
 
 /// Prints each line of the book.
 public void announceBook(GiftBook book) uses console {
-    var index: i64 = 0
+    var i64 index = 0
     while index < book.count {
         print(book.lineAt(index))
         index += 1

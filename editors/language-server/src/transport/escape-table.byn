@@ -1,7 +1,7 @@
 // The BMP code points `Utf8JsonWriter` escapes as `\uXXXX` under `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` (.NET 10.0.15), read off the
 // C# server: every non-surrogate code point below U+10000 sent as a method name, the escaped ones taken from its "method not found" replies.
 // Pairs lo, hi, inclusive and sorted, for binary search. Every code point above U+FFFF is escaped as a surrogate pair.
-const escapedRanges: u32[692] = [
+const u32[692] escapedRanges = [
     0x0000, 0x001F, 0x0022, 0x0022, 0x005C, 0x005C, 0x007F, 0x00A0, 0x0378, 0x0379,
     0x0380, 0x0383, 0x038B, 0x038B, 0x038D, 0x038D, 0x03A2, 0x03A2, 0x0530, 0x0530,
     0x0557, 0x0558, 0x058B, 0x058C, 0x0590, 0x0590, 0x05C8, 0x05CF, 0x05EB, 0x05EE,

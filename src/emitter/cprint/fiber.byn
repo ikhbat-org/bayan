@@ -381,7 +381,7 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
 /// The relocation shape of the payloads `fn` can fail with: the most of `t68Shape` over every field of every variant
 /// of its error sets, -1 when one cannot be relocated.
 i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
-    var shape: i64 = 0
+    var i64 shape = 0
     let sets = t9Copy(c.functions[fn].errorSets)
     for set in sets {
         let variants = t9Copy(c.errorSets[set].variants)
@@ -782,9 +782,9 @@ string t266Check(ref CCtx cc) uses alloc => helper(
 /// The C of the three sizes of the `Io.Evented` call `n` (a `bCalls` index): an argument not given is the manifest's
 /// (`t221WorkerStart`'s sizes), `.perCore` (a `WorkerCount`) is `byn_rt_cpu_count()`, an integer is its expression.
 List<string> t266Sizes(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, at i64 n) uses alloc {
-    var io: i64? = null
-    var compute: i64? = null
-    var blocking: i64? = 64
+    var i64? io = null
+    var i64? compute = null
+    var i64? blocking = 64
     if (c.manifest is { } m) {
         io = m.workersIo
         compute = m.workersCompute

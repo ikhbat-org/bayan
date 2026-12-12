@@ -1,13 +1,13 @@
 == tests/cases/run/symbol-debug-field.byn
-150..247 blockStmt
-156..178 localDecl
-172..178 literalExpr string
-183..215 localDecl
-191..215 structLiteralExpr
-201..202 nameExpr
-207..213 literalExpr string
-220..245 exprStmt
-220..245 callExpr
-226..244 interpolatedExpr
-229..230 nameExpr
-220..245 callExpr
+150..246 blockStmt
+156..177 localDecl
+171..177 literalExpr string
+182..214 localDecl
+190..214 structLiteralExpr
+200..201 nameExpr
+206..212 literalExpr string
+219..244 exprStmt
+219..244 callExpr
+225..243 interpolatedExpr
+228..229 nameExpr
+219..244 callExpr

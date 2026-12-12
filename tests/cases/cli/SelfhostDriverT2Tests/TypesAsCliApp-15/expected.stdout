@@ -182,8 +182,8 @@
           "name": "f",
           "kind": "let",
           "span": {
-            "start": 477,
-            "end": 478
+            "start": 491,
+            "end": 492
           },
           "type": "i64 -> bool"
         },
@@ -191,8 +191,8 @@
           "name": "g",
           "kind": "let",
           "span": {
-            "start": 508,
-            "end": 509
+            "start": 527,
+            "end": 528
           },
           "type": "(i64, i64) -> i64"
         },

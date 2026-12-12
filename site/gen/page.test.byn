@@ -1,6 +1,6 @@
 // Page parser tests: a valid page, each failure message with its line, and body expansion.
 
-const good: string = "title: Hello\nnav: Learn\norder: 3\ntemplate: docs\n---\n<p>Hi</p>\n"
+const string good = "title: Hello\nnav: Learn\norder: 3\ntemplate: docs\n---\n<p>Hi</p>\n"
 
 ParsedPage parsed(string text) => parsePage("content/x.page", from: text)
 

@@ -13,6 +13,6 @@ void main() {
     l.append(C { n: 1 })
     m["a"] = move l
     let k = move m
-    for x: dyn ref IC in k["a"] { x.bump() }
+    for dyn ref IC x in k["a"] { x.bump() }
     print($"{k["a"][0].n}")
 }

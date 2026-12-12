@@ -1,6 +1,6 @@
 var a = 0
 var b = 0
 a = b
-let x: i64 = a
-let y: f64 = b
+let i64 x = a
+let f64 y = b
 print($"{x} {y}")

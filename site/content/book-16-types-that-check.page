@@ -35,7 +35,7 @@ void main() uses console {
 <pre><code class="byn">type distinct UserId = i64
 
 void main() {
-    let bad: UserId = 0
+    let UserId bad = 0
 }</code></pre>
     <figure class="diag">
 <pre><span class="err">error BYN3204:</span> `0` is not a `UserId`

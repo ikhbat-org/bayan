@@ -14,7 +14,7 @@ void g(out List<i64> o, bool failing) fails E {
 }
 
 void main() {
-    var x: List<i64>
+    var List<i64> x
     g(out x, failing: false) catch {
         return
     }

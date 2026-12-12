@@ -3,7 +3,7 @@
 import std.path
 
 /// The depth below the base directory a walk stops at when the pattern has `**` or `{}` (its length is unknown).
-const maxDepth: i64 = 64
+const i64 maxDepth = 64
 
 /// The files whose path matches `pattern` (`**`, `*`, `?`, `[…]`, `{a,b}` as `Glob.matches` reads them), sorted by byte
 /// order, written with `/` separators and starting as `pattern` does. Directories are walked but not listed; a base
@@ -37,7 +37,7 @@ List<string> sortedUnique(ref List<string> found) uses alloc {
 /// group before the first `*`, `?` or `[` is replaced by each option in turn and each result collected on its own, so
 /// every alternative is walked from its own base directory (`{/x/a,b}/*.byn` lists `/x/a` and `b`).
 void collect(string pattern, to ref List<string> found) uses fs, alloc {
-    var open: i64 = -1
+    var i64 open = -1
     var i = 0
     while i < pattern.length && open < 0 {
         let b = pattern.bytes[i]
@@ -49,7 +49,7 @@ void collect(string pattern, to ref List<string> found) uses fs, alloc {
         }
         i += 1
     }
-    var close: i64 = -1
+    var i64 close = -1
     var starts = List<i64>()
     if open >= 0 {
         var depth = 0
@@ -80,7 +80,7 @@ void collect(string pattern, to ref List<string> found) uses fs, alloc {
         return
     }
     let depth = depthOf(pattern)
-    var seen: Map<string, bool> = []
+    var Map<string, bool> seen = []
     walk(pattern, from: baseOf(pattern), until: depth, through: ref seen, to: ref found)
 }
 

@@ -18,7 +18,7 @@ switches 1
       "id": 1,
       "file": "arithmetic.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "17",
       "mutated": "18"
@@ -27,7 +27,7 @@ switches 1
       "id": 2,
       "file": "arithmetic.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "17",
       "mutated": "16"
@@ -90,7 +90,7 @@ switches 3
       "id": 5,
       "file": "assert-and-right.byn",
       "line": 5,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -99,7 +99,7 @@ switches 3
       "id": 6,
       "file": "assert-and-right.byn",
       "line": 5,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -171,7 +171,7 @@ switches 4
       "id": 6,
       "file": "assert-coalesce-skipped.byn",
       "line": 6,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -180,7 +180,7 @@ switches 4
       "id": 7,
       "file": "assert-coalesce-skipped.byn",
       "line": 6,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -252,7 +252,7 @@ switches 4
       "id": 6,
       "file": "assert-conditional-branch.byn",
       "line": 6,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "4",
       "mutated": "5"
@@ -261,7 +261,7 @@ switches 4
       "id": 7,
       "file": "assert-conditional-branch.byn",
       "line": 6,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "4",
       "mutated": "3"
@@ -387,7 +387,7 @@ switches 4
       "id": 6,
       "file": "assert-or-skipped.byn",
       "line": 6,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -396,7 +396,7 @@ switches 4
       "id": 7,
       "file": "assert-or-skipped.byn",
       "line": 6,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -459,7 +459,7 @@ switches 1
       "id": 1,
       "file": "assert-plain.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -468,7 +468,7 @@ switches 1
       "id": 2,
       "file": "assert-plain.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -540,7 +540,7 @@ switches 4
       "id": 6,
       "file": "assert-side-effect.byn",
       "line": 6,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -549,7 +549,7 @@ switches 4
       "id": 7,
       "file": "assert-side-effect.byn",
       "line": 6,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -621,7 +621,7 @@ switches 4
       "id": 6,
       "file": "assert-values-once.byn",
       "line": 6,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -630,7 +630,7 @@ switches 4
       "id": 7,
       "file": "assert-values-once.byn",
       "line": 6,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -674,7 +674,7 @@ switches 1
       "id": 1,
       "file": "assert-values.byn",
       "line": 1,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "-33",
       "mutated": "-32"
@@ -683,7 +683,7 @@ switches 1
       "id": 2,
       "file": "assert-values.byn",
       "line": 1,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "-33",
       "mutated": "-34"
@@ -1196,7 +1196,7 @@ switches 4
       "id": 3,
       "file": "collection-literals.byn",
       "line": 8,
-      "column": 39,
+      "column": 38,
       "operator": "literal",
       "original": "12",
       "mutated": "13"
@@ -1205,7 +1205,7 @@ switches 4
       "id": 4,
       "file": "collection-literals.byn",
       "line": 8,
-      "column": 39,
+      "column": 38,
       "operator": "literal",
       "original": "12",
       "mutated": "11"
@@ -1214,7 +1214,7 @@ switches 4
       "id": 5,
       "file": "collection-literals.byn",
       "line": 8,
-      "column": 50,
+      "column": 49,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -1223,7 +1223,7 @@ switches 4
       "id": 6,
       "file": "collection-literals.byn",
       "line": 8,
-      "column": 50,
+      "column": 49,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -1250,7 +1250,7 @@ switches 1
       "id": 1,
       "file": "condition-cast.byn",
       "line": 1,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "10",
       "mutated": "11"
@@ -1259,7 +1259,7 @@ switches 1
       "id": 2,
       "file": "condition-cast.byn",
       "line": 1,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "10",
       "mutated": "9"
@@ -1286,7 +1286,7 @@ switches 1
       "id": 1,
       "file": "condition-paren-in.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -1295,7 +1295,7 @@ switches 1
       "id": 2,
       "file": "condition-paren-in.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -1367,7 +1367,7 @@ switches 1
       "id": 1,
       "file": "control-flow.byn",
       "line": 1,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -1376,7 +1376,7 @@ switches 1
       "id": 2,
       "file": "control-flow.byn",
       "line": 1,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -1403,7 +1403,7 @@ switches 1
       "id": 1,
       "file": "conversions.byn",
       "line": 2,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "300",
       "mutated": "301"
@@ -1412,7 +1412,7 @@ switches 1
       "id": 2,
       "file": "conversions.byn",
       "line": 2,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "300",
       "mutated": "299"
@@ -1439,7 +1439,7 @@ switches 3
       "id": 1,
       "file": "copy-default-allocator.byn",
       "line": 2,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -1448,7 +1448,7 @@ switches 3
       "id": 2,
       "file": "copy-default-allocator.byn",
       "line": 2,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -1457,7 +1457,7 @@ switches 3
       "id": 3,
       "file": "copy-default-allocator.byn",
       "line": 2,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -1466,7 +1466,7 @@ switches 3
       "id": 4,
       "file": "copy-default-allocator.byn",
       "line": 2,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -1475,7 +1475,7 @@ switches 3
       "id": 5,
       "file": "copy-default-allocator.byn",
       "line": 2,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -1484,7 +1484,7 @@ switches 3
       "id": 6,
       "file": "copy-default-allocator.byn",
       "line": 2,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -1538,7 +1538,7 @@ switches 4
       "id": 4,
       "file": "csharp-primitive-names.byn",
       "line": 4,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -1547,7 +1547,7 @@ switches 4
       "id": 5,
       "file": "csharp-primitive-names.byn",
       "line": 4,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -1655,7 +1655,7 @@ switches 4
       "id": 3,
       "file": "defer-call-named-failing.byn",
       "line": 10,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "7",
       "mutated": "8"
@@ -1664,7 +1664,7 @@ switches 4
       "id": 4,
       "file": "defer-call-named-failing.byn",
       "line": 10,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "7",
       "mutated": "6"
@@ -1837,7 +1837,7 @@ switches 1
       "id": 1,
       "file": "division-by-zero.byn",
       "line": 1,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -1846,7 +1846,7 @@ switches 1
       "id": 2,
       "file": "division-by-zero.byn",
       "line": 1,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -2557,7 +2557,7 @@ switches 12
       "id": 7,
       "file": "dyn-ref-list-element.byn",
       "line": 17,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -2566,7 +2566,7 @@ switches 12
       "id": 8,
       "file": "dyn-ref-list-element.byn",
       "line": 17,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -2638,7 +2638,7 @@ switches 12
       "id": 16,
       "file": "dyn-ref-list-element.byn",
       "line": 21,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -2647,7 +2647,7 @@ switches 12
       "id": 17,
       "file": "dyn-ref-list-element.byn",
       "line": 21,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -3214,7 +3214,7 @@ switches 5
       "id": 6,
       "file": "dyn-ref-this-map-slot.byn",
       "line": 20,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -3223,7 +3223,7 @@ switches 5
       "id": 7,
       "file": "dyn-ref-this-map-slot.byn",
       "line": 20,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -3720,7 +3720,7 @@ switches 1
       "id": 1,
       "file": "error-equality-other-set.byn",
       "line": 11,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -3729,7 +3729,7 @@ switches 1
       "id": 2,
       "file": "error-equality-other-set.byn",
       "line": 11,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -3819,7 +3819,7 @@ switches 4
       "id": 8,
       "file": "error-equality-payload.byn",
       "line": 11,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -3828,7 +3828,7 @@ switches 4
       "id": 9,
       "file": "error-equality-payload.byn",
       "line": 11,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -4224,7 +4224,7 @@ switches 23
       "id": 27,
       "file": "errors-catch-block.byn",
       "line": 38,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -4233,7 +4233,7 @@ switches 23
       "id": 28,
       "file": "errors-catch-block.byn",
       "line": 38,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -4341,7 +4341,7 @@ switches 4
       "id": 4,
       "file": "errors-catch-struct-literal.byn",
       "line": 12,
-      "column": 19,
+      "column": 18,
       "operator": "bool",
       "original": "false",
       "mutated": "true"
@@ -4350,7 +4350,7 @@ switches 4
       "id": 5,
       "file": "errors-catch-struct-literal.byn",
       "line": 12,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -4359,7 +4359,7 @@ switches 4
       "id": 6,
       "file": "errors-catch-struct-literal.byn",
       "line": 12,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -5277,7 +5277,7 @@ switches 40
       "id": 42,
       "file": "errors-catch.byn",
       "line": 48,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -5286,7 +5286,7 @@ switches 40
       "id": 43,
       "file": "errors-catch.byn",
       "line": 48,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -5385,7 +5385,7 @@ switches 40
       "id": 54,
       "file": "errors-catch.byn",
       "line": 57,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -5394,7 +5394,7 @@ switches 40
       "id": 55,
       "file": "errors-catch.byn",
       "line": 57,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -5944,7 +5944,7 @@ switches 4
       "id": 1,
       "file": "errors-defer-return-value.byn",
       "line": 6,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -5953,7 +5953,7 @@ switches 4
       "id": 2,
       "file": "errors-defer-return-value.byn",
       "line": 6,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -5971,7 +5971,7 @@ switches 4
       "id": 4,
       "file": "errors-defer-return-value.byn",
       "line": 12,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -5980,7 +5980,7 @@ switches 4
       "id": 5,
       "file": "errors-defer-return-value.byn",
       "line": 12,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -7349,7 +7349,7 @@ switches 19
       "id": 17,
       "file": "errors-payload.byn",
       "line": 16,
-      "column": 24,
+      "column": 23,
       "operator": "relational",
       "original": "n == 7",
       "mutated": "n != 7"
@@ -7358,7 +7358,7 @@ switches 19
       "id": 18,
       "file": "errors-payload.byn",
       "line": 16,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "7",
       "mutated": "8"
@@ -7367,7 +7367,7 @@ switches 19
       "id": 19,
       "file": "errors-payload.byn",
       "line": 16,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "7",
       "mutated": "6"
@@ -7376,7 +7376,7 @@ switches 19
       "id": 20,
       "file": "errors-payload.byn",
       "line": 18,
-      "column": 23,
+      "column": 22,
       "operator": "relational",
       "original": "n == 8",
       "mutated": "n != 8"
@@ -7385,7 +7385,7 @@ switches 19
       "id": 21,
       "file": "errors-payload.byn",
       "line": 18,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "8",
       "mutated": "9"
@@ -7394,7 +7394,7 @@ switches 19
       "id": 22,
       "file": "errors-payload.byn",
       "line": 18,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "8",
       "mutated": "7"
@@ -8356,7 +8356,7 @@ switches 3
       "id": 1,
       "file": "for-dyn-ref-array.byn",
       "line": 11,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -8365,7 +8365,7 @@ switches 3
       "id": 2,
       "file": "for-dyn-ref-array.byn",
       "line": 11,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -8374,7 +8374,7 @@ switches 3
       "id": 3,
       "file": "for-dyn-ref-array.byn",
       "line": 11,
-      "column": 39,
+      "column": 38,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -8383,7 +8383,7 @@ switches 3
       "id": 4,
       "file": "for-dyn-ref-array.byn",
       "line": 11,
-      "column": 39,
+      "column": 38,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -8536,7 +8536,7 @@ switches 12
       "id": 1,
       "file": "for-dyn-ref-mutate.byn",
       "line": 15,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -8545,7 +8545,7 @@ switches 12
       "id": 2,
       "file": "for-dyn-ref-mutate.byn",
       "line": 15,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -8554,7 +8554,7 @@ switches 12
       "id": 3,
       "file": "for-dyn-ref-mutate.byn",
       "line": 15,
-      "column": 39,
+      "column": 38,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -8563,7 +8563,7 @@ switches 12
       "id": 4,
       "file": "for-dyn-ref-mutate.byn",
       "line": 15,
-      "column": 39,
+      "column": 38,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -8725,7 +8725,7 @@ switches 8
       "id": 2,
       "file": "for-dyn-ref-reset-element.byn",
       "line": 13,
-      "column": 35,
+      "column": 34,
       "operator": "statement",
       "original": "x.reset()",
       "mutated": ""
@@ -8995,7 +8995,7 @@ switches 8
       "id": 5,
       "file": "for-dyn-ref-temporary-index.byn",
       "line": 18,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -9004,7 +9004,7 @@ switches 8
       "id": 6,
       "file": "for-dyn-ref-temporary-index.byn",
       "line": 18,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -9220,7 +9220,7 @@ switches 12
       "id": 5,
       "file": "for-dyn-ref-var-array.byn",
       "line": 11,
-      "column": 30,
+      "column": 29,
       "operator": "statement",
       "original": "x.bump()",
       "mutated": ""
@@ -9256,7 +9256,7 @@ switches 12
       "id": 9,
       "file": "for-dyn-ref-var-array.byn",
       "line": 14,
-      "column": 30,
+      "column": 29,
       "operator": "statement",
       "original": "x.bump()",
       "mutated": ""
@@ -9544,7 +9544,7 @@ switches 9
       "id": 5,
       "file": "for-enumerator-rvalue.byn",
       "line": 23,
-      "column": 38,
+      "column": 37,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -9553,7 +9553,7 @@ switches 9
       "id": 6,
       "file": "for-enumerator-rvalue.byn",
       "line": 23,
-      "column": 38,
+      "column": 37,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -9823,7 +9823,7 @@ switches 3
       "id": 1,
       "file": "for-in.byn",
       "line": 1,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -9832,7 +9832,7 @@ switches 3
       "id": 2,
       "file": "for-in.byn",
       "line": 1,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -9841,7 +9841,7 @@ switches 3
       "id": 3,
       "file": "for-in.byn",
       "line": 1,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -9850,7 +9850,7 @@ switches 3
       "id": 4,
       "file": "for-in.byn",
       "line": 1,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -9859,7 +9859,7 @@ switches 3
       "id": 5,
       "file": "for-in.byn",
       "line": 1,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "4",
       "mutated": "5"
@@ -9868,7 +9868,7 @@ switches 3
       "id": 6,
       "file": "for-in.byn",
       "line": 1,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "4",
       "mutated": "3"
@@ -11783,7 +11783,7 @@ switches 6
       "id": 1,
       "file": "fs-copy.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -11792,7 +11792,7 @@ switches 6
       "id": 2,
       "file": "fs-copy.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -11801,7 +11801,7 @@ switches 6
       "id": 3,
       "file": "fs-copy.byn",
       "line": 3,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "0x62",
       "mutated": "99"
@@ -11810,7 +11810,7 @@ switches 6
       "id": 4,
       "file": "fs-copy.byn",
       "line": 3,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "0x62",
       "mutated": "97"
@@ -11819,7 +11819,7 @@ switches 6
       "id": 5,
       "file": "fs-copy.byn",
       "line": 3,
-      "column": 36,
+      "column": 35,
       "operator": "literal",
       "original": "0x63",
       "mutated": "100"
@@ -11828,7 +11828,7 @@ switches 6
       "id": 6,
       "file": "fs-copy.byn",
       "line": 3,
-      "column": 36,
+      "column": 35,
       "operator": "literal",
       "original": "0x63",
       "mutated": "98"
@@ -11882,7 +11882,7 @@ switches 4
       "id": 1,
       "file": "fs-file-exists.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -11891,7 +11891,7 @@ switches 4
       "id": 2,
       "file": "fs-file-exists.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -11945,7 +11945,7 @@ switches 8
       "id": 1,
       "file": "fs-modified.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -11954,7 +11954,7 @@ switches 8
       "id": 2,
       "file": "fs-modified.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -12125,7 +12125,7 @@ switches 4
       "id": 1,
       "file": "fs-rename.byn",
       "line": 3,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -12134,7 +12134,7 @@ switches 4
       "id": 2,
       "file": "fs-rename.byn",
       "line": 3,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -12143,7 +12143,7 @@ switches 4
       "id": 3,
       "file": "fs-rename.byn",
       "line": 4,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0x42",
       "mutated": "67"
@@ -12152,7 +12152,7 @@ switches 4
       "id": 4,
       "file": "fs-rename.byn",
       "line": 4,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0x42",
       "mutated": "65"
@@ -12197,7 +12197,7 @@ switches 6
       "id": 1,
       "file": "fs-set-modified.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -12206,7 +12206,7 @@ switches 6
       "id": 2,
       "file": "fs-set-modified.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -12341,7 +12341,7 @@ switches 7
       "id": 6,
       "file": "function-type-key-nested-fails.byn",
       "line": 6,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "9",
       "mutated": "10"
@@ -12350,7 +12350,7 @@ switches 7
       "id": 7,
       "file": "function-type-key-nested-fails.byn",
       "line": 6,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "9",
       "mutated": "8"
@@ -12494,7 +12494,7 @@ switches 3
       "id": 1,
       "file": "generic-ref-known-state.byn",
       "line": 12,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -12503,7 +12503,7 @@ switches 3
       "id": 2,
       "file": "generic-ref-known-state.byn",
       "line": 12,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -12512,7 +12512,7 @@ switches 3
       "id": 3,
       "file": "generic-ref-known-state.byn",
       "line": 12,
-      "column": 45,
+      "column": 44,
       "operator": "literal",
       "original": "5",
       "mutated": "6"
@@ -12521,7 +12521,7 @@ switches 3
       "id": 4,
       "file": "generic-ref-known-state.byn",
       "line": 12,
-      "column": 45,
+      "column": 44,
       "operator": "literal",
       "original": "5",
       "mutated": "4"
@@ -12566,7 +12566,7 @@ switches 23
       "id": 1,
       "file": "generics-functions.byn",
       "line": 26,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -12575,7 +12575,7 @@ switches 23
       "id": 2,
       "file": "generics-functions.byn",
       "line": 26,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -12872,7 +12872,7 @@ switches 19
       "id": 7,
       "file": "generics-types.byn",
       "line": 52,
-      "column": 20,
+      "column": 19,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -12881,7 +12881,7 @@ switches 19
       "id": 8,
       "file": "generics-types.byn",
       "line": 52,
-      "column": 20,
+      "column": 19,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -14592,7 +14592,7 @@ switches 17
       "id": 11,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0x00",
       "mutated": "1"
@@ -14601,7 +14601,7 @@ switches 17
       "id": 12,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "0xFF",
       "mutated": "254"
@@ -14610,7 +14610,7 @@ switches 17
       "id": 13,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "0x0A",
       "mutated": "11"
@@ -14619,7 +14619,7 @@ switches 17
       "id": 14,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "0x0A",
       "mutated": "9"
@@ -14628,7 +14628,7 @@ switches 17
       "id": 15,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "0x0D",
       "mutated": "14"
@@ -14637,7 +14637,7 @@ switches 17
       "id": 16,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "0x0D",
       "mutated": "12"
@@ -14646,7 +14646,7 @@ switches 17
       "id": 17,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -14655,7 +14655,7 @@ switches 17
       "id": 18,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -14664,7 +14664,7 @@ switches 17
       "id": 19,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 58,
+      "column": 57,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -14673,7 +14673,7 @@ switches 17
       "id": 20,
       "file": "io-copy-file.byn",
       "line": 11,
-      "column": 58,
+      "column": 57,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -14790,7 +14790,7 @@ switches 5
       "id": 4,
       "file": "io-create-directory.byn",
       "line": 7,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -14799,7 +14799,7 @@ switches 5
       "id": 5,
       "file": "io-create-directory.byn",
       "line": 7,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -15051,7 +15051,7 @@ switches 6
       "id": 1,
       "file": "io-invalid-utf8.byn",
       "line": 3,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -15060,7 +15060,7 @@ switches 6
       "id": 2,
       "file": "io-invalid-utf8.byn",
       "line": 3,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -15069,7 +15069,7 @@ switches 6
       "id": 3,
       "file": "io-invalid-utf8.byn",
       "line": 3,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "0xFF",
       "mutated": "254"
@@ -15078,7 +15078,7 @@ switches 6
       "id": 4,
       "file": "io-invalid-utf8.byn",
       "line": 3,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0x62",
       "mutated": "99"
@@ -15087,7 +15087,7 @@ switches 6
       "id": 5,
       "file": "io-invalid-utf8.byn",
       "line": 3,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0x62",
       "mutated": "97"
@@ -15303,7 +15303,7 @@ switches 5
       "id": 3,
       "file": "io-remove-directory.byn",
       "line": 8,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -15312,7 +15312,7 @@ switches 5
       "id": 4,
       "file": "io-remove-directory.byn",
       "line": 8,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -15357,7 +15357,7 @@ switches 6
       "id": 1,
       "file": "io-remove.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "66"
@@ -15366,7 +15366,7 @@ switches 6
       "id": 2,
       "file": "io-remove.byn",
       "line": 3,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x41",
       "mutated": "64"
@@ -15519,7 +15519,7 @@ switches 8
       "id": 2,
       "file": "io-run-directory.byn",
       "line": 17,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "104",
       "mutated": "105"
@@ -15528,7 +15528,7 @@ switches 8
       "id": 3,
       "file": "io-run-directory.byn",
       "line": 17,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "104",
       "mutated": "103"
@@ -15537,7 +15537,7 @@ switches 8
       "id": 4,
       "file": "io-run-directory.byn",
       "line": 17,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "105",
       "mutated": "106"
@@ -15546,7 +15546,7 @@ switches 8
       "id": 5,
       "file": "io-run-directory.byn",
       "line": 17,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "105",
       "mutated": "104"
@@ -15807,7 +15807,7 @@ switches 14
       "id": 1,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "104",
       "mutated": "105"
@@ -15816,7 +15816,7 @@ switches 14
       "id": 2,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "104",
       "mutated": "103"
@@ -15825,7 +15825,7 @@ switches 14
       "id": 3,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "101",
       "mutated": "102"
@@ -15834,7 +15834,7 @@ switches 14
       "id": 4,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "101",
       "mutated": "100"
@@ -15843,7 +15843,7 @@ switches 14
       "id": 5,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "108",
       "mutated": "109"
@@ -15852,7 +15852,7 @@ switches 14
       "id": 6,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "108",
       "mutated": "107"
@@ -15861,7 +15861,7 @@ switches 14
       "id": 7,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "108",
       "mutated": "109"
@@ -15870,7 +15870,7 @@ switches 14
       "id": 8,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "108",
       "mutated": "107"
@@ -15879,7 +15879,7 @@ switches 14
       "id": 9,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 45,
+      "column": 44,
       "operator": "literal",
       "original": "111",
       "mutated": "112"
@@ -15888,7 +15888,7 @@ switches 14
       "id": 10,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 45,
+      "column": 44,
       "operator": "literal",
       "original": "111",
       "mutated": "110"
@@ -15897,7 +15897,7 @@ switches 14
       "id": 11,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 50,
+      "column": 49,
       "operator": "literal",
       "original": "10",
       "mutated": "11"
@@ -15906,7 +15906,7 @@ switches 14
       "id": 12,
       "file": "io-run-input.byn",
       "line": 4,
-      "column": 50,
+      "column": 49,
       "operator": "literal",
       "original": "10",
       "mutated": "9"
@@ -16077,7 +16077,7 @@ switches 12
       "id": 1,
       "file": "io-run-named.byn",
       "line": 6,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "49",
       "mutated": "50"
@@ -16086,7 +16086,7 @@ switches 12
       "id": 2,
       "file": "io-run-named.byn",
       "line": 6,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "49",
       "mutated": "48"
@@ -16095,7 +16095,7 @@ switches 12
       "id": 3,
       "file": "io-run-named.byn",
       "line": 9,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "105",
       "mutated": "106"
@@ -16104,7 +16104,7 @@ switches 12
       "id": 4,
       "file": "io-run-named.byn",
       "line": 9,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "105",
       "mutated": "104"
@@ -16113,7 +16113,7 @@ switches 12
       "id": 5,
       "file": "io-run-named.byn",
       "line": 9,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "110",
       "mutated": "111"
@@ -16122,7 +16122,7 @@ switches 12
       "id": 6,
       "file": "io-run-named.byn",
       "line": 9,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "110",
       "mutated": "109"
@@ -17029,7 +17029,7 @@ switches 20
       "id": 9,
       "file": "lambda-alias-any.byn",
       "line": 15,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -17038,7 +17038,7 @@ switches 20
       "id": 10,
       "file": "lambda-alias-any.byn",
       "line": 15,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -17047,7 +17047,7 @@ switches 20
       "id": 11,
       "file": "lambda-alias-any.byn",
       "line": 15,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -17056,7 +17056,7 @@ switches 20
       "id": 12,
       "file": "lambda-alias-any.byn",
       "line": 15,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -17065,7 +17065,7 @@ switches 20
       "id": 13,
       "file": "lambda-alias-any.byn",
       "line": 15,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -17074,7 +17074,7 @@ switches 20
       "id": 14,
       "file": "lambda-alias-any.byn",
       "line": 15,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -17083,7 +17083,7 @@ switches 20
       "id": 15,
       "file": "lambda-alias-any.byn",
       "line": 16,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -17092,7 +17092,7 @@ switches 20
       "id": 16,
       "file": "lambda-alias-any.byn",
       "line": 16,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -17101,7 +17101,7 @@ switches 20
       "id": 17,
       "file": "lambda-alias-any.byn",
       "line": 16,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -17110,7 +17110,7 @@ switches 20
       "id": 18,
       "file": "lambda-alias-any.byn",
       "line": 16,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -17371,7 +17371,7 @@ switches 11
       "id": 9,
       "file": "lambda-block-body-loop.byn",
       "line": 7,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -17380,7 +17380,7 @@ switches 11
       "id": 10,
       "file": "lambda-block-body-loop.byn",
       "line": 7,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -17758,7 +17758,7 @@ switches 135
       "id": 1,
       "file": "lambda-capture-by-copy.byn",
       "line": 19,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -17767,7 +17767,7 @@ switches 135
       "id": 2,
       "file": "lambda-capture-by-copy.byn",
       "line": 19,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -17794,7 +17794,7 @@ switches 135
       "id": 5,
       "file": "lambda-capture-by-copy.byn",
       "line": 28,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -17803,7 +17803,7 @@ switches 135
       "id": 6,
       "file": "lambda-capture-by-copy.byn",
       "line": 28,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -17857,7 +17857,7 @@ switches 135
       "id": 12,
       "file": "lambda-capture-by-copy.byn",
       "line": 37,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -17866,7 +17866,7 @@ switches 135
       "id": 13,
       "file": "lambda-capture-by-copy.byn",
       "line": 37,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -17893,7 +17893,7 @@ switches 135
       "id": 16,
       "file": "lambda-capture-by-copy.byn",
       "line": 46,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -17902,7 +17902,7 @@ switches 135
       "id": 17,
       "file": "lambda-capture-by-copy.byn",
       "line": 46,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -17956,7 +17956,7 @@ switches 135
       "id": 23,
       "file": "lambda-capture-by-copy.byn",
       "line": 55,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -17965,7 +17965,7 @@ switches 135
       "id": 24,
       "file": "lambda-capture-by-copy.byn",
       "line": 55,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -17992,7 +17992,7 @@ switches 135
       "id": 27,
       "file": "lambda-capture-by-copy.byn",
       "line": 64,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -18001,7 +18001,7 @@ switches 135
       "id": 28,
       "file": "lambda-capture-by-copy.byn",
       "line": 64,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -18100,7 +18100,7 @@ switches 135
       "id": 39,
       "file": "lambda-capture-by-copy.byn",
       "line": 91,
-      "column": 24,
+      "column": 23,
       "operator": "bool",
       "original": "true",
       "mutated": "false"
@@ -18127,7 +18127,7 @@ switches 135
       "id": 42,
       "file": "lambda-capture-by-copy.byn",
       "line": 100,
-      "column": 23,
+      "column": 22,
       "operator": "bool",
       "original": "false",
       "mutated": "true"
@@ -18280,7 +18280,7 @@ switches 135
       "id": 59,
       "file": "lambda-capture-by-copy.byn",
       "line": 145,
-      "column": 36,
+      "column": 35,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -18289,7 +18289,7 @@ switches 135
       "id": 60,
       "file": "lambda-capture-by-copy.byn",
       "line": 145,
-      "column": 36,
+      "column": 35,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -18298,7 +18298,7 @@ switches 135
       "id": 61,
       "file": "lambda-capture-by-copy.byn",
       "line": 145,
-      "column": 42,
+      "column": 41,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -18307,7 +18307,7 @@ switches 135
       "id": 62,
       "file": "lambda-capture-by-copy.byn",
       "line": 145,
-      "column": 42,
+      "column": 41,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -18334,7 +18334,7 @@ switches 135
       "id": 65,
       "file": "lambda-capture-by-copy.byn",
       "line": 154,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -18343,7 +18343,7 @@ switches 135
       "id": 66,
       "file": "lambda-capture-by-copy.byn",
       "line": 154,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -18352,7 +18352,7 @@ switches 135
       "id": 67,
       "file": "lambda-capture-by-copy.byn",
       "line": 154,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -18361,7 +18361,7 @@ switches 135
       "id": 68,
       "file": "lambda-capture-by-copy.byn",
       "line": 154,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -18478,7 +18478,7 @@ switches 135
       "id": 81,
       "file": "lambda-capture-by-copy.byn",
       "line": 181,
-      "column": 38,
+      "column": 37,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -18487,7 +18487,7 @@ switches 135
       "id": 82,
       "file": "lambda-capture-by-copy.byn",
       "line": 181,
-      "column": 38,
+      "column": 37,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -18514,7 +18514,7 @@ switches 135
       "id": 85,
       "file": "lambda-capture-by-copy.byn",
       "line": 190,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -18523,7 +18523,7 @@ switches 135
       "id": 86,
       "file": "lambda-capture-by-copy.byn",
       "line": 190,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -18577,7 +18577,7 @@ switches 135
       "id": 92,
       "file": "lambda-capture-by-copy.byn",
       "line": 199,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -18586,7 +18586,7 @@ switches 135
       "id": 93,
       "file": "lambda-capture-by-copy.byn",
       "line": 199,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -18613,7 +18613,7 @@ switches 135
       "id": 96,
       "file": "lambda-capture-by-copy.byn",
       "line": 208,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -18622,7 +18622,7 @@ switches 135
       "id": 97,
       "file": "lambda-capture-by-copy.byn",
       "line": 208,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -18658,7 +18658,7 @@ switches 135
       "id": 101,
       "file": "lambda-capture-by-copy.byn",
       "line": 217,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -18667,7 +18667,7 @@ switches 135
       "id": 102,
       "file": "lambda-capture-by-copy.byn",
       "line": 217,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -18694,7 +18694,7 @@ switches 135
       "id": 105,
       "file": "lambda-capture-by-copy.byn",
       "line": 226,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -18703,7 +18703,7 @@ switches 135
       "id": 106,
       "file": "lambda-capture-by-copy.byn",
       "line": 226,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19027,7 +19027,7 @@ switches 135
       "id": 142,
       "file": "lambda-capture-by-copy.byn",
       "line": 276,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "7",
       "mutated": "8"
@@ -19036,7 +19036,7 @@ switches 135
       "id": 143,
       "file": "lambda-capture-by-copy.byn",
       "line": 276,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "7",
       "mutated": "6"
@@ -19090,7 +19090,7 @@ switches 135
       "id": 149,
       "file": "lambda-capture-by-copy.byn",
       "line": 20,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19099,7 +19099,7 @@ switches 135
       "id": 150,
       "file": "lambda-capture-by-copy.byn",
       "line": 20,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19108,7 +19108,7 @@ switches 135
       "id": 151,
       "file": "lambda-capture-by-copy.byn",
       "line": 38,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19117,7 +19117,7 @@ switches 135
       "id": 152,
       "file": "lambda-capture-by-copy.byn",
       "line": 38,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19126,7 +19126,7 @@ switches 135
       "id": 153,
       "file": "lambda-capture-by-copy.byn",
       "line": 56,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19135,7 +19135,7 @@ switches 135
       "id": 154,
       "file": "lambda-capture-by-copy.byn",
       "line": 56,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19144,7 +19144,7 @@ switches 135
       "id": 155,
       "file": "lambda-capture-by-copy.byn",
       "line": 92,
-      "column": 34,
+      "column": 33,
       "operator": "bool",
       "original": "false",
       "mutated": "true"
@@ -19153,7 +19153,7 @@ switches 135
       "id": 156,
       "file": "lambda-capture-by-copy.byn",
       "line": 146,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19162,7 +19162,7 @@ switches 135
       "id": 157,
       "file": "lambda-capture-by-copy.byn",
       "line": 146,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19171,7 +19171,7 @@ switches 135
       "id": 158,
       "file": "lambda-capture-by-copy.byn",
       "line": 146,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19180,7 +19180,7 @@ switches 135
       "id": 159,
       "file": "lambda-capture-by-copy.byn",
       "line": 146,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19189,7 +19189,7 @@ switches 135
       "id": 160,
       "file": "lambda-capture-by-copy.byn",
       "line": 182,
-      "column": 48,
+      "column": 47,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19198,7 +19198,7 @@ switches 135
       "id": 161,
       "file": "lambda-capture-by-copy.byn",
       "line": 182,
-      "column": 48,
+      "column": 47,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19207,7 +19207,7 @@ switches 135
       "id": 162,
       "file": "lambda-capture-by-copy.byn",
       "line": 200,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19216,7 +19216,7 @@ switches 135
       "id": 163,
       "file": "lambda-capture-by-copy.byn",
       "line": 200,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19225,7 +19225,7 @@ switches 135
       "id": 164,
       "file": "lambda-capture-by-copy.byn",
       "line": 218,
-      "column": 44,
+      "column": 43,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19234,7 +19234,7 @@ switches 135
       "id": 165,
       "file": "lambda-capture-by-copy.byn",
       "line": 218,
-      "column": 44,
+      "column": 43,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19243,7 +19243,7 @@ switches 135
       "id": 166,
       "file": "lambda-capture-by-copy.byn",
       "line": 235,
-      "column": 35,
+      "column": 36,
       "operator": "arithmetic",
       "original": "x + 1",
       "mutated": "x - 1"
@@ -19252,7 +19252,7 @@ switches 135
       "id": 167,
       "file": "lambda-capture-by-copy.byn",
       "line": 235,
-      "column": 39,
+      "column": 40,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -19261,7 +19261,7 @@ switches 135
       "id": 168,
       "file": "lambda-capture-by-copy.byn",
       "line": 235,
-      "column": 39,
+      "column": 40,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -19270,7 +19270,7 @@ switches 135
       "id": 169,
       "file": "lambda-capture-by-copy.byn",
       "line": 236,
-      "column": 47,
+      "column": 46,
       "operator": "arithmetic",
       "original": "x + 2",
       "mutated": "x - 2"
@@ -19279,7 +19279,7 @@ switches 135
       "id": 170,
       "file": "lambda-capture-by-copy.byn",
       "line": 236,
-      "column": 51,
+      "column": 50,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19288,7 +19288,7 @@ switches 135
       "id": 171,
       "file": "lambda-capture-by-copy.byn",
       "line": 236,
-      "column": 51,
+      "column": 50,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19297,7 +19297,7 @@ switches 135
       "id": 172,
       "file": "lambda-capture-by-copy.byn",
       "line": 244,
-      "column": 34,
+      "column": 35,
       "operator": "arithmetic",
       "original": "x + 2",
       "mutated": "x - 2"
@@ -19306,7 +19306,7 @@ switches 135
       "id": 173,
       "file": "lambda-capture-by-copy.byn",
       "line": 244,
-      "column": 38,
+      "column": 39,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -19315,7 +19315,7 @@ switches 135
       "id": 174,
       "file": "lambda-capture-by-copy.byn",
       "line": 244,
-      "column": 38,
+      "column": 39,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -19351,7 +19351,7 @@ switches 135
       "id": 178,
       "file": "lambda-capture-by-copy.byn",
       "line": 255,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -19360,7 +19360,7 @@ switches 135
       "id": 179,
       "file": "lambda-capture-by-copy.byn",
       "line": 255,
-      "column": 33,
+      "column": 32,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -19702,7 +19702,7 @@ switches 44
       "id": 28,
       "file": "lambda-captures.byn",
       "line": 42,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -19711,7 +19711,7 @@ switches 44
       "id": 29,
       "file": "lambda-captures.byn",
       "line": 42,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -19999,7 +19999,7 @@ switches 44
       "id": 61,
       "file": "lambda-captures.byn",
       "line": 44,
-      "column": 32,
+      "column": 33,
       "operator": "arithmetic",
       "original": "x + k + copied",
       "mutated": "x + k - copied"
@@ -20008,7 +20008,7 @@ switches 44
       "id": 62,
       "file": "lambda-captures.byn",
       "line": 44,
-      "column": 32,
+      "column": 33,
       "operator": "arithmetic",
       "original": "x + k",
       "mutated": "x - k"
@@ -21277,7 +21277,7 @@ switches 27
       "id": 43,
       "file": "lambda-non-capturing.byn",
       "line": 15,
-      "column": 33,
+      "column": 34,
       "operator": "arithmetic",
       "original": "x + x",
       "mutated": "x - x"
@@ -21858,7 +21858,7 @@ switches 52
       "id": 1,
       "file": "list-sort.byn",
       "line": 4,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "7",
       "mutated": "8"
@@ -21867,7 +21867,7 @@ switches 52
       "id": 2,
       "file": "list-sort.byn",
       "line": 4,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "7",
       "mutated": "6"
@@ -23248,7 +23248,7 @@ switches 14
       "id": 2,
       "file": "map-copy-allowed.byn",
       "line": 27,
-      "column": 20,
+      "column": 19,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -23257,7 +23257,7 @@ switches 14
       "id": 3,
       "file": "map-copy-allowed.byn",
       "line": 27,
-      "column": 20,
+      "column": 19,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -23732,7 +23732,7 @@ switches 18
       "id": 5,
       "file": "map-key-symbol.byn",
       "line": 7,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -23741,7 +23741,7 @@ switches 18
       "id": 6,
       "file": "map-key-symbol.byn",
       "line": 7,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -23750,7 +23750,7 @@ switches 18
       "id": 7,
       "file": "map-key-symbol.byn",
       "line": 7,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -23759,7 +23759,7 @@ switches 18
       "id": 8,
       "file": "map-key-symbol.byn",
       "line": 7,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -23768,7 +23768,7 @@ switches 18
       "id": 9,
       "file": "map-key-symbol.byn",
       "line": 7,
-      "column": 62,
+      "column": 61,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -23777,7 +23777,7 @@ switches 18
       "id": 10,
       "file": "map-key-symbol.byn",
       "line": 7,
-      "column": 62,
+      "column": 61,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -24361,7 +24361,7 @@ switches 9
       "id": 12,
       "file": "map-model.byn",
       "line": 12,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0x9E3779B97F4A7C15",
       "mutated": "11400714819323198486"
@@ -24370,7 +24370,7 @@ switches 9
       "id": 13,
       "file": "map-model.byn",
       "line": 12,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0x9E3779B97F4A7C15",
       "mutated": "11400714819323198484"
@@ -24703,7 +24703,7 @@ switches 31
       "id": 20,
       "file": "memory-arena.byn",
       "line": 25,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -24712,7 +24712,7 @@ switches 31
       "id": 21,
       "file": "memory-arena.byn",
       "line": 25,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -25108,7 +25108,7 @@ switches 3
       "id": 1,
       "file": "memory-index-out-of-range.byn",
       "line": 1,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -25117,7 +25117,7 @@ switches 3
       "id": 2,
       "file": "memory-index-out-of-range.byn",
       "line": 1,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -25126,7 +25126,7 @@ switches 3
       "id": 3,
       "file": "memory-index-out-of-range.byn",
       "line": 1,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -25135,7 +25135,7 @@ switches 3
       "id": 4,
       "file": "memory-index-out-of-range.byn",
       "line": 1,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -25144,7 +25144,7 @@ switches 3
       "id": 5,
       "file": "memory-index-out-of-range.byn",
       "line": 1,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -25153,7 +25153,7 @@ switches 3
       "id": 6,
       "file": "memory-index-out-of-range.byn",
       "line": 1,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -25180,7 +25180,7 @@ switches 9
       "id": 1,
       "file": "memory-readonly-span.byn",
       "line": 2,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -25189,7 +25189,7 @@ switches 9
       "id": 2,
       "file": "memory-readonly-span.byn",
       "line": 2,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -25270,7 +25270,7 @@ switches 9
       "id": 11,
       "file": "memory-readonly-span.byn",
       "line": 10,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -25279,7 +25279,7 @@ switches 9
       "id": 12,
       "file": "memory-readonly-span.byn",
       "line": 10,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -25350,7 +25350,7 @@ switches 5
       "id": 1,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "10",
       "mutated": "11"
@@ -25359,7 +25359,7 @@ switches 5
       "id": 2,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "10",
       "mutated": "9"
@@ -25368,7 +25368,7 @@ switches 5
       "id": 3,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "20",
       "mutated": "21"
@@ -25377,7 +25377,7 @@ switches 5
       "id": 4,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "20",
       "mutated": "19"
@@ -25386,7 +25386,7 @@ switches 5
       "id": 5,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "30",
       "mutated": "31"
@@ -25395,7 +25395,7 @@ switches 5
       "id": 6,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "30",
       "mutated": "29"
@@ -25404,7 +25404,7 @@ switches 5
       "id": 7,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "40",
       "mutated": "41"
@@ -25413,7 +25413,7 @@ switches 5
       "id": 8,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "40",
       "mutated": "39"
@@ -25422,7 +25422,7 @@ switches 5
       "id": 9,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "50",
       "mutated": "51"
@@ -25431,7 +25431,7 @@ switches 5
       "id": 10,
       "file": "memory-slicing.byn",
       "line": 1,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "50",
       "mutated": "49"
@@ -25493,7 +25493,7 @@ switches 9
       "id": 3,
       "file": "millis.byn",
       "line": 4,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "250",
       "mutated": "251"
@@ -25502,7 +25502,7 @@ switches 9
       "id": 4,
       "file": "millis.byn",
       "line": 4,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "250",
       "mutated": "249"
@@ -26115,7 +26115,7 @@ switches 16
       "id": 12,
       "file": "mutable-span.byn",
       "line": 8,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -26124,7 +26124,7 @@ switches 16
       "id": 13,
       "file": "mutable-span.byn",
       "line": 8,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -26133,7 +26133,7 @@ switches 16
       "id": 14,
       "file": "mutable-span.byn",
       "line": 8,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "4",
       "mutated": "5"
@@ -26142,7 +26142,7 @@ switches 16
       "id": 15,
       "file": "mutable-span.byn",
       "line": 8,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "4",
       "mutated": "3"
@@ -26628,7 +26628,7 @@ switches 36
       "id": 41,
       "file": "null-narrowing.byn",
       "line": 47,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -26637,7 +26637,7 @@ switches 36
       "id": 42,
       "file": "null-narrowing.byn",
       "line": 47,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -26736,7 +26736,7 @@ switches 36
       "id": 53,
       "file": "null-narrowing.byn",
       "line": 56,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -26745,7 +26745,7 @@ switches 36
       "id": 54,
       "file": "null-narrowing.byn",
       "line": 56,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -26925,7 +26925,7 @@ switches 1
       "id": 1,
       "file": "overflow-add.byn",
       "line": 1,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "9223372036854775807",
       "mutated": "9223372036854775806"
@@ -26952,7 +26952,7 @@ switches 1
       "id": 1,
       "file": "overflow-cast.byn",
       "line": 1,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "300",
       "mutated": "301"
@@ -26961,7 +26961,7 @@ switches 1
       "id": 2,
       "file": "overflow-cast.byn",
       "line": 1,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "300",
       "mutated": "299"
@@ -26988,7 +26988,7 @@ switches 1
       "id": 1,
       "file": "overflow-fast.byn",
       "line": 2,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "9223372036854775807",
       "mutated": "9223372036854775806"
@@ -27555,7 +27555,7 @@ switches 24
       "id": 2,
       "file": "owned-list.byn",
       "line": 28,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -27564,7 +27564,7 @@ switches 24
       "id": 3,
       "file": "owned-list.byn",
       "line": 28,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -29538,7 +29538,7 @@ switches 24
       "id": 23,
       "file": "ref-and-value-element-copy.byn",
       "line": 13,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "10",
       "mutated": "11"
@@ -29547,7 +29547,7 @@ switches 24
       "id": 24,
       "file": "ref-and-value-element-copy.byn",
       "line": 13,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "10",
       "mutated": "9"
@@ -29556,7 +29556,7 @@ switches 24
       "id": 25,
       "file": "ref-and-value-element-copy.byn",
       "line": 13,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "20",
       "mutated": "21"
@@ -29565,7 +29565,7 @@ switches 24
       "id": 26,
       "file": "ref-and-value-element-copy.byn",
       "line": 13,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "20",
       "mutated": "19"
@@ -29772,7 +29772,7 @@ switches 15
       "id": 14,
       "file": "ref-list-element-in-loop.byn",
       "line": 11,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -29781,7 +29781,7 @@ switches 15
       "id": 15,
       "file": "ref-list-element-in-loop.byn",
       "line": 11,
-      "column": 23,
+      "column": 22,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -29790,7 +29790,7 @@ switches 15
       "id": 16,
       "file": "ref-list-element-in-loop.byn",
       "line": 11,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -29799,7 +29799,7 @@ switches 15
       "id": 17,
       "file": "ref-list-element-in-loop.byn",
       "line": 11,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -30771,7 +30771,7 @@ switches 5
       "id": 7,
       "file": "rest.byn",
       "line": 11,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "7",
       "mutated": "8"
@@ -30780,7 +30780,7 @@ switches 5
       "id": 8,
       "file": "rest.byn",
       "line": 11,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "7",
       "mutated": "6"
@@ -30789,7 +30789,7 @@ switches 5
       "id": 9,
       "file": "rest.byn",
       "line": 11,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "8",
       "mutated": "9"
@@ -30798,7 +30798,7 @@ switches 5
       "id": 10,
       "file": "rest.byn",
       "line": 11,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "8",
       "mutated": "7"
@@ -30878,7 +30878,7 @@ switches 58
       "id": 5,
       "file": "self-hosting-lambdas.byn",
       "line": 28,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -30887,7 +30887,7 @@ switches 58
       "id": 6,
       "file": "self-hosting-lambdas.byn",
       "line": 28,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -30977,7 +30977,7 @@ switches 58
       "id": 16,
       "file": "self-hosting-lambdas.byn",
       "line": 39,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -30986,7 +30986,7 @@ switches 58
       "id": 17,
       "file": "self-hosting-lambdas.byn",
       "line": 39,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -31058,7 +31058,7 @@ switches 58
       "id": 25,
       "file": "self-hosting-lambdas.byn",
       "line": 55,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -31067,7 +31067,7 @@ switches 58
       "id": 26,
       "file": "self-hosting-lambdas.byn",
       "line": 55,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -32381,7 +32381,7 @@ switches 53
       "id": 18,
       "file": "selfhost-symbol-tables.byn",
       "line": 33,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -32390,7 +32390,7 @@ switches 53
       "id": 19,
       "file": "selfhost-symbol-tables.byn",
       "line": 33,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -32589,7 +32589,7 @@ switches 53
       "id": 41,
       "file": "selfhost-symbol-tables.byn",
       "line": 47,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -32598,7 +32598,7 @@ switches 53
       "id": 42,
       "file": "selfhost-symbol-tables.byn",
       "line": 47,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -33137,7 +33137,7 @@ switches 24
       "id": 1,
       "file": "static-arrays.byn",
       "line": 8,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -33146,7 +33146,7 @@ switches 24
       "id": 2,
       "file": "static-arrays.byn",
       "line": 8,
-      "column": 19,
+      "column": 18,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -33398,7 +33398,7 @@ switches 24
       "id": 30,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -33407,7 +33407,7 @@ switches 24
       "id": 31,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -33416,7 +33416,7 @@ switches 24
       "id": 32,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "7",
       "mutated": "8"
@@ -33425,7 +33425,7 @@ switches 24
       "id": 33,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "7",
       "mutated": "6"
@@ -33434,7 +33434,7 @@ switches 24
       "id": 34,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "8",
       "mutated": "9"
@@ -33443,7 +33443,7 @@ switches 24
       "id": 35,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "8",
       "mutated": "7"
@@ -33452,7 +33452,7 @@ switches 24
       "id": 36,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "29",
       "mutated": "30"
@@ -33461,7 +33461,7 @@ switches 24
       "id": 37,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "29",
       "mutated": "28"
@@ -33470,7 +33470,7 @@ switches 24
       "id": 38,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "41",
       "mutated": "42"
@@ -33479,7 +33479,7 @@ switches 24
       "id": 39,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "41",
       "mutated": "40"
@@ -33488,7 +33488,7 @@ switches 24
       "id": 40,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 38,
+      "column": 37,
       "operator": "literal",
       "original": "100",
       "mutated": "101"
@@ -33497,7 +33497,7 @@ switches 24
       "id": 41,
       "file": "static-arrays.byn",
       "line": 23,
-      "column": 38,
+      "column": 37,
       "operator": "literal",
       "original": "100",
       "mutated": "99"
@@ -37556,7 +37556,7 @@ switches 338
       "id": 449,
       "file": "<std>/json/reader.byn",
       "line": 346,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -37601,7 +37601,7 @@ switches 338
       "id": 454,
       "file": "<std>/json/reader.byn",
       "line": 349,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -38175,7 +38175,7 @@ switches 26
       "id": 1,
       "file": "strbuf-grow.byn",
       "line": 2,
-      "column": 20,
+      "column": 19,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -38184,7 +38184,7 @@ switches 26
       "id": 2,
       "file": "strbuf-grow.byn",
       "line": 2,
-      "column": 20,
+      "column": 19,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -38919,7 +38919,7 @@ switches 29
       "id": 4,
       "file": "string-from-invalid.byn",
       "line": 12,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "0x68",
       "mutated": "105"
@@ -38928,7 +38928,7 @@ switches 29
       "id": 5,
       "file": "string-from-invalid.byn",
       "line": 12,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "0x68",
       "mutated": "103"
@@ -38937,7 +38937,7 @@ switches 29
       "id": 6,
       "file": "string-from-invalid.byn",
       "line": 12,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "0xC0",
       "mutated": "193"
@@ -38946,7 +38946,7 @@ switches 29
       "id": 7,
       "file": "string-from-invalid.byn",
       "line": 12,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "0xC0",
       "mutated": "191"
@@ -38955,7 +38955,7 @@ switches 29
       "id": 8,
       "file": "string-from-invalid.byn",
       "line": 12,
-      "column": 43,
+      "column": 42,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -38964,7 +38964,7 @@ switches 29
       "id": 9,
       "file": "string-from-invalid.byn",
       "line": 12,
-      "column": 43,
+      "column": 42,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -38982,7 +38982,7 @@ switches 29
       "id": 11,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -38991,7 +38991,7 @@ switches 29
       "id": 12,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -39000,7 +39000,7 @@ switches 29
       "id": 13,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "0x62",
       "mutated": "99"
@@ -39009,7 +39009,7 @@ switches 29
       "id": 14,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "0x62",
       "mutated": "97"
@@ -39018,7 +39018,7 @@ switches 29
       "id": 15,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "0xE0",
       "mutated": "225"
@@ -39027,7 +39027,7 @@ switches 29
       "id": 16,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "0xE0",
       "mutated": "223"
@@ -39036,7 +39036,7 @@ switches 29
       "id": 17,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -39045,7 +39045,7 @@ switches 29
       "id": 18,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -39054,7 +39054,7 @@ switches 29
       "id": 19,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -39063,7 +39063,7 @@ switches 29
       "id": 20,
       "file": "string-from-invalid.byn",
       "line": 14,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -39081,7 +39081,7 @@ switches 29
       "id": 22,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -39090,7 +39090,7 @@ switches 29
       "id": 23,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -39099,7 +39099,7 @@ switches 29
       "id": 24,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0xED",
       "mutated": "238"
@@ -39108,7 +39108,7 @@ switches 29
       "id": 25,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0xED",
       "mutated": "236"
@@ -39117,7 +39117,7 @@ switches 29
       "id": 26,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "0xA0",
       "mutated": "161"
@@ -39126,7 +39126,7 @@ switches 29
       "id": 27,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "0xA0",
       "mutated": "159"
@@ -39135,7 +39135,7 @@ switches 29
       "id": 28,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 47,
+      "column": 46,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -39144,7 +39144,7 @@ switches 29
       "id": 29,
       "file": "string-from-invalid.byn",
       "line": 16,
-      "column": 47,
+      "column": 46,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -39162,7 +39162,7 @@ switches 29
       "id": 31,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0xF4",
       "mutated": "245"
@@ -39171,7 +39171,7 @@ switches 29
       "id": 32,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0xF4",
       "mutated": "243"
@@ -39180,7 +39180,7 @@ switches 29
       "id": 33,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "0x90",
       "mutated": "145"
@@ -39189,7 +39189,7 @@ switches 29
       "id": 34,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 34,
+      "column": 33,
       "operator": "literal",
       "original": "0x90",
       "mutated": "143"
@@ -39198,7 +39198,7 @@ switches 29
       "id": 35,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -39207,7 +39207,7 @@ switches 29
       "id": 36,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 40,
+      "column": 39,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -39216,7 +39216,7 @@ switches 29
       "id": 37,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -39225,7 +39225,7 @@ switches 29
       "id": 38,
       "file": "string-from-invalid.byn",
       "line": 18,
-      "column": 46,
+      "column": 45,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -39243,7 +39243,7 @@ switches 29
       "id": 40,
       "file": "string-from-invalid.byn",
       "line": 20,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -39252,7 +39252,7 @@ switches 29
       "id": 41,
       "file": "string-from-invalid.byn",
       "line": 20,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -39261,7 +39261,7 @@ switches 29
       "id": 42,
       "file": "string-from-invalid.byn",
       "line": 20,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0x62",
       "mutated": "99"
@@ -39270,7 +39270,7 @@ switches 29
       "id": 43,
       "file": "string-from-invalid.byn",
       "line": 20,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0x62",
       "mutated": "97"
@@ -39279,7 +39279,7 @@ switches 29
       "id": 44,
       "file": "string-from-invalid.byn",
       "line": 20,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "0xE2",
       "mutated": "227"
@@ -39288,7 +39288,7 @@ switches 29
       "id": 45,
       "file": "string-from-invalid.byn",
       "line": 20,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "0xE2",
       "mutated": "225"
@@ -39306,7 +39306,7 @@ switches 29
       "id": 47,
       "file": "string-from-invalid.byn",
       "line": 22,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -39315,7 +39315,7 @@ switches 29
       "id": 48,
       "file": "string-from-invalid.byn",
       "line": 22,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -39324,7 +39324,7 @@ switches 29
       "id": 49,
       "file": "string-from-invalid.byn",
       "line": 22,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -39333,7 +39333,7 @@ switches 29
       "id": 50,
       "file": "string-from-invalid.byn",
       "line": 22,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -39441,7 +39441,7 @@ switches 26
       "id": 9,
       "file": "string-from.byn",
       "line": 12,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0x68",
       "mutated": "105"
@@ -39450,7 +39450,7 @@ switches 26
       "id": 10,
       "file": "string-from.byn",
       "line": 12,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0x68",
       "mutated": "103"
@@ -39459,7 +39459,7 @@ switches 26
       "id": 11,
       "file": "string-from.byn",
       "line": 12,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0x69",
       "mutated": "106"
@@ -39468,7 +39468,7 @@ switches 26
       "id": 12,
       "file": "string-from.byn",
       "line": 12,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0x69",
       "mutated": "104"
@@ -39540,7 +39540,7 @@ switches 26
       "id": 20,
       "file": "string-from.byn",
       "line": 16,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "0xC3",
       "mutated": "196"
@@ -39549,7 +39549,7 @@ switches 26
       "id": 21,
       "file": "string-from.byn",
       "line": 16,
-      "column": 25,
+      "column": 24,
       "operator": "literal",
       "original": "0xC3",
       "mutated": "194"
@@ -39558,7 +39558,7 @@ switches 26
       "id": 22,
       "file": "string-from.byn",
       "line": 16,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "0xA9",
       "mutated": "170"
@@ -39567,7 +39567,7 @@ switches 26
       "id": 23,
       "file": "string-from.byn",
       "line": 16,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "0xA9",
       "mutated": "168"
@@ -39576,7 +39576,7 @@ switches 26
       "id": 24,
       "file": "string-from.byn",
       "line": 16,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "0xE2",
       "mutated": "227"
@@ -39585,7 +39585,7 @@ switches 26
       "id": 25,
       "file": "string-from.byn",
       "line": 16,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "0xE2",
       "mutated": "225"
@@ -39594,7 +39594,7 @@ switches 26
       "id": 26,
       "file": "string-from.byn",
       "line": 16,
-      "column": 43,
+      "column": 42,
       "operator": "literal",
       "original": "0x82",
       "mutated": "131"
@@ -39603,7 +39603,7 @@ switches 26
       "id": 27,
       "file": "string-from.byn",
       "line": 16,
-      "column": 43,
+      "column": 42,
       "operator": "literal",
       "original": "0x82",
       "mutated": "129"
@@ -39612,7 +39612,7 @@ switches 26
       "id": 28,
       "file": "string-from.byn",
       "line": 16,
-      "column": 49,
+      "column": 48,
       "operator": "literal",
       "original": "0xAC",
       "mutated": "173"
@@ -39621,7 +39621,7 @@ switches 26
       "id": 29,
       "file": "string-from.byn",
       "line": 16,
-      "column": 49,
+      "column": 48,
       "operator": "literal",
       "original": "0xAC",
       "mutated": "171"
@@ -39630,7 +39630,7 @@ switches 26
       "id": 30,
       "file": "string-from.byn",
       "line": 16,
-      "column": 55,
+      "column": 54,
       "operator": "literal",
       "original": "0xF0",
       "mutated": "241"
@@ -39639,7 +39639,7 @@ switches 26
       "id": 31,
       "file": "string-from.byn",
       "line": 16,
-      "column": 55,
+      "column": 54,
       "operator": "literal",
       "original": "0xF0",
       "mutated": "239"
@@ -39648,7 +39648,7 @@ switches 26
       "id": 32,
       "file": "string-from.byn",
       "line": 16,
-      "column": 61,
+      "column": 60,
       "operator": "literal",
       "original": "0x9F",
       "mutated": "160"
@@ -39657,7 +39657,7 @@ switches 26
       "id": 33,
       "file": "string-from.byn",
       "line": 16,
-      "column": 61,
+      "column": 60,
       "operator": "literal",
       "original": "0x9F",
       "mutated": "158"
@@ -39666,7 +39666,7 @@ switches 26
       "id": 34,
       "file": "string-from.byn",
       "line": 16,
-      "column": 67,
+      "column": 66,
       "operator": "literal",
       "original": "0x98",
       "mutated": "153"
@@ -39675,7 +39675,7 @@ switches 26
       "id": 35,
       "file": "string-from.byn",
       "line": 16,
-      "column": 67,
+      "column": 66,
       "operator": "literal",
       "original": "0x98",
       "mutated": "151"
@@ -39684,7 +39684,7 @@ switches 26
       "id": 36,
       "file": "string-from.byn",
       "line": 16,
-      "column": 73,
+      "column": 72,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -39693,7 +39693,7 @@ switches 26
       "id": 37,
       "file": "string-from.byn",
       "line": 16,
-      "column": 73,
+      "column": 72,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -39783,7 +39783,7 @@ switches 3
       "id": 1,
       "file": "string-of-bytes.byn",
       "line": 2,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "104",
       "mutated": "105"
@@ -39792,7 +39792,7 @@ switches 3
       "id": 2,
       "file": "string-of-bytes.byn",
       "line": 2,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "104",
       "mutated": "103"
@@ -39801,7 +39801,7 @@ switches 3
       "id": 3,
       "file": "string-of-bytes.byn",
       "line": 2,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "105",
       "mutated": "106"
@@ -39810,7 +39810,7 @@ switches 3
       "id": 4,
       "file": "string-of-bytes.byn",
       "line": 2,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "105",
       "mutated": "104"
@@ -39819,7 +39819,7 @@ switches 3
       "id": 5,
       "file": "string-of-bytes.byn",
       "line": 2,
-      "column": 27,
+      "column": 26,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -40116,7 +40116,7 @@ switches 1
       "id": 1,
       "file": "string-radix.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "-1",
       "mutated": "0"
@@ -40125,7 +40125,7 @@ switches 1
       "id": 2,
       "file": "string-radix.byn",
       "line": 1,
-      "column": 14,
+      "column": 13,
       "operator": "literal",
       "original": "-1",
       "mutated": "-2"
@@ -41590,7 +41590,7 @@ switches 65
       "id": 71,
       "file": "style-fix-conditions-patterns-fixed.byn",
       "line": 92,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -41599,7 +41599,7 @@ switches 65
       "id": 72,
       "file": "style-fix-conditions-patterns-fixed.byn",
       "line": 92,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -41608,7 +41608,7 @@ switches 65
       "id": 73,
       "file": "style-fix-conditions-patterns-fixed.byn",
       "line": 92,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -41617,7 +41617,7 @@ switches 65
       "id": 74,
       "file": "style-fix-conditions-patterns-fixed.byn",
       "line": 92,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -43264,7 +43264,7 @@ switches 106
       "id": 145,
       "file": "style-fix-conditions-patterns.byn",
       "line": 92,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -43273,7 +43273,7 @@ switches 106
       "id": 146,
       "file": "style-fix-conditions-patterns.byn",
       "line": 92,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -43282,7 +43282,7 @@ switches 106
       "id": 147,
       "file": "style-fix-conditions-patterns.byn",
       "line": 92,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -43291,7 +43291,7 @@ switches 106
       "id": 148,
       "file": "style-fix-conditions-patterns.byn",
       "line": 92,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -44353,7 +44353,7 @@ switches 45
       "id": 64,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 71,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -44362,7 +44362,7 @@ switches 45
       "id": 65,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 71,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -44371,7 +44371,7 @@ switches 45
       "id": 66,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 71,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -44380,7 +44380,7 @@ switches 45
       "id": 67,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 71,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -44389,7 +44389,7 @@ switches 45
       "id": 68,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 71,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -44398,7 +44398,7 @@ switches 45
       "id": 69,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 71,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -45091,7 +45091,7 @@ switches 48
       "id": 70,
       "file": "style-fix-optionals-bind.byn",
       "line": 81,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -45100,7 +45100,7 @@ switches 48
       "id": 71,
       "file": "style-fix-optionals-bind.byn",
       "line": 81,
-      "column": 26,
+      "column": 25,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -45109,7 +45109,7 @@ switches 48
       "id": 72,
       "file": "style-fix-optionals-bind.byn",
       "line": 81,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -45118,7 +45118,7 @@ switches 48
       "id": 73,
       "file": "style-fix-optionals-bind.byn",
       "line": 81,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -45127,7 +45127,7 @@ switches 48
       "id": 74,
       "file": "style-fix-optionals-bind.byn",
       "line": 81,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "3",
       "mutated": "4"
@@ -45136,7 +45136,7 @@ switches 48
       "id": 75,
       "file": "style-fix-optionals-bind.byn",
       "line": 81,
-      "column": 32,
+      "column": 31,
       "operator": "literal",
       "original": "3",
       "mutated": "2"
@@ -46648,7 +46648,7 @@ switches 84
       "id": 74,
       "file": "suq-order.byn",
       "line": 107,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -46657,7 +46657,7 @@ switches 84
       "id": 75,
       "file": "suq-order.byn",
       "line": 107,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -48395,7 +48395,7 @@ switches 89
       "id": 110,
       "file": "suq-packing.byn",
       "line": 101,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "2166136261",
       "mutated": "2166136262"
@@ -48404,7 +48404,7 @@ switches 89
       "id": 111,
       "file": "suq-packing.byn",
       "line": 101,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "2166136261",
       "mutated": "2166136260"
@@ -48782,7 +48782,7 @@ switches 89
       "id": 3,
       "file": "suq-quote.byn",
       "line": 111,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -48791,7 +48791,7 @@ switches 89
       "id": 4,
       "file": "suq-quote.byn",
       "line": 111,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -48926,7 +48926,7 @@ switches 89
       "id": 19,
       "file": "suq-quote.byn",
       "line": 138,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -48935,7 +48935,7 @@ switches 89
       "id": 20,
       "file": "suq-quote.byn",
       "line": 138,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -50613,7 +50613,7 @@ switches 22
       "id": 1,
       "file": "switch-move.byn",
       "line": 12,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -50622,7 +50622,7 @@ switches 22
       "id": 2,
       "file": "switch-move.byn",
       "line": 12,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -51292,7 +51292,7 @@ switches 24
       "id": 5,
       "file": "symbol-literals.byn",
       "line": 20,
-      "column": 42,
+      "column": 41,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -51301,7 +51301,7 @@ switches 24
       "id": 6,
       "file": "symbol-literals.byn",
       "line": 20,
-      "column": 42,
+      "column": 41,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -51310,7 +51310,7 @@ switches 24
       "id": 7,
       "file": "symbol-literals.byn",
       "line": 20,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -51319,7 +51319,7 @@ switches 24
       "id": 8,
       "file": "symbol-literals.byn",
       "line": 20,
-      "column": 52,
+      "column": 51,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -51962,7 +51962,7 @@ switches 72
       "id": 1,
       "file": "take.byn",
       "line": 9,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -51971,7 +51971,7 @@ switches 72
       "id": 2,
       "file": "take.byn",
       "line": 9,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -53068,7 +53068,7 @@ switches 1
       "id": 1,
       "file": "to-hex.byn",
       "line": 1,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -53077,7 +53077,7 @@ switches 1
       "id": 2,
       "file": "to-hex.byn",
       "line": 1,
-      "column": 17,
+      "column": 16,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -53459,7 +53459,7 @@ switches 66
       "id": 1,
       "file": "unique-checker-clean.byn",
       "line": 15,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -53468,7 +53468,7 @@ switches 66
       "id": 2,
       "file": "unique-checker-clean.byn",
       "line": 15,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -53766,7 +53766,7 @@ switches 66
       "id": 35,
       "file": "unique-checker-clean.byn",
       "line": 49,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -53775,7 +53775,7 @@ switches 66
       "id": 36,
       "file": "unique-checker-clean.byn",
       "line": 49,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -54261,7 +54261,7 @@ switches 66
       "id": 90,
       "file": "unique-checker-clean.byn",
       "line": 86,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -54270,7 +54270,7 @@ switches 66
       "id": 91,
       "file": "unique-checker-clean.byn",
       "line": 86,
-      "column": 21,
+      "column": 20,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -54414,7 +54414,7 @@ switches 27
       "id": 1,
       "file": "unique-move.byn",
       "line": 8,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -54423,7 +54423,7 @@ switches 27
       "id": 2,
       "file": "unique-move.byn",
       "line": 8,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -54748,7 +54748,7 @@ switches 27
       "id": 38,
       "file": "unique-move.byn",
       "line": 39,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "8",
       "mutated": "9"
@@ -54757,7 +54757,7 @@ switches 27
       "id": 39,
       "file": "unique-move.byn",
       "line": 39,
-      "column": 18,
+      "column": 17,
       "operator": "literal",
       "original": "8",
       "mutated": "7"
@@ -55034,7 +55034,7 @@ switches 19
       "id": 2,
       "file": "utf8-decode.byn",
       "line": 13,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0x68",
       "mutated": "105"
@@ -55043,7 +55043,7 @@ switches 19
       "id": 3,
       "file": "utf8-decode.byn",
       "line": 13,
-      "column": 22,
+      "column": 21,
       "operator": "literal",
       "original": "0x68",
       "mutated": "103"
@@ -55052,7 +55052,7 @@ switches 19
       "id": 4,
       "file": "utf8-decode.byn",
       "line": 13,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0x69",
       "mutated": "106"
@@ -55061,7 +55061,7 @@ switches 19
       "id": 5,
       "file": "utf8-decode.byn",
       "line": 13,
-      "column": 28,
+      "column": 27,
       "operator": "literal",
       "original": "0x69",
       "mutated": "104"
@@ -55079,7 +55079,7 @@ switches 19
       "id": 7,
       "file": "utf8-decode.byn",
       "line": 15,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "0x68",
       "mutated": "105"
@@ -55088,7 +55088,7 @@ switches 19
       "id": 8,
       "file": "utf8-decode.byn",
       "line": 15,
-      "column": 31,
+      "column": 30,
       "operator": "literal",
       "original": "0x68",
       "mutated": "103"
@@ -55097,7 +55097,7 @@ switches 19
       "id": 9,
       "file": "utf8-decode.byn",
       "line": 15,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "0xC0",
       "mutated": "193"
@@ -55106,7 +55106,7 @@ switches 19
       "id": 10,
       "file": "utf8-decode.byn",
       "line": 15,
-      "column": 37,
+      "column": 36,
       "operator": "literal",
       "original": "0xC0",
       "mutated": "191"
@@ -55115,7 +55115,7 @@ switches 19
       "id": 11,
       "file": "utf8-decode.byn",
       "line": 15,
-      "column": 43,
+      "column": 42,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -55124,7 +55124,7 @@ switches 19
       "id": 12,
       "file": "utf8-decode.byn",
       "line": 15,
-      "column": 43,
+      "column": 42,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -55142,7 +55142,7 @@ switches 19
       "id": 14,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -55151,7 +55151,7 @@ switches 19
       "id": 15,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 29,
+      "column": 28,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -55160,7 +55160,7 @@ switches 19
       "id": 16,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0xE2",
       "mutated": "227"
@@ -55169,7 +55169,7 @@ switches 19
       "id": 17,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 35,
+      "column": 34,
       "operator": "literal",
       "original": "0xE2",
       "mutated": "225"
@@ -55178,7 +55178,7 @@ switches 19
       "id": 18,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "0x82",
       "mutated": "131"
@@ -55187,7 +55187,7 @@ switches 19
       "id": 19,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 41,
+      "column": 40,
       "operator": "literal",
       "original": "0x82",
       "mutated": "129"
@@ -55196,7 +55196,7 @@ switches 19
       "id": 20,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 47,
+      "column": 46,
       "operator": "literal",
       "original": "0x62",
       "mutated": "99"
@@ -55205,7 +55205,7 @@ switches 19
       "id": 21,
       "file": "utf8-decode.byn",
       "line": 17,
-      "column": 47,
+      "column": 46,
       "operator": "literal",
       "original": "0x62",
       "mutated": "97"
@@ -55223,7 +55223,7 @@ switches 19
       "id": 23,
       "file": "utf8-decode.byn",
       "line": 19,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -55232,7 +55232,7 @@ switches 19
       "id": 24,
       "file": "utf8-decode.byn",
       "line": 19,
-      "column": 24,
+      "column": 23,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -55241,7 +55241,7 @@ switches 19
       "id": 25,
       "file": "utf8-decode.byn",
       "line": 19,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "0x80",
       "mutated": "129"
@@ -55250,7 +55250,7 @@ switches 19
       "id": 26,
       "file": "utf8-decode.byn",
       "line": 19,
-      "column": 30,
+      "column": 29,
       "operator": "literal",
       "original": "0x80",
       "mutated": "127"
@@ -55259,7 +55259,7 @@ switches 19
       "id": 27,
       "file": "utf8-decode.byn",
       "line": 19,
-      "column": 36,
+      "column": 35,
       "operator": "literal",
       "original": "0x61",
       "mutated": "98"
@@ -55268,7 +55268,7 @@ switches 19
       "id": 28,
       "file": "utf8-decode.byn",
       "line": 19,
-      "column": 36,
+      "column": 35,
       "operator": "literal",
       "original": "0x61",
       "mutated": "96"
@@ -56583,7 +56583,7 @@ switches 1
       "id": 1,
       "file": "wrapping-fast.byn",
       "line": 2,
-      "column": 16,
+      "column": 15,
       "operator": "literal",
       "original": "9223372036854775807",
       "mutated": "9223372036854775806"

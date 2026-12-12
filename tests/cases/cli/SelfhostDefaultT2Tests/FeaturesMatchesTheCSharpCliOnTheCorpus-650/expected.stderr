@@ -7,17 +7,17 @@ error BYN2816: `IShape` is an interface, not a type
   help: write `dyn ref IShape` or add a `where` constraint
 
 error BYN2816: `IShape` is an interface, not a type
-  --> <repo>/tests/cases/diag/interface-as-type.byn:6:12
+  --> <repo>/tests/cases/diag/interface-as-type.byn:6:9
 
-  6 │     let t: IShape = s
-    │            ^^^^^^ an interface
+  6 │     let IShape t = s
+    │         ^^^^^^ an interface
     │
   help: write `dyn ref IShape` or add a `where` constraint
 
 error BYN2816: `IShape` is an interface, not a type
-  --> <repo>/tests/cases/diag/interface-as-type.byn:10:22
+  --> <repo>/tests/cases/diag/interface-as-type.byn:10:14
 
-  10 │     let shapes: List<IShape> = []
-     │                      ^^^^^^ an interface
+  10 │     let List<IShape> shapes = []
+     │              ^^^^^^ an interface
      │
   help: write `dyn ref IShape` or add a `where` constraint

@@ -159,7 +159,7 @@ fn show&lt;T: Describe&gt;(x: T) { println!("{}", x.describe()); }</code></pre>
 <h2 id="surprises">What will surprise you</h2>
 
 <h3 id="s-semi">No semicolons, and the type goes first</h3>
-<p>A statement ends with its line. Declarations are type first (<code>i64 x</code>, <code>i64 total(List&lt;i64&gt; xs)</code>), locals name first (<code>let x: i64 = 0</code>). A function header has no <code>-&gt;</code>: the return type leads, and the arrow is only for function types, <code>i64 -&gt; bool</code>. <b>Why:</b> you scan a local for its name, an API for its type.</p>
+<p>A statement ends with its line. Declarations are type first (<code>i64 x</code>, <code>i64 total(List&lt;i64&gt; xs)</code>), and so are locals, after their keyword (<code>let i64 x = 0</code>). A function header has no <code>-&gt;</code>: the return type leads, and the arrow is only for function types, <code>i64 -&gt; bool</code>. <b>Why:</b> you scan a local for its name, an API for its type.</p>
 
 <h3 id="s-params">Arguments carry labels</h3>
 <p>A function with more than one required parameter labels all but the first with a particle from a fixed list: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>. The call writes it (<code>sum("40", by: "2")</code>); each particle appears once per signature, and passing <code>(end, start)</code> for <code>(start, until: end)</code> is a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>

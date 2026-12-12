@@ -33,7 +33,7 @@ public Ledger newLedger(i64 nisab) uses alloc => Ledger { nisab: nisab, holdings
 
 /// Adds `amount` of `kind` to the holding of `owner`.
 public void record(ref Ledger ledger, for string owner, as Kind kind, by i64 amount) uses alloc {
-    var at: i64 = -1
+    var i64 at = -1
     for i in 0..ledger.holdings.length {
         at = i if ledger.holdings[i].owner == owner
     }

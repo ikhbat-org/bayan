@@ -220,7 +220,7 @@ semantics.Type? t6NullablePointee(in Ctx c, for semantics.Type t) => semantics.n
 string t6Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) uses alloc {
     let file = c.functions[fn].file
     return "NULL, 0" if file == -1
-    var line: i64 = 1
+    var i64 line = 1
     for k in 0..c.functions[fn].span.start {
         if c.files[file].text[k] == 10 {
             line += 1
@@ -315,7 +315,7 @@ string t6ExportWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
     var site = "NULL, 0"
     let file = c.functions[fn].file
     if file != -1 {
-        var line: i64 = 1
+        var i64 line = 1
         for k in 0..c.functions[fn].span.start {
             if c.files[file].text[k] == 10 {
                 line += 1
@@ -670,9 +670,9 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
 /// Spec 027 P9, R17 (T221): the call that starts `main`'s worker set with the manifest's `workers:` sizes (`.perCore`,
 /// null, is `byn_rt_cpu_count()`; no manifest is `.perCore`, `.perCore`, 64); under `bayan run` one I/O worker.
 string t221WorkerStart(ref Ctx c) uses alloc {
-    var io: i64? = null
-    var compute: i64? = null
-    var blocking: i64? = 64
+    var i64? io = null
+    var i64? compute = null
+    var i64? blocking = 64
     if (c.manifest is { } m) {
         io = m.workersIo
         compute = m.workersCompute
@@ -695,7 +695,7 @@ string t221Size(i64? n) uses alloc {
 /// Spec 027 D7: `name, file, line` for `byn_sched_site`: the fiber's name and the line `span` starts on in `fn`'s file.
 string t95Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string name, at semantics.TextSpan span) uses alloc {
     let file = c.functions[fn].file
-    var line: i64 = 0
+    var i64 line = 0
     if file != -1 {
         let at = span.start
         for start in lineStartsOf(in c, for: file) {
@@ -827,7 +827,7 @@ public string filePath(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) use
 }
 
 /// CEmitter.cs:184 `MutantSelector`: a `--mutate` build's selector, `BAYAN_MUTANT`, and its reach log, `BAYAN_SITE_REACH`.
-const t10MutantSelector: string = """
+const string t10MutantSelector = """
     #include <stdio.h>
 
     static int64_t byn_mutant;
@@ -882,7 +882,7 @@ string t10CoverageCounters(i64 count) uses alloc {
     return $"{t10CoverageHead}static uint64_t byn_cov[{count > 1 ? count : 1}];\n{t10CoverageTail}"
 }
 
-const t10CoverageHead: string = """
+const string t10CoverageHead = """
     #include <stdio.h>
     #ifdef _WIN32
     #include <process.h>
@@ -897,7 +897,7 @@ const t10CoverageHead: string = """
 
     """
 
-const t10CoverageTail: string = """
+const string t10CoverageTail = """
     static char* byn_cov_path;
 
     static void byn_cov_write(void) {

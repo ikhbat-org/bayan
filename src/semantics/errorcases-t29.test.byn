@@ -100,7 +100,7 @@ test "errorcases t29: error case patterns" {
         }
 
         i64 optional(i64 n) {
-            let e: Retryable? = .timeout(n)
+            let Retryable? e = .timeout(n)
             return n
         }
 

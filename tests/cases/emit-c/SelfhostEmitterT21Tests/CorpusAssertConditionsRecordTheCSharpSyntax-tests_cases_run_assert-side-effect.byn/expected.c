@@ -1,9 +1,9 @@
-assert 68..110
-75..110 binaryExpr 75..110 left(binaryExpr 75..95 left(callExpr 75..90 callee(nameExpr 75..79)))
-75..95 binaryExpr 75..95 left(callExpr 75..90 callee(nameExpr 75..79))
-75..90 callExpr 75..90 callee(nameExpr 75..79)
-84..89 nameExpr 84..89
-93..95 literalExpr 93..95
-99..110 binaryExpr 99..110 left(nameExpr 99..104)
-99..104 nameExpr 99..104
-107..110 literalExpr 107..110
+assert 67..109
+74..109 binaryExpr 74..109 left(binaryExpr 74..94 left(callExpr 74..89 callee(nameExpr 74..78)))
+74..94 binaryExpr 74..94 left(callExpr 74..89 callee(nameExpr 74..78))
+74..89 callExpr 74..89 callee(nameExpr 74..78)
+83..88 nameExpr 83..88
+92..94 literalExpr 92..94
+98..109 binaryExpr 98..109 left(nameExpr 98..103)
+98..103 nameExpr 98..103
+106..109 literalExpr 106..109

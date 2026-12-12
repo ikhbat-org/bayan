@@ -25,7 +25,7 @@ template: docs
   </tbody>
 </table></div>
 <example name="ref-memory-move"/>
-<pre><code class="byn">var a: List&lt;i64&gt; = [1]
+<pre><code class="byn">var List&lt;i64&gt; a = [1]
 a.append(2)
 let b = a
 print($"{b.length}")</code></pre>
@@ -42,7 +42,7 @@ print($"{b.length}")</code></pre>
 <span class="gut">    │</span>   │         +++++</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<pre><code class="byn">var a: List&lt;i64&gt; = [1]
+<pre><code class="byn">var List&lt;i64&gt; a = [1]
 a.append(2)
 let b = move a
 print($"{a.length}")</code></pre>
@@ -79,7 +79,7 @@ let q = p.take()</code></pre>
   <li><code>copy()</code> turns a borrowed slice into an owned value.</li>
 </ul>
 <example name="ref-memory-borrow"/>
-<pre><code class="byn">var xs: List&lt;i64&gt; = [1, 2, 3]
+<pre><code class="byn">var List&lt;i64&gt; xs = [1, 2, 3]
 let s = xs.span
 xs.append(4)
 print($"{s.length}")</code></pre>
@@ -96,8 +96,8 @@ print($"{s.length}")</code></pre>
 
 <h2 id="bounds">Bounds checks</h2>
 <p>Every index and slice is checked in every build. Reading past the end of a list panics with exit code 134, and the panic names the line. The compiler drops only checks it can prove are not needed.</p>
-<pre><code class="byn">let xs: List&lt;i64&gt; = [1, 2, 3]
-var i: i64 = 0
+<pre><code class="byn">let List&lt;i64&gt; xs = [1, 2, 3]
+var i64 i = 0
 while i &lt; 5 {
     print($"{xs[i]}")
     i += 1

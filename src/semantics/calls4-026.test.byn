@@ -151,14 +151,14 @@ test "calls4 026: a function type keeps the mark of a marked composition" {
         }
 
         i64 single(i64 n) {
-            let f: i64 -> i64 fails Fault = parse
+            let (i64 -> i64 fails Fault) f = parse
             return f(n) catch switch {
                 Fault.a => 1,
             }
         }
 
         i64 named(i64 n) {
-            let f: i64 -> i64 fails Marked = marked
+            let (i64 -> i64 fails Marked) f = marked
             return f(n) catch switch {
                 Closed.x => 1,
                 Other.z => 2,
@@ -166,7 +166,7 @@ test "calls4 026: a function type keeps the mark of a marked composition" {
         }
 
         i64 lambda(i64 n) {
-            let f: i64 -> i64 fails Marked = x => try marked(x)
+            let (i64 -> i64 fails Marked) f = x => try marked(x)
             return f(n) catch switch {
                 Closed.x => 1,
                 Other.z => 2,
@@ -174,7 +174,7 @@ test "calls4 026: a function type keeps the mark of a marked composition" {
         }
 
         i64 discard(i64 n) {
-            let f: i64 -> i64 fails Marked = marked
+            let (i64 -> i64 fails Marked) f = marked
             return f(n) catch switch {
                 Closed.x => 1,
                 _ => 2,
@@ -254,8 +254,8 @@ test "calls4 026: a marked and an unmarked function type convert to each other" 
         }
 
         i64 widen(i64 n) {
-            let f: i64 -> i64 fails Marked = marked
-            let g: i64 -> i64 fails Closed, Other = f
+            let (i64 -> i64 fails Marked) f = marked
+            let (i64 -> i64 fails Closed, Other) g = f
             return g(n) catch switch {
                 Closed.x => 1,
                 Other.z => 2,
@@ -263,8 +263,8 @@ test "calls4 026: a marked and an unmarked function type convert to each other" 
         }
 
         i64 narrow(i64 n) {
-            let g: i64 -> i64 fails Closed, Other = plain
-            let f: i64 -> i64 fails Marked = g
+            let (i64 -> i64 fails Closed, Other) g = plain
+            let (i64 -> i64 fails Marked) f = g
             return f(n) catch switch {
                 Closed.x => 1,
                 _ => 2,
@@ -300,12 +300,12 @@ test "calls4 026: a module function converts to a nested marked or unmarked func
         }
 
         i64 toMarked(i64 n) {
-            let f: (i64 -> i64 fails Marked) -> i64 = unmarked
+            let ((i64 -> i64 fails Marked) -> i64) f = unmarked
             return 0
         }
 
         i64 toPlain(i64 n) {
-            let g: (i64 -> i64 fails Closed, Other) -> i64 = marked
+            let ((i64 -> i64 fails Closed, Other) -> i64) g = marked
             return 0
         }
 
@@ -340,19 +340,19 @@ test "calls4 026: a marked and an unmarked function type convert to each other n
         i64 use((i64 -> i64 fails Marked) -> i64 k) => 0
 
         i64 plain(i64 n) {
-            let f: (i64 -> i64 fails Closed, Other) -> i64 = unmarked
-            let g: (i64 -> i64 fails Marked) -> i64 = f
+            let ((i64 -> i64 fails Closed, Other) -> i64) f = unmarked
+            let ((i64 -> i64 fails Marked) -> i64) g = f
             return 0
         }
 
         i64 argument(i64 n) {
-            let f: (i64 -> i64 fails Closed, Other) -> i64 = unmarked
+            let ((i64 -> i64 fails Closed, Other) -> i64) f = unmarked
             return use(f)
         }
 
         i64 reverse(i64 n) {
-            let f: (i64 -> i64 fails Marked) -> i64 = marked
-            let g: (i64 -> i64 fails Closed, Other) -> i64 = f
+            let ((i64 -> i64 fails Marked) -> i64) f = marked
+            let ((i64 -> i64 fails Closed, Other) -> i64) g = f
             return 0
         }
 
@@ -385,8 +385,8 @@ test "calls4 026: a conditional over a marked and an unmarked function type keep
         }
 
         i64 markedFirst(i64 n) {
-            let f: i64 -> i64 fails Marked = marked
-            let g: i64 -> i64 fails Closed, Other = plain
+            let (i64 -> i64 fails Marked) f = marked
+            let (i64 -> i64 fails Closed, Other) g = plain
             let k = n > 0 ? f : g
             return k(n) catch switch {
                 Closed.x => 1,
@@ -395,8 +395,8 @@ test "calls4 026: a conditional over a marked and an unmarked function type keep
         }
 
         i64 plainFirst(i64 n) {
-            let f: i64 -> i64 fails Marked = marked
-            let g: i64 -> i64 fails Closed, Other = plain
+            let (i64 -> i64 fails Marked) f = marked
+            let (i64 -> i64 fails Closed, Other) g = plain
             let k = n > 0 ? g : f
             return k(n) catch switch {
                 Closed.x => 1,

@@ -1,2 +1,2 @@
-let zero: i64 = 0
+let i64 zero = 0
 print($"{10 / zero}")

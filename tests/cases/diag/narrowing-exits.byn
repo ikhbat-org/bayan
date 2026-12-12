@@ -9,11 +9,11 @@ struct Seat {
 void seatAll(List<Seat> seats) {
     for s in seats {
         if s.guest is null { continue }
-        let guest: string = s.guest
+        let string guest = s.guest
     }
 }
 
 void seatOne(Seat seat) {
     if seat.guest is null { panic("no guest") }
-    let guest: string = seat.guest
+    let string guest = seat.guest
 }

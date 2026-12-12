@@ -8,12 +8,12 @@ struct Seat {
 
 void seatOne(Seat seat) {
     return if seat.guest is null
-    let guest: string = seat.guest
+    let string guest = seat.guest
 }
 
 void seatAll(List<Seat> seats) {
     for s in seats {
         continue if s.guest is null
-        let guest: string = s.guest
+        let string guest = s.guest
     }
 }

@@ -1,7 +1,7 @@
 // Spec 027 phase 2 (T278): a block per row of plan P10's derivation (`sendable.byn`), each naming the field path it
 // reports.
 
-const t278Source: string = """
+const string t278Source = """
     struct Inner {
         string name
         Receiver<string> inbox

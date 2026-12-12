@@ -2,7 +2,7 @@ void bump(ref i32 n) {
     n += 10
 }
 
-let a: i32 = 1
+let i32 a = 1
 var b = a
 bump(ref b)
 print($"{a} {b}")

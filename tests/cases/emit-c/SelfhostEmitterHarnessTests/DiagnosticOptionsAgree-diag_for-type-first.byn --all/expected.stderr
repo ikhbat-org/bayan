@@ -1,12 +1,8 @@
-error BYN1043: `for i32 x` is an input form; write `for x: i32`
-  --> input.byn:2:9
+error BYN2202: expected `string`, found `i32`
+  --> input.byn:3:15
 
-  2 │     for i32 x in xs {
-    │         ^^^^^ type before name
-    │
-  help: write `for x: i32`; loop variables put the name first
-    │ 2 │     for x: i32 in xs {
-    │   │         ++++++
+  3 │         print(x)
+    │               ^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1043
+  explain: bayan explain BYN2202

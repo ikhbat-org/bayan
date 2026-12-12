@@ -57,7 +57,7 @@ i32 fixCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, f
     files.sort()
     var sorted = List<string>()
     // A file named twice (`dup ./dup`, `. src`) is fixed once: a second copy would apply the fixes found before the first rewrote it.
-    var reals: Map<string, bool> = []
+    var Map<string, bool> reals = []
     for f in files {
         continue if sorted.length > 0 && sorted[sorted.length - 1] == f
         if Path.fileName(f) != "package.byn" {
@@ -148,7 +148,7 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
                 }
             }
             continue if fixes.length == 0
-            var applied: i64 = 0
+            var i64 applied = 0
             let fixedBytes = applyFixesCounting(in bytes, for: in fixes, to: ref applied)
             continue if t8SameBytes(in fixedBytes, as: in bytes)
             var check = t8Parser(files[k], from: in fixedBytes)
@@ -200,8 +200,8 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
             paths.append(try realPath(f))
         }
     }
-    var best: semantics.Ctx? = null
-    var bestErrors: i64 = 0
+    var semantics.Ctx? best = null
+    var i64 bestErrors = 0
     for root in fixRoots(dir) {
         var sources = List<lexer.SourceText>()
         for path in paths {
@@ -237,7 +237,7 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
 
 // FixCommand.cs: ErrorCount
 i64 fixErrorCount(in semantics.Ctx c) {
-    var n: i64 = 0
+    var i64 n = 0
     for d in c.diagnostics {
         if !d.isWarning && !d.isNote {
             n += 1
@@ -258,8 +258,8 @@ List<string> fixRoots(string dir) uses alloc, fs {
         }
         up = Path.directoryName(u)
     }
-    var at: string? = dir
-    var i: i64 = 0
+    var string? at = dir
+    var i64 i = 0
     while let a = at {
         break if i == 3
         roots.append(a)

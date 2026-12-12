@@ -44,7 +44,7 @@ void main() {
     var rows = List<Row>()
     rows.append(Row { label: "count", handler: Owned(Counter { name: "Bilal", count: 0 }) })
     rows.append(Row { label: "double", handler: Owned(Doubler { sum: 0 }) })
-    let kept: Owned<dyn IClick> = Owned(Counter { name: "Aisha", count: 10 })
+    let Owned<dyn IClick> kept = Owned(Counter { name: "Aisha", count: 10 })
     rows.append(Row { label: "kept", handler: move kept })
     fire(ref rows, by: 1)
     fire(ref rows, by: 2)
@@ -52,7 +52,7 @@ void main() {
         print($"{row.label}: {row.handler.total()}")
     }
     for i in 0..3 {
-        let local: Owned<dyn IClick> = Owned(Doubler { sum: i })
+        let Owned<dyn IClick> local = Owned(Doubler { sum: i })
         local.click(1)
     }
 }

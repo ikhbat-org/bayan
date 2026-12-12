@@ -51,10 +51,10 @@ test "the roster works under a provided arena" {
 }
 
 test "each function declares no more than it needs" {
-    let start: string -> KhutbahRoster uses alloc = rosterOf
-    let size: KhutbahRoster -> i64 = rosterSize
-    let line: KhutbahRoster -> string uses alloc = rosterLine
-    let announce: KhutbahRoster -> void uses alloc, console = announceRoster
+    let (string -> KhutbahRoster uses alloc) start = rosterOf
+    let (KhutbahRoster -> i64) size = rosterSize
+    let (KhutbahRoster -> string uses alloc) line = rosterLine
+    let (KhutbahRoster -> void uses alloc, console) announce = announceRoster
     assert size(start("Umar")) == 1
     assert line(start("Umar")) == "Umar"
     announce(start("Umar"))

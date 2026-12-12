@@ -6,14 +6,14 @@ u64 address(ReadOnlySpan<i64> xs) {
     }
 }
 
-var xs: List<i64> = [1, 2, 3]
+var List<i64> xs = [1, 2, 3]
 xs.reserve(100)
 let before = address(xs.span)
 for i in 0..100 {
     xs.append(i)
 }
 print($"kept: {address(xs.span) == before}")
-let half: List<i64> = [0, 0, 0, 0, 0]
+let List<i64> half = [0, 0, 0, 0, 0]
 var ys = List<i64>()
 ys.reserve(10)
 let start = address(ys.span)

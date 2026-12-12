@@ -23,6 +23,6 @@ printf '// {x}\n' > "$t/a/b/b.byn"
 out="$(bash "$gen" "$t")"
 listed="$(grep -E '^    sources\.append' <<<"$out" | sed -E 's/^.*path: "([^"]*)".*$/\1/' | tr '\n' ' ')"
 [ "$listed" = "a/b/b.byn probe/probe.byn probe/probe.test.byn " ] || fail "generated-file-lists-every-file: listed [$listed]"
-grep -qF 'const stdSource0: string = """// {x}
+grep -qF 'const string stdSource0 = """// {x}
 """' <<<"$out" || fail "generated-file-lists-every-file: text of a/b/b.byn not carried"
 echo "std-source: ok"

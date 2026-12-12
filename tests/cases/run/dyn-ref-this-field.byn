@@ -16,6 +16,6 @@ struct Box {
 
 void main() {
     var b = Box { inner: S { n: 3 } }
-    let d: dyn ref IThing = b.pick()
+    let dyn ref IThing d = b.pick()
     print($"{d.get()}")
 }

@@ -28,17 +28,17 @@ test "the posting functions can be called" {
 }
 
 test "the alias stands for alloc and console" {
-    let viaAlias: (string, i64) -> void uses notice = postNotice
-    let spelled: (string, i64) -> void uses alloc, console = postNotice
-    let many: (List<string>, i64) -> void uses notice = postAll
+    let ((string, i64) -> void uses notice) viaAlias = postNotice
+    let ((string, i64) -> void uses alloc, console) spelled = postNotice
+    let ((List<string>, i64) -> void uses notice) many = postAll
     viaAlias("Bilal", 6)
     spelled("Bilal", 6)
     many(families(), 6)
 }
 
 test "the other two declare no more than they need" {
-    let line: (string, i64) -> string uses alloc = noticeLine
-    let count: List<string> -> i64 = noticeCount
+    let ((string, i64) -> string uses alloc) line = noticeLine
+    let (List<string> -> i64) count = noticeCount
     assert line("Hamza", 8) == "Eid prayer for the Hamza family at 8:00"
     assert count(families()) == 2
 }

@@ -3,7 +3,7 @@
 import std.time
 
 test "a std.time module sees the core time units and Duration with no other import" {
-    let d: Duration = 2s + 250ms
+    let Duration d = 2s + 250ms
     assert d == 2_250_000_000ns
 }
 

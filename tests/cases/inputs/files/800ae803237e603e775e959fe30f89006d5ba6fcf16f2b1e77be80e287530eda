@@ -1,0 +1,4 @@
+bool isVowel(rune c) => c == 'a' or c == 'e'
+
+let rune first = 'x'
+print($"{isVowel(first)}")

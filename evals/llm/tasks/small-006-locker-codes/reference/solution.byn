@@ -1,6 +1,6 @@
 /// The locker code of `name`: a 32-bit hash of its bytes, wrapping on overflow.
 u32 code(string name) {
-    var h: u32 = 5381
+    var u32 h = 5381
     for b in name.bytes {
         h = (h *% 33) ^ u32(b)
     }

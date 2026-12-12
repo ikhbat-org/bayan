@@ -8,5 +8,5 @@ struct Order {
 }
 type Paid = Order is .paid
 void ship(Order o) {
-    let x: Order is .paid = o
+    let Order x is .paid = o
 }

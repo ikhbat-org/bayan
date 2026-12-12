@@ -1,29 +1,29 @@
 error BYN2229: module-level `const` array `names` must hold literal numbers, `bool`s, `rune`s or
 `string`s
-  --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:4:32
+  --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:4:31
 
-  4 │ const names: string[2] = ["a", label()]
-    │                                ^^^^^^^ not a constant
+  4 │ const string[2] names = ["a", label()]
+    │                               ^^^^^^^ not a constant
     │
   help: write `const T[N] names = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and
         only literals or constants inside
 
 error BYN2229: module-level `const` array `computed` must hold literal numbers, `bool`s, `rune`s or
 `string`s
-  --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:5:30
+  --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:5:29
 
-  5 │ const computed: i64[3] = [1, twice(2), 3]
-    │                              ^^^^^^^^ not a constant
+  5 │ const i64[3] computed = [1, twice(2), 3]
+    │                             ^^^^^^^^ not a constant
     │
   help: write `const T[N] computed = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and
         only literals or constants inside
 
 error BYN2229: module-level `const` array `list` must hold literal numbers, `bool`s, `rune`s or
 `string`s
-  --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:6:13
+  --> <repo>/tmp/t2/diag/invalid-const-array/invalid-const-array.byn:6:7
 
-  6 │ const list: List<i64> = [1, 2]
-    │             ^^^^^^^^^
+  6 │ const List<i64> list = [1, 2]
+    │       ^^^^^^^^^
     │
   help: write `const T[N] list = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and only
         literals or constants inside

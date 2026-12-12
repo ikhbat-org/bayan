@@ -10,10 +10,10 @@ void main() {
         return
     }
     var rows = List<Row>()
-    var width: i64 = 0
+    var i64 width = 0
     for line in read.value.lines {
         var name = ""
-        var dishes: i64 = 0
+        var i64 dishes = 0
         var fields = 0
         for part in line.parts(by: " ") {
             continue if part.trimmed().isEmpty
@@ -31,7 +31,7 @@ void main() {
             width = name.runeCount
         }
     }
-    var total: i64 = 0
+    var i64 total = 0
     for row in rows {
         total += row.dishes
         print($"{row.name.padded(to: width, by: ' ')} {row.dishes, width: 3, align: .end}")

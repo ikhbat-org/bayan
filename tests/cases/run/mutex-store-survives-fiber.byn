@@ -16,7 +16,7 @@ struct Book {
 
 void write(Mutex<Book> m, as i64 n) {
     let word = $"word{n}-{n * 7}"
-    let parts: List<string> = [$"p{n}", $"q{n}"]
+    let List<string> parts = [$"p{n}", $"q{n}"]
     let g = m.lock()
     g.value.lines.append($"line {word}")
     g.value.byKey[$"key{n}"] = Entry { label: $"entry {word}", parts: move parts }
@@ -25,7 +25,7 @@ void write(Mutex<Book> m, as i64 n) {
 }
 
 void main() {
-    let m: Mutex<Book> = Mutex(Book { title: "", lines: [], byKey: [], last: Entry { label: "", parts: [] } })
+    let Mutex<Book> m = Mutex(Book { title: "", lines: [], byKey: [], last: Entry { label: "", parts: [] } })
     scope {
         spawn write(m, as: 1)
     }

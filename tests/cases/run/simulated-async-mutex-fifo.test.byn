@@ -9,7 +9,7 @@ void take(AsyncMutex<List<string>> m, as string name) {
 }
 
 test "waiters take the lock in FIFO order" {
-    let m: AsyncMutex<List<string>> = AsyncMutex([])
+    let AsyncMutex<List<string>> m = AsyncMutex([])
     scope {
         spawn take(m, as: "a")
         spawn take(m, as: "b")

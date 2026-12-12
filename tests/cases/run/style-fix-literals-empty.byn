@@ -13,9 +13,9 @@ struct Bag {
 void main() {
     var b = Bag {}
     b.items.append(7)
-    let xs: List<i32> = List<i32>()
-    let m: Map<string, i32> = Map<string, i32>()
-    let p: Point = Point {}
+    let List<i32> xs = List<i32>()
+    let Map<string, i32> m = Map<string, i32>()
+    let Point p = Point {}
     print($"{b.items.length}{b.counts.length}{b.origin.x}{b.origin.y}")
     print($"{xs.length}{m.length}{p.x + p.y}")
 }

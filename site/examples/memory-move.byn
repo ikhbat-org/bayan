@@ -4,7 +4,7 @@ struct Bag {
 }
 
 i32 sum(move List<i32> xs) {
-    var total: i32 = 0
+    var i32 total = 0
     for x in xs {
         total += x
     }
