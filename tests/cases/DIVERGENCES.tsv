@@ -3822,3 +3822,5 @@ cli/SelfhostDriverT2Tests/CheckAsCliApp-597	2934de7c43	driver	BYN1067 names `@cL
 parse/SelfhostParserTests/CodesMatchDiagnosticCodes	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
 parse/SelfhostParserTests/DiagGolden-47	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
 parse/SelfhostParserTests/DiagGolden-84	2934de7c43	driver	BYN1067 names `@cLayout` struct fields, the second place a pointer type is allowed (FFI, Q1365); the frozen C# named only `extern` declarations
+parity/cli-cli/run-of-a-program-that-fails-to-compile-exits-one	Q1383	driver	L22 type-first locals: BYN1043 now rewrites the C# normal form `i32 x` to `let i32 x` (spec §8.1, L22); the C# CLI suggested `let x: i32`
+parity/cli-cli/json-is-never-capped	Q1383	driver	L22 type-first locals: each BYN1043 message, label, help and fix names `let i32 xN`; the C# CLI suggested `let xN: i32`
