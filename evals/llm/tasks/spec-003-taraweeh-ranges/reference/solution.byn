@@ -1,6 +1,6 @@
 void main() {
     let nights = 6
-    var below: i64 = 0
+    var i64 below = 0
     for night in 0..=nights - 1 {
         below += night
     }

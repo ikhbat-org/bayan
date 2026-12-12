@@ -4,10 +4,10 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    var gifts: i64 = 0
-    var total: i64 = 0
-    var largest: i64 = 0
-    var bad: i64 = 0
+    var i64 gifts = 0
+    var i64 total = 0
+    var i64 largest = 0
+    var i64 bad = 0
     for line in read.value.lines {
         let text = line.trimmed()
         continue if text.isEmpty

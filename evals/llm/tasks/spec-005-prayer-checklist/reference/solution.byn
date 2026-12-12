@@ -13,7 +13,7 @@ struct Pledge {
 }
 
 void showPrayers() {
-    var total: i64 = 0
+    var i64 total = 0
     for prayer in Prayer.values {
         print($"salah {prayer.name}: {prayer.rakaat}")
         total += prayer.rakaat

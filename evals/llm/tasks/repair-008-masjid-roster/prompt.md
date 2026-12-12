@@ -18,7 +18,7 @@ void main() {
         return
     }
     var roster = List<string>()
-    var day: i64 = 0
+    var i64 day = 0
     for line in read.value.lines {
         let text = line.trimmed()
         continue if text.isEmpty

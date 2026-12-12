@@ -29,6 +29,6 @@ test "fitraOwed can be called from a function that declares no effect" {
 }
 
 test "fitraOwed declares no effect" {
-    let owed: (List<i64>, i64) -> i64 = fitraOwed
+    let ((List<i64>, i64) -> i64) owed = fitraOwed
     assert owed(sizes(5, 0, 1), 3) == 18
 }

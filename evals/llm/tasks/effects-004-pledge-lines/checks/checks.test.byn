@@ -37,11 +37,11 @@ test "the printing functions can be called" {
 }
 
 test "each function declares no more than it needs" {
-    let describe: Pledge -> string uses alloc = describePledge
-    let describeMany: List<Pledge> -> List<string> uses alloc = describeAll
-    let total: List<Pledge> -> i64 = pledgedTotal
-    let announce: Pledge -> void uses alloc, console = announcePledge
-    let announceMany: List<Pledge> -> void uses alloc, console = announceAll
+    let (Pledge -> string uses alloc) describe = describePledge
+    let (List<Pledge> -> List<string> uses alloc) describeMany = describeAll
+    let (List<Pledge> -> i64) total = pledgedTotal
+    let (Pledge -> void uses alloc, console) announce = announcePledge
+    let (List<Pledge> -> void uses alloc, console) announceMany = announceAll
     assert describe(Pledge { donor: "A", amount: 1 }) == "A pledged 1"
     assert describeMany(pledges()).length == 2
     assert total(pledges()) == 42

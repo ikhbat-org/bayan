@@ -21,7 +21,7 @@ void main() {
         }
         continue if fields.length != 2
         let number = i64.tryParse(fields[1]) ?? -1
-        let cubby: u8? = number
+        let u8? cubby = number
         if cubby is null {
             print($"{fields[0]}: no such cubby")
             continue
@@ -35,10 +35,10 @@ The compiler reports:
 
 ```
 error BYN2202: expected `u8?`, found `i64`
-  --> solution.byn:19:26
+  --> solution.byn:19:25
 
-  19 │         let cubby: u8? = number
-     │                          ^^^^^^
+  19 │         let u8? cubby = number
+     │                         ^^^^^^
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2202

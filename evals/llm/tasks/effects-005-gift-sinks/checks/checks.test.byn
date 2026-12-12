@@ -73,9 +73,9 @@ test "the printing functions can be called" {
 }
 
 test "each function declares no more than it needs" {
-    let announce: GiftBook -> void uses console = announceBook
-    let describe: GiftTally -> string uses alloc = describeTally
-    let announceSum: GiftTally -> void uses alloc, console = announceTally
+    let (GiftBook -> void uses console) announce = announceBook
+    let (GiftTally -> string uses alloc) describe = describeTally
+    let (GiftTally -> void uses alloc, console) announceSum = announceTally
     assert describe(GiftTally()) == "0 gifts, 0 dirhams"
     announce(GiftBook())
     announceSum(GiftTally())
