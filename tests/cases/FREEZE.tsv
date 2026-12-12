@@ -22377,7 +22377,7 @@ file	f7d2739c8da0a3308d3342e85b31f231f92546ba	tests/cases/emit-c/SelfhostEmitter
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-declarations.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-declarations.byn/expected.exitcode
 file	e4d0937439c2e10e3a9d11ec50a8612efd67c322	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-declarations.byn/expected.stderr
-file	39a408178eb1ca9cce605b0a72cf11511b389cd2	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-function-type.byn/expected.c
+file	94980de2a3d87e8d1e790f3060ba18cf1cacab9a	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-function-type.byn/expected.c
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-function-type.byn/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-function-type.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_type-name-order-locals.byn/expected.c
