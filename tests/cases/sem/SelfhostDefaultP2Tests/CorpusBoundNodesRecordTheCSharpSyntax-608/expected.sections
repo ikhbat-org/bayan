@@ -1,56 +1,56 @@
 == tests/cases/diag/io-run-named.byn
-148..427 blockStmt
-154..178 localDecl
-173..178 collectionExpr
-174..177 literalExpr string
-183..223 localDecl
-191..223 tryExpr
-195..223 callExpr
-202..206 literalExpr string
-208..214 memberExpr
-208..209 nameExpr
-216..222 literalExpr string
-216..222 literalExpr string
-195..223 callExpr
-195..223 callExpr
-195..223 callExpr
-228..273 localDecl
-236..273 tryExpr
-240..273 callExpr
-247..251 literalExpr string
-253..259 memberExpr
-253..254 nameExpr
-240..273 callExpr
-240..273 callExpr
-240..273 callExpr
-240..273 callExpr
-278..324 localDecl
-286..324 tryExpr
-290..324 callExpr
-297..301 literalExpr string
-303..309 memberExpr
-303..304 nameExpr
-322..323 literalExpr integer
-290..324 callExpr
-290..324 callExpr
-290..324 callExpr
-329..373 localDecl
-337..373 tryExpr
-341..373 callExpr
-348..352 literalExpr string
-354..360 memberExpr
-354..355 nameExpr
-341..373 callExpr
-369..372 literalExpr string
-341..373 callExpr
-341..373 callExpr
-378..425 localDecl
-386..425 tryExpr
-390..425 callExpr
-397..401 literalExpr string
-403..409 memberExpr
-403..404 nameExpr
-390..425 callExpr
-390..425 callExpr
-416..424 collectionExpr
-390..425 callExpr
+148..426 blockStmt
+154..177 localDecl
+172..177 collectionExpr
+173..176 literalExpr string
+182..222 localDecl
+190..222 tryExpr
+194..222 callExpr
+201..205 literalExpr string
+207..213 memberExpr
+207..208 nameExpr
+215..221 literalExpr string
+215..221 literalExpr string
+194..222 callExpr
+194..222 callExpr
+194..222 callExpr
+227..272 localDecl
+235..272 tryExpr
+239..272 callExpr
+246..250 literalExpr string
+252..258 memberExpr
+252..253 nameExpr
+239..272 callExpr
+239..272 callExpr
+239..272 callExpr
+239..272 callExpr
+277..323 localDecl
+285..323 tryExpr
+289..323 callExpr
+296..300 literalExpr string
+302..308 memberExpr
+302..303 nameExpr
+321..322 literalExpr integer
+289..323 callExpr
+289..323 callExpr
+289..323 callExpr
+328..372 localDecl
+336..372 tryExpr
+340..372 callExpr
+347..351 literalExpr string
+353..359 memberExpr
+353..354 nameExpr
+340..372 callExpr
+368..371 literalExpr string
+340..372 callExpr
+340..372 callExpr
+377..424 localDecl
+385..424 tryExpr
+389..424 callExpr
+396..400 literalExpr string
+402..408 memberExpr
+402..403 nameExpr
+389..424 callExpr
+389..424 callExpr
+415..423 collectionExpr
+389..424 callExpr

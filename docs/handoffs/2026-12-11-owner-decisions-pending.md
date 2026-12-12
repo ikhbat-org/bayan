@@ -157,6 +157,57 @@ is legal).
 
 **Your call:** (a) / (b) / (c).
 
+## 6. Process changes Neon proposed (2026-12-12, `tmp/neon/process-1212.out`)
+
+Already approved and in progress: golden shards across wp1 + bayan-test01 (+ wlt1), warm clones with a sha guard. The rest changes standing rules, so each is yours:
+
+| # | Neon's change | Saves (Neon's estimate) | Conflicts with |
+|---|---|---|---|
+| 6a | One full remote run per 3–4 landings, `git bisect` on failure; per-landing selectors only | ~50% of suite time | full run per landing |
+| 6b | Regenerate `bootstrap/bayan.c` per batch or release, not every landing | 15–25 min/landing | "bayan.c regen every land" (2026-11-05) |
+| 6c | Stop splitting commits into source / test input / expected / bootstrap | merge-queue time | "compiler and tests apart" |
+| 6d | Replace the end-of-session dev review with a review of each branch merged onto current dev at land time; plus a call-site check when a signature changes | avoids the 4,300-line review that hit its turn cap | review-nudge session-end review |
+| 6e | Run `pre-push.sh` on bayan-test01 or wp1 instead of mb1 | 15–25 min of mb1 per landing | none (process only) |
+| 6f | Release dry run on an RC branch before every tag; `laws` full tier nightly, not on the release path | 40–120 min/release | release gates (laws full tier on tag) |
+
+**Recommended:** 6e and 6f yes; 6a yes once sharding is measured; 6d yes with a ≤1,000-line cap per review; 6b and 6c no (they protect bisectability and the seed).
+
+**Answered 2026-12-12:** 6a, 6d (≤1,000 lines per review), 6e, 6f yes (rows where Claude and Neon agree). 6b and 6c open: owner asked for the trade-offs first (time saved, what each protects).
+
+Measured 2026-12-12: one `bayan.c` regeneration (stage 1, emit, bootstrap-check, emit hashes) takes 89 s on mb1 with
+stage 0 cached, about 3.5 min cold. 6b would save that per landing; Neon's 15–25 min included pre-push, which 6e moves.
+
+**Answered 2026-12-12 (2):** 6c **no**: keep the source / test input / expected / bootstrap split. Laws CI: full tier
+runs nightly and on the release dry run; a tag push reuses the dry run's green result by tree hash instead of rerunning it
+(dev 99d979e7da, `scripts/ci/laws-green-for-tree.sh`). A tag whose tree differs from the dry run's needs a new dry run.
+
+**Answered 2026-12-12 (3):** 6b: "whichever takes less time without sacrificing quality" → regenerate `bayan.c` once per
+landing batch (with the 6a batch full run, `bootstrap-check` before it), not per landing. Exception: a landing whose `src/`
+starts using a language feature the current seed cannot compile regenerates at that landing (a stale seed must always
+build `src/`). Release trees regenerate as before. L22: lands right after the 0.5.3 tag, no further delay.
+
+Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
+
+## 7. Calls into an `os:`-gated extern block on another OS (Lawh P3, 2026-12-12)
+
+`@link(framework: "AppKit", os: .macos)` (in v0.5.2) drops only the link flag off macOS. The extern functions and the
+Bayān code calling them still compile, so Lawh's `bayan build demo/window/main.byn --target linux-x64` fails in ld.lld
+with undefined symbols (`CFRetain`, `CGBitmapContextCreate`, …; lawh `feat/p3-ffi-platform` 7c6ab83). Lawh's 12-11 ask
+also wanted "calls into the block become a compile error or a trap off that OS"; that half was not built.
+
+| Pick | What happens on Linux | Unblocks Lawh now | Cost |
+|---|---|---|---|
+| (a) trapping stubs | links; calling `CFRetain` traps "linked only for macos" | yes | small emitter change, 0.5.4; a run-time failure where Bayān prefers compile-time |
+| (b) compile error at the call | `NativeHost.fontHandle` reports a BYN error | no, until `comptime if` (031) lets Lawh gate callers | waits on L22 then 031 |
+| (c) nothing now | Lawh moves the AppKit host into a module only the macOS entry imports | yes, if Lawh's module graph allows the split | Lawh work |
+| (d) (a) now, warning later | as (a), plus a warning once 031 lands | yes | as (a) |
+
+**Neon (neon-think1):** (c) now, then (b) with spec 031; (a)/(d) set a run-time-trap precedent that is hard to undo, and
+not on release day. **Claude:** agrees, provided Lawh can split the host; if the split is invasive, (a) as a 0.5.4 patch.
+0.5.3 ships without it either way.
+
+**Answered 2026-12-12:** (c): the owner told Lawh to split its macOS host now; (b) with spec 031 later.
+
 ## Answered 2026-12-11
 
 - PR #17 golden bound: (a) 15 MB + 2 KB per case, capped at 24 MB.

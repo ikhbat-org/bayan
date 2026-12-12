@@ -1,0 +1,12 @@
+struct Bag {
+    List<i64> items
+}
+
+void main() {
+    let string[0] none = []
+    let List<i64>[0] lists = []
+    let Bag[0] bags = []
+    var string[0] again = []
+    again = []
+    print($"{none.length} {lists.length} {bags.length} {again.length}")
+}

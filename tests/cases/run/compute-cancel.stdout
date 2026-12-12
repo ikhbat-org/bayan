@@ -1,0 +1,3 @@
+main: cancels the scope
+spin: canceled at its check
+scope ended, canceled true

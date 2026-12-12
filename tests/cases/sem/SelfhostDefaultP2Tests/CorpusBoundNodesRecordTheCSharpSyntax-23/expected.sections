@@ -1,68 +1,68 @@
 == tests/cases/run/conversions.byn
-92..110 globalStatement
-92..110 localDecl
-107..110 literalExpr integer
-111..129 localDecl
-128..129 literalExpr integer
-130..147 localDecl
-145..147 unaryExpr negate operand 146..147
-148..193 exprStmt
-148..193 callExpr
-154..192 interpolatedExpr
-157..166 callExpr
-160..165 nameExpr
-169..177 callExpr
-173..176 nameExpr
-180..190 callExpr
-184..189 nameExpr
-148..193 callExpr
-194..274 exprStmt
-194..274 callExpr
-200..273 interpolatedExpr
-203..223 binaryExpr coalesce right 222..223
-203..218 callExpr
-214..217 nameExpr
-222..223 literalExpr integer
-226..248 binaryExpr coalesce right 247..248
-226..243 callExpr
-237..242 nameExpr
-247..248 literalExpr integer
-251..271 binaryExpr coalesce right 270..271
-251..266 callExpr
-262..265 nameExpr
-270..271 literalExpr integer
-194..274 callExpr
-275..293 localDecl
-288..293 literalExpr floatKeyword
-294..312 localDecl
-307..312 literalExpr floatKeyword
-313..390 exprStmt
-313..390 callExpr
-319..389 interpolatedExpr
-322..340 binaryExpr coalesce right 339..340
-322..335 callExpr
-333..334 nameExpr
-339..340 literalExpr integer
-343..361 binaryExpr coalesce right 360..361
-343..356 callExpr
-354..355 nameExpr
-360..361 literalExpr integer
-364..387 binaryExpr coalesce right 386..387
-364..382 callExpr
-376..381 nameExpr
-386..387 literalExpr integer
-313..390 callExpr
-391..424 localDecl
-404..424 literalExpr integer
-425..481 exprStmt
-425..481 callExpr
-431..480 interpolatedExpr
-434..454 binaryExpr coalesce right 452..454
-434..448 callExpr
-446..447 nameExpr
-452..454 unaryExpr negate operand 453..454
-457..478 binaryExpr coalesce right 477..478
-457..473 callExpr
-469..472 nameExpr
-477..478 literalExpr integer
-425..481 callExpr
+92..109 globalStatement
+92..109 localDecl
+106..109 literalExpr integer
+110..127 localDecl
+126..127 literalExpr integer
+128..144 localDecl
+142..144 unaryExpr negate operand 143..144
+145..190 exprStmt
+145..190 callExpr
+151..189 interpolatedExpr
+154..163 callExpr
+157..162 nameExpr
+166..174 callExpr
+170..173 nameExpr
+177..187 callExpr
+181..186 nameExpr
+145..190 callExpr
+191..271 exprStmt
+191..271 callExpr
+197..270 interpolatedExpr
+200..220 binaryExpr coalesce right 219..220
+200..215 callExpr
+211..214 nameExpr
+219..220 literalExpr integer
+223..245 binaryExpr coalesce right 244..245
+223..240 callExpr
+234..239 nameExpr
+244..245 literalExpr integer
+248..268 binaryExpr coalesce right 267..268
+248..263 callExpr
+259..262 nameExpr
+267..268 literalExpr integer
+191..271 callExpr
+272..289 localDecl
+284..289 literalExpr floatKeyword
+290..307 localDecl
+302..307 literalExpr floatKeyword
+308..385 exprStmt
+308..385 callExpr
+314..384 interpolatedExpr
+317..335 binaryExpr coalesce right 334..335
+317..330 callExpr
+328..329 nameExpr
+334..335 literalExpr integer
+338..356 binaryExpr coalesce right 355..356
+338..351 callExpr
+349..350 nameExpr
+355..356 literalExpr integer
+359..382 binaryExpr coalesce right 381..382
+359..377 callExpr
+371..376 nameExpr
+381..382 literalExpr integer
+308..385 callExpr
+386..418 localDecl
+398..418 literalExpr integer
+419..475 exprStmt
+419..475 callExpr
+425..474 interpolatedExpr
+428..448 binaryExpr coalesce right 446..448
+428..442 callExpr
+440..441 nameExpr
+446..448 unaryExpr negate operand 447..448
+451..472 binaryExpr coalesce right 471..472
+451..467 callExpr
+463..466 nameExpr
+471..472 literalExpr integer
+419..475 callExpr

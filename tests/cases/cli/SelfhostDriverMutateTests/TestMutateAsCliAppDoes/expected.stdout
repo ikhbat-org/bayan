@@ -9,8 +9,8 @@
 <repo>/tmp/t13-mutate/tests/a.test.byn:5:12 arithmetic `n + 1` -> `n - 1`: killed
 <repo>/tmp/t13-mutate/tests/a.test.byn:5:16 literal `1` -> `2`: survived
 <repo>/tmp/t13-mutate/tests/a.test.byn:5:16 literal `1` -> `0`: survived
-<repo>/tmp/t13-mutate/tests/a.test.byn:9:18 literal `0` -> `1`: survived
-<repo>/tmp/t13-mutate/tests/a.test.byn:9:18 literal `0` -> `-1`: survived
+<repo>/tmp/t13-mutate/tests/a.test.byn:9:17 literal `0` -> `1`: survived
+<repo>/tmp/t13-mutate/tests/a.test.byn:9:17 literal `0` -> `-1`: survived
 <repo>/tmp/t13-mutate/tests/a.test.byn:10:11 condition `i < n` -> `!(i < n)`: killed
 <repo>/tmp/t13-mutate/tests/a.test.byn:10:11 boundary `i < n` -> `i <= n`: killed
 <repo>/tmp/t13-mutate/tests/a.test.byn:10:11 relational `i < n` -> `i >= n`: killed

@@ -9,12 +9,12 @@ void g(to i64 n, from List<i64>? xs) {
 }
 
 void main() {
-    var xs: List<i64>? = [1, 2, 3]
+    var List<i64>? xs = [1, 2, 3]
     if xs is not null {
         let p = Pair { xs: xs.take(), n: xs.length }
         print($"{p.n}")
     }
-    var ys: List<i64>? = [1, 2, 3]
+    var List<i64>? ys = [1, 2, 3]
     if ys is not null {
         g(from: ys.take(), to: ys.length)
     }

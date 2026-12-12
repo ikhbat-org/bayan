@@ -1,1 +1,1 @@
-usage: bayan format [--check] <path>
+usage: bayan format [--check] [--input-forms] <path>

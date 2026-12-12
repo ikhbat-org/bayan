@@ -397,11 +397,11 @@ sir.Function argAfterCallFn() uses alloc {
 
 test "a value in a caller-saved register across a call is flagged" {
     let f = argAfterCallFn()
-    let sound: List<Segment> = [seg(0, from: 0, through: 1, at: .reg(19)), seg(1, from: 0, through: 1, at: .reg(0)), seg(2, from: 1, through: 2, at: .reg(1))]
+    let List<Segment> sound = [seg(0, from: 0, through: 1, at: .reg(19)), seg(1, from: 0, through: 1, at: .reg(0)), seg(2, from: 1, through: 2, at: .reg(1))]
     assert show(checkAllocation(f, as: move sound)) == ""
-    let slot: List<Segment> = [seg(0, from: 0, through: 1, at: .slot(0)), seg(1, from: 0, through: 1, at: .reg(0)), seg(2, from: 1, through: 2, at: .reg(1))]
+    let List<Segment> slot = [seg(0, from: 0, through: 1, at: .slot(0)), seg(1, from: 0, through: 1, at: .reg(0)), seg(2, from: 1, through: 2, at: .reg(1))]
     assert show(checkAllocation(f, as: move slot)) == ""
-    let bad: List<Segment> = [seg(0, from: 0, through: 1, at: .reg(5)), seg(1, from: 0, through: 1, at: .reg(0)), seg(2, from: 1, through: 2, at: .reg(1))]
+    let List<Segment> bad = [seg(0, from: 0, through: 1, at: .reg(5)), seg(1, from: 0, through: 1, at: .reg(0)), seg(2, from: 1, through: 2, at: .reg(1))]
     assert show(checkAllocation(f, as: move bad)) == "b0.1 clobbered v0"
 }
 
@@ -420,7 +420,7 @@ test "a conflict at a join of two paths is found" {
     sir.emit(ref f, to: b2, as: .imm(v2, 2))
     sir.terminate(ref f, at: b2, as: .jump(b3))
     sir.terminate(ref f, at: b3, as: .ret(v1))
-    let segs: List<Segment> = [seg(0, from: 0, through: 0, at: .reg(0)), seg(1, from: 1, through: 5, at: .reg(2)), seg(2, from: 3, through: 3, at: .reg(2))]
+    let List<Segment> segs = [seg(0, from: 0, through: 0, at: .reg(0)), seg(1, from: 1, through: 5, at: .reg(2)), seg(2, from: 3, through: 3, at: .reg(2))]
     assert show(checkAllocation(f, as: move segs)) == "b3.0 conflict v1"
 }
 

@@ -10,7 +10,7 @@ string mood(Color c) => c switch {
 }
 
 void main() {
-    let c: Color = .green
+    let Color c = .green
     print(mood(c))
     print(mood(.red))
 }

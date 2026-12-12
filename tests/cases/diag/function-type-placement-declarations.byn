@@ -16,10 +16,10 @@ union Shape {
     square(i32 s)
 }
 
-const k: Pred = isBig
+const Pred k = isBig
 
 bool h<T>(T x) {
-    let s: T? = null
+    let T? s = null
     return true
 }
 

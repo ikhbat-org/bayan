@@ -6,6 +6,6 @@ void serve(ref Iftar iftar) {
     if iftar.dishes is not null {
         iftar.dishes.append("dates")
         iftar.dishes.remove(at: 0)
-        let dishes: string = iftar.dishes
+        let string dishes = iftar.dishes
     }
 }

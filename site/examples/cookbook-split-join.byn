@@ -6,6 +6,6 @@ void main() {
     for part in "k=v=w".parts(by: "=", limit: 2) {
         print($"[{part}]")
     }
-    let names: string[3] = ["bilal", "maryam", "yusuf"]
+    let string[3] names = ["bilal", "maryam", "yusuf"]
     print(names.span.joined(by: " / "))
 }

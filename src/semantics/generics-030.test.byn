@@ -12,7 +12,7 @@ test "generics 030: an instance of a generic struct with states has them when it
     var sources = List<lexer.SourceText>()
     sources.append(lexer.SourceText.create("a.byn", from: move bytes))
     var c = create(from: move sources, at: ".", by: CompilationOptions { library: true })
-    var template: i64 = -1
+    var i64 template = -1
     for s in 0..c.structs.length {
         template = s if c.structs[s].name == "Box" && c.structs[s].template == -1
     }

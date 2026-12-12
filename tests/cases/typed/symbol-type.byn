@@ -2,12 +2,12 @@
 bool same(Symbol a, to Symbol b) => a == b
 
 bool compare(Symbol a, to Symbol b) {
-    let x: Symbol = a
-    let ne: bool = x != b
-    let lt: bool = x < b
-    let le: bool = x <= b
-    let gt: bool = x > b
-    let ge: bool = x >= b
+    let Symbol x = a
+    let bool ne = x != b
+    let bool lt = x < b
+    let bool le = x <= b
+    let bool gt = x > b
+    let bool ge = x >= b
     return ne and lt and le and gt and ge
 }
 
@@ -18,7 +18,7 @@ Symbol copyTwice(Symbol a) {
 }
 
 void fill(ref Map<i32, Symbol> names) {
-    let name: Symbol = names.slot(1)
+    let Symbol name = names.slot(1)
 }
 
 void main() {

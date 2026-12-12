@@ -1,7 +1,7 @@
 long twice(int n) => n * 2
 
 void main() {
-    let count: int = 3
-    let ratio: double = 0.5
+    let int count = 3
+    let double ratio = 0.5
     print($"{twice(count)} {ratio}")
 }

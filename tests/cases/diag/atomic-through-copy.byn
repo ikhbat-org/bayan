@@ -11,7 +11,7 @@ union Cell {
 }
 
 void main() {
-    let all: List<Stats> = [Stats { hits: Atomic(0) }]
+    let List<Stats> all = [Stats { hits: Atomic(0) }]
     for s in all {
         let old = s.hits.add(1)
         let seen = s.hits.load()
@@ -19,7 +19,7 @@ void main() {
     for k in 0..all.length {
         all[k].hits.store(2)
     }
-    let rows: List<List<Atomic<i64>>> = [[Atomic(0)]]
+    let List<List<Atomic<i64>>> rows = [[Atomic(0)]]
     for row in rows {
         let old = row[0].exchange(3)
     }

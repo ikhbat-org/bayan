@@ -54,7 +54,7 @@ printf 'i32 main() {\n    print("salam")\n    return 0\n}\n' > "$root/cand/wrong
 printf 'i32 main() {\n    var code = 3\n    print("salam")\n    return code\n}\n' > "$root/cand/lint.byn"
 printf 'void main() {\n    print(nope)\n}\n' > "$root/cand/broken.byn"
 # The loop ends by itself after 40 seconds, so a scorer that failed to stop it leaves nothing running for long.
-printf 'void main() {\n    let start = Io.monotonicNanos()\n    var n: i64 = 0\n    while Io.monotonicNanos() - start < 40000000000 {\n        n += 1\n    }\n}\n' > "$root/cand/loop.byn"
+printf 'void main() {\n    let start = Io.monotonicNanos()\n    var i64 n = 0\n    while Io.monotonicNanos() - start < 40000000000 {\n        n += 1\n    }\n}\n' > "$root/cand/loop.byn"
 printf 'i32 main(ReadOnlySpan<string> args) {\n    if args.length > 0 {\n        while true {\n        }\n    }\n    var child = List<string>()\n    child.append("child")\n    let _ = Io.run("../bin/solution", child.span) catch return 1\n    print("salam")\n    return 3\n}\n' > "$root/cand/spawn.byn"
 printf '/// Prints without end.\nvoid shout() {\n    while true {\n        print("a line that repeats")\n    }\n}\n' > "$root/cand/shout.byn"
 cat "$seed/errors-001-prayer-time/reference/solution.byn" > "$root/cand/with-main.byn"

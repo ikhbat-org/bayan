@@ -29,7 +29,7 @@ void main() {
     for t in lexer.toks {
         lexer.push(t)
     }
-    var kept: ReadOnlySpan<Token> = lexer.tokens()
+    var ReadOnlySpan<Token> kept = lexer.tokens()
     {
         let inner = Lexer { toks: List<Token>() }
         kept = inner.tokens()

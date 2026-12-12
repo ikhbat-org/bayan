@@ -24,7 +24,7 @@ struct C : IC {
 }
 
 void f(U u) {
-    var v: i64 = 1
+    var i64 v = 1
     bump(ref v)
     print($"{v}")
 }

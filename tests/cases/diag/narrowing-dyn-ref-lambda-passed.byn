@@ -21,8 +21,8 @@ void runRef(ref () -> void cb) {
 // `f` captured `d` before the check: `run` calls it.
 void passed() {
     var box = Box { guests: ["a"] }
-    let d: dyn ref IClearable = box
-    let f: () -> void = () => d.clear()
+    let dyn ref IClearable d = box
+    let () -> void f = () => d.clear()
     return if box.guests is null
     run(f)
     box.guests.append("b") // box.guests is null: f cleared it
@@ -31,8 +31,8 @@ void passed() {
 // Passed by `ref`.
 void passedRef() {
     var box = Box { guests: ["a"] }
-    let d: dyn ref IClearable = box
-    var f: () -> void = () => d.clear()
+    let dyn ref IClearable d = box
+    var () -> void f = () => d.clear()
     return if box.guests is null
     runRef(ref f)
     box.guests.append("b") // box.guests is null: runRef called f
@@ -41,8 +41,8 @@ void passedRef() {
 // Inside a lambda passed on.
 void wrapped() {
     var box = Box { guests: ["a"] }
-    let d: dyn ref IClearable = box
-    let f: () -> void = () => d.clear()
+    let dyn ref IClearable d = box
+    let () -> void f = () => d.clear()
     return if box.guests is null
     run(() => f())
     box.guests.append("b") // box.guests is null: run called f

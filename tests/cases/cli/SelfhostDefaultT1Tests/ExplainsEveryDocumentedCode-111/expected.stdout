@@ -7,7 +7,7 @@
 **Example.**
 
 ```
-let name: string? = null
+let string? name = null
 void greet(string? name) { }
 if name != null {
     greet(name)
@@ -17,7 +17,7 @@ if name != null {
 **Fix.** Write the pattern (the machine fix does this):
 
 ```
-let name: string? = null
+let string? name = null
 void greet(string name) { }
 if name is not null {
     greet(name)

@@ -27,7 +27,7 @@ string line(ref ChildReader r) {
         return "(read failed)"
     }
     if got is null { return "(end)" }
-    let s: string = got.trustUnchecked() because "the test's own child"
+    let string s = got.trustUnchecked() because "the test's own child"
     return s
 }
 
@@ -43,7 +43,7 @@ void server(move Receiver<string> ready) {
             print("server: end of input")
             return
         }
-        let s: string = request.trustUnchecked() because "the test's own input"
+        let string s = request.trustUnchecked() because "the test's own input"
         if s.startsWith("ping ") {
             print($"server: reply pong {s[5..s.length]}")
         } else if s == "quit" {

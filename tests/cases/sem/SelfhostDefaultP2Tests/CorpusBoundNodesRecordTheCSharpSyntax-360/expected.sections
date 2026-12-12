@@ -1,10 +1,10 @@
 == tests/cases/diag/bad-binary-operands.byn
-0..14 globalStatement
-0..14 localDecl
-13..14 literalExpr integer
-15..29 localDecl
-28..29 literalExpr integer
-30..43 localDecl
-38..43 binaryExpr add right 42..43
-44..60 localDecl
-52..60 binaryExpr add right 59..60
+0..13 globalStatement
+0..13 localDecl
+12..13 literalExpr integer
+14..27 localDecl
+26..27 literalExpr integer
+28..41 localDecl
+36..41 binaryExpr add right 40..41
+42..58 localDecl
+50..58 binaryExpr add right 57..58

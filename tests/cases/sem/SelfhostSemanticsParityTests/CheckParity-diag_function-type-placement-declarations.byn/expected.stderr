@@ -31,18 +31,18 @@ error BYN2822: a function type is not supported as a union payload yet
   help: take the function as a parameter instead
 
 error BYN2822: a function type is not supported as a constant yet
-  --> tmp/t26-tests/cli/diag_function-type-placement-declarations.byn/function-type-placement-declarations.byn:19:10
+  --> tmp/t26-tests/cli/diag_function-type-placement-declarations.byn/function-type-placement-declarations.byn:19:7
 
-  19 │ const k: Pred = isBig
-     │          ^^^^
+  19 │ const Pred k = isBig
+     │       ^^^^
      │
   help: take the function as a parameter instead
 
 error BYN2019: `isBig` is a function, not a value
-  --> tmp/t26-tests/cli/diag_function-type-placement-declarations.byn/function-type-placement-declarations.byn:19:17
+  --> tmp/t26-tests/cli/diag_function-type-placement-declarations.byn/function-type-placement-declarations.byn:19:16
 
-  19 │ const k: Pred = isBig
-     │                 ^^^^^
+  19 │ const Pred k = isBig
+     │                ^^^^^
      │
   help: call it: `isBig(…)`
 

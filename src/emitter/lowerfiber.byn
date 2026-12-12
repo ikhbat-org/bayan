@@ -80,7 +80,7 @@ void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr c
         emit(ref l, for: ltree.addLGoto(ref l.tree, from: T3LGoto { span: span, label: inner.done }))
     } else {
         emitCleanups(ref c, through: ref l, at: 0, for: -1)
-        var value: BExpr = -1
+        var BExpr value = -1
         let constructor = c.functions[l.fn].kind == .constructor
         if !constructor && !c.functions[l.fn].hasFails && !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
             value = semantics.addDefault(ref c, from: T55BDefault { span: span, type: returnType })
@@ -106,11 +106,13 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let slot = l.scopeSlots
     l.scopeSlots += 1
     let status = newTemp(ref c, through: ref l, for: semantics.prim(.u32))
-    var limit: BExpr = -1
+    var BExpr limit = -1
     var collect = false
+    var compute = false
     let key = t56Key(c.functions[l.fn].file, at: span.start)
     if c.scopeOptions.contains(key) {
         collect = c.scopeOptions[key].collectAll
+        compute = c.scopeOptions[key].compute
         let bound = c.scopeOptions[key].limit
         if bound != -1 {
             limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: bound))
@@ -132,7 +134,15 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     l.scopes.append(move exit)
     let done = newLabel(ref l, for: "scope_done")
     l.fiberScopes.append(
-        LFiberScope { slot: slot, depth: l.scopes.length, status: status, done: done, open: open, collect: collect },
+        LFiberScope {
+            slot: slot,
+            depth: l.scopes.length,
+            status: status,
+            done: done,
+            open: open,
+            collect: collect,
+            compute: compute,
+        },
     )
     l.scopes.append(LScope {})
     let statements = copyStmts(in c.bBlocks[i64(s & 0xFFFFFFFF)].statements)
@@ -175,7 +185,8 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
 
 /// T56 `spawn f(…)`: the arguments are evaluated in the parent, then the child is spawned into the innermost `scope`
 /// of the function; a pending cancel (nothing spawned) is a cancel point. A kept task (`keep`) is a local holding the
-/// task's handle, which `join()` reads; it is returned, else -1.
+/// task's handle, which `join()` reads; it is returned, else -1. In `scope(workers: .compute)` the spawn is a compute
+/// spawn (T235, P6); a method or lambda spawn is not lowered there either.
 BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep = -1) uses alloc {
     let i = i64(call & 0xFFFFFFFF)
     let span = c.bCalls[i].span
@@ -191,7 +202,7 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
     let lowered = lowerCallParts(ref c, through: ref l, for: call)
     return -1 if lowered == -1
     let inner = l.fiberScopes[l.fiberScopes.length - 1]
-    var task: LocalId = -1
+    var LocalId task = -1
     if keep != -1 {
         task = newTemp(ref c, through: ref l, for: keep)
         l.tree.fibers[inner.open].tasks = true
@@ -200,7 +211,15 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
         ref l,
         for: ltree.addLFiber(
             ref l.tree,
-            from: T55LFiber { span: span, op: .spawn, slot: inner.slot, call: lowered, task: task, collect: inner.collect },
+            from: T55LFiber {
+                span: span,
+                op: .spawn,
+                slot: inner.slot,
+                call: lowered,
+                task: task,
+                collect: inner.collect,
+                compute: inner.compute,
+            },
         ),
     )
     t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .pending))
@@ -210,7 +229,7 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
 /// T71 `timeout:` and `until:` of the scope at `key`, lowered and spilled before the scope opens (as `limit:` is), so
 /// the operands run in the parent: `[timeout, until]`, -1 for an option not given.
 List<BExpr> t71Deadlines(ref Ctx c, through ref LCtx l, by i64 key) uses alloc {
-    var arms: List<BExpr> = [-1, -1]
+    var List<BExpr> arms = [-1, -1]
     return arms if !c.scopeOptions.contains(key)
     let timeout = c.scopeOptions[key].timeout
     let until = c.scopeOptions[key].until
@@ -257,7 +276,7 @@ bool t76IsShieldBody(in Ctx c, through in LCtx l, for BStmt s) {
 void t76LowerShield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let span = semantics.nodeSpan(in c, for: s)
     let key = t56Key(c.functions[l.fn].file, at: span.start)
-    var limit: BExpr = -1
+    var BExpr limit = -1
     let timeout = c.shieldOptions[key].timeout
     if timeout != -1 {
         limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: timeout))
@@ -369,7 +388,7 @@ void t76LowerShielded(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for BStm
 /// scope, so every exit of the block runs it after the block's own cleanups; its leading `io:` statements are not
 /// lowered again.
 void t95LowerStatements(ref Ctx c, through ref LCtx l, at i64 block) uses alloc {
-    var skip: i64 = 0
+    var i64 skip = 0
     if c.provideIo.contains(block) {
         skip = c.provideIo[block]
         let statement = c.bBlocks[block].statements[skip - 1]
@@ -377,8 +396,16 @@ void t95LowerStatements(ref Ctx c, through ref LCtx l, at i64 block) uses alloc 
         let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i64(statement & 0xFFFFFFFF)].expr)
         let slot = l.contextSlots
         l.contextSlots += 1
-        emit(ref l, for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value }))
-        l.scopes[l.scopes.length - 1].cleanups.append(.exitIo(span, slot))
+        // Spec 027 P1, P9 (T266): an `Io.Evented(…)` call starts a worker set, which the exit stops.
+        var workers = false
+        if !ltree.isLowered(value) && semantics.boundKind(value) == .call {
+            workers = c.functions[c.bCalls[value & 0xFFFFFFFF].function].builtin == .ioEvented
+        }
+        emit(
+            ref l,
+            for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value, compute: workers }),
+        )
+        l.scopes[l.scopes.length - 1].cleanups.append(.exitIo(span, slot, workers))
     }
     let statements = copyStmts(in c.bBlocks[block].statements)
     for k in skip..statements.length {

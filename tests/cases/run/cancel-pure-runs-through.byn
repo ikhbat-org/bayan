@@ -4,7 +4,7 @@
 union error StopError { stop }
 
 i64 sum(i64 n) {
-    var total: i64 = 0
+    var i64 total = 0
     for k in 0..n {
         total += k
     }

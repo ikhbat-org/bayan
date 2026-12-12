@@ -18,7 +18,7 @@ cp -R src/lexer src/parser src/semantics "$t/src/"
 cat > "$t/src/semantics/main.byn" <<'EOF'
 i32 main(ReadOnlySpan<string> args) {
     print("== all")
-    var i: i64 = 0
+    var i64 i = 0
     while i + 2 < args.length {
         let kind = args[i]
         let a = args[i + 1]

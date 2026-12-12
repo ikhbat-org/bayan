@@ -362,6 +362,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                     return $"(({cType(ref cc, from: ref c, for: ct)}){{{{.alloc = byn_context}}, NULL, NULL}})"
                 case .array:
                     let ctype = cType(ref cc, from: ref c, for: ct)
+                    // A zero-element array has no member for `{0}` to set.
+                    return $"(({ctype}){{}})" if c.arrayTypes[i64(ct & 0xFFFFFFFF)].length == 0
                     return $"(({ctype}){{0}})" if c.bCollections[i].elements.length == 0
                     var parts = List<string>()
                     for k in 0..c.bCollections[i].elements.length {
@@ -549,7 +551,7 @@ public string call(
         case .ioStdinReadLine:
             cc.runsFibers = true
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-            var tooLong: i64 = 0
+            var i64 tooLong = 0
             for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
                 if c.errorVariants[v].name == "lineTooLong" {
                     tooLong = c.errorVariants[v].code
@@ -868,17 +870,13 @@ public string call(
             return "INT32_C(2)"
         case .ioStdin:
             return "INT32_C(0)"
-        // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Phase 1 runs one worker: a `workers:` other than 1
-        // that no constant check caught (BYN6013) traps (R12, T102).
+        // Spec 027 §13.1: an `Io` is its runtime kind (`BYN_IO_*`). Spec 027 P9 (T266): each size below 1 that no
+        // constant check caught (BYN6011) traps with BYN6011's message; a `provide io:` of this call starts the set
+        // (`t266Enter`).
         case .ioEvented:
-            let name = helper(
-                ref cc,
-                for: "bynh_io_evented",
-                from: "static int32_t bynh_io_evented(int64_t workers, const char* file, int line)",
-                as: "{\n    if (workers != 1) byn_panic(\"phase 1 runs one worker; Io.Evented(workers:) must be 1\", file, line);\n    return BYN_IO_EVENTED;\n}\n",
-            )
-            let workers = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
-            return $"{name}({workers}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+            let name = t266Check(ref cc)
+            let sizes = t266Sizes(ref cc, for: ref f, from: ref c, through: in t, at: n)
+            return $"({name}({sizes[0]}, {sizes[1]}, {sizes[2]}, {loc(in c, by: in f, at: c.bCalls[n].span)}), INT32_C(BYN_IO_EVENTED))"
         case .ioBlocking:
             return "INT32_C(BYN_IO_BLOCKING)"
         case .ioSimulated:
@@ -923,13 +921,13 @@ public string call(
     }
     // Through `dyn ref` the conformer's method is the vtable slot; the receiver is a local, so naming it twice is safe.
     let receiver = c.bCalls[n].receiver
-    var dyn: string? = null
+    var string? dyn = null
     if receiver != -1 && semantics.kindOf(ltree.typeOf(in c, through: in t, for: receiver)) == .dynRef {
         dyn = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     }
     // Through a function value: its code with its environment first; lowering leaves the receiver a local, so naming it twice is safe.
     // Q1: round 4 redoes this (CEmitter.cs:1919).
-    var value: string? = null
+    var string? value = null
     if c.functions[fn].kind == .invoke {
         value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     }
@@ -954,7 +952,7 @@ public string call(
             continue
         }
         // An `out` argument initializes a moved-from local again.
-        var outLocal: semantics.LocalId = -1
+        var semantics.LocalId outLocal = -1
         if c.locals[param].modifier == .outKeyword && semantics.boundKind(argument) == .local {
             outLocal = c.bLocals[argument & 0xFFFFFFFF].local
         }

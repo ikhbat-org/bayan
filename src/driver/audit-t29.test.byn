@@ -70,7 +70,7 @@ test "audit t230: --sendable lists each public type's sendability, sorted" {
 }
 
 test "audit t230: --sendable fails with the diagnostics of a package that does not compile" {
-    let r = t230Audit("broken", for: "import geo\n\nvoid main() {\n    let x: i32 = \"a\"\n}\n", by: "public struct Point {\n    f64 x\n}\n")
+    let r = t230Audit("broken", for: "import geo\n\nvoid main() {\n    let i32 x = \"a\"\n}\n", by: "public struct Point {\n    f64 x\n}\n")
     print(r.stderr) if !r.stderr.contains("error BYN2202: expected `i32`, found `string`")
     assert(r.exitCode == 1)
     assert(r.stderr.contains("error BYN2202: expected `i32`, found `string`"))

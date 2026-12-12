@@ -2,7 +2,7 @@
 // guard declared inside the body drops there and is not alive after the loop or at the next iteration; a body that
 // ends in `break` does not go round again from its end. Only `outerAtBreak` is BYN6020.
 void localAtBreak() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     for k in 0..2 {
         let g = m.lock()
         g.value += k
@@ -12,7 +12,7 @@ void localAtBreak() uses alloc, suspend {
 }
 
 void localAtContinue() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     var i = 0
     while i < 3 {
         i += 1
@@ -24,7 +24,7 @@ void localAtContinue() uses alloc, suspend {
 }
 
 void bodyEndsInBreak(bool c) uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     var g = m.lock()
     g.unlock()
     while c {
@@ -35,7 +35,7 @@ void bodyEndsInBreak(bool c) uses alloc, suspend {
 }
 
 void outerAtBreak() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     var g = m.lock()
     g.unlock()
     for k in 0..2 {

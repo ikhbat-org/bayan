@@ -1,5 +1,5 @@
 == tests/cases/run/for-dyn-ref-reset-element.byn
-308..451 blockStmt
+308..450 blockStmt
 314..332 localDecl
 323..332 callExpr
 337..372 exprStmt
@@ -7,22 +7,22 @@
 337..339 nameExpr
 347..371 structLiteralExpr
 358..369 callExpr
-377..418 forStmt
-402..404 nameExpr
-405..418 blockStmt
-407..416 exprStmt
-407..416 callExpr
-407..408 nameExpr
-423..449 exprStmt
-423..449 callExpr
-429..448 interpolatedExpr
-432..446 indexExpr
-432..443 memberExpr
-432..437 indexExpr
-432..434 nameExpr
-435..436 literalExpr integer
-444..445 literalExpr integer
-423..449 callExpr
+377..417 forStmt
+401..403 nameExpr
+404..417 blockStmt
+406..415 exprStmt
+406..415 callExpr
+406..407 nameExpr
+422..448 exprStmt
+422..448 callExpr
+428..447 interpolatedExpr
+431..445 indexExpr
+431..442 memberExpr
+431..436 indexExpr
+431..433 nameExpr
+434..435 literalExpr integer
+443..444 literalExpr integer
+422..448 callExpr
 240..293 blockStmt
 250..263 exprStmt
 250..263 callExpr

@@ -36,10 +36,10 @@ void main() {
         row.clicked(ref app, row.amount)
     }
     print($"total {app.total}")
-    let reset: Reset = (out n) => {
+    let Reset reset = (out n) => {
         n = 7
     }
-    var k: i64 = 0
+    var i64 k = 0
     reset(out k)
     print($"reset {k}")
 }

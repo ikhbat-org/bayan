@@ -6,5 +6,5 @@ warning BYN2248: `guest` always holds a value here, so `is null` is always false
   4 │     if guest is null {
     │        ^^^^^
     │
-  help: `guest` is never set to null; declare it `var guest: string` (or `let guest: string`) and
-        drop the check
+  help: `guest` is never set to null; declare it `var string guest` (or `let string guest`) and drop
+        the check

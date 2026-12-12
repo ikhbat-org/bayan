@@ -12,8 +12,8 @@ void show(List<i64>? a, by List<i64>? b) {
 }
 
 void main() {
-    var guest: string = "Aisha"
+    var string guest = "Aisha"
     greet(rename(ref guest), by: guest)
-    var ys: List<i64>? = [1, 2]
+    var List<i64>? ys = [1, 2]
     show(ys.take(), by: ys)
 }

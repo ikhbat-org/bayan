@@ -1,0 +1,13 @@
+i64 fetch(i64 id) => id
+
+void main() {
+    scope(workers: .compute) {
+        let first = spawn fetch(1)
+    }
+    scope(workers: .io) {
+        let second = spawn fetch(2)
+    }
+    scope(workers: 4) {
+        let third = spawn fetch(3)
+    }
+}

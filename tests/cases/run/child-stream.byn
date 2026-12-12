@@ -13,7 +13,7 @@ void readChunks(string size) {
     }
     let output = child.takeStdout() ?? return
     let buffer = Untrusted(stackalloc u8[65536])
-    var total: i64 = 0
+    var i64 total = 0
     while true {
         let chunk = output.read(to: buffer) catch {
             print("read failed")
@@ -22,7 +22,7 @@ void readChunks(string size) {
         if chunk is null {
             break
         }
-        let bytes: ReadOnlySpan<u8> = chunk.trustUnchecked() because "only the length is used"
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "only the length is used"
         total += bytes.length
     }
     let code = child.wait() catch {
@@ -41,7 +41,7 @@ i64 lineLength(ref ChildReader output) {
     if line is null {
         return -1
     }
-    let text: string = line.trustUnchecked() because "only the length is used"
+    let string text = line.trustUnchecked() because "only the length is used"
     return text.length
 }
 
@@ -54,11 +54,11 @@ void readLines(string size) {
         return
     }
     var output = child.takeStdout() ?? return
-    var lines: i64 = 0
-    var total: i64 = 0
+    var i64 lines = 0
+    var i64 total = 0
     using var arena = Arena()
     while true {
-        var length: i64 = -1
+        var i64 length = -1
         provide alloc: arena {
             length = lineLength(ref output)
         }

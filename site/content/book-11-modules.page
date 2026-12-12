@@ -111,7 +111,7 @@ i64 side(shapes.Box b) =&gt; b.side      // fine: qualified</code></pre>
 <p>Rename a module with <code>as</code> when its name is long or two would clash. An import written with <code>as</code> brings in nothing bare: every name from it goes through the new name.</p>
 <pre><code class="byn">import money as m
 
-let price: m.Money = m.Money.dollars(5)</code></pre>
+let m.Money price = m.Money.dollars(5)</code></pre>
 <p>A team that wants every type's module visible without an editor can turn on the lint <code>imports.qualified</code> in <code>package.byn</code> (<code>style: Style { lints: ["imports.qualified": .error] }</code>); <code>bayan fix</code> then rewrites each bare imported type to its qualified form. In an editor, hovering a type shows the module it came from.</p>
 
 <h2 id="visibility">Choose what a module shows</h2>
@@ -135,24 +135,24 @@ let c = money.round(1)</code></pre>
   help: mark `round` `public` to use it from another module</pre>
 <figcaption>Real output from the compiler, from the test <code>tests/cases/diag/not-visible</code>.</figcaption>
 </figure>
-<p>Module constants (<code>const rate: i32 = 8</code>) have no <code>public</code> form today; asking for one elsewhere gives the same error under a different label, <code>module constants are not visible outside their module</code>. Return the value from a <code>public</code> function instead.</p>
+<p>Module constants (<code>const i32 rate = 8</code>) have no <code>public</code> form today; asking for one elsewhere gives the same error under a different label, <code>module constants are not visible outside their module</code>. Return the value from a <code>public</code> function instead.</p>
 <p>Types and their fields follow the same rule. <code>orders</code> declares <code>struct Draft { string note }</code> with no <code>public</code>, so another module can neither name the type nor build it:</p>
 <pre><code class="byn">import orders
 
-let d: orders.Draft = { note: "x" }     // Draft and note are not public</code></pre>
+let orders.Draft d = { note: "x" }     // Draft and note are not public</code></pre>
 <pre><code>error BYN2005: `Draft` is not visible here
-  --&gt; src/app/main.byn:3:15
+  --&gt; src/app/main.byn:3:12
 
-  3 │ let d: orders.Draft = { note: "x" }
-    │               ^^^^^ not `public`
+  3 │ let orders.Draft d = { note: "x" }     // Draft and note are not public
+    │            ^^^^^ not `public`
     │
   help: mark `Draft` `public` to use it from another module
 
 error BYN2005: `note` is not visible here
-  --&gt; src/app/main.byn:3:25
+  --&gt; src/app/main.byn:3:24
 
-  3 │ let d: orders.Draft = { note: "x" }
-    │                         ^^^^ not `public`
+  3 │ let orders.Draft d = { note: "x" }     // Draft and note are not public
+    │                        ^^^^ not `public`
     │
   help: mark `note` `public` to use it from another module</code></pre>
 
@@ -191,7 +191,7 @@ import orders
 import orders.lines
 
 let price = money.Money.dollars(3).adding(money.Money.dollars(4))
-let o: orders.Order = { id: "A-1", price: price }
+let orders.Order o = { id: "A-1", price: price }
 print(orders.describe(o))
 print($"limit {lines.limit()}")</code></pre>
 <p>Nesting only organises names: importing <code>orders</code> gives no <code>lines</code>. Use <code>lines.limit()</code> without <code>import orders.lines</code> and the compiler says <code>`lines` is not defined</code> (BYN2001). Run from the project root:</p>

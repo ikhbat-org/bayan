@@ -268,228 +268,228 @@
 2756..2761 nameExpr
 2762..2763 nameExpr
 2767..2774 nameExpr
-2903..3019 blockStmt
-2909..2932 localDecl
-2922..2932 literalExpr integer
-2937..2995 forStmt
-2946..2950 nameExpr
-2951..2995 blockStmt
-2961..2989 assignStmt assign target 2961..2962 value 2965..2989
-2961..2962 nameExpr
-2965..2989 binaryExpr mulWrap right 2981..2989
-2966..2976 binaryExpr bitXor right 2970..2976
-2966..2967 nameExpr
-2970..2976 callExpr
-2974..2975 nameExpr
-2981..2989 literalExpr integer
-3000..3017 returnStmt value 3007..3017
-3007..3017 callExpr
-3010..3016 binaryExpr rem right 3014..3016
-3010..3011 nameExpr
-3014..3016 literalExpr integer
-3079..3444 blockStmt
-3085..3126 localDecl
-3108..3126 stackallocExpr
-3131..3184 localDecl
-3160..3184 stackallocExpr
-3189..3298 localDecl
-3201..3298 catchExpr
-3201..3234 callExpr
-3206..3211 nameExpr
-3217..3222 nameExpr
-3228..3233 nameExpr
-3241..3298 blockExpr
-3241..3298 blockStmt
-3251..3277 exprStmt
-3251..3277 callExpr
-3257..3276 interpolatedExpr
-3260..3264 nameExpr
-3251..3277 callExpr
-3286..3292 returnStmt
-3303..3334 exprStmt
-3303..3334 callExpr
-3309..3333 interpolatedExpr
-3312..3316 nameExpr
-3320..3325 nameExpr
-3303..3334 callExpr
-3339..3442 forStmt
-3348..3356 rangeExpr
-3348..3349 literalExpr integer
-3351..3356 nameExpr
-3357..3442 blockStmt
-3367..3436 exprStmt
-3367..3436 callExpr
-3373..3435 interpolatedExpr
-3382..3383 nameExpr
-3387..3415 memberExpr
-3387..3410 callExpr
-3396..3409 memberExpr
-3396..3409 memberExpr
-3396..3404 indexExpr
-3396..3401 nameExpr
-3402..3403 nameExpr
-3402..3403 nameExpr
-3418..3431 memberExpr
-3418..3426 indexExpr
-3418..3423 nameExpr
-3424..3425 nameExpr
-3424..3425 nameExpr
-3367..3436 callExpr
-3446..3670 globalStatement
-3446..3670 localDecl
-3474..3670 collectionExpr
-3480..3539 structLiteralExpr
-3496..3506 literalExpr string
-3515..3519 literalExpr integer
-3528..3529 literalExpr integer
-3536..3537 literalExpr integer
-3545..3603 structLiteralExpr
-3561..3571 literalExpr string
-3580..3583 literalExpr integer
-3592..3593 literalExpr integer
-3600..3601 literalExpr integer
-3609..3667 structLiteralExpr
-3625..3635 literalExpr string
-3644..3647 literalExpr integer
-3656..3657 literalExpr integer
-3664..3665 literalExpr integer
-3671..3759 localDecl
-3697..3759 collectionExpr
-3698..3758 structLiteralExpr
-3714..3724 literalExpr string
-3733..3738 literalExpr integer
-3747..3748 literalExpr integer
-3755..3756 literalExpr integer
-3761..3792 localDecl
-3790..3792 collectionExpr
-3793..3935 forStmt
-3802..3807 rangeExpr
-3802..3803 literalExpr integer
-3805..3807 literalExpr integer
-3808..3935 blockStmt
-3814..3933 exprStmt
-3814..3933 callExpr
-3814..3820 nameExpr
-3828..3932 structLiteralExpr
-3844..3861 interpolatedExpr
-3851..3859 binaryExpr add right 3858..3859
-3851..3855 literalExpr integer
-3858..3859 nameExpr
-3870..3890 binaryExpr add right 3876..3890
-3870..3890 binaryExpr add right 3876..3890
-3870..3873 literalExpr integer
-3876..3890 binaryExpr rem right 3887..3890
-3877..3883 binaryExpr mul right 3881..3883
-3877..3878 nameExpr
-3881..3883 literalExpr integer
-3887..3890 literalExpr integer
-3899..3912 callExpr
-3902..3911 binaryExpr add right 3906..3911
-3902..3903 literalExpr integer
-3906..3911 binaryExpr rem right 3910..3911
-3906..3907 nameExpr
-3910..3911 literalExpr integer
-3919..3930 callExpr
-3923..3929 binaryExpr rem right 3927..3929
-3923..3924 nameExpr
-3927..3929 literalExpr integer
-3937..3968 exprStmt
-3937..3968 callExpr
-3944..3954 memberExpr
-3944..3949 nameExpr
-3960..3967 literalExpr string
-3969..3996 exprStmt
-3969..3996 callExpr
-3976..3984 memberExpr
-3976..3979 nameExpr
-3990..3995 literalExpr string
-3997..4030 exprStmt
-3997..4030 callExpr
-4004..4015 memberExpr
-4004..4010 nameExpr
-4021..4029 literalExpr string
-4032..4073 localDecl
-4055..4073 stackallocExpr
-4074..4107 exprStmt
-4074..4107 callExpr
-4084..4095 memberExpr
-4084..4090 nameExpr
-4101..4106 nameExpr
-4108..4128 localDecl
-4120..4128 callExpr
-4129..4207 forStmt
-4138..4142 rangeExpr
-4138..4139 literalExpr integer
-4141..4142 literalExpr integer
-4143..4207 blockStmt
-4149..4166 exprStmt
-4149..4166 callExpr
-4149..4154 nameExpr
-4162..4165 literalExpr string
-4171..4205 exprStmt
-4171..4205 callExpr
-4171..4176 nameExpr
-4184..4204 memberExpr
-4184..4200 indexExpr
-4184..4190 nameExpr
-4191..4199 indexExpr
-4191..4199 indexExpr
-4191..4196 nameExpr
-4197..4198 nameExpr
-4197..4198 nameExpr
-4208..4246 exprStmt
-4208..4246 callExpr
-4214..4245 interpolatedExpr
-4229..4243 callExpr
-4229..4234 nameExpr
-4208..4246 callExpr
-4248..4321 exprStmt
-4248..4321 callExpr
-4254..4320 interpolatedExpr
-4284..4318 callExpr
-4302..4317 literalExpr string
-4248..4321 callExpr
-4322..4381 exprStmt
-4322..4381 callExpr
-4328..4380 interpolatedExpr
-4351..4378 callExpr
-4369..4377 literalExpr string
-4322..4381 callExpr
-4382..4402 localDecl
-4397..4402 literalExpr integer
-4403..4417 assignStmt assign target 4403..4406 value 4409..4417
-4403..4406 nameExpr
-4409..4417 binaryExpr addWrap right 4416..4417
-4409..4412 nameExpr
-4416..4417 literalExpr integer
-4418..4432 assignStmt assign target 4418..4421 value 4424..4432
-4418..4421 nameExpr
-4424..4432 binaryExpr addWrap right 4431..4432
-4424..4427 nameExpr
-4431..4432 literalExpr integer
-4433..4467 exprStmt
-4433..4467 callExpr
-4439..4466 interpolatedExpr
-4461..4464 nameExpr
-4433..4467 callExpr
-4468..4487 localDecl
-4484..4487 literalExpr integer
-4488..4539 exprStmt
-4488..4539 callExpr
-4494..4538 interpolatedExpr
-4525..4536 binaryExpr subSat right 4533..4536
-4525..4529 nameExpr
-4533..4536 literalExpr integer
-4488..4539 callExpr
-4540..4565 localDecl
-4562..4565 literalExpr integer
-4566..4623 exprStmt
-4566..4623 callExpr
-4572..4622 interpolatedExpr
-4603..4620 binaryExpr subSat right 4617..4620
-4603..4613 nameExpr
-4617..4620 literalExpr integer
-4566..4623 callExpr
+2903..3018 blockStmt
+2909..2931 localDecl
+2921..2931 literalExpr integer
+2936..2994 forStmt
+2945..2949 nameExpr
+2950..2994 blockStmt
+2960..2988 assignStmt assign target 2960..2961 value 2964..2988
+2960..2961 nameExpr
+2964..2988 binaryExpr mulWrap right 2980..2988
+2965..2975 binaryExpr bitXor right 2969..2975
+2965..2966 nameExpr
+2969..2975 callExpr
+2973..2974 nameExpr
+2980..2988 literalExpr integer
+2999..3016 returnStmt value 3006..3016
+3006..3016 callExpr
+3009..3015 binaryExpr rem right 3013..3015
+3009..3010 nameExpr
+3013..3015 literalExpr integer
+3078..3441 blockStmt
+3084..3124 localDecl
+3106..3124 stackallocExpr
+3129..3181 localDecl
+3157..3181 stackallocExpr
+3186..3295 localDecl
+3198..3295 catchExpr
+3198..3231 callExpr
+3203..3208 nameExpr
+3214..3219 nameExpr
+3225..3230 nameExpr
+3238..3295 blockExpr
+3238..3295 blockStmt
+3248..3274 exprStmt
+3248..3274 callExpr
+3254..3273 interpolatedExpr
+3257..3261 nameExpr
+3248..3274 callExpr
+3283..3289 returnStmt
+3300..3331 exprStmt
+3300..3331 callExpr
+3306..3330 interpolatedExpr
+3309..3313 nameExpr
+3317..3322 nameExpr
+3300..3331 callExpr
+3336..3439 forStmt
+3345..3353 rangeExpr
+3345..3346 literalExpr integer
+3348..3353 nameExpr
+3354..3439 blockStmt
+3364..3433 exprStmt
+3364..3433 callExpr
+3370..3432 interpolatedExpr
+3379..3380 nameExpr
+3384..3412 memberExpr
+3384..3407 callExpr
+3393..3406 memberExpr
+3393..3406 memberExpr
+3393..3401 indexExpr
+3393..3398 nameExpr
+3399..3400 nameExpr
+3399..3400 nameExpr
+3415..3428 memberExpr
+3415..3423 indexExpr
+3415..3420 nameExpr
+3421..3422 nameExpr
+3421..3422 nameExpr
+3364..3433 callExpr
+3443..3666 globalStatement
+3443..3666 localDecl
+3470..3666 collectionExpr
+3476..3535 structLiteralExpr
+3492..3502 literalExpr string
+3511..3515 literalExpr integer
+3524..3525 literalExpr integer
+3532..3533 literalExpr integer
+3541..3599 structLiteralExpr
+3557..3567 literalExpr string
+3576..3579 literalExpr integer
+3588..3589 literalExpr integer
+3596..3597 literalExpr integer
+3605..3663 structLiteralExpr
+3621..3631 literalExpr string
+3640..3643 literalExpr integer
+3652..3653 literalExpr integer
+3660..3661 literalExpr integer
+3667..3754 localDecl
+3692..3754 collectionExpr
+3693..3753 structLiteralExpr
+3709..3719 literalExpr string
+3728..3733 literalExpr integer
+3742..3743 literalExpr integer
+3750..3751 literalExpr integer
+3756..3786 localDecl
+3784..3786 collectionExpr
+3787..3929 forStmt
+3796..3801 rangeExpr
+3796..3797 literalExpr integer
+3799..3801 literalExpr integer
+3802..3929 blockStmt
+3808..3927 exprStmt
+3808..3927 callExpr
+3808..3814 nameExpr
+3822..3926 structLiteralExpr
+3838..3855 interpolatedExpr
+3845..3853 binaryExpr add right 3852..3853
+3845..3849 literalExpr integer
+3852..3853 nameExpr
+3864..3884 binaryExpr add right 3870..3884
+3864..3884 binaryExpr add right 3870..3884
+3864..3867 literalExpr integer
+3870..3884 binaryExpr rem right 3881..3884
+3871..3877 binaryExpr mul right 3875..3877
+3871..3872 nameExpr
+3875..3877 literalExpr integer
+3881..3884 literalExpr integer
+3893..3906 callExpr
+3896..3905 binaryExpr add right 3900..3905
+3896..3897 literalExpr integer
+3900..3905 binaryExpr rem right 3904..3905
+3900..3901 nameExpr
+3904..3905 literalExpr integer
+3913..3924 callExpr
+3917..3923 binaryExpr rem right 3921..3923
+3917..3918 nameExpr
+3921..3923 literalExpr integer
+3931..3962 exprStmt
+3931..3962 callExpr
+3938..3948 memberExpr
+3938..3943 nameExpr
+3954..3961 literalExpr string
+3963..3990 exprStmt
+3963..3990 callExpr
+3970..3978 memberExpr
+3970..3973 nameExpr
+3984..3989 literalExpr string
+3991..4024 exprStmt
+3991..4024 callExpr
+3998..4009 memberExpr
+3998..4004 nameExpr
+4015..4023 literalExpr string
+4026..4066 localDecl
+4048..4066 stackallocExpr
+4067..4100 exprStmt
+4067..4100 callExpr
+4077..4088 memberExpr
+4077..4083 nameExpr
+4094..4099 nameExpr
+4101..4121 localDecl
+4113..4121 callExpr
+4122..4200 forStmt
+4131..4135 rangeExpr
+4131..4132 literalExpr integer
+4134..4135 literalExpr integer
+4136..4200 blockStmt
+4142..4159 exprStmt
+4142..4159 callExpr
+4142..4147 nameExpr
+4155..4158 literalExpr string
+4164..4198 exprStmt
+4164..4198 callExpr
+4164..4169 nameExpr
+4177..4197 memberExpr
+4177..4193 indexExpr
+4177..4183 nameExpr
+4184..4192 indexExpr
+4184..4192 indexExpr
+4184..4189 nameExpr
+4190..4191 nameExpr
+4190..4191 nameExpr
+4201..4239 exprStmt
+4201..4239 callExpr
+4207..4238 interpolatedExpr
+4222..4236 callExpr
+4222..4227 nameExpr
+4201..4239 callExpr
+4241..4314 exprStmt
+4241..4314 callExpr
+4247..4313 interpolatedExpr
+4277..4311 callExpr
+4295..4310 literalExpr string
+4241..4314 callExpr
+4315..4374 exprStmt
+4315..4374 callExpr
+4321..4373 interpolatedExpr
+4344..4371 callExpr
+4362..4370 literalExpr string
+4315..4374 callExpr
+4375..4394 localDecl
+4389..4394 literalExpr integer
+4395..4409 assignStmt assign target 4395..4398 value 4401..4409
+4395..4398 nameExpr
+4401..4409 binaryExpr addWrap right 4408..4409
+4401..4404 nameExpr
+4408..4409 literalExpr integer
+4410..4424 assignStmt assign target 4410..4413 value 4416..4424
+4410..4413 nameExpr
+4416..4424 binaryExpr addWrap right 4423..4424
+4416..4419 nameExpr
+4423..4424 literalExpr integer
+4425..4459 exprStmt
+4425..4459 callExpr
+4431..4458 interpolatedExpr
+4453..4456 nameExpr
+4425..4459 callExpr
+4460..4478 localDecl
+4475..4478 literalExpr integer
+4479..4530 exprStmt
+4479..4530 callExpr
+4485..4529 interpolatedExpr
+4516..4527 binaryExpr subSat right 4524..4527
+4516..4520 nameExpr
+4524..4527 literalExpr integer
+4479..4530 callExpr
+4531..4555 localDecl
+4552..4555 literalExpr integer
+4556..4613 exprStmt
+4556..4613 callExpr
+4562..4612 interpolatedExpr
+4593..4610 binaryExpr subSat right 4607..4610
+4593..4603 nameExpr
+4607..4610 literalExpr integer
+4556..4613 callExpr
 332..396 binaryExpr logicalOr right 355..396
 332..396 binaryExpr logicalOr right 355..396
 332..396 binaryExpr logicalOr right 355..396

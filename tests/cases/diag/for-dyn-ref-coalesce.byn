@@ -12,6 +12,6 @@ void main() {
     var l = List<C>()
     l.append(C { n: 1 })
     let a = move l
-    for x: dyn ref IC in none() ?? a { x.bump() }
+    for dyn ref IC x in none() ?? a { x.bump() }
     print($"{a[0].n}")
 }

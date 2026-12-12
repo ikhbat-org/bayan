@@ -105,10 +105,10 @@ public BExpr lowerMatch(ref Ctx c, through ref LCtx l, for BPattern pattern, at 
                 tests.append(ltree.addLOptionalHas(ref l.tree, from: T4LOptionalHas { span: span, optional: value }))
                 target = t4Inner(ref c, through: ref l, at: span, for: value)
             }
-            var k: i64 = 0
+            var i64 k = 0
             while k < c.bPropertyPatterns[i].subpatterns.length {
                 var member = target
-                var s: i64 = 0
+                var i64 s = 0
                 while s < c.bPropertyPatterns[i].subpatterns[k].path.length {
                     member = lowerStep(ref c, at: span, for: member, by: c.bPropertyPatterns[i].subpatterns[k].path[s])
                     s += 1
@@ -155,7 +155,7 @@ public BExpr lowerMatch(ref Ctx c, through ref LCtx l, for BPattern pattern, at 
                     by: literal,
                 ),
             )
-            var k: i64 = 0
+            var i64 k = 0
             while k < c.bUnionPatterns[i].subpatterns.length {
                 let field = ltree.addLUnionField(
                     ref l.tree,
@@ -188,7 +188,7 @@ public BExpr lowerMatch(ref Ctx c, through ref LCtx l, for BPattern pattern, at 
                     by: literal,
                 ),
             )
-            var k: i64 = 0
+            var i64 k = 0
             while k < c.bErrorPatterns[i].subpatterns.length {
                 let field = ltree.addLErrorField(
                     ref l.tree,
@@ -226,7 +226,7 @@ BExpr t4Bind(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local,
 /// `tests.Aggregate(And)`: the left fold of the non-empty `tests`.
 BExpr t4All(ref Ctx c, through in LCtx l, for in List<BExpr> tests) uses alloc {
     var all = tests[0]
-    var k: i64 = 1
+    var i64 k = 1
     while k < tests.length {
         all = andExpr(ref c, through: in l, for: all, by: tests[k])
         k += 1

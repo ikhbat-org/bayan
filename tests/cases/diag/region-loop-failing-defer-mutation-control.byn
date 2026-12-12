@@ -7,7 +7,7 @@ void step() fails E { }
 void run() fails E {
     var xs = List<i64>()
     xs.append(7)
-    var s: ReadOnlySpan<i64> = []
+    var ReadOnlySpan<i64> s = []
     for i in 0..100 {
         print($"{s.length}")
         defer failing xs.append(i)

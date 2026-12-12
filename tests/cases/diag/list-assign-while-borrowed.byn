@@ -6,7 +6,7 @@ struct Holder {
 }
 
 void main() {
-    var xs: List<i64> = [1, 2]
+    var List<i64> xs = [1, 2]
     let s = xs.span
     xs = [3]
     print($"{s[0]}")

@@ -1,2 +1,2 @@
 == diags.diag/constant-overflow
-BYN2204 1:18 constant arithmetic overflows `i32`
+BYN2204 1:17 constant arithmetic overflows `i32`

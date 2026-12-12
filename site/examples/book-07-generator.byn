@@ -1,5 +1,5 @@
 Seq<i64> evens(i64 limit) {
-    var n: i64 = 0
+    var i64 n = 0
     while n < limit {
         yield n
         n += 2

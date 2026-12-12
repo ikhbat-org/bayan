@@ -20,9 +20,9 @@ List<StdSource> stdShippedSources() {
     return sources
 }
 
-const stdSource0: string = """// std.encoding base64 codec (spec 015 S12, T16): RFC 4648 §4 standard alphabet with `=` padding.
+const string stdSource0 = """// std.encoding base64 codec (spec 015 S12, T16): RFC 4648 §4 standard alphabet with `=` padding.
 
-const alphabet: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 /// Encoding bytes as RFC 4648 §4 base64 text and decoding base64 text back to bytes.
 public struct Base64 {
@@ -106,7 +106,7 @@ i64 sextet(string text, at i64 at) fails ParseError {
 }
 """
 
-const stdSource1: string = """// Tests of std.encoding. Expected encodings for non-RFC vectors are recorded from a run of
+const string stdSource1 = """// Tests of std.encoding. Expected encodings for non-RFC vectors are recorded from a run of
 // `python3 -c 'import base64,sys; print(base64.b64encode(...).decode())'`, not written by hand.
 
 /// `ok`, or the error `Base64.decode(text)` fails with.
@@ -189,12 +189,12 @@ test "decode refuses broken text with the bad byte offset" (string input, string
 }
 """
 
-const stdSource2: string = """// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.
+const string stdSource2 = """// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.
 // Ported from StdFsTests; the expected values are the literals of that class.
 
 /// Makes `dir` an empty directory: removes what an earlier run left (with `rm`; none on Windows, where the leftovers stay).
 void fresh(string dir) uses fs, alloc, process {
-    let args: string[2] = ["-rf", dir]
+    let string[2] args = ["-rf", dir]
     let _ = Io.run("rm", args.span) catch {
         Io.createDirectory(dir) catch {}
         return
@@ -262,7 +262,7 @@ test "scratch-is-below-bayan-scratch-of-an-absolute-root-else-tmp" {
 /// Makes `link` a symbolic link to `target` with `ln`; false where there is none (Windows, whose Git Bash `ln -s` copies the file).
 bool link(string link, to string target) uses fs, alloc, process {
     return false if Target.os == "windows"
-    let args: string[3] = ["-s", target, link]
+    let string[3] args = ["-s", target, link]
     let _ = Io.run("ln", args.span) catch { return false }
     return true
 }
@@ -289,7 +289,7 @@ test "copy-has-a-new-write-time" {
     let file = $"{work}/old.txt"
     Io.writeFile(file, "old".bytes) catch { assert false }
     // 2001-01-01T00:00:00Z
-    let old: i64 = 978307200000000000
+    let i64 old = 978307200000000000
     assert stamped(file, to: old) == "ok"
     assert copied(file, to: $"{work}/copy.txt") == "ok"
     let source = Fs.modified(file) catch { panic("Fs.modified of the source failed") }
@@ -306,7 +306,7 @@ test "write-times-match-dotnet" {
     let file = $"{work}/file.txt"
     Io.writeFile(file, "x".bytes) catch { assert false }
     // 2001-01-01T00:00:00.1234567Z
-    let nanos: i64 = 978307200123456700
+    let i64 nanos = 978307200123456700
     assert stamped(file, to: nanos) == "ok"
     // To the second at least.
     assert modifiedNanos(file) / 1000000000 == 978307200
@@ -348,12 +348,12 @@ test "real-path-matches-dotnet" {
 }
 """
 
-const stdSource3: string = """// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.
+const string stdSource3 = """// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.
 
 import std.path
 
 /// The depth below the base directory a walk stops at when the pattern has `**` or `{}` (its length is unknown).
-const maxDepth: i64 = 64
+const i64 maxDepth = 64
 
 /// The files whose path matches `pattern` (`**`, `*`, `?`, `[…]`, `{a,b}` as `Glob.matches` reads them), sorted by byte
 /// order, written with `/` separators and starting as `pattern` does. Directories are walked but not listed; a base
@@ -387,7 +387,7 @@ List<string> sortedUnique(ref List<string> found) uses alloc {
 /// group before the first `*`, `?` or `[` is replaced by each option in turn and each result collected on its own, so
 /// every alternative is walked from its own base directory (`{/x/a,b}/*.byn` lists `/x/a` and `b`).
 void collect(string pattern, to ref List<string> found) uses fs, alloc {
-    var open: i64 = -1
+    var i64 open = -1
     var i = 0
     while i < pattern.length && open < 0 {
         let b = pattern.bytes[i]
@@ -399,7 +399,7 @@ void collect(string pattern, to ref List<string> found) uses fs, alloc {
         }
         i += 1
     }
-    var close: i64 = -1
+    var i64 close = -1
     var starts = List<i64>()
     if open >= 0 {
         var depth = 0
@@ -430,7 +430,7 @@ void collect(string pattern, to ref List<string> found) uses fs, alloc {
         return
     }
     let depth = depthOf(pattern)
-    var seen: Map<string, bool> = []
+    var Map<string, bool> seen = []
     walk(pattern, from: baseOf(pattern), until: depth, through: ref seen, to: ref found)
 }
 
@@ -500,7 +500,7 @@ void walk(
 }
 """
 
-const stdSource4: string = """// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.
+const string stdSource4 = """// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.
 
 import std.path
 
@@ -582,7 +582,7 @@ test "glob skips a directory it cannot read, and does not list it" {
 
 /// The exit status of `chmod mode path` run by `sh`; -1 when there is no `sh`.
 i64 chmod(string mode, at string path) uses fs, alloc, process {
-    let args: string[2] = ["-c", $"chmod {mode} {path}"]
+    let string[2] args = ["-c", $"chmod {mode} {path}"]
     let r = Io.run("sh", args.span) catch { return -1 }
     return r.exitCode
 }
@@ -595,7 +595,7 @@ bool unreadable(string dir) uses fs, alloc {
 
 /// Runs `ln -sfn target link` and `test -L link` in `sh`; false when there is no `sh` or the link was not made (Windows, or `ln` that copies).
 bool link(string target, at string path) uses fs, alloc, process {
-    let args: string[2] = ["-c", $"ln -sfn {target} {path} && test -L {path}"]
+    let string[2] args = ["-c", $"ln -sfn {target} {path} && test -L {path}"]
     let r = Io.run("sh", args.span) catch { return false }
     return r.exitCode == 0
 }
@@ -684,7 +684,7 @@ test "the found paths are sorted in O(n log n), not O(n²), when they come out o
 }
 """
 
-const stdSource5: string = """// Tests of std.json. The "parse then encode" table's expected encodings are python3 `json.dumps` output (indent 0 is
+const string stdSource5 = """// Tests of std.json. The "parse then encode" table's expected encodings are python3 `json.dumps` output (indent 0 is
 // `json.dumps(v)`, N is `json.dumps(v, indent=N)`) for `json.loads` of the input, recorded from a run, not written by hand.
 // Number text is kept as read (`1e400`, `1E2`; spec 016), so the cases with such numbers are not python's output.
 
@@ -978,7 +978,7 @@ test "a reader error is the parse error" {
 }
 """
 
-const stdSource6: string = """// std.json pull reader (spec 016 T4, 015 S7): RFC 8259 text as a stream of tokens, one per `next()`.
+const string stdSource6 = """// std.json pull reader (spec 016 T4, 015 S7): RFC 8259 text as a stream of tokens, one per `next()`.
 
 /// One step of a JSON text: a container bound, an object key, or a scalar.
 public union JsonToken {
@@ -1007,7 +1007,7 @@ public union error JsonError {
 /// Lists and objects nest at most this deep: a deeper text is `tooDeep` and a deeper tree to encode `nestedTooDeep`,
 /// never a stack overflow in a caller that recurses per level (docs/memory-leaks.md rule 5). 128 is the decoder default
 /// of spec §15.4.
-const maxDepth: i64 = 128
+const i64 maxDepth = 128
 
 /// What the reader accepts next.
 union ReadState {
@@ -1323,10 +1323,10 @@ public struct JsonReader {
 
     /// Four hex digits at `pos` as a code unit; `escapeAt` is the `\` of the escape, for the error.
     u32 hex4(ref this, i64 escapeAt) fails JsonError {
-        var value: u32 = 0
+        var u32 value = 0
         for _ in 0..4 {
             let b = peek()
-            var d: u32 = 0
+            var u32 d = 0
             if b >= '0' && b <= '9' {
                 d = u32(b - '0')
             } else if b >= 'a' && b <= 'f' {
@@ -1346,7 +1346,7 @@ public struct JsonReader {
 bool isDigit(u8 b) => b >= '0' && b <= '9'
 """
 
-const stdSource7: string = """// std.json tree (spec 016 T4, 015 S7): `JsonValue` built on `JsonReader`, and `Json.encode`.
+const string stdSource7 = """// std.json tree (spec 016 T4, 015 S7): `JsonValue` built on `JsonReader`, and `Json.encode`.
 
 /// A JSON value. A number keeps its text, so `Json.encode` writes it back as read (a built one whose text is not a
 /// JSON number is written from its value, and refused when that is not finite); an object keeps its members in text order, duplicate keys included.
@@ -1529,7 +1529,7 @@ void unitInto(ref StrBuf sb, from u32 unit) {
 }
 """
 
-const stdSource8: string = """// std.path glob matching (spec 015 S5, T13): shell-style patterns over `/`-separated paths, compared character by
+const string stdSource8 = """// std.path glob matching (spec 015 S5, T13): shell-style patterns over `/`-separated paths, compared character by
 // character (UTF-8).
 
 /// Matching `/`-separated paths against shell-style glob patterns.
@@ -1898,7 +1898,7 @@ i64 charLength(i64 ch) {
 }
 """
 
-const stdSource9: string = """// Tests of std.path Glob. The expected results are not recorded from another implementation: S5 settles the
+const string stdSource9 = """// Tests of std.path Glob. The expected results are not recorded from another implementation: S5 settles the
 // semantics (`*` and `?` stop at `/`, `**` crosses it), so the table is written from the rules in `Glob.matches`.
 
 @cases(
@@ -2003,7 +2003,7 @@ i64 globResidentKb() uses alloc, process {
     }
     let r = Io.run("sh", args.span) catch { panic("cannot run sh to read the resident set") }
     assert(r.exitCode == 0)
-    var kb: i64 = 0
+    var i64 kb = 0
     for b in r.stdout.trimmed().bytes {
         assert(b >= '0' && b <= '9')
         kb = kb * 10 + i64(b - '0')
@@ -2040,17 +2040,17 @@ test "nested `{…}` groups keep one copy of the pattern, not one per level (aud
 }
 """
 
-const stdSource10: string = """// std.regex (spec 015 S3, T14): RE2-style patterns run by a Pike VM over the runes of UTF-8 text, so matching takes
+const string stdSource10 = """// std.regex (spec 015 S3, T14): RE2-style patterns run by a Pike VM over the runes of UTF-8 text, so matching takes
 // time linear in the text times the program, never backtracking; no backreferences, no lookaround.
 
 /// A `{m,n}` count above this is refused, as in RE2.
-const maxRepeat: i64 = 1000
+const i64 maxRepeat = 1000
 
 /// A compiled program longer than this many instructions is refused (`tooLarge`).
-const maxProgram: i64 = 100000
+const i64 maxProgram = 100000
 
 /// Groups nest at most this deep, so parsing never recurses past it (docs/memory-leaks.md rule 5).
-const maxDepth: i64 = 1000
+const i64 maxDepth = 1000
 
 /// Why `Regex.parse` refused a pattern, at a byte offset of the pattern.
 public union error RegexError {
@@ -2207,7 +2207,7 @@ public struct Regex {
                 vm.add(text, at: 0, to: ref now, from: program.span)
             }
             break if now.pcs.length == 0 && (matched || whole)
-            var value: u32 = 0
+            var u32 value = 0
             var width = 0
             if pos < text.length {
                 let r = runeAt(text, at: pos)
@@ -2748,7 +2748,7 @@ bool isMeta(u8 b) {
 }
 """
 
-const stdSource11: string = """// Tests of std.regex. The expected `findAll`, `matches`, `replaced` and `escaped` values are recorded from a run of
+const string stdSource11 = """// Tests of std.regex. The expected `findAll`, `matches`, `replaced` and `escaped` values are recorded from a run of
 // Go's `regexp` (RE2 syntax and semantics: `FindAllStringSubmatchIndex`, `MatchString` of `^(?:p)$`,
 // `ReplaceAllLiteralString`, `QuoteMeta`), not written by hand. The error kinds and offsets are this module's own; Go
 // rejects each of those patterns too, except `(?P<n>a)`, `(?i)a` and `[[:alpha:]]`, which S3 leaves out.
@@ -2985,7 +2985,7 @@ test "(a*)*b and (a?){n}a{n} run in linear time on long input" {
 }
 """
 
-const stdSource12: string = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
+const string stdSource12 = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
 // (028 D-U1) that the compiler declares in this module, so this file declares nothing and a plain `import std.time`
 // brings it in bare (plan 027).
 
@@ -2997,12 +2997,12 @@ const stdSource12: string = """// std.time (spec 028 R14, R15): the module a pro
 /// output only), is not a `const`, not a `Map` key, and does not convert to or from an integer.
 """
 
-const stdSource13: string = """// Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
+const string stdSource13 = """// Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
 
 import std.time
 
 test "a std.time module sees the core time units and Duration with no other import" {
-    let d: Duration = 2s + 250ms
+    let Duration d = 2s + 250ms
     assert d == 2_250_000_000ns
 }
 

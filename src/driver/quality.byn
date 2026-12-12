@@ -76,7 +76,7 @@ QualityReport qualityCoverage(
     let unhit = timedOut ? "unknown" : "missed"
     var report = QualityReport { tool: tool, buildNanos: buildNanos, totalNanos: totalNanos }
     // `GroupBy(c => c.File)`: the files in first-appearance order.
-    var fileIndex: Map<string, i64> = []
+    var Map<string, i64> fileIndex = []
     for c in map.counters {
         // std modules (`<std>/...`) are the compiler's own source: they are no part of the package's coverage or its gate
         continue if c.file.startsWith("<std>/")
@@ -88,7 +88,7 @@ QualityReport qualityCoverage(
     for f in 0..report.files.length {
         let path = report.files[f].path
         // `GroupBy(c => c.Line).OrderBy(g => g.Key)`: a line is covered when every counter on it was hit.
-        var lineHit: Map<i64, bool> = []
+        var Map<i64, bool> lineHit = []
         for c in map.counters {
             continue if c.file != path || c.kind != "line"
             let hit = hits.contains(c.id)
@@ -120,7 +120,7 @@ QualityReport qualityCoverage(
             )
         }
         // `GroupBy(c => (c.Function!, c.Variant!))`, in first-appearance order.
-        var errorIndex: Map<string, i64> = []
+        var Map<string, i64> errorIndex = []
         for c in map.counters {
             continue if c.file != path || c.kind != "error"
             let function = c.function ?? ""
@@ -153,7 +153,7 @@ QualityReport qualityCoverage(
 
 /// `f.Branches.Count(b => b.Status == "hit")`.
 i64 qualityHitBranches(in QualityFile f) {
-    var n: i64 = 0
+    var i64 n = 0
     for b in f.branches {
         if b.status == "hit" {
             n += 1
@@ -164,7 +164,7 @@ i64 qualityHitBranches(in QualityFile f) {
 
 /// `f.ErrorPaths.Count(e => e.Hit)`.
 i64 qualityHitErrorPaths(in QualityFile f) {
-    var n: i64 = 0
+    var i64 n = 0
     for e in f.errorPaths {
         if e.hit {
             n += 1
@@ -310,7 +310,7 @@ List<GateFailure> gatesCoverage(
     through i64? minErrorPaths
 ) uses alloc {
     var failures = List<GateFailure>()
-    var covered: i64 = 0
+    var i64 covered = 0
     var missing = List<string>()
     for f in report.files {
         covered += f.coveredLines.length
@@ -557,7 +557,7 @@ MutationReport qualityMutationOf(
         let slot = qualitySlot(m.status)
         let k = qualityOperator(ref report.operators, for: m.site.op)
         report.operators[k].counts[slot] += 1
-        var f: i64 = -1
+        var i64 f = -1
         for i in 0..report.files.length {
             if report.files[i].path == m.site.file {
                 f = i
@@ -732,9 +732,9 @@ string qualityJsonNumber(f64 v) uses alloc {
     let text = $"{v}"
     // `text` as `0.<digits> × 10^point`: digits without the point, leading zeros dropped.
     var digits = ""
-    var point: i64 = 0
+    var i64 point = 0
     var seenPoint = false
-    var exponent: i64 = 0
+    var i64 exponent = 0
     var negative = false
     var inExponent = false
     for i in 0..text.length {
@@ -807,7 +807,7 @@ List<string> qualityWarnings(
         }
     }
     for mark in c.unobservable {
-        var found: i64 = -1
+        var i64 found = -1
         for i in 0..sources.length {
             if found < 0 && sources[i].path == mark.file {
                 found = i
@@ -1131,9 +1131,9 @@ test "quality-report: the per-operator totals add up" {
     let schema = emitter.buildSchema(ref c, for: in none)
     let result = qrResults(in schema, by: false)
     let report = qrReport(in schema, by: in result)
-    var survived: i64 = 0
+    var i64 survived = 0
     for op in emitter.mutatorOperators() {
-        var k: i64 = -1
+        var i64 k = -1
         for i in 0..report.operators.length {
             if report.operators[i].op == op {
                 k = i
@@ -1233,7 +1233,7 @@ semantics.Ctx ubCompile(string text) uses alloc, clock, fs {
 /// UnobservableBindingTests.cs:15 `Statement`: the text of the mark's span.
 string ubStatement(string text, by in semantics.UnobservableMark mark) => text[mark.span.start..mark.span.end]
 
-const ubHead: string = "i32 main() {\n    var y = 1\n"
+const string ubHead = "i32 main() {\n    var y = 1\n"
 
 // UnobservableBindingTests.NoArgumentMarksAllOperators.
 test "unobservable: no argument marks all operators" {

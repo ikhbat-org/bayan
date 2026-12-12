@@ -1,4 +1,4 @@
-assert 19..37
-26..36 binaryExpr 26..36 left(nameExpr 26..29)
-26..29 nameExpr 26..29
-33..36 unaryExpr 33..36 operand(negate literalExpr 34..36)
+assert 18..36
+25..35 binaryExpr 25..35 left(nameExpr 25..28)
+25..28 nameExpr 25..28
+32..35 unaryExpr 32..35 operand(negate literalExpr 33..35)

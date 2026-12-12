@@ -19,7 +19,7 @@ An owner returns without waiting while its child runs:
 
 ```bayan
 void owner() uses process, suspend, alloc fails IoError {
-    let args: string[1] = ["60"]
+    let string[1] args = ["60"]
     let child = try Io.start("sleep", args.span)   // streamed child handle, never waited on
     // returning drops `child`; the child must be gone before the caller resumes
 }

@@ -4,7 +4,7 @@ i32 work(i32 n) => n
 
 Task<i32>? cleared() {
     scope {
-        var t: Task<i32>? = spawn work(1)
+        var Task<i32>? t = spawn work(1)
         t = null
         return t
     }
@@ -12,7 +12,7 @@ Task<i32>? cleared() {
 
 Task<i32>? stillHeld() {
     scope {
-        let t: Task<i32>? = spawn work(1)
+        let Task<i32>? t = spawn work(1)
         return t
     }
 }

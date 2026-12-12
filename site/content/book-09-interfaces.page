@@ -145,7 +145,7 @@ struct Square : IShape {
 <h2 id="generic-types">Generic structs and unions</h2>
 <p>Structs and unions take type parameters too; a method of a generic struct may return it with the parameters reordered.</p>
 <example name="book-09-types"/>
-<p>The first line shows <code>Pair&lt;i64, string&gt;</code> before and after <code>swapped</code>. The second uses a union with a payload: <code>wrap("hi")</code> infers <code>Option&lt;string&gt;</code> from its argument, while <code>.nothing</code> has nothing to infer from, so <code>let b: Option&lt;i64&gt;</code> names the type. A call with nothing to infer from takes its type in angle brackets, as in <code>same&lt;i64&gt;(2, as: 3)</code>.</p>
+<p>The first line shows <code>Pair&lt;i64, string&gt;</code> before and after <code>swapped</code>. The second uses a union with a payload: <code>wrap("hi")</code> infers <code>Option&lt;string&gt;</code> from its argument, while <code>.nothing</code> has nothing to infer from, so <code>let Option&lt;i64&gt; b</code> names the type. A call with nothing to infer from takes its type in angle brackets, as in <code>same&lt;i64&gt;(2, as: 3)</code>.</p>
 
 <h2 id="fails">Interface methods that can fail</h2>
 <p>An interface method lists the error sets it may fail with, like any function, and every implementation must match; the caller sees that set whichever type is behind the <code>dyn</code>.</p>
@@ -182,7 +182,7 @@ type Predicate&lt;T&gt; = T -&gt; bool</code></pre>
 <p><code>2 20</code>. <code>tick</code> calls <code>bump</code> twice on each value: <code>Clicks.bump</code> adds 1, <code>Steps.bump</code> adds 10, and the call reaches the real type's method. Both change in place: <code>tick</code> takes <code>dyn ref</code>, not a copy.</p></details>
 <details class="quiz"><summary>A <code>Square</code> has an <code>area</code> method but its declaration is <code>struct Square</code>, with no <code>: IShape</code>. Can you pass it to <code>show&lt;T&gt;(T) where T : IShape</code>?</summary>
 <p>No: conformance is explicit, so the call is refused (BYN2807) with help to add <code>: IShape</code>; the right methods alone are not enough.</p></details>
-<details class="quiz"><summary>In <code>book-09-types</code>, why does <code>let b: Option&lt;i64&gt; = .nothing</code> need the type written out?</summary>
+<details class="quiz"><summary>In <code>book-09-types</code>, why does <code>let Option&lt;i64&gt; b = .nothing</code> need the type written out?</summary>
 <p><code>.nothing</code> has no payload, so nothing says what <code>T</code> is; the leading dot also needs an expected type to look <code>nothing</code> up in, and the annotation gives both. <code>wrap("hi")</code> infers from its string argument.</p></details>
 
 <div class="next-box">

@@ -6,7 +6,7 @@ struct Ledger {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..100 {
         var ledger = Ledger { items: [1, 2, 3], index: [] }
         ledger.index["x"] = round

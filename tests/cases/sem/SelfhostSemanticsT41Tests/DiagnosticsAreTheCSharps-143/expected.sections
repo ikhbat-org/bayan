@@ -5,9 +5,9 @@ BYN2830 3:5 `HashMap` is not supported yet: `Map` hashes the same way and keeps 
 BYN2830 6:11 `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   help write `Map<string, i32>`
   fix 6:11-6:31 Map<string, i32>
-BYN2830 9:16 `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+BYN2830 9:9 `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   help write `Map<string, i32>`
-  fix 9:16-9:36 Map<string, i32>
-BYN2830 11:22 `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
+  fix 9:9-9:29 Map<string, i32>
+BYN2830 11:14 `HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order
   help write `Map<string, i32>`
-  fix 11:22-11:42 Map<string, i32>
+  fix 11:14-11:34 Map<string, i32>

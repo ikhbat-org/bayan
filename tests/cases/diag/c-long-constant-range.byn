@@ -5,10 +5,10 @@ void main() {
     let b = c_long(-2147483649)
     let c = c_ulong(4294967296)
     let d = c_ulong(-1)
-    let e: c_long = 3000000000
+    let c_long e = 3000000000
     let f = c_long(2147483647)
     let g = c_long(-2147483648)
     let h = c_ulong(4294967295)
-    let n: i64 = 3000000000
+    let i64 n = 3000000000
     let i = c_long(n)
 }

@@ -1,3 +1,0 @@
-const first: i64 = second + 1
-const second: i64 = first
-print($"{first}")

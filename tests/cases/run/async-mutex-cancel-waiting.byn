@@ -18,7 +18,7 @@ void wait(AsyncMutex<i64> m) {
 }
 
 void main() {
-    let m: AsyncMutex<i64> = AsyncMutex(0)
+    let AsyncMutex<i64> m = AsyncMutex(0)
     let src = CancelSource()
     let stop = src.share()
     scope {

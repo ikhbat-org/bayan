@@ -35,7 +35,7 @@ for e in prices { print($"  {e.key} = {e.value}") }
 
 // Enum keys.
 var counts = Map<Suit, i32>()
-let hand: Suit[6] = [.spades, .hearts, .spades, .clubs, .spades, .hearts]
+let Suit[6] hand = [.spades, .hearts, .spades, .clubs, .spades, .hearts]
 for s in hand { counts[s] = (counts.tryGet(at: s) ?? 0) + 1 }
 print($"{counts}")
 
@@ -64,7 +64,7 @@ print($"{inv}")
     provide allocator: arena {
         var seen = Map<i64, i64>()
         for i in 0..1000 { seen[i % 7] = i }
-        var total: i64 = 0
+        var i64 total = 0
         for e in seen { total += e.value }
         print($"arena map: {seen.length} keys, total {total}")
     }

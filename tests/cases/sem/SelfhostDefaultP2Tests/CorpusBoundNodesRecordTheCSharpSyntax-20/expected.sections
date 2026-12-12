@@ -1,48 +1,48 @@
 == tests/cases/run/condition-paren-in.byn
-0..14 globalStatement
-0..14 localDecl
-13..14 literalExpr integer
-15..53 ifStmt
-18..30 inExpr
-19..20 nameExpr
-25..30 rangeExpr
-25..26 literalExpr integer
-29..30 literalExpr integer
-31..53 blockStmt
-37..51 exprStmt
-37..51 callExpr
-43..50 literalExpr string
-37..51 callExpr
-54..114 whileStmt
-60..72 inExpr
-61..62 nameExpr
-67..72 rangeExpr
-67..68 literalExpr integer
-71..72 literalExpr integer
-73..114 blockStmt
-79..101 exprStmt
-79..101 callExpr
-85..100 interpolatedExpr
-97..98 nameExpr
-79..101 callExpr
-106..112 assignStmt add target 106..107 value 111..112
-106..107 nameExpr
-111..112 literalExpr integer
-115..212 switchStmt
-122..134 inExpr
-123..124 nameExpr
-129..134 rangeExpr
-129..130 literalExpr integer
-133..134 literalExpr integer
-146..150 constantPattern
-146..150 literalExpr trueKeyword
-152..172 exprStmt
-152..172 callExpr
-158..171 literalExpr string
-152..172 callExpr
-182..187 constantPattern
-182..187 literalExpr falseKeyword
-189..210 exprStmt
-189..210 callExpr
-195..209 literalExpr string
-189..210 callExpr
+0..13 globalStatement
+0..13 localDecl
+12..13 literalExpr integer
+14..52 ifStmt
+17..29 inExpr
+18..19 nameExpr
+24..29 rangeExpr
+24..25 literalExpr integer
+28..29 literalExpr integer
+30..52 blockStmt
+36..50 exprStmt
+36..50 callExpr
+42..49 literalExpr string
+36..50 callExpr
+53..113 whileStmt
+59..71 inExpr
+60..61 nameExpr
+66..71 rangeExpr
+66..67 literalExpr integer
+70..71 literalExpr integer
+72..113 blockStmt
+78..100 exprStmt
+78..100 callExpr
+84..99 interpolatedExpr
+96..97 nameExpr
+78..100 callExpr
+105..111 assignStmt add target 105..106 value 110..111
+105..106 nameExpr
+110..111 literalExpr integer
+114..211 switchStmt
+121..133 inExpr
+122..123 nameExpr
+128..133 rangeExpr
+128..129 literalExpr integer
+132..133 literalExpr integer
+145..149 constantPattern
+145..149 literalExpr trueKeyword
+151..171 exprStmt
+151..171 callExpr
+157..170 literalExpr string
+151..171 callExpr
+181..186 constantPattern
+181..186 literalExpr falseKeyword
+188..209 exprStmt
+188..209 callExpr
+194..208 literalExpr string
+188..209 callExpr

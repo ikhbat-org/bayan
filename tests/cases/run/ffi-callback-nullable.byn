@@ -26,9 +26,9 @@ void main() {
     unsafe because "bsearch and pthread are libc" {
         let found = cBsearch(null, c"x", u64(1), u64(1), compare)
         let other = cBsearch(c"y", c"x", u64(1), u64(1), compare)
-        var thread: c_void*? = null
+        var c_void*? thread = null
         let _ = cThreadCreate(out thread, null, start, null)
-        var result: c_void*? = null
+        var c_void*? result = null
         let _ = cThreadJoin(thread, out result)
         print(result is null ? "start returned NULL" : "start returned a pointer")
     }

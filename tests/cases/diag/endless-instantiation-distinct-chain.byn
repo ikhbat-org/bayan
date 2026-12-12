@@ -69,4 +69,4 @@ struct S66<T> { S67<T> f }
 struct S67<T> { S68<T> f }
 struct S68<T> { S69<T> f }
 struct S69<T> { T v }
-let x: S0<i64>? = null
+let S0<i64>? x = null

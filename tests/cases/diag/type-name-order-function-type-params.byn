@@ -1,0 +1,11 @@
+enum Level {
+    low
+    high
+}
+
+i64 weight(Level l) => l.ordinal
+
+void main() {
+    let f: (Level) -> i64 = weight
+    let g: (Level -> i64) = weight
+}

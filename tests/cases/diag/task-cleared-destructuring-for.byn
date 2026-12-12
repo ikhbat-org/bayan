@@ -2,10 +2,10 @@
 i32 work(i32 n) => n
 
 void f() {
-    let m: Map<i32, i32> = [1: 2]
-    var outer: Task<i32>? = null
+    let Map<i32, i32> m = [1: 2]
+    var Task<i32>? outer = null
     scope {
-        var t: Task<i32>? = null
+        var Task<i32>? t = null
         for (k, v) in m {
             outer = move t
             t = spawn work(k + v)

@@ -33,7 +33,7 @@ Map<i64, List<i64>> table(i64 n) {
 i64 lengthOf(i64 n) => make(n).length
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..100 {
         let xs = make(round % 6)
         total += xs.length

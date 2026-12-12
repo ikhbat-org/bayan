@@ -6,7 +6,7 @@
 
 ```
 i64 total(Span<i64> values) {
-    var sum: i64 = 0
+    var i64 sum = 0
     for v in values {
         sum += v
     }

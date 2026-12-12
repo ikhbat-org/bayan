@@ -4,8 +4,8 @@ union error ListError {
 }
 
 void main() {
-    let l: ListError = .bad(items: List<i64>())
-    let m: ListError = .bad(items: List<i64>())
+    let ListError l = .bad(items: List<i64>())
+    let ListError m = .bad(items: List<i64>())
     print($"{l == m}")
     print($"{l == .bad}")
 }

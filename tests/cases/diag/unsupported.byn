@@ -2,5 +2,5 @@ struct Box {
     i64 value
 }
 
-let b: Box? = null
+let Box? b = null
 let v = b?.value

@@ -1,12 +1,123 @@
-error BYN1043: `é tab` is an input form; write `var tab: é`
-  --> input.byn:31:1
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:1:14
 
-  31 │ é 	tab
-     │ ^^^^^^ type before name
-     │
-  help: write `var tab: é`; local bindings put the name first
-     │ 31 │ var tab: é
-     │    │ ++++++++++
+  1 │ let i32 a0 = "s"
+    │              ^^^
 
-✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1043
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:2:14
+
+  2 │ let i32 a1 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:3:14
+
+  3 │ let i32 a2 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:4:14
+
+  4 │ let i32 a3 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:5:14
+
+  5 │ let i32 a4 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:6:14
+
+  6 │ let i32 a5 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:7:14
+
+  7 │ let i32 a6 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:8:14
+
+  8 │ let i32 a7 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:9:14
+
+  9 │ let i32 a8 = "s"
+    │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:10:14
+
+  10 │ let i32 a9 = "s"
+     │              ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:11:15
+
+  11 │ let i32 a10 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:12:15
+
+  12 │ let i32 a11 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:13:15
+
+  13 │ let i32 a12 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:14:15
+
+  14 │ let i32 a13 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:15:15
+
+  15 │ let i32 a14 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:16:15
+
+  16 │ let i32 a15 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:17:15
+
+  17 │ let i32 a16 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:18:15
+
+  18 │ let i32 a17 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:19:15
+
+  19 │ let i32 a18 = "s"
+     │               ^^^
+
+error BYN2202: expected `i32`, found `string`
+  --> input.byn:20:15
+
+  20 │ let i32 a19 = "s"
+     │               ^^^
+… and 11 more errors (use --all to show them)
+
+✗ build failed: 31 errors, 0 warnings
+  explain: bayan explain BYN2202

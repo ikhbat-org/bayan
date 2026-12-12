@@ -13,7 +13,7 @@ Seat clear(ref Seat? s) {
 }
 
 void main() {
-    var s: Seat? = Seat { plates: 42 }
+    var Seat? s = Seat { plates: 42 }
     if s is not null {
         s.show(clear(ref s))
     }

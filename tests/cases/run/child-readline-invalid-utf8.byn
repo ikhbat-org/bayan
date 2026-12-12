@@ -18,7 +18,7 @@ void main() {
             },
         }
         if line is null { break }
-        let s: string = line.trustUnchecked() because "the test's own child"
+        let string s = line.trustUnchecked() because "the test's own child"
         print($"line: {s}")
     }
     let code = child.wait() catch {

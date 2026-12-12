@@ -1,41 +1,41 @@
 == tests/cases/run/io-run-missing.byn
-130..252 blockStmt
-136..175 localDecl
-161..175 callExpr
-180..218 localDecl
-188..218 tryExpr
-192..218 callExpr
-199..206 nameExpr
-208..217 memberExpr
-208..212 nameExpr
-192..218 callExpr
-192..218 callExpr
-192..218 callExpr
-192..218 callExpr
-223..250 returnStmt value 230..250
-230..250 interpolatedExpr
-238..248 memberExpr
-238..239 nameExpr
-289..380 catchExpr
-289..380 catchExpr
-289..380 catchExpr
-289..304 callExpr
-296..303 nameExpr
-311..380 switchExpr
-311..317 caughtErrorExpr
-324..333 constantPattern
-324..333 targetMemberExpr
-337..348 literalExpr string
-354..355 discardPattern
-359..377 literalExpr string
-394..487 blockStmt
-400..440 exprStmt
-400..440 callExpr
-406..439 callExpr
-415..438 literalExpr string
-400..440 callExpr
-445..485 exprStmt
-445..485 callExpr
-451..484 callExpr
-460..483 literalExpr string
-445..485 callExpr
+130..251 blockStmt
+136..174 localDecl
+160..174 callExpr
+179..217 localDecl
+187..217 tryExpr
+191..217 callExpr
+198..205 nameExpr
+207..216 memberExpr
+207..211 nameExpr
+191..217 callExpr
+191..217 callExpr
+191..217 callExpr
+191..217 callExpr
+222..249 returnStmt value 229..249
+229..249 interpolatedExpr
+237..247 memberExpr
+237..238 nameExpr
+288..379 catchExpr
+288..379 catchExpr
+288..379 catchExpr
+288..303 callExpr
+295..302 nameExpr
+310..379 switchExpr
+310..316 caughtErrorExpr
+323..332 constantPattern
+323..332 targetMemberExpr
+336..347 literalExpr string
+353..354 discardPattern
+358..376 literalExpr string
+393..486 blockStmt
+399..439 exprStmt
+399..439 callExpr
+405..438 callExpr
+414..437 literalExpr string
+399..439 callExpr
+444..484 exprStmt
+444..484 callExpr
+450..483 callExpr
+459..482 literalExpr string
+444..484 callExpr

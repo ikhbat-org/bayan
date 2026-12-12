@@ -177,7 +177,7 @@ test "compile t29: importing the entry module is the entry module, not a second 
 
 test "compile t29: more main signatures, aliases twice and top-level values in a test file" {
     var sb = StrBuf()
-    let mains: List<string> = [
+    let List<string> mains = [
         "Nope main() {}\n",
         "void main(i64 a, by i64 b) {}\n",
         "void main(ReadOnlySpan<i64> args) {}\n",

@@ -7,7 +7,7 @@ void twice((i64 -> void uses console) f) {
 
 void main() {
     let limit = 10
-    let pick: i64 -> i64 uses console = x => {
+    let i64 -> i64 uses console pick = x => {
         defer print($"done {x}")
         if x > limit {
             return limit

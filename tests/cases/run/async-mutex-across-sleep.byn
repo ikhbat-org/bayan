@@ -9,7 +9,7 @@ void step(AsyncMutex<List<string>> m, as string name) {
 }
 
 void main() {
-    let m: AsyncMutex<List<string>> = AsyncMutex([])
+    let AsyncMutex<List<string>> m = AsyncMutex([])
     scope {
         spawn step(m, as: "a")
         spawn step(m, as: "b")

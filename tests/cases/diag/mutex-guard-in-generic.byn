@@ -11,10 +11,10 @@ void holdAsync<T>(AsyncMutex<T> m) uses suspend {
 }
 
 void main() {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     hold<i64>(m)
-    let s: Mutex<string> = Mutex("")
+    let Mutex<string> s = Mutex("")
     hold<string>(s)
-    let a: AsyncMutex<i64> = AsyncMutex(0)
+    let AsyncMutex<i64> a = AsyncMutex(0)
     holdAsync<i64>(a)
 }

@@ -1,8 +1,8 @@
 error BYN2012: constant `first` depends on itself
-  --> tmp/t26-tests/cli/diag_circular-constant.byn/circular-constant.byn:1:7
+  --> tmp/t26-tests/cli/diag_circular-constant.byn/circular-constant.byn:1:11
 
-  1 │ const first: i64 = second + 1
-    │       ^^^^^
+  1 │ const i64 first = second + 1
+    │           ^^^^^
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2012
