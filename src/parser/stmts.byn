@@ -1131,13 +1131,15 @@ Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
 Stmt parseFor(ref Parser p, from i64 start) {
     let keyword = p.advance()
     let isTry = p.accept(.tryKeyword)
+    // `for (i64, string) p in ps`, `for (i64 -> bool) f in fs`: a type that starts with `(`, then the name (L22).
+    let parenType = p.kind() == .openParen && isTypeThenName(ref p, at: p.pos)
     return parseParenFor(ref p, from: start, by: keyword, tryKeyword: isTry) if keyword.kind == .foreachKeyword
-        || p.kind() == .openParen && !isTupleLoopVariables(ref p)
+        || p.kind() == .openParen && !parenType && !isTupleLoopVariables(ref p)
 
     var TypeSyntax type = .none
     var variable = TextSpan { start: 0, length: 0 }
     var names = List<TextSpan>()
-    if p.kind() == .openParen {
+    if p.kind() == .openParen && !parenType {
         let groupStart = p.current().start
         let _ = p.advance()
         names.append(expectName(ref p, "a loop variable"))

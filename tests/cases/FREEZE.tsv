@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	749
+cases	run	750
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49647,6 +49647,7 @@ file	766b9fdcc64c9fca561a2fbdee0577243f0cca25	tests/cases/run/for-indexable-coun
 file	928641fb5a85c6a7a3fafe1975031e3cb08d09fb	tests/cases/run/for-indexable-field-count.stdout
 file	79c344ef072fc444a7238d3b41b545e2332cf947	tests/cases/run/for-indexable-nested.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/for-paren-single-variable.stdout
+file	f43325a0756864db78a1402a75e843aa22642ac6	tests/cases/run/for-paren-type.stdout
 file	9542bbca8c4524f5e5de49c3aa2ce149aa9f5752	tests/cases/run/for-try-var.stdout
 file	c0a56b1d6f1125238fde6c890e2d1d6f823423ed	tests/cases/run/for-try.stdout
 file	57908153a339d80eae701f1510ef5d03d016a5b1	tests/cases/run/for-user-break-defer.stdout
