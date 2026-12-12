@@ -1,11 +1,12 @@
 // 019 T29 (coverage ratchet): main.byn's arguments, `--package`, `--many`, `--time`, the library refusal and the
-// `--coverage`/`--mutate` emits, on inputs written under tmp/t29emi-main. The expected exit codes are the output of the
-// self-hosted emitter at the commit that added the test.
+// `--coverage`/`--mutate` emits, on inputs written under tmp/t29emi-main-<label>. The expected exit codes are the
+// output of the self-hosted emitter at the commit that added the test.
 
-/// tmp/t29emi-main with one directory per app input (ok/, warn/, bad/), a `--package`/`--many` directory (pkg/: an
-/// app input, one with an error, a test file and a file that is not `*.byn`), and a library project under lib/.
-string t29MainDir() {
-    let dir = Path.combine(Path.fullPath("tmp"), "t29emi-main")
+/// tmp/t29emi-main-<label>, one per test since the tests run concurrently and rewrite these files: one directory per
+/// app input (ok/, warn/, bad/), a `--package`/`--many` directory (pkg/: an app input, one with an error, a test file
+/// and a file that is not `*.byn`), and a library project under lib/.
+string t29MainDir(for string label) {
+    let dir = Path.combine(Path.fullPath("tmp"), $"t29emi-main-{label}")
     for sub in ["ok", "warn", "bad", "pkg", "lib/src/t29lib"] {
         Io.createDirectory(Path.combine(dir, sub)) catch {}
     }
@@ -33,7 +34,7 @@ void t29MainWrite(string dir, for string name, as string text) {
 }
 
 test "emitter t29: main's options and their exit codes" {
-    let dir = t29MainDir()
+    let dir = t29MainDir(for: "options")
     let ok = Path.combine(dir, "ok/main.byn")
     let bad = Path.combine(dir, "bad/main.byn")
     let lib = Path.combine(dir, "lib")
@@ -58,7 +59,7 @@ test "emitter t29: main's options and their exit codes" {
 }
 
 test "emitter t29: main's --package, --many and --time" {
-    let dir = t29MainDir()
+    let dir = t29MainDir(for: "package")
     let pkg = Path.combine(dir, "pkg")
     let ok = Path.combine(pkg, "ok.byn")
     let bad = Path.combine(pkg, "bad.byn")
@@ -84,7 +85,7 @@ test "emitter t29: main's --package, --many and --time" {
 }
 
 test "emitter t29: t12HasErrors tells a warning from an error" {
-    let dir = t29MainDir()
+    let dir = t29MainDir(for: "errors")
     var errors = List<bool>()
     var counts = List<i64>()
     for name in ["ok", "warn", "bad"] {
