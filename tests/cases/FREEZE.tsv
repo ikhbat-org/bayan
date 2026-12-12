@@ -9588,7 +9588,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Te
 file	7d582da757820f971ae609980170ad8543bde22c	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-185/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-185/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.exitcode
-file	0faffe4c61dc2687739910574245f00210b6d48a	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.stderr
+file	b32ad8755ba998731a9e7862757703087f3e73d6	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-187/expected.exitcode
 file	c8080307741d1be6d44b8220854d21693d2d71fa	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-187/expected.stderr
@@ -9690,7 +9690,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Te
 file	1276bb767822b905aa274c998a89f2670c42815c	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-215/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-215/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.exitcode
-file	ba4d99ba6217138a8728d31cfc796362c3b63196	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.stderr
+file	6c97066a0b8f161cbdb4478d213927ce2ca13721	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-217/expected.exitcode
 file	bf752fa0702065ee57edd6aac9e2c5eda7dcce1e	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-217/expected.stderr
