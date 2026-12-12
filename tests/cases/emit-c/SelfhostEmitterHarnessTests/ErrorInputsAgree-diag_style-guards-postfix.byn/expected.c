@@ -61,6 +61,7 @@ byn_err byn_main__main(void);
 
 static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
+static void bynh_rel_list_i32(bynt_list_i32* p);
 
 static int32_t* bynh_at_list_i32(bynt_list_i32 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
@@ -71,6 +72,13 @@ static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int32_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
 }
 
 byn_err byn_main__firstLine(bynt_list_i32 p_lines, int32_t* byn_out) {
@@ -86,7 +94,7 @@ byn_err byn_main__firstLine(bynt_list_i32 p_lines, int32_t* byn_out) {
     *byn_out = (*bynh_at_list_i32(p_lines, (int64_t)INT64_C(0), false, byn_file_0, 10));
     return (byn_err){0};
 }
-#line 90 "main.c"
+#line 98 "main.c"
 
 byn_err byn_main__main(void) {
     int32_t l0_n = {0};
@@ -128,6 +136,8 @@ break_1:;
     t3 = byn_main__firstLine(l1_lines, &t4);
 #line 25 "style-guards-postfix.byn"
     if ((!(t3.code == ((uint32_t)0)))) {
+#line 24 "style-guards-postfix.byn"
+        bynh_rel_list_i32(&l1_lines);
 #line 25 "style-guards-postfix.byn"
         return t3;
     }
@@ -139,9 +149,11 @@ break_1:;
         byn_w_i64(w, (int64_t)(t4));
         byn_w_println(w);
     }
+#line 24 "style-guards-postfix.byn"
+    bynh_rel_list_i32(&l1_lines);
     return (byn_err){0};
 }
-#line 145 "main.c"
+#line 157 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

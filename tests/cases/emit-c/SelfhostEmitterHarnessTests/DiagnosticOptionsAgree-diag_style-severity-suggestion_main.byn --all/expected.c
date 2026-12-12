@@ -60,11 +60,19 @@ byn_err byn_main__check(bynt_list_i32 p_lines);
 byn_err byn_main__main(void);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
+static void bynh_rel_list_i32(bynt_list_i32* p);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int32_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
 }
 
 byn_err byn_main__check(bynt_list_i32 p_lines) {
@@ -78,7 +86,7 @@ byn_err byn_main__check(bynt_list_i32 p_lines) {
     }
     return (byn_err){0};
 }
-#line 82 "main.c"
+#line 90 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_list_i32 l0_lines = {0};
@@ -94,12 +102,16 @@ byn_err byn_main__main(void) {
     t2 = byn_main__check(l0_lines);
 #line 14 "main.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
+#line 13 "main.byn"
+        bynh_rel_list_i32(&l0_lines);
 #line 14 "main.byn"
         return t2;
     }
+#line 13 "main.byn"
+    bynh_rel_list_i32(&l0_lines);
     return (byn_err){0};
 }
-#line 103 "main.c"
+#line 115 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

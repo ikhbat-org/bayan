@@ -112,6 +112,7 @@ byn_str byn_main__describe(byn_str p_path);
 byn_err byn_main__main(void);
 
 static uint32_t bynh_io_list_dir(byn_str path, bynt_list_str* out);
+static void bynh_rel_list_str(bynt_list_str* p);
 static bool bynh_eq_err(byn_err a, byn_err b);
 static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes);
 static bynt_span_u8 bynh_str_bytes(byn_str s);
@@ -122,6 +123,13 @@ static uint32_t bynh_io_list_dir(byn_str path, bynt_list_str* out) {
     uint32_t err = byn_io_list_dir(path, &p, &n, byn_context);
     if (err == 0 && out) *out = (bynt_list_str){p, n, n, byn_context};
     return err;
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 static bool bynh_eq_err(byn_err a, byn_err b) {
@@ -154,6 +162,7 @@ byn_err byn_main__count(byn_str p_path, byn_str* byn_out) {
     bynt_list_str t2 = {0};
     byn_writer t3 = {0};
     byn_str t4 = {0};
+    byn_str t5 = {0};
 #line 3 "io-list-dir.byn"
     t1 = (byn_err){ .code = bynh_io_list_dir(p_path, &t2) };
 #line 3 "io-list-dir.byn"
@@ -184,10 +193,16 @@ byn_err byn_main__count(byn_str p_path, byn_str* byn_out) {
         }
     }
 #line 4 "io-list-dir.byn"
-    *byn_out = t4;
+    t5 = t4;
+#line 3 "io-list-dir.byn"
+    bynh_rel_list_str(&l0_names);
+#line 4 "io-list-dir.byn"
+    *byn_out = t5;
     return (byn_err){0};
+#line 3 "io-list-dir.byn"
+    bynh_rel_list_str(&l0_names);
 }
-#line 191 "main.c"
+#line 206 "main.c"
 
 byn_str byn_main__describe(byn_str p_path) {
     byn_err t0 = {0};
@@ -230,7 +245,7 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 7 "io-list-dir.byn"
     return t1;
 }
-#line 234 "main.c"
+#line 249 "main.c"
 
 byn_err byn_main__main(void) {
     byn_str l0_text = {0};
@@ -332,9 +347,11 @@ break_1:;
             (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("missing", 7)));
         }
     }
+#line 18 "io-list-dir.byn"
+    bynh_rel_list_str(&l4_names);
     return (byn_err){0};
 }
-#line 338 "main.c"
+#line 355 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

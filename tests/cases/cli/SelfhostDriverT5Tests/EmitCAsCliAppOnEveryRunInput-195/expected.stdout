@@ -80,6 +80,7 @@ static bynt_span_u8 bynh_str_bytes(byn_str s);
 static bynt_span_u8 bynh_slice_span_u8(bynt_span_u8 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static bynt_span_i64 bynh_slice_span_i64(bynt_span_i64 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 
 static bynt_span_u8 bynh_str_bytes(byn_str s) {
     return (bynt_span_u8){(uint8_t*)s.ptr, s.len};
@@ -101,6 +102,13 @@ static bynt_span_i64 bynh_slice_span_i64(bynt_span_i64 x, int64_t a, int am, int
     int64_t from, to;
     byn_slice_range(x.len, a, am, b, bm, incl, file, line, &from, &to);
     return (bynt_span_i64){x.ptr + from, to - from};
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 int64_t byn_main__count(bynt_span_u8 p_data, uint8_t p_target) {
@@ -139,7 +147,7 @@ break_1:;
 #line 6 "memory-readonly-span.byn"
     return l0_n;
 }
-#line 143 "main.c"
+#line 151 "main.c"
 
 int64_t byn_main__sum(bynt_span_i64 p_values) {
     int64_t l0_total = {0};
@@ -171,7 +179,7 @@ break_1:;
 #line 14 "memory-readonly-span.byn"
     return l0_total;
 }
-#line 175 "main.c"
+#line 183 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_text = {0};
@@ -242,8 +250,10 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(byn_main__sum(bynh_slice_span_i64(l5_view, (int64_t)INT64_C(1), 0, 0, 2, false, byn_file_0, 26))));
         byn_w_println(w);
     }
+#line 20 "memory-readonly-span.byn"
+    bynh_rel_list_i64(&l3_numbers);
 }
-#line 247 "main.c"
+#line 257 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

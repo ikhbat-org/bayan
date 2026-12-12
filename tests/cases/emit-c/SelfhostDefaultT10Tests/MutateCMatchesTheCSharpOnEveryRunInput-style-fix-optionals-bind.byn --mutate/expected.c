@@ -120,11 +120,19 @@ int32_t byn_main__varOperand(bynt_list_i32 p_xs);
 void byn_main__main(void);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v);
+static void bynh_rel_list_i32(bynt_list_i32* p);
 
 static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(int32_t), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_i32(bynt_list_i32* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i32){0};
 }
 
 bynt_opt_i32 byn_main__find(bynt_list_i32 p_xs, int32_t p_v) {
@@ -157,7 +165,7 @@ break_1:;
 #line 6 "style-fix-optionals-bind.byn"
     return ((bynt_opt_i32){0});
 }
-#line 161 "main.c"
+#line 169 "main.c"
 
 int32_t byn_main__viaReturn(bynt_list_i32 p_xs) {
     bynt_opt_i32 t0 = {0};
@@ -176,7 +184,7 @@ int32_t byn_main__viaReturn(bynt_list_i32 p_xs) {
         return (byn_mutant_is(10) ? ((int32_t)1) : (byn_mutant_is(11) ? ((int32_t)-1) : ((int32_t)0)));
     }
 }
-#line 180 "main.c"
+#line 188 "main.c"
 
 int32_t byn_main__viaLongReturn(bynt_list_i32 p_xs) {
     bynt_opt_i32 t0 = {0};
@@ -192,7 +200,7 @@ int32_t byn_main__viaLongReturn(bynt_list_i32 p_xs) {
         return (byn_mutant_is(15) ? ((int32_t){0}) : (byn_mutant_is(16) ? byn_sub_i32(byn_main__viaReturn(p_xs), (byn_mutant_is(17) ? ((int32_t)2) : (byn_mutant_is(18) ? ((int32_t)0) : ((int32_t)1))), byn_file_0, 22) : byn_add_i32(byn_main__viaReturn(p_xs), (byn_mutant_is(17) ? ((int32_t)2) : (byn_mutant_is(18) ? ((int32_t)0) : ((int32_t)1))), byn_file_0, 22)));
     }
 }
-#line 196 "main.c"
+#line 204 "main.c"
 
 int32_t byn_main__viaParameter(bynt_opt_i32 p_p) {
     int32_t l0_k = {0};
@@ -204,7 +212,7 @@ int32_t byn_main__viaParameter(bynt_opt_i32 p_p) {
 #line 30 "style-fix-optionals-bind.byn"
     return (byn_mutant_is(23) ? ((int32_t)1) : (byn_mutant_is(24) ? ((int32_t)-1) : ((int32_t)0)));
 }
-#line 208 "main.c"
+#line 216 "main.c"
 
 int32_t byn_main__viaLet(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_found = {0};
@@ -219,7 +227,7 @@ int32_t byn_main__viaLet(bynt_list_i32 p_xs) {
 #line 36 "style-fix-optionals-bind.byn"
     return (byn_mutant_is(28) ? ((int32_t){0}) : (byn_mutant_is(29) ? ((int32_t)0) : (byn_mutant_is(30) ? ((int32_t)-2) : ((int32_t)-1))));
 }
-#line 223 "main.c"
+#line 231 "main.c"
 
 int32_t byn_main__viaWhile(bynt_list_i32 p_xs) {
     int32_t l0_total = {0};
@@ -279,7 +287,7 @@ break_1:;
 #line 46 "style-fix-optionals-bind.byn"
     return (byn_mutant_is(41) ? ((int32_t){0}) : l0_total);
 }
-#line 283 "main.c"
+#line 291 "main.c"
 
 int32_t byn_main__viaContinue(bynt_list_i32 p_xs) {
     int32_t l0_total = {0};
@@ -333,7 +341,7 @@ break_1:;
 #line 58 "style-fix-optionals-bind.byn"
     return (byn_mutant_is(49) ? ((int32_t){0}) : l0_total);
 }
-#line 337 "main.c"
+#line 345 "main.c"
 
 int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
     int32_t l0_total = {0};
@@ -357,7 +365,7 @@ int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
 #line 65 "style-fix-optionals-bind.byn"
     return (byn_mutant_is(55) ? ((int32_t){0}) : l0_total);
 }
-#line 361 "main.c"
+#line 369 "main.c"
 
 int32_t byn_main__inAnd(bynt_list_i32 p_xs, bool p_ok) {
     bynt_opt_i32 t0 = {0};
@@ -402,7 +410,7 @@ int32_t byn_main__inAnd(bynt_list_i32 p_xs, bool p_ok) {
 #line 70 "style-fix-optionals-bind.byn"
     return (byn_mutant_is(60) ? ((int32_t)1) : (byn_mutant_is(61) ? ((int32_t)-1) : ((int32_t)0)));
 }
-#line 406 "main.c"
+#line 414 "main.c"
 
 int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_found = {0};
@@ -428,7 +436,7 @@ int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
 #line 77 "style-fix-optionals-bind.byn"
     return (byn_mutant_is(68) ? ((int32_t)1) : (byn_mutant_is(69) ? ((int32_t)-1) : ((int32_t)0)));
 }
-#line 432 "main.c"
+#line 440 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -499,8 +507,10 @@ void byn_main__main(void) {
             }
         }
     }
+#line 81 "style-fix-optionals-bind.byn"
+    bynh_rel_list_i32(&l0_xs);
 }
-#line 504 "main.c"
+#line 514 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

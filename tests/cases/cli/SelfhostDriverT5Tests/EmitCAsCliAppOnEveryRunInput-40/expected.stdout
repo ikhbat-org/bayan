@@ -82,6 +82,8 @@ int64_t byn_main__Stack__top(bynt_main__Stack* self);
 static void bynh_vt_main__Stack_main__IStack_push(void* self, int64_t a0);
 static int64_t bynh_vt_main__Stack_main__IStack_top(void* self);
 static int64_t bynh_vt_main__Stack_main__IStack_get_count(void* self);
+static void bynh_rel_main__Stack(bynt_main__Stack* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
@@ -97,6 +99,17 @@ static int64_t bynh_vt_main__Stack_main__IStack_top(void* self) {
 
 static int64_t bynh_vt_main__Stack_main__IStack_get_count(void* self) {
     return byn_main__Stack__get_count((bynt_main__Stack*)self);
+}
+
+static void bynh_rel_main__Stack(bynt_main__Stack* p) {
+    bynh_rel_list_i64(&p->items);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
 }
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
@@ -118,7 +131,7 @@ void byn_main__fill(byn_dyn_main__IStack p_s) {
 #line 22 "dyn-ref-unique.byn"
     (void)p_s.vt->push(p_s.data, INT64_C(3));
 }
-#line 122 "main.c"
+#line 135 "main.c"
 
 void byn_main__report(byn_dyn_main__IStack p_s) {
     int64_t t0 = {0};
@@ -135,7 +148,7 @@ void byn_main__report(byn_dyn_main__IStack p_s) {
         byn_w_println(w);
     }
 }
-#line 139 "main.c"
+#line 152 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Stack l0_s = {0};
@@ -158,26 +171,28 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l0_s.items.len));
         byn_w_println(w);
     }
+#line 28 "dyn-ref-unique.byn"
+    bynh_rel_main__Stack(&l0_s);
 }
-#line 163 "main.c"
+#line 178 "main.c"
 
 int64_t byn_main__Stack__get_count(bynt_main__Stack* self) {
 #line 10 "dyn-ref-unique.byn"
     return (*self).items.len;
 }
-#line 169 "main.c"
+#line 184 "main.c"
 
 void byn_main__Stack__push(bynt_main__Stack* self, int64_t p_v) {
 #line 13 "dyn-ref-unique.byn"
     (void)bynh_add_list_i64(&(*self).items, p_v);
 }
-#line 175 "main.c"
+#line 190 "main.c"
 
 int64_t byn_main__Stack__top(bynt_main__Stack* self) {
 #line 16 "dyn-ref-unique.byn"
     return (*bynh_at_list_i64((*self).items, (int64_t)byn_sub_i64((*self).items.len, INT64_C(1), byn_file_0, 16), false, byn_file_0, 16));
 }
-#line 181 "main.c"
+#line 196 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

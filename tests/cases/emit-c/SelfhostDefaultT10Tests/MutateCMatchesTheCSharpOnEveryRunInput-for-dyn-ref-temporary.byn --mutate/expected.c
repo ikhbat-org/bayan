@@ -123,6 +123,7 @@ int64_t byn_main__S__get(bynt_main__S* self);
 void byn_main__S__bump(bynt_main__S* self);
 
 static void bynh_add_list_main__S(bynt_list_main__S* l, bynt_main__S v);
+static void bynh_rel_list_main__S(bynt_list_main__S* p);
 static int64_t bynh_vt_main__S_main__IThing_get(void* self);
 static void bynh_vt_main__S_main__IThing_bump(void* self);
 
@@ -132,6 +133,13 @@ static void bynh_add_list_main__S(bynt_list_main__S* l, bynt_main__S v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_main__S), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_main__S(bynt_list_main__S* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__S){0};
 }
 
 static int64_t bynh_vt_main__S_main__IThing_get(void* self) {
@@ -144,6 +152,8 @@ static void bynh_vt_main__S_main__IThing_bump(void* self) {
 
 bynt_list_main__S byn_main__make(void) {
     bynt_list_main__S l0_xs = {0};
+    bynt_list_main__S t1 = {0};
+    bynt_list_main__S t2 = {0};
 #line 15 "for-dyn-ref-temporary.byn"
     l0_xs = ((bynt_list_main__S){NULL, 0, 0, byn_context});
 #line 16 "for-dyn-ref-temporary.byn"
@@ -155,9 +165,19 @@ bynt_list_main__S byn_main__make(void) {
         }
     }
 #line 17 "for-dyn-ref-temporary.byn"
-    return l0_xs;
+    t1 = l0_xs;
+#line 17 "for-dyn-ref-temporary.byn"
+    l0_xs = (bynt_list_main__S){0};
+#line 17 "for-dyn-ref-temporary.byn"
+    t2 = t1;
+#line 15 "for-dyn-ref-temporary.byn"
+    bynh_rel_list_main__S(&l0_xs);
+#line 17 "for-dyn-ref-temporary.byn"
+    return t2;
+#line 15 "for-dyn-ref-temporary.byn"
+    bynh_rel_list_main__S(&l0_xs);
 }
-#line 161 "main.c"
+#line 181 "main.c"
 
 void byn_main__main(void) {
     byn_dyn_main__IThing l0_x = {0};
@@ -204,13 +224,13 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 208 "main.c"
+#line 228 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 10 "for-dyn-ref-temporary.byn"
     return (*self).n;
 }
-#line 214 "main.c"
+#line 234 "main.c"
 
 void byn_main__S__bump(bynt_main__S* self) {
     int64_t t0 = {0};
@@ -234,7 +254,7 @@ void byn_main__S__bump(bynt_main__S* self) {
         }
     }
 }
-#line 238 "main.c"
+#line 258 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
