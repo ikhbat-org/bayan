@@ -90,3 +90,10 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
     return name
 }
+
+/// The C lines of a list-remove helper that release the elements `l->ptr[start..end)` before they are moved over, or ""
+/// when `element` owns no storage (Midad 2026-12-12: `remove(at:)` leaked each removed element's `List` field).
+string removedRelease(ref CCtx cc, from ref Ctx c, for Type element) uses alloc {
+    return "" if !ltree.ownsHeap(c, for: element)
+    return $"    for (int64_t k = start; k < end; k++) {ldReleaseHelper(ref cc, from: ref c, for: element)}(&l->ptr[k]);\n"
+}
