@@ -174,6 +174,9 @@ Already approved and in progress: golden shards across wp1 + bayan-test01 (+ wlt
 
 **Answered 2026-12-12:** 6a, 6d (≤1,000 lines per review), 6e, 6f yes (rows where Claude and Neon agree). 6b and 6c open: owner asked for the trade-offs first (time saved, what each protects).
 
+Measured 2026-12-12: one `bayan.c` regeneration (stage 1, emit, bootstrap-check, emit hashes) takes 89 s on mb1 with
+stage 0 cached, about 3.5 min cold. 6b would save that per landing; Neon's 15–25 min included pre-push, which 6e moves.
+
 **Your call:** 6b, 6c. Neon also suggested deleting ~60 stale cloud branches: branch deletes stay yours (cleanup script).
 
 ## Answered 2026-12-11
