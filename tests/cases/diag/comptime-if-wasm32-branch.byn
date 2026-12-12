@@ -1,0 +1,14 @@
+// target: wasm32
+// Spec 031 R10 with spec 027 R20: effects are checked over every branch, so on wasm32 a suspend in the `.wasi` branch and one
+// in a branch wasm32 does not take are both BYN6012 (the branch selection itself is not visible in a diagnostic).
+void taken() {
+    comptime if Target.os is .wasi {
+        Fiber.yieldNow()
+    }
+}
+
+void notTaken() {
+    comptime if Target.os is .linux or .macos or .windows {
+        Fiber.yieldNow()
+    }
+}

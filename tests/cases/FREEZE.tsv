@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4527
-cases	diag	1440
+cases	diag	1441
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -14410,6 +14410,7 @@ file	f793e7bd9b14a1b41955af237f64d8581bbb9b8c	tests/cases/diag/comptime-if-unava
 file	accb3a8c2fdba52fa31f61993de29706c6092b62	tests/cases/diag/comptime-if-unavailable.diag
 file	93126cef000b0957795ec6d02f40aecd1a0cc87a	tests/cases/diag/comptime-if-unknown-case.diag
 file	4e9ec5059a06b12a8076d9888ca3b3849e8a42d3	tests/cases/diag/comptime-if-variant-mismatch.diag
+file	d6b520d04bc92285dad3935a67958b8ae31f4c03	tests/cases/diag/comptime-if-wasm32-branch.diag
 file	06d13bb7ce091332d4d5ea284d3c6b67f68eb1fe	tests/cases/diag/compute-argument-not-sendable.diag
 file	c08b3635d13643dae6abc9f68dceff5adc40614f	tests/cases/diag/compute-borrow-not-shareable.diag
 file	46fd6b5c95a21c8c02d4deaa3ecec5dd0b5e49cf	tests/cases/diag/compute-ref-argument.diag
@@ -49418,8 +49419,8 @@ file	c8b5dff1e41f216d91d352b21bca4739c1d398b5	tests/cases/run/collection-copy.st
 file	42ef6efeaeb2d5cf536b2dc80a6d9f1807c5435f	tests/cases/run/collection-literals.stdout
 file	6fe0d7af0c83451d3639d07a9592e96148079f16	tests/cases/run/compound-assign-target-once.stdout
 file	6345077b861ba541321f6fac1e07a7b54c3493e4	tests/cases/run/compound-assign-this-index.stdout
-file	38bf752e95f090feabb95bb497145dd8fc878b3b	tests/cases/run/comptime-if-items.stdout
-file	eb3feffcaa43684c038a8395c88d18f422dd2beb	tests/cases/run/comptime-if-statement.stdout
+file	f0d58aeaf3767620a2ebac6aa80275117416ac89	tests/cases/run/comptime-if-items.stdout
+file	7f535f949138e5b1ced054b56afddf8303320f71	tests/cases/run/comptime-if-statement.stdout
 file	970706c7745ed4d3bb15acc1fbda640f4878ecbb	tests/cases/run/compute-cancel.stdout
 file	99dfa07fd63331ffbfe4c38e6d4621d2b20d0058	tests/cases/run/compute-collectall.stdout
 file	5c976bcd2659f422db8844e6006b9292abb5c6eb	tests/cases/run/compute-first-failure.stdout
