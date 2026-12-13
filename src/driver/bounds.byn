@@ -227,6 +227,45 @@ BoundRun boundDropRun(string name, from string source) uses alloc, console, env,
     return run
 }
 
+test "bound: string-frees: 500 rounds of a 1 MB string rebuilt from itself in a local stay under 64 MB" {
+    // Q31 (plan 034): a plain local string rebuilt from itself frees its old value, and the interpolation's temporary
+    // grows in place. Without them each round keeps its old value (about 1 MB) and the temporary's growth blocks.
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    var text = StrBuf()
+    text.append("void main() {\n    var b = StrBuf()\n    for _ in 0..65536 {\n        b.append(\"0123456789abcdef\")\n    }\n")
+    text.append("    let chunk = b.finish()\n")
+    text.append("    var s = \"\"\n    for _ in 0..500 {\n        s = $\"{s.length}:{chunk}\"\n    }\n")
+    text.append("    print($\"{s.length}\")\n}\n")
+    let run = boundDropRun("string-frees", from: text.finish())
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "1048584")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
+test "bound: string-frees: an interpolation of 64 16 KB holes grows its temporary in place over 500 rounds" {
+    // Plan 034 part 1, break-test 1: one 1 MB hole grows the temporary once, so only many smaller holes show the
+    // abandoned growth blocks (386,740 KB with the old fresh-block growth, 3,576 KB in place; wp1 Linux, 2026-12-13).
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    var text = StrBuf()
+    text.append("void main() {\n    var b = StrBuf()\n    for _ in 0..1024 {\n        b.append(\"0123456789abcdef\")\n    }\n")
+    text.append("    let a = b.finish()\n")
+    text.append("    var s = \"\"\n    for _ in 0..500 {\n        s = $\"{s.length}:")
+    for _ in 0..64 {
+        text.append("{a}")
+    }
+    text.append("\"\n    }\n    print($\"{s.length}\")\n}\n")
+    let run = boundDropRun("string-frees-holes", from: text.finish())
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "1048584")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
 test "bound: drop-leftovers: 500 lists of 800 KB each held by an optional, a union and a tuple stay under 64 MB" {
     // Q1380 leftovers: an optional, union or tuple local that holds a `List` releases it when its block ends. Without
     // the releases the loop keeps every list, about 1.2 GB (1,177,868 KB on Linux x86-64, 2026-12-12).

@@ -2280,7 +2280,7 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
             } else {
                 {
 #line 277 "<std>/json/reader.byn"
-                    t10 = byn_strbuf_grow(byn_context);
+                    t10 = byn_strbuf_temp(byn_context);
 #line 277 "<std>/json/reader.byn"
                     {
                         byn_writer* w = &t10;
@@ -2890,7 +2890,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
     } else {
         {
 #line 39 "<std>/json/value.byn"
-            t2 = byn_strbuf_grow(byn_context);
+            t2 = byn_strbuf_temp(byn_context);
 #line 39 "<std>/json/value.byn"
             {
                 byn_writer* w = &t2;

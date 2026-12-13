@@ -186,7 +186,7 @@ byn_str byn_main__show(bynt_opt_own_main__Node p_head) {
 #line 23 "owned-list.byn"
         (void)byn_cov[3]++;
 #line 23 "owned-list.byn"
-        t1 = byn_strbuf_grow(byn_context);
+        t1 = byn_strbuf_temp(byn_context);
 #line 23 "owned-list.byn"
         t2 = (*l0_n).item;
 #line 23 "owned-list.byn"

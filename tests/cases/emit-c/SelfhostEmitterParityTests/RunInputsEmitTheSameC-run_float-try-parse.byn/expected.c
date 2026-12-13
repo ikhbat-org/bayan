@@ -101,7 +101,7 @@ byn_str byn_main__show(bynt_opt_f64 p_v) {
         return BYN_STR("null", 4);
     }
 #line 5 "float-try-parse.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 5 "float-try-parse.byn"
     {
         byn_writer* w = &t0;
@@ -122,7 +122,7 @@ byn_str byn_main__showSingle(bynt_opt_f32 p_v) {
         return BYN_STR("null", 4);
     }
 #line 10 "float-try-parse.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 10 "float-try-parse.byn"
     {
         byn_writer* w = &t0;

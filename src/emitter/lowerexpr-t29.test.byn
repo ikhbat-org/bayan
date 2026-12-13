@@ -557,7 +557,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
             byn_str l0_s = {0};
             byn_writer t1 = {0};
         #line 32 "t29.byn"
-            t1 = byn_strbuf_grow(byn_context);
+            t1 = byn_strbuf_temp(byn_context);
         #line 32 "t29.byn"
             (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 32);
         }

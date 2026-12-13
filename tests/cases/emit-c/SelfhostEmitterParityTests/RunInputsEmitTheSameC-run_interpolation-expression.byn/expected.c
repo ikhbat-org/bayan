@@ -61,7 +61,7 @@ void byn_main__main(void);
 byn_str byn_main__describe(bynt_main__Label p_label) {
     byn_writer t0 = {0};
 #line 7 "interpolation-expression.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 7 "interpolation-expression.byn"
     {
         byn_writer* w = &t0;
@@ -103,7 +103,7 @@ void byn_main__main(void) {
 #line 15 "interpolation-expression.byn"
     l0_n = ((int32_t)3);
 #line 16 "interpolation-expression.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 16 "interpolation-expression.byn"
     {
         byn_writer* w = &t2;
@@ -119,7 +119,7 @@ void byn_main__main(void) {
 #line 18 "interpolation-expression.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(((bynt_main__Label){BYN_STR("pen", 3), ((int64_t)l0_n)})));
 #line 19 "interpolation-expression.byn"
-    t3 = byn_strbuf_grow(byn_context);
+    t3 = byn_strbuf_temp(byn_context);
 #line 19 "interpolation-expression.byn"
     {
         byn_writer* w = &t3;
@@ -141,7 +141,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 20 "interpolation-expression.byn"
-    t6 = byn_strbuf_grow(byn_context);
+    t6 = byn_strbuf_temp(byn_context);
 #line 20 "interpolation-expression.byn"
     {
         byn_writer* w = &t6;
@@ -178,7 +178,7 @@ void byn_main__main(void) {
 #line 23 "interpolation-expression.byn"
         l8_i = t9;
 #line 24 "interpolation-expression.byn"
-        t11 = byn_strbuf_grow(byn_context);
+        t11 = byn_strbuf_temp(byn_context);
 #line 24 "interpolation-expression.byn"
         {
             byn_writer* w = &t11;
@@ -205,7 +205,7 @@ break_1:;
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l13_arena);
 #line 29 "interpolation-expression.byn"
-    t15 = byn_strbuf_grow(byn_context);
+    t15 = byn_strbuf_temp(byn_context);
 #line 29 "interpolation-expression.byn"
     {
         byn_writer* w = &t15;

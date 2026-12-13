@@ -1,0 +1,111 @@
+// mode: debug
+// Plan 034: a string local with any use that can keep its bytes is not owned text, so reassigning it frees nothing.
+// Each block keeps a copy or view of `s`, reassigns `s` and prints what was kept (a freed block would read garbage
+// under ASan).
+struct Box {
+    string text = ""
+}
+
+union error Boom {
+    bad
+}
+
+string retain(string t) => t
+
+void steal(ref string t, to ref string dest) {
+    dest = t
+}
+
+string kept(i64 n) {
+    var s = $"kept{n}"
+    defer { s = $"gone{n}" }
+    return s
+}
+
+string failing(i64 n) {
+    var s = $"first{n}"
+    s = $"{s}{probe(n) catch return s}"
+    return s
+}
+
+i64 probe(i64 n) fails Boom {
+    fail .bad if n > 0
+    return n
+}
+
+// A lambda anywhere in a function disqualifies all its string locals, so it lives here, away from main's blocks.
+void lambdaBlock() {
+    var e = $"lambda{1}"
+    let copy = e
+    let string -> string uses alloc pick = x => $"{x}{copy}"
+    e = $"next{2}"
+    print($"{pick("v")} {e}")
+}
+
+void main() {
+    var s = $"alias{1}"
+    let t = s
+    s = $"after{2}"
+    print($"{t} {s}")
+
+    var a = $"  trim{3}  "
+    let view = a.trimmed()
+    a = $"next{4}"
+    print($"[{view}] {a}")
+
+    var b = $"list{5}"
+    var items = List<string>()
+    items.append(b)
+    b = $"next{6}"
+    print($"{items[0]} {b}")
+
+    var c = $"arg{7}"
+    let held = retain(c)
+    c = $"next{8}"
+    print($"{held} {c}")
+
+    var d = $"ref{9}"
+    var saved = ""
+    steal(ref d, to: ref saved)
+    d = $"next{10}"
+    print($"{saved} {d}")
+
+    lambdaBlock()
+
+    var f = $"loop{3}"
+    var count = 0
+    for ch in f {
+        count += 1
+        f = $"x{count}"
+    }
+    print($"{count} {f}")
+
+    var g = $"field{4}"
+    let box = Box { text: g }
+    g = $"next{5}"
+    print($"{box.text} {g}")
+
+    print(kept(6))
+
+    var h = $"nest{7}"
+    h = $"{h}{$"[{h.length}]"}"
+    print($"{h}")
+
+    print(failing(0))
+    print(failing(1))
+
+    // An arena value cannot be stored in a local that outlives the arena (BYN3002), so the arena-exited case is
+    // refused by the compiler; inside the arena the local is rebuilt and the companion stays empty.
+    var i = $"outer{8}"
+    for round in 0..3 {
+        using let arena = Arena()
+        provide alloc: arena {
+            var inner = $"in{round}"
+            inner = $"{inner}{round}"
+            print($"{inner}")
+        }
+        i = $"{round}"
+    }
+    i = $"general{9}"
+    print($"{i}")
+}

@@ -233,7 +233,7 @@ byn_str byn_main__addText(bynt_main__Money p_a, bynt_main__Money p_b) {
     } else {
         {
 #line 64 "suq-money.byn"
-            t8 = byn_strbuf_grow(byn_context);
+            t8 = byn_strbuf_temp(byn_context);
 #line 64 "suq-money.byn"
             {
                 byn_writer* w = &t8;

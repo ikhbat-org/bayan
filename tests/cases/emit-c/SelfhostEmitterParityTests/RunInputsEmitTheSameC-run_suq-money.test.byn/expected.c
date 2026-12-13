@@ -223,7 +223,7 @@ void byn_test_0(void) {
 #line 60 "suq-money.test.byn"
     l1_text = BYN_STR("MYR 12.50", 9);
 #line 62 "suq-money.test.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 62 "suq-money.test.byn"
     {
         byn_writer* w = &t2;
@@ -270,7 +270,7 @@ void byn_test_1(void) {
 #line 60 "suq-money.test.byn"
     l1_text = BYN_STR("MYR 0.05", 8);
 #line 62 "suq-money.test.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 62 "suq-money.test.byn"
     {
         byn_writer* w = &t2;
@@ -317,7 +317,7 @@ void byn_test_2(void) {
 #line 60 "suq-money.test.byn"
     l1_text = BYN_STR("MYR -3.00", 9);
 #line 62 "suq-money.test.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 62 "suq-money.test.byn"
     {
         byn_writer* w = &t2;
@@ -364,7 +364,7 @@ void byn_test_3(void) {
 #line 60 "suq-money.test.byn"
     l1_text = BYN_STR("MYR 0.00", 8);
 #line 62 "suq-money.test.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 62 "suq-money.test.byn"
     {
         byn_writer* w = &t2;

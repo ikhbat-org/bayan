@@ -160,6 +160,7 @@ typedef enum byn_writer_mode {
     BYN_WRITE_STRICT,   /* panic when full (StrBuf(buf)) */
     BYN_WRITE_GROW,     /* grow through alloc when full (StrBuf()) */
     BYN_WRITE_OVER,     /* borrowed bytes, then BYN_WRITE_GROW once outgrown (StrBuf.over(span)) */
+    BYN_WRITE_TEMP,     /* compiler-made interpolation temporary: grows in place, nobody views it before asString */
 } byn_writer_mode;
 
 typedef struct byn_alloc byn_alloc;
@@ -637,6 +638,16 @@ static inline byn_str byn_strbuf_str(byn_writer w) { return (byn_str){w.buf, w.l
 byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to);
 static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
     return (byn_writer){NULL, 0, 0, BYN_WRITE_GROW, NULL, 0, alloc};
+}
+/* The writer behind an interpolation: like byn_strbuf_grow, but growth resizes in place. */
+static inline byn_writer byn_strbuf_temp(byn_alloc* alloc) {
+    return (byn_writer){NULL, 0, 0, BYN_WRITE_TEMP, NULL, 0, alloc};
+}
+/* Frees the writer's block through the allocator it grew from and clears the writer. */
+static inline void byn_strbuf_release(byn_writer* w) {
+    if (w->buf) byn_release(w->alloc, w->buf);
+    w->buf = NULL;
+    w->cap = w->len = 0;
 }
 
 /* ── Chars ───────────────────────────────────────────────────────────────── */

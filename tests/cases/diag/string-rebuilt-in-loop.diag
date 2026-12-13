@@ -1,0 +1,27 @@
+warning BYN3224: `this.text` is rebuilt from its own text in a loop; each pass copies all of it
+
+  10 │             this.text = $"{this.text}{i}"
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: append to a `StrBuf` and call `finish()` once after the loop
+
+warning BYN3224: `text` is rebuilt from its own text in a loop; each pass copies all of it
+
+  19 │         text = $"{text}{i}"
+     │         ^^^^^^^^^^^^^^^^^^^
+     │
+  help: append to a `StrBuf` and call `finish()` once after the loop
+
+warning BYN3224: `text` is rebuilt from its own text in a loop; each pass copies all of it
+
+  23 │         text = $"[{n}] {text}"
+     │         ^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: append to a `StrBuf` and call `finish()` once after the loop
+
+warning BYN3224: `log.text` is rebuilt from its own text in a loop; each pass copies all of it
+
+  28 │         log.text = $"{log.text}{i}"
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: append to a `StrBuf` and call `finish()` once after the loop

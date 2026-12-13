@@ -131,7 +131,7 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
 #line 4 "io-run-missing.byn"
     l1_r = t3;
 #line 5 "io-run-missing.byn"
-    t4 = byn_strbuf_grow(byn_context);
+    t4 = byn_strbuf_temp(byn_context);
 #line 5 "io-run-missing.byn"
     {
         byn_writer* w = &t4;

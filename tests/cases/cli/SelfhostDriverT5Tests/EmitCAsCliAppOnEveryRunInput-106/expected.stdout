@@ -143,7 +143,7 @@ byn_str byn_main__read(byn_str p_text) {
 #line 5 "int-parse.byn"
         if (((t3.code == ((uint32_t)16)) && ((l5_at = t3.p.e16.at), true))) {
 #line 5 "int-parse.byn"
-            t6 = byn_strbuf_grow(byn_context);
+            t6 = byn_strbuf_temp(byn_context);
 #line 5 "int-parse.byn"
             {
                 byn_writer* w = &t6;
@@ -162,7 +162,7 @@ byn_str byn_main__read(byn_str p_text) {
 #line 6 "int-parse.byn"
         if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(17) }))) {
 #line 6 "int-parse.byn"
-            t7 = byn_strbuf_grow(byn_context);
+            t7 = byn_strbuf_temp(byn_context);
 #line 6 "int-parse.byn"
             {
                 byn_writer* w = &t7;
@@ -186,7 +186,7 @@ byn_str byn_main__read(byn_str p_text) {
 #line 4 "int-parse.byn"
     l0_n = t2;
 #line 8 "int-parse.byn"
-    t8 = byn_strbuf_grow(byn_context);
+    t8 = byn_strbuf_temp(byn_context);
 #line 8 "int-parse.byn"
     {
         byn_writer* w = &t8;

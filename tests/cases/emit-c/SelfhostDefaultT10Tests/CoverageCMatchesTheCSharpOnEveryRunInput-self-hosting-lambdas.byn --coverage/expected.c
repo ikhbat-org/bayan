@@ -387,7 +387,7 @@ byn_err byn_main__upper(byn_str p_s, byn_str* byn_out) {
 #line 67 "self-hosting-lambdas.byn"
     (void)byn_cov[35]++;
 #line 67 "self-hosting-lambdas.byn"
-    t1 = byn_strbuf_grow(byn_context);
+    t1 = byn_strbuf_temp(byn_context);
 #line 67 "self-hosting-lambdas.byn"
     {
         byn_writer* w = &t1;
@@ -586,7 +586,7 @@ void byn_main__main(void) {
 #line 90 "self-hosting-lambdas.byn"
         if (((t18.code == ((uint32_t)20)) && ((l20_e = t18), true))) {
 #line 90 "self-hosting-lambdas.byn"
-            t21 = byn_strbuf_grow(byn_context);
+            t21 = byn_strbuf_temp(byn_context);
 #line 90 "self-hosting-lambdas.byn"
             {
                 byn_writer* w = &t21;
@@ -698,7 +698,7 @@ bool byn_main__main__lambda9(void* env, bynt_main__Token p_t) {
 byn_err byn_main__main__lambda10(void* env, byn_str p_s, byn_str* byn_out) {
     byn_writer t0 = {0};
 #line 94 "self-hosting-lambdas.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 94 "self-hosting-lambdas.byn"
     {
         byn_writer* w = &t0;

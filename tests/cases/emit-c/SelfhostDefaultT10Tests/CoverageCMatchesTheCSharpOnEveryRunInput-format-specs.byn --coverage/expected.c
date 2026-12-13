@@ -302,7 +302,7 @@ void byn_main__main(void) {
 #line 15 "format-specs.byn"
     (void)byn_cov[14]++;
 #line 15 "format-specs.byn"
-    t7 = byn_strbuf_grow(byn_context);
+    t7 = byn_strbuf_temp(byn_context);
 #line 15 "format-specs.byn"
     {
         byn_writer* w = &t7;

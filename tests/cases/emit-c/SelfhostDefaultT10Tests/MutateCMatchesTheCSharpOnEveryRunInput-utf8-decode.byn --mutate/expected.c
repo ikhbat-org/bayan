@@ -172,7 +172,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
 #line 5 "utf8-decode.byn"
         if (((t3.code == ((uint32_t)15)) && ((l5_at = t3.p.e15.at), true))) {
 #line 5 "utf8-decode.byn"
-            t6 = byn_strbuf_grow(byn_context);
+            t6 = byn_strbuf_temp(byn_context);
 #line 5 "utf8-decode.byn"
             {
                 byn_writer* w = &t6;
@@ -207,7 +207,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
     } else {
         {
 #line 9 "utf8-decode.byn"
-            t10 = byn_strbuf_grow(byn_context);
+            t10 = byn_strbuf_temp(byn_context);
 #line 9 "utf8-decode.byn"
             {
                 byn_writer* w = &t10;
@@ -298,7 +298,7 @@ byn_err byn_main__main(void) {
 #line 22 "utf8-decode.byn"
         if (((t7.code == ((uint32_t)15)) && ((l9_e = t7), true))) {
 #line 22 "utf8-decode.byn"
-            t10 = byn_strbuf_grow(byn_context);
+            t10 = byn_strbuf_temp(byn_context);
 #line 22 "utf8-decode.byn"
             {
                 byn_writer* w = &t10;

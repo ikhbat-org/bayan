@@ -884,7 +884,7 @@ void byn_main__main(void) {
 #line 129 "suq-packing.byn"
         l5_i = t6;
 #line 130 "suq-packing.byn"
-        t8 = byn_strbuf_grow(byn_context);
+        t8 = byn_strbuf_temp(byn_context);
 #line 130 "suq-packing.byn"
         {
             byn_writer* w = &t8;

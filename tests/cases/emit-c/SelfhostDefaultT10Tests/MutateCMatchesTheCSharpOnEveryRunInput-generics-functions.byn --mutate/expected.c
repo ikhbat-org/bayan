@@ -335,7 +335,7 @@ byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
     } else {
         {
 #line 14 "generics-functions.byn"
-            t0 = byn_strbuf_grow(byn_context);
+            t0 = byn_strbuf_temp(byn_context);
 #line 14 "generics-functions.byn"
             {
                 byn_writer* w = &t0;
@@ -367,7 +367,7 @@ byn_str byn_main__first__str(bynt_span_str p_xs) {
     } else {
         {
 #line 14 "generics-functions.byn"
-            t0 = byn_strbuf_grow(byn_context);
+            t0 = byn_strbuf_temp(byn_context);
 #line 14 "generics-functions.byn"
             {
                 byn_writer* w = &t0;

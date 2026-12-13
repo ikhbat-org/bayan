@@ -519,7 +519,7 @@ switch_end_1:;
 #line 79 "generics-types.byn"
     if (((l10_t.tag == ((int32_t)0)) && ((l13_v = l10_t.u.leaf.v), true))) {
 #line 79 "generics-types.byn"
-        t14 = byn_strbuf_grow(byn_context);
+        t14 = byn_strbuf_temp(byn_context);
 #line 79 "generics-types.byn"
         {
             byn_writer* w = &t14;
@@ -536,7 +536,7 @@ switch_end_1:;
 #line 80 "generics-types.byn"
     if (((l10_t.tag == ((int32_t)1)) && ((l15_kids = l10_t.u.node.kids), true))) {
 #line 80 "generics-types.byn"
-        t16 = byn_strbuf_grow(byn_context);
+        t16 = byn_strbuf_temp(byn_context);
 #line 80 "generics-types.byn"
         {
             byn_writer* w = &t16;
@@ -767,7 +767,7 @@ byn_str byn_main__show__i64(byn_main_Option2__i64 p_o) {
 #line 45 "generics-types.byn"
     if (((p_o.tag == ((int32_t)0)) && ((l1_v = p_o.u.some.v), true))) {
 #line 45 "generics-types.byn"
-        t2 = byn_strbuf_grow(byn_context);
+        t2 = byn_strbuf_temp(byn_context);
 #line 45 "generics-types.byn"
         {
             byn_writer* w = &t2;
@@ -803,7 +803,7 @@ byn_str byn_main__show__str(byn_main_Option2__str p_o) {
 #line 45 "generics-types.byn"
     if (((p_o.tag == ((int32_t)0)) && ((l1_v = p_o.u.some.v), true))) {
 #line 45 "generics-types.byn"
-        t2 = byn_strbuf_grow(byn_context);
+        t2 = byn_strbuf_temp(byn_context);
 #line 45 "generics-types.byn"
         {
             byn_writer* w = &t2;

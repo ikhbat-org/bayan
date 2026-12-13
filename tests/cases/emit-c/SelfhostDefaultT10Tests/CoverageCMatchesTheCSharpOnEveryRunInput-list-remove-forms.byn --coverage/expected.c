@@ -186,7 +186,7 @@ break_1:;
 #line 4 "list-remove-forms.byn"
     (void)byn_cov[3]++;
 #line 4 "list-remove-forms.byn"
-    t4 = byn_strbuf_grow(byn_context);
+    t4 = byn_strbuf_temp(byn_context);
 #line 4 "list-remove-forms.byn"
     t5 = p_xs.len;
 #line 4 "list-remove-forms.byn"
