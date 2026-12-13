@@ -7,7 +7,6 @@
 - A process memory ceiling (plan 033, spec §9.9): every program, the compiler included, panics with `memory limit exceeded: this process holds … GB, the limit is …` when its footprint passes `BAYAN_MAX_MEMORY` (default 4G; `K`/`M`/`G` suffixes; `0` for no limit). Raise it for big builds with `BAYAN_MAX_MEMORY=16G`. Run cases can set env through a `.env` file.
 - Built-in enums `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`), with `Os.values`, `switch` exhaustiveness and case-name text.
 - `scripts/hardening/sanitize.sh --lsan` and the release job `leak-check`: LeakSanitizer over the golden `run/` cases and the runtime tests, with the bytes each leaks held to a per-program ratchet (`scripts/hardening/lsan-ratchet.tsv`) that can only go down (plan 035).
-
 - BYN3224 (warning): a `string` local or field rebuilt from its own text inside a `for` or `while` loop (`s = $"{s}…"`) copies all of it on every pass; append to a `StrBuf` instead.
 
 ### Fixed
@@ -16,11 +15,21 @@
 
 ### Changed
 - `bayan format`, `bayan fix` and a single-file `check` stop their climb for a `package.byn` at the repository root (the first directory with a `.git` entry), as a script's climb already did: a `package.byn` above a repository is no longer found from inside it (spec §19.2).
-- Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
 - **Breaking** (spec 031): `Target.os` is an `Os` and `Target.arch` an `Arch`, no longer `string`. A use as a string is BYN2901 with a fix (`Target.os == "macos"` → `Target.os is .macos`, a string position → `$"{Target.os}"`); `bayan fix` migrates. Without `--target`, a C compiler with no Bayān OS or architecture fails the C compile of a program that reads them (Q1371). Runtime version 14.
 
 ### Fixed
 - A generic function with `scope(cancel:/limit:/timeout:/until:)` or `shield(timeout:)` whose operand reads its own locals, instantiated twice, no longer panics the C emitter (`key not found in map`, `emitter/cprint/expr.byn:255`): each instance lowers its own option operands.
+
+## [0.5.4] - 2026-12-12
+
+### Changed
+- Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
+
+### Revisions
+- 0035 — Type-first local and loop bindings (L22) (`docs/revisions/0035-l22-type-first-locals.md`)
+
+### Status changes
+- none
 
 ## [0.5.3] - 2026-12-12
 

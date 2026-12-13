@@ -1,9 +1,13 @@
-title: What's new in 0.5.3
+title: What's new in 0.5.4
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.3 is the current release, a prerelease. This page covers 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.3/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.4 is the current release, a prerelease. This page covers 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.4/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="type-first">The type comes first (0.5.4)</h2>
+<p>A local or loop binding with a type now writes the type before the name, as a function's parameters already do: <code>let i64 total = 0</code>, <code>var List&lt;string&gt; names = []</code>, <code>const f64 rate = 0.5</code>, <code>for u8 b in bytes</code>. A binding without a type is unchanged: <code>let total = 0</code>.</p>
+<p>The old spelling <code>let x: T = …</code> (and <code>for x: T in …</code>) is now an error, BYN1043, with a fix. <code>bayan format --input-forms main.byn</code> applies just those fixes to a file. A typed local written with no keyword (<code>i64 total = 0</code>) gets the same error; the fix writes <code>var</code> when the block assigns it later and <code>let</code> otherwise.</p>
 
 <h2 id="workers">Work on every core (0.5.3)</h2>
 <p><code>scope(workers: .compute) { … }</code> runs its children on a pool of compute threads, one per core by default, so heavy work no longer shares one thread. What a child takes with <code>move</code> and what it returns must be safe to send between threads; the compiler checks this (BYN6017, BYN6018). <code>provide io: Io.Evented(workers:, compute:, blocking:)</code> starts a set of workers for one block, and a built program reads its sizes from <code>package.byn</code>.</p>

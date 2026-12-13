@@ -131,10 +131,10 @@ struct Square : IShape {
 <p>A list of different shapes is unavailable: the type argument is still an interface name.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2816:</span> `IShape` is an interface, not a type
-<span class="gut">  --&gt;</span> n5.byn:9:22
+<span class="gut">  --&gt;</span> n5.byn:9:14
 
-<span class="gut">  9 │</span>     let shapes: List&lt;IShape&gt; = []
-<span class="gut">    │</span>                      <span class="hl">^^^^^^ an interface</span>
+<span class="gut">  9 │</span>     let List&lt;IShape&gt; shapes = []
+<span class="gut">    │</span>              <span class="hl">^^^^^^ an interface</span>
 <span class="gut">    │</span>
 <span class="gut">  help:</span> write `dyn ref IShape` or add a `where` constraint
 

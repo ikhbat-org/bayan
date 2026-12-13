@@ -52,14 +52,14 @@ i64 count(ReadOnlySpan&lt;i64&gt; xs, by Pred check) {
 <p><code>it</code> exists only in an argument position expecting a one-parameter function; anywhere else it is an undefined name.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2001:</span> `it` is not defined
-<span class="gut">  --&gt;</span> l10.byn:2:28
+<span class="gut">  --&gt;</span> l10.byn:2:29
 
-<span class="gut">  2 │</span>     let big: i64 -&gt; bool = it &gt; 3
-<span class="gut">    │</span>                            <span class="hl">^^</span>
+<span class="gut">  2 │</span>     let (i64 -&gt; bool) big = it &gt; 3
+<span class="gut">    │</span>                             <span class="hl">^^</span>
 <span class="gut">    │</span>
 <span class="gut">  help:</span> did you mean `Io`?
-<span class="gut">    │</span> 2 │     let big: i64 -&gt; bool = Io &gt; 3
-<span class="gut">    │   │</span>                            <span class="add">++</span>
+<span class="gut">    │</span> 2 │     let (i64 -&gt; bool) big = Io &gt; 3
+<span class="gut">    │   │</span>                             <span class="add">++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2001</span></pre>

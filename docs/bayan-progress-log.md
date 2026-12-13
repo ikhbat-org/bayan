@@ -2131,3 +2131,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   pass (the nightly test fails without the Strip PATH steps); `bootstrap-check.sh` OK. `src/driver` full: 1289 pass, 6 fail
   (4 of them re-run on the base: 3 fail there too, the pool one passes alone). Not run: the full suite. The host has no zig, so
   the recorder canary cannot be proven and no VOLATILE/UNDECLARED counts were taken.
+
+## 2026-12-12 — site pages follow L22 type-first locals
+
+- 15 pages in `site/content` rewritten type first; 22 diagnostic blocks regenerated from the L22 compiler (shifted columns, `var List<i32> xs` help); prose in ref-statements, ref-types, ref-design and the BYN1043 entry in ref-diagnostics (hand-written, no generator) now says locals put the type first.
+- `site/check-examples.sh` 271 checked, exit 0; `site/build.sh` exit 0.
