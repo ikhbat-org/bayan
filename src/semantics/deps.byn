@@ -127,6 +127,12 @@ public string depPrefix(string name) uses alloc {
     return camelOf(name[slash + 1..t.length])
 }
 
+/// Whether `dir` holds a `.git` entry (a repository or worktree root): the last directory a search for a project file climbs to.
+public bool depIsRepoRoot(string dir) uses alloc, fs {
+    let git = Path.combine(dir, ".git")
+    return Fs.fileExists(git) || t11DirectoryExists(git)
+}
+
 /// The nearest `package.byn` at or above `dir` (full), for a file compiled outside a project: the walk stops after the first
 /// directory that holds a `.git` entry (a repository or worktree root) or at the filesystem root. Null when there is none.
 public string? depNearestManifest(string dir) uses alloc, fs {
@@ -136,8 +142,7 @@ public string? depNearestManifest(string dir) uses alloc, fs {
         return null if climbed >= depMaxClimb
         let candidate = Path.combine(a, "package.byn")
         return candidate if Fs.fileExists(candidate)
-        let git = Path.combine(a, ".git")
-        return null if Fs.fileExists(git) || t11DirectoryExists(git)
+        return null if depIsRepoRoot(a)
         let up = Path.directoryName(a)
         return null if up is null || up == a
         at = up

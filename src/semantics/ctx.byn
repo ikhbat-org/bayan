@@ -512,46 +512,50 @@ public struct Ctx {
 
     // ── T3+: shared caches (the owner task fills them) ───────────────────────
     /// T5: template handle -> instance handle.
-    public Map<i64, i64>          instances           = []
+    public Map<i64, i64>            instances           = []
     /// T5: the instantiation worklist.
-    public List<Work>             instantiationWork   = []
-    public List<Work>             pendingKeys         = []
-    public List<Work>             pendingConstraints  = []
-    public Map<i64, i64>          states              = []
-    public Map<i64, i64>          distinct            = []
-    public Map<i64, i64>          positional          = []
+    public List<Work>               instantiationWork   = []
+    public List<Work>               pendingKeys         = []
+    public List<Work>               pendingConstraints  = []
+    public Map<i64, i64>            states              = []
+    public Map<i64, i64>            distinct            = []
+    public Map<i64, i64>            positional          = []
     /// The start of each `scope(cancel:)` body's span: an assignment inside it does not reach the code after the block.
-    public Map<i64, i64>          cancelScopes        = []
+    public Map<i64, i64>            cancelScopes        = []
     /// The start of each `spawn` call's span: the call starts a task that borrows its arguments.
-    public Map<i64, i64>          spawnCalls          = []
+    public Map<i64, i64>            spawnCalls          = []
     /// Each `task.join()` builtin made for a function whose `fails` is inferred, to that function: the join's sets are
     /// inferred with it (`inferErrorSets`).
-    public Map<i64, i64>          inferredJoins       = []
+    public Map<i64, i64>            inferredJoins       = []
     /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
-    public Map<i64, i64>          scopeBodies         = []
-    /// Each `scope` body's options, keyed like `scopeBodies`.
-    public Map<i64, ScopeOptions> scopeOptions        = []
+    public Map<i64, i64>            scopeBodies         = []
+    /// The `scope` bodies with `workers: .compute`, keyed like `scopeBodies`.
+    public Map<i64, i64>            computeScopes       = []
+    /// Each `scope` body's options, keyed by the bound body: each instance of a generic function binds its body again,
+    /// and the option operands are expressions of that instance (a key by position would hand every instance the last
+    /// one's, whose locals the others do not have).
+    public Map<BStmt, ScopeOptions> scopeOptions        = []
     /// Each explicit `shield` body's options, keyed like `scopeOptions` (spec 027 R7; `timeout` -1 when not given).
-    public Map<i64, ScopeOptions> shieldOptions       = []
+    public Map<BStmt, ScopeOptions> shieldOptions       = []
     /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
-    public Map<i64, i64>          serial              = []
+    public Map<i64, i64>            serial              = []
     /// §20: the test declarations marked `@nightly`, by `declKey`; `bayan test` runs them only with `--nightly`.
-    public Map<i64, i64>          nightly             = []
+    public Map<i64, i64>            nightly             = []
     /// §20: the test declarations marked `@pairwise` that passed the attribute checks, by `declKey`.
-    public Map<i64, i64>          pairwise            = []
+    public Map<i64, i64>            pairwise            = []
     /// §20: each `@pairwise` test's place in its module's test list, expanded once enum members are declared.
-    public List<PairwiseSlot>     pairwiseSlots       = []
+    public List<PairwiseSlot>       pairwiseSlots       = []
     /// §20: the values of every `@pairwise` case (`TestBody.pairwiseAt`), a `bool` as 0 or 1, an enum as its member's id.
-    public List<i64>              pairwiseValues      = []
+    public List<i64>                pairwiseValues      = []
     /// §20: the bounds of every `property` parameter (`TestBody.propertyAt`), the lowest then the highest value generated, a `bool`
     /// as 0 or 1.
-    public List<i64>              propertyBounds      = []
+    public List<i64>                propertyBounds      = []
     /// §20: the name of every `property` parameter, in `propertyBounds` order (parameter `k` of a property at `propertyAt` is
     /// `propertyNames[propertyAt / 2 + k]`).
-    public List<string>           propertyNames       = []
-    public Map<i64, i64>          invokeSymbols       = []
-    public Map<i64, i64>          validationErrors    = []
-    public Map<i64, i64>          conformancesChecked = []
+    public List<string>             propertyNames       = []
+    public Map<i64, i64>            invokeSymbols       = []
+    public Map<i64, i64>            validationErrors    = []
+    public Map<i64, i64>            conformancesChecked = []
 
     // ── Bound arenas (T4): one per node struct of bound.byn, in `BoundKind` order ──
     public List<BLiteral>           bLiterals           = []

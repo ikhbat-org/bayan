@@ -38,7 +38,7 @@ template: docs
 <p><strong>Why.</strong> Block comments nest badly, hide code and blend into code when scanning.</p>
 
 <h3 id="head-first">Head-first declarations</h3>
-<p><strong>Choice.</strong> Kind first, modifier after: <code>struct unique</code>, <code>type distinct</code>, <code>union error</code>, <code>struct attribute</code>, <code>enum open</code>. Fields, parameters, returns, payloads: type first; a local: name first (<code>let total = 0</code>).</p>
+<p><strong>Choice.</strong> Kind first, modifier after: <code>struct unique</code>, <code>type distinct</code>, <code>union error</code>, <code>struct attribute</code>, <code>enum open</code>. Fields, parameters, returns, payloads: type first; a local: type first (<code>let i64 total = 0</code>).</p>
 <p><strong>Excludes.</strong> A modifier before the keyword, <code>name: Type</code>, and <code>-&gt;</code> outside function types.</p>
 <p><strong>Why.</strong> A reader learns what a declaration is before its name; declarations of a kind line up.</p>
 

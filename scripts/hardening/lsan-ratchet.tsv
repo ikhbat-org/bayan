@@ -421,6 +421,7 @@ operand-ref-spill-aggregate	16
 operand-ref-spill-value	16
 overload-selected-visible_main	16
 overloads	16
+owned-dyn-debug	24
 owned-dyn-handlers	16
 owned-expr	16
 owned-generic-infer	60
@@ -492,6 +493,7 @@ scope-join-inferred-fails	16
 scope-join-string	16
 scope-limit	16
 scope-limit-latch	16
+scope-options-generic-instances	16
 scope-return-cancels	16
 scope-return-handle-fails	16
 scope-return-keeps-failure	16

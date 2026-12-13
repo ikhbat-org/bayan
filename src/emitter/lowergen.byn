@@ -59,11 +59,13 @@ void generatorEnd(ref Ctx c, through ref LCtx l, at TextSpan span) uses alloc {
     )
 }
 
-/// `yield e`: `this.item = e; this.ready = true; this.state = k; return true; resume<k>:`.
+/// `yield e`: `this.item = e; this.ready = true; this.state = k; return true; resume<k>:`. The call results `e` held
+/// in temporaries are released after the item is stored, before the step returns (Q1380 leftovers).
 void lowerYield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let i = i64(s & 0xFFFFFFFF)
     let span = c.bYields[i].span
     let g = l.generator
+    let mark = l.temps.length
     let value = lowerExpr(ref c, through: ref l, for: c.bYields[i].value)
     return if isNeverExpr(value)
     emitAssign(
@@ -72,6 +74,7 @@ void lowerYield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         to: generatorField(ref c, by: g, for: c.generators[g].itemField, at: span),
         as: value,
     )
+    ldEndTemporaries(ref c, through: ref l, for: s, from: mark)
     emitAssign(
         ref c,
         through: ref l,

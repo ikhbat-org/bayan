@@ -179,6 +179,7 @@ T6Found? manifestFor(string file, through ref Map<string, T6Found?> cache) uses 
                 indent: manifest.indent, width: manifest.width, align: manifest.align, trailingCommas: manifest.trailingCommas }
             break
         }
+        break if semantics.depIsRepoRoot(current)
         dir = Path.directoryName(current)
     }
     for d in seen {

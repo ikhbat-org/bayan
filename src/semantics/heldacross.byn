@@ -30,10 +30,10 @@ struct T243Walk {
     // and after it.
     List<LocalId> continued = []
     List<LocalId> broken    = []
-    // The `scopeOptions` key of each `scope` body being walked, innermost last.
-    List<i64> scopes    = []
-    i64       depth     = 0
-    bool      reachable = true
+    // Each `scope` body being walked (its `scopeOptions` key), innermost last.
+    List<BStmt> scopes    = []
+    i64         depth     = 0
+    bool        reachable = true
     // `local << 32 | span.start` of each report made, so a site reached twice (a `try`, then the block's end) reports once.
     Map<i64, bool> reported = []
 }
@@ -379,7 +379,7 @@ void t243Block(ref Ctx c, by ref T243Walk w, for BStmt block) uses alloc {
     let isScope = c.scopeBodies.contains(key)
     let outside = t243Copy(in w.alive)
     if isScope {
-        w.scopes.append(key)
+        w.scopes.append(block)
     }
     w.depth += 1
     for s in copyIds(in c.bBlocks[boundIndex(block)].statements) {
