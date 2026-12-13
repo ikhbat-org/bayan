@@ -225,7 +225,7 @@ static int unit_texts(void) {
     struct {
         const char* in;
         int single;
-        int64_t digits; /* -1: shortest; -2: byn_fp_w_digits with 2 (the interim notation gate) */
+        int64_t digits; /* -1: shortest; -2: byn_fp_w_digits with 2 (the routed entry point, revision 0030) */
         const char* want;
     } cases[] = {
         {"0", 0, -1, "0"},
@@ -274,9 +274,9 @@ static int unit_texts(void) {
         {"-0", 0, 2, "-0.00"},
         {"0", 0, 3, "0.000"},
         {"1e20", 0, 2, "100000000000000000000.00"},
-        {"1e20", 1, -2, "1e20"},    /* F1-5: past the gate, the f32's own shortest text */
+        {"1e20", 1, -2, "100000002004087734272.00"}, /* F1-5, 0030 items 2 and 7: fixed, from the f32's own value */
         {"0.125", 0, -2, "0.12"},
-        {"1e15", 0, -2, "1e15"},
+        {"1e15", 0, -2, "1000000000000000.00"},
         {"0x7FF8000000000000", 0, -2, "nan"},
         {"0xFFF0000000000000", 0, -2, "-inf"},
     };
