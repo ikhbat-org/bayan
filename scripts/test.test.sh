@@ -2,7 +2,7 @@
 # Tests scripts/test.sh with each part replaced by a stub (TEST_SH_*): all passing exits 0 with one pass line per part;
 # one failing exits 1 naming it, after the parts behind it ran; --jobs reaches the golden part; --only runs one part;
 # --skip golden runs the others; --shard i/n reaches only the golden part as BAYAN_TEST_SHARD; a bad --jobs, --only, --skip
-# or --shard exits 2; the default zig cache's o/ is trimmed once over 2000 entries to 1500 plus recent entries, a caller-set one is not.
+# or --shard exits 2; an unstubbed golden/bayan/parity part with no zig exits 2 before any part runs; the default zig cache's o/ is trimmed once over 2000 entries to 1500 plus recent entries, a caller-set one is not.
 # units.tsv (spec 020 T3): a failing run keeps its log directory, so each units.tsv case fails one part to read its rows back: one row
 # per part in part order, tab-separated part/outcome/tests/seconds, the tests counted from the part's own output, a skip row for a
 # part --skip leaves out or --only excludes. The parts skip() itself routes out (parity and scripts on Windows, reached by a fake
@@ -43,6 +43,23 @@ kept="$(sed -n 's#^test: units kept in \(.*\)$#\1#p' <<<"$out")"
 case "$kept" in "$root"/tmp/test.*) ;; (*) fail "no kept log directory in the passing run: $out" ;; esac
 [ "$(wc -l < "$kept/units.tsv" | tr -d ' ')" = 7 ] || fail "the kept units.tsv has not one row per part: $(cat "$kept/units.tsv")"
 rm -rf "$kept"
+
+# zig preflight: an unstubbed golden, bayan or parity part with no zig on PATH (TEST_SH_ZIG names a missing command) exits 2
+# before any part runs, naming the parts; stubbed, skipped or excluded parts and TEST_SH_NO_ZIG=1 do not stop it.
+rm -f "$tmp"/*.args
+rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd env -u TEST_SH_GOLDEN -u TEST_SH_PARITY "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 2 ] || fail "no zig with golden and parity unstubbed exited $rc, not 2: $out"
+grep -q 'zig is not on PATH; the parts golden parity have' <<<"$out" || fail "the zig preflight does not name golden and parity: $out"
+! ls "$tmp"/*.args >/dev/null 2>&1 || fail "a part ran after the zig preflight failed: $(ls "$tmp")"
+rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "no zig with every part stubbed exited $rc: $out"
+rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd env -u TEST_SH_GOLDEN "$BASH" "$s" --skip golden 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "no zig with the unstubbed golden part skipped exited $rc: $out"
+rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd env -u TEST_SH_GOLDEN "$BASH" "$s" --only runtime 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "no zig under --only runtime exited $rc: $out"
+rm -f "$tmp"/*.args
+rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd TEST_SH_NO_ZIG=1 BAYAN_EXE="$tmp/golden" env -u TEST_SH_GOLDEN "$BASH" "$s" --only golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -f "$tmp/golden.args" ] || fail "TEST_SH_NO_ZIG=1 did not run the golden part without zig (exit $rc): $out"
 
 rm -f "$tmp"/*.args; stub bayan 1
 rc=0; out="$("$BASH" "$s" --jobs 2 2>&1)" || rc=$?
