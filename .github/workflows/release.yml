@@ -129,6 +129,28 @@ jobs:
         shell: bash
         run: bash scripts/release/memory-gate.sh
 
+  # The LeakSanitizer ratchet (plan 035): bytes each run/ case and runtime test leaks, against scripts/hardening/lsan-ratchet.tsv.
+  leak-check:
+    # Placeholder until the wp1 measurement; the landing step sets it to measured x 1.5 (law L028).
+    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Build the driver
+        shell: bash
+        run: bash scripts/release/build-driver.sh "$PWD/tmp/leak-check/bayan"
+      - name: LeakSanitizer ratchet
+        shell: bash
+        run: BAYAN_EXE="$PWD/tmp/leak-check/bayan" bash scripts/hardening/sanitize.sh --lsan
+
   # The memory gate of the VS Code extension and bayan-lsp (editor-gate.yml, also run on every push to dev).
   editor-gate:
     uses: ./.github/workflows/editor-gate.yml
