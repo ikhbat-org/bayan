@@ -2089,6 +2089,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   on the stage 2 compiler 0 diffs in every class incl. literals 0/1083, known diffs 196 → 0; run/ 750 passed, none changed;
   new `run/float-digits` and `run/float-engine-shortest`; 7 emit-c cases and `emit/run-c` re-recorded (helper C text);
   LSan `--only run/float` 17 passed, 0 over the ratchet. Break-test: literal routing reverted → `run/float-engine-shortest`
-  fails. `bootstrap-check` OK. Full suite: see `docs/float.md` F3 and the branch's final report.
+  fails. `bootstrap-check` OK.
+- Full suite (`scripts/test.sh`, 70m48s, `MemoryMax=4G`): runtime, scripts, docs pass; golden 42 676 passed, 63 failed, 54
+  pending; test blocks 1275 passed, 17 failed. One golden failure came from the swap
+  (`cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-86`, the helper's C text; re-recorded). The rest are
+  environment: no zig (cli T5/T9/T12 doctor and cross-target cases, `out/dist`, parity `cli-environment` and `cli-output`,
+  repo `llm-eval.test.sh` 171 FAIL lines on `cannot run zig env`, the T9 Windows PATH block); load (14 driver blocks timed
+  out at 60 s and 2 mutate goldens hit their timeout; all pass alone); the interrupt watcher block counts every `sleep` on the
+  machine and saw another session's wait loop (`live 1`).
 - Open (`work/todo.md`): F4 benchmarks (reference machine), BYN2203 cap lift, `preview.c` removal, `express.byn:197`,
   Zig and locale runs, the one-process golden run's OOM at 4G.
