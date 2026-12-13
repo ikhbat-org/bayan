@@ -366,6 +366,7 @@ G|4294967296 0
 8589934592G|4294967296 0
 null|4294967296 1
 footprint positive 1
+interned past the limit 1
 '
 if build memory-limit "$work/none.c"; then
     "$work/memory-limit.exe" >"$work/memory-limit.out" 2>"$work/memory-limit.err"

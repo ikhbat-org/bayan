@@ -19,7 +19,8 @@
 # it (Neon review 2026-12-08: the target can still be reset or dropped, and a branch costs nothing against the worktree
 # cap). Branches are deleted only with -d, when dev holds them. A target's own worktree is never removed.
 # --patches-in-dev also counts a worktree whose every commit dev holds as a patch (`git cherry dev <tip>` lists no '+':
-# squashed, cherry-picked or rebased in). Only the worktree goes; the branch stays (`git branch -d` would refuse it).
+# squashed, cherry-picked or rebased in) and that has no merge commit dev lacks (`git cherry` cannot see a merge's own
+# changes). Only the worktree goes; the branch stays (`git branch -d` would refuse it).
 # `git worktree prune` is never run: a gone worktree is listed, and pruning it is the owner's call.
 # Dry run by default. --execute / -e acts.
 set -euo pipefail
@@ -44,6 +45,8 @@ held_by() { local t c; for t in "${targets[@]}"; do
   git merge-base --is-ancestor "$1" "refs/heads/$t" 2>/dev/null && { printf '%s' "$t"; return 0; }; done
   # --patches-in-dev: every commit's patch is in dev (`git cherry` lists no '+'), as after a squash, cherry-pick or rebase.
   [ $patches -eq 1 ] || return 0
+  # `git cherry` skips merge commits, so a merge's own changes (a conflict resolution) would count as in dev: refuse.
+  [ -z "$(git rev-list --merges -n1 "refs/heads/dev..$1" 2>/dev/null)" ] || return 0
   c="$(git cherry refs/heads/dev "$1" 2>/dev/null)" || return 0
   grep -q '^+' <<<"$c" || printf 'dev-patches'; return 0; }
 repo="$(git rev-parse --show-toplevel)"
