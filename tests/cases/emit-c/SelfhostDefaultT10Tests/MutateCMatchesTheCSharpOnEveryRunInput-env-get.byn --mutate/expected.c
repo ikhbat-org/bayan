@@ -128,7 +128,7 @@ byn_str byn_main__show(byn_str p_name) {
         } else {
             {
 #line 3 "env-get.byn"
-                t2 = byn_strbuf_grow(byn_context);
+                t2 = byn_strbuf_temp(byn_context);
 #line 3 "env-get.byn"
                 {
                     byn_writer* w = &t2;
@@ -152,7 +152,7 @@ byn_str byn_main__show(byn_str p_name) {
     } else {
         {
 #line 4 "env-get.byn"
-            t4 = byn_strbuf_grow(byn_context);
+            t4 = byn_strbuf_temp(byn_context);
 #line 4 "env-get.byn"
             {
                 byn_writer* w = &t4;

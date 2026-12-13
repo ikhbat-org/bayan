@@ -229,7 +229,7 @@ byn_str byn_main__describe(int64_t p_n) {
                     t6 = BYN_STR("offline", 7);
                 } else {
 #line 26 "errors-except-narrowing.byn"
-                    t5 = byn_strbuf_grow(byn_context);
+                    t5 = byn_strbuf_temp(byn_context);
 #line 26 "errors-except-narrowing.byn"
                     {
                         byn_writer* w = &t5;

@@ -135,7 +135,7 @@ void byn_main__main(void) {
 byn_str byn_main__Box__show(bynt_main__Box* self) {
     byn_writer t0 = {0};
 #line 8 "interface-field-witness.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 8 "interface-field-witness.byn"
     {
         byn_writer* w = &t0;
@@ -157,7 +157,7 @@ int64_t byn_main__Empty__get_size(bynt_main__Empty* self) {
 byn_str byn_main__Empty__show(bynt_main__Empty* self) {
     byn_writer t0 = {0};
 #line 8 "interface-field-witness.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 8 "interface-field-witness.byn"
     {
         byn_writer* w = &t0;

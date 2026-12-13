@@ -136,7 +136,7 @@ byn_str byn_main__describe(bynt_main__Order p_o) {
 #line 33 "typestate-order.byn"
     if (((p_o.tag == ((int32_t)1)) && ((l1_p = p_o), true))) {
 #line 33 "typestate-order.byn"
-        t2 = byn_strbuf_grow(byn_context);
+        t2 = byn_strbuf_temp(byn_context);
 #line 33 "typestate-order.byn"
         {
             byn_writer* w = &t2;
@@ -153,7 +153,7 @@ byn_str byn_main__describe(bynt_main__Order p_o) {
 #line 34 "typestate-order.byn"
     if ((((p_o.tag == ((int32_t)2)) && ((l3_payment = p_o.u.shipped.payment), true)) && ((l4_tracking = p_o.u.shipped.tracking), true))) {
 #line 34 "typestate-order.byn"
-        t5 = byn_strbuf_grow(byn_context);
+        t5 = byn_strbuf_temp(byn_context);
 #line 34 "typestate-order.byn"
         {
             byn_writer* w = &t5;

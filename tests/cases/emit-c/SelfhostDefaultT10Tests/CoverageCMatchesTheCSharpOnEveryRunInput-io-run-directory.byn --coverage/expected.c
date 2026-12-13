@@ -328,7 +328,7 @@ byn_err byn_main__listIn(byn_str p_dir, byn_str* byn_out) {
 #line 6 "io-run-directory.byn"
     (void)byn_cov[16]++;
 #line 6 "io-run-directory.byn"
-    t4 = byn_strbuf_grow(byn_context);
+    t4 = byn_strbuf_temp(byn_context);
 #line 6 "io-run-directory.byn"
     t5 = l1_r.exit_code;
 #line 6 "io-run-directory.byn"

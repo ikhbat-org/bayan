@@ -514,7 +514,7 @@ int64_t byn_main__main__lambda2(void* env, int64_t p_it) {
 byn_str byn_main__main__lambda3(void* env, byn_str p_s) {
     byn_writer t0 = {0};
 #line 50 "lambda-captures.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 50 "lambda-captures.byn"
     {
         byn_writer* w = &t0;

@@ -8,6 +8,11 @@
 - Built-in enums `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`), with `Os.values`, `switch` exhaustiveness and case-name text.
 - `scripts/hardening/sanitize.sh --lsan` and the release job `leak-check`: LeakSanitizer over the golden `run/` cases and the runtime tests, with the bytes each leaks held to a per-program ratchet (`scripts/hardening/lsan-ratchet.tsv`) that can only go down (plan 035).
 
+- BYN3224 (warning): a `string` local or field rebuilt from its own text inside a `for` or `while` loop (`s = $"{s}…"`) copies all of it on every pass; append to a `StrBuf` instead.
+
+### Fixed
+- Interpolations no longer leak their growth blocks (the temporary writer grows in place), and a plain `var string` local rebuilt from interpolations or literals frees its old block on reassignment (Q31, plan 034). String fields stay leaking until 0.6.
+
 ### Changed
 - **Breaking** (spec 031): `Target.os` is an `Os` and `Target.arch` an `Arch`, no longer `string`. A use as a string is BYN2901 with a fix (`Target.os == "macos"` → `Target.os is .macos`, a string position → `$"{Target.os}"`); `bayan fix` migrates. Without `--target`, a C compiler with no Bayān OS or architecture fails the C compile of a program that reads them (Q1371). Runtime version 14.
 

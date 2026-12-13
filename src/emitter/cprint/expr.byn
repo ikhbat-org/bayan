@@ -493,6 +493,8 @@ public string call(
             )
             let text = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .strBufTemp:
+            return "byn_strbuf_temp(byn_context)"
         case .strBufGrow:
             return "byn_strbuf_grow(byn_context)" if argCount == 0
             let name = helper(

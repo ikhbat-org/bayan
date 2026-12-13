@@ -210,7 +210,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
     } else {
         {
 #line 8 "string-from-invalid.byn"
-            t9 = byn_strbuf_grow(byn_context);
+            t9 = byn_strbuf_temp(byn_context);
 #line 8 "string-from-invalid.byn"
             {
                 byn_writer* w = &t9;

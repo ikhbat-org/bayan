@@ -207,6 +207,11 @@ bool ldInShared(in Ctx c, for BExpr e) {
 /// stays allocated, as before). Returns the place to store into: `target`, or the same place with its index held.
 BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr source, at TextSpan span) uses alloc {
     return target if ltree.isLowered(target) || l.generator >= 0 || l.fiberScopes.length > 0
+    let text = ldTextCompanion(c, through: in l, for: target)
+    if text != -1 {
+        ldRelease(ref c, through: ref l, at: span, for: text) if l.unwinding == 0
+        return target
+    }
     return target if !ldOwnsHeap(c, for: t2Type(in c, through: in l, for: target))
     let core = ldStrip(in c, for: source)
     return target if !ltree.isLowered(core) && semantics.boundKind(core) == .withExpr
@@ -349,4 +354,140 @@ void ldEndTemporaries(ref Ctx c, through ref LCtx l, for BStmt s, from i64 mark)
         let _ = l.temps.removeLast()
         let _ = l.tempScopes.removeLast()
     }
+}
+
+// ── Owned text (plan 034 part 2) ─────────────────────────────────────────────
+//
+// A plain `var string` local whose every stored value is an interpolation or a literal and whose every read copies or
+// compares (a hole, `.length`, `==`, `!=`, `contains`, `startsWith`, `endsWith`, `position`, `return s`) is the only
+// owner of its block. It gets a hidden `StrBuf` companion that holds that block while the interpolation's temp writer
+// came from the `General` allocator (else it stays empty), and a reassignment releases the companion after the new
+// value is built. A lambda anywhere in the function, an assignment in a `defer` body or any other use disqualifies it.
+
+/// What the pre-pass of `ldScanOwnedText` has seen.
+struct LdTextScan {
+    public List<LocalId>      seen   = []
+    public Map<LocalId, bool> bad    = []
+    public bool               lambda = false
+}
+
+/// Whether `local` is a plain `var` local of type `string` (rule 1).
+bool ldTextVar(Ctx c, for LocalId local) =>
+    c.locals[local].kind == .varKeyword && !c.locals[local].isParameter && c.locals[local].type == semantics.prim(.string)
+
+/// Whether `value` is an interpolation or a string literal, conversions aside (rule 3).
+bool ldTextSource(Ctx c, for BExpr value) {
+    let core = ldStrip(in c, for: value)
+    return semantics.boundKind(core) is .interpolated or .literal
+}
+
+/// Whether `parent` reads its child local `n` without keeping it (rule 4), or stores into it (`n` is the target).
+bool ldTextAllowed(Ctx c, by BNode parent, for BNode n) {
+    let i = i64(parent & 0xFFFFFFFF)
+    switch semantics.boundKind(parent) {
+        case .assign: return c.bAssigns[i].target == n
+        case .interpolated or .returnStmt: return true
+        case .binary: return c.bBinaries[i].op is .eq or .ne
+        case .builtinCall:
+            return c.bBuiltinCalls[i].member is .stringLength
+                or .stringEquals
+                or .stringContains
+                or .stringStartsWith
+                or .stringEndsWith
+                or .stringPosition
+        default: return false
+    }
+}
+
+void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as bool deferred) uses alloc {
+    let i = i64(n & 0xFFFFFFFF)
+    var inDefer = deferred
+    switch semantics.boundKind(n) {
+        case .lambda: s.lambda = true
+        case .deferStmt or .errdeferStmt or .panicDefer: inDefer = true
+        case .localDecl:
+            let local = c.bLocalDecls[i].local
+            if ldTextVar(c, for: local) {
+                s.seen.append(local)
+                let initializer = c.bLocalDecls[i].initializer
+                s.bad[local] = true if initializer != -1 && !ldTextSource(c, for: initializer)
+            }
+        case .assign:
+            let target = c.bAssigns[i].target
+            if semantics.boundKind(target) == .local {
+                let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
+                if ldTextVar(c, for: local) {
+                    s.bad[local] = true if c.bAssigns[i].op is not null || inDefer || !ldTextSource(c, for: c.bAssigns[i].value)
+                }
+            }
+        case .local:
+            let local = c.bLocals[i].local
+            if ldTextVar(c, for: local) && (parent == -1 || !ldTextAllowed(c, by: parent, for: n)) {
+                s.bad[local] = true
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        ldScanText(c, through: ref s, at: child, by: n, as: inDefer)
+    }
+}
+
+/// The pre-pass: the `var string` locals of the function body that meet rules 1 to 5.
+void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
+    return if body == -1
+    var s = LdTextScan {}
+    ldScanText(c, through: ref s, at: body, by: -1, as: false)
+    return if s.lambda
+    for local in s.seen {
+        l.textCandidates[local] = true if !s.bad.contains(local)
+    }
+}
+
+/// The companion of `target` when it is a lowered-time owned-text local, else -1.
+LocalId ldTextCompanion(Ctx c, through in LCtx l, for BExpr target) {
+    return -1 if ltree.isLowered(target) || semantics.boundKind(target) != .local
+    let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
+    return -1 if !l.ownedText.contains(local)
+    return l.ownedText[local]
+}
+
+/// Emits `companion = temp` when the interpolation lowered last built the value just stored and its writer came from
+/// the `General` allocator (the printer compares the pointer; under an arena the companion stays empty).
+void ldKeepText(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId companion, from BExpr value) uses alloc {
+    return if l.interpTemp == -1 || !ldTextSourceInterpolated(c, for: value)
+    let type = c.locals[companion].type
+    let temp = localExpr(ref c, at: span, for: l.interpTemp)
+    emit(
+        ref l,
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: LdLFiber { span: span, op: .release, local: companion, value: temp, type: type, early: true },
+        ),
+    )
+}
+
+bool ldTextSourceInterpolated(Ctx c, for BExpr value) {
+    let core = ldStrip(in c, for: value)
+    return !ltree.isLowered(core) && semantics.boundKind(core) == .interpolated
+}
+
+/// After `local`'s declaration stored `initializer`: registers the companion of a candidate and keeps the block.
+void ldNoteTextDecl(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local, from BExpr initializer) uses alloc {
+    return if !l.textCandidates.contains(local) || l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
+    let companion = newTemp(ref c, through: ref l, for: semantics.builtinType(.strBuf))
+    l.ownedText[local] = companion
+    ldForget(ref c, through: ref l, at: span, for: companion)
+    ldKeepText(ref c, through: ref l, at: span, for: companion, from: initializer) if initializer != -1
+}
+
+/// After the store of `aValue` into `target`: the companion holds the new block, or is cleared where the old block was
+/// not released (a `scope` body, a generator, a cleanup).
+void ldAfterTextAssign(ref Ctx c, through ref LCtx l, at TextSpan span, to BExpr target, from BExpr aValue) uses alloc {
+    let companion = ldTextCompanion(c, through: in l, for: target)
+    return if companion == -1
+    if l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0 {
+        ldForget(ref c, through: ref l, at: span, for: companion)
+        return
+    }
+    ldKeepText(ref c, through: ref l, at: span, for: companion, from: aValue)
 }

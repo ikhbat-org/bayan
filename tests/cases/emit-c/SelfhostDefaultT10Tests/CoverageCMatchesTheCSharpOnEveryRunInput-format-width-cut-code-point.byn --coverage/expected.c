@@ -156,7 +156,7 @@ void byn_main__main(void) {
 #line 6 "format-width-cut-code-point.byn"
     (void)byn_cov[4]++;
 #line 6 "format-width-cut-code-point.byn"
-    t3 = byn_strbuf_grow(byn_context);
+    t3 = byn_strbuf_temp(byn_context);
 #line 6 "format-width-cut-code-point.byn"
     {
         byn_writer* w = &t3;

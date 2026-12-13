@@ -148,7 +148,7 @@ void byn_main__main(void) {
 #line 5 "target-host.byn"
         l3_name = l0_oses.v[t4];
 #line 6 "target-host.byn"
-        t5 = byn_strbuf_grow(byn_context);
+        t5 = byn_strbuf_temp(byn_context);
 #line 6 "target-host.byn"
         {
             byn_writer* w = &t5;
@@ -180,7 +180,7 @@ break_1:;
 #line 9 "target-host.byn"
         l7_name = l1_arches.v[t8];
 #line 10 "target-host.byn"
-        t9 = byn_strbuf_grow(byn_context);
+        t9 = byn_strbuf_temp(byn_context);
 #line 10 "target-host.byn"
         {
             byn_writer* w = &t9;

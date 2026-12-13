@@ -390,6 +390,7 @@ enum SemaCode {
     linkNeverApplies // spec 031 D6
     noBuildTarget // spec 031 D8
     redundantLinkOs // spec 031 D9
+    stringRebuiltInLoop // plan 034
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -767,6 +768,7 @@ string codeText(SemaCode code) => code switch {
     .linkNeverApplies            => "BYN2905",
     .noBuildTarget               => "BYN2906",
     .redundantLinkOs             => "BYN2907",
+    .stringRebuiltInLoop         => "BYN3224",
 }
 
 /// The message template, in `string.Format` syntax (`{{`/`}}` unescape; `{0}`-`{4}` substitute).
@@ -1144,6 +1146,7 @@ string messageFormat(SemaCode code) => code switch {
     .linkNeverApplies => "`os: .{0}` never applies inside this `comptime if` branch, which is taken only on {1}",
     .noBuildTarget => "this program has a `comptime if`, and the compiler's own machine is not a Bayān target",
     .redundantLinkOs => "`os: .{0}` is redundant: this `comptime if` branch is taken only on {1}",
+    .stringRebuiltInLoop => "`{0}` is rebuilt from its own text in a loop; each pass copies all of it",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.
@@ -1160,7 +1163,8 @@ bool isWarning(SemaCode code) => code switch {
         .doerWithoutVerb or .instrumentChangesThis or .optionalMethodWins or .alwaysHoldsValue
         or .deferFailingSkipsCancel
         or .branchNeverTaken
-        or .redundantLinkOs => true,
+        or .redundantLinkOs
+        or .stringRebuiltInLoop => true,
     _ => false,
 }
 

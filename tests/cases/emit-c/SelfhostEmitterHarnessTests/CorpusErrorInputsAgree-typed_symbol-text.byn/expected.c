@@ -115,7 +115,7 @@ void byn_main__main(void) {
 #line 17 "symbol-text.byn"
     l1_length = byn_sym_text(l0_s).len;
 #line 18 "symbol-text.byn"
-    t3 = byn_strbuf_grow(byn_context);
+    t3 = byn_strbuf_temp(byn_context);
 #line 18 "symbol-text.byn"
     t4 = byn_sym_text(l0_s);
 #line 18 "symbol-text.byn"

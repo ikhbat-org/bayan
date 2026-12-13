@@ -2305,7 +2305,7 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
 #line 277 "<std>/json/reader.byn"
             (void)byn_cov[451]++;
 #line 277 "<std>/json/reader.byn"
-            t6 = byn_strbuf_grow(byn_context);
+            t6 = byn_strbuf_temp(byn_context);
 #line 277 "<std>/json/reader.byn"
             {
                 byn_writer* w = &t6;
@@ -2912,7 +2912,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
 #line 39 "<std>/json/value.byn"
     (void)byn_cov[595]++;
 #line 39 "<std>/json/value.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 39 "<std>/json/value.byn"
     {
         byn_writer* w = &t2;

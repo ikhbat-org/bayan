@@ -73,7 +73,7 @@ void byn_main__main(void) {
 #line 4 "target-os-arch.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
 #line 5 "target-os-arch.byn"
-    t1 = byn_strbuf_grow(byn_context);
+    t1 = byn_strbuf_temp(byn_context);
 #line 5 "target-os-arch.byn"
     {
         byn_writer* w = &t1;
@@ -84,7 +84,7 @@ void byn_main__main(void) {
 #line 5 "target-os-arch.byn"
     t3 = byn_strbuf_str(t1);
 #line 5 "target-os-arch.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 5 "target-os-arch.byn"
     {
         byn_writer* w = &t2;

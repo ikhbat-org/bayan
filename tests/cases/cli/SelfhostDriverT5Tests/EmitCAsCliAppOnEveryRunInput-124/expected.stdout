@@ -174,7 +174,7 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 12 "io-missing-file.byn"
         if (((t2.code == ((uint32_t)10)) && ((l4_s = t2.p.e10.signal), true))) {
 #line 12 "io-missing-file.byn"
-            t5 = byn_strbuf_grow(byn_context);
+            t5 = byn_strbuf_temp(byn_context);
 #line 12 "io-missing-file.byn"
             {
                 byn_writer* w = &t5;
@@ -191,7 +191,7 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 13 "io-missing-file.byn"
         if (((t2.code == ((uint32_t)11)) && ((l6_after = t2.p.e11.after), true))) {
 #line 13 "io-missing-file.byn"
-            t7 = byn_strbuf_grow(byn_context);
+            t7 = byn_strbuf_temp(byn_context);
 #line 13 "io-missing-file.byn"
             {
                 byn_writer* w = &t7;

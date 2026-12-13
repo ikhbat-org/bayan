@@ -167,7 +167,7 @@ byn_str byn_main__main__lambda2(void* env, byn_str p_s) {
     byn_writer t0 = {0};
     (void)env;
 #line 7 "lambda-generic.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 7 "lambda-generic.byn"
     {
         byn_writer* w = &t0;

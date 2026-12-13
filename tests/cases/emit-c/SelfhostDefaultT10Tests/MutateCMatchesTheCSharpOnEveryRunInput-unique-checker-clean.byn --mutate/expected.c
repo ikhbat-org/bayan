@@ -958,7 +958,7 @@ break_7:;
         } else {
             {
 #line 68 "unique-checker-clean.byn"
-                t37 = byn_strbuf_grow(byn_context);
+                t37 = byn_strbuf_temp(byn_context);
 #line 68 "unique-checker-clean.byn"
                 {
                     byn_writer* w = &t37;

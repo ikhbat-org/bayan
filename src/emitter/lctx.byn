@@ -158,6 +158,11 @@ public struct LCtx {
     /// there (or by an early exit's cleanups); `tempScopes` holds the index of the scope whose cleanups release each.
     public List<LocalId>      temps        = []
     public List<i64>          tempScopes   = []
+    /// Plan 034 part 2: the owned-text candidates of the function (`ldScanOwnedText`), the hidden `StrBuf` companion of
+    /// each one declared so far, and the temp writer of the interpolation lowered last (-1 when none).
+    public Map<LocalId, bool>    textCandidates = []
+    public Map<LocalId, LocalId> ownedText      = []
+    public LocalId               interpTemp     = -1
     /// The calls whose result only a borrowing use reads (lowerdrop.byn `ldMarkTemporary`).
     public Map<semantics.BNode, bool> tempCalls = []
     /// Whether the statement being lowered holds such call results in temporaries.

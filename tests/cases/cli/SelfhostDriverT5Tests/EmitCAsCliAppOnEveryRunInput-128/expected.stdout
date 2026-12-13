@@ -153,7 +153,7 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 5 "io-run-batch.byn"
     l1_r = t3;
 #line 10 "io-run-batch.byn"
-    t6 = byn_strbuf_grow(byn_context);
+    t6 = byn_strbuf_temp(byn_context);
 #line 10 "io-run-batch.byn"
     {
         byn_writer* w = &t6;

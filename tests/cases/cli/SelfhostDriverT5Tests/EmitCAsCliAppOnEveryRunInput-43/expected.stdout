@@ -74,7 +74,7 @@ byn_str byn_main__show(byn_str p_name) {
 #line 3 "env-get.byn"
     if ((t0.has && ((l1_value = t0.value), true))) {
 #line 3 "env-get.byn"
-        t2 = byn_strbuf_grow(byn_context);
+        t2 = byn_strbuf_temp(byn_context);
 #line 3 "env-get.byn"
         {
             byn_writer* w = &t2;
@@ -88,7 +88,7 @@ byn_str byn_main__show(byn_str p_name) {
         return byn_strbuf_str(t2);
     }
 #line 4 "env-get.byn"
-    t3 = byn_strbuf_grow(byn_context);
+    t3 = byn_strbuf_temp(byn_context);
 #line 4 "env-get.byn"
     {
         byn_writer* w = &t3;

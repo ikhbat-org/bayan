@@ -183,7 +183,7 @@ int64_t byn_main__clamp(int64_t p_x, int64_t p_max) {
 byn_str byn_main__shout(byn_str p_s) {
     byn_writer t0 = {0};
 #line 10 "lambda-named-function.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 10 "lambda-named-function.byn"
     {
         byn_writer* w = &t0;

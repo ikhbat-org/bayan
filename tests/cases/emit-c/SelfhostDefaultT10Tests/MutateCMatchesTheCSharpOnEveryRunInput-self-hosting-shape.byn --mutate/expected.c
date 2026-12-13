@@ -589,7 +589,7 @@ int64_t byn_main__Num__eval(bynt_main__Num* self) {
 byn_str byn_main__Num__get_name(bynt_main__Num* self) {
     byn_writer t0 = {0};
 #line 47 "self-hosting-shape.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 47 "self-hosting-shape.byn"
     {
         byn_writer* w = &t0;
@@ -612,7 +612,7 @@ int64_t byn_main__Add__eval(bynt_main__Add* self) {
 byn_str byn_main__Add__get_name(bynt_main__Add* self) {
     byn_writer t0 = {0};
 #line 56 "self-hosting-shape.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 56 "self-hosting-shape.byn"
     {
         byn_writer* w = &t0;
@@ -637,7 +637,7 @@ int64_t byn_main__Mul__eval(bynt_main__Mul* self) {
 byn_str byn_main__Mul__get_name(bynt_main__Mul* self) {
     byn_writer t0 = {0};
 #line 65 "self-hosting-shape.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 65 "self-hosting-shape.byn"
     {
         byn_writer* w = &t0;
@@ -656,7 +656,7 @@ byn_str byn_main__Mul__get_name(bynt_main__Mul* self) {
 byn_str byn_main__Mul__describe(bynt_main__Mul* self) {
     byn_writer t0 = {0};
 #line 67 "self-hosting-shape.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 67 "self-hosting-shape.byn"
     {
         byn_writer* w = &t0;
@@ -678,7 +678,7 @@ byn_str byn_main__Num__describe(bynt_main__Num* self) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
 #line 39 "self-hosting-shape.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 39 "self-hosting-shape.byn"
     t1 = byn_main__Num__get_name(&(*self));
 #line 39 "self-hosting-shape.byn"
@@ -699,7 +699,7 @@ byn_str byn_main__Add__describe(bynt_main__Add* self) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
 #line 39 "self-hosting-shape.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 39 "self-hosting-shape.byn"
     t1 = byn_main__Add__get_name(&(*self));
 #line 39 "self-hosting-shape.byn"

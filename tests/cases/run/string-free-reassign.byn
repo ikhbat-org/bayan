@@ -1,0 +1,40 @@
+// mode: debug
+// Plan 034: a plain local string rebuilt from itself and from literals frees its old block on every reassignment, under
+// the General allocator and under an arena (where nothing is freed one by one). Reads are holes, `.length` and `==`.
+string build(i64 rounds) {
+    var s = ""
+    for i in 0..rounds {
+        s = $"{s}{i % 10}"
+        if s.length > 40 {
+            s = "reset"
+        }
+        if s == "reset" {
+            s = $"{s}!{s.length}"
+        }
+    }
+    return s
+}
+
+void main() {
+    var text = ""
+    var resets = 0
+    for round in 0..200 {
+        text = $"{text}[{round}]"
+        if text.length > 100 {
+            text = "short"
+            resets += 1
+        }
+    }
+    print($"general {text} {text.length} {resets}")
+    print($"returned {build(90)}")
+    for round in 0..20 {
+        using let arena = Arena()
+        provide alloc: arena {
+            var inner = ""
+            for i in 0..30 {
+                inner = $"{inner}{i}"
+            }
+            print($"arena {round} {inner.length}")
+        }
+    }
+}

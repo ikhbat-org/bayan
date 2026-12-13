@@ -22,6 +22,13 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
     } else {
         place = $"({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)})"
     }
+    if n.early && n.local != -1 && n.value != -1 {
+        // Plan 034: keep an interpolation's block only when it came from the `General` allocator.
+        let from = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
+        let ct = cType(ref cc, from: ref c, for: n.type)
+        line(ref sb, by: in f, for: $"{place} = ({from}).alloc == &byn_general ? {from} : ({ct}){{0}};")
+        return
+    }
     if n.early {
         line(ref sb, by: in f, for: $"{place} = ({cType(ref cc, from: ref c, for: n.type)}){{0}};")
         return
@@ -32,6 +39,7 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
 /// The name of the helper that frees what a `*p` of `type` owns and clears it, registering it.
 string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
+    return "byn_strbuf_release" if type == semantics.builtinType(.strBuf)
     if semantics.kindOf(type) == .state {
         return ldReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
     }

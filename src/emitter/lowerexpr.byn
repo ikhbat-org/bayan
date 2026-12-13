@@ -558,7 +558,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ref c,
                 from: BCall {
                     span: span,
-                    function: c.builtinStrBufGrow,
+                    function: c.builtinStrBufTemp,
                     receiver: -1,
                     arguments: List<BExpr>(),
                     type: semantics.builtinType(.strBuf),
@@ -585,6 +585,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     as: e,
                 ),
             )
+            l.interpTemp = buf
             return semantics.addBuiltinCall(
                 ref c,
                 from: BBuiltinCall {

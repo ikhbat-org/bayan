@@ -276,7 +276,7 @@ byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
         return BYN_STR("null", 4);
     }
 #line 14 "input.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 14 "input.byn"
     {
         byn_writer* w = &t0;
@@ -297,7 +297,7 @@ byn_str byn_main__first__str(bynt_span_str p_xs) {
         return BYN_STR("null", 4);
     }
 #line 14 "input.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 14 "input.byn"
     {
         byn_writer* w = &t0;
