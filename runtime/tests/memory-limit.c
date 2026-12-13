@@ -16,5 +16,11 @@ int main(void) {
     int64_t unset = byn_mem_parse(NULL, &ok);
     printf("null|%lld %d\n", (long long)unset, ok ? 1 : 0);
     printf("footprint positive %d\n", byn_mem_footprint() > 0 ? 1 : 0);
+    /* Review 2026-12-13: an intern that allocates past the limit does not check it under byn_sym_lock, where the panic
+     * would leave the lock held for every later intern. The check runs at the next allocation outside the lock. */
+    byn_atomic_store(&byn_mem_limit, 1);
+    static uint8_t big[8192];
+    byn_sym s = byn_sym_intern((byn_str){big, (int64_t)sizeof big});
+    printf("interned past the limit %d\n", byn_sym_text(s).len == (int64_t)sizeof big ? 1 : 0);
     return 0;
 }
