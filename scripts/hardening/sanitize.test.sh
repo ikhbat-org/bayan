@@ -187,5 +187,9 @@ BAYAN_EXE=/usr/bin/true bash "$root/scripts/hardening/sanitize.sh" --lsan --lsan
 BAYAN_EXE=/usr/bin/true bash "$root/scripts/hardening/sanitize.sh" --lsan --lsan-seed --only run/x >/dev/null 2>&1
 [ $? = 2 ]; check "--lsan-seed with --only is refused (exit 2)" $?
 
+rel="$root/.github/workflows/release.yml"
+grep -Eq '^    needs: \[.*leak-check' "$rel"; check "release.needs lists leak-check" $?
+grep -Eq "needs\.leak-check\.result == 'success'" "$rel"; check "release if: requires leak-check success" $?
+
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]
