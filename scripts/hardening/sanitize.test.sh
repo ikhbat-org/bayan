@@ -140,6 +140,27 @@ out=$(lsan_harness 0 0 0 0 1); rc=$?
 has "$out" "  harness: no program ran"; check "zero programs is a harness failure" $?
 [ $rc = 1 ]; check "zero programs returns 1" $?
 
+out=$(lsan_harness 5 0 0 0 1); rc=$?
+[ $rc = 1 ] && has "$out" "  harness: runtime/tests/run.sh printed no result line"; check "run.sh with no result line is a harness failure" $?
+out=$(lsan_harness 5 0 2 0 1 137); rc=$?
+[ $rc = 1 ] && has "$out" "  harness: runtime/tests/run.sh exited 137"; check "run.sh dying on a signal is a harness failure" $?
+out=$(lsan_harness 5 0 2 0 1 1 152); rc=$?
+[ $rc = 1 ] && has "$out" "  harness: the golden runner exited 152"; check "a golden runner exit other than 0 or 1 is a harness failure" $?
+out=$(lsan_harness 0 0 5 0 1 0 1); rc=$?
+[ $rc = 1 ] && has "$out" "  harness: the golden runner printed no result line"; check "a golden runner with no result line is a harness failure" $?
+out=$(lsan_harness 5 0 2 0 1 1 1); [ $? = 0 ]; check "runner exits 0 and 1 with result lines are complete" $?
+
+fresh; printf '==1==ERROR: LeakSanitizer: detected memory leaks\n\nDirect leak of 9 byte(s)\n' > "$d/san.run_alpha.100"; printf 'alpha\t30\n' >> "$r"
+out=$(lsan_report "$d" "$r" 1); rc=$?
+[ $rc = 1 ] && has "$out" "  harness alpha: leak report without a SUMMARY line (truncated)"; check "a leak report with no SUMMARY line is a harness failure, not 0 bytes" $?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|30 " ]; check "--lsan-update with a truncated leak report writes nothing" $?
+
+fresh; printf 'alpha\t30\nbeta\t5\nalpha\t7\n' >> "$r"
+out=$(lsan_check_ratchet "$r"); rc=$?
+[ $rc = 1 ] && grep -q "line 5: duplicate key alpha" <<<"$out"; check "a ratchet file with a duplicate key is rejected naming the key" $?
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t30\nalpha\t7\n' >> "$r"
+lsan_report "$d" "$r" >/dev/null; [ $? = 1 ]; check "lsan_report rejects a duplicate ratchet key before comparing" $?
+
 fresh; leak "$d" san.run_alpha.100 10; printf 'alpha 30\n' >> "$r"
 out=$(lsan_report "$d" "$r"); rc=$?
 [ $rc = 1 ] && grep -q "line 3: .*alpha 30" <<<"$out"; check "a ratchet row with spaces instead of a tab is a harness error naming the line" $?
@@ -155,8 +176,23 @@ chmod +x "$tmp/bin/uname"
 out=$(PATH="$tmp/bin:$PATH" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan 2>&1); rc=$?
 [ $rc = 1 ]; check "sanitize.sh --lsan with a failed runtime test exits 1" $?
 grep -q "  harness: 1 runtime test(s) failed" <<<"$out"; check "sanitize.sh --lsan names the harness failure" $?
+printf 'exit 137\n' >"$tmp/dead-run.sh"
+fresh; printf 'alpha\t30\n' >> "$r"
+out=$(PATH="$tmp/bin:$PATH" HARDEN_RUNSH="$tmp/dead-run.sh" HARDEN_LSAN_RATCHET="$r" bash "$san" --lsan --lsan-update 2>&1); rc=$?
+[ $rc = 1 ]; check "--lsan with run.sh dying before any line exits 1, not 3" $?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|30 " ]; check "--lsan-update with run.sh dying before any line writes nothing" $?
+printf 'echo "ok x"\nexit 137\n' >"$tmp/sig-run.sh"
+out=$(PATH="$tmp/bin:$PATH" HARDEN_RUNSH="$tmp/sig-run.sh" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan 2>&1); rc=$?
+grep -q "  harness: runtime/tests/run.sh exited 137" <<<"$out"; check "sanitize.sh --lsan passes run.sh's exit status to the harness check" $?
 out=$(PATH="$tmp/bin:$PATH" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan --all 2>&1)
 grep -q '^lsan: golden' <<<"$out"; check "--lsan --all keeps the lsan cell" $?
+
+for a in "--asan --all" "--all --asan" "--ubsan --all" "--all --all"; do
+    out=$(bash "$san" $a 2>&1)
+    [ "$(grep -c '^asan: golden' <<<"$out")" = 1 ] && [ "$(grep -c '^ubsan-wrapv: golden' <<<"$out")" -le 1 ]; check "$a runs each cell once (asan)" $?
+done
+out=$(bash "$san" --ubsan --all 2>&1)
+[ "$(grep -c '^ubsan-wrapv: golden' <<<"$out")" = 1 ] && [ "$(grep -c '^ubsan-nowrapv: golden' <<<"$out")" = 1 ]; check "--ubsan --all runs the ubsan cells once" $?
 
 fresh; leak "$d" san.run_alpha.100 50
 lsan_report "$d" "$r" 1 >/dev/null

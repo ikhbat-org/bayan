@@ -40,14 +40,15 @@ sa="${HARDEN_SETARCH:-setarch}"
 if "$sa" "$(uname -m)" -R true >/dev/null 2>&1; then norand=("$sa" "$(uname -m)" -R); fi
 [ -n "$BAYAN_EXE" ] || usage
 modes=""; only="run/"; update=0
+addmode() { case " $modes " in *" $1 "*) ;; *) modes="$modes $1" ;; esac; }
 while [ $# -gt 0 ]; do
     case "$1" in
-        --ubsan) modes="$modes ubsan" ;;
-        --asan) modes="$modes asan" ;;
-        --lsan) modes="$modes lsan" ;;
+        --ubsan) addmode ubsan ;;
+        --asan) addmode asan ;;
+        --lsan) addmode lsan ;;
         --lsan-update) update=1 ;;
         --lsan-seed) update=2 ;;
-        --all) modes="$modes ubsan asan" ;;
+        --all) addmode ubsan; addmode asan ;;
         --only) [ $# -ge 2 ] || usage; only=$2; shift ;;
         *) usage ;;
     esac
@@ -79,9 +80,10 @@ cell() {
         echo "$name: the golden runner did not run (exit $rc), see $dir/log/golden.txt"; tail -n 3 "$dir/log/golden.txt"
         harness=1
     fi
-    local rt="runtime skipped ($runsh missing)" rp=0 rf=0
+    local rt="runtime skipped ($runsh missing)" rp=0 rf=0 rrc=0
     if [ -f "$runsh" ]; then
         (ulimit -f "$fsize" && exec ${norand[@]+"${norand[@]}"} env CC="$wrap" HARDEN_CFLAGS="$2" HARDEN_STRIP="$3" "$4=$opts" ${6:+"$6"} bash "$runsh") >"$dir/log/runtime.txt" 2>&1
+        rrc=$?
         rp=$(grep -c '^ok ' "$dir/log/runtime.txt")
         rf=$(grep -c '^FAIL ' "$dir/log/runtime.txt")
         rt="runtime $rp ok, $rf failed"
@@ -89,7 +91,7 @@ cell() {
     if [ "$name" = lsan ]; then
         local out hz complete=1 have=0 rc2=0
         [ -f "$runsh" ] && have=1
-        hz=$(lsan_harness "$gp" "$gf" "$rp" "$rf" "$have") || { complete=0; harness=1; }
+        hz=$(lsan_harness "$gp" "$gf" "$rp" "$rf" "$have" "$rrc" "$rc") || { complete=0; harness=1; }
         [ "$only" = "run/" ] || complete=0
         out=$(lsan_report "$dir/log" "$ratchet" "$update" "$complete") || rc2=$?
         [ $rc2 = 0 ] || { [ $rc2 = 1 ] && harness=1 || lsan_rc=3; }
