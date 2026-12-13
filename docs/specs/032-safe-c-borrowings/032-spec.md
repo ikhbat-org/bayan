@@ -1,7 +1,7 @@
 # 032 — What Bayān takes from Safe C
 
-Status: draft (owner 2026-12-13: write it now, build it later; open questions below)
-Release: unscheduled (proposed slot: after 0.5.6)
+Status: draft (owner 2026-12-13: write it now, build it later; open questions answered 2026-12-14)
+Release: after 0.5.6 (order: R2, R1, R10, R3; R7 after R3, R5, R6)
 Sources: `docs/design/2026-12-13-safe-c-study.md` (audit worker read of `safe-c-project/safe-c` at df7690606, with the
 Neon corrections at its end); Neon's independent read (neon-think1, 2026-12-13, `tmp/research/safe-c-neon/answer.md`,
 not tracked); Safe C docs `safe-c-docs/{rules,overview,trust-model,results,types,exemptions}.md`,
@@ -61,7 +61,7 @@ Ranked by value per effort (both reads agree on the top three).
   programs meant to compile and then break memory safety. Each hit becomes a permanent `must-reject` or `run/` case.
   Attackers come from a different model family than the compiler's writers (Safe C flags same-model attack as a
   weakness, core-subset.md:164-165). Report holes per round, as Safe C does (34, 32, 33, 19, then 1, 1, 3, 1).
-- **R9 — Opt-in `extern c` contracts (M).** A small, unconditional vocabulary per extern function: `returns owned by
+- **R9 — Moved to its own spec (2026-12-14); kept here as its input.** Opt-in `extern c` contracts (M). A small, unconditional vocabulary per extern function: `returns owned by
   <free fn>`, `out owned`, `borrows arg <n>`, `valid until next call`, `static`. Default with no contract: frees
   nothing, keeps nothing, a returned pointer borrows from the first pointer argument (Safe C types.md:72-83). An owned
   result is wrapped in a `struct unique` with that dispose, so callers need no `unsafe`. Contracts are believed only in
@@ -70,9 +70,11 @@ Ranked by value per effort (both reads agree on the top three).
 - **R10 — Non-null traps survive the C compiler (S).** A test that compiles the emitted C at `-O2` with clang and gcc
   and shows that a NULL reaching a `T*` still traps (Safe C's Lean finding: an optimizer that drops the check brings
   the hole back, safe-c-lean/README.md:117-119).
-- **R11 — Annotated exported headers (M).** `@exportC` and `.sharedLib` headers carry `_Nullable`/`_Nonnull` and
-  `__counted_by` where Bayān knows them, guarded so other compilers ignore them; a check that the header and Bayān's
-  view of each signature agree (Safe C's CoreLink: disagreeing annotations across files give a double free).
+- **R11 — Cut (2026-12-14, see *Decisions* and *Not taken*).**
+- **R12 — Audit of existing checker exemptions (S).** Each exemption the checker has today (§9.4 rule 9 carve-outs and
+  the rest) is disabled in turn on a throwaway branch, the corpus is run, and the exemption is labelled keep, shrink or
+  remove with the programs that needed it. The branch is not merged; removals and shrinks become their own changes. R2
+  stops new exemptions; this reviews the old ones (study shortlist #4).
 
 ## Not taken
 
@@ -85,6 +87,7 @@ Ranked by value per effort (both reads agree on the top three).
 | Wrapping signed overflow | Bayān traps in every mode (§17) | none |
 | `_Drop` annotations | Safe C dropped them; Bayān's drops are automatic | none |
 | Conditional ownership contracts | Safe C dropped "owned on success" as too indirect | none |
+| Annotated exported headers (was R11) | Bayān generates its headers, so CoreLink's cross-file disagreement cannot happen; serves clang/Safe C callers that do not exist yet | A C caller that consumes `_Nullable`/`__counted_by` asks for it |
 
 ## Diagnostics needed
 
@@ -101,17 +104,35 @@ Ranked by value per effort (both reads agree on the top three).
 
 ## Open questions
 
-- **OQ1** — R1 level: (a) warning now, error after one release; (b) error now (Neon); (c) warning only. Conservative
-  pick meanwhile: (a).
+None open; OQ1–OQ4 were answered on 2026-12-14 (see *Decisions*).
+
+- **OQ1** — R1 level: (a) warning now, error after one release; (b) error now (Neon); (c) warning only. **Answered (a).**
 - **OQ2** — Slot: (a) after 0.5.6, R1/R2/R7/R10 first (all S); (b) R3 first, because it is the path to a zero LSan
-  ratchet; (c) wait until after 1.0 feature work. Proposed: (a), with R3 next.
+  ratchet; (c) wait until after 1.0 feature work. **Answered: (a) without R7** (order below).
 - **OQ3** — R5 generator: extend `tools/fuzz/region-gen.byn` (a), or a new generator for ownership shapes (b).
+  **Answered (a), with selectable profiles.**
 - **OQ4** — R8 attackers: which model family and budget per round (Gemini via Neon is free; another paid family costs
-  per round).
+  per round). **Answered below.**
 
 ## Decisions
 
 - 2026-12-13, owner: write this spec now, schedule it later.
+- 2026-12-14, owner, after a Neon review of OQ1–OQ4 (neon-think1, `tmp/memsafe/owner-asks/answer-032.md`, not tracked):
+  - OQ1 (a): BYN8008 is a warning for one release, then an error. Neon picked (b); kept at (a) because Lawh and Midad
+    are real downstream code with platform-specific `unsafe` (AppKit), the case Neon named as calling for (a).
+  - OQ2: after 0.5.6, in this order: R2, R1, R10, then R3. R7 waits until R3, R5 and R6 give it real numbers.
+  - OQ3 (a): extend `tools/fuzz/region-gen.byn` with selectable profiles (ownership alone, regions alone, both), so the
+    false-rejection rate can be read per rule set and borrow+move interactions are still generated.
+  - OQ4: the compiler is written by Claude, so Gemini via Neon is the routine attacker (free, each round); a second paid
+    family joins at release gates only, capped at $20–50 per round, and is dropped if its first round finds nothing the
+    free attacker missed.
+  - R11 (annotated exported headers) is cut: Bayān writes its own headers, so CoreLink's cross-file disagreement cannot
+    happen, and the readers it serves (clang, Safe C callers) do not exist yet.
+  - R9 (`extern c` contracts) moves to its own spec: it is an FFI language feature with a new trusted base, not a
+    hardening check.
+  - Added R12 — one-time audit of existing checker exemptions (S): each existing exemption (§9.4 rule 9 carve-outs and
+    the rest) is disabled in turn on a throwaway branch against the corpus and labelled keep, shrink or remove. R2 only
+    stops new ones.
 - 2026-12-13, Neon vs the first read: Juliet out (R6 instead), necessity tests without a shipped flag (R4), leak check
   as an internal pass not a user rule (R3). Two facts in the first read were wrong and are corrected in the study:
   Safe C forbids pointers in unions even when tagged (rules.md:59, `tagged-pointers`), and its lock checker tracks
