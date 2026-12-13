@@ -19,7 +19,8 @@ SETARCH_SEEN=1 exec "\$@"
 STUB
 # The driver and run.sh record the file-size limit and whether they started under setarch.
 cat >"$tmp/bayan" <<STUB
-#!/bin/sh
+#!/usr/bin/env bash
+# bash, as sanitize.sh: dash (Debian's sh) reports ulimit -f in 512-byte blocks, bash in 1024
 echo "golden \$(ulimit -f) \${SETARCH_SEEN:-0}" >>"$tmp/seen"
 echo "passed run/a"
 STUB
