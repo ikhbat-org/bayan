@@ -186,15 +186,18 @@ mkdir -p "$q/src/tests"; printf 'public class DupTests {}\n' > "$q/src/tests/Dup
 printf -- '- [ ] T89 t — files: `src/driver/t89.byn`, `src/tests/DupATests.cs`, `src/tests/DupBTests.cs` — covers: R1 — Questions Q1300–Q1304\n' >> "$q/docs/specs/012-self-hosted-bootstrap/012-tasks.md"
 bash scripts/bayan-tool.sh wave-brief "$q" T89 --spec 012 > /dev/null
 grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t89/prompt.md" | grep -q -- "--filter 'FullyQualifiedName~DupTests' " || { echo "FAIL: a class two test files declare is not named once in the filter"; grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t89/prompt.md"; exit 1; }
+# a file declaring another class (as SelfhostDriverInventoryTests.cs held SelfhostDriverT8Tests for 012 T8, until 019b
+# removed csharp/) is gated by that class
+printf 'public class InventoryT87Tests {}\n' > "$q/src/tests/InventoryTests.cs"
+printf -- '- [ ] T87 t — files: `src/driver/t87.byn`, `src/tests/InventoryTests.cs` — covers: R1 — Questions Q1305–Q1309\n' >> "$q/docs/specs/012-self-hosted-bootstrap/012-tasks.md"
+bash scripts/bayan-tool.sh review-brief "$q" T87 --spec 012 > /dev/null
+grep -q 'filter "FullyQualifiedName~InventoryT87Tests"`' "$q/tmp/012-t87/review.md" || { echo "FAIL: the review filter is the file name, not the class it declares"; grep -o 'filter "[^"]*"' "$q/tmp/012-t87/review.md"; exit 1; }
+bash scripts/bayan-tool.sh wave-brief "$q" T87 --spec 012 > /dev/null
+grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t87/prompt.md" | grep -q -- "--filter 'FullyQualifiedName~InventoryT87Tests' " || { echo "FAIL: the guard filter is the file name, not the class it declares"; grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t87/prompt.md"; exit 1; }
 rm -rf "$q"
-# 012 T17 names its test files with their directory: its review runs those classes, not SelfhostDriverT17Tests (no such class);
-# a file declaring another class (SelfhostDriverInventoryTests.cs holds SelfhostDriverT8Tests) is gated by that class
+# 012 T17 names its test files with their directory: its review runs those classes, not SelfhostDriverT17Tests (no such class)
 bash scripts/bayan-tool.sh review-brief . T17 --spec 012 > /dev/null
 grep -q 'filter "FullyQualifiedName~SelfhostDriverRuntimeTests|FullyQualifiedName~StdEnvTests|FullyQualifiedName~StdFsTests"`' tmp/012-t17/review.md || { echo "FAIL: the 012 T17 review filter is not its files' classes"; grep -o 'filter "[^"]*"' tmp/012-t17/review.md; exit 1; }
-bash scripts/bayan-tool.sh review-brief . T8 --spec 012 > /dev/null
-grep -q 'filter "FullyQualifiedName~SelfhostDriverT8Tests' tmp/012-t8/review.md || { echo "FAIL: the review filter is the file name, not the class it declares"; grep -o 'filter "[^"]*"' tmp/012-t8/review.md; exit 1; }
-bash scripts/bayan-tool.sh wave-brief . T8 --spec 012 > /dev/null
-grep '^bash scripts/selfhost/guard.sh' tmp/012-t8/prompt.md | grep -q -- "--filter 'FullyQualifiedName~SelfhostDriverT8Tests'" || { echo "FAIL: the guard filter is the file name, not the class it declares"; grep '^bash scripts/selfhost/guard.sh' tmp/012-t8/prompt.md; exit 1; }
 rm -f "$here/tmp/wave-brief-q-ranges.tsv"
 # golden expected files named in a task line (014 T6) are in its guard --allow
 bash scripts/bayan-tool.sh wave-brief . T6 --spec 014 > /dev/null

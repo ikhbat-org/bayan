@@ -1,0 +1,1 @@
+panic: memory limit exceeded: this process holds 0.1 GB, the limit is 64M (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 for no limit)

@@ -29,6 +29,8 @@
 # runtime object stays) and a passing case's run outputs are removed. A build log or run output saying `No space left
 # on device`, or under 64 MiB free under <out>, stops the run with exit 2 before the case is counted.
 set -u
+# Plan 033: the memory ceiling is off here (ASan+UBSan builds), so sanitizer overhead is not a failure.
+export BAYAN_MAX_MEMORY=0
 usage() {
     echo "usage: $0 <bayan> <seed> <count> [--tasks|region|narrowing|generators|fibers] [--family <f>] [--seeds <n>]" >&2
     exit 2
