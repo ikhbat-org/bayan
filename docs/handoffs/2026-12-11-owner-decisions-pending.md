@@ -93,7 +93,10 @@ Flaw it found: `[x].span.pointer` (the doc's address-of workaround) copies `x`, 
 
 **Meanwhile.** `memcpy` workaround (runs today).
 
-**Your call:** 2a (a)/(b)/(c), and 2a-1 (i)/(ii), 2a-2, 2a-3; 2b (a)/(b)/(c)/(a then b).
+**Decided (owner, 2026-12-13):** 2a (a), the §18.1 callback registry first, key kept in an AppKit ivar; 2a-1 (i), `K?`
+in `extern` results and `out` params; 2a-2 (a), no `dealloc` release now; 2a-3, a `@threadLocal` borrow across a
+re-entrant `extern` call is a suspend point (BYN6021); 2b (a), `p.value` through `T*` in `unsafe` only. Build order:
+023 callback tasks 7–8 with `K?` extern results, then 2b.
 
 ## 3. Result cache: which runner system paths may the cache ignore (spec 020 R11)
 
