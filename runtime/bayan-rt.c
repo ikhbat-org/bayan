@@ -7738,7 +7738,15 @@ byn_time byn_time_now(void) {
 #ifndef MAP_ANON
 #define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
 #endif
-#if defined(__SANITIZE_ADDRESS__) || (defined(__has_feature) && __has_feature(address_sanitizer))
+/* GCC has no __has_feature and fails on `defined(__has_feature) && __has_feature(...)` in one #if: test it nested. */
+#if defined(__SANITIZE_ADDRESS__)
+#define BYN_ASAN_ON 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define BYN_ASAN_ON 1
+#endif
+#endif
+#if defined(BYN_ASAN_ON)
 #define BYN_FIBER_ASAN /* the hand-written stack switch is annotated for ASan */
 #include <sanitizer/asan_interface.h>
 #include <sanitizer/common_interface_defs.h>
