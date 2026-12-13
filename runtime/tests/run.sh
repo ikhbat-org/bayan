@@ -249,6 +249,9 @@ check zero-resize "hex 0, zero-byte requests 0
 "
 check strbuf-grow "cap 128, taken text unchanged 1, old blocks handed back 0
 "
+check strbuf-temp "cap 128, text intact 1, resizes 4, old blocks handed back 3
+released 1, twice and empty ok 1
+"
 check sort-wide "size 104, sorted 1, stable 1, payload intact 1
 "
 
