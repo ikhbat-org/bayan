@@ -3119,7 +3119,7 @@ static void byn_stats_hook(void) {
 
 /* Shared by the workers, so read and raised atomically; the check is rare, the counting below is not atomic. */
 static int64_t byn_mem_limit = -1; /* bytes, 0 for none; -1 until the first check reads it */
-static int64_t byn_mem_read;       /* set by the thread that reads $BAYAN_MAX_MEMORY first: it warns and stores the limit */
+static int64_t byn_mem_read;       /* set by the first thread to warn about a malformed $BAYAN_MAX_MEMORY */
 static _Thread_local int64_t byn_mem_count; /* bytes asked for since this thread's last check */
 static _Thread_local int64_t byn_mem_step;  /* 0 until this thread's first check */
 static _Thread_local bool byn_mem_checking;
@@ -3154,14 +3154,12 @@ static int64_t byn_mem_limit_now(void) {
     const char* text = getenv("BAYAN_MAX_MEMORY");
     bool ok;
     limit = byn_mem_parse(text, &ok);
-    /* Another thread reading it meanwhile gets the same value without storing it; a raise comes only after a store. */
-    if (byn_atomic_exchange(&byn_mem_read, 1) == 0) {
-        if (!ok) {
-            byn_stdio_binary();
-            fprintf(stderr, "bayan: BAYAN_MAX_MEMORY=%s is not a size; using 4G\n", text);
-            fflush(stderr);
-        }
-        byn_atomic_store(&byn_mem_limit, limit);
+    /* Stored only over the unread -1, so a raise another thread made meanwhile is kept; only the first reader warns. */
+    byn_atomic64_compare_exchange((uint64_t*)&byn_mem_limit, (uint64_t)-1, (uint64_t)limit);
+    if (!ok && byn_atomic_exchange(&byn_mem_read, 1) == 0) {
+        byn_stdio_binary();
+        fprintf(stderr, "bayan: BAYAN_MAX_MEMORY=%s is not a size; using 4G\n", text);
+        fflush(stderr);
     }
     return limit;
 }
@@ -3210,6 +3208,8 @@ static int64_t byn_mem_footprint(void) {
     return (rss + (swap > 0 ? swap : 0)) * 1024;
 #elif defined(_WIN32)
     PROCESS_MEMORY_COUNTERS_EX c;
+    memset(&c, 0, sizeof c);
+    c.cb = sizeof c;
     if (!K32GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*)&c, sizeof c)) return -1;
     return (int64_t)c.PrivateUsage;
 #else
@@ -3232,7 +3232,7 @@ static BYN_NORETURN void byn_mem_exceeded(int64_t held, int64_t limit) {
                        (double)held / (double)gib, shown);
     if (len < 0) len = 0;
     if ((size_t)len >= sizeof msg) len = (int)sizeof msg - 1;
-    byn_atomic_store(&byn_mem_limit, limit + BYN_MEM_RAISE);
+    byn_atomic_store(&byn_mem_limit, limit > INT64_MAX - BYN_MEM_RAISE ? INT64_MAX : limit + BYN_MEM_RAISE);
     byn_panic_str((byn_str){(const uint8_t*)msg, (int64_t)len}, NULL, 0);
 }
 
