@@ -1227,7 +1227,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     let preamble = Io.readText(preamblePath) catch fail .failed(message: $"cannot read {preamblePath}")
     var contextText = ""
     if o.contextFile is not null {
-        let path = o.contextFile ?? ""
+        let path = o.contextFile
         let text = Io.readText(path) catch fail .failed(message: $"cannot read {path}")
         contextText = $"{text}\n"
     }
@@ -1312,7 +1312,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
             samples += 1
             wallTotal += reply.wallMs
             if reply.tokens is not null {
-                tokensTotal += reply.tokens ?? 0
+                tokensTotal += reply.tokens
             } else {
                 everyTokens = false
             }
@@ -1399,7 +1399,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     m.append(JsonMember { key: "sandbox", value: .text(value: sandbox) })
     if o.remote is not null {
         m.append(JsonMember { key: "machine", value: .text(value: "remote") })
-        m.append(JsonMember { key: "provider", value: .text(value: o.remote ?? "") })
+        m.append(JsonMember { key: "provider", value: .text(value: o.remote) })
     } else {
         m.append(JsonMember { key: "machine", value: .text(value: o.machine ?? "") })
     }
