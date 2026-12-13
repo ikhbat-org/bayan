@@ -1,19 +1,15 @@
-// A generic function with `scope(cancel:, limit:, timeout:)` and `shield(timeout:)` whose operands are its own
-// parameters, instantiated twice: each instance lowers its own operands. The options were kept by source position,
-// so every instance read the last one's, whose locals it does not have, and the C emitter panicked ("key not found in
-// map", reported by Lawh's `serveCompute` with a second waker type).
-struct Job<I> {
-    I input
-    CancelSource cancel
-}
+// A generic function with `scope(cancel:, limit:, timeout:)` and `shield(timeout:)` whose operands are its own locals,
+// instantiated twice: each instance lowers its own operands. The options were kept by source position, so every
+// instance read the last one's, whose locals it does not have, and the C emitter panicked ("key not found in map",
+// reported by Lawh's `serveCompute` with a second waker type).
+bool work<I>(move I input) uses alloc, suspend => true
 
-bool work<I>(move Job<I> job) uses alloc, suspend => !job.cancel.isCanceled
-
-void runJob<I>(move Job<I> job, by i64 width, at Duration limit) uses alloc, suspend, console fails DeadlineError {
+void runJob<I>(move I input, by i64 width, at Duration limit) uses alloc, suspend, console fails DeadlineError {
     var completed = false
-    scope(cancel: job.cancel.share(), limit: width, timeout: limit) {
+    let source = CancelSource()
+    scope(cancel: source, limit: width, timeout: limit) {
         scope(workers: .compute) {
-            let c = spawn work<I>(move job)
+            let c = spawn work<I>(move input)
             completed = c.join()
         }
     }
@@ -23,10 +19,10 @@ void runJob<I>(move Job<I> job, by i64 width, at Duration limit) uses alloc, sus
 }
 
 void main() uses alloc, suspend, console {
-    runJob<i64>(Job<i64> { input: 1, cancel: CancelSource() }, by: 1, at: 1000ms) catch switch {
+    runJob<i64>(1, by: 1, at: 1000ms) catch switch {
         .exceeded => print("deadline exceeded: not reached"),
     }
-    runJob<string>(Job<string> { input: "a", cancel: CancelSource() }, by: 2, at: 1000ms) catch switch {
+    runJob<string>("a", by: 2, at: 1000ms) catch switch {
         .exceeded => print("deadline exceeded: not reached"),
     }
 }
