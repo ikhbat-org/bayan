@@ -13,6 +13,8 @@
 usage() { echo "usage: BAYAN_EXE=<driver> $0 --ubsan|--asan|--all [--only <case filter>] (default filter run/)" >&2; exit 2; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# Plan 033: these cells run with the process memory ceiling off (a run/ case's own env file still sets one).
+export BAYAN_MAX_MEMORY=0
 wrap="$root/scripts/hardening/cc-wrap.sh"
 base="${HARDEN_DIR:-$root/tmp/hardening}"
 runsh="${HARDEN_RUNSH:-$root/runtime/tests/run.sh}"

@@ -1,0 +1,12 @@
+// A program holding 1 MB strings without end, under BAYAN_MAX_MEMORY=64M (.env), stops with the memory-limit panic (plan 033).
+void main() {
+    var one = "x"
+    for _ in 0..20 {
+        one = $"{one}{one}"
+    }
+    var held = List<string>()
+    for i in 0..1000 {
+        held.append($"{one}{i}")
+    }
+    print($"{held.length}")
+}

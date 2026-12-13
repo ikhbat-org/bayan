@@ -28,6 +28,7 @@ FreeEnvironmentStringsW
 GetActiveProcessorCount
 GetCommandLineW
 GetCurrentFiber
+GetCurrentProcess
 GetCurrentProcessId
 GetEnvironmentStringsW
 GetEnvironmentVariableW
@@ -60,6 +61,7 @@ InterlockedExchangeAdd64
 InterlockedIncrement
 InterlockedIncrement64
 IsThreadAFiber
+K32GetProcessMemoryInfo
 LoadLibraryExW
 LocalFree
 MoveFileExW
@@ -164,6 +166,7 @@ kill
 longjmp
 lstat
 mach_continuous_time
+mach_task_self
 mach_timebase_info
 malloc
 malloc_size
@@ -233,6 +236,7 @@ strtod
 strtod_l
 strtof_l
 sysconf
+task_info
 unlink
 utimensat
 waitid
