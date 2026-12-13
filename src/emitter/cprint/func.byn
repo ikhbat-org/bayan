@@ -935,13 +935,14 @@ string formatWithSpec(
         )
     }
     if spec.digits >= 0 {
-        // Rounds half away from zero; a value too large to scale is written as `byn_w_f64` writes it.
+        // The float text engine (revision 0030): rounded once from the exact value, ties to even, fixed notation; an
+        // f32 from its own bits.
         let _ = helper(
             ref cc,
             for: "bynh_w_digits",
-            from: "static void bynh_w_digits(byn_writer* w, double v, int digits)",
+            from: "static void bynh_w_digits(byn_writer* w, double v, bool single, int64_t digits)",
             as:
-            "{\n    double p = 1;\n    for (int i = 0; i < digits; i++) p *= 10;\n    double s = v * p;\n    if (!(s > -9.0e15 && s < 9.0e15)) {\n        byn_w_f64(w, v);\n        return;\n    }\n    int64_t n = (int64_t)(s < 0 ? s - 0.5 : s + 0.5);\n    if (n < 0 || (n == 0 && v < 0)) byn_w_char(w, '-');\n    uint64_t m = n < 0 ? (uint64_t)-n : (uint64_t)n, q = (uint64_t)p;\n    byn_w_u64(w, m / q);\n    if (digits == 0) return;\n    byn_w_char(w, '.');\n    uint64_t f = m % q;\n    for (uint64_t k = q / 10; k > 0; k /= 10) byn_w_char(w, (uint32_t)('0' + f / k % 10));\n}\n",
+            "{\n    uint64_t b;\n    if (single) {\n        float f = (float)v;\n        uint32_t u;\n        memcpy(&u, &f, sizeof u);\n        b = u;\n    } else memcpy(&b, &v, sizeof b);\n    byn_fp_w_digits(w, b, single, digits);\n}\n",
         )
     }
     return formatInner(ref cc, from: ref c, for: type, at: v, by: spec, to: "w") if spec.width == 0
@@ -971,7 +972,8 @@ string formatInner(ref CCtx cc, from ref Ctx c, for Type type, at string v, by B
         return $"bynh_w_radix({sw}, (uint64_t)({v}), false, {spec.radix});"
     }
     if spec.digits >= 0 {
-        return $"bynh_w_digits({sw}, (double)({v}), {spec.digits});"
+        let single = type == semantics.prim(.f32) ? "true" : "false"
+        return $"bynh_w_digits({sw}, (double)({v}), {single}, {spec.digits});"
     }
     return debug(ref cc, from: ref c, for: type, at: v, to: sw) if spec.debug
     return format(ref cc, from: ref c, for: type, at: v, to: sw)
