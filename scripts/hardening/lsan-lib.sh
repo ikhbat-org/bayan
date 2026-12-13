@@ -23,6 +23,17 @@ lsan_leaks() {
     done | awk -F'\t' '{ s[$1] += $2 } END { for (k in s) printf "%s\t%.0f\n", k, s[k] }' | LC_ALL=C sort
 }
 
+# lsan_truncated <log dir>: `  harness <key>: leak report without a SUMMARY line` for each report holding `ERROR: LeakSanitizer` but no
+# parseable `SUMMARY: AddressSanitizer: N byte(s) leaked`: a truncated report, so its bytes are unknown, not 0.
+lsan_truncated() {
+    local f
+    for f in "$1"/san.*; do
+        [ -f "$f" ] && grep -q 'ERROR: LeakSanitizer' "$f" || continue
+        grep -qE '^SUMMARY: AddressSanitizer: [0-9]+ byte\(s\) leaked in ' "$f" ||
+            echo "  harness $(lsan_key "$f"): leak report without a SUMMARY line (truncated)"
+    done
+}
+
 # lsan_findings <log dir>: `  finding <key>: <first line>` for each report holding an ASan error that is not a leak.
 lsan_findings() {
     local f
@@ -43,20 +54,27 @@ lsan_fatal() {
 }
 
 # lsan_check_ratchet <ratchet file>: a missing file is fine; a row (not a comment or blank line) that is not exactly
-# `<key>\t<bytes>` with bytes a non-negative integer prints `  harness <file> line <n>: ...` and returns 1.
+# `<key>\t<bytes>` with bytes a non-negative integer prints `  harness <file> line <n>: ...` and returns 1, as does a repeated key (`duplicate key <key>`).
 lsan_check_ratchet() {
     [ -f "$1" ] || return 0
     awk -F'\t' -v f="$1" '
         /^#/ || /^$/ { next }
-        !(NF == 2 && $1 != "" && $2 ~ /^[0-9]+$/) { printf "  harness %s line %d: not `<key><TAB><bytes>`: %s\n", f, NR, $0; bad = 1 }
+        !(NF == 2 && $1 != "" && $2 ~ /^[0-9]+$/) { printf "  harness %s line %d: not `<key><TAB><bytes>`: %s\n", f, NR, $0; bad = 1; next }
+        $1 in seen { printf "  harness %s line %d: duplicate key %s\n", f, NR, $1; bad = 1; next }
+        { seen[$1] = 1 }
         END { exit bad }
     ' "$1"
 }
 
-# lsan_harness <golden passed> <golden failed> <runtime passed> <runtime failed> <run.sh present 0|1>: `  harness ...` lines
-# when the cell cannot prove leak detection ran (a failed golden or runtime case, no runner, no program at all); returns 1.
+# lsan_harness <golden passed> <golden failed> <runtime passed> <runtime failed> <run.sh present 0|1> [<run.sh exit> [<golden exit>]]:
+# `  harness ...` lines when the cell cannot prove leak detection ran (a failed golden or runtime case, no runner, no program at
+# all, a golden runner or run.sh with no result line, a runner exit other than 0 or 1 or a signal death); returns 1. The exits default to 0.
 lsan_harness() {
     local bad=0
+    case ${7:-0} in 0|1) ;; *) echo "  harness: the golden runner exited ${7}"; bad=1 ;; esac
+    case ${6:-0} in 0|1) ;; *) echo "  harness: runtime/tests/run.sh exited ${6}"; bad=1 ;; esac
+    [ $(($1 + $2)) != 0 ] || { echo "  harness: the golden runner printed no result line"; bad=1; }
+    [ "$5" != 1 ] || [ $(($3 + $4)) != 0 ] || { echo "  harness: runtime/tests/run.sh printed no result line"; bad=1; }
     [ "$2" = 0 ] || { echo "  harness: $2 golden case(s) failed or timed out"; bad=1; }
     [ "$5" = 1 ] || { echo "  harness: the runtime runner is missing"; bad=1; }
     [ "$4" = 0 ] || { echo "  harness: $4 runtime test(s) failed"; bad=1; }
@@ -95,7 +113,7 @@ lsan_update() {
 
 # lsan_report <log dir> <ratchet file> [update] [complete]: the first line is `leaking <k> keys, <b> bytes; over ratchet <n>`, then
 # the leak and lower lines, then the ASan findings. Returns 3 when a key is over its ratchet or there is a finding, else 0; 1
-# (harness failure, only `  harness` lines printed) on a malformed ratchet row or a report with an LSan fatal error.
+# (harness failure, only `  harness` lines printed) on a malformed ratchet row or a report with an LSan fatal error or no SUMMARY line.
 # update=1 (--lsan-update) lowers rows after the comparison; update=2 (--lsan-seed) rewrites the ratchet first, so only
 # ASan findings fail a seeding run. Both refuse (no file write, a message) when complete=0 (a failed or unrun case, default 1);
 # update=1 also refuses when the run has a leak over its row or an ASan finding.
@@ -103,6 +121,8 @@ lsan_report() {
     local dir=$1 ratchet=$2 update=${3:-0} complete=${4:-1} src=$2 over found counts bad fatal refused=
     bad=$(lsan_check_ratchet "$ratchet") || { printf '%s\n' "$bad"; return 1; }
     fatal=$(lsan_fatal "$dir")
+    [ -z "$fatal" ] || { printf '%s\n' "$fatal"; return 1; }
+    fatal=$(lsan_truncated "$dir")
     [ -z "$fatal" ] || { printf '%s\n' "$fatal"; return 1; }
     lsan_leaks "$dir" > "$dir/leaks.tsv"
     if [ "$update" != 0 ] && [ "$complete" != 1 ]; then
