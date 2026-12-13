@@ -1,0 +1,51 @@
+struct Log {
+    string text = ""
+}
+
+struct Holder {
+    string text = ""
+
+    void fill(ref this, i64 n) {
+        for i in 0..n {
+            this.text = $"{this.text}{i}"
+        }
+    }
+}
+
+void main() {
+    // positives
+    var text = ""
+    for i in 0..3 {
+        text = $"{text}{i}"
+    }
+    var n = 0
+    while n < 3 {
+        text = $"[{n}] {text}"
+        n += 1
+    }
+    var log = Log {}
+    for i in 0..3 {
+        log.text = $"{log.text}{i}"
+    }
+    var h = Holder {}
+    h.fill(3)
+
+    // negatives: outside a loop, another variable in the hole, declared in the loop body, a StrBuf loop
+    var once = "a"
+    once = $"{once}b"
+    let other = "o"
+    var target = ""
+    for i in 0..3 {
+        target = $"{other}{i}"
+    }
+    for i in 0..3 {
+        var local = "l"
+        local = $"{local}{i}"
+        print(local)
+    }
+    var sb = StrBuf()
+    for i in 0..3 {
+        sb.append($"{i}")
+    }
+    print($"{text}{log.text}{once}{target}{sb.finish()}")
+}
