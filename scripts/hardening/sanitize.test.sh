@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/hardening/sanitize.sh against a fake bayan driver, a fake runtime/tests/run.sh and a fake setarch in a temporary
-# directory under tmp/, with HARDEN_DIR there too. SANITIZE_SH overrides the script under test.
+# directory under tmp/, with HARDEN_DIR there too. SANITIZE_SH overrides the script under test. The LeakSanitizer report parsing and
+# ratchet (plan 035) are tested at the end through lsan-lib.sh, which the script sources, on fixture reports.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 san="${SANITIZE_SH:-$root/scripts/hardening/sanitize.sh}"
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/sanitize-test.XXXXXX")"
@@ -47,6 +48,148 @@ out=$(HARDEN_SETARCH="$tmp/no-such-setarch" bash "$san" --asan 2>&1); rc=$?
 [ $rc = 0 ]; check "runs without setarch" $?
 has "$(cat "$tmp/seen")" "golden 2000000 0"; check "no setarch: the golden runner runs plainly, default cap 2000000" $?
 has "$(cat "$tmp/seen")" "runtime 2000000 0"; check "no setarch: run.sh runs plainly, default cap 2000000" $?
+
+# LeakSanitizer parsing and ratchet (plan 035): lsan-lib.sh sourced, no compiler.
+. "$root/scripts/hardening/lsan-lib.sh"
+# leak <dir> <file name> <bytes>: a leak report; asan <dir> <file name>: a heap-use-after-free report.
+leak() { printf '==1==ERROR: LeakSanitizer: detected memory leaks\n\nDirect leak of %s byte(s)\n\nSUMMARY: AddressSanitizer: %s byte(s) leaked in 2 allocation(s).\n' "$3" "$3" > "$1/$2"; }
+asan() { printf '==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1\n\nSUMMARY: AddressSanitizer: heap-use-after-free x.c:1 in f\n' > "$1/$2"; }
+fresh() { rm -rf "$tmp/d"; mkdir -p "$tmp/d"; d="$tmp/d"; r="$tmp/ratchet.tsv"; printf '# comment one\n# comment two\n' > "$r"; }
+
+fresh; leak "$d" san.run_alpha.100 40
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "leaking 1 keys, 40 bytes; over ratchet 1"; check "one report: bytes counted" $?
+has "$out" "  leak alpha: 40 bytes (ratchet 0)"; check "one report: a key with no row is over 0" $?
+[ $rc = 3 ]; check "one report over the ratchet exits 3" $?
+
+fresh; leak "$d" san.run_alpha.100 40; leak "$d" san.run_alpha.101 2; leak "$d" san.run_beta.102 5
+printf 'alpha\t42\nbeta\t5\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "leaking 2 keys, 47 bytes; over ratchet 0"; check "two reports of one program are summed" $?
+[ $rc = 0 ]; check "equal to the ratchet is fine (exit 0)" $?
+[ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ]; check "equal to the ratchet prints no leak or lower line" $?
+
+fresh; leak "$d" san.run_alpha.100 40; printf 'alpha\t39\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak alpha: 40 bytes (ratchet 39)"; check "one byte over the row is a finding" $?
+[ $rc = 3 ]; check "a key over its row exits 3" $?
+
+fresh; leak "$d" san.run_alpha.100 40; printf 'alpha\t100\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  lower alpha: 40 bytes (ratchet 100)"; check "a key under its row prints lower" $?
+[ $rc = 0 ]; check "lower is not a finding (exit 0)" $?
+
+fresh; asan "$d" san.run_gamma.100
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "leaking 0 keys, 0 bytes; over ratchet 0"; check "an ASan error alone leaks no bytes" $?
+has "$out" "  finding gamma: ==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1"; check "an ASan error alone is a finding" $?
+[ $rc = 3 ]; check "an ASan error alone exits 3" $?
+
+fresh; leak "$d" san.worker.exe.100 8; leak "$d" san.run_alpha.100 1; printf 'alpha\t1\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak runtime/worker: 8 bytes (ratchet 0)"; check "a runtime program is keyed runtime/<name>" $?
+
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t30\ngone\t7\nzeta\t9\n' >> "$r"
+lsan_report "$d" "$r" 1 >/dev/null
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|10 " ]; check "--lsan-update lowers a row and drops a key that leaks 0" $?
+[ "$(grep -c '^# comment' "$r")" = 2 ] && [ "$(sed -n 1p "$r")" = "# comment one" ]; check "--lsan-update keeps the comment lines" $?
+
+fresh; leak "$d" san.run_alpha.100 50; leak "$d" san.run_beta.101 60; printf 'alpha\t30\nbeta\t70\n' >> "$r"
+out=$(lsan_report "$d" "$r" 1); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|30 beta|70 " ]; check "--lsan-update with a leak over its row writes nothing" $?
+has "$out" "  leak alpha: 50 bytes (ratchet 30)"; check "the row over stays a finding" $?
+has "$out" "  update refused: the run has a finding, the ratchet is unchanged"; check "--lsan-update with a finding says it refused" $?
+[ $rc = 3 ]; check "--lsan-update with a row over exits 3" $?
+
+fresh; leak "$d" san.run_alpha.100 10; asan "$d" san.run_gamma.101; printf 'alpha\t30\n' >> "$r"
+out=$(lsan_report "$d" "$r" 1); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|30 " ]; check "--lsan-update with an ASan finding writes nothing" $?
+[ $rc = 3 ]; check "--lsan-update with an ASan finding exits 3" $?
+
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t30\ngone\t7\n' >> "$r"
+out=$(lsan_report "$d" "$r" 1 0); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|30 gone|7 " ]; check "--lsan-update on an incomplete run writes nothing" $?
+has "$out" "  update refused: the run has a failed or unrun case, the ratchet is unchanged"; check "--lsan-update on an incomplete run says it refused" $?
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t30\ngone\t7\n' >> "$r"
+lsan_report "$d" "$r" 2 0 >/dev/null
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|30 gone|7 " ]; check "--lsan-seed on an incomplete run writes nothing" $?
+
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t30\ngone\t7\n' >> "$r"
+out=$(lsan_report "$d" "$r" 0 0)
+has "$out" "  lower alpha: 10 bytes (ratchet 30)"; check "a partial run still reports the keys that ran" $?
+! grep -q 'gone' <<<"$out"; check "a partial run does not report a row with no report as lower 0" $?
+out=$(lsan_report "$d" "$r")
+has "$out" "  lower gone: 0 bytes (ratchet 7)"; check "a complete run reports a row with no report as lower 0" $?
+
+fresh; leak "$d" san.run_alpha.100 10; printf '==1==LeakSanitizer has encountered a fatal error.\n' > "$d/san.run_beta.101"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  harness beta: LeakSanitizer has encountered a fatal error"; check "an LSan fatal error report is named as a harness failure" $?
+[ $rc = 1 ]; check "an LSan fatal error report exits 1" $?
+
+out=$(lsan_harness 3 0 2 0 1); rc=$?
+[ $rc = 0 ] && [ -z "$out" ]; check "a clean cell has no harness failure" $?
+out=$(lsan_harness 3 1 2 0 1); rc=$?
+has "$out" "  harness: 1 golden case(s) failed or timed out"; check "a golden failure is a harness failure" $?
+[ $rc = 1 ]; check "a golden failure returns 1" $?
+out=$(lsan_harness 3 0 2 1 1)
+has "$out" "  harness: 1 runtime test(s) failed"; check "a runtime failure is a harness failure" $?
+out=$(lsan_harness 3 0 0 0 0)
+has "$out" "  harness: the runtime runner is missing"; check "a missing runner is a harness failure" $?
+out=$(lsan_harness 0 0 0 0 1); rc=$?
+has "$out" "  harness: no program ran"; check "zero programs is a harness failure" $?
+[ $rc = 1 ]; check "zero programs returns 1" $?
+
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha 30\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+[ $rc = 1 ] && grep -q "line 3: .*alpha 30" <<<"$out"; check "a ratchet row with spaces instead of a tab is a harness error naming the line" $?
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t-3\n' >> "$r"
+lsan_report "$d" "$r" >/dev/null; [ $? = 1 ]; check "a ratchet row with a non-integer byte count is a harness error" $?
+
+# sanitize.sh --lsan end to end on a fake Linux: the fake run.sh has a FAIL line, so the cell is a harness failure; --all keeps --lsan.
+cat >"$tmp/bin/uname" <<'STUB'
+#!/bin/sh
+if [ "$1" = -s ]; then echo Linux; else exec /usr/bin/uname "$@"; fi
+STUB
+chmod +x "$tmp/bin/uname"
+out=$(PATH="$tmp/bin:$PATH" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan 2>&1); rc=$?
+[ $rc = 1 ]; check "sanitize.sh --lsan with a failed runtime test exits 1" $?
+grep -q "  harness: 1 runtime test(s) failed" <<<"$out"; check "sanitize.sh --lsan names the harness failure" $?
+out=$(PATH="$tmp/bin:$PATH" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan --all 2>&1)
+grep -q '^lsan: golden' <<<"$out"; check "--lsan --all keeps the lsan cell" $?
+
+fresh; leak "$d" san.run_alpha.100 50
+lsan_report "$d" "$r" 1 >/dev/null
+[ -z "$(grep -v '^#' "$r")" ]; check "--lsan-update on a ratchet with no rows adds none (a zero ratchet stays zero)" $?
+
+fresh; leak "$d" san.run_alpha.100 50; leak "$d" san.worker.exe.101 8; printf 'alpha\t30\n' >> "$r"
+out=$(lsan_report "$d" "$r" 2); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|50 runtime/worker|8 " ]; check "--lsan-seed writes every measured key, raised rows included" $?
+[ "$(grep -c '^# comment' "$r")" = 2 ]; check "--lsan-seed keeps the comment lines" $?
+[ $rc = 0 ]; check "--lsan-seed compares against the seeded file (exit 0)" $?
+
+fresh; rm -f "$r"; leak "$d" san.run_alpha.100 50
+out=$(lsan_report "$d" "$r" 2); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|50 " ]; check "--lsan-seed creates a missing ratchet file" $?
+[ $rc = 0 ]; check "--lsan-seed on a missing ratchet file exits 0" $?
+
+fresh; rm -f "$r"; leak "$d" san.run_alpha.100 40
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak alpha: 40 bytes (ratchet 0)"; check "a missing ratchet file: every leak is over 0 (Neon 035 HIGH)" $?
+[ $rc = 3 ]; check "a missing ratchet file with a leak exits 3" $?
+
+fresh; : > "$r"; leak "$d" san.run_alpha.100 40
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak alpha: 40 bytes (ratchet 0)"; check "an empty ratchet file: every leak is over 0" $?
+[ $rc = 3 ]; check "an empty ratchet file with a leak exits 3" $?
+
+BAYAN_EXE=/usr/bin/true bash "$root/scripts/hardening/sanitize.sh" --lsan --lsan-update --only run/x >/dev/null 2>&1
+[ $? = 2 ]; check "--lsan-update with --only is refused (exit 2)" $?
+BAYAN_EXE=/usr/bin/true bash "$root/scripts/hardening/sanitize.sh" --lsan --lsan-seed --only run/x >/dev/null 2>&1
+[ $? = 2 ]; check "--lsan-seed with --only is refused (exit 2)" $?
+
+rel="$root/.github/workflows/release.yml"
+grep -Eq '^    needs: \[.*leak-check' "$rel"; check "release.needs lists leak-check" $?
+grep -Eq "needs\.leak-check\.result == 'success'" "$rel"; check "release if: requires leak-check success" $?
 
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]
