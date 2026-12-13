@@ -267,9 +267,17 @@ test "builtin t29: unit operators are the storage type's checked helpers" {
 test "builtin t29: a coarser unit operand is scaled to the finer unit with byn_mul_N" {
     var c = btCompile(btUnitSource())
     var cc = CCtx { packageRoot: c.packageRoot }
-    assert btEmit(ref cc, from: ref c, for: "mixed") == "byn_add_i64(byn_mul_i64(p_a, 1000, byn_file_0, 28), p_b, byn_file_0, 28)"
+    assert btEmit(
+        ref cc,
+        from: ref c,
+        for: "mixed",
+    ) == "byn_add_i64(byn_mul_i64(p_a, 1000, byn_file_0, 28), p_b, byn_file_0, 28)"
     assert btEmit(ref cc, from: ref c, for: "later") == "(byn_mul_i64(p_a, 1000, byn_file_0, 32) > p_b)"
-    assert btEmit(ref cc, from: ref c, for: "literal") == "byn_add_i64(byn_mul_i64(((int64_t)2), 1000, byn_file_0, 36), ((int64_t)500), byn_file_0, 36)"
+    assert btEmit(
+        ref cc,
+        from: ref c,
+        for: "literal",
+    ) == "byn_add_i64(byn_mul_i64(((int64_t)2), 1000, byn_file_0, 36), ((int64_t)500), byn_file_0, 36)"
 }
 
 string btRoundingSource() {
@@ -306,7 +314,9 @@ test "builtin t29: the rounding methods call bynh_unit_N helpers, each defined o
         count += 1 if name == "bynh_unit_rounded_u32"
     }
     assert count == 1
-    assert cc.helpers["bynh_unit_rounded_u32"].body.startsWith("static uint32_t bynh_unit_rounded_u32(uint32_t x, uint64_t f) {")
+    assert cc.helpers["bynh_unit_rounded_u32"].body.startsWith(
+        "static uint32_t bynh_unit_rounded_u32(uint32_t x, uint64_t f) {",
+    )
 }
 
 string btUptimeSource() {
@@ -343,7 +353,11 @@ test "builtin t29: Uptime operators are i64's checked helpers and compare as int
     assert btErrors(in c) == ""
     var cc = CCtx { packageRoot: c.packageRoot }
     assert btEmit(ref cc, from: ref c, for: "later") == "byn_add_i64(p_a, p_d, byn_file_0, 4)"
-    assert btEmit(ref cc, from: ref c, for: "earlier") == "byn_sub_i64(p_a, byn_mul_i64(p_s, 1000000000, byn_file_0, 8), byn_file_0, 8)"
+    assert btEmit(
+        ref cc,
+        from: ref c,
+        for: "earlier",
+    ) == "byn_sub_i64(p_a, byn_mul_i64(p_s, 1000000000, byn_file_0, 8), byn_file_0, 8)"
     assert btEmit(ref cc, from: ref c, for: "elapsed") == "byn_sub_i64(p_a, p_b, byn_file_0, 12)"
     assert btEmit(ref cc, from: ref c, for: "before") == "(p_a < p_b)"
     assert btEmit(ref cc, from: ref c, for: "same") == "(p_a == p_b)"

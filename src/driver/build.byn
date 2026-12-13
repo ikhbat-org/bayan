@@ -154,7 +154,9 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
         return null
     }
     if cpu == "native" && target is not null && target != targetHost() {
-        Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {target ?? ""}\n")
+        Io.stderr.write(
+            $"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {target ?? ""}\n",
+        )
         return null
     }
     // `File.Exists("package.byn")`: a relative name resolves against the working directory.
@@ -624,7 +626,15 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     let o = t5ParseBuildOptions(in args, by: true, for: true) ?? return exitUsage
     let symbols = t19Symbols(in d.styleErr)
     // Spec §19.2: the `rev` check runs on every build, before the build cache is consulted.
-    let deps = t5Deps(o.path, by: in o.deps, through: in o.unpinned, for: "build", as: t5T26(in o), to: in symbols, package: o.package)
+    let deps = t5Deps(
+        o.path,
+        by: in o.deps,
+        through: in o.unpinned,
+        for: "build",
+        as: t5T26(in o),
+        to: in symbols,
+        package: o.package,
+    )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps)
     if o.emitC {

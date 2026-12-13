@@ -363,7 +363,8 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     if c.bIfs[i].targets >= 0 {
         if semantics.targetTaken(in c, for: c.bIfs[i].targets) {
             lowerStatement(ref c, through: ref l, for: thenStmt)
-        } else if elseStmt != -1 && (c.bIfs[i].elseTargets < 0 || semantics.targetTaken(in c, for: c.bIfs[i].elseTargets)) {
+        } else if elseStmt != -1
+                && (c.bIfs[i].elseTargets < 0 || semantics.targetTaken(in c, for: c.bIfs[i].elseTargets)) {
             lowerStatement(ref c, through: ref l, for: elseStmt)
         }
         return
@@ -1096,7 +1097,8 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         case .conversion:
             // A narrowed path (spec §7.2) is written in place: its optional's value.
-            if c.bConversions[i].kind == .narrow && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand) {
+            if c.bConversions[i].kind == .narrow
+                    && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand) {
                 return ltree.addLOptionalValue(
                     ref l.tree,
                     from: T3LOptionalValue {
@@ -1128,7 +1130,8 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
         case .tupleElement:
             return isLvalueShape(ref c, through: ref l, for: c.bTupleElements[i].receiver)
         case .conversion:
-            return c.bConversions[i].kind == .narrow && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)
+            return c.bConversions[i].kind == .narrow
+                && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)
         default:
             return false
     }

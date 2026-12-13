@@ -158,7 +158,9 @@ string goldenProgramSplitAppends(string text) uses alloc {
                 head += 1
             }
             let indent = text[i..head]
-            sb.append($"{indent}let {prefix}{n} = {text[dot + 8..close]}\n{indent}{text[head..dot]}.append({prefix}{n})")
+            sb.append(
+                $"{indent}let {prefix}{n} = {text[dot + 8..close]}\n{indent}{text[head..dot]}.append({prefix}{n})",
+            )
             n += 1
             i = close + 1
             continue
@@ -291,7 +293,9 @@ test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is spli
     let oneSplit = "void f() {\n    let byn3004Arg0 = newField(ref c, by: FieldSymbol { name: \"a)\" })\n    c.structs[s].fields.append(byn3004Arg0)\n"
     let linesSplit = "\tlet byn3004Arg1 = newLocal(ref c, by: LocalSymbol {\n\t\tname: \"n\",\n\t})\n\tc.fns[f].ps.append(byn3004Arg1)\n}\n"
     assert(goldenProgramSplitAppends($"{one}{other}{lines}") == $"{oneSplit}{other}{linesSplit}")
-    assert(goldenProgramSplitAppends("let byn3004Arg = 1\nc.x.append(g(ref c))\n").contains("let byn3004Arg_0 = g(ref c)\nc.x.append(byn3004Arg_0)\n"))
+    assert(goldenProgramSplitAppends(
+        "let byn3004Arg = 1\nc.x.append(g(ref c))\n",
+    ).contains("let byn3004Arg_0 = g(ref c)\nc.x.append(byn3004Arg_0)\n"))
 }
 
 /// The program of package `pkg` (spec 019 export runners, "Shared programs"): src/<pkg> and the packages it imports, its `main.byn` kept
@@ -2000,7 +2004,8 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
 }
 
 /// A `lex` case (019-export-runners.md, "lex"): bayan-lex on the input path or on stdin with `--json`, or LexerCaseTests' program.
-void goldenProgramLex(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan) uses alloc, clock, env, fs, process {
+void goldenProgramLex(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     var failure = ""
     let plain = goldenProgramPlain(k.dir)
     if plain != "" {

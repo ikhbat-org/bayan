@@ -134,7 +134,9 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             if targetArg is null {
                 Io.stderr.write($"bayan: --cpu native builds for this machine; the manifest's dist.targets lists {t}\n")
             } else {
-                Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n")
+                Io.stderr.write(
+                    $"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n",
+                )
             }
             return exitUsage
         }
@@ -192,7 +194,7 @@ struct DistPlan {
     string root
     string version
     string mode
-    string cpu = "baseline"
+    string cpu  = "baseline"
     bool   json
     /// The `deps` lines of `BUILDINFO.json` (spec §21.4), "" without dependencies.
     string deps = ""
@@ -336,7 +338,9 @@ List<string>? distResolveTargets(string? arg, by in List<string> manifestTargets
         // The runtime includes <signal.h> and <sys/wait.h> (bayan-rt.c), which wasm32-wasi lacks; `--target wasm32` still tries it.
         for name in targetNames() {
             if name == "wasm32" {
-                Io.stderr.write("bayan: skipping wasm32: the runtime needs signals and processes, which wasm32-wasi lacks\n")
+                Io.stderr.write(
+                    "bayan: skipping wasm32: the runtime needs signals and processes, which wasm32-wasi lacks\n",
+                )
                 continue
             }
             names.append(name)

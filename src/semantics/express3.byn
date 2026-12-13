@@ -352,14 +352,34 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     // Spec 031 R21 (D2): `Target.os is .macos` compares the case name, as the string did, after the diagnostic.
     if e.op is .eq or .ne {
         if isTargetValue(in c, for: left) && isString(exprType(in c, for: right)) {
-            left = t031CompareWithString(ref b, through: ref c, for: in e, from: left, by: right, at: parser.exprSpan(in e.left))
+            left = t031CompareWithString(
+                ref b,
+                through: ref c,
+                for: in e,
+                from: left,
+                by: right,
+                at: parser.exprSpan(in e.left),
+            )
         } else if isTargetValue(in c, for: right) && isString(exprType(in c, for: left)) {
-            right = t031CompareWithString(ref b, through: ref c, for: in e, from: right, by: left, at: parser.exprSpan(in e.right))
+            right = t031CompareWithString(
+                ref b,
+                through: ref c,
+                for: in e,
+                from: right,
+                by: left,
+                at: parser.exprSpan(in e.right),
+            )
         }
     }
     // Spec §18 leaves C-type arithmetic open (Q17): until it is specified, an operand of a C type is an error.
     if t19CTypeOperand(ref b, through: ref c, for: binaryText(e.op), as: exprType(in c, for: left), at: e.span)
-            || t19CTypeOperand(ref b, through: ref c, for: binaryText(e.op), as: exprType(in c, for: right), at: e.span) {
+            || t19CTypeOperand(
+                ref b,
+                through: ref c,
+                for: binaryText(e.op),
+                as: exprType(in c, for: right),
+                at: e.span
+            ) {
         let n = recordSyntaxNode(
             ref c,
             for: addErrorExpr(ref c, from: BErrorExpr { span: e.span }),
@@ -1413,7 +1433,10 @@ BExpr unitConversion(
         if target == storage {
             let unwrapped = recordSyntaxNode(
                 ref c,
-                for: addConversion(ref c, from: BConversion { span: span, operand: operand, type: target, kind: .widen }),
+                for: addConversion(
+                    ref c,
+                    from: BConversion { span: span, operand: operand, type: target, kind: .widen },
+                ),
                 at: syntax,
             )
             if (exprConstant(in c, for: operand) is { } k) {

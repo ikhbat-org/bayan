@@ -10,7 +10,7 @@
 import semantics
 import emitter.ltree
 
-type T55LFiber  = ltree.LFiber
+type T55LFiber   = ltree.LFiber
 type T55BDefault = semantics.BDefault
 
 /// The key of `Ctx.scopeBodies`/`Ctx.spawnCalls` for `offset` in `file` (semantics' `declKey`).
@@ -82,7 +82,10 @@ void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr c
         emitCleanups(ref c, through: ref l, at: 0, for: -1)
         var BExpr value = -1
         let constructor = c.functions[l.fn].kind == .constructor
-        if !constructor && !c.functions[l.fn].hasFails && !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
+        if !constructor
+                && !c.functions[l.fn].hasFails
+                && !semantics.isVoid(returnType)
+                && !semantics.isNever(returnType) {
             value = semantics.addDefault(ref c, from: T55BDefault { span: span, type: returnType })
         }
         emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: value }))
@@ -178,7 +181,10 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     emitCleanups(ref c, through: ref l, at: 0, for: error)
     emit(
         ref l,
-        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) }),
+        for: ltree.addLReturnError(
+            ref l.tree,
+            from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) },
+        ),
     )
     t3Label(ref l, at: span, for: skip)
 }
@@ -256,7 +262,10 @@ void t71ArmDeadlines(ref LCtx l, at TextSpan span, for i64 slot, by List<BExpr> 
     if deadlines[1] != -1 {
         emit(
             ref l,
-            for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeUntil, slot: slot, value: deadlines[1] }),
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: T55LFiber { span: span, op: .scopeUntil, slot: slot, value: deadlines[1] },
+            ),
         )
     }
 }
@@ -327,7 +336,10 @@ void t76LowerShield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     emitCleanups(ref c, through: ref l, at: 0, for: error)
     emit(
         ref l,
-        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) }),
+        for: ltree.addLReturnError(
+            ref l.tree,
+            from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) },
+        ),
     )
     t3Label(ref l, at: span, for: skip)
 }
@@ -403,7 +415,10 @@ void t95LowerStatements(ref Ctx c, through ref LCtx l, at i64 block) uses alloc 
         }
         emit(
             ref l,
-            for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value, compute: workers }),
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value, compute: workers },
+            ),
         )
         l.scopes[l.scopes.length - 1].cleanups.append(.exitIo(span, slot, workers))
     }

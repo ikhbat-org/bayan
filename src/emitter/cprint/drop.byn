@@ -84,7 +84,9 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             body.append("    byn_release(p->h.alloc, p->h.index);\n")
             body.append($"    *p = ({ct}){{0}};\n")
         case .optional:
-            body.append($"    if (p->has) {ldReleaseHelper(ref cc, from: ref c, for: c.optionalTypes[i])}(&p->value);\n")
+            body.append(
+                $"    if (p->has) {ldReleaseHelper(ref cc, from: ref c, for: c.optionalTypes[i])}(&p->value);\n",
+            )
             body.append($"    *p = ({ct}){{0}};\n")
         case .array:
             let element = c.arrayTypes[i].element

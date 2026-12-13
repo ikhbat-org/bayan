@@ -1405,7 +1405,15 @@ string? t9TreeHash(string src, by in Map<string, string> known) uses alloc, cons
 }
 
 /// The entries of `dir` (`rel` below the root) for `t9TreeHash`, `depth` levels down.
-void t9WalkTree(string dir, as string rel, by in Map<string, string> known, to ref StrBuf sb, through ref T9Walk w, at i64 depth)
+void t9WalkTree(
+    string dir,
+    as string rel,
+    by in Map<string,
+    string> known,
+    to ref StrBuf sb,
+    through ref T9Walk w,
+    at i64 depth
+)
         uses alloc, console, fs {
     w.dirs += 1
     if depth > t9WalkDepth || w.dirs > t9WalkDirs {
@@ -1643,7 +1651,8 @@ bool t9CompilerHolds(in T9Remembered r) uses alloc, env, fs {
 /// Plan 026 lookup: the build remembered under `key` when its manifest parses, every row holds and its program is intact (`lookup`,
 /// whose executable is `exe`); null otherwise, a miss: the front end runs and `remember` overwrites the entry. No partial reuse.
 /// A `project` build's entry is in `builds/` (`t9Builds`), a script's in `scripts/`.
-T9Remembered? recall(string key, by string exeName, through ref DCtx d, bool project = false) uses alloc, clock, env, fs, random {
+T9Remembered? recall(string key, by string exeName, through ref DCtx d, bool project = false)
+        uses alloc, clock, env, fs, random {
     let path = Path.combine(project ? t9Builds() : t9Scripts(), key)
     return null if !Fs.fileExists(path)
     let bytes = Io.readFile(path) catch return null
@@ -1658,7 +1667,8 @@ T9Remembered? recall(string key, by string exeName, through ref DCtx d, bool pro
 /// Plan 026: remembers `manifest` (`t9Manifest`) under `key` in `scripts/` (`builds/` for a `project` build) through a temporary
 /// file and a rename, so a reader sees a whole manifest or none (the last writer of one key wins), then trims that directory
 /// (`t9TrimScripts`). A build that isn't remembered runs the front end again next time.
-void remember(string key, by string manifest, through ref DCtx d, bool project = false) uses alloc, clock, env, fs, random {
+void remember(string key, by string manifest, through ref DCtx d, bool project = false)
+        uses alloc, clock, env, fs, random {
     let dir = project ? t9Builds() : t9Scripts()
     tagCacheDirectory(ref d)
     t9Store(key, by: manifest, at: dir, through: ref d) catch return
@@ -1666,7 +1676,9 @@ void remember(string key, by string manifest, through ref DCtx d, bool project =
 }
 
 /// The `try` body of `remember` after `tagCacheDirectory`, into the directory `scripts`.
-void t9Store(string key, by string manifest, at string scripts, through ref DCtx d) uses alloc, clock, env, fs, random fails IoError {
+void t9Store(string key, by string manifest, at string scripts, through ref DCtx d)
+        uses alloc, clock, env, fs, random
+        fails IoError {
     try Io.createDirectory(scripts)
     let temp = Path.combine(scripts, $"{key}.{t9Unique(ref d)}.tmp")
     defer t9DeleteFile(temp)
@@ -2103,7 +2115,10 @@ test "zig-cache-toolchain: past the limit an entry holding anything but main or 
     let empty = Path.combine(o, "e3")
     Io.remove(Path.combine(empty, "main.o")) catch { panic($"cannot empty {empty}") }
     for name in ["e0", "e1", "e2", "e3"] {
-        Fs.setModified(Path.combine(o, name), to: Time.fromNanos((1609459200 + 3600) * 1000000000)) catch { panic($"cannot stamp {name}") }
+        Fs.setModified(
+            Path.combine(o, name),
+            to: Time.fromNanos((1609459200 + 3600) * 1000000000),
+        ) catch { panic($"cannot stamp {name}") }
     }
     let env = zigCacheEnvFor(boundList(["zig", "cc"]), from: null, at: root, by: 1, until: 0)
     assert(env.length == 1)

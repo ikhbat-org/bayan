@@ -53,7 +53,8 @@ bool t246InShared(in Ctx c, through in ltree.LTree t, for BExpr e) {
 
 /// Whether `handle` (a lock or guard type) is an `AsyncMutex`'s.
 bool t246Async(in Ctx c, for Type handle) =>
-    semantics.kindOf(handle) == .handle && c.handleTypes[i64(handle & 0xFFFFFFFF)].kind is .asyncMutex or .asyncMutexGuard
+    semantics.kindOf(handle) == .handle && c.handleTypes[i64(handle & 0xFFFFFFFF)].kind is .asyncMutex
+    or .asyncMutexGuard
 
 /// The C call that drops the lock or guard handle `v` of `type`: a lock frees its block, a guard unlocks (null does
 /// nothing).

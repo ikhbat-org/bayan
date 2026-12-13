@@ -45,9 +45,9 @@ public union Terminator {
 }
 
 public struct Block {
-    public BlockId       id
-    public List<SInst>   insts
-    public Terminator    terminator
+    public BlockId     id
+    public List<SInst> insts
+    public Terminator  terminator
 }
 
 public struct Function {

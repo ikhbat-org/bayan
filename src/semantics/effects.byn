@@ -715,7 +715,10 @@ public bool callSuspends(ref Ctx c, for i64 call) uses alloc {
     }
     if c.functions[callee].kind == .invoke {
         if receiver != -1 && kindOf(exprType(in c, for: receiver)) == .function
-                && listContainsString(in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects, by: "suspend") {
+                && listContainsString(
+                    in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects,
+                    by: "suspend"
+                ) {
             return true
         }
     } else if callee < c.usesSuspend.length && c.usesSuspend[callee] {
@@ -1017,7 +1020,12 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
 
 List<string> t23Builtin(BuiltinFunction f) {
     return ["console"] if f is .print or .ioStdout or .ioStderr or .ioStdin
-    return ["fs", "alloc"] if f is .ioReadFile or .ioReadText or .ioListDir or .fsRealPath or .rtInternalExecutablePath or .testTempDir
+    return ["fs", "alloc"] if f is .ioReadFile
+        or .ioReadText
+        or .ioListDir
+        or .fsRealPath
+        or .rtInternalExecutablePath
+        or .testTempDir
     return ["alloc"] if f == .testFuzzInput
     return ["fs"] if f is .ioWriteFile
         or .ioRemove

@@ -787,7 +787,10 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
                         from: file,
                         at: at,
                         by: (parts[1], c.packages[fallback].name, "", "", ""),
-                        help: format(depHelpFormat(.depPrefixShadowsScriptDir), by: (parts[1], c.packages[fallback].name, "", "", "")),
+                        help: format(
+                            depHelpFormat(.depPrefixShadowsScriptDir),
+                            by: (parts[1], c.packages[fallback].name, "", "", ""),
+                        ),
                     )
                     return
                 }
@@ -890,7 +893,10 @@ void resolveImport(ref Ctx c, from FileId file, for in parser.ImportDecl decl) {
         }
         if files.length == 0 {
             // one separator in the path: `Path.relative` joins with `\` on Windows and the help ends the directory with `/`
-            let shown = Target.os is .windows ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(c.packageRoot, to: dir)
+            let shown = Target.os is .windows ? t11RelativePath(c.packageRoot, to: dir).replaced("\\", by: "/") : t11RelativePath(
+                c.packageRoot,
+                to: dir,
+            )
             var help = $"put the module's `.byn` files in `{shown}/` next to the entry file; a module is a directory"
             if depHelp == "" && c.packages.length > 0 && c.packages[package].dependency {
                 depHelp = c.packages[package].name
@@ -1228,8 +1234,10 @@ void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
                     switch field.type {
                         case .namedType(let n):
                             let typeName = t11Text(in c, from: file, at: n.value.path[0])
-                            type = typeName == "Duration" ? t9Type(ref c, for: "Nanoseconds") : (primitiveByName(typeName)
-                                ?? panic("a built-in payload is a primitive or `Duration`"))
+                            type = typeName == "Duration" ? t9Type(
+                                ref c,
+                                for: "Nanoseconds",
+                            ) : (primitiveByName(typeName) ?? panic("a built-in payload is a primitive or `Duration`"))
                         default:
                             panic("a built-in payload is a named type")
                     }
@@ -1590,8 +1598,17 @@ void t11CheckAttributeList(
                 switch decl {
                     case .testDecl(let t):
                         var i64 list = -1
-                        let args = t11CheckCases(ref c, from: file, for: in t.value, by: in attributes[ai], through: ref list)
-                        c.testCases[declKey(file, at: declIndex)] = TestCases { attribute: ai, args: move args, list: list }
+                        let args = t11CheckCases(
+                            ref c,
+                            from: file,
+                            for: in t.value,
+                            by: in attributes[ai],
+                            through: ref list,
+                        )
+                        c.testCases[declKey(
+                            file,
+                            at: declIndex,
+                        )] = TestCases { attribute: ai, args: move args, list: list }
                     default:
                         panic("`isTest` holds only for a `TestDecl`")
                 }
@@ -1743,7 +1760,8 @@ void t11CheckAttributeList(
             if linkOs != "" {
                 link = $"{linkOs}\n{link}"
             }
-            if !listContainsString(in c.cLinks, by: link) && targetTaken(in c, for: declTargets(in c, from: file, at: declIndex)) {
+            if !listContainsString(in c.cLinks, by: link)
+                    && targetTaken(in c, for: declTargets(in c, from: file, at: declIndex)) {
                 c.cLinks.append(link)
             }
         } else if name == "blocking" && !isExternFunction {
@@ -2125,7 +2143,8 @@ List<i64> t11CheckCases(
                     from: file,
                     at: value,
                     by: ("", "", "", "", ""),
-                    label: a.args.length == 1 ? $"`{t11Text(in c, from: file, at: value)}` is not a `const` list declared in this file"
+                    label: a.args.length == 1
+                        ? $"`{t11Text(in c, from: file, at: value)}` is not a `const` list declared in this file"
                         : "a `const` list must be the only argument of `@cases`",
                     help: "declare `const T[N] name = [ … ]` in the test's file and write `@cases(name)`, or write each case as a literal",
                 )
@@ -2139,7 +2158,13 @@ List<i64> t11CheckCases(
                             switch k.value.init {
                                 case .collectionExpr(let items):
                                     for ei in 0..items.value.elements.length {
-                                        if t11CheckCase(ref c, from: file, for: in items.value.elements[ei], by: t.params.length, as: joined) {
+                                        if t11CheckCase(
+                                            ref c,
+                                            from: file,
+                                            for: in items.value.elements[ei],
+                                            by: t.params.length,
+                                            as: joined
+                                        ) {
                                             cases.append(ei)
                                         }
                                     }
@@ -2477,7 +2502,16 @@ void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
                 }
                 sb.append(")")
                 let title = $"{sb.finish()}"
-                t11DeclareTest(ref c, from: file, at: declIndex, by: t.value.span, for: title, as: -1, to: -1, pairwiseAt: first)
+                t11DeclareTest(
+                    ref c,
+                    from: file,
+                    at: declIndex,
+                    by: t.value.span,
+                    for: title,
+                    as: -1,
+                    to: -1,
+                    pairwiseAt: first,
+                )
                 at += n
             }
         default:
@@ -2528,7 +2562,17 @@ void t11ExpandProperty(ref Ctx c, from FileId file, at i64 declIndex, for parser
         }
         return
     }
-    t11DeclareTest(ref c, from: file, at: declIndex, by: t.span, for: t.title, as: -1, to: -1, propertyAt: first, propertyCount: t.params.length)
+    t11DeclareTest(
+        ref c,
+        from: file,
+        at: declIndex,
+        by: t.span,
+        for: t.title,
+        as: -1,
+        to: -1,
+        propertyAt: first,
+        propertyCount: t.params.length,
+    )
 }
 
 /// §20 `fuzz` test `t`, declaration `declIndex` of `file`: one test whose one `string` parameter takes each generated input
@@ -2587,7 +2631,8 @@ bool t11PropertyBounds(ref Ctx c, for Type type, to ref i64 lo, as ref i64 hi, b
         switch c.files[file].unit.members[c.structs[s].declIndex] {
             case .typeAliasDecl(let a):
                 let target = resolve(ref c, through: in TypeResolver { file: file }, for: in a.value.target)
-                if target == prim(.bool) || !t11PropertyBounds(ref c, for: target, to: ref lo, as: ref hi, by: ref why) {
+                if target == prim(.bool)
+                        || !t11PropertyBounds(ref c, for: target, to: ref lo, as: ref hi, by: ref why) {
                     why = $"a `type distinct` over `{typeDisplay(ref c, by: target)}`, which has no generator"
                     return false
                 }
@@ -2634,7 +2679,7 @@ bool t11NarrowBounds(ref Ctx c, from FileId file, for parser.Expr e, to ref i64 
                     .lt => .gt,
                     .le => .ge,
                     .gt => .lt,
-                    _ => .le,
+                    _   => .le,
                 }
             }
             let n = bound ?? return false
@@ -3288,7 +3333,12 @@ void declareFile(ref Ctx c, for FileId file) {
                     // without tests, as the attributes are
                     if t.value.params.length > 0 {
                         c.pairwiseSlots.append(
-                            PairwiseSlot { module: module, position: c.modules[module].tests.length, file: file, declIndex: d },
+                            PairwiseSlot {
+                                module: module,
+                                position: c.modules[module].tests.length,
+                                file: file,
+                                declIndex: d,
+                            },
                         )
                     }
                     continue
@@ -3297,7 +3347,12 @@ void declareFile(ref Ctx c, for FileId file) {
                     // §20: the cases need the parameters' enum members, declared after every file (`t11DeclarePairwise`); the
                     // parameter types are checked with or without tests, as the attributes are
                     c.pairwiseSlots.append(
-                        PairwiseSlot { module: module, position: c.modules[module].tests.length, file: file, declIndex: d },
+                        PairwiseSlot {
+                            module: module,
+                            position: c.modules[module].tests.length,
+                            file: file,
+                            declIndex: d,
+                        },
                     )
                     continue
                 }
@@ -3309,7 +3364,16 @@ void declareFile(ref Ctx c, for FileId file) {
                     let list = c.testCases[declKey(file, at: d)].list
                     for arg in copyIds(in c.testCases[declKey(file, at: d)].args) {
                         let title = t11CaseTitleOf(in c, from: file, for: in t.value, by: attribute, at: arg, as: list)
-                        t11DeclareTest(ref c, from: file, at: d, by: t.value.span, for: title, as: attribute, to: arg, list: list)
+                        t11DeclareTest(
+                            ref c,
+                            from: file,
+                            at: d,
+                            by: t.value.span,
+                            for: title,
+                            as: attribute,
+                            to: arg,
+                            list: list,
+                        )
                     }
                 }
             default:

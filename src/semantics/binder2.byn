@@ -493,7 +493,14 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             checkBackEdge(ref b, through: ref c, by: in live, from: reads)
             var exit = livePaths(in b, for: -1)
             nonNullCollect(in c, for: cond, when: false, at: -1, to: ref exit)
-            joinLoopExits(ref b, through: ref c, by: in exit, ends: !alwaysTrue(in c, for: cond), for: target.id, from: breaks)
+            joinLoopExits(
+                ref b,
+                through: ref c,
+                by: in exit,
+                ends: !alwaysTrue(in c, for: cond),
+                for: target.id,
+                from: breaks,
+            )
             return recordNodeSyntax(ref c, for: addWhile(ref c, from: BWhile {
                 span: w.value.span,
                 condition: cond,
@@ -509,7 +516,14 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let breaks = b.breakPaths.length
             let node = bindWhileLet(ref b, through: ref c, for: in w.value, to: target)
             checkBackEdge(ref b, through: ref c, by: in live, from: reads)
-            joinLoopExits(ref b, through: ref c, by: in livePaths(in b, for: -1), ends: true, for: target.id, from: breaks)
+            joinLoopExits(
+                ref b,
+                through: ref c,
+                by: in livePaths(in b, for: -1),
+                ends: true,
+                for: target.id,
+                from: breaks,
+            )
             return node
         case .doWhileStmt(let d):
             let live = liveNarrowings(in b)
@@ -525,7 +539,14 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             checkBackEdge(ref b, through: ref c, by: in live, from: reads)
             var exit = livePaths(in b, for: -1)
             nonNullCollect(in c, for: cond, when: false, at: -1, to: ref exit)
-            joinLoopExits(ref b, through: ref c, by: in exit, ends: !alwaysTrue(in c, for: cond), for: target.id, from: breaks)
+            joinLoopExits(
+                ref b,
+                through: ref c,
+                by: in exit,
+                ends: !alwaysTrue(in c, for: cond),
+                for: target.id,
+                from: breaks,
+            )
             return recordNodeSyntax(ref c, for: addDoWhile(ref c, from: BDoWhile {
                 span: d.value.span,
                 body: body,
@@ -540,7 +561,14 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             let breaks = b.breakPaths.length
             let node = bindFor(ref b, through: ref c, for: in f.value, to: target)
             checkBackEdge(ref b, through: ref c, by: in live, from: reads)
-            joinLoopExits(ref b, through: ref c, by: in livePaths(in b, for: -1), ends: true, for: target.id, from: breaks)
+            joinLoopExits(
+                ref b,
+                through: ref c,
+                by: in livePaths(in b, for: -1),
+                ends: true,
+                for: target.id,
+                from: breaks,
+            )
             return node
         case .labeledStmt(let l):
             return bindLabeled(ref b, through: ref c, for: in l.value)
@@ -599,7 +627,11 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
                     if loopEnds(ref c, by: in end, for: in b.nonNullPaths[i]) {
                         b.nonNullPaths[i].ended = true
                         b.nonNullPaths[i].end = end.span
-                        b.nonNullPaths[i].endedBy = end.kind == 2 ? loopEndCall(ref c, by: in end, for: in b.nonNullPaths[i]) : end.what
+                        b.nonNullPaths[i].endedBy = end.kind == 2 ? loopEndCall(
+                            ref c,
+                            by: in end,
+                            for: in b.nonNullPaths[i],
+                        ) : end.what
                         break
                     }
                 }
@@ -633,14 +665,25 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             }
             return bound
         case .scopeStmt(let sc):
-            var options = bindScopeOptions(ref b, through: ref c, for: in sc.value.options, at: sc.value.span, shield: false)
+            var options = bindScopeOptions(
+                ref b,
+                through: ref c,
+                for: in sc.value.options,
+                at: sc.value.span,
+                shield: false,
+            )
             let outerCollect = b.collectAll
             let outerScopeFn = b.scopeFn
             b.scopeFn = b.fn
             b.collectAll = scopeCollectsAll(ref b, through: ref c, for: in sc.value.options)
             b.scopeDepth += 1
             let body = bindBody(ref b, through: ref c, for: in sc.value.body)
-            c.cancelScopes[declKey(b.file, at: nodeSpan(in c, for: body).start)] = 1 if scopeHasOption(ref b, through: ref c, for: in sc.value.options, by: "cancel")
+            c.cancelScopes[declKey(b.file, at: nodeSpan(in c, for: body).start)] = 1 if scopeHasOption(
+                ref b,
+                through: ref c,
+                for: in sc.value.options,
+                by: "cancel",
+            )
             c.scopeBodies[declKey(b.file, at: nodeSpan(in c, for: body).start)] = nodeSpan(in c, for: body).end
             options.collectAll = b.collectAll
             c.scopeOptions[declKey(b.file, at: nodeSpan(in c, for: body).start)] = move options
@@ -651,7 +694,13 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
         case .shieldStmt(let sh):
             // Spec 027 R7, owner Q1 (a): the options are kept, keyed by the body's start (as `scopeOptions`), so the
             // emitter lowers the body as a shield; `timeout` stays -1 when not given (the 5 s default is the lowering's).
-            let options = bindScopeOptions(ref b, through: ref c, for: in sh.value.options, at: sh.value.span, shield: true)
+            let options = bindScopeOptions(
+                ref b,
+                through: ref c,
+                for: in sh.value.options,
+                at: sh.value.span,
+                shield: true,
+            )
             let body = bindBody(ref b, through: ref c, for: in sh.value.body)
             c.shieldOptions[declKey(b.file, at: nodeSpan(in c, for: body).start)] = options
             return body
@@ -1234,10 +1283,16 @@ BExpr testedRead(ref Binder b, through ref Ctx c, for BExpr e, by string outcome
         by: (t15Text(in c, from: b.file, at: span), outcome, "", "", ""),
     )
     if at != -1 {
-        relateLast(ref b, through: ref c, by: Related { span: b.nonNullPaths[at].from, label: "holds a value from here" })
+        relateLast(
+            ref b,
+            through: ref c,
+            by: Related { span: b.nonNullPaths[at].from, label: "holds a value from here" },
+        )
         let l = b.nonNullPaths[at].local
         let plain = b.nonNullPaths[at].fields.length == 0 && !c.locals[l].isParameter
-        c.alwaysHolds.append((b.file, span, plain && (c.locals[l].kind == .letKeyword || c.locals[l].kind == .varKeyword) ? l : -1))
+        c.alwaysHolds.append(
+            (b.file, span, plain && (c.locals[l].kind == .letKeyword || c.locals[l].kind == .varKeyword) ? l : -1),
+        )
     }
     return operand
 }
@@ -1295,7 +1350,8 @@ bool pathNames(in Binder b, through in Ctx c, for in parser.Expr e, to ref List<
             path.append(t15Text(in c, from: b.file, at: n.value.name))
             return true
         case .memberExpr(let m):
-            return false if m.value.nullConditional || !pathNames(in b, through: in c, for: in m.value.target, to: ref path)
+            return false if m.value.nullConditional
+                || !pathNames(in b, through: in c, for: in m.value.target, to: ref path)
             path.append(t15Text(in c, from: b.file, at: m.value.member))
             return true
         case .parenExpr(let p):
@@ -1306,7 +1362,16 @@ bool pathNames(in Binder b, through in Ctx c, for in parser.Expr e, to ref List<
 }
 
 /// Appends a `LoopEnd` when `e` is a path.
-void addLoopEnd(in Binder b, through in Ctx c, for in parser.Expr e, at TextSpan span, as i64 kind, by string what, to ref List<LoopEnd> ends, string method = "") {
+void addLoopEnd(
+    in Binder b,
+    through in Ctx c,
+    for in parser.Expr e,
+    at TextSpan span,
+    as i64 kind,
+    by string what,
+    to ref List<LoopEnd> ends,
+    string method = ""
+) {
     var path = List<string>()
     if pathNames(in b, through: in c, for: in e, to: ref path) {
         ends.append(LoopEnd { path: move path, span: span, kind: kind, what: what, method: method })
@@ -1379,7 +1444,15 @@ void scanLoopStmt(in Binder b, through in Ctx c, for in parser.Stmt s, to ref Li
             // Storing a `T` ends only the longer paths (spec §7.2); only a value seen to be one here, before it is bound.
             if x.value.op == .assign {
                 let kind = storesValue(in b, through: in c, for: in x.value.value) ? 1 : 0
-                addLoopEnd(in b, through: in c, for: in x.value.target, at: x.value.span, as: kind, by: "assigned here", to: ref ends)
+                addLoopEnd(
+                    in b,
+                    through: in c,
+                    for: in x.value.target,
+                    at: x.value.span,
+                    as: kind,
+                    by: "assigned here",
+                    to: ref ends,
+                )
             }
         case .incDecStmt(let x):
             scanLoopExpr(in b, through: in c, for: in x.value.target, to: ref ends)
@@ -1449,9 +1522,25 @@ void scanLoopArgs(in Binder b, through in Ctx c, for in List<parser.Argument> ar
         scanLoopExpr(in b, through: in c, for: in a.value, to: ref ends)
         switch a.modifier {
             case .refKeyword:
-                addLoopEnd(in b, through: in c, for: in a.value, at: a.span, as: 0, by: "passed as `ref` here", to: ref ends)
+                addLoopEnd(
+                    in b,
+                    through: in c,
+                    for: in a.value,
+                    at: a.span,
+                    as: 0,
+                    by: "passed as `ref` here",
+                    to: ref ends,
+                )
             case .outKeyword:
-                addLoopEnd(in b, through: in c, for: in a.value, at: a.span, as: 0, by: "passed as `out` here", to: ref ends)
+                addLoopEnd(
+                    in b,
+                    through: in c,
+                    for: in a.value,
+                    at: a.span,
+                    as: 0,
+                    by: "passed as `out` here",
+                    to: ref ends,
+                )
             case .moveKeyword:
                 addLoopEnd(in b, through: in c, for: in a.value, at: a.span, as: 1, by: "moved here", to: ref ends)
             default:
@@ -1477,7 +1566,16 @@ void scanLoopExpr(in Binder b, through in Ctx c, for in parser.Expr e, to ref Li
             switch x.value.callee {
                 case .memberExpr(let m):
                     let method = t15Text(in c, from: b.file, at: m.value.member)
-                    addLoopEnd(in b, through: in c, for: in m.value.target, at: x.value.span, as: 2, by: "", to: ref ends, method: method)
+                    addLoopEnd(
+                        in b,
+                        through: in c,
+                        for: in m.value.target,
+                        at: x.value.span,
+                        as: 2,
+                        by: "",
+                        to: ref ends,
+                        method: method,
+                    )
                 default:
             }
             scanLoopArgs(in b, through: in c, for: in x.value.args, to: ref ends)
@@ -1515,7 +1613,15 @@ void scanLoopExpr(in Binder b, through in Ctx c, for in parser.Expr e, to ref Li
             scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
         case .moveExpr(let x):
             scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
-            addLoopEnd(in b, through: in c, for: in x.value.operand, at: x.value.span, as: 1, by: "moved here", to: ref ends)
+            addLoopEnd(
+                in b,
+                through: in c,
+                for: in x.value.operand,
+                at: x.value.span,
+                as: 1,
+                by: "moved here",
+                to: ref ends,
+            )
         case .spawnExpr(let x):
             scanLoopExpr(in b, through: in c, for: in x.value.operand, to: ref ends)
         case .catchExpr(let x):
@@ -1603,7 +1709,11 @@ void endLoopNarrowings(ref Binder b, through ref Ctx c, for in parser.Stmt body,
             if loopEnds(ref c, by: in end, for: in b.nonNullPaths[i]) {
                 b.nonNullPaths[i].ended = true
                 b.nonNullPaths[i].end = end.span
-                b.nonNullPaths[i].endedBy = end.kind == 2 ? loopEndCall(ref c, by: in end, for: in b.nonNullPaths[i]) : end.what
+                b.nonNullPaths[i].endedBy = end.kind == 2 ? loopEndCall(
+                    ref c,
+                    by: in end,
+                    for: in b.nonNullPaths[i],
+                ) : end.what
                 b.nonNullPaths[i].atLoop = true
                 break
             }
@@ -1620,7 +1730,14 @@ bool alwaysTrue(in Ctx c, for BExpr cond) {
 /// After a loop (spec §7.2): a path that holds at every exit holds after it. `exit` holds the paths where the loop ends by
 /// itself, unless `ends` is false (it ends only by `break`); each `break` to `target` from `breaks` on adds the paths that
 /// held there.
-void joinLoopExits(ref Binder b, through ref Ctx c, by in List<NonNullPath> exit, bool ends, for i64 target, from i64 breaks) {
+void joinLoopExits(
+    ref Binder b,
+    through ref Ctx c,
+    by in List<NonNullPath> exit,
+    bool ends,
+    for i64 target,
+    from i64 breaks
+) {
     var exits = List<List<NonNullPath>>()
     if ends {
         exits.append(copyPaths(in exit))
@@ -2450,7 +2567,8 @@ BStmt bindFor(ref Binder b, through ref Ctx c, for in parser.ForStmt f, to JumpT
 /// Whether a `scope`'s options hold `policy: .collectAll`.
 bool scopeCollectsAll(ref Binder b, through ref Ctx c, for in List<parser.NamedArg> options) {
     for o in options {
-        return true if t15Text(in c, from: b.file, at: o.name) == "policy" && isCollectAll(ref b, through: ref c, for: in o.value)
+        return true if t15Text(in c, from: b.file, at: o.name) == "policy"
+            && isCollectAll(ref b, through: ref c, for: in o.value)
     }
     return false
 }
@@ -2545,7 +2663,13 @@ ScopeOptions bindScopeOptions(
                             through: ref c,
                             for: .typeMismatch,
                             at: parser.exprSpan(in o.value),
-                            by: (t15Text(in c, from: b.file, at: parser.exprSpan(in o.value)), ".collectAll", "", "", ""),
+                            by: (
+                                t15Text(in c, from: b.file, at: parser.exprSpan(in o.value)),
+                                ".collectAll",
+                                "",
+                                "",
+                                ""
+                            ),
                         )
                     }
                     continue
@@ -2580,7 +2704,10 @@ ScopeOptions bindScopeOptions(
             case "cancel": bound.cancel = converted
             default: {}
         }
-        if name == "limit" && (exprConstant(in c, for: value) is { } k) && k.kind == .integer && bigToF64(k.integer) < 1.0 {
+        if name == "limit"
+                && (exprConstant(in c, for: value) is { } k)
+                && k.kind == .integer
+                && bigToF64(k.integer) < 1.0 {
             report(ref b, through: ref c, for: .countBelowOne, at: valueSpan, by: ("limit", "", "", "", ""))
         }
     }

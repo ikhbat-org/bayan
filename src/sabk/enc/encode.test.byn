@@ -8,8 +8,12 @@ Reg zrReg() => Reg { kind: .zero, number: 31 }
 
 /// `x3`, `w3`, `sp`, `xzr` or `wzr` as a register.
 Reg parseReg(string t) {
-    if t == "sp" { return spReg() }
-    if t == "xzr" || t == "wzr" { return zrReg() }
+    if t == "sp" {
+        return spReg()
+    }
+    if t == "xzr" || t == "wzr" {
+        return zrReg()
+    }
     let n = u8.tryParse(t[1..])
     assert n is not null
     return gp(n ?? 0)
@@ -53,8 +57,12 @@ List<string> operands(string text) uses alloc {
     var i = 0
     while i < text.length {
         let b = text.bytes[i]
-        if b == '[' { depth += 1 }
-        if b == ']' { depth -= 1 }
+        if b == '[' {
+            depth += 1
+        }
+        if b == ']' {
+            depth -= 1
+        }
         if b == ',' && depth == 0 {
             pieces.append($"{text[start..i].trimmed()}")
             start = i + 1
@@ -67,14 +75,22 @@ List<string> operands(string text) uses alloc {
 
 /// `lsl #3` (the optional trailing operand at `index`): kind and amount, `lsl #0` when absent.
 ShiftKind shiftKindAt(List<string> ops, at i64 index) {
-    if ops.length <= index { return .lsl }
-    if ops[index].startsWith("lsr") { return .lsr }
-    if ops[index].startsWith("asr") { return .asr }
+    if ops.length <= index {
+        return .lsl
+    }
+    if ops[index].startsWith("lsr") {
+        return .lsr
+    }
+    if ops[index].startsWith("asr") {
+        return .asr
+    }
     return .lsl
 }
 
 u8 shiftAmountAt(List<string> ops, at i64 index) {
-    if ops.length <= index { return 0 }
+    if ops.length <= index {
+        return 0
+    }
     return u8(parseImm(ops[index][4..]))
 }
 
@@ -90,7 +106,9 @@ i64 memOffset(string t) {
     let close = t.position("]") ?? 0
     let inner = t[1..close]
     let comma = inner.position(",")
-    if comma is null { return 0 }
+    if comma is null {
+        return 0
+    }
     return parseImm(inner[(comma + 1)..].trimmed())
 }
 
@@ -111,7 +129,9 @@ Inst parseInst(string text) uses alloc {
         case "mov":
             let rd = parseReg(ops[0])
             let rm = parseReg(ops[1])
-            if rd.kind == .sp || rm.kind == .sp { return .movSp(rd, rm) }
+            if rd.kind == .sp || rm.kind == .sp {
+                return .movSp(rd, rm)
+            }
             return .movReg(widthOf(ops[0]), rd, rm)
         case "add" or "sub" or "subs":
             let w = widthOf(ops[0])
@@ -123,19 +143,29 @@ Inst parseInst(string text) uses alloc {
             if ops[2].startsWith("#") {
                 let imm = u16(parseImm(ops[2]))
                 let l12 = ops.length > 3
-                if mnemonic == "add" { return .addImm(w, rd, rn, imm, l12) }
-                if mnemonic == "sub" { return .subImm(w, rd, rn, imm, l12) }
+                if mnemonic == "add" {
+                    return .addImm(w, rd, rn, imm, l12)
+                }
+                if mnemonic == "sub" {
+                    return .subImm(w, rd, rn, imm, l12)
+                }
                 return .subsImm(w, rd, rn, imm, l12)
             }
             let rm = parseReg(ops[2])
             let kind = shiftKindAt(ops, at: 3)
             let amount = shiftAmountAt(ops, at: 3)
-            if mnemonic == "add" { return .addReg(w, rd, rn, rm, kind, amount) }
-            if mnemonic == "sub" { return .subReg(w, rd, rn, rm, kind, amount) }
+            if mnemonic == "add" {
+                return .addReg(w, rd, rn, rm, kind, amount)
+            }
+            if mnemonic == "sub" {
+                return .subReg(w, rd, rn, rm, kind, amount)
+            }
             return .subsReg(w, rd, rn, rm, kind, amount)
         case "cmp":
             let w = widthOf(ops[0])
-            if ops[1].startsWith("#") { return .cmpImm(w, parseReg(ops[0]), u16(parseImm(ops[1])), ops.length > 2) }
+            if ops[1].startsWith("#") {
+                return .cmpImm(w, parseReg(ops[0]), u16(parseImm(ops[1])), ops.length > 2)
+            }
             return .cmpReg(w, parseReg(ops[0]), parseReg(ops[1]), shiftKindAt(ops, at: 2), shiftAmountAt(ops, at: 2))
         case "mul":
             return .mul(widthOf(ops[0]), parseReg(ops[0]), parseReg(ops[1]), parseReg(ops[2]))
@@ -152,8 +182,12 @@ Inst parseInst(string text) uses alloc {
             let rm = parseReg(ops[2])
             let kind = shiftKindAt(ops, at: 3)
             let amount = shiftAmountAt(ops, at: 3)
-            if mnemonic == "and" { return .andReg(w, rd, rn, rm, kind, amount) }
-            if mnemonic == "orr" { return .orrReg(w, rd, rn, rm, kind, amount) }
+            if mnemonic == "and" {
+                return .andReg(w, rd, rn, rm, kind, amount)
+            }
+            if mnemonic == "orr" {
+                return .orrReg(w, rd, rn, rm, kind, amount)
+            }
             return .eorReg(w, rd, rn, rm, kind, amount)
         case "cset":
             return .cset(widthOf(ops[0]), parseReg(ops[0]), parseCond(ops[1]))
@@ -162,19 +196,25 @@ Inst parseInst(string text) uses alloc {
         case "ldr" or "str":
             let w = widthOf(ops[0])
             let off = u16(memOffset(ops[1]))
-            if mnemonic == "ldr" { return .ldrImm(w, parseReg(ops[0]), memBase(ops[1]), off) }
+            if mnemonic == "ldr" {
+                return .ldrImm(w, parseReg(ops[0]), memBase(ops[1]), off)
+            }
             return .strImm(w, parseReg(ops[0]), memBase(ops[1]), off)
         case "ldur" or "stur":
             let w = widthOf(ops[0])
             let off = i16(memOffset(ops[1]))
-            if mnemonic == "ldur" { return .ldur(w, parseReg(ops[0]), memBase(ops[1]), off) }
+            if mnemonic == "ldur" {
+                return .ldur(w, parseReg(ops[0]), memBase(ops[1]), off)
+            }
             return .stur(w, parseReg(ops[0]), memBase(ops[1]), off)
         case "stp" or "ldp":
             // `[base], #imm` is post-index: the offset is its own operand.
             let post = ops.length > 3
             let Indexing mode = post ? .post : memMode(ops[2])
             let off = i16(post ? parseImm(ops[3]) : memOffset(ops[2]))
-            if mnemonic == "stp" { return .stp(mode, parseReg(ops[0]), parseReg(ops[1]), memBase(ops[2]), off) }
+            if mnemonic == "stp" {
+                return .stp(mode, parseReg(ops[0]), parseReg(ops[1]), memBase(ops[2]), off)
+            }
             return .ldp(mode, parseReg(ops[0]), parseReg(ops[1]), memBase(ops[2]), off)
         case "b":
             return .b(label)
@@ -195,7 +235,9 @@ Inst parseInst(string text) uses alloc {
         case "adr":
             return .adr(parseReg(ops[0]), label)
         default:
-            if mnemonic.startsWith("b.") { return .bCond(parseCond(mnemonic[2..]), label) }
+            if mnemonic.startsWith("b.") {
+                return .bCond(parseCond(mnemonic[2..]), label)
+            }
             panic($"unknown mnemonic {mnemonic}")
     }
 }
@@ -204,15 +246,23 @@ Inst parseInst(string text) uses alloc {
 
 /// The bits of the word that hold the target offset, 0 for a form with no label.
 u32 offsetMask(string mnemonic) {
-    if mnemonic == "b" || mnemonic == "bl" { return 0x03FFFFFF }
-    if mnemonic == "adr" { return 0x60FFFFE0 }
-    if mnemonic == "cbz" || mnemonic == "cbnz" || mnemonic.startsWith("b.") { return 0x00FFFFE0 }
+    if mnemonic == "b" || mnemonic == "bl" {
+        return 0x03FFFFFF
+    }
+    if mnemonic == "adr" {
+        return 0x60FFFFE0
+    }
+    if mnemonic == "cbz" || mnemonic == "cbnz" || mnemonic.startsWith("b.") {
+        return 0x00FFFFE0
+    }
     return 0
 }
 
 /// The byte offset the recorded `word` encodes for a label form.
 i64 recordedOffset(string mnemonic, from u32 word) {
-    if mnemonic == "b" || mnemonic == "bl" { return signed(i64(word & 0x03FFFFFF), at: 26) * 4 }
+    if mnemonic == "b" || mnemonic == "bl" {
+        return signed(i64(word & 0x03FFFFFF), at: 26) * 4
+    }
     if mnemonic == "adr" {
         let imm = i64((word >> 29) & 3) | (i64((word >> 5) & 0x7FFFF) << 2)
         return signed(imm, at: 21)
@@ -229,10 +279,14 @@ test "encode matches every row of encodings.tsv" {
     var padding = 0
     var failures = StrBuf()
     for line in text.parts(by: "\n") {
-        if line.isEmpty || line.startsWith("#") { continue }
+        if line.isEmpty || line.startsWith("#") {
+            continue
+        }
         rows += 1
         var cols = List<string>()
-        for c in line.parts(by: "\t") { cols.append($"{c}") }
+        for c in line.parts(by: "\t") {
+            cols.append($"{c}")
+        }
         assert cols.length == 3
         let form = cols[0]
         let asm = cols[1]

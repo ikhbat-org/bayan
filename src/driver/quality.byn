@@ -1076,7 +1076,9 @@ test "quality-report: the json has the schema keys" {
             switch members[t13Find(in members, for: "timing")].value {
                 case .object(let timing):
                     assert(timing.length == 5)
-                    assert(timing[0].key == "build_s" && timing[1].key == "mean_mutant_s" && timing[2].key == "max_mutant_s")
+                    assert(timing[0].key == "build_s"
+                        && timing[1].key == "mean_mutant_s"
+                        && timing[2].key == "max_mutant_s")
                     assert(timing[3].key == "total_s" && timing[4].key == "mutant_share_of_build")
                 default:
                     panic("timing is not an object")
@@ -1121,7 +1123,9 @@ test "quality-report: the summary names each survivor with its suggestion" {
     let none = List<string>()
     let schema = emitter.buildSchema(ref c, for: in none)
     let summary = qualitySummary(in qrReport(in schema, by: in qrResults(in schema, by: false)), by: in none)
-    assert(summary.contains("survived: lib.test.byn:2:8: n > 5 → n >= 5 [boundary]\n  suggestion: add a case at the boundary value\n"))
+    assert(summary.contains(
+        "survived: lib.test.byn:2:8: n > 5 → n >= 5 [boundary]\n  suggestion: add a case at the boundary value\n",
+    ))
 }
 
 // QualityReportTests.PerOperatorTotalsAddUp.
@@ -1212,7 +1216,12 @@ test "quality-report: marks are matched by span, not by reason" {
     var c = qrBuild(text)
     let none = List<string>()
     let schema = emitter.buildSchema(ref c, for: in none)
-    let warnings = qualityWarnings(in qrResults(in schema, by: false), by: in schema, for: in c, from: in qrSources(text))
+    let warnings = qualityWarnings(
+        in qrResults(in schema, by: false),
+        by: in schema,
+        for: in c,
+        from: in qrSources(text),
+    )
     assert(warnings.length == 1)
     assert(warnings[0].startsWith("warning: lib.test.byn:2:5: the mark covers no mutant"))
 }

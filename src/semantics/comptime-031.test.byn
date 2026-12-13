@@ -43,7 +43,9 @@ test "031: the build target is --target, else the compiler's own machine" {
 test "031: a comptime if with no build target is BYN2906 at its first comptime" {
     var c = t031Compile(t031Program(), for: "linux-x64")
     t031CheckBuildTarget(ref c, from: 0, at: TextSpan { start: 31, length: 8 }, as: null)
-    assert t031Codes(in c) == "BYN2906 this program has a `comptime if`, and the compiler's own machine is not a Bayān target\n"
+    assert t031Codes(
+        in c,
+    ) == "BYN2906 this program has a `comptime if`, and the compiler's own machine is not a Bayān target\n"
     assert c.diagnostics[0].span.start == 31 && !c.diagnostics[0].isWarning
     t031CheckBuildTarget(ref c, from: 0, at: TextSpan { start: 31, length: 8 }, as: "linux-x64")
     assert c.diagnostics.length == 1
