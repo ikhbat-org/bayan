@@ -10,7 +10,6 @@ wish list; the value is in recording the ones nobody has got to yet.
 ## Now-ish
 - 2026-12-13 float F3 `docs/float.md` F4: benchmarks (ns/op of shortest, `digits:`, parse against the old libc path, code size per target) are open; they need the reference machine.
 - 2026-12-13 float F3: lift BYN2203's 0..15 cap on `digits:` (revision 0030 item 5 leaves `n` uncapped in the spec; the engine's exact path already takes any `n`, `tests/float/engine/engine.c` digits-diff).
-- 2026-12-13 float F3: `tests/float/engine/preview.c` and `ENGINE=preview` in `tests/float/run.sh` are redundant since the engine is routed; delete them (needs the owner's yes) and the `F2` mentions in `docs/float.md`.
 - 2026-12-13 float F3 LOW `src/semantics/express.byn:197`: an f64 constant converted to f32 is `f64(f32(kReal.real))`, a rounded f64 narrowed again; a constant written as a decimal literal could round twice (F1-3's cause). The literals oracle shows 0 diffs; no reproducer yet.
 - 2026-12-13 float F3: the F1 Zig oracle and the `de_DE.UTF-8` locale run were not run on the swapped engine (no zig, no locale on the F3 box); run both on wp1 or macOS.
 - 2026-12-13 float F3 LOW `src/driver/test-interrupt.test.byn:213`: the watcher block counts every `sleep` process on the machine (`ps -A`), so any other shell's `sleep` fails it (`live 1`); count only the run's own descendants.

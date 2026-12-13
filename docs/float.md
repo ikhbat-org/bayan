@@ -14,7 +14,7 @@ Sources: `docs/handoffs/2026-12-03-float-engine.md` (the plan; its *Notes on rec
 | F1 locale run | done on macos-arm64 | `run.sh` runs it when `de_DE.UTF-8` is installed | ran under `LC_NUMERIC=de_DE.UTF-8` on macos-arm64: 0 new diffs. Not run on the Linux box (`locale -a`: C, C.utf8, POSIX) |
 | F1 exhaustive f32, 10M f64 | not built | — | nightly job; not started |
 | F1 `digits:` oracle (F1.6) | not built | — | only the snapshot and the reproducers below |
-| F2 engine | done, routed in F3 | `sh tests/float/engine.sh [--f32-all]`; `ENGINE=preview sh tests/float/run.sh` (redundant since F3); `sh tools/float/verify-pow10.sh` | 2026-12-11, Linux x86-64, gcc 13: every engine check 0 diffs (see F2 *Results*); F1 oracles on the engine: parse 0/1283, reject 0/66, roundtrip 0/301 273, **shortest 0/293 399**, syntax 0/301 283 |
+| F2 engine | done, routed in F3 | `sh tests/float/engine.sh [--f32-all]`; `sh tools/float/verify-pow10.sh` | 2026-12-11, Linux x86-64, gcc 13: every engine check 0 diffs (see F2 *Results*); F1 oracles on the engine: parse 0/1283, reject 0/66, roundtrip 0/301 273, **shortest 0/293 399**, syntax 0/301 283 |
 | F2 table verifier, entries | done | `sh tools/float/verify-pow10.sh` | 696 entries verified |
 | F2 table verifier, proof condition | not yet built | — | the modmin search is not ported (F2.4) |
 | F3 swap | done | `BAYAN=<stage 2 compiler> sh tests/float/run.sh`; `bayan test tests/cases --only 'run/float'` | 2026-12-13, Linux x86-64 (WSL), gcc 13, `feat/float-f3-swap`: parse 0/1297, reject 0/66, roundtrip 0/301 287, **shortest 0/293 409**, syntax 0/301 297, **literals 0/1083**; known diffs 196 → 0 (`diffs.txt` empty); engine checks 0 diffs; run/ goldens 750 + 2 new pass, none changed; see F3 |
@@ -41,12 +41,11 @@ Files:
 - `tests/float/literals.sh`: the comptime-vs-runtime oracle (F1.5). It writes every corpus input as a literal and compares it with `tryParse` on the same text.
 - `tests/float/corpus/reject.in`: the rejection corpus (F1.8), percent-escaped.
 - `tests/float/known/`: one reproducer per finding (`.byn` + current `.stdout`), the contract snapshot, and `diffs.txt` (the baseline).
-- F2: `tests/float/engine.sh` and `tests/float/engine/engine.c` (the engine's own checks), `tests/float/engine/preview.c` (`ENGINE=preview`), `tests/float/corpus/fpfmt-fixed.tsv`, `tools/float/gen-pow10.sh`, `tools/float/verify-pow10.sh`; see F2.
+- F2: `tests/float/engine.sh` and `tests/float/engine/engine.c` (the engine's own checks), `tests/float/corpus/fpfmt-fixed.tsv`, `tools/float/gen-pow10.sh`, `tools/float/verify-pow10.sh`; see F2.
 
 ```sh
 sh tests/float/engine.sh              # engine checks, about 17 s; --quick about 11 s; logs in tmp/float/engine/
 sh tests/float/engine.sh --f32-all    # also all 2^32 f32 patterns, chunked over $JOBS
-ENGINE=preview sh tests/float/run.sh  # the F1 oracles against the engine (literals skipped until F3)
 sh tools/float/gen-pow10.sh --check runtime/bayan-rt.c   # the table matches its generator
 sh tools/float/verify-pow10.sh        # the table's entries, by inequalities in bc
 ```
@@ -186,7 +185,7 @@ The engine is in the runtime C (`runtime/bayan-rt.c`, section *Float text engine
 | `byn_fp_w_digits(w, bits, single, n)` | `{x, digits: n}`: n fractional digits rounded once from the exact value |
 | `byn_fp_parse(s, single, out)` | `tryParse`: the grammar check, then the correctly rounded value; no allocation |
 
-Since F3, `byn_w_f64`, `byn_w_f32`, `byn_float_parse` and the emitter's `bynh_w_digits` call them (see F3). `tests/float/engine/preview.c` renamed the old entry points onto them for `ENGINE=preview` before F3; it is redundant now.
+Since F3, `byn_w_f64`, `byn_w_f32`, `byn_float_parse` and the emitter's `bynh_w_digits` call them (see F3). Before F3, `tests/float/engine/preview.c` renamed the old entry points onto them for `ENGINE=preview`; both were removed in F3 (owner, 2026-12-13), since `sh tests/float/run.sh` now runs the oracles against the engine.
 
 Ported from (the code wins over the handoff; every difference is listed below):
 - Go, `https://github.com/golang/go` commit `24e8bc0b481ecbe03dd253834fb1621796b4ce0c` (master, 2026-12-11), `src/internal/strconv/`: `uscale.go` (unrounded, uscale, prescale, shortFloat, fixedWidthFloat, parseFloat64/32, log approximations), `ftoa.go` (`ftoa64`'s shortest and `'f'` branches), `atof.go` (`readFloat`, `atof64`/`atof32`'s fast path, `decimal.set`, `floatBits`), `decimal.go` (the decimal buffer), `pow10gen.go` (the table's definition). The table `tools/float/gen-pow10.sh` writes is byte-identical to Go's `pow10tab.go` at that commit (checked 2026-12-11).
@@ -272,7 +271,7 @@ Done 2026-12-13 on `feat/float-f3-swap` (Linux x86-64 WSL, gcc 13), one swap, re
 | LSan (`sanitize.sh --lsan --only run/float`) | golden 17 passed, runtime 72 ok, 0 over the ratchet; the two new cases leak 16 bytes each (`byn_args`) |
 | break-test | `express.byn` back to `f64(f32(value))`: `run/float-engine-shortest` fails (`16777216 … 7.0385313e-26`) |
 
-No golden that existed before F3 changed: none pins a tie, `-0.0` with `digits:`, a value past 9e15 or an affected power of two. `tests/float/known/` was rerecorded (`diffs.txt` empty). `tests/float/engine/preview.c` and `ENGINE=preview` are redundant now (listed in `work/todo.md`).
+No golden that existed before F3 changed: none pins a tie, `-0.0` with `digits:`, a value past 9e15 or an affected power of two. `tests/float/known/` was rerecorded (`diffs.txt` empty). `tests/float/engine/preview.c` and `ENGINE=preview` were removed in F3 (owner, 2026-12-13).
 
 ## Findings
 
