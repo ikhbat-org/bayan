@@ -11,6 +11,7 @@
 - BYN3224 (warning): a `string` local or field rebuilt from its own text inside a `for` or `while` loop (`s = $"{s}…"`) copies all of it on every pass; append to a `StrBuf` instead.
 
 ### Fixed
+- A generator body now releases the `List` or `Map` a call returns when only a by-value read uses it (`yield sum(fill(i))`, `let s = sum(fill(i))`): `let`/`var`, expression, assignment and `yield` statements hold it in a temporary released before the step suspends (Q1380 leftovers; `run/list-drop-scope-body` leaked 3,200 bytes under LSan, now 0).
 - Interpolations no longer leak their growth blocks (the temporary writer grows in place), and a plain `var string` local rebuilt from interpolations or literals frees its old block on reassignment (Q31, plan 034). String fields stay leaking until 0.6.
 
 ### Changed
