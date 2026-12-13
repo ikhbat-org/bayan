@@ -18,15 +18,18 @@
 # branches before it reaches dev); dev is always a target. Only the worktree goes then: the branch stays until dev holds
 # it (Neon review 2026-12-08: the target can still be reset or dropped, and a branch costs nothing against the worktree
 # cap). Branches are deleted only with -d, when dev holds them. A target's own worktree is never removed.
+# --patches-in-dev also counts a worktree whose every commit dev holds as a patch (`git cherry dev <tip>` lists no '+':
+# squashed, cherry-picked or rebased in). Only the worktree goes; the branch stays (`git branch -d` would refuse it).
 # `git worktree prune` is never run: a gone worktree is listed, and pruning it is the owner's call.
 # Dry run by default. --execute / -e acts.
 set -euo pipefail
 
-execute=0; scratch=0; targets=(dev)
+execute=0; scratch=0; patches=0; targets=(dev)
 while [ $# -gt 0 ]; do
   case "$1" in
     --execute|-e) execute=1 ;;
     --delete-worktree-scratch) scratch=1 ;;
+    --patches-in-dev) patches=1 ;;
     --into)
       [ $# -ge 2 ] || { printf -- '--into needs a branch\n'; exit 2; }
       git rev-parse -q --verify "refs/heads/$2" >/dev/null || { printf 'no such branch: %s\n' "$2"; exit 2; }
@@ -37,8 +40,12 @@ while [ $# -gt 0 ]; do
 done
 is_target() { local t; for t in "${targets[@]}"; do [ "$t" = "$1" ] && return 0; done; return 1; }
 # held_by TIP: the first target whose tip holds TIP, empty when none does.
-held_by() { local t; for t in "${targets[@]}"; do
-  git merge-base --is-ancestor "$1" "refs/heads/$t" 2>/dev/null && { printf '%s' "$t"; return 0; }; done; return 0; }
+held_by() { local t c; for t in "${targets[@]}"; do
+  git merge-base --is-ancestor "$1" "refs/heads/$t" 2>/dev/null && { printf '%s' "$t"; return 0; }; done
+  # --patches-in-dev: every commit's patch is in dev (`git cherry` lists no '+'), as after a squash, cherry-pick or rebase.
+  [ $patches -eq 1 ] || return 0
+  c="$(git cherry refs/heads/dev "$1" 2>/dev/null)" || return 0
+  grep -q '^+' <<<"$c" || printf 'dev-patches'; return 0; }
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
 failed=0; removed=0; kept=0; held=0; would=0; gone=0
@@ -138,6 +145,7 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
     printf 'would: git worktree remove %s\n' "$rel"; would=$((would+1))
     if [ -n "$br" ]; then
       if [ "$into" = dev ]; then printf 'would: git branch -d %s (in dev)\n' "$br"
+      elif [ "$into" = dev-patches ]; then printf 'would: keep branch %s (its patches are in dev, its commits are not)\n' "$br"
       else printf 'would: keep branch %s (in %s, not yet in dev)\n' "$br" "$into"; fi
     fi
     continue
@@ -153,6 +161,7 @@ while IFS=$'\037' read -r wt br locked; do  # not a tab: IFS whitespace merges a
   printf 'removed: %s\n' "$rel"; removed=$((removed+1))
   if [ -n "$br" ] && [ "$into" = dev ]; then
     git branch -d "$br" || { printf '  refused: branch %s. Left alone.\n' "$br"; failed=1; }
+  elif [ -n "$br" ] && [ "$into" = dev-patches ]; then printf '  kept branch %s (its patches are in dev, its commits are not)\n' "$br"
   elif [ -n "$br" ]; then printf '  kept branch %s (in %s, not yet in dev)\n' "$br" "$into"
   fi
 done < <(git worktree list --porcelain | awk '
