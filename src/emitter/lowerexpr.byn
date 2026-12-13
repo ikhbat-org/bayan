@@ -585,6 +585,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     as: e,
                 ),
             )
+            l.interpTemp = buf
             return semantics.addBuiltinCall(
                 ref c,
                 from: BBuiltinCall {

@@ -75,11 +75,13 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             let local = c.bLocalDecls[i].local
             let initializer = c.bLocalDecls[i].initializer
             note(ref c, through: ref l, for: local)
+            l.interpTemp = -1
             if initializer != -1 {
                 let target = localExpr(ref c, at: span, for: local)
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
+            ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
@@ -206,6 +208,7 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let aValue = c.bAssigns[i].value
     let op = c.bAssigns[i].op
     if op is null {
+        l.interpTemp = -1
         var ops = List<BExpr>()
         ops.append(aTarget)
         ops.append(aValue)
@@ -225,6 +228,7 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         let value = t81BeforeAssign(ref c, through: ref l, to: parts[0], as: assigned, at: span)
         let place = ldBeforeAssign(ref c, through: ref l, to: parts[0], from: aValue, at: span)
         emitAssign(ref c, through: ref l, to: place, as: value)
+        ldAfterTextAssign(ref c, through: ref l, at: span, to: place, from: aValue)
         return
     }
     // `t op= v`: the target is evaluated once, so its index (if any) must be stable.
