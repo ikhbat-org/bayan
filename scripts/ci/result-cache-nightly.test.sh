@@ -71,6 +71,8 @@ for j in verify-golden verify-others record; do
   for m in $(grep -oE '[0-9]+' <<< "$t"); do [ "$m" -lt 360 ] || fail "$j's timeout-minutes '$t' is not under 6 h"; done
   [ -n "$t" ] || fail "$j has no timeout-minutes"
   job "$j" | grep -q 'tools/selfhost/result-canary.byn -- prove' || fail "$j does not prove the recorder"
+  step "$j" "Strip PATH" | grep -qF 'echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"' || fail "$j does not cut PATH to the system dirs and zig's (owner decision 2026-12-13)"
+  job "$j" | awk '/- name: Install zig/{z=NR} /- name: Strip PATH/{s=NR} /- name: Prove the recorder/{p=NR} END{exit !(z && s>z && p>s)}' || fail "$j's Strip PATH step is not between Install zig and Prove the recorder"
   job "$j" | grep -q 'command -v strace ||' || fail "$j does not install strace when it is absent"
   job "$j" | grep -qF "grep -qE '^(SOUNDNESS|UNDECLARED):'" || fail "$j does not fail on a SOUNDNESS: or UNDECLARED: line"
 done
@@ -78,7 +80,7 @@ done
 job record | grep -qx '    needs: \[gate, verify-golden, verify-others\]' || fail "record does not need the verify jobs"
 job record | grep -qE '^    if: always\(\) ' || fail "record does not run after a verify failure"
 steps=$(job record | sed -n 's/^      - name: //p' | paste -sd '|' -)
-[ "$steps" = "Checkout dev|Install strace|Install zig|Build from the bootstrap|Restore the store|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
+[ "$steps" = "Checkout dev|Install strace|Install zig|Build from the bootstrap|Restore the store|Strip PATH|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
 kept="        if: always() && (steps.record.outcome == 'success' || steps.record.outcome == 'failure')"
 step record "Record the suite" | grep -qx '        id: record' || fail "the record step has no id: record"
 step record "Print the store size" | grep -qxF "$kept" && step record "Print the store size" | grep -q 'du -sh "$BAYAN_RESULT_CACHE_DIR"' || fail "the store's size is not printed after a record step that ran"
