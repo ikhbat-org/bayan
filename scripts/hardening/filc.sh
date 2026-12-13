@@ -21,6 +21,8 @@
 # marker or fiber-stub line in the logs, 3 otherwise (the reason and the failed case names are printed), 1, 2 as above.
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# Plan 033: these cells run with the process memory ceiling off (a run/ case's own env file still sets one).
+export BAYAN_MAX_MEMORY=0
 wrap="$root/scripts/hardening/cc-wrap.sh"
 # shellcheck source=differential.sh
 source "$root/scripts/hardening/differential.sh"
