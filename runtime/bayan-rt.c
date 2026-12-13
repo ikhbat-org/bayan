@@ -20,12 +20,14 @@
 #include <stdlib.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
+#include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <xlocale.h>
 #endif
 #ifdef _WIN32
 #include <windows.h>
 #include <bcrypt.h>
+#include <psapi.h>
 #include <shellapi.h>
 #include <fcntl.h>
 #include <io.h>
@@ -3112,6 +3114,159 @@ static void byn_stats_hook(void) {
 }
 #endif
 
+/* The process ceiling (plan 033): a program stops with a panic when its footprint passes $BAYAN_MAX_MEMORY, read once at
+ * the first check: digits with an optional K, M or G (either case, 1024-based), a bare number in bytes, 0 for no limit,
+ * unset or empty for 4 GiB. Each thread counts the bytes it asks General for and the arena chunks it mallocs; past
+ * min(64 MiB, limit/16) since its last check it reads the footprint: macOS phys_footprint, Linux VmRSS + VmSwap, Windows
+ * PrivateUsage. Elsewhere (wasm32) there is none, and nothing is checked. Over the limit, the limit is raised by 256 MiB
+ * (so the other fibers of the panicking worker, which keep running, do not trip at the same point, and a leak that goes
+ * on trips again) and the panic is a normal one. */
+#define BYN_MEM_DEFAULT ((int64_t)4 << 30)
+#define BYN_MEM_STEP ((int64_t)64 << 20)
+#define BYN_MEM_RAISE ((int64_t)256 << 20)
+
+/* Shared by the workers, so read and raised atomically; the check is rare, the counting below is not atomic. */
+static int64_t byn_mem_limit = -1; /* bytes, 0 for none; -1 until the first check reads it */
+static int64_t byn_mem_read;       /* set by the first thread to warn about a malformed $BAYAN_MAX_MEMORY */
+static _Thread_local int64_t byn_mem_count; /* bytes asked for since this thread's last check */
+static _Thread_local int64_t byn_mem_step;  /* 0 until this thread's first check */
+static _Thread_local bool byn_mem_checking;
+
+/* `s` ($BAYAN_MAX_MEMORY) in bytes; null or empty is the default. Anything else that is not a size, or one past
+ * INT64_MAX, clears *ok and gives the default. */
+static int64_t byn_mem_parse(const char* s, bool* ok) {
+    *ok = true;
+    if (!s || !*s) return BYN_MEM_DEFAULT;
+    if (*s < '0' || *s > '9') goto bad;
+    int64_t n = 0;
+    for (; *s >= '0' && *s <= '9'; s++) {
+        int d = *s - '0';
+        if (n > (INT64_MAX - d) / 10) goto bad;
+        n = n * 10 + d;
+    }
+    int shift = 0;
+    if (*s == 'k' || *s == 'K') shift = 10;
+    else if (*s == 'm' || *s == 'M') shift = 20;
+    else if (*s == 'g' || *s == 'G') shift = 30;
+    if (shift) s++;
+    if (*s || n > (INT64_MAX >> shift)) goto bad;
+    return n << shift;
+bad:
+    *ok = false;
+    return BYN_MEM_DEFAULT;
+}
+
+static int64_t byn_mem_limit_now(void) {
+    int64_t limit = byn_atomic_load(&byn_mem_limit);
+    if (limit >= 0) return limit;
+    const char* text = getenv("BAYAN_MAX_MEMORY");
+    bool ok;
+    limit = byn_mem_parse(text, &ok);
+    /* Stored only over the unread -1, so a raise another thread made meanwhile is kept; only the first reader warns. */
+    byn_atomic64_compare_exchange((uint64_t*)&byn_mem_limit, (uint64_t)-1, (uint64_t)limit);
+    if (!ok && byn_atomic_exchange(&byn_mem_read, 1) == 0) {
+        byn_stdio_binary();
+        fprintf(stderr, "bayan: BAYAN_MAX_MEMORY=%s is not a size; using 4G\n", text);
+        fflush(stderr);
+    }
+    return limit;
+}
+
+#if defined(__linux__) && !defined(__wasm__)
+/* The kB number after `name` in /proc/self/status text `s`, else -1. */
+static int64_t byn_mem_status_kb(const char* s, const char* name) {
+    for (; *s; s++) {
+        size_t k = 0;
+        while (name[k] && s[k] == name[k]) k++;
+        if (name[k]) continue;
+        s += k;
+        while (*s == ' ' || *s == '\t') s++;
+        if (*s < '0' || *s > '9') return -1;
+        int64_t n = 0;
+        for (; *s >= '0' && *s <= '9' && n < INT64_MAX / 1024 / 10; s++) n = n * 10 + (*s - '0');
+        return n;
+    }
+    return -1;
+}
+#endif
+
+/* The process footprint in bytes, else -1 (no way to read it here, or the read failed). Allocates nothing. */
+static int64_t byn_mem_footprint(void) {
+#if defined(__APPLE__)
+    task_vm_info_data_t info;
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS) return -1;
+    return (int64_t)info.phys_footprint;
+#elif defined(__linux__) && !defined(__wasm__)
+    char buf[4096];
+    int fd = open("/proc/self/status", O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return -1;
+    size_t len = 0;
+    while (len < sizeof buf - 1) {
+        ssize_t n = read(fd, buf + len, sizeof buf - 1 - len);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        len += (size_t)n;
+    }
+    close(fd);
+    buf[len] = 0;
+    int64_t rss = byn_mem_status_kb(buf, "\nVmRSS:");
+    int64_t swap = byn_mem_status_kb(buf, "\nVmSwap:");
+    if (rss < 0) return -1;
+    return (rss + (swap > 0 ? swap : 0)) * 1024;
+#elif defined(_WIN32)
+    PROCESS_MEMORY_COUNTERS_EX c;
+    memset(&c, 0, sizeof c);
+    c.cb = sizeof c;
+    if (!K32GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*)&c, sizeof c)) return -1;
+    return (int64_t)c.PrivateUsage;
+#else
+    return -1;
+#endif
+}
+
+static BYN_NORETURN void byn_mem_exceeded(int64_t held, int64_t limit) {
+    const int64_t gib = (int64_t)1 << 30;
+    char shown[64];
+    const char* given = getenv("BAYAN_MAX_MEMORY");
+    bool ok;
+    if (given && *given && byn_mem_parse(given, &ok) == limit && ok) snprintf(shown, sizeof shown, "%s", given);
+    else if (limit % gib == 0) snprintf(shown, sizeof shown, "%lld GB", (long long)(limit / gib));
+    else snprintf(shown, sizeof shown, "%.1f GB", (double)limit / (double)gib);
+    char msg[256];
+    int len = snprintf(msg, sizeof msg,
+                       "memory limit exceeded: this process holds %.1f GB, the limit is %s (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 "
+                       "for no limit)",
+                       (double)held / (double)gib, shown);
+    if (len < 0) len = 0;
+    if ((size_t)len >= sizeof msg) len = (int)sizeof msg - 1;
+    byn_atomic_store(&byn_mem_limit, limit > INT64_MAX - BYN_MEM_RAISE ? INT64_MAX : limit + BYN_MEM_RAISE);
+    byn_panic_str((byn_str){(const uint8_t*)msg, (int64_t)len}, NULL, 0);
+}
+
+/* Reads the limit and the footprint and panics when the one passes the other; neither allocates. Not while a panic
+ * runs, and not again inside itself on this thread. */
+static BYN_COLD void byn_memory_check(void) {
+    if (byn_mem_checking || byn_panicking) return;
+    byn_mem_checking = true;
+    byn_mem_count = 0;
+    int64_t limit = byn_mem_limit_now();
+    if (limit == 0) {
+        byn_mem_step = INT64_MAX;
+        byn_mem_checking = false;
+        return;
+    }
+    byn_mem_step = limit / 16 < BYN_MEM_STEP ? limit / 16 : BYN_MEM_STEP;
+    int64_t held = byn_mem_footprint();
+    byn_mem_checking = false;
+    if (held > limit) byn_mem_exceeded(held, limit);
+}
+
+static inline void byn_mem_note(int64_t bytes) {
+    byn_mem_count += bytes;
+    if (BYN_UNLIKELY(byn_mem_count > byn_mem_step)) byn_memory_check();
+}
+
 static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, int64_t new_size) {
     (void)self;
     (void)old_size;
@@ -3121,6 +3276,8 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
     byn_atomic_add_relaxed(&byn_stats_alloc_bytes, new_size);
     if (old) byn_stats_live_add(-byn_stats_block_size(old));
 #endif
+    /* Checked before realloc: a panic after it would leave the caller holding the freed `old`. */
+    byn_mem_note(new_size);
     void* p = realloc(old, (size_t)new_size);
     if (!p) byn_panic("out of memory", NULL, 0);
 #ifdef BYN_ALLOC_STATS
@@ -3377,6 +3534,7 @@ static void* byn_arena_take(byn_arena* a, int64_t n) {
         c->size = size;
         c->used = 0;
         a->chunks = c;
+        byn_mem_note((int64_t)sizeof(byn_chunk) + size);
     }
     void* p = c->data + c->used;
     c->used += n;
@@ -4547,21 +4705,36 @@ static uint32_t byn_sym_add(byn_str s, uint64_t hash) {
     return id;
 }
 
-void byn_sym_init(const byn_str* lits, uint32_t n) {
+/* The memory-limit check panics, and a panic inside byn_sym_lock leaves the lock held: a `defer panicking` body or
+ * another fiber of this thread that interns would then wait forever. The check is held off while the lock is held
+ * and runs at the next allocation outside it. */
+static bool byn_sym_enter(void) {
     byn_lock_take(&byn_sym_lock);
-    for (uint32_t i = 0; i < n; i++) byn_sym_add(lits[i], byn_hash_bytes(lits[i].ptr, lits[i].len));
+    bool was = byn_mem_checking;
+    byn_mem_checking = true;
+    return was;
+}
+
+static void byn_sym_leave(bool was) {
+    byn_mem_checking = was;
     byn_lock_give(&byn_sym_lock);
+}
+
+void byn_sym_init(const byn_str* lits, uint32_t n) {
+    bool was = byn_sym_enter();
+    for (uint32_t i = 0; i < n; i++) byn_sym_add(lits[i], byn_hash_bytes(lits[i].ptr, lits[i].len));
+    byn_sym_leave(was);
 }
 
 byn_sym byn_sym_intern(byn_str s) {
     uint64_t hash = byn_hash_bytes(s.ptr, s.len);
-    byn_lock_take(&byn_sym_lock);
+    bool was = byn_sym_enter();
     if (byn_sym_cap > 0) {
         uint64_t mask = (uint64_t)byn_sym_cap * 2 - 1;
         for (uint64_t i = hash & mask; byn_sym_index[i] != UINT32_MAX; i = (i + 1) & mask) {
             uint32_t id = byn_sym_index[i];
             if (byn_sym_hashes[id] == hash && byn_str_eq(byn_sym_texts[id], s)) {
-                byn_lock_give(&byn_sym_lock);
+                byn_sym_leave(was);
                 return (byn_sym){id};
             }
         }
@@ -4576,7 +4749,7 @@ byn_sym byn_sym_intern(byn_str s) {
     byn_sym_chunk += s.len;
     byn_sym_room -= s.len;
     uint32_t id = byn_sym_add(text, hash);
-    byn_lock_give(&byn_sym_lock);
+    byn_sym_leave(was);
     return (byn_sym){id};
 }
 
@@ -7572,6 +7745,19 @@ byn_time byn_time_now(void) {
 #ifndef MAP_ANON
 #define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
 #endif
+/* GCC has no __has_feature and fails on `defined(__has_feature) && __has_feature(...)` in one #if: test it nested. */
+#if defined(__SANITIZE_ADDRESS__)
+#define BYN_ASAN_ON 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define BYN_ASAN_ON 1
+#endif
+#endif
+#if defined(BYN_ASAN_ON)
+#define BYN_FIBER_ASAN /* the hand-written stack switch is annotated for ASan */
+#include <sanitizer/asan_interface.h>
+#include <sanitizer/common_interface_defs.h>
+#endif
 #endif
 
 /* The 027 T24 per-fiber items, kept in a fiber (or the thread) while it is switched out. The panic text is copied
@@ -7642,6 +7828,10 @@ struct byn_fiber {
     bool done;
     char* base;
     size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
+#if defined(BYN_FIBER_ASAN)
+    const void* asan_bottom; /* its stack bounds for ASan; the thread's are recorded when a fiber first arrives from it */
+    size_t asan_size;
+#endif
     BYN_FIBER_SCHED_FIELDS
 };
 
@@ -7870,7 +8060,25 @@ void* byn_fiber_guard(const byn_fiber* f) {
 
 #elif defined(BYN_FIBER_ASM)
 
+#if defined(BYN_FIBER_ASAN)
+/* The fiber that made the switch now arriving; if it is the thread, the bounds ASan reports are the thread stack's. */
+static _Thread_local byn_fiber* byn_fiber_asan_from;
+
+static void byn_fiber_asan_finish(void* fake) {
+    const void* bottom;
+    size_t size;
+    __sanitizer_finish_switch_fiber(fake, &bottom, &size);
+    if (byn_fiber_asan_from == &byn_fiber_thread && !byn_fiber_thread.asan_bottom) {
+        byn_fiber_thread.asan_bottom = bottom;
+        byn_fiber_thread.asan_size = size;
+    }
+}
+#endif
+
 static void byn_fiber_start(byn_fiber* f) {
+#if defined(BYN_FIBER_ASAN)
+    byn_fiber_asan_finish(NULL);
+#endif
     f->fn(f->arg);
     f->done = true;
     byn_fiber_return();
@@ -7893,6 +8101,9 @@ byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
         if (base == MAP_FAILED) byn_panic("out of memory", NULL, 0);
         if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
     }
+#if defined(BYN_FIBER_ASAN)
+    __asan_unpoison_memory_region(base + page, size); /* a cached stack still carries its last fiber's poisoned frames */
+#endif
     byn_fiber* f = (byn_fiber*)(base + page + size - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
     *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .size = size, .saved.context = byn_context};
     uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
@@ -7908,6 +8119,10 @@ byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     sp[11] = (uint64_t)(uintptr_t)byn_fiber_entry; /* x30 */
 #endif
     f->sp = sp;
+#if defined(BYN_FIBER_ASAN)
+    f->asan_bottom = base + page;
+    f->asan_size = size;
+#endif
     return f;
 }
 
@@ -7917,7 +8132,15 @@ void byn_fiber_switch(byn_fiber* to) {
     if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
     byn_fiber_swap_state(from, to);
     byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+#if defined(BYN_FIBER_ASAN)
+    void* fake = NULL;
+    byn_fiber_asan_from = from;
+    __sanitizer_start_switch_fiber(from->done ? NULL : &fake, to->asan_bottom, to->asan_size);
+#endif
     byn_fiber_swap(&from->sp, to->sp);
+#if defined(BYN_FIBER_ASAN)
+    byn_fiber_asan_finish(fake);
+#endif
 }
 
 void byn_fiber_destroy(byn_fiber* f) {

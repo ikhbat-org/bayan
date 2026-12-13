@@ -39,6 +39,27 @@ caches, buffers child output, recurses on input, or runs for longer than one com
 9. **Builds don't leave servers behind.** Scripts that run `dotnet` set
    `MSBUILDDISABLENODEREUSE=1` and `DOTNET_CLI_USE_MSBUILD_SERVER=0`.
 
+## Process ceiling
+
+Since plan 033 (owner, 2026-12-13, after a 100,000-line probe reached 71.5 GB and froze mb1) every Bayan program, the
+compiler included, panics when its process footprint passes a ceiling instead of taking the machine down:
+
+```
+panic: memory limit exceeded: this process holds 4.1 GB, the limit is 4 GB (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 for no limit)
+```
+
+- **Default:** 4 GiB. A self-build of the compiler peaks at about 1.7 GB resident (Linux x64, 2026-12-13).
+- **Variable:** `BAYAN_MAX_MEMORY`, read once: bytes, or a number with `K`, `M` or `G` (either case, 1024-based); `0` is no
+  limit; a value that is not a size keeps 4 GiB and prints one `bayan: BAYAN_MAX_MEMORY=<value> is not a size; using 4G` line.
+- **What counts:** the footprint the OS reports (macOS `phys_footprint`, Linux `VmRSS + VmSwap`, Windows `PrivateUsage`),
+  read after every `min(64 MiB, limit/16)` bytes a thread asks the general allocator or an arena for. wasm32 is not checked.
+- **After a trip:** the panic is an ordinary one; the ceiling first rises by 256 MiB, so a leak that keeps going trips again.
+- **Raising it for big builds or data:** `BAYAN_MAX_MEMORY=16G bayan build …`, or `0` to turn it off. The sanitizer and
+  Fil-C cells (`scripts/hardening/sanitize.sh`, `filc.sh`) export `BAYAN_MAX_MEMORY=0`.
+- **It is not a test cap.** Heavy runs still go to wp1 under `systemd-run --user --scope -p MemoryMax=…` (AGENTS.md).
+- **Tests:** `run/memory-limit-exceeded` (64M), `run/memory-limit-off`, `run/memory-limit-malformed`, the size parser in
+  `runtime/tests/memory-limit.c`, and the gate block `bound: memory-ceiling` (dies with the message, peak under 200 MB).
+
 ## Catalog (2026-11-06 audit)
 
 Severity: HIGH = unbounded growth reachable in normal use; MEDIUM = bounded only by input size
@@ -126,6 +147,12 @@ bash scripts/pinned-bayan.test.sh                                  # pinned buil
 bash tests/tooling/mcp/bound.sh                                  # bayan-mcp: 2,000 requests under its peak RSS bound
 env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
 ```
+
+The `leak-check` job of `release.yml` (Linux, beside the gate, not one of its commands) runs `bash scripts/hardening/sanitize.sh --lsan`:
+the golden `run/` cases and the runtime C tests under LeakSanitizer, no suppressions, each program's leaked bytes against its row in
+`scripts/hardening/lsan-ratchet.tsv` (plan 035). A program leaking more than its row, or any other ASan error, fails the job (exit 3).
+`--lsan-update` rewrites the file with the measured values and drops programs that leak nothing; it never raises a row, so a
+raise is a hand edit in the diff. Rows only go down.
 
 The first line runs the bound blocks of `editors/language-server/src/bounds/bounds.byn` (spec 019 T38a, R22) with no .NET;
 they are pending on Windows (no `sh` or `ps`), and on Linux and macOS the gate fails when any is pending or none passed.

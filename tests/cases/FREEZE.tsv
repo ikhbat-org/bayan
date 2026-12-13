@@ -27822,7 +27822,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	c27ccb47062ef0a9337ae4ac07d9f827f2bc4d9b	tests/cases/emit/run-c.sha256
+file	0bbca488ffdee3d235d37ff0eaa56bf60c3f6d9d	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49911,6 +49911,12 @@ file	09e8661564f7c02502fe1fa4935ab2b95328d2f7	tests/cases/run/memory-assign-orde
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/memory-index-out-of-range.exitcode
 file	142c29ae7e210ab2361016f9551c6cfe5ca562e7	tests/cases/run/memory-index-out-of-range.stderr
 file	01e79c32a8c99c557f0757da7cb6d65b3414466d	tests/cases/run/memory-index-out-of-range.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/memory-limit-exceeded.exitcode
+file	5bdaa851448f7ac42700c919d1b07244a599261e	tests/cases/run/memory-limit-exceeded.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/memory-limit-exceeded.stdout
+file	70fcd005204c74232a5f7dd68028836e7d8165f1	tests/cases/run/memory-limit-malformed.stderr
+file	fa7eadd06eeaf92cd6475f41f2305e6d57d14a3e	tests/cases/run/memory-limit-malformed.stdout
+file	fa7eadd06eeaf92cd6475f41f2305e6d57d14a3e	tests/cases/run/memory-limit-off.stdout
 file	913ebe38285f30813026ee8f916811bae30a6d97	tests/cases/run/memory-readonly-span.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/memory-slice-mid-codepoint.exitcode
 file	3587efe5afc2410e7e4e636cb93d1e6ac518804c	tests/cases/run/memory-slice-mid-codepoint.stderr

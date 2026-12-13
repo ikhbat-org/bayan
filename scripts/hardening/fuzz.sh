@@ -18,6 +18,8 @@
 usage() { echo "usage: [BAYAN_EXE=<driver>] $0 --build | --afl [--minutes N] | --valgrind | --triage" >&2; exit 2; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# Plan 033: the memory ceiling is off here, so ASan shadow or Valgrind overhead past 4 GiB is not an AFL crash.
+export BAYAN_MAX_MEMORY=0
 self="$root/scripts/hardening/fuzz.sh"
 wrap="$root/scripts/hardening/cc-wrap.sh"
 dir="${FUZZ_DIR:-$root/tmp/hardening/fuzz}"

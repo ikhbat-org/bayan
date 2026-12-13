@@ -1,0 +1,8 @@
+// BAYAN_MAX_MEMORY=0 (.env) turns the ceiling off: the program runs as without it (plan 033).
+void main() {
+    var held = List<string>()
+    for i in 0..1000 {
+        held.append($"line {i}")
+    }
+    print($"{held.length} {held[999]}")
+}

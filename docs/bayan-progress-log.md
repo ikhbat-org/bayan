@@ -2057,3 +2057,24 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   Windows panics on a second worker thread (0bd9a69a4, re-recorded in 59f8d2cf4). LOWs in `work/todo.md`.
 - Tests: `run/` 708 passed, 3 pending; touched selectors after the fix pass; `runtime/tests/run.sh` 68 ok;
   `src/semantics` 500 and `src/emitter` 619 blocks pass (one flaky t29 block, LOW). Not run: `sem/`, Windows, T260.
+
+## 2026-12-13 — memory ceiling, plan 033 (`feat/memory-ceiling`)
+
+- Runtime: a per-thread count of the bytes asked of `General` (`byn_general_resize`, by `new_size`) and of arena chunks
+  (`byn_arena_take`); past `min(64 MiB, limit/16)` `byn_memory_check` reads the footprint (macOS `phys_footprint`, Linux
+  `VmRSS + VmSwap` from `/proc/self/status` with `open`/`read` into a stack buffer, Windows `K32GetProcessMemoryInfo`
+  `PrivateUsage`; wasm32 none) and panics through `byn_panic_str` with an `snprintf` stack message, after raising the limit
+  by 256 MiB. `BAYAN_MAX_MEMORY` read once at the first check (default 4 GiB, `0` off, malformed warns once). The shared
+  limit is read and raised with the runtime's atomics (the plan said no atomics: the counter has none; the limit, touched
+  once per check by every worker, needed them to be free of a data race). The guard also skips the check while a panic runs.
+  `BYN_RUNTIME_VERSION` not bumped (no code or ABI moved). `libc-uses.txt`: `GetCurrentProcess`, `K32GetProcessMemoryInfo`,
+  `mach_task_self`, `task_info`.
+- Run cases had no way to set env: the golden runner now reads `<case>.env` (`NAME=value`, a bare `NAME` unsets, as cli
+  cases' `env` file) for the program only (`goldenRunEnv`).
+- Tests (wp1 Debian WSL, under `systemd-run --user --scope -p MemoryMax=10G`): `run/memory-limit-*` 3 passed; `emit/run-c`
+  re-recorded (adds the 3 new cases and the missing `run/for-paren-type` line); `runtime/tests/run.sh` 72 ok, 0 failed, 17
+  skipped; `src/driver` blocks "run cases honour …", `bound: list-drop`, `bound: memory-ceiling` (peak 67,632 KB, exit 134)
+  pass. Self-build: stage 0 (with the new runtime) → stage 1 peak 1.73 GB, 2:26; stage 1 → stage 2 peak 1.73 GB, 1:16.
+  Break-test: without the check call `run/memory-limit-exceeded` printed `1000` and exited 0, `-malformed` lost its warning.
+  zig cross-compiles of the runtime for x86_64-windows-gnu and aarch64-macos are clean; neither was run. Not run: macOS,
+  Windows, the full suite.

@@ -33,7 +33,7 @@ case "$*" in *"$FAIL_ON"*) [ -n "$FAIL_ON" ] && exit 1 ;; esac
 exit 0
 STUB
 chmod +x "$tmp/bin/dotnet"
-w="$tmp/w"; mkdir -p "$w/scripts/release" "$w/scripts/ci"; cp "$gate" "$w/scripts/release/"; cp "$root/scripts/ci/env.sh" "$w/scripts/ci/"
+w="$tmp/w"; mkdir -p "$w/scripts/release" "$w/scripts/ci"; cp "$gate" "$root/scripts/release/build-driver.sh" "$w/scripts/release/"; cp "$root/scripts/ci/env.sh" "$w/scripts/ci/"
 printf '#!/bin/bash\necho pinned >> "$LOG"\n[ "$FAIL_ON" = pinned ] && exit 1\nexit 0\n' > "$w/scripts/pinned-bayan.test.sh"
 # A stub bayan-mcp bound: logs the driver it was given, fails when FAIL_ON is mcp.
 mkdir -p "$w/tests/tooling/mcp"

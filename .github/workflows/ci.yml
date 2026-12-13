@@ -460,7 +460,8 @@ jobs:
   other-win-x64:
     name: win-x64 other parts
     runs-on: windows-latest
-    timeout-minutes: 30
+    # 0.5.3 PR took 29m21s; 0.5.4 PR hit 30 and was cancelled (run 49042442964).
+    timeout-minutes: 45
     env:
       PINNED_BAYAN_REF: HEAD
     steps:
