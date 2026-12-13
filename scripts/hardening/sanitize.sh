@@ -12,7 +12,12 @@
 # A key over its line is a finding, and with --lsan the exit is 3 when any key is over or the cell has an ASan finding (after
 # printing everything). --lsan-update rewrites the file with the measured values of the keys that leak, never raising a row;
 # --lsan-seed writes every measured key as measured (the deliberate baseline: raising a row is this flag or a hand edit, both
-# seen in the diff). Both need the default filter: a partial run would drop the rows of the cases it did not run.
+# seen in the diff). Both need the default filter: a partial run would drop the rows of the cases it did not run. Both also
+# refuse (a message, no file write) when the run has a failed or unrun case, and --lsan-update when it has any finding (a leak
+# over its row or an ASan error), so a row is only lowered or dropped for a program that ran to a normal exit.
+# The lsan cell is a harness failure (exit 1, `harness` lines in the output) when a golden or runtime case failed, run.sh is
+# missing, no program ran, a report holds `LeakSanitizer has encountered a fatal error`, or a ratchet row is not `<key>\t<bytes>`.
+# Without a complete run (--only, or a failure) a row with no report is not printed as lower.
 # The parsing and the comparison are in lsan-lib.sh, which sanitize.test.sh sources.
 # The real compiler is $HARDEN_CC (default cc). On Linux both runners start under `setarch <arch> -R` (address randomization
 # off, $HARDEN_SETARCH, default setarch, skipped when it cannot run): on wp1 WSL (kernel 6.18, gcc 12) 4 of 30 ASan starts of
@@ -40,7 +45,7 @@ while [ $# -gt 0 ]; do
         --lsan) modes="$modes lsan" ;;
         --lsan-update) update=1 ;;
         --lsan-seed) update=2 ;;
-        --all) modes="ubsan asan" ;;
+        --all) modes="$modes ubsan asan" ;;
         --only) [ $# -ge 2 ] || usage; only=$2; shift ;;
         *) usage ;;
     esac
@@ -80,9 +85,14 @@ cell() {
         rt="runtime $rp ok, $rf failed"
     fi
     if [ "$name" = lsan ]; then
-        local out
-        out=$(lsan_report "$dir/log" "$ratchet" "$update") || lsan_rc=3
+        local out hz complete=1 have=0 rc2=0
+        [ -f "$runsh" ] && have=1
+        hz=$(lsan_harness "$gp" "$gf" "$rp" "$rf" "$have") || { complete=0; harness=1; }
+        [ "$only" = "run/" ] || complete=0
+        out=$(lsan_report "$dir/log" "$ratchet" "$update" "$complete") || rc2=$?
+        [ $rc2 = 0 ] || { [ $rc2 = 1 ] && harness=1 || lsan_rc=3; }
         echo "$name: golden $gp passed, $gf failed; $rt; $(printf '%s\n' "$out" | head -n 1)"
+        [ -z "$hz" ] || printf '%s\n' "$hz"
         printf '%s\n' "$out" | tail -n +2
         sed -nE "s/^(failed|timed out) /  golden \1 /p" "$dir/log/golden.txt"
         sed -n 's/^FAIL \([^:]*\).*/  runtime failed \1/p' "$dir/log/runtime.txt" 2>/dev/null
