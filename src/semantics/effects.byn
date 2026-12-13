@@ -1061,6 +1061,7 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["alloc"] if f is .listNew
         or .ownedNew
         or .strBufGrow
+        or .strBufTemp
         or .strBufOver
         or .arenaNew
         or .utf8Decode

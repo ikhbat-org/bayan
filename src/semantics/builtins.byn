@@ -201,6 +201,16 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "StrBuf",
     )
+    // The compiler-made interpolation temporary: a key no program can write.
+    c.builtinStrBufTemp = t9Make(
+        ref c,
+        by: m,
+        for: "StrBuf",
+        as: .strBufTemp,
+        to: builtinType(.strBuf),
+        from: List<BuiltinParameter>(),
+        at: "StrBuf$temp",
+    )
     let _ = t9Make(
         ref c,
         by: m,

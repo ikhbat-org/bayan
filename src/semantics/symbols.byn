@@ -67,6 +67,7 @@ public enum BuiltinFunction {
     arenaNew
     strBufNew
     strBufGrow
+    strBufTemp
     strBufOver
     ownedNew
     untrustedNew
