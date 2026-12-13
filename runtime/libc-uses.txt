@@ -97,6 +97,7 @@ WakeConditionVariable
 WideCharToMultiByte
 WriteFile
 _NSGetExecutablePath
+__asan_unpoison_memory_region
 __asm__
 __atomic_add_fetch
 __atomic_compare_exchange_n
@@ -106,6 +107,9 @@ __atomic_load_n
 __atomic_store_n
 __atomic_sub_fetch
 __atomic_thread_fence
+__has_feature
+__sanitizer_finish_switch_fiber
+__sanitizer_start_switch_fiber
 _create_locale
 _exit
 _fileno
