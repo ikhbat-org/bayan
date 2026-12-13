@@ -223,11 +223,11 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, memory-gate, editor-gate, laws, laws-reuse, ddc, docs]
+    needs: [build, memory-gate, leak-check, editor-gate, laws, laws-reuse, ddc, docs]
     # laws runs on the dry run and laws-reuse on the tag push; the other is skipped, so `!cancelled()` lets this job start and the
     # condition names each result.
     if: >-
-      !cancelled() && needs.build.result == 'success' && needs.memory-gate.result == 'success' && needs.editor-gate.result == 'success' && needs.ddc.result == 'success' && needs.docs.result == 'success' && (needs.laws.result == 'success' || needs.laws-reuse.result == 'success') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+      !cancelled() && needs.build.result == 'success' && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.editor-gate.result == 'success' && needs.ddc.result == 'success' && needs.docs.result == 'success' && (needs.laws.result == 'success' || needs.laws-reuse.result == 'success') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
