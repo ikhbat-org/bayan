@@ -412,7 +412,7 @@ bd3aa5eaa843be74566584ccd3ab7c41bbc346d98b7bf14af19b38f2d50a731a  run/list-drop-
 45bcba070e8e53d6dc34a34dd6cf412f0394f8d289587df8767ecfea6bad0881  run/list-drop-loop-item.byn
 e38d3cba86f490a592490bd0e96cfab01eafe86a10c57dd0ab96250525f307db  run/list-drop-move.byn
 7a30690f18c8cffe7e0ee2f17618061f2ae84a876214921a6d9cc680176d87b6  run/list-drop-return.byn
-b075ac3f66d3ffe244d209c03318fe90b44bea858f7bae993a12bf33ccf820c8  run/list-drop-scope-body.byn
+17823e9bde093a6343d7799cf64717f006c462f15654484c7e0f6ca360230e1b  run/list-drop-scope-body.byn
 49ee0ee0366a57af01c1fb2f2191a0d46d572c8fccc792c0b5cda9411baeedf6  run/list-drop-scope-end.byn
 29692bc525fcc195a8318db2bd8e6d238bf52463bc807dc3174bdd45180f70ae  run/list-drop-scope.byn
 23f0b67dc96c0b01665c2a195863bd36c925a479f7daf5ab6aa57821fdedc7af  run/list-drop-switch-move.byn
