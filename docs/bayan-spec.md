@@ -1098,6 +1098,8 @@ for line in order.lines except inactive { … }
 
 **Floats** (`f64`, `f32`) format as the shortest digits that round-trip to the same value. Fixed notation when `1e-5 ≤ |x| < 1e15`, exponential outside it, spelled lowercase with no `+` and no leading zeros (`1e15`, `1.5e-7`, `-2.25e20`), so the text is a valid Bayan literal and valid JSON. Integral values print without a decimal point (`42`); `-0.0` prints `-0`; special values print `nan`, `inf`, `-inf` (`Json.encode` rejects them with `JsonError.nonFinite`).
 
+**Floats with `digits:`** (revision 0030): `{x, digits: n}` on `f64` and `f32` prints the exact decimal value of the binary float, rounded once to `n` fractional digits, ties to even on that exact value. Only exact binary fractions tie (`{2.5, digits: 0}` → `2`, `{0.125, digits: 2}` → `0.12`); decimal-looking halves are not ties (`0.15` is `0.1499999999999999944…`, so `{0.15, digits: 1}` → `0.1`). The notation is always fixed (`{1e20, digits: 2}` → `100000000000000000000.00`); the cutoffs above apply to the shortest form only. The sign is kept when a negative value rounds to zero and for `-0.0`: `{-0.001, digits: 2}` and `{-0.0, digits: 2}` are both `-0.00`. `digits: 0` prints no point (`{1.5, digits: 0}` → `2`). `nan`, `inf` and `-inf` ignore `digits:`. An `f32` is rounded from its own exact value. `n` has no limit in the language: digits past fractional place 1074 (`f64`) or 149 (`f32`) are zeros. (partial in 0.5: `n` is a constant from 0 to 15, BYN2203)
+
 **`format()` replaces `toString()`.** There is no `toString()`. A type displays through `Display.formatInto(ref StrBuf buffer, as FormatSpec spec)` (§16.4); the allocating `format()` is derived from it (§5.2). Interpolation calls `formatInto` directly. Calling `toString()` / `ToString()` is a teaching error pointing to `format()`. The conversion spelling is `string(x)` (or `$"{x}"`): a conversion is `T(x)`, never an instance `toX` member (§5.2).
 
 - **Specs** are named arguments inside the hole, replacing the C#-style specifiers: `{n, as: .hex}`, `{x, digits: 2}`, `{id, width: 6, fill: '0'}`, `align:`, `grouping:`, `case:`, `as: .debug`; `for: culture` exists only in `kit.intl` (§16.4). The compact forms `{n:hex}`, `{x:.2}`, `{d:iso}`, `{x:debug}` are input forms (BYN1068).
@@ -2384,7 +2386,7 @@ public interface Display {
 | Spec | Applies to | Example |
 |---|---|---|
 | `as: .hex / .binary / .octal / .decimal` | Integers | `{n, as: .hex}` → `ff` |
-| `digits: n` | Floats, `Money` | `{x, digits: 2}` → `3.14` |
+| `digits: n` | Floats (`n` fractional digits of the exact value, ties to even, fixed notation; §6.6), `Money` | `{x, digits: 2}` → `3.14` |
 | `width: n`, `fill: c`, `align: .start / .end / .center` | All | `{id, width: 6, fill: '0'}` → `000042` |
 | `grouping: true` | Numbers | `1,234,567` (invariant) |
 | `case: .upper` | Hex, booleans | `FF` |
