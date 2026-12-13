@@ -954,13 +954,13 @@ struct T9Member {
     BuiltinFunction kind
     Type   returns
     /// The one parameter, if `parameterName` is not empty.
-    string parameterName = ""
-    Type   parameter     = -1
-    bool   refThis       = false
-    bool   moveThis      = false
-    bool   failing       = false
+    string parameterName  = ""
+    Type   parameter      = -1
+    bool   refThis        = false
+    bool   moveThis       = false
+    bool   failing        = false
     /// Fails `ChannelError`.
-    bool   channelFails  = false
+    bool   channelFails   = false
     /// A second parameter, if `parameterName2` is not empty (`Atomic<T>.compareExchange(expect:, to:)`).
     string parameterName2 = ""
     Type   parameter2     = -1
@@ -1581,7 +1581,15 @@ FuncId t9FuzzInput(ref Ctx c) {
     let f = t9Function(ref c, for: "Test.fuzzInput")
     return f if f >= 0
     let m = t9Module(ref c)
-    return t9Make(ref c, by: m, for: "fuzzInput", as: .testFuzzInput, to: prim(.string), from: List<BuiltinParameter>(), at: "Test.fuzzInput")
+    return t9Make(
+        ref c,
+        by: m,
+        for: "fuzzInput",
+        as: .testFuzzInput,
+        to: prim(.string),
+        from: List<BuiltinParameter>(),
+        at: "Test.fuzzInput",
+    )
 }
 
 /// A static member of `Test`, or -1.
@@ -1704,7 +1712,10 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                 // Spec §18 (Lawh item 9): a read-only span gives `readonly T*`; BYN8007 outside `unsafe` (express2.byn).
                 case "pointer":
                     let element = c.spanTypes[i].element
-                    return t9Property(.spanPointer, as: internPointer(ref c, by: element, readOnly: c.spanTypes[i].readOnly))
+                    return t9Property(
+                        .spanPointer,
+                        as: internPointer(ref c, by: element, readOnly: c.spanTypes[i].readOnly),
+                    )
             }
         case .list:
             switch name {
@@ -2207,8 +2218,8 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
 // functions, so `method` has no entry for them.
 bool hasMethod(ref Ctx c, for Type type, by string name) =>
     method(ref c, for: type, by: name) is not null
-        || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
-        || t9Member(ref c, for: type, by: name) >= 0
+    || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
+    || t9Member(ref c, for: type, by: name) >= 0
 
 /// The C# `Candidates`.
 List<string> t9Candidates() => [

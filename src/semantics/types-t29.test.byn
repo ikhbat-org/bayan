@@ -154,7 +154,17 @@ test "types t29: keys and occurs over tuples, structs and interfaces" {
 
 test "types t29: a unit type is a Map key and displays its name" {
     var c = t26EmptyCtx()
-    c.units.append(UnitEntry { name: "Grams", module: 0, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "g" })
+    c.units.append(
+        UnitEntry {
+            name: "Grams",
+            module: 0,
+            isPublic: false,
+            familyRoot: -1,
+            scale: 1,
+            storage: prim(.i64),
+            symbol: "g",
+        },
+    )
     let grams = makeType(.unitType, at: 0)
     assert kindOf(grams) == .unitType
     assert typeDisplay(ref c, by: grams) == "Grams"

@@ -788,7 +788,8 @@ string? goldenDepDiag(string input) uses alloc, clock, fs {
 
 /// The compile of a `<kind>/dep-*` case as `goldenDepDiag` describes it; null for every other case. `text` gets the manifest's or the
 /// graph's diagnostics, and `stopped` is set when they stop the compile (the result is then empty).
-semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf text, through ref bool stopped) uses alloc, clock, fs {
+semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf text, through ref bool stopped)
+        uses alloc, clock, fs {
     let dir = Path.directoryName(Path.fullPath(input)) ?? ""
     var top = dir
     while (Path.directoryName(top) is { } up) {
@@ -798,7 +799,8 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
     }
     return null unless Path.fileName(top).startsWith("dep-")
     let entryParent = Path.directoryName(dir) ?? ""
-    let project = Path.fileName(entryParent) == "src" && Fs.fileExists(Path.combine(Path.directoryName(entryParent) ?? "", "package.byn"))
+    let project = Path.fileName(entryParent) == "src"
+        && Fs.fileExists(Path.combine(Path.directoryName(entryParent) ?? "", "package.byn"))
     var root = Path.directoryName(entryParent) ?? ""
     if !project {
         let manifest = semantics.depNearestManifest(dir) ?? return null
@@ -816,7 +818,14 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
     }
     let none = List<semantics.DepOverride>()
     let string? script = project ? null : dir
-    let g = semantics.depGraph(root, from: in m, by: in none, through: in none, scriptDir: script, base: project ? root : dir)
+    let g = semantics.depGraph(
+        root,
+        from: in m,
+        by: in none,
+        through: in none,
+        scriptDir: script,
+        base: project ? root : dir,
+    )
     var i64 omitted = 0
     if g.diagnostics.length > 0 {
         let dc = semantics.depDiagCtx(in g)
@@ -1366,7 +1375,15 @@ i32 goldenTest(
         // per prebuild slice (020 T2), or one at a time (`--jobs 1`, Windows); a
         // run of more than `goldenWorkerBatch` cases goes through one worker too, so it restarts as the parallel ones do (T17e), as does a
         // recording, whose builds and runs read BAYAN_SNAPSHOT in the processes that make them
-        goldenJobs(cases, by: exe, for: limitMs, as: parallel ? workers : 1, to: ref results, buildMs: buildMs, listed: listing)
+        goldenJobs(
+            cases,
+            by: exe,
+            for: limitMs,
+            as: parallel ? workers : 1,
+            to: ref results,
+            buildMs: buildMs,
+            listed: listing,
+        )
         for i in base..results.length {
             unless quiet {
                 goldenPrint(in results[i])
@@ -1552,7 +1569,8 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
 /// pick stops before the build and two second-phase processes reach it at once. Either is wasted work, never a wrong result: the program
 /// store's write is atomic, the staging directory renamed into place (`Fs.rename(stage, to: final)` in `goldenProgram`, goldenprograms.byn).
 /// The keys come back hashed (`t9Hash` in `goldenProgramsCase`), so this holds short tokens, not whole program texts.
-bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by string exe) uses alloc, clock, env, fs, process {
+bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by string exe)
+        uses alloc, clock, env, fs, process {
     return true if n <= 0
     // like `goldenWriteSlices`: the slices are freed once written and each case's plan once its tokens are copied out, so no process holds
     // the whole list or a program text
@@ -1586,7 +1604,8 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
                 {
                     using let inner = Arena()
                     provide allocator: inner {
-                        for token in (goldenProgramsCase(kind, at: input, by: exe, prebuild: true, plan: true) ?? "").parts(by: "\n") {
+                        for token in (goldenProgramsCase(kind, at: input, by: exe, prebuild: true, plan: true)
+                                ?? "").parts(by: "\n") {
                             plan.append($"{token}\n")
                         }
                     }
@@ -1803,7 +1822,14 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
 /// Both run `goldenPrebuild` through the driver `exe` for the exported cases of their slice, at most `goldenWorkerBatch` exported ones from
 /// the index in `dir`/next-prebuild (next-<phase>-<k>, slice `k` of more than one) if there is one, then `goldenWorkerMore` when some are
 /// left. `exitUsage` on a bad number or phase.
-i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string k = "0", as string n = "1", from string phase = "prebuild")
+i32 goldenPrebuildWorker(
+    string dir,
+    by string exe,
+    for string limit,
+    at string k = "0",
+    as string n = "1",
+    from string phase = "prebuild"
+)
         uses alloc, clock, env, fs, process {
     let buildMs = t9Digits(limit, until: 9223372036854775807) ?? return exitUsage
     let index = t9Digits(k, until: 2147483647) ?? return exitUsage
@@ -2778,7 +2804,15 @@ string? goldenOut(in GoldenCase c, by string exe, i64 deadline = 0) uses alloc, 
         case "results-fail":
             let broken = "test \"wrong\" {\n    assert(1 == 2)\n}\n\ntest \"boom\" {\n    panic(\"boom\")\n}\n"
             goldenWrite(p, for: "tests/broken.test.byn", as: broken)
-            goldenOutStep(exe, for: "test", at: p, as: exitTestFailure, through: ref failure, deadline: deadline, env: env)
+            goldenOutStep(
+                exe,
+                for: "test",
+                at: p,
+                as: exitTestFailure,
+                through: ref failure,
+                deadline: deadline,
+                env: env,
+            )
             actual = goldenOutMask(Io.readText(Path.combine(p, "out/test/results.json")) catch "", by: true)
         default:
             let manifest = Path.combine(p, "package.byn")
@@ -2816,7 +2850,8 @@ string goldenEmit(string root) uses alloc, clock, console, fs {
         // a `run/dep-*` case compiles with its dependency graph, as `bayan run` compiles it
         var deps = StrBuf()
         var stopped = false
-        var c = goldenDepCompile(input, for: "run", to: ref deps, through: ref stopped) ?? goldenCompile(input, by: in options)
+        var c = goldenDepCompile(input, for: "run", to: ref deps, through: ref stopped)
+            ?? goldenCompile(input, by: in options)
         let digest = stopped || t5HasErrors(in c) ? "did not compile" : t9Hash(t5EmitC(ref c, by: goldenMode(input)))
         sb.append($"{digest}  {path}\n")
     }
@@ -3916,7 +3951,9 @@ test "goldenWritePrebuildSlices picks one case per shared program, and with the 
     // cannot come from its position in the listing
     for c in 1..9 {
         goldenPrebuildCase(root, for: $"LexGolden-{c}", as: tokens)
-        lines.append($"lex\tSelfhostLexerTests/LexGolden-{c}\t{Path.combine(at, $"lex/SelfhostLexerTests/LexGolden-{c}")}\n")
+        lines.append(
+            $"lex\tSelfhostLexerTests/LexGolden-{c}\t{Path.combine(at, $"lex/SelfhostLexerTests/LexGolden-{c}")}\n",
+        )
         if c <= 2 {
             let own = Path.combine(at, $"lex/SelfhostLexerCaseTests/CaseGolden-{c}")
             goldenWrite(own, for: "input.byn", as: $"b{c}\n")
@@ -3987,14 +4024,23 @@ test "goldenWritePrebuildSlices picks a case only for a shared program no earlie
         goldenWrite(dir, for: "input.byn", as: "a\n")
     }
     goldenWrite(Path.combine(root, "cases/parse/SelfhostParserTests/AstOnly"), for: "expected.ast", as: "ast\n")
-    goldenWrite(Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly"), for: "expected.collectors", as: "== x\n")
+    goldenWrite(
+        Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly"),
+        for: "expected.collectors",
+        as: "== x\n",
+    )
     let both = Path.combine(root, "cases/parse/SelfhostParserTests/Both")
     goldenWrite(both, for: "input.byn", as: "a\n")
     goldenWrite(both, for: "expected.ast", as: "ast\n")
     goldenWrite(both, for: "expected.collectors", as: "== x\n")
     let astOnly = $"parse\tSelfhostParserTests/AstOnly\t{Path.combine(root, "cases/parse/SelfhostParserTests/AstOnly")}\n"
     let collectorsOnly = $"parse\tSelfhostParserTests/CollectorsOnly\t{Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly")}\n"
-    let ok = goldenWritePrebuildSlices(root, from: $"{astOnly}{collectorsOnly}parse\tSelfhostParserTests/Both\t{both}\n", for: 2, by: exe)
+    let ok = goldenWritePrebuildSlices(
+        root,
+        from: $"{astOnly}{collectorsOnly}parse\tSelfhostParserTests/Both\t{both}\n",
+        for: 2,
+        by: exe,
+    )
     let s0 = Io.readText(Path.combine(root, "prebuild-0")) catch "-"
     let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
     goldenPrebuildClean(root)
@@ -4022,7 +4068,9 @@ test "goldenWritePrebuildSlices plans no program for a case it does not export: 
     let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
     goldenPrebuildClean(root)
     // planned as a lexer case it would be the lexer program's pick, in slice 0
-    assert(ok && s0 == $"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n" && s1 == "")
+    assert(ok
+        && s0 == $"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n"
+        && s1 == "")
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"

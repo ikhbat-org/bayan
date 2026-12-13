@@ -171,7 +171,12 @@ public string key(ref Ctx c, for Type t) uses alloc {
             return $"task_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .task
             return $"sender_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .sender
             return $"receiver_{key(ref c, for: c.handleTypes[i].item)}" if c.handleTypes[i].kind == .receiver
-            let lock = c.handleTypes[i].kind is .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard or .arc or .atomic
+            let lock = c.handleTypes[i].kind is .mutex
+                or .mutexGuard
+                or .asyncMutex
+                or .asyncMutexGuard
+                or .arc
+                or .atomic
             return $"{semantics.handleName(c.handleTypes[i].kind)}_{key(ref c, for: c.handleTypes[i].item)}" if lock
             // coverage-exempt: Q1286 `default: panic`
             panic($"no C type for {semantics.typeDisplay(ref c, by: t)}")

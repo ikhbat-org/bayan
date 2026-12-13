@@ -265,7 +265,8 @@ List<string> fixRoots(string dir) uses alloc, fs {
     var up = Path.directoryName(dir)
     while let u = up {
         let src = Path.combine(u, "src")
-        if t1FileExists(Path.combine(u, "package.byn")) && dir.startsWith($"{src}{Target.os is .windows ? "\\" : "/"}") {
+        if t1FileExists(Path.combine(u, "package.byn"))
+                && dir.startsWith($"{src}{Target.os is .windows ? "\\" : "/"}") {
             roots.append(src)
             break
         }

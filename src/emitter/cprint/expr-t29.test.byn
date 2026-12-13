@@ -171,11 +171,20 @@ test "cprint t29: Uptime.now() calls byn_uptime_now (spec 028 R14)" {
     var cc = CCtx {}
     var f = t29Frame(in c)
     let t = T29Tree {}
-    assert call(ref cc, for: ref f, from: ref c, through: t, at: t29Call(in c, for: "now"), to: null) == "byn_uptime_now()"
+    assert call(
+        ref cc,
+        for: ref f,
+        from: ref c,
+        through: t,
+        at: t29Call(in c, for: "now"),
+        to: null,
+    ) == "byn_uptime_now()"
 }
 
 test "cprint t29: Io.run lowers a Duration timeout to ceiling milliseconds and keeps the nanoseconds as the payload (spec 028 D-U8)" {
-    var c = t29Ctx("void main() fails IoError {\n    let string[1] a = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: 500us)\n}\n")
+    var c = t29Ctx(
+        "void main() fails IoError {\n    let string[1] a = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: 500us)\n}\n",
+    )
     var cc = CCtx {}
     var f = t29Frame(in c)
     let t = T29Tree {}
@@ -190,7 +199,9 @@ test "cprint t29: Io.run lowers a Duration timeout to ceiling milliseconds and k
 }
 
 test "cprint t29: a `Milliseconds` timeout scales by 1000000 into `Duration?` (spec 028 R17)" {
-    var c = t29Ctx("void main() fails IoError {\n    let string[1] a = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: Milliseconds(5))\n}\n")
+    var c = t29Ctx(
+        "void main() fails IoError {\n    let string[1] a = [\"-c\"]\n    let _ = try Io.run(\"sh\", a.span, timeout: Milliseconds(5))\n}\n",
+    )
     var cc = CCtx {}
     var f = t29Frame(in c)
     let t = T29Tree {}

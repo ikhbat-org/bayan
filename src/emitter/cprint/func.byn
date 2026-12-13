@@ -465,13 +465,31 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 let builtin = c.functions[callee].builtin
                 let error = f.names[t.failingCalls[i].error]
                 if builtin == .none || builtin == .taskJoin {
-                    let failing = call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)
+                    let failing = call(
+                        ref cc,
+                        for: ref f,
+                        from: ref c,
+                        through: t,
+                        at: t.failingCalls[i].call,
+                        to: result,
+                    )
                     line(ref sb, by: in f, for: $"{error} = {failing};")
                 } else if builtin != .ioRun && builtin != .utf8Decode && builtin != .hexDecode && builtin != .intParse
-                    && builtin != .ioStdinReadLine && builtin != .childReaderReadLine && builtin != .childWait {
+                        && builtin != .ioStdinReadLine && builtin != .childReaderReadLine && builtin != .childWait {
                     // A built-in failing call returns the runtime's bare code.
-                    let failing = call(ref cc, for: ref f, from: ref c, through: t, at: t.failingCalls[i].call, to: result)
-                    line(ref sb, by: in f, for: $"{error} = ({errorCType(ref cc, from: ref c)}){{ .code = {failing} }};")
+                    let failing = call(
+                        ref cc,
+                        for: ref f,
+                        from: ref c,
+                        through: t,
+                        at: t.failingCalls[i].call,
+                        to: result,
+                    )
+                    line(
+                        ref sb,
+                        by: in f,
+                        for: $"{error} = ({errorCType(ref cc, from: ref c)}){{ .code = {failing} }};",
+                    )
                 } else {
                     // One that can carry a payload also writes the detail slot, which fills the payload of each
                     // detail-carrying variant of its error sets (plan 007 §1).
@@ -628,13 +646,22 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     // Spec §18 (Q1341): a `@cLayout` pointer field is C's bare pointer, written through its place.
                     let tx = placeOf(ref cc, for: ref f, from: ref c, through: t, at: target)
                     let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
-                    line(ref sb, by: in f, for: $"{tx} = {cLayoutFieldWrite(ref cc, from: ref c, for: c.bFields[target & 0xFFFFFFFF].field, as: vx)};")
+                    line(
+                        ref sb,
+                        by: in f,
+                        for: $"{tx} = {cLayoutFieldWrite(ref cc, from: ref c, for: c.bFields[target & 0xFFFFFFFF].field, as: vx)};",
+                    )
                 } else {
                     let tx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: target)
                     var vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
                     // P13 (T246): a value stored into a lock's `T` is relocated into `byn_general` first.
                     if t246InShared(in c, through: in t, for: target) {
-                        vx = t246Shared(ref cc, from: ref c, for: ltree.typeOf(in c, through: in t, for: target), as: vx)
+                        vx = t246Shared(
+                            ref cc,
+                            from: ref c,
+                            for: ltree.typeOf(in c, through: in t, for: target),
+                            as: vx,
+                        )
                     }
                     line(ref sb, by: in f, for: $"{tx} = {vx};")
                 }
@@ -809,7 +836,9 @@ List<string> diffPanic(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     r.append($"{ct} dlv = {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: left)};")
     r.append($"{ct} drv = {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: right)};")
     if semantics.isString(type) {
-        r.append($"byn_panic_with_diff((byn_str){{wb, wv.len}}, dlv, drv, dlv, drv, {labels}, {loc(in c, by: in f, at: span)});")
+        r.append(
+            $"byn_panic_with_diff((byn_str){{wb, wv.len}}, dlv, drv, dlv, drv, {labels}, {loc(in c, by: in f, at: span)});",
+        )
         return r
     }
     let fields = diffFields(ref cc, from: ref c, for: type)

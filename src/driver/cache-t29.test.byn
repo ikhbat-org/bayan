@@ -137,7 +137,9 @@ test "driver t29: zigTrimEntries removes the manifest of a trimmed object, so zi
     let dir = t29CacheDir("zigrebuild")
     goldenWrite(dir, for: "src/main.c", as: "int main(void) { return 0; }\n")
     let compiler = boundList([zig, "cc"])
-    let args = boundList(["cc", "-c", Path.combine(Path.combine(dir, "src"), "main.c"), "-o", Path.combine(dir, "main.o")])
+    let args = boundList(
+        ["cc", "-c", Path.combine(Path.combine(dir, "src"), "main.c"), "-o", Path.combine(dir, "main.o")],
+    )
     // the first compile trims nothing; the second trims the `o/` entry of the first's `main.o` before zig runs
     for limit in [100, 0] {
         let env = zigCacheEnvFor(compiler, from: null, at: dir, by: limit, until: 0)
@@ -418,7 +420,8 @@ test "driver t29: t9CompileIn when the compiler exits non-zero or leaves no prog
     // Discard moves the entry into staging, under %LOCALAPPDATA% on Windows, and a directory move cannot cross volumes: with the
     // checkout on another drive (D: against C: on windows-latest, ci run 44793805775) the move fails as the C# caught IOException
     // does, and the entry stays. Cache entries live beside staging, so only this test's entry can sit on another drive.
-    let sameVolume = Target.os is not .windows || $"{t9Staging().runes.take(2)}".lowercased() == $"{entry.runes.take(2)}".lowercased()
+    let sameVolume = Target.os is not .windows
+        || $"{t9Staging().runes.take(2)}".lowercased() == $"{entry.runes.take(2)}".lowercased()
     if sameVolume {
         assert !t9DirectoryExists(entry)
     }
@@ -505,7 +508,11 @@ test "driver t29: t9CompileIn unlinks a directory link the compiler left, keepin
     let built = t9CompileIn(
         work,
         by: boundList(
-            ["/bin/sh", "-c", $"while [ $# -gt 0 ]; do if [ \"$1\" = -o ]; then printf ours > \"$2\"; ln -s '{kept}' \"$2.dSYM\"; fi; shift; done"],
+            [
+                "/bin/sh",
+                "-c",
+                $"while [ $# -gt 0 ]; do if [ \"$1\" = -o ]; then printf ours > \"$2\"; ln -s '{kept}' \"$2.dSYM\"; fi; shift; done",
+            ],
         ),
         through: boundList([]),
         from: "int main(void) { return 0; }\n",
@@ -551,7 +558,11 @@ test "driver t29: t9CompileIn drops a directory the compiler left beside the pro
     let built = t9CompileIn(
         work,
         by: boundList(
-            ["/bin/sh", "-c", "while [ $# -gt 0 ]; do if [ \"$1\" = -o ]; then printf ours > \"$2\"; mkdir \"$2.dSYM\"; fi; shift; done"],
+            [
+                "/bin/sh",
+                "-c",
+                "while [ $# -gt 0 ]; do if [ \"$1\" = -o ]; then printf ours > \"$2\"; mkdir \"$2.dSYM\"; fi; shift; done",
+            ],
         ),
         through: boundList([]),
         from: "int main(void) { return 0; }\n",
@@ -571,7 +582,18 @@ test "driver t29: t9Key of a baseline and a native build differ even when the fl
     let cc = boundList(["/usr/bin/cc"])
     let flags = ccFlags("safe", for: null, by: in cc)
     let baseline = t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "int main(void) { return 0; }")
-    let native = t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "int main(void) { return 0; }", cpu: "native")
+    let native = t9Key(
+        "safe",
+        for: null,
+        by: in cc,
+        as: "",
+        through: in flags,
+        from: "int main(void) { return 0; }",
+        cpu: "native",
+    )
     assert baseline != native
-    t29Same(t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "", cpu: "baseline"), as: t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: ""))
+    t29Same(
+        t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: "", cpu: "baseline"),
+        as: t9Key("safe", for: null, by: in cc, as: "", through: in flags, from: ""),
+    )
 }

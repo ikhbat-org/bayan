@@ -75,7 +75,10 @@ test "driver t29: ccRuntimeArguments and ccArguments for the host, a cross targe
 test "driver t29: ccFlags gives zig cc -mcpu=baseline for the host by default, -mcpu=native when asked, and no -mcpu across or to cc" {
     let zig = boundList(["zig", "cc"])
     let cc = boundList(["/usr/bin/cc"])
-    t29Same(ccFlags("safe", for: null, by: in zig).joined(by: " "), as: "-mcpu=baseline -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG")
+    t29Same(
+        ccFlags("safe", for: null, by: in zig).joined(by: " "),
+        as: "-mcpu=baseline -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG",
+    )
     t29Same(
         ccFlags("debug", for: null, by: in zig, cpu: "native").joined(by: " "),
         as: "-mcpu=native -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG",
@@ -84,7 +87,10 @@ test "driver t29: ccFlags gives zig cc -mcpu=baseline for the host by default, -
         ccFlags("fast", for: "aarch64-linux-musl", by: in zig).joined(by: " "),
         as: "-target aarch64-linux-musl -std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG",
     )
-    t29Same(ccFlags("safe", for: null, by: in cc, cpu: "native").joined(by: " "), as: "-std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG")
+    t29Same(
+        ccFlags("safe", for: null, by: in cc, cpu: "native").joined(by: " "),
+        as: "-std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG",
+    )
 }
 
 test "driver t29: ZigOrCc refuses, fails to write, rejects a source and builds one" {
@@ -163,12 +169,28 @@ test "driver t29: ZigOrCc passes the @link libraries and refuses a framework off
     var z = ZigOrCc {}
     let dir = t29CcDir("link")
     let off = targetHost() == "linux-x64" ? "linux-arm64" : "linux-x64"
-    let framework = z.compile(dir, from: "/* t29 */\n/* bayan-link-framework: AppKit */\n", to: Path.combine(dir, "a"), by: "safe", for: off)
+    let framework = z.compile(
+        dir,
+        from: "/* t29 */\n/* bayan-link-framework: AppKit */\n",
+        to: Path.combine(dir, "a"),
+        by: "safe",
+        for: off,
+    )
     t29Same(framework.errors, as: $"`@link(framework: \"AppKit\")` needs a macOS target; this build is for {off}")
     // a library no system has: the link fails only if `-lbayan_t29_missing` reached the compiler
-    goldenWrite(dir, for: "main.byn", as: "@link(\"bayan_t29_missing\")\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n")
+    goldenWrite(
+        dir,
+        for: "main.byn",
+        as: "@link(\"bayan_t29_missing\")\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n",
+    )
     var c = semantics.fromPath(Path.combine(dir, "main.byn"), by: T5CompilationOptions {}, wholeDirectory: false)
-    let linked = z.compile(dir, from: t5EmitC(ref c, by: "safe"), to: Path.combine(dir, "linked"), by: "safe", for: null)
+    let linked = z.compile(
+        dir,
+        from: t5EmitC(ref c, by: "safe"),
+        to: Path.combine(dir, "linked"),
+        by: "safe",
+        for: null,
+    )
     assert linked.rejected && linked.errors.contains("bayan_t29_missing")
     deleteWorkDir(dir)
 }
@@ -185,14 +207,30 @@ test "driver t29: t9LinkArguments keeps an @os link only for that target OS, and
     let src = "/* t29 */\n/* bayan-link@linux: m */\n/* bayan-link-framework@macos: AppKit */\n/* bayan-link: z */\n"
     t29Same(t29Joined(t9LinkArguments(src, for: "linux-x64")), as: "-lm -lz ")
     t29Same(t29Joined(t9LinkArguments(src, for: "macos-arm64")), as: "-framework AppKit -lz ")
-    t29Same(t29Joined(t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64")), as: "")
-    t29Same(t9FrameworkRefusal(t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64"), for: "linux-x64"), as: "")
-    assert t9FrameworkRefusal(t9LinkArguments("/* t29 */\n/* bayan-link-framework: AppKit */\n", for: "linux-x64"), for: "linux-x64") != ""
+    t29Same(
+        t29Joined(t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64")),
+        as: "",
+    )
+    t29Same(
+        t9FrameworkRefusal(
+            t9LinkArguments("/* t29 */\n/* bayan-link-framework@macos: AppKit */\n", for: "linux-x64"),
+            for: "linux-x64",
+        ),
+        as: "",
+    )
+    assert t9FrameworkRefusal(
+        t9LinkArguments("/* t29 */\n/* bayan-link-framework: AppKit */\n", for: "linux-x64"),
+        for: "linux-x64",
+    ) != ""
 }
 
 test "driver t29: @link with os: is emitted as a bayan-link@<os> line" {
     let dir = t29CcDir("linkos")
-    goldenWrite(dir, for: "main.byn", as: "@link(\"m\", os: .linux)\n@link(framework: \"AppKit\", os: .macos)\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n")
+    goldenWrite(
+        dir,
+        for: "main.byn",
+        as: "@link(\"m\", os: .linux)\n@link(framework: \"AppKit\", os: .macos)\nextern c {\n    c_int abs(c_int x)\n}\n\nvoid main() {}\n",
+    )
     var c = semantics.fromPath(Path.combine(dir, "main.byn"), by: T5CompilationOptions {}, wholeDirectory: false)
     let emitted = t5EmitC(ref c, by: "safe")
     assert emitted.contains("/* bayan-link@linux: m */\n/* bayan-link-framework@macos: AppKit */\n")

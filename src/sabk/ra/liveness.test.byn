@@ -2,7 +2,6 @@
 // positions number every instruction and terminator in block order, and an interval is [first def or use, last use or live].
 import sabk.sir
 
-
 /// The intervals as "v:start-end" joined by spaces.
 string show(Liveness l) uses alloc {
     var sb = StrBuf()
@@ -64,7 +63,7 @@ test "a value live across a call crosses it, a parameter read after a call at po
     assert show(l) == "v0:0-1 v1:0-1 v2:1-2"
     assert l.calls.length == 1
     assert l.calls[0] == 0
-    assert crossesCall(l, at: l.intervals[0])      // v0 is read again after the call
+    assert crossesCall(l, at: l.intervals[0]) // v0 is read again after the call
     assert !crossesCall(l, at: l.intervals[1])
 
     var g = sir.newFunction("keeps", by: 1)

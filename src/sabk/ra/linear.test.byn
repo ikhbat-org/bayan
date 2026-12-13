@@ -50,7 +50,7 @@ Function pressure(by i64 count) uses alloc {
 string outcome(Function f) uses alloc {
     let _ = allocate(f) catch switch {
         .tooManyCallArgs(let n) => return $"args {n}",
-        .frameTooLarge(let n) => return $"frame {n}",
+        .frameTooLarge(let n)   => return $"frame {n}",
     }
     return "ok"
 }

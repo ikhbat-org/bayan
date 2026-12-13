@@ -1381,7 +1381,13 @@ BExpr t15BindListValue(ref Binder b, through ref Ctx c, for in SyntaxRef element
                 case .localDecl(let k):
                     switch k.value.init {
                         case .collectionExpr(let items):
-                            return t15BindCaseValue(ref b, through: ref c, for: in items.value.elements[element.itemIndex], at: i, to: type)
+                            return t15BindCaseValue(
+                                ref b,
+                                through: ref c,
+                                for: in items.value.elements[element.itemIndex],
+                                at: i,
+                                to: type,
+                            )
                         default:
                             break
                     }
@@ -1442,7 +1448,12 @@ BExpr t15PairwiseValue(ref Ctx c, at TextSpan span, by i64 value, as Type type) 
         setConstant(ref c, for: literal, to: Constant { kind: .flag, flag: value == 1 })
         return literal
     }
-    return recordNodeSyntax(ref c, for: addEnumMember(ref c, from: BEnumMember { span: span, member: value }), as: .param, at: span)
+    return recordNodeSyntax(
+        ref c,
+        for: addEnumMember(ref c, from: BEnumMember { span: span, member: value }),
+        as: .param,
+        at: span,
+    )
 }
 
 BExpr bindFieldDefault(ref Binder b, through ref Ctx c, for FieldId f) {

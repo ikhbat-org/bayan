@@ -1291,11 +1291,11 @@ public struct BIf {
     public TextSpan span
     public BExpr    condition
     public BStmt    then
-    public BStmt    elseBranch = -1
-    public bool     isNever    = false
-    public bool     guarded    = false
+    public BStmt    elseBranch  = -1
+    public bool     isNever     = false
+    public bool     guarded     = false
     /// `if let`: the binding's scope ends with the first block.
-    public bool     letBinding = false
+    public bool     letBinding  = false
     /// Spec 031: a `comptime if` arm's target set and its final `else`'s (`parser.IfStmt`); -1 for a runtime `if`.
     public i64      targets     = -1
     public i64      elseTargets = -1

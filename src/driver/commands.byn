@@ -214,7 +214,15 @@ i32 checkCommand(in List<string> kept, by in DCtx d) {
     let o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
     let symbols = t19Symbols(in d.styleErr)
     // Spec §19.2: a failed `rev` check is an error at the `Dep` here, and the compile goes on.
-    let deps = t5Deps(o.path, by: in o.deps, through: in o.unpinned, for: "check", as: t5T26(in o), to: in symbols, package: o.package)
+    let deps = t5Deps(
+        o.path,
+        by: in o.deps,
+        through: in o.unpinned,
+        for: "check",
+        as: t5T26(in o),
+        to: in symbols,
+        package: o.package,
+    )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps, pins: false)
     var reported = List<semantics.T26Reported>()

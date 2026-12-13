@@ -25,5 +25,7 @@
     "Print",
     "StringLength"
   ],
-  "diagnostics": []
+  "diagnostics": [
+    "BYN3224"
+  ]
 }

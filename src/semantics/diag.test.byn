@@ -1298,9 +1298,16 @@ test "diag t2: format matches string.Format" {
     for code in allSemaCodes() {
         // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
         // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031) and BYN3224 (plan 034), with no `DiagnosticCodes.cs` descriptor to match.
-        if code != .endlessInstantiation && code != .internalBuiltin && code != .misplacedSerial && code != .pairwiseParameter
-            && code != .casesWithPairwise && code != .propertyParameter && code != .propertyWithCases && code != .fuzzParameter && code != .stringRebuiltInLoop
-            && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
+        if code != .endlessInstantiation
+                && code != .internalBuiltin
+                && code != .misplacedSerial
+                && code != .pairwiseParameter
+                && code != .casesWithPairwise
+                && code != .propertyParameter
+                && code != .propertyWithCases
+                && code != .fuzzParameter
+                && code != .stringRebuiltInLoop
+                && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
             got.append($"{codeText(code)}\t{format(messageFormat(code), by: args)}\n")
         }
     }
@@ -1608,7 +1615,9 @@ test "diag t2: the code table matches DiagnosticCodes" {
         "BYN6007\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
     want.append("BYN6009\t0\t`spawn` is allowed only inside a `scope` block\n")
-    want.append("BYN6010\t0\t`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n")
+    want.append(
+        "BYN6010\t0\t`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n",
+    )
     want.append("BYN6011\t0\t`{0}` must be at least 1\n")
     want.append("BYN6012\t0\t`{0}` suspends, and `wasm32` has no fibers\n")
     want.append("BYN6013\t0\tphase 1 runs one worker; write `Io.Evented(workers: 1)`\n")
@@ -1642,9 +1651,16 @@ test "diag t2: the code table matches DiagnosticCodes" {
     for code in allSemaCodes() {
         // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
         // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031) and BYN3224 (plan 034), with no `DiagnosticCodes.cs` descriptor to match.
-        if code != .endlessInstantiation && code != .internalBuiltin && code != .misplacedSerial && code != .pairwiseParameter
-            && code != .casesWithPairwise && code != .propertyParameter && code != .propertyWithCases && code != .fuzzParameter && code != .stringRebuiltInLoop
-            && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
+        if code != .endlessInstantiation
+                && code != .internalBuiltin
+                && code != .misplacedSerial
+                && code != .pairwiseParameter
+                && code != .casesWithPairwise
+                && code != .propertyParameter
+                && code != .propertyWithCases
+                && code != .fuzzParameter
+                && code != .stringRebuiltInLoop
+                && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
             let warning = isWarning(code) ? "1" : "0"
             got.append($"{codeText(code)}\t{warning}\t{messageFormat(code)}\n")
         }

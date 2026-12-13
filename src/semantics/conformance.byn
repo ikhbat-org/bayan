@@ -363,7 +363,10 @@ void conform(ref Ctx c, for StructId s) {
                     fixSpan: TextSpan { start: 0, length: 0 },
                     related: move related,
                 })
-            } else if ownView.infersErrors && expected.hasFails && !expected.infersErrors && c.structs[s].template == -1 {
+            } else if ownView.infersErrors
+                    && expected.hasFails
+                    && !expected.infersErrors
+                    && c.structs[s].template == -1 {
                 // SameShape accepts any inferred `fails`; the sets are known only after inference (t14CheckInferredWitnesses).
                 c.inferredWitnesses.append(T14InferredWitness {
                     witness: own,
@@ -702,7 +705,10 @@ string t14ReceiverSignatureText(ref Ctx c, for FuncId fn, as FunctionSymbol view
     let decl = t22DeclFacts(ref c, for: fn)
     var receiver = view.isMutating ? "ref this" : c.functions[fn].moveThis is not null ? "move this" : ""
     if decl.receiverStates.length > 0 {
-        let states = TextSpan.fromBounds(decl.receiverStates[0].start, until: decl.receiverStates[decl.receiverStates.length - 1].end)
+        let states = TextSpan.fromBounds(
+            decl.receiverStates[0].start,
+            until: decl.receiverStates[decl.receiverStates.length - 1].end,
+        )
         receiver = $"{receiver.length > 0 ? receiver : "this"} is .{t15Text(c, from: c.functions[fn].file, at: states)}"
     }
     var becomes = ""

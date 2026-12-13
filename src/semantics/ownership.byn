@@ -230,12 +230,24 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
             return t24Unreachable()
         case .breakStmt:
             let target = c.bBreaks[i].target
-            t24RunCleanups(ref a, through: ref c, for: ref state, from: a.depths.tryGet(at: target) ?? 0, failing: false)
+            t24RunCleanups(
+                ref a,
+                through: ref c,
+                for: ref state,
+                from: a.depths.tryGet(at: target) ?? 0,
+                failing: false,
+            )
             t24Merge(ref a.breaks, for: target, by: in state)
             return t24Unreachable()
         case .continueStmt:
             let target = c.bContinues[i].target
-            t24RunCleanups(ref a, through: ref c, for: ref state, from: a.depths.tryGet(at: target) ?? 0, failing: false)
+            t24RunCleanups(
+                ref a,
+                through: ref c,
+                for: ref state,
+                from: a.depths.tryGet(at: target) ?? 0,
+                failing: false,
+            )
             t24Merge(ref a.continues, for: target, by: in state)
             return t24Unreachable()
         case .ifStmt:

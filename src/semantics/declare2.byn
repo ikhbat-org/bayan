@@ -866,11 +866,23 @@ bool isExternPointee(in Ctx c, for Type t) {
 
 /// BYN2881 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
 /// parameter modifiers other than `out` (Q3) are rejected the same way.
-void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file, bool exported = false) {
+void checkExternSignature(
+    ref Ctx c,
+    for FuncId fn,
+    from in parser.FunctionDecl decl,
+    by FileId file,
+    bool exported = false
+) {
     let name = c.functions[fn].name
     let returns = c.functions[fn].returnType
     if !isVoid(returns) {
-        checkExternType(ref c, for: returns, from: file, at: t8TypeSpan(in decl.returnType), as: $"the return type of `{name}`")
+        checkExternType(
+            ref c,
+            for: returns,
+            from: file,
+            at: t8TypeSpan(in decl.returnType),
+            as: $"the return type of `{name}`",
+        )
     }
     let ps = copyIds(in c.functions[fn].parameters)
     var i64 i = -1

@@ -728,7 +728,11 @@ void stmt(in Stmt node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             }
             stmt(in s.value.then, at: depth + 1, from: ref p, to: ref sb)
             unless s.value.elseKeyword is .none {
-                line(s.value.elseTargets >= 0 ? $"Else [{comptimeSetText(s.value.elseTargets)}]" : "Else", at: depth, to: ref sb)
+                line(
+                    s.value.elseTargets >= 0 ? $"Else [{comptimeSetText(s.value.elseTargets)}]" : "Else",
+                    at: depth,
+                    to: ref sb,
+                )
                 stmt(in s.value.elseKeyword, at: depth + 1, from: ref p, to: ref sb)
             }
         case .unlessStmt(let s):

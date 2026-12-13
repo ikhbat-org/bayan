@@ -96,7 +96,13 @@ SgExample? sgPair(string title, from string body, by bool lint) uses alloc {
         if (body.position(middle, from: goodAt) is { } m) {
             let badAt = m + middle.length
             if (body.position("```", from: badAt) is { } e) {
-                return SgExample { title: title, good: body[goodAt..m], bad: body[badAt..e], lint: lint, width: sgWidth(body) }
+                return SgExample {
+                    title: title,
+                    good: body[goodAt..m],
+                    bad: body[badAt..e],
+                    lint: lint,
+                    width: sgWidth(body),
+                }
             }
         }
     }
@@ -128,7 +134,9 @@ List<string> sgCodes(string source) uses alloc {
     for b in source.bytes {
         bytes.append(b)
     }
-    var p = parser.Parser.create(lexer.lex(lexer.SourceText.create("example.byn", from: move bytes), by: lexer.Keywords.build()))
+    var p = parser.Parser.create(
+        lexer.lex(lexer.SourceText.create("example.byn", from: move bytes), by: lexer.Keywords.build()),
+    )
     let _ = parser.parseCompilationUnit(ref p)
     parser.lintBanners(ref p)
     parser.lintPatterns(ref p)

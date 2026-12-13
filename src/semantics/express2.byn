@@ -730,7 +730,18 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             if bKind == .rtInternal {
                 let member = findRtInternal(ref c, for: name)
                 if member == -1 {
-                    let near = suggest(name, by: in ["executablePath", "cpuCount", "createExclusive", "lockFile", "tryLockFile", "processId", "runGroup"])
+                    let near = suggest(
+                        name,
+                        by: in [
+                            "executablePath",
+                            "cpuCount",
+                            "createExclusive",
+                            "lockFile",
+                            "tryLockFile",
+                            "processId",
+                            "runGroup",
+                        ],
+                    )
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,
@@ -775,7 +786,11 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                     let enumType = t9Type(ref c, for: name == "os" ? "Os" : "Arch")
                     if (c.target is { } buildTarget) {
                         let split = hostTargetSplit(buildTarget)
-                        let member = findEnumMember(ref c, by: typeIndex(enumType), for: name == "os" ? split.os : split.arch)
+                        let member = findEnumMember(
+                            ref c,
+                            by: typeIndex(enumType),
+                            for: name == "os" ? split.os : split.arch,
+                        )
                         if member != -1 {
                             let bound = addEnumMember(ref c, from: BEnumMember { span: m.span, member: member })
                             c.targetMembers[bound] = true
@@ -1011,7 +1026,13 @@ BExpr t18BindEnumStatic(ref Binder b, through ref Ctx c, for parser.MemberExpr m
 /// Q1370: `E.name` for a `static` function or constant of enum `e`. `private` is visible in `e`'s own static functions
 /// and in its file's constant initializers (a constant has no enclosing function); `public` and no modifier as on a
 /// struct's static members.
-void t18CheckEnumStaticAccess(ref Binder b, through ref Ctx c, for EnumId e, by Accessibility access, at TextSpan name) {
+void t18CheckEnumStaticAccess(
+    ref Binder b,
+    through ref Ctx c,
+    for EnumId e,
+    by Accessibility access,
+    at TextSpan name
+) {
     if access == .privateKeyword {
         var fn = b.fn
         while fn >= 0 && c.functions[fn].enumOwner < 0 && c.functions[fn].kind == .lambda {
@@ -1436,7 +1457,7 @@ BExpr t21BindValueMember(
             let fnName = c.functions[c.bMethodGroups[boundIndex(target)].function].name
             var help = $"`{fnName}` is a function and has no members"
             if c.bMethodGroups[boundIndex(target)].receiver == -1
-                && t18Text(in c, from: b.file, at: nodeSpan(in c, for: target)) == fnName {
+                    && t18Text(in c, from: b.file, at: nodeSpan(in c, for: target)) == fnName {
                 help = $"`{fnName}` is a function and has no members; if you meant a module, a function here with the same name hides it"
             }
             report(

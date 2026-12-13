@@ -127,7 +127,14 @@ i64 t86ClosedCode(ref Ctx c, for FuncId fn) {
 }
 
 /// The C text of a call of a `CancelSource` or channel builtin (`e`, a call of `fn`); `outArg` receives `trySend`'s value.
-string t86Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e, to string outArg = "NULL")
+string t86Call(
+    ref CCtx cc,
+    for ref CFunc f,
+    from ref Ctx c,
+    through ltree.LTree t,
+    at BExpr e,
+    to string outArg = "NULL"
+)
         uses alloc {
     let n = e & 0xFFFFFFFF
     let fn = c.bCalls[n].function
@@ -170,7 +177,9 @@ string t86Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
             // The helper drops a value it gives back when `out` is NULL. An unused `trySend` result is BYN3201 and
             // `let _ =` passes a temporary, so every call has a result place.
             // coverage-exempt: unreachable, see above
-            panic("internal compiler error: `trySend` without a result place would drop the value it gives back") if outArg == "NULL"
+            panic(
+                "internal compiler error: `trySend` without a result place would drop the value it gives back",
+            ) if outArg == "NULL"
             let item = c.locals[c.functions[fn].parameters[0]].type
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
             let helper = t86TrySend(
@@ -199,7 +208,12 @@ string t86Open(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
     var body = StrBuf()
     body.append($"{{\n    {tt} r;\n    byn_channel* ch = byn_channel_open(n, (int64_t)sizeof({slot}), file, line);\n")
     body.append("    r.item1 = ch;\n    r.item2 = ch;\n    return r;\n}\n")
-    let _ = helper(ref cc, for: name, from: $"static {tt} {name}(int64_t n, const char* file, int line)", as: body.finish())
+    let _ = helper(
+        ref cc,
+        for: name,
+        from: $"static {tt} {name}(int64_t n, const char* file, int line)",
+        as: body.finish(),
+    )
     let capacity = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
     return $"{name}({capacity}, {loc(c, by: f, at: c.bCalls[n].span)})"
 }
