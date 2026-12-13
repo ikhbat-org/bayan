@@ -421,6 +421,7 @@ operand-ref-spill-aggregate	16
 operand-ref-spill-value	16
 overload-selected-visible_main	16
 overloads	16
+owned-dyn-debug	24
 owned-dyn-handlers	16
 owned-expr	16
 owned-generic-infer	60
