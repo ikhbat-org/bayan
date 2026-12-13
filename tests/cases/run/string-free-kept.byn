@@ -10,10 +10,10 @@ union error Boom {
     bad
 }
 
-i64 measure(string t) => t.length
+string retain(string t) => t
 
-void fill(ref string t) {
-    t = $"{t}+"
+void steal(ref string t, to ref string dest) {
+    dest = t
 }
 
 string kept(i64 n) {
@@ -24,7 +24,7 @@ string kept(i64 n) {
 
 string failing(i64 n) {
     var s = $"first{n}"
-    s = $"{s}{probe(n) catch switch { .bad => -1 }}"
+    s = $"{s}{probe(n) catch return s}"
     return s
 }
 
@@ -60,14 +60,15 @@ void main() {
     print($"{items[0]} {b}")
 
     var c = $"arg{7}"
-    let n = measure(c)
+    let held = retain(c)
     c = $"next{8}"
-    print($"{n} {c}")
+    print($"{held} {c}")
 
     var d = $"ref{9}"
-    fill(ref d)
-    d = $"{d}{d.length}"
-    print($"{d}")
+    var saved = ""
+    steal(ref d, to: ref saved)
+    d = $"next{10}"
+    print($"{saved} {d}")
 
     lambdaBlock()
 
