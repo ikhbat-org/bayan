@@ -59,6 +59,18 @@ rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp/drv" env -u TEST_SH_GOL
 rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp/drv" env -u TEST_SH_GOLDEN "$BASH" "$s" --only runtime 2>&1)" || rc=$?
 [ $rc = 0 ] || fail "no zig under --only runtime exited $rc: $out"
 rm -f "$tmp"/*.args
+rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp/drv" env -u TEST_SH_GOLDEN -u TEST_SH_BAYAN -u TEST_SH_PARITY "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q 'the parts golden bayan parity have' <<<"$out" || fail "no zig with golden, bayan and parity unstubbed did not stop naming all three (exit $rc): $out"
+for p in bayan parity; do
+  rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp/drv" env -u TEST_SH_BAYAN -u TEST_SH_PARITY "$BASH" "$s" --only $p 2>&1)" || rc=$?
+  [ $rc = 2 ] && grep -q "the parts $p have" <<<"$out" || fail "no zig with $p unstubbed under --only $p did not stop naming it (exit $rc): $out"
+done
+! ls "$tmp"/*.args >/dev/null 2>&1 || fail "a part ran after the zig preflight failed: $(ls "$tmp")"
+# parity never runs on Windows, so an unstubbed parity part there does not need zig: a fake uname makes os=windows.
+mkdir -p "$tmp/zwbin"; printf '#!/bin/sh\necho MINGW64_NT-10.0-19045\n' > "$tmp/zwbin/uname"; chmod +x "$tmp/zwbin/uname"
+rc=0; out="$(PATH="$tmp/zwbin:$PATH" TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp/drv" env -u TEST_SH_PARITY "$BASH" "$s" --only parity 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "no zig with parity unstubbed on windows exited $rc, not 0: $out"
+rm -f "$tmp"/*.args
 rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd TEST_SH_NO_ZIG=1 BAYAN_EXE="$tmp/golden" env -u TEST_SH_GOLDEN "$BASH" "$s" --only golden 2>&1)" || rc=$?
 [ $rc = 0 ] && [ -f "$tmp/golden.args" ] || fail "TEST_SH_NO_ZIG=1 did not run the golden part without zig (exit $rc): $out"
 
@@ -292,7 +304,7 @@ for p in bayan parity scripts repo runtime docs; do
   grep -qx "$p${tab}skip${tab}0${tab}0" <<<"$rows" || fail "the part skip() skipped on windows has no skip row under --only: $rows"
 done
 rm -f "$tmp"/*.args
-rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_PARITY= TEST_SH_SCRIPTS= TEST_SH_REPO= TEST_SH_DOCS= SCRIPT_TESTS_GROUPS="unix docs" "$BASH" "$s" --skip scripts 2>&1)" || rc=$?
+rc=0; out="$(PATH="$tmp/bin:$PATH" TEST_SH_ZIG=no-such-zig-cmd TEST_SH_PARITY= TEST_SH_SCRIPTS= TEST_SH_REPO= TEST_SH_DOCS= SCRIPT_TESTS_GROUPS="unix docs" "$BASH" "$s" --skip scripts 2>&1)" || rc=$?
 logs="$(sed -n 's#.*log: \(.*\)/golden\.log).*#\1#p' <<<"$out")"
 case "$logs" in "$root"/tmp/test.*) ;; (*) fail "no log directory in the failing windows run: $out" ;; esac
 rows="$(cat "$logs/units.tsv")"; rm -rf "$logs"
