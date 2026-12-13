@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/hardening/sanitize.sh against a fake bayan driver, a fake runtime/tests/run.sh and a fake setarch in a temporary
-# directory under tmp/, with HARDEN_DIR there too. SANITIZE_SH overrides the script under test.
+# directory under tmp/, with HARDEN_DIR there too. SANITIZE_SH overrides the script under test. The LeakSanitizer report parsing and
+# ratchet (plan 035) are tested at the end through lsan-lib.sh, which the script sources, on fixture reports.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 san="${SANITIZE_SH:-$root/scripts/hardening/sanitize.sh}"
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/sanitize-test.XXXXXX")"
@@ -47,6 +48,82 @@ out=$(HARDEN_SETARCH="$tmp/no-such-setarch" bash "$san" --asan 2>&1); rc=$?
 [ $rc = 0 ]; check "runs without setarch" $?
 has "$(cat "$tmp/seen")" "golden 2000000 0"; check "no setarch: the golden runner runs plainly, default cap 2000000" $?
 has "$(cat "$tmp/seen")" "runtime 2000000 0"; check "no setarch: run.sh runs plainly, default cap 2000000" $?
+
+# LeakSanitizer parsing and ratchet (plan 035): lsan-lib.sh sourced, no compiler.
+. "$root/scripts/hardening/lsan-lib.sh"
+# leak <dir> <file name> <bytes>: a leak report; asan <dir> <file name>: a heap-use-after-free report.
+leak() { printf '==1==ERROR: LeakSanitizer: detected memory leaks\n\nDirect leak of %s byte(s)\n\nSUMMARY: AddressSanitizer: %s byte(s) leaked in 2 allocation(s).\n' "$3" "$3" > "$1/$2"; }
+asan() { printf '==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1\n\nSUMMARY: AddressSanitizer: heap-use-after-free x.c:1 in f\n' > "$1/$2"; }
+fresh() { rm -rf "$tmp/d"; mkdir -p "$tmp/d"; d="$tmp/d"; r="$tmp/ratchet.tsv"; printf '# comment one\n# comment two\n' > "$r"; }
+
+fresh; leak "$d" san.run_alpha.100 40
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "leaking 1 keys, 40 bytes; over ratchet 1"; check "one report: bytes counted" $?
+has "$out" "  leak alpha: 40 bytes (ratchet 0)"; check "one report: a key with no row is over 0" $?
+[ $rc = 3 ]; check "one report over the ratchet exits 3" $?
+
+fresh; leak "$d" san.run_alpha.100 40; leak "$d" san.run_alpha.101 2; leak "$d" san.run_beta.102 5
+printf 'alpha\t42\nbeta\t5\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "leaking 2 keys, 47 bytes; over ratchet 0"; check "two reports of one program are summed" $?
+[ $rc = 0 ]; check "equal to the ratchet is fine (exit 0)" $?
+[ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ]; check "equal to the ratchet prints no leak or lower line" $?
+
+fresh; leak "$d" san.run_alpha.100 40; printf 'alpha\t39\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak alpha: 40 bytes (ratchet 39)"; check "one byte over the row is a finding" $?
+[ $rc = 3 ]; check "a key over its row exits 3" $?
+
+fresh; leak "$d" san.run_alpha.100 40; printf 'alpha\t100\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  lower alpha: 40 bytes (ratchet 100)"; check "a key under its row prints lower" $?
+[ $rc = 0 ]; check "lower is not a finding (exit 0)" $?
+
+fresh; asan "$d" san.run_gamma.100
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "leaking 0 keys, 0 bytes; over ratchet 0"; check "an ASan error alone leaks no bytes" $?
+has "$out" "  finding gamma: ==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1"; check "an ASan error alone is a finding" $?
+[ $rc = 3 ]; check "an ASan error alone exits 3" $?
+
+fresh; leak "$d" san.worker.exe.100 8; leak "$d" san.run_alpha.100 1; printf 'alpha\t1\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak runtime/worker: 8 bytes (ratchet 0)"; check "a runtime program is keyed runtime/<name>" $?
+
+fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t30\ngone\t7\nzeta\t9\n' >> "$r"
+lsan_report "$d" "$r" 1 >/dev/null
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|10 " ]; check "--lsan-update lowers a row and drops a key that leaks 0" $?
+[ "$(grep -c '^# comment' "$r")" = 2 ] && [ "$(sed -n 1p "$r")" = "# comment one" ]; check "--lsan-update keeps the comment lines" $?
+
+fresh; leak "$d" san.run_alpha.100 50; leak "$d" san.run_beta.101 60; printf 'alpha\t30\nbeta\t70\n' >> "$r"
+out=$(lsan_report "$d" "$r" 1); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|30 beta|60 " ]; check "--lsan-update keeps a raised row and lowers the other" $?
+has "$out" "  leak alpha: 50 bytes (ratchet 30)"; check "the kept row stays a finding" $?
+[ $rc = 3 ]; check "--lsan-update with a row over exits 3" $?
+
+fresh; leak "$d" san.run_alpha.100 50
+lsan_report "$d" "$r" 1 >/dev/null
+[ -z "$(grep -v '^#' "$r")" ]; check "--lsan-update on a ratchet with no rows adds none (a zero ratchet stays zero)" $?
+
+fresh; leak "$d" san.run_alpha.100 50; leak "$d" san.worker.exe.101 8; printf 'alpha\t30\n' >> "$r"
+out=$(lsan_report "$d" "$r" 2); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|50 runtime/worker|8 " ]; check "--lsan-seed writes every measured key, raised rows included" $?
+[ "$(grep -c '^# comment' "$r")" = 2 ]; check "--lsan-seed keeps the comment lines" $?
+[ $rc = 0 ]; check "--lsan-seed compares against the seeded file (exit 0)" $?
+
+fresh; rm -f "$r"; leak "$d" san.run_alpha.100 40
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak alpha: 40 bytes (ratchet 0)"; check "a missing ratchet file: every leak is over 0 (Neon 035 HIGH)" $?
+[ $rc = 3 ]; check "a missing ratchet file with a leak exits 3" $?
+
+fresh; : > "$r"; leak "$d" san.run_alpha.100 40
+out=$(lsan_report "$d" "$r"); rc=$?
+has "$out" "  leak alpha: 40 bytes (ratchet 0)"; check "an empty ratchet file: every leak is over 0" $?
+[ $rc = 3 ]; check "an empty ratchet file with a leak exits 3" $?
+
+BAYAN_EXE=/usr/bin/true bash "$root/scripts/hardening/sanitize.sh" --lsan --lsan-update --only run/x >/dev/null 2>&1
+[ $? = 2 ]; check "--lsan-update with --only is refused (exit 2)" $?
+BAYAN_EXE=/usr/bin/true bash "$root/scripts/hardening/sanitize.sh" --lsan --lsan-seed --only run/x >/dev/null 2>&1
+[ $? = 2 ]; check "--lsan-seed with --only is refused (exit 2)" $?
 
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]

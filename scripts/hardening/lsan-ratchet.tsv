@@ -1,0 +1,3 @@
+# LeakSanitizer ratchet (plan 035): bytes each case leaks under `sanitize.sh --lsan`; `<key>\t<bytes>` per line, sorted by key,
+# a key with no line is 0. Keys: a run/ case name, or runtime/<program>. No suppressions. Rows only go down: `--lsan --lsan-update`
+# lowers them and drops keys that leak 0; raising a row is a hand edit, reviewed in the diff.

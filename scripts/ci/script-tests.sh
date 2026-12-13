@@ -21,7 +21,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/selfhost/freeze-csharp.test.sh tests/float/run.test.sh tests/float/literals.test.sh scripts/release/version.test.sh
   scripts/ci/diagnostic-codes.test.sh scripts/ci/diagnostic-codes-dup.test.sh scripts/ci/std-naming-lints.test.sh scripts/ci/selfhost-path-dirname-root-panic.test.sh
   scripts/ci/windows-paths.test.sh scripts/ci/nightly-modes.test.sh scripts/ci/nightly-alert.test.sh scripts/ci/laws-green-for-tree.test.sh
-  scripts/quality/coverage.test.sh
+  scripts/quality/coverage.test.sh scripts/hardening/sanitize.test.sh
   scripts/quality/converters.test.sh scripts/ci/input-blobs.test.sh
   scripts/dotnet-env.test.sh scripts/ci/llm-eval-smoke.test.sh
   scripts/sabk/record-encodings.test.sh scripts/sabk/record-macho.test.sh scripts/sabk/record-skip.test.sh tools/fuzz/region-gen-check.test.sh)
