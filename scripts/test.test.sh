@@ -48,9 +48,9 @@ rm -rf "$kept"
 # before any part runs, naming the parts; stubbed, skipped or excluded parts and TEST_SH_NO_ZIG=1 do not stop it.
 rm -f "$tmp"/*.args
 stub drv 0  # BAYAN_EXE stand-in: should the preflight not stop the run, the unstubbed parts call this, never a real driver
-rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp/drv" env -u TEST_SH_GOLDEN -u TEST_SH_PARITY "$BASH" "$s" 2>&1)" || rc=$?
-[ $rc = 2 ] || fail "no zig with golden and parity unstubbed exited $rc, not 2: $out"
-grep -q 'zig is not on PATH; the parts golden parity have' <<<"$out" || fail "the zig preflight does not name golden and parity: $out"
+rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp/drv" env -u TEST_SH_GOLDEN "$BASH" "$s" 2>&1)" || rc=$?
+[ $rc = 2 ] || fail "no zig with golden unstubbed exited $rc, not 2: $out"
+grep -q 'zig is not on PATH; the parts golden have' <<<"$out" || fail "the zig preflight does not name golden: $out"
 ! ls "$tmp"/*.args >/dev/null 2>&1 || fail "a part ran after the zig preflight failed: $(ls "$tmp")"
 rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd "$BASH" "$s" 2>&1)" || rc=$?
 [ $rc = 0 ] || fail "no zig with every part stubbed exited $rc: $out"
