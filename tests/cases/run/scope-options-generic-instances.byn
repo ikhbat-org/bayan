@@ -1,0 +1,32 @@
+// A generic function with `scope(cancel:, limit:, timeout:)` and `shield(timeout:)` whose operands are its own
+// parameters, instantiated twice: each instance lowers its own operands. The options were kept by source position,
+// so every instance read the last one's, whose locals it does not have, and the C emitter panicked ("key not found in
+// map", reported by Lawh's `serveCompute` with a second waker type).
+struct Job<I> {
+    I input
+    CancelSource cancel
+}
+
+bool work<I>(move Job<I> job) uses alloc, suspend => !job.cancel.isCanceled
+
+void runJob<I>(move Job<I> job, by i64 width, at Duration limit) uses alloc, suspend, console fails DeadlineError {
+    var completed = false
+    scope(cancel: job.cancel.share(), limit: width, timeout: limit) {
+        scope(workers: .compute) {
+            let c = spawn work<I>(move job)
+            completed = c.join()
+        }
+    }
+    shield(timeout: limit) {
+        print($"completed {completed}, width {width}")
+    }
+}
+
+void main() uses alloc, suspend, console {
+    runJob<i64>(Job<i64> { input: 1, cancel: CancelSource() }, by: 1, at: 1000ms) catch switch {
+        .exceeded => print("deadline exceeded: not reached"),
+    }
+    runJob<string>(Job<string> { input: "a", cancel: CancelSource() }, by: 2, at: 1000ms) catch switch {
+        .exceeded => print("deadline exceeded: not reached"),
+    }
+}
