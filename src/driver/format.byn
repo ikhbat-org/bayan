@@ -182,17 +182,17 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
                     as: layout,
                     inputOnly: inputOnly,
                 )
-                if (formatted is { } bytes) {
+                if formatted is not null {
                     if unfixable {
                         failed = true
                     }
-                    if !t8SameBytes(in bytes, as: in original) {
+                    if !t8SameBytes(in formatted, as: in original) {
                         if check {
                             Io.stdout.write($"would format {file}\n")
                             failed = true
                         } else {
                             var written = true
-                            writeReplacing(real, from: in bytes) catch switch {
+                            writeReplacing(real, from: in formatted) catch switch {
                                 IoError e => {
                                     Io.stderr.write($"bayan: {file}: {e}\n")
                                     failed = true
