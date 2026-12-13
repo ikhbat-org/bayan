@@ -2497,7 +2497,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let scopeStart = spawnScopeStart(in c, for: r.source, at: span.start)
         continue if scopeStart == -1
         let end = c.scopeBodies[declKey(r.source, at: scopeStart)]
-        if c.scopeOptions.contains(declKey(r.source, at: scopeStart)) && c.scopeOptions[declKey(r.source, at: scopeStart)].compute {
+        if c.computeScopes.contains(declKey(r.source, at: scopeStart)) {
             checkComputeSpawn(ref r, through: ref c, for: call)
         }
         // The outermost loop of the scope body around the spawn: each iteration spawns another sibling (R2).

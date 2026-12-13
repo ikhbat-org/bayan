@@ -492,6 +492,7 @@ scope-join-inferred-fails	16
 scope-join-string	16
 scope-limit	16
 scope-limit-latch	16
+scope-options-generic-instances	16
 scope-return-cancels	16
 scope-return-handle-fails	16
 scope-return-keeps-failure	16
