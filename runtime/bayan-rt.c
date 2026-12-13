@@ -7565,6 +7565,11 @@ byn_time byn_time_now(void) {
 #ifndef MAP_ANON
 #define MAP_ANON 0x1000 /* <sys/mman.h> hides it under _POSIX_C_SOURCE on macOS; the value is the macOS header's */
 #endif
+#if defined(__SANITIZE_ADDRESS__) || (defined(__has_feature) && __has_feature(address_sanitizer))
+#define BYN_FIBER_ASAN /* the hand-written stack switch is annotated for ASan */
+#include <sanitizer/asan_interface.h>
+#include <sanitizer/common_interface_defs.h>
+#endif
 #endif
 
 /* The 027 T24 per-fiber items, kept in a fiber (or the thread) while it is switched out. The panic text is copied
@@ -7635,6 +7640,10 @@ struct byn_fiber {
     bool done;
     char* base;
     size_t size; /* its stack size: BYN_FIBER_STACK, or byn_fiber_main_stack() for main */
+#if defined(BYN_FIBER_ASAN)
+    const void* asan_bottom; /* its stack bounds for ASan; the thread's are recorded when a fiber first arrives from it */
+    size_t asan_size;
+#endif
     BYN_FIBER_SCHED_FIELDS
 };
 
@@ -7863,7 +7872,25 @@ void* byn_fiber_guard(const byn_fiber* f) {
 
 #elif defined(BYN_FIBER_ASM)
 
+#if defined(BYN_FIBER_ASAN)
+/* The fiber that made the switch now arriving; if it is the thread, the bounds ASan reports are the thread stack's. */
+static _Thread_local byn_fiber* byn_fiber_asan_from;
+
+static void byn_fiber_asan_finish(void* fake) {
+    const void* bottom;
+    size_t size;
+    __sanitizer_finish_switch_fiber(fake, &bottom, &size);
+    if (byn_fiber_asan_from == &byn_fiber_thread && !byn_fiber_thread.asan_bottom) {
+        byn_fiber_thread.asan_bottom = bottom;
+        byn_fiber_thread.asan_size = size;
+    }
+}
+#endif
+
 static void byn_fiber_start(byn_fiber* f) {
+#if defined(BYN_FIBER_ASAN)
+    byn_fiber_asan_finish(NULL);
+#endif
     f->fn(f->arg);
     f->done = true;
     byn_fiber_return();
@@ -7886,6 +7913,9 @@ byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
         if (base == MAP_FAILED) byn_panic("out of memory", NULL, 0);
         if (mprotect(base, page, PROT_NONE) != 0) byn_panic("cannot protect a fiber stack", NULL, 0);
     }
+#if defined(BYN_FIBER_ASAN)
+    __asan_unpoison_memory_region(base + page, size); /* a cached stack still carries its last fiber's poisoned frames */
+#endif
     byn_fiber* f = (byn_fiber*)(base + page + size - ((sizeof(byn_fiber) + 15) & ~(size_t)15));
     *f = (byn_fiber){.creator = byn_fiber_self(), .fn = fn, .arg = arg, .base = base, .size = size, .saved.context = byn_context};
     uint64_t* sp = (uint64_t*)((char*)f - BYN_FIBER_FRAME);
@@ -7901,6 +7931,10 @@ byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     sp[11] = (uint64_t)(uintptr_t)byn_fiber_entry; /* x30 */
 #endif
     f->sp = sp;
+#if defined(BYN_FIBER_ASAN)
+    f->asan_bottom = base + page;
+    f->asan_size = size;
+#endif
     return f;
 }
 
@@ -7910,7 +7944,15 @@ void byn_fiber_switch(byn_fiber* to) {
     if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
     byn_fiber_swap_state(from, to);
     byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+#if defined(BYN_FIBER_ASAN)
+    void* fake = NULL;
+    byn_fiber_asan_from = from;
+    __sanitizer_start_switch_fiber(from->done ? NULL : &fake, to->asan_bottom, to->asan_size);
+#endif
     byn_fiber_swap(&from->sp, to->sp);
+#if defined(BYN_FIBER_ASAN)
+    byn_fiber_asan_finish(fake);
+#endif
 }
 
 void byn_fiber_destroy(byn_fiber* f) {
