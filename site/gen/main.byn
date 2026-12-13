@@ -8,9 +8,9 @@
 // `docs/bayan-roadmap.md` also as `<site>/out/roadmap.html` (FORMAT.md §Release docs). Exit 1 with
 // `file:line: message` on stderr for a page it cannot build, 2 on a usage error.
 
-const exitOk: i32      = 0
-const exitFailure: i32 = 1
-const exitUsage: i32   = 2
+const i32 exitOk      = 0
+const i32 exitFailure = 1
+const i32 exitUsage   = 2
 
 i32 report(string message) {
     Io.stderr.write($"gen: {message}\n")
@@ -122,7 +122,7 @@ i64 docsPage(ReadOnlySpan<Page> pages, by ReadOnlySpan<i64> order) {
 
 /// The header's site links, Docs and Tutorial, from a page `root` below `out/`.
 string headNav(ReadOnlySpan<Page> pages, by ReadOnlySpan<i64> order, for i64 current, at string root) {
-    var tutorial: i64 = -1
+    var i64 tutorial = -1
     for k in order {
         if pages[k].name == "tutorial" {
             tutorial = k
@@ -165,7 +165,7 @@ string templateError(Page page, from ReadOnlySpan<string> templates, at string s
 /// searched for placeholders. Text that is not a key stays as it is.
 string fillTemplate(string shell, from ReadOnlySpan<string> keys, by ReadOnlySpan<string> values) {
     var sb = StrBuf()
-    var i: i64 = 0
+    var i64 i = 0
     while i < shell.length {
         let open = shell.position("{{", from: i) ?? shell.length
         sb.append(shell[i..open])
@@ -215,7 +215,7 @@ List<string> docNames(ReadOnlySpan<string> docs) {
     var names = List<string>()
     for k in 0..docs.length {
         let name = docName(docs[k])
-        var matches: i64 = 0
+        var i64 matches = 0
         for other in docs {
             if docName(other) == name {
                 matches += 1

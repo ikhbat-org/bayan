@@ -4,6 +4,6 @@ test "thankDonor can be called for a donor and an amount" {
 }
 
 test "thankDonor declares no effect beyond console" {
-    let thank: (string, i64) -> void uses console = thankDonor
+    let ((string, i64) -> void uses console) thank = thankDonor
     thank("Zaynab", 10)
 }

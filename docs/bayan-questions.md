@@ -1,6 +1,6 @@
 # Bayān open questions
 
-Version: 0.5.3 (matches `bayan --version`)
+Version: 0.5.4 (matches `bayan --version`)
 
 Questions the spec does not answer yet. Rules (`docs/bayan-contributing.md`, *Ground rules*): a spec gap or contradiction goes here with the next free Q number, in number order; the most conservative option is implemented until the user answers. When a question is answered, move its entry to a dated record in `docs/decisions/` and keep its Q number: other docs cite Q numbers, and they never change. Questions answered up to 2026-11-14 are in `docs/decisions/2026-11-14-004-answered-questions.md`.
 
@@ -580,6 +580,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 1379. **A function-typed field in a `@cLayout` struct (2026-12-11, Lawh ask, coordination board).** *Open:* should a `@cLayout` field of function type become a plain C function pointer (non-capturing only, same rules as extern callback parameters, pointer parameters allowed), for COM and UIA vtables? Before this, such a field was laid out as the Bayān function value `{fn, env}`, which is not C layout, with no error. *Conservative option implemented:* the field is refused, new BYN2890 (`cLayoutFunctionField`); the help says to keep the function table in C or pass the function as an `extern` callback parameter. A fixed array of function types is refused the same way; an optional function type is already refused by BYN2822. Status: open.
 
-### Q1380
+### Q1383
 
+1383. **L22: `var` or `let` for a typed local with no keyword (2026-12-10, L22 type-first brief).** *Answered (implemented, conservative):* `i64 n = 0` is an input form (BYN1043) whose fix writes `let i64 n` when the binding is never written later, and `var i64 n` when the rest of its block assigns it, increments it, or passes it as `ref` or `out`. A binding with no initializer is `var`. The scan is token-based (`isWrittenLater` in `src/parser/stmts.byn`): a write through a mutating method is not seen there and is reported by the binder (BYN2104). Alternatives: always `var` (no meaning change, but a `let` loses its meaning), or a flow-based choice in the binder. Owner's rule: the formatter writes `var` when it cannot see the later write.
 1380. **Releasing a `StrBuf` when its block ends (2026-12-11, plan 031, `feat/list-drop`).** Plan 031 releases `List` and `Map` storage at scope end, on move and on assignment (Q1229, decision 021), but not a `StrBuf`'s: revision 0018 makes `finish()` and `view` a loan on what the buffer borrows (its allocator), not on the buffer local, so `string f() { var b = StrBuf(); b.append("hi"); return b.finish() }` is accepted and the string outlives the buffer; growth also leaves the old block for text taken earlier (Q745 (2)). Freeing the buffer at scope end would free that text. *Options:* (a) a `finish()` string borrows the buffer local (BYN3003 on the example; callers copy or build into a caller's buffer), then release at scope end; (b) a consuming `finish()` (`move this`, round 4 candidate, `docs/bayan-design-round-4-draft.md` §7) that hands the block to the string, the buffer releasing only what was not handed over; (c) keep the leak. *Conservative option in force:* (c), a `StrBuf` is never released (the `docs/memory-leaks.md` `StrBuf` row stays). *Owner:* the owner.

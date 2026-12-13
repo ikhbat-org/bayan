@@ -8,7 +8,7 @@ void show(c_int x) {
 }
 
 void main() {
-    let f: (c_int) -> void = show
+    let (c_int) -> void f = show
     unsafe because "a function value in a variable" {
         each(f)
     }

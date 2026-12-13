@@ -25,9 +25,9 @@ void worker(move Arc<Atomic<i64>> shared, as i64 n) {
 }
 
 void main() {
-    let a: Atomic<i64> = Atomic(5)
+    let Atomic<i64> a = Atomic(5)
     bump(a)
-    var b: Atomic<i64> = Atomic(5)
+    var Atomic<i64> b = Atomic(5)
     bumpRef(ref b)
     print($"{a.load()} {b.load()}")
     let old = a.exchange(40)
@@ -38,7 +38,7 @@ void main() {
     let x = s.small.add(10)
     tally(s, by: 3)
     print($"u8 {x} {s.small.load()} flag {s.flag.compareExchange(expect: false, to: true)} {s.flag.load()}")
-    let shared: Arc<Atomic<i64>> = Arc(Atomic(0))
+    let Arc<Atomic<i64>> shared = Arc(Atomic(0))
     scope {
         spawn worker(shared.share(), as: 3)
         spawn worker(shared.share(), as: 4)

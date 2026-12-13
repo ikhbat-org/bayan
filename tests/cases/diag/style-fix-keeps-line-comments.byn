@@ -18,7 +18,7 @@ bool few(i32 n) {
 }
 
 void main() {
-    let customers: List<Customer> = [Customer { isActive: true }]
+    let List<Customer> customers = [Customer { isActive: true }]
     if customers.isEmpty // why
     {
         return

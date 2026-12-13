@@ -17,7 +17,7 @@ void show(dyn ref readonly ITick t) {
 }
 
 void main() {
-    var h: Owned<dyn ITick> = Owned(Counter { count: 0 })
+    var Owned<dyn ITick> h = Owned(Counter { count: 0 })
     show(h.value)
     let v = h.value
     h = Owned(Counter { count: 7 })

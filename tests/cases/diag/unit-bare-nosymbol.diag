@@ -1,8 +1,8 @@
 error BYN3203: `0` has no unit; `Cents` needs a unit literal
 
-  4 │     let c: Cents = 0
-    │                    ^
+  4 │     let Cents c = 0
+    │                   ^
     │
   help: write `Cents(0)`
-    │ 4 │     let c: Cents = Cents(0)
-    │   │                    ++++++++
+    │ 4 │     let Cents c = Cents(0)
+    │   │                   ++++++++

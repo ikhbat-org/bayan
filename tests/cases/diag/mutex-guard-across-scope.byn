@@ -6,7 +6,7 @@ void work() uses suspend {
 }
 
 void scopeEnd() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     scope {
         spawn work()
@@ -15,7 +15,7 @@ void scopeEnd() uses alloc, suspend {
 }
 
 void limited() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     scope(limit: 2) {
         let g = m.lock()
         spawn work()
@@ -24,7 +24,7 @@ void limited() uses alloc, suspend {
 }
 
 void inside() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     scope {
         let g = m.lock()
         spawn work()

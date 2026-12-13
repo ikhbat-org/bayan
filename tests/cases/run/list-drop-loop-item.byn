@@ -6,7 +6,7 @@ struct Row {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..100 {
         var rows = List<Row>()
         for i in 0..4 {
@@ -15,7 +15,7 @@ void main() {
         for row in rows {
             total += row.cells.length + row.cells[0]
         }
-        let nested: List<List<i64>> = [[1, 2], [3]]
+        let List<List<i64>> nested = [[1, 2], [3]]
         for inner in nested {
             total += inner.length
         }

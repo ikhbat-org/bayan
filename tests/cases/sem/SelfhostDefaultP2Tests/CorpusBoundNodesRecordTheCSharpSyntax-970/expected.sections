@@ -67,47 +67,47 @@
 0..64 structDecl
 0..64 structDecl
 0..64 structDecl
-100..189 blockStmt
-106..136 localDecl
-123..136 tryExpr
-127..136 callExpr
-134..135 nameExpr
-141..164 ifStmt
-144..149 binaryExpr gt right 148..149
-144..145 nameExpr
-148..149 literalExpr integer
-150..164 blockStmt
-152..156 failStmt
-157..162 targetMemberExpr
-169..187 exprStmt
-169..187 callExpr
-175..186 interpolatedExpr
-181..184 memberExpr
-181..182 nameExpr
-169..187 callExpr
-244..261 blockStmt
-250..259 exprStmt
-250..259 tryExpr
-254..259 callExpr
-257..258 nameExpr
-275..403 blockStmt
-281..401 exprStmt
-281..401 catchExpr
-281..286 callExpr
-284..285 literalExpr integer
-293..401 switchExpr
-293..299 caughtErrorExpr
-310..336 declarationPattern
-310..336 declarationPattern
-310..336 declarationPattern
-310..336 declarationPattern
-340..359 callExpr
-346..358 literalExpr string
-340..359 callExpr
-369..376 declarationPattern
-369..376 declarationPattern
-369..376 declarationPattern
-369..376 declarationPattern
-380..394 callExpr
-386..393 literalExpr string
-380..394 callExpr
+100..188 blockStmt
+106..135 localDecl
+122..135 tryExpr
+126..135 callExpr
+133..134 nameExpr
+140..163 ifStmt
+143..148 binaryExpr gt right 147..148
+143..144 nameExpr
+147..148 literalExpr integer
+149..163 blockStmt
+151..155 failStmt
+156..161 targetMemberExpr
+168..186 exprStmt
+168..186 callExpr
+174..185 interpolatedExpr
+180..183 memberExpr
+180..181 nameExpr
+168..186 callExpr
+243..260 blockStmt
+249..258 exprStmt
+249..258 tryExpr
+253..258 callExpr
+256..257 nameExpr
+274..402 blockStmt
+280..400 exprStmt
+280..400 catchExpr
+280..285 callExpr
+283..284 literalExpr integer
+292..400 switchExpr
+292..298 caughtErrorExpr
+309..335 declarationPattern
+309..335 declarationPattern
+309..335 declarationPattern
+309..335 declarationPattern
+339..358 callExpr
+345..357 literalExpr string
+339..358 callExpr
+368..375 declarationPattern
+368..375 declarationPattern
+368..375 declarationPattern
+368..375 declarationPattern
+379..393 callExpr
+385..392 literalExpr string
+379..393 callExpr

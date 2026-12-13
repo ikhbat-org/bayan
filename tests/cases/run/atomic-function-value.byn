@@ -25,7 +25,7 @@ void applyCell(Atomic<i64> a, by (Atomic<i64>) -> void f) {
 void main() {
     let s = Stats { hits: Atomic(0) }
     apply(s, by: hit)
-    let a: Atomic<i64> = Atomic(5)
+    let Atomic<i64> a = Atomic(5)
     applyCell(a, by: bump)
     print($"{s.hits.load()} {a.load()}")
 }

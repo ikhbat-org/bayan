@@ -11,7 +11,7 @@ void tick(Mutex<i64> m, as i64 n) {
 }
 
 void main() {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     scope {
         spawn tick(m, as: 1)
         spawn tick(m, as: 10)

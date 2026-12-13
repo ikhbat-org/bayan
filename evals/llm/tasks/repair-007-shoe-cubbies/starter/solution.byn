@@ -16,7 +16,7 @@ void main() {
         }
         continue if fields.length != 2
         let number = i64.tryParse(fields[1]) ?? -1
-        let cubby: u8? = number
+        let u8? cubby = number
         if cubby is null {
             print($"{fields[0]}: no such cubby")
             continue

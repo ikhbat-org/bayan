@@ -13,7 +13,7 @@
 375..393 callExpr
 375..393 callExpr
 387..392 nameExpr
-407..640 blockStmt
+407..639 blockStmt
 413..436 localDecl
 421..436 structLiteralExpr
 433..434 literalExpr integer
@@ -42,9 +42,9 @@
 572..586 callExpr
 584..585 nameExpr
 563..589 callExpr
-594..638 localDecl
-615..638 structLiteralExpr
-635..636 nameExpr
+594..637 localDecl
+614..637 structLiteralExpr
+634..635 nameExpr
 91..100 binaryExpr mul right 99..100
 91..100 binaryExpr mul right 99..100
 91..100 binaryExpr mul right 99..100

@@ -87,7 +87,7 @@ test "lowerpat t29: optional, property, step and owning patterns" {
 test "lowerpat t29: the binder refuses null on a non-optional and an optional constant" {
     var c = lpCompile(
         """
-        const k: i64? = 1
+        const i64? k = 1
 
         bool n(i64 x) => x is null
 
@@ -101,7 +101,7 @@ test "lowerpat t29: the binder refuses null on a non-optional and an optional co
     for d in c.diagnostics {
         sb.append($"{d.code} {d.span.start} {d.message}\n") if !d.isWarning
     }
-    assert sb.finish() == "BYN2219 16 a `const` must be a compile-time constant\nBYN2411 41 `null` cannot match `i64`\n"
+    assert sb.finish() == "BYN2219 15 a `const` must be a compile-time constant\nBYN2411 40 `null` cannot match `i64`\n"
 }
 
 test "lowerpat t29: an optional-typed constant is compared with the optional itself" {

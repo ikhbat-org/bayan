@@ -1,7 +1,7 @@
 // `.page` files (FORMAT.md): header lines, a `---` line, then the HTML body. `parsePage` reads the
 // header; `renderBody` expands `<example>`, `<note>` and code blocks and collects the `h2` ids.
 
-const navGroups: string[4] = ["Start", "Learn", "Guides", "Reference"]
+const string[4] navGroups = ["Start", "Learn", "Guides", "Reference"]
 
 public struct Page {
     /// The path messages name, as given (`site/content/x.page`).
@@ -60,10 +60,10 @@ ParsedPage parsePage(string file, from string text) {
         bodyLine: 1,
     }
     let n = text.length
-    var start: i64 = 0
-    var line: i64 = 1
-    var navLine: i64 = 1
-    var titleLine: i64 = 1
+    var i64 start = 0
+    var i64 line = 1
+    var i64 navLine = 1
+    var i64 titleLine = 1
     var seen = List<string>()
     var found = false
     while start < n {
@@ -137,8 +137,8 @@ string bodyError(Page page, at i64 offset, by string message) => $"{page.file}:{
 string renderBody(Page page, from string examples, to ref StrBuf html, for ref List<Heading> toc) {
     let body = page.body
     let n = body.length
-    var i: i64 = 0
-    var plain: i64 = 0
+    var i64 i = 0
+    var i64 plain = 0
     while i < n {
         let lt = body.position("<", from: i) ?? n
         if lt == n {

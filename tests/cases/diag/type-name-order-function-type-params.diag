@@ -1,0 +1,17 @@
+error BYN1043: `let f: (Level) -> i64` is an input form; write `let ((Level) -> i64) f`
+
+  9 │     let f: (Level) -> i64 = weight
+    │         ^^^^^^^^^^^^^^^^^ name before type
+    │
+  help: write `let ((Level) -> i64) f`; local bindings put the type first
+    │ 9 │     let ((Level) -> i64) f = weight
+    │   │         ++++++++++++++++++
+
+error BYN1043: `let g: (Level -> i64)` is an input form; write `let (Level -> i64) g`
+
+  10 │     let g: (Level -> i64) = weight
+     │         ^^^^^^^^^^^^^^^^^ name before type
+     │
+  help: write `let (Level -> i64) g`; local bindings put the type first
+     │ 10 │     let (Level -> i64) g = weight
+     │    │         ++++++++++++++++

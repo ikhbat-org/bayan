@@ -3,7 +3,7 @@ void split(i32 total, by i32 size, to out i32 whole, as out i32 left) {
     left = total % size
 }
 
-var w: i32 = 0
-var r: i32 = 0
+var i32 w = 0
+var i32 r = 0
 split(17, by: 5, to: out w, as: out r)
 print($"{w} remainder {r}")

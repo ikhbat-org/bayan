@@ -18,7 +18,7 @@ A bare numeric literal (including `0`) never converts implicitly to a unit type 
 Any of the seven positions compiling without BYN3203, for example:
 
 ```bayan
-let d: Duration = 500        // must report BYN3203 with the fix-it 500ns
+let Duration d = 500        // must report BYN3203 with the fix-it 500ns
 let t = Uptime.now()
 let x = t + 1                // must report BYN3203 (R15), not BYN2208
 ```

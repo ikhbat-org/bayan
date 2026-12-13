@@ -4,7 +4,7 @@ struct Node {
 }
 
 void main() {
-    var head: Owned<Node>? = null
+    var Owned<Node>? head = null
     {
         using let arena = Arena()
         provide allocator: arena {

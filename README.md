@@ -438,8 +438,8 @@ Assalamu alaykum Bilal, join us for iftar on Friday
 
 - **Particles.** At most one parameter is unlabeled; the rest carry a word such as `for`, said at the
   call: `iftar.book("Umar", for: 2)`, so arguments can't swap.
-- **Locals** are `let` or `var`: `let list = …` or `let list: string = …`. Declarations put the type
-  first (`i32 countGuests(…)`), local bindings the name first; the reverse shows the fix in the error.
+- **Locals** are `let` or `var`: `let list = …` or `let string list = …`. Declarations and local
+  bindings put the type first (`i32 countGuests(…)`, `let i32 n`); the reverse shows the fix in the error.
 - **`stmt if condition`** guards a statement: `fail .full if left == 0`.
 - **Errors teach.** Each has a code; `bayan explain BYN1043` explains it.
 
@@ -497,7 +497,7 @@ per-target `latest/` that every build replaces, while `bayan dist` writes `dist/
 `dist/latest/`.
 
 ```sh
-scripts/dist.sh                                # this host: dist/macos-arm64/0.5.3/bayan
+scripts/dist.sh                                # this host: dist/macos-arm64/0.5.4/bayan
 scripts/dist.sh --rid linux-x64                # another target, cross-built through zig
 ```
 

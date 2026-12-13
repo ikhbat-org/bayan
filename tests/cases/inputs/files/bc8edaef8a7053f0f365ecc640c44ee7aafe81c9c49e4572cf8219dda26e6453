@@ -1,0 +1,7 @@
+i64 stock(Map<string, i64> m) => m.length
+
+void main() {
+    var i64 total = 0
+    total += stock(["a": 1, "b": total])
+    print($"{total}")
+}

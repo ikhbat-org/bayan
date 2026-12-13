@@ -10,8 +10,8 @@ struct Holder {
 }
 
 ParseError value() {
-    let xs: List<i64> = [1]
-    let e: ParseError = .bad(xs)
+    let List<i64> xs = [1]
+    let ParseError e = .bad(xs)
     return .bad(xs)
 }
 
@@ -24,13 +24,13 @@ void fromField(Holder h) fails ParseError {
 }
 
 void fromLocal() fails ParseError {
-    let xs: List<i64> = [1]
+    let List<i64> xs = [1]
     defer failing { print($"{xs.length}") }
     fail .bad(xs)
 }
 
 void moved() fails ParseError {
-    let xs: List<i64> = [1]
+    let List<i64> xs = [1]
     fail .bad(xs)
 }
 

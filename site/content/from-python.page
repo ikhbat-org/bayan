@@ -11,7 +11,7 @@ template: docs
 <tr><td>Print with values</td><td><code>print(f"{n} items")</code></td><td><code>print($"{n} items")</code></td></tr>
 <tr><td>Name a value</td><td><code>x = 1</code></td><td><code>let x = 1</code> (fixed) or <code>var x = 1</code> (can change)</td></tr>
 <tr><td>New list</td><td><code>xs = []</code></td><td><code>var xs = List&lt;i32&gt;()</code></td></tr>
-<tr><td>List literal</td><td><code>[1, 2, 3]</code></td><td><code>let xs: List&lt;i32&gt; = [1, 2, 3]</code></td></tr>
+<tr><td>List literal</td><td><code>[1, 2, 3]</code></td><td><code>let List&lt;i32&gt; xs = [1, 2, 3]</code></td></tr>
 <tr><td>Append</td><td><code>xs.append(4)</code></td><td><code>xs.append(4)</code></td></tr>
 <tr><td>Length</td><td><code>len(xs)</code></td><td><code>xs.length</code></td></tr>
 <tr><td>Is it empty</td><td><code>if not xs:</code></td><td><code>if xs.isEmpty { … }</code></td></tr>
@@ -152,14 +152,14 @@ squares = [x * x for x in xs]</code></pre>
 <p>Smaller integers widen on their own, never narrow; you write <code>i32(a)</code> and decide the value fits.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `i32`, found `i64`
-  --&gt; narrow.byn:3:18
+  --&gt; narrow.byn:3:17
 
-  3 │     let b: i32 = a
-    │                  ^
+  3 │     let i32 b = a
+    │                 ^
     │
   help: convert it if the value always fits; `i64` does not convert to `i32` without loss
-    │ 3 │     let b: i32 = i32(a)
-    │   │                  ++++++
+    │ 3 │     let i32 b = i32(a)
+    │   │                 ++++++
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2202</pre>

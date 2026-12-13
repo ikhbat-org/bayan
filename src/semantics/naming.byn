@@ -250,7 +250,7 @@ void checkMembersWith(ref Ctx c, for StructId s, by in Grammar grammar) {
         }
         if text.length > 3 && text.startsWith("try") && isUpperAscii(text.bytes[3]) {
             let target = $"{lowerAscii(text[3..4])}{text[4..text.length]}"
-            var failing: FuncId = -1
+            var FuncId failing = -1
             for m in c.structs[s].methods {
                 if c.functions[m].hasFails && c.functions[m].name == target {
                     failing = m
@@ -382,7 +382,7 @@ void checkSignatures(ref Ctx c, for ModId module) {
         let source = c.interfaces[i].file
         for member in t7InterfaceGetters(ref c, for: i) {
             continue if member.renamed
-            var getter: FuncId = -1
+            var FuncId getter = -1
             for g in c.interfaces[i].properties {
                 if c.functions[g].nameSpan == member.name {
                     getter = g
@@ -542,7 +542,7 @@ List<T7Payload> t7Payloads(ref Ctx c, from FileId f, at i64 declIndex) {
 /// BYN5105 first, then BYN5104.
 void checkPayload(ref Ctx c, by Grammar grammar, from FileId f, at List<TextSpan> fields, for List<LocalId> declared) {
     for name in fields {
-        var field: LocalId = -1
+        var LocalId field = -1
         for p in declared {
             if c.locals[p].nameSpan == name {
                 field = p
@@ -763,7 +763,7 @@ void checkNumber(ref Ctx c, by Grammar grammar, from FileId f, at TextSpan name,
     return if spans.length == 0
     // A particle or function word ends the head noun: `modulesByDir` is decided by `modules`; `byPath` and `inGroup` by none.
     return if isLink(spans[0].text)
-    var head: i64 = -1
+    var i64 head = -1
     for k in 1..spans.length {
         if isLink(spans[k].text) {
             head = k
@@ -919,7 +919,7 @@ string? singular(ref Ctx c, for string word, by Grammar grammar) {
         return c.lexiconIrregularSingulars[k] if c.lexiconIrregularPlurals[k] == word
     }
     return null if word.endsWith("ss") || word.endsWith("us") || word.endsWith("is")
-    let endings: List<string> = ["ies", "es", "s"]
+    let List<string> endings = ["ies", "es", "s"]
     for ending in endings {
         continue if word.length <= ending.length + 1 || !word.endsWith(ending)
         let bare = word[0..word.length - ending.length]
@@ -1089,7 +1089,7 @@ bool isListed(ref Ctx c, for string w, by in Grammar grammar) =>
 /// doers (`-er`, `-or`), `-est`, `-ly`, and `un-`/`re-`; a doubled final consonant is undone (`runner` → `run`).
 List<string> bases(string word) {
     var found = List<string>()
-    let endings: List<string> = ["ies", "es", "s", "ied", "ed", "ing", "ier", "er", "ers", "or", "est", "ly"]
+    let List<string> endings = ["ies", "es", "s", "ied", "ed", "ing", "ier", "er", "ers", "or", "est", "ly"]
     for ending in endings {
         continue if word.length <= ending.length + 1 || !word.endsWith(ending)
         let bare = word[0..word.length - ending.length]
@@ -1106,7 +1106,7 @@ List<string> bases(string word) {
             }
         }
     }
-    let prefixes: List<string> = ["un", "re"]
+    let List<string> prefixes = ["un", "re"]
     for prefix in prefixes {
         continue if word.length <= prefix.length + 2 || !word.startsWith(prefix)
         let stripped = word[prefix.length..word.length]
@@ -1201,7 +1201,7 @@ void checkBoolState(ref Ctx c, from FileId f, at TextSpan name, for string text)
     }
     // The first code point's UTF-8 length: a slice inside it panics.
     let lead = text.bytes[0]
-    let head: i64 = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4
+    let i64 head = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4
     let fixedName = $"is{upperAscii(text[0..head])}{text[head..text.length]}"
     report(
         ref c,
@@ -1325,8 +1325,8 @@ struct WordSpan {
 /// `IOError` → IO, Error. Uncased letters and digits stay with the word they follow.
 List<WordSpan> wordSpans(string name) {
     var words = List<WordSpan>()
-    var start: i64 = 0
-    var length: i64 = 0
+    var i64 start = 0
+    var i64 length = 0
     let n = name.length
     for i in 0..n {
         let ch = name.bytes[i]

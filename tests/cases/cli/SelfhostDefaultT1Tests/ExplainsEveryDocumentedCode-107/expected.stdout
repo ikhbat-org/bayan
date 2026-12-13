@@ -8,7 +8,7 @@
 struct Order {
     i64 id
 }
-var xs: List<i64, i64>
+var List<i64, i64> xs
 void check(Order o) fails ValidationError { }
 ```
 

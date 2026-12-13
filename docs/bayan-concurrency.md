@@ -1,6 +1,6 @@
 # Bayān — Concurrency design
 
-Version: 0.5.3 (matches `bayan --version`)
+Version: 0.5.4 (matches `bayan --version`)
 
 Nov 1, 2026 · Confirmed design, to be specced in round 4 and implemented in v0.2. Nothing here changes 010–013.
 
@@ -38,7 +38,7 @@ void main() uses net, suspend, alloc fails NetError {
     try server.serve(by: handle)        // each request runs on the worker that accepted it
 }
 
-@threadLocal var sessions: Map<SessionId, Session> = []   // one map per worker, no lock
+@threadLocal var Map<SessionId, Session> sessions = []   // one map per worker, no lock
 
 Response handle(Request req) uses net, suspend, alloc fails HttpError {
     let session = sessions.tryGet(req.sessionId) ?? return Response.unauthorized
@@ -215,7 +215,7 @@ Only channels, `workers: .compute` scopes and `Arc` cross threads. Two marker in
 | `IShareable` | Can be read from several threads at once | Unsynchronized mutable state; `Mutex<T>` and `Atomic<T>` qualify |
 
 ```cs
-var thumbnail: Image
+var Image thumbnail
 scope(workers: .compute) {
     let job = spawn resize(move image, to: 256px)
     thumbnail = try job.join()
@@ -244,7 +244,7 @@ Specified in SPEC §13.10 (revision 0029, phase 2), with `AsyncMutex`, `Arc<T>`,
 Holding an OS lock while a fiber parks deadlocks the worker, so it is an error: a `Mutex` guard alive across a suspend point (spec §13.4). `lock()` returns a guard; the lock is released when the guard's block ends. There is no `Mutex.with` closure form, so there is no second lock spelling, no clash with the `with` keyword, and `return`/`try` keep their meaning inside the locked region.
 
 ```cs
-var buckets: Mutex<Map<ApiKey, Bucket>> = Mutex([])     // module level
+var Mutex<Map<ApiKey, Bucket>> buckets = Mutex([])     // module level
 
 bool allow(ApiKey key) uses net, suspend fails NetError {
     let plan = try billing.plan(for: key)                 // I/O first

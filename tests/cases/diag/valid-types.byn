@@ -11,16 +11,16 @@ struct Point {
     }
 }
 
-let small: u8 = 255
-let negative: i8 = -128
-let wide: i64 = small
-let ratio: f64 = 1.5
+let u8 small = 255
+let i8 negative = -128
+let i64 wide = small
+let f64 ratio = 1.5
 let narrowed = u8(wide)
-let price: Cents = 1999
+let Cents price = 1999
 let pair = (name: "ann", cents: 5)
-let maybe: i64? = null
+let i64? maybe = null
 let fallback = maybe ?? 0
-let fixed: i64[3] = [1, 2, 3]
+let i64[3] fixed = [1, 2, 3]
 var p = Point { x: 1 }
 p.shift(by: 2)
 let q = p with { y: 4 }

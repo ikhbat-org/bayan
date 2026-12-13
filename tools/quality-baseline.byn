@@ -259,11 +259,11 @@ List<Score> scores(string root, by ReadOnlySpan<string> reports) uses fs, alloc 
     for r in reports { try readReport(r, from: root, to: ref accs) }
     var result = List<Score>()
     for a in accs {
-        var mutation: f64? = null
+        var f64? mutation = null
         if a.killed + a.survived > 0 { mutation = round4(a.killed, by: a.killed + a.survived) }
-        var coverage: f64? = null
+        var f64? coverage = null
         if a.has && a.total > 0 { coverage = round4(a.covered, by: a.total) }
-        var branches: f64? = null
+        var f64? branches = null
         if a.branchTot > 0 { branches = round4(a.branchCov, by: a.branchTot) }
         result.append(Score { path: a.path, mutation: mutation, coverage: coverage, branches: branches })
     }
@@ -282,7 +282,7 @@ List<Score> scores(string root, by ReadOnlySpan<string> reports) uses fs, alloc 
     return result
 }
 
-const kinds: string[3] = ["mutation", "coverage", "branches"]
+const string[3] kinds = ["mutation", "coverage", "branches"]
 
 /// `s`'s score of the kind at index `k`.
 f64? pick(Score s, at i64 k) => k switch {
@@ -402,7 +402,7 @@ void updateBaseline(string path, from JsonValue baseline, by List<Score> news) u
 i32 run(string command, by ReadOnlySpan<string> argv) uses fs, console, alloc fails BaselineError {
     let path = argv[0]
     let root = argv[1]
-    var baseline: JsonValue = .object(members: List<JsonMember>())
+    var JsonValue baseline = .object(members: List<JsonMember>())
     if Fs.fileExists(path) {
         baseline = try loadJson(path)
     } else {

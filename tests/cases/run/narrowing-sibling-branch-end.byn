@@ -46,14 +46,14 @@ i64 inSwitchArm(ref string? x, at i64 k) {
 }
 
 void main() {
-    var a: string? = "Aisha"
+    var string? a = "Aisha"
     inIf(ref a, c: false)
-    var b: string? = null
+    var string? b = null
     inIfLet(ref b)
-    var d: string? = "Umar"
+    var string? d = "Umar"
     inTernary(ref d, c: false)
-    var e: string? = "Ali"
+    var string? e = "Ali"
     inSwitch(ref e, at: 1)
-    var g: string? = "Khalid"
+    var string? g = "Khalid"
     print($"{inSwitchArm(ref g, at: 1)}")
 }

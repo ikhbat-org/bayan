@@ -38,7 +38,7 @@ import lexer
 import parser
 
 i32 main(ReadOnlySpan<string> args) {
-    var i: i64 = 0
+    var i64 i = 0
     while i + 4 < args.length {
         let kind = args[i]
         let name = args[i + 1]

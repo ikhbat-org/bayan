@@ -9,21 +9,21 @@ void pause() uses suspend {
 }
 
 void throughValue(() -> void uses suspend step) uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     step()
     g.unlock()
 }
 
 void passedOn() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     run(pause)
     g.unlock()
 }
 
 void plain(() -> i64 next) uses alloc {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     let g = m.lock()
     g.value += next()
 }

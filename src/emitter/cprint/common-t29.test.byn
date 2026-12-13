@@ -42,7 +42,7 @@ test "cprint t29: key and cType of builtin, error, text view, dyn ref and range 
     assert cType(ref cc, from: ref c, for: semantics.builtinType(.hex)) == "bynt_iostream"
     assert key(ref c, for: semantics.errorSetTypeOf(0)) == "err"
     assert key(ref c, for: semantics.textViewType(.runes)) == "textview"
-    var shape: i64 = 0
+    var i64 shape = 0
     while c.interfaces[shape].name != "IShape" {
         shape += 1
     }
@@ -52,7 +52,7 @@ test "cprint t29: key and cType of builtin, error, text view, dyn ref and range 
 
 test "cprint t29: mapLine writes nothing without a line path or on the line it just wrote" {
     let c = t29Ctx("void main() {\n    print(\"a\")\n}\n")
-    var fn: i64 = 0
+    var i64 fn = 0
     while c.functions[fn].file == -1 {
         fn += 1
     }
@@ -71,13 +71,13 @@ test "cprint t29: mapLine writes nothing without a line path or on the line it j
 
 test "cprint t29: key of a state type is its struct's key, and lineOf is 0 in a function with no file" {
     var c = t29Ctx("struct Door {\n    i64 width\n}\n\nvoid main() {}\n")
-    var door: i64 = 0
+    var i64 door = 0
     while c.structs[door].name != "Door" {
         door += 1
     }
     let states = List<i64>()
     assert key(ref c, for: semantics.internState(ref c, by: door, for: in states)) == "main__Door"
-    var fn: i64 = 0
+    var i64 fn = 0
     while c.functions[fn].file != -1 {
         fn += 1
     }

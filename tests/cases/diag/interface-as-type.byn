@@ -3,9 +3,9 @@ interface IShape {
 }
 
 void show(IShape s) {
-    let t: IShape = s
+    let IShape t = s
 }
 
 void main() {
-    let shapes: List<IShape> = []
+    let List<IShape> shapes = []
 }

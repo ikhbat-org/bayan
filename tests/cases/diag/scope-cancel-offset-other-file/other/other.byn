@@ -2,7 +2,7 @@
 
 public void mian() {
     // 123456789012345678901234
-    var cut: i64
+    var i64 cut
                           {
         cut = 1
     }

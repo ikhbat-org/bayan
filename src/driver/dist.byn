@@ -26,9 +26,9 @@ ScaffoldGitResult distGit(string git, at string dir, by in List<string> args) us
 
 /// Dist.cs:18 `Run`. `kept` is the command and its arguments.
 i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
-    var path: string? = null
-    var targetArg: string? = null
-    var modeArg: string? = null
+    var string? path = null
+    var string? targetArg = null
+    var string? modeArg = null
     var cpu = "baseline"
     var force = false
     var allowDirty = false
@@ -36,7 +36,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var depFlags = List<string>()
     var unpinned = List<string>()
     let args = t2Rest(kept)
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--dep" && i + 1 < args.length {
@@ -214,7 +214,7 @@ i32 distBuild(
         t3RemoveEntry(staging)
     }
     var exes = List<string>()
-    var hashes: Map<string, string> = []
+    var Map<string, string> hashes = []
     for target in targets {
         let exe = $"{target}/{targetExecutableName(plan.program, for: target)}"
         let output = Path.combine(staging, exe)
@@ -383,7 +383,7 @@ DistSource? distReadSource(string root) uses alloc, env, fs, process {
     ignored.append("package.byn")
     return null if distGit(git, at: root, by: in ignored).code == 0
     let head = scaffoldGit(git, at: root, for: "rev-parse", through: "HEAD")
-    var commit: string? = null
+    var string? commit = null
     if head.code == 0 {
         commit = head.stdout
     }
@@ -407,10 +407,10 @@ struct DistWalk {
     bool                over      = false
 }
 
-const distMaxFiles: i64 = 20000
-const distMaxDirs: i64  = 4000
-const distMaxDepth: i64 = 64
-const distMaxBytes: i64 = 67108864
+const i64 distMaxFiles = 20000
+const i64 distMaxDirs  = 4000
+const i64 distMaxDepth = 64
+const i64 distMaxBytes = 67108864
 
 /// The one line of a crossed budget (every caller returns at once, so a walk says it once).
 void distStop(string what, through ref DistWalk w) uses alloc, console {
@@ -611,11 +611,11 @@ void distCopyDirectory(string from, to string dest, through ref DistWalk w, at i
 // file system's directory order: each set created in both orders.
 @serial because "tmp/output, which goldenTest empties when it ends"
 test "dist: latest takes the ordinal first of equal versions" {
-    let sets: List<List<string>> = [
+    let List<List<string>> sets = [
         ["1.0.0-rc.2", "1.0.0-rc.2+meta", "1.0.0-rc.2+a"],
         ["1.0.0+z", "1.0.0", "1.0.0+b", "0.9.0"],
     ]
-    let tops: List<string> = ["1.0.0-rc.2", "1.0.0"]
+    let List<string> tops = ["1.0.0-rc.2", "1.0.0"]
     let dist = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "dist-latest-tie")
     for s in 0..sets.length {
         for reversed in [false, true] {

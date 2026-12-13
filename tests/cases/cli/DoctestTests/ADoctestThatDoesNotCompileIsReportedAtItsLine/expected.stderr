@@ -1,5 +1,5 @@
 error BYN2202: expected `string`, found `i64`
-  --> <repo>/tmp/doctest/ADoctestThatDoesNotCompileIsReportedAtItsLine/lib.byn:4:21
+  --> <repo>/tmp/doctest/ADoctestThatDoesNotCompileIsReportedAtItsLine/lib.byn:4:20
 
-  4 │     let s: string = square(3)
-    │                     ^^^^^^^^^
+  4 │     let string s = square(3)
+    │                    ^^^^^^^^^

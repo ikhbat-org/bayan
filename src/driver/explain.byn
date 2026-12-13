@@ -38,7 +38,7 @@ bool t1IsWhiteSpace(i64 cp) {
 /// The code point and byte size of the UTF-8 sequence of `text` at byte `i`.
 (i64 cp, i64 size) t1Decode(string text, at i64 i) {
     let b = i64(text.bytes[i])
-    var size: i64 = 4
+    var i64 size = 4
     var cp = b & 0x07
     if b < 0x80 {
         return (cp: b, size: 1)
@@ -57,7 +57,7 @@ bool t1IsWhiteSpace(i64 cp) {
 
 /// `string.Trim()` of CliApp.cs:1109: removes the `char.IsWhiteSpace` characters from both ends (`trimmed()` removes only ASCII ones).
 string t1Trim(string text) {
-    var start: i64 = 0
+    var i64 start = 0
     var end = text.length
     while start < end {
         let c = t1Decode(text, at: start)

@@ -9,11 +9,11 @@ A style lint (`literals.empty`): reported by `bayan check` only, never by `build
 **Example.**
 
 ```
-let names: List<string> = List<string>()
+let List<string> names = List<string>()
 ```
 
 **Fix.** Write `[]` for a list or map, `{}` for a struct (the machine fix does it; the C output is the same):
 
 ```
-let names: List<string> = []
+let List<string> names = []
 ```

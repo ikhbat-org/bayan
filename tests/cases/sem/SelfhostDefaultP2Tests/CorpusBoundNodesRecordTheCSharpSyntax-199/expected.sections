@@ -1,27 +1,27 @@
 == tests/cases/run/memory-index-out-of-range.byn
-0..26 globalStatement
-0..26 localDecl
-17..26 collectionExpr
-18..19 literalExpr integer
-21..22 literalExpr integer
-24..25 literalExpr integer
-27..42 localDecl
-35..42 memberExpr
-35..37 nameExpr
-43..52 localDecl
-51..52 literalExpr integer
-53..101 whileStmt
-59..65 binaryExpr le right 64..65
-59..60 nameExpr
-64..65 literalExpr integer
-66..101 blockStmt
-72..88 exprStmt
-72..88 callExpr
-78..87 interpolatedExpr
-81..85 indexExpr
-81..82 nameExpr
-83..84 nameExpr
-72..88 callExpr
-93..99 assignStmt add target 93..94 value 98..99
-93..94 nameExpr
-98..99 literalExpr integer
+0..25 globalStatement
+0..25 localDecl
+16..25 collectionExpr
+17..18 literalExpr integer
+20..21 literalExpr integer
+23..24 literalExpr integer
+26..41 localDecl
+34..41 memberExpr
+34..36 nameExpr
+42..51 localDecl
+50..51 literalExpr integer
+52..100 whileStmt
+58..64 binaryExpr le right 63..64
+58..59 nameExpr
+63..64 literalExpr integer
+65..100 blockStmt
+71..87 exprStmt
+71..87 callExpr
+77..86 interpolatedExpr
+80..84 indexExpr
+80..81 nameExpr
+82..83 nameExpr
+71..87 callExpr
+92..98 assignStmt add target 92..93 value 97..98
+92..93 nameExpr
+97..98 literalExpr integer

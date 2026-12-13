@@ -1,5 +1,0 @@
-void main() {
-    let n: i32? = null
-    let c = n == null
-    let d = n != null
-}

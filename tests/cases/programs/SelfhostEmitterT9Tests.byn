@@ -103,7 +103,7 @@ void t9Build(ref Ctx c, through ref LTree t, for FuncId fn, to ref List<BStmt> s
     if c.functions[fn].name == "e0" { return }
     var original = List<BStmt>()
     for s in c.bBlocks[body & 0xFFFFFFFF].statements { original.append(s) }
-    var inner: BStmt = -1
+    var BStmt inner = -1
     var calls = List<BExpr>()
     var assigns = List<BStmt>()
     for s in original {
@@ -237,9 +237,9 @@ void t9Build(ref Ctx c, through ref LTree t, for FuncId fn, to ref List<BStmt> s
 
 /// A print of each lowered expression kind the C# `Expr` and `Format` accept, at width 1.
 BStmt t9Lowered(ref Ctx c, through ref LTree t, at TextSpan span, for BExpr q, by LocalId zq) uses alloc {
-    var ua: semantics.VariantId = -1
+    var semantics.VariantId ua = -1
     for v in 0..c.unionVariants.length { if c.unionVariants[v].name == "ua9" { ua = v } }
-    var eb: semantics.VariantId = -1
+    var semantics.VariantId eb = -1
     for v in 0..c.errorVariants.length { if c.errorVariants[v].name == "bad29" { eb = v } }
     var xs = List<BExpr>()
     xs.append(ltree.addLOptionalHas(ref t, from: LOptionalHas { span: span, optional: q }))
@@ -338,7 +338,7 @@ string t9Claims(ref CCtx cc, through ref CFunc f, from ref Ctx c, by ref LTree t
     // An owned local passed by pointer is claimed after the call.
     cprint.claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: k8, to: span)
     for x in f.afterCalls { sb.append($"afterc {x}\n") }
-    var call: BExpr = -1
+    var BExpr call = -1
     for s in c.bBlocks[c.functions[fn].body & 0xFFFFFFFF].statements {
         if call == -1 && !ltree.isLowered(s) && semantics.boundKind(s) == .assign { call = c.bAssigns[s & 0xFFFFFFFF].target }
     }

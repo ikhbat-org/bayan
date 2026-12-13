@@ -10,7 +10,7 @@ List<string> diffLines(move Untrusted<string> left, to move Untrusted<string> ri
     for line in b.lines {
         theirs.append(line)
     }
-    var k: i64 = 0
+    var i64 k = 0
     for line in a.lines {
         if k < theirs.length && theirs[k] == line {
             lines.append($"  {line}")
@@ -42,8 +42,8 @@ void main() uses suspend fails ChannelError, DeadlineError {
     switch move ends {
         case (let tx, let rx):
             var replies = move tx
-            let left: Untrusted<string> = Untrusted("alpha\nbeta\ngamma")
-            let right: Untrusted<string> = Untrusted("alpha\nBETA\ngamma")
+            let Untrusted<string> left = Untrusted("alpha\nbeta\ngamma")
+            let Untrusted<string> right = Untrusted("alpha\nBETA\ngamma")
             let n = try handle(ref replies, from: move left, to: move right)
             replies.close()
             while let line = rx.receive() {

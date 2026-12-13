@@ -24,7 +24,7 @@ template: docs
 <h3 id="list-mutation">A list you change must be a <code>var</code></h3>
 <p>The methods that change a list (<code>append</code>, <code>sort</code>, <code>remove</code>, <code>clear</code>) need a <code>var</code>; on a <code>let</code> the compiler refuses and shows the fix.</p>
 <pre><code class="byn">void main() {
-    let xs: List&lt;i32&gt; = [1, 2]
+    let List&lt;i32&gt; xs = [1, 2]
     xs.append(3)
 }</code></pre>
 <figure class="diag">
@@ -35,7 +35,7 @@ template: docs
 <span class="gut">    │</span>     <span class="hl">^^ `append` modifies it; declared with `let` on line 2</span>
 <span class="gut">    │</span>
 <span class="gut">  help:</span> declare it with `var` if it should change
-<span class="gut">    │</span> 2 │     var xs: List&lt;i32&gt; = [1, 2]
+<span class="gut">    │</span> 2 │     var List&lt;i32&gt; xs = [1, 2]
 <span class="gut">    │   │</span>     <span class="add">+++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
@@ -46,7 +46,7 @@ template: docs
 <h3 id="list-ownership">A list is owned by one name</h3>
 <p>A list owns its storage. A second owner would mean a silent copy, so Bayan refuses it.</p>
 <pre><code class="byn">void main() {
-    let xs: List&lt;i32&gt; = [1, 2]
+    let List&lt;i32&gt; xs = [1, 2]
     let ys = xs
     print($"{xs.length} {ys.length}")
 }</code></pre>
@@ -70,7 +70,7 @@ template: docs
 <h3 id="list-bounds">Reading past the end</h3>
 <p><code>xs[5]</code> on a two-element list compiles; the check happens at run time, and a bad index stops the program with a panic.</p>
 <pre><code class="byn">void main() {
-    let xs: List&lt;i32&gt; = [1, 2]
+    let List&lt;i32&gt; xs = [1, 2]
     print($"{xs[5]}")
 }</code></pre>
 <figure class="diag">
@@ -82,7 +82,7 @@ template: docs
 <h3 id="list-print">Printing a list</h3>
 <p>A whole list cannot go in an interpolation hole; loop and print the elements.</p>
 <pre><code class="byn">void main() {
-    let xs: List&lt;i32&gt; = [1, 2]
+    let List&lt;i32&gt; xs = [1, 2]
     print($"{xs}")
 }</code></pre>
 <figure class="diag">
@@ -99,7 +99,7 @@ template: docs
 <h2 id="arrays">Fixed arrays</h2>
 <p>When the length is known up front, write it in the type: <code>i32[3]</code>. The array lives inline where it is declared, with no allocation, and its length never changes. A constant index outside the array is a compile error, not a panic.</p>
 <pre><code class="byn">void main() {
-    let a: i32[3] = [1, 2, 3]
+    let i32[3] a = [1, 2, 3]
     print($"{a[5]}")
 }</code></pre>
 <figure class="diag">
@@ -287,7 +287,7 @@ template: docs
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>The list example ends with <code>removed 91, 3 left</code>. Why 91?</summary>
 <p>The list was sorted before <code>removeLast()</code>, so the last element is the largest; before the sort it was 64, so "removed 64" would be wrong, and without the <code>sort()</code> call the answer would change.</p></details>
-<details class="quiz"><summary>You write <code>let names: List&lt;string&gt; = []</code> and then <code>names.append("aisha")</code>. What happens?</summary>
+<details class="quiz"><summary>You write <code>let List&lt;string&gt; names = []</code> and then <code>names.append("aisha")</code>. What happens?</summary>
 <p>It does not compile (BYN2104): <code>append</code> changes a list declared with <code>let</code>. Use <code>var</code>. It is a compile error, not a panic, and it cannot "work anyway": the type says nothing about mutability.</p></details>
 <details class="quiz"><summary>The strings example prints <code>6 bytes, 5 runes</code> for <code>"salām"</code>. Which member gives the 5?</summary>
 <p><code>runeCount</code>; <code>length</code> is the byte count, 6. There is no <code>charCount</code>, and <code>length</code> never counts characters.</p></details>

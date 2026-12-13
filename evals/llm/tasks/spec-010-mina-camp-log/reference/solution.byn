@@ -52,13 +52,13 @@ void main() {
         let text = raw.trimmed()
         log.append(parse(text)) unless text.isEmpty
     }
-    var tents: i64 = 0
-    var beds: i64 = 0
-    var pilgrims: i64 = 0
-    var buses: i64 = 0
-    var seats: i64 = 0
-    var rests: i64 = 0
-    var unknown: i64 = 0
+    var i64 tents = 0
+    var i64 beds = 0
+    var i64 pilgrims = 0
+    var i64 buses = 0
+    var i64 seats = 0
+    var i64 rests = 0
+    var i64 unknown = 0
     for entry in log {
         print(line(entry))
         switch entry {

@@ -1,7 +1,7 @@
 void main() {
-    let aisha: u8 = 250
-    let bilal: u8 = 250
-    let debt: i8 = -120
+    let u8 aisha = 250
+    let u8 bilal = 250
+    let i8 debt = -120
     print($"aisha: {aisha +% 10}")
     print($"bilal: {bilal +| 10}")
     print($"debt: {debt -% 10}")

@@ -159,7 +159,7 @@ fn show&lt;T: Describe&gt;(x: T) { println!("{}", x.describe()); }</code></pre>
 <h2 id="surprises">What will surprise you</h2>
 
 <h3 id="s-semi">No semicolons, and the type goes first</h3>
-<p>A statement ends with its line. Declarations are type first (<code>i64 x</code>, <code>i64 total(List&lt;i64&gt; xs)</code>), locals name first (<code>let x: i64 = 0</code>). A function header has no <code>-&gt;</code>: the return type leads, and the arrow is only for function types, <code>i64 -&gt; bool</code>. <b>Why:</b> you scan a local for its name, an API for its type.</p>
+<p>A statement ends with its line. Declarations are type first (<code>i64 x</code>, <code>i64 total(List&lt;i64&gt; xs)</code>), and so are locals, after their keyword (<code>let i64 x = 0</code>). A function header has no <code>-&gt;</code>: the return type leads, and the arrow is only for function types, <code>i64 -&gt; bool</code>. <b>Why:</b> you scan a local for its name, an API for its type.</p>
 
 <h3 id="s-params">Arguments carry labels</h3>
 <p>A function with more than one required parameter labels all but the first with a particle from a fixed list: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>. The call writes it (<code>sum("40", by: "2")</code>); each particle appears once per signature, and passing <code>(end, start)</code> for <code>(start, until: end)</code> is a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>
@@ -174,14 +174,14 @@ type distinct EdgeId = i64</code></pre>
 <p>Rust panics on overflow in debug builds and wraps in release; Bayan integers panic. Sizes run <code>i8</code> to <code>i64</code> and <code>u8</code> to <code>u64</code>; <code>usize</code> exists, but lengths and indexes are <code>i64</code>, so you rarely need it. A lossy conversion is written out, <code>i32(a)</code>; a value widens on its own.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `i32`, found `i64`
-  --&gt; narrow.byn:3:18
+  --&gt; narrow.byn:3:17
 
-  3 │     let b: i32 = a
-    │                  ^
+  3 │     let i32 b = a
+    │                 ^
     │
   help: convert it if the value always fits; `i64` does not convert to `i32` without loss
-    │ 3 │     let b: i32 = i32(a)
-    │   │                  ++++++
+    │ 3 │     let i32 b = i32(a)
+    │   │                 ++++++
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2202</pre>

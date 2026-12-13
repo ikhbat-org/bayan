@@ -32,10 +32,10 @@ template: docs
 <p>A nonexistent case is refused, naming the union:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2700:</span> `square` is not a variant of union `Shape`
-  <span class="gut">--&gt;</span> wrongcase.byn:6:17
+  <span class="gut">--&gt;</span> wrongcase.byn:6:16
 
-<span class="gut">  6 │</span> let s: Shape = .square(2.0)
-<span class="gut">    │</span>                 ^^^^^^
+<span class="gut">  6 │</span> let Shape s = .square(2.0)
+<span class="gut">    │</span>                ^^^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2700</span></pre>
@@ -103,16 +103,16 @@ template: docs
 <example name="book-06-enum"/>
 <ul>
   <li><code>Color</code> lists three values; <code>name</code> must cover all three, as with a union.</li>
-  <li><code>let c: Color = .green</code> uses the leading dot; <code>Color.blue.ordinal</code> is its position, from 0.</li>
+  <li><code>let Color c = .green</code> uses the leading dot; <code>Color.blue.ordinal</code> is its position, from 0.</li>
   <li><code>enum Planet(f64 mass, f64 radius)</code> gives every case the same fields, read as <code>Planet.earth.mass</code>.</li>
 </ul>
 <p>A name not in the enum is refused; the message names the enum:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2720:</span> `blue` is not a member of `Color`
-  <span class="gut">--&gt;</span> nonlist.byn:6:17
+  <span class="gut">--&gt;</span> nonlist.byn:6:16
 
-<span class="gut">  6 │</span> let c: Color = .blue
-<span class="gut">    │</span>                 ^^^^
+<span class="gut">  6 │</span> let Color c = .blue
+<span class="gut">    │</span>                ^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2720</span></pre>
@@ -133,10 +133,10 @@ template: docs
 <p>An optional is not the plain type: assigning it, or using a member unchecked, is refused:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `string`, found `string?`
-  <span class="gut">--&gt;</span> optionalunwrap.byn:6:20
+  <span class="gut">--&gt;</span> optionalunwrap.byn:6:19
 
-<span class="gut">  6 │</span> let name: string = findName(2)
-<span class="gut">    │</span>                    ^^^^^^^^^^^
+<span class="gut">  6 │</span> let string name = findName(2)
+<span class="gut">    │</span>                   ^^^^^^^^^^^
 <span class="gut">    │</span>
 <span class="gut">  help: unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent</span>
 
@@ -203,7 +203,7 @@ template: docs
   <p>It stops compiling (<code>BYN2410</code>), with <code>.triangle</code> not covered. That is the point: a missing case cannot run and fail later, nor can a new case fall into another arm.</p>
 </details>
 <details class="quiz">
-  <summary>Why is <code>let name: string = findName(2)</code> an error when <code>findName</code> returns <code>string?</code>?</summary>
+  <summary>Why is <code>let string name = findName(2)</code> an error when <code>findName</code> returns <code>string?</code>?</summary>
   <p>A <code>string?</code> may be null; a <code>string</code> never is (<code>BYN2202</code>). Decide what happens when it is absent: <code>findName(2) ?? "nobody"</code>, or <code>is not null</code> first. Declaring <code>string?</code> compiles, but you face the question later.</p>
 </details>
 

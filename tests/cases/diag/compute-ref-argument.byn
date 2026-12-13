@@ -11,9 +11,9 @@ void fill(out i64 count) {
 i64 next(move i64 total) => total + 1
 
 void main() {
-    var total: i64 = 0
-    var other: i64 = 0
-    let start: i64 = 5
+    var i64 total = 0
+    var i64 other = 0
+    let i64 start = 5
     scope(workers: .compute) {
         spawn bump(ref total)
         spawn fill(out other)

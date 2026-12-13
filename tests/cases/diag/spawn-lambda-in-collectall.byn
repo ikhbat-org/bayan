@@ -6,7 +6,7 @@ void fetch(i64 id) fails FetchError {
 
 void main() fails DeadlineError {
     scope(policy: .collectAll) {
-        let run: () -> void = () => {
+        let () -> void run = () => {
             spawn fetch(1)
         }
     }

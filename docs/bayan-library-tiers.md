@@ -1,6 +1,6 @@
 # Bayān Library Tiers: core, std and kit
 
-Version: 0.5.3 (matches `bayan --version`)
+Version: 0.5.4 (matches `bayan --version`)
 
 Nov 2, 2026
 
@@ -364,7 +364,7 @@ Everything else is a candidate. Tests and generators around the editor tooling (
 
 ### 12.3 Shell or Bayān?
 
-- **Shell** for glue: one-liners, running other tools in sequence, environment setup, and anything that must work without `bayan`. POSIX `sh` or `bash` with `set -euo pipefail`, checked by ShellCheck.
+- **Shell** for one-liners, running other tools glue in sequence, environment setup, and anything that must work without `bayan`. POSIX `sh` or `bash` with `set -euo pipefail`, checked by ShellCheck.
 - **Bayān** for anything with logic: parsing (JSON, XML, text formats), data transformation, hashing, decisions over structured data, or more than about 50 lines of shell.
 - A Bayān tool lives as a script (`bayan run tools/<name>.byn`) unless it is reused across tools, in which case it becomes a small package under `tools/`.
 

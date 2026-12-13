@@ -1,7 +1,7 @@
 # Bayān feature history
 
-Version: 0.5.3 (matches `bayan --version`)
-Revisions applied: 0001–0029
+Version: 0.5.4 (matches `bayan --version`)
+Revisions applied: 0001–0035
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -199,6 +199,8 @@ Design sources:
     Why: tagged text describes a design, not a promise, and 0.x has no fibers.
   - `0029-generators.md`: §7.4 gains a **Generators** block (a function whose body has `yield` returns an `IEnumerator`); companion edits in §2.4 (`yield`), §3.15 (which types conform to `IEnumerator`) and §9.4 (BYN2843, no borrow across a `yield`).
     Why: `yield` was a keyword with no meaning, and spec 023 OQ8 left the borrow rule across a `yield` open.
+  - `0035-l22-type-first-locals.md`: §3 *Type first*, §7.1 and the §7.4 `for` bullet: local and loop bindings put the type first (`let Grams w = 0g`, `for Item x in xs`); `let w: Grams` and `for x: T in e` are input forms (BYN1043).
+    Why: the owner approved L22 on 2026-12-04, so a local reads like a field and one order holds everywhere.
 
 ### §8. Errors
 

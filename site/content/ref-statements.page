@@ -10,7 +10,7 @@ template: docs
   <li><code>let</code> immutable, <code>var</code> mutable, <code>const</code> compile-time; assigning to a <code>let</code> is BYN2104 (help shows <code>var</code>).</li>
   <li>Parameters are immutable; copy into a <code>var</code> to change one.</li>
   <li>A never-reassigned <code>var</code> warns, suggesting <code>let</code> (BYN2311).</li>
-  <li>Locals name first (<code>let w: Grams = 0g</code>), declarations type first; <code>Grams w = 0g</code> in a body is BYN1043 with a fix.</li>
+  <li>Locals and declarations put the type first (<code>let Grams w = 0g</code>); <code>let w: Grams = 0g</code> in a body is BYN1043 with a fix.</li>
   <li><strong>Shadowing</strong> with <code>let</code> in a scope is allowed when the type changes; same-type shadowing warns (BYN2028).</li>
   <li>A loop variable is a fresh <code>let</code> each step.</li>
 </ul>
@@ -106,7 +106,7 @@ print("slow") unless fast</code></pre>
   <li><code>for i in 0..n</code> counts 0 to <code>n</code> exclusive; <code>0..=n</code> includes <code>n</code>.</li>
   <li><code>for x in xs</code> walks a list, span, array, a string's <code>runes</code>/<code>bytes</code>, or a map.</li>
   <li><code>for (key, value) in map</code> destructures a tuple in the head, the only such place.</li>
-  <li><code>for x: T in xs</code> types the loop variable; <code>for T x in xs</code> is BYN1043.</li>
+  <li><code>for T x in xs</code> types the loop variable; <code>for x: T in xs</code> is BYN1043.</li>
   <li><code>while cond</code> and <code>do { … } while cond</code> work as usual.</li>
   <li><code>while let x = e</code> loops while <code>e</code> (<code>T?</code>) is not null, binding <code>x</code>.</li>
   <li>A function returning <code>Seq&lt;T&gt;</code> whose body holds <code>yield e</code> is a generator: <code>for x in gen(…)</code> runs its body to each <code>yield</code>, and <code>moveNext()</code> / <code>current</code> step it by hand. It allocates nothing. Limits: free or <code>static</code>, non-generic, by-value parameters, no failure, no <code>defer</code> or <code>using</code>, items that neither borrow nor need cleanup (BYN2838–BYN2850). A bare <code>yield</code> is BYN1090.</li>
@@ -207,7 +207,7 @@ print($"{gap(9, to: 5)}")</code></pre>
 <pre><code class="byn">i32 gap(i32 a, to i32 b) expects a &lt;= b =&gt; b - a
 
 print($"{gap(2, to: 5)}")
-let xs: List&lt;i32&gt; = [9, 5]
+let List&lt;i32&gt; xs = [9, 5]
 print($"{gap(xs[0], to: xs[1])}")</code></pre>
 <figure class="diag">
 <pre>3

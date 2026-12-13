@@ -25,7 +25,7 @@ i64 keepOrGive(bool give) {
 }
 
 void main() {
-    var total: i64 = 0
+    var i64 total = 0
     for round in 0..100 {
         let xs = fill(round % 4)
         let ys = move xs

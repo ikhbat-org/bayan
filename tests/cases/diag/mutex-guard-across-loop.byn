@@ -2,7 +2,7 @@
 // alive when the next iteration starts, so a suspend point earlier in the body is BYN6020 there; a guard alive at a
 // `break` is alive after the loop. A guard the body takes and drops in one iteration is accepted.
 void lateInBody() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     var g = m.lock()
     g.unlock()
     for i in 0..2 {
@@ -14,7 +14,7 @@ void lateInBody() uses alloc, suspend {
 }
 
 void atContinue() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     var g = m.lock()
     g.unlock()
     var i = 0
@@ -29,7 +29,7 @@ void atContinue() uses alloc, suspend {
 }
 
 void atBreak() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     var g = m.lock()
     g.unlock()
     for k in 0..2 {
@@ -42,7 +42,7 @@ void atBreak() uses alloc, suspend {
 }
 
 void perIteration() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     for i in 0..2 {
         Fiber.yieldNow()
         let g = m.lock()

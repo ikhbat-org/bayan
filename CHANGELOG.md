@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-12
+
+### Changed
+- Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
+
+### Revisions
+- 0035 — Type-first local and loop bindings (L22) (`docs/revisions/0035-l22-type-first-locals.md`)
+
+### Status changes
+- none
+
 ## [0.5.3] - 2026-12-12
 
 Programs can use every core: `scope(workers: .compute)` runs children on compute workers, and `Mutex`, `AsyncMutex`, `Arc` and `Atomic` share state between them (spec 027 phase 2). `dec` is a 128-bit decimal type. `List<T>.appendAll` and `reserve` grow a list in one step, and `List` and `Map` storage is freed at the end of its block. The runtime gains a float text engine, not yet used by `string(x)`. `@link(..., os:)`, listed here, was already in the 0.5.2 compiler but missing from its notes.

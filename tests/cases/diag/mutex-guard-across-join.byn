@@ -6,7 +6,7 @@ i64 count() uses suspend {
 }
 
 void held() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     scope {
         let t = spawn count()
         let g = m.lock()
@@ -15,7 +15,7 @@ void held() uses alloc, suspend {
 }
 
 void released() uses alloc, suspend {
-    let m: Mutex<i64> = Mutex(0)
+    let Mutex<i64> m = Mutex(0)
     scope {
         let t = spawn count()
         let g = m.lock()

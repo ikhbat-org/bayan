@@ -1,4 +1,0 @@
-i64 g(i64 x, i32 y = 0) => x + y
-
-let y: i64 = 5
-print($"{g(y)}")

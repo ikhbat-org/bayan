@@ -11,7 +11,7 @@ i64 bumpTo(Atomic<i64> c) {
 }
 
 void main() uses suspend {
-    let counter: Atomic<i64> = Atomic(0)
+    let Atomic<i64> counter = Atomic(0)
     scope(workers: .compute) {
         spawn bump(counter)
     }

@@ -62,12 +62,12 @@ test "binder t29: a first statement that is a continue, a semicolon or a parse e
 
 test "binder t29: constants without a value, constant arrays, array lengths and parameter defaults" {
     let text = """
-        const x: i64
+        const i64 x
         const y
-        const z: i64[2] = [1, 2]
-        const a: i64[2] = z
-        const e: i64[2] = [1, nope]
-        const q: i64[2] = nope
+        const i64[2] z = [1, 2]
+        const i64[2] a = z
+        const i64[2] e = [1, nope]
+        const i64[2] q = nope
         const w = [[1]]
         const v = [1, h()]
         const n = 0 - 1
@@ -112,15 +112,15 @@ test "binder t29: expects after a tab or a line break, constant lists and spans,
         n > 0 {}
         }
 
-        const l: List<i64> = [1, 2]
-        const s: ReadOnlySpan<i64> = [1]
-        const u: i64 = [1]
-        const v: i64[2] = [1, h()]
+        const List<i64> l = [1, 2]
+        const ReadOnlySpan<i64> s = [1]
+        const i64 u = [1]
+        const i64[2] v = [1, h()]
 
         i64 h() => 1
 
         void k(i64 m) {
-            let xs: i64[m] = [1]
+            let i64[m] xs = [1]
         }
 
         void main() {}
