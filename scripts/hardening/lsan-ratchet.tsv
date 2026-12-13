@@ -170,6 +170,8 @@ fiber-main-stack-deep	16
 fiber-sleep	16
 fiber-yield-interleave	16
 field-write-own-indirect	16
+float-digits	16
+float-engine-shortest	16
 float-format	16
 float-to-int-truncate	16
 float-try-parse	266
