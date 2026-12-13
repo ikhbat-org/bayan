@@ -2078,3 +2078,24 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   Break-test: without the check call `run/memory-limit-exceeded` printed `1000` and exited 0, `-malformed` lost its warning.
   zig cross-compiles of the runtime for x86_64-windows-gnu and aarch64-macos are clean; neither was run. Not run: macOS,
   Windows, the full suite.
+
+## 2026-12-13 — generic scope options per instance (`fix/spawn-generic-second-instance`)
+
+- Lawh report: `bayan test --only "T4:"` panicked `key not found in map` at `emitter/cprint/expr.byn:255` with a second
+  instance of `kit.ui.run.serveCompute`. Cause: `c.scopeOptions` and `c.shieldOptions` were keyed by the body's source
+  position (`declKey`), and each generic instance binds its body again, so the last instance's option operands overwrote
+  the others'; `t81LowerAttach` then lowered another instance's `cancel:` operand (Lawh's `job.cancel.share()`, parameter
+  `job`) in this one, whose name map lacks it. Reduction: `scope(cancel: c.share())` in a generic, two instances; spawn and
+  `.compute` are not needed. Fix: both maps keyed by the bound body (`BStmt`); `heldacross` keeps the body on its scope
+  stack; region2's `.compute` check reads a new position-keyed `computeScopes` (a syntactic flag, like `cancelScopes`).
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`): new
+  `run/scope-options-generic-instances` (panics on dev, passes); `run/scope` 30, `run/shield` 5, `run/cancel` 16, `run/spawn` 6,
+  `run/compute` 9, `diag/spawn` 25, `diag/compute` 4, `diag/scope` 4 pass; `emit/run-c` gains the case's hash. Full suite
+  (`--jobs 2`; the default job count was OOM-killed at the 4G cap): golden 42684 passed, 53 failed (50 need zig, 2
+  `CorpusFormatsAsCliApp`/`SourcesFormatCheckAsCliApp-2` hit the 3G ceiling, `emit/run-c` since fixed); bayan 1288 passed, 4
+  failed (zig ×2, no `as` for the pool block, L019 60 s timeout); parity 3 (zig); repo L048–L050 (`zig env`); scripts,
+  runtime, docs pass. `bootstrap-check.sh` OK. LSan on the case: 16 bytes (the `byn_args` baseline), row added. Break-test:
+  the fix reversed, the case panics at `expr.byn:255`. Lawh T4 with the fix: no panic; its link fails on Linux (macOS
+  frameworks, `clock_gettime_nsec_np`, `__error`), not run on macOS.
+- Found, not fixed (`work/todo.md`): `scope(cancel: x.share())` leaks the temporary handle; a struct holding a `CancelSource`
+  moved into a spawned call leaks the source (both on dev bed95b307b).

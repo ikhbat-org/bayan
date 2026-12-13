@@ -12,6 +12,9 @@
 - Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
 - **Breaking** (spec 031): `Target.os` is an `Os` and `Target.arch` an `Arch`, no longer `string`. A use as a string is BYN2901 with a fix (`Target.os == "macos"` → `Target.os is .macos`, a string position → `$"{Target.os}"`); `bayan fix` migrates. Without `--target`, a C compiler with no Bayān OS or architecture fails the C compile of a program that reads them (Q1371). Runtime version 14.
 
+### Fixed
+- A generic function with `scope(cancel:/limit:/timeout:/until:)` or `shield(timeout:)` whose operand reads its own locals, instantiated twice, no longer panics the C emitter (`key not found in map`, `emitter/cprint/expr.byn:255`): each instance lowers its own option operands.
+
 ## [0.5.3] - 2026-12-12
 
 Programs can use every core: `scope(workers: .compute)` runs children on compute workers, and `Mutex`, `AsyncMutex`, `Arc` and `Atomic` share state between them (spec 027 phase 2). `dec` is a 128-bit decimal type. `List<T>.appendAll` and `reserve` grow a list in one step, and `List` and `Map` storage is freed at the end of its block. The runtime gains a float text engine, not yet used by `string(x)`. `@link(..., os:)`, listed here, was already in the 0.5.2 compiler but missing from its notes.
