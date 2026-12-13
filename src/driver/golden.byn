@@ -2521,7 +2521,33 @@ GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref strin
     let stdinPath = goldenExpected(c.input, for: ".stdin")
     let stdin = Fs.fileExists(stdinPath) ? Io.readFile(stdinPath) catch List<u8>() : List<u8>()
     let programArgs = goldenArgs(c.input)
-    return goldenChild(program, by: in programArgs, at: work, from: in stdin, through: ref failure, deadline: deadline)
+    return goldenChild(
+        program,
+        by: in programArgs,
+        at: work,
+        from: in stdin,
+        through: ref failure,
+        deadline: deadline,
+        env: goldenRunEnv(c.input),
+    )
+}
+
+/// The env a `run` case `input`'s program runs with (plan 033): `goldenEnv`, then each line of its `.env`: `NAME=value` sets, a bare
+/// `NAME` unsets (as a cli case's `env` file).
+Map<string, string?> goldenRunEnv(string input) uses alloc, env, fs {
+    var env = goldenEnv()
+    let path = goldenExpected(input, for: ".env")
+    return env unless Fs.fileExists(path)
+    for line in goldenLines(goldenLf(Io.readText(path) catch "")) {
+        continue if line == ""
+        let at = goldenOffset(line, for: "=")
+        if at < 0 {
+            env[line] = null
+        } else {
+            env[line[0..at]] = line[at + 1..line.length]
+        }
+    }
+    return env
 }
 
 /// RunTests.cs:56 `Check`: `actual` against the expected file `ending` of `input`, the failure appended to `failures`. An `optional` one is
@@ -3437,7 +3463,7 @@ void goldenCopy(string root, for string rel) uses alloc, fs {
 
 /// Copies the `run` case `stem` (its input and every file beside it of the same stem) into `root`/run/.
 void goldenRunCopy(string root, for string stem) uses alloc, fs {
-    for ending in [".byn", ".stdout", ".stderr", ".exitcode", ".args", ".stdin"] {
+    for ending in [".byn", ".stdout", ".stderr", ".exitcode", ".args", ".stdin", ".env"] {
         goldenCopy(root, for: $"run/{stem}{ending}")
     }
 }
@@ -4667,11 +4693,20 @@ test "new, out, emit and quality cases pass over tests/cases" {
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
-test "run cases honour // mode:, // os:, .args, .stdin, .exitcode, .stderr, .test.byn and an empty working directory" {
+test "run cases honour // mode:, // os:, .args, .stdin, .env, .exitcode, .stderr, .test.byn and an empty working directory" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-run")
     deleteWorkDir(root)
-    // mode: fast; .args; .stdin; .stderr and .exitcode; a .test.byn; a case that lists its working directory
-    for stem in ["overflow-fast", "main-args", "io-stdin", "assert-and-right", "assert-fails.test", "io-list-dir"] {
+    // mode: fast; .args; .stdin; .stderr and .exitcode; a .test.byn; a case that lists its working directory; a .env whose
+    // malformed BAYAN_MAX_MEMORY puts the warning in .stderr
+    for stem in [
+        "overflow-fast",
+        "main-args",
+        "io-stdin",
+        "assert-and-right",
+        "assert-fails.test",
+        "io-list-dir",
+        "memory-limit-malformed",
+    ] {
         goldenRunCopy(root, for: stem)
     }
     // a case for the other OS, with its .stdout changed: skipped here, so it passes
@@ -4687,7 +4722,7 @@ test "run cases honour // mode:, // os:, .args, .stdin, .exitcode, .stderr, .tes
     for f in failures {
         print(f)
     }
-    assert(count == 7)
+    assert(count == 8)
     assert(failures.length == 0)
 }
 
