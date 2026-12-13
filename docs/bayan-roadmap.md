@@ -150,6 +150,7 @@ Slots: "(proposed)" marks a dependency-order proposal. A slot without it comes f
 | 020 | Test-result cache | done for 0.4.4 (2026-12-05) | T2, T13b, T15, T16 (deferred) | none | After 0.4.4 |
 | 011 | Self-hosted emitter | draft (rev 3) | T16, the batch mutation run for `tests/quality-baseline.json` | mutation CI (disabled) | No slot |
 | 012 | Self-hosted bootstrap | approved | T22, the driver batch mutation; parked by the user 2026-11-06 | mutation CI (disabled) | No slot |
+| 032 | Safe C borrowings | draft (2026-12-13), owner asked for it as a later item | R1–R11 and OQ1–OQ4; nothing built | 0.5.6 shipped; OQ answers | After 0.5.6 (proposed) |
 | 001 | Self-hosted lexer | implemented (laws L001–L004 await enactment) (`docs/specs/001-self-hosted-lexer/001-spec.md` line 2) | T25, T27, T29, T31: prove L001–L004 via /prove, all unticked (`docs/specs/001-self-hosted-lexer/001-tasks.md` lines 49, 51, 53, 55). The laws are enacted (`docs/laws/001-lexer-equivalence.md` and 002–004 say `status: enacted`), though T24, T26, T28, T30 are unticked | T25 needs T21, T27 needs T21, T29 needs T16, T31 needs T13 | no slot |
 
 ### Plans
