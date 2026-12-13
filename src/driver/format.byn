@@ -165,39 +165,49 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
             }
         }
         var unfixable = false
-        let formatted = formatFile(
-            file,
-            from: in original,
-            by: booleans,
-            for: primitives,
-            at: in declared,
-            until: d.maxPasses,
-            to: ref unfixable,
-            as: layout,
-            inputOnly: inputOnly,
-        )
-        if (formatted is { } bytes) {
-            if unfixable {
-                exit = exitFailure
-            }
-            if !t8SameBytes(in bytes, as: in original) {
-                if check {
-                    Io.stdout.write($"would format {file}\n")
-                    exit = exitFailure
-                } else {
-                    writeReplacing(real, from: in bytes) catch switch {
-                        IoError e => {
-                            Io.stderr.write($"bayan: {file}: {e}\n")
-                            exit = exitFailure
-                            continue
+        // One arena per file: what formatting a file allocates is freed before the next (2026-12-13: `format --check src`
+        // went past the 4 GB BAYAN_MAX_MEMORY default, about 140 MB kept per file of src/semantics).
+        var failed = false
+        {
+            using let scratch = Arena()
+            provide allocator: scratch {
+                let formatted = formatFile(
+                    file,
+                    from: in original,
+                    by: booleans,
+                    for: primitives,
+                    at: in declared,
+                    until: d.maxPasses,
+                    to: ref unfixable,
+                    as: layout,
+                    inputOnly: inputOnly,
+                )
+                if (formatted is { } bytes) {
+                    if unfixable {
+                        failed = true
+                    }
+                    if !t8SameBytes(in bytes, as: in original) {
+                        if check {
+                            Io.stdout.write($"would format {file}\n")
+                            failed = true
+                        } else {
+                            var written = true
+                            writeReplacing(real, from: in bytes) catch switch {
+                                IoError e => {
+                                    Io.stderr.write($"bayan: {file}: {e}\n")
+                                    failed = true
+                                    written = false
+                                }
+                            }
+                            Io.stdout.write($"formatted {file}\n") if written
                         }
                     }
-                    Io.stdout.write($"formatted {file}\n")
+                } else {
+                    failed = true
                 }
             }
-        } else {
-            exit = exitFailure
         }
+        exit = exitFailure if failed
     }
     return exit
 }
