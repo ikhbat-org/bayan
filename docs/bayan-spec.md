@@ -1561,6 +1561,9 @@ There is no GC tier and no `Gc<T>` handle (revision 0019, round-4 batch 1).
 
 > Round 2, carried over from round 1; the future-GC shape it fixed was withdrawn in round-4 batch 1. Codes: BYN0012.
 
+### 9.9 Process ceiling
+Every program, the compiler included, stops with a panic when its process footprint passes a ceiling: `memory limit exceeded: this process holds 4.1 GB, the limit is 4 GB (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 for no limit)`. The ceiling is the environment variable `BAYAN_MAX_MEMORY`, read once at the first check: a whole number of bytes with an optional `K`, `M` or `G` suffix (either case, 1024-based); `0` turns it off; unset or empty is 4 GiB; any other value keeps 4 GiB and prints `bayan: BAYAN_MAX_MEMORY=<value> is not a size; using 4G` once on stderr. The runtime checks after every `min(64 MiB, limit/16)` bytes a thread asks the general allocator or an arena for; the footprint is `phys_footprint` on macOS, `VmRSS + VmSwap` on Linux and `PrivateUsage` on Windows; a target with none of these (wasm32) is not checked. The panic is an ordinary one (`defer panicking` runs, stdout is flushed, children are killed); before it the ceiling rises by 256 MiB, so a program that goes on leaking trips again. (Plan 033, owner 2026-12-13.)
+
 ---
 
 ## 10. Parameters and arguments
