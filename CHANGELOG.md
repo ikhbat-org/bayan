@@ -6,6 +6,11 @@
 - `comptime if` over the build target (spec 031, §12.4): `comptime if Target.os is .macos { … } else if Target.os is .linux or .windows { … } else { … }` as a statement or a file-level item (functions, types, `extern c` blocks with `@link`). Every branch is checked on every build; only the taken branch reaches the C (no code, literal, prototype or `@link` line of another), and a test in a branch not taken counts as skipped for other targets. New diagnostics: BYN1092 (placement), BYN2900 (condition, fix `==` → `is`), BYN2902 (used or `public` where a branch does not cover the target), BYN2903 (per-target declarations that differ), BYN2904 (branch never taken, warning), BYN2905 (`@link` `os:` that never applies), BYN2906 (no build target), BYN2907 (redundant `os:`, warning, removed by `bayan fix` and `bayan format`).
 - Built-in enums `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`), with `Os.values`, `switch` exhaustiveness and case-name text.
 
+- BYN3224 (warning): a `string` local or field rebuilt from its own text inside a `for` or `while` loop (`s = $"{s}…"`) copies all of it on every pass; append to a `StrBuf` instead.
+
+### Fixed
+- Interpolations no longer leak their growth blocks (the temporary writer grows in place), and a plain `var string` local rebuilt from interpolations or literals frees its old block on reassignment (Q31, plan 034). String fields stay leaking until 0.6.
+
 ### Changed
 - Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
 - **Breaking** (spec 031): `Target.os` is an `Os` and `Target.arch` an `Arch`, no longer `string`. A use as a string is BYN2901 with a fix (`Target.os == "macos"` → `Target.os is .macos`, a string position → `$"{Target.os}"`); `bayan fix` migrates. Without `--target`, a C compiler with no Bayān OS or architecture fails the C compile of a program that reads them (Q1371). Runtime version 14.
