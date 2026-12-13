@@ -33,6 +33,15 @@ i64 probe(i64 n) fails Boom {
     return n
 }
 
+// A lambda anywhere in a function disqualifies all its string locals, so it lives here, away from main's blocks.
+void lambdaBlock() {
+    var e = $"lambda{1}"
+    let copy = e
+    let string -> string uses alloc pick = x => $"{x}{copy}"
+    e = $"next{2}"
+    print($"{pick("v")} {e}")
+}
+
 void main() {
     var s = $"alias{1}"
     let t = s
@@ -60,11 +69,7 @@ void main() {
     d = $"{d}{d.length}"
     print($"{d}")
 
-    var e = $"lambda{1}"
-    let copy = e
-    let string -> string uses alloc pick = x => $"{x}{copy}"
-    e = $"next{2}"
-    print($"{pick("v")} {e}")
+    lambdaBlock()
 
     var f = $"loop{3}"
     var count = 0
