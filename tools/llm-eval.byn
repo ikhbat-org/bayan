@@ -624,7 +624,7 @@ Scored scoreSample(
     if reply is not null {
         m.append(JsonMember { key: "wallMs", value: number(reply.wallMs) })
         if reply.tokens is not null {
-            m.append(JsonMember { key: "tokens", value: number(reply.tokens ?? 0) })
+            m.append(JsonMember { key: "tokens", value: number(reply.tokens) })
         }
         m.append(JsonMember { key: "reply", value: .text(value: reply.text) })
     }
