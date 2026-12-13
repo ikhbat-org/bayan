@@ -127,6 +127,12 @@ bash tests/tooling/mcp/bound.sh                                  # bayan-mcp: 2,
 env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
 ```
 
+The `leak-check` job of `release.yml` (Linux, beside the gate, not one of its commands) runs `bash scripts/hardening/sanitize.sh --lsan`:
+the golden `run/` cases and the runtime C tests under LeakSanitizer, no suppressions, each program's leaked bytes against its row in
+`scripts/hardening/lsan-ratchet.tsv` (plan 035). A program leaking more than its row, or any other ASan error, fails the job (exit 3).
+`--lsan-update` rewrites the file with the measured values and drops programs that leak nothing; it never raises a row, so a
+raise is a hand edit in the diff. Rows only go down.
+
 The first line runs the bound blocks of `editors/language-server/src/bounds/bounds.byn` (spec 019 T38a, R22) with no .NET;
 they are pending on Windows (no `sh` or `ps`), and on Linux and macOS the gate fails when any is pending or none passed.
 The block "16 messages of 2 MiB read and 16 written …" allows less than eight messages (16384 KB, half the 32768 KB a
