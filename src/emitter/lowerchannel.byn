@@ -85,13 +85,13 @@ void t81Drop(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local)
     emit(ref l, for: ltree.addLFiber(ref l.tree, from: T81LFiber { span: span, op: .drop, local: local, type: type }))
 }
 
-/// `scope(cancel: src)` of the scope at `key` whose `scopeOpen` is fiber `open`, in slot `slot`: the scope takes a
+/// `scope(cancel: src)` of the scope with body `body` whose `scopeOpen` is fiber `open`, in slot `slot`: the scope takes a
 /// handle of its own to the source (so the cell outlives the scope whatever happens to `src`) and attaches it; its
 /// exit drops that handle. A canceled source cancels the scope at once, before the body's first suspend point.
-void t81LowerAttach(ref Ctx c, through ref LCtx l, at TextSpan span, by i64 key, for i64 slot, from i64 open)
+void t81LowerAttach(ref Ctx c, through ref LCtx l, at TextSpan span, by BStmt body, for i64 slot, from i64 open)
         uses alloc {
-    return if !c.scopeOptions.contains(key)
-    let source = c.scopeOptions[key].cancel
+    return if !c.scopeOptions.contains(body)
+    let source = c.scopeOptions[body].cancel
     return if source == -1
     let value = lowerExpr(ref c, through: ref l, for: source)
     l.tree.fibers[open].cell = true

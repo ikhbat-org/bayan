@@ -529,10 +529,14 @@ public struct Ctx {
     public Map<i64, i64> inferredJoins       = []
     /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
     public Map<i64, i64> scopeBodies         = []
-    /// Each `scope` body's options, keyed like `scopeBodies`.
-    public Map<i64, ScopeOptions> scopeOptions = []
+    /// The `scope` bodies with `workers: .compute`, keyed like `scopeBodies`.
+    public Map<i64, i64> computeScopes       = []
+    /// Each `scope` body's options, keyed by the bound body: each instance of a generic function binds its body again,
+    /// and the option operands are expressions of that instance (a key by position would hand every instance the last
+    /// one's, whose locals the others do not have).
+    public Map<BStmt, ScopeOptions> scopeOptions = []
     /// Each explicit `shield` body's options, keyed like `scopeOptions` (spec 027 R7; `timeout` -1 when not given).
-    public Map<i64, ScopeOptions> shieldOptions = []
+    public Map<BStmt, ScopeOptions> shieldOptions = []
     /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
     public Map<i64, i64> serial              = []
     /// §20: the test declarations marked `@nightly`, by `declKey`; `bayan test` runs them only with `--nightly`.
