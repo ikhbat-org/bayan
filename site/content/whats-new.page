@@ -1,9 +1,19 @@
-title: What's new in 0.5.4
+title: What's new in 0.5.5
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.4 is the current release, a prerelease. This page covers 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.4/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.5 is the current release, a prerelease. This page covers 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.5/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="memory">Memory safeguards (0.5.5)</h2>
+<p>Every Bayan program, the compiler included, now stops with <code>memory limit exceeded: this process holds … GB, the limit is …</code> when its memory passes a ceiling, instead of filling the machine. The ceiling is <code>BAYAN_MAX_MEMORY</code>: 4G by default, with <code>K</code>, <code>M</code> and <code>G</code> suffixes, and <code>0</code> for no limit. Raise it for a big build with <code>BAYAN_MAX_MEMORY=16G</code>.</p>
+<p>Strings leak less. An interpolation no longer leaks its growth blocks, and a plain <code>var string</code> local rebuilt from interpolations or literals frees its old text when it is assigned again. String fields still leak until 0.6. A loop that rebuilds a string from its own text (<code>s = $"{s}…"</code>) copies all of it on every pass; the new warning BYN3224 points you to <code>StrBuf</code>.</p>
+<p>Each release now runs LeakSanitizer over every golden <code>run/</code> program and the runtime tests, and the bytes each one leaks may only go down.</p>
+
+<h2 id="comptime-if">Code for one target (0.5.5)</h2>
+<p><code>comptime if Target.os is .macos { … } else if Target.os is .linux or .windows { … } else { … }</code> picks code by build target, as a statement or around functions, types and <code>extern c</code> blocks. Every branch is checked on every build, and only the taken one reaches the C, <code>@link</code> lines included.</p>
+<p><strong>Breaking:</strong> <code>Target.os</code> is now an <code>Os</code> (<code>linux</code>, <code>macos</code>, <code>windows</code>, <code>wasi</code>) and <code>Target.arch</code> an <code>Arch</code> (<code>x64</code>, <code>arm64</code>, <code>wasm32</code>), no longer strings. <code>Target.os == "macos"</code> is BYN2901 with the fix <code>Target.os is .macos</code>; <code>bayan fix</code> migrates a project.</p>
+<p>Also fixed: a generic function that uses <code>scope</code> or <code>shield</code> options reading its own locals, instantiated twice, no longer crashes the compiler.</p>
 
 <h2 id="type-first">The type comes first (0.5.4)</h2>
 <p>A local or loop binding with a type now writes the type before the name, as a function's parameters already do: <code>let i64 total = 0</code>, <code>var List&lt;string&gt; names = []</code>, <code>const f64 rate = 0.5</code>, <code>for u8 b in bytes</code>. A binding without a type is unchanged: <code>let total = 0</code>.</p>
