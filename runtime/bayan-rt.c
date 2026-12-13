@@ -3268,12 +3268,13 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
     byn_atomic_add_relaxed(&byn_stats_alloc_bytes, new_size);
     if (old) byn_stats_live_add(-byn_stats_block_size(old));
 #endif
+    /* Checked before realloc: a panic after it would leave the caller holding the freed `old`. */
+    byn_mem_note(new_size);
     void* p = realloc(old, (size_t)new_size);
     if (!p) byn_panic("out of memory", NULL, 0);
 #ifdef BYN_ALLOC_STATS
     byn_stats_live_add(byn_stats_block_size(p));
 #endif
-    byn_mem_note(new_size);
     return p;
 }
 
