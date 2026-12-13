@@ -53,7 +53,10 @@ void generatorEnd(ref Ctx c, through ref LCtx l, at TextSpan span) uses alloc {
         to: generatorField(ref c, by: g, for: c.generators[g].stateField, at: span),
         as: i64Literal(ref c, at: span, by: -1),
     )
-    emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: false) }))
+    emit(
+        ref l,
+        for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: false) }),
+    )
 }
 
 /// `yield e`: `this.item = e; this.ready = true; this.state = k; return true; resume<k>:`. The call results `e` held
@@ -65,7 +68,12 @@ void lowerYield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let mark = l.temps.length
     let value = lowerExpr(ref c, through: ref l, for: c.bYields[i].value)
     return if isNeverExpr(value)
-    emitAssign(ref c, through: ref l, to: generatorField(ref c, by: g, for: c.generators[g].itemField, at: span), as: value)
+    emitAssign(
+        ref c,
+        through: ref l,
+        to: generatorField(ref c, by: g, for: c.generators[g].itemField, at: span),
+        as: value,
+    )
     ldEndTemporaries(ref c, through: ref l, for: s, from: mark)
     emitAssign(
         ref c,
@@ -81,7 +89,10 @@ void lowerYield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         to: generatorField(ref c, by: g, for: c.generators[g].stateField, at: span),
         as: i64Literal(ref c, at: span, by: k),
     )
-    emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: true) }))
+    emit(
+        ref l,
+        for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: true) }),
+    )
     t3Label(ref l, at: span, for: resumeLabel(k))
 }
 
@@ -102,7 +113,9 @@ LoweredFunction lowerGeneratorStep(ref Ctx c, through ref LCtx l, by i64 g) uses
     let lowered = l.outs.removeLast()
     l.outs.append(List<BStmt>())
     var stop = List<BStmt>()
-    stop.append(ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: false) }))
+    stop.append(
+        ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: boolLiteral(ref c, at: span, by: false) }),
+    )
     emit(
         ref l,
         for: semantics.addIf(
@@ -115,7 +128,13 @@ LoweredFunction lowerGeneratorStep(ref Ctx c, through ref LCtx l, by i64 g) uses
         ),
     )
     for k in 1..=l.resumes {
-        t3GotoIf(ref c, through: ref l, at: span, for: generatorStateIs(ref c, by: g, at: span, for: k), to: resumeLabel(k))
+        t3GotoIf(
+            ref c,
+            through: ref l,
+            at: span,
+            for: generatorStateIs(ref c, by: g, at: span, for: k),
+            to: resumeLabel(k),
+        )
     }
     var statements = l.outs.removeLast()
     for x in lowered {
@@ -161,14 +180,21 @@ LoweredFunction lowerGeneratorItem(ref Ctx c, through ref LCtx l, by i64 g) uses
     trap.append(
         ltree.addLPanic(
             ref l.tree,
-            from: GenLPanic { span: span, message: $"`current` of `{c.functions[fn].name}` read before its first item" },
+            from: GenLPanic {
+                span: span,
+                message: $"`current` of `{c.functions[fn].name}` read before its first item",
+            },
         ),
     )
     emit(
         ref l,
         for: semantics.addIf(
             ref c,
-            from: BIf { span: span, condition: notExpr(ref c, through: in l, for: ready), then: block(ref c, at: span, for: move trap) },
+            from: BIf {
+                span: span,
+                condition: notExpr(ref c, through: in l, for: ready),
+                then: block(ref c, at: span, for: move trap),
+            },
         ),
     )
     let item = generatorField(ref c, by: g, for: c.generators[g].itemField, at: span)

@@ -80,20 +80,37 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             let owners = k == -1 ? copyIds(receiver.owners) : copyIds(args[k].owners)
             continue if owners.length == 0
             let holder = k == -1 ? recv : arguments[k]
-            t41LaterMutations(ref r, through: ref c, for: holder, by: owners, from: starts[k + 1], to: starts[args.length], as: ($"is still passed to `{c.functions[fn].name}`", "argument"))
+            t41LaterMutations(
+                ref r,
+                through: ref c,
+                for: holder,
+                by: owners,
+                from: starts[k + 1],
+                to: starts[args.length],
+                as: ($"is still passed to `{c.functions[fn].name}`", "argument"),
+            )
         }
         // L072: nor what one lends by value, or by `ref` where the change can move or switch its storage.
         for k in -1..args.length {
             let holder = k == -1 ? recv : arguments[k]
             continue if holder == -1
-            let byRef = k == -1 ? c.functions[fn].isMutating : k < parameters.length && writtenArgument(c, for: parameters[k], by: holder) == holder
+            let byRef = k == -1 ? c.functions[fn].isMutating : k < parameters.length
+                && writtenArgument(c, for: parameters[k], by: holder) == holder
             continue if !byRef && t41PlainValue(ref c, for: exprType(c, for: holder), at: 0)
             var branches = List<BExpr>()
             argBranches(c, for: holder, to: ref branches)
             for branch in branches {
                 var path = List<i64>()
                 continue if !argPath(ref c, for: branch, to: ref path)
-                argLaterChanges(ref r, through: ref c, for: holder, by: path, from: changeStarts[k + 1], to: changeStarts[args.length], as: (byRef, c.functions[fn].name))
+                argLaterChanges(
+                    ref r,
+                    through: ref c,
+                    for: holder,
+                    by: path,
+                    from: changeStarts[k + 1],
+                    to: changeStarts[args.length],
+                    as: (byRef, c.functions[fn].name),
+                )
             }
         }
     }
@@ -264,14 +281,26 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         if pair.source == regionThis {
             source = t37CopyBorrow(receiver)
             if pair.lends && recv != -1 {
-                source = unionBorrow(source, by: lendBorrow(ref r, through: ref c, for: recv, by: receiver, at: span.end))
+                source = unionBorrow(
+                    source,
+                    by: lendBorrow(ref r, through: ref c, for: recv, by: receiver, at: span.end),
+                )
             }
             // coverage-exempt: Q746
         } else if pair.source < args.length {
             source = t37CopyBorrow(args[pair.source])
             // The callee stores a borrow of this argument's own storage (`s = a.span`): lend it, as a returned span does below.
             if pair.lends && pair.source < arguments.length {
-                source = unionBorrow(source, by: t41LentArgument(ref r, through: ref c, for: arguments[pair.source], by: args[pair.source], at: span.end))
+                source = unionBorrow(
+                    source,
+                    by: t41LentArgument(
+                        ref r,
+                        through: ref c,
+                        for: arguments[pair.source],
+                        by: args[pair.source],
+                        at: span.end,
+                    ),
+                )
             }
         }
         var Related? note = null
@@ -359,7 +388,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // Spec 027 T164: a chunk read's chunk is a loan on its buffer local (as `list.span` is on the list), so the next read
     // into that buffer, which modifies it (above), is BYN3004 while the chunk is still used.
     if c.functions[fn].builtin is .childReaderRead or .childRead or .ioStdinRead && arguments.length > 0 {
-        result = unionBorrow(result, by: lendBorrow(ref r, through: ref c, for: arguments[0], by: in args[0], at: span.end))
+        result = unionBorrow(
+            result,
+            by: lendBorrow(ref r, through: ref c, for: arguments[0], by: in args[0], at: span.end),
+        )
     }
     // Spec 027 P12, P14 (T242): a guard borrows its mutex (§9.4 rule 8), as `list.span` borrows its list, so it cannot be
     // stored or returned past the mutex (BYN3002, BYN3003), and `unlock(move this)` ends every borrow of its `value`
@@ -373,7 +405,16 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // And one whose body returns a borrow of a `ref` argument's own storage, whatever the result's type (`string`, an optional).
     for pair in stores {
         if pair.target == regionResult && pair.source >= 0 && pair.source < arguments.length {
-            result = unionBorrow(result, by: t41LentArgument(ref r, through: ref c, for: arguments[pair.source], by: args[pair.source], at: span.end))
+            result = unionBorrow(
+                result,
+                by: t41LentArgument(
+                    ref r,
+                    through: ref c,
+                    for: arguments[pair.source],
+                    by: args[pair.source],
+                    at: span.end,
+                ),
+            )
         }
     }
     // Allocated from `context.allocator`: a list, an `Owned`, a growable `StrBuf`, or the text `Io.readText`, `Io.run` and `Utf8.decode` return (Q29).
@@ -385,12 +426,16 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     var allocated = false
     if r.contexts.length > 0 && builtin == .none && !t41IsBroad(c, for: fn) && c.functions[template].body != -1 {
         var seenHeap = List<Type>()
-        allocated = (fn >= c.allocates.length || c.allocates[fn] || t41PassesAllocating(ref c, for: fn, from: arguments))
-            && (containsList(ref c, for: callType, by: ref seenList) || mayBorrow(ref c, for: callType, by: ref seenHeap))
+        allocated = (fn >= c.allocates.length
+            || c.allocates[fn]
+            || t41PassesAllocating(ref c, for: fn, from: arguments))
+            && (containsList(ref c, for: callType, by: ref seenList)
+                || mayBorrow(ref c, for: callType, by: ref seenHeap))
     } else if r.contexts.length > 0 && builtin == .none {
         var seenHeap = List<Type>()
         allocated = containsList(ref c, for: callType, by: ref seenList)
-            || t41BroadAllocates(ref c, for: fn, by: recv, from: arguments) && mayBorrow(ref c, for: callType, by: ref seenHeap)
+            || t41BroadAllocates(ref c, for: fn, by: recv, from: arguments)
+            && mayBorrow(ref c, for: callType, by: ref seenHeap)
     } else if r.contexts.length > 0 {
         allocated = containsList(ref c, for: callType, by: ref seenList)
     }
@@ -406,7 +451,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             || builtin == .utf8TryDecode
             || builtin == .utf8DecodeReplace
             || builtin == .hexEncode
-            || builtin == .envGet || builtin == .fsRealPath || builtin == .rtInternalExecutablePath || builtin == .testTempDir
+            || builtin == .envGet
+            || builtin == .fsRealPath
+            || builtin == .rtInternalExecutablePath
+            || builtin == .testTempDir
             || builtin == .testFuzzInput
             || builtin == .pathRelative
             || builtin == .pathFileName
@@ -479,7 +527,15 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
 
 /// Reports each mutation in `r.mutations[from..to]` whose target is one of `owners`: it ran while `holder`'s borrow
 /// was already taken and not yet used (a later call argument, a span's index), so the use reads what it changed.
-void t41LaterMutations(ref Regions r, through ref Ctx c, for BExpr holder, by List<i64> owners, from i64 start, to i64 end, as (string use, string changer) words) {
+void t41LaterMutations(
+    ref Regions r,
+    through ref Ctx c,
+    for BExpr holder,
+    by List<i64> owners,
+    from i64 start,
+    to i64 end,
+    as (string use, string changer) words
+) {
     return if !r.reporting || owners.length == 0
     let text = $"{getText(c.files[r.source].text.span, at: nodeSpan(c, for: holder))}"
     for mi in start..end {
@@ -501,7 +557,15 @@ void t41LaterMutations(ref Regions r, through ref Ctx c, for BExpr holder, by Li
 /// Reports each change in `r.changes[from..to]` that breaks what `holder` lends at `lent` (L072, BYN3004): by value,
 /// a change of the same path, a prefix or an extension; by `ref`, a strict prefix under which `lent` passes through
 /// storage that can move or switch (a list or map element, a payload). `f(ref c, by: g(ref c))` stays legal.
-void argLaterChanges(ref Regions r, through ref Ctx c, for BExpr holder, by List<i64> lent, from i64 start, to i64 end, as (bool byRef, string callee) how) {
+void argLaterChanges(
+    ref Regions r,
+    through ref Ctx c,
+    for BExpr holder,
+    by List<i64> lent,
+    from i64 start,
+    to i64 end,
+    as (bool byRef, string callee) how
+) {
     let text = $"{getText(c.files[r.source].text.span, at: nodeSpan(c, for: holder))}"
     let name = lent[0] == argPathThis ? "this" : c.locals[lent[0]].name
     for ci in start..end {
@@ -573,7 +637,8 @@ bool argSpanResolve(ref Regions r, at ref List<i64> path) {
 bool argSpanPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
     let i = boundIndex(e)
     var viewed = e
-    if boundKind(e) == .builtinCall && (c.bBuiltinCalls[i].member is .listAsSpan or .arrayAsSpan or .listMutableSpan or .arrayMutableSpan) {
+    if boundKind(e) == .builtinCall
+            && (c.bBuiltinCalls[i].member is .listAsSpan or .arrayAsSpan or .listMutableSpan or .arrayMutableSpan) {
         viewed = c.bBuiltinCalls[i].receiver
     } else if boundKind(e) == .conversion && (c.bConversions[i].kind is .listToSpan or .arrayToSpan) {
         viewed = c.bConversions[i].operand
@@ -646,7 +711,10 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
                 path.append(argPathElement)
                 return true
             }
-            return argPath(ref c, for: receiver, to: ref path) if m is .listAsSpan or .arrayAsSpan or .listMutableSpan or .arrayMutableSpan
+            return argPath(ref c, for: receiver, to: ref path) if m is .listAsSpan
+                or .arrayAsSpan
+                or .listMutableSpan
+                or .arrayMutableSpan
             return false
         case .conversion:
             let kind = c.bConversions[i].kind
@@ -656,7 +724,12 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
                 path.append(argPathPayload)
                 return true
             }
-            return argPath(ref c, for: operand, to: ref path) if kind is .identity or .widen or .toOptional or .listToSpan or .arrayToSpan or .toDynRef
+            return argPath(ref c, for: operand, to: ref path) if kind is .identity
+                or .widen
+                or .toOptional
+                or .listToSpan
+                or .arrayToSpan
+                or .toDynRef
                 or .toOwnedDyn
             return false
         default:
@@ -690,7 +763,11 @@ bool t41PlainValue(ref Ctx c, for Type t, at i64 depth) {
             for j in 0..c.unions[i].variants.length {
                 let v = c.unions[i].variants[j]
                 for k in 0..c.unionVariants[v].fields.length {
-                    return false unless t41PlainValue(ref c, for: c.locals[c.unionVariants[v].fields[k]].type, at: depth + 1)
+                    return false unless t41PlainValue(
+                        ref c,
+                        for: c.locals[c.unionVariants[v].fields[k]].type,
+                        at: depth + 1,
+                    )
                 }
             }
             return true
@@ -883,7 +960,13 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
 
 /// C# `BindPattern` (RegionAnalysis.cs:512). Q1380 leftovers: a binding that borrows its subject `subject` and holds
 /// `List` or `Map` storage shares that storage, so it is recorded as a share of the subject's place (`t25NoteShare`).
-void t37BindPattern(ref Regions r, through ref Ctx c, for BPattern pattern, by in Borrow value, from BExpr subject = -1) {
+void t37BindPattern(
+    ref Regions r,
+    through ref Ctx c,
+    for BPattern pattern,
+    by in Borrow value,
+    from BExpr subject = -1
+) {
     let nodes = descendants(in c, for: pattern)
     for node in nodes {
         let ni = boundIndex(node)
@@ -1441,7 +1524,9 @@ bool storesWhole(Ctx c, for BNode stmt, as LocalId holder, at List<i64> jumps, b
     switch boundKind(stmt) {
         case .assign:
             let target = c.bAssigns[i].target
-            return boundKind(target) == .local && c.bLocals[boundIndex(target)].local == holder && c.bAssigns[i].op is null
+            return boundKind(target) == .local
+                && c.bLocals[boundIndex(target)].local == holder
+                && c.bAssigns[i].op is null
         case .block:
             for s in c.bBlocks[i].statements {
                 return true if storesWhole(c, for: s, as: holder, at: jumps, by: jumpTargets)
@@ -1452,7 +1537,10 @@ bool storesWhole(Ctx c, for BNode stmt, as LocalId holder, at List<i64> jumps, b
             let span = c.bIfs[i].span
             let then = nodeSpan(c, for: c.bIfs[i].then)
             let other = nodeSpan(c, for: c.bIfs[i].elseBranch)
-            return false if then.start < span.start || then.end > span.end || other.start < span.start || other.end > span.end
+            return false if then.start < span.start
+                || then.end > span.end
+                || other.start < span.start
+                || other.end > span.end
             return storesWhole(c, for: c.bIfs[i].then, as: holder, at: jumps, by: jumpTargets)
                 && storesWhole(c, for: c.bIfs[i].elseBranch, as: holder, at: jumps, by: jumpTargets)
         case .switchStmt:
@@ -1511,7 +1599,9 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             let body = k == .whileStmt ? c.bWhiles[i].body : k == .doWhile ? c.bDoWhiles[i].body : c.bFors[i].body
             bodies.append(nodeSpan(c, for: body))
             scopes.append(nodeSpan(c, for: body))
-            targetIds.append(k == .whileStmt ? c.bWhiles[i].target : k == .doWhile ? c.bDoWhiles[i].target : c.bFors[i].target)
+            targetIds.append(
+                k == .whileStmt ? c.bWhiles[i].target : k == .doWhile ? c.bDoWhiles[i].target : c.bFors[i].target,
+            )
             targetSpans.append(nodeSpan(in c, for: node))
         } else if k is .deferStmt or .errdeferStmt or .panicDefer {
             // The statement's own span is the `defer` keyword; the body ends it.
@@ -1635,7 +1725,10 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 for d in 0..defers.length {
                     let holds = defers[d].start <= mSpan.start && mSpan.end <= defers[d].end
                     let inLoop = bodies[p].start <= defers[d].start && defers[d].end <= bodies[p].end
-                    if holds && inLoop && plainDefers[d] && (outerDefer == -1 || defers[d].length > defers[outerDefer].length) {
+                    if holds
+                            && inLoop
+                            && plainDefers[d]
+                            && (outerDefer == -1 || defers[d].length > defers[outerDefer].length) {
                         outerDefer = d
                     }
                 }
@@ -1744,7 +1837,12 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                 )
                 // A `while` condition also runs on the last turn, which leaves the loop without the body's store.
                 let header = mSpan.start < bodies[p].start || mSpan.end > bodies[p].end
-                if end == -1 && closes && header && whiles[p] && scope.start == bodies[p].start && scope.end == bodies[p].end {
+                if end == -1
+                        && closes
+                        && header
+                        && whiles[p]
+                        && scope.start == bodies[p].start
+                        && scope.end == bodies[p].end {
                     end = backEdgeUse(
                         holder,
                         at: loops[p],
@@ -1937,7 +2035,10 @@ FieldId t41LocalField(Ctx c, for BExpr e) {
             return t41LocalField(c, for: c.bIndexes[i].target)
         case .builtinCall:
             let m = c.bBuiltinCalls[i].member
-            return t41LocalField(c, for: c.bBuiltinCalls[i].receiver) if m is .listAsSpan or .arrayAsSpan or .listMutableSpan or .arrayMutableSpan
+            return t41LocalField(c, for: c.bBuiltinCalls[i].receiver) if m is .listAsSpan
+                or .arrayAsSpan
+                or .listMutableSpan
+                or .arrayMutableSpan
             return -1
         default:
             return -1
@@ -2430,7 +2531,10 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
     // `spawnCalls` holds a bare `spawn` and a `let` initializer's; a spawn assigned or returned is found by its task.
     var Map<i64, i64> spawned = []
     for node in nodes {
-        spawned[nodeSpan(in c, for: c.bConversions[boundIndex(node)].operand).start] = 1 if isTaskConversion(ref c, for: node)
+        spawned[nodeSpan(in c, for: c.bConversions[boundIndex(node)].operand).start] = 1 if isTaskConversion(
+            ref c,
+            for: node,
+        )
     }
     var spawns = List<BNode>()
     var spans = List<TextSpan>()
@@ -2443,7 +2547,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let k = boundKind(node)
         let i = boundIndex(node)
         if k == .call {
-            if c.spawnCalls.contains(declKey(r.source, at: nodeSpan(in c, for: node).start)) || spawned.contains(nodeSpan(in c, for: node).start) {
+            if c.spawnCalls.contains(declKey(r.source, at: nodeSpan(in c, for: node).start))
+                    || spawned.contains(nodeSpan(in c, for: node).start) {
                 spawns.append(node)
                 spans.append(nodeSpan(in c, for: node))
             }
@@ -2468,10 +2573,16 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
             }
         } else if k == .assign {
             let target = c.bAssigns[i].target
-            writeAt[nodeSpan(in c, for: target).start] = rootLocal(ref c, for: target) if rootLocal(ref c, for: target) != -1
+            writeAt[nodeSpan(in c, for: target).start] = rootLocal(
+                ref c,
+                for: target,
+            ) if rootLocal(ref c, for: target) != -1
         } else if k == .moveExpr {
             let operand = c.bMoves[i].operand
-            moveAt[nodeSpan(in c, for: operand).start] = rootLocal(ref c, for: operand) if rootLocal(ref c, for: operand) != -1
+            moveAt[nodeSpan(in c, for: operand).start] = rootLocal(
+                ref c,
+                for: operand,
+            ) if rootLocal(ref c, for: operand) != -1
         } else if k == .localDecl {
             declared[c.bLocalDecls[i].local] = nodeSpan(in c, for: node).start
         } else if k == .block {
@@ -2504,7 +2615,10 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         var i64 loopStart = -1
         var i64 loopEnd = -1
         for lp in loops {
-            if lp.start >= scopeStart && lp.start <= span.start && span.end <= lp.end && (loopStart == -1 || lp.start < loopStart) {
+            if lp.start >= scopeStart
+                    && lp.start <= span.start
+                    && span.end <= lp.end
+                    && (loopStart == -1 || lp.start < loopStart) {
                 loopStart = lp.start
                 loopEnd = lp.end
             }
@@ -2540,7 +2654,9 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                 var i64 home = -1
                 var i64 size = -1
                 for bl in blocks {
-                    if bl.start <= declared[borrow.local] && declared[borrow.local] < bl.end && (size == -1 || bl.length < size) {
+                    if bl.start <= declared[borrow.local]
+                            && declared[borrow.local] < bl.end
+                            && (size == -1 || bl.length < size) {
                         home = bl.end
                         size = bl.length
                     }
@@ -2557,7 +2673,10 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     )
                 }
             }
-            let inLoop = loopStart != -1 && !(declared.contains(borrow.local) && loopStart <= declared[borrow.local] && declared[borrow.local] < loopEnd)
+            let inLoop = loopStart != -1
+                && !(declared.contains(borrow.local)
+                    && loopStart <= declared[borrow.local]
+                    && declared[borrow.local] < loopEnd)
             if inLoop && borrow.exclusive {
                 // The next iteration's task borrows the same local while this one still holds it.
                 regionReport(
@@ -2647,7 +2766,13 @@ void checkComputeSpawn(ref Regions r, through ref Ctx c, for BExpr call) uses al
             continue
         }
         let type = exprType(in c, for: arguments[a])
-        computeCrossReport(ref r, through: ref c, for: type, at: nodeSpan(in c, for: arguments[a]), as: modifier == .moveKeyword)
+        computeCrossReport(
+            ref r,
+            through: ref c,
+            for: type,
+            at: nodeSpan(in c, for: arguments[a]),
+            as: modifier == .moveKeyword,
+        )
     }
     let span = nodeSpan(in c, for: call)
     let result = c.functions[fn].returnType
@@ -2681,7 +2806,11 @@ SendCheck computeErrorCheck(ref Ctx c, for ErrorSetId set) uses alloc {
         for field in copyIds(in c.errorVariants[v].fields) {
             let ft = c.locals[field].type
             if t68Shape(ref c, for: ft, at: 0) < 0 {
-                return SendCheck { ok: false, path: $"{name}.{c.errorVariants[v].name}.{c.locals[field].name}", type: ft }
+                return SendCheck {
+                    ok: false,
+                    path: $"{name}.{c.errorVariants[v].name}.{c.locals[field].name}",
+                    type: ft,
+                }
             }
         }
     }
@@ -2708,7 +2837,9 @@ void computeCrossReport(
             at: span,
             by: (typeDisplay(ref c, by: t), check.path, typeDisplay(ref c, by: check.type), "", ""),
             label: what == "" ? "moves to a `.compute` worker" : $"{what} from a `.compute` worker",
-            help: what == "" ? "pass owned data instead (a `string`, a `List<T>`, a struct of them)" : "return owned data instead (a `string`, a `List<T>`, a struct of them)",
+            help: what == ""
+                ? "pass owned data instead (a `string`, a `List<T>`, a struct of them)"
+                : "return owned data instead (a `string`, a `List<T>`, a struct of them)",
         )
         return
     }
@@ -2853,15 +2984,15 @@ void checkTaskStore(
 /// checkTaskEscape's state: the scope start of the task each local holds, where each local is declared, and the
 /// statements a non-task assignment can count on to clear a hold.
 struct TaskWalk {
-    Map<LocalId, i64>   held      = []
-    Map<LocalId, i64>   declared  = []
+    Map<LocalId, i64> held     = []
+    Map<LocalId, i64> declared = []
     // The block each statement is a direct statement of, and the block each local is declared in: a non-task
     // assignment clears a hold in the local's own block, where nothing can skip it.
     Map<BNode, BNode>   stmtBlock = []
     Map<LocalId, BNode> declBlock = []
     // The direct statements of a loop body that no earlier `break` or `continue` in that body can skip: each one runs
     // before the next iteration, so it clears a hold for that iteration too.
-    Map<BNode, bool>    everyIteration = []
+    Map<BNode, bool> everyIteration = []
 }
 
 /// Spec 027 R3: a `Task<T>` borrows its `scope`, so it cannot be stored in a place that outlives the scope body (a
@@ -2890,7 +3021,9 @@ void checkTaskEscape(ref Regions r, through ref Ctx c) {
         // `for (k, v) in e { ... }` binds as `[decl k, decl v, <user block>]`: the user's statements are in the last block.
         let n = c.bBlocks[boundIndex(body)].statements.length
         if n > 1 && boundKind(c.bBlocks[boundIndex(body)].statements[0]) == .localDecl
-                && c.locals[c.bLocalDecls[boundIndex(c.bBlocks[boundIndex(body)].statements[0])].local].kind == .forVariable
+                && c.locals[c.bLocalDecls[boundIndex(
+                    c.bBlocks[boundIndex(body)].statements[0],
+                )].local].kind == .forVariable
                 && boundKind(c.bBlocks[boundIndex(body)].statements[n - 1]) == .block {
             body = c.bBlocks[boundIndex(body)].statements[n - 1]
         }
@@ -2996,7 +3129,7 @@ void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
         if scope == -1 {
             let local = rootLocal(ref c, for: target)
             if local != -1 && boundKind(target) == .local && w.stmtBlock.contains(node)
-                && (w.everyIteration.contains(node)
+                    && (w.everyIteration.contains(node)
                     || w.declBlock.contains(local) && w.stmtBlock[node] == w.declBlock[local]) {
                 let _ = w.held.remove(local)
             }
@@ -3037,7 +3170,7 @@ void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
             // Only a place whose type can hold a task can keep one (a `ref i64` cannot).
             var seen = List<Type>()
             if receiver != -1 && c.functions[fn].refThis is not null
-                && typeHoldsTask(ref c, for: exprType(in c, for: receiver), by: ref seen) {
+                    && typeHoldsTask(ref c, for: exprType(in c, for: receiver), by: ref seen) {
                 checkTaskStore(
                     ref r,
                     through: ref c,
@@ -3156,7 +3289,13 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
                 let span = nodeSpan(in c, for: other)
                 continue if !(span.start <= at.start && at.end <= span.end) || other == node
                 let kind = boundKind(other)
-                guarded = guarded || kind is .conditional or .coalesce or .switchExpr or .lambda or .catchExpr or .blockExpr
+                guarded = guarded
+                    || kind is .conditional
+                    or .coalesce
+                    or .switchExpr
+                    or .lambda
+                    or .catchExpr
+                    or .blockExpr
                 guarded = guarded || kind == .binary && (c.bBinaries[boundIndex(other)].op is .logicalAnd or .logicalOr)
             }
             return end if guarded
@@ -3186,7 +3325,12 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
         // handles, whose blocks are on the general heap (P13); an `Atomic<T>` holds a `bool` or an integer inline.
         // `Uptime` and `Symbol` are plain values (an integer, a table index), shape 0 (T238, T223).
         case .builtin:
-            return builtinKindOf(i) is .cancelSource or .child or .childStdin or .childReader or .uptime or .symbol ? 0 : -1
+            return builtinKindOf(i) is .cancelSource
+                or .child
+                or .childStdin
+                or .childReader
+                or .uptime
+                or .symbol ? 0 : -1
         case .handle:
             return c.handleTypes[i].kind is .sender or .receiver or .mutex or .asyncMutex or .arc or .atomic ? 0 : -1
         case .untrusted: return t68Shape(ref c, for: c.untrustedTypes[i], at: depth + 1)

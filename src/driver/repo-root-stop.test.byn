@@ -18,7 +18,10 @@ string repoRootStopFixture(string name, as string manifest) uses alloc, fs {
 test "repo root stop: manifestFor does not find a package.byn above a repository root" {
     let root = repoRootStopFixture("format", as: "Package { name: \"local/above\", version: \"0.1.0\" }\n")
     var Map<string, T6Found?> cache = []
-    let inside = manifestFor(Path.combine(Path.combine(Path.combine(root, "repo"), "a"), "x.byn"), through: ref cache) catch { panic("manifestFor failed") }
+    let inside = manifestFor(
+        Path.combine(Path.combine(Path.combine(root, "repo"), "a"), "x.byn"),
+        through: ref cache,
+    ) catch { panic("manifestFor failed") }
     assert inside is null
     var Map<string, T6Found?> outer = []
     let above = manifestFor(Path.combine(root, "x.byn"), through: ref outer) catch { panic("manifestFor failed") }

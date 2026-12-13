@@ -56,13 +56,13 @@ public struct SourceFile {
     public List<u8>           text
     public CompilationUnit    unit
     /// The module whose files this one belongs to.
-    public ModId              module     = -1
+    public ModId              module       = -1
     /// The entry module's files, which hold `main` or the top-level statements.
-    public bool               isEntry    = false
+    public bool               isEntry      = false
     /// A `tests/*.test.byn` file; the C# `FileContext.IsTestFile`.
-    public bool               isTestFile = false
+    public bool               isTestFile   = false
     /// A doctest companion (doctest.byn): the file whose doc comments it holds as `test` blocks; -1 for a file read from disk.
-    public FileId             doctestOf  = -1
+    public FileId             doctestOf    = -1
     /// The modules this file imports, by the name it uses (the C# `FileContext.Imports`).
     public Map<string, ModId> imports
     /// The `imports` keys written without `as`, in import order: their modules' `public` types are usable bare (plan 027).
@@ -250,7 +250,7 @@ public struct DynRefData {
     public InterfaceId iface
     public bool        readOnly
     /// Callbacks task 2: the `dyn I` of an `Owned<dyn I>`, which owns its conformer; only `Owned` holds one.
-    public bool        owned    = false
+    public bool        owned = false
 }
 
 /// The key and value of a `Map<K, V>`.
@@ -300,7 +300,7 @@ public struct FunctionData {
     public List<ErrorSetId> errorSets
     public List<string>     effects
     /// The marked compositions the `fails` clause names or is composed from, as `FunctionSymbol.markedErrors` (spec 026 R3).
-    public List<string>     marked = []
+    public List<string>     marked     = []
     /// The sets `marked` covers.
     public List<ErrorSetId> markedSets = []
     /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `parameters`; empty when every one is plain.
@@ -341,7 +341,7 @@ public struct ErrorUnionData {
     public List<VariantId>  excluded
     /// The declared names of the compositions marked `union error extensible` that this one is or is composed from
     /// (spec 026 R3); its members keep their own mark.
-    public List<string>     marked = []
+    public List<string>     marked     = []
     /// The sets `marked` covers; a switch over them needs `_` or `default:` (spec 026 R7).
     public List<ErrorSetId> markedSets = []
 }
@@ -369,18 +369,18 @@ public struct ExitCodeRef {
 /// C# `_testBodies` value: the test's declaration and, for a `@cases` test, the case whose values it binds (Q714).
 public struct TestBody {
     public SyntaxRef decl
-    public bool      hasValues = false
+    public bool      hasValues     = false
     public SyntaxRef caseArgument
     /// §20 `@cases(constList)`: `caseArgument` names element `itemIndex` of the `const` declared at `declIndex`.
-    public bool      fromList  = false
+    public bool      fromList      = false
     /// §20 `@pairwise`: where this case's values start in `Ctx.pairwiseValues`, one per parameter; -1 for other tests.
-    public i64       pairwiseAt = -1
+    public i64       pairwiseAt    = -1
     /// §20 `property`: where its parameters' bounds start in `Ctx.propertyBounds`, two per parameter; -1 for other tests.
-    public i64       propertyAt = -1
+    public i64       propertyAt    = -1
     /// §20 `property`: how many parameters it generates.
     public i64       propertyCount = 0
     /// §20 `fuzz`: its one `string` parameter takes each generated input.
-    public bool      isFuzz = false
+    public bool      isFuzz        = false
 }
 
 /// A `@pairwise` test (§20): declaration `declIndex` of `file`, whose cases go at `position` in `module`'s test list.
@@ -479,29 +479,29 @@ public struct Ctx {
     public List<SpanData>         pointerTypes    = []
 
     // ── T3: interning caches (one `Map` per constructed kind) ────────────────
-    public Map<string, i64> optionalIntern   = []
-    public Map<string, i64> spanIntern       = []
-    public Map<string, i64> dynRefIntern     = []
-    public Map<string, i64> listIntern       = []
-    public Map<string, i64> mapIntern        = []
-    public Map<string, i64> ownedIntern      = []
-    public Map<string, i64> untrustedIntern  = []
-    public Map<string, i64> arrayIntern      = []
-    public Map<string, i64> rangeIntern      = []
-    public Map<string, i64> tupleIntern      = []
-    public Map<string, i64> functionIntern   = []
-    public Map<string, i64> resultIntern     = []
-    public Map<string, i64> stateIntern      = []
-    public Map<string, i64> errorUnionIntern = []
-    public Map<string, i64> handleIntern     = []
-    public Map<string, i64> pointerIntern    = []
+    public Map<string, i64>     optionalIntern   = []
+    public Map<string, i64>     spanIntern       = []
+    public Map<string, i64>     dynRefIntern     = []
+    public Map<string, i64>     listIntern       = []
+    public Map<string, i64>     mapIntern        = []
+    public Map<string, i64>     ownedIntern      = []
+    public Map<string, i64>     untrustedIntern  = []
+    public Map<string, i64>     arrayIntern      = []
+    public Map<string, i64>     rangeIntern      = []
+    public Map<string, i64>     tupleIntern      = []
+    public Map<string, i64>     functionIntern   = []
+    public Map<string, i64>     resultIntern     = []
+    public Map<string, i64>     stateIntern      = []
+    public Map<string, i64>     errorUnionIntern = []
+    public Map<string, i64>     handleIntern     = []
+    public Map<string, i64>     pointerIntern    = []
     /// Spec 027 P10 (`sendable.byn`): the derivation per type, memoized.
-    public Map<Type, SendCheck> sendableMemo  = []
-    public Map<Type, SendCheck> shareableMemo = []
+    public Map<Type, SendCheck> sendableMemo     = []
+    public Map<Type, SendCheck> shareableMemo    = []
     /// Spec 027 P11: the declarations marked `@sendable`, in declaration order; the types marked
     /// `@sendable because "…"`, with the reason (T228).
-    public List<SendableMark>   sendableMarks   = []
-    public Map<Type, string>    sendableBecause = []
+    public List<SendableMark>   sendableMarks    = []
+    public Map<Type, string>    sendableBecause  = []
 
     /// While set, declared types display with their module (`a.Point`); the C# `[ThreadStatic] QualifyModules`.
     public bool         qualifyModules    = false
@@ -512,50 +512,50 @@ public struct Ctx {
 
     // ── T3+: shared caches (the owner task fills them) ───────────────────────
     /// T5: template handle -> instance handle.
-    public Map<i64, i64> instances           = []
+    public Map<i64, i64>            instances           = []
     /// T5: the instantiation worklist.
-    public List<Work>    instantiationWork   = []
-    public List<Work>    pendingKeys         = []
-    public List<Work>    pendingConstraints  = []
-    public Map<i64, i64> states              = []
-    public Map<i64, i64> distinct            = []
-    public Map<i64, i64> positional          = []
+    public List<Work>               instantiationWork   = []
+    public List<Work>               pendingKeys         = []
+    public List<Work>               pendingConstraints  = []
+    public Map<i64, i64>            states              = []
+    public Map<i64, i64>            distinct            = []
+    public Map<i64, i64>            positional          = []
     /// The start of each `scope(cancel:)` body's span: an assignment inside it does not reach the code after the block.
-    public Map<i64, i64> cancelScopes        = []
+    public Map<i64, i64>            cancelScopes        = []
     /// The start of each `spawn` call's span: the call starts a task that borrows its arguments.
-    public Map<i64, i64> spawnCalls          = []
+    public Map<i64, i64>            spawnCalls          = []
     /// Each `task.join()` builtin made for a function whose `fails` is inferred, to that function: the join's sets are
     /// inferred with it (`inferErrorSets`).
-    public Map<i64, i64> inferredJoins       = []
+    public Map<i64, i64>            inferredJoins       = []
     /// Each `scope` body's span, start to end: a task's borrows last until the end of the innermost one.
-    public Map<i64, i64> scopeBodies         = []
+    public Map<i64, i64>            scopeBodies         = []
     /// The `scope` bodies with `workers: .compute`, keyed like `scopeBodies`.
-    public Map<i64, i64> computeScopes       = []
+    public Map<i64, i64>            computeScopes       = []
     /// Each `scope` body's options, keyed by the bound body: each instance of a generic function binds its body again,
     /// and the option operands are expressions of that instance (a key by position would hand every instance the last
     /// one's, whose locals the others do not have).
-    public Map<BStmt, ScopeOptions> scopeOptions = []
+    public Map<BStmt, ScopeOptions> scopeOptions        = []
     /// Each explicit `shield` body's options, keyed like `scopeOptions` (spec 027 R7; `timeout` -1 when not given).
-    public Map<BStmt, ScopeOptions> shieldOptions = []
+    public Map<BStmt, ScopeOptions> shieldOptions       = []
     /// spec 029 R8: the test declarations marked `@serial`, by `declKey`.
-    public Map<i64, i64> serial              = []
+    public Map<i64, i64>            serial              = []
     /// §20: the test declarations marked `@nightly`, by `declKey`; `bayan test` runs them only with `--nightly`.
-    public Map<i64, i64> nightly             = []
+    public Map<i64, i64>            nightly             = []
     /// §20: the test declarations marked `@pairwise` that passed the attribute checks, by `declKey`.
-    public Map<i64, i64> pairwise            = []
+    public Map<i64, i64>            pairwise            = []
     /// §20: each `@pairwise` test's place in its module's test list, expanded once enum members are declared.
-    public List<PairwiseSlot> pairwiseSlots  = []
+    public List<PairwiseSlot>       pairwiseSlots       = []
     /// §20: the values of every `@pairwise` case (`TestBody.pairwiseAt`), a `bool` as 0 or 1, an enum as its member's id.
-    public List<i64> pairwiseValues          = []
+    public List<i64>                pairwiseValues      = []
     /// §20: the bounds of every `property` parameter (`TestBody.propertyAt`), the lowest then the highest value generated, a `bool`
     /// as 0 or 1.
-    public List<i64> propertyBounds          = []
+    public List<i64>                propertyBounds      = []
     /// §20: the name of every `property` parameter, in `propertyBounds` order (parameter `k` of a property at `propertyAt` is
     /// `propertyNames[propertyAt / 2 + k]`).
-    public List<string> propertyNames        = []
-    public Map<i64, i64> invokeSymbols       = []
-    public Map<i64, i64> validationErrors    = []
-    public Map<i64, i64> conformancesChecked = []
+    public List<string>             propertyNames       = []
+    public Map<i64, i64>            invokeSymbols       = []
+    public Map<i64, i64>            validationErrors    = []
+    public Map<i64, i64>            conformancesChecked = []
 
     // ── Bound arenas (T4): one per node struct of bound.byn, in `BoundKind` order ──
     public List<BLiteral>           bLiterals           = []
@@ -763,25 +763,25 @@ public struct Ctx {
     // ── T22 state
     // ── T23 state
     /// C# `((CatchExpr)c.Syntax).Variant.Span` (FlowAnalysis.cs:314), by the `catchExpr` handle; the catch binder fills it (Q632).
-    public Map<BExpr, TextSpan>          catchVariantSpans = []
+    public Map<BExpr, TextSpan> catchVariantSpans = []
     /// Spec 031 R21: the `Target.os`/`Target.arch` that `--target` bound to a case of `Os`/`Arch`.
-    public Map<BExpr, bool>              targetMembers     = []
+    public Map<BExpr, bool>     targetMembers     = []
     /// Spec 031 R6: a function declared again in a disjoint `comptime if` branch, by the one its name resolves to.
-    public Map<FuncId, FuncId>           namesakeOf        = []
+    public Map<FuncId, FuncId>  namesakeOf        = []
     /// Spec 031 R6: the targets on which a name is declared: the union of its namesakes' sets, by the first.
-    public Map<FuncId, i64>              namesakeTargets   = []
+    public Map<FuncId, i64>     namesakeTargets   = []
     /// Spec 031 R12: whether any file of the compilation has a `comptime if`.
-    public bool                          hasComptime       = false
+    public bool                 hasComptime       = false
     /// The narrowings the left operand of an `&&` or `||` proved that its right operand ended (spec §7.2), by the binary.
-    public Map<BExpr, List<NonNullPath>> rightEnds         = []
+    public Map<BExpr, List<NonNullPath>> rightEnds = []
     // ── T24 state
     // ── T25 state
     // ── T26 state
     /// C# `CliApp.Compiled.Manifest`: the project's manifest, null outside a project (read by `programName`).
-    public Manifest? manifest = null
+    public Manifest? manifest    = null
     /// Spec 027 P9 (T221): `bayan run` (and so a script) runs `main` on one I/O worker whatever the manifest says; its
     /// compute pool keeps the manifest's size. Set by the driver before the emit.
-    public bool oneIoWorker = false
+    public bool      oneIoWorker = false
     // ── T27 state
     // ── T28 state
     /// The text of each name `for try` synthesizes (Binder.cs:1113-1115), by `-1 - span.start` (Q679).
@@ -846,8 +846,8 @@ public struct Ctx {
     public List<string> lexiconIrregularSingulars = []
     // ── 018 Part 4 follow-up state
     /// The C# `Naming.Grammars` cache (one `Grammar` per `Compilation`): the project dictionary `grammarOf` read, once `grammarKnown`. `Grammar` is unique, so `grammarOf` hands out copies.
-    public Grammar grammarRead  = {}
-    public bool    grammarKnown = false
+    public Grammar       grammarRead         = {}
+    public bool          grammarKnown        = false
     /// The dictionaries of the path dependencies' own `package.byn` files, by `packages` index (spec §19.2), once `packageGrammarKnown`.
     public List<Grammar> packageGrammars     = []
     public List<bool>    packageGrammarKnown = []
@@ -926,65 +926,65 @@ public struct NonNullPath {
 /// The C# `Binder`'s per-body state: the file and function being bound, the scopes, the jump targets
 /// and the narrowing facts. Every field is a T1 handle or a parser type.
 public struct Binder {
-    public FileId                      file           = -1
+    public FileId                         file           = -1
     /// Spec 031 R6: the targets on which the code being bound runs (its declaration's and `comptime if` arms' sets).
-    public i64                         siteTargets    = 127
-    public FuncId                      fn             = -1
-    public StructId                    owner          = -1
+    public i64                            siteTargets    = 127
+    public FuncId                         fn             = -1
+    public StructId                       owner          = -1
     /// The receiver's type for `this`, or -1.
-    public Type                        thisType       = -1
-    public i64                         nextLocalId    = 0
+    public Type                           thisType       = -1
+    public i64                            nextLocalId    = 0
     /// The open scopes, innermost last.
-    public List<Map<string, LocalId>>  scopes
+    public List<Map<string, LocalId>>     scopes
     /// The enclosing loops and labeled statements.
-    public List<JumpTarget>            targets
-    public i64                         deferDepth     = 0
+    public List<JumpTarget>               targets
+    public i64                            deferDepth     = 0
     /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
-    public i64                         unsafeDepth    = 0
+    public i64                            unsafeDepth    = 0
     /// The `scope` blocks the statement being bound sits inside.
-    public i64                         scopeDepth     = 0
+    public i64                            scopeDepth     = 0
     /// Whether the innermost `scope` block has `policy: .collectAll`.
-    public bool                        collectAll     = false
+    public bool                           collectAll     = false
     /// The function whose body holds the innermost `scope` block: a lambda body inside it is its own task context.
-    public FuncId                      scopeFn        = -1
+    public FuncId                         scopeFn        = -1
     /// The `defer` being bound has a guard (`defer stmt if c`): the next guarded statement is that guard.
-    public bool                        deferGuard     = false
-    public bool                        inPanicHandler = false
+    public bool                           deferGuard     = false
+    public bool                           inPanicHandler = false
     /// The first statement of the body being bound, or -1.
-    public i64                         firstStatement = -1
-    public bool                        onPanicSet     = false
+    public i64                            firstStatement = -1
+    public bool                           onPanicSet     = false
     /// A lambda's captured parameters, by the function it belongs to.
-    public List<(FuncId, List<BExpr>)> lambdas
-    public Map<FuncId, i64>            lambdaCount
-    public i64                         itDepth        = 0
-    public i64                         held           = 0
+    public List<(FuncId, List<BExpr>)>    lambdas
+    public Map<FuncId, i64>               lambdaCount
+    public i64                            itDepth        = 0
+    public i64                            held           = 0
     /// C# `_seeds`: the locals a re-bind starts from (`bindFunction`'s second pass), and their types.
-    public List<(i64, Type)>           seeds
+    public List<(i64, Type)>              seeds
     /// Flow facts keyed by the `LocalDecl` span start.
-    public Map<i64, i64>               pending
-    public Map<i64, i64>               constraints
-    public Map<i64, i64>               peers
+    public Map<i64, i64>                  pending
+    public Map<i64, i64>                  constraints
+    public Map<i64, i64>                  peers
     /// Paths known to be non-null (spec §7.2), in the order they were learned.
-    public List<NonNullPath>           nonNullPaths
+    public List<NonNullPath>              nonNullPaths
     /// Each read a narrowing gave the non-null type: the read, its `nonNullPaths` index, and the index of the narrowing it
     /// copies (`renews`) or, without one, its own again (a loop's back edge checks them by that one).
-    public List<(BExpr, i64, i64)>     narrowedReads  = []
+    public List<(BExpr, i64, i64)>        narrowedReads  = []
     /// A read of a path whose narrowing had ended, and the note naming the statement that ended it.
-    public Map<BExpr, Related>         narrowingEnds  = []
+    public Map<BExpr, Related>            narrowingEnds  = []
     /// A read of a path a loop's top ended (`atLoop`), and the help its type error gives.
-    public Map<BExpr, string>          narrowingHelp  = []
+    public Map<BExpr, string>             narrowingHelp  = []
     /// Each `break` bound so far: its target's id and the paths that held there, for the join after the loop.
-    public List<(i64, List<NonNullPath>)> breakPaths  = []
+    public List<(i64, List<NonNullPath>)> breakPaths     = []
     /// Each path borrowed as a writable `dyn ref`: a `ref this` or `move this` call through one may change any of them.
-    public List<NonNullPath>           dynRefOwners   = []
+    public List<NonNullPath>              dynRefOwners   = []
     /// Each `endPath` so far: the path it ended (`local`, `fields`), with its `end` and `endedBy`; `ended` is false when
     /// it ended only the longer paths.
-    public List<NonNullPath>           pathEnds       = []
+    public List<NonNullPath>              pathEnds       = []
     /// What the `defer` bodies of the open scopes end, each with its scope: applied when that scope closes.
-    public List<LoopEnd>               deferEnds      = []
-    public List<(i64, LocalId, Type)>  stateFacts
+    public List<LoopEnd>                  deferEnds      = []
+    public List<(i64, LocalId, Type)>     stateFacts
     /// The variant a local's error value was narrowed to.
-    public Map<LocalId, VariantId>     errorNarrowed
+    public Map<LocalId, VariantId>        errorNarrowed
 
     // ── Per-task binder state (Q710), as in `Ctx`.
     // ── T15 state
@@ -1025,14 +1025,14 @@ public struct Binder {
     // ── T19 state
     // ── T20 state
     /// The C# `_prebound` (BinderCalls.cs:248), keyed by the argument's span start in `file` for its identity (Q617).
-    public Map<i64, BExpr>    prebound = []
+    public Map<i64, BExpr>      prebound      = []
     /// For each `prebound` argument after a lambda or `it` argument, the `narrowedReads` its binding added: from, to.
     public Map<i64, (i64, i64)> preboundReads = []
     /// The arguments of a generic call before the last one it infers from, bound (`t20BindArgument`) in source order
     /// before it, keyed as `prebound`.
-    public Map<i64, BExpr>    preboundArgs = []
+    public Map<i64, BExpr>      preboundArgs  = []
     /// The C# `_covered` (BinderCalls.cs:14): while a `try` operand is bound, the failing calls it does not handle; null outside one.
-    public List<CoveredCall>? covered  = null
+    public List<CoveredCall>?   covered       = null
     // ── T21 state
     /// The C# `_patternOwns` (BinderCalls.cs:906): the patterns being bound are on a `switch move x` subject, so their bindings own their parts.
     public bool patternOwns = false
