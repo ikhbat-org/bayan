@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4527
-cases	diag	1449
+cases	diag	1450
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	750
+cases	run	753
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -15520,6 +15520,7 @@ file	4fe1656f9fe8c8511858edd7b63b87a1205b166d	tests/cases/diag/string-concatenat
 file	1c1a983a3f61b75026aca29f30075802a0f6dd8f	tests/cases/diag/string-indexer.diag
 file	eb7fbe0d79a9df58816a747ce57268d9c0edc9d3	tests/cases/diag/string-member-arguments.diag
 file	0d481bf21f619a84ba7e9a89a072c84ac2552d4f	tests/cases/diag/string-member-renames.diag
+file	fccc02170237db624cb107af6cbb5a4ed23a54b1	tests/cases/diag/string-rebuilt-in-loop.diag
 file	028aec74c04e2e54252410b6c392cf05582b1263	tests/cases/diag/struct-member-struct.diag
 file	ee5f0a220b0cd1ad6b6d470661bbe559af7f373b	tests/cases/diag/struct-member-union.diag
 file	c5575043b8e8a3054e98af8f6e607c411a04158e	tests/cases/diag/style-conditions-named.diag
@@ -50162,9 +50163,12 @@ file	98521752b9538223ef48dffe077181deed77186c	tests/cases/run/strbuf-insert.stdo
 file	c4b7cd62dc5d3644aa5507d1dc35821e070d3658	tests/cases/run/strbuf-loan-safe-members.stdout
 file	4586e4ab9b222037e18e3405f6ee7674f0ed3dda	tests/cases/run/strbuf-over-debug.stdout
 file	dfe304b90f71abce772649d36c8f5f0006f964fb	tests/cases/run/strbuf-over.stdout
+file	604fbb05b2ea80339cc49639312a0c9653687ec6	tests/cases/run/strbuf-temp-grow.stdout
 file	5ca8a9769134d51c597a31f7476eed34e1ec989a	tests/cases/run/string-case.stdout
 file	ff3f24ecfcd968c13c65b74b8cee188c215caabd	tests/cases/run/string-copies.stdout
 file	f949ff4fef7fe525bf9577819ba8c5f56caf9ffb	tests/cases/run/string-copy-default.stdout
+file	ede6d38665a07edccce890596c05a32127c75bed	tests/cases/run/string-free-kept.stdout
+file	bfa3124dbcca974276b54c4d60eea11a1f1cddfc	tests/cases/run/string-free-reassign.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/string-from-invalid.exitcode
 file	13d04b4604797fb752e8be7bd70920f10442d0c6	tests/cases/run/string-from-invalid.stderr
 file	af5ed1fb8e6eacd50b6bf1743f2cad0340d4cd7a	tests/cases/run/string-from-invalid.stdout
