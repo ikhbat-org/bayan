@@ -1,12 +1,5 @@
 # Current
 
-- **T25 — Release 0.5.2** (`work/tasklist.md`): release run 48763737433 failed in two jobs, so nothing was published.
-  - `laws`: `nightly-modes` failed on 13 libc, 7 ownership and 2 directory cases. Writer `nm-052` is fixing them on `fix/052-nightly-modes` (branched off main 21015bf8e3).
-  - `memory-gate (macos-15)`: `check` of src/driver peaked at 680 MB against a 680 MB bound. The bound is now 730 (29d2571242 on the same branch; local peaks 683/682/687 MB).
-  - Next: PR to main, merge into dev. The owner re-cuts the v0.5.2 tag. Then install, board line, site/ docs PR.
-- **T26 — Lawh's AppKit breaks**:
-  - (a) fixed.
-  - (b)/(c) options are in `docs/handoffs/2026-12-11-owner-decisions-pending.md` entry 2.
-  - (d) `print` output lost at C `exit()`: writer `exit-flush` is fixing it on `fix/rt-exit-flush`.
-- **T27 — L22 round 2** in ccc on `feat/l22-land-2` (brief `docs/handoffs/2026-12-11-1240-ccc-l22-land-2.md`). Dev takes no new code merges until it lands, except the two fix branches.
-- Review d604c9157b..907c8c7a19: done, 0 confirmed (2 refuted); watermark advanced.
+- **T29 — Release 0.5.4** (`work/tasklist.md`): PR #20 open; the run-c hash for `run/for-paren-type` is pushed (b60b4f4185). CI run 49042442964 is queued; the ddc job failed on a TLS error installing .NET, rerun once the run completes. Then the owner merges and tags v0.5.4.
+- **T30 — Memory safeguards**: (4) AGENTS rule on dev 5773c0e796. (1) the ceiling (plan 033) is being built by a writer on wp1 in `C:\home\code\ikhbat.org\bayan-ceiling`, pushing `feat/memory-ceiling`. (3) plan 034 (string frees, 0.5.5) being drafted. (2) CI leak check after (1).
+- Lawh measured (2026-12-13, 4 GB docker cap on wp1): a string rebuilt 20,000 times to 100 KB peaks at 2.03 GB in 0.5.3, as a local and as a field. That is Q31, fixed for locals by T30 (3).
