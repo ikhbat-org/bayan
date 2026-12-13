@@ -39,6 +39,27 @@ caches, buffers child output, recurses on input, or runs for longer than one com
 9. **Builds don't leave servers behind.** Scripts that run `dotnet` set
    `MSBUILDDISABLENODEREUSE=1` and `DOTNET_CLI_USE_MSBUILD_SERVER=0`.
 
+## Process ceiling
+
+Since plan 033 (owner, 2026-12-13, after a 100,000-line probe reached 71.5 GB and froze mb1) every Bayan program, the
+compiler included, panics when its process footprint passes a ceiling instead of taking the machine down:
+
+```
+panic: memory limit exceeded: this process holds 4.1 GB, the limit is 4 GB (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 for no limit)
+```
+
+- **Default:** 4 GiB. A self-build of the compiler peaks at about 1.7 GB resident (Linux x64, 2026-12-13).
+- **Variable:** `BAYAN_MAX_MEMORY`, read once: bytes, or a number with `K`, `M` or `G` (either case, 1024-based); `0` is no
+  limit; a value that is not a size keeps 4 GiB and prints one `bayan: BAYAN_MAX_MEMORY=<value> is not a size; using 4G` line.
+- **What counts:** the footprint the OS reports (macOS `phys_footprint`, Linux `VmRSS + VmSwap`, Windows `PrivateUsage`),
+  read after every `min(64 MiB, limit/16)` bytes a thread asks the general allocator or an arena for. wasm32 is not checked.
+- **After a trip:** the panic is an ordinary one; the ceiling first rises by 256 MiB, so a leak that keeps going trips again.
+- **Raising it for big builds or data:** `BAYAN_MAX_MEMORY=16G bayan build …`, or `0` to turn it off. The sanitizer and
+  Fil-C cells (`scripts/hardening/sanitize.sh`, `filc.sh`) export `BAYAN_MAX_MEMORY=0`.
+- **It is not a test cap.** Heavy runs still go to wp1 under `systemd-run --user --scope -p MemoryMax=…` (AGENTS.md).
+- **Tests:** `run/memory-limit-exceeded` (64M), `run/memory-limit-off`, `run/memory-limit-malformed`, the size parser in
+  `runtime/tests/memory-limit.c`, and the gate block `bound: memory-ceiling` (dies with the message, peak under 200 MB).
+
 ## Catalog (2026-11-06 audit)
 
 Severity: HIGH = unbounded growth reachable in normal use; MEDIUM = bounded only by input size
