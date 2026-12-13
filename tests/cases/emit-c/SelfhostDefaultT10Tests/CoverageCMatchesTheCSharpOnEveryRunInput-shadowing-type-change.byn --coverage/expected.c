@@ -141,7 +141,7 @@ void byn_main__main(void) {
 #line 7 "shadowing-type-change.byn"
         (void)byn_cov[8]++;
 #line 7 "shadowing-type-change.byn"
-        t5 = byn_strbuf_grow(byn_context);
+        t5 = byn_strbuf_temp(byn_context);
 #line 7 "shadowing-type-change.byn"
         {
             byn_writer* w = &t5;

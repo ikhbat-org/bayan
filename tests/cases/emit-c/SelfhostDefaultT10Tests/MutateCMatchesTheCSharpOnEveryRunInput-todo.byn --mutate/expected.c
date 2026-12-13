@@ -131,7 +131,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 5 "todo.byn"
-    t4 = byn_strbuf_grow(byn_context);
+    t4 = byn_strbuf_temp(byn_context);
 #line 5 "todo.byn"
     {
         byn_writer* w = &t4;

@@ -686,7 +686,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
             } else {
                 {
 #line 178 "suq-quote.byn"
-                    t5 = byn_strbuf_grow(byn_context);
+                    t5 = byn_strbuf_temp(byn_context);
 #line 178 "suq-quote.byn"
                     {
                         byn_writer* w = &t5;
@@ -713,7 +713,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
             } else {
                 {
 #line 179 "suq-quote.byn"
-                    t7 = byn_strbuf_grow(byn_context);
+                    t7 = byn_strbuf_temp(byn_context);
 #line 179 "suq-quote.byn"
                     {
                         byn_writer* w = &t7;
@@ -750,7 +750,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
         } else {
             {
 #line 181 "suq-quote.byn"
-                t12 = byn_strbuf_grow(byn_context);
+                t12 = byn_strbuf_temp(byn_context);
 #line 181 "suq-quote.byn"
                 {
                     byn_writer* w = &t12;
@@ -775,7 +775,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
     } else {
         {
 #line 182 "suq-quote.byn"
-            t14 = byn_strbuf_grow(byn_context);
+            t14 = byn_strbuf_temp(byn_context);
 #line 182 "suq-quote.byn"
             {
                 byn_writer* w = &t14;

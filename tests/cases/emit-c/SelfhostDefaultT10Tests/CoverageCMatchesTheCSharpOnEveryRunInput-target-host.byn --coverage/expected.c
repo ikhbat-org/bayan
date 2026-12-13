@@ -152,7 +152,7 @@ void byn_main__main(void) {
 #line 6 "target-host.byn"
         (void)byn_cov[4]++;
 #line 6 "target-host.byn"
-        t5 = byn_strbuf_grow(byn_context);
+        t5 = byn_strbuf_temp(byn_context);
 #line 6 "target-host.byn"
         {
             byn_writer* w = &t5;
@@ -192,7 +192,7 @@ break_1:;
 #line 10 "target-host.byn"
         (void)byn_cov[10]++;
 #line 10 "target-host.byn"
-        t9 = byn_strbuf_grow(byn_context);
+        t9 = byn_strbuf_temp(byn_context);
 #line 10 "target-host.byn"
         {
             byn_writer* w = &t9;

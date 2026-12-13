@@ -603,7 +603,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
 #line 178 "suq-quote.byn"
         if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(22) }))) {
 #line 178 "suq-quote.byn"
-            t5 = byn_strbuf_grow(byn_context);
+            t5 = byn_strbuf_temp(byn_context);
 #line 178 "suq-quote.byn"
             {
                 byn_writer* w = &t5;
@@ -620,7 +620,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
 #line 179 "suq-quote.byn"
         if ((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(21) })))) {
 #line 179 "suq-quote.byn"
-            t6 = byn_strbuf_grow(byn_context);
+            t6 = byn_strbuf_temp(byn_context);
 #line 179 "suq-quote.byn"
             {
                 byn_writer* w = &t6;
@@ -647,7 +647,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
 #line 181 "suq-quote.byn"
     if ((!(t8.code == ((uint32_t)0)))) {
 #line 181 "suq-quote.byn"
-        t10 = byn_strbuf_grow(byn_context);
+        t10 = byn_strbuf_temp(byn_context);
 #line 181 "suq-quote.byn"
         {
             byn_writer* w = &t10;
@@ -662,7 +662,7 @@ byn_str byn_main__describe(bynt_span_main__PriceLine p_lines, byn_str p_name, by
 #line 181 "suq-quote.byn"
     l7_total = t9;
 #line 182 "suq-quote.byn"
-    t11 = byn_strbuf_grow(byn_context);
+    t11 = byn_strbuf_temp(byn_context);
 #line 182 "suq-quote.byn"
     {
         byn_writer* w = &t11;
