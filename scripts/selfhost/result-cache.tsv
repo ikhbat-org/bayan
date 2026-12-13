@@ -99,6 +99,24 @@ input	tmp/walk-t29-no-such	src/driver/walk-t29.test.byn:36 walks a directory tha
 input	a.byn	src/driver/test-t29.test.byn:206 parses test options naming a checkout-relative a.byn, which test.byn:128 stats (bayan part); absence-keyed (020 T13a, wp1 run 74b6244b62)
 volatile	/usr/bin/awk	scripts/test.sh:104 counts the parity part's cases with awk (020 T13a, wp1 run 86ddf3bb2)
 volatile	/usr/bin/tail	scripts/test.sh:109 reads the runtime part's total with tail; scripts/parity/run.sh:130 reads a case's last stderr line with it (020 T13a, wp1 run 86ddf3bb2)
+volatile	/usr	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): bash, libc, coreutils, git, cc and every tool under /usr/bin, /usr/lib, /usr/include probes
+volatile	/lib	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): libc and the loader (a link to /usr/lib on merged-usr images)
+volatile	/lib64	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): the dynamic loader (ld-linux)
+volatile	/lib32	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): 32-bit library probes of the loader and cc
+volatile	/proc	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): process state a program reads about itself (/proc/self, cpuinfo, meminfo)
+volatile	/sys	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): kernel state (cpu topology, cgroup limits) a runtime probes
+volatile	/dev	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): /dev/null, /dev/urandom, /dev/tty and the like
+volatile	/etc/ld.so.cache	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): the loader's library cache
+volatile	/etc/ld.so.preload	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): the loader's preload probe
+volatile	/etc/nsswitch.conf	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): libc name-service probe
+volatile	/etc/passwd	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): libc user lookups (getpwuid)
+volatile	/etc/localtime	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): libc time-zone probe
+volatile	/etc/os-release	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): OS identification a tool reads
+volatile	/etc/lsb-release	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): OS identification a tool reads
+volatile	/etc/selinux/config	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): libselinux probe by coreutils and bash
+volatile	/etc/alternatives	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): Debian alternatives links (cc, sh, awk) under /usr/bin
+volatile	/etc/env.d/gcc	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): gcc profile probe
+volatile	/etc/gitconfig	owner decision 2026-12-13, pick (a) (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): git's system config
 never	repo	reads the checkout's .git and the pinned compiler cache; class 2 decision (d), T13c
 never	docs	docs group reads the checkout .git (020 T13b, owner 2026-12-02 Q1306 (d))
 never	bayan	reads cross-run caches tmp/cache, tmp/golden-programs, tmp/p that predate the run; the scratch-root variable exists now, the row stays until the nightly verifier (T15) has run clean (owner 2026-12-05; first set owner via Neon 2026-12-03, T13a)
