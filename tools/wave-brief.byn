@@ -435,6 +435,7 @@ bool takeOver(string lock) uses fs, clock, random, console, alloc {
         removeLockDir(temp)
         return false
     }
+    clearStaleGuard(guard)
     Fs.rename(temp, to: guard) catch {
         removeLockDir(temp)
         return false
@@ -449,6 +450,25 @@ bool takeOver(string lock) uses fs, clock, random, console, alloc {
         return false
     }
     return verified(away, for: lock, by: before)
+}
+
+/// A takeover guard older than `staleAge` was left by a taker killed while holding it (its `defer` never ran): it is
+/// moved aside and deleted when still stale there, else put back, as `verified` does for the lock. Without this every
+/// later takeover fails at the guard and each run ends in the TimeoutError.
+void clearStaleGuard(string guard) uses fs, clock, random, console, alloc {
+    return unless stale(guard)
+    let gone = $"{guard}.{Io.randomU64()}.tmp"
+    Fs.rename(guard, to: gone) catch {
+        return
+    }
+    if stale(gone) {
+        removeLockDir(gone)
+        Io.stderr.write($"wave-brief: removed the stale takeover guard {guard}\n")
+        return
+    }
+    Fs.rename(gone, to: guard) catch {
+        Io.stderr.write($"wave-brief: cannot rename {gone} back to {guard}, which another run took; left at {gone}\n")
+    }
 }
 
 /// `takeOver`'s verify, once the lock is moved to `away`: its `pid` still `before` (the stale owner's) and still older
@@ -468,18 +488,30 @@ bool verified(string away, for string lock, by string before) uses fs, clock, co
 }
 
 /// Gives back the lock `lockRanges` took when its `pid` is still `token`: renames it away to a fresh temp name, then
-/// deletes that (the lock path is never emptied in place). A lock with another `pid` was taken over and is left.
+/// checks the `pid` there (`released`), so a run that took the lock over between a read and the rename keeps it. The
+/// lock path is never emptied in place. A lock with another `pid` was taken over and is left.
 void unlockRanges(string qranges, by string token) uses fs, random, console, alloc {
     let lock = $"{qranges}.lock"
-    if (Io.readText(Path.combine(lock, "pid")) catch "") != token {
-        Io.stderr.write($"wave-brief: {lock} was taken over by another run; left in place\n")
-        return
-    }
     let away = $"{lock}.{Io.randomU64()}.tmp"
     Fs.rename(lock, to: away) catch {
         return
     }
-    removeLockDir(away)
+    let _ = released(away, for: lock, by: token)
+}
+
+/// `unlockRanges`' check once the lock is moved to `away`: its `pid` still `token`, the directory is deleted and true is
+/// returned; otherwise it is renamed back to `lock` (it was taken over) and false is returned.
+bool released(string away, for string lock, by string token) uses fs, console, alloc {
+    if (Io.readText(Path.combine(away, "pid")) catch "") == token {
+        removeLockDir(away)
+        return true
+    }
+    Fs.rename(away, to: lock) catch {
+        Io.stderr.write($"wave-brief: cannot rename {away} back to {lock}, which another run took; left at {away}\n")
+        return false
+    }
+    Io.stderr.write($"wave-brief: {lock} was taken over by another run; left in place\n")
+    return false
 }
 
 /// Question ranges (plan D6): an open task with none in its line gets the next five numbers after every Question in this
@@ -898,6 +930,26 @@ test "Q1140 unlock: a lock holding another token is left in place" {
     makeLock(lock, by: "taker")
     unlockRanges(qranges, by: "mine")
     assert (Io.readText($"{lock}/pid") catch "") == "taker"
+}
+
+test "Q1140 stale guard: a takeover guard left by a killed taker is cleared and the stale lock is taken over" {
+    let lock = Path.combine(Test.tempDir(), "q-ranges.tsv.lock")
+    let old = Time.fromNanos(Time.now().nanos - staleAge - 60000000000)
+    makeLock(lock, by: "999999999")
+    Fs.setModified(lock, to: old) catch {}
+    makeLock($"{lock}.takeover", by: "takeover")
+    Fs.setModified($"{lock}.takeover", to: old) catch {}
+    assert takeOver(lock)
+    assert (Io.listDir(Test.tempDir()) catch ["?"]).length == 0
+}
+
+test "Q1140 unlock: a lock taken over between the read and the rename is put back for its new holder" {
+    let lock = Path.combine(Test.tempDir(), "q-ranges.tsv.lock")
+    let away = $"{lock}.1.tmp"
+    makeLock(away, by: "taker")
+    assert !released(away, for: lock, by: "mine")
+    assert (Io.readText($"{lock}/pid") catch "") == "taker"
+    assert !Fs.fileExists($"{away}/pid")
 }
 
 test "Q1140 wait: a lock still held at the deadline fails naming it" {
