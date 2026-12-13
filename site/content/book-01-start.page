@@ -93,10 +93,10 @@ bayan doctor</code></pre>
 <p>A wrong-typed value is stopped where written. This label has no help line: nothing can be suggested, so the fix is yours.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `i64`, found `string`
-  <span class="gut">--&gt;</span> mismatch.byn:1:16
+  <span class="gut">--&gt;</span> mismatch.byn:1:15
 
-<span class="gut">  1 │</span> let age: i64 = "ten"
-<span class="gut">    │</span>                ^^^^^
+<span class="gut">  1 │</span> let i64 age = "ten"
+<span class="gut">    │</span>               ^^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2202</span></pre>

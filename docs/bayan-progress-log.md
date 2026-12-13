@@ -2078,3 +2078,7 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   Break-test: without the check call `run/memory-limit-exceeded` printed `1000` and exited 0, `-malformed` lost its warning.
   zig cross-compiles of the runtime for x86_64-windows-gnu and aarch64-macos are clean; neither was run. Not run: macOS,
   Windows, the full suite.
+## 2026-12-12 — site pages follow L22 type-first locals
+
+- 15 pages in `site/content` rewritten type first; 22 diagnostic blocks regenerated from the L22 compiler (shifted columns, `var List<i32> xs` help); prose in ref-statements, ref-types, ref-design and the BYN1043 entry in ref-diagnostics (hand-written, no generator) now says locals put the type first.
+- `site/check-examples.sh` 271 checked, exit 0; `site/build.sh` exit 0.
