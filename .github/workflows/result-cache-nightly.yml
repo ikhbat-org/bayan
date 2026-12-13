@@ -29,6 +29,10 @@
 # already in scripts/selfhost/result-cache.tsv, commits that file alone to dev and pushes with this workflow's token
 # (scripts/ci/result-cache-bar.sh: one rebase-and-retry, then the rows are printed for a human and the job fails). A push made
 # with this token starts no workflow, so ci.yml does not run on the bar commit (nor on an open dev pull request it updates).
+# PATH and git config (owner decision 2026-12-13, pick (a) + PATH strip + root-walk fix): the volatile rows of result-cache.tsv
+# cover the system dirs only, so the Strip PATH step cuts PATH to /usr/local/bin:/usr/bin:/bin and zig's dir before the recorder
+# is proved, and result-record.byn gives the traced part GIT_CONFIG_GLOBAL=/dev/null; the driver's climb for a package.byn stops
+# at the repository root (src/semantics/deps.byn depIsRepoRoot).
 # Disk: ubuntu-latest has about 14 GB free and an unfiltered strace of a golden shard may be several GB; the trace size is
 # unmeasured until the first run, so each verify job frees /usr/share/dotnet, /usr/local/lib/android and /opt/ghc first and
 # prints `df -h /` before and after the traced run. Traces are uploaded only when their job fails; the logs and bar rows always.
@@ -116,6 +120,13 @@ jobs:
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
           echo "BAYAN_RESULT_CACHE_DIR=$RUNNER_TEMP/bayan-results" >> "$GITHUB_ENV"
+      # Owner decision 2026-12-13 (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): PATH is an env row, so the part
+      # and the keys see this value; it names only the system dirs under result-cache.tsv's volatile rows and the zig toolchain
+      # dir, never the runner's /snap/bin, /opt/pipx_bin, /home/runner/.cargo/bin and the rest (a lookup that finds nothing is
+      # still a read). The step script in $RUNNER_TEMP is read by the runner's shell, outside the traced run.
+      - name: Strip PATH
+        shell: bash
+        run: echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
@@ -193,6 +204,13 @@ jobs:
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
           echo "BAYAN_RESULT_CACHE_DIR=$RUNNER_TEMP/bayan-results" >> "$GITHUB_ENV"
+      # Owner decision 2026-12-13 (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): PATH is an env row, so the part
+      # and the keys see this value; it names only the system dirs under result-cache.tsv's volatile rows and the zig toolchain
+      # dir, never the runner's /snap/bin, /opt/pipx_bin, /home/runner/.cargo/bin and the rest (a lookup that finds nothing is
+      # still a read). The step script in $RUNNER_TEMP is read by the runner's shell, outside the traced run.
+      - name: Strip PATH
+        shell: bash
+        run: echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
@@ -282,6 +300,13 @@ jobs:
           path: ~/.cache/bayan-results-nightly
           key: result-cache-nightly-store-${{ matrix.slice }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: result-cache-nightly-store-${{ matrix.slice }}-
+      # Owner decision 2026-12-13 (docs/handoffs/2026-12-11-owner-decisions-pending.md section 3): PATH is an env row, so the part
+      # and the keys see this value; it names only the system dirs under result-cache.tsv's volatile rows and the zig toolchain
+      # dir, never the runner's /snap/bin, /opt/pipx_bin, /home/runner/.cargo/bin and the rest (a lookup that finds nothing is
+      # still a read). The step script in $RUNNER_TEMP is read by the runner's shell, outside the traced run.
+      - name: Strip PATH
+        shell: bash
+        run: echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'

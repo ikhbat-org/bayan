@@ -2120,3 +2120,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   case), exit 3; restored with `git checkout --`.
 - Not run: the full suite, macOS, Windows.
 
+## 2026-12-13 — result-cache nightly rows, PATH strip, root-walk fix (`fix/result-cache-nightly-rows`)
+
+- Owner decision 2026-12-13 (handoff 2026-12-11 section 3): pick (a) + PATH strip + root-walk fix. 18 `volatile` rows added; a
+  `Strip PATH` step in verify-golden, verify-others and record; `GIT_CONFIG_GLOBAL=/dev/null` in `result-record.byn`'s traced
+  env; `depIsRepoRoot` (deps.byn) now stops `manifestFor`, `importsQualifiedNear` and `fixRoots` at the repository root
+  (`depNearestManifest` already did); spec §19.2 *Scripts* says every climb stops there; `bootstrap/bayan.c` regenerated.
+- Tests: `src/driver` "repo root stop" 3 pass (all 3 fail with the src change reverted); `src/semantics` 503 pass;
+  `result-record.byn` 21 pass (L071 fails with the GIT_CONFIG_GLOBAL value broken); nightly, nightly-steps and bar script tests
+  pass (the nightly test fails without the Strip PATH steps); `bootstrap-check.sh` OK. `src/driver` full: 1289 pass, 6 fail
+  (4 of them re-run on the base: 3 fail there too, the pool one passes alone). Not run: the full suite. The host has no zig, so
+  the recorder canary cannot be proven and no VOLATILE/UNDECLARED counts were taken.
