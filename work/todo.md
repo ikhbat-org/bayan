@@ -2216,3 +2216,8 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (same gate): `tests/cases/run/comptime-if-statement.byn:19` nests `comptime if Target.arch is .wasm32` inside `Target.os is not .wasi`, so no target takes it and every build warns BYN2904; drop the dead branch or move it to a diag case.
 - LOW (review 6e29a850e74a..df96e364da, 2026-12-13): `src/driver/format.byn` ~443-448: `bayan format --input-forms` also applies the BYN2907 fixes, so a run meant to rewrite input forms only changes other code too.
 - LOW (same review): `tools/wave-brief.byn` `assign`/`unlockRanges`: takeOver after the 10-minute staleness check can race with the original holder, which then unlocks ranges under the new token.
+- LOW (035 review, 2026-12-13, unverified): `scripts/hardening/sanitize.sh:359` sets `LSAN_OPTIONS=exitcode=0`; check whether an ASan error in the lsan cell then exits 0 and goes unreported.
+- LOW (035 gate): `scripts/hardening/sanitize.test.sh:190-191` grep all of `release.yml` for `leak-check`; scope them to the `release:` job with awk as `scripts/release/memory-gate.test.sh:167` does.
+- LOW (035 gate): `scripts/hardening/sanitize.sh:89,91`, the two `complete=0` lines, have no end-to-end test; reverting either alone passes every test.
+- LOW (035 gate): `scripts/hardening/sanitize.sh:93` prints the first `harness` line of a failing `lsan_report` inside the `lsan: golden ...;` summary line.
+- LOW (wp1 dev b674069b74, 2026-12-13): `scripts/hardening/sanitize.test.sh` fails 2 setarch tests on Linux ("the golden runner starts under setarch -R with the file-size cap", "no setarch: the golden runner runs plainly, default cap 2000000"); passes on macOS.
