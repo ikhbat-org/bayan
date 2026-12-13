@@ -1,6 +1,6 @@
 /* Bayan runtime implementation. See bayan-rt.h. */
 #if defined(__linux__) && !defined(_GNU_SOURCE)
-#define _GNU_SOURCE /* strtod_l, strtof_l */
+#define _GNU_SOURCE /* glibc declarations past -std=c11, realpath among them */
 #endif
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L /* clock_gettime under -std=c11 */
@@ -15,14 +15,12 @@
 
 #include <errno.h>
 #include <limits.h>
-#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
 #include <mach/mach.h>
 #include <mach/mach_time.h>
-#include <xlocale.h>
 #endif
 #ifdef _WIN32
 #include <windows.h>
@@ -1837,22 +1835,6 @@ static void byn_fp_w_fixed(byn_writer* w, bool neg, const uint8_t* dig, int nd, 
     byn_fp_w_zeros(w, digits - lead - take);
 }
 
-/* `{x, digits: n}` notation until draft revision 0030 (F-R1 question 2) is decided: the behaviour F0 recorded, where
- * |x · 10^n| >= 9e15 in f64 arithmetic (or nan, inf) prints the shortest text instead of fixed digits. */
-static bool byn_fp_digits_as_short(uint64_t bits, bool single, int64_t digits) {
-    double v;
-    if (single) {
-        uint32_t b = (uint32_t)bits;
-        float f;
-        memcpy(&f, &b, sizeof f);
-        v = f;
-    } else memcpy(&v, &bits, sizeof v);
-    double p = 1;
-    for (int64_t i = 0; i < digits && i < 400; i++) p *= 10;
-    double s = v * p;
-    return !(s > -9.0e15 && s < 9.0e15);
-}
-
 /* The value rounded to `digits` fractional digits, written fixed. exact forces the decimal-buffer path (the tests'
  * fast-vs-exact differential). Go's ftoa 'f': the fast path when the estimated significant digits are at most 18. */
 static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_t digits, bool exact) {
@@ -1892,8 +1874,10 @@ static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_
     byn_fp_w_fixed(w, f.neg, a.d, a.nd, a.dp, digits);
 }
 
+/* Revision 0030: always fixed notation; nan, inf and -inf ignore `digits:` and print as the shortest form does. */
 void byn_fp_w_digits(byn_writer* w, uint64_t bits, bool single, int64_t digits) {
-    if (byn_fp_digits_as_short(bits, single, digits)) byn_fp_w_short(w, bits, single);
+    byn_fp_parts f;
+    if (!byn_fp_split(bits, single ? &byn_fp_f32 : &byn_fp_f64, &f)) byn_fp_w_short(w, bits, single);
     else byn_fp_w_digits_by(w, bits, single, digits, false);
 }
 
@@ -2078,63 +2062,18 @@ bool byn_fp_parse(byn_str s, bool single, double* out) {
     return true;
 }
 
-/* Shortest text that reads back as the same value: fixed notation for 1e-5 <= |v| < 1e15
- * (.NET's thresholds), otherwise d.ddde<exp> with a lowercase `e`, no `+` and no leading
- * zeros, so the text is a valid Bayan literal and valid JSON. nan, inf, -inf, -0. */
-static void byn_w_float(byn_writer* w, double v, int max_digits, bool single) {
-    char sci[40], out[64];
-    if (v != v) {
-        byn_w_bytes(w, (const uint8_t*)"nan", 3);
-        return;
-    }
-    if (v == 1.0 / 0.0 || v == -1.0 / 0.0) {
-        if (v < 0) byn_w_bytes(w, (const uint8_t*)"-", 1);
-        byn_w_bytes(w, (const uint8_t*)"inf", 3);
-        return;
-    }
-    if (v == 0) {
-        if (1.0 / v < 0) byn_w_bytes(w, (const uint8_t*)"-", 1);
-        byn_w_bytes(w, (const uint8_t*)"0", 1);
-        return;
-    }
-    for (int p = 1; p <= max_digits; p++) {
-        snprintf(sci, sizeof sci, "%.*e", p - 1, v);
-        double back = strtod(sci, NULL);
-        if (single ? (float)back == (float)v : back == v) break;
-    }
-    /* sci is [-]d[.ddd]e[+-]xx: collect the digits and the exponent. */
-    char digits[24];
-    int n = 0, i = 0, len = 0;
-    bool negative = sci[0] == '-';
-    if (negative) i++;
-    for (; sci[i] && sci[i] != 'e'; i++)
-        if (sci[i] != '.') digits[n++] = sci[i];
-    int exp = atoi(sci + i + 1);
-    while (n > 1 && digits[n - 1] == '0') n--;
-    if (negative) out[len++] = '-';
-    if (exp >= 15 || exp < -5) {
-        out[len++] = digits[0];
-        if (n > 1) {
-            out[len++] = '.';
-            for (int k = 1; k < n; k++) out[len++] = digits[k];
-        }
-        len += snprintf(out + len, sizeof out - (size_t)len, "e%d", exp);
-    } else if (exp < 0) {
-        out[len++] = '0';
-        out[len++] = '.';
-        for (int k = 0; k < -exp - 1; k++) out[len++] = '0';
-        for (int k = 0; k < n; k++) out[len++] = digits[k];
-    } else {
-        for (int k = 0; k <= exp || k < n; k++) {
-            if (k == exp + 1) out[len++] = '.';
-            out[len++] = k < n ? digits[k] : '0';
-        }
-    }
-    byn_w_bytes(w, (const uint8_t*)out, len);
+/* Shortest text that reads back as the same value, in SPEC §6.6 form: the float text engine (docs/float.md F3). */
+void byn_w_f64(byn_writer* w, double v) {
+    uint64_t b;
+    memcpy(&b, &v, sizeof b);
+    byn_fp_w_short(w, b, false);
 }
 
-void byn_w_f64(byn_writer* w, double v) { byn_w_float(w, v, 17, false); }
-void byn_w_f32(byn_writer* w, float v) { byn_w_float(w, v, 9, true); }
+void byn_w_f32(byn_writer* w, float v) {
+    uint32_t b;
+    memcpy(&b, &v, sizeof b);
+    byn_fp_w_short(w, b, true);
+}
 
 void byn_w_bool(byn_writer* w, bool v) {
     if (v) byn_w_bytes(w, (const uint8_t*)"true", 4);
@@ -3628,39 +3567,6 @@ bool byn_int_parse(byn_str s, int32_t bits, bool is_signed, byn_builtin_Radix ra
     return byn_int_parse_at(s, bits, is_signed, radix, out) == -1;
 }
 
-/* The "C" locale, created once, so a float's `.` never depends on the process locale. */
-#ifdef _WIN32
-static _locale_t byn_c_locale(void) {
-    static _locale_t volatile c;
-    _locale_t got = c;
-    if (got) return got;
-    got = _create_locale(LC_ALL, "C");
-    if (!got) byn_panic("out of memory", NULL, 0);
-    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
-    _locale_t had = InterlockedCompareExchangePointer((void* volatile*)&c, got, NULL);
-    if (had) {
-        _free_locale(got);
-        return had;
-    }
-    return got;
-}
-#else
-static locale_t byn_c_locale(void) {
-    static locale_t c;
-    locale_t got = __atomic_load_n(&c, __ATOMIC_ACQUIRE);
-    if (got) return got;
-    got = newlocale(LC_ALL_MASK, "C", (locale_t)0);
-    if (!got) byn_panic("out of memory", NULL, 0);
-    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
-    locale_t had = NULL;
-    if (!__atomic_compare_exchange_n(&c, &had, got, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
-        freelocale(got);
-        return had;
-    }
-    return got;
-}
-#endif
-
 /* s is the whole of `-`? digits (`.` digits)? ([eE] [+-]? digits)?. */
 static bool byn_float_form(byn_str s) {
     int64_t i = s.len > 0 && s.ptr[0] == '-' ? 1 : 0, from = i;
@@ -3681,26 +3587,7 @@ static bool byn_float_form(byn_str s) {
     return i == s.len;
 }
 
-bool byn_float_parse(byn_str s, bool single, double* out) {
-    if (!byn_float_form(s)) return false;
-    /* strtod needs a terminated copy. */
-    char small[64];
-    char* buf = s.len < (int64_t)sizeof small ? small : (char*)malloc((size_t)s.len + 1);
-    if (!buf) byn_panic("out of memory", NULL, 0);
-    memcpy(buf, s.ptr, (size_t)s.len);
-    buf[s.len] = '\0';
-    char* end;
-#ifdef _WIN32
-    double v = single ? (double)_strtof_l(buf, &end, byn_c_locale()) : _strtod_l(buf, &end, byn_c_locale());
-#else
-    double v = single ? (double)strtof_l(buf, &end, byn_c_locale()) : strtod_l(buf, &end, byn_c_locale());
-#endif
-    bool whole = end == buf + s.len;
-    if (buf != small) free(buf);
-    if (!whole) return false;
-    *out = v;
-    return true;
-}
+bool byn_float_parse(byn_str s, bool single, double* out) { return byn_fp_parse(s, single, out); }
 
 int64_t byn_hex_decode(byn_str s, uint8_t** out, byn_alloc* to) {
     for (int64_t i = 0; i < s.len; i++) {
