@@ -125,6 +125,8 @@ Still failing after any pick: UNRESOLVED renameat/unlinkat on directory fds (a t
 
 **Your call:** (a) / (b) / (c) / (b) + root-walk task.
 
+**Decided (owner, 2026-12-13): (a) + PATH strip + root-walk fix.** Done on `fix/result-cache-nightly-rows`: the 18 (a) rows in `scripts/selfhost/result-cache.tsv`; a `Strip PATH` step in the nightly's verify and record jobs (PATH = `/usr/local/bin:/usr/bin:/bin` + zig's dir) and `GIT_CONFIG_GLOBAL=/dev/null` for the traced part (`tools/selfhost/result-record.byn`), instead of (b)'s rows; the climb for a `package.byn` stops at the repository root in `format`, `fix` and single-file `check` (`depIsRepoRoot`), instead of (c)'s rows. Not covered: `build.zig` probes (zig's own climb, not the driver's), the UNRESOLVED renameat/unlinkat and UNDECLARED `.git`/`tmp` probes.
+
 ## 4. Borrows through `dyn ref` interface calls (Lawh ask, 2026-12-12)
 
 A call through an interface method has no body, so the borrow checker assumes it may store the receiver or any argument
