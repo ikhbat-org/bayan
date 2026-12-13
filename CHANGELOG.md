@@ -7,7 +7,6 @@
 - A process memory ceiling (plan 033, spec §9.9): every program, the compiler included, panics with `memory limit exceeded: this process holds … GB, the limit is …` when its footprint passes `BAYAN_MAX_MEMORY` (default 4G; `K`/`M`/`G` suffixes; `0` for no limit). Raise it for big builds with `BAYAN_MAX_MEMORY=16G`. Run cases can set env through a `.env` file.
 - Built-in enums `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`), with `Os.values`, `switch` exhaustiveness and case-name text.
 - `scripts/hardening/sanitize.sh --lsan` and the release job `leak-check`: LeakSanitizer over the golden `run/` cases and the runtime tests, with the bytes each leaks held to a per-program ratchet (`scripts/hardening/lsan-ratchet.tsv`) that can only go down (plan 035).
-
 - BYN3224 (warning): a `string` local or field rebuilt from its own text inside a `for` or `while` loop (`s = $"{s}…"`) copies all of it on every pass; append to a `StrBuf` instead.
 
 ### Fixed
