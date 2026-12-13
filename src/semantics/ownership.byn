@@ -954,6 +954,88 @@ void lintNeverReassignedVar(ref Ctx c, for FuncId fn) {
     }
 }
 
+// ── BYN3224 (plan 034) ───────────────────────────────────────────────────────
+
+/// The text of a place (`s`, `this.text`, `p.text`), or "" when `e` (conversions aside) is not a local, `this` or a field
+/// chain over one. `root` is set to the local a chain starts at, or -1 for `this`.
+string stringRebuiltPlace(in Ctx c, for BExpr e, to ref LocalId root) {
+    let core = t24StripConversions(in c, for: e)
+    let i = boundIndex(core)
+    switch boundKind(core) {
+        case .local:
+            root = c.bLocals[i].local
+            return c.locals[root].name
+        case .thisRef:
+            root = -1
+            return "this"
+        case .field:
+            let inner = stringRebuiltPlace(in c, for: c.bFields[i].receiver, to: ref root)
+            return "" if inner == ""
+            return $"{inner}.{c.fields[c.bFields[i].field].name}"
+        default:
+            return ""
+    }
+}
+
+bool stringRebuiltHas(in List<i64> items, for i64 x) {
+    for item in items {
+        return true if item == x
+    }
+    return false
+}
+
+/// BYN3224: inside a `for` or `while`, `text = $"{text}…"` copies all of `text` on every pass. Does not fire when the loop
+/// also declares the local the place starts at.
+void lintStringRebuiltInLoop(ref Ctx c, for FuncId fn) {
+    let file = c.functions[fn].file
+    let body = c.functions[fn].body
+    return if file == -1 || body == -1
+    var reported = List<BNode>()
+    for loop in descendants(in c, for: body) {
+        continue if boundKind(loop) != .whileStmt && boundKind(loop) != .forStmt
+        let inLoop = descendants(in c, for: loop)
+        var declared = List<LocalId>()
+        if boundKind(loop) == .forStmt {
+            declared.append(c.bFors[boundIndex(loop)].variable)
+        }
+        for node in inLoop {
+            if boundKind(node) == .localDecl {
+                declared.append(c.bLocalDecls[boundIndex(node)].local)
+            }
+            if boundKind(node) == .bindPattern {
+                declared.append(c.bBindPatterns[boundIndex(node)].local)
+            }
+        }
+        for node in inLoop {
+            continue if boundKind(node) != .assign
+            let a = c.bAssigns[boundIndex(node)]
+            continue if a.op is not null
+            let value = t24StripConversions(in c, for: a.value)
+            continue if boundKind(value) != .interpolated
+            var LocalId root = -1
+            let place = stringRebuiltPlace(in c, for: a.target, to: ref root)
+            continue if place == ""
+            continue if root != -1 && stringRebuiltHas(in declared, for: root)
+            var reads = false
+            for part in c.bInterpolateds[boundIndex(value)].parts {
+                continue if part.value == -1
+                var LocalId other = -1
+                reads = true if stringRebuiltPlace(in c, for: part.value, to: ref other) == place && other == root
+            }
+            continue if !reads || stringRebuiltHas(in reported, for: node)
+            reported.append(node)
+            report(
+                ref c,
+                for: .stringRebuiltInLoop,
+                from: file,
+                at: a.span,
+                by: (place, "", "", "", ""),
+                help: "append to a `StrBuf` and call `finish()` once after the loop",
+            )
+        }
+    }
+}
+
 // ── SpanParameterLint.cs ─────────────────────────────────────────────────────
 
 /// A parameter's C# `Syntax.Type` where it is a `NamedType`: its span and its last path segment.

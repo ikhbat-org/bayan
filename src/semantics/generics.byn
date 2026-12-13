@@ -233,6 +233,7 @@ void bindAll(ref Ctx c) {
             // Like ownership, the lint judges the source once, on the template.
             if hasBody && !isInstance {
                 lintNeverReassignedVar(ref c, for: fn)
+                lintStringRebuiltInLoop(ref c, for: fn)
             }
             if hasBody && !isInstance {
                 checkPanicHandler(ref c, for: fn)
