@@ -246,7 +246,7 @@ hello	16
 hex-decode	24
 hex-encode	28
 ide-p1-ping	31
-ide-p2-streams	738424
+ide-p2-streams	738596
 ide-p3-cancel	115
 if-let	16
 if-let-after-statement	16
