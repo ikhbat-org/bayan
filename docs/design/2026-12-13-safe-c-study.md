@@ -1,5 +1,7 @@
 # Safe C study (2026-12-13)
 
+Snapshot: 2026-12-13; not maintained. Asked by the owner: what Bayān can take from Safe C, what to avoid. Status: proposals; each item needs an owner pick.
+
 Source: https://github.com/safe-c-project/safe-c at df7690606 (read only, nothing built or run). Audit worker report; SC = safe-c repo paths, B = Bayān paths.
 
 ## Ranked shortlist (top 5)
