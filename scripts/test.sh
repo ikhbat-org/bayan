@@ -75,14 +75,17 @@ fi
 case "$jobs" in (""|*[!0-9]*|0) echo "test.sh: --jobs expects a positive whole number, got '$jobs'" >&2; exit 2 ;; esac
 rcache=${BAYAN_RESULT_CACHE:-off}
 case "$rcache" in (off|on|record) ;; (*) echo "test.sh: BAYAN_RESULT_CACHE must be off, on or record, got '$rcache'" >&2; exit 2 ;; esac
+os=unix; case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) os=windows ;; (Linux) os=linux ;; esac
+
 # zig preflight: the golden, bayan and parity parts hold cross-target, doctor and toolchain-cache cases that find zig on PATH
 # (ci.yml installs it, scripts/ci/install-zig.sh). Without it those cases fail only at the end of a long run (2026-12-13 on wp1:
 # 35 min, 55 golden + 5 bayan + 3 parity failures), so a run that starts one of these parts unstubbed stops here, exit 2.
-# TEST_SH_NO_ZIG=1 runs without zig anyway.
+# Parity never runs on Windows (see the parity part), so it does not count there. TEST_SH_NO_ZIG=1 runs without zig anyway.
 zig_parts=""
 for p in golden bayan parity; do
   case " $skips " in (*" $p "*) continue ;; esac
   [ -z "$only" ] || [ "$only" = "$p" ] || continue
+  [ "$p" = parity ] && [ "$os" = windows ] && continue
   case "$p" in (golden) stub=${TEST_SH_GOLDEN:-} ;; (bayan) stub=${TEST_SH_BAYAN:-} ;; (parity) stub=${TEST_SH_PARITY:-} ;; esac
   [ -n "$stub" ] || zig_parts="$zig_parts $p"
 done
@@ -90,8 +93,6 @@ if [ -n "$zig_parts" ] && [ "${TEST_SH_NO_ZIG:-}" != 1 ] && ! command -v "${TEST
   echo "test.sh: zig is not on PATH; the parts$zig_parts have cases that need it. Put zig on PATH (scripts/ci/install-zig.sh) or set TEST_SH_NO_ZIG=1 to run without it" >&2
   exit 2
 fi
-
-os=unix; case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) os=windows ;; (Linux) os=linux ;; esac
 mkdir -p "$root/tmp"
 # Every part shares one zig cache unless the caller names one (scripts/ci/env.sh, which also trims it).
 . "$root/scripts/ci/env.sh"

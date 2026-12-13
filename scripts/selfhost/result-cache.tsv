@@ -25,6 +25,8 @@ env	TEST_SH_SCRIPTS	scripts/test.sh replaces the scripts part's command with it 
 env	TEST_SH_REPO	scripts/test.sh replaces the repo part's command with it (tests only)
 env	TEST_SH_RUNTIME	scripts/test.sh replaces the runtime part's command with it (tests only)
 env	TEST_SH_DOCS	scripts/test.sh replaces the docs part's command with it (tests only)
+env	TEST_SH_NO_ZIG	scripts/test.sh runs the golden, bayan and parity parts without zig on PATH when it is 1, instead of stopping at the zig preflight
+env	TEST_SH_ZIG	scripts/test.sh's zig preflight looks for this command instead of zig (tests only)
 env	BAYAN_TEST_SHARD	src/driver/golden.byn runs only shard i/n of the cases with it; scripts/test.sh sets it from --shard for the golden part
 env	BAYAN_UPDATE	src/driver/golden.byn rewrites expected files instead of comparing when it is set
 env	BAYAN_COVERAGE_CASES	src/driver/golden.byn picks the cases a coverage run builds with it
