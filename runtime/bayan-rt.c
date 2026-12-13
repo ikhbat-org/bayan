@@ -3112,7 +3112,8 @@ static void byn_stats_hook(void) {
  * unset or empty for 4 GiB. Each thread counts the bytes it asks General for and the arena chunks it mallocs; past
  * min(64 MiB, limit/16) since its last check it reads the footprint: macOS phys_footprint, Linux VmRSS + VmSwap, Windows
  * PrivateUsage. Elsewhere (wasm32) there is none, and nothing is checked. Over the limit, the limit is raised by 256 MiB
- * (so a caught panic does not trip at the same point, and a leak that goes on trips again) and the panic is a normal one. */
+ * (so the other fibers of the panicking worker, which keep running, do not trip at the same point, and a leak that goes
+ * on trips again) and the panic is a normal one. */
 #define BYN_MEM_DEFAULT ((int64_t)4 << 30)
 #define BYN_MEM_STEP ((int64_t)64 << 20)
 #define BYN_MEM_RAISE ((int64_t)256 << 20)
@@ -4697,21 +4698,36 @@ static uint32_t byn_sym_add(byn_str s, uint64_t hash) {
     return id;
 }
 
-void byn_sym_init(const byn_str* lits, uint32_t n) {
+/* The memory-limit check panics, and a panic inside byn_sym_lock leaves the lock held: a `defer panicking` body or
+ * another fiber of this thread that interns would then wait forever. The check is held off while the lock is held
+ * and runs at the next allocation outside it. */
+static bool byn_sym_enter(void) {
     byn_lock_take(&byn_sym_lock);
-    for (uint32_t i = 0; i < n; i++) byn_sym_add(lits[i], byn_hash_bytes(lits[i].ptr, lits[i].len));
+    bool was = byn_mem_checking;
+    byn_mem_checking = true;
+    return was;
+}
+
+static void byn_sym_leave(bool was) {
+    byn_mem_checking = was;
     byn_lock_give(&byn_sym_lock);
+}
+
+void byn_sym_init(const byn_str* lits, uint32_t n) {
+    bool was = byn_sym_enter();
+    for (uint32_t i = 0; i < n; i++) byn_sym_add(lits[i], byn_hash_bytes(lits[i].ptr, lits[i].len));
+    byn_sym_leave(was);
 }
 
 byn_sym byn_sym_intern(byn_str s) {
     uint64_t hash = byn_hash_bytes(s.ptr, s.len);
-    byn_lock_take(&byn_sym_lock);
+    bool was = byn_sym_enter();
     if (byn_sym_cap > 0) {
         uint64_t mask = (uint64_t)byn_sym_cap * 2 - 1;
         for (uint64_t i = hash & mask; byn_sym_index[i] != UINT32_MAX; i = (i + 1) & mask) {
             uint32_t id = byn_sym_index[i];
             if (byn_sym_hashes[id] == hash && byn_str_eq(byn_sym_texts[id], s)) {
-                byn_lock_give(&byn_sym_lock);
+                byn_sym_leave(was);
                 return (byn_sym){id};
             }
         }
@@ -4726,7 +4742,7 @@ byn_sym byn_sym_intern(byn_str s) {
     byn_sym_chunk += s.len;
     byn_sym_room -= s.len;
     uint32_t id = byn_sym_add(text, hash);
-    byn_lock_give(&byn_sym_lock);
+    byn_sym_leave(was);
     return (byn_sym){id};
 }
 
