@@ -116,6 +116,11 @@ g branch picked && g branch partial
 g switch -q picked && echo p > p.txt && g add p.txt && g commit -q -m p && g switch -q dev && g cherry-pick -x picked >/dev/null
 g switch -q partial && echo p > p.txt && g add p.txt && g commit -q -m p && echo q > q.txt && g add q.txt && g commit -q -m q
 g switch -q dev && g worktree add -q .worktrees/picked picked && g worktree add -q .worktrees/partial partial
+# A detached worktree at a merge whose own diff dev lacks stays, though `git cherry` lists no '+' for it.
+g branch mbase && g branch mside && g switch -q mside && echo s > s.txt && g add s.txt && g commit -q -m s
+g switch -q dev && g cherry-pick -x mside >/dev/null && g switch -q mbase && g merge -q --no-ff --no-commit mside >/dev/null
+echo e > e.txt && g add e.txt && g commit -q -m medit && medit="$(git rev-parse HEAD)" && g switch -q dev
+g worktree add -q --detach .worktrees/mdetached "$medit"
 out="$(bash "$script" -e)"
 [ -d .worktrees/picked ] || fail "a cherry-picked branch removed without --patches-in-dev"
 out="$(bash "$script" --patches-in-dev)"
@@ -124,6 +129,7 @@ grep -q "^keep:  .worktrees/partial (partial not in dev)$" <<<"$out" || fail "pa
 out="$(bash "$script" -e --patches-in-dev)"
 [ ! -d .worktrees/picked ] && git rev-parse -q --verify picked >/dev/null || fail "picked: worktree kept or branch deleted"
 [ -d .worktrees/partial ] || fail "partial removed with --patches-in-dev"
+[ -d .worktrees/mdetached ] || fail "a detached worktree at an edited merge removed with --patches-in-dev"
 # Run from a linked worktree holding dev (the main one on another branch): neither it nor dev is a target.
 g switch -q -c side && g worktree add -q .worktrees/devwt dev
 out="$(cd .worktrees/devwt && bash "$script" -e)" || fail "run from a linked dev worktree failed"
