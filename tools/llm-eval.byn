@@ -1024,25 +1024,35 @@ bool recheck(string tasksDir, for string? only, to string outDir) fails EvalErro
 string extracted(string reply) {
     var found = false
     var inside = false
-    var block = ""
+    var List<string> block = List<string>()
     var code = ""
     for line in reply.parts(by: "\n") {
         if line.trimmed().startsWith("```") {
             if inside {
-                code = block
+                code = blockText(block)
                 found = true
             }
             inside = !inside
-            block = ""
+            block.clear()
             continue
         }
-        block = $"{block}{line}\n" if inside
+        block.append(line) if inside
     }
     if inside {
-        code = block
+        code = blockText(block)
         found = true
     }
     return found ? code : reply
+}
+
+/// The lines of a fenced block, each ended by a newline.
+string blockText(List<string> lines) uses alloc {
+    var buf = StrBuf()
+    for line in lines {
+        buf.append(line)
+        buf.append("\n")
+    }
+    return buf.finish()
 }
 
 /// What `run` is given apart from the tasks directory and `--out`.
