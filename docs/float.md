@@ -1,6 +1,6 @@
 # Float formatting and parsing
 
-Status: F0 done, F1 partly done (the Zig oracle is written but has not run yet; see F1), F2 done (the engine is in the runtime, not routed; see F2). No swap yet (F3).
+Status: F0 done, F1 partly done (the Zig oracle is written but has not run yet; see F1), F2 done, F3 done (2026-12-13: the engine is routed for shortest format, parse, `digits:` and the compiler's float literals; the libc paths are gone; revision 0030 applied; see F3). F4 open.
 Release: unscheduled
 Sources: `docs/handoffs/2026-12-03-float-engine.md` (the plan; its *Notes on receipt* override its body), `docs/handoffs/2026-12-10-1450-float-f0-f1.md` (the F0/F1 brief), `docs/handoffs/2026-12-11-2000-ccc-float-f2.md` (the F2/F3 brief), SPEC §6.2, §6.6, revision 0015.
 
@@ -14,10 +14,11 @@ Sources: `docs/handoffs/2026-12-03-float-engine.md` (the plan; its *Notes on rec
 | F1 locale run | done on macos-arm64 | `run.sh` runs it when `de_DE.UTF-8` is installed | ran under `LC_NUMERIC=de_DE.UTF-8` on macos-arm64: 0 new diffs. Not run on the Linux box (`locale -a`: C, C.utf8, POSIX) |
 | F1 exhaustive f32, 10M f64 | not built | — | nightly job; not started |
 | F1 `digits:` oracle (F1.6) | not built | — | only the snapshot and the reproducers below |
-| F2 engine | done, not routed | `sh tests/float/engine.sh [--f32-all]`; `ENGINE=preview sh tests/float/run.sh`; `sh tools/float/verify-pow10.sh` | 2026-12-11, Linux x86-64, gcc 13: every engine check 0 diffs (see F2 *Results*); F1 oracles on the engine: parse 0/1283, reject 0/66, roundtrip 0/301 273, **shortest 0/293 399**, syntax 0/301 283 |
+| F2 engine | done, routed in F3 | `sh tests/float/engine.sh [--f32-all]`; `ENGINE=preview sh tests/float/run.sh` (redundant since F3); `sh tools/float/verify-pow10.sh` | 2026-12-11, Linux x86-64, gcc 13: every engine check 0 diffs (see F2 *Results*); F1 oracles on the engine: parse 0/1283, reject 0/66, roundtrip 0/301 273, **shortest 0/293 399**, syntax 0/301 283 |
 | F2 table verifier, entries | done | `sh tools/float/verify-pow10.sh` | 696 entries verified |
 | F2 table verifier, proof condition | not yet built | — | the modmin search is not ported (F2.4) |
-| F3 swap, F4 benchmarks | not started | — | — |
+| F3 swap | done | `BAYAN=<stage 2 compiler> sh tests/float/run.sh`; `bayan test tests/cases --only 'run/float'` | 2026-12-13, Linux x86-64 (WSL), gcc 13, `feat/float-f3-swap`: parse 0/1297, reject 0/66, roundtrip 0/301 287, **shortest 0/293 409**, syntax 0/301 297, **literals 0/1083**; known diffs 196 → 0 (`diffs.txt` empty); engine checks 0 diffs; run/ goldens 750 + 2 new pass, none changed; see F3 |
+| F4 benchmarks | not started | — | needs the reference machine |
 
 ## How to run
 
@@ -73,6 +74,8 @@ Also:
 
 `nm -D --undefined-only` on a program built by the current compiler (`tmp/float/check`, Linux glibc) shows these float or locale imports: `__snprintf_chk`, `strtod`, `strtod_l`, `strtof_l`, `newlocale`. `runtime/libc-uses.txt` lists `snprintf`, `strtod`, `strtod_l`, `strtof_l`, `newlocale`, `_strtod_l`, `_strtof_l`, `_create_locale`. T10's zero-libc-float gate is that none of these remain for float use. `snprintf` stays for the non-float messages.
 
+After F3 (2026-12-13, `run/float-digits` built by the stage 2 compiler, Linux glibc): the only such imports are `fprintf`, `printf` and `snprintf`; no `strtod`, `strtof`, `_l` variant, `newlocale` or `atoi`. `runtime/libc-uses.txt` lost `strtod`, `strtod_l`, `strtof_l`, `newlocale`, `freelocale`, `atoi` and the Windows `_strtod_l`, `_strtof_l`, `_create_locale`, `_free_locale` (`scripts/ci/libc-inventory-check.sh` ok). One float `printf` format remains, outside Bayān values: the memory-limit trap message's `%.1f GB` (`runtime/bayan-rt.c`, `BAYAN_MAX_MEMORY`).
+
 ### Locale exposure (F0.3)
 
 - Parse (path 2) passes an explicit `"C"` locale, so `LC_NUMERIC` cannot change it.
@@ -106,7 +109,7 @@ Also:
 f64: `-0.0` → `-0`, `1.0` → `1`, `1e-5` → `0.00001`, `9.999999999999999e-6` → `9.999999999999999e-6`, `1e15` → `1e15`, `999999999999999.9` → `999999999999999.9`, `1e20` → `1e20`, `0.1` → `0.1`, `0.30000000000000004`, `123456789012345.0` → `123456789012345`, `5e-324`, `nan`, `inf`, `-inf`.
 f32: `-0`, `1`, `0.00001`, `1e15`, `1e20`, `0.1`, `16777216`, `3.4028235e38`, `1e-45`, `nan`, `inf`.
 The `syntax` class checks §6.6's layout (cutoffs, no `+`, lowercase, integral without a point) on every value the driver formats: 0 differences in 301 283.
-The goldens that pin float text today are `tests/cases/run/float-format.*` and `float-try-parse.*`; F3 must keep them byte-identical.
+The goldens that pin float text today are `tests/cases/run/float-format.*` and `float-try-parse.*`; F3 kept them byte-identical. Since F3, `run/float-digits` and `run/float-engine-shortest` pin revision 0030 and F1-1 to F1-3.
 
 ### Language support the engine needs (F0.6)
 
@@ -183,7 +186,7 @@ The engine is in the runtime C (`runtime/bayan-rt.c`, section *Float text engine
 | `byn_fp_w_digits(w, bits, single, n)` | `{x, digits: n}`: n fractional digits rounded once from the exact value |
 | `byn_fp_parse(s, single, out)` | `tryParse`: the grammar check, then the correctly rounded value; no allocation |
 
-Nothing calls them yet: `byn_w_f64`, `byn_w_f32`, `byn_float_parse` and the emitter's `bynh_w_digits` are unchanged until F3. `tests/float/engine/preview.c` renames the old entry points onto them for `ENGINE=preview`.
+Since F3, `byn_w_f64`, `byn_w_f32`, `byn_float_parse` and the emitter's `bynh_w_digits` call them (see F3). `tests/float/engine/preview.c` renamed the old entry points onto them for `ENGINE=preview` before F3; it is redundant now.
 
 Ported from (the code wins over the handoff; every difference is listed below):
 - Go, `https://github.com/golang/go` commit `24e8bc0b481ecbe03dd253834fb1621796b4ce0c` (master, 2026-12-11), `src/internal/strconv/`: `uscale.go` (unrounded, uscale, prescale, shortFloat, fixedWidthFloat, parseFloat64/32, log approximations), `ftoa.go` (`ftoa64`'s shortest and `'f'` branches), `atof.go` (`readFloat`, `atof64`/`atof32`'s fast path, `decimal.set`, `floatBits`), `decimal.go` (the decimal buffer), `pow10gen.go` (the table's definition). The table `tools/float/gen-pow10.sh` writes is byte-identical to Go's `pow10tab.go` at that commit (checked 2026-12-11).
@@ -244,18 +247,36 @@ Not run: the Zig oracle (no zig here, F1), the literals step on the engine (the 
 - **Grammar** is Bayān's (`byn_float_form`): no hex, no `_`, no `+` before the number, no `inf`/`nan`; Go's `special` and `atofHex` are not ported.
 - **F1-1's expected text** was wrong in this file (`…062e-8`); see Findings.
 
-### Behaviour F3 changes (for the owner before any golden moves)
+### Behaviour F3 changes
 
-These follow draft revision 0030 (F-R1 defaults) and the findings; they show up in goldens only where a golden covers them:
+These follow revision 0030 (accepted 2026-12-13) and the findings; no golden that existed before F3 covers them:
 - `digits:` ties to even: `{0.5, digits: 0}` `1` → `0`, `{2.5, digits: 0}` `3` → `2`, `{-0.5, digits: 0}` `-1` → `-0`, `{0.125, digits: 2}` `0.13` → `0.12`.
 - F1-4: `{0.15, digits: 1}` `0.2` → `0.1`, `{2.55, digits: 1}` `2.6` → `2.5`.
 - `{-0.0, digits: 2}` `0.00` → `-0.00` (the sign is kept, as for `-0.001`).
-- F1-5: `{f32(1e20), digits: 2}` `1.0000000200408773e20` → `1e20`.
+- F1-5 and 0030 item 2 (always fixed): `{f32(1e20), digits: 2}` `1.0000000200408773e20` → `100000002004087734272.00`; `{1e20, digits: 2}` `1e20` → `100000000000000000000.00`.
 - F1-1, F1-2: shortest texts at some powers of two and `7.038531e-26f` get one digit shorter.
+
+## F3. Swap
+
+Done 2026-12-13 on `feat/float-f3-swap` (Linux x86-64 WSL, gcc 13), one swap, revision 0030 accepted and applied to SPEC §6.6 and §16.4.
+
+- **Runtime**: `byn_w_f64` and `byn_w_f32` call `byn_fp_w_short`; `byn_float_parse` calls `byn_fp_parse`. Removed: `byn_w_float` (the `snprintf`/`strtod` loop), `byn_c_locale`, the `strtod_l` parse and `byn_fp_digits_as_short`. `BYN_RUNTIME_VERSION` 14 → 15.
+- **`digits:`**: the emitter's `bynh_w_digits(w, v, single, digits)` passes the value's bits to `byn_fp_w_digits`, which prints nan and inf by their shortest text and everything else in fixed notation, ties to even (revision 0030 items 1–4, 6, 7). BYN2203's 0..15 cap stays (item 5).
+- **Literals**: an f32 literal rounds once, from its text (`f32.tryParse`), in `src/semantics/express.byn` (F1-3). `express.byn`'s other f32 path, an f64 *constant* converted to f32 (`f64(f32(kReal.real))`), still narrows a rounded f64; the literals oracle shows no diff from it.
+
+| Check | Result |
+|---|---|
+| engine (`sh tests/float/engine.sh`) | 0 diffs: unit (mul64 1 000 064, uscale 1 392 000, range 48 504, buffer 2 000 002, texts 51, parse 449 608), logs 5198, ivy 8212, digits 7263, digits-diff 3 710 153 |
+| F1 oracles, stage 2 compiler | parse 0/1297, reject 0/66, roundtrip 0/301 287, shortest 0/293 409, syntax 0/301 297, literals 0/1083; known diffs 196 fixed, 0 new; Zig and locale-de not run (no zig, no `de_DE.UTF-8`) |
+| goldens | run/ 750 passed, 3 pending, none changed; new `run/float-digits`, `run/float-engine-shortest`; 7 emit-c cases and `emit/run-c` re-recorded for the helper's new C text |
+| LSan (`sanitize.sh --lsan --only run/float`) | golden 17 passed, runtime 72 ok, 0 over the ratchet; the two new cases leak 16 bytes each (`byn_args`) |
+| break-test | `express.byn` back to `f64(f32(value))`: `run/float-engine-shortest` fails (`16777216 … 7.0385313e-26`) |
+
+No golden that existed before F3 changed: none pins a tie, `-0.0` with `digits:`, a value past 9e15 or an affected power of two. `tests/float/known/` was rerecorded (`diffs.txt` empty). `tests/float/engine/preview.c` and `ENGINE=preview` are redundant now (listed in `work/todo.md`).
 
 ## Findings
 
-Each finding lists the input, what is expected and by which oracle, the actual result, the path, and its reproducer under `tests/float/known/`. None is fixed in F1. `diffs.txt` holds every diff line as the baseline.
+Each finding lists the input, what is expected and by which oracle, the actual result, the path, and its reproducer under `tests/float/known/`. None is fixed in F1; F3 fixes F1-1 to F1-5 (`diffs.txt` is empty since F3). F0-L is gone with the libc path. `diffs.txt` holds every diff line as the baseline.
 
 - **F1-1, f64 shortest fails at 46 powers of two.** Input e.g. 2^-24 (bits `3e70000000000000`). Expected `5.960464477539063e-8` (16 digits; it reads back by the exact oracle, and SPEC §6.6 says shortest; corrected 2026-12-11 from `…062e-8`, which reads as the next double down, `3e6fffffffffffff`, by the exact oracle; `diffs.txt` had the right text). Actual `5.9604644775390625e-8`. Others: `8.2090736025967525e-289`, `5.3169119831396635e36`, `7.1202363472230444e-307`, and 42 more in `diffs.txt` (class `shortest`, `binade`). Path 1. Cause: the loop takes the correctly rounded p-digit text, and at a power of two the lower half-interval is half as wide, so the nearest 16-digit decimal falls outside while a farther one inside goes unseen. Reproducer: `f64-pow2-not-shortest.byn`. The text still reads back (no roundtrip failure). It is only longer than needed.
 - **F1-2, f32 shortest fails on 4 values.** `7.038531e-26` (`15ae43fd`) prints `7.0385307e-26`. `1.5474251e26`, `1.2379401e27`, `1.2621775e-29` (powers of two) print 9 digits. Expected the 8-digit texts (exact oracle and `f32.tryParse` read them back). Path 1, `single`: the read-back test `(float)strtod(text)` rounds twice, and for the powers of two it is F1-1's cause again. Reproducer: `f32-format-not-shortest.byn`.
@@ -274,6 +295,6 @@ Each finding lists the input, what is expected and by which oracle, the actual r
 
 1. **Big integer for the table tools** (`gen-pow10`, `verify-pow10`): *done in F2 the conservative way*: POSIX sh + bc, the route `exact-parse.sh` already takes; no big-integer library was written. Alternative: a Bayān big-integer module in `tools/float/` once the owner wants the tools in Bayān (decision 2026-11-28-012 §1).
 2. **Network for the Zig oracle:** allow `ziglang.org` (or provide a master zig ≥ the PR 37793 merge) so the pin can be recorded and `zig-format` / Zig parse run. Also `research.swtch.com` for the fp-proof post, to port the proof-condition search (F2.4).
-3. **F1-3:** is the f32 literal's double rounding a bug in this handoff (F3 routes literals through the new engine) or a rev-0015 behaviour to keep? Default: fix in F3, as the handoff's §7.3 default says.
+3. *Settled in F3 (the default): an f32 literal rounds once.* **F1-3:** is the f32 literal's double rounding a bug in this handoff (F3 routes literals through the new engine) or a rev-0015 behaviour to keep? Default: fix in F3, as the handoff's §7.3 default says.
 4. F-R1 to F-R4 are drafted as revisions 0030–0033 (`Status: draft`), with the §7 defaults. F-R5 (wide multiply) is not owed: F2 is in the runtime C.
-5. **F3 is not started** (2026-12-11). Ground rule 4 lands the swap between waves and never in a file the current wave changes; the L22 branches (`feat/l22-type-first`, `feat/l22-finish`, `feat/l22-land`, not merged) change `src/emitter/cprint/func.byn` (the `digits:` helper) and `src/semantics/express.byn` (the literal paths), the swap's two source files. And the swap applies draft revision 0030's defaults (*Behaviour F3 changes* under F2), which the owner has not decided. Default: wait for L22 to land and for revision 0030; then F3 as one swap commit. Alternative: swap only the runtime entry points now (shortest and parse; `digits:` and literals later), which splits F3.
+5. *Settled 2026-12-13: L22 landed and revision 0030 was accepted, so F3 landed as one swap (see F3).* Was: **F3 is not started** (2026-12-11). Ground rule 4 lands the swap between waves and never in a file the current wave changes; the L22 branches (`feat/l22-type-first`, `feat/l22-finish`, `feat/l22-land`, not merged) change `src/emitter/cprint/func.byn` (the `digits:` helper) and `src/semantics/express.byn` (the literal paths), the swap's two source files. And the swap applies draft revision 0030's defaults (*Behaviour F3 changes* under F2), which the owner has not decided. Default: wait for L22 to land and for revision 0030; then F3 as one swap commit. Alternative: swap only the runtime entry points now (shortest and parse; `digits:` and literals later), which splits F3.
