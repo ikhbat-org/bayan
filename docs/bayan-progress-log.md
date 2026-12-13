@@ -2099,3 +2099,24 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   frameworks, `clock_gettime_nsec_np`, `__error`), not run on macOS.
 - Found, not fixed (`work/todo.md`): `scope(cancel: x.share())` leaks the temporary handle; a struct holding a `CancelSource`
   moved into a spawned call leaks the source (both on dev bed95b307b).
+## 2026-12-13 — LSan drop leaks of `run/list-drop-scope-body` and `run/owned-dyn-debug` (`fix/drop-leaks-055`)
+
+- Bug 1 (fixed): `ldTempsAllowed` (`src/emitter/lowerdrop.byn`) refused call-result temporaries in every generator, so a
+  `List` a call returns and a by-value read borrows (`yield sum(fill(i))`) was never released (3,200 bytes in 100 objects).
+  A generator now holds them in `let`/`var`, expression, assignment and `yield` statements; `lowerYield`
+  (`src/emitter/lowergen.byn`) releases them after storing the item, before `return true`, so none lives across a `yield`
+  and the frame holds none when copied. `if`, `return` and `fail` stay excluded in a generator (an `if` body may yield while
+  its condition's temporary is held). `run/list-drop-scope-body` extended with `let`, assignment, `let _ =` and a `yield`
+  in an `if` (a separate new case would carry the 16-byte `byn_args` block every non-fiber `main` leaks, ratchet 0).
+- Bug 2 (not fixed, owner decision): `Owned<dyn I>` in a struct field or list element is never dropped; Q1329 (6b) is
+  open. Line in `work/todo.md`.
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`, stage 1 of this branch):
+  `run/list-` 31, `run/owned-` 5, `run/scope-` 29, `run/gen` 28, `run/spawn-` 6 passed; `diag/generator-` 58 passed;
+  the 57 `emit-c`/`cli` cases whose expected C holds `moveNext` 56 passed, 1 failed before and after the change
+  (`cli/SelfhostDriverStage2FormatTests/CorpusFormatsAsCliApp-2`: `{D}/driver/layout.byn: The file does not exist`);
+  `emit/run-c` re-recorded (only the `list-drop-scope-body` line moved). `bootstrap-check.sh` OK.
+- LSan (`sanitize.sh --lsan --only`): `run/list-drop-scope-body` 3,200 → 0 bytes; `run/owned-dyn-debug` 24 → 24.
+  Break-test: the two emitter files at their pre-fix state, rebuilt: `run/list-drop-scope-body` 22,400 bytes (the extended
+  case), exit 3; restored with `git checkout --`.
+- Not run: the full suite, macOS, Windows.
+

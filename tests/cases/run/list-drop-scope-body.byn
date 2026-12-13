@@ -1,7 +1,8 @@
 // mode: debug
 // Q1380 leftovers: a local of a `scope` body's own block that owns `List` or `Map` storage is released once the scope
 // has joined its children, which may borrow it until then; on every exit (normal end, `return`, `continue`). A
-// generator cannot hold one (R7, BYN2844); the lists its callees build are theirs to release.
+// generator cannot hold one (R7, BYN2844); a list a call returns and a by-value read borrows (`sum(fill(i))`) is
+// released at the end of its `let`, assignment or expression statement, and by a `yield` before the step suspends.
 struct Batch {
     List<i64> xs
     Map<string, i64> names
@@ -52,8 +53,15 @@ List<i64> early(i64 n) {
 }
 
 Seq<i64> lengths(i64 n) uses alloc {
+    var i64 seen = 0
     for i in 0..n {
         yield sum(fill(i))
+        let s = sum(fill(i + 1))
+        seen = sum(fill(i + 2))
+        let _ = sum(fill(i))
+        if s > 0 {
+            yield s + seen + fill(2).length
+        }
     }
 }
 
