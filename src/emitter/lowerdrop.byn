@@ -256,13 +256,17 @@ void ldReleasePlace(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr t
 // is the receiver of a builtin member (not `take()`), a field, tuple item or index read, an argument to a plain or `in`
 // parameter of a Bayān function, the receiver of its method that does not take `move this`, or a statement of its
 // own. Unique parts cannot leave it without a copy (BYN2780). Only statements that run once per arrival hold
-// temporaries (`let`/`var`, an expression, an assignment, `return`, `fail`, `if`), never in a generator (its frame
-// may be copied between steps), a `scope` body (a child may borrow the value) or a cleanup being lowered.
+// temporaries (`let`/`var`, an expression, an assignment, `return`, `fail`, `if`), never in a `scope` body (a child
+// may borrow the value) or a cleanup being lowered. In a generator (its frame may be copied between steps) no
+// temporary may live across a `yield`: only `let`/`var`, an expression and an assignment, which hold no `yield`, and
+// `yield` itself, which releases them before it suspends (`lowerYield`), hold them.
 
 /// Whether statement `s` holds its call results in temporaries released at its end.
 bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) {
-    return false if l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
-    return semantics.boundKind(s) is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt
+    return false if l.fiberScopes.length > 0 || l.unwinding > 0
+    let kind = semantics.boundKind(s)
+    return kind is .localDecl or .exprStmt or .assign or .yieldStmt if l.generator >= 0
+    return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt
 }
 
 /// Whether a use whose result is of `type` keeps nothing of its operands: a plain value, or nothing.

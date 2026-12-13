@@ -2078,3 +2078,45 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   Break-test: without the check call `run/memory-limit-exceeded` printed `1000` and exited 0, `-malformed` lost its warning.
   zig cross-compiles of the runtime for x86_64-windows-gnu and aarch64-macos are clean; neither was run. Not run: macOS,
   Windows, the full suite.
+
+## 2026-12-13 — generic scope options per instance (`fix/spawn-generic-second-instance`)
+
+- Lawh report: `bayan test --only "T4:"` panicked `key not found in map` at `emitter/cprint/expr.byn:255` with a second
+  instance of `kit.ui.run.serveCompute`. Cause: `c.scopeOptions` and `c.shieldOptions` were keyed by the body's source
+  position (`declKey`), and each generic instance binds its body again, so the last instance's option operands overwrote
+  the others'; `t81LowerAttach` then lowered another instance's `cancel:` operand (Lawh's `job.cancel.share()`, parameter
+  `job`) in this one, whose name map lacks it. Reduction: `scope(cancel: c.share())` in a generic, two instances; spawn and
+  `.compute` are not needed. Fix: both maps keyed by the bound body (`BStmt`); `heldacross` keeps the body on its scope
+  stack; region2's `.compute` check reads a new position-keyed `computeScopes` (a syntactic flag, like `cancelScopes`).
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`): new
+  `run/scope-options-generic-instances` (panics on dev, passes); `run/scope` 30, `run/shield` 5, `run/cancel` 16, `run/spawn` 6,
+  `run/compute` 9, `diag/spawn` 25, `diag/compute` 4, `diag/scope` 4 pass; `emit/run-c` gains the case's hash. Full suite
+  (`--jobs 2`; the default job count was OOM-killed at the 4G cap): golden 42684 passed, 53 failed (50 need zig, 2
+  `CorpusFormatsAsCliApp`/`SourcesFormatCheckAsCliApp-2` hit the 3G ceiling, `emit/run-c` since fixed); bayan 1288 passed, 4
+  failed (zig ×2, no `as` for the pool block, L019 60 s timeout); parity 3 (zig); repo L048–L050 (`zig env`); scripts,
+  runtime, docs pass. `bootstrap-check.sh` OK. LSan on the case: 16 bytes (the `byn_args` baseline), row added. Break-test:
+  the fix reversed, the case panics at `expr.byn:255`. Lawh T4 with the fix: no panic; its link fails on Linux (macOS
+  frameworks, `clock_gettime_nsec_np`, `__error`), not run on macOS.
+- Found, not fixed (`work/todo.md`): `scope(cancel: x.share())` leaks the temporary handle; a struct holding a `CancelSource`
+  moved into a spawned call leaks the source (both on dev bed95b307b).
+## 2026-12-13 — LSan drop leaks of `run/list-drop-scope-body` and `run/owned-dyn-debug` (`fix/drop-leaks-055`)
+
+- Bug 1 (fixed): `ldTempsAllowed` (`src/emitter/lowerdrop.byn`) refused call-result temporaries in every generator, so a
+  `List` a call returns and a by-value read borrows (`yield sum(fill(i))`) was never released (3,200 bytes in 100 objects).
+  A generator now holds them in `let`/`var`, expression, assignment and `yield` statements; `lowerYield`
+  (`src/emitter/lowergen.byn`) releases them after storing the item, before `return true`, so none lives across a `yield`
+  and the frame holds none when copied. `if`, `return` and `fail` stay excluded in a generator (an `if` body may yield while
+  its condition's temporary is held). `run/list-drop-scope-body` extended with `let`, assignment, `let _ =` and a `yield`
+  in an `if` (a separate new case would carry the 16-byte `byn_args` block every non-fiber `main` leaks, ratchet 0).
+- Bug 2 (not fixed, owner decision): `Owned<dyn I>` in a struct field or list element is never dropped; Q1329 (6b) is
+  open. Line in `work/todo.md`.
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`, stage 1 of this branch):
+  `run/list-` 31, `run/owned-` 5, `run/scope-` 29, `run/gen` 28, `run/spawn-` 6 passed; `diag/generator-` 58 passed;
+  the 57 `emit-c`/`cli` cases whose expected C holds `moveNext` 56 passed, 1 failed before and after the change
+  (`cli/SelfhostDriverStage2FormatTests/CorpusFormatsAsCliApp-2`: `{D}/driver/layout.byn: The file does not exist`);
+  `emit/run-c` re-recorded (only the `list-drop-scope-body` line moved). `bootstrap-check.sh` OK.
+- LSan (`sanitize.sh --lsan --only`): `run/list-drop-scope-body` 3,200 → 0 bytes; `run/owned-dyn-debug` 24 → 24.
+  Break-test: the two emitter files at their pre-fix state, rebuilt: `run/list-drop-scope-body` 22,400 bytes (the extended
+  case), exit 3; restored with `git checkout --`.
+- Not run: the full suite, macOS, Windows.
+
