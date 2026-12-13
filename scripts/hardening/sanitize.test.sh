@@ -110,6 +110,11 @@ out=$(lsan_report "$d" "$r" 2); rc=$?
 [ "$(grep -c '^# comment' "$r")" = 2 ]; check "--lsan-seed keeps the comment lines" $?
 [ $rc = 0 ]; check "--lsan-seed compares against the seeded file (exit 0)" $?
 
+fresh; rm -f "$r"; leak "$d" san.run_alpha.100 50
+out=$(lsan_report "$d" "$r" 2); rc=$?
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|50 " ]; check "--lsan-seed creates a missing ratchet file" $?
+[ $rc = 0 ]; check "--lsan-seed on a missing ratchet file exits 0" $?
+
 fresh; rm -f "$r"; leak "$d" san.run_alpha.100 40
 out=$(lsan_report "$d" "$r"); rc=$?
 has "$out" "  leak alpha: 40 bytes (ratchet 0)"; check "a missing ratchet file: every leak is over 0 (Neon 035 HIGH)" $?
