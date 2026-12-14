@@ -603,6 +603,7 @@ ModId loadModule(
                         operand: t.operand,
                         check: t.check,
                         otherwise: t.otherwise,
+                        otherwiseOptional: t.otherwiseOptional,
                     },
                 )
             }
@@ -3927,7 +3928,16 @@ void confirmTypedLints(ref Ctx c) uses alloc {
             c.styleLints.append(styleLintDiag(c.typedLints[i].lint, for: c.typedLints[i].file))
         } else {
             let otherwise = c.typedLints[i].otherwise
-            if otherwise is not null {
+            // An `if let` fallback waits on an optional operand, as `if let` binds only one (BYN2246).
+            var optional = c.typedLints[i].bounds.length > 0
+            if c.typedLints[i].otherwiseOptional {
+                for b in c.typedLints[i].bounds {
+                    unless lintPasses(in c, by: b, for: .optionalValue) {
+                        optional = false
+                    }
+                }
+            }
+            if otherwise is not null && (optional || !c.typedLints[i].otherwiseOptional) {
                 c.styleLints.append(styleLintDiag(otherwise, for: c.typedLints[i].file))
             }
         }
@@ -3952,5 +3962,7 @@ bool lintPasses(in Ctx c, by BExpr b, for parser.TypedLintCheck check) {
             let l = c.locals[c.bLocals[boundIndex(b)].local]
             return false if kindOf(l.type) != .optional
             return l.kind == .letKeyword || l.isParameter && (l.modifier is .none or .inKeyword)
+        case .optionalValue:
+            return kindOf(t) == .optional
     }
 }

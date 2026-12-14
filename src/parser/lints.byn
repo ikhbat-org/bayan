@@ -14,6 +14,8 @@ public enum TypedLintCheck {
     patternString
     patternEnum
     narrowableLocal
+    /// The `if let` rewrites of `X is { } k`: `if let` binds only an optional `X` (BYN2246).
+    optionalValue
 }
 
 /// The C# `TypedLint`: a lint the compilation confirms from every binding of the expression at `operand`; if it does not,
@@ -23,6 +25,8 @@ public struct TypedLint {
     public TextSpan       operand
     public TypedLintCheck check
     public Diagnostic?    otherwise = null
+    /// Whether `otherwise` is added only when every binding of the operand is optional (an `if let` fallback).
+    public bool           otherwiseOptional = false
 }
 
 /// The kind of a constant a pattern can hold (the C# `ConstantKind` char): `i`nteger, `c`har (rune), `s`tring or `e`num case.
@@ -55,13 +59,15 @@ public struct LogicalSite {
     public List<TextSpan>    ranges   = []
 }
 
-/// A `_bindExits` entry: the `if` statement's span, its lint and narrowing lint, the bound name, and whether its hit block
+/// A `_bindExits` entry: the `if` statement's span, its lint and narrowing lint, its `if let` fallback and the span of its
+/// `X`, the bound name, and whether its hit block
 /// has a `defer` or `using` local (`declares`) or any local (`hasLocal`).
 public struct BindExit {
     public TextSpan   stmt
     public Diagnostic exit
     public TypedLint? local
     public Diagnostic? fallback
+    public TextSpan   operand
     public string     name
     public bool       declares
     public bool       hasLocal
@@ -745,6 +751,7 @@ void lintIfBindBlock(
     let fallback = ifLetLint(ref p, at: span, by: bind, through: conditionSpan)
     if local is not null {
         local.otherwise = fallback
+        local.otherwiseOptional = true
     }
     let exit = exitBindLint(
         ref p,
@@ -777,6 +784,7 @@ void lintIfBindBlock(
                 exit: exit,
                 local: local,
                 fallback: fallback,
+                operand: bind.value,
                 name: bind.name,
                 declares: declares,
                 hasLocal: hasLocal,
@@ -785,7 +793,7 @@ void lintIfBindBlock(
     } else if local is not null {
         p.typedLints.append(local)
     } else if fallback is not null {
-        p.styleLints.append(fallback)
+        p.typedLints.append(TypedLint { lint: fallback, operand: bind.value, check: .optionalValue })
     }
 }
 
@@ -863,17 +871,16 @@ void lintAndBind(
                 text = $"if {left} {{\n{indent}    {inner}\n{indent}}}"
             }
             let fixSpan = TextSpan.fromBounds(span.start, until: then.span.end)
-            p.styleLints.append(
-                styleLintOf(
-                    "BYN1080",
-                    at: exprSpan(in b.value.right),
-                    by: optionalsBindMessage(x, by: bind.name, for: "write `if let` inside the other tests"),
-                    label: "binds with a pattern",
-                    help: $"write `if {left}` and `if let {bind.name} = {value}` inside it",
-                    fixSpan: fixSpan,
-                    fixReplacement: text,
-                ),
+            let lint = styleLintOf(
+                "BYN1080",
+                at: exprSpan(in b.value.right),
+                by: optionalsBindMessage(x, by: bind.name, for: "write `if let` inside the other tests"),
+                label: "binds with a pattern",
+                help: $"write `if {left}` and `if let {bind.name} = {value}` inside it",
+                fixSpan: fixSpan,
+                fixReplacement: text,
             )
+            p.typedLints.append(TypedLint { lint: lint, operand: bind.value, check: .optionalValue })
         default:
             return
     }
@@ -1123,14 +1130,15 @@ void lintBindExits(ref Parser p, for List<Stmt> statements) {
             if local is not null {
                 var withExit = local
                 withExit.otherwise = site.exit
+                withExit.otherwiseOptional = false
                 p.typedLints.append(withExit)
             } else {
                 p.styleLints.append(site.exit)
             }
         } else if local is not null {
             p.typedLints.append(local)
-        } else if site.fallback is not null {
-            p.styleLints.append(site.fallback)
+        } else if (site.fallback is { } fallback) {
+            p.typedLints.append(TypedLint { lint: fallback, operand: site.operand, check: .optionalValue })
         }
     }
 }
