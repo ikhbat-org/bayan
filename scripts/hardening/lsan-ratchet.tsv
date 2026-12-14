@@ -383,8 +383,8 @@ map-model	16
 map-slot	16
 memory-arena	16
 memory-assign-order	16
-memory-limit-malformed	15568
-memory-limit-off	15568
+memory-limit-malformed	15824
+memory-limit-off	15824
 memory-readonly-span	16
 memory-stackalloc	16
 millis	16
@@ -571,7 +571,7 @@ style-fix-sections-banner	16
 style-fix-sections-banner-fixed	16
 suq-money	32
 suq-order	16
-suq-packing	736
+suq-packing	768
 suq-quote	544
 switch	16
 switch-move	16
