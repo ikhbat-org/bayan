@@ -49,6 +49,7 @@ Decided against.
 | A method named after a particle (`at(k)`) | Rejected | The source gives no reason | `docs/bayan-design-round-3.md` ("Rejected") |
 | Instance `toX` and `asX` members | Rejected | The source gives no reason | `docs/bayan-design-round-3.md` ("Rejected") |
 | Test builds at `-O0` | Closed; `bayan test` stays at `-O2` | The gate failed: 1,416 s against 1,334 s, and 200 failures against 20, mostly out of memory | `docs/plans/2026-11-13-010-test-builds-at-o0.md` (Result) |
+| Optimising sabk ("release sabk") and a Bayān C compiler | Rejected (owner 2026-12-14); sabk stays the debug backend, release builds keep clang/LLVM, users get `bayan cc` (spec 034) | Matching LLVM's optimisation is multi-person-year work; a C11 front end is 18–36+ person-months and still cannot build Objective-C | `docs/specs/024-sabk-native-backend/024-spec.md` (Decisions, 2026-12-14) |
 
 ## Not soon
 
