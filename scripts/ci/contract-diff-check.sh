@@ -25,8 +25,9 @@
 # The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (../pinned-bayan.sh beside this script, PINNED_BAYAN_REF
 # the newest commit at or before <base> touching bootstrap/, so a new dev tip reuses the cached build), so a branch
 # cannot change the dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When that
-# bayan has no dump-contracts (a <base> from before this gate), the `.byn` files are skipped with
-# `contract-diff-check: skipped, <base> has no dump-contracts` on stderr; laws are still checked.
+# bayan has no dump-contracts (a <base> from before this gate: `help dump-contracts` prints the driver's unknown-command
+# line), the `.byn` files are skipped with `contract-diff-check: skipped, <base> has no dump-contracts` on stderr; laws are
+# still checked. Any other failure of that bayan exits 2.
 # A diff that changes docs/decisions/contract-approvals.tsv is refused (`changed docs/decisions/contract-approvals.tsv
 # <file> approvals: - -> -`, never approvable) unless it is dev into main: the owner commits rows on dev directly.
 # pre-merge.sh runs this script and pinned-bayan.sh as <base> has them, so a branch cannot replace either.
@@ -85,7 +86,13 @@ dumper() {
   local pin
   pin="$(git rev-list -1 "$base" -- bootstrap/)"; [ -n "$pin" ] || pin="$base"
   bayan="$(PINNED_BAYAN_REF="$pin" bash "$here/../pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $pin" >&2; exit 2; }
-  "$bayan" help dump-contracts > /dev/null 2>&1 && return 0
+  # skip only on the driver's own answer for an unknown help topic (src/driver/main.byn helpCommand); a crash, a missing
+  # binary or any other message is an error, so a broken dumper cannot wave every `.byn` through
+  local said
+  said="$("$bayan" help dump-contracts 2>&1 > /dev/null)" && return 0
+  if [ "$said" != 'bayan: unknown command `dump-contracts`; `bayan help` lists the commands' ]; then
+    echo "contract-diff-check: $bayan help dump-contracts failed: $said" >&2; exit 2
+  fi
   echo "contract-diff-check: skipped, $base_ref has no dump-contracts" >&2
   no_dumper=1; return 1
 }

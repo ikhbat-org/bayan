@@ -3,7 +3,7 @@
 # contracts and a law, each checked against `dev` (Neon's test list, decision 022). Passes: a new clause, an added `&&`
 # term, a new `||` clause beside every kept term, a reformat, a new law, an edit outside a law's Statement, a removal the
 # owner approved on dev (also for a head only a remote ref names, and for dev into main through dev's own rows), and the
-# `.byn` part skipped when the base's bayan has no dump-contracts. Refusals: a removed clause, a dropped `&&` term, a
+# `.byn` part skipped when the base's bayan answers that dump-contracts is unknown (any other failure exits 2). Refusals: a removed clause, a dropped `&&` term, a
 # bound moved either way, a `||` replacing a term, a rename, a word of a law's Statement, a deleted law, a file that does
 # not parse, a removal whose approval row only the branch adds, and a branch that edits the approvals file. The pin is
 # the last bootstrap/ commit at or before the base.
@@ -135,7 +135,12 @@ case_ unparsed 's/i64 plain\(i64 a\) => a/i64 plain(i64 a => a/'
 check unparsed 1 '^unparsed src/acct.byn <file> -: - -> head does not parse$'
 
 # <base>'s pinned bayan has no dump-contracts (dev before the gate landed): the `.byn` part is skipped, laws still checked
-printf '#!/bin/sh\nexit 1\n' > "$t/nodump-bayan"; chmod +x "$t/nodump-bayan"
+# the driver's text for an unknown help topic (src/driver/main.byn helpCommand, exit 2)
+printf '#!/bin/sh\necho "bayan: unknown command \\`$2\\`; \\`bayan help\\` lists the commands" >&2\nexit 2\n' > "$t/nodump-bayan"
+chmod +x "$t/nodump-bayan"
+said="$("$t/nodump-bayan" help dump-contracts 2>&1 || :)"
+[ "$said" = 'bayan: unknown command `dump-contracts`; `bayan help` lists the commands' ] \
+  || fail "the nodump stub does not print the driver's text: $said"
 git checkout -q -b law-and-clause "$base"
 perl -0pi -e 's/ expects amount > 0 \{/ {/' src/acct.byn; perl -0pi -e 's/is\nchecked/is\nusually checked/' docs/laws/001-sample.md
 git commit -qam "feat: law and clause"; git checkout -q dev
@@ -147,6 +152,13 @@ for b in remove-clause law-and-clause; do
   ! grep -q 'src/acct.byn' "$t/out" || fail "no-dump-contracts $b: a .byn verdict was printed: $(cat "$t/out")"
 done
 grep -q '^changed docs/laws/001-sample.md 001 statement' "$t/out" || fail "no-dump-contracts: the law was not checked: $(cat "$t/out")"
+# any other failure of `help dump-contracts` (a crash, another message, no binary) is an error, not a skip
+printf '#!/bin/sh\necho "segmentation fault" >&2\nexit 1\n' > "$t/broken-bayan"; chmod +x "$t/broken-bayan"
+for b in "$t/broken-bayan" "$t/no-such-bayan"; do
+  rc=0; CONTRACT_DIFF_BAYAN= PINNED_BAYAN="$b" bash scripts/ci/contract-diff-check.sh dev remove-clause > "$t/out" 2> "$t/err" || rc=$?
+  [ "$rc" = 2 ] || fail "broken bayan $b: exit $rc, not 2: $(cat "$t/out" "$t/err")"
+  ! grep -q 'skipped' "$t/err" || fail "broken bayan $b: skipped: $(cat "$t/err")"
+done
 
 # the pin is the newest commit at or before <base> that touches bootstrap/, not <base> itself (no cold build per dev tip)
 echo note > README.md; git add README.md; git commit -qm "docs: readme"
