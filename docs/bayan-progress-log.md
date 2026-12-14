@@ -6,6 +6,19 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-15 — #123 step 3 review fixes (BYN1093 in `bayan fix`, `bayan format`, nested patterns).**
+  Branch `feat/123-is-empty-error`, not merged, not pushed. `bayan fix` renders a BYN1093 left after its last pass and
+  exits 1 (it exited 0 with the file unchanged); `bayan format` counts BYN1093 as an input form, formats the file and
+  reports the form (it refused the file); BYN1093 inside another pattern (property, list, variant, positional) or after
+  `except` is `parseInnerPattern`'s `.emptyPatternInner`, same code, message "`{ } k` is not Bayān; test the value with
+  `not null`", no `if let`/`bayan fix` advice. BYN1093 page: Nested section, fix/format exit 1, self-contained example
+  (diagnostic-codes `every-doc-example` failed on BYN2001 before). Re-recorded: `CorpusFormatsAsCliApp-3`,
+  `SourcesFormatCheckAsCliApp`, `FixAsStage2-33` (+FREEZE, DIVERGENCES reasons) and the stale
+  `ExplainsEveryDocumentedCode-85` (BYN1080 page of step 3). The fuzz corpus `run-data-enums.byn:39` keeps
+  `is { } first`: `fuzz.sh` checks seed count and size only. Tests (wp1, MemoryMax=4G): parser 74, driver `BYN1080:` 1 and
+  `BYN1093:` 2, `diag/empty-pattern-bind` 2, all 37 BYN1093 cases, `SelfhostDriverFixTests` 65,
+  `SelfhostDriverStage2FormatTests` 173, `ExplainsEveryDocumentedCode` 341, diagnostic-codes 452; three break-checks fail
+  as expected.
 - **2026-12-14 — #123 step 3: `X is { } k` is an error, BYN1093 (decision 023 pick (a), revision 0036; unattended).**
   Branch `feat/123-is-empty-error` off `dev-local`, not merged, not pushed. The parser reports BYN1093 on `{ } k` with no
   type and no properties wherever an `is` pattern is parsed; `case`/switch-arm patterns are exempt (Q1387: no other arm

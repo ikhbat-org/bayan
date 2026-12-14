@@ -2272,3 +2272,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - 0.5.7 (#123, decision 023): remove the `optionals.bind` lint setting; 0.5.6 accepts and ignores it.
 - #123 step 3: `bayan fix` has no rewrite for `X is not { } k`, `X is { } k && k > 1`, `X is { } k && ok`, `A && X is { } k` with an `else`, a multi-line `X`, `if unlikely` over a non-local `X`, or the postfix `unless` form; BYN1093 leaves them to the user. Add fixes or a codemod before 0.5.6 ships if user code needs them.
 - #123 step 3: coverage counts `if let k = X` as no branch where `if (X is { } k)` counted two (T10 counters, `data-enums.byn` 39:5: 25 counters → 23, branches 1 → 0); decide whether `if let` gets branch counters.
+- LOW (review of #123 step 3, 2026-12-15): `armPattern` stays set across the whole arm pattern, so `is { } k` inside an arm's constant or relational operand is exempt too.
+- LOW (same): files whose only parse error is BYN1093 now run doctests (compile.byn:563/627), untested.
