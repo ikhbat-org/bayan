@@ -6,6 +6,15 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-14 — Review fixes for the BYN1080 `if let` forms, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
+  The `if let` fallback and the nested `if let` fix of `A && X is { } k` are typed lints with the new check
+  `TypedLintCheck.optionalValue` on X's span; a narrowing lint's `if let` fallback waits on it too (`otherwiseOptional`),
+  so a non-optional X gets no BYN1080 from these forms (it was a fix to BYN2246). The nested and lifted blocks indent by a
+  tab where the outer indent or the block's first inner line uses one (`indentUnit`), and a line of only spaces and tabs
+  gets no added indent. `lintWhileBind` and `lintIfBind` lose the unread `parenthesized`. Tests: `diag/style-optionals-bind-nonoptional`,
+  `src/driver/fix-byn1080.test.byn` (`bayan fix` output equals `run/style-fix-optionals-bind-forms-fixed.byn` byte for byte and
+  compiles), three cases in `src/parser/recover-t29.test.byn`. Left in `work/todo.md`: the `?? exit` (BYN2210) and `while let`
+  (BYN2234) fixes have the same non-optional hole.
 - **2026-12-12 — Release the `List`/`Map` storage list-drop missed (`feat/drop-leftovers`, ccc; not merged).**
   Per `docs/handoffs/2026-12-12-1000-ccc-drop-leftovers.md`; plan `docs/plans/2026-12-12-032-drop-leftovers.md`. The
   four Q1380 leftovers other than `StrBuf`, on plan 031's release statement and moved-from clear: (1) `ownsHeap` and
