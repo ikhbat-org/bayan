@@ -7,7 +7,7 @@ test "BYN1080: fix repairs BYN1093 into run/style-fix-optionals-bind-forms-fixed
     let input = Io.readText(Path.fullPath("tests/cases/diag/optionals-bind-fix-forms.byn")) catch ""
     let expected = Io.readText(Path.fullPath("tests/cases/run/style-fix-optionals-bind-forms-fixed.byn")) catch ""
     assert input != "" && expected != ""
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "fix-byn1080"), "app")
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "fix-byn1080"), "app")
     deleteWorkDir(root)
     goldenWrite(root, for: "main.byn", as: input)
     let file = Path.combine(root, "main.byn")
@@ -38,7 +38,7 @@ test "BYN1093: fix leaves a form it cannot rewrite, reports it and exits 1" {
         "i32? g() { return 1 }\nvoid main() {\n    if (g() is { } k && k > 1) { print(k) }\n}\n",
         "struct Foo { i32? bar }\nvoid main() {\n    Foo f = Foo(bar: 1)\n    if (f is Foo { bar: { } k }) { print(k) }\n}\n",
     ]
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "fix-byn1093-left"), "app")
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "fix-byn1093-left"), "app")
     for source in sources {
         deleteWorkDir(root)
         goldenWrite(root, for: "main.byn", as: source)

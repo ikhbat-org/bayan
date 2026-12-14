@@ -9,7 +9,7 @@ void t3RefusesToReport(string name, by string locked, for string culprit, as boo
     if Target.os is .windows {
         todo("the lock is a POSIX mode set by `chmod`, and Windows has no POSIX modes")
     }
-    let root = Path.combine(Path.fullPath("tmp"), Path.combine("driver-t3/s2", name))
+    let root = Path.combine(Path.fullPath(Test.tempDir()), Path.combine("driver-t3/s2", name))
     let _ = goldenCliRun(["chmod", "-R", "u+rwx", root])
     deleteWorkDir(root)
     // SelfhostDefaultT3Tests.cs:117 `Project`
@@ -59,7 +59,7 @@ test "clean t3: CleanDoesNotReportADirectoryItCannotRemove" {
 
 // 0.4.0 audit 10-driver-build #10: `clean --cache` removes `<cache>/zig` as well as `<cache>/v1`.
 test "clean t3: CleanCacheRemovesTheZigCache" {
-    let root = Path.combine(Path.fullPath("tmp"), "driver-t3/s2/clean-cache-zig")
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "driver-t3/s2/clean-cache-zig")
     deleteWorkDir(root)
     goldenWrite(root, for: "v1/programs/k/exe", as: "x")
     goldenWrite(root, for: "zig/o/k/obj", as: "x")

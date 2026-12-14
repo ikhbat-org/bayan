@@ -45,7 +45,7 @@ test "L019: each test of a run/*.test.byn case gives the plain build's stdout, s
         assert(goldenMode(input) == "safe")
         cases += 1
         let stem = name[0..name.length - ".test.byn".length]
-        let scratch = Path.combine(Path.combine(Path.fullPath("tmp"), "l019"), stem)
+        let scratch = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "l019"), stem)
         let source = Io.readText(input) catch ""
         var exes = List<string>()
         var i64 tests = 0

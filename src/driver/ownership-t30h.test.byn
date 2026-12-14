@@ -29,7 +29,7 @@ GoldenOutcome t30hOwnBuild(string name, by string text, for ReadOnlySpan<string>
 
 /// tmp/ownership-t30h/<name>, a full path.
 string t30hOwnDir(string name) uses alloc, fs =>
-    Path.combine(Path.combine(Path.fullPath("tmp"), "ownership-t30h"), name)
+    Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "ownership-t30h"), name)
 
 /// The program `t30hOwnBuild` built with `-o <dir>/prog` for `name`.
 string t30hOwnExe(string name) uses alloc, fs =>

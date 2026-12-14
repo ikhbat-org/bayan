@@ -656,7 +656,7 @@ test "L018: bayan-parse --many never panics and keeps every node span inside the
         print(failure)
     }
     assert(failure == "")
-    let root = Path.combine(Path.fullPath("tmp"), "l018-nopanic")
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "l018-nopanic")
     deleteWorkDir(root)
 
     // SelfhostParserGenerator.cs:181 `GenerateValid` then :190 `GenerateCorrupt`

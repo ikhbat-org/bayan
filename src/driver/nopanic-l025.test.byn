@@ -102,7 +102,7 @@ test "L025: bayan-emit --many in debug, safe and fast over the 79 seed programs,
     let i64 size = full ? 10000 : 1000
     // SelfhostEmitterNoPanicLawTests.cs:27 `FloorQuick`, `FloorFull`: corrupted inputs that reach emission (their section has no `exit 1`)
     let i64 floor = full ? 500 : 45
-    let root = Path.combine(Path.fullPath("tmp"), "l025-nopanic")
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "l025-nopanic")
     let List<string> modes = ["debug", "safe", "fast"]
     var problem = ""
 

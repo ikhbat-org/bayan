@@ -95,7 +95,7 @@ test "mutate --binary: a mutant's limit is the mutant-0 time x 1.5 + 5 s in whol
 /// mutants 2, 5 and 7 exit 1 and mutant 4 sleeps past its limit (5 s after a mutant 0 of a few milliseconds); site 6 is marked and
 /// site 8 not emitted. Returns the directory.
 string t13JobsFixture(string name) uses alloc, fs {
-    let dir = Path.combine(Path.fullPath("tmp"), name)
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), name)
     deleteWorkDir(dir)
     goldenWrite(dir, for: "prog", as: "")
     var sites = StrBuf()
