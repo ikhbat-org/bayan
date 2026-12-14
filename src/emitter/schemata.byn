@@ -232,7 +232,7 @@ void mutatorVisit(ref Ctx c, through ref MutatorWalker w, for BNode node, at BNo
         case .returnStmt:
             let value = c.bReturns[i].value
             if syntaxKind == .returnStmt && value != -1 {
-                // coverage-exempt: Q1099 through `if (syntax.value is { } valueSyntax)`
+                // coverage-exempt: Q1099 through `if let valueSyntax = syntax.value`
                 if syntax is not null {
                     if let valueSyntax = syntax.value {
                         mutatorOnReturn(ref c, through: ref w, for: value, at: valueSyntax)

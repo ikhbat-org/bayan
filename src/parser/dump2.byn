@@ -387,7 +387,7 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
                             dumpExpr(in h.value.expr, from: ref p, to: ref sb)
                             for spec in h.value.specs {
                                 sb.append(" (")
-                                // coverage-exempt: Q1145 through `spec.name is { } sn`
+                                // coverage-exempt: Q1145 through `if let sn = spec.name`
                                 if let sn = spec.name {
                                     let text = nameText(ref p, at: sn)
                                     sb.append(
