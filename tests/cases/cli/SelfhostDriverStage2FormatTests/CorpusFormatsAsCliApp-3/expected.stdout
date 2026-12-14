@@ -152,6 +152,7 @@ formatted {D}/diag/style-fix-keeps-comments.byn
 formatted {D}/diag/style-fix-keeps-line-comments.byn
 formatted {D}/diag/style-lambdas-it.byn
 formatted {D}/diag/style-literals-empty.byn
+formatted {D}/diag/style-optionals-bind.byn
 formatted {D}/diag/switch-move-guard-mutate.byn
 formatted {D}/diag/take-unsupported.byn
 formatted {D}/diag/this-narrowing.byn
@@ -222,6 +223,8 @@ formatted {D}/run/dyn-ref-places.byn
 formatted {D}/run/dyn-ref-readonly-this-argument.byn
 formatted {D}/run/dyn-ref-this-region.byn
 formatted {D}/run/dyn-ref-unique.byn
+formatted {D}/run/enums.byn
+formatted {D}/run/env-get.byn
 formatted {D}/run/errors-catch-struct-literal.byn
 formatted {D}/run/errors-catch-switch.byn
 formatted {D}/run/errors-catch.byn
@@ -300,9 +303,11 @@ formatted {D}/run/null-narrowing.byn
 formatted {D}/run/on-panic-order.byn
 formatted {D}/run/overloads.byn
 formatted {D}/run/owned-expr.byn
+formatted {D}/run/owned-list.byn
 formatted {D}/run/panic-handler-binding.byn
 formatted {D}/run/panic-message-utf8-cut.byn
 formatted {D}/run/path-combine.byn
+formatted {D}/run/path-directory-name.byn
 formatted {D}/run/path-file-name.byn
 formatted {D}/run/path-relative.byn
 formatted {D}/run/plain-field-write.byn
@@ -325,6 +330,8 @@ formatted {D}/run/style-fix-conditions-patterns-fixed.byn
 formatted {D}/run/style-fix-conditions-patterns.byn
 formatted {D}/run/style-fix-literals-empty-fixed.byn
 formatted {D}/run/style-fix-literals-empty.byn
+formatted {D}/run/style-fix-optionals-bind-fixed.byn
+formatted {D}/run/style-fix-optionals-bind.byn
 formatted {D}/run/suq-money.byn
 formatted {D}/run/suq-money.test.byn
 formatted {D}/run/suq-order.byn
@@ -336,6 +343,7 @@ formatted {D}/run/switch-move.byn
 formatted {D}/run/switch.byn
 formatted {D}/run/symbol-const.byn
 formatted {D}/run/symbol-literals.byn
+formatted {D}/run/take.byn
 formatted {D}/run/target-host.byn
 formatted {D}/run/tryfrom-float-bounds.byn
 formatted {D}/run/type-alias-static-call.byn

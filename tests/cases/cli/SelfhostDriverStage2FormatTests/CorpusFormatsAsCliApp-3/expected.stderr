@@ -430,47 +430,47 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> {D}/diag/style-optionals-bind.byn:35:18
 
-  35 │     if (found is { } k) { return k }
+  35 │     if (found is { } k) {
      │                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/diag/style-optionals-bind.byn:42:31
+  --> {D}/diag/style-optionals-bind.byn:44:31
 
-  42 │     while (find(xs, at: i) is { } k) {
+  44 │     while (find(xs, at: i) is { } k) {
      │                               ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/diag/style-optionals-bind.byn:52:36
+  --> {D}/diag/style-optionals-bind.byn:54:36
 
-  52 │         if (find(xs, at: v + 1) is { } k) {
+  54 │         if (find(xs, at: v + 1) is { } k) {
      │                                    ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/diag/style-optionals-bind.byn:64:28
+  --> {D}/diag/style-optionals-bind.byn:66:28
 
-  64 │     if (find(xs, at: 2) is { } k) { total = k }
+  66 │     if (find(xs, at: 2) is { } k) {
      │                            ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/diag/style-optionals-bind.byn:69:34
+  --> {D}/diag/style-optionals-bind.byn:73:34
 
-  69 │     if (ok && find(xs, at: 2) is { } k) { return k }
+  73 │     if (ok && find(xs, at: 2) is { } k) {
      │                                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/diag/style-optionals-bind.byn:76:18
+  --> {D}/diag/style-optionals-bind.byn:82:18
 
-  76 │     if (found is { } k) { return k }
+  82 │     if (found is { } k) {
      │                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
@@ -1641,60 +1641,60 @@ error BYN1093: `is { } first` is not Bayān; bind the optional with `if let firs
 error BYN1093: `is { } value` is not Bayān; bind the optional with `if let value = …`
   --> {D}/run/env-get.byn:3:26
 
-  3 │     if (Env.get(name) is { } value) { return $"{name} is set: {value.length > 0}" }
+  3 │     if (Env.get(name) is { } value) {
     │                          ^^^^^^^^^ an empty pattern that binds
     │
   help: write `if let value = X` (`while let` in a loop); `bayan fix` rewrites it
 error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
   --> {D}/run/owned-list.byn:10:21
 
-  10 │         if (next is { } n) { return item + n.total() }
+  10 │         if (next is { } n) {
      │                     ^^^^^ an empty pattern that binds
      │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
-  --> {D}/run/owned-list.byn:23:17
+  --> {D}/run/owned-list.byn:25:17
 
-  23 │     if (head is { } n) { return $"{n.item} {show(n.next)}" }
+  25 │     if (head is { } n) {
      │                 ^^^^^ an empty pattern that binds
      │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } h` is not Bayān; bind the optional with `if let h = …`
-  --> {D}/run/owned-list.byn:43:25
+  --> {D}/run/owned-list.byn:47:25
 
-  43 │         if (head is not { } h) { return }
+  47 │         if (head is not { } h) {
      │                         ^^^^^ an empty pattern that binds
      │
   help: write `if let h = X` (`while let` in a loop); `bayan fix` rewrites it
 error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> {D}/run/path-directory-name.byn:5:14
 
-  5 │     if (d is { } dir) { return $"[{dir}]" }
+  5 │     if (d is { } dir) {
     │              ^^^^^^^ an empty pattern that binds
     │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> {D}/run/style-fix-optionals-bind-fixed.byn:54:28
 
-  54 │     if (find(xs, at: 2) is { } k) { total = k }
+  54 │     if (find(xs, at: 2) is { } k) {
      │                            ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/run/style-fix-optionals-bind-fixed.byn:59:34
+  --> {D}/run/style-fix-optionals-bind-fixed.byn:61:34
 
-  59 │     if (ok && find(xs, at: 2) is { } k) { return k }
+  61 │     if (ok && find(xs, at: 2) is { } k) {
      │                                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/run/style-fix-optionals-bind-fixed.byn:66:18
+  --> {D}/run/style-fix-optionals-bind-fixed.byn:70:18
 
-  66 │     if (found is { } k) { return k }
+  70 │     if (found is { } k) {
      │                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
@@ -1725,54 +1725,54 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> {D}/run/style-fix-optionals-bind.byn:35:18
 
-  35 │     if (found is { } k) { return k }
+  35 │     if (found is { } k) {
      │                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/run/style-fix-optionals-bind.byn:42:31
+  --> {D}/run/style-fix-optionals-bind.byn:44:31
 
-  42 │     while (find(xs, at: i) is { } k) {
+  44 │     while (find(xs, at: i) is { } k) {
      │                               ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/run/style-fix-optionals-bind.byn:52:36
+  --> {D}/run/style-fix-optionals-bind.byn:54:36
 
-  52 │         if (find(xs, at: v + 1) is { } k) {
+  54 │         if (find(xs, at: v + 1) is { } k) {
      │                                    ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/run/style-fix-optionals-bind.byn:64:28
+  --> {D}/run/style-fix-optionals-bind.byn:66:28
 
-  64 │     if (find(xs, at: 2) is { } k) { total = k }
+  66 │     if (find(xs, at: 2) is { } k) {
      │                            ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/run/style-fix-optionals-bind.byn:69:34
+  --> {D}/run/style-fix-optionals-bind.byn:73:34
 
-  69 │     if (ok && find(xs, at: 2) is { } k) { return k }
+  73 │     if (ok && find(xs, at: 2) is { } k) {
      │                                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
 error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
-  --> {D}/run/style-fix-optionals-bind.byn:76:18
+  --> {D}/run/style-fix-optionals-bind.byn:82:18
 
-  76 │     if (found is { } k) { return k }
+  82 │     if (found is { } k) {
      │                  ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
-  --> {D}/run/take.byn:50:20
+  --> {D}/run/take.byn:52:20
 
-  50 │     if (pending is { } p) { print($"optional {p.length}") }
+  52 │     if (pending is { } p) {
      │                    ^^^^^ an empty pattern that binds
      │
   help: write `if let p = X` (`while let` in a loop); `bayan fix` rewrites it
