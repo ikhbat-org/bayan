@@ -38,12 +38,18 @@ for p in \
   /home/sy/rcstore.MjTq; do
   if [ ! -e "$p" ] && [ ! -L "$p" ]; then echo "skip:  $p gone"; continue; fi
   d=$(dirname "$p")
-  if top=$(git -C "$d" rev-parse --show-toplevel 2>&1); then
-    if git -C "$top" ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then
+  if top=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null); then
+    lsout=$(git -C "$top" ls-files --error-unmatch -- "$p" 2>&1) && lsrc=0 || lsrc=$?
+    if [ $lsrc = 0 ]; then
       echo "refuse: $p is tracked by git in $top. Left alone."; failed=1; continue
+    elif ! printf '%s' "$lsout" | grep -q 'did not match any file'; then
+      echo "refuse: $p: git could not say whether it is tracked ($lsout). Left alone."; failed=1; continue
     fi
-  elif ! printf '%s' "$top" | grep -q 'not a git repository'; then
-    echo "refuse: $p: git could not say whether it is tracked ($top). Left alone."; failed=1; continue
+  else
+    why=$(git -C "$d" rev-parse --show-toplevel 2>&1 >/dev/null || true)
+    if ! printf '%s' "$why" | grep -q 'not a git repository'; then
+      echo "refuse: $p: git could not say whether it is tracked ($why). Left alone."; failed=1; continue
+    fi
   fi
   if ls -l /proc/[0-9]*/cwd /proc/[0-9]*/fd 2>/dev/null | grep -qF -- "-> $p"; then
     echo "keep:  $p (in use by a process)"; continue

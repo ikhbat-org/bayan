@@ -29,6 +29,19 @@ check "no link: refuses" 'printf "%s" "$out" | grep -q "refuse: ~/.local/bin/bay
 check "no link: exit 1 under -e" '[ $rc = 1 ]'
 check "no link: installs untouched" '[ -d "$t/.local/opt/bayan-0.5.5-macos-arm64" ]'
 
+mkdir -p "$t/dev/bin"; touch "$t/dev/bin/bayan"; ln -s "$t/dev/bin/bayan" "$t/.local/bin/bayan"
+out=$(HOME="$t" bash "$here/session-2026-12-14.sh" -e 2>&1) && rc=0 || rc=$?
+check "dev-build link: refuses" 'printf "%s" "$out" | grep -q "refuse: ~/.local/bin/bayan"'
+check "dev-build link: installs untouched" '[ -d "$t/.local/opt/bayan-0.5.5-macos-arm64" ]'
+
+rm -rf "$t/.local/opt"/* "$t/.local/bin/bayan"
+for v in 0.5.4 0.5.5-rc1 0.5.5; do mkdir "$t/.local/opt/bayan-$v-macos-arm64"; done
+touch "$t/.local/opt/bayan-0.5.5-rc1-macos-arm64/bayan"
+ln -s "$t/.local/opt/bayan-0.5.5-rc1-macos-arm64/bayan" "$t/.local/bin/bayan"
+HOME="$t" bash "$here/session-2026-12-14.sh" -e >/dev/null 2>&1 || true
+check "rc linked: final release of the same version kept" '[ -d "$t/.local/opt/bayan-0.5.5-macos-arm64" ]'
+check "rc linked: older release removed" '[ ! -e "$t/.local/opt/bayan-0.5.4-macos-arm64" ]'
+
 rm -rf "$t"
 echo "$pass passed, $fail failed"
 [ $fail = 0 ]
