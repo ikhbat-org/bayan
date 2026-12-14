@@ -2,7 +2,8 @@
 
 Status: approved (owner 2026-12-14, `work/todo.md` "NOW ... per-program memory ceiling"; design: Neon, neon-think2
 `maxmem-config`)
-Release: 0.5.6
+Release: unscheduled (aimed at 0.5.6)
+Sources: owner decision 2026-12-14 (`work/todo.md`); Neon (neon-think2, `maxmem-config`); Q1388.
 Builds on: plan 033 (`docs/plans/2026-12-13-033-memory-ceiling.md`, the `BAYAN_MAX_MEMORY` ceiling, on `dev`)
 
 ## Context
