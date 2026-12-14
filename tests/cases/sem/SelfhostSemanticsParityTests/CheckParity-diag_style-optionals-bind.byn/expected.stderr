@@ -73,3 +73,34 @@ note BYN1080: `find(xs, at: v + 1) is { } k` binds an optional with a pattern; t
      │    │         +++++++++++++++++++++++++++++++++++++++
      │ 53 │         total += k
      │    │ ++++++++++++++++++
+
+note BYN1080: `find(xs, at: 2) is { } k` binds an optional with a pattern; write `if let`
+  --> tmp/t26-tests/cli/diag_style-optionals-bind.byn/style-optionals-bind.byn:64:8
+
+  64 │     if (find(xs, at: 2) is { } k) { total = k }
+     │        ^^^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let k = find(xs, at: 2)`
+     │ 64 │     if let k = find(xs, at: 2) { total = k }
+     │    │        ++++++++++++++++++++++
+
+note BYN1080: `find(xs, at: 2) is { } k` binds an optional with a pattern; write `if let` inside the
+other tests
+  --> tmp/t26-tests/cli/diag_style-optionals-bind.byn/style-optionals-bind.byn:69:15
+
+  69 │     if (ok && find(xs, at: 2) is { } k) { return k }
+     │               ^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if ok` and `if let k = find(xs, at: 2)` inside it
+     │ 69 │     if ok { if let k = find(xs, at: 2) { return k } }
+     │    │        ++++++++++++++++++++++++++++++++++++++++++++
+
+note BYN1080: `found is { } k` binds an optional with a pattern; write `if let`
+  --> tmp/t26-tests/cli/diag_style-optionals-bind.byn/style-optionals-bind.byn:76:8
+
+  76 │     if (found is { } k) { return k }
+     │        ^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let k = found`
+     │ 76 │     if let k = found { return k }
+     │    │        +++++++++++++

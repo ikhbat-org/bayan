@@ -679,6 +679,8 @@ bc0935d6f80cd6821c154a3724f804cb546c3595b9871e39bd9ffcc05ed5de24  run/style-fix-
 effd496d0af819375a0e002cceed9cda5601aa556abc85e438ee8a3fd9df2aba  run/style-fix-literals-empty-fixed.byn
 144e54af58055cdb8b6537ef828d3753b093a2ac3515948b8d5798c1742d6f95  run/style-fix-literals-empty.byn
 9e4eddb07b7ab4175eb61aa7149dc98fb06be2a212dda7c55cd263abdcf7b807  run/style-fix-optionals-bind-fixed.byn
+f493f3491fbbe4d98b4da1b50ac7e341a3cecbc4ac0a9637e5a1d17f8c425c73  run/style-fix-optionals-bind-forms-fixed.byn
+4a089e7563b2cd0731325d8db24520c84f61012f3dd727e242f66166e7372a7c  run/style-fix-optionals-bind-forms.byn
 a856618821c201dd72408648309dda11656308160da76f5be1de7f0e84cf9d3b  run/style-fix-optionals-bind.byn
 c860b2069e3b7a0dc006b58068880521e6c7cf289b3d885dfbbb31f56e388db4  run/style-fix-sections-banner-fixed.byn
 bfb45f1b1b297ac1af13f1808bdcfade2017a29db465c4effd8933d5dae08875  run/style-fix-sections-banner.byn
