@@ -2,7 +2,7 @@
 # Tests scripts/ci/contract-diff-check.sh in a scratch repo under tmp/: one branch per case off a base holding a `.byn` with
 # contracts and a law, each checked against `dev` (Neon's test list, decision 022). Passes: a new clause, an added `&&`
 # term, a new `||` clause beside every kept term, a reformat, a new law, an edit outside a law's Statement, a removal the
-# owner approved on dev (also for a head only a remote ref names, and for dev into main through dev's own rows), and the
+# owner approved on dev (also for a head only a remote ref names, and for dev or origin/dev into main through dev's own rows), and the
 # `.byn` part skipped when the base's bayan answers that dump-contracts is unknown (any other failure exits 2). Refusals: a removed clause, a dropped `&&` term, a
 # bound moved either way, a `||` replacing a term, a rename, a word of a law's Statement, a deleted law, a file that does
 # not parse, a removal whose approval row only the branch adds, and a branch that edits the approvals file. The pin is
@@ -193,6 +193,12 @@ git branch main "$base"
 rc=0; bash scripts/ci/contract-diff-check.sh main dev > "$t/out" 2> "$t/err" || rc=$?
 [ $rc = 0 ] || fail "dev into main: exit $rc, not 0: $(cat "$t/out" "$t/err")"
 grep -qx 'removed src/acct.byn Account.withdraw(i64) expects: (> amount 0) -> - (approved)' "$t/out" || fail "dev into main: not approved: $(cat "$t/out")"
+# dev into main from origin/dev in a clone with no local dev: still dev into main
+git update-ref refs/remotes/origin/dev dev; git checkout -q --detach dev; git branch -m dev dev-away
+rc=0; bash scripts/ci/contract-diff-check.sh main origin/dev > "$t/out" 2> "$t/err" || rc=$?
+[ $rc = 0 ] || fail "origin/dev into main: exit $rc, not 0: $(cat "$t/out" "$t/err")"
+grep -qx 'removed src/acct.byn Account.withdraw(i64) expects: (> amount 0) -> - (approved)' "$t/out" || fail "origin/dev into main: not approved: $(cat "$t/out")"
+git branch -m dev-away dev; git checkout -q dev; git update-ref -d refs/remotes/origin/dev
 
 # a head no local branch points at (a remote ref, or a sha): the names come from refs/remotes too, the remote stripped
 git checkout -q --detach "$base"

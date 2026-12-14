@@ -20,7 +20,7 @@
 # followed by `(approved)` on a refused change that has an approval row.
 # <branch>: the names an approval row may give; default: every local branch pointing at <head>, and every
 # remote-tracking one with its remote stripped (refs/remotes/origin/x gives x), so a merged remote ref or sha finds them.
-# When <head> is the commit `dev` names and <base> the one `main` names (dev into main), the rows of <head>'s approvals
+# When <head> is the commit `dev` or `origin/dev` names and <base> the one `main` names (dev into main), the rows of <head>'s approvals
 # file count too, whatever branch they name: they were approved on dev for the branches dev merged.
 # The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (../pinned-bayan.sh beside this script, PINNED_BAYAN_REF
 # the newest commit at or before <base> touching bootstrap/, so a new dev tip reuses the cached build), so a branch
@@ -49,8 +49,13 @@ rm -rf "$work"; mkdir -p "$work" || exit 2
 trap 'rm -rf "$work"' EXIT
 git show "$base:docs/decisions/contract-approvals.tsv" > "$work/approvals.tsv" 2> /dev/null || : > "$work/approvals.tsv"
 # dev into main: the rows were approved on dev for the feature branches dev merged, so dev's own rows count, for any branch
+# <head> is dev when local `dev` or `origin/dev` names it (a stale local dev, or a clone with none, merging origin/dev)
 dev_into_main=0
-[ "$head" = "$(git rev-parse -q --verify 'dev^{commit}')" ] && [ "$base" = "$(git rev-parse -q --verify 'main^{commit}')" ] && dev_into_main=1
+if [ "$base" = "$(git rev-parse -q --verify 'main^{commit}')" ]; then
+  for d in refs/heads/dev refs/remotes/origin/dev; do
+    [ "$head" = "$(git rev-parse -q --verify "$d^{commit}")" ] && dev_into_main=1
+  done
+fi
 : > "$work/approvals-head.tsv"
 [ "$dev_into_main" = 0 ] || git show "$head:docs/decisions/contract-approvals.tsv" > "$work/approvals-head.tsv" 2> /dev/null || :
 
