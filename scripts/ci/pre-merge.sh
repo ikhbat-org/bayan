@@ -7,6 +7,8 @@
 # Checks, each the one scripts/ci/pre-push.sh runs at push time (2026-11-30: five pushes of dev were refused after many merges):
 #   golden-commit-check over the commits the merge brings in (HEAD..MERGE_HEAD, less what origin/dev or origin/main has),
 #   freeze-check on the merged tree (worktree mode), bootstrap-fresh over the same commits, and scripts/docs/check.sh.
+# Plus contract-diff-check (decision 022) over the same commits: a removed or weakened `expects`, `requires` or law
+# Statement needs the owner's row in docs/decisions/contract-approvals.tsv on HEAD (not a push check).
 # The script tests stay at push time (minutes). Skip once: git merge --no-verify.
 # Exit 0 pass, 1 refused (the failing check's lines on stderr), 2 usage or git error.
 set -uo pipefail
@@ -36,6 +38,7 @@ run() {
 for merge_head in $merge_heads; do
   run "golden-commit-check (${merge_head:0:10})" bash scripts/ci/golden-commit-check.sh "$head..$merge_head" ${published[@]+"${published[@]}"}
   run "bootstrap-fresh (${merge_head:0:10})" bash scripts/ci/bootstrap-fresh.sh "$head" "$merge_head"
+  run "contract-diff-check (${merge_head:0:10})" bash scripts/ci/contract-diff-check.sh "$head" "$merge_head"
 done
 [ -f tests/cases/FREEZE.tsv ] && run freeze-check bash scripts/ci/freeze-check.sh
 [ -f scripts/docs/check.sh ] && run docs-check bash scripts/docs/check.sh
