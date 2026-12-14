@@ -9,10 +9,11 @@
 // to such a place (a local, field, tuple item, list, span or array element, or map entry) frees the old value first. A
 // call result never bound is held in a temporary released at the end of its statement. A local of a `scope` body's own
 // block is released after the scope joins its children. What is not released (the old leak stays, nothing is freed
-// twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>` boxes, `Result` and
-// error values holding one, parts a `switch move` arm does not bind, temporaries outside the statements that hold them
-// (loop conditions, iterables, switch subjects), locals of blocks nested inside a `scope` body, and entries of a map in
-// a lock's content assigned over. A generator cannot hold such a local (R7, BYN2844).
+// twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>` boxes other than
+// `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), `Result` and error values
+// holding one, parts a `switch move` arm does not bind, temporaries outside the statements that hold them (loop
+// conditions, iterables, switch subjects), locals of blocks nested inside a `scope` body, and entries of a map in a
+// lock's content assigned over. A generator cannot hold such a local (R7, BYN2844).
 
 import semantics
 import emitter.ltree
@@ -35,9 +36,12 @@ bool ldOwnedLocal(Ctx c, through in LCtx l, for LocalId local) {
         || (c.locals[local].isParameter && c.locals[local].modifier == .moveKeyword)
 }
 
-/// Whether `local` is released at the end of its block.
+/// Whether `local` is released at the end of its block. An `Owned<dyn I>` local is not: the spec 027 handle drops
+/// release it (`t81Droppable`), so a second release here would free its box twice.
 bool ldReleases(Ctx c, through in LCtx l, for LocalId local) =>
-    ldOwnedLocal(c, through: in l, for: local) && ldOwnsHeap(c, for: c.locals[local].type)
+    ldOwnedLocal(c, through: in l, for: local)
+    && ldOwnsHeap(c, for: c.locals[local].type)
+    && !t81Droppable(c, for: c.locals[local].type)
 
 /// Registers the release of `local` at the end of the innermost block, when it owns `List` or `Map` storage. A local
 /// of a `scope` body's own block is released once the scope has joined its children (the scope level `t56LowerScope`
