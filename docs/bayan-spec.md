@@ -1084,6 +1084,8 @@ Type patterns apply only to `dyn` values and unions. `switch` must be exhaustive
 
 Patterns combine with words only: `is not null`, `.removed or .backordered`, `not .draft`.
 
+An empty property pattern with no type does not bind: `X is { } k` is an error (BYN1093). Bind an optional with `if let k = X`, `while let k = X` or `let k = X ?? return …`; `X is { }` alone stays a non-null test. `bayan fix` rewrites the old form (revision 0036).
+
 **Named patterns** are `const` values of pattern type, named in camelCase. `pattern` is a contextual keyword, valid only after `=` in a `const` declaration:
 
 ```csharp
@@ -3391,6 +3393,8 @@ Roadmap: v0.3 WASM + `.d.ts`; v0.4 `bayan gen ts`; post-v1 portable JS backend (
 > Revision 0003 §1 (amends revision 0002 item 24): bytes decode through codecs (`try Utf8.decode(bytes)`, `Utf8.tryDecode(bytes)`), and `string(x)` always formats. Codes: BYN2230.
 
 - **Local and loop bindings are type first** (decided 2026-12-04, L22): `let Grams w = 0g`, `var List<i64> xs = []`, `const string name = …`, `for Item item in items`, the same order as fields and parameters (§3, §7.1). The name-first typed forms are input forms (BYN1043); `bayan format` rewrites them. Revision `docs/revisions/0035-l22-type-first-locals.md`.
+
+- **No `X is { } k`** (decided 2026-12-13, #123; revision 0036): an optional binds with `if let`, `while let` or `?? exit`; the empty-pattern bind is BYN1093.
 
 > Round 3, Rejected and "Resolved 2026-10-22": recorded here so they are not re-proposed.
 

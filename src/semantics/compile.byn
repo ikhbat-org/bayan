@@ -22,6 +22,8 @@ public struct CompilationOptions {
     public List<StdSource>? std                = null
     /// The packages imports resolve by (spec §19.2, deps.byn `depCtxPackages`); empty for a compile outside any package.
     public List<DepPackage> packages           = []
+    /// `bayan fix`: BYN1080 is kept where BYN1093 is reported, for its typed fixes (#123, decision 023).
+    public bool             keepBindLints      = false
 }
 
 // ── StdLibrary.cs ────────────────────────────────────────────────────────────
@@ -250,6 +252,7 @@ CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
         doctests: o.doctests,
         library: o.library,
         skipOwnershipCheck: o.skipOwnershipCheck,
+        keepBindLints: o.keepBindLints,
         capabilities: move capabilities,
         packageName: o.packageName,
         target: o.target,
@@ -309,8 +312,10 @@ Ctx t2Create(
     }
     reportIoDirectives(ref c)
     c.parseTime = Io.monotonicNanos() - clock
-    // Syntax errors stop here: binding a broken tree mostly reports their echoes.
-    return c if t11HasErrors(in c)
+    // Syntax errors stop here: binding a broken tree mostly reports their echoes. BYN1093's tree is whole (#123).
+    for d in c.diagnostics {
+        return c if !d.isWarning && d.code != "BYN1093"
+    }
     clock = Io.monotonicNanos()
     // C# `Lexicon` is static (Lexicon.cs:9), built before anything reads it.
     buildLexicon(ref c)
@@ -532,6 +537,7 @@ ModId loadModule(
         }
         var p = parser.Parser.create(lexer.lex(move source, by: lexer.Keywords.build()))
         p.spliceExtern = true
+        p.keepBindLints = c.options.keepBindLints
         let unit = parser.parseCompilationUnit(ref p)
         // SyntaxTree.cs: Parse (Parser.cs: Parse, after the unit).
         parser.lintBanners(ref p)
@@ -556,7 +562,8 @@ ModId loadModule(
                 fixReplacement: d.fixReplacement,
                 related: List<Related>(),
             })
-            hasError = true
+            // #123: BYN1093's form parses in full, and binding it gives `bayan fix` BYN1080's typed fixes.
+            hasError = hasError || d.code != "BYN1093"
         }
         // Spec 031: what the parser found about the file's `comptime if` chains (D1, D5, D6, D9).
         reportComptimeNotes(ref c, from: fileId, for: in unit.comptimeNotes)

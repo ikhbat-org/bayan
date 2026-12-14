@@ -20,6 +20,14 @@ error BYN2001: `id` is not defined
     │ 3 │     return .notFound unless db.find(Io) is { } order
     │   │                                     ++
 
+error BYN1093: `is { } order` is not Bayān; bind the optional with `if let order = …`
+  --> input.byn:3:44
+
+  3 │     return .notFound unless db.find(id) is { } order
+    │                                            ^^^^^^^^^ an empty pattern that binds
+    │
+  help: write `if let order = X` (`while let` in a loop); `bayan fix` rewrites it
+
 error BYN2001: `d` is not defined
   --> input.byn:4:5
 
@@ -84,5 +92,5 @@ error BYN2001: `ready` is not defined
   9 │     continue unless ready
     │                     ^^^^^
 
-✗ build failed: 13 errors, 0 warnings
+✗ build failed: 14 errors, 0 warnings
   explain: bayan explain BYN2003

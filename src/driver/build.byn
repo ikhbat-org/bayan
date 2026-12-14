@@ -163,7 +163,8 @@ T5Options? t5ParseBuildOptions(in List<string> args, by bool allowOutput, for bo
     if path is null && t1FileExists("package.byn") {
         path = "."
     }
-    if (path is not { } p) {
+    let p = path
+    if p is null {
         Io.stderr.write("bayan: expected a file or directory (or run inside a project with a `package.byn`)\n")
         return null
     }

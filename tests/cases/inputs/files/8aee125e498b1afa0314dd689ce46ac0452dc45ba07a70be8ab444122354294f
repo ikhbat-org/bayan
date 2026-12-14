@@ -7,39 +7,32 @@ i32? find(List<i32> xs, at i32 v) {
 }
 
 i32 viaReturn(List<i32> xs) {
-    if (find(xs, at: 3) is { } k) {
-        let doubled = k * 2
-        return doubled
-    } else {
-        return 0
-    }
+    let k = find(xs, at: 3) ?? return 0
+    let doubled = k * 2
+    return doubled
 }
 
 i32 viaLongReturn(List<i32> xs) {
-    if (find(xs, at: 3) is { } k) {
-        return k
-    } else {
-        return viaReturn(xs) + 1
-    }
+    let k = find(xs, at: 3)
+    return viaReturn(xs) + 1 if k is null
+    return k
 }
 
 i32 viaParameter(i32? p) {
-    if (p is { } k) {
-        return k + 1
-    }
+    return p + 1 if p is not null
     return 0
 }
 
 i32 viaLet(List<i32> xs) {
     let found = find(xs, at: 1)
-    if (found is { } k) { return k }
+    return found if found is not null
     return -1
 }
 
 i32 viaWhile(List<i32> xs) {
     var total = 0
     var i = 0
-    while (find(xs, at: i) is { } k) {
+    while let k = find(xs, at: i) {
         total += k
         i += 1
     }
@@ -49,30 +42,28 @@ i32 viaWhile(List<i32> xs) {
 i32 viaContinue(List<i32> xs) {
     var total = 0
     for v in xs {
-        if (find(xs, at: v + 1) is { } k) {
-            total += k
-        } else {
-            continue
-        }
+        let k = find(xs, at: v + 1) ?? continue
+        total += k
     }
     return total
 }
 
 i32 hitOnly(List<i32> xs) {
     var total = 0
-    if (find(xs, at: 2) is { } k) { total = k }
+    // Nothing leaves on the miss: silent until `if let`.
+    if let k = find(xs, at: 2) { total = k }
     return total
 }
 
 i32 inAnd(List<i32> xs, at bool ok) {
-    if (ok && find(xs, at: 2) is { } k) { return k }
+    if ok { if let k = find(xs, at: 2) { return k } }
     return 0
 }
 
 i32 varOperand(List<i32> xs) {
     var found = find(xs, at: 1)
     found = find(xs, at: 2)
-    if (found is { } k) { return k }
+    if let k = found { return k }
     return 0
 }
 

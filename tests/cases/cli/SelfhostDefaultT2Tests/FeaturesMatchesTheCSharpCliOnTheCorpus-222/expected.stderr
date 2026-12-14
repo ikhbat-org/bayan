@@ -1,0 +1,7 @@
+error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+  --> <repo>/tests/cases/run/path-directory-name.byn:5:14
+
+  5 │     if (d is { } dir) { return $"[{dir}]" }
+    │              ^^^^^^^ an empty pattern that binds
+    │
+  help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it

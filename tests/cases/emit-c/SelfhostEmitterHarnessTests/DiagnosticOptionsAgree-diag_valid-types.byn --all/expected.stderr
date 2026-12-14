@@ -1,0 +1,10 @@
+error BYN1093: `is { } value` is not Bayān; bind the optional with `if let value = …`
+  --> input.byn:27:14
+
+  27 │ if (maybe is { } value) {
+     │              ^^^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let value = X` (`while let` in a loop); `bayan fix` rewrites it
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN1093
