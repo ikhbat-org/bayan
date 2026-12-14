@@ -18,18 +18,18 @@
 # A refused change passes when `approved` finds the owner's row for it (below). One line per change on stdout:
 #   <verdict> <path> <symbol> <kind>: <old> -> <new>     (terms joined by ` && `, `-` for none)
 # followed by `(approved)` on a refused change that has an approval row.
-# <branch>: the names an approval row may give; default: every local branch pointing at <head>, and every remote-tracking
-# one with its remote stripped (refs/remotes/origin/x gives x), so merging a remote ref or a sha still finds them. When <head> is the commit
-# `dev` names and <base> the one `main` names (dev into main), the rows of <head>'s approvals file count too, whatever
-# branch they name: they were approved on dev for the branches dev merged.
-# The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (scripts/pinned-bayan.sh with PINNED_BAYAN_REF the newest
-# commit at or before <base> that touches bootstrap/, so a new dev tip reuses the cached build), so a branch cannot change the
-# dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When <base>'s pinned bayan has
-# no dump-contracts (a <base> from before this gate), the `.byn` files are skipped with `contract-diff-check: skipped,
-# <base> has no dump-contracts` on stderr; laws are still checked.
+# <branch>: the names an approval row may give; default: every local branch pointing at <head>, and every
+# remote-tracking one with its remote stripped (refs/remotes/origin/x gives x), so a merged remote ref or sha finds them.
+# When <head> is the commit `dev` names and <base> the one `main` names (dev into main), the rows of <head>'s approvals
+# file count too, whatever branch they name: they were approved on dev for the branches dev merged.
+# The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (../pinned-bayan.sh beside this script, PINNED_BAYAN_REF
+# the newest commit at or before <base> touching bootstrap/, so a new dev tip reuses the cached build), so a branch
+# cannot change the dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When that
+# bayan has no dump-contracts (a <base> from before this gate), the `.byn` files are skipped with
+# `contract-diff-check: skipped, <base> has no dump-contracts` on stderr; laws are still checked.
 # A diff that changes docs/decisions/contract-approvals.tsv is refused (`changed docs/decisions/contract-approvals.tsv
 # <file> approvals: - -> -`, never approvable) unless it is dev into main: the owner commits rows on dev directly.
-# pinned-bayan.sh is the one beside this script (../pinned-bayan.sh); pre-merge.sh runs both as <base> has them.
+# pre-merge.sh runs this script and pinned-bayan.sh as <base> has them, so a branch cannot replace either.
 # Exit 0 pass, 1 refused, 2 usage or git error. bash 3.2.
 set -uo pipefail
 [ $# -ge 2 ] || { echo "usage: scripts/ci/contract-diff-check.sh <base> <head> [<branch>...]" >&2; exit 2; }

@@ -2221,3 +2221,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   break-checks fail as expected. First merge refused by pre-merge (golden-commit-check, bootstrap-fresh, freeze-check):
   rebuilt as six commits (source, case inputs, expected files, FREEZE + 13 DIVERGENCES rows, EXPORT count 64 → 65,
   bootstrap regen). Merged 14ca4b7f25. Next: step 2, `bayan fix` over about 830 `is { } k` matches in 140 files.
+
+## 2026-12-15 — contract-diff gate landing-review fixes (`feat/contract-diff-gate`)
+
+- Six review items, the conservative fix of decision 024 for each, each a failing case first, then the fix, then a
+  break-check (fix reverted, case fails, restored): base bayan without `dump-contracts` skips `.byn` files (laws still
+  checked; d67070c8cf3); the pin is `git rev-list -1 <base> -- bootstrap/` (308e8362349); dev into main also reads
+  dev's approval rows, any branch (9a20acc94f6); pre-merge runs the gate and `pinned-bayan.sh` as HEAD has them and a
+  merged diff may not change `contract-approvals.tsv` except dev into main (c4b15f80740); a new `||` clause beside
+  every kept term is narrowed (28cdda910a8); branch names also from `refs/remotes/*` (660ed7d4d02).
+- Tests (wp1 WSL, `MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
+  (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`.

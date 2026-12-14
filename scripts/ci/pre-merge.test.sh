@@ -2,7 +2,8 @@
 # Tests scripts/ci/pre-merge.sh through a real `git merge` in a scratch repo under tmp/, its hooks directory holding a
 # pre-merge-commit hook that calls it, as the global hook does. golden-commit-check.sh and bootstrap-fresh.sh are the real ones;
 # freeze-check.sh and docs/check.sh are stubs that record their arguments and fail when the merged tree has a file `bad-<name>`.
-# contract-diff-check.sh is the real one, its `bayan` a stub whose dump-contracts prints the file (lib/c.byn holds dump lines).
+# contract-diff-check.sh is the real one, its `bayan` a stub whose dump-contracts prints the file (lib/c.byn holds dump lines);
+# it runs as dev has it, so a branch replacing it or pinned-bayan.sh is still refused, and a main without it skips it.
 # A clean merge into dev commits; a branch with a source+golden commit, a stale bootstrap, a failing freeze or docs check is
 # refused with the merge left in progress, in an octopus merge whichever head it is; a merge into another branch is not checked; a usage error exits 2.
 set -euo pipefail

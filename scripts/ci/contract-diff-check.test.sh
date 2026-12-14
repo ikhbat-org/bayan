@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Tests scripts/ci/contract-diff-check.sh in a scratch repo under tmp/: one branch per case off a base holding a `.byn` with
 # contracts and a law, each checked against `dev` (Neon's test list, decision 022). Passes: a new clause, an added `&&`
-# term, a reformat, a new law, an edit outside a law's Statement, a removal the owner approved on dev. Refusals: a removed
-# clause, a dropped `&&` term, a bound moved either way, a new `||` term, a rename, a word of a law's Statement, a deleted
-# law, a file that does not parse, and a removal whose approval row only the branch adds.
+# term, a new `||` clause beside every kept term, a reformat, a new law, an edit outside a law's Statement, a removal the
+# owner approved on dev (also for a head only a remote ref names, and for dev into main through dev's own rows), and the
+# `.byn` part skipped when the base's bayan has no dump-contracts. Refusals: a removed clause, a dropped `&&` term, a
+# bound moved either way, a `||` replacing a term, a rename, a word of a law's Statement, a deleted law, a file that does
+# not parse, a removal whose approval row only the branch adds, and a branch that edits the approvals file. The pin is
+# the last bootstrap/ commit at or before the base.
 # BAYAN_EXE: the self-hosted driver; unset, bootstrap/bayan.c is built with cc into tmp/. bash 3.2.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
