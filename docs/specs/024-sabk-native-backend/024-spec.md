@@ -58,5 +58,14 @@ Starting before 019a lands carries one risk: the frontend's lowered form may sti
 - Phase 1: encoder, object writer, register allocator, tested standalone; hookup to the frontend after 019a.
 - Integrity: sabk sits behind `--backend native` only; the C backend stays the default until the phase-2 parity law holds for every `run/` case; sabk never changes the frontend; it lands through the usual 0 HIGH / 0 MEDIUM bar.
 
+## Decisions (owner, 2026-12-14): scope of sabk beyond phase 1
+After Neon's review of a Bayān-owned `zig cc` (ask `neon-cc-1214`):
+- **sabk is the debug backend only.** Its job is the edit-build-run loop without a C compiler for Bayān code.
+- **Release builds keep zig (or a bundled clang/LLVM) as an accepted dependency**, including cross-target release builds; LLVM optimisation is not reproduced.
+- **No Bayān C compiler now.** A full C11 front end (18–36+ person-months, still unable to build Objective-C) is out of scope. C and Objective-C FFI glue keeps the system C compiler or zig.
+- Later phases, each scheduled on its own after 0.5.6 per the foundation goal: phase 2 frontend hookup on arm64 macOS behind `--backend native`; phase 3 x86_64 Linux (ELF) and Windows (COFF); an own linker and link stubs only if a consumer needs zig-free debug cross builds.
+- Law candidate for every phase from 2 on, beside parity: **total-or-reject**, every function either lowers to code the allocation checker accepts or gets a named diagnostic, with no object bytes written.
+- A future `bayan cc` (a `zig cc`-style driver) is open, not planned: first as a thin wrapper over the accepted release toolchain, so the name and interface exist before any internals change.
+
 ## Open questions
 - None blocking phase 1. For `/plan`: the instruction subset (enough for the R8 program and the allocator's spills, calls and branches), where sabk's source lives in the self-hosted tree, and how the reference-assembler bytes are recorded so the tests do not need the assembler at run time.
