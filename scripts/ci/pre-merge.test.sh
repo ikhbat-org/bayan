@@ -18,6 +18,7 @@ chmod +x "$t/hooks/pre-merge-commit"
 git init -q -b dev .
 printf 'tmp/\n' > .gitignore
 cp "$root/scripts/ci/pre-merge.sh" "$root/scripts/ci/golden-commit-check.sh" "$root/scripts/ci/bootstrap-fresh.sh" "$root/scripts/ci/contract-diff-check.sh" scripts/ci/
+cp "$root/scripts/pinned-bayan.sh" scripts/
 printf '#!/bin/sh\n[ "$1" = help ] && exit 0\nshift\ncat "$@"\n' > "$t/bayan"; chmod +x "$t/bayan"
 export CONTRACT_DIFF_BAYAN="$t/bayan"
 stub() { printf '#!/usr/bin/env bash\necho "$*" >> "%s/%s.args"\n[ ! -e bad-%s ] || { echo "%s: FAIL stub"; exit 1; }\n' "$t" "$1" "$1" "$1" > "$2"; }
@@ -77,11 +78,30 @@ merge weaken && fail "a branch removing a contract merged"
 grep -q 'contract-diff-check' "$t/err" && grep -q '^removed lib/c.byn f() expects' "$t/err" \
   || fail "the refusal does not name contract-diff-check and the removed contract: $(cat "$t/err")"
 git merge --abort
+# the gate and its pinned-bayan.sh run as dev has them: a branch cannot switch them off
+git checkout -q -b gate-off "$base"; : > lib/c.byn; echo 'exit 0' > scripts/ci/contract-diff-check.sh
+git commit -qam "feat: drop a contract, gate off"; git checkout -q dev
+merge gate-off && fail "a branch that replaced the gate merged"
+grep -q '^removed lib/c.byn f() expects' "$t/err" || fail "gate-off: the refusal does not name the removed contract: $(cat "$t/err")"
+git merge --abort
+printf '#!/bin/sh\nexit 0\n' > "$t/null-bayan"; chmod +x "$t/null-bayan"
+git checkout -q -b pin-swap "$base"; : > lib/c.byn; printf '#!/bin/sh\necho %s/null-bayan\n' "$t" > scripts/pinned-bayan.sh
+git commit -qam "feat: drop a contract, own dumper"; git checkout -q dev
+rc=0; CONTRACT_DIFF_BAYAN= PINNED_BAYAN="$t/bayan" git merge -q --no-ff -m "merge: pin-swap" pin-swap > /dev/null 2> "$t/err" || rc=$?
+[ $rc != 0 ] || fail "a branch that replaced pinned-bayan.sh merged"
+grep -q '^removed lib/c.byn f() expects' "$t/err" || fail "pin-swap: the refusal does not name the removed contract: $(cat "$t/err")"
+git merge --abort
 
 branch docs "docs: marker|bad-docs"
 merge docs && fail "a failing docs check merged"
 grep -q 'docs-check' "$t/err" || fail "the refusal does not name the docs check"
 git merge --abort
+
+# a main from before the gate (no contract-diff-check.sh): the check is skipped
+git checkout -q -b main "$base"; git rm -q scripts/ci/contract-diff-check.sh; git commit -qm "chore: no gate"
+merge weaken || fail "a merge into a main without the gate was refused: $(cat "$t/err")"
+grep -qx 'contract-diff-check: skipped, main has no scripts/ci/contract-diff-check.sh' "$t/err" || fail "no skip line: $(cat "$t/err")"
+git checkout -q dev
 
 git checkout -q -b other "$base"
 merge mixed || fail "a merge into a task branch was checked: $(cat "$t/err")"

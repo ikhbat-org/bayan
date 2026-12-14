@@ -25,10 +25,14 @@
 # dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When <base>'s pinned bayan has
 # no dump-contracts (a <base> from before this gate), the `.byn` files are skipped with `contract-diff-check: skipped,
 # <base> has no dump-contracts` on stderr; laws are still checked.
+# A diff that changes docs/decisions/contract-approvals.tsv is refused (`changed docs/decisions/contract-approvals.tsv
+# <file> approvals: - -> -`, never approvable) unless it is dev into main: the owner commits rows on dev directly.
+# pinned-bayan.sh is the one beside this script (../pinned-bayan.sh); pre-merge.sh runs both as <base> has them.
 # Exit 0 pass, 1 refused, 2 usage or git error. bash 3.2.
 set -uo pipefail
 [ $# -ge 2 ] || { echo "usage: scripts/ci/contract-diff-check.sh <base> <head> [<branch>...]" >&2; exit 2; }
 base_ref="$1"; head_ref="$2"; shift 2
+here="$(cd "$(dirname "$0")" && pwd)" || exit 2  # pinned-bayan.sh is read from ../ (pre-merge runs <base>'s copies from tmp/)
 top="$(git rev-parse --show-toplevel 2> /dev/null)" || { echo "contract-diff-check: not in a git repo" >&2; exit 2; }
 cd "$top" || exit 2
 base="$(git rev-parse -q --verify "$base_ref^{commit}")" || { echo "contract-diff-check: no commit $base_ref" >&2; exit 2; }
@@ -77,7 +81,7 @@ dumper() {
   # the pin: the newest commit at or before <base> touching bootstrap/ (same compiler, and cached across dev tips)
   local pin
   pin="$(git rev-list -1 "$base" -- bootstrap/)"; [ -n "$pin" ] || pin="$base"
-  bayan="$(PINNED_BAYAN_REF="$pin" bash "$top/scripts/pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $pin" >&2; exit 2; }
+  bayan="$(PINNED_BAYAN_REF="$pin" bash "$here/../pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $pin" >&2; exit 2; }
   "$bayan" help dump-contracts > /dev/null 2>&1 && return 0
   echo "contract-diff-check: skipped, $base_ref has no dump-contracts" >&2
   no_dumper=1; return 1
@@ -138,6 +142,11 @@ statement() {
     END { gsub(/[ \t\r]+/, " ", text); sub(/^ /, "", text); sub(/ $/, "", text); print text; exit !found }' "$1"
 }
 
+# approval rows land on dev through the owner's own commits; a merged diff may carry them only from dev into main. This
+# refusal is never approvable.
+if [ "$dev_into_main" = 0 ] && ! git diff --quiet "$mb" "$head" -- docs/decisions/contract-approvals.tsv; then
+  printf '%s\n' "changed docs/decisions/contract-approvals.tsv <file> approvals: - -> -"; refused=1
+fi
 git diff --no-renames --name-only "$mb" "$head" -- '*.byn' 'docs/laws/*.md' > "$work/changed" \
   || { echo "contract-diff-check: git diff failed" >&2; exit 2; }
 while IFS= read -r path; do

@@ -163,6 +163,12 @@ git add -A; git commit -qm "docs: approve remove-clause"
 check remove-clause 0 '^removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> - \(approved\)$'
 check self-approved 1 'removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> -$'
 
+# a branch that only adds an approval row (for a branch still to come) is refused: rows land on dev by the owner's commits
+git checkout -q -b future-row dev
+printf 'src/acct.byn\tclamp(i64)\tlater\t2026-12-14\tpre-approved\n' >> docs/decisions/contract-approvals.tsv
+git commit -qam "docs: pre-approve"; git checkout -q dev
+check future-row 1 '^changed docs/decisions/contract-approvals.tsv <file> approvals: - -> -$'
+
 # dev into main: the rows come from dev (head) too, and match whatever branch they name
 git merge -q --no-ff -m "merge: remove-clause" remove-clause
 git branch main "$base"
