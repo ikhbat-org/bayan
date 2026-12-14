@@ -672,9 +672,9 @@ void lintWhileBind(
     let value = x.contains("{") ? $"({x})" : x
     let span = TextSpan.fromBounds(keyword.start, until: conditionEnd)
     let fixedText = $"while let {bind.name} = {value}"
-    reportStyleLint(
-        ref p,
-        for: "BYN1080",
+    // `while let` binds only an optional `X` (BYN2234): the compilation confirms it.
+    let lint = styleLintOf(
+        "BYN1080",
         at: span,
         by: optionalsBindMessage(x, by: bind.name, for: "write `while let`"),
         label: "binds with a pattern",
@@ -682,6 +682,7 @@ void lintWhileBind(
         fixSpan: span,
         fixReplacement: fixedText,
     )
+    p.typedLints.append(TypedLint { lint: lint, operand: bind.value, check: .optionalValue })
 }
 
 /// BYN1080 on `if (X is { } k)`: on a `let` local or parameter the fix tests `X is not null` and reads `X` (confirmed by the
@@ -1146,16 +1147,17 @@ void lintBindExits(ref Parser p, for List<Stmt> statements) {
         let local = site.local
         if !outlives && !named {
             if local is not null {
+                // `?? exit` takes only an optional `X` (BYN2210), as the `if let` fallback does.
                 var withExit = local
                 withExit.otherwise = site.exit
-                withExit.otherwiseOptional = false
+                withExit.otherwiseOptional = true
                 p.typedLints.append(withExit)
             } else {
-                p.styleLints.append(site.exit)
+                p.typedLints.append(TypedLint { lint: site.exit, operand: site.operand, check: .optionalValue })
             }
         } else if local is not null {
             p.typedLints.append(local)
-        } else if (site.fallback is { } fallback) {
+        } else if let fallback = site.fallback {
             p.typedLints.append(TypedLint { lint: fallback, operand: site.operand, check: .optionalValue })
         }
     }
