@@ -2136,3 +2136,17 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 - 15 pages in `site/content` rewritten type first; 22 diagnostic blocks regenerated from the L22 compiler (shifted columns, `var List<i32> xs` help); prose in ref-statements, ref-types, ref-design and the BYN1043 entry in ref-diagnostics (hand-written, no generator) now says locals put the type first.
 - `site/check-examples.sh` 271 checked, exit 0; `site/build.sh` exit 0.
+
+## 2026-12-14 — 0.5.5 release gate, `bayan cc` link inputs, session cleanup scripts
+
+- Owner decision: spec 034 R5 and roadmap row 5b now say Bayān builds its own musl, mingw-w64 and macOS link stubs from
+  upstream sources, copying zig's approach ("copy Zig's work in Bayan"); `docs/session-2026-12-14-h`.
+- Cleanup scripts `scripts/cleanup/session-2026-12-14.sh` (mb1: old installs under `~/.local/opt`, merged branches,
+  `/tmp/gate-fasan.*`) and `session-2026-12-14-wp1.sh` (38 loose wp1 files); not run. Review of 5f06d38..037251b: three
+  rounds, 3 MEDIUM and 13 LOW fixed on `fix/review-2026-12-14-2` (merged acb9d0c98c), 3 LOWs left in `work/todo.md`.
+  `session-2026-12-14.test.sh`: 13 pass; break-tests (version-keep line, dev-build guard) fail 3 and 1, restored.
+- wp1 pre-push for dev acb9d0c98c: 78 script tests pass.
+- PR #21 (`chore/release-0.5.5`, da5ebfb8ba) CI run 49188872946: 59 pass, 2 fail on the first attempt:
+  `osx-arm64 other parts` (`runtime/tests/interrupt.c`, known load flake) and `windows-known-failures` with 2 new cases,
+  `run/async-mutex-cancel-waiting` (line order) and `run/scope-options-generic-instances` (empty stdout, unexpected stderr
+  and exit code; stderr text not kept in the log). Full rerun started. ddc on 50086e4865: success.
