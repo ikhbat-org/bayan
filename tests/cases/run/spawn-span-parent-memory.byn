@@ -1,9 +1,9 @@
 // Spec 027 R2 (T68): a child given a mutable `Span<T>` (here inside an optional) runs in the parent's memory, so
 // the strings it stores through it outlive its arena and survive later children's churn.
 void fill(Span<string>? dst) {
-    if (dst is { } o) {
-        for i in 0..o.length {
-            o[i] = $"value {i} with a long enough payload to live in the arena"
+    if dst is not null {
+        for i in 0..dst.length {
+            dst[i] = $"value {i} with a long enough payload to live in the arena"
         }
     }
 }

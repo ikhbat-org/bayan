@@ -5265,4 +5265,3 @@ cli/SelfhostDriverFixTests/FixAsStage2-16	d0b90e4472155be1b382758b0df0b0349a7e6f
 cli/SelfhostDriverT2Tests/CheckAsCliApp-186	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
 cli/SelfhostDriverT2Tests/CheckAsCliApp-213	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
 cli/SelfhostDriverT2Tests/CheckAsCliApp-216	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
-diag/style-optionals-bind	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
