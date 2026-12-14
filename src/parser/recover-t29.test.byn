@@ -107,6 +107,7 @@ test "parser t29: semicolons, guards, it lambdas and comments under fixes" {
             [BYN1080 18+12 fix 15+68 "`let k = x\n    return if k is null\n    print(k)`"]
             == 14
             [BYN1080 18+12 fix 18+37 "`x is not null {\n        return x\n    }`"]
+            [BYN1080 18+12 fix 15+15 "`if let k = x`"]
             == 15
             == 16
             [BYN1040 36+1 fix 36+1 "``"]
@@ -117,6 +118,52 @@ test "parser t29: semicolons, guards, it lambdas and comments under fixes" {
             [BYN1012 0+4]
             == long
             [BYN1076 9+1]
+
+            """
+    assert sb.finish() == expected
+}
+
+test "parser: BYN1080 rewrites the `is { } k` forms with no `?? exit` to `if let`, nested `if let` and `while let`" {
+    let sources = [
+        "void f() {\n    if (g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (g() is { } k) { print(k) } else { print(0) }\n}\n",
+        "void f() {\n    if (a && g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (a && b && g() is { } k) {\n        print(k)\n\n        print(1)\n    }\n}\n",
+        "void f() {\n    if (g(P { x: 1 }) is { } k) { print(k) }\n}\n",
+        "void f() {\n    while (g(P { x: 1 }) is { } k) { print(k) }\n}\n",
+        "void f() {\n    if unlikely (g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (g() is { } k && k > 1) { print(k) }\n}\n",
+        "void f() {\n    if (a && g() is { } k) { print(k) } else { print(0) }\n}\n",
+        "void f() {\n    if (g(\n    ) is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (s == P { x: 1 } && g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (g() is { } a && h() is { } b) { print(a) }\n}\n",
+    ]
+    var sb = StrBuf()
+    for i in 0..sources.length {
+        sb.append($"== {i}\n{t29Lints(sources[i])}")
+    }
+    let expected = """
+            == 0
+            [BYN1080 18+14 fix 15+17 "`if let k = g()`"]
+            == 1
+            [BYN1080 18+14 fix 15+17 "`if let k = g()`"]
+            == 2
+            [BYN1080 24+12 fix 15+35 "`if a { if let k = g() { print(k) } }`"]
+            == 3
+            [BYN1080 29+12 fix 15+70 "`if a && b {\n        if let k = g() {\n            print(k)\n\n            print(1)\n        }\n    }`"]
+            == 4
+            [BYN1080 18+24 fix 15+27 "`if let k = (g(P { x: 1 }))`"]
+            == 5
+            [BYN1080 15+30 fix 15+30 "`while let k = (g(P { x: 1 }))`"]
+            == 6
+            == 7
+            == 8
+            == 9
+            [BYN1074 19+17]
+            == 10
+            [BYN1080 38+12 fix 15+49 "`if (s == P { x: 1 }) { if let k = g() { print(k) } }`"]
+            == 11
+            [BYN1080 35+12 fix 15+46 "`if (g() is { } a) { if let b = h() { print(a) } }`"]
 
             """
     assert sb.finish() == expected
