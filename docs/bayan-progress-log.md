@@ -6,6 +6,14 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-14 — Review fix round 2: BYN1080 `?? exit` and `while let` gate, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
+  The `?? exit` fix (`lintBindExits`, plain and as a narrowing lint's `otherwise`) and the `while let` fix (`lintWhileBind`)
+  are now confirmed only on an optional X (`TypedLintCheck.optionalValue`; `otherwiseOptional = true` on `withExit`), so
+  `let s0 = xs[0]; if (s0 is { } s) … else { return 0 }` no longer gets `let s = s0 ?? return 0` (BYN2210) and
+  `while (first(xs) is { } s)` no longer gets `while let` (BYN2234). `else if let fallback = site.fallback` replaces the
+  `is { } k` form. Repros and optional twins in `diag/style-optionals-bind-nonoptional`; three break-checks (withExit, plain,
+  `while`) each failed that case. Regenerated `emit/run-c.sha256` (+2 rows) and the `CheckParity-diag_style-optionals-bind`
+  stderr, which lagged `diag/style-optionals-bind.diag` by three notes from #123 (`7f3d7d40d45`), not one.
 - **2026-12-14 — Review fixes for the BYN1080 `if let` forms, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
   The `if let` fallback and the nested `if let` fix of `A && X is { } k` are typed lints with the new check
   `TypedLintCheck.optionalValue` on X's span; a narrowing lint's `if let` fallback waits on it too (`otherwiseOptional`),
