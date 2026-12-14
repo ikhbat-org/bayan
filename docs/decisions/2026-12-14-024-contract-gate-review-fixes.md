@@ -1,6 +1,6 @@
 # 024 — Contract-diff gate: fixes from the landing review
 
-Status: open (conservative picks applied meanwhile; owner may change any)
+Status: accepted 2026-12-15 (owner: "024 ok"). As built: item 1 skips only the `.byn` comparison, law Statement checks still run; item 4 means approval rows are added by a direct commit on `dev` (a branch merged into `dev` that changes the TSV is refused).
 Date: 2026-12-14
 Sources: review of `feat/contract-diff-gate` b6bbb4ab2cc (8b32f88e81..b6bbb4ab2cc), decision 022
 
