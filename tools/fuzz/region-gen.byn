@@ -1510,7 +1510,7 @@ struct Gen {
 
     /// One escape-free statement group at `depth` inside task function `f`'s scope.
     // Sources: spawn and join: spawn-in-scope.byn; `ref` i64 arguments, void and i32 helpers: spawn-borrow-ends-at-join.byn;
-    // `is { } x`: style-optionals-bind.byn; a for loop over a list: spawn-in-loop-for-iterable.byn; `switch move` arm
+    // `if let x`: style-optionals-bind.byn; a for loop over a list: spawn-in-loop-for-iterable.byn; `switch move` arm
     // binding: `case let x` switch-move-overlap.byn, `case { } x` move-narrowed.byn; `t = null`: task-reassigned-null.byn; nested scope: spawn-borrows-nested-local.byn.
     void taskFiller(ref this, ref TFunc f, at i64 depth) uses alloc {
         var kind = this.trng.next(f.n >= 0 ? 9 : 7)
@@ -1776,7 +1776,7 @@ struct Gen {
     /// loopwrap: the escape local and its sink in `for _ in 0..N` (N 1-3), or, for a `Task<i32>?` local, a `null`
     ///   start and a loop of the sink then `t = spawn ...` (the back edge carries the task to the next sink).
     /// rebind: the sink takes the local through a `switch move` arm binding (`case let x`, switch-move-overlap.byn;
-    ///   `case { } x`, move-narrowed.byn). `if (t is { } x)` and `for x in ts` bind a borrow, so escaping `x` gives
+    ///   `case { } x`, move-narrowed.byn). `if let x = t` and `for x in ts` bind a borrow, so escaping `x` gives
     ///   BYN2780/BYN2783 on any build instead of BYN3002/BYN3003; they stay in the base task statements, not here.
     /// refnoise: a `ref` call (`bump(ref n)` outside the scope, `peek(ref n, by: spawn ...)` or `peekList(ref xs, ...)`
     ///   before the sink) that escapes nothing.
@@ -1982,7 +1982,7 @@ i32 genAll(u64 seed, for i64 count, to string outDir, as string family, bool tas
 //
 // `narrowing` (feat/if-let-ccc): `main` holds optional roots `xs: List<string>?`, `s: string?`, `n: i64?`,
 // `h: Holder` (fields `label`, `count`, `inner.items`) and an IEnumerator `it` whose `moveNext` nulls `it.items`;
-// statements addPlace them (`is not null`, `is null` + exit or assignment, `return/continue/break if`, `is { } v`,
+// statements addPlace them (`is not null`, `is null` + exit or assignment, `return/continue/break if`,
 // `if let`), end the narrowing (null, `take()`, `ref` helpers, a generic `ref T?` helper, `ref this` methods, `ref`
 // owner, a `dyn ref IClear` view used directly, passed, or captured by a lambda that is called or passed, `for _ in
 // it`), loop (`for` 0-3 trips, `while`, labeled `continue`/`break`) and `defer`, and read through calls whose
@@ -2457,8 +2457,7 @@ struct Fam {
         if this.rng.odds(50) {
             this.put($"if let {v} = {place} {{")
         } else {
-            // feat/if-let-ccc parses `if let` after an expression statement as that statement's postfix `if`
-            // (finding N1), so a `let` line goes first.
+            // `if let` after a `let` statement as well as after any other statement.
             this.put("let _ = 0")
             this.put($"if let {v} = {place} {{")
         }
@@ -4149,6 +4148,22 @@ string familyWith(string family, for string needle) uses alloc {
 
 bool narrows(string needle) uses alloc => familyWith("narrowing", for: needle).length > 0
 
+/// Whether one of 300 narrowing cases from seed 1 holds an `if let v` line with no `let _ = 0` line before it
+/// (makeBinding's bare arm).
+bool narrowsBareBinding() uses alloc {
+    var i64 k = 0
+    while k < 300 {
+        let t = modelCase("narrowing", from: caseSeed(1, for: k), for: k)
+        var prev = ""
+        for line in t.parts(by: "\n") {
+            if line.contains("if let v") && !prev.contains("let _ = 0") { return true }
+            prev = line
+        }
+        k += 1
+    }
+    return false
+}
+
 bool yields(string needle) uses alloc => familyWith("generators", for: needle).length > 0
 
 test "--family region is the default and unchanged" {
@@ -4166,7 +4181,7 @@ test "narrowing: optional roots, fields and nested paths" {
 
 test "narrowing: tests, bindings, guards and assigning else" {
     assert narrows(" is not null {") && narrows(" is null {|} else {")
-    assert narrows("if let v") && narrows("let _ = 0\n    if let v")
+    assert narrowsBareBinding() && narrows("let _ = 0\n    if let v")
     assert narrows("return if ") && narrows(" is null {\n        return\n")
     assert narrows("} else {\n        xs = [\"a\"]") || narrows("} else {\n        s = \"t\"") || narrows("} else {\n        n = 3")
 }
