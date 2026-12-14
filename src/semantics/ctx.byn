@@ -408,6 +408,7 @@ public struct TypedLintSite {
     public TextSpan              operand
     public parser.TypedLintCheck check
     public lexer.Diagnostic?     otherwise = null
+    public bool                  otherwiseOptional = false
     public List<BExpr>           bounds    = []
 }
 

@@ -6,6 +6,23 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-14 — Review fix round 2: BYN1080 `?? exit` and `while let` gate, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
+  The `?? exit` fix (`lintBindExits`, plain and as a narrowing lint's `otherwise`) and the `while let` fix (`lintWhileBind`)
+  are now confirmed only on an optional X (`TypedLintCheck.optionalValue`; `otherwiseOptional = true` on `withExit`), so
+  `let s0 = xs[0]; if (s0 is { } s) … else { return 0 }` no longer gets `let s = s0 ?? return 0` (BYN2210) and
+  `while (first(xs) is { } s)` no longer gets `while let` (BYN2234). `else if let fallback = site.fallback` replaces the
+  `is { } k` form. Repros and optional twins in `diag/style-optionals-bind-nonoptional`; three break-checks (withExit, plain,
+  `while`) each failed that case. Regenerated `emit/run-c.sha256` (+2 rows) and the `CheckParity-diag_style-optionals-bind`
+  stderr, which lagged `diag/style-optionals-bind.diag` by three notes from #123 (`7f3d7d40d45`), not one.
+- **2026-12-14 — Review fixes for the BYN1080 `if let` forms, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
+  The `if let` fallback and the nested `if let` fix of `A && X is { } k` are typed lints with the new check
+  `TypedLintCheck.optionalValue` on X's span; a narrowing lint's `if let` fallback waits on it too (`otherwiseOptional`),
+  so a non-optional X gets no BYN1080 from these forms (it was a fix to BYN2246). The nested and lifted blocks indent by a
+  tab where the outer indent or the block's first inner line uses one (`indentUnit`), and a line of only spaces and tabs
+  gets no added indent. `lintWhileBind` and `lintIfBind` lose the unread `parenthesized`. Tests: `diag/style-optionals-bind-nonoptional`,
+  `src/driver/fix-byn1080.test.byn` (`bayan fix` output equals `run/style-fix-optionals-bind-forms-fixed.byn` byte for byte and
+  compiles), three cases in `src/parser/recover-t29.test.byn`. Left in `work/todo.md`: the `?? exit` (BYN2210) and `while let`
+  (BYN2234) fixes have the same non-optional hole.
 - **2026-12-12 — Release the `List`/`Map` storage list-drop missed (`feat/drop-leftovers`, ccc; not merged).**
   Per `docs/handoffs/2026-12-12-1000-ccc-drop-leftovers.md`; plan `docs/plans/2026-12-12-032-drop-leftovers.md`. The
   four Q1380 leftovers other than `StrBuf`, on plan 031's release statement and moved-from clear: (1) `ownsHeap` and
@@ -2167,3 +2184,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   into dev through `chore/merge-release-0.5.5`, no conflicts; the only dev lines removed are the Unreleased "Fixed" entry
   moved under `## [0.5.5]` and the 0.5.4 roadmap version line. ddc dispatched on the release tip (49225107593); release
   run 49225485898 and dev pre-push on wp1 in flight at this entry.
+- ddc 49225107593 and release 49225485898 green (16 jobs); owner published v0.5.5 as a pre-release; installed on mb1.
+- #123 step 1 (remove `X is { } k`, 0.5.6): BYN1080 now reports and fixes the forms it skipped: hit-only `if` →
+  `if let k = X`, `if (A && X is { } k)` with no else → `if A { if let k = X { … } }`, a braced value or left operand
+  in parentheses, `while` with a braced X, `if unlikely` on a local (narrowing only). Left unreported: `if unlikely`
+  on a call, `k` used in the condition, a test after the binding, `&&` with an else, multi-line X. Writer: Sonnet on
+  wp1 WSL `~/code/bayan-123`. Neon round 1: HIGH (braced left operand unparsable after fix), fixed; round 2: one LOW
+  (todo). Tests: `diag/style-` 23, `run/style-fix-optionals-bind-forms` 2, `cli/SelfhostDriverFixTests/` 65,
+  `ExplainsEveryDocumentedCode` 341, `CheckAsCliApp` 642, `SelfhostDriverStage2FormatTests/` 173, `src/parser` 73;
+  break-checks fail as expected. First merge refused by pre-merge (golden-commit-check, bootstrap-fresh, freeze-check):
+  rebuilt as six commits (source, case inputs, expected files, FREEZE + 13 DIVERGENCES rows, EXPORT count 64 → 65,
+  bootstrap regen). Merged 14ca4b7f25. Next: step 2, `bayan fix` over about 830 `is { } k` matches in 140 files.

@@ -1,0 +1,25 @@
+// BYN1080: the text `bayan fix` writes over the `if let` forms is the run/ case's fixed file, byte for byte, and compiles.
+
+import semantics
+
+test "BYN1080: fix writes run/style-fix-optionals-bind-forms-fixed.byn, which compiles without BYN2246" {
+    let cases = Path.fullPath("tests/cases/run")
+    let input = Io.readText(Path.combine(cases, "style-fix-optionals-bind-forms.byn")) catch ""
+    let expected = Io.readText(Path.combine(cases, "style-fix-optionals-bind-forms-fixed.byn")) catch ""
+    assert input != "" && expected != ""
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "fix-byn1080"), "app")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "main.byn", as: input)
+    let file = Path.combine(root, "main.byn")
+    assert fixCommand(["fix", file], by: newDCtx()) == exitOk
+    let fixed = Io.readText(file) catch ""
+    assert fixed == expected
+    var reported = List<semantics.T26Reported>()
+    var ok = false
+    let _ = t5Compile(in T5Options { path: file }, by: in t19Symbols(in DStyle {}), to: ref reported, through: ref ok)
+    assert ok
+    for r in reported {
+        assert r.code != "BYN2246"
+    }
+    deleteWorkDir(root)
+}
