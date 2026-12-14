@@ -655,8 +655,7 @@ void lintWhileBind(
     at Token keyword,
     for Expr condition,
     by Stmt body,
-    until i64 conditionEnd,
-    bool parenthesized
+    until i64 conditionEnd
 ) {
     return if !isBlockStmt(in body)
     let bind = optionalBinding(ref p, for: condition)
@@ -691,7 +690,6 @@ void lintIfBind(
     from Stmt otherwise,
     as Likelihood likelihood,
     through TextSpan conditionSpan,
-    bool parenthesized,
     bool elseIf
 ) {
     switch otherwise {

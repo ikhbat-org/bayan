@@ -127,7 +127,6 @@ Stmt parseStatement(ref Parser p) {
                 for: condition,
                 by: body,
                 until: conditionEnd,
-                parenthesized: parenthesized,
             )
             return Stmt.whileStmt(Owned(WhileStmt {
                 span: statementSpan(ref p, at: start, from: p.spanFrom(start)),
@@ -873,7 +872,6 @@ Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostf
         from: otherwise,
         as: likelihood,
         through: TextSpan.fromBounds(conditionStart, until: conditionEnd),
-        parenthesized: parenthesized,
         elseIf: elseIf,
     )
     if rejectPostfix {
