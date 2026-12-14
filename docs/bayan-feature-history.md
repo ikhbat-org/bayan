@@ -1,7 +1,7 @@
 # Bayān feature history
 
 Version: 0.5.5 (matches `bayan --version`)
-Revisions applied: 0001–0035
+Revisions applied: 0001–0036
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
 Rejected features are under "Not built" at the end.
@@ -174,6 +174,8 @@ Design sources:
     Why: Zig exposes one; no Sūq use yet (float engine handoff F-R3).
   - `0033-float-parse-guarantees.md` (draft): §6.2, `tryParse` has no length limit, runs in linear time, does not allocate, keeps `±0` and rounds f32 once.
     Why: make the parse DoS bound part of the contract (float engine handoff F-R4).
+  - `0036-empty-pattern-bind-error.md`: §6.5, a property pattern with no type, no properties and a designation (`X is { } k`) is an error, BYN1093; `case` and switch-arm patterns are exempt (Q1387).
+    Why: a second spelling for `if let`, `while let`, `?? return` and `is not null` (owner, #123, 2026-12-13).
 
 ### §7. Statements
 

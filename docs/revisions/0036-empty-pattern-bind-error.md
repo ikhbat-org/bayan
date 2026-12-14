@@ -1,7 +1,7 @@
 # 0036 — `X is { } k` is an error (#123 step 3)
 
 Status: applied (owner decision 2026-12-13, #123; parser shape per decision 023, pick (a), 2026-12-14)
-Release: 0.5.6
+Release: unscheduled (planned for 0.5.6; set at the version bump)
 Sources: `docs/decisions/2026-12-14-023-is-empty-pattern-parser-error.md`; #123 steps 1–2 (BYN1080 `optionals.bind` and its fixes)
 
 ## Problem
