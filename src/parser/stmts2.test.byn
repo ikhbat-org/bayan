@@ -13,9 +13,7 @@ string t8Probe(string src) uses alloc {
     let result = lexer.lex(move source, by: keywords)
     var p = Parser.create(move result)
     let op = tryAssignOp(ref p)
-    if (op is { } v) {
-        return $"{v}"
-    }
+    return $"{op}" if op is not null
     return "none"
 }
 

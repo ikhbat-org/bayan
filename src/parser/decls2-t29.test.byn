@@ -139,7 +139,7 @@ string t29Unit(string text, Modifiers modifiers = modifierNone) uses alloc {
     let d = parseUnit(ref p, at: p.current().start, by: modifiers)
     var sb = StrBuf()
     sb.append($"Unit {mods(d.modifiers)}{nameText(ref p, at: d.name)}\n")
-    if (d.symbol is { } sym) {
+    if let sym = d.symbol {
         sb.append($"  symbol {nameText(ref p, at: sym)}\n")
     }
     unless d.storageType is .none {
@@ -148,7 +148,7 @@ string t29Unit(string text, Modifiers modifiers = modifierNone) uses alloc {
     unless d.scale is .none {
         sb.append($"  scale {exprText(in d.scale, from: ref p)}\n")
     }
-    if (d.rightSymbol is { } rightSymbol) {
+    if let rightSymbol = d.rightSymbol {
         sb.append($"  right {nameText(ref p, at: rightSymbol)}\n")
     }
     unless d.compound is .none {

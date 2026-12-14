@@ -446,11 +446,8 @@ void comptimeCheckLinks(ref Parser p, for Decl d, by i64 set) uses alloc {
         case .externBlockDecl(let x):
             for a in x.value.attributes {
                 continue if p.lexed.source.getText(a.name) != "link" || a.args.length != 2
-                if (a.args[1].name is { } n) {
-                    continue if p.lexed.source.getText(n) != "os"
-                } else {
-                    continue
-                }
+                let n = a.args[1].name ?? continue
+                continue if p.lexed.source.getText(n) != "os"
                 switch a.args[1].value {
                     case .targetMemberExpr(let t):
                         let os = p.lexed.source.getText(t.value.member)

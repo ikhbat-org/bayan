@@ -445,7 +445,7 @@ public void keepComments(ref Parser p) uses alloc {
     for i in 0..p.typedLints.length {
         let lint = p.typedLints[i].lint
         p.typedLints[i].lint = keepingComments(ref p, for: lint)
-        if (p.typedLints[i].otherwise is { } o) {
+        if let o = p.typedLints[i].otherwise {
             p.typedLints[i].otherwise = keepingComments(ref p, for: o)
         }
     }
