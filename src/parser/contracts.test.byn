@@ -1,0 +1,49 @@
+// `contractLines` (src/parser/contracts.byn), the lines of `bayan dump-contracts` before sorting.
+
+import lexer
+
+List<string> contractsOfText(string text) {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    var p = Parser.create(lexer.lex(SourceText.create("t.byn", from: move bytes), by: Keywords.build()))
+    let unit = parseCompilationUnit(ref p)
+    assert p.errorCount() == 0
+    return contractLines(unit, from: ref p)
+}
+
+test "contracts: a top-level && is split through parentheses and `and`, an inner || is one term" {
+    let lines = contractsOfText("void f(i64 a, i64 b) expects a > 0 && (b > 0 and a < b) expects a == 1 || b == 2 {\n}\n")
+    assert lines.length == 2
+    assert lines[0] == "f(i64,i64)\texpects\t(> a 0)\t(> b 0)\t(< a b)"
+    assert lines[1] == "f(i64,i64)\texpects\t(|| (== a 1) (== b 2))"
+}
+
+test "contracts: a tab in a string literal is escaped, so it never splits a term" {
+    let lines = contractsOfText("void h(string s) expects s != \"a\tb\" && s != \"\" {\n}\n")
+    assert lines.length == 1
+    assert lines[0] == "h(string)\texpects\t(!= s \"a\\tb\")\t(!= s \"\")"
+}
+
+test "contracts: line breaks and comments do not change a line" {
+    let one = contractsOfText("i64 g(i64 a) expects a > 0 && a < 9 => a\n")
+    let two = contractsOfText("i64 g(i64 a)\n    expects a > 0 // low\n        && a < 9\n    => a\n")
+    assert one.length == 1 && two.length == 1
+    assert one[0] == two[0]
+}
+
+test "contracts: fields, struct rules, methods and distinct types are named after their owner" {
+    let lines = contractsOfText(
+        "struct S {\n    i64 x requires it >= 0\n    i64 y\n    requires x <= y at .x\n    void m(ref this, i64 n) expects n > x {\n    }\n}\ntype distinct C = i64 requires it > 0\n",
+    )
+    assert lines.length == 4
+    assert lines[0] == "S\trequires-struct:x\t(<= x y)"
+    assert lines[1] == "S.x\trequires-field\t(>= it 0)"
+    assert lines[2] == "S.m(i64)\texpects\t(> n x)"
+    assert lines[3] == "C\trequires-type\t(> it 0)"
+}
+
+test "contracts: a file without contracts has no lines" {
+    assert contractsOfText("void f() {\n}\n").length == 0
+}
