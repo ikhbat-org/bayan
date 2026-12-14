@@ -186,7 +186,7 @@ Pattern parsePropertyPattern(ref Parser p, at i64 start, by move TypeSyntax type
     let span = p.spanFrom(start)
     // #123 (decision 023): `{ } k` is the removed optional bind; it still parses, so `bayan fix` can rewrite it.
     if let k = designation {
-        if type is .none && properties.length == 0 {
+        if type is .none && properties.length == 0 && !p.armPattern {
             let name = p.lexed.source.getText(k)
             let _ = p.report(
                 .emptyPatternBind,
