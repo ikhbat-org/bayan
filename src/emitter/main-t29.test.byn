@@ -6,7 +6,7 @@
 /// app input (ok/, warn/, bad/), a `--package`/`--many` directory (pkg/: an app input, one with an error, a test file
 /// and a file that is not `*.byn`), and a library project under lib/.
 string t29MainDir(for string label) {
-    let dir = Path.combine(Path.fullPath("tmp"), $"t29emi-main-{label}")
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), $"t29emi-main-{label}")
     for sub in ["ok", "warn", "bad", "pkg", "lib/src/t29lib"] {
         Io.createDirectory(Path.combine(dir, sub)) catch {}
     }

@@ -14,7 +14,7 @@ const string intrLib = "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, wi
 
 /// tmp/test-interrupt/<name> under the working directory, emptied.
 string intrDir(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "test-interrupt"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "test-interrupt"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir

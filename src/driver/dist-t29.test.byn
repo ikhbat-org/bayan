@@ -5,7 +5,7 @@
 
 /// tmp/dist-t29/<name> under the working directory, emptied, holding `a.byn` and `sub/b.byn`.
 string t29DistDir(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "dist-t29"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "dist-t29"), name)
     deleteWorkDir(dir)
     goldenWrite(dir, for: "a.byn", as: "let a = 1\n")
     goldenWrite(dir, for: "sub/b.byn", as: "let b = 2\n")
@@ -31,7 +31,7 @@ test "driver t29: distCollect stops at each budget and after a stop" {
 
 test "driver t29: distCopyDirectory stops at each budget and after a stop" {
     let dir = t29DistDir("copy")
-    let dest = Path.combine(Path.combine(Path.fullPath("tmp"), "dist-t29"), "copy-out")
+    let dest = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "dist-t29"), "copy-out")
     var deep = DistWalk {}
     deleteWorkDir(dest)
     distCopyDirectory(dir, to: dest, through: ref deep, at: 65) catch { panic("copy") }
@@ -62,7 +62,7 @@ test "driver t29: distRefreshLatest with no version, and with a copy past its bu
 }
 
 test "driver t29: distInputsHash without src, past the depth budget and past the byte budget" {
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "dist-t29"), "hash")
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "dist-t29"), "hash")
     deleteWorkDir(root)
     goldenWrite(root, for: "package.byn", as: "p\n")
     let bare = distInputsHash(root) catch { panic("hash") }
@@ -115,7 +115,7 @@ i32 t29DistBuild(string root, as string release) uses alloc, clock, console, env
 }
 
 test "driver t29: distBuild of sources nested past the depth budget publishes nothing" {
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "dist-t29"), "build-deep")
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "dist-t29"), "build-deep")
     deleteWorkDir(root)
     var deep = Path.combine(root, "src")
     for i in 0..66 {
@@ -129,7 +129,7 @@ test "driver t29: distBuild of sources nested past the depth budget publishes no
 }
 
 test "driver t29: distBuild with a newer version nested past the copy budget leaves latest unset" {
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "dist-t29"), "build-latest")
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "dist-t29"), "build-latest")
     deleteWorkDir(root)
     goldenWrite(root, for: "src/app/main.byn", as: "void main() {\n}\n")
     let dist = Path.combine(root, "dist")

@@ -9,7 +9,7 @@ import emitter
 
 /// CoverageTests.cs:158 `Dir`: tmp/coverage-t30h/<name>, emptied.
 string t30h4Dir(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "coverage-t30h"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "coverage-t30h"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir

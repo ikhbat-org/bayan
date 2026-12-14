@@ -6,7 +6,7 @@ import semantics
 
 /// tmp/repo-root-stop/<name>: `package.byn` at its top, a repository (`.git` directory) at `repo/`, `repo/a/` below it.
 string repoRootStopFixture(string name, as string manifest) uses alloc, fs {
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "repo-root-stop"), name)
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "repo-root-stop"), name)
     deleteWorkDir(root)
     goldenWrite(root, for: "package.byn", as: manifest)
     goldenWrite(root, for: "repo/a/x.byn", as: "")
@@ -38,7 +38,7 @@ test "repo root stop: importsQualifiedNear ignores a package.byn above a reposit
 }
 
 test "repo root stop: fixRoots does not take the src of a package.byn above a repository root" {
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "repo-root-stop"), "fix")
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "repo-root-stop"), "fix")
     deleteWorkDir(root)
     goldenWrite(root, for: "package.byn", as: "")
     let repo = Path.combine(Path.combine(root, "src"), "r")

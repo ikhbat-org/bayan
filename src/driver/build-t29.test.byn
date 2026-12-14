@@ -8,7 +8,7 @@ import semantics
 
 /// tmp/build-t29/<name> under the working directory, emptied.
 string t29BuildDir(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "build-t29"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "build-t29"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir

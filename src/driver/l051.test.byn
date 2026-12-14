@@ -126,7 +126,7 @@ test "L051: each unit operation on each integer storage type emits the storage t
     var failure = ""
     let exe = goldenExe(through: ref failure)
     assert(failure == "")
-    let scratch = Path.combine(Path.fullPath("tmp"), "l051")
+    let scratch = Path.combine(Path.fullPath(Test.tempDir()), "l051")
     var i64 programs = 0
     var mismatch = ""
     for s in l051Storages() {

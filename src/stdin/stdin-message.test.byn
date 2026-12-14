@@ -8,7 +8,7 @@
 test "stdin: one message is read while the pipe stays open" {
     let exe = Env.get("BAYAN_EXE") ?? ""
     assert(exe != "")
-    let root = Path.combine(Path.fullPath("tmp"), "stdin-open-message")
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "stdin-open-message")
     Io.createDirectory(root) catch {}
     let source = Path.combine(root, "message.byn")
     let program = Path.combine(root, "message")

@@ -188,7 +188,7 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 25 le
     ]
     assert(specials.length == 42)
     let tier = Env.get("BAYAN_LAW_TIER") ?? "quick"
-    let dir = Path.combine(Path.fullPath("tmp"), "l002-nopanic")
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "l002-nopanic")
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     let frozen = Path.fullPath("tests/cases/lex/SelfhostLexerTests")

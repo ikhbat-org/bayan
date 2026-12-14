@@ -49,7 +49,7 @@ ProcessResult t230Audit(string name, for string main, by string geo) uses alloc,
     let exe = goldenExe(through: ref failure)
     print(failure) if exe == ""
     assert(exe != "")
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "t230-audit"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "t230-audit"), name)
     goldenWrite(dir, for: "main.byn", as: main)
     goldenWrite(dir, for: "geo/geo.byn", as: geo)
     var args = List<string>()

@@ -5,7 +5,7 @@
 
 /// tmp/walk-t29/<name> under the working directory, emptied.
 string t29WalkDir(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "walk-t29"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "walk-t29"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir

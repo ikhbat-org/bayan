@@ -4,7 +4,7 @@
 /// A fresh `tmp/<name>` with a stand-in binary `prog`, its site map of sites 1 to 4 (site 3 not emitted) and `replay.sh`, the replay
 /// command: mutant 2 exits 1, the others exit 0. Returns the directory.
 string t29Fixture(string name) uses alloc, fs {
-    let dir = Path.combine(Path.fullPath("tmp"), name)
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), name)
     deleteWorkDir(dir)
     goldenWrite(dir, for: "prog", as: "")
     var sites = StrBuf()
@@ -179,7 +179,7 @@ test "mutate t29: a worker touches its directory before each mutant, so a sweep 
 }
 
 test "mutate t29: a worker's outcome file is read back, null when missing or not three numbers" {
-    let dir = Path.combine(Path.fullPath("tmp"), "mutate-t29-outcome")
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "mutate-t29-outcome")
     deleteWorkDir(dir)
     goldenWrite(dir, for: "1", as: "1 2\n")
     goldenWrite(dir, for: "2", as: "x 0 5\n")

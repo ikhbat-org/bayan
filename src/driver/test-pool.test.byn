@@ -3,7 +3,7 @@
 
 /// tmp/test-pool/<name> under the working directory, emptied.
 string poolTestDir(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "test-pool"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "test-pool"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir

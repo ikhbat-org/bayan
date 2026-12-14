@@ -7,7 +7,7 @@ import emitter
 /// MutantSchemataTests.cs:167 `Program`: `text` as the one file `src/app/main.byn` of package `local/<name>` under
 /// tmp/mutate-t30h/<name>, built by `$BAYAN_EXE build --schemata-files src/app/main.byn .`; the package root.
 string t30hSchemata(string name, by string text) uses alloc, clock, console, env, fs, process {
-    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "mutate-t30h"), name)
+    let root = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "mutate-t30h"), name)
     deleteWorkDir(root)
     goldenWrite(root, for: "package.byn", as: $"Package {{ name: \"local/{name}\", version: \"0.1.0\" }}\n")
     goldenWrite(root, for: "src/app/main.byn", as: text)

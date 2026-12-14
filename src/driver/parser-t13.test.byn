@@ -49,7 +49,7 @@ test "parser t13: UnknownOptionExitsTwo" {
 
 // SelfhostParserT13Tests.cs:26 `ManyPrintsHeadersInNameOrderAndSkipsNonByn`
 test "parser t13: ManyPrintsHeadersInNameOrderAndSkipsNonByn" {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "selfhost-parser-t13"), "many")
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "selfhost-parser-t13"), "many")
     deleteWorkDir(dir)
     goldenWrite(dir, for: "b.byn", as: "let b = 1;")
     goldenWrite(dir, for: "a.byn", as: "let a = 1;")
@@ -81,7 +81,7 @@ test "parser t13: ManyOnAMissingDirectoryExitsTwo" {
 
 // SelfhostParserT13Tests.cs:52 `TimePrintsANumberAndExitsZero`
 test "parser t13: TimePrintsANumberAndExitsZero" {
-    let dir = Path.combine(Path.fullPath("tmp"), "selfhost-parser-t13")
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "selfhost-parser-t13")
     goldenWrite(dir, for: "time.byn", as: "let x = 1;")
     var args = List<string>()
     args.append("--time")

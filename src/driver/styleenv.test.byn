@@ -69,7 +69,7 @@ GoldenOutcome styleEnvProgress(string name, by List<string> args, for string ci)
     let exe = goldenExe(through: ref failure)
     print(failure) if exe == ""
     assert(exe != "")
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "progress-probe"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "progress-probe"), name)
     deleteWorkDir(dir)
     let src = Path.combine(dir, "src")
     for file in ["dctx.byn", "progress.byn"] {

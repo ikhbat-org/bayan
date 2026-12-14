@@ -4,7 +4,7 @@ test "audit040: writeReplacing renames a new file over the target, so a hard lin
     if Target.os is .windows {
         todo("`ln` makes the hard link; Windows has none")
     }
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "audit040-format"), "replace")
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "audit040-format"), "replace")
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     let file = Path.combine(dir, "a.byn")
@@ -32,7 +32,7 @@ test "audit040: writeReplacing keeps the target's execute bit" {
     if Target.os is .windows {
         todo("`chmod` sets the execute bit; Windows has none")
     }
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "audit040-format"), "mode")
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "audit040-format"), "mode")
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     let file = Path.combine(dir, "a.byn")

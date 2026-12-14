@@ -1223,7 +1223,7 @@ test "L023: bayan-check --many over every golden, the 79 seed programs and their
     assert(check != "")
     let full = (Env.get("BAYAN_LAW_TIER") ?? "") == "full"
     let i64 size = full ? 10000 : 1000
-    let root = Path.combine(Path.fullPath("tmp"), "l023-nopanic")
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "l023-nopanic")
     var problem = ""
 
     let flat = l023FlatGoldens()
