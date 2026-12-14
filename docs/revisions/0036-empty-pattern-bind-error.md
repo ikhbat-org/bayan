@@ -10,7 +10,7 @@ Sources: `docs/decisions/2026-12-14-023-is-empty-pattern-parser-error.md`; #123 
 
 ## Decision
 
-- A property pattern with no type, no properties and a designation (`{ } k`) is an error, BYN1093, wherever a pattern is parsed: `if`, `while`, `&&` chains, postfix `if`/`unless`, `switch` arms, under `not`, parenthesized or not.
+- A property pattern with no type, no properties and a designation (`{ } k`) is an error, BYN1093, wherever a pattern is parsed: `if`, `while`, `&&` chains, postfix `if`/`unless`, under `not`, parenthesized or not. A `case` or switch-arm pattern is exempt until Q1387 is answered: it has no other form that binds the non-null value.
 - `X is { }` (no designation), `X is { a: 1 } k` and `X is T { } k` stay legal.
 - Recovery: the form parses as before and does not stop semantics, so `bayan fix` still runs BYN1080's typed fixes and rewrites it (`if let k = X`, `let k = X ?? return …`, `while let k = X`, `if x is not null`). BYN1093 is not in `fixBlocking`.
 - Outside `bayan fix`, BYN1080 is not reported where BYN1093 is; the error alone shows.
