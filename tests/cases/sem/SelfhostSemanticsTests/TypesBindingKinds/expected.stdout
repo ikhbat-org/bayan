@@ -86,8 +86,8 @@
           "name": "f",
           "kind": "pattern",
           "span": {
-            "start": 332,
-            "end": 333
+            "start": 322,
+            "end": 323
           },
           "type": "i64"
         },
@@ -95,8 +95,8 @@
           "name": "d",
           "kind": "let",
           "span": {
-            "start": 356,
-            "end": 357
+            "start": 353,
+            "end": 354
           },
           "type": "i64"
         }
@@ -106,16 +106,16 @@
       "path": "kinds.byn",
       "name": "main",
       "span": {
-        "start": 405,
-        "end": 409
+        "start": 402,
+        "end": 406
       },
       "bindings": [
         {
           "name": "xs",
           "kind": "var",
           "span": {
-            "start": 422,
-            "end": 424
+            "start": 419,
+            "end": 421
           },
           "type": "List<i64>"
         }

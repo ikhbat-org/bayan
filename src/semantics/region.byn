@@ -796,12 +796,13 @@ void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 p
 }
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that assigning over it frees (the emitter's
-/// `ltree.ownsHeap`): a `List`, a `Map`, or a struct (or a typestate of one), optional, tuple, fixed array or union
-/// with such a part.
+/// `ltree.ownsHeap`): a `List`, a `Map`, an `Owned<dyn I>` (Q1329 (6b)), or a struct (or a typestate of one),
+/// optional, tuple, fixed array or union with such a part.
 bool t25FreesStorage(Ctx c, for Type type) {
     let i = typeIndex(type)
     switch kindOf(type) {
         case .list or .map: return true
+        case .owned: return kindOf(c.ownedTypes[i]) == .dynRef && c.dynRefTypes[typeIndex(c.ownedTypes[i])].owned
         case .structType:
             for f in c.structs[i].fields {
                 return true if t25FreesStorage(c, for: c.fields[f].type)

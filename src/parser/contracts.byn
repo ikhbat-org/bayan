@@ -90,7 +90,7 @@ void contractsOf(Decl node, at string owner, from ref Parser p, to ref List<stri
 /// `<kind>\t<terms>` of a rule, its kind `kind:field` when it has `at .field`.
 string ruleText(RequiresRule r, as string kind, from ref Parser p) {
     let terms = termsText(r.condition, from: ref p)
-    if (r.at is { } field) {
+    if let field = r.at {
         return $"{kind}:{nameText(ref p, at: field)}\t{terms}"
     }
     return $"{kind}\t{terms}"

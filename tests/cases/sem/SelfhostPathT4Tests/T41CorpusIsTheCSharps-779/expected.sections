@@ -1,1 +1,4 @@
 == diags.run/path-directory-name
+BYN1093 5:14 `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+  label an empty pattern that binds
+  help write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it

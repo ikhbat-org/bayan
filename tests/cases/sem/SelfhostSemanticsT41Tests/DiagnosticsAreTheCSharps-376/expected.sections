@@ -1,1 +1,28 @@
 == diags.run/style-fix-optionals-bind
+BYN1093 10:28 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 19:28 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 27:14 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 35:18 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 42:31 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 52:36 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 64:28 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 69:34 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 76:18 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it

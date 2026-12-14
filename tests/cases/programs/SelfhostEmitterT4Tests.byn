@@ -206,7 +206,7 @@ string t4Dump(ref Ctx c, through in LCtx l, for BNode n) uses alloc {
     let isExpr = ltree.isLowered(n) ? ltree.lKindOf(n).ordinal >= ltree.LKind.optionalHas.ordinal : semantics.isExprKind(semantics.boundKind(n))
     if isExpr {
         sb.append($":{semantics.typeDisplay(ref c, by: ltree.typeOf(in c, through: in l.tree, for: n))}")
-        if (semantics.exprConstant(in c, for: n) is { } k) { sb.append($"={t4Value(in k)}") }
+        if let k = semantics.exprConstant(in c, for: n) { sb.append($"={t4Value(in k)}") }
     }
     if kids.length > 0 {
         sb.append("(")

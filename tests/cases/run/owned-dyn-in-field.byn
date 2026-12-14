@@ -1,0 +1,55 @@
+// mode: debug
+// Q1329 (6b): an `Owned<dyn I>` moved into a struct field is released with its owner, the conformer's `List` with it.
+// Assigning the field releases the old handler; a `switch move` hands the handler back out, and the row's owner then
+// releases nothing (the debug-build ownership checker traps a second release).
+interface ITally {
+    void add(ref this, i64 n) uses console, alloc
+
+    i64 total()
+}
+
+struct Tally : ITally {
+    string    name
+    List<i64> seen
+
+    void add(ref this, i64 n) {
+        seen.append(n)
+        print($"{name} saw {n} ({seen.length} so far)")
+    }
+
+    i64 total() {
+        var sum = 0
+        for x in seen {
+            sum += x
+        }
+        return sum
+    }
+}
+
+struct Row {
+    string label
+    Owned<dyn ITally> handler
+}
+
+Owned<dyn ITally> takeHandler(move Row row) {
+    switch move row {
+        case Row { handler: let h }: return h
+    }
+}
+
+void main() {
+    let Owned<dyn ITally> first = Owned(Tally { name: "first", seen: [] })
+    var row = Row { label: "row", handler: move first }
+    row.handler.add(1)
+    row.handler.add(2)
+    print($"{row.label}: {row.handler.total()}")
+    let Owned<dyn ITally> second = Owned(Tally { name: "second", seen: [] })
+    row.handler = move second
+    row.handler.add(5)
+    let back = takeHandler(move row)
+    back.add(3)
+    print($"back: {back.total()}")
+    let Owned<dyn ITally> kept = Owned(Tally { name: "kept", seen: [] })
+    let held = Row { label: "held", handler: move kept }
+    print($"{held.label}: {held.handler.total()}")
+}

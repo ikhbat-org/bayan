@@ -1,0 +1,30 @@
+// #123 step 3: `bayan format` formats a file whose BYN1093 form still parses, reports the form and marks it unfixable.
+
+import semantics
+
+test "BYN1093: format formats the file and reports the form as unfixable" {
+    let input = "int? g() { return 1 }\nvoid main() {\n    if (g() is { } k && k > 1) { print(k) }\n}\n"
+    var bytes = List<u8>()
+    for b in input.bytes {
+        bytes.append(b)
+    }
+    let Map<string, bool> declared = []
+    var unfixable = false
+    let got = formatFile(
+        "t123.byn",
+        from: in bytes,
+        by: semantics.BooleanStyle.symbols,
+        for: semantics.PrimitiveStyle.sized,
+        at: in declared,
+        until: 8,
+        to: ref unfixable,
+        as: LayoutOptions {},
+    )
+    assert got is not null
+    assert unfixable
+    if let formatted = got {
+        let text = Utf8.decode(formatted.span) catch ""
+        assert text.startsWith("i32? g()")
+        assert text.contains("{ } k")
+    }
+}

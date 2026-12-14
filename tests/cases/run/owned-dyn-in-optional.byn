@@ -1,0 +1,46 @@
+// mode: debug
+// Q1329 (6b): an `Owned<dyn I>` moved into an optional is released with it, the conformer's `List` with it. `take()`
+// moves it back out and leaves the optional empty, so the optional releases nothing.
+interface ITally {
+    void add(ref this, i64 n) uses console, alloc
+
+    i64 total()
+}
+
+struct Tally : ITally {
+    string    name
+    List<i64> seen
+
+    void add(ref this, i64 n) {
+        seen.append(n)
+        print($"{name} saw {n} ({seen.length} so far)")
+    }
+
+    i64 total() {
+        var sum = 0
+        for x in seen {
+            sum += x
+        }
+        return sum
+    }
+}
+
+void main() {
+    let Owned<dyn ITally> a = Owned(Tally { name: "taken", seen: [] })
+    var Owned<dyn ITally>? maybe = move a
+    if let h = maybe {
+        h.add(1)
+    }
+    let taken = maybe.take()
+    if let h = taken {
+        h.add(2)
+        print($"taken: {h.total()}")
+    }
+    print($"empty: {maybe is null}")
+    let Owned<dyn ITally> b = Owned(Tally { name: "kept", seen: [] })
+    var Owned<dyn ITally>? kept = move b
+    if let h = kept {
+        h.add(3)
+        print($"kept: {h.total()}")
+    }
+}

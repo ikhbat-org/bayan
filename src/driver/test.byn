@@ -147,7 +147,8 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     if path is null && t1FileExists("package.byn") {
         path = "."
     }
-    if (path is not { } p) {
+    let p = path
+    if p is null {
         Io.stderr.write("bayan: expected a file or directory (or run inside a project with a `package.byn`)\n")
         return null
     }
@@ -1157,7 +1158,8 @@ T11ChangedSet? changedModules(in semantics.Ctx compiled, by in T11Options o, for
         let full = Path.fullPath(o.path)
         dir = t5DirectoryExists(o.path) ? full : Path.directoryName(full) ?? ""
     }
-    if (ccFindOnPath("git", for: $"{Target.os}") is not { } git) {
+    let git = ccFindOnPath("git", for: $"{Target.os}")
+    if git is null {
         Io.stderr.write("bayan: `--changed` needs git, which isn't installed\n")
         return null
     }

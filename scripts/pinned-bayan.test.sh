@@ -62,6 +62,13 @@ echo seed2 > bootstrap/bayan.c; git commit -qam seed2
 [ "$(PINNED_BAYAN_REF=docs "$script")" != "$bin" ] && [ "$(($(wc -l < "$AUX/builds.txt")))" = "$((nb + 1))" ] || fail "a bootstrap/bayan.c change did not build anew"
 git checkout -q feat/x; echo dirty > bootstrap/bayan.c
 
+# A git hook (pre-merge-commit) exports GIT_DIR and GIT_INDEX_FILE: the build must not act on the caller's repo.
+git checkout -q -- bootstrap/bayan.c; git checkout -q -b hookenv feat/x; echo hookenv > bootstrap/bayan.c; git commit -qam hookenv
+GIT_DIR="$r/.git" GIT_INDEX_FILE="$r/.git/index" PINNED_BAYAN_REF=hookenv "$script" > "$tmp/out" 2> "$tmp/err" || fail "the build under a hook's environment failed: $(cat "$tmp/err")"
+[ "$(git rev-parse --abbrev-ref HEAD)" = hookenv ] && [ -z "$(git status --porcelain -- . ':!.cache')" ] || fail "the build under a hook's environment changed the caller's HEAD or tree"
+[ "$(xargs sh < "$tmp/out")" = hookenv ] || fail "the build under a hook's environment was not built from its ref"
+git checkout -q feat/x; echo dirty > bootstrap/bayan.c
+
 # PINNED_BAYAN_REF picks another commit.
 [ "$(PINNED_BAYAN_REF=feat/x "$script" | xargs sh)" = two ] || fail "PINNED_BAYAN_REF was not honoured"
 
