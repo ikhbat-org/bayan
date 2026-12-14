@@ -6,6 +6,17 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-14 — review of 14ca4b7f25..2e8bcc3e2d fixed (`fix/review-2026-12-14-5`, unattended).**
+  A low review plus an audit refute pass confirmed four findings in the #123 step 2 range. Fixed: the Q746 marker in
+  `src/semantics/region2.byn` sat over a dead outcome; the `through` anchors in `src/emitter/schemata.byn` (Q1099) and
+  `src/parser/dump2.byn` (Q1145) matched no line, so `scripts/quality/coverage.sh` would exit 1; region-gen's narrowing
+  test could pass without the bare `if let` arm (new `narrowsBareBinding`, break-tested: 59 passed, 4 failed with the arm
+  broken). `coverage-gate --exempt` exits 0 on all three files. To `work/todo.md`: the `build.byn:615` Q1114 marker is
+  invalid (pre-existing); 16 `is not { } k` sites (step 3's writer is rewriting them); `send`, `panicret` and `refnoise`
+  in `tools/fuzz/region-gen.byn` fail on dev too (60 passed, 3 failed both before and after). The regenerated C was
+  byte-identical, so a0d4cbe71c carries `Bootstrap-unchanged:`. Merged as b288bf43b5; full suite skipped (comments,
+  markers, a tool test), pre-push on wp1 passed (1389 s, 78 script tests). Review watermark at b288bf43b5.
+
 - **2026-12-14 — #123 step 2 landed (`is { } k` sites rewritten), review fixes merged, decisions 022/023 (unattended).**
   `fix/review-2026-12-14-4` (BYN1080 rounds 1–2) passed the full suite on wp1 (42805 golden, 2922 bayan, 190 parity,
   50 scripts, 23 repo; 5938 s) and merged as 8b32f88e81; pre-push on wp1 passed. `refactor/123-is-empty-sites` (~690
