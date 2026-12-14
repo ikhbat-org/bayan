@@ -5265,3 +5265,4 @@ cli/SelfhostDriverFixTests/FixAsStage2-16	d0b90e4472155be1b382758b0df0b0349a7e6f
 cli/SelfhostDriverT2Tests/CheckAsCliApp-186	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
 cli/SelfhostDriverT2Tests/CheckAsCliApp-213	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
 cli/SelfhostDriverT2Tests/CheckAsCliApp-216	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsStage2-33	eeb9fd3a17397990206cfccf276c5c0fafc19c06	driver	the BYN1093 forms BYN1080 does not rewrite are reported after the fix and the exit is 1 (#123)
