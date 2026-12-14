@@ -2160,3 +2160,10 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - `session-2026-12-14-wp1.sh` also covers `compiler-linux.tar`, `runc-regen-remote.sh` and the clone `bayan-runc-19cb`;
   new `session-2026-12-14-wlt1.sh` (4 loose files, clone `bayan-rel055w` with `--release-clone` after the tag), its
   test 14 pass, break-test (exit-1 line dropped) fails 1, restored. Merged c7499df141.
+- PR #21 rerun 49207379005: `osx-arm64 other parts` cancelled at its 55-min cap (test step 46.5+ min, 42.6 on 0.5.4);
+  cap raised to 75 (5b40b3af5b, `.github/workflows/ci.yml` job `other`). Run 49214848512: 61 pass, 5 skipped, 0 failed;
+  the macOS job took 70 min (todo line: split or trim before the next release). Release dry run 49214848568: success.
+- Owner merged PR #21 (main ba60130647 → afad5eb9b8) and tagged v0.5.5 on it (tree equals 5b40b3af5b). Merged back
+  into dev through `chore/merge-release-0.5.5`, no conflicts; the only dev lines removed are the Unreleased "Fixed" entry
+  moved under `## [0.5.5]` and the 0.5.4 roadmap version line. ddc dispatched on the release tip (49225107593); release
+  run 49225485898 and dev pre-push on wp1 in flight at this entry.
