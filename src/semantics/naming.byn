@@ -588,7 +588,7 @@ void checkDoer(
     if noun == "codec" {
         verbs.append("encode")
         verbs.append("decode")
-    } else if (doerVerb(noun) is { } verb) {
+    } else if let verb = doerVerb(noun) {
         verbs.append(verb)
     } else {
         var matches = List<string>()
@@ -805,7 +805,7 @@ void checkNumber(ref Ctx c, by Grammar grammar, from FileId f, at TextSpan name,
         // that may describe several things (`errors`), and a name that repeats its type's last word (`Keywords keywords`) is
         // named for its type (Q1190).
         let display = typeDisplay(ref c, by: type)
-        if (singular(ref c, for: word, by: grammar) is { } one) {
+        if let one = singular(ref c, for: word, by: grammar) {
             let singularName = $"{text[0..start]}{matchCase(headText, as: one)}{text[start + headText.length..text.length]}"
             report(
                 ref c,
@@ -936,7 +936,7 @@ string? singular(ref Ctx c, for string word, by Grammar grammar) {
 string plural(ref Ctx c, for string word, by Grammar grammar) {
     // coverage-exempt: Q1200
     if isNoun(ref c, for: word, by: grammar) {
-        if (grammar.forms.tryGet(at: word) is { } form) {
+        if let form = grammar.forms.tryGet(at: word) {
             return form
         }
     }
@@ -1467,7 +1467,7 @@ void checkParticles(ref Ctx c, from FileId f, for FuncId fn) {
     let fnName = $"{c.functions[fn].name}"
     var seen = List<string>()
     for p in params {
-        if (p.particle is { } particle) {
+        if let particle = p.particle {
             let text = $"{getText(c.files[f].text.span, at: particle)}"
             if listContainsString(seen, by: text) {
                 report(

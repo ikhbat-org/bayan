@@ -86,7 +86,7 @@ StdLibrary stdLibraryCreate(from in List<StdSource> files) {
 /// C# `HostTarget.Split` (HostTarget.cs): the `Target.os` and `Target.arch` of a target name; `wasm32` is `wasi`/`wasm32`.
 public (string os, string arch) hostTargetSplit(string target) uses alloc {
     return (os: "wasi", arch: "wasm32") if target == "wasm32"
-    if (target.position("-") is { } dash) {
+    if let dash = target.position("-") {
         return (os: $"{target[0..dash]}", arch: $"{target[(dash + 1)..target.length]}")
     }
     return (os: "", arch: "")
@@ -96,7 +96,7 @@ public (string os, string arch) hostTargetSplit(string target) uses alloc {
 /// monotonic clock that counts suspend time. An allowlist: `wasm32` (`wasi`) and any free-form OS fail.
 void checkUptimeTarget(ref Ctx c) uses alloc {
     var os = $"{Target.os}"
-    if (c.target is { } buildTarget) {
+    if let buildTarget = c.target {
         os = hostTargetSplit(buildTarget).os
     }
     return if os is "linux" or "macos" or "windows"
@@ -242,7 +242,7 @@ lexer.SourceText t2CopySource(in lexer.SourceText s) uses alloc => lexer.SourceT
 /// C# `CompilationOptions` copied, for `withFile`.
 CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
     var List<string>? capabilities = null
-    if (o.capabilities is { } caps) {
+    if let caps = o.capabilities {
         capabilities = copyStrings(in caps)
     }
     return CompilationOptions {
@@ -269,7 +269,7 @@ Ctx t2Create(
     string? entryDir = null
 ) uses alloc, clock, fs {
     var List<string>? capabilities = null
-    if (options.capabilities is { } caps) {
+    if let caps = options.capabilities {
         capabilities = copyStrings(in caps)
     }
     var c = Ctx {
@@ -295,7 +295,7 @@ Ctx t2Create(
     }
     c.replaced = move replaced
     c.replacedPaths = move replacedPaths
-    if (options.std is { } injected) {
+    if let injected = options.std {
         c.std = stdLibraryCreate(from: in injected)
     } else {
         c.std = stdLibraryCreate(from: in stdShippedSources())
@@ -455,8 +455,10 @@ public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? quali
         var severity = name is "functions.length" or "imports.qualified" ? LintSeverity.none : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
-        } else if name == "imports.qualified" && (qualified is { } set) {
-            severity = set
+        } else if name == "imports.qualified" {
+            if let set = qualified {
+                severity = set
+            }
         }
         var copy = t10CopyDiag(in d)
         switch severity {
@@ -503,7 +505,7 @@ ModId loadModule(
     let module = c.modules.length - 1
     c.modulesByDir[dir] = module
     // `t11OrderModules` rebuilds the map from `directory`, so this second key lives only while modules load.
-    if (c.entryDir is { } entryDir) {
+    if let entryDir = c.entryDir {
         if importer == -1 {
             c.modulesByDir[entryDir] = module
         }
@@ -623,7 +625,7 @@ ModId loadModule(
         broken.append(hasError)
         // spec §20: the file's doc-comment fences, as a companion of the same path parsed next (doctest.byn)
         if c.doctests && !std && origin < 0 && !hasError {
-            if (doctestSource(c, from: fileId) is { } companion) {
+            if let companion = doctestSource(c, from: fileId) {
                 var bytes = List<u8>()
                 for b in companion.bytes {
                     bytes.append(b)
@@ -1476,12 +1478,12 @@ string t11LinkOs(in Ctx c, from FileId file, for in parser.AttributeSyntax a) {
         default:
             return "?"
     }
-    if (a.args[0].name is { } n) {
+    if let n = a.args[0].name {
         return "?" if t11Text(in c, from: file, at: n) != "framework"
     }
     return "" if a.args.length == 1
     return "?" if a.args[1].modifier != .none || !(a.args[1].name is { })
-    if (a.args[1].name is { } osName) {
+    if let osName = a.args[1].name {
         return "?" if t11Text(in c, from: file, at: osName) != "os"
     }
     switch a.args[1].value {
@@ -1581,7 +1583,7 @@ void t11CheckAttributeList(
                 default:
                     break
             }
-            if (attributes[ai].args[0].name is { } n) {
+            if let n = attributes[ai].args[0].name {
                 argName = t11Text(in c, from: file, at: n)
             }
         }
@@ -1752,7 +1754,7 @@ void t11CheckAttributeList(
             )
         } else if name == "link" {
             var isFramework = false
-            if (attributes[ai].args[0].name is { } n0) {
+            if let n0 = attributes[ai].args[0].name {
                 isFramework = t11Text(in c, from: file, at: n0) == "framework"
             }
             var link = isFramework ? $"framework:{t11StringArg(in attributes[ai])}" : t11StringArg(in attributes[ai])
@@ -1875,8 +1877,10 @@ void t11CheckAttributeList(
                 by: (t11Text(in c, from: file, at: span), "", "", "", ""),
                 help: "write `@sendable` with no arguments, and an optional `because \"…\"`",
             )
-        } else if name == "sendable" && (nominal is { } typeName) {
-            c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
+        } else if name == "sendable" && nominal is not null {
+            if let typeName = nominal {
+                c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
+            }
         } else {
             report(
                 ref c,
@@ -2099,7 +2103,7 @@ string? t227Because(in Ctx c, for SendableMark mark) {
 
 /// `a`'s `because` reason, or null.
 string? t227Reason(in parser.AttributeSyntax a) {
-    if (a.becauseKeyword is { } b) {
+    if let b = a.becauseKeyword {
         return b.reason
     }
     return null
@@ -2713,10 +2717,10 @@ bool t11NarrowBounds(ref Ctx c, from FileId file, for parser.Expr e, to ref i64 
                         default:
                             end = t11PropertyLiteral(r.value.end) ?? return false
                     }
-                    if (start is { } a) {
+                    if let a = start {
                         t11Above(a, to: ref lo, as: ref hi, inclusive: true)
                     }
-                    if (end is { } z) {
+                    if let z = end {
                         t11Below(z, to: ref lo, as: ref hi, inclusive: r.value.inclusive)
                     }
                     return true
@@ -2974,7 +2978,7 @@ void declareFile(ref Ctx c, for FileId file) {
                 var into = List<TypeParamId>()
                 let map = declareTypeParameters(ref c, from: file, for: in s.value.typeParams, to: ref into)
                 c.structs[sym].typeParams = move into
-                if (map is { } m) {
+                if let m = map {
                     c.structs[sym].typeMap = t11CopyMap(in m)
                 }
                 c.wheres.append(
@@ -3051,7 +3055,7 @@ void declareFile(ref Ctx c, for FileId file) {
                 var into = List<TypeParamId>()
                 let map = declareTypeParameters(ref c, from: file, for: in u.value.typeParams, to: ref into)
                 c.unions[sym].typeParams = move into
-                if (map is { } m) {
+                if let m = map {
                     c.unions[sym].typeMap = t11CopyMap(in m)
                 }
                 t11RejectBases(ref c, from: file, for: in u.value.bases, by: name, as: "a union")
@@ -3093,7 +3097,7 @@ void declareFile(ref Ctx c, for FileId file) {
                 var into = List<TypeParamId>()
                 let map = declareTypeParameters(ref c, from: file, for: in i.value.typeParams, to: ref into)
                 c.interfaces[sym].typeParams = move into
-                if (map is { } m) {
+                if let m = map {
                     c.interfaces[sym].typeMap = t11CopyMap(in m)
                 }
                 c.wheres.append(
@@ -3205,7 +3209,7 @@ void declareFile(ref Ctx c, for FileId file) {
                 let name = t11Text(in c, from: file, at: f.value.name)
                 // C# `Decl = f`: the symbol keeps its `becomes`, `ref this` and `move this` scalars (Q656 (e)).
                 var string? becomes = null
-                if (f.value.becomes is { } becomesAt) {
+                if let becomesAt = f.value.becomes {
                     becomes = t11Text(in c, from: file, at: becomesAt)
                 }
                 let sym = newFunction(ref c, by: FunctionSymbol {
@@ -3229,7 +3233,7 @@ void declareFile(ref Ctx c, for FileId file) {
                 var into = List<TypeParamId>()
                 let map = declareTypeParameters(ref c, from: file, for: in f.value.typeParams, to: ref into)
                 c.functions[sym].typeParams = move into
-                if (map is { } m) {
+                if let m = map {
                     c.functions[sym].typeMap = t11CopyMap(in m)
                 }
                 c.wheres.append(
@@ -3512,7 +3516,7 @@ void declareWhere(
 ) {
     return if clauses.length == 0
     var Map<string, Type> args = []
-    if (typeMap is { } m) {
+    if let m = typeMap {
         args = t11CopyMap(in m)
     }
     let types = TypeResolver { file: file, container: -1, typeArgs: move args }

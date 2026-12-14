@@ -78,7 +78,7 @@ i32 auditCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console,
         var lexed = lexer.lex(lexer.SourceText.create(file, from: move bytes), by: lexer.Keywords.build())
         for b in t6Bypasses(ref lexed) {
             var reason = t6PaintWarning(by: d.styleOut, for: "no reason given")
-            if (b.reason is { } text) {
+            if let text = b.reason {
                 reason = $"because {text}"
             }
             let where = t5Paint(.note, by: d.styleOut, for: $"{file}:{b.line}:{b.column}")

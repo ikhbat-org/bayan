@@ -34,7 +34,7 @@ string intrRun(string at, for i64 want, by List<string> command, Map<string, str
         args.append(a)
     }
     var env = goldenEnv()
-    if (extra is { } more) {
+    if let more = extra {
         for (k, v) in more {
             env[k] = v
         }

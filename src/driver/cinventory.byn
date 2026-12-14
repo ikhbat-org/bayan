@@ -276,10 +276,10 @@ List<string> ciRows(to ref List<string> bad) uses alloc, console, fs {
         var file = ""
         var anchor = ""
         var token = ""
-        if (found is { } m) {
-            file = m.group(1) ?? ""
-            anchor = m.group(2) ?? ""
-            token = m.group(3) ?? ""
+        if found is not null {
+            file = found.group(1) ?? ""
+            anchor = found.group(2) ?? ""
+            token = found.group(3) ?? ""
         }
         let at = ciAnchorLines(ciRead(file), for: anchor)
         if at.length != 1 {

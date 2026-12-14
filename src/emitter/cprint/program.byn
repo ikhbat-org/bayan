@@ -89,7 +89,7 @@ public string t6Run(ref CCtx cc, from ref Ctx c, through in ltree.LTree t, for i
     for entry in c.cLinks {
         var link = entry
         var at = ""
-        if (entry.position("\n") is { } nl) {
+        if let nl = entry.position("\n") {
             at = $"@{entry[0..nl]}"
             link = $"{entry[(nl + 1)..entry.length]}"
         }
@@ -540,9 +540,9 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
     var fuzzes = false
     for i in 0..program.tests.length {
         let body = c.testBodies.tryGet(at: program.testFunctions[i].symbol)
-        if (body is { } b) {
-            properties = properties || b.propertyAt >= 0
-            fuzzes = fuzzes || b.isFuzz
+        if body is not null {
+            properties = properties || body.propertyAt >= 0
+            fuzzes = fuzzes || body.isFuzz
         }
     }
     if properties {
@@ -694,7 +694,7 @@ string t221WorkerStart(ref Ctx c) uses alloc {
     var i64? io = null
     var i64? compute = null
     var i64? blocking = 64
-    if (c.manifest is { } m) {
+    if let m = c.manifest {
         io = m.workersIo
         compute = m.workersCompute
         blocking = m.workersBlocking
@@ -707,8 +707,8 @@ string t221WorkerStart(ref Ctx c) uses alloc {
 
 /// A worker count's C: the integer, or `byn_rt_cpu_count()` for `.perCore` (null).
 string t221Size(i64? n) uses alloc {
-    if (n is { } k) {
-        return $"{k}"
+    if n is not null {
+        return $"{n}"
     }
     return "byn_rt_cpu_count()"
 }

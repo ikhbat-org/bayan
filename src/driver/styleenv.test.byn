@@ -104,7 +104,7 @@ List<string> styleEnvFrames(string drawn) uses alloc {
     var frames = List<string>()
     var rest = body[1..body.length]
     while true {
-        if (rest.position("\r") is { } at) {
+        if let at = rest.position("\r") {
             frames.append(rest[0..at])
             rest = rest[at + 1..rest.length]
         } else {

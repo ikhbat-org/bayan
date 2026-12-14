@@ -157,14 +157,14 @@ LayoutResult layoutApplyWith(List<u8> source, by LayoutOptions options, for bool
         break if t8SameBytes(in next, as: in output)
         output = move next
     }
-    if (layoutCheck(
+    if let reason = layoutCheck(
         source,
         from: engine.tokens,
         by: engine.gaps,
         at: tree,
         through: ref p,
         for: output,
-    ) is { } reason) {
+    ) {
         return LayoutResult { output: source.copy(), skipReason: reason }
     }
     return LayoutResult { output: move output, skipReason: null }
@@ -594,7 +594,7 @@ List<LayoutAttribute> layoutAttributeSpans(List<parser.AttributeSyntax> attribut
     for a in attributes {
         var hasBecause = false
         var i64 becauseEnd = 0
-        if (a.becauseKeyword is { } clause) {
+        if let clause = a.becauseKeyword {
             hasBecause = true
             becauseEnd = clause.span.end
         }

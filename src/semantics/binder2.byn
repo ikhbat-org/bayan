@@ -49,7 +49,7 @@ i32 bindExitCode(ref Binder b, through ref Ctx c, for in parser.AttributeSyntax 
         report(ref b, through: ref c, for: .invalidExitCode, at: valSpan, by: ("", "", "", "", ""))
         return 1
     }
-    if (vConst is { } k) {
+    if let k = vConst {
         if k.integer.hi != 0 || k.integer.lo < 1 || k.integer.lo > 255 {
             report(
                 ref b,
@@ -147,7 +147,7 @@ void bindUnobservable(ref Binder b, through ref Ctx c, at TextSpan stmt, for in 
         }
     }
     var reason = ""
-    if (attribute.becauseKeyword is { } r) {
+    if let r = attribute.becauseKeyword {
         reason = r.reason
     }
     t28AddUnobservable(ref c, by: UnobservableMark { file: c.files[b.file].path, span: stmt, op: op, reason: reason })
@@ -742,7 +742,7 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
 
 BExpr negate(ref Ctx c, from in parser.Expr syntax, by BExpr cond) {
     let span = parser.exprSpan(in syntax)
-    if (exprConstant(in c, for: cond) is { } k) {
+    if let k = exprConstant(in c, for: cond) {
         if k.kind == .flag {
             let lit = recordSyntax(ref c, for: addLiteral(ref c, from: BLiteral {
                 span: span,
@@ -867,7 +867,7 @@ BStmt bindAssertFails(ref Binder b, through ref Ctx c, for in parser.AssertStmt 
     }
     let set = typeIndex(c.bTypeRefs[boundIndex(boundSet)].referenced)
     var VariantId variant = -1
-    if (caseName is { } cn) {
+    if let cn = caseName {
         variant = findErrorVariant(ref c, by: set, for: t15Text(in c, from: b.file, at: cn))
         if variant == -1 {
             let failsSpan = parser.exprSpan(in a.failsKeyword)
@@ -888,7 +888,7 @@ BStmt bindAssertFails(ref Binder b, through ref Ctx c, for in parser.AssertStmt 
                     "",
                     ""
                 ),
-                help: close is { } s ? $"did you mean `{s}`?" : "",
+                help: close is not null ? $"did you mean `{close}`?" : "",
             )
             return recordNodeSyntax(
                 ref c,
@@ -2705,11 +2705,12 @@ ScopeOptions bindScopeOptions(
             case "cancel": bound.cancel = converted
             default: {}
         }
-        if name == "limit"
-                && (exprConstant(in c, for: value) is { } k)
-                && k.kind == .integer
-                && bigToF64(k.integer) < 1.0 {
-            report(ref b, through: ref c, for: .countBelowOne, at: valueSpan, by: ("limit", "", "", "", ""))
+        if name == "limit" {
+            if let k = exprConstant(in c, for: value) {
+                if k.kind == .integer && bigToF64(k.integer) < 1.0 {
+                    report(ref b, through: ref c, for: .countBelowOne, at: valueSpan, by: ("limit", "", "", "", ""))
+                }
+            }
         }
     }
     if deadline {

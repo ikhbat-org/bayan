@@ -21,7 +21,7 @@ string t29Lints(string text) uses alloc {
     }
     for t in p.typedLints {
         all.append(t.lint)
-        if (t.otherwise is { } o) {
+        if let o = t.otherwise {
             all.append(o)
         }
     }

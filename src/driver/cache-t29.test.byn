@@ -318,7 +318,7 @@ test "driver t29: recall and remember on an unreadable, a damaged, an intact and
     t29CacheRun("chmod", by: ["644", sum])
     // The same entry intact is a hit on its executable.
     var hit = ""
-    if (recall($"{tag}-b", by: "exe", through: ref d) is { } r) {
+    if let r = (recall($"{tag}-b", by: "exe", through: ref d)) {
         hit = r.exe
     }
     assert hit == Path.combine(entry, "exe")

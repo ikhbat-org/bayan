@@ -140,7 +140,7 @@ parser.CompilationUnit t29bdUnit(List<string> lines) uses alloc {
 
 /// `kind@start ` of the `Syntax` recorded for `n`, `none ` when there is none.
 string t29bdRecorded(in Ctx c, for BNode n) uses alloc {
-    if (nodeSyntax(in c, for: n) is { } s) {
+    if let s = nodeSyntax(in c, for: n) {
         return $"{s.kind}@{s.span.start} "
     }
     return "none "

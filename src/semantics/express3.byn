@@ -29,7 +29,7 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
                         ),
                         at: syntaxOfUnary(ref c, from: in u),
                     )
-                    if (exprConstant(in c, for: l) is { } lk) {
+                    if let lk = exprConstant(in c, for: l) {
                         setConstant(ref c, for: copy, to: lk)
                     }
                     setSyntaxFlags(ref c, for: copy, to: flags)
@@ -128,8 +128,8 @@ BExpr bindUnary(ref Binder b, through ref Ctx c, for in parser.UnaryExpr u, to T
         at: syntaxOfUnary(ref c, from: in u),
     )
     setSyntaxFlags(ref c, for: result, to: flags)
-    if (exprConstant(in c, for: operand) is { } k) {
-        if (foldUnary(ref c, for: u.op, by: in k, as: t) is { } folded) {
+    if let k = exprConstant(in c, for: operand) {
+        if let folded = foldUnary(ref c, for: u.op, by: in k, as: t) {
             if folded.kind == .integer
                     && kindOf(storage) == .primitive
                     && !fits(folded.integer, for: primKindOf(typeIndex(storage))) {
@@ -265,9 +265,9 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
             if gone.length > 0 {
                 c.rightEnds[result] = move gone
             }
-            if (exprConstant(in c, for: l) is { } lc) {
-                if (exprConstant(in c, for: r) is { } rc) {
-                    if (foldBinary(ref c, for: e.op, from: in lc, by: in rc, as: prim(.bool)) is { } k) {
+            if let lc = exprConstant(in c, for: l) {
+                if let rc = exprConstant(in c, for: r) {
+                    if let k = foldBinary(ref c, for: e.op, from: in lc, by: in rc, as: prim(.bool)) {
                         setConstant(ref c, for: result, to: k)
                     }
                     return result
@@ -442,17 +442,19 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
         as: flags,
     ) if kindOf(exprType(in c, for: left)) == .unitType || kindOf(exprType(in c, for: right)) == .unitType
     var common = common(ref c, for: exprType(in c, for: left), as: exprType(in c, for: right))
-    if common == -1
-            && (exprConstant(in c, for: left) is { } lk)
-            && lk.kind == .integer
-            && isInteger(exprType(in c, for: right)) {
-        common = exprType(in c, for: right)
+    if common == -1 {
+        if let lk = exprConstant(in c, for: left) {
+            if lk.kind == .integer && isInteger(exprType(in c, for: right)) {
+                common = exprType(in c, for: right)
+            }
+        }
     }
-    if common == -1
-            && (exprConstant(in c, for: right) is { } rk)
-            && rk.kind == .integer
-            && isInteger(exprType(in c, for: left)) {
-        common = exprType(in c, for: left)
+    if common == -1 {
+        if let rk = exprConstant(in c, for: right) {
+            if rk.kind == .integer && isInteger(exprType(in c, for: left)) {
+                common = exprType(in c, for: left)
+            }
+        }
     }
     return t19BadOperands(ref b, through: ref c, for: in e, from: left, by: right) if common == -1
 
@@ -551,7 +553,7 @@ BExpr unitBinary(
         let scalar = leftUnit ? right : left
         let st = leftUnit ? rt : lt
         var bare = false
-        if (exprConstant(in c, for: scalar) is { } k) {
+        if let k = exprConstant(in c, for: scalar) {
             bare = k.kind == .integer && isInteger(st)
         }
         let storage = c.units[typeIndex(unit)].storage
@@ -632,7 +634,7 @@ BExpr uptimeBinary(
     let other = lt == uptime ? right : left
     let ot = lt == uptime ? rt : lt
     var bare = false
-    if (exprConstant(in c, for: other) is { } k) {
+    if let k = exprConstant(in c, for: other) {
         bare = k.kind == .integer && isInteger(ot)
     }
     var r = right
@@ -1219,9 +1221,9 @@ BExpr bindConditional(ref Binder b, through ref Ctx c, for in parser.Conditional
         ),
         at: syntaxOfConditional(ref c, from: in cond),
     )
-    if (exprConstant(in c, for: condition) is { } v) {
+    if let v = exprConstant(in c, for: condition) {
         if v.kind == .flag {
-            if (exprConstant(in c, for: v.flag ? whenTrue : whenFalse) is { } k) {
+            if let k = exprConstant(in c, for: v.flag ? whenTrue : whenFalse) {
                 setConstant(ref c, for: result, to: k)
                 return result
             }
@@ -1288,10 +1290,14 @@ BExpr t21BindConversion(
         by: parser.exprSpan(in operandSyntax),
         as: syntax,
     ) if kindOf(target) == .unitType || kindOf(ot) == .unitType
-    if (exprConstant(in c, for: operand) is { } n) && n.kind == .integer && isInteger(target)
-            && (hasSyntax(in c, for: operand, by: syntaxLiteral) || hasSyntax(in c, for: operand, by: syntaxUnary)) {
-        // `u8(300)` is a compile-time error rather than a runtime trap.
-        return convert(ref b, through: ref c, for: operand, to: target, at: span)
+    if let n = exprConstant(in c, for: operand) {
+        if n.kind == .integer
+                && isInteger(target)
+                && (hasSyntax(in c, for: operand, by: syntaxLiteral)
+                || hasSyntax(in c, for: operand, by: syntaxUnary)) {
+            // `u8(300)` is a compile-time error rather than a runtime trap.
+            return convert(ref b, through: ref c, for: operand, to: target, at: span)
+        }
     }
     if isDecimal(target) && (ot == prim(.f32) || ot == prim(.f64)) {
         // Spec §3.1, §6.2 (revision 0024 Q1, Q1274): no `dec(x)` from a float. A float literal takes the `dec` suffix;
@@ -1334,7 +1340,7 @@ BExpr t21BindConversion(
         for: addConversion(ref c, from: BConversion { span: span, operand: operand, type: target, kind: kind }),
         at: syntax,
     )
-    if (exprConstant(in c, for: operand) is { } k) {
+    if let k = exprConstant(in c, for: operand) {
         if k.kind == .integer && (target == prim(.cLong) || target == prim(.cUlong))
                 && !fits(k.integer, for: primKindOf(typeIndex(target))) {
             // A constant `c_long`/`c_ulong` keeps to 32 bits on every target, which a run-time check here would not.
@@ -1348,7 +1354,7 @@ BExpr t21BindConversion(
             )
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
-        if (foldCast(ref c, for: in k, from: ot, to: target) is { } folded) {
+        if let folded = foldCast(ref c, for: in k, from: ot, to: target) {
             setConstant(ref c, for: conv, to: folded)
             return conv
         }
@@ -1408,7 +1414,7 @@ BExpr unitConversion(
             return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
         }
         var bare = false
-        if (exprConstant(in c, for: operand) is { } k) {
+        if let k = exprConstant(in c, for: operand) {
             bare = k.kind == .integer
         }
         if isInteger(ot) && (bare || implicit(ref c, from: ot, to: u.storage) is not null) {
@@ -1423,7 +1429,7 @@ BExpr unitConversion(
                 for: addConversion(ref c, from: BConversion { span: span, operand: raw, type: target, kind: .widen }),
                 at: syntax,
             )
-            if (exprConstant(in c, for: raw) is { } rk) {
+            if let rk = exprConstant(in c, for: raw) {
                 setConstant(ref c, for: wrapped, to: rk)
             }
             return wrapped
@@ -1439,7 +1445,7 @@ BExpr unitConversion(
                 ),
                 at: syntax,
             )
-            if (exprConstant(in c, for: operand) is { } k) {
+            if let k = exprConstant(in c, for: operand) {
                 setConstant(ref c, for: unwrapped, to: k)
             }
             return unwrapped
@@ -1609,7 +1615,7 @@ BExpr bindStructLiteral(
                 for: .unknownMember,
                 at: init.name,
                 by: (name, stName, "", "", ""),
-                help: sug is { } sg ? $"did you mean `{sg}`?" : "",
+                help: sug is not null ? $"did you mean `{sug}`?" : "",
             )
             let _ = bindExpr(ref b, through: ref c, for: in init.value)
             continue

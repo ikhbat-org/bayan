@@ -175,7 +175,7 @@ Borrow t25WithoutOwners(Borrow b) {
 }
 
 Map<LocalId, i64>? t25CopyLends(Map<LocalId, i64>? lends) {
-    if (lends is { } l) {
+    if let l = lends {
         var Map<LocalId, i64> m = []
         for (k, v) in l {
             m[k] = v
@@ -243,12 +243,12 @@ Map<LocalId, i64>? t25Merge(Map<LocalId, i64>? a, by Map<LocalId, i64>? b) {
     return t25CopyLends(b) if a is null
     return t25CopyLends(a) if b is null
     var Map<LocalId, i64> result = []
-    if (a is { } x) {
+    if let x = a {
         for (k, v) in x {
             result[k] = v
         }
     }
-    if (b is { } y) {
+    if let y = b {
         for (owner, at) in y {
             if result.contains(owner) {
                 let other = result[owner]
@@ -490,10 +490,12 @@ void runRegions(ref Regions r, through ref Ctx c) {
             }
         }
         // A `rest` tail is borrowed for the call only (J62): it lives in the caller's frame for this statement.
-        if (syntax[i].syntax is { } x) && x.isRest && kindOf(type) == .span {
-            let tail = Region { depth: 1, name: $"`{c.locals[p].name}`" }
-            t25SetRestTail(ref r, for: tail, to: c.locals[p].name)
-            r.locals[p] = t25Region(1, as: $"`{c.locals[p].name}`")
+        if let x = syntax[i].syntax {
+            if x.isRest && kindOf(type) == .span {
+                let tail = Region { depth: 1, name: $"`{c.locals[p].name}`" }
+                t25SetRestTail(ref r, for: tail, to: c.locals[p].name)
+                r.locals[p] = t25Region(1, as: $"`{c.locals[p].name}`")
+            }
         }
     }
     // The first pass collects what each local may borrow (each loop body runs to a fixed point, `iterateRegions`);
@@ -521,7 +523,7 @@ struct RegionTotals {
 
 RegionTotals t25Totals(Borrow b) {
     var t = RegionTotals { regions: b.regions.length, owners: b.owners.length }
-    if (b.lends is { } l) {
+    if let l = b.lends {
         for (_, at) in l {
             t.lends += 1
             t.lendsAt += at
@@ -1154,7 +1156,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             // A direct view (`xs.span.copy()`, `make().span.copy()`, `this.items.span.copy()`): the elements are the list's.
             if r.viewBases.contains(receiverExpr) {
                 elements = t25Copy(r.viewBases[receiverExpr])
-            } else if (receiver.lends is { } lent) {
+            } else if let lent = receiver.lends {
                 var element = errorType()
                 switch kindOf(receiverType) {
                     case .list: element = c.listTypes[ti]

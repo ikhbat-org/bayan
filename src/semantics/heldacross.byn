@@ -77,7 +77,7 @@ bool t243HoldsGuard(ref Ctx c, for Type t) {
 /// The callee as written at `span` (`Fiber.sleep` for `Fiber.sleep(for: 1ms)`).
 string t243CallText(ref Ctx c, for FileId file, at TextSpan span) {
     let text = t9Text(ref c, for: file, at: span)
-    if (text.position("(") is { } open) {
+    if let open = text.position("(") {
         return text[..open].trimmed()
     }
     return text

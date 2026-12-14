@@ -300,7 +300,7 @@ Map<string, Type> t13Substitution(
     by in List<Type> args
 ) {
     var map = Map<string, Type>()
-    if (outer is { } o) {
+    if let o = outer {
         for (k, v) in o {
             map[k] = v
         }
@@ -479,7 +479,7 @@ bool t13DeclareAt(
     at TextSpan span,
     bool check
 ) {
-    if (t13FirstPass(in c) is { } pass) {
+    if let pass = t13FirstPass(in c) {
         c.firstPasses[pass].instances.append(fn)
         let outer = c.sink
         c.sink = c.firstPasses[pass].bag
@@ -656,7 +656,7 @@ bool checkConstraints(
 ) {
     var satisfied = true
     var typeArgs = Map<string, Type>()
-    if (typeMap is { } tm) {
+    if let tm = typeMap {
         for (k, v) in tm {
             typeArgs[k] = v
         }
@@ -1136,7 +1136,7 @@ void bindFunction(ref Ctx c, for FuncId fn) {
     let instances = copyIds(in c.firstPasses[pass].instances)
     if seeds is null {
         // `outer?.Instances.AddRange(pass.Instances)`
-        if (t13FirstPass(in c) is { } o) {
+        if let o = t13FirstPass(in c) {
             for i in instances {
                 c.firstPasses[o].instances.append(i)
             }
@@ -1161,7 +1161,7 @@ void bindFunction(ref Ctx c, for FuncId fn) {
         let key = t13Key("f", for: c.functions[instance].template, by: in c.functions[instance].typeArgs)
         let _ = c.instanceKeys.remove(key)
         let module = c.functions[instance].module
-        if (t13Find(in c.modules[module].allFunctions, for: instance) is { } at) {
+        if let at = t13Find(in c.modules[module].allFunctions, for: instance) {
             c.modules[module].allFunctions.remove(at: at)
         }
     }
@@ -1248,7 +1248,7 @@ List<(LocalId, Type)>? t13BindBody(ref Ctx c, for FuncId fn, by in List<(LocalId
             // An `extern c` function is declared by C: no body to bind (spec §18).
             return null if isExternModifier(c.functions[fn].modifiers)
         case .getter:
-            if (t13Handle(c.functions[fn].iface) is { } _) {
+            if let _ = t13Handle(c.functions[fn].iface) {
                 // `_interfaceGetters[fn]`: the getter's own member of the interface.
                 owner = -1
             } else {
@@ -1278,7 +1278,7 @@ List<(LocalId, Type)>? t13BindBody(ref Ctx c, for FuncId fn, by in List<(LocalId
     }
     var b = t13NewBinder(file, fn: fn, owner: owner)
     b.siteTargets = functionTargets(in c, for: fn)
-    if (seeds is { } s) {
+    if let s = seeds {
         for x in s {
             b.seeds.append(x)
         }
@@ -1348,7 +1348,7 @@ void inferErrorSets(ref Ctx c) {
         for fn in inferred {
             let before = c.functions[fn].errorSets.length
             if functionIsInstance(ref c, by: fn) {
-                if (templateOf(ref c, for: fn) is { } template) {
+                if let template = templateOf(ref c, for: fn) {
                     let sets = copyIds(in c.functions[template].errorSets)
                     for set in sets {
                         if !t13Contains(in c.functions[fn].errorSets, for: set) {
@@ -1436,7 +1436,7 @@ void checkRequires(ref Ctx c) {
         let arguments = copyIds(in c.requiresChecks[i].arguments)
         var values = Map<LocalId, Constant>()
         for a in 0..arguments.length {
-            if (exprConstant(in c, for: arguments[a]) is { } k) {
+            if let k = exprConstant(in c, for: arguments[a]) {
                 values[parameters[a]] = k
             }
         }

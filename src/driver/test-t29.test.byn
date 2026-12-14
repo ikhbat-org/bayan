@@ -18,11 +18,11 @@ string t29TestDir(string name) uses alloc, fs {
 string t29TestParse(List<string> args) uses alloc, console, fs {
     let o = t11ParseBuildOptions(in args) ?? return "null"
     var only = "-"
-    if (o.only is { } wanted) {
+    if let wanted = o.only {
         only = wanted.joined(by: ",")
     }
     var jobs = "-"
-    if (o.jobs is { } n) {
+    if let n = o.jobs {
         jobs = $"{n}"
     }
     return $"{o.path} {o.mode} {o.json} [{o.programArgs.joined(by: ",")}] {o.testJson} {o.changed} {o.baseRef ?? "-"} {o.verbose} {o.all} {only} {o.mutate} {o.coverage} {o.run ?? "-"} {o.package ?? "-"} {jobs}"

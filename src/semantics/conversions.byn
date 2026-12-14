@@ -188,7 +188,7 @@ bool isWidening(Type a, to Type t) {
 
 /// An explicit cast `(T)x`, or null when none exists.
 ConversionKind? explicit(ref Ctx c, from Type a, to Type t) {
-    if (implicit(ref c, from: a, to: t) is { } k) {
+    if let k = implicit(ref c, from: a, to: t) {
         return k
     }
     return .numericCast if isNumeric(a) && isNumeric(t)
@@ -216,10 +216,10 @@ Type common(ref Ctx c, for Type a, as Type b) {
         return c.functionTypes[typeIndex(a)].marked.length > 0
             || c.functionTypes[typeIndex(a)].markedSets.length > 0 ? a : b
     }
-    if (implicit(ref c, from: a, to: b) is { } ab) {
+    if let ab = implicit(ref c, from: a, to: b) {
         return b if ab != .fromNever
     }
-    if (implicit(ref c, from: b, to: a) is { } ba) {
+    if let ba = implicit(ref c, from: b, to: a) {
         return a if ba != .fromNever
     }
     return -1
@@ -249,7 +249,7 @@ bool isUniqueHandle(ref Ctx c, for Type t) {
 /// The innermost unique type `t` holds by value (`t` itself for a `List`), or -1.
 Type uniquePart(ref Ctx c, for Type t) {
     var seen = List<Type>()
-    if (t6Find(ref c, for: t, through: ref seen) is { } found) {
+    if let found = t6Find(ref c, for: t, through: ref seen) {
         return found.part
     }
     return -1
@@ -258,7 +258,7 @@ Type uniquePart(ref Ctx c, for Type t) {
 /// Why `t` is unique, as a sentence naming the type; null when it is not.
 string? whyUnique(ref Ctx c, for Type t) {
     var seen = List<Type>()
-    if (t6Find(ref c, for: t, through: ref seen) is { } found) {
+    if let found = t6Find(ref c, for: t, through: ref seen) {
         return found.why
     }
     return null
@@ -296,7 +296,7 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
         case .tuple:
             let fields = copyTupleFields(in c.tupleTypes[typeIndex(t)])
             for f in fields {
-                if (t6Find(ref c, for: f.type, through: ref seen) is { } found) {
+                if let found = t6Find(ref c, for: f.type, through: ref seen) {
                     return t6Held(ref c, for: t, by: found)
                 }
             }
@@ -314,7 +314,7 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
             let fields = copyIds(in c.structs[s].fields)
             for f in fields {
                 let ft = c.fields[f].type
-                if (t6Find(ref c, for: ft, through: ref seen) is { } found) {
+                if let found = t6Find(ref c, for: ft, through: ref seen) {
                     let why = $"`{typeDisplay(ref c, by: t)}` is unique because field `{c.fields[f].name}` is a `{typeDisplay(ref c, by: ft)}`"
                     return T6Unique { part: found.part, why: why }
                 }
@@ -328,7 +328,7 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
                 let fields = copyIds(in c.unionVariants[v].fields)
                 for f in fields {
                     let ft = c.locals[f].type
-                    if (t6Find(ref c, for: ft, through: ref seen) is { } found) {
+                    if let found = t6Find(ref c, for: ft, through: ref seen) {
                         let why = $"`{typeDisplay(ref c, by: t)}` is unique because variant `{c.unionVariants[v].name}` holds a `{typeDisplay(ref c, by: ft)}`"
                         return T6Unique { part: found.part, why: why }
                     }

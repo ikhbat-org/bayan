@@ -21,8 +21,8 @@ test "driver t29: formatFile with no pass left reports the file as still changin
         as: LayoutOptions {},
     )
     assert unfixable
-    if (got is { } fixed) {
-        assert fixed.length == 10
+    if got is not null {
+        assert got.length == 10
     } else {
         assert false
     }

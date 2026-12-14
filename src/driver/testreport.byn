@@ -74,7 +74,7 @@ string testReportJson(in TestReport r) uses alloc {
 void testReportJsonTo(in TestReport r, to ref StrBuf sb) uses alloc {
     var w = T11Json {}
     t11JsonOpen(ref w, for: null, by: "{")
-    if (r.package is { } package) {
+    if let package = r.package {
         t11JsonValue(ref w, for: "package", by: t11JsonString(package))
     } else {
         t11JsonValue(ref w, for: "package", by: "null")

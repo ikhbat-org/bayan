@@ -180,14 +180,14 @@ void mutatorVisit(ref Ctx c, through ref MutatorWalker w, for BNode node, at BNo
     }
     switch kind {
         case .binary:
-            if (semantics.exprSyntax(in c, for: node) is { } be) {
+            if let be = semantics.exprSyntax(in c, for: node) {
                 // coverage-exempt: Q1099
                 if be.kind == .binaryExpr && be.binaryOp == c.bBinaries[i].op {
                     mutatorOnBinary(ref c, through: ref w, for: node, as: be)
                 }
             }
         case .unary:
-            if (semantics.exprSyntax(in c, for: node) is { } ue) {
+            if let ue = semantics.exprSyntax(in c, for: node) {
                 // coverage-exempt: Q1099
                 if c.bUnaries[i].op == .negate && ue.kind == .unaryExpr && ue.op == .negate {
                     let operand = semantics.exprSyntaxNode(in c, at: ue.operand).span
@@ -234,7 +234,7 @@ void mutatorVisit(ref Ctx c, through ref MutatorWalker w, for BNode node, at BNo
             if syntaxKind == .returnStmt && value != -1 {
                 // coverage-exempt: Q1099 through `if (syntax.value is { } valueSyntax)`
                 if syntax is not null {
-                    if (syntax.value is { } valueSyntax) {
+                    if let valueSyntax = syntax.value {
                         mutatorOnReturn(ref c, through: ref w, for: value, at: valueSyntax)
                     }
                 }
@@ -331,8 +331,8 @@ void mutatorOnBinary(ref Ctx c, through ref MutatorWalker w, for BExpr b, as sem
         // Two constant operands fold at compile time, where overflow and division by zero are errors.
         let type = c.bBinaries[i].type
         var folds = true
-        if (t10IntegerConstant(in c, for: c.bBinaries[i].left) is { } l) {
-            if (t10IntegerConstant(in c, for: c.bBinaries[i].right) is { } r) {
+        if let l = t10IntegerConstant(in c, for: c.bBinaries[i].left) {
+            if let r = t10IntegerConstant(in c, for: c.bBinaries[i].right) {
                 if semantics.kindOf(type) == .primitive && !mutatorFolds(to, from: l, to: r, as: type) {
                     folds = false
                 }
@@ -348,7 +348,7 @@ void mutatorOnBinary(ref Ctx c, through ref MutatorWalker w, for BExpr b, as sem
 
 /// C# `e.Constant is { Value: Int128 n }`.
 Big? t10IntegerConstant(in Ctx c, for BExpr e) {
-    if (semantics.exprConstant(in c, for: e) is { } k) {
+    if let k = semantics.exprConstant(in c, for: e) {
         return k.integer if k.kind == .integer
     }
     return null
@@ -439,7 +439,7 @@ void mutatorOnLiteral(ref Ctx c, through ref MutatorWalker w, for BExpr l, at BN
     }
     let lit = literal ?? return
     var suffix = ""
-    if (lit.suffix is { } s) {
+    if let s = lit.suffix {
         suffix = w.source.getText(s)
     }
     var candidates = List<Big>()
@@ -619,7 +619,7 @@ void mutatorOnCondition(ref Ctx c, through ref MutatorWalker w, for BExpr cond, 
     // Negating a pattern test would leave what it binds or narrows unproved where it is read.
     var constantTrue = false
     // coverage-exempt: Q1099
-    if (semantics.exprConstant(in c, for: cond) is { } k) {
+    if let k = semantics.exprConstant(in c, for: cond) {
         constantTrue = k.kind == .flag && k.flag
     }
     if t10HasIs(in c, for: cond) || loop && constantTrue {
@@ -856,7 +856,7 @@ public string sitesJson(in Schema s) uses alloc {
         if !x.emitted {
             sb.append(",\n      \"emitted\": false")
         }
-        if (x.unobservable is { } u) {
+        if let u = x.unobservable {
             sb.append($",\n      \"unobservable\": {t10Json(u)}")
         }
         sb.append("\n    }")
@@ -933,7 +933,7 @@ public Schema buildSchema(ref Ctx c, for in List<string> skipFiles) uses alloc, 
         continue if !sites[k].emitted
         let s = sites[k].site
         let key = t10SyntaxKey(in c, for: s.originalNode, at: c.functions[s.function].file)
-        if (tails.tryGet(at: key) is { } tail) {
+        if let tail = tails.tryGet(at: key) {
             next[tail] = k
         } else {
             heads[key] = k

@@ -1399,7 +1399,7 @@ string goldenCliPassCount(string text) uses alloc {
 void goldenCliCheck(string dir, for string name, as string actual, to ref List<string> failures) uses alloc, env, fs {
     let expected = Path.combine(dir, name)
     let host = goldenCliHost(dir, for: targetHost() ?? "")
-    if (goldenCompare(actual, for: expected, at: expected, by: host) is { } f) {
+    if let f = goldenCompare(actual, for: expected, at: expected, by: host) {
         failures.append(f)
     }
 }

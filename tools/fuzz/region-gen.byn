@@ -1526,7 +1526,7 @@ struct Gen {
             case 1:
                 let x = this.tLocal("x", isVar: false)
                 this.tAdd(depth, for: $"let Task<i32>? %{u}% = spawn work@({k})", by: "-")
-                this.tAdd(depth, for: $"if (%{u}% is {{ }} %{x}%) {{", by: "}")
+                this.tAdd(depth, for: $"if let %{x}% = %{u}% {{", by: "}")
                 this.tAdd(depth + 1, for: "print(\"bound\")", by: "-")
             case 2:
                 let x = this.tLocal("x", isVar: false)
@@ -2447,7 +2447,7 @@ struct Fam {
         this.end()
     }
 
-    /// `if (P is { } v) { ... }` or `if let v = P { ... }`.
+    /// `if let v = P { ... }`, with or without a `let _ = 0` line before it.
     void makeBinding(ref this) uses alloc {
         let p = this.testPlace()
         let place = placeText(p)
@@ -2455,7 +2455,7 @@ struct Fam {
         let before = copyOf(this.nar.span)
         let _ = this.begin(2)
         if this.rng.odds(50) {
-            this.put($"if ({place} is {{ }} {v}) {{")
+            this.put($"if let {v} = {place} {{")
         } else {
             // feat/if-let-ccc parses `if let` after an expression statement as that statement's postfix `if`
             // (finding N1), so a `let` line goes first.
@@ -3986,7 +3986,7 @@ test "task sinks" {
 
 test "task fillers" {
     assert taskEmits(".join()\n        print($\"{v")
-    assert taskEmits("let Task<i32>? t") &&taskEmits(" is { } x")
+    assert taskEmits("let Task<i32>? t") &&taskEmits("if let x")
     assert taskEmits("var u") && taskEmits("        for x")
     assert taskEmits("switch move u") && taskEmits("case null:\n                print(\"none\")")
     assert taskEmits("            u") && taskEmits(" = null\n")
@@ -4031,7 +4031,7 @@ test "relation rebind binds only through switch move" {
         for opt in [false, true] {
             var g = taskModel(sink, opt: opt, keep: false)
             let t = relatedTask(ref g, by: "rebind")
-            assert t.contains("switch move t") && !t.contains(" is { } ") && !t.contains("for ")
+            assert t.contains("switch move t") && !t.contains("if let ") && !t.contains("for ")
         }
     }
 }
@@ -4166,7 +4166,7 @@ test "narrowing: optional roots, fields and nested paths" {
 
 test "narrowing: tests, bindings, guards and assigning else" {
     assert narrows(" is not null {") && narrows(" is null {|} else {")
-    assert narrows(" is { } v") && narrows("let _ = 0\n    if let v")
+    assert narrows("if let v") && narrows("let _ = 0\n    if let v")
     assert narrows("return if ") && narrows(" is null {\n        return\n")
     assert narrows("} else {\n        xs = [\"a\"]") || narrows("} else {\n        s = \"t\"") || narrows("} else {\n        n = 3")
 }

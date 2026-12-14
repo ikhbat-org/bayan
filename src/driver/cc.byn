@@ -67,13 +67,13 @@ string targetExecutableName(string name, for string target) {
 /// Toolchain.cs:112 `FindCompiler` without `$BAYAN_CC` (spec Q1, Q976): `zig cc`, else `cc`, `clang` or `gcc`, each as the path `FindOnPath` found; empty (C#'s null) when none is found.
 List<string> ccFindCompiler() uses alloc, env, fs {
     var found = List<string>()
-    if (ccFindOnPath("zig", for: $"{Target.os}") is { } zig) {
+    if let zig = (ccFindOnPath("zig", for: $"{Target.os}")) {
         found.append(zig)
         found.append("cc")
         return found
     }
     for name in ["cc", "clang", "gcc"] {
-        if (ccFindOnPath(name, for: $"{Target.os}") is { } path) {
+        if let path = (ccFindOnPath(name, for: $"{Target.os}")) {
             found.append(path)
             return found
         }
