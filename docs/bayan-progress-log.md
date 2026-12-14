@@ -2255,3 +2255,15 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Tests (`MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
   (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`; the fifth (an earlier
   EXIT trap in `pre-merge.sh` replaced) dropped: line 45 holds its only `trap`.
+
+## 2026-12-15 — `Owned<dyn I>` derived cleanup, Q1329 (6b) (`feat/owned-dyn-cleanup`)
+
+- Task 1 of `docs/design/2026-12-10-closures-on-owned-dyn.md`. `ltree.ownsHeap` (and its semantics mirror
+  `t25FreesStorage`) counts an `Owned<dyn I>`, so one in a struct field, list element, map value or optional is released
+  with its owner and assigning over such a place releases the old one; its `bynh_rel_<T>` helper calls the spec 027
+  drop (`vt->drop`, then `byn_owned_release`). The vtable `drop` (`bynh_odrop_<S>`) runs the conformer's
+  `bynh_rel_<S>`. An `Owned<dyn I>` local stays on the handle drops (`ldReleases` skips it), so nothing is freed twice.
+- Tests (macOS, `BAYAN_MAX_MEMORY=4G`): new `run/owned-dyn-in-field`, `run/owned-dyn-in-list`,
+  `run/owned-dyn-in-optional` (debug mode, outputs from running them) and `run/owned-*`, `diag/owned-dyn*` pass; `leaks --atExit` 0 bytes on the four debug cases and a map-value probe; new
+  bound "owned-dyn-field-no-leak" peaks at 1,696 KB (bound 16 MB), 162,288 KB with an empty vtable `drop` (fails).
+  `run/owned-dyn-debug` ratchet row removed. Full, LSan and Linux runs left to the orchestrator.
