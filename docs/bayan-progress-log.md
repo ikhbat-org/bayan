@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-15 — #123 suite fixes on `land/123-s3` (unattended).**
+  The branch's full suite on wp1 (6203 s) failed 24 golden cases, the calls2 t29 block and the docs check, all from
+  BYN1093. Docs: revision 0036 added to the "Revisions applied" headers, STATUS and feature history §6; its `Release:`
+  reads `unscheduled` until the 0.5.6 bump (the check accepts only released versions, the VERSION target or
+  `unscheduled`). Dropped emit-c T11 `Corpus_MatchesCSharp-1185` to `-1187` (input is the unfixed BYN1080 fixture, the
+  harness aborts on BYN1093; same as -1188 in step 3); EXPORT.tsv count 1375 → 1372. Re-recorded 21 sem cases whose
+  frozen corpus sources still bind with `is { } k` (10 `SelfhostPathT4Tests`, 10 `SelfhostSemanticsT41Tests`,
+  `CheckParity-diag_valid-types.byn`); a tree-rewrite of the frozen inputs was abandoned (~9 sources across 7 trees,
+  some are BYN1080 lint fixtures). DIVERGENCES rows (17 new, 4 extended) and FREEZE digests updated. The t29 fixture
+  uses `if o is not null`. Rerun on wp1 (MemoryMax=4G): T4 1017, T41 992, Parity 1301, T11 1372 passed, t29 1 passed,
+  freeze-check ok.
+
 - **2026-12-14 — review of 14ca4b7f25..2e8bcc3e2d fixed (`fix/review-2026-12-14-5`, unattended).**
   A low review plus an audit refute pass confirmed four findings in the #123 step 2 range. Fixed: the Q746 marker in
   `src/semantics/region2.byn` sat over a dead outcome; the `through` anchors in `src/emitter/schemata.byn` (Q1099) and
