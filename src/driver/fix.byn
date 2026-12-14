@@ -108,7 +108,7 @@ i32 fixCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, f
 
 /// Fixes the files of one module until no fix applies, then prints each changed file's count. As `bayan format`, a file with a blocking
 /// parse error is not fixed and its errors are rendered, and a pass whose fixed bytes no longer parse is abandoned for that file; either
-/// sets `exit` to 1 (the C# `false`).
+/// sets `exit` to 1 (the C# `false`). A BYN1093 left after the last pass is rendered and sets `exit` to 1 too (#123).
 // FixCommand.cs: FixModule
 void fixModule(string dir, for in List<string> files, until i64 maxPasses, through ref i32 exit)
         uses alloc, clock, console, fs, random
@@ -175,6 +175,23 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
     for k in 0..files.length {
         if counts[k] > 0 {
             Io.stdout.write($"fixed {files[k]} ({counts[k]})\n")
+        }
+    }
+    // #123: a BYN1093 no fix removed (`X is { } k && k > 1`, a nested `{ } k`) is an error the file still holds.
+    for k in 0..files.length {
+        continue if refused[k]
+        let bytes = try Io.readFile(try realPath(files[k]))
+        var p = t8Parser(files[k], from: in bytes)
+        let _ = parser.parseCompilationUnit(ref p)
+        var left = List<T8Diagnostic>()
+        for d in p.lexed.diagnostics {
+            if d.code == "BYN1093" {
+                left.append(d)
+            }
+        }
+        if left.length > 0 {
+            Io.stderr.write(t8RenderAll(files[k], from: in bytes, for: in left))
+            exit = exitFailure
         }
     }
 }
