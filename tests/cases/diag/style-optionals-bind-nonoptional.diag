@@ -1,0 +1,8 @@
+note BYN1080: `maybe(xs) is { } s` binds an optional with a pattern; write `if let`
+
+  42 │     if (maybe(xs) is { } s) { print($"{s.number}") }
+     │        ^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let s = maybe(xs)`
+     │ 42 │     if let s = maybe(xs) { print($"{s.number}") }
+     │    │        +++++++++++++++
