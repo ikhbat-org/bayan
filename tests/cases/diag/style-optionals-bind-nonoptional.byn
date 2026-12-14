@@ -42,6 +42,38 @@ void optional(List<Seat> xs) {
     if (maybe(xs) is { } s) { print($"{s.number}") }
 }
 
+i64 exitLocal(List<Seat> xs) {
+    let s0 = xs[0]
+    if (s0 is { } s) { return s.number } else { return 0 }
+}
+
+i64 exitLocalOptional(List<Seat> xs) {
+    var s0 = maybe(xs)
+    if (s0 is { } s) { return s.number } else { return 0 }
+}
+
+i64 exitCall(List<Seat> xs) {
+    if (first(xs) is { } s) { return s.number } else { return 0 }
+}
+
+i64 exitCallOptional(List<Seat> xs) {
+    if (maybe(xs) is { } s) { return s.number } else { return 0 }
+}
+
+void whileCall(List<Seat> xs) {
+    while (first(xs) is { } s) {
+        print($"{s.number}")
+        break
+    }
+}
+
+void whileCallOptional(List<Seat> xs) {
+    while (maybe(xs) is { } s) {
+        print($"{s.number}")
+        break
+    }
+}
+
 void main() {
     let List<Seat> xs = [Seat { number: 1 }]
     bareLocal(xs)
@@ -50,4 +82,10 @@ void main() {
     andRight(xs, a: true)
     let _ = exitOutlives(xs)
     optional(xs)
+    let _ = exitLocal(xs)
+    let _ = exitLocalOptional(xs)
+    let _ = exitCall(xs)
+    let _ = exitCallOptional(xs)
+    whileCall(xs)
+    whileCallOptional(xs)
 }
