@@ -1,0 +1,31 @@
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <dir>/main.byn:114:37
+
+  114 │     if unlikely (find(xs, at: 1) is { } k) { total = k }
+      │                                     ^^^^^ an empty pattern that binds
+      │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <dir>/main.byn:121:28
+
+  121 │     if (find(xs, at: 2) is { } k && k > 1) { total = k }
+      │                            ^^^^^ an empty pattern that binds
+      │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <dir>/main.byn:128:28
+
+  128 │     if (find(xs, at: 2) is { } k && ok) { total = k }
+      │                            ^^^^^ an empty pattern that binds
+      │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <dir>/main.byn:135:34
+
+  135 │     if (ok && find(xs, at: 2) is { } k) { total = k } else { total = 8 }
+      │                                  ^^^^^ an empty pattern that binds
+      │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it

@@ -6970,8 +6970,8 @@ file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixT
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-32/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-32/expected.stdout
 file	80966750c7cc390bb7f3902b202f268e9b7d5193	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-32/expected.tree
-file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.exitcode
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.stderr
+file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.exitcode
+file	be93ff1f35624bcf62dfee3fdaaf153079e3a902	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.stderr
 file	54f8712151e36dd282e66c1e8a2ae0d71897d1b6	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.stdout
 file	e24d3580039b4ab159ad98dbaec92a9e65f26554	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-4/expected.exitcode
