@@ -1,0 +1,53 @@
+// BYN1080 offers `if let` only on an optional value: on a non-optional one `if let` does not compile (BYN2246), so no report.
+struct Seat {
+    public i64 number
+}
+
+Seat first(List<Seat> xs) => xs[0]
+
+Seat? maybe(List<Seat> xs) => xs.length > 0 ? xs[0] : null
+
+void bareLocal(List<Seat> xs) {
+    let s0 = xs[0]
+    if (s0 is { } s) { print($"{s.number}") }
+}
+
+void parameter(Seat seat) {
+    if (seat is { } s) {
+        print($"{s.number}")
+    } else {
+        print("none")
+    }
+}
+
+void callResult(List<Seat> xs) {
+    if (first(xs) is { } s) { print($"{s.number}") }
+}
+
+void andRight(List<Seat> xs, bool a) {
+    if (a && first(xs) is { } s) { print($"{s.number}") }
+}
+
+i64 exitOutlives(List<Seat> xs) {
+    if (first(xs) is { } s) {
+        let n = s.number
+        print($"{n}")
+    } else {
+        return 0
+    }
+    return 1
+}
+
+void optional(List<Seat> xs) {
+    if (maybe(xs) is { } s) { print($"{s.number}") }
+}
+
+void main() {
+    let List<Seat> xs = [Seat { number: 1 }]
+    bareLocal(xs)
+    parameter(xs[0])
+    callResult(xs)
+    andRight(xs, a: true)
+    let _ = exitOutlives(xs)
+    optional(xs)
+}
