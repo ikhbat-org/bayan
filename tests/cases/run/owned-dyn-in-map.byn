@@ -1,0 +1,42 @@
+// mode: debug
+// Q1329 (6b): `Owned<dyn I>` map values are released with the map, each conformer's `List` with it. Assigning over a
+// key releases the old handler; `remove` releases the removed one.
+interface ITally {
+    void add(ref this, i64 n) uses console, alloc
+
+    i64 total()
+}
+
+struct Tally : ITally {
+    string    name
+    List<i64> seen
+
+    void add(ref this, i64 n) {
+        seen.append(n)
+        print($"{name} saw {n} ({seen.length} so far)")
+    }
+
+    i64 total() {
+        var sum = 0
+        for x in seen {
+            sum += x
+        }
+        return sum
+    }
+}
+
+void main() {
+    var handlers = Map<string, Owned<dyn ITally>>()
+    let Owned<dyn ITally> a = Owned(Tally { name: "a", seen: [] })
+    let Owned<dyn ITally> b = Owned(Tally { name: "b", seen: [] })
+    handlers["a"] = move a
+    handlers["b"] = move b
+    handlers["a"].add(1)
+    handlers["b"].add(2)
+    let Owned<dyn ITally> c = Owned(Tally { name: "c", seen: [] })
+    handlers["a"] = move c
+    handlers["a"].add(10)
+    let removed = handlers.remove("b")
+    print($"removed: {removed}, left {handlers.length}")
+    print($"a: {handlers["a"].total()}")
+}
