@@ -19,7 +19,9 @@
 # followed by `(approved)` on a refused change that has an approval row.
 # <branch>: the names an approval row may give; default: every local branch pointing at <head>.
 # The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (scripts/pinned-bayan.sh), so a branch cannot change the
-# dumper that judges it; it is built only when a changed `.byn` existed at the merge base.
+# dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When <base>'s pinned bayan has
+# no dump-contracts (a <base> from before this gate), the `.byn` files are skipped with `contract-diff-check: skipped,
+# <base> has no dump-contracts` on stderr; laws are still checked.
 # Exit 0 pass, 1 refused, 2 usage or git error. bash 3.2.
 set -uo pipefail
 [ $# -ge 2 ] || { echo "usage: scripts/ci/contract-diff-check.sh <base> <head> [<branch>...]" >&2; exit 2; }
@@ -49,14 +51,22 @@ approved() {
   return 1
 }
 
-bayan=""
+bayan=""; no_dumper=0
+# dumper: sets $bayan; 1 when <base>'s pinned bayan has no dump-contracts (a <base> from before this gate), after printing
+# the skip line once
 dumper() {
+  [ "$no_dumper" = 0 ] || return 1
   [ -z "$bayan" ] || return 0
-  if [ -n "${CONTRACT_DIFF_BAYAN:-}" ]; then bayan="$CONTRACT_DIFF_BAYAN"
-  else bayan="$(PINNED_BAYAN_REF="$base" bash "$top/scripts/pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $base" >&2; exit 2; }
+  if [ -n "${CONTRACT_DIFF_BAYAN:-}" ]; then
+    bayan="$CONTRACT_DIFF_BAYAN"
+    "$bayan" help dump-contracts > /dev/null 2>&1 || {
+      echo "contract-diff-check: $bayan has no dump-contracts; set CONTRACT_DIFF_BAYAN to a driver that has it" >&2; exit 2; }
+    return 0
   fi
-  "$bayan" help dump-contracts > /dev/null 2>&1 || {
-    echo "contract-diff-check: $bayan has no dump-contracts; set CONTRACT_DIFF_BAYAN to a driver that has it" >&2; exit 2; }
+  bayan="$(PINNED_BAYAN_REF="$base" bash "$top/scripts/pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $base" >&2; exit 2; }
+  "$bayan" help dump-contracts > /dev/null 2>&1 && return 0
+  echo "contract-diff-check: skipped, $base_ref has no dump-contracts" >&2
+  no_dumper=1; return 1
 }
 
 refused=0
@@ -122,7 +132,7 @@ while IFS= read -r path; do
     (*.byn)
       : > "$work/base.tsv"; : > "$work/head.tsv"
       if git cat-file -e "$mb:$path" 2> /dev/null; then
-        dumper
+        dumper || continue
         dump "$mb" "$path" "$work/base.tsv" || { report unparsed "$path" "<file>" "-" "base does not parse" "-"; continue; }
         if git cat-file -e "$head:$path" 2> /dev/null; then
           dump "$head" "$path" "$work/head.tsv" || { report unparsed "$path" "<file>" "-" "-" "head does not parse"; continue; }

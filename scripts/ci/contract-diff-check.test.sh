@@ -22,6 +22,8 @@ export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFI
 git init -q -b dev .
 printf 'tmp/\n' > .gitignore
 cp "$root/scripts/ci/contract-diff-check.sh" scripts/ci/
+# the pinned-bayan stub: records the ref it was asked to pin, prints $PINNED_BAYAN
+printf '#!/usr/bin/env bash\necho "${PINNED_BAYAN_REF:-}" > "%s/pin.ref"\necho "$PINNED_BAYAN"\n' "$t" > scripts/pinned-bayan.sh
 cat > src/acct.byn <<'EOF'
 struct Account {
     i64 balance requires it >= 0
@@ -124,6 +126,20 @@ check law-gone 1 '^removed docs/laws/001-sample.md 001 statement: '
 
 case_ unparsed 's/i64 plain\(i64 a\) => a/i64 plain(i64 a => a/'
 check unparsed 1 '^unparsed src/acct.byn <file> -: - -> head does not parse$'
+
+# <base>'s pinned bayan has no dump-contracts (dev before the gate landed): the `.byn` part is skipped, laws still checked
+printf '#!/bin/sh\nexit 1\n' > "$t/nodump-bayan"; chmod +x "$t/nodump-bayan"
+git checkout -q -b law-and-clause "$base"
+perl -0pi -e 's/ expects amount > 0 \{/ {/' src/acct.byn; perl -0pi -e 's/is\nchecked/is\nusually checked/' docs/laws/001-sample.md
+git commit -qam "feat: law and clause"; git checkout -q dev
+for b in remove-clause law-and-clause; do
+  want=0; [ "$b" = remove-clause ] || want=1
+  rc=0; CONTRACT_DIFF_BAYAN= PINNED_BAYAN="$t/nodump-bayan" bash scripts/ci/contract-diff-check.sh dev "$b" > "$t/out" 2> "$t/err" || rc=$?
+  [ "$rc" = "$want" ] || fail "no-dump-contracts $b: exit $rc, not $want: $(cat "$t/out" "$t/err")"
+  grep -qx 'contract-diff-check: skipped, dev has no dump-contracts' "$t/err" || fail "no-dump-contracts $b: no skip line: $(cat "$t/err")"
+  ! grep -q 'src/acct.byn' "$t/out" || fail "no-dump-contracts $b: a .byn verdict was printed: $(cat "$t/out")"
+done
+grep -q '^changed docs/laws/001-sample.md 001 statement' "$t/out" || fail "no-dump-contracts: the law was not checked: $(cat "$t/out")"
 
 # the branch adds its own approval row: still refused, the row is read from dev
 git checkout -q -b self-approved "$base"
