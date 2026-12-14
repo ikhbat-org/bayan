@@ -311,7 +311,7 @@ bool t5DepPinned(in semantics.DepGraph g, by string name) {
 string t5DepRev(in semantics.DepGraph g, by string name) uses alloc {
     for e in g.edges {
         if e.name == name {
-            if (e.rev is { } rev) {
+            if let rev = e.rev {
                 return rev
             }
         }

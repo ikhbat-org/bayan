@@ -731,7 +731,7 @@ List<semantics.StdSource>? goldenStd(string dir, through ref i32 exit) uses allo
 /// L022 (diag cases): DiagTests.cs:16: `DiagnosticRenderer.RenderAll` of the front end's diagnostics (and, for a `style-*` case, the style lints), with the path
 /// when the case is a subdirectory package: its `package.byn` names the package and bounds its capabilities, its `stdlib/` replaces the shipped std.
 string goldenDiag(string input) uses alloc, clock, console, fs {
-    if (goldenDepDiag(input) is { } text) {
+    if let text = goldenDepDiag(input) {
         return text
     }
     let dir = Path.directoryName(Path.fullPath(input)) ?? ""
@@ -747,9 +747,9 @@ string goldenDiag(string input) uses alloc, clock, console, fs {
         std: goldenStd(dir, through: ref exit),
         target: goldenTarget(input),
     }
-    if (manifest is { } m) {
+    if let m = manifest {
         options.packageName = m.name
-        if (m.capabilities is { } caps) {
+        if let caps = m.capabilities {
             var copy = List<string>()
             for cap in caps {
                 copy.append(cap)
@@ -792,7 +792,7 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
         uses alloc, clock, fs {
     let dir = Path.directoryName(Path.fullPath(input)) ?? ""
     var top = dir
-    while (Path.directoryName(top) is { } up) {
+    while let up = Path.directoryName(top) {
         break if Path.fileName(up) == kind
         return null if up == top
         top = up
@@ -835,7 +835,7 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
     stopped = false
     if project {
         var List<string>? caps = null
-        if (m.capabilities is { } listed) {
+        if let listed = m.capabilities {
             caps = goldenStrings(in listed)
         }
         let options = GoldenOptions {
@@ -1111,7 +1111,7 @@ struct GoldenResult {
 /// text on stdout and `exitFailure`, or `exitOk` when it passes.
 i32 goldenCaseChild(string kind, for string name, at string input) uses alloc, clock, console, env, fs, process {
     let c = GoldenCase { kind: kind, name: name, input: input }
-    if (goldenRun(in c) is { } f) {
+    if let f = goldenRun(in c) {
         Io.stdout.write(f)
         return exitFailure
     }
@@ -1130,8 +1130,8 @@ string? goldenInChild(in GoldenCase c, by string exe, until i64 deadline, string
         args.append(a)
     }
     var Map<string, string?> env = []
-    if (coverage is { } prefix) {
-        env["BAYAN_COVERAGE"] = prefix
+    if coverage is not null {
+        env["BAYAN_COVERAGE"] = coverage
     }
     let limit = goldenLimitMs(deadline)
     let r = Io.run(exe, args.span, env: env, timeout: Milliseconds(limit)) catch switch {
@@ -1171,7 +1171,7 @@ string goldenCoveragePrefix(string prefix, for string kind, at string name) uses
 GoldenResult goldenResult(GoldenCase c, for i64 limitMs, by string? exe = null, string? cases = null)
         uses alloc, clock, console, env, fs, process {
     let name = $"{c.kind}/{c.name}"
-    if (goldenSkip(in c) is { } skip) {
+    if let skip = goldenSkip(in c) {
         return GoldenResult { name: name, status: "skipped", detail: skip }
     }
     if c.kind == "run" && goldenOsSkip(c.input) {
@@ -1216,7 +1216,7 @@ GoldenResult goldenResult(GoldenCase c, for i64 limitMs, by string? exe = null, 
     let pending = goldenExpected(c.input, for: ".pending")
     // a `typed-dump` case's input is a `run` or `typed` case's: that case's `.pending` is not its own
     if c.kind != "typed-dump" && Fs.fileExists(pending) {
-        if (failure is { } f) {
+        if let f = failure {
             if goldenOnlyDiffers(f) {
                 return GoldenResult { name: name, status: "skipped", detail: $"pending: {pending}" }
             }
@@ -1228,7 +1228,7 @@ GoldenResult goldenResult(GoldenCase c, for i64 limitMs, by string? exe = null, 
             detail: $"{c.input}\nnow matches its expected output: remove {pending}",
         }
     }
-    if (failure is { } f) {
+    if let f = failure {
         return GoldenResult { name: name, status: "failed", detail: rewrote == "" ? f : $"{f}\n{rewrote}" }
     }
     return GoldenResult { name: name, status: "passed", detail: rewrote }
@@ -1321,8 +1321,8 @@ i32 goldenTest(
         Io.stderr.write($"bayan: no case name contains {t5Join(in quoted)}\n")
         return exitUsage
     }
-    if (refused is { } text) {
-        Io.stderr.write(text)
+    if refused is not null {
+        Io.stderr.write(refused)
         return exitUsage
     }
     // the fields are views of `listing`, taken with no list per line (2026-11-21: one per line, never freed, in `General`)
@@ -2153,7 +2153,7 @@ string? goldenStyle(in GoldenCase c, by string exe, i64 deadline = 0) uses alloc
         var failure = ""
         let text = goldenStyleShape(c.name, for: ending, by: exe, through: ref failure, deadline: deadline)
         return $"{expected}\n{failure}" if failure != ""
-        if (goldenCompare(text, for: expected, at: expected) is { } different) {
+        if let different = goldenCompare(text, for: expected, at: expected) {
             return different
         }
     }
@@ -2582,7 +2582,7 @@ void goldenCheck(string input, for string ending, as string actual, by bool opti
         uses alloc, env, fs {
     let expected = goldenExpected(input, for: ending)
     return if optional && actual == "" && !Fs.fileExists(expected)
-    if (goldenCompare(actual, for: expected, at: expected) is { } f) {
+    if let f = goldenCompare(actual, for: expected, at: expected) {
         failures.append(f)
     }
 }
@@ -3004,15 +3004,15 @@ List<string> goldenFailures(string root, for string kind, to ref i64 count, bool
         let pending = goldenExpected(c.input, for: ".pending")
         // the `.pending` rule of `bayan test tests/cases` (RunTests.cs:52-63): a case that builds and only differs is skipped
         if c.kind != "typed-dump" && Fs.fileExists(pending) {
-            if (failure is { } f) {
-                if !goldenOnlyDiffers(f) {
-                    failures.append(f)
+            if failure is not null {
+                if !goldenOnlyDiffers(failure) {
+                    failures.append(failure)
                 }
             } else {
                 failures.append($"{c.input}\nnow matches its expected output: remove {pending}")
             }
-        } else if (failure is { } f) {
-            failures.append(f)
+        } else if failure is not null {
+            failures.append(failure)
         }
     }
     return failures
@@ -3395,9 +3395,9 @@ List<string> goldenStyleFailures(string root, to ref List<string> skips) uses al
     var failures = List<string>()
     for c in goldenDiscover(root, through: ref exit) {
         continue if c.kind != "style"
-        if (goldenSkip(in c) is { } skip) {
+        if let skip = goldenSkip(in c) {
             skips.append($"style/{c.name}: {skip}")
-        } else if (goldenRun(in c) is { } failure) {
+        } else if let failure = goldenRun(in c) {
             failures.append(failure)
         }
     }

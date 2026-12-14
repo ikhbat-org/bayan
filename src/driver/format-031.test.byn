@@ -20,8 +20,8 @@ string t031Format(string text) {
         to: ref unfixable,
         as: LayoutOptions {},
     )
-    if (got is { } fixed) {
-        return Utf8.decode(fixed.span) catch ""
+    if got is not null {
+        return Utf8.decode(got.span) catch ""
     }
     return ""
 }

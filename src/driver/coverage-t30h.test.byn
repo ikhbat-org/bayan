@@ -106,8 +106,8 @@ emitter.CoverageCounter t30h4At(
     var i64 seen = 0
     for c in map.counters {
         continue if c.kind != kind || c.line != line
-        if (outcome is { } want) {
-            continue if c.outcome != want
+        if outcome is not null {
+            continue if c.outcome != outcome
         }
         return c if seen == nth
         seen += 1

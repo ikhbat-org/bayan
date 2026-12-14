@@ -195,7 +195,7 @@ string tempDirEntries(string dir) uses alloc, fs {
     names.sort()
     var shown = List<string>()
     for name in names {
-        if (testRunOfEntry(name) is { } id) {
+        if let id = testRunOfEntry(name) {
             shown.append(name.replaced($"test-{id}-", by: "test-N-"))
         } else if name.startsWith("test-") && name.endsWith(".lock") && testAllDigits(name[5..name.length - 5]) {
             shown.append("test-N.lock")
@@ -400,7 +400,7 @@ test "bayan test under an absolute BAYAN_SCRATCH_DIR: a passed block's directory
     let left = Io.listDir(Path.combine(scratch, "bayan-scratch")) catch List<string>()
     var entries = List<string>()
     for name in left {
-        if (testRunOfEntry(name) is { } id) {
+        if let id = testRunOfEntry(name) {
             entries.append(name.replaced($"test-{id}-", by: "test-N-"))
         } else if name.startsWith("test-") && name.endsWith(".lock") {
             entries.append("test-N.lock")

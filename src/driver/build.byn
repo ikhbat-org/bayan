@@ -259,7 +259,7 @@ semantics.Ctx t5Compile(
     var progress = start(in style, by: isTty, through: o.json, for: "compiling")
     let o26 = t5T26(in o)
     let manifestPath = Path.combine(o.path, "package.byn")
-    if (o.package is { } package) {
+    if let package = o.package {
         if !(t5DirectoryExists(o.path) && t1FileExists(manifestPath)) {
             let full = Path.fullPath(o.path)
             var files = List<string>()
@@ -316,12 +316,12 @@ semantics.Ctx t5Compile(
     // project resolves imports by its nearest `package.byn` too (spec §19.2 *Scripts*): the graph `t5Deps` checked, else one read here.
     var options = T5CompilationOptions { includeTests: includeTests, doctests: doctests, target: o.target }
     var depsFailed = false
-    if (deps is { } g) {
+    if let g = deps {
         semantics.t26ReportDeps(in o26, by: in symbols, for: in g, to: ref reported)
         depsFailed = semantics.depBlocking(in g)
         options.packages = semantics.depCtxPackages(in g)
     } else if o.package is null {
-        if (t5DepsPlain(o.path) is { } plain) {
+        if let plain = t5DepsPlain(o.path) {
             semantics.t26ReportDeps(in o26, by: in symbols, for: in plain, to: ref reported)
             if semantics.depBlocking(in plain) {
                 done(ref progress)
@@ -351,7 +351,7 @@ semantics.Ctx t5Compile(
 /// compiled alone as `semantics.fromPath` compiles a script; else `semantics.fromPath`.
 semantics.Ctx t5FromPath(string path, by in T5CompilationOptions options, from in List<u8>? script)
         uses alloc, clock, fs {
-    if (script is { } s) {
+    if let s = script {
         let full = Path.fullPath(path)
         var bytes = List<u8>()
         for b in s {
@@ -531,8 +531,8 @@ bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k, in T5Deps? deps = null) u
     }
     let bytes = Io.readFile(Path.combine(k.root, "package.byn")) catch return false
     return false if Hex.encode(sha256(bytes.span).span) != k.manifest
-    if (deps is { } s) {
-        if (s.graph is { } g) {
+    if let s = deps {
+        if let g = s.graph {
             return false if (t5DepKey(in g, by: in s) ?? "-") != k.deps
         }
     }
@@ -661,7 +661,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     // Plan 026: a project keyed before the front end; a hit copies the cached executable to `-o` or the stored output.
     let project = t5ProjectKey(in o, by: "build", for: target, through: ref d, deps: deps.key ?? "?")
     if project.key != "" {
-        if (t5Recall(project.key, by: t5ProgramName(o.target), to: o.output, for: true, through: ref d) is { } hit) {
+        if let hit = t5Recall(project.key, by: t5ProgramName(o.target), to: o.output, for: true, through: ref d) {
             if o.verbose {
                 // The front end and the C compiler were skipped: every phase is `from cache`.
                 for phase in ["parse", "check", "emit", "compile"] {
@@ -711,16 +711,16 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
                 return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
             }
             return exitUsage if refuseLibrary(compiled, by: "build")
-            if (o.counters is { } prefix) {
+            if let prefix = o.counters {
                 return t5CoverageReport(ref compiled, by: o.path, for: prefix)
             }
             let emit = Io.monotonicNanos()
             let source = t5Source(ref compiled, by: in o, to: ref sitesBuf) ?? return exitUsage
             emitTime = Io.monotonicNanos() - emit
             var output = ""
-            if (o.output is { } given) {
+            if let given = o.output {
                 output = given
-            } else if (t5PrepareOut(in compiled, by: o.mode, for: target, from: source) is { } dir) {
+            } else if let dir = t5PrepareOut(in compiled, by: o.mode, for: target, from: source) {
                 output = Path.combine(
                     dir,
                     targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target),
@@ -880,7 +880,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         }
     }
     if key != "" {
-        if (t5Recall(key, by: t5ProgramName(null), to: null, for: project.key != "", through: ref d) is { } hit) {
+        if let hit = t5Recall(key, by: t5ProgramName(null), to: null, for: project.key != "", through: ref d) {
             return t5Start(hit.exe, by: in o.programArgs)
         }
     }
@@ -920,7 +920,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
                 } else {
                     holds = t5ScriptRows(in compiled, at: Path.fullPath(o.path), to: ref rowsBuf, through: ref rows)
                     // Spec §19.2: a script's key gains its nearest `package.byn`, each dependency's and `package.local.byn`.
-                    if (deps.graph is { } g) {
+                    if let g = deps.graph {
                         for f in g.files {
                             t9Row(ref rowsBuf, for: "file", at: f.full, by: Hex.encode(sha256(f.text.span).span))
                             rows += 1
@@ -931,7 +931,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             // Spec 027 P9 (T221): `bayan run` runs `main` on one I/O worker; the compute pool keeps the manifest's size.
             compiled.oneIoWorker = true
             let source = t5EmitC(ref compiled, by: o.mode)
-            if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
+            if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
                 // Plan 026: as in `buildCommand`, a project's hit holds only beside the C it was built from.
                 if holds && project.key != "" {
                     let main = Path.fullPath(Path.combine(Path.combine(dir, "c"), "main.c"))
@@ -1018,7 +1018,7 @@ test "Rt.Internal: cpuCount, createExclusive, lockFile and tryLockFile" {
     assert(!Rt.Internal.createExclusive(claim))
     let lock = Path.combine(dir, "run.lock")
     // null (does not hold) on Windows and on a file system such as WSL drvfs; never false from the blocking `lockFile`
-    if (Rt.Internal.lockFile(lock) is { } held) {
+    if let held = Rt.Internal.lockFile(lock) {
         assert(held)
         assert(!(Rt.Internal.tryLockFile(lock) ?? true))
     }
