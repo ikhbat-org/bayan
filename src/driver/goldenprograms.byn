@@ -130,6 +130,14 @@ string goldenProgramText(string path, through ref string failure) uses alloc, fs
     return text
 }
 
+/// The sha256 (hex) of the file `path`, or empty with `failure` set as `goldenProgramText` sets it.
+string goldenProgramHash(string path, through ref string failure) uses alloc, fs {
+    return t9HashFile(path) catch {
+        failure = $"cannot read {path}"
+        return ""
+    }
+}
+
 /// `text` with each statement `<receiver>.append(<call>(ref <root>, ...))` whose `<receiver>` is rooted at `<root>`, which BYN3004 rejects
 /// (Q1321 (a)), split into `let <fresh> = <call>(ref <root>, ...)` and `<receiver>.append(<fresh>)` at its indentation; the frozen
 /// inputs/files keep their bytes. `<fresh>` takes a prefix `text` does not hold.
@@ -150,7 +158,9 @@ string goldenProgramSplitAppends(string text) uses alloc {
                 head += 1
             }
             let indent = text[i..head]
-            sb.append($"{indent}let {prefix}{n} = {text[dot + 8..close]}\n{indent}{text[head..dot]}.append({prefix}{n})")
+            sb.append(
+                $"{indent}let {prefix}{n} = {text[dot + 8..close]}\n{indent}{text[head..dot]}.append({prefix}{n})",
+            )
             n += 1
             i = close + 1
             continue
@@ -259,6 +269,23 @@ i64 goldenProgramParenClose(string text, at i64 at) {
     return -1
 }
 
+test "a plan key is one line of 64 hex digits, equal for equal mains and different for a changed one, however many lines the main has" {
+    let dir = Path.combine(Path.fullPath("tmp"), "golden-plan-key")
+    Io.createDirectory(dir) catch {}
+    let a = Path.combine(dir, "a.byn")
+    let b = Path.combine(dir, "b.byn")
+    Io.writeFile(a, "void main() {\n}\n// one\n// two\n".bytes) catch {}
+    Io.writeFile(b, "void main() {\n}\n// one\n// three\n".bytes) catch {}
+    var failure = ""
+    let ka = goldenProgram("semantics", by: "bayan", through: ref failure, main: a, plan: true)
+    let again = goldenProgram("semantics", by: "bayan", through: ref failure, main: a, plan: true)
+    let kb = goldenProgram("semantics", by: "bayan", through: ref failure, main: b, plan: true)
+    assert(failure == "")
+    assert(ka.length == 64 && !ka.contains("\n"))
+    assert(ka == again)
+    assert(ka != kb)
+}
+
 test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is split at its indentation, another receiver's kept (Q1321 (a))" {
     let one = "void f() {\n    c.structs[s].fields.append(newField(ref c, by: FieldSymbol { name: \"a)\" }))\n"
     let other = "    d.items.append(newField(ref c, by: 1))\n"
@@ -266,7 +293,9 @@ test "a generated program's `<receiver>.append(<call>(ref <root>, ...))` is spli
     let oneSplit = "void f() {\n    let byn3004Arg0 = newField(ref c, by: FieldSymbol { name: \"a)\" })\n    c.structs[s].fields.append(byn3004Arg0)\n"
     let linesSplit = "\tlet byn3004Arg1 = newLocal(ref c, by: LocalSymbol {\n\t\tname: \"n\",\n\t})\n\tc.fns[f].ps.append(byn3004Arg1)\n}\n"
     assert(goldenProgramSplitAppends($"{one}{other}{lines}") == $"{oneSplit}{other}{linesSplit}")
-    assert(goldenProgramSplitAppends("let byn3004Arg = 1\nc.x.append(g(ref c))\n").contains("let byn3004Arg_0 = g(ref c)\nc.x.append(byn3004Arg_0)\n"))
+    assert(goldenProgramSplitAppends(
+        "let byn3004Arg = 1\nc.x.append(g(ref c))\n",
+    ).contains("let byn3004Arg_0 = g(ref c)\nc.x.append(byn3004Arg_0)\n"))
 }
 
 /// The program of package `pkg` (spec 019 export runners, "Shared programs"): src/<pkg> and the packages it imports, its `main.byn` kept
@@ -295,11 +324,19 @@ string goldenProgram(
     for p in goldenProgramPackages(pkg) {
         goldenProgramFiles(Path.combine(src, p), at: p, to: ref files)
     }
+    if plan {
+        // the plan key: the cache key's varying parts (the doc above says why they are enough), the main and added files by their sha256
+        // (equal bytes split equally), as one line: the runner splits a case's plan keys at LF and holds each, and a 4 MB shared input
+        // read, split and joined into the key held its copies there (+20 MB runner peak, sem/SelfhostSemanticsT17Tests)
+        let mainHash = main == "-" || main == "" ? "" : goldenProgramHash(main, through: ref failure)
+        let addHash = add == "" ? "" : goldenProgramHash(add, through: ref failure)
+        return "" if failure != ""
+        let mode = main == "-" ? "drop" : main == "" ? "keep" : "replace"
+        return Hex.encode(sha256($"{pkg}\0{mode}\0{mainHash}\0{addAs}\0{addHash}\0{file ? "file" : "dir"}".bytes).span)
+    }
     let mainText = main == "-" ? "" : goldenProgramSplitAppends(goldenProgramText(main, through: ref failure))
     let addText = goldenProgramSplitAppends(goldenProgramText(add, through: ref failure))
     return "" if failure != ""
-    // the plan key: the cache key's varying parts (the doc above says why they are enough), not the key itself
-    return $"{pkg}\0{main == "-" ? "drop" : main == "" ? "keep" : "replace"}\0{mainText}\0{addAs}\0{addText}\0{file ? "file" : "dir"}" if plan
     // the driver's bytes, not its path: scripts/test.sh copies it to a fresh directory each run
     let driver = t9HashFile(exe) catch exe
     var key = StrBuf()
@@ -949,7 +986,7 @@ void goldenProgramSections(
         stdout,
         for: expected,
         as: goldenWindowsClass(path),
-        by: windows ?? (Target.os == "windows"),
+        by: windows ?? (Target.os is .windows),
     )
     let header = want.length > 0 && want[0].startsWith("== ")
     let printed = header ? want[0][3..want[0].length] : ""
@@ -1181,7 +1218,7 @@ void goldenProgramGenSem(GoldenExportCase k, to ref List<string> failures, throu
     var given = goldenArgLines(Path.combine(k.dir, "args"))
     var args = List<string>()
     for a in given {
-        args.append(goldenProgramNative(a, at: k.scratch, for: Path.fileName(k.dir), by: Target.os == "windows"))
+        args.append(goldenProgramNative(a, at: k.scratch, for: Path.fileName(k.dir), by: Target.os is .windows))
     }
     var none = List<u8>()
     let o = goldenProgramRun(k, for: prog, by: ref args, at: k.scratch, from: ref none, to: ref failures) ?? return
@@ -1925,10 +1962,12 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
     var got = List<string>()
     for line in goldenLines(goldenLf(o.stdout)) {
         // BYN1081 (spec 027 D6), BYN1082–BYN1084 (R12), BYN1086–BYN1087 (plan 028 `if let`), BYN1089 (spawn takes a call) and
-        // BYN1090 (spec 030 R3) and BYN1091 (Q1370 enum statics) came after the C# reference, so they have no descriptor to match
+        // BYN1090 (spec 030 R3), BYN1091 (Q1370 enum statics) and BYN1092 (spec 031 comptime if placement) came after the C#
+        // reference, so they have no descriptor to match
         let post = line.startsWith("BYN1081\t") || line.startsWith("BYN1082\t") || line.startsWith("BYN1083\t")
             || line.startsWith("BYN1084\t") || line.startsWith("BYN1086\t") || line.startsWith("BYN1087\t")
             || line.startsWith("BYN1089\t") || line.startsWith("BYN1090\t") || line.startsWith("BYN1091\t")
+            || line.startsWith("BYN1092\t")
         if line.length > 0 && !post {
             got.append(line)
         }
@@ -1965,7 +2004,8 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
 }
 
 /// A `lex` case (019-export-runners.md, "lex"): bayan-lex on the input path or on stdin with `--json`, or LexerCaseTests' program.
-void goldenProgramLex(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan) uses alloc, clock, env, fs, process {
+void goldenProgramLex(GoldenExportCase k, to ref List<string> failures, through ref List<string> plan)
+        uses alloc, clock, env, fs, process {
     var failure = ""
     let plain = goldenProgramPlain(k.dir)
     if plain != "" {
@@ -2174,7 +2214,7 @@ string goldenProgramsFake(
     by ref List<string> files
 )
         uses alloc, clock, env, fs, process {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     let root = Path.combine(Path.fullPath("tmp"), $"golden-programs-{tag}")
@@ -2486,7 +2526,7 @@ test "an emit-c harness case runs bayan-emit without `build` and `--emit-c` (Sel
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "an emit-c T7 case compares the section its name ends with, the thunk case on its local (SelfhostEmitterT7Tests.cs:352-360, :515-522)" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-programs-t7")
@@ -2514,7 +2554,7 @@ test "an emit-c T7 case compares the section its name ends with, the thunk case 
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "an emit-c case with `input.name` runs on its input staged under that name, which `args` and the C name; without it the plain name" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-programs-original")
@@ -2944,7 +2984,7 @@ test "a parse case runs bayan-parse on its input (SelfhostParserTests.cs:501-512
 /// too, after sourcing `root`/env when there is one (a test block cannot set a variable, so the recording ones set BAYAN_SNAPSHOT there).
 /// Its path.
 string goldenPrebuildFake(string root, as string body, for string sleep) uses alloc, env, fs, process {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver and program are `sh` scripts")
     }
     var failure = ""
@@ -3075,7 +3115,7 @@ test "an exported case whose program prints 1 MiB compares every byte: it passes
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an exported case whose program never exits is timed out at the case limit, leaves no process, and the case after it still runs" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ps` lists the processes left; Windows has none")
     }
     let root = goldenPrebuildRoot("hang")
@@ -3257,7 +3297,7 @@ test "a section line or a program file expecting `import one of <std modules>` m
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "one driver copied to two paths builds a program once, and a build removes the staging directories older than a day" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `sh` script")
     }
     let root = goldenPrebuildRoot("copy")
@@ -3299,7 +3339,7 @@ test "one driver copied to two paths builds a program once, and a build removes 
 
 @serial because "tmp/p, which goldenTest empties when it ends"
 test "a build removes the program entries unused for more than 3 days: one reused since stays, as does a fresh one; staging keeps its day" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `sh` script")
     }
     let root = goldenPrebuildRoot("used")

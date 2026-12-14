@@ -23,7 +23,7 @@ bool t6IsSkippedDirectory(string name, bool atRoot) =>
 /// `Path.DirectorySeparatorChar`, and `Path.EndsInDirectorySeparator` takes `/` or `\` on Windows and `/` elsewhere.
 bool t6Inside(string real, by string? within) {
     if (within is { } bound) {
-        let windows = Target.os == "windows" // coverage-exempt: Q1106
+        let windows = Target.os is .windows // coverage-exempt: Q1106
         let prefix = bound.endsWith("/") || (windows && bound.endsWith("\\")) ? bound : $"{bound}{windows ? "\\" : "/"}"
         return real == bound || real.startsWith(prefix)
     }
@@ -34,7 +34,7 @@ bool t6Inside(string real, by string? within) {
 /// (ASCII letters only here, Q1106).
 bool t6IsByn(string name) {
     // coverage-exempt: Q1106 through `return name.endsWith(".byn")`
-    return name.endsWith(".byn") if Target.os == "linux"
+    return name.endsWith(".byn") if Target.os is .linux
     let n = name.length
     return false if n < 4
     let b = name.bytes
@@ -179,6 +179,7 @@ T6Found? manifestFor(string file, through ref Map<string, T6Found?> cache) uses 
                 indent: manifest.indent, width: manifest.width, align: manifest.align, trailingCommas: manifest.trailingCommas }
             break
         }
+        break if semantics.depIsRepoRoot(current)
         dir = Path.directoryName(current)
     }
     for d in seen {

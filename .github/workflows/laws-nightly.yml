@@ -47,6 +47,15 @@ jobs:
         run: |
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+      # Spec 019 T30h item 2 and T30d: the corpus-wide coverage, mutate and ownership theories and the emitted-C libc inventory
+      # (libc mode) over tests/cases/run, through the stage-1 driver of the build step (scripts/ci/nightly-modes.sh;
+      # scripts/test.sh does not run it). It runs before the laws step (owner 2026-12-12, ask 9 (a)): its failures show
+      # within minutes instead of after the laws step's two and a half hours.
+      - name: Run cases under coverage, mutate, ownership and libc
+        shell: bash
+        run: |
+          mkdir -p tmp
+          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log
       - name: Laws (full tier)
         shell: bash
         env:
@@ -62,14 +71,6 @@ jobs:
         run: |
           mkdir -p tmp
           bash scripts/selfhost/pre-push-laws.sh 2>&1 | tee tmp/ci-laws.log
-      # Spec 019 T30h item 2 and T30d: the corpus-wide coverage, mutate and ownership theories and the emitted-C libc inventory
-      # (libc mode) over tests/cases/run, through the stage-1 driver of the build step (scripts/ci/nightly-modes.sh;
-      # scripts/test.sh does not run it).
-      - name: Run cases under coverage, mutate, ownership and libc
-        shell: bash
-        run: |
-          mkdir -p tmp
-          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log
       # Traces: the two long steps' full output and the test runner's logs, kept whether the job passed, failed or was
       # cancelled, so a failure is readable without waiting for the whole calling run to end.
       - name: Upload the logs

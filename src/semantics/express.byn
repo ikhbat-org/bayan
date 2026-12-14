@@ -219,6 +219,13 @@ BExpr convert(
         && kindOf(vt) == .enumType
         && isString(target)
 
+    // Spec 031 R21 (D2): `Target.os` where a `string` or `string?` is expected.
+    if isTargetValue(in c, for: value) && target != -1
+            && (isString(target) || kindOf(target) == .optional && isString(c.optionalTypes[typeIndex(target)])) {
+        let text = t031ConvertToString(ref b, through: ref c, for: value, at: span)
+        return convert(ref b, through: ref c, for: text, to: target, at: span, argument: argument, constrains: false)
+    }
+
     if boundKind(value) == .staticArray && kindOf(target) == .span && !c.spanTypes[typeIndex(target)].readOnly {
         let elemDisp = typeDisplay(ref c, by: c.spanTypes[typeIndex(target)].element)
         report(
@@ -285,7 +292,8 @@ BExpr convert(
             from: value,
         )
         // A constant finer conversion carries value x scale; overflow is BYN2204 (spec 028 R7).
-        if !foldFinerUnit(ref b, through: ref c, for: operand) || !foldFinerUnit(ref b, through: ref c, for: converted) {
+        if !foldFinerUnit(ref b, through: ref c, for: operand)
+                || !foldFinerUnit(ref b, through: ref c, for: converted) {
             return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
         }
         if (exprConstant(in c, for: value) is { } cConst) && kind == .widen {
@@ -729,7 +737,8 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
         hasFix = true
         fixReplacement = $"{targetDisp}({text})"
     } else if kindOf(vt) == .optional && c.optionalTypes[typeIndex(vt)] == target {
-        help = b.narrowingHelp.tryGet(at: value) ?? "unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent"
+        help = b.narrowingHelp.tryGet(at: value)
+            ?? "unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent"
     } else if kindOf(vt) == .list && kindOf(target) == .span {
         help = "use `.span` here; a `List` becomes a `Span` implicitly only as a call argument"
     }
@@ -750,8 +759,9 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
 string t17RangeHelp(PrimitiveKind k) {
     let r = constantRange(k)
     let whose = k is .cLong or .cUlong ? $"`{primitiveName(k)}` has on every target" : $"of `{primitiveName(k)}`"
-    // `c_ulong` keeps to its 32-bit range on every target; all its bits set is `~0`, which takes the target's width.
-    let allBits = k == .cUlong ? "; for all its bits set, write `~c_ulong(0)`" : ""
+    // `c_ulong` keeps to its 32-bit range on every target; all its bits set is `~0`, which takes the target's width, so
+    // the C compiler computes it and it is no constant (a parameter default cannot take it, BYN2219).
+    let allBits = k == .cUlong ? "; for all its bits set outside a constant, write `~c_ulong(0)`" : ""
     return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range {whose}{allBits}"
 }
 
@@ -958,7 +968,13 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                 from: in e,
             )
         case .spawnExpr(let sp):
-            report(ref b, through: ref c, for: .spawnOutsideScope, at: sp.value.span, by: ("", "", "", "", "")) if b.scopeDepth == 0
+            report(
+                ref b,
+                through: ref c,
+                for: .spawnOutsideScope,
+                at: sp.value.span,
+                by: ("", "", "", "", ""),
+            ) if b.scopeDepth == 0
             return bindSpawn(ref b, through: ref c, for: in sp.value.operand, at: sp.value.span)
         default:
             let span = parser.exprSpan(in e)
@@ -1645,6 +1661,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         return t21ConstantRef(ref b, through: ref c, at: n.span, for: kId, from: syntax)
     }
     if (c.modules[m].functions.tryGet(at: name) is { } fns) {
+        // A call checks the overload it selects (`bindCall`); any other use checks the group's head.
+        let isCallee = (b.calleeOf is { } active) && !active.isMember && active.span.start == n.span.start
+        if !isCallee {
+            t031CheckAvailable(ref b, through: ref c, for: fns[0], at: n.span)
+        }
         return recordSyntaxNode(
             ref c,
             for: addMethodGroup(ref c, from: BMethodGroup { span: n.span, receiver: -1, function: fns[0] }),
@@ -1705,7 +1726,9 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "ValidationError"
             or "ProcessResult"
             or "Panic"
-            or "WorkerCount" {
+            or "WorkerCount"
+            or "Os"
+            or "Arch" {
         var path = List<TextSpan>()
         path.append(n.name)
         let t = resolveType(
@@ -1796,7 +1819,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         )
         c.bareLintOff = false
         // An ambiguous name was reported by the resolver; no member error follows on the unresolved type.
-        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }), at: syntax) if isError(t)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }),
+            at: syntax,
+        ) if isError(t)
         return recordSyntaxNode(
             ref c,
             for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: t }),

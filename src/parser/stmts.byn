@@ -93,6 +93,8 @@ Stmt parseStatement(ref Parser p) {
             return parseLocal(ref p, from: start)
         case .ifKeyword:
             return parseIf(ref p, from: start, rejectPostfix: true)
+        case .comptimeKeyword:
+            return parseComptimeStatement(ref p, from: start)
         case .unlessKeyword:
             return parseUnless(ref p, from: start, rejectPostfix: true)
         case .whileKeyword:
@@ -295,7 +297,13 @@ Stmt parseLocal(ref Parser p, from i64 start) {
                 kind = p.kind() != .equals
                     || isWrittenLater(ref p, for: name) ? BindingKind.varKeyword : BindingKind.letKeyword
             }
-            reportTypeFirstLocal(ref p, as: kind, from: typeSpan(in type), for: name, by: type is .functionTypeSyntax(_))
+            reportTypeFirstLocal(
+                ref p,
+                as: kind,
+                from: typeSpan(in type),
+                for: name,
+                by: type is .functionTypeSyntax(_),
+            )
         }
         type = parseRefinement(ref p, from: move type, name: name)
     } else {
@@ -362,7 +370,13 @@ bool isParenthesized(ref Parser p, at TextSpan type) {
 }
 
 /// The input form `let x: T` of a local binding (BYN1043); the fix writes `let T x`, keeping the keyword written.
-void reportNameFirstLocal(ref Parser p, as BindingKind kind, from TextSpan type, for TextSpan name, by bool functionType) {
+void reportNameFirstLocal(
+    ref Parser p,
+    as BindingKind kind,
+    from TextSpan type,
+    for TextSpan name,
+    by bool functionType
+) {
     let span = TextSpan.fromBounds(name.start, until: type.end)
     let typeText = p.lexed.source.getText(type)
     let written = typeBeforeName(ref p, from: type, by: functionType)
@@ -382,7 +396,13 @@ void reportNameFirstLocal(ref Parser p, as BindingKind kind, from TextSpan type,
 
 /// The input form `T x` of a local binding with no keyword (BYN1043); the fix writes `let T x`, or `var T x` when the
 /// binding is assigned later (`isWrittenLater`).
-void reportTypeFirstLocal(ref Parser p, as BindingKind kind, from TextSpan type, for TextSpan name, by bool functionType) {
+void reportTypeFirstLocal(
+    ref Parser p,
+    as BindingKind kind,
+    from TextSpan type,
+    for TextSpan name,
+    by bool functionType
+) {
     let span = TextSpan.fromBounds(type.start, until: name.end)
     let typeText = p.lexed.source.getText(type)
     let written = typeBeforeName(ref p, from: type, by: functionType)

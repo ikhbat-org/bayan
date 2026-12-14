@@ -93,7 +93,10 @@ Flaw it found: `[x].span.pointer` (the doc's address-of workaround) copies `x`, 
 
 **Meanwhile.** `memcpy` workaround (runs today).
 
-**Your call:** 2a (a)/(b)/(c), and 2a-1 (i)/(ii), 2a-2, 2a-3; 2b (a)/(b)/(c)/(a then b).
+**Decided (owner, 2026-12-13):** 2a (a), the §18.1 callback registry first, key kept in an AppKit ivar; 2a-1 (i), `K?`
+in `extern` results and `out` params; 2a-2 (a), no `dealloc` release now; 2a-3, a `@threadLocal` borrow across a
+re-entrant `extern` call is a suspend point (BYN6021); 2b (a), `p.value` through `T*` in `unsafe` only. Build order:
+023 callback tasks 7–8 with `K?` extern results, then 2b.
 
 ## 3. Result cache: which runner system paths may the cache ignore (spec 020 R11)
 
@@ -121,6 +124,8 @@ Still failing after any pick: UNRESOLVED renameat/unlinkat on directory fds (a t
 **Recommended:** (b), plus a task to stop the project-root walk at the checkout instead of (c).
 
 **Your call:** (a) / (b) / (c) / (b) + root-walk task.
+
+**Decided (owner, 2026-12-13): (a) + PATH strip + root-walk fix.** Done on `fix/result-cache-nightly-rows`: the 18 (a) rows in `scripts/selfhost/result-cache.tsv`; a `Strip PATH` step in the nightly's verify and record jobs (PATH = `/usr/local/bin:/usr/bin:/bin` + zig's dir) and `GIT_CONFIG_GLOBAL=/dev/null` for the traced part (`tools/selfhost/result-record.byn`), instead of (b)'s rows; the climb for a `package.byn` stops at the repository root in `format`, `fix` and single-file `check` (`depIsRepoRoot`), instead of (c)'s rows. Not covered: `build.zig` probes (zig's own climb, not the driver's), the UNRESOLVED renameat/unlinkat and UNDECLARED `.git`/`tmp` probes.
 
 ## 4. Borrows through `dyn ref` interface calls (Lawh ask, 2026-12-12)
 

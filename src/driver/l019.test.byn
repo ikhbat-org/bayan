@@ -5,7 +5,14 @@
 
 /// The outcome of `exe --test index` in a fresh `work`, with `$BAYAN_COVERAGE` and `$BAYAN_MUTANT` set to `coverage` and `mutant`
 /// (unset when null), as InstrumentedRunLawTests.cs:84 `Run`.
-GoldenOutcome l019Run(string exe, at i64 index, from string work, by string? coverage, for string? mutant, through ref string failure)
+GoldenOutcome l019Run(
+    string exe,
+    at i64 index,
+    from string work,
+    by string? coverage,
+    for string? mutant,
+    through ref string failure
+)
         uses alloc, clock, env, fs, process {
     deleteWorkDir(work)
     Io.createDirectory(work) catch { failure = $"cannot create {work}" }
@@ -73,7 +80,14 @@ test "L019: each test of a run/*.test.byn case gives the plain build's stdout, s
         let counters = Path.combine(Path.combine(scratch, "counters"), "cov")
         Io.createDirectory(Path.combine(scratch, "counters")) catch { failure = $"cannot create {scratch}/counters" }
         for t in 0..tests {
-            let expected = l019Run(exes[0], at: t, from: Path.combine(scratch, "run-plain"), by: null, for: null, through: ref failure)
+            let expected = l019Run(
+                exes[0],
+                at: t,
+                from: Path.combine(scratch, "run-plain"),
+                by: null,
+                for: null,
+                through: ref failure,
+            )
             for i in 0..4 {
                 let actual = l019Run(
                     i < 2 ? exes[1] : exes[2],
@@ -83,8 +97,12 @@ test "L019: each test of a run/*.test.byn case gives the plain build's stdout, s
                     for: i == 3 ? "0" : null,
                     through: ref failure,
                 )
-                let label = ["--coverage, BAYAN_COVERAGE unset", "--coverage, BAYAN_COVERAGE set", "--mutate, BAYAN_MUTANT unset",
-                    "--mutate, BAYAN_MUTANT=0"][i]
+                let label = [
+                    "--coverage, BAYAN_COVERAGE unset",
+                    "--coverage, BAYAN_COVERAGE set",
+                    "--mutate, BAYAN_MUTANT unset",
+                    "--mutate, BAYAN_MUTANT=0",
+                ][i]
                 var stream = ""
                 if goldenLf(expected.stdout) != goldenLf(actual.stdout) {
                     stream = $"stdout:\n{actual.stdout}\nexpected:\n{expected.stdout}"

@@ -701,7 +701,12 @@ string matchedSets(ref Ctx c, for in List<VariantId> matches) {
 /// `yield e` (spec 030 R3): the value converts to the generator's `T` as a `return` value would. Outside a generator it
 /// is BYN2839 (R2) with a fix-it to `Seq<…>`, and in a lambda BYN2846 (R8).
 BStmt bindYield(ref Binder b, through ref Ctx c, for in parser.YieldStmt y) {
-    let failed = recordNodeSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: y.span }), as: .yieldStmt, at: y.span)
+    let failed = recordNodeSyntax(
+        ref c,
+        for: addErrorStmt(ref c, from: BErrorStmt { span: y.span }),
+        as: .yieldStmt,
+        at: y.span,
+    )
     let fn = b.fn
     return failed if fn == -1 || y.value is .none
     let keyword = TextSpan { start: y.span.start, length: "yield".length }
@@ -732,14 +737,16 @@ BStmt bindYield(ref Binder b, through ref Ctx c, for in parser.YieldStmt y) {
         let shown = isError(element) || isVoid(element) || isNever(element) ? "T" : typeDisplay(ref c, by: element)
         var TextSpan? fixSpan = null
         let file = c.functions[fn].file
-        if file >= 0 && c.functions[fn].declIndex >= 0 && c.functions[fn].kind == .function && c.functions[fn].owner == -1 {
+        if file >= 0
+                && c.functions[fn].declIndex >= 0
+                && c.functions[fn].kind == .function
+                && c.functions[fn].owner == -1 {
             switch c.files[file].unit.members[c.functions[fn].declIndex] {
                 case .functionDecl(let d):
                     if d.value.name == c.functions[fn].nameSpan && d.value.returnType is not .none {
                         fixSpan = parser.typeSpan(in d.value.returnType)
                     }
-                default:
-                    {}
+                default: {}
             }
         }
         report(

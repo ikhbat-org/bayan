@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-14
+
+### Added
+- `comptime if` over the build target (spec 031, §12.4): `comptime if Target.os is .macos { … } else if Target.os is .linux or .windows { … } else { … }` as a statement or a file-level item (functions, types, `extern c` blocks with `@link`). Every branch is checked on every build; only the taken branch reaches the C (no code, literal, prototype or `@link` line of another), and a test in a branch not taken counts as skipped for other targets. New diagnostics: BYN1092 (placement), BYN2900 (condition, fix `==` → `is`), BYN2902 (used or `public` where a branch does not cover the target), BYN2903 (per-target declarations that differ), BYN2904 (branch never taken, warning), BYN2905 (`@link` `os:` that never applies), BYN2906 (no build target), BYN2907 (redundant `os:`, warning, removed by `bayan fix` and `bayan format`).
+- A process memory ceiling (plan 033, spec §9.9): every program, the compiler included, panics with `memory limit exceeded: this process holds … GB, the limit is …` when its footprint passes `BAYAN_MAX_MEMORY` (default 4G; `K`/`M`/`G` suffixes; `0` for no limit). Raise it for big builds with `BAYAN_MAX_MEMORY=16G`. Run cases can set env through a `.env` file.
+- Built-in enums `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`), with `Os.values`, `switch` exhaustiveness and case-name text.
+- `scripts/hardening/sanitize.sh --lsan` and the release job `leak-check`: LeakSanitizer over the golden `run/` cases and the runtime tests, with the bytes each leaks held to a per-program ratchet (`scripts/hardening/lsan-ratchet.tsv`) that can only go down (plan 035).
+- BYN3224 (warning): a `string` local or field rebuilt from its own text inside a `for` or `while` loop (`s = $"{s}…"`) copies all of it on every pass; append to a `StrBuf` instead.
+
+### Fixed
+- A generator body now releases the `List` or `Map` a call returns when only a by-value read uses it (`yield sum(fill(i))`, `let s = sum(fill(i))`): `let`/`var`, expression, assignment and `yield` statements hold it in a temporary released before the step suspends (Q1380 leftovers; `run/list-drop-scope-body` leaked 3,200 bytes under LSan, now 0).
+- Interpolations no longer leak their growth blocks (the temporary writer grows in place), and a plain `var string` local rebuilt from interpolations or literals frees its old block on reassignment (Q31, plan 034). String fields stay leaking until 0.6.
+- A generic function with `scope(cancel:/limit:/timeout:/until:)` or `shield(timeout:)` whose operand reads its own locals, instantiated twice, no longer panics the C emitter (`key not found in map`, `emitter/cprint/expr.byn:255`): each instance lowers its own option operands.
+
+### Changed
+- `bayan format`, `bayan fix` and a single-file `check` stop their climb for a `package.byn` at the repository root (the first directory with a `.git` entry), as a script's climb already did: a `package.byn` above a repository is no longer found from inside it (spec §19.2).
+- **Breaking** (spec 031): `Target.os` is an `Os` and `Target.arch` an `Arch`, no longer `string`. A use as a string is BYN2901 with a fix (`Target.os == "macos"` → `Target.os is .macos`, a string position → `$"{Target.os}"`); `bayan fix` migrates. Without `--target`, a C compiler with no Bayān OS or architecture fails the C compile of a program that reads them (Q1371). Runtime version 14.
+
+### Revisions
+- none
+
+### Status changes
+- none
+
 ## [0.5.4] - 2026-12-12
 
 ### Changed
@@ -42,8 +66,11 @@ Programs can use every core: `scope(workers: .compute)` runs children on compute
 - Property tests (spec §20, Q1373): `property "name" (T a, …) { … }` runs 100 generated cases, the same every run, over integer, `bool` and `type distinct` integer parameters whose `requires` rules are ranges of `it`; a failing case is shrunk, and the block reports the first failing case and the smallest, then fails with the smallest case's output. A parameter with no generator is BYN2873; `@cases` or `@pairwise` on a property is BYN2874.
 - Fuzz tests (spec §20, Q1374): `fuzz "name" (string s) { … }` runs 500 generated UTF-8 inputs, the same every run, each saved in the block's `Test.tempDir()` directory before it runs in a child of the test program; a failing input is minimized, both are kept and printed, and the block fails with the smallest input's output. Another parameter list is BYN2875; BYN2874 covers `@cases` and `@pairwise` on a fuzz test too.
 - Enum bodies (spec §3.13, Q1370): after the members, an enum may declare `static` functions and `const` constants, with `public` or `private`, called as `E.named("a")` and read as `E.limit`. An instance function, property, field or constructor there is BYN1091; a static or constant named after a member or `count`, `values`, `fromOrdinal` or `parse` is BYN2006. bayan-lsp indexes `enum` declarations, so completion on `E.` offers them.
+- `IoError.alreadyExists` (case 14, spec 015 T15, Q1140): `Fs.rename` onto a non-empty directory fails with it (EEXIST/ENOTEMPTY; on Windows also onto any existing directory), where it failed `.other`. `IoError` is extensible, so a `catch switch` over it already has a fallback arm; not breaking (spec 026 R13). Later built-in codes shift by one (`Utf8Error` 15, `ParseError` 16–17, `DeadlineError` 18, `ChannelError` 19, user variants from 20); `BYN_RUNTIME_VERSION` is 13 (dev had taken 12 for `dec` and the property and fuzz tests). Case `run/fs-rename-exists`.
+- `tools/wave-brief.byn` holds the Q1140 lock around `q-ranges.tsv` again, as the Python's flock did: a `<q-ranges.tsv>.lock` directory holding `pid`, taken by renaming a temp directory onto it, released by renaming it away, taken over after 10 minutes. Briefs written at once no longer share a range or drop a row; a run that waits says so on stderr.
 
 ### Fixed
+- Memory (Q1380 leftovers, plan 032): the `List` and `Map` storage plan 031 left allocated is freed too: an optional, union, tuple or fixed array holding one (directly or through a struct) releases it like a struct does; a call result read only through a member, field, index or a plain parameter (`f().length`, `sum(f())`) or discarded is released at the end of its statement; `m[k] = v` and `a[i] = v` free the value they replace; and a local of a `scope` body is released once the scope has joined its children. 500 rounds of 800 KB lists peaked at 394 MB to 1.18 GB per kind, now under 7 MB. Assigning over an optional, union, tuple or array that holds one while a borrow of it is alive is BYN3004, as for a list, and so is assigning over the subject of a pattern binding that still uses its storage (`if let cur = o { o = null; print(cur.length) }`; before, it read freed memory, also for a struct's list field). `StrBuf` is still never released (Q1380).
 - Memory (Q1229, plan 031): `List` and `Map` storage is freed. A local, owning `switch move` binding or `move` parameter that holds a `List`, a `Map` or a struct with one releases it through its own allocator when its block ends (every exit), `move x`, `return x` and a local in a `fail` payload hand it over, and assigning over such a place (a local, field, `ref` parameter or list element) frees the old value; under an arena nothing changes. An 800 KB `List<i64>` filled 2000 times peaked at 1.57 GB as a local, moved into a field or assigned over, now 13 MB. Two checker rules follow: assigning over such a place while a borrow of it is alive is BYN3004, and an existing unique value in an error payload needs `move` (BYN2780), except a local named in `fail`, which moves. Not yet released: `StrBuf` (Q1380), optionals, unions, tuples and temporaries.
 - Runtime: `print` output still buffered when C code calls `exit()` (AppKit's terminate, an `extern c` `exit`) is flushed by an `atexit` handler instead of being lost; the handler skips the flush if another thread holds the output lock.
 - C FFI (spec §18, Q1369): `@exportC("sym")` takes the pointer types an `extern c` signature may take (`T*`, `T*?`, `cstr`, `cstr?`, `c_void*`) and is exempt from the particle rule (BYN5004, BYN5006); its C symbol is a real C name, reached through a wrapper that traps on a C NULL into a plain `T*` or `cstr` (BYN2884 for a symbol that is not an identifier). `~` applies to unsigned C integers (`c_ulong`, `c_uint`, `c_size`, …), so `~c_ulong(0)` is all its bits set; a `c_ulong` literal beyond 32 bits names `~c_ulong(0)` in its help (BYN2203).

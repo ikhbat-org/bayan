@@ -11,7 +11,8 @@ struct T9PathFix {
     T8Fix  fix
 }
 
-/// Applies the fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints`, and of BYN1085 where it is on;
+/// Applies the fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints`, of BYN1085 where it is on, and of
+/// the spec 031 migrations (BYN2900, BYN2901, BYN2907);
 /// overlapping fixes wait for the next pass, up to `d.maxPasses`. It does not run the formatter.
 // FixCommand.cs: Run
 i32 fixCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, fs, random {
@@ -231,6 +232,18 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
                 )
             }
         }
+        // Spec 031: a target compared or used as a `string` (BYN2901), a `comptime if` condition spelled with `==`
+        // (BYN2900) and a redundant `@link` `os:` (BYN2907) migrate by their fixes.
+        for diag in found.diagnostics {
+            if diag.hasFix && (diag.code is "BYN2900" or "BYN2901" or "BYN2907") {
+                fixes.append(
+                    T9PathFix {
+                        path: found.files[diag.file].path,
+                        fix: T8Fix { span: diag.fixSpan, replacement: diag.fixReplacement },
+                    },
+                )
+            }
+        }
     }
     return fixes
 }
@@ -252,10 +265,12 @@ List<string> fixRoots(string dir) uses alloc, fs {
     var up = Path.directoryName(dir)
     while let u = up {
         let src = Path.combine(u, "src")
-        if t1FileExists(Path.combine(u, "package.byn")) && dir.startsWith($"{src}{Target.os == "windows" ? "\\" : "/"}") {
+        if t1FileExists(Path.combine(u, "package.byn"))
+                && dir.startsWith($"{src}{Target.os is .windows ? "\\" : "/"}") {
             roots.append(src)
             break
         }
+        break if semantics.depIsRepoRoot(u)
         up = Path.directoryName(u)
     }
     var string? at = dir

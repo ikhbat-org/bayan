@@ -1,0 +1,8 @@
+error BYN2903: `f` is declared differently for `linux-x64`, `linux-arm64`, `windows-x64`,
+`windows-arm64`, `wasm32` and for `macos-x64`, `macos-arm64`
+
+  7 │     void f(by i64 x) {}
+    │          ^ declared differently here
+    │
+  help: give every target's `f` the same parameters, labels, return type, `uses` and `fails`, so a
+        caller type-checks the same way on each

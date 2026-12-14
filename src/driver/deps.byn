@@ -42,7 +42,14 @@ T5Git t5Git(string git, at string dir, by in List<string> args) uses alloc, proc
         all.append(a)
     }
     var Map<string, string?> env = []
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_NAMESPACE"] {
+    for name in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_COMMON_DIR",
+        "GIT_NAMESPACE",
+    ] {
         env[name] = null
     }
     let r = Io.run(git, all.span, env: env, timeout: Milliseconds(60000)) catch return T5Git { code: -1, stdout: "" }
@@ -255,7 +262,7 @@ T5Deps t5Deps(
             skip.append(n)
         }
     }
-    let git = ccFindOnPath("git", for: Target.os)
+    let git = ccFindOnPath("git", for: $"{Target.os}")
     t5DepLocalIgnored(ref g, at: root, by: git)
     t5DepRevs(ref g, by: git, for: in skip, to: ref s)
     if semantics.depBlocking(in g, revStops: command != "check") {
@@ -422,7 +429,11 @@ void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> ski
         // `update-index --assume-unchanged` or `--skip-worktree` hide an edit from `status`; `ls-files -v` shows the tag.
         let flags = t5GitOf(tool, at: dir, by: ["ls-files", "-v", "--", "package.byn", "src"])
         // git tracks a link, not what it points at: a link compiles bytes `rev` does not hold.
-        if status.code != 0 || status.stdout != "" || flags.code != 0 || t5DepHiddenEntry(flags.stdout) || t5DepHasLink(dir) {
+        if status.code != 0
+                || status.stdout != ""
+                || flags.code != 0
+                || t5DepHiddenEntry(flags.stdout)
+                || t5DepHasLink(dir) {
             semantics.depReport(
                 ref g,
                 for: .depRevDirty,
@@ -453,7 +464,9 @@ bool t5DepHasLink(string root) uses alloc, console, fs {
 bool t5DepLinkUnder(string dir, through ref T9Walk w, at i64 depth) uses alloc, console, fs {
     w.dirs += 1
     if depth > t9WalkDepth || w.dirs > t9WalkDirs || w.files > t9WalkFiles {
-        Io.stderr.write($"bayan: stopped at {dir}: past {t9WalkFiles} entries, {t9WalkDirs} directories or {t9WalkDepth} levels\n")
+        Io.stderr.write(
+            $"bayan: stopped at {dir}: past {t9WalkFiles} entries, {t9WalkDirs} directories or {t9WalkDepth} levels\n",
+        )
         return true
     }
     let names = Io.listDir(dir) catch return false
@@ -550,7 +563,13 @@ i32 depsCommand(in List<string> kept, by in DCtx d) uses alloc, console, env, fs
     if semantics.manifestErrorCount(in m) > 0 {
         let o26 = T5T26Options { path: p }
         var reported = List<semantics.T26Reported>()
-        semantics.t26ReportManifest(in o26, by: in t19Symbols(in d.styleErr), for: in m, at: manifestPath, to: ref reported)
+        semantics.t26ReportManifest(
+            in o26,
+            by: in t19Symbols(in d.styleErr),
+            for: in m,
+            at: manifestPath,
+            to: ref reported,
+        )
         return exitFailure
     }
     let g = semantics.depGraph(root, from: in m, by: in given, through: in env, scriptDir: at.scriptDir, base: root)

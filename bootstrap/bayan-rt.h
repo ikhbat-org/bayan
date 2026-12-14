@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 13
+#define BYN_RUNTIME_VERSION 14
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -34,26 +34,30 @@ typedef struct byn_str {
 
 #define BYN_STR(lit, n) ((byn_str){(const uint8_t*)(lit), (n)})
 
-/* `Target.os` / `Target.arch` of a build with no `--target`: the C compiler's own target, resolved by the preprocessor. */
+/* `Target.os` / `Target.arch` of a build with no `--target`: the C compiler's own target, resolved by the preprocessor,
+ * as the ordinal of its case of `Os` (linux, macos, windows, wasi) and `Arch` (x64, arm64, wasm32). A C compiler with
+ * no Bayan target gets an undeclared name, so a program that reads them fails to compile there (spec 031 R22, Q1371). */
+typedef int32_t byn_builtin_Os;
+typedef int32_t byn_builtin_Arch;
 #if defined(_WIN32)
-#define BYN_HOST_OS BYN_STR("windows", 7)
+#define BYN_HOST_OS 2
 #elif defined(__APPLE__)
-#define BYN_HOST_OS BYN_STR("macos", 5)
+#define BYN_HOST_OS 1
 #elif defined(__linux__)
-#define BYN_HOST_OS BYN_STR("linux", 5)
+#define BYN_HOST_OS 0
 #elif defined(__wasm32__)
-#define BYN_HOST_OS BYN_STR("wasi", 4)
+#define BYN_HOST_OS 3
 #else
-#define BYN_HOST_OS BYN_STR("", 0)
+#define BYN_HOST_OS byn_no_bayan_os_for_this_c_compiler
 #endif
 #if defined(__aarch64__) || defined(_M_ARM64)
-#define BYN_HOST_ARCH BYN_STR("arm64", 5)
+#define BYN_HOST_ARCH 1
 #elif defined(__x86_64__) || defined(_M_X64)
-#define BYN_HOST_ARCH BYN_STR("x64", 3)
+#define BYN_HOST_ARCH 0
 #elif defined(__wasm32__)
-#define BYN_HOST_ARCH BYN_STR("wasm32", 6)
+#define BYN_HOST_ARCH 2
 #else
-#define BYN_HOST_ARCH BYN_STR("", 0)
+#define BYN_HOST_ARCH byn_no_bayan_arch_for_this_c_compiler
 #endif
 
 /* ── Panics ──────────────────────────────────────────────────────────────── */
@@ -156,6 +160,7 @@ typedef enum byn_writer_mode {
     BYN_WRITE_STRICT,   /* panic when full (StrBuf(buf)) */
     BYN_WRITE_GROW,     /* grow through alloc when full (StrBuf()) */
     BYN_WRITE_OVER,     /* borrowed bytes, then BYN_WRITE_GROW once outgrown (StrBuf.over(span)) */
+    BYN_WRITE_TEMP,     /* compiler-made interpolation temporary: grows in place, nobody views it before asString */
 } byn_writer_mode;
 
 typedef struct byn_alloc byn_alloc;
@@ -517,7 +522,7 @@ byn_str byn_utf8_decode_replace(const uint8_t* p, int64_t n, byn_alloc* to);
  * On Windows they come from the UTF-16 command line instead of `argv`, and `*argc` is set to their count. */
 byn_str* byn_args(int* argc, char** argv);
 
-/* `IoError` codes 1 to 13: the compiler numbers its variants first, then `Utf8Error` (14); user error variants start at 19. */
+/* `IoError` codes 1 to 14: the compiler numbers its variants first, then `Utf8Error` (15); user error variants start at 20. */
 #define BYN_IO_NOT_FOUND 1u
 #define BYN_IO_PERMISSION_DENIED 2u
 #define BYN_IO_INVALID_UTF8 3u
@@ -536,7 +541,9 @@ byn_str* byn_args(int* argc, char** argv);
 /* `IoError.closed` and `IoError.lineTooLong(i64 limit)`: no runtime call fails them yet (spec 027 T32 added the cases). */
 #define BYN_IO_CLOSED 12u
 #define BYN_IO_LINE_TOO_LONG 13u
-#define BYN_UTF8_INVALID_SEQUENCE 14u
+/* `Fs.rename` onto a non-empty directory (EEXIST/ENOTEMPTY; on Windows, onto any existing directory). */
+#define BYN_IO_ALREADY_EXISTS 14u
+#define BYN_UTF8_INVALID_SEQUENCE 15u
 
 /* Reads a whole file into memory from `alloc`. Returns 0 or an `IoError` code. */
 uint32_t byn_io_read(byn_str path, uint8_t** ptr, int64_t* len, byn_alloc* alloc);
@@ -631,6 +638,16 @@ static inline byn_str byn_strbuf_str(byn_writer w) { return (byn_str){w.buf, w.l
 byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to);
 static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
     return (byn_writer){NULL, 0, 0, BYN_WRITE_GROW, NULL, 0, alloc};
+}
+/* The writer behind an interpolation: like byn_strbuf_grow, but growth resizes in place. */
+static inline byn_writer byn_strbuf_temp(byn_alloc* alloc) {
+    return (byn_writer){NULL, 0, 0, BYN_WRITE_TEMP, NULL, 0, alloc};
+}
+/* Frees the writer's block through the allocator it grew from and clears the writer. */
+static inline void byn_strbuf_release(byn_writer* w) {
+    if (w->buf) byn_release(w->alloc, w->buf);
+    w->buf = NULL;
+    w->cap = w->len = 0;
 }
 
 /* ── Chars ───────────────────────────────────────────────────────────────── */
@@ -750,7 +767,8 @@ typedef struct byn_time { int64_t nanos; } byn_time;
 /* `Time.now`: the wall clock. */
 byn_time byn_time_now(void);
 
-/* `Fs.rename`: POSIX `rename`, Windows `MoveFileExW` replacing an existing file. Across devices it fails `crossDevice`; nothing is copied. */
+/* `Fs.rename`: POSIX `rename`, Windows `MoveFileExW` replacing an existing file. Across devices it fails `crossDevice`; nothing is copied.
+ * Onto a non-empty directory it fails `alreadyExists`. */
 uint32_t byn_fs_rename(byn_str path, byn_str dest);
 
 /* `Fs.copy`: a file's bytes and permission bits, not its times; an existing `dest` is replaced, a directory source fails `isDirectory`, and `dest` that is the source (by file identity) fails `invalidInput`. */

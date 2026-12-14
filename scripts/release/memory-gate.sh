@@ -39,8 +39,7 @@ run() { echo "memory-gate: $*" >&2; "$@" | tee "$log" || failed+=("$*"); }
 if [ -z "${BAYAN_EXE:-}" ]; then
   BAYAN_EXE="$PWD/tmp/memory-gate/bayan"
   echo "memory-gate: building src/driver into $BAYAN_EXE" >&2
-  pinned="$(PINNED_BAYAN_REF="${PINNED_BAYAN_REF:-HEAD}" bash scripts/pinned-bayan.sh)" \
-    && "$pinned" build --mode safe --package src -o "$BAYAN_EXE" src/driver || failed+=("build of src/driver for BAYAN_EXE")
+  bash scripts/release/build-driver.sh "$BAYAN_EXE" || failed+=("build of src/driver for BAYAN_EXE")
 fi
 export BAYAN_EXE # the golden runner bound reads the driver path from it
 

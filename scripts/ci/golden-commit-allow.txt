@@ -189,3 +189,11 @@ fd89a49ae21a6ee854c6769d2c3e7681bc8fb8bf  # 027 phase 1 (expected-only, cause no
 d29d9fdbeda19226407c08c3ca324b772ec9f975  # 029 (mixed): test(029): run/ cases for the assert diff (T16-T18)
 445c81bf6233356eb3d8bd1625f3e53ffb249954  # 029 (mixed): test(029): run/rt-internal-run-group, recorded with the built compiler (T6)
 32c1333e60a9f3d1bb8be185a1e56142e26cf40b  # 029 (mixed): test(029): expected C after the assert diff, DIVERGENCES rows with expected files
+# 034 (pushed before reaching dev; owner-style exception as for 029): plan 034 string frees
+fdc0726cd1b781f67bf3b78e0d8eedf174a784d8  # 034 (expected-only, cause not named): test: expected output for plan 034 cases
+ee6bf8c7939905d811d1757b568d63878b9289d1  # 034 (expected-only, cause not named): test: regenerate emit-c, cli emit and sem goldens
+70b7228d39b786cbca329f48b27b00693ef7eeed  # 034 (mixed): test(run): string-free-kept blocks with their expected output
+# spawn-generic and drop-leaks (case inputs with their expected files; copied to the wp1 test clones before reaching dev; same exception as 029/034)
+01b0b37a55ef9996567e6eb14c29ad4343b66680  # spawn-generic (mixed): test(run): scope and shield options in two instances of a generic (27491a4764)
+f55276fceb7ceb1fb3a955a1450b5a25e3cc0f77  # drop-leaks (mixed): test(run): list-drop-scope-body covers generator call temporaries
+cf9aa5a8dc71158fdc4915d8c93fdaa839ffc74f  # drop-leaks (expected-only, cause not named): test(emit): re-record run-c digest of list-drop-scope-body

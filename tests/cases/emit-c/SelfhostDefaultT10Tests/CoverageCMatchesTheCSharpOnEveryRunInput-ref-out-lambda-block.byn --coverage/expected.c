@@ -24,8 +24,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -43,6 +43,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -51,11 +52,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -109,7 +110,7 @@ void byn_main__pass(bynt_fn1_i64_i64 p_f, bynt_fn1_i64_i64* p_g) {
 #line 2 "ref-out-lambda-block.byn"
     (*p_g) = p_f;
 }
-#line 113 "main.c"
+#line 114 "main.c"
 
 void byn_main__main(void) {
     bynt_fn1_i64_i64 l0_last = {0};
@@ -140,20 +141,20 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 144 "main.c"
+#line 145 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_x) {
     (void)env;
 #line 6 "ref-out-lambda-block.byn"
     return p_x;
 }
-#line 151 "main.c"
+#line 152 "main.c"
 
 int64_t byn_main__main__lambda2(void* env, int64_t p_x) {
 #line 9 "ref-out-lambda-block.byn"
     return byn_add_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 9);
 }
-#line 157 "main.c"
+#line 158 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -95,11 +95,15 @@ test "a bl to an external symbol is a BRANCH26 record with a zero word" {
 Assembled bindSymbolAround(bool first) uses alloc {
     var asm = Assembler {}
     let g = asm.newLabel()
-    if first { asm.bindSymbol(g, to: "_g") catch { panic("bindSymbol") } }
+    if first {
+        asm.bindSymbol(g, to: "_g") catch { panic("bindSymbol") }
+    }
     asm.emit(.adrp(lx(0), "l_str")) catch { panic("emit") }
     asm.emit(.b(g)) catch { panic("emit") }
     asm.emit(.addPageOff(lx(0), lx(0), "l_str")) catch { panic("emit") }
-    unless first { asm.bindSymbol(g, to: "_g") catch { panic("bindSymbol") } }
+    unless first {
+        asm.bindSymbol(g, to: "_g") catch { panic("bindSymbol") }
+    }
     return asm.finish() catch { panic("finish") }
 }
 

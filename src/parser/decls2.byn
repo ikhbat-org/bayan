@@ -549,8 +549,8 @@ List<Decl> parseEnumStatics(ref Parser p, for TextSpan enumName) {
     var statics = List<Decl>()
     while p.kind() != .closeBrace && !p.atEnd()
             && (p.kind() is .publicKeyword or .privateKeyword or .staticKeyword or .constKeyword or .unsafeKeyword or .at
-                || atEnumBodyItem(ref p)
-                || p.peek(1) == .openParen && p.textOf(p.current()) == p.lexed.source.getText(enumName)) {
+            || atEnumBodyItem(ref p)
+            || p.peek(1) == .openParen && p.textOf(p.current()) == p.lexed.source.getText(enumName)) {
         let before = p.pos
         let errors = p.syntaxErrors
         var k = p.pos
@@ -852,7 +852,15 @@ TestDecl parseTest(ref Parser p, at i64 start) {
         parameters = parseParams(ref p)
     }
     let body = parseBlock(ref p)
-    return TestDecl { span: p.spanFrom(start), title: title, params: move parameters, body: move body, isProperty: isProperty, isFuzz: isFuzz, keywordStart: keywordStart }
+    return TestDecl {
+        span: p.spanFrom(start),
+        title: title,
+        params: move parameters,
+        body: move body,
+        isProperty: isProperty,
+        isFuzz: isFuzz,
+        keywordStart: keywordStart,
+    }
 }
 
 /// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`

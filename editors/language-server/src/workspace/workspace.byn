@@ -388,7 +388,7 @@ string unescaped(string s) uses alloc {
 /// `new Uri(path).AbsoluteUri` for a full path: `file://` and the path with the characters `Uri` escapes as `%XX` of their UTF-8. A
 /// drive path (`C:\proj`) takes `file:///`; on Windows `\` is written as `/`.
 public string fileUri(string path) uses alloc {
-    let windows = Target.os == "windows"
+    let windows = Target.os is .windows
     let pb = path.bytes
     let drive = pb.length >= 2 && isSchemeByte(pb[0], as: true) && pb[1] == ':' && (pb.length == 2 || pb[2] == '/' || pb[2] == '\\')
     var b = StrBuf()
@@ -498,14 +498,14 @@ bool isBynName(string name, as bool caseless) {
 /// `Path.TrimEndingDirectorySeparator`: one trailing separator goes, unless it ends a root (`/`, or `C:\` on Windows). `\` is a
 /// separator on Windows only; on Unix it is a file-name byte.
 string trimEndingSeparator(string p) {
-    let windows = Target.os == "windows"
+    let windows = Target.os is .windows
     return p if p.length <= 1 || !(p.endsWith("/") || (windows && p.endsWith("\\")))
     return p if windows && p.length == 3 && p.bytes[1] == ':'
     return p[0..p.length - 1]
 }
 
 /// `p` with `\` written as `/` on Windows, where both are directory separators; on Unix `\` is a file-name byte and stays.
-string slashed(string p) uses alloc => Target.os == "windows" ? p.replaced("\\", by: "/") : p
+string slashed(string p) uses alloc => Target.os is .windows ? p.replaced("\\", by: "/") : p
 
 /// `RealPath`: `full` with every symbolic link along it resolved; a part that cannot be resolved (missing) is kept as written. More
 /// than `left` missing parts are kept as written, so a crafted URI cannot grow the recursion.
@@ -567,7 +567,7 @@ public struct Workspace {
     Map<string, SymbolRef> types       = []
 
     public static Workspace create() uses alloc => Workspace {
-        caseless: Target.os != "linux",
+        caseless: Target.os is not .linux,
         docs: List<Document>(),
         slotKeys: List<string>(),
         arenas: List<Arena>(),
@@ -923,7 +923,7 @@ public struct Workspace {
         // Nothing is indexed under an excluded path.
         return removed if !(parseUri(uri).kind is .file) || isExcludedKey(k)
         // Keys use the OS separator: `\` on Windows.
-        let sep = Target.os == "windows" ? "\\" : "/"
+        let sep = Target.os is .windows ? "\\" : "/"
         let prefix = folded($"{trimEndingSeparator(k)}{sep}")
         var slots = List<i64>()
         for e in index {
@@ -1569,7 +1569,7 @@ test "fileUri writes a drive path as file:///C:/..., which parseUri reads back" 
     assert(u == "file:///C:/proj/a.byn")
     assert(parseUri(u).localPath == "C:/proj/a.byn")
     assert(fileUri("/proj/a.byn") == "file:///proj/a.byn")
-    if Target.os == "windows" {
+    if Target.os is .windows {
         assert(fileUri("C:\\proj\\a.byn") == "file:///C:/proj/a.byn")
     }
 }
@@ -1577,7 +1577,7 @@ test "fileUri writes a drive path as file:///C:/..., which parseUri reads back" 
 test "on Windows a key under an indexed drive root is not excluded and the root keeps its separator; on Unix a backslash is a file-name byte" {
     var ws = Workspace.create()
     ws.roots.append("C:\\proj")
-    if Target.os == "windows" {
+    if Target.os is .windows {
         assert(!ws.isExcludedKey("C:\\proj\\a.byn"))
         assert(!ws.isExcludedKey("C:\\proj\\src\\a.byn"))
         assert(ws.isExcludedKey("C:\\proj\\tmp\\a.byn"))
@@ -1592,7 +1592,7 @@ test "on Windows a key under an indexed drive root is not excluded and the root 
 }
 
 test "modulePath counts from the src of the nearest package root, not the last src in the path" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the module path is read on `/` paths")
     }
     let base = Path.combine(Path.fullPath("tmp"), "lsp-module-path")
@@ -1622,7 +1622,7 @@ test "modulePath counts from the src of the nearest package root, not the last s
 }
 
 test "where file names are caseless, a buffer dropped as too large is found, unmarked and kept off disk loads under another case" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the URIs are built from `/` paths")
     }
     let dir = Path.combine(Path.fullPath("tmp"), "lsp-too-large-case")
@@ -1644,7 +1644,7 @@ test "where file names are caseless, a buffer dropped as too large is found, unm
 }
 
 test "removeFolder removes the documents under a deleted folder and no sibling; on Windows its prefix ends in a backslash, as the keys do" {
-    let windows = Target.os == "windows"
+    let windows = Target.os is .windows
     let dir = windows ? "C:\\proj\\sub" : "/proj/sub"
     let file = windows ? "C:\\proj\\sub\\a.byn" : "/proj/sub/a.byn"
     let sibling = windows ? "C:\\proj\\subway.byn" : "/proj/subway.byn"

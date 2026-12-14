@@ -29,8 +29,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -48,6 +48,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -56,11 +57,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -130,7 +131,7 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
 #line 11 "interface-field-witness-dyn.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 11 "interface-field-witness-dyn.byn"
     t1 = p_n.vt->get_name(p_n.data);
 #line 11 "interface-field-witness-dyn.byn"
@@ -145,7 +146,7 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
 #line 11 "interface-field-witness-dyn.byn"
     return byn_strbuf_str(t0);
 }
-#line 149 "main.c"
+#line 150 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Person l0_p = {0};
@@ -156,12 +157,12 @@ void byn_main__main(void) {
 #line 17 "interface-field-witness-dyn.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__viaConstraint__main__Person(l0_p));
 }
-#line 160 "main.c"
+#line 161 "main.c"
 
 byn_str byn_main__Person__greet(bynt_main__Person* self) {
     byn_writer t0 = {0};
 #line 4 "interface-field-witness-dyn.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 4 "interface-field-witness-dyn.byn"
     {
         byn_writer* w = &t0;
@@ -173,12 +174,12 @@ byn_str byn_main__Person__greet(bynt_main__Person* self) {
 #line 4 "interface-field-witness-dyn.byn"
     return byn_strbuf_str(t0);
 }
-#line 177 "main.c"
+#line 178 "main.c"
 
 byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
     byn_writer t0 = {0};
 #line 13 "interface-field-witness-dyn.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 13 "interface-field-witness-dyn.byn"
     {
         byn_writer* w = &t0;
@@ -191,7 +192,7 @@ byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
 #line 13 "interface-field-witness-dyn.byn"
     return byn_strbuf_str(t0);
 }
-#line 195 "main.c"
+#line 196 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

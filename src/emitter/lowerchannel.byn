@@ -10,7 +10,7 @@
 import semantics
 import emitter.ltree
 
-type T81LFiber  = ltree.LFiber
+type T81LFiber   = ltree.LFiber
 type T81BDefault = semantics.BDefault
 
 /// Whether a value of `type` is a runtime handle a local drops: a `CancelSource`, `Sender<T>` or `Receiver<T>`, and
@@ -23,7 +23,12 @@ public bool t81Droppable(Ctx c, for Type type) {
         case .builtin: return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin
         // Spec 027 T246, T291: a lock frees its block, a guard unlocks, an `Arc` handle counts one fewer.
         case .handle:
-            return c.handleTypes[i].kind is .sender or .receiver or .mutex or .mutexGuard or .asyncMutex or .asyncMutexGuard
+            return c.handleTypes[i].kind is .sender
+                or .receiver
+                or .mutex
+                or .mutexGuard
+                or .asyncMutex
+                or .asyncMutexGuard
                 or .arc
         // Callbacks task 2: an `Owned<dyn I>` local releases its box when its block ends.
         case .owned:
@@ -36,11 +41,11 @@ public bool t81Droppable(Ctx c, for Type type) {
 /// Whether the builtin member `kind` keeps its receiver in the lowered call (the source or the channel end it uses).
 bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     kind is .cancelSourceShare or .cancelSourceCancel or .senderSend or .senderTrySend or .senderShare or .senderClose
-        or .receiverReceive
-        or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
-        or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
-        or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
-        or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
+    or .receiverReceive
+    or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
+    or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
+    or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
+    or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
@@ -85,13 +90,13 @@ void t81Drop(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId local)
     emit(ref l, for: ltree.addLFiber(ref l.tree, from: T81LFiber { span: span, op: .drop, local: local, type: type }))
 }
 
-/// `scope(cancel: src)` of the scope at `key` whose `scopeOpen` is fiber `open`, in slot `slot`: the scope takes a
+/// `scope(cancel: src)` of the scope with body `body` whose `scopeOpen` is fiber `open`, in slot `slot`: the scope takes a
 /// handle of its own to the source (so the cell outlives the scope whatever happens to `src`) and attaches it; its
 /// exit drops that handle. A canceled source cancels the scope at once, before the body's first suspend point.
-void t81LowerAttach(ref Ctx c, through ref LCtx l, at TextSpan span, by i64 key, for i64 slot, from i64 open)
+void t81LowerAttach(ref Ctx c, through ref LCtx l, at TextSpan span, by BStmt body, for i64 slot, from i64 open)
         uses alloc {
-    return if !c.scopeOptions.contains(key)
-    let source = c.scopeOptions[key].cancel
+    return if !c.scopeOptions.contains(body)
+    let source = c.scopeOptions[body].cancel
     return if source == -1
     let value = lowerExpr(ref c, through: ref l, for: source)
     l.tree.fibers[open].cell = true

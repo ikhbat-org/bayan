@@ -129,7 +129,7 @@ string t30h4Paths() =>
 // CoverageTests.cs:240 `ProbesCountWhatRan` (R9): statements, both outcomes of if, while, ternary, `&&` and `||`, and error
 // paths by (function, variant) with their origin.
 test "coverage t30h: ProbesCountWhatRan" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pid is read through `sh -c 'echo $$; exec'`, and Windows has no `sh`")
     }
     let dir = t30h4Dir("paths")
@@ -182,7 +182,7 @@ test "coverage t30h: ProbesCountWhatRan" {
 // (`todo` exits 4) and on a panic (`byn_cov_flush`); one row per C# InlineData.
 @cases(("todo(\"later\")", 4), ("panic(\"boom\")", 134))
 test "coverage t30h: CountersFlushOnExitAndPanic" (string stop, i32 exitCode) {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pid is read through `sh -c 'echo $$; exec'`, and Windows has no `sh`")
     }
     let dir = t30h4Dir(exitCode == 4 ? "stop-todo" : "stop-panic")
@@ -210,7 +210,7 @@ test "coverage t30h: CountersFlushOnExitAndPanic" (string stop, i32 exitCode) {
 // `--test` and `<BAYAN_COVERAGE>.<pid>` without it; stale files are deleted first; with `BAYAN_COVERAGE` unset nothing is
 // written; test bodies have no counters. The test binary is the one `$BAYAN_EXE test --coverage` leaves under out/.
 test "coverage t30h: CounterFilesAreNamedByTestIndexOrPid" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pid is read through `sh -c 'echo $$; exec'`, and Windows has no `sh`")
     }
     let root = t30h4Dir("tests")

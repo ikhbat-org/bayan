@@ -56,7 +56,7 @@ string goldenStem(string name) {
 
 /// `path` with `\` read as `/` (Windows paths from `Path.relative`).
 string goldenSlashed(string path) uses alloc {
-    return path if Target.os != "windows"
+    return path if Target.os is not .windows
     return path.replaced("\\", by: "/")
 }
 
@@ -519,7 +519,7 @@ string? goldenDiffer(string actual, for string input, at string expected, by str
     let text = Io.readText(expected) catch return $"{input}\nmissing expected file {expected}"
     let running = host ?? targetHost() ?? ""
     let want = goldenLines(goldenLf(goldenHostMasked(text, for: running)))
-    let read = goldenWindowsRead(actual, for: text, as: goldenWindowsClass(expected), by: Target.os == "windows")
+    let read = goldenWindowsRead(actual, for: text, as: goldenWindowsClass(expected), by: Target.os is .windows)
     let got = goldenLines(goldenLf(goldenHostMasked(goldenStdModules(read, by: text), for: running)))
     var line = 0
     while line < want.length && line < got.length && want[line] == got[line] {
@@ -788,7 +788,8 @@ string? goldenDepDiag(string input) uses alloc, clock, fs {
 
 /// The compile of a `<kind>/dep-*` case as `goldenDepDiag` describes it; null for every other case. `text` gets the manifest's or the
 /// graph's diagnostics, and `stopped` is set when they stop the compile (the result is then empty).
-semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf text, through ref bool stopped) uses alloc, clock, fs {
+semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf text, through ref bool stopped)
+        uses alloc, clock, fs {
     let dir = Path.directoryName(Path.fullPath(input)) ?? ""
     var top = dir
     while (Path.directoryName(top) is { } up) {
@@ -798,7 +799,8 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
     }
     return null unless Path.fileName(top).startsWith("dep-")
     let entryParent = Path.directoryName(dir) ?? ""
-    let project = Path.fileName(entryParent) == "src" && Fs.fileExists(Path.combine(Path.directoryName(entryParent) ?? "", "package.byn"))
+    let project = Path.fileName(entryParent) == "src"
+        && Fs.fileExists(Path.combine(Path.directoryName(entryParent) ?? "", "package.byn"))
     var root = Path.directoryName(entryParent) ?? ""
     if !project {
         let manifest = semantics.depNearestManifest(dir) ?? return null
@@ -816,7 +818,14 @@ semantics.Ctx? goldenDepCompile(string input, for string kind, to ref StrBuf tex
     }
     let none = List<semantics.DepOverride>()
     let string? script = project ? null : dir
-    let g = semantics.depGraph(root, from: in m, by: in none, through: in none, scriptDir: script, base: project ? root : dir)
+    let g = semantics.depGraph(
+        root,
+        from: in m,
+        by: in none,
+        through: in none,
+        scriptDir: script,
+        base: project ? root : dir,
+    )
     var i64 omitted = 0
     if g.diagnostics.length > 0 {
         let dc = semantics.depDiagCtx(in g)
@@ -1359,14 +1368,22 @@ i32 goldenTest(
     // Workers need a driver that starts (T2c); without one the cases run here, each failing with the T2c text as under `--jobs 1`.
     var unusable = ""
     let driver = goldenExeOf(exe, through: ref unusable)
-    let parallel = workers > 1 && Target.os != "windows"
+    let parallel = workers > 1 && Target.os is not .windows
     if driver != ""
             && (snap != "" && cases.length > 0 || cases.length > 1 && (parallel || cases.length > goldenWorkerBatch)) {
         // the workers build the programs first, in processes of their own (`goldenPrebuildWorker`): as many at once as `--jobs` asks for, one
         // per prebuild slice (020 T2), or one at a time (`--jobs 1`, Windows); a
         // run of more than `goldenWorkerBatch` cases goes through one worker too, so it restarts as the parallel ones do (T17e), as does a
         // recording, whose builds and runs read BAYAN_SNAPSHOT in the processes that make them
-        goldenJobs(cases, by: exe, for: limitMs, as: parallel ? workers : 1, to: ref results, buildMs: buildMs, listed: listing)
+        goldenJobs(
+            cases,
+            by: exe,
+            for: limitMs,
+            as: parallel ? workers : 1,
+            to: ref results,
+            buildMs: buildMs,
+            listed: listing,
+        )
         for i in base..results.length {
             unless quiet {
                 goldenPrint(in results[i])
@@ -1552,7 +1569,8 @@ bool goldenWriteSlices(string dir, from string lines, for i64 n) uses alloc, fs 
 /// pick stops before the build and two second-phase processes reach it at once. Either is wasted work, never a wrong result: the program
 /// store's write is atomic, the staging directory renamed into place (`Fs.rename(stage, to: final)` in `goldenProgram`, goldenprograms.byn).
 /// The keys come back hashed (`t9Hash` in `goldenProgramsCase`), so this holds short tokens, not whole program texts.
-bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by string exe) uses alloc, clock, env, fs, process {
+bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by string exe)
+        uses alloc, clock, env, fs, process {
     return true if n <= 0
     // like `goldenWriteSlices`: the slices are freed once written and each case's plan once its tokens are copied out, so no process holds
     // the whole list or a program text
@@ -1586,7 +1604,8 @@ bool goldenWritePrebuildSlices(string dir, from string lines, for i64 n, by stri
                 {
                     using let inner = Arena()
                     provide allocator: inner {
-                        for token in (goldenProgramsCase(kind, at: input, by: exe, prebuild: true, plan: true) ?? "").parts(by: "\n") {
+                        for token in (goldenProgramsCase(kind, at: input, by: exe, prebuild: true, plan: true)
+                                ?? "").parts(by: "\n") {
                             plan.append($"{token}\n")
                         }
                     }
@@ -1803,7 +1822,14 @@ i32 goldenWorker(string dir, at string k, for string n, by string limit) uses al
 /// Both run `goldenPrebuild` through the driver `exe` for the exported cases of their slice, at most `goldenWorkerBatch` exported ones from
 /// the index in `dir`/next-prebuild (next-<phase>-<k>, slice `k` of more than one) if there is one, then `goldenWorkerMore` when some are
 /// left. `exitUsage` on a bad number or phase.
-i32 goldenPrebuildWorker(string dir, by string exe, for string limit, at string k = "0", as string n = "1", from string phase = "prebuild")
+i32 goldenPrebuildWorker(
+    string dir,
+    by string exe,
+    for string limit,
+    at string k = "0",
+    as string n = "1",
+    from string phase = "prebuild"
+)
         uses alloc, clock, env, fs, process {
     let buildMs = t9Digits(limit, until: 9223372036854775807) ?? return exitUsage
     let index = t9Digits(k, until: 2147483647) ?? return exitUsage
@@ -1884,9 +1910,9 @@ i64 goldenOffset(string text, for string needle) {
 string goldenStyleMask(string text, for string dir, at string cache) uses alloc {
     var t = goldenLf(text)
     if dir != "" {
-        t = t.replaced($"{dir}{Target.os == "windows" ? "\\" : "/"}", by: "<dir>/").replaced(dir, by: "<dir>")
+        t = t.replaced($"{dir}{Target.os is .windows ? "\\" : "/"}", by: "<dir>/").replaced(dir, by: "<dir>")
     }
-    if Target.os == "windows" {
+    if Target.os is .windows {
         // `<dir>/\S*` with `\` read as `/`
         var sb = StrBuf()
         var first = true
@@ -2181,7 +2207,7 @@ GoldenOutcome goldenChild(
         return GoldenOutcome {
             stdout: r.stdout,
             stderr: r.stderr,
-            exitCode: Target.os == "windows" && r.exitCode == -1073740791 ? 134 : r.exitCode,
+            exitCode: Target.os is .windows && r.exitCode == -1073740791 ? 134 : r.exitCode,
         }
     }
     var line = StrBuf()
@@ -2212,7 +2238,7 @@ GoldenOutcome goldenChild(
             return GoldenOutcome {}
         },
     }
-    let code = Target.os == "windows" && r.exitCode == -1073740791 ? 134 : r.exitCode
+    let code = Target.os is .windows && r.exitCode == -1073740791 ? 134 : r.exitCode
     return GoldenOutcome { stdout: r.stdout, stderr: r.stderr, exitCode: code }
 }
 
@@ -2278,7 +2304,7 @@ test "bayan test refuses a relative BAYAN_SCRATCH_DIR with exit 2, never joining
 
 /// RunTests.cs:46: `// os: unix` among the first two lines of `input` skips it on Windows, `// os: windows` everywhere else.
 bool goldenOsSkip(string input) uses alloc, fs {
-    let other = Target.os == "windows" ? "// os: unix" : "// os: windows"
+    let other = Target.os is .windows ? "// os: unix" : "// os: windows"
     let lines = goldenLines(goldenLf(Io.readText(input) catch ""))
     for i in 0..(lines.length < 2 ? lines.length : 2) {
         return true if lines[i] == other
@@ -2521,7 +2547,33 @@ GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref strin
     let stdinPath = goldenExpected(c.input, for: ".stdin")
     let stdin = Fs.fileExists(stdinPath) ? Io.readFile(stdinPath) catch List<u8>() : List<u8>()
     let programArgs = goldenArgs(c.input)
-    return goldenChild(program, by: in programArgs, at: work, from: in stdin, through: ref failure, deadline: deadline)
+    return goldenChild(
+        program,
+        by: in programArgs,
+        at: work,
+        from: in stdin,
+        through: ref failure,
+        deadline: deadline,
+        env: goldenRunEnv(c.input),
+    )
+}
+
+/// The env a `run` case `input`'s program runs with (plan 033): `goldenEnv`, then each line of its `.env`: `NAME=value` sets, a bare
+/// `NAME` unsets (as a cli case's `env` file).
+Map<string, string?> goldenRunEnv(string input) uses alloc, env, fs {
+    var env = goldenEnv()
+    let path = goldenExpected(input, for: ".env")
+    return env unless Fs.fileExists(path)
+    for line in goldenLines(goldenLf(Io.readText(path) catch "")) {
+        continue if line == ""
+        let at = goldenOffset(line, for: "=")
+        if at < 0 {
+            env[line] = null
+        } else {
+            env[line[0..at]] = line[at + 1..line.length]
+        }
+    }
+    return env
 }
 
 /// RunTests.cs:56 `Check`: `actual` against the expected file `ending` of `input`, the failure appended to `failures`. An `optional` one is
@@ -2689,7 +2741,7 @@ string goldenOutTree(string dir, by bool host) uses alloc, fs {
     let target = t5HostTarget()
     var shown = List<string>()
     for f in goldenFiles(dir) {
-        let bare = host && Target.os == "windows" && $"/{f}".contains($"/{target}/") && f.endsWith(".exe")
+        let bare = host && Target.os is .windows && $"/{f}".contains($"/{target}/") && f.endsWith(".exe")
         shown.append(bare ? f[0..f.length - 4] : f)
     }
     shown.sort()
@@ -2752,7 +2804,15 @@ string? goldenOut(in GoldenCase c, by string exe, i64 deadline = 0) uses alloc, 
         case "results-fail":
             let broken = "test \"wrong\" {\n    assert(1 == 2)\n}\n\ntest \"boom\" {\n    panic(\"boom\")\n}\n"
             goldenWrite(p, for: "tests/broken.test.byn", as: broken)
-            goldenOutStep(exe, for: "test", at: p, as: exitTestFailure, through: ref failure, deadline: deadline, env: env)
+            goldenOutStep(
+                exe,
+                for: "test",
+                at: p,
+                as: exitTestFailure,
+                through: ref failure,
+                deadline: deadline,
+                env: env,
+            )
             actual = goldenOutMask(Io.readText(Path.combine(p, "out/test/results.json")) catch "", by: true)
         default:
             let manifest = Path.combine(p, "package.byn")
@@ -2790,7 +2850,8 @@ string goldenEmit(string root) uses alloc, clock, console, fs {
         // a `run/dep-*` case compiles with its dependency graph, as `bayan run` compiles it
         var deps = StrBuf()
         var stopped = false
-        var c = goldenDepCompile(input, for: "run", to: ref deps, through: ref stopped) ?? goldenCompile(input, by: in options)
+        var c = goldenDepCompile(input, for: "run", to: ref deps, through: ref stopped)
+            ?? goldenCompile(input, by: in options)
         let digest = stopped || t5HasErrors(in c) ? "did not compile" : t9Hash(t5EmitC(ref c, by: goldenMode(input)))
         sb.append($"{digest}  {path}\n")
     }
@@ -2974,7 +3035,7 @@ bool goldenCountSkippedDir(string name, bool atRoot) =>
 
 /// `t6IsByn` without the shared walk: `.byn` ends with `.byn`, ASCII-case-insensitively except on linux (Q1106).
 bool goldenCountByn(string name) {
-    return name.endsWith(".byn") if Target.os == "linux"
+    return name.endsWith(".byn") if Target.os is .linux
     let n = name.length
     return false if n < 4
     let b = name.bytes
@@ -3096,7 +3157,7 @@ bool goldenChmod(string mode, for string path) uses alloc, process {
 // NamingPackageGrammarTests.AnUnreadablePackageIsAnEmptyGrammar (spec 019 T27): the empty half is the diag/naming-package-empty case. A mode-0
 // package.byn cannot be a committed input, so this block makes one beside that case's main.byn and expects that case's .diag (the C# output).
 test "an unreadable package.byn renders as the empty grammar of diag/naming-package-empty" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`chmod 000` makes no file unreadable on Windows; the C# test returns there too")
     }
     let source = Path.fullPath("tests/cases/diag/naming-package-empty")
@@ -3254,7 +3315,7 @@ string goldenFakeDriver(string root, for string name, as bool exec, by i64 code 
 }
 
 test "BAYAN_EXE names a driver that starts, and the report prints its path and version line" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-exe")
@@ -3273,7 +3334,7 @@ test "BAYAN_EXE names a driver that starts, and the report prints its path and v
 // is a prefix of its own, its bytes other than letters, digits and `-` written as `_` and hex
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a cases prefix runs each case, a run case too, in a child with a BAYAN_COVERAGE of its own" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-coverage-cases")
@@ -3390,7 +3451,7 @@ test "a changed expected .color line fails naming the file and the first differi
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a style child killed by a signal fails that case and the next case still runs" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo(
             "the crashing driver is a `#!/bin/sh` script that runs `kill -SEGV`, which Windows can neither start nor send",
         )
@@ -3437,7 +3498,7 @@ void goldenCopy(string root, for string rel) uses alloc, fs {
 
 /// Copies the `run` case `stem` (its input and every file beside it of the same stem) into `root`/run/.
 void goldenRunCopy(string root, for string stem) uses alloc, fs {
-    for ending in [".byn", ".stdout", ".stderr", ".exitcode", ".args", ".stdin"] {
+    for ending in [".byn", ".stdout", ".stderr", ".exitcode", ".args", ".stdin", ".env"] {
         goldenCopy(root, for: $"run/{stem}{ending}")
     }
 }
@@ -3490,7 +3551,7 @@ test "a failing case and a case that never exits are each reported and the cases
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an in-process case that never exits is reported as timed out and the cases after it still run" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the hanging driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     var failure = ""
@@ -3890,7 +3951,9 @@ test "goldenWritePrebuildSlices picks one case per shared program, and with the 
     // cannot come from its position in the listing
     for c in 1..9 {
         goldenPrebuildCase(root, for: $"LexGolden-{c}", as: tokens)
-        lines.append($"lex\tSelfhostLexerTests/LexGolden-{c}\t{Path.combine(at, $"lex/SelfhostLexerTests/LexGolden-{c}")}\n")
+        lines.append(
+            $"lex\tSelfhostLexerTests/LexGolden-{c}\t{Path.combine(at, $"lex/SelfhostLexerTests/LexGolden-{c}")}\n",
+        )
         if c <= 2 {
             let own = Path.combine(at, $"lex/SelfhostLexerCaseTests/CaseGolden-{c}")
             goldenWrite(own, for: "input.byn", as: $"b{c}\n")
@@ -3961,14 +4024,23 @@ test "goldenWritePrebuildSlices picks a case only for a shared program no earlie
         goldenWrite(dir, for: "input.byn", as: "a\n")
     }
     goldenWrite(Path.combine(root, "cases/parse/SelfhostParserTests/AstOnly"), for: "expected.ast", as: "ast\n")
-    goldenWrite(Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly"), for: "expected.collectors", as: "== x\n")
+    goldenWrite(
+        Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly"),
+        for: "expected.collectors",
+        as: "== x\n",
+    )
     let both = Path.combine(root, "cases/parse/SelfhostParserTests/Both")
     goldenWrite(both, for: "input.byn", as: "a\n")
     goldenWrite(both, for: "expected.ast", as: "ast\n")
     goldenWrite(both, for: "expected.collectors", as: "== x\n")
     let astOnly = $"parse\tSelfhostParserTests/AstOnly\t{Path.combine(root, "cases/parse/SelfhostParserTests/AstOnly")}\n"
     let collectorsOnly = $"parse\tSelfhostParserTests/CollectorsOnly\t{Path.combine(root, "cases/parse/SelfhostParserTests/CollectorsOnly")}\n"
-    let ok = goldenWritePrebuildSlices(root, from: $"{astOnly}{collectorsOnly}parse\tSelfhostParserTests/Both\t{both}\n", for: 2, by: exe)
+    let ok = goldenWritePrebuildSlices(
+        root,
+        from: $"{astOnly}{collectorsOnly}parse\tSelfhostParserTests/Both\t{both}\n",
+        for: 2,
+        by: exe,
+    )
     let s0 = Io.readText(Path.combine(root, "prebuild-0")) catch "-"
     let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
     goldenPrebuildClean(root)
@@ -3996,7 +4068,9 @@ test "goldenWritePrebuildSlices plans no program for a case it does not export: 
     let s1 = Io.readText(Path.combine(root, "prebuild-1")) catch "-"
     goldenPrebuildClean(root)
     // planned as a lexer case it would be the lexer program's pick, in slice 0
-    assert(ok && s0 == $"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n" && s1 == "")
+    assert(ok
+        && s0 == $"lex\tSelfhostLexerTests/LexGolden-1\t{Path.combine(at, "lex/SelfhostLexerTests/LexGolden-1")}\n"
+        && s1 == "")
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
@@ -4039,7 +4113,7 @@ test "a prebuild process reads its <phase>-<k>, resumes at next-<phase>-<k>, and
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "the jobs script starts one prebuild process per worker in each phase and waits for all of a phase before the next phase or any worker starts" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the script and the fake driver are `sh` scripts")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-jobs-script")
@@ -4099,7 +4173,7 @@ test "--jobs 8 fails the changed case naming its path and the expected and actua
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a worker that panics fails the case it was on with its stderr, and its later cases naming that case" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the panicking worker is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-jobs-panic")
@@ -4119,7 +4193,7 @@ test "a worker that panics fails the case it was on with its stderr, and its lat
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "one worker runs with no `sh` and is started again while it exits goldenWorkerMore, resuming where it stopped (T17e)" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the restarted worker is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-jobs-one")
@@ -4191,7 +4265,7 @@ test "a shard's runner bound is 15 MB plus 2 KB a case, capped at 24 MB" {
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let shard = Env.get("BAYAN_GOLDEN_BOUND_SHARD") ?? ""
@@ -4323,7 +4397,7 @@ string goldenPeakFake(string root, for string fake) uses alloc, fs, process {
 }
 
 test "the peak script prints the worker that set the largest peak and its next-<k>, k when the file is not there" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-peak-fake")
@@ -4353,7 +4427,7 @@ const string goldenPeakWordsScript = "( BAYAN_EXE=\"$1\" \"$1\" test $2 > \"$4.o
 // runner, `goldenTest`), so a second case is selected to start the workers; the heavy case runs in one of them.
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "bound: cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli-13 keeps its peak under 15 MB" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var failure = ""
@@ -4392,7 +4466,7 @@ test "bound: cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli-13 keeps its
 }
 
 test "the runner over 12000 generated cases, every one passed by a fake driver, keeps its peak under 56 MB" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     let exe = boundExe()
@@ -4667,15 +4741,24 @@ test "new, out, emit and quality cases pass over tests/cases" {
 }
 
 @serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
-test "run cases honour // mode:, // os:, .args, .stdin, .exitcode, .stderr, .test.byn and an empty working directory" {
+test "run cases honour // mode:, // os:, .args, .stdin, .env, .exitcode, .stderr, .test.byn and an empty working directory" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-run")
     deleteWorkDir(root)
-    // mode: fast; .args; .stdin; .stderr and .exitcode; a .test.byn; a case that lists its working directory
-    for stem in ["overflow-fast", "main-args", "io-stdin", "assert-and-right", "assert-fails.test", "io-list-dir"] {
+    // mode: fast; .args; .stdin; .stderr and .exitcode; a .test.byn; a case that lists its working directory; a .env whose
+    // malformed BAYAN_MAX_MEMORY puts the warning in .stderr
+    for stem in [
+        "overflow-fast",
+        "main-args",
+        "io-stdin",
+        "assert-and-right",
+        "assert-fails.test",
+        "io-list-dir",
+        "memory-limit-malformed",
+    ] {
         goldenRunCopy(root, for: stem)
     }
     // a case for the other OS, with its .stdout changed: skipped here, so it passes
-    let other = Target.os == "windows" ? "io-run" : "path-windows-combine"
+    let other = Target.os is .windows ? "io-run" : "path-windows-combine"
     goldenRunCopy(root, for: other)
     let stdout = Path.combine(root, $"run/{other}.stdout")
     goldenWrite(root, for: $"run/{other}.stdout", as: goldenChangeLine(Io.readText(stdout) catch "", at: 0))
@@ -4687,7 +4770,7 @@ test "run cases honour // mode:, // os:, .args, .stdin, .exitcode, .stderr, .tes
     for f in failures {
         print(f)
     }
-    assert(count == 7)
+    assert(count == 8)
     assert(failures.length == 0)
 }
 

@@ -41,6 +41,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
     var functions = List<LoweredFunction>()
     var tests = List<TestId>()
     var testFunctions = List<LoweredFunction>()
+    var otherTargets = List<TestId>()
     for k in 0..c.moduleOrder.length {
         let m = c.moduleOrder[k]
         for i in 0..c.modules[m].allFunctions.length {
@@ -48,6 +49,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
             continue if c.functions[fn].body == -1
                 || c.functions[fn].kind == .testKeyword
                 || semantics.functionIsGeneric(ref c, by: fn)
+                || !semantics.functionInBuild(in c, for: fn)
             if semantics.isGenerator(in c, for: fn) {
                 lowerGenerator(ref c, through: ref l, for: fn, to: ref functions)
                 continue
@@ -56,6 +58,13 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         }
         for i in 0..c.modules[m].tests.length {
             let t = c.modules[m].tests[i]
+            if !semantics.targetTaken(
+                in c,
+                for: semantics.declTargets(in c, from: c.tests[t].file, at: c.tests[t].declIndex)
+            ) {
+                otherTargets.append(t)
+                continue
+            }
             tests.append(t)
             testFunctions.append(lowerFunction(ref c, through: ref l, for: c.tests[t].function))
         }
@@ -74,6 +83,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         mutants: l.mutating,
         covering: l.covering,
         coverage: move coverage,
+        otherTargets: move otherTargets,
     }
 }
 
@@ -85,6 +95,7 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     l.scopes.append(LScope {})
     t81NoteParameterDrops(c, through: ref l, at: bodySpan)
     ldNoteParameterDrops(c, through: ref l, at: bodySpan)
+    ldScanOwnedText(c, through: ref l, for: body)
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
@@ -155,6 +166,13 @@ void beginFunction(ref LCtx l, for FuncId fn) uses alloc {
     l.generator = -1
     l.resumes = 0
     l.releases = Map<LocalId, bool>()
+    l.textCandidates = Map<LocalId, bool>()
+    l.ownedText = Map<LocalId, LocalId>()
+    l.interpTemp = -1
+    l.temps = List<LocalId>()
+    l.tempScopes = List<i64>()
+    l.tempCalls = Map<semantics.BNode, bool>()
+    l.tempsOn = false
 }
 
 /// A copy of `xs`, so the lowering can grow `c`'s arenas while it walks them.
@@ -563,7 +581,11 @@ bool plainValue(ref Ctx c, for semantics.Type t, at i64 depth) {
             for j in 0..c.unions[i].variants.length {
                 let v = c.unions[i].variants[j]
                 for k in 0..c.unionVariants[v].fields.length {
-                    return false unless plainValue(ref c, for: c.locals[c.unionVariants[v].fields[k]].type, at: depth + 1)
+                    return false unless plainValue(
+                        ref c,
+                        for: c.locals[c.unionVariants[v].fields[k]].type,
+                        at: depth + 1,
+                    )
                 }
             }
             return true
@@ -898,7 +920,7 @@ bool writesRoot(in Ctx c, through in LCtx l, for semantics.BNode x, by LocalId l
         case .builtinCall:
             let member = c.bBuiltinCalls[i].member
             return (t5Mutating(member) && !(member is .arrayAsSpan or .listMutableSpan or .arrayMutableSpan)
-                    || member is .listTake or .mapTake or .strBufTake or .optionalTake)
+                || member is .listTake or .mapTake or .strBufTake or .optionalTake)
                 && isWrittenRoot(c, through: l, for: c.bBuiltinCalls[i].receiver, by: local)
         case .assign:
             return isWrittenRoot(c, through: l, for: c.bAssigns[i].target, by: local)
@@ -1067,7 +1089,13 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
         case .releaseLocal(let span, let local):
             ldRelease(ref c, through: ref l, at: span, for: local)
         case .exitIo(let span, let slot, let workers):
-            emit(ref l, for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .ioExit, slot: slot, compute: workers }))
+            emit(
+                ref l,
+                for: ltree.addLFiber(
+                    ref l.tree,
+                    from: LFiber { span: span, op: .ioExit, slot: slot, compute: workers },
+                ),
+            )
         case .exitScope(let span, let slot):
             t169EarlyScopeExit(ref c, through: ref l, at: scopeIndex, by: span, for: slot, as: error)
         case .exitShield(let span, let slot):
@@ -1078,7 +1106,14 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
 /// Spec 027 decision 7B: a `return`, `break` or `continue` that leaves a `scope` fails with the first child failure,
 /// as its normal exit does: the remaining outer cleanups run and the function returns that error (the value is
 /// dropped). A failure exit, a cancel unwind and a function that cannot fail keep the plain early exit.
-void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by TextSpan span, for i64 slot, as LocalId error) uses alloc {
+void t169EarlyScopeExit(
+    ref Ctx c,
+    through ref LCtx l,
+    at i64 scopeIndex,
+    by TextSpan span,
+    for i64 slot,
+    as LocalId error
+) uses alloc {
     var LocalId status = -1
     if error == -1 && !l.canceling && c.functions[l.fn].hasFails {
         for entry in l.fiberScopes {
@@ -1089,7 +1124,10 @@ void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by Tex
     }
     emit(
         ref l,
-        for: ltree.addLFiber(ref l.tree, from: LFiber { span: span, op: .scopeExit, slot: slot, status: status, early: true }),
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: LFiber { span: span, op: .scopeExit, slot: slot, status: status, early: true },
+        ),
     )
     return if status == -1
     let skip = newLabel(ref l, for: "scope_early_ok")
@@ -1112,7 +1150,13 @@ void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by Tex
     // the moved-out return value as a failure does, so a returned handle is dropped on that route too.
     if l.returnTemp != -1 {
         let kept = newLabel(ref l, for: "scope_early_keep")
-        t3GotoIfNot(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .canceled, for: status), to: kept)
+        t3GotoIfNot(
+            ref c,
+            through: ref l,
+            at: span,
+            for: t55Bool(ref l, at: span, by: .canceled, for: status),
+            to: kept,
+        )
         t81Drop(ref c, through: ref l, at: span, for: l.returnTemp)
         t3Label(ref l, at: span, for: kept)
     }
@@ -1145,7 +1189,10 @@ void t169EarlyScopeExit(ref Ctx c, through ref LCtx l, at i64 scopeIndex, by Tex
     }
     emit(
         ref l,
-        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: failure) }),
+        for: ltree.addLReturnError(
+            ref l.tree,
+            from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: failure) },
+        ),
     )
     t3Label(ref l, at: span, for: skip)
 }

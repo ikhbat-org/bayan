@@ -1,4 +1,4 @@
 == 1 exit 0
 build 0
-        byn_w_str(w, BYN_STR("windows", 7));
-        byn_w_str(w, BYN_STR("arm64", 5));
+        byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)2)]);
+        byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)1)]);

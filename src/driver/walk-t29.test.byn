@@ -18,7 +18,7 @@ void t29WalkRun(string tool, by List<string> args) uses alloc, process {
 }
 
 test "driver t29: t6IsByn and t6Inside on names and bounds" {
-    if Target.os != "linux" {
+    if Target.os is not .linux {
         assert t6IsByn("a.BYN")
         assert !t6IsByn("byn")
         assert !t6IsByn("a-byn")
@@ -43,7 +43,7 @@ test "driver t29: bynFiles and packageNames on a missing root" {
 
 test "driver t29: bynFiles skips a dangling link, an unlistable directory and what lies outside its bound" {
     // the link and the locked directories are made by `/bin/ln` and `/bin/chmod`, which Windows lacks
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ln -s` and `chmod` permission bits are Unix-only")
     }
     let dir = t29WalkDir("odd")
@@ -70,7 +70,7 @@ test "driver t29: bynFiles skips a dangling link, an unlistable directory and wh
 
 test "driver t29: packageNames skips a file it cannot read" {
     // the unreadable file is made by `/bin/chmod 000`, and Windows has no permission bits that deny a read
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`chmod` permission bits are Unix-only")
     }
     let dir = t29WalkDir("unreadable")

@@ -2,7 +2,7 @@
 # Tests scripts/ci/nightly-modes.sh on a copy of three `run` cases (two programs and a test case), at most 3 cases per mode: the
 # copy passes in every mode; an altered .stdout of the copy fails mutate and coverage naming the case; a stand-in driver that
 # drops `build --coverage` fails coverage on the missing counter file, naming the case; a case expecting exit 137 (SIGKILL) passes
-# coverage with no counter file; a stand-in driver whose `--emit-c` adds
+# coverage with no counter file; a case with a .env file (BAYAN_MAX_MEMORY) passes coverage and mutate; a stand-in driver whose `--emit-c` adds
 # `byn_own` fails ownership naming the case, one adding `byn_owned_new` passes; a <dir>/main.byn case with a package.byn naming
 # `bayan` passes coverage, mutate and ownership; a stand-in driver whose `--emit-c` adds a call to an unlisted function fails libc
 # naming the case; an .exitcode of 0 passes; a CRLF expected file passes and a lone CR fails; a second run is refused while one
@@ -76,6 +76,13 @@ mkdir -p "$tmp/killed/run"; cp "$root"/tests/cases/run/io-stdin-flush.* "$tmp/ki
 BAYAN_EXE=$bayan bash "$tmp/repo/scripts/ci/nightly-modes.sh" --cases "$tmp/killed/run" --mode coverage > "$tmp/out" 2>&1 \
   || fail "a SIGKILLed case failed coverage on its missing counter file" "$(cat "$tmp/out")"
 grep -q '^nightly-modes: coverage 1 ok, 0 failed' "$tmp/out" || fail "the SIGKILLed case was not counted ok" "$(cat "$tmp/out")"
+
+# a case with a .env file runs with it (run/memory-limit-exceeded passes only under its BAYAN_MAX_MEMORY=64M)
+mkdir -p "$tmp/env/run"; cp "$root"/tests/cases/run/memory-limit-exceeded.* "$tmp/env/run/"
+BAYAN_EXE=$bayan bash "$tmp/repo/scripts/ci/nightly-modes.sh" --cases "$tmp/env/run" --mode coverage --mode mutate > "$tmp/out" 2>&1 \
+  || fail "the case with a .env file failed" "$(cat "$tmp/out")"
+grep -q '^nightly-modes: coverage 1 ok, 0 failed.*mutate 1 ok, 0 failed' "$tmp/out" \
+  || fail "the case with a .env file was not counted ok" "$(cat "$tmp/out")"
 
 # a stand-in driver: the real one, with `byn_own` added to what `build --emit-c` prints
 printf '#!/usr/bin/env bash\n"%s" "$@"; s=$?\n[ "${1:-} ${2:-}" != "build --emit-c" ] || echo "void byn_own_check(void);"\nexit $s\n' "$bayan" > "$tmp/stand-in"

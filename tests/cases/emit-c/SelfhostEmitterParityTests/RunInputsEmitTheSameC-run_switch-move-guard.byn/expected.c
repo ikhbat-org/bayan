@@ -38,8 +38,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -57,6 +57,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -65,11 +66,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__main(void);
 
@@ -85,6 +86,7 @@ static bynt_main__Pair bynh_chk_set_main__Pair(bynt_main__Pair* p, bynt_main__Pa
 static void bynh_chk_claim_main__Pair(bynt_main__Pair* p, const char* file, int line);
 static bynt_main__Pair* bynh_chk_move_main__Pair(bynt_main__Pair* p, byn_own_slot* s, const char* file, int line);
 static void bynh_rel_main__Pair(bynt_main__Pair* p);
+static void bynh_rel_main__Slot(byn_main_Slot* p);
 
 static bynt_list_i64 bynh_chk_set_list_i64(bynt_list_i64* p, bynt_list_i64 v, byn_own_slot* s, bool claim, const char* file, int line) {
     byn_own_drop((*p).ptr, &(*p));
@@ -167,6 +169,16 @@ static void bynh_rel_main__Pair(bynt_main__Pair* p) {
     bynh_rel_list_i64(&p->items);
 }
 
+static void bynh_rel_main__Slot(byn_main_Slot* p) {
+    switch (p->tag) {
+    case 0:
+        bynh_rel_list_i64(&p->u.full.items);
+        break;
+    default: break;
+    }
+    *p = (byn_main_Slot){0};
+}
+
 void byn_main__main(void) {
     bynt_list_i64 l0_a = {0};
     byn_main_Slot l1_s = {0};
@@ -212,6 +224,8 @@ void byn_main__main(void) {
     (void)bynh_chk_set_main__Slot(&l1_s, ((byn_main_Slot){.tag = 0, .u.full = {t2}}), &own_l1_s, true, byn_file_0, 17);
 #line 18 "switch-move-guard.byn"
     t3 = (*bynh_chk_move_main__Slot(&l1_s, &own_l1_s, byn_file_0, 18));
+#line 18 "switch-move-guard.byn"
+    l1_s = (byn_main_Slot){0};
 #line 19 "switch-move-guard.byn"
     if ((((t3.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l4_x, t3.u.full.items, &own_l4_x, false, byn_file_0, 19), true)) && ((*(byn_own_read(&own_l4_x, "List<i64>", byn_file_0, 19), &l4_x)).len > INT64_C(5)))) {
 #line 19 "switch-move-guard.byn"
@@ -268,6 +282,8 @@ switch_end_1:;
     (void)bynh_chk_set_main__Slot(&l7_t, ((byn_main_Slot){.tag = 0, .u.full = {t8}}), &own_l7_t, true, byn_file_0, 29);
 #line 30 "switch-move-guard.byn"
     t10 = (*bynh_chk_move_main__Slot(&l7_t, &own_l7_t, byn_file_0, 30));
+#line 30 "switch-move-guard.byn"
+    l7_t = (byn_main_Slot){0};
 #line 31 "switch-move-guard.byn"
     if ((((t10.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l12_x, t10.u.full.items, &own_l12_x, false, byn_file_0, 31), true)) && ((*(byn_own_read(&own_l12_x, "List<i64>", byn_file_0, 31), &l12_x)).len > INT64_C(5)))) {
 #line 31 "switch-move-guard.byn"
@@ -364,12 +380,16 @@ switch_end_3:;
     bynh_rel_main__Pair(&l15_p);
 #line 37 "switch-move-guard.byn"
     bynh_rel_list_i64(&l14_c);
+#line 29 "switch-move-guard.byn"
+    bynh_rel_main__Slot(&l7_t);
 #line 27 "switch-move-guard.byn"
     bynh_rel_list_i64(&l6_b);
+#line 17 "switch-move-guard.byn"
+    bynh_rel_main__Slot(&l1_s);
 #line 15 "switch-move-guard.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 373 "main.c"
+#line 393 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

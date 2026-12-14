@@ -26,7 +26,8 @@
 # BAYAN_EXE: the self-hosted driver; unset, src/driver is built with the pinned bayan (scripts/pinned-bayan.sh) into the
 # run's log directory. Each part's output is in <root>/tmp/test.XXXXXX/<part>.log and its row in units.tsv beside it
 # (spec 020 T3: <part>\t<outcome>\t<tests>\t<seconds>, one row per part, a `skip` row for a part --only excludes or --skip
-# leaves out), both removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error.
+# leaves out), both removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error
+# or when golden, bayan or parity would run unstubbed with no zig on PATH (TEST_SH_NO_ZIG=1 runs anyway).
 # BAYAN_RESULT_CACHE=off|on|record (spec 020 T9, R25; default off, anything else is a usage error): off prints `result cache: off`
 # and nothing else changes. on and record compute the one whole-suite key once (`key` of tools/selfhost/result-cache.byn, run by
 # $BAYAN_EXE); a host where it cannot be computed prints the tool's `result cache: key unavailable: ...` line and runs every part
@@ -39,7 +40,7 @@
 # `skip`, since it did not run.
 # Tests only: TEST_SH_GOLDEN, TEST_SH_BAYAN, TEST_SH_PARITY, TEST_SH_SCRIPTS, TEST_SH_REPO, TEST_SH_RUNTIME, TEST_SH_DOCS replace a part's command (golden's gets
 # `--jobs N`), and no driver is built for a replaced part; TEST_SH_RESULT_CACHE replaces `$BAYAN_EXE run
-# tools/selfhost/result-cache.byn --`. bash 3.2.
+# tools/selfhost/result-cache.byn --`; TEST_SH_ZIG replaces the command name the zig preflight looks for. bash 3.2.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root" || exit 2
@@ -74,8 +75,24 @@ fi
 case "$jobs" in (""|*[!0-9]*|0) echo "test.sh: --jobs expects a positive whole number, got '$jobs'" >&2; exit 2 ;; esac
 rcache=${BAYAN_RESULT_CACHE:-off}
 case "$rcache" in (off|on|record) ;; (*) echo "test.sh: BAYAN_RESULT_CACHE must be off, on or record, got '$rcache'" >&2; exit 2 ;; esac
-
 os=unix; case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) os=windows ;; (Linux) os=linux ;; esac
+
+# zig preflight: the golden, bayan and parity parts hold cross-target, doctor and toolchain-cache cases that find zig on PATH
+# (ci.yml installs it, scripts/ci/install-zig.sh). Without it those cases fail only at the end of a long run (2026-12-13 on wp1:
+# 35 min, 55 golden + 5 bayan + 3 parity failures), so a run that starts one of these parts unstubbed stops here, exit 2.
+# Parity never runs on Windows (see the parity part), so it does not count there. TEST_SH_NO_ZIG=1 runs without zig anyway.
+zig_parts=""
+for p in golden bayan parity; do
+  case " $skips " in (*" $p "*) continue ;; esac
+  [ -z "$only" ] || [ "$only" = "$p" ] || continue
+  [ "$p" = parity ] && [ "$os" = windows ] && continue
+  case "$p" in (golden) stub=${TEST_SH_GOLDEN:-} ;; (bayan) stub=${TEST_SH_BAYAN:-} ;; (parity) stub=${TEST_SH_PARITY:-} ;; esac
+  [ -n "$stub" ] || zig_parts="$zig_parts $p"
+done
+if [ -n "$zig_parts" ] && [ "${TEST_SH_NO_ZIG:-}" != 1 ] && ! command -v "${TEST_SH_ZIG:-zig}" >/dev/null 2>&1; then
+  echo "test.sh: zig is not on PATH; the parts$zig_parts have cases that need it. Put zig on PATH (scripts/ci/install-zig.sh) or set TEST_SH_NO_ZIG=1 to run without it" >&2
+  exit 2
+fi
 mkdir -p "$root/tmp"
 # Every part shares one zig cache unless the caller names one (scripts/ci/env.sh, which also trims it).
 . "$root/scripts/ci/env.sh"

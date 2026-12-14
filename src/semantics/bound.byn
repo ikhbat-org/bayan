@@ -961,6 +961,8 @@ public struct BSymbolLiteral {
 public struct BHostTarget {
     public TextSpan span
     public bool     isOs
+    /// Spec 031 R20: the builtin `Os` or `Arch`.
+    public Type     type = -1
 }
 
 public struct BDefault {
@@ -1289,11 +1291,14 @@ public struct BIf {
     public TextSpan span
     public BExpr    condition
     public BStmt    then
-    public BStmt    elseBranch = -1
-    public bool     isNever    = false
-    public bool     guarded    = false
+    public BStmt    elseBranch  = -1
+    public bool     isNever     = false
+    public bool     guarded     = false
     /// `if let`: the binding's scope ends with the first block.
-    public bool     letBinding = false
+    public bool     letBinding  = false
+    /// Spec 031: a `comptime if` arm's target set and its final `else`'s (`parser.IfStmt`); -1 for a runtime `if`.
+    public i64      targets     = -1
+    public i64      elseTargets = -1
 }
 
 public struct BWhile {
@@ -1967,7 +1972,7 @@ public Type exprType(in Ctx c, for BExpr e) {
     switch boundKind(e) {
         case .literal: return c.bLiterals[i].type
         case .symbolLiteral: return builtinType(.symbol)
-        case .hostTarget: return prim(.string)
+        case .hostTarget: return c.bHostTargets[i].type
         case .defaultValue: return c.bDefaults[i].type
         case .local: return c.bLocals[i].type
         case .thisRef: return c.bThises[i].type

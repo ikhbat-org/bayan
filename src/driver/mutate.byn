@@ -236,7 +236,7 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
     // runner's `--jobs` workers (golden.byn `goldenJobs`); Windows has no `sh` to start them
     var driver = ""
     // coverage-exempt: Q1286 through `jobs = 1` the Windows arm
-    if jobs > 1 && Target.os == "windows" {
+    if jobs > 1 && Target.os is .windows {
         Io.stderr.write($"bayan: Windows has no `sh` to start mutant workers: {jobsName} {jobs} runs as 1\n")
         jobs = 1
     } else if jobs > 1 {
@@ -422,7 +422,7 @@ void t13AppendUtf8(ref List<u8> utf8, for i64 cp) uses alloc {
 /// CliApp.cs:928 `ShellCommand`.
 List<string> shellCommand(string command) uses alloc {
     // coverage-exempt: Q1258 through `["cmd", "/c", command]` Windows
-    if Target.os == "windows" {
+    if Target.os is .windows {
         return ["cmd", "/c", command]
     }
     return ["/bin/sh", "-c", command]
@@ -566,7 +566,15 @@ MutationResult mutationRun(
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
         Fs.setModified(workDir, to: Time.now()) catch {}
-        let result = t13Mutant(executable, by: in site, for: in ran, through: in reach, as: in time, to: ref processes, runId: runId)
+        let result = t13Mutant(
+            executable,
+            by: in site,
+            for: in ran,
+            through: in reach,
+            as: in time,
+            to: ref processes,
+            runId: runId,
+        )
         print(mutantLine(in result))
         results.append(result)
     }
@@ -794,7 +802,14 @@ T13Outcome? t13RunCommand(in List<string> command, at i64 mutant, by string bina
 
 /// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed. A `runId` is
 /// its `BAYAN_TEST_RUN_ID` (spec 029 R7); the test's `Test.tempDir()` is removed after each run, so the next mutant's starts empty.
-T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? reachPath, as i64 limitMs, string? runId = null)
+T13Outcome t13Exec(
+    string executable,
+    at i64 index,
+    by i64 mutant,
+    for string? reachPath,
+    as i64 limitMs,
+    string? runId = null
+)
         uses alloc, clock, env, fs, process {
     var args = List<string>()
     args.append("--test")
@@ -1075,7 +1090,7 @@ bool t13RunnerHas(in List<string> log, for string line) {
 // ATimedOutMutantCountsAsKilledAndIsNamed and SitesJsonCarriesTheMark, on the C#'s one shared run: the fixture built once, every
 // mutant run through a wrapper that logs `mutant test` per process. Sites are found by line, as `ExternalSite` has no function.
 test "mutation-runner: statuses, reach, the first failure, timeouts and the mark" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the wrapper is a `sh` script")
     }
     var dir = ""
@@ -1163,7 +1178,7 @@ test "mutation-runner: the work directory is touched so another process does not
 // MutationRunner.cs:44: the work directory is made before each unmutated test run, so a test still writes its reach file when
 // another process swept the directory first.
 test "mutation-runner: a work directory swept before the unmutated runs is made again for their reach files" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the test is a `sh` script")
     }
     var root = ""
@@ -1194,7 +1209,7 @@ test "mutation-runner: a work directory swept before the unmutated runs is made 
 
 // MutationRunnerTests.AWorkDirectoryAnotherProcessSweptIsRecreatedAndARemovedReachFileReachesNothing.
 test "mutation-runner: a work directory another process swept leaves a removed reach file reaching nothing" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the test is a `sh` script")
     }
     var root = ""

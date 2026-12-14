@@ -2,5 +2,5 @@
 build 0
 build host 0
 same
-        byn_w_str(w, BYN_HOST_OS);
-        byn_w_str(w, BYN_HOST_ARCH);
+        byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
+        byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);

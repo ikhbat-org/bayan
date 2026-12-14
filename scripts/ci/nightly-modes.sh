@@ -110,11 +110,12 @@ watch() {
 # stdin to stdout with each CRLF as LF, a lone CR kept (the C# compare dropped only "\r\n")
 lf() { LC_ALL=C sed $'s/\r$//'; }
 
-# runs $1 in the fresh work directory $2 with BAYAN_MUTANT $3 and BAYAN_COVERAGE $4 (`-` unset), the stdin file $5 and the
-# argument file $6 (each skipped when "" or absent), then the arguments after them; leaves $2.o, $2.e (CRLF as LF) and $2.c,
-# and $2.timeout when it was killed at run_s
+# runs $1 in the fresh work directory $2 with BAYAN_MUTANT $3 and BAYAN_COVERAGE $4 (`-` unset), the stdin file $5, the
+# argument file $6 and the environment file $7 (each skipped when "" or absent), then the arguments after them; leaves $2.o,
+# $2.e (CRLF as LF) and $2.c, and $2.timeout when it was killed at run_s. The environment file is golden.byn goldenRunEnv's:
+# a `NAME=value` line sets NAME, a bare `NAME` line unsets it (run/memory-limit-exceeded sets BAYAN_MAX_MEMORY)
 run() {
-  local bin=$1 work=$2 mut=$3 cov=$4 stdin=$5 argf=$6 l code; shift 6
+  local bin=$1 work=$2 mut=$3 cov=$4 stdin=$5 argf=$6 envf=$7 l code; shift 7
   local a=("$@")
   rm -rf "$work"; mkdir -p "$work"
   if [ -n "$argf" ] && [ -f "$argf" ]; then
@@ -123,6 +124,12 @@ run() {
   [ -n "$stdin" ] && [ -f "$stdin" ] || stdin=/dev/null
   # a fixed run id: a test binary prints its Test.tempDir path (tmp/test-<runid>-<n>), so the plain and instrumented runs agree
   ( unset BAYAN_MUTANT BAYAN_COVERAGE; export BAYAN_TEST_RUN_ID=1
+    if [ -n "$envf" ] && [ -f "$envf" ]; then
+      while IFS= read -r l || [ -n "$l" ]; do
+        l=${l%$'\r'}
+        case $l in ('') ;; (*=*) export "${l%%=*}=${l#*=}" ;; (*) unset "$l" ;; esac
+      done < "$envf"
+    fi
     [ "$mut" = - ] || export BAYAN_MUTANT="$mut"
     [ "$cov" = - ] || export BAYAN_COVERAGE="$cov"
     cd "$work" && exec "$bin" ${a[@]+"${a[@]}"} < "$stdin" > "$work.out" 2> "$work.err" ) &
@@ -159,10 +166,10 @@ built() { local f; for f in "$1"/out/"$2"/*/"$3"; do [ -f "$f" ] && { echo "$f";
 tests_differ() {
   local d=$1 plain=$2 other=$3 n=$4 v i; shift 4
   for ((i = 0; i < n; i++)); do
-    run "$plain" "$d/w" - - "" "" --test "$i"
+    run "$plain" "$d/w" - - "" "" "" --test "$i"
     for v in "$@"; do
       rm -f "$d/counters/cov".*
-      run "$other" "$d/v" "${v%%,*}" "${v#*,}" "" "" --test "$i"
+      run "$other" "$d/v" "${v%%,*}" "${v#*,}" "" "" "" --test "$i"
       if ! cmp -s "$d/w.o" "$d/v.o"; then echo "test $i, $(label "$v"): stdout differs from the plain test binary"; return 0; fi
       if ! cmp -s "$d/w.e" "$d/v.e"; then echo "test $i, $(label "$v"): stderr differs from the plain test binary"; return 0; fi
       if ! cmp -s "$d/w.c" "$d/v.c"; then
@@ -229,9 +236,9 @@ program_case() {
   mkdir -p "$d/counters"
   for v in "${runs[@]}"; do
     if [ "$mode" = mutate ]; then
-      at="BAYAN_MUTANT=${v/-/unset}"; run "$d/prog$x" "$d/w" "$v" - "$base.stdin" "$base.args"
+      at="BAYAN_MUTANT=${v/-/unset}"; run "$d/prog$x" "$d/w" "$v" - "$base.stdin" "$base.args" "$base.env"
     else
-      at="BAYAN_COVERAGE $([ "$v" = - ] && echo unset || echo set)"; run "$d/prog$x" "$d/w" - "$v" "$base.stdin" "$base.args"
+      at="BAYAN_COVERAGE $([ "$v" = - ] && echo unset || echo set)"; run "$d/prog$x" "$d/w" - "$v" "$base.stdin" "$base.args" "$base.env"
     fi
     for s in stdout:o stderr:e; do
       if [ -f "$base.${s%:*}" ]; then lf < "$base.${s%:*}" > "$d/want"; else : > "$d/want"; fi

@@ -6,6 +6,20 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-12 — Release the `List`/`Map` storage list-drop missed (`feat/drop-leftovers`, ccc; not merged).**
+  Per `docs/handoffs/2026-12-12-1000-ccc-drop-leftovers.md`; plan `docs/plans/2026-12-12-032-drop-leftovers.md`. The
+  four Q1380 leftovers other than `StrBuf`, on plan 031's release statement and moved-from clear: (1) `ownsHeap` and
+  `t25FreesStorage` walk optionals, tuples, fixed arrays and unions, so such locals release at scope end and on
+  assignment; (2) a call result read only by a borrowing use whose result is plain is held in a temporary released at
+  the end of its statement or by an early exit's cleanups (`ldMarkTemporary`, `ldTemporary`, `ldEndTemporaries`); (3)
+  `m[k] = v` and fixed-array `a[i] = v` release the replaced value (`ldStablePlace`); (4) `scope` body locals release
+  after the join (one more scope level in `t56LowerScope`); generator locals cannot hold one (R7, BYN2844). Checker: a
+  pattern binding that borrows its subject and holds such storage is a share of the subject's place, so assigning over
+  that place while the binding is used is BYN3004 (`t25NoteShare`, `t25ShareChanges`); this also closes the plan 031
+  hole `switch h { case { xs: let xs }: h.xs = …; use xs }` (ASan use after free before). Max RSS of 500 rounds of
+  800 KB lists, Linux x86-64 safe, before/after: 1,177,868/3,920 KB (optional, union, tuple), 785,804/3,152 KB
+  (temporaries), 785,488/6,224 KB (map entries, array elements), 393,864/2,560 KB (`scope` body). Stage 2 and stage 3
+  emit the same C for `src/driver`. Coordination board not reachable from this container.
 - **2026-12-12 — `List<T>.appendAll(items)` and `List<T>.reserve(n)` (`feat/list-append-all`, ccc; not merged).**
   Per `docs/handoffs/2026-12-12-0900-ccc-list-append-all.md` (Midad ask 2026-12-11). New members `listAppendAll`,
   `listReserve` (appended to `BuiltinMember`); helpers `bynh_append_all_<list>` (one `byn_list_reserve`, one `memcpy`;
@@ -1912,6 +1926,58 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   - Land tree `land/g6` is being built; `emit/run-c.sha256` and `FREEZE.tsv` took dev's side and are regenerated there.
 - Review of 907c8c7..85fe134: docs plus one `check.sh` pattern line, clean.
 - Midad asked whether to pin v0.5.2: not published, so no; the BoundErrorExpr fix is in its tree.
+## 2026-12-11 — spec 015 T15 part 2b: `IoError.alreadyExists` and the Q1140 lock (`feat/015-g6`)
+
+- Brief `docs/handoffs/2026-12-11-2000-ccc-015-g6.md`. Part 1 and 2a (the three ports) had landed; this is part 2b.
+- `IoError.alreadyExists` (code 14, ported from the held 6fdbf256): `Fs.rename` maps EEXIST/ENOTEMPTY (Windows:
+  `ERROR_ALREADY_EXISTS`, `ERROR_FILE_EXISTS`, `ERROR_DIR_NOT_EMPTY`, access denied onto a directory) to it. §8 codes:
+  `Utf8Error` 15, `ParseError` 16–17, `DeadlineError` 18, `ChannelError` 19, user variants from 20. `BYN_RUNTIME_VERSION`
+  11 → 12 (the task line's "3 to 4" predates later bumps). Case `run/fs-rename-exists`.
+- `tools/wave-brief.byn`: `lockRanges`/`unlockRanges`/`takeOver`/`verified` around `assign` (U4 as decided); `pid` holds a
+  random token (no process id builtin outside the compiler); stale after 10 minutes; retried every 0.1 s through `sleep`
+  (Q1149), one stderr line. Five `Q1140` test blocks; `wave-brief.test.sh` cases (1)–(4) on whole runs, the three briefs
+  back to running at once.
+- Goldens (one golden-only commit each, cause 47fbc9d6c): `emit/run-c.sha256` all 676 lines; `emit-c/` 1340 files;
+  `cli/SelfhostDriverT5Tests` 343; `sem/` T9, T11 (-23, -27), P2 bound nodes (5); `tests/parity/cli-line-directive` one
+  stdout; t29 emitter test blocks; the goldenexport fixture. `bootstrap/` regenerated; `bootstrap-check.sh` OK.
+- Tests (Linux, a compiler built from the branch): `emit-c/` 7805 passed; `sem/SelfhostDefaultP2Tests` 1014;
+  `sem/` T9+T11 41; `cli/SelfhostDriverT5Tests` 761; `typed/` 18; `run/` 673 + 3 pending; `diag/ manifest/ diag-json/`
+  1421 + 1 pending; parity `wave-brief` 10, `guard-checks` 6, `coverage-gate` 7; `wave-brief` Q1140 blocks 5;
+  `wave-brief.test.sh` passes through the lock cases, then fails at the 012 T8 review filter, as on plain `dev`
+  (`src/tests/` is gone). `test.sh --only bayan`: the three t29 emitter blocks fixed; 13 driver blocks fail here and on
+  plain `dev` too (root ignores permissions; no zig). Root also fails 12 cli permission cases (not re-recorded).
+- Break-checks: runtime mapping removed → `run/fs-rename-exists` and the stale-takeover block fail; five lock edits
+  (no takeover, no rename back, no verify, release leaves the directory, release renames onto itself) each fail a
+  block; no lock in `assign` → `wave-brief.test.sh` (1) fails.
+- Not run: wp1 (the four lock tests on Windows; the Windows rename mapping), the full `scripts/test.sh`, the C# replay
+  (`DIVERGENCES.tsv` rows not added). T15 stays unticked until the wp1 run. Coordination board not in this container.
+
+## 2026-12-11 — ccc: spec 031 `comptime if` over the build target (`feat/031-comptime-if-target`)
+
+- Brief `docs/handoffs/2026-12-11-2330-ccc-031-build.md`. Spec 031 approved; plan and tasks written first. Built
+  T2–T14 and T16: `Os`/`Arch` built-in enums, `Target.os`/`Target.arch` typed (host values as `BYN_HOST_OS`/`_ARCH`
+  ordinals, runtime version 13), D2 (BYN2901) a warning in landing step 1 (seed regen) and an error in step 2 after
+  the migration (`bayan fix`-shaped rewrites over src, lib, tools, editors, tests); statement and item `comptime if`
+  in the parser with target sets; every branch checked, only the taken one lowered and emitted (functions, extern
+  prototypes, `@link` lines, tests skipped "for other targets"); namesake functions in disjoint branches; D3 use and
+  `public` checks; `@link(os:)` D6/D9 with `bayan fix`/`bayan format` removing a redundant `os:`.
+- New codes: BYN1092 (D7), BYN2900–BYN2907 (D1–D6, D8, D9); an unknown case is BYN2003 with the nearest case.
+  `docs/diagnostics/` pages, `bayan explain` regen, `scripts/ci/diagnostic-codes.test.sh` OK (443 codes, 443 docs).
+  Laws L076–L079 proposed. §12.4 and §18 text, changelog.
+- Open: T15 LSP (Q1386); per-target `const`s and types are BYN2006 (Q1384); D8 only reachable through a diag case's
+  unknown `// target:` (Q1385). Frozen cli/emit-c inputs that compared `Target.os` with strings were rewritten and
+  repointed, one `DIVERGENCES.tsv` row each (question `031`), as Q1309 (a) did for `Millis`.
+- Checks (container, no wp1): parse/ 938 passed, 6 failed (the same 6 as `dev`: BYN1067 wording, code count 72 vs 70);
+  diag/ 1408 passed, 1 pending; run/ 691 passed, 3 pending; cli/ 4416 passed, 64 failed, none outside the 65 that
+  `dev`'s compiler fails here (root permission bits, no zig, timeouts); emit-c/ 7805 cases, the 13 frozen
+  target-host/target-os-arch ones repointed, then passing; sem/ 6350 cases, 10 repointed or regenerated, the 2 left
+  (`SelfhostSemanticsT8Tests/Errors*`, `dec` text) are not this branch's; emit/ 1 passed (run-c.sha256 regenerated);
+  manifest, new, quality, typed, style, diag-json pass; out/dist needs zig. `lex/` not run (no lexer change). Test blocks: parser 72 passed; semantics 499 passed after the fixes;
+  emitter 031 4 passed; driver 031 7 passed, the driver module's other failures are the container's (root, timeouts).
+  Cross-target: `--target linux-x64` builds and runs (`linux Aisha`, `x64 linux/windows`); `--emit-c` for
+  `macos-arm64` holds the AppKit link line, the prototype and `"mac "`, linux-x64 none of them; a macOS executable
+  needs zig, which this container cannot fetch (ziglang.org not allowed). Break-check: inverting `lowerIf`'s
+  selection fails both `run/comptime-if-*` cases; restored with `git checkout --`. `bootstrap-check.sh` OK.
 ## 2026-12-10 — L22 type-first local and loop bindings (`feat/l22-type-first`, ccc brief `docs/handoffs/2026-12-10-2335-ccc-l22-type-first.md`)
 
 - Parser (`src/parser/stmts.byn`): `let|var|const T x [= e]` and `for T x in e` are the normal forms. `let x: T` and `for x: T in e` are input forms (BYN1043, fix `let T x`), and a typed local with no keyword is an input form too (fix `let T x` or `var T x`, see Q1329). A function type in a fix is parenthesized (`let (i32 -> bool) f`).
@@ -1991,6 +2057,80 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   Windows panics on a second worker thread (0bd9a69a4, re-recorded in 59f8d2cf4). LOWs in `work/todo.md`.
 - Tests: `run/` 708 passed, 3 pending; touched selectors after the fix pass; `runtime/tests/run.sh` 68 ok;
   `src/semantics` 500 and `src/emitter` 619 blocks pass (one flaky t29 block, LOW). Not run: `sem/`, Windows, T260.
+
+## 2026-12-13 — memory ceiling, plan 033 (`feat/memory-ceiling`)
+
+- Runtime: a per-thread count of the bytes asked of `General` (`byn_general_resize`, by `new_size`) and of arena chunks
+  (`byn_arena_take`); past `min(64 MiB, limit/16)` `byn_memory_check` reads the footprint (macOS `phys_footprint`, Linux
+  `VmRSS + VmSwap` from `/proc/self/status` with `open`/`read` into a stack buffer, Windows `K32GetProcessMemoryInfo`
+  `PrivateUsage`; wasm32 none) and panics through `byn_panic_str` with an `snprintf` stack message, after raising the limit
+  by 256 MiB. `BAYAN_MAX_MEMORY` read once at the first check (default 4 GiB, `0` off, malformed warns once). The shared
+  limit is read and raised with the runtime's atomics (the plan said no atomics: the counter has none; the limit, touched
+  once per check by every worker, needed them to be free of a data race). The guard also skips the check while a panic runs.
+  `BYN_RUNTIME_VERSION` not bumped (no code or ABI moved). `libc-uses.txt`: `GetCurrentProcess`, `K32GetProcessMemoryInfo`,
+  `mach_task_self`, `task_info`.
+- Run cases had no way to set env: the golden runner now reads `<case>.env` (`NAME=value`, a bare `NAME` unsets, as cli
+  cases' `env` file) for the program only (`goldenRunEnv`).
+- Tests (wp1 Debian WSL, under `systemd-run --user --scope -p MemoryMax=10G`): `run/memory-limit-*` 3 passed; `emit/run-c`
+  re-recorded (adds the 3 new cases and the missing `run/for-paren-type` line); `runtime/tests/run.sh` 72 ok, 0 failed, 17
+  skipped; `src/driver` blocks "run cases honour …", `bound: list-drop`, `bound: memory-ceiling` (peak 67,632 KB, exit 134)
+  pass. Self-build: stage 0 (with the new runtime) → stage 1 peak 1.73 GB, 2:26; stage 1 → stage 2 peak 1.73 GB, 1:16.
+  Break-test: without the check call `run/memory-limit-exceeded` printed `1000` and exited 0, `-malformed` lost its warning.
+  zig cross-compiles of the runtime for x86_64-windows-gnu and aarch64-macos are clean; neither was run. Not run: macOS,
+  Windows, the full suite.
+
+## 2026-12-13 — generic scope options per instance (`fix/spawn-generic-second-instance`)
+
+- Lawh report: `bayan test --only "T4:"` panicked `key not found in map` at `emitter/cprint/expr.byn:255` with a second
+  instance of `kit.ui.run.serveCompute`. Cause: `c.scopeOptions` and `c.shieldOptions` were keyed by the body's source
+  position (`declKey`), and each generic instance binds its body again, so the last instance's option operands overwrote
+  the others'; `t81LowerAttach` then lowered another instance's `cancel:` operand (Lawh's `job.cancel.share()`, parameter
+  `job`) in this one, whose name map lacks it. Reduction: `scope(cancel: c.share())` in a generic, two instances; spawn and
+  `.compute` are not needed. Fix: both maps keyed by the bound body (`BStmt`); `heldacross` keeps the body on its scope
+  stack; region2's `.compute` check reads a new position-keyed `computeScopes` (a syntactic flag, like `cancelScopes`).
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`): new
+  `run/scope-options-generic-instances` (panics on dev, passes); `run/scope` 30, `run/shield` 5, `run/cancel` 16, `run/spawn` 6,
+  `run/compute` 9, `diag/spawn` 25, `diag/compute` 4, `diag/scope` 4 pass; `emit/run-c` gains the case's hash. Full suite
+  (`--jobs 2`; the default job count was OOM-killed at the 4G cap): golden 42684 passed, 53 failed (50 need zig, 2
+  `CorpusFormatsAsCliApp`/`SourcesFormatCheckAsCliApp-2` hit the 3G ceiling, `emit/run-c` since fixed); bayan 1288 passed, 4
+  failed (zig ×2, no `as` for the pool block, L019 60 s timeout); parity 3 (zig); repo L048–L050 (`zig env`); scripts,
+  runtime, docs pass. `bootstrap-check.sh` OK. LSan on the case: 16 bytes (the `byn_args` baseline), row added. Break-test:
+  the fix reversed, the case panics at `expr.byn:255`. Lawh T4 with the fix: no panic; its link fails on Linux (macOS
+  frameworks, `clock_gettime_nsec_np`, `__error`), not run on macOS.
+- Found, not fixed (`work/todo.md`): `scope(cancel: x.share())` leaks the temporary handle; a struct holding a `CancelSource`
+  moved into a spawned call leaks the source (both on dev bed95b307b).
+## 2026-12-13 — LSan drop leaks of `run/list-drop-scope-body` and `run/owned-dyn-debug` (`fix/drop-leaks-055`)
+
+- Bug 1 (fixed): `ldTempsAllowed` (`src/emitter/lowerdrop.byn`) refused call-result temporaries in every generator, so a
+  `List` a call returns and a by-value read borrows (`yield sum(fill(i))`) was never released (3,200 bytes in 100 objects).
+  A generator now holds them in `let`/`var`, expression, assignment and `yield` statements; `lowerYield`
+  (`src/emitter/lowergen.byn`) releases them after storing the item, before `return true`, so none lives across a `yield`
+  and the frame holds none when copied. `if`, `return` and `fail` stay excluded in a generator (an `if` body may yield while
+  its condition's temporary is held). `run/list-drop-scope-body` extended with `let`, assignment, `let _ =` and a `yield`
+  in an `if` (a separate new case would carry the 16-byte `byn_args` block every non-fiber `main` leaks, ratchet 0).
+- Bug 2 (not fixed, owner decision): `Owned<dyn I>` in a struct field or list element is never dropped; Q1329 (6b) is
+  open. Line in `work/todo.md`.
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`, stage 1 of this branch):
+  `run/list-` 31, `run/owned-` 5, `run/scope-` 29, `run/gen` 28, `run/spawn-` 6 passed; `diag/generator-` 58 passed;
+  the 57 `emit-c`/`cli` cases whose expected C holds `moveNext` 56 passed, 1 failed before and after the change
+  (`cli/SelfhostDriverStage2FormatTests/CorpusFormatsAsCliApp-2`: `{D}/driver/layout.byn: The file does not exist`);
+  `emit/run-c` re-recorded (only the `list-drop-scope-body` line moved). `bootstrap-check.sh` OK.
+- LSan (`sanitize.sh --lsan --only`): `run/list-drop-scope-body` 3,200 → 0 bytes; `run/owned-dyn-debug` 24 → 24.
+  Break-test: the two emitter files at their pre-fix state, rebuilt: `run/list-drop-scope-body` 22,400 bytes (the extended
+  case), exit 3; restored with `git checkout --`.
+- Not run: the full suite, macOS, Windows.
+
+## 2026-12-13 — result-cache nightly rows, PATH strip, root-walk fix (`fix/result-cache-nightly-rows`)
+
+- Owner decision 2026-12-13 (handoff 2026-12-11 section 3): pick (a) + PATH strip + root-walk fix. 18 `volatile` rows added; a
+  `Strip PATH` step in verify-golden, verify-others and record; `GIT_CONFIG_GLOBAL=/dev/null` in `result-record.byn`'s traced
+  env; `depIsRepoRoot` (deps.byn) now stops `manifestFor`, `importsQualifiedNear` and `fixRoots` at the repository root
+  (`depNearestManifest` already did); spec §19.2 *Scripts* says every climb stops there; `bootstrap/bayan.c` regenerated.
+- Tests: `src/driver` "repo root stop" 3 pass (all 3 fail with the src change reverted); `src/semantics` 503 pass;
+  `result-record.byn` 21 pass (L071 fails with the GIT_CONFIG_GLOBAL value broken); nightly, nightly-steps and bar script tests
+  pass (the nightly test fails without the Strip PATH steps); `bootstrap-check.sh` OK. `src/driver` full: 1289 pass, 6 fail
+  (4 of them re-run on the base: 3 fail there too, the pool one passes alone). Not run: the full suite. The host has no zig, so
+  the recorder canary cannot be proven and no VOLATILE/UNDECLARED counts were taken.
 
 ## 2026-12-12 — site pages follow L22 type-first locals
 

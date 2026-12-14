@@ -246,16 +246,9 @@ public Ctx t26Compile(
 /// The `imports.qualified` (BYN1085) severity of the `package.byn` nearest at or above `dir`; `.none` without one or when it
 /// cannot be read. `fix` and a single-file `check` both read the lint's setting here (plan 027).
 public LintSeverity importsQualifiedNear(string dir) uses alloc, fs {
-    var string? at = dir
-    while let a = at {
-        let candidate = t11Combine(a, by: "package.byn")
-        if Fs.fileExists(candidate) {
-            let manifest = manifestRead(candidate) catch return .none
-            return manifest.lints["imports.qualified"]
-        }
-        at = Path.directoryName(a)
-    }
-    return .none
+    let candidate = depNearestManifest(dir) ?? return .none
+    let manifest = manifestRead(candidate) catch return .none
+    return manifest.lints["imports.qualified"]
 }
 
 /// CliApp.cs: Compile, its `styleLints` step (`check` only, after an error-free compile): reports `StyleLintsAt` of the
@@ -285,7 +278,11 @@ public bool t26StyleLints(
     if (qualifiedDir is { } near) {
         qualified = importsQualifiedNear(near)
     }
-    let lints = lintManifest is not null ? styleLintsAt(c, by: lintManifest) : styleLintsAt(c, by: c.manifest, qualified: qualified)
+    let lints = lintManifest is not null ? styleLintsAt(c, by: lintManifest) : styleLintsAt(
+        c,
+        by: c.manifest,
+        qualified: qualified,
+    )
     var ok = true
     for d in lints {
         reported.append(
@@ -388,7 +385,12 @@ public void t26ReportManifest(
 
 /// The diagnostics of a dependency graph (spec §19.2), each in the `package.byn` or `package.local.byn` it names, rendered as
 /// `t26Report` renders a compilation's.
-public void t26ReportDeps(in T26Options o, by in T26Symbols symbols, for in DepGraph g, to ref List<T26Reported> reported)
+public void t26ReportDeps(
+    in T26Options o,
+    by in T26Symbols symbols,
+    for in DepGraph g,
+    to ref List<T26Reported> reported
+)
         uses alloc, console {
     return if g.diagnostics.length == 0
     var c = depDiagCtx(in g)

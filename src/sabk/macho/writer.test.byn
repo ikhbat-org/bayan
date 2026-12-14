@@ -84,7 +84,9 @@ string commandName(i64 cmd) {
 /// The recorder's lines for the object `b`, parsed from its bytes, each ending in a newline.
 string describe(List<u8> b) uses alloc {
     var sb = StrBuf()
-    sb.append($"header\t{rd32(b, at: 4)}\t{rd32(b, at: 8)}\t{rd32(b, at: 12)}\t{rd32(b, at: 16)}\t{rd32(b, at: 20)}\t{rd32(b, at: 24)}\n")
+    sb.append(
+        $"header\t{rd32(b, at: 4)}\t{rd32(b, at: 8)}\t{rd32(b, at: 12)}\t{rd32(b, at: 16)}\t{rd32(b, at: 20)}\t{rd32(b, at: 24)}\n",
+    )
     var segs = List<string>()
     var sects = List<string>()
     var relocOffs = List<i64>()
@@ -98,13 +100,17 @@ string describe(List<u8> b) uses alloc {
         let cmd = rd32(b, at: p)
         sb.append($"lc\t{commandName(cmd)}\t{rd32(b, at: p + 4)}\n")
         if cmd == 0x19 {
-            sb.append($"segment\t{rd(b, at: p + 24, through: 8)}\t{rd(b, at: p + 32, through: 8)}\t{rd(b, at: p + 40, through: 8)}\t{rd(b, at: p + 48, through: 8)}\t{rd32(b, at: p + 56)}\t{rd32(b, at: p + 60)}\t{rd32(b, at: p + 64)}\t{rd32(b, at: p + 68)}\n")
+            sb.append(
+                $"segment\t{rd(b, at: p + 24, through: 8)}\t{rd(b, at: p + 32, through: 8)}\t{rd(b, at: p + 40, through: 8)}\t{rd(b, at: p + 48, through: 8)}\t{rd32(b, at: p + 56)}\t{rd32(b, at: p + 60)}\t{rd32(b, at: p + 64)}\t{rd32(b, at: p + 68)}\n",
+            )
             var s = 0
             while s < rd32(b, at: p + 64) {
                 let q = p + 72 + 80 * s
                 let name = text(b, at: q, through: 16)
                 let seg = text(b, at: q + 16, through: 16)
-                sb.append($"section\t{name}\t{seg}\t{rd(b, at: q + 32, through: 8)}\t{rd(b, at: q + 40, through: 8)}\t{rd32(b, at: q + 48)}\t{rd32(b, at: q + 52)}\t{rd32(b, at: q + 56)}\t{rd32(b, at: q + 60)}\t{rd32(b, at: q + 64)}\n")
+                sb.append(
+                    $"section\t{name}\t{seg}\t{rd(b, at: q + 32, through: 8)}\t{rd(b, at: q + 40, through: 8)}\t{rd32(b, at: q + 48)}\t{rd32(b, at: q + 52)}\t{rd32(b, at: q + 56)}\t{rd32(b, at: q + 60)}\t{rd32(b, at: q + 64)}\n",
+                )
                 segs.append(seg)
                 sects.append(name)
                 relocOffs.append(rd32(b, at: q + 56))
@@ -115,7 +121,9 @@ string describe(List<u8> b) uses alloc {
             let minos = rd32(b, at: p + 12)
             let sdk = rd32(b, at: p + 16)
             let sdkText = sdk == 0 ? "n/a" : $"{(sdk >> 16) & 0xFFFF}.{(sdk >> 8) & 0xFF}"
-            sb.append($"build\t{rd32(b, at: p + 8)}\t{(minos >> 16) & 0xFFFF}.{(minos >> 8) & 0xFF}\t{sdkText}\t{rd32(b, at: p + 20)}\n")
+            sb.append(
+                $"build\t{rd32(b, at: p + 8)}\t{(minos >> 16) & 0xFFFF}.{(minos >> 8) & 0xFF}\t{sdkText}\t{rd32(b, at: p + 20)}\n",
+            )
         } else if cmd == 2 {
             symOff = rd32(b, at: p + 8)
             symCount = rd32(b, at: p + 12)
@@ -141,7 +149,9 @@ string describe(List<u8> b) uses alloc {
             let w = rd32(b, at: at + 4)
             let sym = w & 0xFFFFFF
             let name = text(b, at: strOff + rd32(b, at: symOff + 16 * sym), through: 256)
-            sb.append($"reloc\t{segs[s]},{sects[s]}\t{rd32(b, at: at)}\t{(w >> 24) & 1}\t{(w >> 25) & 3}\t{(w >> 27) & 1}\t{w >> 28}\t0\t{name}\n")
+            sb.append(
+                $"reloc\t{segs[s]},{sects[s]}\t{rd32(b, at: at)}\t{(w >> 24) & 1}\t{(w >> 25) & 3}\t{(w >> 27) & 1}\t{w >> 28}\t0\t{name}\n",
+            )
             r += 1
         }
         s += 1
@@ -150,7 +160,9 @@ string describe(List<u8> b) uses alloc {
     while j < symCount {
         let at = symOff + 16 * j
         let name = text(b, at: strOff + rd32(b, at: at), through: 256)
-        sb.append($"sym\t{name}\t{b[at + 4]}\t{b[at + 5]}\t{rd(b, at: at + 6, through: 2)}\t{rd(b, at: at + 8, through: 8)}\n")
+        sb.append(
+            $"sym\t{name}\t{b[at + 4]}\t{b[at + 5]}\t{rd(b, at: at + 6, through: 2)}\t{rd(b, at: at + 8, through: 8)}\n",
+        )
         j += 1
     }
     return sb.finish()
@@ -177,9 +189,13 @@ test "the object matches the clang object field by field" {
     assert expected.length > 0
     let actual = describe(obj)
     var want = List<string>()
-    for line in expected.parts(by: "\n") { want.append(line) }
+    for line in expected.parts(by: "\n") {
+        want.append(line)
+    }
     var got = List<string>()
-    for line in actual.parts(by: "\n") { got.append(line) }
+    for line in actual.parts(by: "\n") {
+        got.append(line)
+    }
     assert got.length == want.length
     var i = 0
     while i < want.length {
@@ -206,7 +222,7 @@ test "an unknown relocation target, section or alignment is refused" {
 }
 
 test "the object is written to tmp/sabk and otool -l accepts it" {
-    return if Target.os != "macos"
+    return if Target.os is not .macos
     let sections = moduleSections()
     let symbols = moduleSymbols()
     let obj = try writeObject(sections, for: symbols)
@@ -221,10 +237,10 @@ test "the object is written to tmp/sabk and otool -l accepts it" {
 /// The error `writeObject` returns, or "ok".
 string refusal(List<Section> sections, for List<ObjSymbol> symbols) uses alloc {
     let _ = writeObject(sections, for: symbols) catch switch {
-        .unknownSection(let n) => return $"section {n}",
+        .unknownSection(let n)   => return $"section {n}",
         .unknownObjSymbol(let n) => return $"symbol {n}",
-        .badAlign(let n) => return $"align {n}",
-        .duplicateSymbol(let n) => return $"duplicate {n}",
+        .badAlign(let n)         => return $"align {n}",
+        .duplicateSymbol(let n)  => return $"duplicate {n}",
     }
     return "ok"
 }

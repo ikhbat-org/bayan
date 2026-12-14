@@ -17,6 +17,7 @@
 231..270 ifStmt
 234..251 binaryExpr eq right 247..251
 234..243 memberExpr
+234..243 memberExpr
 247..251 nameExpr
 252..270 blockStmt
 254..268 assignStmt assign target 254..261 value 264..268
@@ -29,6 +30,7 @@
 314..365 blockStmt
 320..363 ifStmt
 323..342 binaryExpr eq right 338..342
+323..334 memberExpr
 323..334 memberExpr
 338..342 nameExpr
 343..363 blockStmt

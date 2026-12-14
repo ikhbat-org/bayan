@@ -266,7 +266,11 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: $"{{\n    if (!l->alloc) l->alloc = byn_context;\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof({et}), l->alloc);\n    l->ptr[l->len++] = v;\n}}\n",
             )
             // P13 (T246): an item appended to a list in a lock's `T` is relocated into `byn_general` first.
-            let item = t246InShared(in c, through: in t, for: r) ? t246Shared(ref cc, from: ref c, for: c.listTypes[ri], as: arg) : arg
+            let item = t246InShared(
+                in c,
+                through: in t,
+                for: r,
+            ) ? t246Shared(ref cc, from: ref c, for: c.listTypes[ri], as: arg) : arg
             let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {item})"
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         // One growth to `length + items.length`, then one bulk copy; items read from the list itself are found by
@@ -331,6 +335,19 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .listClear or .strBufClear:
+            if member == .listClear && ltree.ownsHeap(c, for: c.listTypes[ri]) {
+                // The elements own storage: each is released before the length drops (Midad 2026-12-12, O(n²) leak).
+                let lt = cType(ref cc, from: ref c, for: rt)
+                let rel = ldReleaseHelper(ref cc, from: ref c, for: c.listTypes[ri])
+                let name = $"bynh_clear_{key(ref c, for: rt)}"
+                let _ = helper(
+                    ref cc,
+                    for: name,
+                    from: $"static void {name}({lt}* l)",
+                    as: $"{{\n    for (int64_t k = 0; k < l->len; k++) {rel}(&l->ptr[k]);\n    l->len = 0;\n}}\n",
+                )
+                return $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+            }
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len = 0)"
         case .listRemoveLast:
             let lt = cType(ref cc, from: ref c, for: rt)
@@ -361,7 +378,7 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 ref cc,
                 for: name,
                 from: $"static void {name}({lt}* l, int64_t start, int64_t end, const char* file, int line)",
-                as: "{\n    byn_slice_check(start, end, l->len, file, line);\n    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}\n",
+                as: $"{{\n    byn_slice_check(start, end, l->len, file, line);\n{removedRelease(ref cc, from: ref c, for: c.listTypes[ri])}    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}}\n",
             )
             let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
             return $"{name}(&{rv}, {arg}, {t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: args[1])}, {loc(in c, by: in f, at: syntax)})"
@@ -373,7 +390,7 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 ref cc,
                 for: name,
                 from: $"static void {name}({lt}* l, int64_t start, int64_t end, int mode, const char* file, int line)",
-                as: "{\n    if (mode == 2) {\n        if (start < 0 || start >= l->len) bayan_trap_bounds(file, line);\n        end = start;\n    }\n    if (mode != 0) {\n        byn_slice_check(start, end, l->len - 1, file, line);\n        end++;\n    }\n    byn_slice_check(start, end, l->len, file, line);\n    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}\n",
+                as: $"{{\n    if (mode == 2) {{\n        if (start < 0 || start >= l->len) bayan_trap_bounds(file, line);\n        end = start;\n    }}\n    if (mode != 0) {{\n        byn_slice_check(start, end, l->len - 1, file, line);\n        end++;\n    }}\n    byn_slice_check(start, end, l->len, file, line);\n{removedRelease(ref cc, from: ref c, for: c.listTypes[ri])}    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}}\n",
             )
             if member == .listRemoveThrough {
                 let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
@@ -570,7 +587,13 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.err.code == 0)"
         // Spec 027 T246 (Needs decision 5 (a)): a guard's `value` is the `T` in its lock's block.
         case .guardValue:
-            return t246Value(ref cc, from: ref c, for: rt, as: bType, by: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r))
+            return t246Value(
+                ref cc,
+                from: ref c,
+                for: rt,
+                as: bType,
+                by: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r),
+            )
         // Spec 027 T291 (P16): an `Arc`'s `value` is the `T` in its block, read only.
         case .arcValue:
             let it = cType(ref cc, from: ref c, for: bType)
@@ -578,7 +601,13 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .ownedValue:
             // Callbacks task 2: an `Owned<dyn I>` is already the fat pointer its `dyn I` is.
             let receiverType = ltree.typeOf(in c, through: in t, for: r)
-            return t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r) if semantics.isOwnedDyn(ref c, for: receiverType)
+            return t11Expr(
+                ref cc,
+                for: ref f,
+                from: ref c,
+                through: in t,
+                at: r,
+            ) if semantics.isOwnedDyn(ref c, for: receiverType)
             return $"(*{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .resultValue or .resultError:
             let value = member == .resultValue

@@ -394,7 +394,7 @@ test "func t29: Io.run fills a held detail variant without its streams when it h
             "        if (l0_r.code == UINT32_C(10)) { l0_r.p.e10.stdout_ = proc.out; l0_r.p.e10.stderr_ = proc.err; }",
             "        if (l0_r.code == UINT32_C(11)) l0_r.p.e11.after = (int64_t)detail;",
             "        if (l0_r.code == UINT32_C(11)) { l0_r.p.e11.stdout_ = proc.out; l0_r.p.e11.stderr_ = proc.err; }",
-            "        if (l0_r.code == UINT32_C(15)) l0_r.p.e15.at = (int64_t)detail;",
+            "        if (l0_r.code == UINT32_C(16)) l0_r.p.e16.at = (int64_t)detail;",
             "    }",
         ],
     )
@@ -478,5 +478,11 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
 test "func t29: Uptime's debug view is Uptime(<n> ns) (spec 028 D-U9)" {
     var c = fnCompile(fnSource())
     var cc = CCtx { packageRoot: c.packageRoot }
-    assert debug(ref cc, from: ref c, for: semantics.builtinType(.uptime), at: "v", to: "w") == "byn_w_str(w, BYN_STR(\"Uptime(\", 7)); byn_w_i64(w, v); byn_w_str(w, BYN_STR(\" ns)\", 4));"
+    assert debug(
+        ref cc,
+        from: ref c,
+        for: semantics.builtinType(.uptime),
+        at: "v",
+        to: "w",
+    ) == "byn_w_str(w, BYN_STR(\"Uptime(\", 7)); byn_w_i64(w, v); byn_w_str(w, BYN_STR(\" ns)\", 4));"
 }

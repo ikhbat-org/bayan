@@ -28,19 +28,30 @@ string tempDirExe(string dir, through ref string failure) uses alloc, clock, env
     let List<string> args = ["test"]
     let _ = goldenChild(exe, by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
     let host = t5HostTarget()
-    return Path.combine(Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host), targetExecutableName("tempdir-test", for: host))
+    return Path.combine(
+        Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host),
+        targetExecutableName("tempdir-test", for: host),
+    )
 }
 
 /// Block `index` of the test executable `exe`, run in `dir` with `$BAYAN_TEST_RUN_ID` set to `runId` (removed when null) and, with
 /// `more`, `$BAYAN_TEST_RUN_IDX` and, but on Windows, `$bayan_test_run_id`.
-GoldenOutcome tempDirRun(string exe, at i64 index, by string dir, for string? runId, through ref string failure, bool more = false, string? scratch = null)
+GoldenOutcome tempDirRun(
+    string exe,
+    at i64 index,
+    by string dir,
+    for string? runId,
+    through ref string failure,
+    bool more = false,
+    string? scratch = null
+)
         uses alloc, clock, env, fs, process {
     var env = goldenEnv()
     env["BAYAN_TEST_RUN_ID"] = runId
     env["BAYAN_SCRATCH_DIR"] = scratch
     if more {
         env["BAYAN_TEST_RUN_IDX"] = "9"
-        if Target.os != "windows" {
+        if Target.os is not .windows {
             env["bayan_test_run_id"] = "7"
         }
     }
@@ -71,8 +82,11 @@ test "Test.tempDir: under $BAYAN_SCRATCH_DIR/bayan-scratch/ when it is absolute 
     var failure = ""
     let exe = tempDirExe(dir, through: ref failure)
     let set = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure, scratch: root)
-    let made = Io.listDir(Path.combine(Path.combine(Path.combine(root, "bayan-scratch"), "test-123-1"), "")) catch ["missing"]
-    let inDir = Fs.fileExists(Path.combine(dir, "tmp")) || (Io.listDir(Path.combine(dir, "tmp")) catch List<string>()).length > 0
+    let made = Io.listDir(
+        Path.combine(Path.combine(Path.combine(root, "bayan-scratch"), "test-123-1"), ""),
+    ) catch ["missing"]
+    let inDir = Fs.fileExists(Path.combine(dir, "tmp"))
+        || (Io.listDir(Path.combine(dir, "tmp")) catch List<string>()).length > 0
     let unset = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure)
     let empty = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure, scratch: "")
     let relative = tempDirRun(exe, at: 1, by: dir, for: "123", through: ref failure, scratch: "rel/dir")
@@ -91,9 +105,15 @@ test "Test.tempDir: under $BAYAN_SCRATCH_DIR/bayan-scratch/ when it is absolute 
 }
 
 test "goldenScratchTempDirs: the scratch form of a Test.tempDir() path reads as {tmp}, a path of another form is left" {
-    assert(goldenTempDirs(goldenScratchTempDirs("kept in /a/b/bayan-scratch/test-12345-3/x.txt ok\n")) == "kept in {tmp}/x.txt ok\n")
-    assert(goldenTempDirs(goldenScratchTempDirs("tmp/test-12345-0/\n/s/bayan-scratch/test-9-1/\n")) == "{tmp}/\n{tmp}/\n")
-    assert(goldenScratchTempDirs("/s/bayan-scratch/test-x-1/ bayan-scratch/test-5") == "/s/bayan-scratch/test-x-1/ bayan-scratch/test-5")
+    assert(goldenTempDirs(
+        goldenScratchTempDirs("kept in /a/b/bayan-scratch/test-12345-3/x.txt ok\n"),
+    ) == "kept in {tmp}/x.txt ok\n")
+    assert(
+        goldenTempDirs(goldenScratchTempDirs("tmp/test-12345-0/\n/s/bayan-scratch/test-9-1/\n")) == "{tmp}/\n{tmp}/\n"
+    )
+    assert(goldenScratchTempDirs(
+        "/s/bayan-scratch/test-x-1/ bayan-scratch/test-5",
+    ) == "/s/bayan-scratch/test-x-1/ bayan-scratch/test-5")
 }
 
 test "goldenRunOutcome: a $BAYAN_SCRATCH_DIR form of a Test.tempDir() path in a .test.byn case's output reads as {tmp}" {
@@ -121,14 +141,25 @@ test "Test.tempDir: panics when the run id is missing, empty, not decimal or lon
     // outside a test block, with a good run id
     goldenWrite(dir, for: "src/app/main.byn", as: "void main() {\n    print(Test.tempDir())\n}\n")
     let List<string> args = ["build"]
-    let _ = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: goldenEnv())
+    let _ = goldenChild(
+        goldenExe(through: ref failure),
+        by: in args,
+        at: dir,
+        from: in List<u8>(),
+        through: ref failure,
+        env: goldenEnv(),
+    )
     let host = t5HostTarget()
-    let app = Path.combine(Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host), targetExecutableName("tempdir", for: host))
+    let app = Path.combine(
+        Path.combine(Path.combine(Path.combine(dir, "out"), "safe"), host),
+        targetExecutableName("tempdir", for: host),
+    )
     var env = goldenEnv()
     env["BAYAN_TEST_RUN_ID"] = "123"
     let List<string> none = []
     outcomes.append(goldenChild(app, by: in none, at: dir, from: in List<u8>(), through: ref failure, env: env))
-    let made = Fs.fileExists(Path.combine(dir, "tmp")) || (Io.listDir(Path.combine(dir, "tmp")) catch List<string>()).length > 0
+    let made = Fs.fileExists(Path.combine(dir, "tmp"))
+        || (Io.listDir(Path.combine(dir, "tmp")) catch List<string>()).length > 0
     deleteWorkDir(dir)
     assert(failure == "")
     for o in outcomes {
@@ -147,7 +178,7 @@ test "Env.get: BAYAN_TEST_RUN_ID is never found (in any ASCII case on Windows); 
     assert(failure == "")
     assert(o.exitCode == 0)
     // on Windows the lower-case name reads the one variable, which stays hidden
-    assert(o.stdout == $"absent\n{Target.os == "windows" ? "absent" : "7"}\n9\n")
+    assert(o.stdout == $"absent\n{Target.os is .windows ? "absent" : "7"}\n9\n")
 }
 
 // spec 029 T12b (R7): the driver half, through `bayan test` and `bayan test --mutate` of a package.
@@ -202,7 +233,14 @@ test "bayan test: each block gets the run's own id over the caller's, and two bl
     env["BAYAN_TEST_RUN_ID"] = "999"
     env["BAYAN_SCRATCH_DIR"] = null
     let List<string> args = ["test", "-v", "--jobs", "4"]
-    let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    let o = goldenChild(
+        goldenExe(through: ref failure),
+        by: in args,
+        at: dir,
+        from: in List<u8>(),
+        through: ref failure,
+        env: env,
+    )
     let left = tempDirEntries(dir)
     deleteWorkDir(dir)
     assert(failure == "")
@@ -247,7 +285,7 @@ const string tempDirRunsSource = """
 const string tempDirRunsScript = "list() { printf '%s:' \"$1\"; for e in $(ls tmp | sed -E 's/^test-[0-9][0-9]+([-.])/test-N\\1/' | LC_ALL=C sort); do printf ' %s' \"$e\"; done; echo; }; \"$1\" test --only fails >out1 2>&1; list list1; (\"$1\" test --only waits >out2 2>&1; : >done2) & i=0; while ! ls tmp | grep -q -- '-1$' && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list2; \"$1\" test --only quick >out3 2>&1; list list3; : >go; i=0; while [ ! -e done2 ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done; list list4"
 
 test "bayan test: a failed block's directory stays until the next run, which removes a dead run's directories and keeps a live run's" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("no `sh` to overlap two runs, and no lock holds on Windows: nothing of another run's is removed there")
     }
     let dir = poolTestDir("tempdir-runs")
@@ -273,7 +311,9 @@ test "bayan test: a failed block's directory stays until the next run, which rem
     // run 2, waiting: run 1's directory went when it started
     // run 3: run 2 is live, so its directory and lock stay; run 3's own lock is gone
     // run 2 passed: nothing is left but the lone lock
-    assert(goldenLf(o.stdout) == "list1: test-6.lock test-N-0 test-N.lock\nlist2: test-6.lock test-N-1 test-N.lock\nlist3: test-6.lock test-N-1 test-N.lock\nlist4: test-6.lock\n")
+    assert(goldenLf(
+        o.stdout,
+    ) == "list1: test-6.lock test-N-0 test-N.lock\nlist2: test-6.lock test-N-1 test-N.lock\nlist3: test-6.lock test-N-1 test-N.lock\nlist4: test-6.lock\n")
 }
 
 test "bayan test: a user directory tmp/test-2024-01 with no lock file beside it is left alone" {
@@ -284,7 +324,14 @@ test "bayan test: a user directory tmp/test-2024-01 with no lock file beside it 
     let List<string> args = ["test"]
     var env = goldenEnv()
     env["BAYAN_SCRATCH_DIR"] = null
-    let o = goldenChild(goldenExe(through: ref failure), by: args, at: dir, from: List<u8>(), through: ref failure, env: env)
+    let o = goldenChild(
+        goldenExe(through: ref failure),
+        by: args,
+        at: dir,
+        from: List<u8>(),
+        through: ref failure,
+        env: env,
+    )
     let kept = Fs.fileExists(Path.combine(dir, "tmp/test-2024-01/data.txt"))
     let lock = Fs.fileExists(Path.combine(dir, "tmp/test-2024.lock"))
     deleteWorkDir(dir)
@@ -313,7 +360,14 @@ test "bayan test --mutate: each run of a block gets the run id and a fresh Test.
     env["BAYAN_TEST_RUN_ID"] = "999"
     env["BAYAN_SCRATCH_DIR"] = null
     let List<string> args = ["test", "--mutate"]
-    let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    let o = goldenChild(
+        goldenExe(through: ref failure),
+        by: in args,
+        at: dir,
+        from: in List<u8>(),
+        through: ref failure,
+        env: env,
+    )
     let left = tempDirEntries(dir)
     deleteWorkDir(dir)
     assert(failure == "")
@@ -326,13 +380,23 @@ test "bayan test --mutate: each run of a block gets the run id and a fresh Test.
 
 test "bayan test under an absolute BAYAN_SCRATCH_DIR: a passed block's directory in <scratch>/bayan-scratch is removed, a failed block's is kept and reported" {
     let dir = poolTestDir("tempdir-scratch-kept")
-    tempDirPackage(dir, as: "test \"fails\" {\n    Io.writeFile(Path.combine(Test.tempDir(), \"a.txt\"), \"kept\".bytes) catch { panic(\"cannot write\") }\n    assert(false)\n}\n\ntest \"passes\" {\n    Io.writeFile(Path.combine(Test.tempDir(), \"a.txt\"), \"x\".bytes) catch { panic(\"cannot write\") }\n}\n")
+    tempDirPackage(
+        dir,
+        as: "test \"fails\" {\n    Io.writeFile(Path.combine(Test.tempDir(), \"a.txt\"), \"kept\".bytes) catch { panic(\"cannot write\") }\n    assert(false)\n}\n\ntest \"passes\" {\n    Io.writeFile(Path.combine(Test.tempDir(), \"a.txt\"), \"x\".bytes) catch { panic(\"cannot write\") }\n}\n",
+    )
     let scratch = Path.combine(dir, "scratch")
     var failure = ""
     var env = goldenEnv()
     env["BAYAN_SCRATCH_DIR"] = scratch
     let List<string> args = ["test", "--jobs", "1"]
-    let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    let o = goldenChild(
+        goldenExe(through: ref failure),
+        by: in args,
+        at: dir,
+        from: in List<u8>(),
+        through: ref failure,
+        env: env,
+    )
     let left = Io.listDir(Path.combine(scratch, "bayan-scratch")) catch List<string>()
     var entries = List<string>()
     for name in left {
@@ -350,12 +414,12 @@ test "bayan test under an absolute BAYAN_SCRATCH_DIR: a passed block's directory
     assert(goldenLf(o.stdout).contains("1 failed"))
     // the failed block 0 stays with the run's lock; the passed block 1 is gone; nothing went to tmp/. Windows writes no lock file
     // (`byn_rt_lock_file` holds nothing there)
-    assert(entries.joined(by: " ") == (Target.os == "windows" ? "test-N-0" : "test-N-0 test-N.lock"))
+    assert(entries.joined(by: " ") == (Target.os is .windows ? "test-N-0" : "test-N-0 test-N.lock"))
     assert(!none)
 }
 
 test "bayan test under an absolute BAYAN_SCRATCH_DIR: a dead run's directory and lock in <scratch>/bayan-scratch go, and the lock stays while a directory is left" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("no `chmod`, and no lock holds on Windows: nothing of another run's is removed there")
     }
     let dir = poolTestDir("tempdir-scratch-dead")
@@ -376,7 +440,14 @@ test "bayan test under an absolute BAYAN_SCRATCH_DIR: a dead run's directory and
     var env = goldenEnv()
     env["BAYAN_SCRATCH_DIR"] = scratch
     let List<string> args = ["test"]
-    let o = goldenChild(goldenExe(through: ref failure), by: in args, at: dir, from: in List<u8>(), through: ref failure, env: env)
+    let o = goldenChild(
+        goldenExe(through: ref failure),
+        by: in args,
+        at: dir,
+        from: in List<u8>(),
+        through: ref failure,
+        env: env,
+    )
     let gone5 = !Fs.fileExists(Path.combine(root, "test-5-0/x")) && !Fs.fileExists(Path.combine(root, "test-5.lock"))
     let kept7 = Fs.fileExists(Path.combine(root, "test-7.lock"))
     let _ = Io.run("chmod", ["755", Path.combine(root, "test-7-0/d")]) catch { panic("cannot run chmod") }

@@ -136,11 +136,40 @@ perl -i -pe 's/ — Questions Q1100–Q1104//' "$q/docs/specs/012-self-hosted-bo
 bash scripts/bayan-tool.sh wave-brief "$q" T92 --spec 012 > /dev/null
 grep -q 'Questions Q1110–Q1114 only' "$q/tmp/012-t92/prompt.md" || { echo "FAIL: a range already recorded is not skipped"; exit 1; }
 printf '1200. d\n' >> "$q/docs/bayan-questions.md"
-# one after another, not at once: the port writes q-ranges.tsv with no lock until spec 015 T15 part 2b, which brings the three back to `&` … `wait`
-bash scripts/bayan-tool.sh wave-brief "$q" T93 --spec 012 > /dev/null; bash scripts/bayan-tool.sh wave-brief "$q" T94 --spec 012 > /dev/null
-bash scripts/bayan-tool.sh wave-brief "$q" T95 --spec 012 > /dev/null
+# The Q1140 lock (spec 015 T15 part 2b) around q-ranges.tsv: <q-ranges.tsv>.lock, a directory holding `pid`.
+# (1) contended: while another holder has the lock, three briefs written at once each see it held (`.alreadyExists`) and
+# wait; once it is released they take it in turn, and their ranges do not overlap. These runs use the tool built once with
+# the pin: `bayan run` hands on the program's stderr only when it ends, and the waiting line is needed while it waits.
+pinned=$(bash scripts/pinned-bayan.sh); "$pinned" build tools/wave-brief.byn -o "$q/wave-brief" > /dev/null
+wb() { BAYAN_REPO_ROOT=$here "$q/wave-brief" "$@"; }
+lock=$BAYAN_QRANGES.lock; mkdir "$lock"; printf holder > "$lock/pid"
+for n in 93 94 95; do wb "$q" T$n --spec 012 > /dev/null 2> "$q/err$n" & done
+for i in $(seq 1 600); do [ "$(cat "$q"/err9[345] 2> /dev/null | grep -c 'is held by another run; waiting')" = 3 ] && break; sleep 0.1; done
+[ "$(cat "$q"/err9[345] | grep -c "^wave-brief: $lock is held by another run; waiting\$")" = 3 ] || { echo "FAIL: a brief did not wait for a held lock"; cat "$q"/err9[345]; exit 1; }
+! grep -q 'T9[345]' "$BAYAN_QRANGES" && [ "$(cat "$lock/pid")" = holder ] || { echo "FAIL: a brief wrote q-ranges.tsv or took the lock while another held it"; exit 1; }
+rm -r "$lock"; wait
 r=$(awk -F'\t' '$2 ~ /^T9[345]$/ { print $3 "-" $4 }' "$BAYAN_QRANGES" | sort | tr '\n' ' ')
 [ "$r" = "1201-1205 1206-1210 1211-1215 " ] || { echo "FAIL: briefs written at once overlap or skip ($r)"; cat "$BAYAN_QRANGES"; exit 1; }
+# (2) release: no lock or temp directory is left beside the table
+[ "$(ls -A "$q/tmp" | grep -c '^q-ranges\.tsv\.')" = 0 ] || { echo "FAIL: a lock or temp file is left"; ls -A "$q/tmp"; exit 1; }
+# (3) stale takeover: a lock older than 10 minutes with a dead pid is taken over; while the brief holds it (seen from a git
+# stub, as `taken` runs git under the lock for a task with no row yet) it holds the taker's pid, not the dead one
+mkdir "$lock"; printf 999999999 > "$lock/pid"; touch -t 202001010000 "$lock"  # -t, not GNU -d: BSD touch on macOS
+realgit=$(command -v git); mkdir -p "$q/bin"
+printf '#!/bin/bash\ncase " $* " in *" for-each-ref "*) cat "%s/pid" > "%s/seen" ;; esac\nexec "%s" "$@"\n' "$lock" "$q" "$realgit" > "$q/bin/git"; chmod +x "$q/bin/git"
+printf -- '- [ ] T88 t — files: `t.byn` — covers: R1\n' >> "$q/docs/specs/012-self-hosted-bootstrap/012-tasks.md"
+PATH="$q/bin:$PATH" wb "$q" T88 --spec 012 > /dev/null 2> "$q/err"
+grep -qx "wave-brief: took over the stale lock $lock (owner 999999999, older than 10 minutes)" "$q/err" || { echo "FAIL: a stale lock was not taken over"; cat "$q/err"; exit 1; }
+[ -s "$q/seen" ] && [ "$(cat "$q/seen")" != 999999999 ] || { echo "FAIL: the taken-over lock does not hold the taker's pid ($(cat "$q/seen" 2> /dev/null))"; exit 1; }
+[ "$(ls -A "$q/tmp" | grep -c '^q-ranges\.tsv\.')" = 0 ] || { echo "FAIL: a lock or temp directory is left after a takeover"; ls -A "$q/tmp"; exit 1; }
+# (4) live lock: one younger than 10 minutes is not taken over (also the `test` blocks of tools/wave-brief.byn, with a failed
+# verify renamed back)
+mkdir "$lock"; printf holder > "$lock/pid"
+wb "$q" T93 --spec 012 > /dev/null 2> "$q/err" & pid=$!
+for i in $(seq 1 600); do grep -q 'waiting' "$q/err" 2> /dev/null && break; sleep 0.1; done
+sleep 1; [ "$(cat "$lock/pid")" = holder ] && ! grep -q 'took over' "$q/err" || { echo "FAIL: a live lock was taken over"; cat "$q/err"; exit 1; }
+rm -r "$lock"; wait $pid || { echo "FAIL: the brief failed once the live lock was released"; cat "$q/err"; exit 1; }
+"$pinned" test tools/wave-brief.byn --only Q1140 > "$q/blocks" 2>&1 || { echo "FAIL: the Q1140 test blocks of tools/wave-brief.byn"; cat "$q/blocks"; exit 1; }
 bash scripts/bayan-tool.sh wave-brief "$q" T97 --spec 012 > /dev/null
 grep -q 'Questions in your range only' "$q/tmp/012-t97/prompt.md" && ! grep -q 'T97' "$BAYAN_QRANGES" || { echo "FAIL: a ticked task got a range"; exit 1; }
 mkdir -p "$q/docs/decisions"; printf '| Q1220 | t | answered | not recorded | general |\n' > "$q/docs/decisions/2026-11-14-004-answered-questions.md"
@@ -157,15 +186,18 @@ mkdir -p "$q/src/tests"; printf 'public class DupTests {}\n' > "$q/src/tests/Dup
 printf -- '- [ ] T89 t — files: `src/driver/t89.byn`, `src/tests/DupATests.cs`, `src/tests/DupBTests.cs` — covers: R1 — Questions Q1300–Q1304\n' >> "$q/docs/specs/012-self-hosted-bootstrap/012-tasks.md"
 bash scripts/bayan-tool.sh wave-brief "$q" T89 --spec 012 > /dev/null
 grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t89/prompt.md" | grep -q -- "--filter 'FullyQualifiedName~DupTests' " || { echo "FAIL: a class two test files declare is not named once in the filter"; grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t89/prompt.md"; exit 1; }
+# a file declaring another class (as SelfhostDriverInventoryTests.cs held SelfhostDriverT8Tests for 012 T8, until 019b
+# removed csharp/) is gated by that class
+printf 'public class InventoryT87Tests {}\n' > "$q/src/tests/InventoryTests.cs"
+printf -- '- [ ] T87 t — files: `src/driver/t87.byn`, `src/tests/InventoryTests.cs` — covers: R1 — Questions Q1305–Q1309\n' >> "$q/docs/specs/012-self-hosted-bootstrap/012-tasks.md"
+bash scripts/bayan-tool.sh review-brief "$q" T87 --spec 012 > /dev/null
+grep -q 'filter "FullyQualifiedName~InventoryT87Tests"`' "$q/tmp/012-t87/review.md" || { echo "FAIL: the review filter is the file name, not the class it declares"; grep -o 'filter "[^"]*"' "$q/tmp/012-t87/review.md"; exit 1; }
+bash scripts/bayan-tool.sh wave-brief "$q" T87 --spec 012 > /dev/null
+grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t87/prompt.md" | grep -q -- "--filter 'FullyQualifiedName~InventoryT87Tests' " || { echo "FAIL: the guard filter is the file name, not the class it declares"; grep '^bash scripts/selfhost/guard.sh' "$q/tmp/012-t87/prompt.md"; exit 1; }
 rm -rf "$q"
-# 012 T17 names its test files with their directory: its review runs those classes, not SelfhostDriverT17Tests (no such class);
-# a file declaring another class (SelfhostDriverInventoryTests.cs holds SelfhostDriverT8Tests) is gated by that class
+# 012 T17 names its test files with their directory: its review runs those classes, not SelfhostDriverT17Tests (no such class)
 bash scripts/bayan-tool.sh review-brief . T17 --spec 012 > /dev/null
 grep -q 'filter "FullyQualifiedName~SelfhostDriverRuntimeTests|FullyQualifiedName~StdEnvTests|FullyQualifiedName~StdFsTests"`' tmp/012-t17/review.md || { echo "FAIL: the 012 T17 review filter is not its files' classes"; grep -o 'filter "[^"]*"' tmp/012-t17/review.md; exit 1; }
-bash scripts/bayan-tool.sh review-brief . T8 --spec 012 > /dev/null
-grep -q 'filter "FullyQualifiedName~SelfhostDriverT8Tests' tmp/012-t8/review.md || { echo "FAIL: the review filter is the file name, not the class it declares"; grep -o 'filter "[^"]*"' tmp/012-t8/review.md; exit 1; }
-bash scripts/bayan-tool.sh wave-brief . T8 --spec 012 > /dev/null
-grep '^bash scripts/selfhost/guard.sh' tmp/012-t8/prompt.md | grep -q -- "--filter 'FullyQualifiedName~SelfhostDriverT8Tests'" || { echo "FAIL: the guard filter is the file name, not the class it declares"; grep '^bash scripts/selfhost/guard.sh' tmp/012-t8/prompt.md; exit 1; }
 rm -f "$here/tmp/wave-brief-q-ranges.tsv"
 # golden expected files named in a task line (014 T6) are in its guard --allow
 bash scripts/bayan-tool.sh wave-brief . T6 --spec 014 > /dev/null

@@ -279,7 +279,7 @@ string commandPath(string name, to ref string why) uses alloc, process {
 /// the host lacks skips with one message instead of failing, the way the canaries skip off Linux — the smoke test still
 /// runs where the tools exist (macOS).
 string toolHost(string name, for string what, by ref string message) uses alloc, process {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         message = $"skipped: Windows has no {name}; {what}, so nothing is proven for it here"
         return "skip"
     }
@@ -326,7 +326,7 @@ string toolFile(string rel) uses fs, alloc, process {
 /// Linux (macOS and Windows have no strace, and the key never depended on a trace, R12); "fail" on Linux without
 /// strace on PATH — a Linux host that cannot prove the recorder must not look proven (R19).
 string canaryHost(by ref string message) uses alloc, process {
-    if Target.os != "linux" {
+    if Target.os is not .linux {
         message = $"skipped: the canaries record with Linux strace only, and {Target.os} has none; this host proves nothing about the recorder (R12, R19)"
         return "skip"
     }
@@ -1183,7 +1183,7 @@ test "every probe runs to exit 0 with the argv the recorder passes it, off Linux
     }
     for i in 0..canaryCount {
         let kind = canaryKinds[i]
-        if kind == "zig-static child" && Target.os != "linux" {
+        if kind == "zig-static child" && Target.os is not .linux {
             print("skipped: the zig-static child's child is a Linux binary (zig cc -static, else the musl target); macOS cannot run it, and this smoke is about the argv, not the static build")
             continue
         }
@@ -1391,7 +1391,7 @@ test "a prove run whose marker facts cannot be read removes a stale marker and e
 test "off Linux every canary skips naming Linux and strace, and on Linux a missing strace fails (R12, R19)" {
     var message = ""
     let host = canaryHost(by: ref message)
-    if Target.os != "linux" {
+    if Target.os is not .linux {
         print(message)
         assert(host == "skip")
         assert(message.contains("Linux") && message.contains("strace"))
@@ -1612,7 +1612,7 @@ test "a block whose tool the host lacks skips naming the tool (R12, R19)" {
     print(message)
     assert(missing == "skip")
     assert(message.contains("no-such-bayan-canary-tool"))
-    if Target.os == "windows" {
+    if Target.os is .windows {
         var windows = ""
         let ccHost = toolHost("cc", for: "a block that needs it", by: ref windows)
         print(windows)
@@ -1689,8 +1689,8 @@ test "L069: every canary kind's input is observed absolute, a miss writes no mar
     // stale marker is removed rather than left to look proven
     let host = canaryHost(by: ref message)
     print(message) if host != "run"
-    assert(host != "skip" || (Target.os != "linux" && message.contains("proves nothing")))
-    assert(host != "fail" || (Target.os == "linux" && message.contains("no strace")))
+    assert(host != "skip" || (Target.os is not .linux && message.contains("proves nothing")))
+    assert(host != "fail" || (Target.os is .linux && message.contains("no strace")))
     let List<string> verdicts = ["skip", "fail"]
     for verdict in verdicts {
         fresh(store)

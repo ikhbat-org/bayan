@@ -186,7 +186,7 @@ public string resolve(string path, at string root) uses alloc, fs fails PathErro
 /// Whether the real path `real` is `root` or under it: it starts with `root` and a separator (a root ending in one, such as `/`, needs
 /// no other). Case-insensitive on Windows.
 public bool inside(string real, at string root) uses alloc {
-    let windows = Target.os == "windows"
+    let windows = Target.os is .windows
     let r = windows ? root.lowercased() : root
     let p = windows ? real.lowercased() : real
     return true if p == r
@@ -698,7 +698,7 @@ test "params._meta needs both keys, a string version, an object of capabilities 
 }
 
 test "a real path is inside the root when it is the root or under root and a separator; a root ending in one is handled" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the paths below are POSIX paths")
     }
     assert(inside("/a/b", at: "/a/b"))
@@ -725,7 +725,7 @@ string resolved(string path, at string root) uses alloc, fs {
 }
 
 test "a path argument: empty, NUL, missing, `..` out of the root and a link out of it are refused; relative and absolute inside resolve" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`ln -s` makes the link; Windows has none")
     }
     let base = Path.combine(Path.fullPath("tmp"), $"mcp-paths-{Io.randomU64()}")

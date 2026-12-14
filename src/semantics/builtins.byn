@@ -57,7 +57,7 @@ const string validationErrorSource = "public union error ValidationError {\n    
 
 const string ruleSource = "public union Rule {\n    /// `it.runeCount in a..=b`.\n    length(Range<i64> bounds)\n    /// `it in a..=b`.\n    range(Range<i64> bounds)\n    /// Any other rule.\n    custom\n}\n\npublic struct Violation {\n    i64 field\n    i64 rule\n}"
 
-const string ioErrorSource = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n}"
+const string ioErrorSource = "public union error extensible IoError {\n    /// The file does not exist.\n    notFound,\n    /// Permission denied.\n    permissionDenied,\n    /// The input is not valid UTF-8.\n    invalidUtf8,\n    /// The path exists but is not a directory.\n    notADirectory,\n    /// An input or output operation failed.\n    other,\n    /// An argument cannot be passed exactly, so nothing was done.\n    invalidInput,\n    /// The operation is not available on this platform.\n    unsupported,\n    /// The source and the destination are on different devices.\n    crossDevice,\n    /// The path is a directory where a file is needed.\n    isDirectory,\n    /// The child process was ended by this signal; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    signaled(i32 signal, string stdout, string stderr),\n    /// The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept\n    /// (empty if either stream is not UTF-8).\n    timeout(Duration after, string stdout, string stderr),\n    /// The other end of the pipe is closed.\n    closed,\n    /// A line is longer than the limit given to `readLine(max:)`.\n    lineTooLong(i64 limit),\n    /// The destination already exists: a rename onto a non-empty directory.\n    alreadyExists,\n}"
 
 const string deadlineErrorSource = "public union error DeadlineError {\n    /// The deadline passed.\n    exceeded,\n}"
 
@@ -67,6 +67,11 @@ const string childStreamSource = "public enum ChildStream {\n    stdout,\n    st
 
 /// Spec 027 P9: a worker-set size of `Io.Evented` that follows the machine, one worker per core.
 const string workerCountSource = "public enum WorkerCount {\n    perCore,\n}"
+
+/// Spec 031 R19: the build target's OS and architecture, the `--target` names of §21 split at `-`.
+const string osSource = "public enum Os {\n    linux,\n    macos,\n    windows,\n    wasi,\n}"
+
+const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
@@ -195,6 +200,16 @@ ModId t9Create(ref Ctx c) {
         to: builtinType(.strBuf),
         from: List<BuiltinParameter>(),
         at: "StrBuf",
+    )
+    // The compiler-made interpolation temporary: a key no program can write.
+    c.builtinStrBufTemp = t9Make(
+        ref c,
+        by: m,
+        for: "StrBuf",
+        as: .strBufTemp,
+        to: builtinType(.strBuf),
+        from: List<BuiltinParameter>(),
+        at: "StrBuf$temp",
     )
     let _ = t9Make(
         ref c,
@@ -721,6 +736,9 @@ ModId t9Create(ref Ctx c) {
     let _ = t9Interface(ref c, from: iteration, at: 0)
     let _ = t9Interface(ref c, from: iteration, at: 1)
     t9Concurrency(ref c, by: m, at: ioError)
+    // Spec 031 R19: made last so every earlier builtin keeps its id.
+    let _ = t9Enum(ref c, from: osSource, by: m)
+    let _ = t9Enum(ref c, from: archSource, by: m)
     return m
 }
 
@@ -936,13 +954,13 @@ struct T9Member {
     BuiltinFunction kind
     Type   returns
     /// The one parameter, if `parameterName` is not empty.
-    string parameterName = ""
-    Type   parameter     = -1
-    bool   refThis       = false
-    bool   moveThis      = false
-    bool   failing       = false
+    string parameterName  = ""
+    Type   parameter      = -1
+    bool   refThis        = false
+    bool   moveThis       = false
+    bool   failing        = false
     /// Fails `ChannelError`.
-    bool   channelFails  = false
+    bool   channelFails   = false
     /// A second parameter, if `parameterName2` is not empty (`Atomic<T>.compareExchange(expect:, to:)`).
     string parameterName2 = ""
     Type   parameter2     = -1
@@ -1563,7 +1581,15 @@ FuncId t9FuzzInput(ref Ctx c) {
     let f = t9Function(ref c, for: "Test.fuzzInput")
     return f if f >= 0
     let m = t9Module(ref c)
-    return t9Make(ref c, by: m, for: "fuzzInput", as: .testFuzzInput, to: prim(.string), from: List<BuiltinParameter>(), at: "Test.fuzzInput")
+    return t9Make(
+        ref c,
+        by: m,
+        for: "fuzzInput",
+        as: .testFuzzInput,
+        to: prim(.string),
+        from: List<BuiltinParameter>(),
+        at: "Test.fuzzInput",
+    )
 }
 
 /// A static member of `Test`, or -1.
@@ -1686,7 +1712,10 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                 // Spec §18 (Lawh item 9): a read-only span gives `readonly T*`; BYN8007 outside `unsafe` (express2.byn).
                 case "pointer":
                     let element = c.spanTypes[i].element
-                    return t9Property(.spanPointer, as: internPointer(ref c, by: element, readOnly: c.spanTypes[i].readOnly))
+                    return t9Property(
+                        .spanPointer,
+                        as: internPointer(ref c, by: element, readOnly: c.spanTypes[i].readOnly),
+                    )
             }
         case .list:
             switch name {
@@ -2189,8 +2218,8 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
 // functions, so `method` has no entry for them.
 bool hasMethod(ref Ctx c, for Type type, by string name) =>
     method(ref c, for: type, by: name) is not null
-        || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
-        || t9Member(ref c, for: type, by: name) >= 0
+    || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
+    || t9Member(ref c, for: type, by: name) >= 0
 
 /// The C# `Candidates`.
 List<string> t9Candidates() => [

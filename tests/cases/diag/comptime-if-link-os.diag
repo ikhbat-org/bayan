@@ -1,0 +1,17 @@
+warning BYN2907: `os: .macos` is redundant: this `comptime if` branch is taken only on `macos-x64`,
+`macos-arm64`
+
+  4 │     @link(framework: "AppKit", os: .macos)
+    │                                ^^^^^^^^^^
+    │
+  help: remove it; the branch already limits the link to that OS
+    │ 4 │     @link(framework: "AppKit", os: .macos)
+    │   │                              ------------
+
+error BYN2905: `os: .windows` never applies inside this `comptime if` branch, which is taken only on
+`macos-x64`, `macos-arm64`
+
+  9 │     @link("m", os: .windows)
+    │                ^^^^^^^^^^^^
+    │
+  help: remove the `os:` argument, or move the block to a branch taken on that OS

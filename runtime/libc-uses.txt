@@ -28,6 +28,7 @@ FreeEnvironmentStringsW
 GetActiveProcessorCount
 GetCommandLineW
 GetCurrentFiber
+GetCurrentProcess
 GetCurrentProcessId
 GetEnvironmentStringsW
 GetEnvironmentVariableW
@@ -60,6 +61,7 @@ InterlockedExchangeAdd64
 InterlockedIncrement
 InterlockedIncrement64
 IsThreadAFiber
+K32GetProcessMemoryInfo
 LoadLibraryExW
 LocalFree
 MoveFileExW
@@ -95,6 +97,7 @@ WakeConditionVariable
 WideCharToMultiByte
 WriteFile
 _NSGetExecutablePath
+__asan_unpoison_memory_region
 __asm__
 __atomic_add_fetch
 __atomic_compare_exchange_n
@@ -104,6 +107,9 @@ __atomic_load_n
 __atomic_store_n
 __atomic_sub_fetch
 __atomic_thread_fence
+__has_feature
+__sanitizer_finish_switch_fiber
+__sanitizer_start_switch_fiber
 _create_locale
 _exit
 _fileno
@@ -164,6 +170,7 @@ kill
 longjmp
 lstat
 mach_continuous_time
+mach_task_self
 mach_timebase_info
 malloc
 malloc_size
@@ -233,6 +240,7 @@ strtod
 strtod_l
 strtof_l
 sysconf
+task_info
 unlink
 utimensat
 waitid

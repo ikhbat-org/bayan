@@ -21,8 +21,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -40,6 +40,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -50,11 +51,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 21) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_str byn_main__code(byn_main_Currency p_c);
 byn_str byn_main__addText(bynt_main__Money p_a, bynt_main__Money p_b);
@@ -79,8 +80,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
     case 13: return (a.p.e13.limit == b.p.e13.limit);
-    case 14: return (a.p.e14.at == b.p.e14.at);
     case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
 }
@@ -118,7 +119,7 @@ switch_end_1:;
 #line 10 "suq-money.byn"
     return t0;
 }
-#line 122 "main.c"
+#line 123 "main.c"
 
 byn_str byn_main__addText(bynt_main__Money p_a, bynt_main__Money p_b) {
     bynt_main__Money l0_sum = {0};
@@ -136,16 +137,16 @@ byn_str byn_main__addText(bynt_main__Money p_a, bynt_main__Money p_b) {
 #line 61 "suq-money.byn"
         t3 = t1;
 #line 62 "suq-money.byn"
-        if (((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(19) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) }))) && ((l5_e = t3), true))) {
+        if (((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(21) }))) && ((l5_e = t3), true))) {
 #line 62 "suq-money.byn"
-            if (bynh_eq_err(l5_e, ((byn_err){ .code = UINT32_C(19) }))) {
+            if (bynh_eq_err(l5_e, ((byn_err){ .code = UINT32_C(20) }))) {
 #line 62 "suq-money.byn"
                 t6 = BYN_STR("currencyMismatch", 16);
 #line 62 "suq-money.byn"
                 goto switch_end_2;
             }
 #line 62 "suq-money.byn"
-            if (bynh_eq_err(l5_e, ((byn_err){ .code = UINT32_C(20) }))) {
+            if (bynh_eq_err(l5_e, ((byn_err){ .code = UINT32_C(21) }))) {
 #line 62 "suq-money.byn"
                 t6 = BYN_STR("overflow", 8);
 #line 62 "suq-money.byn"
@@ -168,7 +169,7 @@ byn_str byn_main__addText(bynt_main__Money p_a, bynt_main__Money p_b) {
 #line 61 "suq-money.byn"
     l0_sum = t2;
 #line 64 "suq-money.byn"
-    t7 = byn_strbuf_grow(byn_context);
+    t7 = byn_strbuf_temp(byn_context);
 #line 64 "suq-money.byn"
     {
         byn_writer* w = &t7;
@@ -179,7 +180,7 @@ byn_str byn_main__addText(bynt_main__Money p_a, bynt_main__Money p_b) {
 #line 64 "suq-money.byn"
     return byn_strbuf_str(t7);
 }
-#line 183 "main.c"
+#line 184 "main.c"
 
 void byn_main__tryAdd(bynt_main__Money p_a, bynt_main__Money p_b) {
 #line 68 "suq-money.byn"
@@ -192,7 +193,7 @@ void byn_main__tryAdd(bynt_main__Money p_a, bynt_main__Money p_b) {
         byn_w_println(w);
     }
 }
-#line 196 "main.c"
+#line 197 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_main__Money l0_tax = {0};
@@ -263,7 +264,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 267 "main.c"
+#line 268 "main.c"
 
 byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
@@ -271,14 +272,14 @@ byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, 
 #line 27 "suq-money.byn"
     if ((!(p_other.currency == (*self).currency))) {
 #line 27 "suq-money.byn"
-        t0 = ((byn_err){ .code = UINT32_C(19) });
+        t0 = ((byn_err){ .code = UINT32_C(20) });
 #line 27 "suq-money.byn"
         return t0;
     }
 #line 28 "suq-money.byn"
     if (((p_other.cents > INT64_C(0)) && ((*self).cents > byn_sub_i64(INT64_C(9223372036854775807), p_other.cents, byn_file_0, 28)))) {
 #line 28 "suq-money.byn"
-        t1 = ((byn_err){ .code = UINT32_C(20) });
+        t1 = ((byn_err){ .code = UINT32_C(21) });
 #line 28 "suq-money.byn"
         return t1;
     }
@@ -286,14 +287,14 @@ byn_err byn_main__Money__plus(bynt_main__Money* self, bynt_main__Money p_other, 
     *byn_out = ((bynt_main__Money){byn_add_i64((*self).cents, p_other.cents, byn_file_0, 29), (*self).currency});
     return (byn_err){0};
 }
-#line 290 "main.c"
+#line 291 "main.c"
 
 byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
 #line 33 "suq-money.byn"
     if ((!(p_other.currency == (*self).currency))) {
 #line 33 "suq-money.byn"
-        t0 = ((byn_err){ .code = UINT32_C(19) });
+        t0 = ((byn_err){ .code = UINT32_C(20) });
 #line 33 "suq-money.byn"
         return t0;
     }
@@ -301,20 +302,20 @@ byn_err byn_main__Money__minus(bynt_main__Money* self, bynt_main__Money p_other,
     *byn_out = ((bynt_main__Money){byn_sub_i64((*self).cents, p_other.cents, byn_file_0, 34), (*self).currency});
     return (byn_err){0};
 }
-#line 305 "main.c"
+#line 306 "main.c"
 
 bynt_main__Money byn_main__Money__times(bynt_main__Money* self, int32_t p_qty) {
 #line 37 "suq-money.byn"
     return ((bynt_main__Money){byn_mul_i64((*self).cents, ((int64_t)p_qty), byn_file_0, 37), (*self).currency});
 }
-#line 311 "main.c"
+#line 312 "main.c"
 
 byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, bynt_main__Money* byn_out) {
     byn_err t0 = {0};
 #line 41 "suq-money.byn"
     if (((p_basisPoints > INT64_C(0)) && ((*self).cents > byn_div_i64(INT64_C(9223372036854770807), p_basisPoints, byn_file_0, 41)))) {
 #line 41 "suq-money.byn"
-        t0 = ((byn_err){ .code = UINT32_C(20) });
+        t0 = ((byn_err){ .code = UINT32_C(21) });
 #line 41 "suq-money.byn"
         return t0;
     }
@@ -322,7 +323,7 @@ byn_err byn_main__Money__atRate(bynt_main__Money* self, int64_t p_basisPoints, b
     *byn_out = ((bynt_main__Money){byn_div_i64(byn_add_i64(byn_mul_i64((*self).cents, p_basisPoints, byn_file_0, 42), INT64_C(5000), byn_file_0, 42), INT64_C(10000), byn_file_0, 42), (*self).currency});
     return (byn_err){0};
 }
-#line 326 "main.c"
+#line 327 "main.c"
 
 void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
     int64_t l0_whole = {0};
@@ -363,7 +364,7 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
         byn_w_i64(w, (int64_t)(byn_rem_i64(l0_whole, INT64_C(100), byn_file_0, 56)));
     }
 }
-#line 367 "main.c"
+#line 368 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

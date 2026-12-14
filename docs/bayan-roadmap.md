@@ -1,8 +1,8 @@
 # Bayān roadmap
 
-Version: 0.5.4 (matches `bayan --version`)
+Version: 0.5.5 (matches `bayan --version`)
 
-State of `dev` at 3502922d89, 2026-12-12. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at 7c21618c5a, 2026-12-14. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -23,7 +23,9 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.5.0 | 2026-12-09 | `v0.5.0` | tagged; the release run failed, nothing was published; 0.5.1 replaces it | `CHANGELOG.md` `[0.5.0]` |
 | 0.5.1 | 2026-12-10 | `v0.5.1` | tagged | `CHANGELOG.md` `[0.5.1]` |
 | 0.5.2 | 2026-12-11 | `v0.5.2` | tagged | `CHANGELOG.md` `[0.5.2]` |
-| 0.5.3 | none yet | none yet | cut from `dev` at 3502922d89: spec 027 phase 2 (compute workers, `Mutex`, `Arc`, `Atomic`), `dec`, `List.appendAll` and `reserve`, the float text engine, `List` and `Map` storage freed at scope end; not tagged | `CHANGELOG.md` `[0.5.3]` |
+| 0.5.3 | 2026-12-12 | `v0.5.3` | tagged: spec 027 phase 2 (compute workers, `Mutex`, `Arc`, `Atomic`), `dec`, `List.appendAll` and `reserve`, the float text engine, `List` and `Map` storage freed at scope end | `CHANGELOG.md` `[0.5.3]` |
+| 0.5.4 | 2026-12-12 | `v0.5.4` | tagged: type-first local and loop bindings (L22) | `CHANGELOG.md` `[0.5.4]` |
+| 0.5.5 | none yet | none yet | cut from `dev` at 7c21618c5a: memory safeguards (`BAYAN_MAX_MEMORY` ceiling, string frees of plan 034, the LeakSanitizer ratchet, BYN3224), `comptime if` over the build target (spec 031), `Os`/`Arch` enums; not tagged | `CHANGELOG.md` `[0.5.5]` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 
@@ -150,6 +152,7 @@ Slots: "(proposed)" marks a dependency-order proposal. A slot without it comes f
 | 020 | Test-result cache | done for 0.4.4 (2026-12-05) | T2, T13b, T15, T16 (deferred) | none | After 0.4.4 |
 | 011 | Self-hosted emitter | draft (rev 3) | T16, the batch mutation run for `tests/quality-baseline.json` | mutation CI (disabled) | No slot |
 | 012 | Self-hosted bootstrap | approved | T22, the driver batch mutation; parked by the user 2026-11-06 | mutation CI (disabled) | No slot |
+| 032 | Safe C borrowings | draft (2026-12-13), owner asked for it as a later item | R1–R11 and OQ1–OQ4; nothing built | 0.5.6 shipped; OQ answers | After 0.5.6 (proposed) |
 | 001 | Self-hosted lexer | implemented (laws L001–L004 await enactment) (`docs/specs/001-self-hosted-lexer/001-spec.md` line 2) | T25, T27, T29, T31: prove L001–L004 via /prove, all unticked (`docs/specs/001-self-hosted-lexer/001-tasks.md` lines 49, 51, 53, 55). The laws are enacted (`docs/laws/001-lexer-equivalence.md` and 002–004 say `status: enacted`), though T24, T26, T28, T30 are unticked | T25 needs T21, T27 needs T21, T29 needs T16, T31 needs T13 | no slot |
 
 ### Plans

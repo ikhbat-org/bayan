@@ -17,7 +17,7 @@ public enum RegKind {
 /// `x0`-`x30` are `general` with their number, `sp` and `xzr`/`wzr` carry number 31.
 public struct Reg {
     public RegKind kind
-    public u8 number
+    public u8      number
 }
 
 public enum Cond {

@@ -1,0 +1,623 @@
+// Spec 031: `comptime if` on the build target. The statement form (R1) is an `IfStmt` whose `targets` is its branch
+// set; the item form (R2) puts its branches' declarations among the file's members, each with its set in
+// `CompilationUnit.memberTargets`. Sets come from the conditions' text and the target universe alone (R4), so the
+// parser, `bayan format` and the checker compute the same ones; what the parser finds is kept as `ComptimeNote`s,
+// which the checker reports (D1, D5, D6, D9).
+
+/// The targets of §21, one bit each, in this order (R4).
+public List<string> comptimeTargets() uses alloc =>
+    ["linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64", "windows-arm64", "wasm32"]
+
+/// Every target (R4).
+const i64 comptimeUniverse = 127
+
+/// The set of the target named `target` (`linux-x64`, …), or 0 for a name outside the universe.
+public i64 comptimeTargetSet(string target) uses alloc {
+    let names = comptimeTargets()
+    for i in 0..names.length {
+        return 1 << i if names[i] == target
+    }
+    return 0
+}
+
+/// The targets whose OS is the `Os` case `os`, or -1 for no case.
+public i64 comptimeOsSet(string os) => os switch {
+    "linux"   => 3,
+    "macos"   => 12,
+    "windows" => 48,
+    "wasi"    => 64,
+    _         => -1,
+}
+
+/// The targets whose architecture is the `Arch` case `arch`, or -1 for no case.
+public i64 comptimeArchSet(string arch) => arch switch {
+    "x64"    => 21,
+    "arm64"  => 42,
+    "wasm32" => 64,
+    _        => -1,
+}
+
+/// The targets of `set` as text, each in backticks and in universe order: "`linux-x64`, `linux-arm64`".
+public string comptimeSetText(i64 set) uses alloc {
+    let names = comptimeTargets()
+    var sb = StrBuf()
+    for i in 0..names.length {
+        continue if (set & (1 << i)) == 0
+        if sb.length > 0 {
+            sb.append(", ")
+        }
+        sb.append($"`{names[i]}`")
+    }
+    return sb.length == 0 ? "no target" : $"{sb.finish()}"
+}
+
+/// Whether `e` is `Target.os` (`os`) or `Target.arch` (`arch`); "" for anything else.
+public string comptimeTargetMember(ref Parser p, for Expr e) uses alloc {
+    switch e {
+        case .memberExpr(let m):
+            switch m.value.target {
+                case .nameExpr(let n):
+                    return "" if p.lexed.source.getText(n.value.name) != "Target" || n.value.typeArgs.length > 0
+                default:
+                    return ""
+            }
+            let member = p.lexed.source.getText(m.value.member)
+            return member if member is "os" or "arch"
+            return ""
+        default:
+            return ""
+    }
+}
+
+/// The set of the cases `pattern` matches of `Os` (`os`) or `Arch`; -1 after a D1 note. An unknown case matches
+/// nothing (the checker reports it, R3).
+i64 comptimePatternSet(ref Parser p, for Pattern pattern, by string member) uses alloc {
+    switch pattern {
+        case .constantPattern(let k):
+            switch k.value.value {
+                case .targetMemberExpr(let t):
+                    return comptimeCaseSet(ref p, at: t.value.member, by: member)
+                default:
+                    let _ = 0
+            }
+        case .variantPattern(let v):
+            if v.value.elements.length == 0 && v.value.binding is null {
+                switch v.value.variant {
+                    case .targetMemberExpr(let t):
+                        return comptimeCaseSet(ref p, at: t.value.member, by: member)
+                    default:
+                        let _ = 0
+                }
+            }
+        case .binaryPattern(let b):
+            let l = comptimePatternSet(ref p, for: b.value.left, by: member)
+            let r = comptimePatternSet(ref p, for: b.value.right, by: member)
+            return -1 if l < 0 || r < 0
+            return b.value.isAnd ? l & r : l | r
+        case .notPattern(let n):
+            let inner = comptimePatternSet(ref p, for: n.value.operand, by: member)
+            return -1 if inner < 0
+            return comptimeUniverse & ~inner
+        default:
+            let _ = 0
+    }
+    comptimeNotTarget(ref p, at: patternSpan(pattern), by: "")
+    return -1
+}
+
+/// D1 at `span`: an operand that is not `Target.os is …` or `Target.arch is …`; `fix` is the `is` spelling, or "".
+void comptimeNotTarget(ref Parser p, at TextSpan span, by string fix) uses alloc {
+    let text = p.lexed.source.getText(span)
+    p.comptimeNotes.append(ComptimeNote {
+        kind: .conditionNotTarget,
+        span: span,
+        arg0: $"`{text}`",
+        help: fix != "" ? $"write `{fix}`" : "test `Target.os is .linux` or `Target.arch is .arm64`, combined with `and`, `or` and `not`",
+        hasFix: fix != "",
+        fixSpan: span,
+        fixReplacement: fix,
+    })
+}
+
+/// R3: the set of the targets on which `e` holds, or -1 after a D1 note.
+public i64 comptimeConditionSet(ref Parser p, for Expr e) uses alloc {
+    switch e {
+        case .parenExpr(let n):
+            return comptimeConditionSet(ref p, for: n.value.inner)
+        case .unaryExpr(let u):
+            if u.value.op == .notKeyword {
+                let inner = comptimeConditionSet(ref p, for: u.value.operand)
+                return -1 if inner < 0
+                return comptimeUniverse & ~inner
+            }
+        case .binaryExpr(let b):
+            if b.value.op is .logicalAnd or .logicalOr {
+                let l = comptimeConditionSet(ref p, for: b.value.left)
+                let r = comptimeConditionSet(ref p, for: b.value.right)
+                return -1 if l < 0 || r < 0
+                return b.value.op == .logicalAnd ? l & r : l | r
+            }
+            if b.value.op is .eq or .ne {
+                let member = comptimeTargetMember(ref p, for: b.value.left)
+                if member != "" {
+                    switch b.value.right {
+                        case .targetMemberExpr(let t):
+                            let name = p.lexed.source.getText(t.value.member)
+                            let target = p.lexed.source.getText(exprSpan(b.value.left))
+                            comptimeNotTarget(
+                                ref p,
+                                at: b.value.span,
+                                by: $"{target} {b.value.op == .eq ? "is" : "is not"} .{name}",
+                            )
+                            return -1
+                        default:
+                            let _ = 0
+                    }
+                }
+            }
+        case .isExpr(let i):
+            return comptimeIsSet(ref p, for: i.value.value, by: i.value.pattern)
+        default:
+            let _ = 0
+    }
+    comptimeNotTarget(ref p, at: exprSpan(e), by: "")
+    return -1
+}
+
+/// D5 at `span` when a branch's `set` is empty.
+void comptimeCheckTaken(ref Parser p, for i64 set, at TextSpan span) uses alloc {
+    return if set != 0
+    p.comptimeNotes.append(ComptimeNote {
+        kind: .neverTaken,
+        span: span,
+        label: "no target is left for it",
+        help: "remove the branch, or change its condition",
+    })
+}
+
+/// `comptime if C`'s keywords and condition, at `comptime` or (after `else`) at `if`: the condition, its set (-1 after
+/// D1), and whether it is an `if let` (D7).
+(Expr condition, i64 set, TextSpan span) comptimeCondition(ref Parser p) uses alloc {
+    let start = p.current().start
+    let condition = parseBareCondition(ref p)
+    let span = p.spanFrom(start)
+    let set = comptimeConditionSet(ref p, for: condition)
+    return (condition: move condition, set: set, span: span)
+}
+
+/// D7 for `comptime` not followed by `if` (`comptime unless`, `comptime {`, …), at `comptime`. Returns whether it was
+/// `comptime if`.
+bool comptimeExpectIf(ref Parser p, by Token keyword) uses alloc {
+    return true if p.kind() == .ifKeyword && p.peek(1) != .letKeyword
+    if p.kind() == .ifKeyword {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: TextSpan.fromBounds(keyword.start, until: p.peekToken(1).end),
+            arg0: "`comptime if let`",
+            arg1: "here",
+            help: "bind the value with a runtime `if let`; a `comptime if` tests only `Target.os` and `Target.arch`",
+        )
+        return false
+    }
+    let what = p.kind() == .unlessKeyword ? "`comptime unless`" : "`comptime`"
+    let _ = p.report(
+        .comptimeIfPlacement,
+        at: p.kind() == .unlessKeyword ? TextSpan.fromBounds(keyword.start, until: p.current().end) : spanOf(keyword),
+        arg0: what,
+        arg1: "here",
+        help: p.kind() == .unlessKeyword
+            ? "write `comptime if not …`"
+            : "only `comptime if` on `Target.os` and `Target.arch` is in this version; general compile-time code is not",
+    )
+    return false
+}
+
+/// `else comptime if` (D7, with a fix to `else if`), at `comptime` after `else`.
+void comptimeElseComptime(ref Parser p) uses alloc {
+    return if p.kind() != .comptimeKeyword || p.peek(1) != .ifKeyword
+    let keyword = p.advance()
+    let _ = p.reportFix(
+        .comptimeIfPlacement,
+        at: spanOf(keyword),
+        through: TextSpan.fromBounds(keyword.start, until: p.current().start),
+        by: "",
+        arg0: "`else comptime if`",
+        arg1: "in a chain",
+        help: "write `else if`: every `else if` of a `comptime if` chain is a `comptime` branch",
+    )
+}
+
+/// R1: a statement `comptime if C { … } else if C { … } else { … }`, at `comptime`.
+Stmt parseComptimeStatement(ref Parser p, from i64 start) uses alloc {
+    p.hasComptime = true
+    let keyword = p.advance()
+    p.comptimeSpan = TextSpan { start: keyword.start, length: keyword.length } if p.comptimeSpan.length == 0
+    unless comptimeExpectIf(ref p, by: keyword) {
+        return parseIf(ref p, from: start, rejectPostfix: true) if p.kind() == .ifKeyword
+        return parseUnless(ref p, from: start, rejectPostfix: true) if p.kind() == .unlessKeyword
+        return parseStatement(ref p)
+    }
+    return parseComptimeArm(ref p, from: start, through: p.comptimeSet, by: 0)
+}
+
+/// One arm of a statement chain at `if`: `within` is the enclosing set, `taken` the sets of the arms before it.
+Stmt parseComptimeArm(ref Parser p, from i64 start, through i64 enclosing, by i64 taken) uses alloc {
+    let _ = p.advance()
+    let conditionStart = p.current().start
+    let condition = parseBareCondition(ref p)
+    let conditionSpan = p.spanFrom(conditionStart)
+    let conditionSet = comptimeConditionSet(ref p, for: condition)
+    let own = conditionSet < 0 ? 0 : conditionSet
+    let set = own & enclosing & ~taken
+    if conditionSet >= 0 {
+        comptimeCheckTaken(ref p, for: set, at: conditionSpan)
+    }
+    let saved = p.comptimeSet
+    p.comptimeSet = set
+    let then = parseBlock(ref p)
+    p.comptimeSet = saved
+    var Stmt otherwise = .none
+    var i64 elseSet = -1
+    if p.kind() == .elseKeyword {
+        if p.current().hasNewlineBefore {
+            let _ = p.reportFix(
+                .elseOnNewLine,
+                at: spanOf(p.current()),
+                through: TextSpan.fromBounds(p.prevEnd, until: p.current().start),
+                by: " ",
+                label: "on a new line",
+                help: "move `else` up to the line of `}`",
+            )
+        }
+        let elseKeyword = p.advance()
+        comptimeElseComptime(ref p)
+        if p.kind() == .ifKeyword && p.peek(1) != .letKeyword {
+            otherwise = parseComptimeArm(
+                ref p,
+                from: p.current().start,
+                through: enclosing,
+                by: taken | (own & enclosing),
+            )
+        } else {
+            elseSet = enclosing & ~(taken | own)
+            comptimeCheckTaken(ref p, for: elseSet, at: spanOf(elseKeyword))
+            p.comptimeSet = elseSet
+            otherwise = parseBlock(ref p)
+            p.comptimeSet = saved
+        }
+    }
+    let span = p.spanFrom(start)
+    rejectPostfixAfterCompound(ref p)
+    return Stmt.ifStmt(Owned(IfStmt {
+        span: statementSpan(ref p, at: start, from: span),
+        condition: move condition,
+        then: move then,
+        elseKeyword: move otherwise,
+        attributes: takeStatementAttributes(ref p, at: start),
+        targets: set,
+        elseTargets: elseSet,
+    }))
+}
+
+/// R2: an item-level chain at `comptime`, its declarations appended to `members` with their sets in `targets`.
+void parseComptimeItems(ref Parser p, to ref List<Decl> members, through ref Map<i64, i64> targets) uses alloc {
+    p.hasComptime = true
+    let keyword = p.advance()
+    p.comptimeSpan = TextSpan { start: keyword.start, length: keyword.length } if p.comptimeSpan.length == 0
+    unless comptimeExpectIf(ref p, by: keyword) {
+        return
+    }
+    let enclosing = p.comptimeSet
+    var i64 taken = 0
+    while true {
+        let _ = p.advance()
+        let c = comptimeCondition(ref p)
+        let own = c.set < 0 ? 0 : c.set
+        let set = own & enclosing & ~taken
+        if c.set >= 0 {
+            comptimeCheckTaken(ref p, for: set, at: c.span)
+        }
+        parseComptimeItemBody(ref p, to: ref members, through: ref targets, for: set)
+        taken = taken | (own & enclosing)
+        return if p.kind() != .elseKeyword
+        if p.current().hasNewlineBefore {
+            let _ = p.reportFix(
+                .elseOnNewLine,
+                at: spanOf(p.current()),
+                through: TextSpan.fromBounds(p.prevEnd, until: p.current().start),
+                by: " ",
+                label: "on a new line",
+                help: "move `else` up to the line of `}`",
+            )
+        }
+        let elseKeyword = p.advance()
+        comptimeElseComptime(ref p)
+        if p.kind() != .ifKeyword {
+            let elseSet = enclosing & ~taken
+            comptimeCheckTaken(ref p, for: elseSet, at: spanOf(elseKeyword))
+            parseComptimeItemBody(ref p, to: ref members, through: ref targets, for: elseSet)
+            return
+        }
+    }
+}
+
+/// The `{ … }` of an item-level branch whose set is `set`.
+void parseComptimeItemBody(ref Parser p, to ref List<Decl> members, through ref Map<i64, i64> targets, for i64 set)
+        uses alloc {
+    if p.kind() != .openBrace {
+        let _ = p.expect(.openBrace)
+        return
+    }
+    let _ = p.advance()
+    let saved = p.comptimeSet
+    p.comptimeSet = set
+    while !p.atEnd() && p.kind() != .closeBrace {
+        let start = p.pos
+        let errors = p.syntaxErrors
+        if p.kind() == .comptimeKeyword {
+            parseComptimeItems(ref p, to: ref members, through: ref targets)
+        } else if p.kind() == .importKeyword {
+            let _ = p.report(
+                .comptimeIfPlacement,
+                at: spanOf(p.current()),
+                arg0: "`import`",
+                arg1: "inside a `comptime if` branch",
+                help: "import at the top of the file; the import is checked on every target anyway",
+            )
+            let _ = parseDeclaration(ref p, topLevel: true, for: null)
+        } else {
+            let decl = parseDeclaration(ref p, topLevel: true, for: null)
+            if comptimeItemAllowed(decl) {
+                comptimeCheckLinks(ref p, for: decl, by: set)
+                targets[members.length] = set
+                members.append(move decl)
+            } else {
+                unless decl is .none {
+                    let _ = p.report(
+                        .comptimeIfPlacement,
+                        at: declSpanOf(decl),
+                        arg0: "a statement",
+                        arg1: "inside an item-level `comptime if` branch",
+                        help: "put statements in a function; a branch at file level holds declarations",
+                    )
+                }
+            }
+            var reversed = List<Decl>()
+            while p.externMembers.length > 0 {
+                reversed.append(p.externMembers.removeLast())
+            }
+            while reversed.length > 0 {
+                targets[members.length] = set
+                members.append(reversed.removeLast())
+            }
+        }
+        recoverIfNeeded(ref p, from: errors)
+        if p.pos == start {
+            let _ = p.advance()
+        }
+    }
+    p.comptimeSet = saved
+    let _ = p.expect(.closeBrace)
+}
+
+/// R2: what an item-level branch may hold; a top-level statement other than a `const` is D7.
+bool comptimeItemAllowed(Decl d) {
+    switch d {
+        case .globalStatement(let g):
+            switch g.value.statement {
+                case .localDecl(let l): return l.value.kind == .constKeyword
+                default: return false
+            }
+        case .none: return false
+        default: return true
+    }
+}
+
+/// The span of a declaration that `parseDeclaration` returned.
+TextSpan declSpanOf(Decl d) => d switch {
+    .importDecl(let n)         => n.value.span,
+    .globalStatement(let n)    => n.value.span,
+    .functionDecl(let n)       => n.value.span,
+    .structDecl(let n)         => n.value.span,
+    .interfaceDecl(let n)      => n.value.span,
+    .getterDecl(let n)         => n.value.span,
+    .associatedTypeDecl(let n) => n.value.span,
+    .extensionDecl(let n)      => n.value.span,
+    .fieldDecl(let n)          => n.value.span,
+    .propertyDecl(let n)       => n.value.span,
+    .constructorDecl(let n)    => n.value.span,
+    .errorEnumDecl(let n)      => n.value.span,
+    .errorSetDecl(let n)       => n.value.span,
+    .enumDecl(let n)           => n.value.span,
+    .unionDecl(let n)          => n.value.span,
+    .typeAliasDecl(let n)      => n.value.span,
+    .effectDecl(let n)         => n.value.span,
+    .unitDecl(let n)           => n.value.span,
+    .testDecl(let n)           => n.value.span,
+    .externBlockDecl(let n)    => n.value.span,
+    .none                      => TextSpan { start: 0, length: 0 },
+}
+
+/// R9: `@link(…, os: X)` on an `extern c` block in a branch whose set is `set`: D6 when no target of the set has OS
+/// `X`, D9 (with a fix that deletes `, os: .X`) when every one has.
+void comptimeCheckLinks(ref Parser p, for Decl d, by i64 set) uses alloc {
+    return if set == comptimeUniverse
+    switch d {
+        case .externBlockDecl(let x):
+            for a in x.value.attributes {
+                continue if p.lexed.source.getText(a.name) != "link" || a.args.length != 2
+                if (a.args[1].name is { } n) {
+                    continue if p.lexed.source.getText(n) != "os"
+                } else {
+                    continue
+                }
+                switch a.args[1].value {
+                    case .targetMemberExpr(let t):
+                        let os = p.lexed.source.getText(t.value.member)
+                        let osSet = comptimeOsSet(os)
+                        continue if osSet < 0 || set == 0
+                        if (osSet & set) == 0 {
+                            p.comptimeNotes.append(ComptimeNote {
+                                kind: .linkNeverApplies,
+                                span: a.args[1].span,
+                                arg0: os,
+                                arg1: comptimeSetText(set),
+                                help: "remove the `os:` argument, or move the block to a branch taken on that OS",
+                            })
+                        } else if (set & ~osSet) == 0 {
+                            p.comptimeNotes.append(ComptimeNote {
+                                kind: .redundantLinkOs,
+                                span: a.args[1].span,
+                                arg0: os,
+                                arg1: comptimeSetText(set),
+                                help: "remove it; the branch already limits the link to that OS",
+                                hasFix: true,
+                                fixSpan: TextSpan.fromBounds(a.args[0].span.end, until: a.args[1].span.end),
+                                fixReplacement: "",
+                            })
+                        }
+                    default:
+                        let _ = 0
+                }
+            }
+        default:
+            let _ = 0
+    }
+}
+
+/// After a refused `comptime` (D7): skip `comptime if C { … }` and its `else` arms, braces balanced.
+void skipComptimeChain(ref Parser p) {
+    let _ = p.advance()
+    while !p.atEnd() && p.kind() != .openBrace && !p.current().hasNewlineBefore {
+        let _ = p.advance()
+    }
+    while p.kind() == .openBrace {
+        skipBraces(ref p)
+        return if p.kind() != .elseKeyword
+        while !p.atEnd() && p.kind() != .openBrace {
+            let _ = p.advance()
+        }
+    }
+}
+
+/// Skip a `{ … }` at `{`, nested braces included.
+void skipBraces(ref Parser p) {
+    var i64 depth = 0
+    while !p.atEnd() {
+        let kind = p.kind()
+        let _ = p.advance()
+        if kind == .openBrace {
+            depth += 1
+        } else if kind == .closeBrace {
+            depth -= 1
+            return if depth == 0
+        }
+    }
+}
+
+/// After a refused `comptime` in a parameter list (D7): skip to its `)`, parentheses balanced.
+void skipToCloseParen(ref Parser p) {
+    var i64 depth = 0
+    while !p.atEnd() {
+        if p.kind() == .openParen {
+            depth += 1
+        } else if p.kind() == .closeParen {
+            return if depth == 0
+            depth -= 1
+        }
+        let _ = p.advance()
+    }
+}
+
+/// The set of `value is pattern`. A pattern combinator takes the operand after it, so `Target.os is .wasi and
+/// Target.arch is .x64` parses as `(Target.os is (.wasi and Target.arch)) is .x64`: a combinator whose right operand is
+/// `Target.os` or `Target.arch` is read back as the `and`/`or` of two tests, left to right (R3).
+i64 comptimeIsSet(ref Parser p, for Expr value, by Pattern pattern) uses alloc {
+    switch value {
+        case .isExpr(let inner):
+            switch inner.value.pattern {
+                case .binaryPattern(let b):
+                    switch b.value.right {
+                        case .constantPattern(let k):
+                            let member = comptimeTargetMember(ref p, for: k.value.value)
+                            if member != "" {
+                                let left = comptimeIsSet(ref p, for: inner.value.value, by: b.value.left)
+                                let right = comptimePatternSet(ref p, for: pattern, by: member)
+                                return -1 if left < 0 || right < 0
+                                return b.value.isAnd ? left & right : left | right
+                            }
+                        default:
+                            let _ = 0
+                    }
+                default:
+                    let _ = 0
+            }
+        default:
+            let _ = 0
+    }
+    let member = comptimeTargetMember(ref p, for: value)
+    if member != "" {
+        return comptimePatternSet(ref p, for: pattern, by: member)
+    }
+    comptimeNotTarget(ref p, at: exprSpan(value), by: "")
+    return -1
+}
+
+/// The set of the case named at `name` of `Os` (`os`) or `Arch`; an unknown name matches nothing and is the unknown-member
+/// error of an enum, with the nearest case as help (R3).
+i64 comptimeCaseSet(ref Parser p, at TextSpan name, by string member) uses alloc {
+    let text = p.lexed.source.getText(name)
+    let set = member == "os" ? comptimeOsSet(text) : comptimeArchSet(text)
+    return set if set >= 0
+    var cases = List<string>()
+    for c in ["linux", "macos", "windows", "wasi", "x64", "arm64", "wasm32"] {
+        if (member == "os" ? comptimeOsSet(c) : comptimeArchSet(c)) >= 0 {
+            cases.append(c)
+        }
+    }
+    var near = ""
+    var i64 best = 3
+    for c in cases {
+        let d = comptimeDistance(text.lowercased(), as: c)
+        if d < best {
+            best = d
+            near = c
+        }
+    }
+    p.comptimeNotes.append(ComptimeNote {
+        kind: .unknownCase,
+        span: name,
+        arg0: text,
+        arg1: member == "os" ? "Os" : "Arch",
+        help: near != "" ? $"did you mean `.{near}`?" : "",
+    })
+    return -1
+}
+
+/// The edit distance of two ASCII names, for the nearest case.
+public i64 comptimeDistance(string a, as string b) uses alloc {
+    let x = a.bytes
+    let y = b.bytes
+    var row = List<i64>()
+    for j in 0..=y.length {
+        row.append(j)
+    }
+    for i in 1..=x.length {
+        var previous = row[0]
+        row[0] = i
+        for j in 1..=y.length {
+            let saved = row[j]
+            let cost = x[i - 1] == y[j - 1] ? 0 : 1
+            var best = previous + cost
+            if row[j] + 1 < best {
+                best = row[j] + 1
+            }
+            if row[j - 1] + 1 < best {
+                best = row[j - 1] + 1
+            }
+            row[j] = best
+            previous = saved
+        }
+    }
+    return row[y.length]
+}

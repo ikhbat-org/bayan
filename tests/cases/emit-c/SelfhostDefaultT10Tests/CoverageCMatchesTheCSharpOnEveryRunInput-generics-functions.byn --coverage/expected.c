@@ -47,8 +47,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -66,6 +66,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -74,11 +75,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -302,7 +303,7 @@ void byn_main__main(void) {
 #line 33 "generics-functions.byn"
     bynh_rel_list_i64(&l2_xs);
 }
-#line 306 "main.c"
+#line 307 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
 #line 6 "generics-functions.byn"
@@ -319,25 +320,25 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 323 "main.c"
+#line 324 "main.c"
 
 int64_t byn_main__pick__i64(int64_t p_a, int64_t p_b, bool p_first) {
 #line 10 "generics-functions.byn"
     return ((p_first ? (byn_cov[16]++, true) : (byn_cov[17]++, false)) ? p_a : p_b);
 }
-#line 329 "main.c"
+#line 330 "main.c"
 
 byn_str byn_main__pick__str(byn_str p_a, byn_str p_b, bool p_first) {
 #line 10 "generics-functions.byn"
     return ((p_first ? (byn_cov[16]++, true) : (byn_cov[17]++, false)) ? p_a : p_b);
 }
-#line 335 "main.c"
+#line 336 "main.c"
 
 bynt_main__Point byn_main__pick__main__Point(bynt_main__Point p_a, bynt_main__Point p_b, bool p_first) {
 #line 10 "generics-functions.byn"
     return ((p_first ? (byn_cov[16]++, true) : (byn_cov[17]++, false)) ? p_a : p_b);
 }
-#line 341 "main.c"
+#line 342 "main.c"
 
 byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
     byn_writer t0 = {0};
@@ -353,7 +354,7 @@ byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
 #line 14 "generics-functions.byn"
     (void)byn_cov[22]++;
 #line 14 "generics-functions.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 14 "generics-functions.byn"
     {
         byn_writer* w = &t0;
@@ -364,7 +365,7 @@ byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
 #line 14 "generics-functions.byn"
     return byn_strbuf_str(t0);
 }
-#line 368 "main.c"
+#line 369 "main.c"
 
 byn_str byn_main__first__str(bynt_span_str p_xs) {
     byn_writer t0 = {0};
@@ -380,7 +381,7 @@ byn_str byn_main__first__str(bynt_span_str p_xs) {
 #line 14 "generics-functions.byn"
     (void)byn_cov[22]++;
 #line 14 "generics-functions.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 14 "generics-functions.byn"
     {
         byn_writer* w = &t0;
@@ -391,31 +392,31 @@ byn_str byn_main__first__str(bynt_span_str p_xs) {
 #line 14 "generics-functions.byn"
     return byn_strbuf_str(t0);
 }
-#line 395 "main.c"
+#line 396 "main.c"
 
 bool byn_main__same__i32(int32_t p_a, int32_t p_b) {
 #line 17 "generics-functions.byn"
     return (p_a == p_b);
 }
-#line 401 "main.c"
+#line 402 "main.c"
 
 bool byn_main__same__str(byn_str p_a, byn_str p_b) {
 #line 17 "generics-functions.byn"
     return byn_str_eq(p_a, p_b);
 }
-#line 407 "main.c"
+#line 408 "main.c"
 
 bool byn_main__same__main__Point(bynt_main__Point p_a, bynt_main__Point p_b) {
 #line 17 "generics-functions.byn"
     return bynh_eq_main__Point(p_a, p_b);
 }
-#line 413 "main.c"
+#line 414 "main.c"
 
 byn_str byn_main__twice__str(byn_str p_x, byn_str p_y) {
 #line 19 "generics-functions.byn"
     return byn_main__pick__str(p_x, p_y, false);
 }
-#line 419 "main.c"
+#line 420 "main.c"
 
 int64_t byn_main__countDown__str(byn_str p_x, int64_t p_n) {
 #line 22 "generics-functions.byn"
@@ -432,7 +433,7 @@ int64_t byn_main__countDown__str(byn_str p_x, int64_t p_n) {
 #line 23 "generics-functions.byn"
     return byn_add_i64(INT64_C(1), byn_main__countDown__str(p_x, byn_sub_i64(p_n, INT64_C(1), byn_file_0, 23)), byn_file_0, 23);
 }
-#line 436 "main.c"
+#line 437 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

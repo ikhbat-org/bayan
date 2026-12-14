@@ -1,0 +1,65 @@
+error BYN1092: `comptime if` is not allowed inside a type or `extern c` body
+
+  4 │     comptime if Target.os is .macos {
+    │     ^^^^^^^^
+    │
+  help: put the whole declaration in a file-level `comptime if` branch for each target
+
+error BYN1092: `comptime if` is not allowed in a parameter list
+
+  9 │ void open(comptime if Target.os is .macos { i32 scale }) {}
+    │           ^^^^^^^^
+    │
+  help: declare the function in a file-level `comptime if` branch for each target
+
+error BYN1092: `comptime if` is not allowed as an expression
+
+  12 │     let x = comptime if Target.os is .linux { 1 } else { 2 }
+     │             ^^^^^^^^
+     │
+  help: use a `comptime if` statement that assigns or returns in each branch
+
+error BYN1092: `comptime if` is not allowed as a postfix condition
+
+  13 │     print("a") comptime if Target.os is .linux
+     │                ^^^^^^^^
+     │
+  help: put the statement in a `comptime if … { … }` block
+
+error BYN1092: `comptime unless` is not allowed here
+
+  14 │     comptime unless Target.os is .linux {
+     │     ^^^^^^^^^^^^^^^
+     │
+  help: write `comptime if not …`
+
+error BYN1092: `comptime if let` is not allowed here
+
+  17 │     comptime if let y = 3 {
+     │     ^^^^^^^^^^^^^^^
+     │
+  help: bind the value with a runtime `if let`; a `comptime if` tests only `Target.os` and
+        `Target.arch`
+
+error BYN1092: `else comptime if` is not allowed in a chain
+
+  22 │     } else comptime if Target.os is .macos {
+     │            ^^^^^^^^
+     │
+  help: write `else if`: every `else if` of a `comptime if` chain is a `comptime` branch
+     │ 22 │     } else comptime if Target.os is .macos {
+     │    │            ---------
+
+error BYN1092: `import` is not allowed inside a `comptime if` branch
+
+  28 │     import std.fs
+     │     ^^^^^^
+     │
+  help: import at the top of the file; the import is checked on every target anyway
+
+error BYN1092: a statement is not allowed inside an item-level `comptime if` branch
+
+  32 │     print("top-level statement")
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: put statements in a function; a branch at file level holds declarations

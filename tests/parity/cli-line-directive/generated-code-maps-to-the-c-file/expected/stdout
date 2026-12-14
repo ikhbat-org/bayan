@@ -1,10 +1,10 @@
 == 1 exit 0
 build 0
-55:#line 2 "main.byn"
-53:int64_t byn_main__twice(int64_t p_x) {
-106:int main(int argc, char** argv) {
-59-}
-60:#line 61 "main.c"
+56:#line 2 "main.byn"
+54:int64_t byn_main__twice(int64_t p_x) {
+107:int main(int argc, char** argv) {
+60-}
+61:#line 62 "main.c"
 --
-103-}
-104:#line 105 "main.c"
+104-}
+105:#line 106 "main.c"

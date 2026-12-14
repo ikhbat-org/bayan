@@ -169,12 +169,43 @@ const u16 modifierUnsafe   = 256
 // ── Compilation unit and declarations ────────────────────────────────────────
 
 public struct CompilationUnit {
-    public TextSpan   span
-    public List<Decl> members
+    public TextSpan           span
+    public List<Decl>         members
     /// The `#:io` directive's choice, null without one (§13.1).
-    public IoMode?    ioMode = null
+    public IoMode?            ioMode        = null
     /// The span of every `#:io` directive, in source order (BYN1084).
-    public List<TextSpan> ioDirectives = []
+    public List<TextSpan>     ioDirectives  = []
+    /// Spec 031 R2, R4: the target set of each member declared in an item-level `comptime if` branch, by its index in
+    /// `members`; a member not listed is available on every target.
+    public Map<i64, i64>      memberTargets = []
+    /// Spec 031: what the parser found about the file's `comptime if` chains, reported by the checker (D1, D5, D6, D9).
+    public List<ComptimeNote> comptimeNotes = []
+    /// Spec 031 R12: whether the file has a `comptime if`.
+    public bool               hasComptime   = false
+    /// Spec 031 D8: the file's first `comptime` keyword.
+    public TextSpan           comptimeSpan  = TextSpan { start: 0, length: 0 }
+}
+
+/// Spec 031: a finding about a `comptime if` chain that the parser computes from the text alone (R4) and the checker
+/// reports with its semantic code.
+public enum ComptimeNoteKind {
+    conditionNotTarget
+    unknownCase
+    neverTaken
+    linkNeverApplies
+    redundantLinkOs
+}
+
+public struct ComptimeNote {
+    public ComptimeNoteKind kind
+    public TextSpan         span
+    public string           arg0           = ""
+    public string           arg1           = ""
+    public string           label          = ""
+    public string           help           = ""
+    public bool             hasFix         = false
+    public TextSpan         fixSpan        = TextSpan { start: 0, length: 0 }
+    public string           fixReplacement = ""
 }
 
 /// What a `#:io` directive chooses: `Io.Evented(workers: 1)` or `Io.Blocking`.
@@ -231,11 +262,11 @@ public union Decl {
 /// `extern c { … }` (spec §18): C function signatures, each with its own attributes (`@blocking`), and opaque
 /// `struct Name`s; each member carries `modifierExtern`.
 public struct ExternBlockDecl {
-    public TextSpan              span
+    public TextSpan   span
     /// The `c` after `extern`.
-    public TextSpan              abi
-    public List<Decl>            members
-    public string?               doc        = null
+    public TextSpan   abi
+    public List<Decl> members
+    public string?    doc = null
     public List<AttributeSyntax> attributes = []
 }
 
@@ -249,9 +280,9 @@ public struct ImportDecl {
 
 /// A statement written at module level; together they form the implicit `main`.
 public struct GlobalStatement {
-    public TextSpan span
-    public Stmt     statement
-    public string?  doc = null
+    public TextSpan  span
+    public Stmt      statement
+    public string?   doc       = null
     public List<AttributeSyntax> attributes = []
     /// `public` or `private` on an enum's constant (Q1370); none elsewhere.
     public Modifiers modifiers = 0
@@ -459,10 +490,10 @@ public struct EnumDecl {
     /// members. The semantics loader moves them after the enum at the top level (`spliceExtern`), keeping their count.
     public List<Decl>            statics     = []
     public i64                   staticCount = 0
-    public List<TypeSyntax>      bases      = []
-    public List<WhereClause>     where      = []
-    public string?               doc        = null
-    public List<AttributeSyntax> attributes = []
+    public List<TypeSyntax>      bases       = []
+    public List<WhereClause>     where       = []
+    public string?               doc         = null
+    public List<AttributeSyntax> attributes  = []
 }
 
 /// A positional payload field of a union variant: `f32 r`.
@@ -508,16 +539,16 @@ public struct TypeAliasDecl {
 /// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`
 /// right-hand side is kept whole as the compound form (BYN2022 in the checker).
 public struct UnitDecl {
-    public TextSpan              span
-    public Modifiers             modifiers
-    public TextSpan              name
-    public TextSpan?             symbol        = null
-    public TypeSyntax            storageType   = .none
-    public Expr                  scale         = .none
-    public TextSpan?             rightSymbol   = null
-    public Expr                  compound      = .none
-    public string?               doc           = null
-    public List<AttributeSyntax> attributes    = []
+    public TextSpan   span
+    public Modifiers  modifiers
+    public TextSpan   name
+    public TextSpan?  symbol      = null
+    public TypeSyntax storageType = .none
+    public Expr       scale       = .none
+    public TextSpan?  rightSymbol = null
+    public Expr       compound    = .none
+    public string?    doc         = null
+    public List<AttributeSyntax> attributes = []
 }
 
 /// `effect name = net, fs` (§14).
@@ -537,10 +568,10 @@ public struct TestDecl {
     public string      title
     public List<Param> params
     public Stmt        body
-    public bool        isProperty = false
-    public bool        isFuzz     = false
+    public bool        isProperty   = false
+    public bool        isFuzz       = false
     public i64         keywordStart = 0
-    public string?     doc = null
+    public string?     doc          = null
     public List<AttributeSyntax> attributes = []
 }
 
@@ -578,9 +609,9 @@ public struct ArrayType {
 }
 
 public struct TupleTypeElement {
-    public TextSpan   span
-    public TypeSyntax type
-    public TextSpan?  name
+    public TextSpan      span
+    public TypeSyntax    type
+    public TextSpan?     name
     /// Callbacks task 1: `ref` or `out` before a function type's parameter, `(ref App, i64) -> void`.
     public ParamModifier modifier = .none
 }
@@ -592,11 +623,11 @@ public struct TupleType {
 
 /// `P -> R uses e fails E`: `P` is one type, `(A, B)` or `()`.
 public struct FunctionTypeSyntax {
-    public TextSpan         span
-    public List<TypeSyntax> params
-    public TypeSyntax       returnKeyword
-    public FailsClause?     failsKeyword
-    public UsesClause?      usesKeyword
+    public TextSpan            span
+    public List<TypeSyntax>    params
+    public TypeSyntax          returnKeyword
+    public FailsClause?        failsKeyword
+    public UsesClause?         usesKeyword
     /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `params`; empty when every one is plain.
     public List<ParamModifier> modifiers = []
 }
@@ -768,10 +799,14 @@ public struct IfStmt {
     public Expr       condition
     public Stmt       then
     public Stmt       elseKeyword
-    public Likelihood likelihood = .none
+    public Likelihood likelihood  = .none
     public List<AttributeSyntax> attributes = []
     /// `if let x = e { … }`: the name `x`, with `e` in `condition`; empty for a plain `if`.
-    public TextSpan   variable   = TextSpan { start: 0, length: 0 }
+    public TextSpan   variable    = TextSpan { start: 0, length: 0 }
+    /// Spec 031: a `comptime if` branch's target set (R4), a bit per target of `comptimeUniverse`; -1 for a runtime `if`.
+    public i64        targets     = -1
+    /// The set of a `comptime if` chain's final `else { … }` (R4); -1 when there is none or it is an `else if`.
+    public i64        elseTargets = -1
 }
 
 public struct UnlessStmt {
@@ -1266,10 +1301,10 @@ public struct ParenExpr {
 
 /// `x => body`, `(a, b) => body` or `() => body`; the body is an expression or a block.
 public struct LambdaExpr {
-    public TextSpan       span
-    public List<TextSpan> params
-    public Expr           body
-    public Stmt           block
+    public TextSpan            span
+    public List<TextSpan>      params
+    public Expr                body
+    public Stmt                block
     /// Callbacks task 1: `ref` or `out` repeated from the function type, parallel to `params`; empty when none has one.
     public List<ParamModifier> modifiers = []
 }

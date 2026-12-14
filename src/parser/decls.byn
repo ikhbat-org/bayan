@@ -11,6 +11,7 @@
 
 public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
     var members = List<Decl>()
+    var Map<i64, i64> targets = []
     while !p.atEnd() {
         let start = p.pos
         let errors = p.syntaxErrors
@@ -23,6 +24,14 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
                 help: "remove this `}`; it has no matching `{`",
             )
             let _ = p.advance()
+            continue
+        }
+        if p.kind() == .comptimeKeyword {
+            parseComptimeItems(ref p, to: ref members, through: ref targets)
+            recoverIfNeeded(ref p, from: errors)
+            if p.pos == start {
+                let _ = p.advance()
+            }
             continue
         }
         let decl = parseDeclaration(ref p, topLevel: true, for: null)
@@ -48,6 +57,10 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
         members: move members,
         ioMode: mode,
         ioDirectives: move io,
+        memberTargets: move targets,
+        comptimeNotes: p.comptimeNotes.take(),
+        hasComptime: p.hasComptime,
+        comptimeSpan: p.comptimeSpan,
     }
 }
 
@@ -185,6 +198,18 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     if doc is null {
         doc = docOf(ref p, for: p.current())
     }
+    // Spec 031 R2 (D7): an item-level `comptime if` is at file level only.
+    if p.kind() == .comptimeKeyword && !topLevel {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "`comptime if`",
+            arg1: "inside a type or `extern c` body",
+            help: "put the whole declaration in a file-level `comptime if` branch for each target",
+        )
+        skipComptimeChain(ref p)
+        return .none
+    }
     // `unsafe because "…" { … }` / `unsafe { … }` is a statement, not a modifier.
     let unsafeBlock = p.kind() == .unsafeKeyword && (p.peek(1) == .becauseKeyword || p.peek(1) == .openBrace)
     let modifiers = unsafeBlock ? modifierNone : parseModifiers(ref p)
@@ -239,7 +264,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             && (p.peek(1) == .enumKeyword || p.peek(1) == .unionKeyword || p.peek(1) == .setKeyword)
             || kind == .extensibleKeyword
             && (p.peek(1) == .unionKeyword && p.peek(2) == .errorKeyword
-                || p.peek(1) == .errorKeyword && p.peek(2) == .unionKeyword) {
+            || p.peek(1) == .errorKeyword && p.peek(2) == .unionKeyword) {
         rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
         decl = parseErrorUnion(ref p, at: start, by: modifiers, through: move attributes, doc: doc)
     } else if kind == .enumKeyword && topLevel {
@@ -341,7 +366,9 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             by: modifierPublic | modifierPrivate | modifierStatic | modifierUnsafe,
             at: startIndex,
         )
-        var d = parseFunction(ref p, at: start, by: modifiers, exported: hasExportCAttribute(in attributes, from: ref p))
+        // Only a function outside a struct is exported (BYN2892 on a method), so only its signature takes pointers.
+        let exported = structName is null && hasExportCAttribute(in attributes, from: ref p)
+        var d = parseFunction(ref p, at: start, by: modifiers, exported: exported)
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.functionDecl(Owned(move d))
@@ -1142,7 +1169,13 @@ bool hasExportCAttribute(in List<AttributeSyntax> attributes, from ref Parser p)
     return false
 }
 
-FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, bool allowNoBody = false, bool exported = false) {
+FunctionDecl parseFunction(
+    ref Parser p,
+    at i64 start,
+    by Modifiers modifiers,
+    bool allowNoBody = false,
+    bool exported = false
+) {
     // The signature of an `@exportC` function is read like an `extern` one (BYN1067); the body is not.
     // `setInExtern` returns the value it replaced, which the signature's end restores.
     let outerExtern = exported ? p.setInExtern(value: true) : p.inExtern
@@ -1597,6 +1630,18 @@ List<Param> parseParamsWith(
         // The C# `do … while (Accept(Comma))`; each C# `continue` ends its branch.
         while true {
             let start = p.current().start
+            // Spec 031 R2 (D7): not in a parameter list.
+            if p.kind() == .comptimeKeyword {
+                let _ = p.report(
+                    .comptimeIfPlacement,
+                    at: spanOf(p.current()),
+                    arg0: "`comptime if`",
+                    arg1: "in a parameter list",
+                    help: "declare the function in a file-level `comptime if` branch for each target",
+                )
+                skipToCloseParen(ref p)
+                break
+            }
             let first = list.length == 0 && refThis is null && moveThis is null && receiverStates.length == 0
             if allowRefThis && p.kind() == .refKeyword && p.kindAt(p.pos + 1) == .thisKeyword {
                 let _ = p.advance()

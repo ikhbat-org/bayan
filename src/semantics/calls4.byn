@@ -675,7 +675,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         }
         unitApplies = unitApplies
             || kindOf(valueType) == .unitType
-                && c.units[typeIndex(valueType)].familyRoot == c.units[typeIndex(targetType)].familyRoot
+            && c.units[typeIndex(valueType)].familyRoot == c.units[typeIndex(targetType)].familyRoot
     }
     if !unitApplies && !operatorApplies(ref c, for: bop, as: targetType) {
         report(
@@ -835,12 +835,22 @@ bool t39CheckSliceFieldWrite(ref Binder b, through ref Ctx c, for BExpr e, at Te
             return t39CheckSliceFieldWrite(ref b, through: ref c, for: c.bTupleElements[i].receiver, at: span)
         case .index:
             let indexed = c.bIndexes[i].target
-            return t39CheckSliceFieldWrite(ref b, through: ref c, for: indexed, at: span) if boundKind(indexed) == .slice
+            return t39CheckSliceFieldWrite(
+                ref b,
+                through: ref c,
+                for: indexed,
+                at: span,
+            ) if boundKind(indexed) == .slice
             return true if kindOf(exprType(in c, for: indexed)) == .span
             return t39CheckSliceFieldWrite(ref b, through: ref c, for: indexed, at: span)
         case .builtinCall:
             let member = c.bBuiltinCalls[i].member
-            return t39CheckSliceFieldWrite(ref b, through: ref c, for: c.bBuiltinCalls[i].receiver, at: span) if member is .mapIndexSet
+            return t39CheckSliceFieldWrite(
+                ref b,
+                through: ref c,
+                for: c.bBuiltinCalls[i].receiver,
+                at: span,
+            ) if member is .mapIndexSet
                 or .mapSlot
             return true
         default:
@@ -1148,15 +1158,16 @@ bool isWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan s
             let receiver = c.bFields[i].receiver
             return false if fieldIsReadonly(ref c, by: field)
                 && !(b.fn != -1
-                && c.functions[b.fn].kind == .constructor
-                && c.functions[b.fn].owner == c.fields[field].owner
-                && boundKind(receiver) == .thisRef)
+                    && c.functions[b.fn].kind == .constructor
+                    && c.functions[b.fn].owner == c.fields[field].owner
+                    && boundKind(receiver) == .thisRef)
             return false if !t39CanWriteField(ref b, through: ref c, for: target)
             return isWritable(ref b, through: ref c, for: receiver, at: span)
         case .tupleElement:
             return isWritable(ref b, through: ref c, for: c.bTupleElements[i].receiver, at: span)
         case .conversion:
-            return c.bConversions[i].kind == .narrow && isWritable(ref b, through: ref c, for: c.bConversions[i].operand, at: span)
+            return c.bConversions[i].kind == .narrow
+                && isWritable(ref b, through: ref c, for: c.bConversions[i].operand, at: span)
         case .index:
             let indexed = c.bIndexes[i].target
             let tt = exprType(in c, for: indexed)
@@ -1164,7 +1175,12 @@ bool isWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan s
             return isWritable(ref b, through: ref c, for: indexed, at: span)
         case .builtinCall:
             let member = c.bBuiltinCalls[i].member
-            return isWritable(ref b, through: ref c, for: c.bBuiltinCalls[i].receiver, at: span) if member is .mapIndexSet
+            return isWritable(
+                ref b,
+                through: ref c,
+                for: c.bBuiltinCalls[i].receiver,
+                at: span,
+            ) if member is .mapIndexSet
                 or .mapSlot
             return false
         default:

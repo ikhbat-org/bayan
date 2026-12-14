@@ -23,8 +23,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -42,6 +42,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -50,11 +51,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -115,7 +116,7 @@ int64_t byn_main__size(void) {
 #line 3 "interface-default-bare-name.byn"
     return (byn_mutant_is(1) ? INT64_C(8) : (byn_mutant_is(2) ? INT64_C(6) : INT64_C(7)));
 }
-#line 119 "main.c"
+#line 120 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Sq t0 = {0};
@@ -147,37 +148,37 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 151 "main.c"
+#line 152 "main.c"
 
 int64_t byn_main__Sq__area(bynt_main__Sq* self) {
 #line 13 "interface-default-bare-name.byn"
     return (byn_mutant_is(6) ? INT64_C(2) : (byn_mutant_is(7) ? INT64_C(0) : INT64_C(1)));
 }
-#line 157 "main.c"
+#line 158 "main.c"
 
 int64_t byn_main__Sq__size(bynt_main__Sq* self) {
 #line 14 "interface-default-bare-name.byn"
     return (byn_mutant_is(8) ? INT64_C(101) : (byn_mutant_is(9) ? INT64_C(99) : INT64_C(100)));
 }
-#line 163 "main.c"
+#line 164 "main.c"
 
 int64_t byn_main__Label__area(bynt_main__Label* self) {
 #line 20 "interface-default-bare-name.byn"
     return (byn_mutant_is(10) ? INT64_C(2) : (byn_mutant_is(11) ? INT64_C(0) : INT64_C(1)));
 }
-#line 169 "main.c"
+#line 170 "main.c"
 
 int64_t byn_main__Sq__twice(bynt_main__Sq* self) {
 #line 7 "interface-default-bare-name.byn"
     return (byn_mutant_is(12) ? byn_div_i64(byn_main__size(), (byn_mutant_is(13) ? INT64_C(3) : (byn_mutant_is(14) ? INT64_C(1) : INT64_C(2))), byn_file_0, 7) : byn_mul_i64(byn_main__size(), (byn_mutant_is(13) ? INT64_C(3) : (byn_mutant_is(14) ? INT64_C(1) : INT64_C(2))), byn_file_0, 7));
 }
-#line 175 "main.c"
+#line 176 "main.c"
 
 int64_t byn_main__Label__twice(bynt_main__Label* self) {
 #line 7 "interface-default-bare-name.byn"
     return (byn_mutant_is(12) ? byn_div_i64(byn_main__size(), (byn_mutant_is(13) ? INT64_C(3) : (byn_mutant_is(14) ? INT64_C(1) : INT64_C(2))), byn_file_0, 7) : byn_mul_i64(byn_main__size(), (byn_mutant_is(13) ? INT64_C(3) : (byn_mutant_is(14) ? INT64_C(1) : INT64_C(2))), byn_file_0, 7));
 }
-#line 181 "main.c"
+#line 182 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

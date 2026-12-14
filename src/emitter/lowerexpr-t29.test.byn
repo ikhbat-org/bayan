@@ -557,7 +557,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
             byn_str l0_s = {0};
             byn_writer t1 = {0};
         #line 32 "t29.byn"
-            t1 = byn_strbuf_grow(byn_context);
+            t1 = byn_strbuf_temp(byn_context);
         #line 32 "t29.byn"
             (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 32);
         }
@@ -699,10 +699,15 @@ test "emitter t29: operands that are not trivial are stored first" {
         by: """
         int64_t byn_main__f(void) {
             bynt_list_i64 t0 = {0};
+            int64_t t1 = {0};
         #line 32 "t29.byn"
             t0 = byn_main__mkList(INT64_C(1));
         #line 32 "t29.byn"
-            return byn_main__sumSpan(((bynt_span_i64){t0.ptr, t0.len}));
+            t1 = byn_main__sumSpan(((bynt_span_i64){t0.ptr, t0.len}));
+        #line 32 "t29.byn"
+            bynh_rel_list_i64(&t0);
+        #line 32 "t29.byn"
+            return t1;
         }
         """,
     )

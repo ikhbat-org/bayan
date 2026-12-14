@@ -1,0 +1,26 @@
+CompilationUnit
+  Targets `macos-x64`, `macos-arm64`
+  Attribute @link framework: "AppKit"
+  ExternBlock c
+    Function extern NSApplicationLoad() -> c_void*
+  Targets `macos-x64`, `macos-arm64`
+  Function openWindow() -> void
+    Block
+  Targets `linux-x64`
+  Function openWindow() -> void
+    Block
+  Targets `linux-arm64`, `windows-x64`, `windows-arm64`, `wasm32`
+  Function openWindow() -> void
+    Block
+  Function main() -> void
+    Block
+      ComptimeIf (is (. Target arch) .arm64) [`linux-arm64`, `macos-arm64`, `windows-arm64`]
+        Block
+          Expr (call print "arm64")
+      Else
+        ComptimeIf (! (paren (is (. Target os) .wasi))) [`linux-x64`, `macos-x64`, `windows-x64`]
+          Block
+            Expr (call print "native")
+        Else [`wasm32`]
+          Block
+            Expr (call print "wasm")

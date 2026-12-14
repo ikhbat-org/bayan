@@ -67,6 +67,7 @@ public enum BuiltinFunction {
     arenaNew
     strBufNew
     strBufGrow
+    strBufTemp
     strBufOver
     ownedNew
     untrustedNew
@@ -234,48 +235,48 @@ public struct PropertySymbol {
 
 public struct FunctionSymbol {
     public string            name
-    public TextSpan          nameSpan       = TextSpan { start: 0, length: 0 }
-    public TextSpan          span           = TextSpan { start: 0, length: 0 }
-    public ModId             module         = -1
-    public FunctionKind      kind           = .function
-    public Accessibility     access         = .module
-    public i64               modifiers      = 0
-    public FileId            file           = -1
-    public i64               declIndex      = -1
-    public i64               memberIndex    = -1
-    public StructId          owner          = -1
+    public TextSpan          nameSpan        = TextSpan { start: 0, length: 0 }
+    public TextSpan          span            = TextSpan { start: 0, length: 0 }
+    public ModId             module          = -1
+    public FunctionKind      kind            = .function
+    public Accessibility     access          = .module
+    public i64               modifiers       = 0
+    public FileId            file            = -1
+    public i64               declIndex       = -1
+    public i64               memberIndex     = -1
+    public StructId          owner           = -1
     /// Q1370: the enum whose body declares this `static` function, or -1. Its syntax is a top-level `FunctionDecl`
     /// (the loader splices it after the enum), but it is reached only as `E.name`, never by its bare name.
-    public EnumId            enumOwner      = -1
-    public InterfaceId       iface          = -1
-    public bool              isAbstract     = false
-    public bool              isStatic       = false
-    public List<LocalId>     parameters     = []
-    public Type              returnType     = -1
-    public List<ErrorSetId>  errorSets      = []
-    public List<VariantId>   excludedErrors = []
+    public EnumId            enumOwner       = -1
+    public InterfaceId       iface           = -1
+    public bool              isAbstract      = false
+    public bool              isStatic        = false
+    public List<LocalId>     parameters      = []
+    public Type              returnType      = -1
+    public List<ErrorSetId>  errorSets       = []
+    public List<VariantId>   excludedErrors  = []
     /// The marked `union error extensible` compositions the `fails` clause names or is composed from (spec 026 R3).
-    public List<string>      markedErrors   = []
+    public List<string>      markedErrors    = []
     /// The sets `markedErrors` covers.
     public List<ErrorSetId>  markedErrorSets = []
-    public bool              hasFails       = false
-    public bool              infersErrors   = false
-    public BuiltinFunction   builtin        = .none
-    public List<LocalId>     locals         = []
-    public bool              isMutating     = false
-    public List<TypeParamId> typeParams     = []
-    public FuncId            template       = -1
-    public List<Type>        typeArgs       = []
-    public List<LocalId>     captures       = []
-    public FuncId            enclosing      = -1
-    public Map<string, Type> typeMap        = []
+    public bool              hasFails        = false
+    public bool              infersErrors    = false
+    public BuiltinFunction   builtin         = .none
+    public List<LocalId>     locals          = []
+    public bool              isMutating      = false
+    public List<TypeParamId> typeParams      = []
+    public FuncId            template        = -1
+    public List<Type>        typeArgs        = []
+    public List<LocalId>     captures        = []
+    public FuncId            enclosing       = -1
+    public Map<string, Type> typeMap         = []
     /// The `becomes .s` name, or null.
-    public string?           becomes        = null
-    public TextSpan?         refThis        = null
-    public TextSpan?         moveThis       = null
+    public string?           becomes         = null
+    public TextSpan?         refThis         = null
+    public TextSpan?         moveThis        = null
     /// T4 (Q539): C# `Body` (a `BoundBlock`) or -1, and `Requires`.
-    public BStmt             body           = -1
-    public List<BExpr>       requirements   = []
+    public BStmt             body            = -1
+    public List<BExpr>       requirements    = []
 }
 
 public struct InterfaceSymbol {

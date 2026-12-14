@@ -249,6 +249,9 @@ check zero-resize "hex 0, zero-byte requests 0
 "
 check strbuf-grow "cap 128, taken text unchanged 1, old blocks handed back 0
 "
+check strbuf-temp "cap 128, text intact 1, resizes 4, old blocks handed back 3
+released 1, twice and empty ok 1
+"
 check sort-wide "size 104, sorted 1, stable 1, payload intact 1
 "
 
@@ -335,6 +338,10 @@ check runtime-properties "ok
 check executable-path "ok
 "
 
+# runtime-version.c: BYN_RUNTIME_VERSION has a row of the built-in error codes it was given with, and they are today's.
+check runtime-version "ok
+"
+
 # extern-layout.c (spec §18): the emitted `@cLayout` struct text has div_t's, ldiv_t's and timespec's size, alignment and offsets.
 check extern-layout "ok
 "
@@ -342,6 +349,36 @@ check extern-layout "ok
 # rt-internal.c: the cpu count, the exclusive create, a lock a child holds refusing the parent, an unknown statfs type.
 check rt-internal "ok
 "
+
+# memory-limit.c (plan 033): $BAYAN_MAX_MEMORY values as bytes, malformed ones as the 4 GiB default; a positive footprint.
+want='4G|4294967296 1
+64m|67108864 1
+1024|1024 1
+0|0 1
+12X|4294967296 0
+|4294967296 1
+2k|2048 1
+1g|1073741824 1
+G|4294967296 0
+-1|4294967296 0
+4GB|4294967296 0
+ 4G|4294967296 0
+9223372036854775807|9223372036854775807 1
+9223372036854775808|4294967296 0
+8589934591G|9223372035781033984 1
+8589934592G|4294967296 0
+null|4294967296 1
+footprint positive 1
+interned past the limit 1
+'
+if build memory-limit "$work/none.c"; then
+    "$work/memory-limit.exe" >"$work/memory-limit.out" 2>"$work/memory-limit.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/memory-limit.out")
+    if [ $rc -eq 0 ] && [ "$out
+" = "$want" ]; then ok memory-limit.c
+    else bad memory-limit.c "exit $rc: $out"; fi
+else bad memory-limit.c "build failed: $(cat "$work/memory-limit.build")"; fi
 
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok

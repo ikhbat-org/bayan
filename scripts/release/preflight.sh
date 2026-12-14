@@ -34,7 +34,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-steps="memory-gate laws nightly-modes"
+# laws-nightly.yml's order: nightly-modes before laws (owner 2026-12-12, ask 9 (a))
+steps="memory-gate nightly-modes laws"
 # laws-nightly.yml's "Laws (full tier)" env, verbatim; its job env PINNED_BAYAN_REF=HEAD holds for laws and nightly-modes
 laws_left="L043 L004 L011 L014"
 

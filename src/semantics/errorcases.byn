@@ -43,7 +43,8 @@ BExpr bindErrorNew(ref Binder b, through ref Ctx c, for in parser.CallExpr call,
                             return -1 if c.modules[c.files[b.file].module].types.contains(text)
                             let mod = c.files[b.file].imports.tryGet(at: text) ?? -1
                             return -1 if mod == -1
-                            let type = c.modules[mod].types.tryGet(at: t15Text(in c, from: b.file, at: q.value.member)) ?? -1
+                            let type = c.modules[mod].types.tryGet(at: t15Text(in c, from: b.file, at: q.value.member))
+                                ?? -1
                             return -1 if type == -1 || kindOf(type) != .errorSet
                         default: return -1
                     }

@@ -19,8 +19,8 @@ struct byn_err {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
         struct { int64_t limit; } e13;
-        struct { int64_t at; } e14;
         struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -38,6 +38,7 @@ static const byn_str byn_errors[] = {
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
     BYN_STR("The other end of the pipe is closed.", 36),
     BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
@@ -46,11 +47,11 @@ static const byn_str byn_errors[] = {
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -113,7 +114,7 @@ byn_str byn_main__describe(bynt_main__Label p_label) {
     } else {
         {
 #line 7 "interpolation-expression.byn"
-            t0 = byn_strbuf_grow(byn_context);
+            t0 = byn_strbuf_temp(byn_context);
 #line 7 "interpolation-expression.byn"
             {
                 byn_writer* w = &t0;
@@ -130,13 +131,13 @@ byn_str byn_main__describe(bynt_main__Label p_label) {
 #line 7 "interpolation-expression.byn"
     return t1;
 }
-#line 134 "main.c"
+#line 135 "main.c"
 
 int64_t byn_main__width(byn_str p_s) {
 #line 11 "interpolation-expression.byn"
     return (byn_mutant_is(2) ? ((int64_t){0}) : p_s.len);
 }
-#line 140 "main.c"
+#line 141 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_n = {0};
@@ -159,7 +160,7 @@ void byn_main__main(void) {
 #line 15 "interpolation-expression.byn"
     l0_n = (byn_mutant_is(3) ? ((int32_t)4) : (byn_mutant_is(4) ? ((int32_t)2) : ((int32_t)3)));
 #line 16 "interpolation-expression.byn"
-    t2 = byn_strbuf_grow(byn_context);
+    t2 = byn_strbuf_temp(byn_context);
 #line 16 "interpolation-expression.byn"
     {
         byn_writer* w = &t2;
@@ -191,7 +192,7 @@ void byn_main__main(void) {
     } else {
         {
 #line 19 "interpolation-expression.byn"
-            t3 = byn_strbuf_grow(byn_context);
+            t3 = byn_strbuf_temp(byn_context);
 #line 19 "interpolation-expression.byn"
             {
                 byn_writer* w = &t3;
@@ -215,7 +216,7 @@ void byn_main__main(void) {
         }
     }
 #line 20 "interpolation-expression.byn"
-    t6 = byn_strbuf_grow(byn_context);
+    t6 = byn_strbuf_temp(byn_context);
 #line 20 "interpolation-expression.byn"
     {
         byn_writer* w = &t6;
@@ -262,7 +263,7 @@ void byn_main__main(void) {
         } else {
             {
 #line 24 "interpolation-expression.byn"
-                t11 = byn_strbuf_grow(byn_context);
+                t11 = byn_strbuf_temp(byn_context);
 #line 24 "interpolation-expression.byn"
                 {
                     byn_writer* w = &t11;
@@ -297,7 +298,7 @@ break_1:;
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l13_arena);
 #line 29 "interpolation-expression.byn"
-    t15 = byn_strbuf_grow(byn_context);
+    t15 = byn_strbuf_temp(byn_context);
 #line 29 "interpolation-expression.byn"
     {
         byn_writer* w = &t15;
@@ -321,7 +322,7 @@ break_1:;
 #line 27 "interpolation-expression.byn"
     byn_arena_free(l13_arena);
 }
-#line 325 "main.c"
+#line 326 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

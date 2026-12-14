@@ -1,0 +1,33 @@
+// Spec 031 R1, R2 (BYN1092): `comptime if` is a statement or a file-level item; every other place is refused.
+struct Window {
+    i32 width
+    comptime if Target.os is .macos {
+        i32 scale
+    }
+}
+
+void open(comptime if Target.os is .macos { i32 scale }) {}
+
+void main() uses console {
+    let x = comptime if Target.os is .linux { 1 } else { 2 }
+    print("a") comptime if Target.os is .linux
+    comptime unless Target.os is .linux {
+        print("b")
+    }
+    comptime if let y = 3 {
+        print("c")
+    }
+    comptime if Target.os is .linux {
+        print("d")
+    } else comptime if Target.os is .macos {
+        print("e")
+    }
+}
+
+comptime if Target.os is .linux {
+    import std.fs
+}
+
+comptime if Target.os is .linux {
+    print("top-level statement")
+}

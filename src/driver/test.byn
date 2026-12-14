@@ -331,7 +331,15 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     let symbolsErr = t19Symbols(in d.styleErr)
     let o5 = t11T5(in o)
-    let deps = t5Deps(o.path, by: in o.deps, through: in o.unpinned, for: "test", as: t5T26(in o5), to: in symbolsErr, package: o.package)
+    let deps = t5Deps(
+        o.path,
+        by: in o.deps,
+        through: in o.unpinned,
+        for: "test",
+        as: t5T26(in o5),
+        to: in symbolsErr,
+        package: o.package,
+    )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps)
     var reported = List<semantics.T26Reported>()
@@ -412,7 +420,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
         var kept2 = List<i64>()
         for i in selected {
-            if changed.all || changed.directories.contains(t11RealOr(moduleOf(in compiled, for: program.tests[i], by: entry))) {
+            if changed.all
+                    || changed.directories.contains(
+                        t11RealOr(moduleOf(in compiled, for: program.tests[i], by: entry))
+                    ) {
                 kept2.append(i)
             }
         }
@@ -487,6 +498,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         if nightlySkipped > 0 {
             skips = $"{skips}{skips.length > 0 ? "; " : ""}{nightlySkipped} nightly skipped, run them with --nightly"
         }
+        // Spec 031 R14: a test in a `comptime if` branch this target does not take was checked, not built.
+        if program.otherTargets.length > 0 {
+            skips = $"{skips}{skips.length > 0 ? "; " : ""}{program.otherTargets.length} for other targets skipped"
+        }
         print($"running {tests} in {mods}{skips.length > 0 ? $" ({skips})" : ""}")
     }
     let timeout = testTimeout()
@@ -510,7 +525,18 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             titles.append(compiled.tests[program.tests[i]].title)
             serial.append(compiled.tests[program.tests[i]].serial)
         }
-        poolFailure = testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: selected, from: titles, at: serial, to: workers, watched: d.stderrTty && !(o.json || o.testJson), runId: runId)
+        poolFailure = testPoolRun(
+            pool,
+            by: Rt.Internal.executablePath() ?? "",
+            for: executable,
+            through: coveragePrefix,
+            as: selected,
+            from: titles,
+            at: serial,
+            to: workers,
+            watched: d.stderrTty && !(o.json || o.testJson),
+            runId: runId,
+        )
         poolDir = pool
     }
     for i in selected {
@@ -519,7 +545,10 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         var progress = Progress {}
         var outcome = T11Outcome {}
         if (poolDir is { } pool) {
-            outcome = poolFailure.length > 0 ? T11Outcome { exitCode: 1, stdout: poolFailure } : testPoolOutcome(pool, at: i, as: workers)
+            outcome = poolFailure.length > 0 ? T11Outcome {
+                exitCode: 1,
+                stdout: poolFailure,
+            } : testPoolOutcome(pool, at: i, as: workers)
         } else {
             progress = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: $"testing {title}")
             outcome = runTest(executable, at: i, by: coveragePrefix, for: timeout, runId: runId)
@@ -625,6 +654,25 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         elapsedNanos: totalNanos,
         skipped: unchanged + nightlySkipped,
     }
+    for t in program.otherTargets {
+        var otherFile = ""
+        var i64 otherLine = 0
+        let f = compiled.tests[t].file
+        if f != -1 {
+            otherFile = compiled.files[f].path
+            otherLine = t11Line(in compiled.files[f].text, at: compiled.tests[t].span.start)
+        }
+        report.otherTargets.append(
+            TestResult {
+                name: compiled.tests[t].title,
+                file: otherFile,
+                line: otherLine,
+                status: .pending,
+                elapsedNanos: 0,
+                output: "",
+            },
+        )
+    }
     report.tests = move results
     let passed = testReportCount(in report, for: .passed)
     let pending = testReportCount(in report, for: .pending)
@@ -709,7 +757,16 @@ T11Outcome doctestOutcome(T11Outcome outcome, for string file) uses alloc {
         }
         continue if failure.length > 0
         var i64 digits = 0
-        while digits < body.length && body[digits..digits + 1] is "0" or "1" or "2" or "3" or "4" or "5" or "6" or "7" or "8" or "9" {
+        while digits < body.length && body[digits..digits + 1] is "0"
+                or "1"
+                or "2"
+                or "3"
+                or "4"
+                or "5"
+                or "6"
+                or "7"
+                or "8"
+                or "9" {
             digits += 1
         }
         let at = $"{file}:{body[0..digits]}"
@@ -964,7 +1021,7 @@ List<string> t11ReadAllLines(string text) uses alloc {
 string listingName(string relative) uses alloc {
     // coverage-exempt: Q1219 through `s == ".."` a rooted, Windows or `..` path
     return Path.fileName(relative) if Path.isRooted(relative)
-    let windows = Target.os == "windows"
+    let windows = Target.os is .windows
     let separator = windows ? "\\" : "/"
     let normal = windows ? relative.replaced("/", by: "\\") : relative
     var sb = StrBuf()
@@ -1100,7 +1157,7 @@ T11ChangedSet? changedModules(in semantics.Ctx compiled, by in T11Options o, for
         let full = Path.fullPath(o.path)
         dir = t5DirectoryExists(o.path) ? full : Path.directoryName(full) ?? ""
     }
-    if (ccFindOnPath("git", for: Target.os) is not { } git) {
+    if (ccFindOnPath("git", for: $"{Target.os}") is not { } git) {
         Io.stderr.write("bayan: `--changed` needs git, which isn't installed\n")
         return null
     }
@@ -1235,7 +1292,8 @@ T11Outcome runTest(string executable, at i64 index, by string? coveragePrefix, f
 string testRunId() uses alloc, clock => $"{Rt.Internal.processId()}{Time.now().nanos / 1000000}"
 
 /// The directory `Test.tempDir()` gives block `index` of run `runId`, relative to the working directory.
-string testTempDirOf(string runId, at i64 index) uses alloc, env, fs => Path.combine(goldenScratchRoot(), $"test-{runId}-{index}")
+string testTempDirOf(string runId, at i64 index) uses alloc, env, fs =>
+    Path.combine(goldenScratchRoot(), $"test-{runId}-{index}")
 
 /// The lock file run `runId` holds for its whole life.
 string testRunLock(string runId) uses alloc, env, fs => Path.combine(goldenScratchRoot(), $"test-{runId}.lock")
@@ -1329,7 +1387,7 @@ string? testJobsWarning(in T11Options o) uses alloc {
     if o.mutate {
         return $"bayan: warning: `--jobs {n}` is ignored: `--mutate` runs one test at a time\n"
     }
-    if Target.os == "windows" {
+    if Target.os is .windows {
         return $"bayan: warning: `--jobs {n}` is ignored: tests run one at a time on Windows\n"
     }
     return null
@@ -1339,7 +1397,7 @@ string? testJobsWarning(in T11Options o) uses alloc {
 /// after another in this process (no block, or Windows, which has no `sh`: R3, or a count of 1: a pool of one needs `sh` for no gain). With no `--jobs` it is the CPU count capped at 8
 /// (`cpuWorkers`), except in a run `nested` in a pool's worker (`testNested`), which stays serial so a test block cannot fan out a second pool.
 i64 testWorkers(in T11Options o, for i64 blocks, bool nested = false) uses alloc {
-    return 0 if blocks == 0 || Target.os == "windows"
+    return 0 if blocks == 0 || Target.os is .windows
     var n = o.jobs ?? 0
     if o.jobs is null && !nested {
         n = cpuWorkers(i64(Rt.Internal.cpuCount()))
@@ -1397,15 +1455,26 @@ string testPoolRun(
             cases.append($"{selected[k]}\t{visible(titles[k])}\n")
         }
     }
-    return $"test: cannot write {Path.combine(dir, "cases")}" unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
-    return $"test: cannot write {Path.combine(dir, "serial")}" unless goldenWrote(Path.combine(dir, "serial"), as: alone.finish())
-    return $"test: cannot write {Path.combine(dir, "config")}" unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n{runId}\n")
+    return $"test: cannot write {Path.combine(dir, "cases")}" unless goldenWrote(
+        Path.combine(dir, "cases"),
+        as: cases.finish(),
+    )
+    return $"test: cannot write {Path.combine(dir, "serial")}" unless goldenWrote(
+        Path.combine(dir, "serial"),
+        as: alone.finish(),
+    )
+    return $"test: cannot write {Path.combine(dir, "config")}" unless goldenWrote(
+        Path.combine(dir, "config"),
+        as: $"{executable}\n{coveragePrefix ?? ""}\n{runId}\n",
+    )
     var args = List<string>()
     for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
         args.append(a)
     }
     let code = Rt.Internal.runGroup("sh", args.span)
-    return "test: the progress watcher stopped early" if watched && code is null && !Fs.fileExists(Path.combine(dir, "finished"))
+    return "test: the progress watcher stopped early" if watched
+        && code is null
+        && !Fs.fileExists(Path.combine(dir, "finished"))
     return "test: cannot start the worker pool, or it did not end normally" if code is null
     return ""
 }
@@ -1466,7 +1535,8 @@ i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, pro
 /// (`testPoolScript`). Every 100 ms it reads the `running-<i>` markers of `dir` and names every block they stand for, in source order
 /// (`testing a, b`, cut to the terminal width), once the run has outlived the usual threshold; it ends when the script writes `finished` or
 /// the pool's shell `pool` is gone. It reads no input. Each tick runs in an arena; only a changed line is kept (docs/memory-leaks.md).
-i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
+i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty)
+        uses alloc, clock, console, env, fs, process {
     var Map<i64, string> names = []
     let pooled = Io.readText(Path.combine(dir, "cases")) catch ""
     let alone = Io.readText(Path.combine(dir, "serial")) catch ""
@@ -1551,7 +1621,9 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         }
         let bytes = fields.length == 3 ? t9Digits(fields[2], until: 9223372036854775807) ?? -1 : -1
         let nanos = fields.length == 3 ? t9Digits(fields[1], until: 9223372036854775807) ?? -1 : -1
-        let code = fields.length == 3 ? (fields[0] == "timeout" ? -1 : t9Digits(fields[0], until: 2147483647) ?? -2) : -2
+        let code = fields.length == 3 ? (fields[0] == "timeout"
+            ? -1
+            : t9Digits(fields[0], until: 2147483647) ?? -2) : -2
         if bytes >= 0 && nanos >= 0 && code != -2 && end + 1 + bytes <= text.length {
             return T11Outcome {
                 exitCode: i32(code),
@@ -1673,7 +1745,7 @@ test "a golden run's summary states both counts and its results.json lists each 
     let o = t11Through(root, by: in args)
     let json = Io.readText(Path.combine(root, "out/test/results.json")) catch ""
     // results.json keeps native separators (spec 019 T41b): on Windows each `\\` of a path is read as `/`
-    let results = Target.os == "windows" ? json.replaced("\\\\", by: "/") : json
+    let results = Target.os is .windows ? json.replaced("\\\\", by: "/") : json
     let written = Fs.fileExists(Path.combine(root, "cases/out/test/results.json"))
     deleteWorkDir(root)
     assert(o.exitCode == exitTestFailure)
@@ -1709,7 +1781,7 @@ test "a golden run with --json writes only the report, the same entries as resul
         "\"status\": \"pass\",\n      \"durationMs\": 0,\n      \"output\": \"\",\n      \"kind\": \"golden\"",
     ))
     // native separators kept: on Windows each `\\` of a path is read as `/`
-    let slashed = Target.os == "windows" ? o.stdout.replaced("\\\\", by: "/") : o.stdout
+    let slashed = Target.os is .windows ? o.stdout.replaced("\\\\", by: "/") : o.stdout
     assert(slashed.contains("\"caseKind\": \"run\",\n      \"path\": \"cases/run/b-fails.byn\""))
     assert(!o.stdout.contains("running ") && !o.stdout.contains("golden cases ·"))
 }
@@ -1752,7 +1824,10 @@ test "a cases directory refuses each option the golden run does not read, and ke
         ["--diagnostics", "json"],
         ["--", "x"],
     ]
-    let List<string> named = ["--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
+    let List<string> named = [
+        "--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v",
+        "--all", "--diagnostics", "--",
+    ]
     var exits = List<i32>()
     var names = List<string>()
     for k in 0..refused.length {

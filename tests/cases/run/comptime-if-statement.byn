@@ -1,0 +1,35 @@
+// Spec 031 R1, R4, R11: a statement `comptime if` runs the arm its target takes; `else if`, `else`, nesting and `or`
+// patterns. Every condition has the same value on all six native targets (the test host is never `wasi`), so the output
+// is the same on every host; which arm each target takes is checked in `src/emitter/comptime-031.test.byn`.
+void main() uses console {
+    comptime if Target.os is .wasi {
+        print("wasi arm")
+    } else if Target.os is .linux or .macos or .windows {
+        print("native arm")
+    }
+    comptime if Target.os is .wasi {
+        print("wasi arm")
+    } else {
+        print("else arm")
+    }
+    comptime if Target.os is not .wasi {
+        comptime if Target.arch is .x64 or .arm64 {
+            print("nested: native arch")
+        }
+        comptime if Target.arch is .wasm32 {
+            print("nested: wasm32")
+        }
+    } else {
+        comptime if Target.arch is .wasm32 {
+            print("nested: wasi")
+        }
+    }
+    comptime if not (Target.os is .wasi) {
+        print("not wasi: true")
+    }
+    var count = 0
+    comptime if Target.os is .linux or .macos or .windows or .wasi {
+        count += 1
+    }
+    print($"every target: {count}")
+}

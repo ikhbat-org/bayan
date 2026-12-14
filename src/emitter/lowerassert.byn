@@ -496,6 +496,7 @@ bool isLiteral(Ctx c, for semantics.ExprSyntax syntax) {
 
 /// Lowerer.cs:1528 `CallParts` (Q845): the call `e` with its receiver and arguments lowered, or -1 when one never returns.
 public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+    ldMarkCallOperands(ref c, through: ref l, for: e)
     let i = i64(e & 0xFFFFFFFF)
     let function = c.bCalls[i].function
     let span = c.bCalls[i].span
@@ -611,6 +612,10 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         return taken
     }
     let mutating = t5Mutating(member)
+    // Q1380 leftovers: a call result read only by this member is released at the end of the statement.
+    if ldDetached(ref c, for: type) {
+        ldMarkTemporary(ref c, through: ref l, for: receiver)
+    }
     var ops = List<BExpr>()
     ops.append(receiver)
     for a in c.bBuiltinCalls[i].arguments {

@@ -13,12 +13,12 @@
 import sabk.enc
 import sabk.sir
 
-type SCond = sir.SCond
-type Reg = enc.Reg
-type Assembler = enc.Assembler
-type Inst = enc.Inst
-type Cond = enc.Cond
-type Label = enc.Label
+type SCond      = sir.SCond
+type Reg        = enc.Reg
+type Assembler  = enc.Assembler
+type Inst       = enc.Inst
+type Cond       = enc.Cond
+type Label      = enc.Label
 type LabelError = enc.LabelError
 
 /// The largest frame whose `ldp ... ], #frame` post-index fits (imm7 * 8 reaches 504; the prologue's -512 would fit but the pair must match).
@@ -108,7 +108,9 @@ void imm(ref Assembler asm, to Reg rd, as i64 value) uses alloc fails LabelError
 }
 
 /// `op`: 0 add, 1 sub, 2 mul, 3 div.
-void binary(ref Assembler asm, by Allocation a, to VReg dst, from VReg x, through VReg y, as i64 op) uses alloc fails LabelError {
+void binary(ref Assembler asm, by Allocation a, to VReg dst, from VReg x, through VReg y, as i64 op)
+        uses alloc
+        fails LabelError {
     let rn = try use(ref asm, by: a, from: x, as: 16)
     let rm = try use(ref asm, by: a, from: y, as: 17)
     let rd = def(a, to: dst, as: 16)
@@ -183,7 +185,10 @@ void prologue(ref Assembler asm, by Allocation a) uses alloc fails LabelError {
     while i < a.usedCalleeSaved.length {
         let off = 16 + 8 * i
         if i + 1 < a.usedCalleeSaved.length {
-            try put(ref asm, as: .stp(.offset, rx(a.usedCalleeSaved[i]), rx(a.usedCalleeSaved[i + 1]), spReg(), i16(off)))
+            try put(
+                ref asm,
+                as: .stp(.offset, rx(a.usedCalleeSaved[i]), rx(a.usedCalleeSaved[i + 1]), spReg(), i16(off)),
+            )
         } else {
             try put(ref asm, as: .strImm(.x, rx(a.usedCalleeSaved[i]), spReg(), u16(off)))
         }
@@ -196,7 +201,10 @@ void epilogue(ref Assembler asm, by Allocation a) uses alloc fails LabelError {
     while i < a.usedCalleeSaved.length {
         let off = 16 + 8 * i
         if i + 1 < a.usedCalleeSaved.length {
-            try put(ref asm, as: .ldp(.offset, rx(a.usedCalleeSaved[i]), rx(a.usedCalleeSaved[i + 1]), spReg(), i16(off)))
+            try put(
+                ref asm,
+                as: .ldp(.offset, rx(a.usedCalleeSaved[i]), rx(a.usedCalleeSaved[i + 1]), spReg(), i16(off)),
+            )
         } else {
             try put(ref asm, as: .ldrImm(.x, rx(a.usedCalleeSaved[i]), spReg(), u16(off)))
         }

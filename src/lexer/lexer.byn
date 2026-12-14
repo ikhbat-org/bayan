@@ -924,7 +924,9 @@ public struct LexResult {
         let modeStart = modes[depth].start
         let start = pos
         while true {
-            if pos >= source.bytes.length || source.bytes[pos] == '\n' || (source.bytes[pos] == '\r' && peek(1) == '\n') {
+            if pos >= source.bytes.length
+                    || source.bytes[pos] == '\n'
+                    || (source.bytes[pos] == '\r' && peek(1) == '\n') {
                 addText(start)
                 report(
                     .unterminatedString,
@@ -992,7 +994,7 @@ public struct LexResult {
         }
         var scalars = 0
         while pos < source.bytes.length && source.bytes[pos] != '\'' && source.bytes[pos] != '\n'
-            && !(source.bytes[pos] == '\r' && peek(1) == '\n') {
+                && !(source.bytes[pos] == '\r' && peek(1) == '\n') {
             if source.bytes[pos] == '\\' {
                 scanEscape(allowBidi: false)
             } else {

@@ -10,32 +10,32 @@
 
 /// A suspending drop pending at a block's exit: a `defer` (or `defer failing`) body that suspends, or a `Child` local.
 struct T243Exit {
-    i64           depth
+    i64 depth
     // The guards alive when it was registered: those declared after it in the same block are dropped before it runs.
     List<LocalId> held = []
     // The suspending call inside it, or what drops, for the message.
-    string        what
-    TextSpan      span
+    string   what
+    TextSpan span
 }
 
 struct T243Walk {
-    FuncId              fn
-    FileId              file
-    List<LocalId>       alive     = []
-    Map<LocalId, i64>   declared  = []
-    List<T243Exit>      exits     = []
+    FuncId            fn
+    FileId            file
+    List<LocalId>     alive    = []
+    Map<LocalId, i64> declared = []
+    List<T243Exit>    exits    = []
     // The block depth of each loop body being walked, innermost last: `break` and `continue` leave the blocks below it.
-    List<i64>           loops     = []
+    List<i64> loops = []
     // The guards alive at a `continue` and at a `break` of the innermost loop being walked: alive at its next iteration
     // and after it.
-    List<LocalId>       continued = []
-    List<LocalId>       broken    = []
-    // The `scopeOptions` key of each `scope` body being walked, innermost last.
-    List<i64>           scopes    = []
-    i64                 depth     = 0
-    bool                reachable = true
+    List<LocalId> continued = []
+    List<LocalId> broken    = []
+    // Each `scope` body being walked (its `scopeOptions` key), innermost last.
+    List<BStmt> scopes    = []
+    i64         depth     = 0
+    bool        reachable = true
     // `local << 32 | span.start` of each report made, so a site reached twice (a `try`, then the block's end) reports once.
-    Map<i64, bool>      reported  = []
+    Map<i64, bool> reported = []
 }
 
 /// P15 for `fn`: reports each `Mutex` guard alive at a suspend point.
@@ -60,7 +60,8 @@ bool t243MayLock(ref Ctx c, for FuncId fn) uses alloc {
         if boundKind(node) == .call && c.functions[c.bCalls[boundIndex(node)].function].builtin == .mutexLock {
             return true
         }
-        if boundKind(node) == .localDecl && t243HoldsGuard(ref c, for: c.locals[c.bLocalDecls[boundIndex(node)].local].type) {
+        if boundKind(node) == .localDecl
+                && t243HoldsGuard(ref c, for: c.locals[c.bLocalDecls[boundIndex(node)].local].type) {
             return true
         }
     }
@@ -227,7 +228,14 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
             let body = boundKind(node) == .deferStmt ? c.bDefers[i].body : c.bErrdefers[i].body
             let what = t243Suspends(ref c, by: in w, for: body)
             if what != "" {
-                w.exits.append(T243Exit { depth: w.depth, held: t243Copy(in w.alive), what: what, span: nodeSpan(in c, for: node) })
+                w.exits.append(
+                    T243Exit {
+                        depth: w.depth,
+                        held: t243Copy(in w.alive),
+                        what: what,
+                        span: nodeSpan(in c, for: node),
+                    },
+                )
             }
             // The body runs later, with nothing it locks itself alive yet.
             let saved = t243Copy(in w.alive)
@@ -371,7 +379,7 @@ void t243Block(ref Ctx c, by ref T243Walk w, for BStmt block) uses alloc {
     let isScope = c.scopeBodies.contains(key)
     let outside = t243Copy(in w.alive)
     if isScope {
-        w.scopes.append(key)
+        w.scopes.append(block)
     }
     w.depth += 1
     for s in copyIds(in c.bBlocks[boundIndex(block)].statements) {
@@ -456,7 +464,8 @@ void checkSharedPlaceLent(ref Ctx c, for FuncId fn) uses alloc {
                     t246ReportLent(ref c, from: file, for: arguments[k], as: "passed as `out`")
                 }
             }
-        } else if boundKind(node) == .builtinCall && c.bBuiltinCalls[i].member is .listMutableSpan or .arrayMutableSpan {
+        } else if boundKind(node) == .builtinCall && c.bBuiltinCalls[i].member is .listMutableSpan
+                or .arrayMutableSpan {
             t246ReportLent(ref c, from: file, for: c.bBuiltinCalls[i].receiver, as: "lent as a mutable span")
         }
     }
@@ -489,7 +498,10 @@ void checkAtomicThroughCopy(ref Ctx c, for FuncId fn) uses alloc {
         continue if boundKind(node) != .call
         let i = boundIndex(node)
         let callee = c.bCalls[i].function
-        continue if !(c.functions[callee].builtin is .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange)
+        continue if !(c.functions[callee].builtin is .atomicStore
+            or .atomicAdd
+            or .atomicExchange
+            or .atomicCompareExchange)
         let receiver = c.bCalls[i].receiver
         let root = t276CopyRoot(ref c, for: receiver)
         continue if root == -1 || !c.locals[root].borrowsSubject
@@ -517,7 +529,10 @@ LocalId t276CopyRoot(ref Ctx c, for BExpr e) {
         case .field: return t276CopyRoot(ref c, for: c.bFields[i].receiver)
         case .tupleElement: return t276CopyRoot(ref c, for: c.bTupleElements[i].receiver)
         case .index:
-            return t276CopyRoot(ref c, for: c.bIndexes[i].target) if kindOf(exprType(in c, for: c.bIndexes[i].target)) == .array
+            return t276CopyRoot(
+                ref c,
+                for: c.bIndexes[i].target,
+            ) if kindOf(exprType(in c, for: c.bIndexes[i].target)) == .array
             return -1
         default: return -1
     }
