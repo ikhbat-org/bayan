@@ -17,7 +17,9 @@
 # A refused change passes when `approved` finds the owner's row for it (below). One line per change on stdout:
 #   <verdict> <path> <symbol> <kind>: <old> -> <new>     (terms joined by ` && `, `-` for none)
 # followed by `(approved)` on a refused change that has an approval row.
-# <branch>: the names an approval row may give; default: every local branch pointing at <head>.
+# <branch>: the names an approval row may give; default: every local branch pointing at <head>. When <head> is the commit
+# `dev` names and <base> the one `main` names (dev into main), the rows of <head>'s approvals file count too, whatever
+# branch they name: they were approved on dev for the branches dev merged.
 # The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (scripts/pinned-bayan.sh with PINNED_BAYAN_REF the newest
 # commit at or before <base> that touches bootstrap/, so a new dev tip reuses the cached build), so a branch cannot change the
 # dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When <base>'s pinned bayan has
@@ -38,13 +40,21 @@ work="$top/tmp/contract-diff/$$"
 rm -rf "$work"; mkdir -p "$work" || exit 2
 trap 'rm -rf "$work"' EXIT
 git show "$base:docs/decisions/contract-approvals.tsv" > "$work/approvals.tsv" 2> /dev/null || : > "$work/approvals.tsv"
+# dev into main: the rows were approved on dev for the feature branches dev merged, so dev's own rows count, for any branch
+dev_into_main=0
+[ "$head" = "$(git rev-parse -q --verify 'dev^{commit}')" ] && [ "$base" = "$(git rev-parse -q --verify 'main^{commit}')" ] && dev_into_main=1
+: > "$work/approvals-head.tsv"
+[ "$dev_into_main" = 0 ] || git show "$head:docs/decisions/contract-approvals.tsv" > "$work/approvals-head.tsv" 2> /dev/null || :
 
 # approved <path> <symbol-or-law-id>: whether the owner approved this change for one of $branches. Option (a) of decision 022:
 # a row `<path>\t<symbol-or-law-id>\t<branch>\t<date>\t<note>` in docs/decisions/contract-approvals.tsv as <base> has it,
 # never as the branch has it, so a branch cannot approve itself. Option (b) (an owner-signed approval checked with
 # `git verify-commit`/`git verify-tag` against an owner-only `allowed_signers`) replaces only this function.
+# For dev into main, a row of dev's own file also counts, whatever branch it names.
 approved() {
   local b
+  awk -F'\t' -v p="$1" -v s="$2" 'NR > 1 && $1 == p && $2 == s { found = 1 } END { exit !found }' "$work/approvals-head.tsv" \
+    && return 0
   for b in $branches; do
     awk -F'\t' -v p="$1" -v s="$2" -v b="$b" 'NR > 1 && $1 == p && $2 == s && $3 == b { found = 1 } END { exit !found }' \
       "$work/approvals.tsv" && return 0

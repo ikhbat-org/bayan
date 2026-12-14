@@ -163,6 +163,13 @@ git add -A; git commit -qm "docs: approve remove-clause"
 check remove-clause 0 '^removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> - \(approved\)$'
 check self-approved 1 'removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> -$'
 
+# dev into main: the rows come from dev (head) too, and match whatever branch they name
+git merge -q --no-ff -m "merge: remove-clause" remove-clause
+git branch main "$base"
+rc=0; bash scripts/ci/contract-diff-check.sh main dev > "$t/out" 2> "$t/err" || rc=$?
+[ $rc = 0 ] || fail "dev into main: exit $rc, not 0: $(cat "$t/out" "$t/err")"
+grep -qx 'removed src/acct.byn Account.withdraw(i64) expects: (> amount 0) -> - (approved)' "$t/out" || fail "dev into main: not approved: $(cat "$t/out")"
+
 rc=0; bash scripts/ci/contract-diff-check.sh dev > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "one argument exited $rc"
 rc=0; bash scripts/ci/contract-diff-check.sh dev no-such-ref > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown ref exited $rc"
 rm -rf "$t"
