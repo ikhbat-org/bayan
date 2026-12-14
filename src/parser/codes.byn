@@ -78,6 +78,7 @@ public enum ParseCode {
     enumBodyItem         // Q1370
     comptimeIfPlacement  // spec 031 D7
     emptyPatternBind     // #123, decision 023
+    emptyPatternInner    // #123: BYN1093 inside another pattern or after `except`
     ifLetOneValue
     unlessLet
     duplicateDeclaration
@@ -162,6 +163,7 @@ string codeText(ParseCode code) => code switch {
     .enumBodyItem               => "BYN1091",
     .comptimeIfPlacement        => "BYN1092",
     .emptyPatternBind           => "BYN1093",
+    .emptyPatternInner          => "BYN1093",
     .ifLetOneValue              => "BYN1086",
     .unlessLet                  => "BYN1087",
     .duplicateDeclaration       => "BYN2006",
@@ -247,6 +249,7 @@ string messageFormat(ParseCode code) => code switch {
     .enumBodyItem => "an enum body cannot hold {0}",
     .comptimeIfPlacement => "{0} is not allowed {1}",
     .emptyPatternBind => "`is {{ }} {0}` is not Bayān; bind the optional with `if let {0} = …`",
+    .emptyPatternInner => "`{{ }} {0}` is not Bayān; test the value with `not null`",
     .ifLetOneValue => "`if let` binds one value; `{0}` cannot join it",
     .unlessLet => "`unless let` is not Bayān; bind with `if let` or `?? return`",
     .duplicateDeclaration => "`{0}` is declared twice",
@@ -270,7 +273,8 @@ bool isInputForm(ParseCode code) => code switch {
         .fatArrowFunctionType or .trustInput or .restInput or .stateLineInput or .interfaceGetInput or
         .receiverWithoutState or .requiresOnFunction or .clauseOrder or .prefixPointerInput or
         .compactFormatSpec or .noallocRemoved or .contextBlockInput or .singleStateInline or
-        .missingBecause or .statementAttribute or .declarationKeywordOrder or .castInput or .emptyPatternBind => true,
+        .missingBecause or .statementAttribute or .declarationKeywordOrder or .castInput or .emptyPatternBind
+        or .emptyPatternInner => true,
     _ => false,
 }
 

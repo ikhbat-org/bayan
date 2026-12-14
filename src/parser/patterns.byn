@@ -11,6 +11,15 @@ Pattern parsePattern(ref Parser p) {
     return pattern
 }
 
+/// A pattern inside another (a property's, an element's, a variant's): BYN1093 there gets advice that names no `if let` (#123).
+Pattern parseInnerPattern(ref Parser p) {
+    let outer = p.innerPattern
+    p.innerPattern = true
+    let pattern = parsePattern(ref p)
+    p.innerPattern = outer
+    return move pattern
+}
+
 /// The body of `ParsePattern`, run with `noLambda` set.
 Pattern parseOrPattern(ref Parser p) {
     let start = p.current().start
@@ -78,9 +87,9 @@ Pattern parsePrimaryPattern(ref Parser p) {
         let _ = p.advance()
         var elements = List<Pattern>()
         if p.kind() != .closeParen {
-            elements.append(parsePattern(ref p))
+            elements.append(parseInnerPattern(ref p))
             while p.accept(.comma) {
-                elements.append(parsePattern(ref p))
+                elements.append(parseInnerPattern(ref p))
             }
         }
         let _ = p.expect(.closeParen)
@@ -112,10 +121,10 @@ Pattern parsePrimaryPattern(ref Parser p) {
     if kind == .openParen {
         let _ = p.advance()
         var elements = List<Pattern>()
-        elements.append(parsePattern(ref p))
+        elements.append(parseInnerPattern(ref p))
         return elements.removeLast() if p.accept(.closeParen)
         while p.accept(.comma) {
-            elements.append(parsePattern(ref p))
+            elements.append(parseInnerPattern(ref p))
         }
         let _ = p.expect(.closeParen)
         return Pattern.positionalPattern(
@@ -133,9 +142,9 @@ Pattern parsePrimaryPattern(ref Parser p) {
             let _ = p.advance()
             var elements = List<Pattern>()
             if p.kind() != .closeParen {
-                elements.append(parsePattern(ref p))
+                elements.append(parseInnerPattern(ref p))
                 while p.accept(.comma) {
-                    elements.append(parsePattern(ref p))
+                    elements.append(parseInnerPattern(ref p))
                 }
             }
             let _ = p.expect(.closeParen)
@@ -170,7 +179,7 @@ Pattern parsePropertyPattern(ref Parser p, at i64 start, by move TypeSyntax type
             path.append(expectName(ref p, "a property name"))
         }
         let _ = p.expect(.colon)
-        let pattern = parsePattern(ref p)
+        let pattern = parseInnerPattern(ref p)
         properties.append(PropertySubpattern { span: p.spanFrom(subStart), path: move path, pattern: move pattern })
         unless p.accept(.comma) {
             break
@@ -188,13 +197,24 @@ Pattern parsePropertyPattern(ref Parser p, at i64 start, by move TypeSyntax type
     if let k = designation {
         if type is .none && properties.length == 0 && !p.armPattern {
             let name = p.lexed.source.getText(k)
-            let _ = p.report(
-                .emptyPatternBind,
-                at: span,
-                arg0: name,
-                label: "an empty pattern that binds",
-                help: $"write `if let {name} = X` (`while let` in a loop); `bayan fix` rewrites it",
-            )
+            if p.innerPattern {
+                // Neither `if let` nor `bayan fix` reaches a pattern inside another or after `except`.
+                let _ = p.report(
+                    .emptyPatternInner,
+                    at: span,
+                    arg0: name,
+                    label: "an empty pattern that binds",
+                    help: "write `not null` in its place, then read the value after the match",
+                )
+            } else {
+                let _ = p.report(
+                    .emptyPatternBind,
+                    at: span,
+                    arg0: name,
+                    label: "an empty pattern that binds",
+                    help: $"write `if let {name} = X` (`while let` in a loop); `bayan fix` rewrites it",
+                )
+            }
         }
     }
     return Pattern.propertyPattern(Owned(PropertyPattern {
@@ -209,12 +229,12 @@ Pattern parseListPattern(ref Parser p, at i64 start) {
         let before = p.pos
         let elementStart = p.current().start
         if p.accept(.dotDot) {
-            let inner = p.kind() == .comma || p.kind() == .closeBracket ? Pattern.none : parsePattern(ref p)
+            let inner = p.kind() == .comma || p.kind() == .closeBracket ? Pattern.none : parseInnerPattern(ref p)
             elements.append(
                 Pattern.slicePattern(Owned(SlicePattern { span: p.spanFrom(elementStart), inner: move inner })),
             )
         } else {
-            elements.append(parsePattern(ref p))
+            elements.append(parseInnerPattern(ref p))
         }
         unless p.accept(.comma) {
             break
