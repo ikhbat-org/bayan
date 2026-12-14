@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- A per-program memory ceiling (plan 036, spec §9.9): `memoryLimit: "16G"` in an app's `package.byn` bakes the ceiling into the executable (BYN3105 for a malformed size, BYN3106 in a library), and `Memory.setLimit(bytes)` and `Memory.limit()` set and read it from code (`env` effect). Order: `Memory.setLimit`, then `BAYAN_MAX_MEMORY`, then `memoryLimit`, then 4 GiB. The compiler sets `memoryLimit: "16G"`.
+
+### Changed
+- `bayan test`, mutation runs and the golden runner give each test process `BAYAN_MAX_MEMORY=2G` unless its package sets `memoryLimit`; an inherited `BAYAN_MAX_MEMORY` is no longer passed to test processes or to the C compiler (`bayan run` still passes it).
+
 ## [0.5.5] - 2026-12-14
 
 ### Added

@@ -600,3 +600,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1386
 
 1386. **LSP support for `comptime if` (2026-12-11, spec 031 R16, T15).** R16 asks for an inactive-branch semantic token, the D2 and D9 quick fixes and completion after `Target.os is .`. bayan-lsp has its own lexer and indexer (`editors/language-server/src/`) and does not run the checker, so it reports none of R5's diagnostics; none of R16 is built on `feat/031-comptime-if-target`. *Conservative option in force:* the server stays as it is: `comptime` lexes as a keyword, every branch is indexed and shown as active (which matches R5), and the fixes are applied by `bayan fix` and `bayan format`. *Status:* open, T15 left for a follow-up.
+
+### Q1388
+
+1388. **The effect of `Memory.setLimit` and `Memory.limit()`, and the ceiling of mutation runs (2026-12-15, plan 036).** `Memory.setLimit(i64 bytes)` changes a process-wide setting and `Memory.limit()` reads one. *Conservative option in force:* both carry the `env` effect, like `Env.set`. *Alternative:* a new `memory` effect. Mutation runs (`src/driver/mutate.byn`) start test processes as `bayan test` does, so they get the same `BAYAN_MAX_MEMORY=2G` default unless the package sets `memoryLimit`; an inherited `BAYAN_MAX_MEMORY` is not passed on. *Who decides:* the owner. Status: open.
