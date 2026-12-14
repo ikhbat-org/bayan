@@ -175,6 +175,7 @@ test "parser: BYN1080 indents a nested or lifted block by the file's unit and le
         "void f() {\nif (a && g() is { } k) {\n\tprint(k)\n}\n}\n",
         "void f() {\n    if (a && g() is { } k) {\n        print(k)\n    \t\n        print(1)\n    }\n}\n",
         "void f() {\n\tif (g() is { } k) {\n\t\tprint(k)\n\t} else {\n\t\treturn\n\t}\n}\n",
+        "void f() {\n\tif (a && g() is { } k) {\n\n\t\tprint(k)\n\t}\n}\n",
     ]
     var sb = StrBuf()
     for i in 0..sources.length {
@@ -189,6 +190,8 @@ test "parser: BYN1080 indents a nested or lifted block by the file's unit and le
             [BYN1080 24+12 fix 15+70 "`if a {\n        if let k = g() {\n            print(k)\n    \t\n            print(1)\n        }\n    }`"]
             == 3
             [BYN1080 15+14 fix 12+52 "`let k = g()\n\treturn if k is null\n\tprint(k)`"]
+            == 4
+            [BYN1080 21+12 fix 12+39 "`if a {\n\t\tif let k = g() {\n\n\t\t\tprint(k)\n\t\t}\n\t}`"]
 
             """
     assert sb.finish() == expected
