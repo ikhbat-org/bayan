@@ -524,10 +524,12 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
     var sb = StrBuf()
     sb.append($"int main(int argc, char** argv) {{\n    {errorCType(ref cc, from: ref c)} err = {{0}};\n")
     // Plan 036: the manifest's `memoryLimit`, given to the runtime before anything allocates; none leaves it at -1.
+    var i64? baked = c.memoryLimit
     if let m = c.manifest {
-        if let bytes = m.memoryLimit {
-            sb.append($"    byn_mem_bake({t6I64(bytes)});\n")
-        }
+        baked = m.memoryLimit
+    }
+    if let bytes = baked {
+        sb.append($"    byn_mem_bake({t6I64(bytes)});\n")
     }
     if program.mutants {
         sb.append("    byn_mutant_read();\n")

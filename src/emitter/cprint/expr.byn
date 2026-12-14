@@ -784,6 +784,10 @@ public string call(
             return "byn_time_now()"
         case .uptimeNow:
             return "byn_uptime_now()"
+        case .memorySetLimit:
+            return $"byn_mem_set_limit({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .memoryLimit:
+            return "byn_mem_get_limit()"
         case .rtInternalExecutablePath:
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
             let name = helper(

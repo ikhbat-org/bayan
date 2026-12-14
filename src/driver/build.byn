@@ -229,13 +229,13 @@ List<string> t5ModuleFiles(string dir, bool includeTests = false) uses alloc, fs
     return files
 }
 
-/// The name in `<root>/package.byn` under `--package <root>`, or null when there is none or it cannot be read (spec 029 N1:
-/// `src/package.byn` makes `src` the package `bayan`).
-string? t5PackageName(string root) uses alloc, fs {
+/// `<root>/package.byn` under `--package <root>`, or null when there is none or it cannot be read: its name (spec 029 N1:
+/// `src/package.byn` makes `src` the package `bayan`) and its `memoryLimit` (plan 036).
+semantics.Manifest? t5PackageManifest(string root) uses alloc, fs {
     let path = Path.combine(root, "package.byn")
     return null if !t1FileExists(path)
     let m = semantics.manifestRead(path) catch return null
-    return m.name
+    return m
 }
 
 /// CliApp.cs:262 `Compile` (`includeTests` is its parameter): the `--package <root>` branch, else `semantics/cli.byn` `t26Compile` (the project, script and
@@ -274,13 +274,21 @@ semantics.Ctx t5Compile(
                 let bytes = Io.readFile(f) catch List<u8>()
                 sources.append(lexer.SourceText.create(f, from: move bytes))
             }
+            let manifest = t5PackageManifest(package)
+            var string? packageName = null
+            var i64? memoryLimit = null
+            if let m = manifest {
+                packageName = m.name
+                memoryLimit = m.memoryLimit
+            }
             let options = T5CompilationOptions {
                 includeTests: includeTests,
                 doctests: doctests,
-                packageName: t5PackageName(package),
+                packageName: packageName,
                 target: o.target,
             }
             var c = semantics.create(from: move sources, at: Path.fullPath(package), by: in options)
+            c.memoryLimit = memoryLimit
             done(ref progress)
             semantics.t26Report(in o26, by: in symbols, for: ref c, to: ref reported)
             ok = !t5HasErrors(in c)

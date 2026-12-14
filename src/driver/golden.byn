@@ -2243,10 +2243,11 @@ GoldenOutcome goldenChild(
 }
 
 /// The env the C# classes set for the CLI: `BAYAN_CACHE` is tmp/cache (RunTests.cs:29, ScaffoldTests.cs:18, OutputTests.cs:20), under
-/// `goldenScratchRoot`.
+/// `goldenScratchRoot`. An inherited `BAYAN_MAX_MEMORY` is removed (plan 036): the driver keeps its own `memoryLimit`.
 Map<string, string?> goldenEnv() uses alloc, env, fs {
     var Map<string, string?> env = []
     env["BAYAN_CACHE"] = Path.combine(goldenScratchRoot(), "cache")
+    env["BAYAN_MAX_MEMORY"] = null
     return env
 }
 
@@ -2558,10 +2559,12 @@ GoldenOutcome goldenRunOutcome(in GoldenCase c, by string exe, through ref strin
     )
 }
 
-/// The env a `run` case `input`'s program runs with (plan 033): `goldenEnv`, then each line of its `.env`: `NAME=value` sets, a bare
-/// `NAME` unsets (as a cli case's `env` file).
+/// The env a `run` case `input`'s program runs with (plan 033): `goldenEnv` with `BAYAN_MAX_MEMORY=2G` (plan 036, `testOwnLimit`) unless
+/// the `package.byn` of a directory case sets `memoryLimit`, then each line of its `.env`: `NAME=value` sets, a bare `NAME` unsets (as
+/// a cli case's `env` file).
 Map<string, string?> goldenRunEnv(string input) uses alloc, env, fs {
     var env = goldenEnv()
+    env["BAYAN_MAX_MEMORY"] = testOwnLimit(in goldenRunManifest(input)) ? null : testMemoryDefault
     let path = goldenExpected(input, for: ".env")
     return env unless Fs.fileExists(path)
     for line in goldenLines(goldenLf(Io.readText(path) catch "")) {
@@ -2574,6 +2577,13 @@ Map<string, string?> goldenRunEnv(string input) uses alloc, env, fs {
         }
     }
     return env
+}
+
+/// The manifest of the directory `run` case `input` (its `main.byn` beside a `package.byn`), or null for a flat case or one it cannot read.
+semantics.Manifest? goldenRunManifest(string input) uses alloc, fs {
+    let path = Path.combine(Path.directoryName(input) ?? "", "package.byn")
+    return null if Path.fileName(input) != "main.byn" || !Fs.fileExists(path)
+    return semantics.manifestRead(path) catch return null
 }
 
 /// RunTests.cs:56 `Check`: `actual` against the expected file `ending` of `input`, the failure appended to `failures`. An `optional` one is

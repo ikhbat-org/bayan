@@ -1592,6 +1592,39 @@ FuncId t9FuzzInput(ref Ctx c) {
     )
 }
 
+/// A static member of `Memory` (plan 036), or -1. Made on first use, as `t9PropertyArg`, so a program without one keeps every id.
+FuncId findMemory(ref Ctx c, for string name) {
+    switch name {
+        case "setLimit":
+            let f = t9Function(ref c, for: "Memory.setLimit")
+            return f if f >= 0
+            let m = t9Module(ref c)
+            return t9Make(
+                ref c,
+                by: m,
+                for: "setLimit",
+                as: .memorySetLimit,
+                to: prim(.void),
+                from: t9One("bytes", as: prim(.i64)),
+                at: "Memory.setLimit",
+            )
+        case "limit":
+            let f = t9Function(ref c, for: "Memory.limit")
+            return f if f >= 0
+            let m = t9Module(ref c)
+            return t9Make(
+                ref c,
+                by: m,
+                for: "limit",
+                as: .memoryLimit,
+                to: prim(.i64),
+                from: List<BuiltinParameter>(),
+                at: "Memory.limit",
+            )
+    }
+    return -1
+}
+
 /// A static member of `Test`, or -1.
 FuncId findTest(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"

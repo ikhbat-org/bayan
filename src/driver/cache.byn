@@ -929,14 +929,17 @@ const i64 zigCacheMinAge = 600000000000
 
 /// The env of a `zig cc` the driver starts: `ZIG_GLOBAL_CACHE_DIR=<cacheDirectory()>/zig`, its `o/` trimmed first, when the
 /// driver's own `ZIG_GLOBAL_CACHE_DIR` is unset or empty; nothing for another compiler or a set value, which the child inherits.
+/// `BAYAN_MAX_MEMORY` is removed (plan 036): it is the ceiling of a Bayān program, not of the C compiler.
 Map<string, string?> zigCacheEnv(List<string> compiler) uses alloc, clock, env, fs {
-    return zigCacheEnvFor(
+    var env = zigCacheEnvFor(
         compiler,
         from: Env.get("ZIG_GLOBAL_CACHE_DIR"),
         at: cacheDirectory(),
         by: zigCacheEntries,
         until: zigCacheMinAge,
     )
+    env["BAYAN_MAX_MEMORY"] = null
+    return env
 }
 
 /// `zigCacheEnv` with the driver's `ZIG_GLOBAL_CACHE_DIR` (`set`), its cache directory, the entry limit and the minimum age given.
