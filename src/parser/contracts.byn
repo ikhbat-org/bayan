@@ -1,0 +1,119 @@
+// `bayan dump-contracts`: every `expects` and `requires` of a parsed file as one line, for the contract-diff merge gate
+// (scripts/ci/contract-diff-check.sh, decision 022). Parse only: no binding, no codegen.
+//
+// A line is `<symbol>\t<kind>\t<term>[\t<term>]…`. The symbol is the declaration's name, after its enclosing type's
+// (`Account.withdraw(i64)`); a function's adds its parameter types, so overloads stay apart. Kinds:
+//   expects          a function's `expects` (and the `requires` input form, BYN1063)
+//   requires-field   a field's `requires`, its symbol `Type.field`
+//   requires-struct  a struct-level `requires`, its symbol the struct
+//   requires-type    a `type distinct`'s `requires`
+// and a rule with `at .field` has `:field` after its kind (`requires-struct:password`).
+// The grammar has no `requires` on a parameter or a return type (§7.9: a parameter's rule is its type's).
+// A term is the parse dump's S-expression (`dumpExpr`), so whitespace, line breaks and comments do not change it. The
+// expression is split at its top-level `&&` (or `and`, through parentheses) into terms, one per tab-separated field, so a
+// gate can compare term sets: a tab inside a string literal is written `\t`, so it never splits one.
+
+import lexer
+
+/// The contract lines of `unit`, unsorted.
+public List<string> contractLines(CompilationUnit unit, from ref Parser p) uses alloc {
+    var lines = List<string>()
+    for member in unit.members {
+        contractsOf(member, at: "", from: ref p, to: ref lines)
+    }
+    return lines
+}
+
+/// Parses `path` and appends its contract lines to `lines`; false (nothing appended) when the file cannot be read or
+/// has a syntax error.
+public bool dumpContractsOf(string path, by Keywords keywords, to ref List<string> lines) uses alloc, fs {
+    let bytes = Io.readFile(path) catch return false
+    var p = Parser.create(lexer.lex(SourceText.create(path, from: move bytes), by: keywords))
+    let unit = parseCompilationUnit(ref p)
+    return false if p.errorCount() > 0
+    for l in contractLines(unit, from: ref p) {
+        lines.append(l)
+    }
+    return true
+}
+
+void contractsOf(Decl node, at string owner, from ref Parser p, to ref List<string> lines) {
+    switch node {
+        case .functionDecl(let d):
+            var types = List<string>()
+            for param in d.value.params {
+                types.append(typeText(param.type, from: ref p))
+            }
+            let symbol = $"{owner}{nameText(ref p, at: d.value.name)}({types.joined(by: ",")})"
+            for r in d.value.requiresClauses {
+                lines.append($"{symbol}\texpects\t{termsText(r, from: ref p)}")
+            }
+        case .structDecl(let d):
+            let name = $"{owner}{nameText(ref p, at: d.value.name)}"
+            for r in d.value.rules {
+                lines.append($"{name}\t{ruleText(r, as: "requires-struct", from: ref p)}")
+            }
+            for member in d.value.members {
+                contractsOf(member, at: $"{name}.", from: ref p, to: ref lines)
+            }
+        case .fieldDecl(let d):
+            let symbol = $"{owner}{nameText(ref p, at: d.value.name)}"
+            for r in d.value.requiresClauses {
+                lines.append($"{symbol}\t{ruleText(r, as: "requires-field", from: ref p)}")
+            }
+        case .typeAliasDecl(let d):
+            let symbol = $"{owner}{nameText(ref p, at: d.value.name)}"
+            for r in d.value.requiresClauses {
+                lines.append($"{symbol}\t{ruleText(r, as: "requires-type", from: ref p)}")
+            }
+        case .interfaceDecl(let d):
+            for member in d.value.members {
+                contractsOf(member, at: $"{owner}{nameText(ref p, at: d.value.name)}.", from: ref p, to: ref lines)
+            }
+        case .extensionDecl(let d):
+            for member in d.value.members {
+                contractsOf(member, at: $"{owner}{nameText(ref p, at: d.value.name)}.", from: ref p, to: ref lines)
+            }
+        case .enumDecl(let d):
+            for member in d.value.statics {
+                contractsOf(member, at: $"{owner}{nameText(ref p, at: d.value.name)}.", from: ref p, to: ref lines)
+            }
+        case .externBlockDecl(let d):
+            for member in d.value.members {
+                contractsOf(member, at: owner, from: ref p, to: ref lines)
+            }
+        default:
+            return
+    }
+}
+
+/// `<kind>\t<terms>` of a rule, its kind `kind:field` when it has `at .field`.
+string ruleText(RequiresRule r, as string kind, from ref Parser p) {
+    let terms = termsText(r.condition, from: ref p)
+    if (r.at is { } field) {
+        return $"{kind}:{nameText(ref p, at: field)}\t{terms}"
+    }
+    return $"{kind}\t{terms}"
+}
+
+/// The top-level `&&` terms of `e`, each as the parse dump writes it, joined by tabs.
+string termsText(Expr e, from ref Parser p) {
+    var terms = List<string>()
+    addTerms(e, from: ref p, to: ref terms)
+    return terms.joined(by: "\t")
+}
+
+void addTerms(Expr e, from ref Parser p, to ref List<string> terms) {
+    if (e is .binaryExpr(let n)) && n.value.op == .logicalAnd {
+        addTerms(n.value.left, from: ref p, to: ref terms)
+        addTerms(n.value.right, from: ref p, to: ref terms)
+        return
+    }
+    if (e is .parenExpr(let paren)) && isConjunction(paren.value.inner) {
+        addTerms(paren.value.inner, from: ref p, to: ref terms)
+        return
+    }
+    terms.append(exprText(e, from: ref p))
+}
+
+bool isConjunction(Expr e) => (e is .binaryExpr(let n)) && n.value.op == .logicalAnd

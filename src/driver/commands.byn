@@ -99,6 +99,32 @@ i32 parseCommand(in List<string> kept, by DCtx d) {
     return exitFailure
 }
 
+/// `bayan dump-contracts <file.byn>...`: every file's `expects` and `requires`, one sorted `<symbol>\t<kind>\t<term>…` line
+/// each (src/parser/contracts.byn), for scripts/ci/contract-diff-check.sh. Parse only. A file that cannot be read or does
+/// not parse exits 2 naming it, and nothing is printed.
+i32 dumpContractsCommand(List<string> kept) {
+    let files = t2Rest(kept)
+    if files.length == 0 {
+        Io.stderr.write("usage: bayan dump-contracts <file.byn>...\n")
+        return exitUsage
+    }
+    let keywords = lexer.Keywords.build()
+    var lines = List<string>()
+    for file in files {
+        unless parser.dumpContractsOf(file, by: keywords, to: ref lines) {
+            Io.stderr.write($"bayan dump-contracts: {file}: cannot read or parse\n")
+            return exitUsage
+        }
+    }
+    lines.sort()
+    var sb = StrBuf()
+    for l in lines {
+        sb.append($"{l}\n")
+    }
+    Io.stdout.write(sb.finish())
+    return exitOk
+}
+
 /// `s_styleErr` for the diagnostic renderer and the failure line (CliApp.cs:310 `Report`, :521 `Failed`): the symbols, the width and, with colour, the
 /// `Palette.Prefix` of `Role.Error`, `Warning`, `Help` and `Note` (`t7Prefix` 0, 1, 2, 4).
 semantics.T26Symbols t19Symbols(in DStyle style) uses alloc {

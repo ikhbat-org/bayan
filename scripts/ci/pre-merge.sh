@@ -7,6 +7,10 @@
 # Checks, each the one scripts/ci/pre-push.sh runs at push time (2026-11-30: five pushes of dev were refused after many merges):
 #   golden-commit-check over the commits the merge brings in (HEAD..MERGE_HEAD, less what origin/dev or origin/main has),
 #   freeze-check on the merged tree (worktree mode), bootstrap-fresh over the same commits, and scripts/docs/check.sh.
+# Plus contract-diff-check (decision 022) over the same commits: a removed or weakened `expects`, `requires` or law
+# Statement needs the owner's row in docs/decisions/contract-approvals.tsv on HEAD (not a push check). It runs, with the
+# scripts/pinned-bayan.sh it calls, as HEAD has them (copied to tmp/), so a branch cannot replace its own gate; a HEAD
+# without contract-diff-check.sh skips it.
 # The script tests stay at push time (minutes). Skip once: git merge --no-verify.
 # Exit 0 pass, 1 refused (the failing check's lines on stderr), 2 usage or git error.
 set -uo pipefail
@@ -33,9 +37,22 @@ run() {
     failed+=("$name")
   fi
 }
+# contract-diff-check.sh and the pinned-bayan.sh it calls run as HEAD has them, copied to tmp/, never the merged tree's
+# (a branch would judge itself); a HEAD without the gate skips it.
+gate=""
+if git cat-file -e "$head:scripts/ci/contract-diff-check.sh" 2> /dev/null; then
+  gate="$top/tmp/pre-merge-gate/$$"
+  trap 'rm -rf "$gate"' EXIT
+  mkdir -p "$gate/scripts/ci" && git show "$head:scripts/ci/contract-diff-check.sh" > "$gate/scripts/ci/contract-diff-check.sh" \
+    || { echo "pre-merge: cannot copy HEAD's contract-diff-check.sh to $gate" >&2; exit 2; }
+  git show "$head:scripts/pinned-bayan.sh" > "$gate/scripts/pinned-bayan.sh" 2> /dev/null || rm -f "$gate/scripts/pinned-bayan.sh"
+else
+  echo "contract-diff-check: skipped, $1 has no scripts/ci/contract-diff-check.sh" >&2
+fi
 for merge_head in $merge_heads; do
   run "golden-commit-check (${merge_head:0:10})" bash scripts/ci/golden-commit-check.sh "$head..$merge_head" ${published[@]+"${published[@]}"}
   run "bootstrap-fresh (${merge_head:0:10})" bash scripts/ci/bootstrap-fresh.sh "$head" "$merge_head"
+  [ -z "$gate" ] || run "contract-diff-check (${merge_head:0:10})" bash "$gate/scripts/ci/contract-diff-check.sh" "$head" "$merge_head"
 done
 [ -f tests/cases/FREEZE.tsv ] && run freeze-check bash scripts/ci/freeze-check.sh
 [ -f scripts/docs/check.sh ] && run docs-check bash scripts/docs/check.sh

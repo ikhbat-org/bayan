@@ -17,6 +17,17 @@ One entry per working session, added at the end of the session. Entries are kept
   byte-identical, so a0d4cbe71c carries `Bootstrap-unchanged:`. Merged as b288bf43b5; full suite skipped (comments,
   markers, a tool test), pre-push on wp1 passed (1389 s, 78 script tests). Review watermark at b288bf43b5.
 
+- **2026-12-14 — Contract-diff gate, decision 022 option (a) (`feat/contract-diff-gate`).**
+  `bayan dump-contracts <file.byn>...` (`src/parser/contracts.byn`, parse only) prints one sorted
+  `<symbol>\t<kind>\t<term>…` line per `expects`/`requires`, split at top-level `&&`; exit 2 on a parse error. Kinds are
+  `expects`, `requires-field`, `requires-struct`, `requires-type` (`:field` for `at .field`): the grammar has no `requires`
+  on a parameter or a return. Its help is per-command only, since the top-level help is capped at 28 lines.
+  `scripts/ci/contract-diff-check.sh <base> <head>` compares the merge base with head and classifies changes as added,
+  narrowed, removed, loosened, changed or unparsed, plus law `## Statement` text. Refusals pass on a
+  `docs/decisions/contract-approvals.tsv` row read from the base (`approved`, the one function option (b) replaces). It
+  runs in `pre-merge.sh` for each merged head. The test (`contract-diff-check.test.sh`) has one case per item on Neon's
+  list, and 16 break-checks each failed it or the parser tests. First merge: the pinned dev bayan lacks `dump-contracts`,
+  so set `CONTRACT_DIFF_BAYAN` to this branch's driver.
 - **2026-12-14 — #123 step 2 landed (`is { } k` sites rewritten), review fixes merged, decisions 022/023 (unattended).**
   `fix/review-2026-12-14-4` (BYN1080 rounds 1–2) passed the full suite on wp1 (42805 golden, 2922 bayan, 190 parity,
   50 scripts, 23 repo; 5938 s) and merged as 8b32f88e81; pre-push on wp1 passed. `refactor/123-is-empty-sites` (~690
@@ -2221,3 +2232,26 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   break-checks fail as expected. First merge refused by pre-merge (golden-commit-check, bootstrap-fresh, freeze-check):
   rebuilt as six commits (source, case inputs, expected files, FREEZE + 13 DIVERGENCES rows, EXPORT count 64 → 65,
   bootstrap regen). Merged 14ca4b7f25. Next: step 2, `bayan fix` over about 830 `is { } k` matches in 140 files.
+
+## 2026-12-15 — contract-diff gate landing-review fixes (`feat/contract-diff-gate`)
+
+- Six review items, the conservative fix of decision 024 for each, each a failing case first, then the fix, then a
+  break-check (fix reverted, case fails, restored): base bayan without `dump-contracts` skips `.byn` files (laws still
+  checked; d67070c8cf3); the pin is `git rev-list -1 <base> -- bootstrap/` (308e8362349); dev into main also reads
+  dev's approval rows, any branch (9a20acc94f6); pre-merge runs the gate and `pinned-bayan.sh` as HEAD has them and a
+  merged diff may not change `contract-approvals.tsv` except dev into main (c4b15f80740); a new `||` clause beside
+  every kept term is narrowed (28cdda910a8); branch names also from `refs/remotes/*` (660ed7d4d02).
+- Tests (wp1 WSL, `MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
+  (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`.
+
+## 2026-12-15 — contract-diff gate review round 2 fixes (`feat/contract-diff-gate`)
+
+- Three review items, each a failing case first, then the fix, then a break-check (fix reverted with a length change,
+  case fails, restored): the `.byn` skip happens only when the pinned bayan prints the driver's unknown-command line
+  for `help dump-contracts` (`src/driver/main.byn` `helpCommand`); a crash, a missing binary or another message exits 2
+  (3854b145029). Dev into main also when `<head>` is `origin/dev` (stale or missing local `dev`) (29f52910ae7). The pin
+  is `git rev-list -1 --first-parent <base> -- bootstrap/`, so a bootstrap change that came through a merge pins the
+  merge (c7895c09983).
+- Tests (`MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
+  (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`; the fifth (an earlier
+  EXIT trap in `pre-merge.sh` replaced) dropped: line 45 holds its only `trap`.
