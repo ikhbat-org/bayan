@@ -18,7 +18,8 @@
 #   <verdict> <path> <symbol> <kind>: <old> -> <new>     (terms joined by ` && `, `-` for none)
 # followed by `(approved)` on a refused change that has an approval row.
 # <branch>: the names an approval row may give; default: every local branch pointing at <head>.
-# The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (scripts/pinned-bayan.sh), so a branch cannot change the
+# The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (scripts/pinned-bayan.sh with PINNED_BAYAN_REF the newest
+# commit at or before <base> that touches bootstrap/, so a new dev tip reuses the cached build), so a branch cannot change the
 # dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When <base>'s pinned bayan has
 # no dump-contracts (a <base> from before this gate), the `.byn` files are skipped with `contract-diff-check: skipped,
 # <base> has no dump-contracts` on stderr; laws are still checked.
@@ -63,7 +64,10 @@ dumper() {
       echo "contract-diff-check: $bayan has no dump-contracts; set CONTRACT_DIFF_BAYAN to a driver that has it" >&2; exit 2; }
     return 0
   fi
-  bayan="$(PINNED_BAYAN_REF="$base" bash "$top/scripts/pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $base" >&2; exit 2; }
+  # the pin: the newest commit at or before <base> touching bootstrap/ (same compiler, and cached across dev tips)
+  local pin
+  pin="$(git rev-list -1 "$base" -- bootstrap/)"; [ -n "$pin" ] || pin="$base"
+  bayan="$(PINNED_BAYAN_REF="$pin" bash "$top/scripts/pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $pin" >&2; exit 2; }
   "$bayan" help dump-contracts > /dev/null 2>&1 && return 0
   echo "contract-diff-check: skipped, $base_ref has no dump-contracts" >&2
   no_dumper=1; return 1

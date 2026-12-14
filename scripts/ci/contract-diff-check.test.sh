@@ -53,6 +53,7 @@ checked.
 
 Because.
 EOF
+mkdir -p bootstrap; echo 0 > bootstrap/bayan.c
 git add -A; git commit -qm "chore: base"
 base="$(git rev-parse HEAD)"
 
@@ -140,6 +141,12 @@ for b in remove-clause law-and-clause; do
   ! grep -q 'src/acct.byn' "$t/out" || fail "no-dump-contracts $b: a .byn verdict was printed: $(cat "$t/out")"
 done
 grep -q '^changed docs/laws/001-sample.md 001 statement' "$t/out" || fail "no-dump-contracts: the law was not checked: $(cat "$t/out")"
+
+# the pin is the newest commit at or before <base> that touches bootstrap/, not <base> itself (no cold build per dev tip)
+echo note > README.md; git add README.md; git commit -qm "docs: readme"
+rc=0; CONTRACT_DIFF_BAYAN= PINNED_BAYAN="$bayan" bash scripts/ci/contract-diff-check.sh dev remove-clause > "$t/out" 2> "$t/err" || rc=$?
+[ $rc = 1 ] || fail "pinned: exit $rc, not 1: $(cat "$t/out" "$t/err")"
+[ "$(cat "$t/pin.ref")" = "$base" ] || fail "pinned: pinned $(cat "$t/pin.ref"), not the last bootstrap/ commit $base"
 
 # the branch adds its own approval row: still refused, the row is read from dev
 git checkout -q -b self-approved "$base"
