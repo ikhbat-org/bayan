@@ -192,8 +192,8 @@ void coverageVisit(in Ctx c, through ref CoverageWalker w, for BNode node) uses 
             coverageCondition(in c, through: ref w, for: c.bConditionals[i].condition)
         case .binary:
             let op = c.bBinaries[i].op
-            // coverage-exempt: Q1099
             var isBinaryExpr = false
+            // coverage-exempt: Q1099
             if let e = semantics.exprSyntax(in c, for: node) {
                 isBinaryExpr = e.kind == .binaryExpr
             }
