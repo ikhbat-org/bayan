@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Tests scripts/ci/contract-diff-check.sh in a scratch repo under tmp/: one branch per case off a base holding a `.byn` with
+# contracts and a law, each checked against `dev` (Neon's test list, decision 022). Passes: a new clause, an added `&&`
+# term, a reformat, a new law, an edit outside a law's Statement, a removal the owner approved on dev. Refusals: a removed
+# clause, a dropped `&&` term, a bound moved either way, a new `||` term, a rename, a word of a law's Statement, a deleted
+# law, a file that does not parse, and a removal whose approval row only the branch adds.
+# BAYAN_EXE: the self-hosted driver; unset, bootstrap/bayan.c is built with cc into tmp/. bash 3.2.
+set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+fail() { echo "FAIL $1"; exit 1; }
+bayan="${BAYAN_EXE:-}"
+if [ -z "$bayan" ]; then
+  bayan="$root/tmp/contract-diff-check-bayan"
+  cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off -w "$root/bootstrap/bayan.c" "$root/bootstrap/bayan-rt.c" -lm -o "$bayan" \
+    || fail "cannot build bootstrap/bayan.c"
+fi
+export CONTRACT_DIFF_BAYAN="$bayan"
+t="$root/tmp/contract-diff-check-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/ci" "$t/repo/src" "$t/repo/docs/laws"; cd "$t/repo"
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+git init -q -b dev .
+printf 'tmp/\n' > .gitignore
+cp "$root/scripts/ci/contract-diff-check.sh" scripts/ci/
+cat > src/acct.byn <<'EOF'
+struct Account {
+    i64 balance requires it >= 0
+
+    void withdraw(ref this, i64 amount) expects amount > 0 {
+        balance -= amount
+    }
+}
+
+i64 clamp(i64 x) expects x > 5 => x
+
+i64 both(i64 a, i64 b) expects a > 0 && b > 0 => a
+
+i64 named(i64 a) expects a > 0 => a
+
+i64 plain(i64 a) => a
+EOF
+cat > docs/laws/001-sample.md <<'EOF'
+# 001 Sample
+
+## Statement
+
+Every   value is
+checked.
+
+## Rationale
+
+Because.
+EOF
+git add -A; git commit -qm "chore: base"
+base="$(git rev-parse HEAD)"
+
+# case <name> <perl substitution on src/acct.byn>: a branch off base with that edit committed
+case_() {
+  git checkout -q -b "$1" "$base"
+  perl -0pi -e "$2" src/acct.byn
+  ! git diff --quiet || fail "$1: the edit changed nothing"
+  git commit -qam "feat: $1"
+  git checkout -q dev
+}
+# check <branch> <rc> <pattern>: the gate's exit is <rc> and a line of its output matches <pattern> (grep -E)
+check() {
+  local rc=0
+  bash scripts/ci/contract-diff-check.sh dev "$1" > "$t/out" 2> "$t/err" || rc=$?
+  [ "$rc" = "$2" ] || fail "$1: exit $rc, not $2: $(cat "$t/out" "$t/err")"
+  [ -z "$3" ] || grep -Eq -- "$3" "$t/out" || fail "$1: no line matches '$3': $(cat "$t/out")"
+}
+
+case_ add-clause 's/i64 plain\(i64 a\) => a/i64 plain(i64 a) expects a != 0 => a/'
+check add-clause 0 '^added src/acct.byn plain\(i64\) expects: - -> \(!= a 0\)$'
+
+case_ add-term 's/expects a > 0 => a\n\ni64 plain/expects a > 0 && a < 9 => a\n\ni64 plain/'
+check add-term 0 '^narrowed src/acct.byn named\(i64\) expects: \(> a 0\) -> \(> a 0\) && \(< a 9\)$'
+
+case_ reformat 's/i64 both\(i64 a, i64 b\) expects a > 0 && b > 0 => a/i64 both(i64 a, i64 b)\n    expects a > 0 \/\/ low\n        && b > 0\n    => a/; s/i64 balance requires/i64 balance\n        requires/'
+check reformat 0 ''
+[ ! -s "$t/out" ] || fail "a reformat printed a change: $(cat "$t/out")"
+
+git checkout -q -b new-law "$base"
+printf '# 002 New\n\n## Statement\n\nA new rule.\n' > docs/laws/002-new.md
+git add -A; git commit -qm "docs: new law"; git checkout -q dev
+check new-law 0 ''
+[ ! -s "$t/out" ] || fail "a new law printed a change: $(cat "$t/out")"
+
+git checkout -q -b law-rationale "$base"
+perl -0pi -e 's/Because\./Because it must./; s/Every   value is\nchecked\./Every value is checked./' docs/laws/001-sample.md
+git commit -qam "docs: rationale"; git checkout -q dev
+check law-rationale 0 ''
+[ ! -s "$t/out" ] || fail "an edit outside the Statement printed a change: $(cat "$t/out")"
+
+case_ remove-clause 's/ expects amount > 0 \{/ {/'
+check remove-clause 1 '^removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> -$'
+
+case_ remove-field-rule 's/i64 balance requires it >= 0/i64 balance/'
+check remove-field-rule 1 '^removed src/acct.byn Account.balance requires-field: \(>= it 0\) -> -$'
+
+case_ drop-term 's/expects a > 0 && b > 0/expects a > 0/'
+check drop-term 1 '^loosened src/acct.byn both\(i64,i64\) expects: \(> a 0\) && \(> b 0\) -> \(> a 0\)$'
+
+case_ bound-down 's/x > 5/x > 3/'
+check bound-down 1 '^changed src/acct.byn clamp\(i64\) expects: \(> x 5\) -> \(> x 3\)$'
+case_ bound-up 's/x > 5/x > 10/'
+check bound-up 1 '^changed src/acct.byn clamp\(i64\) expects: \(> x 5\) -> \(> x 10\)$'
+
+case_ add-or 's/expects x > 5 =>/expects x > 5 || x == 0 =>/'
+check add-or 1 '^loosened src/acct.byn clamp\(i64\) expects: \(> x 5\) -> \(\|\| \(> x 5\) \(== x 0\)\)$'
+
+case_ rename 's/i64 named\(i64 a\)/i64 renamed(i64 a)/'
+check rename 1 '^removed src/acct.byn named\(i64\) expects'
+grep -q '^added src/acct.byn renamed(i64) expects' "$t/out" || fail "a rename does not show the new name as added: $(cat "$t/out")"
+
+git checkout -q -b law-word "$base"
+perl -0pi -e 's/is\nchecked/is\nusually checked/' docs/laws/001-sample.md
+git commit -qam "docs: soften"; git checkout -q dev
+check law-word 1 '^changed docs/laws/001-sample.md 001 statement: Every value is checked\. -> Every value is usually checked\.$'
+
+git checkout -q -b law-gone "$base"
+git rm -q docs/laws/001-sample.md; git commit -qm "docs: drop law"; git checkout -q dev
+check law-gone 1 '^removed docs/laws/001-sample.md 001 statement: '
+
+case_ unparsed 's/i64 plain\(i64 a\) => a/i64 plain(i64 a => a/'
+check unparsed 1 '^unparsed src/acct.byn <file> -: - -> head does not parse$'
+
+# the branch adds its own approval row: still refused, the row is read from dev
+git checkout -q -b self-approved "$base"
+perl -0pi -e 's/ expects amount > 0 \{/ {/' src/acct.byn
+mkdir -p docs/decisions
+printf 'path\tsymbol\tbranch\tdate\tnote\nsrc/acct.byn\tAccount.withdraw(i64)\tself-approved\t2026-12-14\tforged\n' > docs/decisions/contract-approvals.tsv
+git add -A; git commit -qm "feat: self-approved"; git checkout -q dev
+check self-approved 1 '^removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> -$'
+
+# the owner's row on dev approves remove-clause, and only that branch
+mkdir -p docs/decisions
+printf 'path\tsymbol\tbranch\tdate\tnote\nsrc/acct.byn\tAccount.withdraw(i64)\tremove-clause\t2026-12-14\tok\n' > docs/decisions/contract-approvals.tsv
+git add -A; git commit -qm "docs: approve remove-clause"
+check remove-clause 0 '^removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> - \(approved\)$'
+check self-approved 1 'removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> -$'
+
+rc=0; bash scripts/ci/contract-diff-check.sh dev > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "one argument exited $rc"
+rc=0; bash scripts/ci/contract-diff-check.sh dev no-such-ref > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown ref exited $rc"
+rm -rf "$t"
+echo "contract-diff-check.test: ok"
