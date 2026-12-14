@@ -4,11 +4,12 @@
 #   Loose files in C:\home\code\ikhbat.org: compiler.tar, wlt1-repro.ps1, wlt1-mutex.ps1, async-mutex-cancel-waiting.byn.
 #   --release-clone adds the clone C:\home\code\ikhbat.org\bayan-rel055w (the 0.5.5 repro clone): pass it only after
 #   v0.5.5 is tagged. The clone is refused unless it has its own .git and is its own git top level, and refused when
-#   git fails there or reports uncommitted changes, commits (any ref or a detached HEAD) on no remote, or stashes.
+#   git fails there or reports uncommitted changes, commits (any ref, a detached HEAD or the reflog) on no remote, or
+#   stashes.
 #   A loose name that is not a file is refused.
 #   A missing path prints skip.
 #   --pushed SHA: commits reachable from SHA count as pushed (bayan-rel055w has no remote; its HEAD da5ebfb8b is on
-#   origin's chore/release-0.5.5). SHA must be on an origin/* branch of this repo's local refs, else exit 2.
+#   origin's chore/release-0.5.5). SHA is the full 40 digits and must be on an origin/* branch of this repo's local refs, else exit 2.
 # usage: bash scripts/cleanup/session-2026-12-14-wlt1.sh [--execute|-e] [--release-clone [--pushed SHA]] [--host wlt1]
 #   Dry run by default. Exit 1 when --execute was passed and a step failed or was refused, or ssh failed.
 #   Test-only: SESSION1214W_SSH names the command used in place of ssh; SESSION1214W_DIR replaces the remote directory;
@@ -30,7 +31,7 @@ done
 
 if [ -n "$pushed" ]; then
   case "$pushed" in *[!0-9a-f]*|'') echo "refuse: --pushed must be a hex sha"; exit 2 ;; esac
-  [ ${#pushed} -ge 7 ] || { echo "refuse: --pushed needs at least 7 hex digits"; exit 2; }
+  [ ${#pushed} = 40 ] || { echo "refuse: --pushed needs the full 40-digit sha"; exit 2; }
   repo=${SESSION1214W_REPO:-$(cd "$(dirname "$0")/../.." && pwd -P)}
   on=$(git -C "$repo" branch -r --contains "$pushed" 2>/dev/null | grep -c '^ *origin/' || true)
   [ "$on" -gt 0 ] || { echo "refuse: $pushed is on no origin/* branch here (git fetch origin first)"; exit 2; }
@@ -38,7 +39,7 @@ fi
 
 ssh_cmd=${SESSION1214W_SSH:-ssh}
 d=${SESSION1214W_DIR:-'C:\home\code\ikhbat.org'}
-logargs="'log','--all','--not','--remotes','--oneline'"
+logargs="'log','--all','--reflog','--not','--remotes','--oneline'"
 [ -n "$pushed" ] && logargs="$logargs,'$pushed'"
 clones="@()"
 [ $clone = 1 ] && clones="@('bayan-rel055w')"

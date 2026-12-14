@@ -76,16 +76,19 @@ else
   check "--pushed with a commit past it: refused" '[ $rc = 1 ] && [ -d "$c" ]'
   bash "$s" --release-clone --pushed zz12345 >/dev/null 2>&1 && rc=0 || rc=$?
   check "--pushed not hex: exit 2" '[ $rc = 2 ]'
+  bash "$s" --release-clone --pushed "${head:0:12}" >/dev/null 2>&1 && rc=0 || rc=$?
+  check "--pushed short sha: exit 2" '[ $rc = 2 ]'
   extra=$(git -C "$c" rev-parse HEAD)
   bash "$s" --release-clone --pushed "$extra" >/dev/null 2>&1 && rc=0 || rc=$?
   check "--pushed not on origin: exit 2" '[ $rc = 2 ]'
 
-  for kind in dirty unpushed detached stash nogit emptygit; do
+  for kind in dirty unpushed detached reflogonly stash nogit emptygit; do
     setup; c="$t/d/bayan-rel055w"
     case $kind in
       dirty) echo x > "$c/new.txt" ;;
       unpushed) g "$c" commit -q --allow-empty -m local ;;
       detached) g "$c" checkout -q --detach; g "$c" commit -q --allow-empty -m local ;;
+      reflogonly) g "$c" checkout -q --detach; g "$c" commit -q --allow-empty -m local; g "$c" checkout -q - ;;
       stash) echo x > "$c/f"; g "$c" add f; g "$c" stash ;;
       nogit) rm -rf "$c/.git" ;;
       emptygit) rm -rf "$c/.git"; mkdir "$c/.git"; g "$t/d" init -q ;;
