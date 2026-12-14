@@ -1,7 +1,8 @@
----
-status: decided
-date: 2026-12-14
----
+# 022 — Where the contract-gate approval lives
+
+Status: decided; record, 2026-12-14.
+Release: unscheduled (0.5.6)
+Sources: owner, 2026-12-14 ("if agents did something behind my back, b; otherwise a for now, as long as we can switch over to b quickly"); Neon (neon-think2) design of the contract diff gate, 2026-12-14 (scratch answer, summarised below).
 
 **Owner, 2026-12-14:** (a) for now, built so that switching to (b) is quick: the approval check is one function behind one interface, and (b) replaces only that function plus the `allowed_signers` setup. Move to (b) if an agent is ever found weakening a contract.
 
