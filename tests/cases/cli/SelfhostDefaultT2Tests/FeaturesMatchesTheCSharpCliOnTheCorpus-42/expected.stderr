@@ -1,0 +1,7 @@
+error BYN1093: `is { } first` is not Bayān; bind the optional with `if let first = …`
+  --> <repo>/tests/cases/run/enums.byn:56:29
+
+  56 │ if (Color.fromOrdinal(0) is { } first) {
+     │                             ^^^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let first = X` (`while let` in a loop); `bayan fix` rewrites it

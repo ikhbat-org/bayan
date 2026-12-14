@@ -282,25 +282,20 @@ int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
 int32_t byn_main__inAnd(bynt_list_i32 p_xs, bool p_ok) {
     bynt_opt_i32 t0 = {0};
     int32_t l1_k = {0};
-    bool t2 = {0};
 #line 59 "style-fix-optionals-bind-fixed.byn"
-    t2 = p_ok;
-#line 59 "style-fix-optionals-bind-fixed.byn"
-    if (t2) {
+    if (p_ok) {
 #line 59 "style-fix-optionals-bind-fixed.byn"
         t0 = byn_main__find(p_xs, ((int32_t)2));
 #line 59 "style-fix-optionals-bind-fixed.byn"
-        t2 = (t0.has && ((l1_k = t0.value), true));
-    }
+        if ((t0.has && ((l1_k = t0.value), true))) {
 #line 59 "style-fix-optionals-bind-fixed.byn"
-    if (t2) {
-#line 59 "style-fix-optionals-bind-fixed.byn"
-        return l1_k;
+            return l1_k;
+        }
     }
 #line 60 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)0);
 }
-#line 304 "main.c"
+#line 299 "main.c"
 
 int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_found = {0};
@@ -320,7 +315,7 @@ int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
 #line 67 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)0);
 }
-#line 324 "main.c"
+#line 319 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -382,7 +377,7 @@ void byn_main__main(void) {
 #line 71 "style-fix-optionals-bind-fixed.byn"
     bynh_rel_list_i32(&l0_xs);
 }
-#line 386 "main.c"
+#line 381 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
