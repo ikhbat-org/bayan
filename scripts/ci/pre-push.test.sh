@@ -109,4 +109,29 @@ rm -f tmp/pre-push/passed; git update-ref refs/remotes/origin/dev HEAD
 printf 'exit 0\n' > scripts/ci/bootstrap-fresh.sh; echo y > src/driver/a.byn; git commit -qam "test: loosen fresh, compiler change"
 rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a loosened bootstrap-fresh.sh judged its own commit"
 grep -q 'FAILED bootstrap-fresh' <<<"$out" || fail "the loosened-script refusal does not name bootstrap-fresh: $out"
+# a tree that already passed skips the tree-only checks (freeze check, tests) and still runs the range checks (golden-commit-check,
+# bootstrap-fresh), each a counting stub; the tests see the main checkout's zig cache, or the caller's
+cd "$root/tmp"; t2="$root/tmp/pre-push-test2"; rm -rf "$t2"; mkdir -p "$t2/scripts/ci" "$t2/tests/cases"; cd "$t2"
+git init -q -b scratch .; printf 'tmp/\n' > .gitignore; cp "$root/scripts/ci/pre-push.sh" scripts/ci/
+printf 'cases\n' > tests/cases/FREEZE.tsv
+printf '[ "$1" = --supports-refs ] && exit 0\necho g >> "%s/log"\n' "$t2" > scripts/ci/golden-commit-check.sh
+printf 'echo f >> "%s/log"\n' "$t2" > scripts/ci/freeze-check.sh
+printf 'echo b >> "%s/log"\n' "$t2" > scripts/ci/bootstrap-fresh.sh
+echo one > file; git add -A; git commit -qm "test: base"; git update-ref refs/remotes/origin/dev HEAD
+echo two > file; git commit -qam "test: head"; head2="$(git rev-parse HEAD)"
+count() { grep -c "^$1\$" "$t2/log" || true; }
+export PRE_PUSH_TEST_CMD='echo t >> "'"$t2"'/log"; echo "$ZIG_GLOBAL_CACHE_DIR" > "'"$t2"'/zig"'
+unset ZIG_GLOBAL_CACHE_DIR
+rc=0; bash scripts/ci/pre-push.sh "$head2" >/dev/null 2>&1 || rc=$?; [ $rc = 0 ] || fail "the first run exited $rc"
+[ "$(cat zig)" = "$t2/tmp/zig-global" ] || fail "the tests got ZIG_GLOBAL_CACHE_DIR '$(cat zig)', not the main checkout's tmp/zig-global"
+rc=0; bash scripts/ci/pre-push.sh "$head2" >/dev/null 2>&1 || rc=$?; [ $rc = 0 ] || fail "the second run exited $rc"
+[ "$(count g)" = 2 ] && [ "$(count b)" = 2 ] || fail "a passed tree skipped a range check: g=$(count g) b=$(count b)"
+[ "$(count f)" = 1 ] && [ "$(count t)" = 1 ] || fail "a passed tree ran a tree-only check again: f=$(count f) t=$(count t)"
+rm -f zig; rc=0; ZIG_GLOBAL_CACHE_DIR="$t2/mine" bash scripts/ci/pre-push.sh "$(git rev-parse HEAD~1)" >/dev/null 2>&1 || rc=$?
+[ $rc = 0 ] && [ "$(cat zig)" = "$t2/mine" ] || fail "the caller's ZIG_GLOBAL_CACHE_DIR was not kept"
+# a range check still refuses a passed tree
+printf 'exit 1\n' > scripts/ci/bootstrap-fresh.sh; git commit -qam "test: failing fresh script"; git update-ref refs/remotes/origin/dev HEAD; git commit -q --allow-empty -m "test: same tree again"
+echo "$(git rev-parse HEAD^{tree})" >> tmp/pre-push/passed
+rc=0; bash scripts/ci/pre-push.sh "$(git rev-parse HEAD)" >/dev/null 2>&1 || rc=$?; [ $rc != 0 ] || fail "a passed tree skipped bootstrap-fresh"
+unset PRE_PUSH_TEST_CMD
 echo "pre-push.test: all passed"
