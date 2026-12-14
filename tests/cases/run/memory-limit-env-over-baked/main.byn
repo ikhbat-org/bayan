@@ -1,0 +1,13 @@
+// BAYAN_MAX_MEMORY=0 (main.env) wins over the baked `memoryLimit: "64M"`: about 100 MB is held (plan 036).
+void main() {
+    print($"{Memory.limit()}")
+    var one = "x"
+    for _ in 0..20 {
+        one = $"{one}{one}"
+    }
+    var held = List<string>()
+    for i in 0..100 {
+        held.append($"{one}{i}")
+    }
+    print($"{held.length}")
+}

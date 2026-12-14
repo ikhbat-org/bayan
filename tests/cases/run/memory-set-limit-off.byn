@@ -1,0 +1,15 @@
+// `Memory.setLimit(0)` turns the ceiling off under BAYAN_MAX_MEMORY=64M (.env): about 100 MB is held (plan 036).
+void main() {
+    print($"{Memory.limit()}")
+    Memory.setLimit(0)
+    print($"{Memory.limit()}")
+    var one = "x"
+    for _ in 0..20 {
+        one = $"{one}{one}"
+    }
+    var held = List<string>()
+    for i in 0..100 {
+        held.append($"{one}{i}")
+    }
+    print($"{held.length}")
+}
