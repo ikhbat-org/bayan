@@ -1,7 +1,9 @@
 # 033 — Owned text: `string` borrows, `Text` owns
-Status: draft
+Status: draft (owner 2026-12-14: `string` + `Text`)
+Release: unscheduled (0.6 or later, after the 0.5.6 leak work: string free, memory ceiling)
+Sources: Neon ask `neon-str-1214` (neon-think1, 2026-12-14, `tmp/memsafe/neon-str.out`, not tracked);
+`docs/bayan-spec.md` §3.2, §9.3, §9.4, §16.4; Q31 in `docs/bayan-questions.md`.
 Created: 2026-12-14
-Target: 0.6 or later, after the 0.5.6 leak work (string free, memory ceiling).
 
 Decision: owner, 2026-12-14, after Neon's review (ask `neon-str-1214`). Rejected: one `string` with a
 runtime owned/borrowed bit; `str` + `String`; `Owned<string>`; an ownership marker on `string`.
