@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4528
-cases	diag	1451
+cases	diag	1452
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -15544,6 +15544,7 @@ file	3032e24b4df097c12e8731d3beafbe0e62d7091b	tests/cases/diag/style-lambdas-it.
 file	3e805c33b17448a34165f7ca8f72f6888202fcd4	tests/cases/diag/style-literals-empty.diag
 file	c9a41601d55e3659b6416429554954b13a4cbd2f	tests/cases/diag/style-nesting-depth.diag
 file	e8b8d62abe7f7d7e6fb216a9b9b99adf96f1914c	tests/cases/diag/style-optionals-bind-forms.diag
+file	1112f98a52bc3790e7aad4d68a048af7d00b9539	tests/cases/diag/style-optionals-bind-nonoptional.diag
 file	13d68fcdea05749979e0a8d5ea1d77ec6e64900c	tests/cases/diag/style-optionals-bind.diag
 file	36c86439507d5ee8f9b3570cfa6d44f4b9b186f8	tests/cases/diag/style-sections-banner.diag
 file	5efc473f4e7c475fea0e5f7a236cba5d122459d0	tests/cases/diag/style-severity-error/main.diag
@@ -27827,7 +27828,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	974b16c697d7ed1a08c6edc223ef3b2188cb2802	tests/cases/emit/run-c.sha256
+file	bea05e2e6c37b05f79c1dcd8e2e3f944bd07f8bc	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -53787,7 +53788,7 @@ file	197b6af4fe3b62d7c730e5610dbc26a9046155a2	tests/cases/sem/SelfhostSemanticsP
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-nesting-depth.byn/expected.exitcode
 file	bbc45f28d31d989052413864640ccaaeaab181f9	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-nesting-depth.byn/expected.stderr
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-optionals-bind.byn/expected.exitcode
-file	f7dae67bba84679c1e2307646b62e97791c435e7	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-optionals-bind.byn/expected.stderr
+file	a825120d59f34c460c748bf2a114babffe491294	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-optionals-bind.byn/expected.stderr
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-sections-banner.byn/expected.exitcode
 file	a54af02dddf851495cb5f6bba24dd179fe377f84	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-sections-banner.byn/expected.stderr
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/sem/SelfhostSemanticsParityTests/CheckParity-diag_style-severity-error_main.byn/expected.exitcode
