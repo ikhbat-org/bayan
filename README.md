@@ -159,7 +159,7 @@ error: The guest list is empty.
 
 One `bayan` binary holds the compiler, formatter, test runner and release builder; else only a C compiler
 is needed. Commands come from `bayan --help`, except `bayan test --coverage`, which works but is not
-listed there yet.
+listed there yet, and `bayan dump-contracts` (`bayan help dump-contracts`), kept out of the 28-line help.
 
 | Command | What it does |
 |---|---|
@@ -177,6 +177,7 @@ listed there yet.
 | `bayan audit` | List every `because` bypass and every `unsafe` or `extern` declaration, with its reason |
 | `bayan clean`, `bayan cache stats` | Remove `out/` (and `dist/`, the cache on request); show the shared build cache |
 | `bayan lex`, `types`, `features --used <path>` | Tokens, inferred types and features a build used |
+| `bayan dump-contracts <file>...` | Every `expects` and `requires`, one sorted line each (for the contract-diff merge gate) |
 
 `bayan-lsp`, an early language server with a VS Code extension, is in
 [`editors/`](editors/README.md); each release archive holds it beside `bayan` (`bayan-lsp.exe` on Windows).

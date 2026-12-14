@@ -6,6 +6,17 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-14 — Contract-diff gate, decision 022 option (a) (`feat/contract-diff-gate`; not merged).**
+  `bayan dump-contracts <file.byn>...` (`src/parser/contracts.byn`, parse only) prints one sorted
+  `<symbol>\t<kind>\t<term>…` line per `expects`/`requires`, split at top-level `&&`; exit 2 on a parse error. Kinds are
+  `expects`, `requires-field`, `requires-struct`, `requires-type` (`:field` for `at .field`): the grammar has no `requires`
+  on a parameter or a return. Its help is per-command only, since the top-level help is capped at 28 lines.
+  `scripts/ci/contract-diff-check.sh <base> <head>` compares the merge base with head and classifies changes as added,
+  narrowed, removed, loosened, changed or unparsed, plus law `## Statement` text. Refusals pass on a
+  `docs/decisions/contract-approvals.tsv` row read from the base (`approved`, the one function option (b) replaces). It
+  runs in `pre-merge.sh` for each merged head. The test (`contract-diff-check.test.sh`) has one case per item on Neon's
+  list, and 16 break-checks each failed it or the parser tests. First merge: the pinned dev bayan lacks `dump-contracts`,
+  so set `CONTRACT_DIFF_BAYAN` to this branch's driver.
 - **2026-12-14 — Review fix round 2: BYN1080 `?? exit` and `while let` gate, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
   The `?? exit` fix (`lintBindExits`, plain and as a narrowing lint's `otherwise`) and the `while let` fix (`lintWhileBind`)
   are now confirmed only on an optional X (`TypedLintCheck.optionalValue`; `otherwiseOptional = true` on `withExit`), so
