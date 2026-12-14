@@ -1619,6 +1619,18 @@ return k * 2</code></pre>
     return 0
 }</code></pre>
 
+<h3 id="byn1093">BYN1093: <code>is { } k</code> binds an optional with an empty pattern</h3>
+<p><strong>What.</strong> A property pattern with no type, no properties and a name after it: <code>X is { } k</code>, wherever a pattern is parsed. <code>X is { }</code> with no name and <code>X is { a: 1 } k</code> are not reported.</p>
+<p><strong>Why.</strong> The form was removed in 0.5.6. An optional binds with <code>if let</code>, <code>while let</code>, <code>let k = X ?? return …</code> or <code>x is not null</code>.</p>
+<p><strong>Fix.</strong> <code>bayan fix</code> rewrites it (with BYN1080's fixes):</p>
+<pre><code class="byn">if let k = find(xs, at: 3) {
+    print(k)
+}</code></pre>
+<p>An example:</p>
+<pre><code class="byn">if (find(xs, at: 3) is { } k) {
+    print(k)
+}</code></pre>
+
 <h3 id="byn1081">BYN1081: <code>async</code> and <code>await</code></h3>
 <p><strong>What.</strong> The words <code>async</code> and <code>await</code>.</p>
 <p><strong>Why.</strong> Bayān has no <code>async</code> functions and no <code>await</code>. A function that waits does so in place; work runs at once when it is started with <code>spawn</code> inside a <code>scope { … }</code> block, and its result is read with <code>join()</code>. <code>async</code> and <code>await</code> stay reserved so that code written for them gets this error instead of another meaning.</p>

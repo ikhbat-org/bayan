@@ -8,10 +8,9 @@ void fill(ReadOnlySpan<Span<string>> dsts) {
 }
 
 void fillMap(Map<i64, Span<string>> dsts) {
-    if (dsts[0] is { } o) {
-        for i in 0..o.length {
-            o[i] = $"mapval {i} with a long enough payload to live in the arena"
-        }
+    let o = dsts[0]
+    for i in 0..o.length {
+        o[i] = $"mapval {i} with a long enough payload to live in the arena"
     }
 }
 

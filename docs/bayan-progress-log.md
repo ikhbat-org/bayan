@@ -6,6 +6,18 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-15 — #123 suite fixes on `land/123-s3` (unattended).**
+  The branch's full suite on wp1 (6203 s) failed 24 golden cases, the calls2 t29 block and the docs check, all from
+  BYN1093. Docs: revision 0036 added to the "Revisions applied" headers, STATUS and feature history §6; its `Release:`
+  reads `unscheduled` until the 0.5.6 bump (the check accepts only released versions, the VERSION target or
+  `unscheduled`). Dropped emit-c T11 `Corpus_MatchesCSharp-1185` to `-1187` (input is the unfixed BYN1080 fixture, the
+  harness aborts on BYN1093; same as -1188 in step 3); EXPORT.tsv count 1375 → 1372. Re-recorded 21 sem cases whose
+  frozen corpus sources still bind with `is { } k` (10 `SelfhostPathT4Tests`, 10 `SelfhostSemanticsT41Tests`,
+  `CheckParity-diag_valid-types.byn`); a tree-rewrite of the frozen inputs was abandoned (~9 sources across 7 trees,
+  some are BYN1080 lint fixtures). DIVERGENCES rows (17 new, 4 extended) and FREEZE digests updated. The t29 fixture
+  uses `if o is not null`. Rerun on wp1 (MemoryMax=4G): T4 1017, T41 992, Parity 1301, T11 1372 passed, t29 1 passed,
+  freeze-check ok.
+
 - **2026-12-14 — review of 14ca4b7f25..2e8bcc3e2d fixed (`fix/review-2026-12-14-5`, unattended).**
   A low review plus an audit refute pass confirmed four findings in the #123 step 2 range. Fixed: the Q746 marker in
   `src/semantics/region2.byn` sat over a dead outcome; the `through` anchors in `src/emitter/schemata.byn` (Q1099) and
@@ -28,6 +40,33 @@ One entry per working session, added at the end of the session. Entries are kept
   runs in `pre-merge.sh` for each merged head. The test (`contract-diff-check.test.sh`) has one case per item on Neon's
   list, and 16 break-checks each failed it or the parser tests. First merge: the pinned dev bayan lacks `dump-contracts`,
   so set `CONTRACT_DIFF_BAYAN` to this branch's driver.
+- **2026-12-15 — #123 step 3 review fixes (BYN1093 in `bayan fix`, `bayan format`, nested patterns).**
+  Branch `feat/123-is-empty-error`, not merged, not pushed. `bayan fix` renders a BYN1093 left after its last pass and
+  exits 1 (it exited 0 with the file unchanged); `bayan format` counts BYN1093 as an input form, formats the file and
+  reports the form (it refused the file); BYN1093 inside another pattern (property, list, variant, positional) or after
+  `except` is `parseInnerPattern`'s `.emptyPatternInner`, same code, message "`{ } k` is not Bayān; test the value with
+  `not null`", no `if let`/`bayan fix` advice. BYN1093 page: Nested section, fix/format exit 1, self-contained example
+  (diagnostic-codes `every-doc-example` failed on BYN2001 before). Re-recorded: `CorpusFormatsAsCliApp-3`,
+  `SourcesFormatCheckAsCliApp`, `FixAsStage2-33` (+FREEZE, DIVERGENCES reasons) and the stale
+  `ExplainsEveryDocumentedCode-85` (BYN1080 page of step 3). The fuzz corpus `run-data-enums.byn:39` keeps
+  `is { } first`: `fuzz.sh` checks seed count and size only. Tests (wp1, MemoryMax=4G): parser 74, driver `BYN1080:` 1 and
+  `BYN1093:` 2, `diag/empty-pattern-bind` 2, all 37 BYN1093 cases, `SelfhostDriverFixTests` 65,
+  `SelfhostDriverStage2FormatTests` 173, `ExplainsEveryDocumentedCode` 341, diagnostic-codes 452; three break-checks fail
+  as expected.
+- **2026-12-14 — #123 step 3: `X is { } k` is an error, BYN1093 (decision 023 pick (a), revision 0036; unattended).**
+  Branch `feat/123-is-empty-error` off `dev-local`, not merged, not pushed. The parser reports BYN1093 on `{ } k` with no
+  type and no properties wherever an `is` pattern is parsed; `case`/switch-arm patterns are exempt (Q1387: no other arm
+  form binds the non-null value; spec 027 R3's `switch move` uses it). The tree is kept and semantics still runs
+  (`compile.byn` gate skips BYN1093), so `bayan fix` (`keepBindLints`) applies BYN1080's typed fixes; elsewhere
+  `optionalBinding` drops BYN1080 where BYN1093 was reported. 15 `is not { } k` sites in `src/` rewritten by hand; run
+  cases rewritten with `bayan fix` on isolated copies (in place it sees the sibling cases); 5 harness programs and ~30
+  frozen inputs rewritten (new hashes, ~2,300 case refs repointed). BYN1080 lint-only cases deleted, plus T11
+  Corpus_MatchesCSharp-1188 and T22 Corpus_LocalsMatchCSharp-style-fix-optionals-bind.byn (unfixed fixture, harness
+  aborts on a parse error); the fix inputs moved to `diag/optionals-bind-fix*.byn`. Selected golden reruns on wp1:
+  3,474 changed cases (3 updated after the arm exemption), T10 718/718, parser 74/74, driver BYN1080 3/3; break-check
+  failed `diag/empty-pattern-bind` as expected. Open: no fix for `is not { } k`, `&& k > 1`, `&& ok`,
+  `A && X is { } k` with `else`, multi-line `X`; `if let` gets no coverage branch counters; `optionals.bind` removal in
+  0.5.7 (all in `work/todo.md`).
 - **2026-12-14 — #123 step 2 landed (`is { } k` sites rewritten), review fixes merged, decisions 022/023 (unattended).**
   `fix/review-2026-12-14-4` (BYN1080 rounds 1–2) passed the full suite on wp1 (42805 golden, 2922 bayan, 190 parity,
   50 scripts, 23 repo; 5938 s) and merged as 8b32f88e81; pre-push on wp1 passed. `refactor/123-is-empty-sites` (~690

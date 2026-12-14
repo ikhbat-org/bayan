@@ -1,0 +1,36 @@
+struct P {
+    i64 a
+}
+
+i64? find(i64 n) => n > 0 ? n : null
+
+i64 third() {
+    return 0 unless find(3) is { } u
+    return u
+}
+
+void main() uses console {
+    if (find(1) is { } k) {
+        print($"{k}")
+    }
+    while (find(0) is { } w) {
+        print($"{w}")
+    }
+    let ok = true
+    if (ok && find(2) is { } m) {
+        print($"{m}")
+    }
+    let p = P { a: 1 }
+    if (p is { a: 1 } q) {
+        print($"{q.a}")
+    }
+    if (find(4) is { }) {
+        print("some")
+    }
+    switch find(5) {
+        case { } s:
+            print($"{s}")
+        case null:
+            print("none")
+    }
+}

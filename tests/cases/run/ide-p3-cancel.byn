@@ -63,7 +63,7 @@ string probe(string pid) {
 }
 
 i64 timeScale() uses env, alloc {
-    if (Env.get("BAYAN_TEST_TIME_SCALE") is { } value) {
+    if let value = Env.get("BAYAN_TEST_TIME_SCALE") {
         let n = i64.parse(value) catch 1
         if n > 0 { return n }
     }

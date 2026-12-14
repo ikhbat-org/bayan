@@ -1,2 +1,11 @@
 == diags.run/owned-list
+BYN1093 10:21 `is { } n` is not Bayān; bind the optional with `if let n = …`
+  label an empty pattern that binds
+  help write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 23:17 `is { } n` is not Bayān; bind the optional with `if let n = …`
+  label an empty pattern that binds
+  help write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 43:25 `is { } h` is not Bayān; bind the optional with `if let h = …`
+  label an empty pattern that binds
+  help write `if let h = X` (`while let` in a loop); `bayan fix` rewrites it
 returns push 1

@@ -332,28 +332,27 @@ void byn_main__main(void) {
     bynt_opt_list_i64 t17 = {0};
     bynt_list_i64 l18_pending = {0};
     bynt_opt_list_i64 t19 = {0};
-    bynt_list_i64 l20_p = {0};
-    bynt_opt_list_i64 l21_none = {0};
-    bynt_opt_list_i64 t22 = {0};
-    bynt_list_list_i64 l23_lists = {0};
-    bynt_list_i64 l24_first = {0};
-    bynt_list_i64 t25 = {0};
-    int64_t t26 = {0};
-    bynt_list_list_list_i64 l27_nested = {0};
-    bynt_list_i64 l28_inner = {0};
-    bynt_list_list_i64 t29 = {0};
-    int64_t t30 = {0};
-    bynt_list_i64 t31 = {0};
-    int64_t t32 = {0};
-    bynt_map_str_list_i64 l33_groups = {0};
-    bynt_list_i64 l34_g = {0};
-    bynt_list_i64 t35 = {0};
-    bynt_list_i64 l36_x = {0};
-    bynt_list_i64 t37 = {0};
-    int64_t t38 = {0};
-    bynt_list_i64 l39_shared = {0};
-    bynt_list_i64 l40_drained = {0};
-    int64_t t41 = {0};
+    bynt_opt_list_i64 l20_none = {0};
+    bynt_opt_list_i64 t21 = {0};
+    bynt_list_list_i64 l22_lists = {0};
+    bynt_list_i64 l23_first = {0};
+    bynt_list_i64 t24 = {0};
+    int64_t t25 = {0};
+    bynt_list_list_list_i64 l26_nested = {0};
+    bynt_list_i64 l27_inner = {0};
+    bynt_list_list_i64 t28 = {0};
+    int64_t t29 = {0};
+    bynt_list_i64 t30 = {0};
+    int64_t t31 = {0};
+    bynt_map_str_list_i64 l32_groups = {0};
+    bynt_list_i64 l33_g = {0};
+    bynt_list_i64 t34 = {0};
+    bynt_list_i64 l35_x = {0};
+    bynt_list_i64 t36 = {0};
+    int64_t t37 = {0};
+    bynt_list_i64 l38_shared = {0};
+    bynt_list_i64 l39_drained = {0};
+    int64_t t40 = {0};
 #line 22 "take.byn"
     l0_ledger = ((bynt_main__Ledger){BYN_STR("ledger", 6), ((bynt_list_i64){NULL, 0, 0, byn_context}), ((bynt_opt_list_i64){0})});
 #line 23 "take.byn"
@@ -504,16 +503,13 @@ void byn_main__main(void) {
 #line 49 "take.byn"
     l18_pending = t19.value;
 #line 50 "take.byn"
-    if (((l20_p = l18_pending), true)) {
-#line 50 "take.byn"
-        {
-            uint8_t wb[256];
-            byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 50};
-            byn_writer* w = &wv;
-            byn_w_str(w, BYN_STR("optional ", 9));
-            byn_w_i64(w, (int64_t)(l20_p.len));
-            byn_w_println(w);
-        }
+    {
+        uint8_t wb[256];
+        byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 50};
+        byn_writer* w = &wv;
+        byn_w_str(w, BYN_STR("optional ", 9));
+        byn_w_i64(w, (int64_t)(l18_pending.len));
+        byn_w_println(w);
     }
 #line 51 "take.byn"
     {
@@ -525,174 +521,174 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 52 "take.byn"
-    t22 = l0_ledger.pending;
+    t21 = l0_ledger.pending;
 #line 52 "take.byn"
     l0_ledger.pending = ((bynt_opt_list_i64){0});
 #line 52 "take.byn"
-    l21_none = t22;
+    l20_none = t21;
 #line 53 "take.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 53};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("none null ", 10));
-        byn_w_bool(w, (!l21_none.has));
+        byn_w_bool(w, (!l20_none.has));
         byn_w_println(w);
     }
 #line 55 "take.byn"
-    l23_lists = ((bynt_list_list_i64){NULL, 0, 0, byn_context});
+    l22_lists = ((bynt_list_list_i64){NULL, 0, 0, byn_context});
 #line 56 "take.byn"
-    (void)bynh_add_list_list_i64(&l23_lists, ((bynt_list_i64){NULL, 0, 0, byn_context}));
+    (void)bynh_add_list_list_i64(&l22_lists, ((bynt_list_i64){NULL, 0, 0, byn_context}));
 #line 57 "take.byn"
-    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64(l23_lists, (int64_t)INT64_C(0), false, byn_file_0, 57)), INT64_C(5));
+    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64(l22_lists, (int64_t)INT64_C(0), false, byn_file_0, 57)), INT64_C(5));
 #line 58 "take.byn"
-    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64(l23_lists, (int64_t)INT64_C(0), false, byn_file_0, 58)), INT64_C(6));
+    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64(l22_lists, (int64_t)INT64_C(0), false, byn_file_0, 58)), INT64_C(6));
 #line 59 "take.byn"
-    t25 = (*bynh_at_list_list_i64(l23_lists, (int64_t)INT64_C(0), false, byn_file_0, 59));
+    t24 = (*bynh_at_list_list_i64(l22_lists, (int64_t)INT64_C(0), false, byn_file_0, 59));
 #line 59 "take.byn"
-    (*bynh_at_list_list_i64(l23_lists, (int64_t)INT64_C(0), false, byn_file_0, 59)) = ((bynt_list_i64){0});
+    (*bynh_at_list_list_i64(l22_lists, (int64_t)INT64_C(0), false, byn_file_0, 59)) = ((bynt_list_i64){0});
 #line 59 "take.byn"
-    l24_first = t25;
+    l23_first = t24;
 #line 60 "take.byn"
-    t26 = l24_first.len;
+    t25 = l23_first.len;
 #line 60 "take.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 60};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("element ", 8));
-        byn_w_i64(w, (int64_t)(t26));
+        byn_w_i64(w, (int64_t)(t25));
         byn_w_str(w, BYN_STR(" left ", 6));
-        byn_w_i64(w, (int64_t)((*bynh_at_list_list_i64(l23_lists, (int64_t)INT64_C(0), false, byn_file_0, 60)).len));
+        byn_w_i64(w, (int64_t)((*bynh_at_list_list_i64(l22_lists, (int64_t)INT64_C(0), false, byn_file_0, 60)).len));
         byn_w_println(w);
     }
 #line 61 "take.byn"
-    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64(l23_lists, (int64_t)INT64_C(0), false, byn_file_0, 61)), INT64_C(7));
+    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64(l22_lists, (int64_t)INT64_C(0), false, byn_file_0, 61)), INT64_C(7));
 #line 62 "take.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 62};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("reused ", 7));
-        byn_w_i64(w, (int64_t)((*bynh_at_list_i64((*bynh_at_list_list_i64(l23_lists, (int64_t)INT64_C(0), false, byn_file_0, 62)), (int64_t)INT64_C(0), false, byn_file_0, 62))));
+        byn_w_i64(w, (int64_t)((*bynh_at_list_i64((*bynh_at_list_list_i64(l22_lists, (int64_t)INT64_C(0), false, byn_file_0, 62)), (int64_t)INT64_C(0), false, byn_file_0, 62))));
         byn_w_println(w);
     }
 #line 64 "take.byn"
-    l27_nested = ((bynt_list_list_list_i64){NULL, 0, 0, byn_context});
+    l26_nested = ((bynt_list_list_list_i64){NULL, 0, 0, byn_context});
 #line 65 "take.byn"
-    (void)bynh_add_list_list_list_i64(&l27_nested, ((bynt_list_list_i64){NULL, 0, 0, byn_context}));
+    (void)bynh_add_list_list_list_i64(&l26_nested, ((bynt_list_list_i64){NULL, 0, 0, byn_context}));
 #line 66 "take.byn"
-    (void)bynh_add_list_list_i64(&(*bynh_at_list_list_list_i64(l27_nested, (int64_t)INT64_C(0), false, byn_file_0, 66)), ((bynt_list_i64){NULL, 0, 0, byn_context}));
+    (void)bynh_add_list_list_i64(&(*bynh_at_list_list_list_i64(l26_nested, (int64_t)INT64_C(0), false, byn_file_0, 66)), ((bynt_list_i64){NULL, 0, 0, byn_context}));
 #line 67 "take.byn"
-    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64((*bynh_at_list_list_list_i64(l27_nested, (int64_t)INT64_C(0), false, byn_file_0, 67)), (int64_t)INT64_C(0), false, byn_file_0, 67)), INT64_C(12));
+    (void)bynh_add_list_i64(&(*bynh_at_list_list_i64((*bynh_at_list_list_list_i64(l26_nested, (int64_t)INT64_C(0), false, byn_file_0, 67)), (int64_t)INT64_C(0), false, byn_file_0, 67)), INT64_C(12));
 #line 68 "take.byn"
-    t29 = (*bynh_at_list_list_list_i64(l27_nested, (int64_t)byn_main__pick(), false, byn_file_0, 68));
+    t28 = (*bynh_at_list_list_list_i64(l26_nested, (int64_t)byn_main__pick(), false, byn_file_0, 68));
 #line 68 "take.byn"
-    t30 = byn_main__pick();
+    t29 = byn_main__pick();
 #line 68 "take.byn"
-    t31 = (*bynh_at_list_list_i64(t29, (int64_t)t30, false, byn_file_0, 68));
+    t30 = (*bynh_at_list_list_i64(t28, (int64_t)t29, false, byn_file_0, 68));
 #line 68 "take.byn"
-    (*bynh_at_list_list_i64(t29, (int64_t)t30, false, byn_file_0, 68)) = ((bynt_list_i64){0});
+    (*bynh_at_list_list_i64(t28, (int64_t)t29, false, byn_file_0, 68)) = ((bynt_list_i64){0});
 #line 68 "take.byn"
-    l28_inner = t31;
+    l27_inner = t30;
 #line 69 "take.byn"
-    t32 = l28_inner.len;
+    t31 = l27_inner.len;
 #line 69 "take.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 69};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("nested ", 7));
-        byn_w_i64(w, (int64_t)(t32));
+        byn_w_i64(w, (int64_t)(t31));
         byn_w_str(w, BYN_STR(" left ", 6));
-        byn_w_i64(w, (int64_t)((*bynh_at_list_list_i64((*bynh_at_list_list_list_i64(l27_nested, (int64_t)INT64_C(0), false, byn_file_0, 69)), (int64_t)INT64_C(0), false, byn_file_0, 69)).len));
+        byn_w_i64(w, (int64_t)((*bynh_at_list_list_i64((*bynh_at_list_list_list_i64(l26_nested, (int64_t)INT64_C(0), false, byn_file_0, 69)), (int64_t)INT64_C(0), false, byn_file_0, 69)).len));
         byn_w_println(w);
     }
 #line 71 "take.byn"
-    l33_groups = ((bynt_map_str_list_i64){{.alloc = byn_context}, NULL, NULL});
+    l32_groups = ((bynt_map_str_list_i64){{.alloc = byn_context}, NULL, NULL});
 #line 72 "take.byn"
-    l34_g = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    l33_g = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 73 "take.byn"
-    (void)bynh_add_list_i64(&l34_g, INT64_C(8));
+    (void)bynh_add_list_i64(&l33_g, INT64_C(8));
 #line 74 "take.byn"
-    t35 = l34_g;
+    t34 = l33_g;
 #line 74 "take.byn"
-    l34_g = (bynt_list_i64){0};
+    l33_g = (bynt_list_i64){0};
 #line 74 "take.byn"
-    bynh_rel_list_i64(&((*bynh_slot_map_str_list_i64(&l33_groups, BYN_STR("x", 1), ((bynt_list_i64){0})))));
+    bynh_rel_list_i64(&((*bynh_slot_map_str_list_i64(&l32_groups, BYN_STR("x", 1), ((bynt_list_i64){0})))));
 #line 74 "take.byn"
-    (*bynh_slot_map_str_list_i64(&l33_groups, BYN_STR("x", 1), ((bynt_list_i64){0}))) = t35;
+    (*bynh_slot_map_str_list_i64(&l32_groups, BYN_STR("x", 1), ((bynt_list_i64){0}))) = t34;
 #line 75 "take.byn"
-    t37 = bynh_index_map_str_list_i64(l33_groups, BYN_STR("x", 1), byn_file_0, 75);
+    t36 = bynh_index_map_str_list_i64(l32_groups, BYN_STR("x", 1), byn_file_0, 75);
 #line 75 "take.byn"
-    (*bynh_slot_map_str_list_i64(&l33_groups, BYN_STR("x", 1), ((bynt_list_i64){0}))) = ((bynt_list_i64){0});
+    (*bynh_slot_map_str_list_i64(&l32_groups, BYN_STR("x", 1), ((bynt_list_i64){0}))) = ((bynt_list_i64){0});
 #line 75 "take.byn"
-    l36_x = t37;
+    l35_x = t36;
 #line 76 "take.byn"
-    t38 = l36_x.len;
+    t37 = l35_x.len;
 #line 76 "take.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 76};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("map element ", 12));
-        byn_w_i64(w, (int64_t)(t38));
+        byn_w_i64(w, (int64_t)(t37));
         byn_w_str(w, BYN_STR(" left ", 6));
-        byn_w_i64(w, (int64_t)(bynh_index_map_str_list_i64(l33_groups, BYN_STR("x", 1), byn_file_0, 76).len));
+        byn_w_i64(w, (int64_t)(bynh_index_map_str_list_i64(l32_groups, BYN_STR("x", 1), byn_file_0, 76).len));
         byn_w_println(w);
     }
 #line 78 "take.byn"
-    l39_shared = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    l38_shared = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 79 "take.byn"
-    (void)bynh_add_list_i64(&l39_shared, INT64_C(9));
+    (void)bynh_add_list_i64(&l38_shared, INT64_C(9));
 #line 80 "take.byn"
-    (void)bynh_add_list_i64(&l39_shared, INT64_C(10));
+    (void)bynh_add_list_i64(&l38_shared, INT64_C(10));
 #line 81 "take.byn"
-    l40_drained = byn_main__drain(&l39_shared);
+    l39_drained = byn_main__drain(&l38_shared);
 #line 82 "take.byn"
-    t41 = l40_drained.len;
+    t40 = l39_drained.len;
 #line 82 "take.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 82};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("ref ", 4));
-        byn_w_i64(w, (int64_t)(t41));
+        byn_w_i64(w, (int64_t)(t40));
         byn_w_str(w, BYN_STR(" left ", 6));
-        byn_w_i64(w, (int64_t)(l39_shared.len));
+        byn_w_i64(w, (int64_t)(l38_shared.len));
         byn_w_println(w);
     }
 #line 83 "take.byn"
-    (void)bynh_add_list_i64(&l39_shared, INT64_C(11));
+    (void)bynh_add_list_i64(&l38_shared, INT64_C(11));
 #line 84 "take.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 84};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("reused ", 7));
-        byn_w_i64(w, (int64_t)((*bynh_at_list_i64(l39_shared, (int64_t)INT64_C(0), false, byn_file_0, 84))));
+        byn_w_i64(w, (int64_t)((*bynh_at_list_i64(l38_shared, (int64_t)INT64_C(0), false, byn_file_0, 84))));
         byn_w_println(w);
     }
 #line 81 "take.byn"
-    bynh_rel_list_i64(&l40_drained);
+    bynh_rel_list_i64(&l39_drained);
 #line 78 "take.byn"
-    bynh_rel_list_i64(&l39_shared);
+    bynh_rel_list_i64(&l38_shared);
 #line 75 "take.byn"
-    bynh_rel_list_i64(&l36_x);
+    bynh_rel_list_i64(&l35_x);
 #line 72 "take.byn"
-    bynh_rel_list_i64(&l34_g);
+    bynh_rel_list_i64(&l33_g);
 #line 71 "take.byn"
-    bynh_rel_map_str_list_i64(&l33_groups);
+    bynh_rel_map_str_list_i64(&l32_groups);
 #line 68 "take.byn"
-    bynh_rel_list_i64(&l28_inner);
+    bynh_rel_list_i64(&l27_inner);
 #line 64 "take.byn"
-    bynh_rel_list_list_list_i64(&l27_nested);
+    bynh_rel_list_list_list_i64(&l26_nested);
 #line 59 "take.byn"
-    bynh_rel_list_i64(&l24_first);
+    bynh_rel_list_i64(&l23_first);
 #line 55 "take.byn"
-    bynh_rel_list_list_i64(&l23_lists);
+    bynh_rel_list_list_i64(&l22_lists);
 #line 52 "take.byn"
-    bynh_rel_opt_list_i64(&l21_none);
+    bynh_rel_opt_list_i64(&l20_none);
 #line 49 "take.byn"
     bynh_rel_list_i64(&l18_pending);
 #line 46 "take.byn"
@@ -706,7 +702,7 @@ void byn_main__main(void) {
 #line 22 "take.byn"
     bynh_rel_main__Ledger(&l0_ledger);
 }
-#line 710 "main.c"
+#line 706 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

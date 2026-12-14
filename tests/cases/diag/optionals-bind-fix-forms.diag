@@ -1,0 +1,91 @@
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  17 │     if (find(xs, at: 2) is { } k) { total = k }
+     │                            ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  23 │     if (find(xs, at: 2) is { } k) {
+     │                            ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  35 │     } else if (find(xs, at: n) is { } k) {
+     │                                   ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  47 │     if (found is { } k) { total = k }
+     │                  ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  53 │     if (ok && find(xs, at: 2) is { } k) { total = k }
+     │                                  ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  60 │         if (ok && find(xs, at: v) is { } k) {
+     │                                      ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  71 │     if (ok && also && find(xs, at: 3) is { } k) { total = k }
+     │                                          ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  77 │     if (s.number == Seat { number: 4 }.number && find(xs, at: 2) is { } k) { total = k }
+     │                                                                     ^^^^^ an empty pattern
+     │                                                                           that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } a` is not Bayān; bind the optional with `if let a = …`
+
+  83 │     if (find(xs, at: 1) is { } a && find(xs, at: 2) is { } b) { total = a + b }
+     │                            ^^^^^ an empty pattern that binds
+     │
+  help: write `if let a = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } b` is not Bayān; bind the optional with `if let b = …`
+
+  83 │     if (find(xs, at: 1) is { } a && find(xs, at: 2) is { } b) { total = a + b }
+     │                                                        ^^^^^ an empty pattern that binds
+     │
+  help: write `if let b = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  89 │     if (seatNumber(Seat { number: 4 }) is { } k) { total = k }
+     │                                           ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  95 │     while (seatNumber(Seat { number: 4 }) is { } k) {
+     │                                              ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  103 │     if unlikely (p is { } k) {
+      │                       ^^^^^ an empty pattern that binds
+      │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it

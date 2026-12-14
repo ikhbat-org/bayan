@@ -2,7 +2,7 @@
 // `Path.directoryName` on Unix paths: null for a root or an empty path, otherwise the text before the last separator.
 string show(string p) uses alloc {
     let d = Path.directoryName(p)
-    if (d is { } dir) { return $"[{dir}]" }
+    return $"[{d}]" if d is not null
     return "null"
 }
 

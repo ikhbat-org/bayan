@@ -1,3 +1,10 @@
+error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+
+  8 │     } while (maybe() is { } s) && k < 0
+    │                         ^^^^^ an empty pattern that binds
+    │
+  help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
+
 error BYN2843: `s`, a `string`, may borrow, and a `yield` follows in its scope
 
   8 │     } while (maybe() is { } s) && k < 0
