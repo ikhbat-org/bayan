@@ -46,7 +46,10 @@ with only Bayān installed cannot build or cross-build at all.
 - R5 A Bayān release carries clang/LLVM (compiler and linker) plus what each target needs to link
   (libc and system import libraries), used when no other compiler is configured; a fresh install
   builds `run/` programs for every target with nothing else installed. zig is not bundled and,
-  once R5 holds, is no longer a dependency of Bayān (owner 2026-12-14).
+  once R5 holds, is no longer a dependency of Bayān (owner 2026-12-14). Bayān does the per-target
+  work zig does today itself: it builds and ships its own musl, mingw-w64 and macOS link stubs from
+  their upstream sources, following zig's approach (owner 2026-12-14: "copy Zig's work in Bayan",
+  chosen for the long run over depending on zig's packaging).
 - R6 When no usable compiler exists for a target, `bayan cc` and `bayan build` fail with one named
   diagnostic saying what is missing and how to get it.
 - R7 Bayān's debug, safe and fast modes are accepted by `bayan cc` and give the same C flags
@@ -73,9 +76,10 @@ with only Bayān installed cannot build or cross-build at all.
 - (owner, after measurement) Download size: the bundled toolchain grows each release tarball; the
   plan measures it per OS and brings both numbers before choosing bundle-in-tarball against a
   first-use download with a checksum (owner 2026-12-14: measure, then decide).
-- (plan) Per-target link inputs without zig: zig today supplies musl, mingw-w64 and macOS link stubs
-  for cross builds. Where each comes from for bundled clang/LLVM, and whether macOS targets can be
-  cross-built from other hosts within Apple's SDK terms or stay host-only.
+- (plan) Per-target link inputs: decided that Bayān produces them itself, as zig does (R5). Open for
+  the plan: the build steps per input (musl per arch, mingw-w64 import libraries, macOS `.tbd` stubs),
+  how they are updated, and whether macOS targets can be cross-built from other hosts within Apple's
+  SDK terms or stay host-only.
 - (plan) Licences of clang/LLVM and each libc or import-library source, and what the release must carry.
 - (plan) Whether `bayan cc` also accepts `.byn` inputs or stays C-only.
 - (plan) Precedence between `BAYAN_CC`, a user's system compiler and the bundled toolchain.
