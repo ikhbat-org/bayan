@@ -1,0 +1,5 @@
+error BYN3106: `memoryLimit` must be left out of a library: a library never chooses the memory
+ceiling
+
+  5 │     memoryLimit: "1G",
+    │                  ^^^^
