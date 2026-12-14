@@ -40,7 +40,7 @@ i32 main(ReadOnlySpan<string> args) {
         print($"count {map.probes.count} statements {map.probes.statements.length} branches {map.probes.branches.length} errors {map.probes.errors.length}")
         for x in map.counters {
             var outcome = "-"
-            if (x.outcome is { } o) { outcome = o ? "true" : "false" }
+            if let o = x.outcome { outcome = o ? "true" : "false" }
             print($"{x.id} {x.kind} {x.file} {x.line}:{x.column} {t10Opt(x.function)} {t10Opt(x.variant)} {t10Opt(x.origin)} {outcome}")
         }
     }

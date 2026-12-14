@@ -53,7 +53,7 @@ let third = Color.fromOrdinal(2)
 let none = Color.fromOrdinal(3)
 let negative = Color.fromOrdinal(-1)
 print($"{third} {none} {negative}")
-if (Color.fromOrdinal(0) is { } first) {
+if let first = Color.fromOrdinal(0) {
     print($"first {first}")
 }
 

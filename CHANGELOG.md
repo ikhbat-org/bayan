@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** `X is { } k` is an error, BYN1093 (revision 0036, #123): bind an optional with `if let`, `while let` or `?? return`. The file still parses and is checked, so `bayan fix` rewrites it with BYN1080's fixes; outside `bayan fix` BYN1080 is no longer reported. The `optionals.bind` lint setting is accepted and ignored until 0.5.7.
+
 ## [0.5.5] - 2026-12-14
 
 ### Added

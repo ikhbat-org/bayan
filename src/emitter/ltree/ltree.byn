@@ -26,13 +26,17 @@ public type BNode              = semantics.BNode
 /// A lowered node, or a bound one: `(kind << 32) | index`; -1 is null.
 public type LNode = i64
 
-/// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, or a
-/// struct (or a typestate of one), optional, tuple, fixed array or union with such a part (Q1380 leftovers). A value
-/// cannot hold itself without a box, so the walk ends; `Owned<T>`, `Result` and error values are not walked.
+/// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, an
+/// `Owned<dyn I>` (Q1329 (6b): its box and what the conformer holds), or a struct (or a typestate of one), optional,
+/// tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a box, so the
+/// walk ends; an `Owned<dyn I>` is not walked into, and other `Owned<T>`, `Result` and error values are not walked.
 public bool ownsHeap(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
         case .list or .map: return true
+        case .owned:
+            let element = c.ownedTypes[i]
+            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)

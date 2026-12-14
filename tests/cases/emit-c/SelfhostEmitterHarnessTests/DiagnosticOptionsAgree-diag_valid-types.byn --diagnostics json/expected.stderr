@@ -1,0 +1,1 @@
+{"code":"BYN1093","severity":"error","file":"input.byn","span":{"start":457,"end":466,"line":27,"column":14,"endLine":27,"endColumn":23},"message":"`is { } value` is not Bayān; bind the optional with `if let value = …`","label":"an empty pattern that binds","help":"write `if let value = X` (`while let` in a loop); `bayan fix` rewrites it","fixes":[]}

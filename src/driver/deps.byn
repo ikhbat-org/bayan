@@ -212,7 +212,8 @@ T5Deps t5Deps(
     let env = t5DepEnv(Env.get("BAYAN_DEPS")) ?? return T5Deps { exit: exitUsage }
     let at = t5DepRoot(path, by: package)
     var reported = List<semantics.T26Reported>()
-    if (at.root is not { } root) {
+    let root = at.root
+    if root is null {
         for f in given {
             Io.stderr.write($"bayan: --dep `{f.name}` names no dependency of this build\n")
             return T5Deps { exit: exitUsage }
@@ -385,7 +386,8 @@ void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> ski
                 failed = true
                 continue
             }
-            if (t5DepResolve(tool, at: dir, by: rev) is not { } resolved) {
+            let resolved = t5DepResolve(tool, at: dir, by: rev)
+            if resolved is null {
                 semantics.depReport(
                     ref g,
                     for: .depRevNotFound,
@@ -551,7 +553,8 @@ i32 depsCommand(in List<string> kept, by in DCtx d) uses alloc, console, env, fs
     let given = t5DepFlags(in flags) ?? return exitUsage
     let env = t5DepEnv(Env.get("BAYAN_DEPS")) ?? return exitUsage
     let at = t5DepRoot(p, by: null)
-    if (at.root is not { } root) {
+    let root = at.root
+    if root is null {
         Io.stderr.write($"bayan: `{p}` is in no package (no `package.byn` at or above it)\n")
         return exitUsage
     }

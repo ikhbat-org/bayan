@@ -47,7 +47,7 @@ void main() {
     more.append(4)
     ledger.pending = more.take()
     let pending = ledger.pending.take()
-    if (pending is { } p) { print($"optional {p.length}") }
+    print($"optional {pending.length}")
     print($"left null {ledger.pending is null}")
     let none = ledger.pending.take()
     print($"none null {none is null}")
