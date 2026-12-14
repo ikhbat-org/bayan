@@ -853,13 +853,19 @@ void lintAndBind(
                 indentEnd += 1
             }
             let indent = p.lexed.source.getText(TextSpan.fromBounds(lineStart, until: indentEnd))
+            let unit = indentUnit(ref p, at: indent, for: then.span)
             var nested = StrBuf()
             var from = then.span.start
             for i in then.span.start..then.span.end {
                 if p.lexed.source.bytes[i] == '\n' {
                     nested.append(p.lexed.source.getText(TextSpan.fromBounds(from, until: i + 1)))
-                    if i + 1 < then.span.end && p.lexed.source.bytes[i + 1] != '\n' {
-                        nested.append("    ")
+                    // A line of only spaces and tabs keeps its bytes.
+                    var j = i + 1
+                    while j < then.span.end && isIndentByte(p.lexed.source.bytes[j]) {
+                        j += 1
+                    }
+                    if j < then.span.end && p.lexed.source.bytes[j] != '\n' {
+                        nested.append(unit)
                     }
                     from = i + 1
                 }
@@ -868,7 +874,7 @@ void lintAndBind(
             let inner = $"if let {bind.name} = {value} {nested.finish()}"
             var text = $"if {left} {{ {inner} }}"
             if block.contains("\n") {
-                text = $"if {left} {{\n{indent}    {inner}\n{indent}}}"
+                text = $"if {left} {{\n{indent}{unit}{inner}\n{indent}}}"
             }
             let fixSpan = TextSpan.fromBounds(span.start, until: then.span.end)
             let lint = styleLintOf(
@@ -884,6 +890,18 @@ void lintAndBind(
         default:
             return
     }
+}
+
+/// The indent one level in from `indent` for the block at `block`: a tab where `indent` or the block's first inner line
+/// starts with one, else four spaces.
+string indentUnit(ref Parser p, at string indent, for TextSpan block) {
+    return "\t" if indent.contains("\t")
+    for i in block.start..block.end {
+        if p.lexed.source.bytes[i] == '\n' {
+            return i + 1 < block.end && p.lexed.source.bytes[i + 1] == '\t' ? "\t" : "    "
+        }
+    }
+    return "    "
 }
 
 /// The `if X is not null` rewrite: `k` in the hit block becomes `X`, unless a use of it is not a plain read; null unless `X`
@@ -1070,7 +1088,7 @@ string? dedentedBody(ref Parser p, for BlockStmt block, at string indent) {
         return null
     }
     return null if p.lexed.source.getText(TextSpan.fromBounds(breaks[breaks.length - 1] + 1, until: end)) != indent
-    let deeper = $"{indent}    "
+    let deeper = $"{indent}{indentUnit(ref p, at: indent, for: block.span)}"
     var body = StrBuf()
     for k in 0..(breaks.length - 1) {
         let lineStart = breaks[k] + 1
