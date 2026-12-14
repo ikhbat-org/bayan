@@ -6,6 +6,20 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-14 — #123 step 3: `X is { } k` is an error, BYN1093 (decision 023 pick (a), revision 0036; unattended).**
+  Branch `feat/123-is-empty-error` off `dev-local`, not merged, not pushed. The parser reports BYN1093 on `{ } k` with no
+  type and no properties wherever an `is` pattern is parsed; `case`/switch-arm patterns are exempt (Q1387: no other arm
+  form binds the non-null value; spec 027 R3's `switch move` uses it). The tree is kept and semantics still runs
+  (`compile.byn` gate skips BYN1093), so `bayan fix` (`keepBindLints`) applies BYN1080's typed fixes; elsewhere
+  `optionalBinding` drops BYN1080 where BYN1093 was reported. 15 `is not { } k` sites in `src/` rewritten by hand; run
+  cases rewritten with `bayan fix` on isolated copies (in place it sees the sibling cases); 5 harness programs and ~30
+  frozen inputs rewritten (new hashes, ~2,300 case refs repointed). BYN1080 lint-only cases deleted, plus T11
+  Corpus_MatchesCSharp-1188 and T22 Corpus_LocalsMatchCSharp-style-fix-optionals-bind.byn (unfixed fixture, harness
+  aborts on a parse error); the fix inputs moved to `diag/optionals-bind-fix*.byn`. Selected golden reruns on wp1:
+  3,474 changed cases (3 updated after the arm exemption), T10 718/718, parser 74/74, driver BYN1080 3/3; break-check
+  failed `diag/empty-pattern-bind` as expected. Open: no fix for `is not { } k`, `&& k > 1`, `&& ok`,
+  `A && X is { } k` with `else`, multi-line `X`; `if let` gets no coverage branch counters; `optionals.bind` removal in
+  0.5.7 (all in `work/todo.md`).
 - **2026-12-14 — #123 step 2 landed (`is { } k` sites rewritten), review fixes merged, decisions 022/023 (unattended).**
   `fix/review-2026-12-14-4` (BYN1080 rounds 1–2) passed the full suite on wp1 (42805 golden, 2922 bayan, 190 parity,
   50 scripts, 23 repo; 5938 s) and merged as 8b32f88e81; pre-push on wp1 passed. `refactor/123-is-empty-sites` (~690
