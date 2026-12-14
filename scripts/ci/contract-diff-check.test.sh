@@ -179,6 +179,14 @@ rc=0; bash scripts/ci/contract-diff-check.sh main dev > "$t/out" 2> "$t/err" || 
 [ $rc = 0 ] || fail "dev into main: exit $rc, not 0: $(cat "$t/out" "$t/err")"
 grep -qx 'removed src/acct.byn Account.withdraw(i64) expects: (> amount 0) -> - (approved)' "$t/out" || fail "dev into main: not approved: $(cat "$t/out")"
 
+# a head no local branch points at (a remote ref, or a sha): the names come from refs/remotes too, the remote stripped
+git checkout -q --detach "$base"
+perl -0pi -e 's/ expects amount > 0 \{/ {/' src/acct.byn; git commit -qam "feat: remote only"
+remote="$(git rev-parse HEAD)"; git update-ref refs/remotes/origin/remote-only "$remote"; git checkout -q dev
+printf 'src/acct.byn\tAccount.withdraw(i64)\tremote-only\t2026-12-14\tok\n' >> docs/decisions/contract-approvals.tsv
+git commit -qam "docs: approve remote-only"
+check "$remote" 0 '^removed src/acct.byn Account.withdraw\(i64\) expects: \(> amount 0\) -> - \(approved\)$'
+
 rc=0; bash scripts/ci/contract-diff-check.sh dev > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "one argument exited $rc"
 rc=0; bash scripts/ci/contract-diff-check.sh dev no-such-ref > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "an unknown ref exited $rc"
 rm -rf "$t"

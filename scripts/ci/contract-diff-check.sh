@@ -18,7 +18,8 @@
 # A refused change passes when `approved` finds the owner's row for it (below). One line per change on stdout:
 #   <verdict> <path> <symbol> <kind>: <old> -> <new>     (terms joined by ` && `, `-` for none)
 # followed by `(approved)` on a refused change that has an approval row.
-# <branch>: the names an approval row may give; default: every local branch pointing at <head>. When <head> is the commit
+# <branch>: the names an approval row may give; default: every local branch pointing at <head>, and every remote-tracking
+# one with its remote stripped (refs/remotes/origin/x gives x), so merging a remote ref or a sha still finds them. When <head> is the commit
 # `dev` names and <base> the one `main` names (dev into main), the rows of <head>'s approvals file count too, whatever
 # branch they name: they were approved on dev for the branches dev merged.
 # The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (scripts/pinned-bayan.sh with PINNED_BAYAN_REF the newest
@@ -40,7 +41,8 @@ base="$(git rev-parse -q --verify "$base_ref^{commit}")" || { echo "contract-dif
 head="$(git rev-parse -q --verify "$head_ref^{commit}")" || { echo "contract-diff-check: no commit $head_ref" >&2; exit 2; }
 mb="$(git merge-base "$base" "$head")" || mb="$base"
 branches="$*"
-[ -n "$branches" ] || branches="$(git for-each-ref --points-at "$head" --format='%(refname:short)' refs/heads | tr '\n' ' ')"
+[ -n "$branches" ] || branches="$( { git for-each-ref --points-at "$head" --format='%(refname:short)' refs/heads
+  git for-each-ref --points-at "$head" --format='%(refname:lstrip=3)' refs/remotes | grep -vx 'HEAD'; } | LC_ALL=C sort -u | tr '\n' ' ')"
 work="$top/tmp/contract-diff/$$"
 rm -rf "$work"; mkdir -p "$work" || exit 2
 trap 'rm -rf "$work"' EXIT
