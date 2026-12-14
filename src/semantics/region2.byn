@@ -304,7 +304,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             }
         }
         var Related? note = null
-        // coverage-exempt: Q746
+        // coverage-exempt: Q746 through `if c.functions[template].file != -1`
         if let at = pair.site {
             if c.functions[template].file != -1 && c.functions[template].file == r.source {
                 let callee = c.functions[template].name
