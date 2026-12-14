@@ -90,7 +90,7 @@ SelfhostRevisionT7Tests	sem	14	14
 SelfhostRevisionT8Tests	sem	9	9	
 SelfhostSemanticsCorpusParityTests	sem	2	79	
 SelfhostSemanticsHostTests	sem	5	5	
-SelfhostSemanticsParityTests	sem	1302	1301	
+SelfhostSemanticsParityTests	sem	1302	1301	1 not exported: CheckParity-diag_style-optionals-bind.byn (its input, diag/style-optionals-bind, was removed in #123 step 3, 42cbce9d38, which rewrote the `is { } k` binds that now report BYN1093)
 SelfhostSemanticsT10Tests	sem	94	92	2 not exported: DiagPackagesReadClean (typed asserts on sections compared whole by ManifestMatchesCSharp-9, -5); LibraryEntryModuleIsCamelShortName (typed asserts on sections compared whole by ManifestMatchesCSharp-82, -11)
 SelfhostSemanticsT11Tests	sem	35	35	
 SelfhostSemanticsT12Tests	sem	11	11	
