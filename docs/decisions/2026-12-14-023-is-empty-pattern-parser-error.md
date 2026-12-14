@@ -1,7 +1,7 @@
 # 023 — How the parser rejects `X is { } k` (#123 step 3)
 
 Status: open; agent pick applied meanwhile, 2026-12-14.
-Release: 0.5.6
+Release: unscheduled (0.5.6)
 Sources: owner decision 2026-12-13 to remove the form (#123); Neon (neon-think2) answer, 2026-12-14; `src/driver/fix.byn:131` (`bayan fix` refuses a file with a blocking parse error).
 
 ## Context
