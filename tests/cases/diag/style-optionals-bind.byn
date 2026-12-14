@@ -60,7 +60,6 @@ i32 viaContinue(List<i32> xs) {
 
 i32 hitOnly(List<i32> xs) {
     var total = 0
-    // Nothing leaves on the miss: silent until `if let`.
     if (find(xs, at: 2) is { } k) { total = k }
     return total
 }

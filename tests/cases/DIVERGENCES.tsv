@@ -5253,3 +5253,16 @@ run/overflow-add	Q1383	driver	L22 type-first locals: the input binds `let i64 bi
 run/owned-list	Q1383	driver	L22 type-first locals: the input binds `var i64 n` (774c533a61; parser eaf522f1c5); the frozen C# compiler parses name-first locals only, so it does not build (BYN1043)
 run/rest	Q1383	driver	L22 type-first locals: the input binds `let List<i64> more` (774c533a61; parser eaf522f1c5); the frozen C# compiler parses name-first locals only, so it does not build (BYN1043)
 run/string-from	Q1383	driver	L22 type-first locals: the input binds `let u8[2] hi` (774c533a61; parser eaf522f1c5); the frozen C# compiler parses name-first locals only, so it does not build (BYN1043)
+cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-85	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsCSharpCli-25	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsCSharpCli-26	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsCSharpCli-3	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsCSharpCli-4	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsStage2-11	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsStage2-12	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsStage2-15	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverFixTests/FixAsStage2-16	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverT2Tests/CheckAsCliApp-186	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverT2Tests/CheckAsCliApp-213	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+cli/SelfhostDriverT2Tests/CheckAsCliApp-216	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms
+diag/style-optionals-bind	d0b90e4472155be1b382758b0df0b0349a7e6f50	driver	BYN1080 reports the if let forms

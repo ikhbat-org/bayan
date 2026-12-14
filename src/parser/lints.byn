@@ -61,6 +61,7 @@ public struct BindExit {
     public TextSpan   stmt
     public Diagnostic exit
     public TypedLint? local
+    public Diagnostic? fallback
     public string     name
     public bool       declares
     public bool       hasLocal
@@ -657,14 +658,15 @@ void lintWhileBind(
     until i64 conditionEnd,
     bool parenthesized
 ) {
-    return if !parenthesized || !isBlockStmt(in body)
+    return if !isBlockStmt(in body)
     let bind = optionalBinding(ref p, for: condition)
     return if bind is null
     let x = p.lexed.source.getText(bind.value)
-    // `while let` takes a bare value, which ends at `{`.
-    return if x.contains("{") || x.contains("\n")
+    return if x.contains("\n")
+    // `while let` takes a bare value, which ends at `{`: a value holding a brace goes in parentheses.
+    let value = x.contains("{") ? $"({x})" : x
     let span = TextSpan.fromBounds(keyword.start, until: conditionEnd)
-    let fixedText = $"while let {bind.name} = {x}"
+    let fixedText = $"while let {bind.name} = {value}"
     reportStyleLint(
         ref p,
         for: "BYN1080",
@@ -692,7 +694,6 @@ void lintIfBind(
     bool parenthesized,
     bool elseIf
 ) {
-    return if !parenthesized || likelihood != .none
     switch otherwise {
         case .blockStmt(_) or .ifStmt(_):
             let _ = 0
@@ -710,6 +711,7 @@ void lintIfBind(
                 by: block.value,
                 from: otherwise,
                 through: conditionSpan,
+                as: likelihood,
                 elseIf: elseIf,
             )
         default:
@@ -724,13 +726,28 @@ void lintIfBindBlock(
     by BlockStmt then,
     from Stmt otherwise,
     through TextSpan conditionSpan,
+    as Likelihood likelihood,
     bool elseIf
 ) {
     let bind = optionalBinding(ref p, for: condition)
-    return if bind is null
+    if bind is null {
+        lintAndBind(ref p, at: span, for: condition, by: then, from: otherwise, as: likelihood)
+        return
+    }
     let x = p.lexed.source.getText(bind.value)
     return if x.contains("\n")
-    let local = narrowLint(ref p, for: then, by: bind, through: conditionSpan)
+    var local = narrowLint(ref p, for: then, by: bind, through: conditionSpan)
+    // `if unlikely` has no `if let` or `?? exit` spelling, so only the narrowing keeps the hint.
+    if likelihood != .none {
+        if local is not null {
+            p.typedLints.append(local)
+        }
+        return
+    }
+    let fallback = ifLetLint(ref p, at: span, by: bind, through: conditionSpan)
+    if local is not null {
+        local.otherwise = fallback
+    }
     let exit = exitBindLint(
         ref p,
         at: span,
@@ -757,10 +774,110 @@ void lintIfBindBlock(
             }
         }
         p.bindExits.append(
-            BindExit { stmt: span, exit: exit, local: local, name: bind.name, declares: declares, hasLocal: hasLocal },
+            BindExit {
+                stmt: span,
+                exit: exit,
+                local: local,
+                fallback: fallback,
+                name: bind.name,
+                declares: declares,
+                hasLocal: hasLocal,
+            },
         )
     } else if local is not null {
         p.typedLints.append(local)
+    } else if fallback is not null {
+        p.styleLints.append(fallback)
+    }
+}
+
+/// The `if let k = X` rewrite of `if (X is { } k)`, for a hit block whose miss does not leave (an `else` block or `else if`
+/// goes on unchanged); null when `X` spans lines.
+Diagnostic? ifLetLint(ref Parser p, at TextSpan span, by OptionalBind bind, through TextSpan conditionSpan) {
+    let x = p.lexed.source.getText(bind.value)
+    return null if x.contains("\n")
+    let value = x.contains("{") ? $"({x})" : x
+    let fixedText = $"if let {bind.name} = {value}"
+    let fixSpan = TextSpan.fromBounds(span.start, until: conditionSpan.end)
+    return styleLintOf(
+        "BYN1080",
+        at: conditionSpan,
+        by: optionalsBindMessage(x, by: bind.name, for: "write `if let`"),
+        label: "binds with a pattern",
+        help: $"write `{fixedText}`",
+        fixSpan: fixSpan,
+        fixReplacement: fixedText,
+    )
+}
+
+/// BYN1080 on `if (A && X is { } k) { … }` with no `else`: `if` has no `&&` with `let`, so the fix nests it,
+/// `if A { if let k = X { … } }`, with the block one level in.
+void lintAndBind(
+    ref Parser p,
+    at TextSpan span,
+    for Expr condition,
+    by BlockStmt then,
+    from Stmt otherwise,
+    as Likelihood likelihood
+) {
+    return if likelihood != .none || !(otherwise is .none)
+    switch condition {
+        case .binaryExpr(let b):
+            return if b.value.op != .logicalAnd
+            let bind = optionalBinding(ref p, for: b.value.right)
+            return if bind is null
+            let leftText = p.lexed.source.getText(exprSpan(in b.value.left))
+            // A condition holding a brace needs parentheses, as the value does.
+            let left = leftText.contains("{") ? $"({leftText})" : leftText
+            let x = p.lexed.source.getText(bind.value)
+            return if leftText.contains("\n") || x.contains("\n")
+            let value = x.contains("{") ? $"({x})" : x
+            for i in then.span.start..then.span.end {
+                return if p.lexed.source.bytes[i] == '\r'
+            }
+            var t = tokenAt(ref p, at: then.span.start)
+            while t < p.count && p.lexed.tokens[t].start < then.span.end {
+                return if spansLine(ref p, at: spanOf(p.lexed.tokens[t]))
+                t += 1
+            }
+            let block = p.lexed.source.getText(then.span)
+            let lineStart = p.lexed.source.getLineSpan(p.lexed.source.getLineIndex(span.start)).start
+            var indentEnd = lineStart
+            while indentEnd < span.start && isIndentByte(p.lexed.source.bytes[indentEnd]) {
+                indentEnd += 1
+            }
+            let indent = p.lexed.source.getText(TextSpan.fromBounds(lineStart, until: indentEnd))
+            var nested = StrBuf()
+            var from = then.span.start
+            for i in then.span.start..then.span.end {
+                if p.lexed.source.bytes[i] == '\n' {
+                    nested.append(p.lexed.source.getText(TextSpan.fromBounds(from, until: i + 1)))
+                    if i + 1 < then.span.end && p.lexed.source.bytes[i + 1] != '\n' {
+                        nested.append("    ")
+                    }
+                    from = i + 1
+                }
+            }
+            nested.append(p.lexed.source.getText(TextSpan.fromBounds(from, until: then.span.end)))
+            let inner = $"if let {bind.name} = {value} {nested.finish()}"
+            var text = $"if {left} {{ {inner} }}"
+            if block.contains("\n") {
+                text = $"if {left} {{\n{indent}    {inner}\n{indent}}}"
+            }
+            let fixSpan = TextSpan.fromBounds(span.start, until: then.span.end)
+            p.styleLints.append(
+                styleLintOf(
+                    "BYN1080",
+                    at: exprSpan(in b.value.right),
+                    by: optionalsBindMessage(x, by: bind.name, for: "write `if let` inside the other tests"),
+                    label: "binds with a pattern",
+                    help: $"write `if {left}` and `if let {bind.name} = {value}` inside it",
+                    fixSpan: fixSpan,
+                    fixReplacement: text,
+                ),
+            )
+        default:
+            return
     }
 }
 
@@ -1014,6 +1131,8 @@ void lintBindExits(ref Parser p, for List<Stmt> statements) {
             }
         } else if local is not null {
             p.typedLints.append(local)
+        } else if site.fallback is not null {
+            p.styleLints.append(site.fallback)
         }
     }
 }
