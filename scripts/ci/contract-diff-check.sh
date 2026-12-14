@@ -7,9 +7,10 @@
 # `&&` terms), compared per (symbol, kind) as term sets (every clause of that symbol and kind together):
 #   added     only at head                                      pass
 #   narrowed  head's terms a strict superset of the base's      pass
+#             (a new top-level `||` term included)
 #   removed   only at the base (a rename is removed + added)    refused
-#   loosened  head's terms a strict subset, or a term of head
-#             is a top-level `||` none of the base's terms is   refused
+#   loosened  head's terms a strict subset, or a base term is
+#             gone and a new term of head is a top-level `||`   refused
 #   changed   any other difference                              refused
 #   unparsed  dump-contracts fails on either side               refused (symbol `<file>`)
 # A law (symbol: its NNN): a new file passes; a deleted file or a removed `## Statement` is removed; any change to the
@@ -125,9 +126,8 @@ compare() {
           if (part[2] == 2 && !((k, 1, part[3]) in has) && part[3] ~ /^\(\|\| /) orNew = 1
         }
         if (common == nb && common == nh) continue
-        if (orNew) v = "loosened"
-        else if (common == nb) v = "narrowed"
-        else if (common == nh) v = "loosened"
+        if (common == nb) v = "narrowed"
+        else if (common == nh || orNew) v = "loosened"
         else v = "changed"
         print v "\t" k "\t" old "\t" new
       }

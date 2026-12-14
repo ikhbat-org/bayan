@@ -111,6 +111,9 @@ check bound-up 1 '^changed src/acct.byn clamp\(i64\) expects: \(> x 5\) -> \(> x
 
 case_ add-or 's/expects x > 5 =>/expects x > 5 || x == 0 =>/'
 check add-or 1 '^loosened src/acct.byn clamp\(i64\) expects: \(> x 5\) -> \(\|\| \(> x 5\) \(== x 0\)\)$'
+# a second clause that is a `||`, every base term kept: still a pure addition of terms
+case_ add-or-clause 's/i64 named\(i64 a\) expects a > 0 => a/i64 named(i64 a) expects a > 0 expects a == 1 || a == 2 => a/'
+check add-or-clause 0 '^narrowed src/acct.byn named\(i64\) expects: \(> a 0\) -> \(> a 0\) && \(\|\| \(== a 1\) \(== a 2\)\)$'
 
 case_ rename 's/i64 named\(i64 a\)/i64 renamed(i64 a)/'
 check rename 1 '^removed src/acct.byn named\(i64\) expects'
