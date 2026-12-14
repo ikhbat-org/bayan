@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4528
-cases	diag	1451
+cases	diag	1452
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -15544,6 +15544,7 @@ file	3032e24b4df097c12e8731d3beafbe0e62d7091b	tests/cases/diag/style-lambdas-it.
 file	3e805c33b17448a34165f7ca8f72f6888202fcd4	tests/cases/diag/style-literals-empty.diag
 file	c9a41601d55e3659b6416429554954b13a4cbd2f	tests/cases/diag/style-nesting-depth.diag
 file	e8b8d62abe7f7d7e6fb216a9b9b99adf96f1914c	tests/cases/diag/style-optionals-bind-forms.diag
+file	8d22558ec4df784796d537212607897ea2b596f7	tests/cases/diag/style-optionals-bind-nonoptional.diag
 file	13d68fcdea05749979e0a8d5ea1d77ec6e64900c	tests/cases/diag/style-optionals-bind.diag
 file	36c86439507d5ee8f9b3570cfa6d44f4b9b186f8	tests/cases/diag/style-sections-banner.diag
 file	5efc473f4e7c475fea0e5f7a236cba5d122459d0	tests/cases/diag/style-severity-error/main.diag
