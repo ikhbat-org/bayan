@@ -1,13 +1,10 @@
-note BYN1080: `maybe is { } value` binds an optional with a pattern; `maybe is not null` narrows
-`maybe`
-  --> tmp/t26-tests/cli/diag_valid-types.byn/valid-types.byn:27:4
+error BYN1093: `is { } value` is not Bayān; bind the optional with `if let value = …`
+  --> tmp/t26-tests/cli/diag_valid-types.byn/valid-types.byn:27:14
 
   27 │ if (maybe is { } value) {
-     │    ^^^^^^^^^^^^^^^^^^^^ binds a second name
+     │              ^^^^^^^^^ an empty pattern that binds
      │
-  help: write `if maybe is not null` and read `maybe`
-     │ 27 │ if maybe is not null {
-     │    │    +++++++++++++++++++
-     │ 28 │     print($"{maybe}")
-     │    │ +++++++++++++++++
-     │ 29 │ }
+  help: write `if let value = X` (`while let` in a loop); `bayan fix` rewrites it
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN1093

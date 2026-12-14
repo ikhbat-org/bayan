@@ -1,1 +1,10 @@
 == diags.run/style-fix-optionals-bind-fixed
+BYN1093 54:28 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 59:34 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+BYN1093 66:18 `is { } k` is not Bayān; bind the optional with `if let k = …`
+  label an empty pattern that binds
+  help write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
