@@ -317,6 +317,19 @@ bynh_try_get_map_u8_map_i64_i64 static bynt_opt_map_i64_i64 bynh_try_get_map_u8_
 bynh_has_map_u8_map_i64_i64 static bool bynh_has_map_u8_map_i64_i64(bynt_map_u8_map_i64_i64 m, uint8_t k) | static bool bynh_has_map_u8_map_i64_i64(bynt_map_u8_map_i64_i64 m, uint8_t k) {
     return byn_map_find(&m.h, m.keys, (int64_t)sizeof(uint8_t), &k, bynh_hash_u8(k), bynh_keq_u8) >= 0;
 }
+bynh_rel_map_i64_i64 static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) | static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_i64){0};
+}
 bynh_remove_map_u8_map_i64_i64 static bool bynh_remove_map_u8_map_i64_i64(bynt_map_u8_map_i64_i64* m, uint8_t k) | static bool bynh_remove_map_u8_map_i64_i64(bynt_map_u8_map_i64_i64* m, uint8_t k) {
-    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof(uint8_t), &k, bynh_hash_u8(k), bynh_keq_u8);
+    int64_t i = byn_map_find(&m->h, m->keys, (int64_t)sizeof(uint8_t), &k, bynh_hash_u8(k), bynh_keq_u8);
+    if (i < 0) return false;
+    m->h.dead[i] = true;
+    m->h.live--;
+    bynh_rel_map_i64_i64(&m->vals[i]);
+    return true;
 }
