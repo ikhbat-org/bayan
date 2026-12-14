@@ -97,6 +97,8 @@ public struct Manifest {
     public i64?                      workersIo       = null
     public i64?                      workersCompute  = null
     public i64?                      workersBlocking = 64
+    /// Plan 036: `memoryLimit: "<size>"` in bytes, `0` for no limit; null when the manifest sets none.
+    public i64?                      memoryLimit     = null
     Grammar                          grammar         = {}
     public List<Diag>                diagnostics     = []
     /// The path dependencies of `deps`, in order, each `name` once.
@@ -282,6 +284,9 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     }
     if fields.contains("workers") {
         t10BindWorkers(ref m, from: in r, at: fields["workers"])
+    }
+    if fields.contains("memoryLimit") {
+        t10BindMemoryLimit(ref m, from: in r, at: fields["memoryLimit"])
     }
 }
 
@@ -544,6 +549,53 @@ void t10BindWorkers(ref Manifest m, from in T10Reader r, at i64 workers) {
         let blocking = fields["blocking"]
         m.workersBlocking = t10WorkerSize(ref m, from: in r, at: blocking, for: "blocking", by: m.workersBlocking)
     }
+}
+
+/// Plan 036: `memoryLimit: "<size>"`, the process ceiling built into the program (spec §9.9), in the syntax of
+/// `BAYAN_MAX_MEMORY`. A malformed value is BYN3105; a library never chooses the ceiling, so the field in a `kind: .lib`
+/// manifest is BYN3106.
+void t10BindMemoryLimit(ref Manifest m, from in T10Reader r, at i64 value) {
+    if m.kind == .lib {
+        t10Report(ref m, for: .manifestMemoryLimitInLib, at: r.values[value].span, by: t10Args("", by: ""))
+        return
+    }
+    if r.values[value].kind == .stringValue {
+        if let bytes = t10MemorySize(r.values[value].text) {
+            m.memoryLimit = bytes
+            return
+        }
+    }
+    t10Report(ref m, for: .manifestMemoryLimitInvalid, at: r.values[value].span, by: t10Args("", by: ""))
+}
+
+/// A size as the runtime reads `BAYAN_MAX_MEMORY` (plan 033): digits with an optional `K`, `M` or `G` (either case,
+/// 1024-based), a bare number in bytes, `0` for no limit; null when `text` is not one or is past the `i64` range.
+public i64? t10MemorySize(string text) {
+    let t = text.bytes
+    var i64 n = 0
+    var i64 k = 0
+    while k < t.length && t[k] is 0x30..=0x39 {
+        let d = i64(t[k]) - 0x30
+        return null if n > (9223372036854775807 - d) / 10
+        n = n * 10 + d
+        k += 1
+    }
+    return null if k == 0
+    var i64 shift = 0
+    if k < t.length {
+        if t[k] is 0x4B or 0x6B {
+            shift = 10
+        } else if t[k] is 0x4D or 0x6D {
+            shift = 20
+        } else if t[k] is 0x47 or 0x67 {
+            shift = 30
+        } else {
+            return null
+        }
+        return null if k + 1 != t.length
+    }
+    return null if n > (9223372036854775807 >> shift)
+    return n << shift
 }
 
 /// One size of `Workers { … }`: null for `.perCore`, the integer when it is at least 1; anything else is reported and
@@ -847,6 +899,7 @@ List<string> t10PackageFields() =>
         "style",
         "grammar",
         "workers",
+        "memoryLimit",
     ]
 
 List<string> t10WorkersFields() => ["io", "compute", "blocking"]
