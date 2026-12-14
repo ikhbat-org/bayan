@@ -179,7 +179,7 @@ byn_err byn_main__count(byn_str p_path, byn_str* byn_out) {
     } else {
         {
 #line 4 "io-list-dir.byn"
-            t3 = byn_strbuf_grow(byn_context);
+            t3 = byn_strbuf_temp(byn_context);
 #line 4 "io-list-dir.byn"
             {
                 byn_writer* w = &t3;

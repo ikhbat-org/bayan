@@ -104,7 +104,7 @@ List<string> styleEnvFrames(string drawn) uses alloc {
     var frames = List<string>()
     var rest = body[1..body.length]
     while true {
-        if (rest.position("\r") is { } at) {
+        if let at = rest.position("\r") {
             frames.append(rest[0..at])
             rest = rest[at + 1..rest.length]
         } else {
@@ -128,7 +128,8 @@ test "style env: the palette is the one the environment names" (string vars, str
     let exe = goldenExe(through: ref failure)
     print(failure) if exe == ""
     assert(exe != "")
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "t7-env"), "audit")
+    // Each row is its own block and blocks run in parallel: a shared fixture dir let one row read another's half-written file.
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "audit")
     goldenWrite(
         dir,
         for: "main.byn",

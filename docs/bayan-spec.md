@@ -1,6 +1,6 @@
 # Bayān — Language Specification
 
-Version: 0.5.3 (matches `bayan --version`)
+Version: 0.5.5 (matches `bayan --version`)
 Revisions applied: 0001–0035
 
 > **Status:** normative for `bayan 0.5` unless a section says otherwise. It describes the language as designed; a `(not in 0.5)` or `(partial in 0.5: …)` tag marks what `bayan 0.5` does not implement yet.
@@ -2966,7 +2966,7 @@ pin removed.
 
 **Scripts.** A file compiled outside a project (`bayan run demo/x.byn`) uses the nearest `package.byn` at or above its
 directory, if any. The walk stops after the first directory that holds a `.git` entry (the repository root, a
-worktree's root included) or at the filesystem root. Its imports resolve `std`, then that package's dependency
+worktree's root included) or at the filesystem root; every other search for the project file above a directory (`bayan format`, `bayan fix`, the `imports.qualified` setting of a single-file `check`) stops the same way, so a `package.byn` above a repository is never found from inside it. Its imports resolve `std`, then that package's dependency
 prefixes, then the script's own directory, then that package's `src/`. A top-level directory beside the script with
 the name of a `src/` module is an error unless both are the same directory (a symlink to it). Errors in that
 `package.byn` are reported and stop the compile, as for a project. The script is not bounded by that package's

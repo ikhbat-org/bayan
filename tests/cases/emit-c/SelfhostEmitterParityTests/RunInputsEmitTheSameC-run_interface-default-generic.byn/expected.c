@@ -89,7 +89,7 @@ int64_t byn_main__Wrapper__i32__area(bynt_main__Wrapper__i32* self) {
 byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
     byn_writer t0 = {0};
 #line 3 "interface-default-generic.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-generic.byn"
     {
         byn_writer* w = &t0;
@@ -112,7 +112,7 @@ int64_t byn_main__Wrapper__str__area(bynt_main__Wrapper__str* self) {
 byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
     byn_writer t0 = {0};
 #line 3 "interface-default-generic.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-generic.byn"
     {
         byn_writer* w = &t0;

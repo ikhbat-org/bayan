@@ -54,7 +54,7 @@ i32 doctorCommand(by in DCtx d) uses alloc, clock, console, env, fs, process {
     // `Messages.DoctorVersion` without its commit: the driver has none (Q1091), so the row is the version alone (owner 2026-11-27)
     checks.append(T5Check { level: .ok, name: "bayan", detail: $"{version}" })
     // coverage-exempt: Q1092 `Target.os` is a constant of the host, so no row runs on a machine with no Bayan target
-    if (targetHost() is { } host) {
+    if let host = targetHost() {
         checks.append(T5Check { level: .ok, name: "host", detail: $"{host}" })
     } else {
         // coverage-exempt: Q1092 the no-host row
@@ -100,7 +100,7 @@ string t5Render(in List<T5Check> checks, by DStyle style) uses alloc {
             }
             sb.append($"{mark} {padded.finish()}  {c.detail}\n")
         }
-        if (c.fix is { } fix) {
+        if let fix = c.fix {
             sb.append($"{t5Paint(.help, by: style, for: $"  help: {fix}")}\n")
         }
     }
@@ -111,11 +111,11 @@ string t5Render(in List<T5Check> checks, by DStyle style) uses alloc {
 string? t5RenderCompare(in List<T5Check> checks, for string shape) uses alloc, fs {
     for ending in goldenStyleEndings() {
         let text = goldenStyleMask(t5Render(in checks, by: goldenStyleOf(ending)), for: "", at: "")
-        if (goldenStyleCompare(
+        if let failure = goldenStyleCompare(
             shape,
             for: ending,
             as: $"# Doctor.Render\n{goldenStreams(text, for: "")}",
-        ) is { } failure) {
+        ) {
             return failure
         }
     }
@@ -192,7 +192,7 @@ T5Check t5CCompilerCheck(List<string> compiler, bool fromEnv) uses alloc, env, f
         args.append(compiler[i])
     }
     args.append("--version")
-    if (t5Version(compiler[0], by: in args) is { } found) {
+    if let found = t5Version(compiler[0], by: in args) {
         return T5Check { level: .ok, name: "C compiler", detail: $"{command} ({found})" }
     }
     return T5Check {
@@ -213,8 +213,8 @@ T5Check t5CCompilerCheck(List<string> compiler, bool fromEnv) uses alloc, env, f
 /// A `BAYAN_CC` that names an existing file whole is that one program, so a compiler under a path with a space
 /// (`C:\Program Files\LLVM\bin\clang.exe`) runs (audit 0.4.0 review: `build` and the cache read it since the mediums fixes).
 List<string> t5FindCompiler() uses alloc, env, fs {
-    // coverage-exempt: Q1286 the `?? ""` result is never null
-    if ((Env.get("BAYAN_CC") ?? "") is { } cc && cc.length > 0) {
+    let cc = Env.get("BAYAN_CC") ?? ""
+    if cc.length > 0 {
         var found = List<string>()
         if Fs.fileExists(cc) {
             found.append($"{cc}")
@@ -250,7 +250,7 @@ T5Check t5Zig() uses alloc, env, fs, process {
     let zig = found
     var args = List<string>()
     args.append("version")
-    if (t5Version(zig, by: in args) is { } v) {
+    if let v = t5Version(zig, by: in args) {
         return T5Check { level: .ok, name: "zig", detail: $"{zig} ({v})" }
     }
     return T5Check { level: .broken, name: "zig", detail: $"{zig} can't be run", fix: $"reinstall zig ({t5ZigUrl})" }
@@ -270,7 +270,7 @@ T5Check t5Git() uses alloc, env, fs, process {
     let git = found
     var args = List<string>()
     args.append("--version")
-    if (t5Version(git, by: in args) is { } v) {
+    if let v = t5Version(git, by: in args) {
         return T5Check { level: .ok, name: "git", detail: $"{git} ({v})" }
     }
     return T5Check { level: .note, name: "git", detail: $"{git} can't be run", fix: "reinstall git" }

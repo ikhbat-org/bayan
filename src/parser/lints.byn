@@ -14,6 +14,8 @@ public enum TypedLintCheck {
     patternString
     patternEnum
     narrowableLocal
+    /// The `if let` rewrites of `X is { } k`: `if let` binds only an optional `X` (BYN2246).
+    optionalValue
 }
 
 /// The C# `TypedLint`: a lint the compilation confirms from every binding of the expression at `operand`; if it does not,
@@ -23,6 +25,8 @@ public struct TypedLint {
     public TextSpan       operand
     public TypedLintCheck check
     public Diagnostic?    otherwise = null
+    /// Whether `otherwise` is added only when every binding of the operand is optional (an `if let` fallback).
+    public bool           otherwiseOptional = false
 }
 
 /// The kind of a constant a pattern can hold (the C# `ConstantKind` char): `i`nteger, `c`har (rune), `s`tring or `e`num case.
@@ -55,12 +59,15 @@ public struct LogicalSite {
     public List<TextSpan>    ranges   = []
 }
 
-/// A `_bindExits` entry: the `if` statement's span, its lint and narrowing lint, the bound name, and whether its hit block
+/// A `_bindExits` entry: the `if` statement's span, its lint and narrowing lint, its `if let` fallback and the span of its
+/// `X`, the bound name, and whether its hit block
 /// has a `defer` or `using` local (`declares`) or any local (`hasLocal`).
 public struct BindExit {
     public TextSpan   stmt
     public Diagnostic exit
     public TypedLint? local
+    public Diagnostic? fallback
+    public TextSpan   operand
     public string     name
     public bool       declares
     public bool       hasLocal
@@ -654,20 +661,20 @@ void lintWhileBind(
     at Token keyword,
     for Expr condition,
     by Stmt body,
-    until i64 conditionEnd,
-    bool parenthesized
+    until i64 conditionEnd
 ) {
-    return if !parenthesized || !isBlockStmt(in body)
+    return if !isBlockStmt(in body)
     let bind = optionalBinding(ref p, for: condition)
     return if bind is null
     let x = p.lexed.source.getText(bind.value)
-    // `while let` takes a bare value, which ends at `{`.
-    return if x.contains("{") || x.contains("\n")
+    return if x.contains("\n")
+    // `while let` takes a bare value, which ends at `{`: a value holding a brace goes in parentheses.
+    let value = x.contains("{") ? $"({x})" : x
     let span = TextSpan.fromBounds(keyword.start, until: conditionEnd)
-    let fixedText = $"while let {bind.name} = {x}"
-    reportStyleLint(
-        ref p,
-        for: "BYN1080",
+    let fixedText = $"while let {bind.name} = {value}"
+    // `while let` binds only an optional `X` (BYN2234): the compilation confirms it.
+    let lint = styleLintOf(
+        "BYN1080",
         at: span,
         by: optionalsBindMessage(x, by: bind.name, for: "write `while let`"),
         label: "binds with a pattern",
@@ -675,6 +682,7 @@ void lintWhileBind(
         fixSpan: span,
         fixReplacement: fixedText,
     )
+    p.typedLints.append(TypedLint { lint: lint, operand: bind.value, check: .optionalValue })
 }
 
 /// BYN1080 on `if (X is { } k)`: on a `let` local or parameter the fix tests `X is not null` and reads `X` (confirmed by the
@@ -689,10 +697,8 @@ void lintIfBind(
     from Stmt otherwise,
     as Likelihood likelihood,
     through TextSpan conditionSpan,
-    bool parenthesized,
     bool elseIf
 ) {
-    return if !parenthesized || likelihood != .none
     switch otherwise {
         case .blockStmt(_) or .ifStmt(_):
             let _ = 0
@@ -710,6 +716,7 @@ void lintIfBind(
                 by: block.value,
                 from: otherwise,
                 through: conditionSpan,
+                as: likelihood,
                 elseIf: elseIf,
             )
         default:
@@ -724,13 +731,29 @@ void lintIfBindBlock(
     by BlockStmt then,
     from Stmt otherwise,
     through TextSpan conditionSpan,
+    as Likelihood likelihood,
     bool elseIf
 ) {
     let bind = optionalBinding(ref p, for: condition)
-    return if bind is null
+    if bind is null {
+        lintAndBind(ref p, at: span, for: condition, by: then, from: otherwise, as: likelihood)
+        return
+    }
     let x = p.lexed.source.getText(bind.value)
     return if x.contains("\n")
-    let local = narrowLint(ref p, for: then, by: bind, through: conditionSpan)
+    var local = narrowLint(ref p, for: then, by: bind, through: conditionSpan)
+    // `if unlikely` has no `if let` or `?? exit` spelling, so only the narrowing keeps the hint.
+    if likelihood != .none {
+        if local is not null {
+            p.typedLints.append(local)
+        }
+        return
+    }
+    let fallback = ifLetLint(ref p, at: span, by: bind, through: conditionSpan)
+    if local is not null {
+        local.otherwise = fallback
+        local.otherwiseOptional = true
+    }
     let exit = exitBindLint(
         ref p,
         at: span,
@@ -757,11 +780,129 @@ void lintIfBindBlock(
             }
         }
         p.bindExits.append(
-            BindExit { stmt: span, exit: exit, local: local, name: bind.name, declares: declares, hasLocal: hasLocal },
+            BindExit {
+                stmt: span,
+                exit: exit,
+                local: local,
+                fallback: fallback,
+                operand: bind.value,
+                name: bind.name,
+                declares: declares,
+                hasLocal: hasLocal,
+            },
         )
     } else if local is not null {
         p.typedLints.append(local)
+    } else if fallback is not null {
+        p.typedLints.append(TypedLint { lint: fallback, operand: bind.value, check: .optionalValue })
     }
+}
+
+/// The `if let k = X` rewrite of `if (X is { } k)`, for a hit block whose miss does not leave (an `else` block or `else if`
+/// goes on unchanged); null when `X` spans lines.
+Diagnostic? ifLetLint(ref Parser p, at TextSpan span, by OptionalBind bind, through TextSpan conditionSpan) {
+    let x = p.lexed.source.getText(bind.value)
+    return null if x.contains("\n")
+    let value = x.contains("{") ? $"({x})" : x
+    let fixedText = $"if let {bind.name} = {value}"
+    let fixSpan = TextSpan.fromBounds(span.start, until: conditionSpan.end)
+    return styleLintOf(
+        "BYN1080",
+        at: conditionSpan,
+        by: optionalsBindMessage(x, by: bind.name, for: "write `if let`"),
+        label: "binds with a pattern",
+        help: $"write `{fixedText}`",
+        fixSpan: fixSpan,
+        fixReplacement: fixedText,
+    )
+}
+
+/// BYN1080 on `if (A && X is { } k) { … }` with no `else`: `if` has no `&&` with `let`, so the fix nests it,
+/// `if A { if let k = X { … } }`, with the block one level in.
+void lintAndBind(
+    ref Parser p,
+    at TextSpan span,
+    for Expr condition,
+    by BlockStmt then,
+    from Stmt otherwise,
+    as Likelihood likelihood
+) {
+    return if likelihood != .none || !(otherwise is .none)
+    switch condition {
+        case .binaryExpr(let b):
+            return if b.value.op != .logicalAnd
+            let bind = optionalBinding(ref p, for: b.value.right)
+            return if bind is null
+            let leftText = p.lexed.source.getText(exprSpan(in b.value.left))
+            // A condition holding a brace needs parentheses, as the value does.
+            let left = leftText.contains("{") ? $"({leftText})" : leftText
+            let x = p.lexed.source.getText(bind.value)
+            return if leftText.contains("\n") || x.contains("\n")
+            let value = x.contains("{") ? $"({x})" : x
+            for i in then.span.start..then.span.end {
+                return if p.lexed.source.bytes[i] == '\r'
+            }
+            var t = tokenAt(ref p, at: then.span.start)
+            while t < p.count && p.lexed.tokens[t].start < then.span.end {
+                return if spansLine(ref p, at: spanOf(p.lexed.tokens[t]))
+                t += 1
+            }
+            let block = p.lexed.source.getText(then.span)
+            let lineStart = p.lexed.source.getLineSpan(p.lexed.source.getLineIndex(span.start)).start
+            var indentEnd = lineStart
+            while indentEnd < span.start && isIndentByte(p.lexed.source.bytes[indentEnd]) {
+                indentEnd += 1
+            }
+            let indent = p.lexed.source.getText(TextSpan.fromBounds(lineStart, until: indentEnd))
+            let unit = indentUnit(ref p, at: indent, for: then.span)
+            var nested = StrBuf()
+            var from = then.span.start
+            for i in then.span.start..then.span.end {
+                if p.lexed.source.bytes[i] == '\n' {
+                    nested.append(p.lexed.source.getText(TextSpan.fromBounds(from, until: i + 1)))
+                    // A line of only spaces and tabs keeps its bytes.
+                    var j = i + 1
+                    while j < then.span.end && isIndentByte(p.lexed.source.bytes[j]) {
+                        j += 1
+                    }
+                    if j < then.span.end && p.lexed.source.bytes[j] != '\n' {
+                        nested.append(unit)
+                    }
+                    from = i + 1
+                }
+            }
+            nested.append(p.lexed.source.getText(TextSpan.fromBounds(from, until: then.span.end)))
+            let inner = $"if let {bind.name} = {value} {nested.finish()}"
+            var text = $"if {left} {{ {inner} }}"
+            if block.contains("\n") {
+                text = $"if {left} {{\n{indent}{unit}{inner}\n{indent}}}"
+            }
+            let fixSpan = TextSpan.fromBounds(span.start, until: then.span.end)
+            let lint = styleLintOf(
+                "BYN1080",
+                at: exprSpan(in b.value.right),
+                by: optionalsBindMessage(x, by: bind.name, for: "write `if let` inside the other tests"),
+                label: "binds with a pattern",
+                help: $"write `if {left}` and `if let {bind.name} = {value}` inside it",
+                fixSpan: fixSpan,
+                fixReplacement: text,
+            )
+            p.typedLints.append(TypedLint { lint: lint, operand: bind.value, check: .optionalValue })
+        default:
+            return
+    }
+}
+
+/// The indent one level in from `indent` for the block at `block`: a tab where `indent` or the block's first inner line
+/// starts with one, else four spaces.
+string indentUnit(ref Parser p, at string indent, for TextSpan block) {
+    return "\t" if indent.contains("\t")
+    for i in block.start..block.end {
+        if p.lexed.source.bytes[i] == '\n' {
+            return i + 1 < block.end && p.lexed.source.bytes[i + 1] == '\t' ? "\t" : "    "
+        }
+    }
+    return "    "
 }
 
 /// The `if X is not null` rewrite: `k` in the hit block becomes `X`, unless a use of it is not a plain read; null unless `X`
@@ -948,7 +1089,7 @@ string? dedentedBody(ref Parser p, for BlockStmt block, at string indent) {
         return null
     }
     return null if p.lexed.source.getText(TextSpan.fromBounds(breaks[breaks.length - 1] + 1, until: end)) != indent
-    let deeper = $"{indent}    "
+    let deeper = $"{indent}{indentUnit(ref p, at: indent, for: block.span)}"
     var body = StrBuf()
     for k in 0..(breaks.length - 1) {
         let lineStart = breaks[k] + 1
@@ -1006,14 +1147,18 @@ void lintBindExits(ref Parser p, for List<Stmt> statements) {
         let local = site.local
         if !outlives && !named {
             if local is not null {
+                // `?? exit` takes only an optional `X` (BYN2210), as the `if let` fallback does.
                 var withExit = local
                 withExit.otherwise = site.exit
+                withExit.otherwiseOptional = true
                 p.typedLints.append(withExit)
             } else {
-                p.styleLints.append(site.exit)
+                p.typedLints.append(TypedLint { lint: site.exit, operand: site.operand, check: .optionalValue })
             }
         } else if local is not null {
             p.typedLints.append(local)
+        } else if let fallback = site.fallback {
+            p.typedLints.append(TypedLint { lint: fallback, operand: site.operand, check: .optionalValue })
         }
     }
 }

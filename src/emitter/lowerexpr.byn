@@ -60,7 +60,7 @@ public BExpr lowerExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
 
 /// A C# `with` copy keeps the record's `Constant` (BoundNodes.cs:27): `copy` gets `e`'s.
 BExpr t4Keep(ref Ctx c, from BExpr e, to BExpr copy) uses alloc {
-    if (semantics.exprConstant(in c, for: e) is { } k) {
+    if let k = semantics.exprConstant(in c, for: e) {
         semantics.setConstant(ref c, for: copy, to: k)
     }
     return copy
@@ -558,7 +558,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ref c,
                 from: BCall {
                     span: span,
-                    function: c.builtinStrBufGrow,
+                    function: c.builtinStrBufTemp,
                     receiver: -1,
                     arguments: List<BExpr>(),
                     type: semantics.builtinType(.strBuf),
@@ -585,6 +585,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     as: e,
                 ),
             )
+            l.interpTemp = buf
             return semantics.addBuiltinCall(
                 ref c,
                 from: BBuiltinCall {

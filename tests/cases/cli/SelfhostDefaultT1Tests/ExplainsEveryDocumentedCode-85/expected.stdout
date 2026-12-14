@@ -2,9 +2,9 @@
 
 A style lint (`optionals.bind`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). `bayan fix` applies its fix whatever the severity.
 
-**What.** An `if` or `while` condition `X is { } k` that binds an optional. It is not reported inside `&&`, or when the result is used only on a hit and nothing leaves on a miss (unless `X` is a `let` local or a parameter).
+**What.** An `if` or `while` condition `X is { } k` that binds an optional. It is reported for `if` and `while`, parenthesized as the form requires. It is not reported when `k` is used in the condition (`X is { } k && k > 1`), when another test follows it (`X is { } k && ok`), when `X` spans lines, under `if unlikely` unless `X` is a `let` local or a parameter, or for an `&&` condition with an `else`.
 
-**Why.** Bayan has a form for each use: `let k = X ?? exit` when the miss leaves, `x is not null` to narrow a name, and `while let` for a loop. The pattern form nests the hit path for no gain.
+**Why.** Bayan has a form for each use: `let k = X ?? exit` when the miss leaves, `x is not null` to narrow a name, `if let` when both branches go on, and `while let` for a loop. The pattern form nests the hit path for no gain.
 
 **Example.**
 
@@ -21,6 +21,8 @@ if (find(xs, at: 3) is { } k) {
 - the miss leaves with a literal, a name, a case, `continue` or `break`: `let k = X ?? return 0`, and the hit body moves up;
 - the miss leaves with anything else: `let k = X`, then `return <fallback> if k is null`;
 - `X` is a `let` local or a parameter: `if x is not null`, with `k` renamed to `x`;
+- the miss goes on (an `else`, an `else if`, or nothing), and `X` is not a `let` local or a parameter: `if let k = X`; a value holding a brace is put in parentheses (`if let k = (f(P { x: 1 }))`);
+- `A && X is { } k` with no `else`: `if A { if let k = X { … } }`, the block one level in, because `if let` does not combine with `&&`;
 - `while (X is { } k)`: `while let k = X`.
 
 ```

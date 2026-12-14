@@ -14,8 +14,8 @@ type Function   = sir.Function
 
 public struct Interval {
     public sir.VReg vreg
-    public i64  start
-    public i64  end
+    public i64      start
+    public i64      end
 }
 
 public struct Liveness {

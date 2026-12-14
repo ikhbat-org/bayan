@@ -6,6 +6,60 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-14 — review of 14ca4b7f25..2e8bcc3e2d fixed (`fix/review-2026-12-14-5`, unattended).**
+  A low review plus an audit refute pass confirmed four findings in the #123 step 2 range. Fixed: the Q746 marker in
+  `src/semantics/region2.byn` sat over a dead outcome; the `through` anchors in `src/emitter/schemata.byn` (Q1099) and
+  `src/parser/dump2.byn` (Q1145) matched no line, so `scripts/quality/coverage.sh` would exit 1; region-gen's narrowing
+  test could pass without the bare `if let` arm (new `narrowsBareBinding`, break-tested: 59 passed, 4 failed with the arm
+  broken). `coverage-gate --exempt` exits 0 on all three files. To `work/todo.md`: the `build.byn:615` Q1114 marker is
+  invalid (pre-existing); 16 `is not { } k` sites (step 3's writer is rewriting them); `send`, `panicret` and `refnoise`
+  in `tools/fuzz/region-gen.byn` fail on dev too (60 passed, 3 failed both before and after). The regenerated C was
+  byte-identical, so a0d4cbe71c carries `Bootstrap-unchanged:`. Merged as b288bf43b5; full suite skipped (comments,
+  markers, a tool test), pre-push on wp1 passed (1389 s, 78 script tests). Review watermark at b288bf43b5.
+
+- **2026-12-14 — Contract-diff gate, decision 022 option (a) (`feat/contract-diff-gate`).**
+  `bayan dump-contracts <file.byn>...` (`src/parser/contracts.byn`, parse only) prints one sorted
+  `<symbol>\t<kind>\t<term>…` line per `expects`/`requires`, split at top-level `&&`; exit 2 on a parse error. Kinds are
+  `expects`, `requires-field`, `requires-struct`, `requires-type` (`:field` for `at .field`): the grammar has no `requires`
+  on a parameter or a return. Its help is per-command only, since the top-level help is capped at 28 lines.
+  `scripts/ci/contract-diff-check.sh <base> <head>` compares the merge base with head and classifies changes as added,
+  narrowed, removed, loosened, changed or unparsed, plus law `## Statement` text. Refusals pass on a
+  `docs/decisions/contract-approvals.tsv` row read from the base (`approved`, the one function option (b) replaces). It
+  runs in `pre-merge.sh` for each merged head. The test (`contract-diff-check.test.sh`) has one case per item on Neon's
+  list, and 16 break-checks each failed it or the parser tests. First merge: the pinned dev bayan lacks `dump-contracts`,
+  so set `CONTRACT_DIFF_BAYAN` to this branch's driver.
+- **2026-12-14 — #123 step 2 landed (`is { } k` sites rewritten), review fixes merged, decisions 022/023 (unattended).**
+  `fix/review-2026-12-14-4` (BYN1080 rounds 1–2) passed the full suite on wp1 (42805 golden, 2922 bayan, 190 parity,
+  50 scripts, 23 repo; 5938 s) and merged as 8b32f88e81; pre-push on wp1 passed. `refactor/123-is-empty-sites` (~690
+  sites, Q1099 marker above the `if let` in `src/emitter/coverage.byn`, stale Q1286 marker dropped from
+  `src/driver/doctor.byn`) merged dev (fa491cce65b), bootstrap regenerated (9cc487aea80). Full suite on wp1 (6616 s):
+  golden 42805, bayan 2922, parity 190 and scripts 50 passed; repo failed only on `scripts/parity/run.test.sh`, since
+  the wave-brief baselines embed `scripts/selfhost/bayan-cheatsheet.md`. Re-recorded (6c1b2136d3, `unknown-task`'s
+  recorded traceback kept as it was), wave-brief 10 cases pass; merged as 2c346a123c. Q1286's entry drops the
+  doctor.byn:209 item and quotes mutate.byn's `if let o = ran {`.
+  Decision 023 (`docs/decisions/2026-12-14-023-is-empty-pattern-parser-error.md`): agent pick (a) applied, BYN1080
+  stays the fix provider and the new parser error is exempt from `fixBlocking`; Neon's (b) is one line plus docs.
+  Step 3 and contract-gate writer briefs preflighted by Neon (5 fixes: delete lint-only cases per 023 #4, exact
+  bootstrap regen commands, diag page via `gen-driver-files.sh --write`, `bayan fix` for `.byn` only, BYN1080
+  suppression site).
+
+- **2026-12-14 — Review fix round 2: BYN1080 `?? exit` and `while let` gate, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
+  The `?? exit` fix (`lintBindExits`, plain and as a narrowing lint's `otherwise`) and the `while let` fix (`lintWhileBind`)
+  are now confirmed only on an optional X (`TypedLintCheck.optionalValue`; `otherwiseOptional = true` on `withExit`), so
+  `let s0 = xs[0]; if (s0 is { } s) … else { return 0 }` no longer gets `let s = s0 ?? return 0` (BYN2210) and
+  `while (first(xs) is { } s)` no longer gets `while let` (BYN2234). `else if let fallback = site.fallback` replaces the
+  `is { } k` form. Repros and optional twins in `diag/style-optionals-bind-nonoptional`; three break-checks (withExit, plain,
+  `while`) each failed that case. Regenerated `emit/run-c.sha256` (+2 rows) and the `CheckParity-diag_style-optionals-bind`
+  stderr, which lagged `diag/style-optionals-bind.diag` by three notes from #123 (`7f3d7d40d45`), not one.
+- **2026-12-14 — Review fixes for the BYN1080 `if let` forms, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
+  The `if let` fallback and the nested `if let` fix of `A && X is { } k` are typed lints with the new check
+  `TypedLintCheck.optionalValue` on X's span; a narrowing lint's `if let` fallback waits on it too (`otherwiseOptional`),
+  so a non-optional X gets no BYN1080 from these forms (it was a fix to BYN2246). The nested and lifted blocks indent by a
+  tab where the outer indent or the block's first inner line uses one (`indentUnit`), and a line of only spaces and tabs
+  gets no added indent. `lintWhileBind` and `lintIfBind` lose the unread `parenthesized`. Tests: `diag/style-optionals-bind-nonoptional`,
+  `src/driver/fix-byn1080.test.byn` (`bayan fix` output equals `run/style-fix-optionals-bind-forms-fixed.byn` byte for byte and
+  compiles), three cases in `src/parser/recover-t29.test.byn`. Left in `work/todo.md`: the `?? exit` (BYN2210) and `while let`
+  (BYN2234) fixes have the same non-optional hole.
 - **2026-12-12 — Release the `List`/`Map` storage list-drop missed (`feat/drop-leftovers`, ccc; not merged).**
   Per `docs/handoffs/2026-12-12-1000-ccc-drop-leftovers.md`; plan `docs/plans/2026-12-12-032-drop-leftovers.md`. The
   four Q1380 leftovers other than `StrBuf`, on plan 031's release statement and moved-from clear: (1) `ownsHeap` and
@@ -2099,3 +2153,125 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   machine and saw another session's wait loop (`live 1`).
 - Open (`work/todo.md`): F4 benchmarks (reference machine), BYN2203 cap lift, `preview.c` removal, `express.byn:197`,
   Zig and locale runs, the one-process golden run's OOM at 4G.
+## 2026-12-13 — generic scope options per instance (`fix/spawn-generic-second-instance`)
+
+- Lawh report: `bayan test --only "T4:"` panicked `key not found in map` at `emitter/cprint/expr.byn:255` with a second
+  instance of `kit.ui.run.serveCompute`. Cause: `c.scopeOptions` and `c.shieldOptions` were keyed by the body's source
+  position (`declKey`), and each generic instance binds its body again, so the last instance's option operands overwrote
+  the others'; `t81LowerAttach` then lowered another instance's `cancel:` operand (Lawh's `job.cancel.share()`, parameter
+  `job`) in this one, whose name map lacks it. Reduction: `scope(cancel: c.share())` in a generic, two instances; spawn and
+  `.compute` are not needed. Fix: both maps keyed by the bound body (`BStmt`); `heldacross` keeps the body on its scope
+  stack; region2's `.compute` check reads a new position-keyed `computeScopes` (a syntactic flag, like `cancelScopes`).
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`): new
+  `run/scope-options-generic-instances` (panics on dev, passes); `run/scope` 30, `run/shield` 5, `run/cancel` 16, `run/spawn` 6,
+  `run/compute` 9, `diag/spawn` 25, `diag/compute` 4, `diag/scope` 4 pass; `emit/run-c` gains the case's hash. Full suite
+  (`--jobs 2`; the default job count was OOM-killed at the 4G cap): golden 42684 passed, 53 failed (50 need zig, 2
+  `CorpusFormatsAsCliApp`/`SourcesFormatCheckAsCliApp-2` hit the 3G ceiling, `emit/run-c` since fixed); bayan 1288 passed, 4
+  failed (zig ×2, no `as` for the pool block, L019 60 s timeout); parity 3 (zig); repo L048–L050 (`zig env`); scripts,
+  runtime, docs pass. `bootstrap-check.sh` OK. LSan on the case: 16 bytes (the `byn_args` baseline), row added. Break-test:
+  the fix reversed, the case panics at `expr.byn:255`. Lawh T4 with the fix: no panic; its link fails on Linux (macOS
+  frameworks, `clock_gettime_nsec_np`, `__error`), not run on macOS.
+- Found, not fixed (`work/todo.md`): `scope(cancel: x.share())` leaks the temporary handle; a struct holding a `CancelSource`
+  moved into a spawned call leaks the source (both on dev bed95b307b).
+## 2026-12-13 — LSan drop leaks of `run/list-drop-scope-body` and `run/owned-dyn-debug` (`fix/drop-leaks-055`)
+
+- Bug 1 (fixed): `ldTempsAllowed` (`src/emitter/lowerdrop.byn`) refused call-result temporaries in every generator, so a
+  `List` a call returns and a by-value read borrows (`yield sum(fill(i))`) was never released (3,200 bytes in 100 objects).
+  A generator now holds them in `let`/`var`, expression, assignment and `yield` statements; `lowerYield`
+  (`src/emitter/lowergen.byn`) releases them after storing the item, before `return true`, so none lives across a `yield`
+  and the frame holds none when copied. `if`, `return` and `fail` stay excluded in a generator (an `if` body may yield while
+  its condition's temporary is held). `run/list-drop-scope-body` extended with `let`, assignment, `let _ =` and a `yield`
+  in an `if` (a separate new case would carry the 16-byte `byn_args` block every non-fiber `main` leaks, ratchet 0).
+- Bug 2 (not fixed, owner decision): `Owned<dyn I>` in a struct field or list element is never dropped; Q1329 (6b) is
+  open. Line in `work/todo.md`.
+- Tests (wp1 Debian WSL, `systemd-run --user --scope -p MemoryMax=4G`, `BAYAN_MAX_MEMORY=3G`, stage 1 of this branch):
+  `run/list-` 31, `run/owned-` 5, `run/scope-` 29, `run/gen` 28, `run/spawn-` 6 passed; `diag/generator-` 58 passed;
+  the 57 `emit-c`/`cli` cases whose expected C holds `moveNext` 56 passed, 1 failed before and after the change
+  (`cli/SelfhostDriverStage2FormatTests/CorpusFormatsAsCliApp-2`: `{D}/driver/layout.byn: The file does not exist`);
+  `emit/run-c` re-recorded (only the `list-drop-scope-body` line moved). `bootstrap-check.sh` OK.
+- LSan (`sanitize.sh --lsan --only`): `run/list-drop-scope-body` 3,200 → 0 bytes; `run/owned-dyn-debug` 24 → 24.
+  Break-test: the two emitter files at their pre-fix state, rebuilt: `run/list-drop-scope-body` 22,400 bytes (the extended
+  case), exit 3; restored with `git checkout --`.
+- Not run: the full suite, macOS, Windows.
+
+## 2026-12-13 — result-cache nightly rows, PATH strip, root-walk fix (`fix/result-cache-nightly-rows`)
+
+- Owner decision 2026-12-13 (handoff 2026-12-11 section 3): pick (a) + PATH strip + root-walk fix. 18 `volatile` rows added; a
+  `Strip PATH` step in verify-golden, verify-others and record; `GIT_CONFIG_GLOBAL=/dev/null` in `result-record.byn`'s traced
+  env; `depIsRepoRoot` (deps.byn) now stops `manifestFor`, `importsQualifiedNear` and `fixRoots` at the repository root
+  (`depNearestManifest` already did); spec §19.2 *Scripts* says every climb stops there; `bootstrap/bayan.c` regenerated.
+- Tests: `src/driver` "repo root stop" 3 pass (all 3 fail with the src change reverted); `src/semantics` 503 pass;
+  `result-record.byn` 21 pass (L071 fails with the GIT_CONFIG_GLOBAL value broken); nightly, nightly-steps and bar script tests
+  pass (the nightly test fails without the Strip PATH steps); `bootstrap-check.sh` OK. `src/driver` full: 1289 pass, 6 fail
+  (4 of them re-run on the base: 3 fail there too, the pool one passes alone). Not run: the full suite. The host has no zig, so
+  the recorder canary cannot be proven and no VOLATILE/UNDECLARED counts were taken.
+
+## 2026-12-12 — site pages follow L22 type-first locals
+
+- 15 pages in `site/content` rewritten type first; 22 diagnostic blocks regenerated from the L22 compiler (shifted columns, `var List<i32> xs` help); prose in ref-statements, ref-types, ref-design and the BYN1043 entry in ref-diagnostics (hand-written, no generator) now says locals put the type first.
+- `site/check-examples.sh` 271 checked, exit 0; `site/build.sh` exit 0.
+
+## 2026-12-14 — 0.5.5 release gate, `bayan cc` link inputs, session cleanup scripts
+
+- Owner decision: spec 034 R5 and roadmap row 5b now say Bayān builds its own musl, mingw-w64 and macOS link stubs from
+  upstream sources, copying zig's approach ("copy Zig's work in Bayan"); `docs/session-2026-12-14-h`.
+- Cleanup scripts `scripts/cleanup/session-2026-12-14.sh` (mb1: old installs under `~/.local/opt`, merged branches,
+  `/tmp/gate-fasan.*`) and `session-2026-12-14-wp1.sh` (38 loose wp1 files); not run. Review of 5f06d38..037251b: three
+  rounds, 3 MEDIUM and 13 LOW fixed on `fix/review-2026-12-14-2` (merged acb9d0c98c), 3 LOWs left in `work/todo.md`.
+  `session-2026-12-14.test.sh`: 13 pass; break-tests (version-keep line, dev-build guard) fail 3 and 1, restored.
+- wp1 pre-push for dev acb9d0c98c: 78 script tests pass.
+- PR #21 (`chore/release-0.5.5`, da5ebfb8ba) CI run 49188872946: 59 pass, 2 fail on the first attempt:
+  `osx-arm64 other parts` (`runtime/tests/interrupt.c`, known load flake) and `windows-known-failures` with 2 new cases,
+  `run/async-mutex-cancel-waiting` (line order) and `run/scope-options-generic-instances` (empty stdout, unexpected stderr
+  and exit code; stderr text not kept in the log). Full rerun started. ddc on 50086e4865: success.
+- wlt1 repro with the CI win-x64 compiler (da5ebfb8ba), each case alone in its own dir: `scope-options-generic-instances`
+  panics "worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)", 3/3, so it gets
+  `// os: unix` like the 18 other `scope(workers: .compute)` cases; `async-mutex-cancel-waiting` printed "holder
+  releases" before "waiter defer" 3/3 (20 ms holder sleep and two 2 ms sleeps on one ~15.6 ms timer tick), so the
+  holder now sleeps 200 ms: expected output 5/5. Commit 19cb5f718e. CI run 49203597125 then failed only `emit/run-c`
+  (linux golden 5/12, 3,653 pass); the two digests were re-recorded on wp1 (stage 1 from `bootstrap-build.sh`, the CI
+  Linux build needs glibc 2.38), f8aec02efd.
+- `session-2026-12-14-wp1.sh` also covers `compiler-linux.tar`, `runc-regen-remote.sh` and the clone `bayan-runc-19cb`;
+  new `session-2026-12-14-wlt1.sh` (4 loose files, clone `bayan-rel055w` with `--release-clone` after the tag), its
+  test 14 pass, break-test (exit-1 line dropped) fails 1, restored. Merged c7499df141.
+- PR #21 rerun 49207379005: `osx-arm64 other parts` cancelled at its 55-min cap (test step 46.5+ min, 42.6 on 0.5.4);
+  cap raised to 75 (5b40b3af5b, `.github/workflows/ci.yml` job `other`). Run 49214848512: 61 pass, 5 skipped, 0 failed;
+  the macOS job took 70 min (todo line: split or trim before the next release). Release dry run 49214848568: success.
+- Owner merged PR #21 (main ba60130647 → afad5eb9b8) and tagged v0.5.5 on it (tree equals 5b40b3af5b). Merged back
+  into dev through `chore/merge-release-0.5.5`, no conflicts; the only dev lines removed are the Unreleased "Fixed" entry
+  moved under `## [0.5.5]` and the 0.5.4 roadmap version line. ddc dispatched on the release tip (49225107593); release
+  run 49225485898 and dev pre-push on wp1 in flight at this entry.
+- ddc 49225107593 and release 49225485898 green (16 jobs); owner published v0.5.5 as a pre-release; installed on mb1.
+- #123 step 1 (remove `X is { } k`, 0.5.6): BYN1080 now reports and fixes the forms it skipped: hit-only `if` →
+  `if let k = X`, `if (A && X is { } k)` with no else → `if A { if let k = X { … } }`, a braced value or left operand
+  in parentheses, `while` with a braced X, `if unlikely` on a local (narrowing only). Left unreported: `if unlikely`
+  on a call, `k` used in the condition, a test after the binding, `&&` with an else, multi-line X. Writer: Sonnet on
+  wp1 WSL `~/code/bayan-123`. Neon round 1: HIGH (braced left operand unparsable after fix), fixed; round 2: one LOW
+  (todo). Tests: `diag/style-` 23, `run/style-fix-optionals-bind-forms` 2, `cli/SelfhostDriverFixTests/` 65,
+  `ExplainsEveryDocumentedCode` 341, `CheckAsCliApp` 642, `SelfhostDriverStage2FormatTests/` 173, `src/parser` 73;
+  break-checks fail as expected. First merge refused by pre-merge (golden-commit-check, bootstrap-fresh, freeze-check):
+  rebuilt as six commits (source, case inputs, expected files, FREEZE + 13 DIVERGENCES rows, EXPORT count 64 → 65,
+  bootstrap regen). Merged 14ca4b7f25. Next: step 2, `bayan fix` over about 830 `is { } k` matches in 140 files.
+
+## 2026-12-15 — contract-diff gate landing-review fixes (`feat/contract-diff-gate`)
+
+- Six review items, the conservative fix of decision 024 for each, each a failing case first, then the fix, then a
+  break-check (fix reverted, case fails, restored): base bayan without `dump-contracts` skips `.byn` files (laws still
+  checked; d67070c8cf3); the pin is `git rev-list -1 <base> -- bootstrap/` (308e8362349); dev into main also reads
+  dev's approval rows, any branch (9a20acc94f6); pre-merge runs the gate and `pinned-bayan.sh` as HEAD has them and a
+  merged diff may not change `contract-approvals.tsv` except dev into main (c4b15f80740); a new `||` clause beside
+  every kept term is narrowed (28cdda910a8); branch names also from `refs/remotes/*` (660ed7d4d02).
+- Tests (wp1 WSL, `MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
+  (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`.
+
+## 2026-12-15 — contract-diff gate review round 2 fixes (`feat/contract-diff-gate`)
+
+- Three review items, each a failing case first, then the fix, then a break-check (fix reverted with a length change,
+  case fails, restored): the `.byn` skip happens only when the pinned bayan prints the driver's unknown-command line
+  for `help dump-contracts` (`src/driver/main.byn` `helpCommand`); a crash, a missing binary or another message exits 2
+  (3854b145029). Dev into main also when `<head>` is `origin/dev` (stale or missing local `dev`) (29f52910ae7). The pin
+  is `git rev-list -1 --first-parent <base> -- bootstrap/`, so a bootstrap change that came through a merge pins the
+  merge (c7895c09983).
+- Tests (`MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
+  (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`; the fifth (an earlier
+  EXIT trap in `pre-merge.sh` replaced) dropped: line 45 holds its only `trap`.

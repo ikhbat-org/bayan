@@ -915,7 +915,7 @@ break_7:;
 #line 68 "unique-checker-clean.byn"
         (void)byn_cov[39]++;
 #line 68 "unique-checker-clean.byn"
-        t35 = byn_strbuf_grow(byn_context);
+        t35 = byn_strbuf_temp(byn_context);
 #line 68 "unique-checker-clean.byn"
         {
             byn_writer* w = &t35;

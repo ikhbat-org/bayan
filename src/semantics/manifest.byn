@@ -55,7 +55,7 @@ struct Grammar {
 public struct ManifestDep {
     public string   name
     public string   path
-    public string?  rev  = null
+    public string?  rev = null
     public TextSpan span
 }
 
@@ -208,7 +208,7 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     let fields = t10Fields(ref m, from: in r, at: package, by: t10PackageFields(), for: [])
     let name = t10Required(ref m, from: in r, for: in fields, by: "name", at: package)
     if name >= 0 {
-        if (t10Text(ref m, from: in r, at: name, for: "name", as: t10NameExpected) is { } n) {
+        if let n = t10Text(ref m, from: in r, at: name, for: "name", as: t10NameExpected) {
             if t10IsPackageName(n) {
                 m.name = n
             } else {
@@ -218,7 +218,7 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     }
     let version = t10Required(ref m, from: in r, for: in fields, by: "version", at: package)
     if version >= 0 {
-        if (t10Text(ref m, from: in r, at: version, for: "version", as: t10VersionExpected) is { } v) {
+        if let v = t10Text(ref m, from: in r, at: version, for: "version", as: t10VersionExpected) {
             if t10IsSemanticVersion(v) {
                 m.version = v
             } else {
@@ -326,7 +326,12 @@ void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
                 ok = false
             }
         } else {
-            t10Report(ref m, for: .manifestMissingField, at: t10TypeSpan(in r, at: item), by: t10Args("name` in `Dep", by: ""))
+            t10Report(
+                ref m,
+                for: .manifestMissingField,
+                at: t10TypeSpan(in r, at: item),
+                by: t10Args("name` in `Dep", by: ""),
+            )
             ok = false
         }
         var path = ""
@@ -339,13 +344,19 @@ void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
                 ok = false
             }
         } else {
-            t10Report(ref m, for: .manifestMissingField, at: t10TypeSpan(in r, at: item), by: t10Args("path` in `Dep", by: ""))
+            t10Report(
+                ref m,
+                for: .manifestMissingField,
+                at: t10TypeSpan(in r, at: item),
+                by: t10Args("path` in `Dep", by: ""),
+            )
             ok = false
         }
         var string? rev = null
         if fields.contains("rev") {
             let at = fields["rev"]
-            if r.values[at].kind == .stringValue && (t10IsFullSha(r.values[at].text) || t10IsTagName(r.values[at].text)) {
+            if r.values[at].kind == .stringValue
+                    && (t10IsFullSha(r.values[at].text) || t10IsTagName(r.values[at].text)) {
                 rev = r.values[at].text
             } else {
                 t10Invalid(ref m, from: in r, at: at, for: "deps.rev", as: t10DepRevExpected)
@@ -445,7 +456,12 @@ public LocalManifest localParse(move lexer.SourceText source) uses alloc {
     }
     if manifestErrorCount(in m) == 0 {
         if r.values[root].kind != .objectValue || r.values[root].text != "LocalPackage" {
-            t10Report(ref m, for: .manifestNotData, at: r.values[root].span, by: t10Args("`LocalPackage { … }`", by: ""))
+            t10Report(
+                ref m,
+                for: .manifestNotData,
+                at: r.values[root].span,
+                by: t10Args("`LocalPackage { … }`", by: ""),
+            )
         } else {
             let fields = t10Fields(ref m, from: in r, at: root, by: ["deps"], for: [])
             if fields.contains("deps") {
@@ -455,7 +471,13 @@ public LocalManifest localParse(move lexer.SourceText source) uses alloc {
                         let key = r.values[deps].keys[i]
                         let value = r.values[deps].items[i]
                         if !t10IsPackageName(r.values[key].text) {
-                            t10Invalid(ref m, from: in r, at: key, for: "deps", as: $"keyed by package names; {t10NameExpected}")
+                            t10Invalid(
+                                ref m,
+                                from: in r,
+                                at: key,
+                                for: "deps",
+                                as: $"keyed by package names; {t10NameExpected}",
+                            )
                         } else if r.values[value].text == "" || r.values[value].text.contains("\\") {
                             t10Invalid(
                                 ref m,
@@ -466,7 +488,11 @@ public LocalManifest localParse(move lexer.SourceText source) uses alloc {
                             )
                         } else {
                             local.deps.append(
-                                LocalDep { name: r.values[key].text, path: r.values[value].text, span: r.values[value].span },
+                                LocalDep {
+                                    name: r.values[key].text,
+                                    path: r.values[value].text,
+                                    span: r.values[value].span,
+                                },
                             )
                         }
                     }
@@ -1165,7 +1191,7 @@ public i64 compareVersions(string a, to string b) uses alloc {
     for i in 0..3 {
         return pa.core[i] < pb.core[i] ? -1 : 1 if pa.core[i] != pb.core[i]
     }
-    if (pa.pre is { } x) {
+    if let x = pa.pre {
         // A prerelease is below a release.
         let y = pb.pre ?? return -1
         let u = x.bytes
@@ -1306,7 +1332,7 @@ i64 t10ReadValue(ref T10Reader r, to ref List<Diag> diags) {
         return t10Add(ref r, by: move val)
     }
     if t.kind == .integerLiteral {
-        if (t10ParseLong(r.bytes.span[t.start..t.end]) is { } n) {
+        if let n = t10ParseLong(r.bytes.span[t.start..t.end]) {
             r.pos += 1
             let val = T10Value { kind: .intValue, span: t10SpanOf(t), number: n }
             return t10Add(ref r, by: move val)

@@ -233,13 +233,13 @@ void t2Function(
     // coverage-exempt: Q1078 every function the C# counts has a block body here: no test row has a bodiless one
     return if body == -1 || semantics.boundKind(body) != .block
     for node in semantics.descendants(in c, for: body) {
-        if (semantics.exprSyntax(in c, for: node) is { } e) {
+        if let e = semantics.exprSyntax(in c, for: node) {
             t2Add(t2ExprName(e.kind), to: ref nodes)
             if e.kind == .callExpr && e.becauseKeyword {
                 t2Add("BecauseClause", to: ref nodes)
             }
             // coverage-exempt: Q1078 a bound node with neither syntax is not reached by the rows; the C# `else if` has no else
-        } else if (semantics.nodeSyntax(in c, for: node) is { } s) {
+        } else if let s = semantics.nodeSyntax(in c, for: node) {
             t2Add(t2NodeName(s.kind), to: ref nodes)
         }
         let index = node & 0xFFFFFFFF

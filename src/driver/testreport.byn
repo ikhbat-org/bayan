@@ -29,13 +29,13 @@ struct TestResult {
 /// `golden` is a run over a cases directory (spec 019 R8): its JSON adds each entry's `kind`, `caseKind` and `path` and the summary's
 /// `testBlocks` and `goldenCases`; a run of test blocks writes what TestReport.cs writes (L028).
 struct TestReport {
-    string? package
-    string  mode
-    string  target
-    List<TestResult> tests = []
-    i64     elapsedNanos = 0
-    i64     skipped      = 0
-    bool    golden       = false
+    string?          package
+    string           mode
+    string           target
+    List<TestResult> tests        = []
+    i64              elapsedNanos = 0
+    i64              skipped      = 0
+    bool             golden       = false
     /// Spec 031 R14: the tests of `comptime if` branches not taken on this target, listed as skipped.
     List<TestResult> otherTargets = []
 }
@@ -74,7 +74,7 @@ string testReportJson(in TestReport r) uses alloc {
 void testReportJsonTo(in TestReport r, to ref StrBuf sb) uses alloc {
     var w = T11Json {}
     t11JsonOpen(ref w, for: null, by: "{")
-    if (r.package is { } package) {
+    if let package = r.package {
         t11JsonValue(ref w, for: "package", by: t11JsonString(package))
     } else {
         t11JsonValue(ref w, for: "package", by: "null")

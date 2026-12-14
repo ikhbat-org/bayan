@@ -110,7 +110,10 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
             while p.kindAt(j) == .star && !p.lexed.tokens[j].hasTriviaBefore {
                 j += 1
             }
-            let closes = p.kindAt(j) == .greater || p.kindAt(j) == .comma || p.kindAt(j) == .closeParen || p.kindAt(j) == .question
+            let closes = p.kindAt(j) == .greater
+                || p.kindAt(j) == .comma
+                || p.kindAt(j) == .closeParen
+                || p.kindAt(j) == .question
             return (end: i, function: false) if j >= p.count || (!p.lexed.tokens[j].hasTriviaBefore && !closes)
             i = j
         } else if isTypeArrow(ref p, at: i, nested: nested) {
@@ -246,7 +249,11 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
                 let element = parseTypeParts(ref p, fatArrow: true, lists: lists)
                 let TextSpan? name = isName(p.kind()) ? spanOf(p.advance()) : null
                 let span = p.spanFrom(elementStart)
-                if elements.length == 0 && name is null && modifier == .none && element is .function(_) && p.kind() != .comma {
+                if elements.length == 0
+                        && name is null
+                        && modifier == .none
+                        && element is .function(_)
+                        && p.kind() != .comma {
                     lone = move element
                     loneSpan = span
                     hasLone = true
@@ -270,7 +277,7 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
             )
         }
         // Callbacks task 1: only a function type's parameters take `ref` or `out`.
-        if (firstModifier is { } at) {
+        if let at = firstModifier {
             let _ = p.report(
                 .modifierNotAllowed,
                 at: at,

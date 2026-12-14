@@ -363,7 +363,8 @@ jobs:
           - os: macos-latest
             rid: osx-arm64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 55
+    # osx-arm64: 50 min on the 0.5.4 PR (test step 42.6 min); the 0.5.5 PR hit 55 and was cancelled (run 49207379005).
+    timeout-minutes: 75
     # Ported tools and SourcesAreFormatted run on the pinned bayan; a CI checkout has no local `dev`, so pin the commit under test.
     env:
       PINNED_BAYAN_REF: HEAD

@@ -465,6 +465,8 @@ test "lowerstmt t29: a compound assignment and an array loop evaluate each index
         "    t4 = l0_i;\n#line 18 \"ls.byn\"\n    t5 = (*bynh_at_list_main__P(l1_xs, (int64_t)t4, false, byn_file_0, 18)).x;\n#line 18 \"ls.byn\"\n    t6 = byn_main__bump(&l0_i);\n#line 18 \"ls.byn\"\n    (*bynh_at_list_main__P(l1_xs, (int64_t)t4, false, byn_file_0, 18)).x = byn_add_i64(t5, t6, byn_file_0, 18);\n",
     )
     assert text.contains("    t11 = byn_main__id(INT64_C(0));\n")
-    assert text.contains("        l10_v = (*bynh_at_list_arr2_i64(l7_arrs, (int64_t)t11, false, byn_file_0, 21)).v[t12];\n")
+    assert text.contains(
+        "        l10_v = (*bynh_at_list_arr2_i64(l7_arrs, (int64_t)t11, false, byn_file_0, 21)).v[t12];\n",
+    )
     assert text.contains("(*bynh_at_list_arr2_i64(l7_arrs, (int64_t)INT64_C(0), false, byn_file_0, 24))")
 }

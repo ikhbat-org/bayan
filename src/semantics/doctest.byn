@@ -36,7 +36,9 @@ void docDecls(Ctx c, from FileId f, by List<parser.Decl> members, for string out
     for m in members {
         switch m {
             case .functionDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .structDecl(let n):
                 let name = docDeclName(c, from: f, at: n.value.name, for: outer)
                 found.append(DocDecl { at: n.value.name.start, name: name })
@@ -50,15 +52,25 @@ void docDecls(Ctx c, from FileId f, by List<parser.Decl> members, for string out
                 found.append(DocDecl { at: n.value.name.start, name: name })
                 docDecls(c, from: f, by: n.value.members, for: name, to: ref found)
             case .getterDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .associatedTypeDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .fieldDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .propertyDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .constructorDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .errorEnumDecl(let n):
                 let name = docDeclName(c, from: f, at: n.value.name, for: outer)
                 found.append(DocDecl { at: n.value.name.start, name: name })
@@ -66,7 +78,9 @@ void docDecls(Ctx c, from FileId f, by List<parser.Decl> members, for string out
                     found.append(DocDecl { at: v.name.start, name: docDeclName(c, from: f, at: v.name, for: name) })
                 }
             case .errorSetDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .enumDecl(let n):
                 let name = docDeclName(c, from: f, at: n.value.name, for: outer)
                 found.append(DocDecl { at: n.value.name.start, name: name })
@@ -80,11 +94,17 @@ void docDecls(Ctx c, from FileId f, by List<parser.Decl> members, for string out
                     found.append(DocDecl { at: v.name.start, name: docDeclName(c, from: f, at: v.name, for: name) })
                 }
             case .typeAliasDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .effectDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             case .unitDecl(let n):
-                found.append(DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) })
+                found.append(
+                    DocDecl { at: n.value.name.start, name: docDeclName(c, from: f, at: n.value.name, for: outer) },
+                )
             default:
                 continue
         }
@@ -300,23 +320,21 @@ string? doctestSource(Ctx c, from FileId f) uses alloc {
 
 /// Writes the `test` block of the fence on lines `open`..`close` of `lines` into `out`: the fence line opens it, each code line
 /// keeps its columns (`///` becomes three spaces), a run of `// prints:` lines ends in its marker, and the closing fence closes it.
-void doctestBody(List<string> lines, from i64 open, to i64 close, for string title, by ref List<string> found) uses alloc {
+void doctestBody(List<string> lines, from i64 open, to i64 close, for string title, by ref List<string> found)
+        uses alloc {
     var head = $"test \"{docLiteral(title)}\" {{"
     var k = open + 1
     while k < close {
         let line = lines[k]
         let content = docContent(line) ?? ""
         let slash = line.length - content.length
-        if (docPrints(content.trimmed(from: .start)) is { } first) {
+        if let first = docPrints(content.trimmed(from: .start)) {
             var expected = first
             var last = k
             while last + 1 < close {
-                if (docPrints((docContent(lines[last + 1]) ?? "").trimmed(from: .start)) is { } next) {
-                    expected = $"{expected}\n{next}"
-                    last += 1
-                } else {
-                    break
-                }
+                let next = docPrints((docContent(lines[last + 1]) ?? "").trimmed(from: .start)) ?? break
+                expected = $"{expected}\n{next}"
+                last += 1
             }
             found[last] = $"print(\"\\u{{1}}bayan-doctest {k + 1}\\u{{2}}{docLiteral(expected)}\\u{{1}}\")"
             k = last + 1

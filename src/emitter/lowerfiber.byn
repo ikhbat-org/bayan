@@ -10,7 +10,7 @@
 import semantics
 import emitter.ltree
 
-type T55LFiber  = ltree.LFiber
+type T55LFiber   = ltree.LFiber
 type T55BDefault = semantics.BDefault
 
 /// The key of `Ctx.scopeBodies`/`Ctx.spawnCalls` for `offset` in `file` (semantics' `declKey`).
@@ -82,7 +82,10 @@ void t55CancelPoint(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr c
         emitCleanups(ref c, through: ref l, at: 0, for: -1)
         var BExpr value = -1
         let constructor = c.functions[l.fn].kind == .constructor
-        if !constructor && !c.functions[l.fn].hasFails && !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
+        if !constructor
+                && !c.functions[l.fn].hasFails
+                && !semantics.isVoid(returnType)
+                && !semantics.isNever(returnType) {
             value = semantics.addDefault(ref c, from: T55BDefault { span: span, type: returnType })
         }
         emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: value }))
@@ -109,23 +112,22 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     var BExpr limit = -1
     var collect = false
     var compute = false
-    let key = t56Key(c.functions[l.fn].file, at: span.start)
-    if c.scopeOptions.contains(key) {
-        collect = c.scopeOptions[key].collectAll
-        compute = c.scopeOptions[key].compute
-        let bound = c.scopeOptions[key].limit
+    if c.scopeOptions.contains(s) {
+        collect = c.scopeOptions[s].collectAll
+        compute = c.scopeOptions[s].compute
+        let bound = c.scopeOptions[s].limit
         if bound != -1 {
             limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: bound))
         }
     }
-    let deadlines = t71Deadlines(ref c, through: ref l, by: key)
+    let deadlines = t71Deadlines(ref c, through: ref l, by: s)
     let open = l.tree.fibers.length
     emit(
         ref l,
         for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeOpen, slot: slot, value: limit }),
     )
     t71ArmDeadlines(ref l, at: span, for: slot, by: deadlines)
-    t81LowerAttach(ref c, through: ref l, at: span, by: key, for: slot, from: open)
+    t81LowerAttach(ref c, through: ref l, at: span, by: s, for: slot, from: open)
     // Q1380 leftovers: the releases of the body's own locals, which run once the scope has joined its children (a
     // child may borrow them until then), on every exit (`ldNoteDrop`).
     l.scopes.append(LScope {})
@@ -178,7 +180,10 @@ void t56LowerScope(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     emitCleanups(ref c, through: ref l, at: 0, for: error)
     emit(
         ref l,
-        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) }),
+        for: ltree.addLReturnError(
+            ref l.tree,
+            from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) },
+        ),
     )
     t3Label(ref l, at: span, for: skip)
 }
@@ -226,13 +231,13 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
     return task == -1 ? -1 : localExpr(ref c, at: span, for: task)
 }
 
-/// T71 `timeout:` and `until:` of the scope at `key`, lowered and spilled before the scope opens (as `limit:` is), so
+/// T71 `timeout:` and `until:` of the scope with body `body`, lowered and spilled before the scope opens (as `limit:` is), so
 /// the operands run in the parent: `[timeout, until]`, -1 for an option not given.
-List<BExpr> t71Deadlines(ref Ctx c, through ref LCtx l, by i64 key) uses alloc {
+List<BExpr> t71Deadlines(ref Ctx c, through ref LCtx l, by BStmt body) uses alloc {
     var List<BExpr> arms = [-1, -1]
-    return arms if !c.scopeOptions.contains(key)
-    let timeout = c.scopeOptions[key].timeout
-    let until = c.scopeOptions[key].until
+    return arms if !c.scopeOptions.contains(body)
+    let timeout = c.scopeOptions[body].timeout
+    let until = c.scopeOptions[body].until
     if timeout != -1 {
         arms[0] = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: timeout))
     }
@@ -256,7 +261,10 @@ void t71ArmDeadlines(ref LCtx l, at TextSpan span, for i64 slot, by List<BExpr> 
     if deadlines[1] != -1 {
         emit(
             ref l,
-            for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .scopeUntil, slot: slot, value: deadlines[1] }),
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: T55LFiber { span: span, op: .scopeUntil, slot: slot, value: deadlines[1] },
+            ),
         )
     }
 }
@@ -264,7 +272,7 @@ void t71ArmDeadlines(ref LCtx l, at TextSpan span, for i64 slot, by List<BExpr> 
 /// T76: whether block `s` is the body of an explicit `shield`, in the function being lowered.
 bool t76IsShieldBody(in Ctx c, through in LCtx l, for BStmt s) {
     return false if c.shieldOptions.length == 0
-    return c.shieldOptions.contains(t56Key(c.functions[l.fn].file, at: semantics.nodeSpan(in c, for: s).start))
+    return c.shieldOptions.contains(s)
 }
 
 /// T76 (R7, owner Q1 (a)): `shield(timeout: d) { … }`. Its limit is lowered and spilled first, then
@@ -275,9 +283,8 @@ bool t76IsShieldBody(in Ctx c, through in LCtx l, for BStmt s) {
 /// cancel held.
 void t76LowerShield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let span = semantics.nodeSpan(in c, for: s)
-    let key = t56Key(c.functions[l.fn].file, at: span.start)
     var BExpr limit = -1
-    let timeout = c.shieldOptions[key].timeout
+    let timeout = c.shieldOptions[s].timeout
     if timeout != -1 {
         limit = spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: timeout))
     }
@@ -327,7 +334,10 @@ void t76LowerShield(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     emitCleanups(ref c, through: ref l, at: 0, for: error)
     emit(
         ref l,
-        for: ltree.addLReturnError(ref l.tree, from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) }),
+        for: ltree.addLReturnError(
+            ref l.tree,
+            from: T3LReturnError { span: span, code: localExpr(ref c, at: span, for: error) },
+        ),
     )
     t3Label(ref l, at: span, for: skip)
 }
@@ -403,7 +413,10 @@ void t95LowerStatements(ref Ctx c, through ref LCtx l, at i64 block) uses alloc 
         }
         emit(
             ref l,
-            for: ltree.addLFiber(ref l.tree, from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value, compute: workers }),
+            for: ltree.addLFiber(
+                ref l.tree,
+                from: T55LFiber { span: span, op: .ioEnter, slot: slot, value: value, compute: workers },
+            ),
         )
         l.scopes[l.scopes.length - 1].cleanups.append(.exitIo(span, slot, workers))
     }

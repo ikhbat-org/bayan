@@ -399,22 +399,24 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
     let errors = p.errorCount()
     let expr = parseExpression(ref p)
     let op = tryAssignOp(ref p)
-    if !breaksLine(ref p, at: p.pos) && (op is { } assignOp) {
-        let width = assignOp == .shr ? 2 : 1
-        for _ in 0..width {
-            let _ = p.advance()
+    if !breaksLine(ref p, at: p.pos) {
+        if let assignOp = op {
+            let width = assignOp == .shr ? 2 : 1
+            for _ in 0..width {
+                let _ = p.advance()
+            }
+            checkAssignable(ref p, for: in expr)
+            let value = parseExpression(ref p)
+            let span = p.spanFrom(start)
+            let key = simpleKey(ref p, at: start, to: ref ended)
+            return Stmt.assignStmt(Owned(AssignStmt {
+                span: statementSpan(ref p, at: key, from: span),
+                target: move expr,
+                op: assignOp,
+                value: move value,
+                attributes: takeStatementAttributes(ref p, at: key),
+            }))
         }
-        checkAssignable(ref p, for: in expr)
-        let value = parseExpression(ref p)
-        let span = p.spanFrom(start)
-        let key = simpleKey(ref p, at: start, to: ref ended)
-        return Stmt.assignStmt(Owned(AssignStmt {
-            span: statementSpan(ref p, at: key, from: span),
-            target: move expr,
-            op: assignOp,
-            value: move value,
-            attributes: takeStatementAttributes(ref p, at: key),
-        }))
     }
     if p.kind() is .plusPlus or .minusMinus && !breaksLine(ref p, at: p.pos) {
         let increment = p.advance().kind == .plusPlus

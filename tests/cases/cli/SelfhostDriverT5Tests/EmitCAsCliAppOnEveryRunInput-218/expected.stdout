@@ -78,7 +78,7 @@ byn_str byn_main__show(byn_str p_p) {
 #line 5 "path-directory-name.byn"
     if ((l0_d.has && ((l1_dir = l0_d.value), true))) {
 #line 5 "path-directory-name.byn"
-        t2 = byn_strbuf_grow(byn_context);
+        t2 = byn_strbuf_temp(byn_context);
 #line 5 "path-directory-name.byn"
         {
             byn_writer* w = &t2;

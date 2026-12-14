@@ -456,7 +456,7 @@ break_11:;
 #line 38 "map-many.byn"
         l29_i = t30;
 #line 39 "map-many.byn"
-        t33 = byn_strbuf_grow(byn_context);
+        t33 = byn_strbuf_temp(byn_context);
 #line 39 "map-many.byn"
         {
             byn_writer* w = &t33;

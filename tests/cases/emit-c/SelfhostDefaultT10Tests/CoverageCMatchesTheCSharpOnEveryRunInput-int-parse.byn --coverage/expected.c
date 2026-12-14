@@ -187,7 +187,7 @@ byn_str byn_main__read(byn_str p_text) {
 #line 5 "int-parse.byn"
             (void)byn_cov[1]++;
 #line 5 "int-parse.byn"
-            t6 = byn_strbuf_grow(byn_context);
+            t6 = byn_strbuf_temp(byn_context);
 #line 5 "int-parse.byn"
             {
                 byn_writer* w = &t6;
@@ -208,7 +208,7 @@ byn_str byn_main__read(byn_str p_text) {
 #line 6 "int-parse.byn"
             (void)byn_cov[2]++;
 #line 6 "int-parse.byn"
-            t7 = byn_strbuf_grow(byn_context);
+            t7 = byn_strbuf_temp(byn_context);
 #line 6 "int-parse.byn"
             {
                 byn_writer* w = &t7;
@@ -234,7 +234,7 @@ byn_str byn_main__read(byn_str p_text) {
 #line 8 "int-parse.byn"
     (void)byn_cov[3]++;
 #line 8 "int-parse.byn"
-    t8 = byn_strbuf_grow(byn_context);
+    t8 = byn_strbuf_temp(byn_context);
 #line 8 "int-parse.byn"
     {
         byn_writer* w = &t8;

@@ -521,6 +521,13 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
             return;
         case BYN_WRITE_STRICT:
             byn_panic("StrBuf is full", w->file, w->line);
+        case BYN_WRITE_TEMP: {
+            int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
+            if (grown < w->len + n) grown = w->len + n;
+            w->buf = (uint8_t*)w->alloc->resize(w->alloc, w->buf, w->cap, grown);
+            w->cap = grown;
+            break;
+        }
         case BYN_WRITE_OVER:
         case BYN_WRITE_GROW: {
             int64_t grown = w->cap < 16 ? 16 : w->cap * 2;

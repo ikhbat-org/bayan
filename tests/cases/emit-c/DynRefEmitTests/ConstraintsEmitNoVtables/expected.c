@@ -87,7 +87,7 @@ void byn_main__Tile__grow(bynt_main__Tile* self) {
 byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
     byn_writer t0 = {0};
 #line 4 "input.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 4 "input.byn"
     {
         byn_writer* w = &t0;

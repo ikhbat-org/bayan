@@ -15,7 +15,7 @@ struct Fix {
 // ── Compilation.cs:1038 ValidationErrorOf ────────────────────────────────────
 
 ErrorSetId validationErrorOf(ref Ctx c, for Type t) {
-    if (c.validationErrors.tryGet(at: t) is { } found) {
+    if let found = c.validationErrors.tryGet(at: t) {
         return found
     }
     let template = typeIndex(t9Type(ref c, for: "ValidationError"))
@@ -197,7 +197,7 @@ UnionId statesOf(ref Ctx c, for StructId s) {
             count = 0
     }
     return -1 if count == 0
-    if (c.states.tryGet(at: s) is { } existing) {
+    if let existing = c.states.tryGet(at: s) {
         return existing
     }
     // The synthesized `UnionDecl` is the struct's own declaration, its `states` the cases (Q689).
@@ -237,7 +237,7 @@ UnionId statesOf(ref Ctx c, for StructId s) {
                     default:
                         name = null
                 }
-                if (name is { } n) {
+                if let n = name {
                     for state in node.value.states {
                         if t12Text(in c, from: file, at: state.name) == n {
                             report(
@@ -273,7 +273,7 @@ void checkStateNames(ref Ctx c, for StructId s) {
                         for n in f.value.receiverStates {
                             names.append(n)
                         }
-                        if (f.value.becomes is { } b) {
+                        if let b = f.value.becomes {
                             names.append(b)
                         }
                         for n in names {
@@ -311,7 +311,7 @@ void checkInterfaceStateNames(ref Ctx c, for InterfaceId i) {
                         for n in f.value.receiverStates {
                             names.append(n)
                         }
-                        if (f.value.becomes is { } b) {
+                        if let b = f.value.becomes {
                             names.append(b)
                         }
                         for n in names {
@@ -368,7 +368,7 @@ void declareInterfaceMembers(ref Ctx c, for InterfaceId i) {
                         rejectStatic(ref c, from: file, by: m.value.modifiers, at: m.value.name)
                         // C# `Decl = m`: the symbol keeps its `becomes`, `ref this` and `move this` scalars (Q656 (e)).
                         var string? becomes = null
-                        if (m.value.becomes is { } becomesAt) {
+                        if let becomesAt = m.value.becomes {
                             becomes = t12Text(in c, from: file, at: becomesAt)
                         }
                         let fn = newFunction(ref c, by: FunctionSymbol {
@@ -391,12 +391,12 @@ void declareInterfaceMembers(ref Ctx c, for InterfaceId i) {
                             moveThis: m.value.moveThis,
                         })
                         var ownParameters = List<TypeParamId>()
-                        if (declareTypeParameters(
+                        if let own = declareTypeParameters(
                             ref c,
                             from: file,
                             for: in m.value.typeParams,
                             to: ref ownParameters,
-                        ) is { } own) {
+                        ) {
                             var merged = t11CopyMap(in typeMap)
                             for (k, v) in own {
                                 if !typeMap.contains(k) {
@@ -563,7 +563,7 @@ string t38ModifierText(parser.Modifiers m) {
 // ── Compilation.cs:1217 RefReceiverFix ───────────────────────────────────────
 
 Fix refReceiverFix(in parser.FunctionDecl decl) {
-    if (decl.moveThis is { } moveSpan) {
+    if let moveSpan = decl.moveThis {
         return Fix { span: TextSpan { start: moveSpan.start, length: 4 }, replacement: "ref" }
     }
     let text = decl.receiverStates.length > 0 ? "ref " : decl.params.length > 0 ? "ref this, " : "ref this"
@@ -575,7 +575,7 @@ Fix refReceiverFix(in parser.FunctionDecl decl) {
 void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file, StructId owner = -1) {
     let types = TypeResolver { file: file, container: owner, typeArgs: t11CopyMap(in c.functions[fn].typeMap) }
     // Spec 030: a body that yields makes `Seq<T>` its state struct (generators.byn).
-    if (generatorReturn(ref c, for: fn, from: in decl, by: file, through: in types) is { } seq) {
+    if let seq = generatorReturn(ref c, for: fn, from: in decl, by: file, through: in types) {
         c.functions[fn].returnType = seq
     } else {
         c.functions[fn].returnType = resolve(ref c, through: in types, for: in decl.returnType, allowVoid: true)
@@ -591,54 +591,58 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
     }
     c.functions[fn].isMutating = decl.refThis is not null
     let instanceMethod = c.functions[fn].kind == .method && !c.functions[fn].isStatic
-    if (decl.refThis is { } refThis) && !instanceMethod {
-        report(
-            ref c,
-            for: .unsupported,
-            from: file,
-            at: refThis,
-            by: (
-                c.functions[fn].isStatic
-                    ? "`ref this` on a static method"
-                    : "`ref this` outside a struct",
-                "",
-                "",
-                "",
-                ""
-            ),
-            help: "remove `ref this`; only an instance method has a `this` to change",
-        )
+    if let refThis = decl.refThis {
+        if !instanceMethod {
+            report(
+                ref c,
+                for: .unsupported,
+                from: file,
+                at: refThis,
+                by: (
+                    c.functions[fn].isStatic
+                        ? "`ref this` on a static method"
+                        : "`ref this` outside a struct",
+                    "",
+                    "",
+                    "",
+                    ""
+                ),
+                help: "remove `ref this`; only an instance method has a `this` to change",
+            )
+        }
     }
     // Only a `ref this` caller still holds the value whose state changed (revision 0010); a static `becomes` is BYN2022 at its `become`.
-    if (decl.becomes is { } becomes) && decl.refThis is null && instanceMethod {
-        // `move this is .s` and `this is .s` are written; a method with neither takes `this` unwritten.
-        var start = decl.paramsStart
-        if (decl.moveThis is { } mt) {
-            start = mt.start
+    if let becomes = decl.becomes {
+        if decl.refThis is null && instanceMethod {
+            // `move this is .s` and `this is .s` are written; a method with neither takes `this` unwritten.
+            var start = decl.paramsStart
+            if let mt = decl.moveThis {
+                start = mt.start
+            }
+            var TextSpan? receiver = decl.moveThis
+            if decl.receiverStates.length > 0 {
+                receiver = TextSpan.fromBounds(start, until: decl.receiverStates[decl.receiverStates.length - 1].end)
+            }
+            var at = decl.name
+            var receiverText = "this"
+            if let r = receiver {
+                at = r
+                receiverText = t12Text(in c, from: file, at: r)
+            }
+            let fix = refReceiverFix(in decl)
+            let fnName = c.functions[fn].name
+            report(
+                ref c,
+                for: .becomesNeedsRef,
+                from: file,
+                at: at,
+                by: (fnName, t12Text(in c, from: file, at: becomes), receiverText, "", ""),
+                help: $"change the receiver of `{fnName}` to `ref this`, or return the new state as a value",
+                hasFix: true,
+                fixSpan: fix.span,
+                fixReplacement: fix.replacement,
+            )
         }
-        var TextSpan? receiver = decl.moveThis
-        if decl.receiverStates.length > 0 {
-            receiver = TextSpan.fromBounds(start, until: decl.receiverStates[decl.receiverStates.length - 1].end)
-        }
-        var at = decl.name
-        var receiverText = "this"
-        if (receiver is { } r) {
-            at = r
-            receiverText = t12Text(in c, from: file, at: r)
-        }
-        let fix = refReceiverFix(in decl)
-        let fnName = c.functions[fn].name
-        report(
-            ref c,
-            for: .becomesNeedsRef,
-            from: file,
-            at: at,
-            by: (fnName, t12Text(in c, from: file, at: becomes), receiverText, "", ""),
-            help: $"change the receiver of `{fnName}` to `ref this`, or return the new state as a value",
-            hasFix: true,
-            fixSpan: fix.span,
-            fixReplacement: fix.replacement,
-        )
     }
     // `@exportC("sym")`: the C symbol the function is called by (spec §18). Its naming is fixed by the C caller, so
     // it is exempt from the particle rule (checkParticles), and its signature is checked as an `extern` one is.
@@ -703,19 +707,21 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
                 help: "remove the type parameters; an exported C symbol has one signature",
             )
         }
-        if (decl.failsKeyword is { } clause) && !functionIsInstance(ref c, by: fn) {
-            report(
-                ref c,
-                for: .notCType,
-                from: file,
-                at: clause.span,
-                by: ("fails", $"the signature of `{name}`", "", "", ""),
-                help: "drop `fails` and return a C status the caller can test",
-            )
+        if let clause = decl.failsKeyword {
+            if !functionIsInstance(ref c, by: fn) {
+                report(
+                    ref c,
+                    for: .notCType,
+                    from: file,
+                    at: clause.span,
+                    by: ("fails", $"the signature of `{name}`", "", "", ""),
+                    help: "drop `fails` and return a C status the caller can test",
+                )
+            }
         }
     }
     finishGeneratorSignature(ref c, for: fn, from: in decl, by: file)
-    if (decl.failsKeyword is { } clause) {
+    if let clause = decl.failsKeyword {
         c.functions[fn].hasFails = true
         if clause.errors.length == 0 {
             c.functions[fn].infersErrors = true
@@ -866,11 +872,23 @@ bool isExternPointee(in Ctx c, for Type t) {
 
 /// BYN2881 for each parameter or return type of extern function `fn` that cannot cross the C boundary; the
 /// parameter modifiers other than `out` (Q3) are rejected the same way.
-void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl, by FileId file, bool exported = false) {
+void checkExternSignature(
+    ref Ctx c,
+    for FuncId fn,
+    from in parser.FunctionDecl decl,
+    by FileId file,
+    bool exported = false
+) {
     let name = c.functions[fn].name
     let returns = c.functions[fn].returnType
     if !isVoid(returns) {
-        checkExternType(ref c, for: returns, from: file, at: t8TypeSpan(in decl.returnType), as: $"the return type of `{name}`")
+        checkExternType(
+            ref c,
+            for: returns,
+            from: file,
+            at: t8TypeSpan(in decl.returnType),
+            as: $"the return type of `{name}`",
+        )
     }
     let ps = copyIds(in c.functions[fn].parameters)
     var i64 i = -1
@@ -915,7 +933,7 @@ void checkExternSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl 
             modifier = "out"
         } else if p.rest {
             modifier = "rest"
-        } else if (p.particle is { } particle) {
+        } else if let particle = p.particle {
             modifier = t12Text(in c, from: file, at: particle)
         }
         if modifier != "" {
@@ -1125,7 +1143,7 @@ void checkUnionShape(ref Ctx c, for UnionId u) {
 void checkRecursion(ref Ctx c, for Type t, by string name, from FileId source, at TextSpan span) {
     return if listContains(in c.inReportedCycle, by: t)
     var seen = List<Type>()
-    if (cycle(ref c, for: t, as: t, to: ref seen) is { } path) {
+    if let path = cycle(ref c, for: t, as: t, to: ref seen) {
         for p in path {
             if !listContains(in c.inReportedCycle, by: p) {
                 c.inReportedCycle.append(p)
@@ -1197,7 +1215,7 @@ List<Type>? cycle(ref Ctx c, for Type t, as Type target, to ref List<Type> seen)
         }
         continue if listContains(in seen, by: p)
         seen.append(p)
-        if (cycle(ref c, for: p, as: target, to: ref seen) is { } rest) {
+        if let rest = cycle(ref c, for: p, as: target, to: ref seen) {
             var path = List<Type>()
             if kindOf(p) == .structType || kindOf(p) == .unionType {
                 path.append(p)

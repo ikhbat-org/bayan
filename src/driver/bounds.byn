@@ -146,9 +146,13 @@ test "bound: owned-dyn-no-leak: 5,000,000 `Owned<dyn I>` boxes made, called and 
     let root = boundFresh("owned-dyn-no-leak")
     var text = StrBuf()
     text.append("interface ITick {\n    void tick(ref this, i64 n)\n}\n\n")
-    text.append("struct Counter : ITick {\n    i64 count\n\n    void tick(ref this, i64 n) {\n        count += n\n    }\n}\n\n")
+    text.append(
+        "struct Counter : ITick {\n    i64 count\n\n    void tick(ref this, i64 n) {\n        count += n\n    }\n}\n\n",
+    )
     text.append("void main() {\n    var i64 total = 0\n    for i in 0..5000000 {\n")
-    text.append("        let Owned<dyn ITick> box = Owned(Counter { count: i })\n        box.tick(1)\n        total += 1\n    }\n")
+    text.append(
+        "        let Owned<dyn ITick> box = Owned(Counter { count: i })\n        box.tick(1)\n        total += 1\n    }\n",
+    )
     text.append("    print($\"{total}\")\n}\n")
     Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
     let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
@@ -172,9 +176,15 @@ test "bound: list-drop: 500 lists of 800 KB dropped as a local, moved into a fie
     let root = boundFresh("list-drop")
     var text = StrBuf()
     text.append("struct Holder {\n    List<i64> xs\n}\n\n")
-    text.append("List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n")
-    text.append("void main() {\n    var i64 total = 0\n    for _ in 0..500 {\n        let xs = fill(100000)\n        total += xs.length\n    }\n")
-    text.append("    var h = Holder { xs: fill(1) }\n    for _ in 0..500 {\n        let xs = fill(100000)\n        h.xs = move xs\n    }\n")
+    text.append(
+        "List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n",
+    )
+    text.append(
+        "void main() {\n    var i64 total = 0\n    for _ in 0..500 {\n        let xs = fill(100000)\n        total += xs.length\n    }\n",
+    )
+    text.append(
+        "    var h = Holder { xs: fill(1) }\n    for _ in 0..500 {\n        let xs = fill(100000)\n        h.xs = move xs\n    }\n",
+    )
     text.append("    for _ in 0..500 {\n        h.xs = fill(100000)\n    }\n    print($\"{total + h.xs.length}\")\n}\n")
     Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
     let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
@@ -227,6 +237,49 @@ BoundRun boundDropRun(string name, from string source) uses alloc, console, env,
     return run
 }
 
+test "bound: string-frees: 500 rounds of a 1 MB string rebuilt from itself in a local stay under 64 MB" {
+    // Q31 (plan 034): a plain local string rebuilt from itself frees its old value, and the interpolation's temporary
+    // grows in place. Without them each round keeps its old value (about 1 MB) and the temporary's growth blocks.
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    var text = StrBuf()
+    text.append(
+        "void main() {\n    var b = StrBuf()\n    for _ in 0..65536 {\n        b.append(\"0123456789abcdef\")\n    }\n",
+    )
+    text.append("    let chunk = b.finish()\n")
+    text.append("    var s = \"\"\n    for _ in 0..500 {\n        s = $\"{s.length}:{chunk}\"\n    }\n")
+    text.append("    print($\"{s.length}\")\n}\n")
+    let run = boundDropRun("string-frees", from: text.finish())
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "1048584")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
+test "bound: string-frees: an interpolation of 64 16 KB holes grows its temporary in place over 500 rounds" {
+    // Plan 034 part 1, break-test 1: one 1 MB hole grows the temporary once, so only many smaller holes show the
+    // abandoned growth blocks (386,740 KB with the old fresh-block growth, 3,576 KB in place; wp1 Linux, 2026-12-13).
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    var text = StrBuf()
+    text.append(
+        "void main() {\n    var b = StrBuf()\n    for _ in 0..1024 {\n        b.append(\"0123456789abcdef\")\n    }\n",
+    )
+    text.append("    let a = b.finish()\n")
+    text.append("    var s = \"\"\n    for _ in 0..500 {\n        s = $\"{s.length}:")
+    for _ in 0..64 {
+        text.append("{a}")
+    }
+    text.append("\"\n    }\n    print($\"{s.length}\")\n}\n")
+    let run = boundDropRun("string-frees-holes", from: text.finish())
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "1048584")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
 test "bound: drop-leftovers: 500 lists of 800 KB each held by an optional, a union and a tuple stay under 64 MB" {
     // Q1380 leftovers: an optional, union or tuple local that holds a `List` releases it when its block ends. Without
     // the releases the loop keeps every list, about 1.2 GB (1,177,868 KB on Linux x86-64, 2026-12-12).
@@ -235,7 +288,9 @@ test "bound: drop-leftovers: 500 lists of 800 KB each held by an optional, a uni
     }
     var text = StrBuf()
     text.append("union Shape {\n    empty\n    many(List<i64> xs)\n}\n\n")
-    text.append("List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n")
+    text.append(
+        "List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n",
+    )
     text.append("List<i64>? maybe(i64 n) => fill(n)\n\nShape shape(i64 n) => .many(fill(n))\n\n")
     text.append("(List<i64> xs, i64 n) pair(i64 n) => (fill(n), n)\n\n")
     text.append("void main() {\n    var i64 total = 0\n    for _ in 0..500 {\n        let o = maybe(100000)\n")
@@ -255,7 +310,9 @@ test "bound: drop-leftovers: 1000 call results of 800 KB never bound stay under 
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var text = StrBuf()
-    text.append("List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n")
+    text.append(
+        "List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n",
+    )
     text.append("i64 sum(List<i64> xs) => xs.length\n\n")
     text.append("void main() {\n    var i64 total = 0\n    for _ in 0..500 {\n")
     text.append("        total += fill(100000).length + sum(fill(100000))\n    }\n    print($\"{total}\")\n}\n")
@@ -273,7 +330,9 @@ test "bound: drop-leftovers: 1000 lists of 800 KB stored over map entries and ar
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var text = StrBuf()
-    text.append("List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n")
+    text.append(
+        "List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n",
+    )
     text.append("void main() {\n    var m = Map<i64, List<i64>>()\n    var List<i64>[2] grid = [fill(1), fill(1)]\n")
     text.append("    for i in 0..500 {\n        m[i % 3] = fill(100000)\n        grid[i % 2] = fill(100000)\n    }\n")
     text.append("    print($\"{m[0].length + grid[0].length}\")\n}\n")
@@ -291,10 +350,14 @@ test "bound: drop-leftovers: 500 lists of 800 KB held by `scope` body locals sta
         todo("`sh` and `ps` sample the resident set; Windows has neither")
     }
     var text = StrBuf()
-    text.append("List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n")
+    text.append(
+        "List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n",
+    )
     text.append("i64 work(i64 n) => n * 2\n\n")
     text.append("void main() {\n    var i64 total = 0\n    for _ in 0..500 {\n        scope {\n")
-    text.append("            let xs = fill(100000)\n            spawn work(xs.length)\n            total += xs.length\n")
+    text.append(
+        "            let xs = fill(100000)\n            spawn work(xs.length)\n            total += xs.length\n",
+    )
     text.append("        }\n    }\n    print($\"{total}\")\n}\n")
     let run = boundDropRun("drop-leftovers-scope", from: text.finish())
     assert(run.exit == 0)
@@ -313,12 +376,22 @@ test "bound: list-remove: 500 elements owning 800 KB each removed by at:, until:
     let root = boundFresh("list-remove")
     var text = StrBuf()
     text.append("struct Holder {\n    List<i64> xs\n}\n\n")
-    text.append("List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n")
+    text.append(
+        "List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n",
+    )
     text.append("void main() {\n    var held = List<Holder>()\n    var i64 total = 0\n")
-    text.append("    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        held.remove(at: 0)\n    }\n")
-    text.append("    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        held.remove(from: 0, until: 1)\n    }\n")
-    text.append("    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        held.remove(from: 0, through: 0)\n    }\n")
-    text.append("    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        total += held[0].xs.length\n        held.clear()\n    }\n")
+    text.append(
+        "    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        held.remove(at: 0)\n    }\n",
+    )
+    text.append(
+        "    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        held.remove(from: 0, until: 1)\n    }\n",
+    )
+    text.append(
+        "    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        held.remove(from: 0, through: 0)\n    }\n",
+    )
+    text.append(
+        "    for _ in 0..500 {\n        held.append(Holder { xs: fill(100000) })\n        total += held[0].xs.length\n        held.clear()\n    }\n",
+    )
     text.append("    print($\"{total + held.length}\")\n}\n")
     Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
     let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
@@ -722,7 +795,8 @@ test "build-key: a project with a module of its own is a hit on the second build
 }
 
 /// Q1322: `<command> <args> p` in `root` with a fake `zig` first on `PATH` that logs its arguments and fails; the log.
-string cpuArgv(string exe, at string root, by in List<string> command, as in List<string> args) uses alloc, console, fs, process {
+string cpuArgv(string exe, at string root, by in List<string> command, as in List<string> args)
+        uses alloc, console, fs, process {
     let log = Path.combine(root, "bin1/argv.log")
     Io.remove(log) catch {}
     var cmd = boundList([exe])
@@ -750,7 +824,12 @@ test "build-key: --cpu reaches the argv of the C compiler through build, run, te
     goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
     goldenWrite(root, for: "p/src/app/main.test.byn", as: "test \"t\" {\n    assert true\n}\n")
     var got = List<string>()
-    for command in [boundList(["build"]), boundList(["run"]), boundList(["test"]), boundList(["dist", "--allow-dirty"])] {
+    for command in [
+        boundList(["build"]),
+        boundList(["run"]),
+        boundList(["test"]),
+        boundList(["dist", "--allow-dirty"]),
+    ] {
         for cpu in ["native", "baseline"] {
             let log = cpuArgv(exe, at: root, by: command, as: in boundList(["--cpu", cpu]))
             got.append($"{command[0]} {cpu} {log.contains($"-mcpu={cpu}")}")
@@ -776,18 +855,32 @@ test "build-key: dist records --cpu in BUILDINFO.json and the built line, and th
     let otherEnum = targetHost() == "linux-x64" ? ".macosArm64" : ".linuxX64"
     goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n}\n")
     goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
-    goldenWrite(root, for: "q/package.byn", as: $"Package {{\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n    dist: Dist {{ targets: [{otherEnum}] }},\n}}\n")
+    goldenWrite(
+        root,
+        for: "q/package.byn",
+        as: $"Package {{\n    name: \"local/cpu\",\n    version: \"0.1.0\",\n    dist: Dist {{ targets: [{otherEnum}] }},\n}}\n",
+    )
     goldenWrite(root, for: "q/src/app/main.byn", as: "print(\"x\")\n")
     let env = keyPath(root, by: "bin1")
     var got = List<string>()
     for cpu in ["native", "baseline"] {
-        let r = boundStart(boundList([exe, "dist", "--allow-dirty", "--force", "--cpu", cpu, "p"]), at: root, as: in env)
+        let r = boundStart(
+            boundList([exe, "dist", "--allow-dirty", "--force", "--cpu", cpu, "p"]),
+            at: root,
+            as: in env,
+        )
         let info = Io.readText(Path.combine(root, "p/dist/0.1.0/BUILDINFO.json")) catch ""
-        got.append($"{cpu} exit {r.exit} info {info.contains($"\"cpu\": \"{cpu}\",")} line {r.stdout.contains("(safe, cpu native)")}")
+        got.append(
+            $"{cpu} exit {r.exit} info {info.contains($"\"cpu\": \"{cpu}\",")} line {r.stdout.contains("(safe, cpu native)")}",
+        )
     }
     let manifest = boundStart(boundList([exe, "dist", "--allow-dirty", "--cpu", "native", "q"]), at: root, as: in env)
     got.append($"manifest {manifest.exit} {manifest.stderr.contains($"the manifest's dist.targets lists {other}")}")
-    let flag = boundStart(boundList([exe, "dist", "--allow-dirty", "--cpu", "native", "--target", other, "q"]), at: root, as: in env)
+    let flag = boundStart(
+        boundList([exe, "dist", "--allow-dirty", "--cpu", "native", "--target", other, "q"]),
+        at: root,
+        as: in env,
+    )
     got.append($"flag {flag.exit} {flag.stderr.contains($"cannot be used with --target {other}")}")
     deleteWorkDir(root)
     let want = "native exit 0 info true line true, baseline exit 0 info true line false, manifest 2 true, flag 2 true"
@@ -814,7 +907,9 @@ test "build-key: a project build or run is remembered in builds/, so `cache stat
     let stats = boundStart(boundList([exe, "cache", "stats"]), at: root, as: in env)
     got.append($"stats {stats.exit == 0 && stats.stdout.contains("\nscripts:  0\n")}")
     let v1 = Path.combine(Path.combine(root, "cache"), "v1")
-    got.append($"builds {boundFiles(Path.combine(v1, "builds")).length}, scripts {boundFiles(Path.combine(v1, "scripts")).length}")
+    got.append(
+        $"builds {boundFiles(Path.combine(v1, "builds")).length}, scripts {boundFiles(Path.combine(v1, "scripts")).length}",
+    )
     deleteWorkDir(root)
     let want = "first false, second true, run true, stats true, builds 2, scripts 0"
     let text = t5Join(in got)

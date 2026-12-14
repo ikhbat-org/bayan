@@ -314,24 +314,32 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     let o = t11ParseBuildOptions(in args) ?? return exitUsage
     // `$BAYAN_SCRATCH_DIR` (spec 020 T13a, golden.byn `goldenScratchRoot`): a relative value is refused, never joined to the working directory
-    if (goldenScratchRefusal(Env.get("BAYAN_SCRATCH_DIR")) is { } text) {
+    if let text = goldenScratchRefusal(Env.get("BAYAN_SCRATCH_DIR")) {
         Io.stderr.write(text)
         return exitUsage
     }
     // A cases directory (spec 019 T4): each golden case is one test with the time limit of a test block; golden.byn.
     if goldenIsCasesDir(o.path) {
-        if (t11GoldenUnsupported(in o) is { } option) {
+        if let option = t11GoldenUnsupported(in o) {
             Io.stderr.write($"bayan: `{option}` does not apply to a golden cases directory\n")
             return exitUsage
         }
         return t11Golden(in o, by: ref d)
     }
-    if (testJobsWarning(in o) is { } warning) {
+    if let warning = testJobsWarning(in o) {
         Io.stderr.write(warning)
     }
     let symbolsErr = t19Symbols(in d.styleErr)
     let o5 = t11T5(in o)
-    let deps = t5Deps(o.path, by: in o.deps, through: in o.unpinned, for: "test", as: t5T26(in o5), to: in symbolsErr, package: o.package)
+    let deps = t5Deps(
+        o.path,
+        by: in o.deps,
+        through: in o.unpinned,
+        for: "test",
+        as: t5T26(in o5),
+        to: in symbolsErr,
+        package: o.package,
+    )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps)
     var reported = List<semantics.T26Reported>()
@@ -362,7 +370,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     return mutateTests(in o, through: ref compiled, by: ref d) if o.mutate
     var summary = true
-    if (compiled.manifest is { } manifest) {
+    if let manifest = compiled.manifest {
         summary = manifest.summary
     }
     let probes = o.coverage || o.mode == "debug" && summary
@@ -381,7 +389,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     let program = emitter.lower(ref compiled, to: ref l)
     let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
     var string? output = null
-    if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
+    if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
         output = Path.combine(
             dir,
             targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-test", for: host),
@@ -392,7 +400,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     for i in 0..program.tests.length {
         selected.append(i)
     }
-    if (o.only is { } wanted) {
+    if let wanted = o.only {
         var any = false
         for t in program.tests {
             if t11Matches(compiled.tests[t].title, by: in wanted) {
@@ -412,14 +420,17 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
         var kept2 = List<i64>()
         for i in selected {
-            if changed.all || changed.directories.contains(t11RealOr(moduleOf(in compiled, for: program.tests[i], by: entry))) {
+            if changed.all
+                    || changed.directories.contains(
+                        t11RealOr(moduleOf(in compiled, for: program.tests[i], by: entry))
+                    ) {
                 kept2.append(i)
             }
         }
         selected = move kept2
     }
     let unchanged = program.tests.length - selected.length
-    if (o.only is { } only) {
+    if let only = o.only {
         var kept3 = List<i64>()
         for i in selected {
             if t11Matches(compiled.tests[program.tests[i]].title, by: in only) {
@@ -514,7 +525,18 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             titles.append(compiled.tests[program.tests[i]].title)
             serial.append(compiled.tests[program.tests[i]].serial)
         }
-        poolFailure = testPoolRun(pool, by: Rt.Internal.executablePath() ?? "", for: executable, through: coveragePrefix, as: selected, from: titles, at: serial, to: workers, watched: d.stderrTty && !(o.json || o.testJson), runId: runId)
+        poolFailure = testPoolRun(
+            pool,
+            by: Rt.Internal.executablePath() ?? "",
+            for: executable,
+            through: coveragePrefix,
+            as: selected,
+            from: titles,
+            at: serial,
+            to: workers,
+            watched: d.stderrTty && !(o.json || o.testJson),
+            runId: runId,
+        )
         poolDir = pool
     }
     for i in selected {
@@ -522,8 +544,11 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         let title = compiled.tests[t].title
         var progress = Progress {}
         var outcome = T11Outcome {}
-        if (poolDir is { } pool) {
-            outcome = poolFailure.length > 0 ? T11Outcome { exitCode: 1, stdout: poolFailure } : testPoolOutcome(pool, at: i, as: workers)
+        if let pool = poolDir {
+            outcome = poolFailure.length > 0 ? T11Outcome {
+                exitCode: 1,
+                stdout: poolFailure,
+            } : testPoolOutcome(pool, at: i, as: workers)
         } else {
             progress = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: $"testing {title}")
             outcome = runTest(executable, at: i, by: coveragePrefix, for: timeout, runId: runId)
@@ -533,7 +558,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             let df = compiled.tests[t].file
             outcome = doctestOutcome(outcome, for: df == -1 ? "" : Path.fileName(compiled.files[df].path))
         }
-        if (coveragePrefix is { } prefix) {
+        if let prefix = coveragePrefix {
             // coverage-exempt: Q1219 an unreadable counter file
             if outcome.timedOut || !mergeCounters($"{prefix}.{i}", to: ref hits) {
                 unknown = true
@@ -617,7 +642,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             }
         }
     }
-    if (poolDir is { } pool) {
+    if let pool = poolDir {
         deleteWorkDir(pool)
     }
     testRunEnd(runId, kept: keptDirs)
@@ -702,7 +727,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             at: totalNanos,
             quiet: !human,
         )
-    if (coverageDir is { } cd) {
+    if let cd = coverageDir {
         deleteWorkDir(cd)
     }
     return failed > 0 || gated ? exitTestFailure : exitOk
@@ -732,7 +757,16 @@ T11Outcome doctestOutcome(T11Outcome outcome, for string file) uses alloc {
         }
         continue if failure.length > 0
         var i64 digits = 0
-        while digits < body.length && body[digits..digits + 1] is "0" or "1" or "2" or "3" or "4" or "5" or "6" or "7" or "8" or "9" {
+        while digits < body.length && body[digits..digits + 1] is "0"
+                or "1"
+                or "2"
+                or "3"
+                or "4"
+                or "5"
+                or "6"
+                or "7"
+                or "8"
+                or "9" {
             digits += 1
         }
         let at = $"{file}:{body[0..digits]}"
@@ -793,7 +827,7 @@ string t11Summary(i64 passed, by i64 failed, for i64 pending, at i64 nanos, as s
 /// `out/test/results.json` under the current directory, never under the cases directory (R5).
 i32 t11Golden(in T11Options o, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
     var wanted = List<string>()
-    if (o.only is { } only) {
+    if let only = o.only {
         for s in only {
             wanted.append(s)
         }
@@ -961,7 +995,7 @@ bool writeCoverage(
         Io.writeFile(listing, qualityListing(in f, from: in lines).bytes) catch { panic($"cannot write {listing}") }
     }
     return false if partial
-    if (compiled.manifest is { } m) {
+    if let m = compiled.manifest {
         return reportGates(in gatesCoverage(in report, by: m.minLines, for: m.minBranches, through: m.minErrorPaths))
     }
     return false
@@ -1258,7 +1292,8 @@ T11Outcome runTest(string executable, at i64 index, by string? coveragePrefix, f
 string testRunId() uses alloc, clock => $"{Rt.Internal.processId()}{Time.now().nanos / 1000000}"
 
 /// The directory `Test.tempDir()` gives block `index` of run `runId`, relative to the working directory.
-string testTempDirOf(string runId, at i64 index) uses alloc, env, fs => Path.combine(goldenScratchRoot(), $"test-{runId}-{index}")
+string testTempDirOf(string runId, at i64 index) uses alloc, env, fs =>
+    Path.combine(goldenScratchRoot(), $"test-{runId}-{index}")
 
 /// The lock file run `runId` holds for its whole life.
 string testRunLock(string runId) uses alloc, env, fs => Path.combine(goldenScratchRoot(), $"test-{runId}.lock")
@@ -1303,7 +1338,7 @@ void testRunStart(string runId) uses alloc, env, fs {
     var Map<string, bool> entries = []
     for name in names {
         entries[name] = true
-        if (testRunOfEntry(name) is { } id) {
+        if let id = testRunOfEntry(name) {
             if id != runId {
                 runs[id] = true
             }
@@ -1313,7 +1348,7 @@ void testRunStart(string runId) uses alloc, env, fs {
         continue unless entries.contains($"test-{id}.lock")
         continue unless Rt.Internal.tryLockFile(testRunLock(id)) ?? false
         for name in names {
-            if (testRunOfEntry(name) is { } owner) {
+            if let owner = testRunOfEntry(name) {
                 if owner == id {
                     testRemoveEntry(Path.combine(root, name))
                 }
@@ -1330,7 +1365,7 @@ void testRunStart(string runId) uses alloc, env, fs {
 bool testRunHasEntries(string runId) uses alloc, env, fs {
     let names = Io.listDir(goldenScratchRoot()) catch List<string>()
     for name in names {
-        if (testRunOfEntry(name) is { } id) {
+        if let id = testRunOfEntry(name) {
             return true if id == runId
         }
     }
@@ -1420,15 +1455,26 @@ string testPoolRun(
             cases.append($"{selected[k]}\t{visible(titles[k])}\n")
         }
     }
-    return $"test: cannot write {Path.combine(dir, "cases")}" unless goldenWrote(Path.combine(dir, "cases"), as: cases.finish())
-    return $"test: cannot write {Path.combine(dir, "serial")}" unless goldenWrote(Path.combine(dir, "serial"), as: alone.finish())
-    return $"test: cannot write {Path.combine(dir, "config")}" unless goldenWrote(Path.combine(dir, "config"), as: $"{executable}\n{coveragePrefix ?? ""}\n{runId}\n")
+    return $"test: cannot write {Path.combine(dir, "cases")}" unless goldenWrote(
+        Path.combine(dir, "cases"),
+        as: cases.finish(),
+    )
+    return $"test: cannot write {Path.combine(dir, "serial")}" unless goldenWrote(
+        Path.combine(dir, "serial"),
+        as: alone.finish(),
+    )
+    return $"test: cannot write {Path.combine(dir, "config")}" unless goldenWrote(
+        Path.combine(dir, "config"),
+        as: $"{executable}\n{coveragePrefix ?? ""}\n{runId}\n",
+    )
     var args = List<string>()
     for a in ["-c", testPoolScript, "sh", driver, dir, $"{workers}", (watched ? "tty" : "no")] {
         args.append(a)
     }
     let code = Rt.Internal.runGroup("sh", args.span)
-    return "test: the progress watcher stopped early" if watched && code is null && !Fs.fileExists(Path.combine(dir, "finished"))
+    return "test: the progress watcher stopped early" if watched
+        && code is null
+        && !Fs.fileExists(Path.combine(dir, "finished"))
     return "test: cannot start the worker pool, or it did not end normally" if code is null
     return ""
 }
@@ -1489,7 +1535,8 @@ i32 testWorker(string dir, at string k) uses alloc, clock, console, env, fs, pro
 /// (`testPoolScript`). Every 100 ms it reads the `running-<i>` markers of `dir` and names every block they stand for, in source order
 /// (`testing a, b`, cut to the terminal width), once the run has outlived the usual threshold; it ends when the script writes `finished` or
 /// the pool's shell `pool` is gone. It reads no input. Each tick runs in an arena; only a changed line is kept (docs/memory-leaks.md).
-i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty) uses alloc, clock, console, env, fs, process {
+i32 testWatch(string dir, for i64 pool, by in DStyle style, through bool isTty)
+        uses alloc, clock, console, env, fs, process {
     var Map<i64, string> names = []
     let pooled = Io.readText(Path.combine(dir, "cases")) catch ""
     let alone = Io.readText(Path.combine(dir, "serial")) catch ""
@@ -1574,7 +1621,9 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
         }
         let bytes = fields.length == 3 ? t9Digits(fields[2], until: 9223372036854775807) ?? -1 : -1
         let nanos = fields.length == 3 ? t9Digits(fields[1], until: 9223372036854775807) ?? -1 : -1
-        let code = fields.length == 3 ? (fields[0] == "timeout" ? -1 : t9Digits(fields[0], until: 2147483647) ?? -2) : -2
+        let code = fields.length == 3 ? (fields[0] == "timeout"
+            ? -1
+            : t9Digits(fields[0], until: 2147483647) ?? -2) : -2
         if bytes >= 0 && nanos >= 0 && code != -2 && end + 1 + bytes <= text.length {
             return T11Outcome {
                 exitCode: i32(code),
@@ -1606,10 +1655,10 @@ T11Outcome testPoolOutcome(string dir, at i64 index, as i64 workers) uses alloc,
     }
     let claimed = (Io.readText(Path.combine(dir, $"claim-{index}")) catch "").trimmed(from: .end)
     var string? owner = claimed == "serial" ? claimed : null
-    if (t9Digits(claimed, until: 2147483647) is { } n) {
+    if let n = t9Digits(claimed, until: 2147483647) {
         owner = $"{n}"
     }
-    if (owner is { } k) {
+    if let k = owner {
         let status = (Io.readText(Path.combine(dir, $"done-{k}")) catch "").trimmed(from: .end)
         why = $"test: worker {k} stopped (exit status {status.length > 0 ? status : "unknown"}) while running this block"
         let err = (Io.readText(Path.combine(dir, $"err-{k}")) catch "").trimmed(from: .end)
@@ -1775,7 +1824,10 @@ test "a cases directory refuses each option the golden run does not read, and ke
         ["--diagnostics", "json"],
         ["--", "x"],
     ]
-    let List<string> named = ["--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v", "--all", "--diagnostics", "--"]
+    let List<string> named = [
+        "--coverage", "--nightly", "--cpu", "--changed", "--base", "--run", "--package", "--mutate", "-v", "-v",
+        "--all", "--diagnostics", "--",
+    ]
     var exits = List<i32>()
     var names = List<string>()
     for k in 0..refused.length {
@@ -1784,7 +1836,7 @@ test "a cases directory refuses each option the golden run does not read, and ke
         for a in refused[k] {
             args.append(a)
         }
-        if (t11ParseBuildOptions(in args) is { } o) {
+        if let o = t11ParseBuildOptions(in args) {
             names.append(t11GoldenUnsupported(in o) ?? "-")
         }
         var kept = List<string>()

@@ -154,7 +154,7 @@ Constant? t6IntegerOp(parser.BinaryOp op, from Big a, by Big b, as Type type) {
 /// The value of `e` with the given locals and fields of `this` replaced by constants, or null when some
 /// part of it is only known at run time.
 Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals, by in Map<FieldId, Constant> fields) {
-    if (exprConstant(in c, for: e) is { } k) {
+    if let k = exprConstant(in c, for: e) {
         return k
     }
     let i = boundIndex(e)
@@ -169,7 +169,7 @@ Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals
             return null if kind != .identity && kind != .widen && kind != .numericCast && kind != .saturatingCast
             let operand = c.bConversions[i].operand
             let to = c.bConversions[i].type
-            if (evaluate(ref c, for: operand, from: in locals, by: in fields) is { } v) {
+            if let v = evaluate(ref c, for: operand, from: in locals, by: in fields) {
                 return foldSaturating(in v, to: to) if kind == .saturatingCast
                 return foldCast(ref c, for: in v, from: exprType(in c, for: operand), to: to)
             }
@@ -177,7 +177,7 @@ Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals
         case .unary:
             let op = c.bUnaries[i].op
             let type = c.bUnaries[i].type
-            if (evaluate(ref c, for: c.bUnaries[i].operand, from: in locals, by: in fields) is { } o) {
+            if let o = evaluate(ref c, for: c.bUnaries[i].operand, from: in locals, by: in fields) {
                 return foldUnary(ref c, for: op, by: in o, as: type)
             }
             return null

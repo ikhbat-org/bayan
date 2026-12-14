@@ -61,8 +61,8 @@ public struct DepOverride {
     public string   name
     public string   path
     public string   source
-    public i64      file = -1
-    public TextSpan span = TextSpan { start: 0, length: 0 }
+    public i64      file    = -1
+    public TextSpan span    = TextSpan { start: 0, length: 0 }
     /// The path as written (a `package.local.byn` entry may be relative to it).
     public string   written = ""
 }
@@ -93,7 +93,7 @@ public bool depBlocking(in DepGraph g, bool revStops = true) {
 /// BYN2866–BYN2870, the five `depRev*` codes.
 public bool depIsRevCode(string code) =>
     code == codeText(.depRevConflict) || code == codeText(.depRevNotFound) || code == codeText(.depRevMismatch)
-        || code == codeText(.depRevDirty) || code == codeText(.depRevNoGit)
+    || code == codeText(.depRevDirty) || code == codeText(.depRevNoGit)
 
 /// Adds `code` at `span` of graph file `file`, its help the code's `depHelpFormat`.
 public void depReport(
@@ -127,6 +127,12 @@ public string depPrefix(string name) uses alloc {
     return camelOf(name[slash + 1..t.length])
 }
 
+/// Whether `dir` holds a `.git` entry (a repository or worktree root): the last directory a search for a project file climbs to.
+public bool depIsRepoRoot(string dir) uses alloc, fs {
+    let git = Path.combine(dir, ".git")
+    return Fs.fileExists(git) || t11DirectoryExists(git)
+}
+
 /// The nearest `package.byn` at or above `dir` (full), for a file compiled outside a project: the walk stops after the first
 /// directory that holds a `.git` entry (a repository or worktree root) or at the filesystem root. Null when there is none.
 public string? depNearestManifest(string dir) uses alloc, fs {
@@ -136,8 +142,7 @@ public string? depNearestManifest(string dir) uses alloc, fs {
         return null if climbed >= depMaxClimb
         let candidate = Path.combine(a, "package.byn")
         return candidate if Fs.fileExists(candidate)
-        let git = Path.combine(a, ".git")
-        return null if Fs.fileExists(git) || t11DirectoryExists(git)
+        return null if depIsRepoRoot(a)
         let up = Path.directoryName(a)
         return null if up is null || up == a
         at = up
@@ -201,17 +206,30 @@ public DepGraph depGraph(
         for e in read.deps {
             let path = Path.isRooted(e.path) ? e.path : Path.fullPath(Path.combine(root, e.path))
             g.overrides.append(
-                DepOverride { name: e.name, path: path, source: "package.local.byn", file: file, span: e.span, written: e.path },
+                DepOverride {
+                    name: e.name,
+                    path: path,
+                    source: "package.local.byn",
+                    file: file,
+                    span: e.span,
+                    written: e.path,
+                },
             )
         }
     }
     let real = depReal(root)
     var List<string>? caps = null
-    if (m.capabilities is { } c) {
+    if let c = m.capabilities {
         caps = copyStrings(in c)
     }
     g.packages.append(
-        DepPackage { name: m.name, prefix: depPrefix(m.name), root: real, src: Path.combine(real, "src"), capabilities: move caps },
+        DepPackage {
+            name: m.name,
+            prefix: depPrefix(m.name),
+            root: real,
+            src: Path.combine(real, "src"),
+            capabilities: move caps,
+        },
     )
     // Breadth first: each package's `deps` in order, each name read once.
     var manifests = List<i64>()
@@ -227,7 +245,12 @@ public DepGraph depGraph(
     var i64 k = 0
     while k < pending.length {
         let from = owners[k]
-        let dep = ManifestDep { name: pending[k].name, path: pending[k].path, rev: pending[k].rev, span: pending[k].span }
+        let dep = ManifestDep {
+            name: pending[k].name,
+            path: pending[k].path,
+            rev: pending[k].rev,
+            span: pending[k].span,
+        }
         k += 1
         let file = manifests[from]
         let declaring = Path.directoryName(g.files[file].full) ?? root
@@ -262,13 +285,25 @@ public DepGraph depGraph(
         }
         let args = (a0: dep.name, a1: shown, a2: "", a3: "", a4: "")
         if dep.name == g.packages[from].name {
-            depReport(ref g, for: .depCycle, at: file, by: dep.span, through: ($"{dep.name} → {dep.name}", "", "", "", ""))
+            depReport(
+                ref g,
+                for: .depCycle,
+                at: file,
+                by: dep.span,
+                through: ($"{dep.name} → {dep.name}", "", "", "", ""),
+            )
             continue
         }
         // A `package.local.byn` entry whose directory is not there is reported at the entry, not as a missing package.
         if source == "package.local.byn" && !t11DirectoryExists(dir) {
             let o = g.overrides[overrideAt]
-            depReport(ref g, for: .depLocalOverrideUnknownPath, at: o.file, by: o.span, through: (dep.name, o.written, "", "", ""))
+            depReport(
+                ref g,
+                for: .depLocalOverrideUnknownPath,
+                at: o.file,
+                by: o.span,
+                through: (dep.name, o.written, "", "", ""),
+            )
             continue
         }
         let manifestPath = Path.combine(dir, "package.byn")
@@ -290,7 +325,13 @@ public DepGraph depGraph(
                     for: .depTwoPaths,
                     at: file,
                     by: dep.span,
-                    through: (dep.name, depShown(shownBase, to: g.packages[known].root), depShown(shownBase, to: realDir), "", ""),
+                    through: (
+                        dep.name,
+                        depShown(shownBase, to: g.packages[known].root),
+                        depShown(shownBase, to: realDir),
+                        "",
+                        ""
+                    ),
                 )
                 continue
             }
@@ -309,9 +350,17 @@ public DepGraph depGraph(
             break
         }
         let depFile = depAddFile(ref g, from: manifestPath, by: shownBase)
-        let read = manifestRead(manifestPath) catch manifestParse(lexer.SourceText.create("package.byn", from: List<u8>()))
-        if (read.editionWritten is { } edition) {
-            depReport(ref g, for: .depEditionUnsupported, at: file, by: dep.span, through: (dep.name, $"{edition}", "", "", ""))
+        let read = manifestRead(
+            manifestPath,
+        ) catch manifestParse(lexer.SourceText.create("package.byn", from: List<u8>()))
+        if let edition = read.editionWritten {
+            depReport(
+                ref g,
+                for: .depEditionUnsupported,
+                at: file,
+                by: dep.span,
+                through: (dep.name, $"{edition}", "", "", ""),
+            )
             continue
         }
         if manifestErrorCount(in read) > 0 {
@@ -323,7 +372,13 @@ public DepGraph depGraph(
             continue
         }
         if read.name != dep.name {
-            depReport(ref g, for: .depNameMismatch, at: file, by: dep.span, through: (dep.name, shown, read.name, "", ""))
+            depReport(
+                ref g,
+                for: .depNameMismatch,
+                at: file,
+                by: dep.span,
+                through: (dep.name, shown, read.name, "", ""),
+            )
             continue
         }
         if read.kind != .lib {
@@ -331,7 +386,7 @@ public DepGraph depGraph(
             continue
         }
         var List<string>? depCaps = null
-        if (read.capabilities is { } listed) {
+        if let listed = read.capabilities {
             depCaps = copyStrings(in listed)
         }
         g.packages.append(
@@ -368,14 +423,14 @@ void depLink(ref DepGraph g, at i64 e) uses alloc {
         g.packages[from].deps[prefix] = to
     }
     var bound = List<string>()
-    if (g.packages[from].capabilities is { } caps) {
+    if let caps = g.packages[from].capabilities {
         bound = copyStrings(in caps)
     } else {
         return
     }
     let file = g.edges[e].file
     let span = g.edges[e].span
-    if (g.packages[to].capabilities is { } theirs) {
+    if let theirs = g.packages[to].capabilities {
         for cap in theirs {
             unless listContainsString(in bound, by: cap) {
                 depReport(
@@ -417,7 +472,13 @@ void depCheckPrefixes(ref DepGraph g) uses alloc, fs {
         let key = $"{from} {prefix}"
         if seen.contains(key) {
             if seen[key] != name {
-                depReport(ref g, for: .depPrefixDuplicate, at: file, by: span, through: (prefix, seen[key], name, "", ""))
+                depReport(
+                    ref g,
+                    for: .depPrefixDuplicate,
+                    at: file,
+                    by: span,
+                    through: (prefix, seen[key], name, "", ""),
+                )
             }
             continue
         }
@@ -425,11 +486,17 @@ void depCheckPrefixes(ref DepGraph g) uses alloc, fs {
         let own = Path.combine(g.packages[from].src, prefix)
         if t11DirectoryExists(own) {
             let shown = depShown(g.packages[from].root, to: own)
-            depReport(ref g, for: .depPrefixShadowsModule, at: file, by: span, through: (name, prefix, $"{shown}/", "", ""))
+            depReport(
+                ref g,
+                for: .depPrefixShadowsModule,
+                at: file,
+                by: span,
+                through: (name, prefix, $"{shown}/", "", ""),
+            )
             continue
         }
         if from == 0 {
-            if (g.scriptDir is { } dir) {
+            if let dir = g.scriptDir {
                 let beside = Path.combine(dir, prefix)
                 if t11DirectoryExists(beside) {
                     let shown = depShown(g.packages[0].root, to: beside)
@@ -474,7 +541,13 @@ void depVisit(ref DepGraph g, at i64 p, to ref List<i64> state, through ref List
                 }
             }
             chain.append(g.packages[q].name)
-            depReport(ref g, for: .depCycle, at: g.edges[e].file, by: g.edges[e].span, through: ($"{chain.finish()}", "", "", "", ""))
+            depReport(
+                ref g,
+                for: .depCycle,
+                at: g.edges[e].file,
+                by: g.edges[e].span,
+                through: ($"{chain.finish()}", "", "", "", ""),
+            )
         } else if state[q] == 0 {
             depVisit(ref g, at: q, to: ref state, through: ref path)
         }
@@ -488,7 +561,7 @@ void depVisit(ref DepGraph g, at i64 p, to ref List<i64> state, through ref List
 public List<DepPackage> depCtxPackages(in DepGraph g) uses alloc {
     var list = List<DepPackage>()
     let i64 shift = g.scriptDir is null ? 0 : 1
-    if (g.scriptDir is { } dir) {
+    if let dir = g.scriptDir {
         var Map<string, i64> deps = []
         for (prefix, at) in g.packages[0].deps {
             deps[prefix] = at + 1
@@ -501,7 +574,7 @@ public List<DepPackage> depCtxPackages(in DepGraph g) uses alloc {
             deps[prefix] = at + shift
         }
         var List<string>? caps = null
-        if (p.capabilities is { } c) {
+        if let c = p.capabilities {
             caps = copyStrings(in c)
         }
         list.append(
@@ -528,7 +601,7 @@ public List<DepPackage> depCopyPackages(in List<DepPackage> packages) uses alloc
             deps[prefix] = at
         }
         var List<string>? caps = null
-        if (p.capabilities is { } c) {
+        if let c = p.capabilities {
             caps = copyStrings(in c)
         }
         list.append(

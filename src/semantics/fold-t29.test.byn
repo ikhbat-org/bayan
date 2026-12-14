@@ -6,7 +6,7 @@ import parser
 
 /// A fold's result as `kind:value`, or `null`.
 string t29s0K(Constant? k) uses alloc {
-    if (k is { } v) {
+    if let v = k {
         return $"{v.kind}:{constantText(in v)}"
     }
     return "null"

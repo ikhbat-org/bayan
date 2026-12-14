@@ -2,14 +2,22 @@
 
 ## [Unreleased]
 
+## [0.5.5] - 2026-12-14
+
 ### Added
 - `comptime if` over the build target (spec 031, §12.4): `comptime if Target.os is .macos { … } else if Target.os is .linux or .windows { … } else { … }` as a statement or a file-level item (functions, types, `extern c` blocks with `@link`). Every branch is checked on every build; only the taken branch reaches the C (no code, literal, prototype or `@link` line of another), and a test in a branch not taken counts as skipped for other targets. New diagnostics: BYN1092 (placement), BYN2900 (condition, fix `==` → `is`), BYN2902 (used or `public` where a branch does not cover the target), BYN2903 (per-target declarations that differ), BYN2904 (branch never taken, warning), BYN2905 (`@link` `os:` that never applies), BYN2906 (no build target), BYN2907 (redundant `os:`, warning, removed by `bayan fix` and `bayan format`).
 - A process memory ceiling (plan 033, spec §9.9): every program, the compiler included, panics with `memory limit exceeded: this process holds … GB, the limit is …` when its footprint passes `BAYAN_MAX_MEMORY` (default 4G; `K`/`M`/`G` suffixes; `0` for no limit). Raise it for big builds with `BAYAN_MAX_MEMORY=16G`. Run cases can set env through a `.env` file.
 - Built-in enums `Os` (`linux`, `macos`, `windows`, `wasi`) and `Arch` (`x64`, `arm64`, `wasm32`), with `Os.values`, `switch` exhaustiveness and case-name text.
 - `scripts/hardening/sanitize.sh --lsan` and the release job `leak-check`: LeakSanitizer over the golden `run/` cases and the runtime tests, with the bytes each leaks held to a per-program ratchet (`scripts/hardening/lsan-ratchet.tsv`) that can only go down (plan 035).
+- BYN3224 (warning): a `string` local or field rebuilt from its own text inside a `for` or `while` loop (`s = $"{s}…"`) copies all of it on every pass; append to a `StrBuf` instead.
+
+### Fixed
+- A generator body now releases the `List` or `Map` a call returns when only a by-value read uses it (`yield sum(fill(i))`, `let s = sum(fill(i))`): `let`/`var`, expression, assignment and `yield` statements hold it in a temporary released before the step suspends (Q1380 leftovers; `run/list-drop-scope-body` leaked 3,200 bytes under LSan, now 0).
+- Interpolations no longer leak their growth blocks (the temporary writer grows in place), and a plain `var string` local rebuilt from interpolations or literals frees its old block on reassignment (Q31, plan 034). String fields stay leaking until 0.6.
+- A generic function with `scope(cancel:/limit:/timeout:/until:)` or `shield(timeout:)` whose operand reads its own locals, instantiated twice, no longer panics the C emitter (`key not found in map`, `emitter/cprint/expr.byn:255`): each instance lowers its own option operands.
 
 ### Changed
-- Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
+- `bayan format`, `bayan fix` and a single-file `check` stop their climb for a `package.byn` at the repository root (the first directory with a `.git` entry), as a script's climb already did: a `package.byn` above a repository is no longer found from inside it (spec §19.2).
 - **Breaking** (spec 031): `Target.os` is an `Os` and `Target.arch` an `Arch`, no longer `string`. A use as a string is BYN2901 with a fix (`Target.os == "macos"` → `Target.os is .macos`, a string position → `$"{Target.os}"`); `bayan fix` migrates. Without `--target`, a C compiler with no Bayān OS or architecture fails the C compile of a program that reads them (Q1371). Runtime version 14.
 - Float text comes from the runtime's own engine (float F3, `docs/float.md`): `string(x)`, `$"{x}"`, `{x, digits: n}`, `f64.tryParse`/`f32.tryParse` and the compiler's float literals no longer call `snprintf`, `strtod` or a locale. Runtime version 15.
 - `string(x)` is the shortest text at every f64 power of two: `2^-24` prints `5.960464477539063e-8`, not `5.9604644775390625e-8` (F1-1).
@@ -20,6 +28,23 @@
 - `{x, digits: n}` keeps the sign of a negative value that rounds to zero and of `-0.0`: `{-0.0, digits: 2}` is `-0.00`, `{-0.5, digits: 0}` is `-0`.
 - `{x, digits: n}` always prints fixed notation: `{1e20, digits: 2}` is `100000000000000000000.00`, not `1e20`.
 - `{x, digits: n}` on an f32 prints the f32's own value: `{f32(1e20), digits: 2}` is `100000002004087734272.00`, not `1.0000000200408773e20` (F1-5).
+
+### Revisions
+- none
+
+### Status changes
+- none
+
+## [0.5.4] - 2026-12-12
+
+### Changed
+- Local and loop bindings put the type first (L22): `let T x`, `var T x`, `const T x` and `for T x in e` are the forms; `let x: T` and `for x: T in e` are input forms (BYN1043) and `bayan format` rewrites them. A typed local with no keyword is an input form too; its fix writes `var` when the block assigns it later, `let` otherwise. `bayan format --input-forms` applies only the BYN1043 fixes.
+
+### Revisions
+- 0035 — Type-first local and loop bindings (L22) (`docs/revisions/0035-l22-type-first-locals.md`)
+
+### Status changes
+- none
 
 ## [0.5.3] - 2026-12-12
 

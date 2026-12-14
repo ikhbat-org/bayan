@@ -624,7 +624,7 @@ Scored scoreSample(
     if reply is not null {
         m.append(JsonMember { key: "wallMs", value: number(reply.wallMs) })
         if reply.tokens is not null {
-            m.append(JsonMember { key: "tokens", value: number(reply.tokens ?? 0) })
+            m.append(JsonMember { key: "tokens", value: number(reply.tokens) })
         }
         m.append(JsonMember { key: "reply", value: .text(value: reply.text) })
     }
@@ -1024,25 +1024,35 @@ bool recheck(string tasksDir, for string? only, to string outDir) fails EvalErro
 string extracted(string reply) {
     var found = false
     var inside = false
-    var block = ""
+    var List<string> block = List<string>()
     var code = ""
     for line in reply.parts(by: "\n") {
         if line.trimmed().startsWith("```") {
             if inside {
-                code = block
+                code = blockText(block)
                 found = true
             }
             inside = !inside
-            block = ""
+            block.clear()
             continue
         }
-        block = $"{block}{line}\n" if inside
+        block.append(line) if inside
     }
     if inside {
-        code = block
+        code = blockText(block)
         found = true
     }
     return found ? code : reply
+}
+
+/// The lines of a fenced block, each ended by a newline.
+string blockText(List<string> lines) uses alloc {
+    var buf = StrBuf()
+    for line in lines {
+        buf.append(line)
+        buf.append("\n")
+    }
+    return buf.finish()
 }
 
 /// What `run` is given apart from the tasks directory and `--out`.
@@ -1217,7 +1227,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     let preamble = Io.readText(preamblePath) catch fail .failed(message: $"cannot read {preamblePath}")
     var contextText = ""
     if o.contextFile is not null {
-        let path = o.contextFile ?? ""
+        let path = o.contextFile
         let text = Io.readText(path) catch fail .failed(message: $"cannot read {path}")
         contextText = $"{text}\n"
     }
@@ -1302,7 +1312,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
             samples += 1
             wallTotal += reply.wallMs
             if reply.tokens is not null {
-                tokensTotal += reply.tokens ?? 0
+                tokensTotal += reply.tokens
             } else {
                 everyTokens = false
             }
@@ -1389,7 +1399,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     m.append(JsonMember { key: "sandbox", value: .text(value: sandbox) })
     if o.remote is not null {
         m.append(JsonMember { key: "machine", value: .text(value: "remote") })
-        m.append(JsonMember { key: "provider", value: .text(value: o.remote ?? "") })
+        m.append(JsonMember { key: "provider", value: .text(value: o.remote) })
     } else {
         m.append(JsonMember { key: "machine", value: .text(value: o.machine ?? "") })
     }

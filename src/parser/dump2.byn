@@ -275,7 +275,7 @@ void dumpType(in TypeSyntax t, from ref Parser p, to ref StrBuf sb) {
                 }
                 first = false
                 dumpType(in el.type, from: ref p, to: ref sb)
-                if (el.name is { } nm) {
+                if let nm = el.name {
                     sb.append(" ")
                     sb.append(nameText(ref p, at: nm))
                 }
@@ -315,7 +315,7 @@ void dumpType(in TypeSyntax t, from ref Parser p, to ref StrBuf sb) {
             }
             sb.append(" -> ")
             dumpType(in n.value.returnKeyword, from: ref p, to: ref sb)
-            if (n.value.usesKeyword is { } u) {
+            if let u = n.value.usesKeyword {
                 sb.append(" uses ")
                 var firstU = true
                 for eff in u.effects {
@@ -326,7 +326,7 @@ void dumpType(in TypeSyntax t, from ref Parser p, to ref StrBuf sb) {
                     sb.append(nameText(ref p, at: eff))
                 }
             }
-            if (n.value.failsKeyword is { } f) {
+            if let f = n.value.failsKeyword {
                 sb.append(" fails ")
                 appendTypes(in f.errors, from: ref p, to: ref sb)
             }
@@ -370,7 +370,7 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
                     sb.append(quote(n.value.text))
                 default:
                     sb.append(n.value.text)
-                    if (n.value.suffix is { } s) {
+                    if let s = n.value.suffix {
                         sb.append(nameText(ref p, at: s))
                     }
             }
@@ -387,8 +387,8 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
                             dumpExpr(in h.value.expr, from: ref p, to: ref sb)
                             for spec in h.value.specs {
                                 sb.append(" (")
-                                // coverage-exempt: Q1145 through `spec.name is { } sn`
-                                if (spec.name is { } sn) {
+                                // coverage-exempt: Q1145 through `if let sn = spec.name`
+                                if let sn = spec.name {
                                     let text = nameText(ref p, at: sn)
                                     sb.append(
                                         text == ":" ? (spec.value is .targetMemberExpr(_) ? "as" : "digits") : text,
@@ -443,7 +443,7 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
                 if wrapped {
                     sb.append("(")
                 }
-                if (arg.name is { } an) {
+                if let an = arg.name {
                     sb.append(nameText(ref p, at: an))
                     sb.append(": ")
                 }
@@ -462,7 +462,7 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
                     sb.append(")")
                 }
             }
-            if (n.value.becauseKeyword is { } bc) {
+            if let bc = n.value.becauseKeyword {
                 sb.append(" because ")
                 lexer.escape(bc.reason.bytes, to: ref sb)
             }
@@ -565,7 +565,7 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
         case .catchExpr(let n):
             sb.append("(catch ")
             dumpExpr(in n.value.operand, from: ref p, to: ref sb)
-            if (n.value.binding is { } b) {
+            if let b = n.value.binding {
                 sb.append(" (")
                 sb.append(nameText(ref p, at: b))
                 sb.append(")")
@@ -600,14 +600,14 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
                     sb.append(")")
                 case .breakStmt(let b):
                     sb.append("(break")
-                    if (b.value.label is { } lbl) {
+                    if let lbl = b.value.label {
                         sb.append(" ")
                         sb.append(nameText(ref p, at: lbl))
                     }
                     sb.append(")")
                 case .continueStmt(let c):
                     sb.append("(continue")
-                    if (c.value.label is { } lbl) {
+                    if let lbl = c.value.label {
                         sb.append(" ")
                         sb.append(nameText(ref p, at: lbl))
                     }
@@ -650,7 +650,7 @@ void dumpExpr(in Expr e, from ref Parser p, to ref StrBuf sb) {
             sb.append("(tuple")
             for el in n.value.elements {
                 sb.append(" ")
-                if (el.name is { } nm) {
+                if let nm = el.name {
                     sb.append("(")
                     sb.append(nameText(ref p, at: nm))
                     sb.append(": ")
@@ -754,7 +754,7 @@ void dumpPattern(in Pattern pattern, from ref Parser p, to ref StrBuf sb) {
                 sb.append(")")
             }
             sb.append(")")
-            if (n.value.designation is { } d) {
+            if let d = n.value.designation {
                 sb.append(" ")
                 sb.append(nameText(ref p, at: d))
             }
@@ -774,7 +774,7 @@ void dumpPattern(in Pattern pattern, from ref Parser p, to ref StrBuf sb) {
             if n.value.variant is .targetMemberExpr(let m) {
                 sb.append(nameText(ref p, at: m.value.member))
             }
-            if (n.value.binding is { } b) {
+            if let b = n.value.binding {
                 sb.append(" ")
                 sb.append(nameText(ref p, at: b))
             }

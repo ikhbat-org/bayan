@@ -225,7 +225,7 @@ void byn_main__main(void) {
 #line 14 "format-specs.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l5_buf));
 #line 15 "format-specs.byn"
-    t7 = byn_strbuf_grow(byn_context);
+    t7 = byn_strbuf_temp(byn_context);
 #line 15 "format-specs.byn"
     {
         byn_writer* w = &t7;

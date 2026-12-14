@@ -3,7 +3,7 @@ nav: Start
 order: 15
 template: docs
 ---
-<p class="lede">The current release is Bayan 0.5.3, a prerelease. Download the archive for your machine, or build the compiler from source with only a C compiler.</p>
+<p class="lede">The current release is Bayan 0.5.5, a prerelease. Download the archive for your machine, or build the compiler from source with only a C compiler.</p>
 
 <h2 id="requirements">What you need</h2>
 <ul>

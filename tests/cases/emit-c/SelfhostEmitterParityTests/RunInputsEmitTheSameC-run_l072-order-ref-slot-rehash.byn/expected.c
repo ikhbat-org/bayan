@@ -141,7 +141,7 @@ void byn_main__main(void) {
 #line 8 "l072-order-ref-slot-rehash.byn"
         l1_i = t2;
 #line 9 "l072-order-ref-slot-rehash.byn"
-        t4 = byn_strbuf_grow(byn_context);
+        t4 = byn_strbuf_temp(byn_context);
 #line 9 "l072-order-ref-slot-rehash.byn"
         {
             byn_writer* w = &t4;

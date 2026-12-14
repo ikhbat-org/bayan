@@ -34,7 +34,10 @@ List<string> t031CaseNames(ref Ctx c, for BExpr e) uses alloc {
 /// A target value as its case name, the `$"{Target.os}"` text (R21).
 BExpr t031AsText(ref Ctx c, for BExpr value, at TextSpan span) uses alloc => t17SameSyntax(
     ref c,
-    for: addBuiltinCall(ref c, from: BBuiltinCall { span: span, member: .enumName, receiver: value, type: prim(.string) }),
+    for: addBuiltinCall(
+        ref c,
+        from: BBuiltinCall { span: span, member: .enumName, receiver: value, type: prim(.string) },
+    ),
     from: value,
 )
 
@@ -70,11 +73,13 @@ BExpr t031CompareWithString(
     let typeName = t031TypeName(ref c, for: target)
     var string? literal = null
     if boundKind(other) == .literal && hasSyntax(in c, for: other, by: syntaxLiteral) {
-        if (exprConstant(in c, for: other) is { } k) && k.kind == .text {
-            literal = k.text
+        if let k = exprConstant(in c, for: other) {
+            if k.kind == .text {
+                literal = k.text
+            }
         }
     }
-    if (literal is { } name) {
+    if let name = literal {
         let named = t031CaseNamed(ref c, for: target, by: name)
         if named != "" {
             let fix = $"{targetText} {e.op == .eq ? "is" : "is not"} .{named}"
@@ -122,12 +127,13 @@ public i64 declTargets(in Ctx c, from FileId file, at i64 declIndex) {
 }
 
 /// The target set of function `f`'s declaration (a method takes its type's).
-public i64 functionTargets(in Ctx c, for FuncId f) => declTargets(in c, from: c.functions[f].file, at: c.functions[f].declIndex)
+public i64 functionTargets(in Ctx c, for FuncId f) =>
+    declTargets(in c, from: c.functions[f].file, at: c.functions[f].declIndex)
 
 /// Spec 031 R12: the target this compilation builds for: `--target`, else the compiler's own; null when that is no
 /// Bayān target (Q1371; the driver refuses an unknown `--target`, so only a diag case's `// target:` reaches it with one).
 public string? buildTargetName(in Ctx c) uses alloc {
-    if (c.target is { } t) {
+    if let t = c.target {
         return parser.comptimeTargetSet(t) != 0 ? t : null
     }
     let os = $"{Target.os}"
@@ -153,7 +159,7 @@ void t031CheckBuildTarget(ref Ctx c, from FileId file, at TextSpan span, as stri
 /// Spec 031 R11: whether code of a branch whose set is `set` is in this build.
 public bool targetTaken(in Ctx c, for i64 set) uses alloc {
     return true if set == 127
-    if (buildTargetName(in c) is { } t) {
+    if let t = buildTargetName(in c) {
         return (set & parser.comptimeTargetSet(t)) != 0
     }
     return false
@@ -167,10 +173,10 @@ void reportComptimeNotes(ref Ctx c, from FileId file, for in List<parser.Comptim
     for n in notes {
         let code = n.kind switch {
             .conditionNotTarget => SemaCode.comptimeConditionNotTarget,
-            .unknownCase => SemaCode.unknownMember,
-            .neverTaken => SemaCode.branchNeverTaken,
-            .linkNeverApplies => SemaCode.linkNeverApplies,
-            .redundantLinkOs => SemaCode.redundantLinkOs,
+            .unknownCase        => SemaCode.unknownMember,
+            .neverTaken         => SemaCode.branchNeverTaken,
+            .linkNeverApplies   => SemaCode.linkNeverApplies,
+            .redundantLinkOs    => SemaCode.redundantLinkOs,
         }
         report(
             ref c,
@@ -219,7 +225,13 @@ bool t031Namesake(ref Ctx c, for FuncId f, by in List<FuncId> overloads, until i
             for: .targetVariantMismatch,
             from: c.functions[f].file,
             at: c.functions[f].nameSpan,
-            by: (c.functions[f].name, parser.comptimeSetText(set), parser.comptimeSetText(nameTargets(in c, for: first)), "", ""),
+            by: (
+                c.functions[f].name,
+                parser.comptimeSetText(set),
+                parser.comptimeSetText(nameTargets(in c, for: first)),
+                "",
+                ""
+            ),
             label: "declared differently here",
             help: $"give every target's `{c.functions[f].name}` the same parameters, labels, return type, `uses` and `fails`, so a caller type-checks the same way on each",
         )
@@ -247,7 +259,8 @@ bool t031SameSignature(ref Ctx c, for FuncId a, as FuncId b) uses alloc {
     return false if c.functions[a].kind != c.functions[b].kind || c.functions[a].access != c.functions[b].access
     return false if c.functions[a].returnType != c.functions[b].returnType
     return false if c.functions[a].parameters.length != c.functions[b].parameters.length
-    return false if c.functions[a].hasFails != c.functions[b].hasFails || c.functions[a].isMutating != c.functions[b].isMutating
+    return false if c.functions[a].hasFails != c.functions[b].hasFails
+        || c.functions[a].isMutating != c.functions[b].isMutating
     return false if c.functions[a].typeParams.length != c.functions[b].typeParams.length
     return false if c.functions[a].errorSets.length != c.functions[b].errorSets.length
     for k in 0..c.functions[a].errorSets.length {
@@ -271,7 +284,7 @@ string t031Uses(ref Ctx c, for FuncId f) uses alloc {
     var names = List<string>()
     switch c.files[c.functions[f].file].unit.members[c.functions[f].declIndex] {
         case .functionDecl(let d):
-            if (d.value.usesKeyword is { } u) {
+            if let u = d.value.usesKeyword {
                 for e in u.effects {
                     names.append(getText(c.files[c.functions[f].file].text.span, at: e))
                 }

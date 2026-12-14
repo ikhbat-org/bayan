@@ -637,7 +637,7 @@ break_1:;
 #line 84 "unions.byn"
     if (((l15_maybe.has && (l15_maybe.value.tag == ((int32_t)1))) && ((l18_w = l15_maybe.value.u.rect.w), true))) {
 #line 84 "unions.byn"
-        t19 = byn_strbuf_grow(byn_context);
+        t19 = byn_strbuf_temp(byn_context);
 #line 84 "unions.byn"
         {
             byn_writer* w = &t19;
@@ -699,7 +699,7 @@ switch_end_3:;
 #line 92 "unions.byn"
         if (((l21_t.tag == ((int32_t)0)) && ((l26_v = l21_t.u.number.value), true))) {
 #line 92 "unions.byn"
-            t27 = byn_strbuf_grow(byn_context);
+            t27 = byn_strbuf_temp(byn_context);
 #line 92 "unions.byn"
             {
                 byn_writer* w = &t27;
@@ -716,7 +716,7 @@ switch_end_3:;
 #line 93 "unions.byn"
         if (((l21_t.tag == ((int32_t)1)) && ((l28_w = l21_t.u.word.text), true))) {
 #line 93 "unions.byn"
-            t29 = byn_strbuf_grow(byn_context);
+            t29 = byn_strbuf_temp(byn_context);
 #line 93 "unions.byn"
             {
                 byn_writer* w = &t29;

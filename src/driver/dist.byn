@@ -91,7 +91,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     let symbols = t19Symbols(in d.styleErr)
     let deps = t5Deps(dir, by: in depFlags, through: in unpinned, for: "dist", as: t5T26(in o), to: in symbols)
     return deps.exit if deps.exit >= 0
-    if (deps.graph is { } g) {
+    if let g = deps.graph {
         return exitUsage unless distDepsPinned(in g, by: in deps)
     }
     t5DepPrint(in deps)
@@ -119,7 +119,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var version = ""
     var distTargets = List<string>()
     // coverage-exempt: Q1151 a project has a manifest (`package.byn` exists, checked above); the C# `compiled.Manifest!` (Dist.cs:55) has no null branch
-    if (compiled.manifest is { } manifest) {
+    if let manifest = compiled.manifest {
         version = manifest.version
         if modeArg is null {
             mode = manifest.distMode
@@ -134,7 +134,9 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             if targetArg is null {
                 Io.stderr.write($"bayan: --cpu native builds for this machine; the manifest's dist.targets lists {t}\n")
             } else {
-                Io.stderr.write($"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n")
+                Io.stderr.write(
+                    $"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n",
+                )
             }
             return exitUsage
         }
@@ -192,7 +194,7 @@ struct DistPlan {
     string root
     string version
     string mode
-    string cpu = "baseline"
+    string cpu  = "baseline"
     bool   json
     /// The `deps` lines of `BUILDINFO.json` (spec §21.4), "" without dependencies.
     string deps = ""
@@ -300,7 +302,7 @@ bool distDepsPinned(in semantics.DepGraph g, by in T5Deps s) uses alloc, console
 
 /// The `deps` member of `BUILDINFO.json`: each pinned dependency's `name`, `rev` and resolved `commit`, sorted by name.
 string distDepsRecord(in T5Deps s) uses alloc {
-    if (s.graph is { } g) {
+    if let g = s.graph {
         return distDepsLines(in g)
     }
     return ""
@@ -336,7 +338,9 @@ List<string>? distResolveTargets(string? arg, by in List<string> manifestTargets
         // The runtime includes <signal.h> and <sys/wait.h> (bayan-rt.c), which wasm32-wasi lacks; `--target wasm32` still tries it.
         for name in targetNames() {
             if name == "wasm32" {
-                Io.stderr.write("bayan: skipping wasm32: the runtime needs signals and processes, which wasm32-wasi lacks\n")
+                Io.stderr.write(
+                    "bayan: skipping wasm32: the runtime needs signals and processes, which wasm32-wasi lacks\n",
+                )
                 continue
             }
             names.append(name)
@@ -521,7 +525,7 @@ string distBuildInfo(
     sb.append($"  \"cpu\": \"{cpu}\",\n")
     if source is not null {
         sb.append("  \"source\": {\n")
-        if (source.commit is { } commit) {
+        if let commit = source.commit {
             sb.append($"    \"commit\": \"{commit}\",\n")
         } else {
             sb.append("    \"commit\": null,\n")

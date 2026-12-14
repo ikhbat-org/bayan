@@ -200,8 +200,14 @@ test "lexer t29: escapes" {
 }
 
 test "lexer low041: CR LF ends a bad escape, an interpolated text and a char without keeping the CR" {
-    assert t29Is("\"abc\\\r\n", as: "StringLiteral 0+5;EndOfFile 7+0; BYN0006 4+1 invalid escape sequence `\\`; BYN0003 0+5 unterminated string literal;")
-    assert t29Is("$\"ab\r\n", as: "InterpolatedStringStart 0+2;InterpolatedStringText 2+2;InterpolatedStringEnd 4+0;EndOfFile 6+0; BYN0003 0+2 unterminated string literal;")
+    assert t29Is(
+        "\"abc\\\r\n",
+        as: "StringLiteral 0+5;EndOfFile 7+0; BYN0006 4+1 invalid escape sequence `\\`; BYN0003 0+5 unterminated string literal;",
+    )
+    assert t29Is(
+        "$\"ab\r\n",
+        as: "InterpolatedStringStart 0+2;InterpolatedStringText 2+2;InterpolatedStringEnd 4+0;EndOfFile 6+0; BYN0003 0+2 unterminated string literal;",
+    )
     assert t29Is("'a\r\n", as: "CharLiteral 0+2;EndOfFile 4+0; BYN0008 0+2 unterminated char literal;")
 }
 

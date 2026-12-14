@@ -220,7 +220,7 @@ void t15CaptureTypes(ref Binder b, through ref Ctx c) {
     } else if b.fn >= 0 && c.functions[b.fn].iface >= 0 {
         b.thisType = t15InterfaceSelf(ref c, for: c.functions[b.fn].iface)
     }
-    if (b.typeArgs is { } args) {
+    if let args = b.typeArgs {
         for (k, v) in args {
             b.types[k] = v
         }
@@ -371,7 +371,7 @@ void t15DeclareParameters(ref Binder b, through ref Ctx c) {
 
 /// The C# `_thisFacts`: the fact key for `this`, a `let` named `this` of the error type, made on first use (Q593).
 LocalId t15ThisFacts(ref Binder b, through ref Ctx c) {
-    if (b.thisFacts is { } made) {
+    if let made = b.thisFacts {
         return made
     }
     let fresh = newLocal(ref c, by: LocalSymbol { name: "this", type: errorType(), kind: .letKeyword })
@@ -636,7 +636,7 @@ void bindChecks(ref Binder b, through ref Ctx c, for in StructChecks checks) {
                 }
             }
             for r in d.value.rules {
-                if (r.at is { } at) {
+                if let at = r.at {
                     let text = t15Text(in c, from: file, at: at)
                     if findField(ref c, by: s, for: text) == -1 {
                         let name = c.structs[s].name
@@ -815,7 +815,7 @@ void t28AddRule(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, a
     // A struct rule is reported at its `at` field, else at the first field it reads.
     var at = field
     if at == -1 {
-        if (r.at is { } name) {
+        if let name = r.at {
             at = findField(ref c, by: b.owner, for: t15Text(in c, from: b.file, at: name))
         }
     }
@@ -1029,7 +1029,7 @@ BExpr ruleOf(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, at F
             break
     }
     if field != -1 && boundKind(condition) == .isExpr {
-        if (shape is { } sh) {
+        if let sh = shape {
             let pattern = c.bIses[boundIndex(condition)].pattern
             if boundKind(pattern) == .rangePattern {
                 let p = boundIndex(pattern)
@@ -1083,7 +1083,7 @@ BExpr ruleOf(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, at F
 
 /// `RuleOf`'s local `Bound(e)`: an `i64` literal of `e`'s integer constant when it fits, else -1 (C#'s null).
 BExpr t28RuleBound(ref Ctx c, for BExpr e) {
-    if (exprConstant(in c, for: e) is { } k) {
+    if let k = exprConstant(in c, for: e) {
         return shareSyntax(
             ref c,
             for: addLiteral(
@@ -1381,7 +1381,13 @@ BExpr t15BindListValue(ref Binder b, through ref Ctx c, for in SyntaxRef element
                 case .localDecl(let k):
                     switch k.value.init {
                         case .collectionExpr(let items):
-                            return t15BindCaseValue(ref b, through: ref c, for: in items.value.elements[element.itemIndex], at: i, to: type)
+                            return t15BindCaseValue(
+                                ref b,
+                                through: ref c,
+                                for: in items.value.elements[element.itemIndex],
+                                at: i,
+                                to: type,
+                            )
                         default:
                             break
                     }
@@ -1442,7 +1448,12 @@ BExpr t15PairwiseValue(ref Ctx c, at TextSpan span, by i64 value, as Type type) 
         setConstant(ref c, for: literal, to: Constant { kind: .flag, flag: value == 1 })
         return literal
     }
-    return recordNodeSyntax(ref c, for: addEnumMember(ref c, from: BEnumMember { span: span, member: value }), as: .param, at: span)
+    return recordNodeSyntax(
+        ref c,
+        for: addEnumMember(ref c, from: BEnumMember { span: span, member: value }),
+        as: .param,
+        at: span,
+    )
 }
 
 BExpr bindFieldDefault(ref Binder b, through ref Ctx c, for FieldId f) {
@@ -1507,7 +1518,7 @@ void bindEnumArguments(ref Binder b, through ref Ctx c, for EnumId e) {
                     },
                 )
                 var args = List<BExpr>()
-                if (m.args is { } given) {
+                if let given = m.args {
                     args = t21BindArgumentList(
                         ref b,
                         through: ref c,
@@ -1544,7 +1555,7 @@ void bindEnumArguments(ref Binder b, through ref Ctx c, for EnumId e) {
                     if boundKind(arg) == .enumMember {
                         let ordinal = c.enumMembers[c.bEnumMembers[boundIndex(arg)].member].ordinal
                         c.enumMembers[member].values[i] = Constant { kind: .integer, integer: bigFromI64(ordinal) }
-                    } else if (exprConstant(in c, for: arg) is { } value) {
+                    } else if let value = exprConstant(in c, for: arg) {
                         c.enumMembers[member].values[i] = value
                     } else {
                         report(
@@ -1684,7 +1695,7 @@ void t15BindStaticArray(ref Binder b, through ref Ctx c, for ConstId k, by in pa
     }
     c.consts[k].isStaticArray = true
     for x in elements {
-        if (exprConstant(in c, for: x) is { } v) {
+        if let v = exprConstant(in c, for: x) {
             c.consts[k].elements.append(v)
         }
     }
@@ -1696,7 +1707,7 @@ i64 bindArraySize(ref Binder b, through ref Ctx c, for in parser.Expr size) {
     let value = bindConverted(ref b, through: ref c, for: in size, to: prim(.i64))
     return -1 if isError(exprType(in c, for: value))
     let span = parser.exprSpan(in size)
-    if (exprConstant(in c, for: value) is { } k) {
+    if let k = exprConstant(in c, for: value) {
         if k.kind == .integer {
             if bigIsNeg(k.integer) {
                 report(
@@ -1762,7 +1773,7 @@ void declareUnits(ref Ctx c, for ModId m) {
 void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref List<T7ScaledUnit> scaled) {
     let name = t15Text(in c, from: file, at: u.name)
     var symbol = ""
-    if (u.symbol is { } s) {
+    if let s = u.symbol {
         symbol = unitNormalizeSymbol(t15Text(in c, from: file, at: s))
         let other = t7SymbolOwner(ref c, from: file, for: symbol)
         if other != "" {
@@ -1789,7 +1800,7 @@ void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref Li
             report(ref c, for: .unsupported, from: file, at: span, by: ("a compound unit declaration", "", "", "", ""))
             return
     }
-    if (u.rightSymbol is { } rightSymbol) {
+    if let rightSymbol = u.rightSymbol {
         var factor = bigZero()
         var valid = false
         switch u.scale {

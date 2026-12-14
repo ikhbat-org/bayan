@@ -9,7 +9,7 @@ i32 explainCommand(List<string> kept) uses alloc, console {
         Io.stderr.write("bayan: expected one diagnostic code, e.g. `bayan explain BYN0003`\n")
         return exitUsage
     }
-    if (explainText(args[0]) is { } text) {
+    if let text = explainText(args[0]) {
         Io.stdout.write(text)
         return exitOk
     }

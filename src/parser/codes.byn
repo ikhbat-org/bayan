@@ -69,14 +69,14 @@ public enum ParseCode {
     pointerOutsideExtern
     compactFormatSpec
     statementAttribute
-    asyncAwaitInput // target: 19xx input form
-    ioThreadedInput // target: 19xx input form
-    unknownIoDirective // target: 0xxx project
+    asyncAwaitInput      // target: 19xx input form
+    ioThreadedInput      // target: 19xx input form
+    unknownIoDirective   // target: 0xxx project
     ioDirectiveMisplaced // target: 0xxx project
-    spawnBlockOperand // target: 19xx input form
-    bareYield // spec 030 R3
-    enumBodyItem // Q1370
-    comptimeIfPlacement // spec 031 D7
+    spawnBlockOperand    // target: 19xx input form
+    bareYield            // spec 030 R3
+    enumBodyItem         // Q1370
+    comptimeIfPlacement  // spec 031 D7
     ifLetOneValue
     unlessLet
     duplicateDeclaration

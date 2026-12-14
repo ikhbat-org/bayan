@@ -97,7 +97,7 @@ int64_t byn_main__Circle__area(bynt_main__Circle* self) {
 byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
     byn_writer t0 = {0};
 #line 18 "interface-default-method.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 18 "interface-default-method.byn"
     {
         byn_writer* w = &t0;
@@ -114,7 +114,7 @@ byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
 byn_str byn_main__Square__describe(bynt_main__Square* self) {
     byn_writer t0 = {0};
 #line 3 "interface-default-method.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-method.byn"
     {
         byn_writer* w = &t0;

@@ -170,7 +170,7 @@ BExpr t34Catch(
             )
         }
         pushScope(ref b)
-        if (e.binding is { } b0) {
+        if let b0 = e.binding {
             let l = declareLocal(ref b, through: ref c, at: b0, as: errorType(), for: .letKeyword)
             c.locals[l].isCatch = true
         }
@@ -200,7 +200,7 @@ BExpr t34Catch(
             }
         default: {}
     }
-    if (e.binding is { } bn) {
+    if let bn = e.binding {
         binding = declareLocal(ref b, through: ref c, at: bn, as: errType, for: .letKeyword)
         c.locals[binding].isCatch = true
     } else if caughtSwitch {
@@ -712,7 +712,8 @@ BPattern bindPattern(ref Binder b, through ref Ctx c, for in parser.Pattern p, a
                             && nt.value.args.length == 0
                             && (kindOf(target) == .errorSet || kindOf(target) == .errorUnion) {
                         let head = t15Text(in c, from: b.file, at: path[0])
-                        let named = c.modules[mod].types.tryGet(at: head) ?? bareImportedType(ref b, through: ref c, at: path[0], by: head)
+                        let named = c.modules[mod].types.tryGet(at: head)
+                            ?? bareImportedType(ref b, through: ref c, at: path[0], by: head)
                         if named is not null && kindOf(named) == .errorSet {
                             let bound = errorCase(ref b, through: ref c, for: in p, from: typeIndex(named), at: path[1])
                             return bindErrorCasePattern(
@@ -731,7 +732,8 @@ BPattern bindPattern(ref Binder b, through ref Ctx c, for in parser.Pattern p, a
                         var Type owner = -1
                         if path.length == 2 && kindOf(target) == .unionType {
                             let head = t15Text(in c, from: b.file, at: path[0])
-                            let named = c.modules[mod].types.tryGet(at: head) ?? bareImportedType(ref b, through: ref c, at: path[0], by: head)
+                            let named = c.modules[mod].types.tryGet(at: head)
+                                ?? bareImportedType(ref b, through: ref c, at: path[0], by: head)
                             if named is not null
                                     && kindOf(named) == .unionType
                                     && c.unions[typeIndex(named)].typeParams.length > 0 {
@@ -913,7 +915,7 @@ bool t34Overlap(in List<List<string>> a, by in List<List<string>> b) {
 /// The C# `BoundMemberStep` record, as a key that is equal exactly when the records are (OwningPaths' path element).
 string t34StepKey(in BMemberStep s) {
     var builtin = "-"
-    if (s.builtin is { } m) {
+    if let m = s.builtin {
         builtin = $"{m}"
     }
     return $"s{s.field},{s.propertyId},{s.tupleIndex},{builtin},{s.type}"
@@ -1041,7 +1043,7 @@ void guardBindings(ref Ctx c, for BPattern p, at TextSpan guard) {
 bool checkGuardWrite(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan span, by string why) {
     let l = writtenLocal(ref c, for: target)
     return false if l == -1
-    if (c.locals[l].guardSpan is { } g) {
+    if let g = c.locals[l].guardSpan {
         return false if span.start < g.start || span.end > g.end
         report(
             ref b,
@@ -1141,7 +1143,7 @@ BPattern bindUnionPattern(
             for v in c.unions[u].variants {
                 names.append(c.unionVariants[v].name)
             }
-            if (suggest(text, by: in names) is { } close) {
+            if let close = suggest(text, by: in names) {
                 report(
                     ref b,
                     through: ref c,
@@ -1587,7 +1589,7 @@ BPattern bindPropertyPattern(ref Binder b, through ref Ctx c, for in parser.Prop
         var current = valueType
         var ok = true
         for name in sub.path {
-            if (resolveStep(ref b, through: ref c, for: current, at: name) is { } step) {
+            if let step = resolveStep(ref b, through: ref c, for: current, at: name) {
                 current = step.type
                 steps.append(step)
             } else {
@@ -1601,7 +1603,7 @@ BPattern bindPropertyPattern(ref Binder b, through ref Ctx c, for in parser.Prop
         }
     }
     var LocalId designation = -1
-    if (pp.designation is { } d) {
+    if let d = pp.designation {
         designation = declareLocal(ref b, through: ref c, at: d, as: valueType, for: .patternVariable)
     }
     if designation != -1 {
@@ -1664,7 +1666,7 @@ BMemberStep? resolveStep(ref Binder b, through ref Ctx c, for Type type, at Text
             return null
         default: {}
     }
-    if (builtinProperty(ref c, for: type, by: text) is { } bp) {
+    if let bp = builtinProperty(ref c, for: type, by: text) {
         return BMemberStep {
             builtin: bp.member,
             type: propertyType(ref b, through: ref c, for: bp.member, as: bp.type),

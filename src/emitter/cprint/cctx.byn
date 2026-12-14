@@ -56,12 +56,12 @@ public struct CCtx {
     public List<i64>        lineStarts = []
     // ── spec 027 T54 state
     /// A call that suspends was emitted (`Fiber.*`, `join`, a `scope`), so `main` runs as a scheduled fiber.
-    public bool             runsFibers = false
+    public bool runsFibers      = false
     /// Spec 027 P6 (T235): the program has a `.compute` spawn, so a join and a scope's failure read relocate what a
     /// compute child's arena holds.
-    public bool             computeSpawns = false
+    public bool computeSpawns   = false
     /// `Io.stdin.read(to:)` was emitted: test blocks run as a fiber of `Io.Simulated` (it fails `unsupported` there), `main` stays on the thread stack.
-    public bool             readsStdinChunk = false
+    public bool readsStdinChunk = false
 }
 
 /// `SymbolMark` (`'\u0001'`): the code point that stands for a symbol index until `Run` substitutes it.
@@ -113,7 +113,7 @@ public struct CFunc {
     /// The line starts of the function's file, taken from `CCtx.lineStarts` by `emitFunction`; a frame built by hand sets it with `lineStartsOf` (R7).
     public List<i64> lineStarts = []
     /// A constructor with a panic handler is emitted as a body function on `T* self` and a wrapper; set while its body is emitted.
-    public bool ctorBody = false
+    public bool      ctorBody   = false
     // ── T56 state
     /// The scope slots of this function whose `scopeOpen` keeps tasks (declares `byn_sN_tasks`), set as each is emitted.
     public Map<i64, bool> slotTasks = []

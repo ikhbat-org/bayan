@@ -264,7 +264,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             && (p.peek(1) == .enumKeyword || p.peek(1) == .unionKeyword || p.peek(1) == .setKeyword)
             || kind == .extensibleKeyword
             && (p.peek(1) == .unionKeyword && p.peek(2) == .errorKeyword
-                || p.peek(1) == .errorKeyword && p.peek(2) == .unionKeyword) {
+            || p.peek(1) == .errorKeyword && p.peek(2) == .unionKeyword) {
         rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
         decl = parseErrorUnion(ref p, at: start, by: modifiers, through: move attributes, doc: doc)
     } else if kind == .enumKeyword && topLevel {
@@ -1169,7 +1169,13 @@ bool hasExportCAttribute(in List<AttributeSyntax> attributes, from ref Parser p)
     return false
 }
 
-FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, bool allowNoBody = false, bool exported = false) {
+FunctionDecl parseFunction(
+    ref Parser p,
+    at i64 start,
+    by Modifiers modifiers,
+    bool allowNoBody = false,
+    bool exported = false
+) {
     // The signature of an `@exportC` function is read like an `extern` one (BYN1067); the body is not.
     // `setInExtern` returns the value it replaced, which the signature's end restores.
     let outerExtern = exported ? p.setInExtern(value: true) : p.inExtern

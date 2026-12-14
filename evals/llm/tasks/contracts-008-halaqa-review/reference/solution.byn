@@ -17,13 +17,15 @@ Student enrol(string name, at i32 age, for i32 juz) fails ValidationError<Studen
 string review(string name, at i32 age, for i32 juz) {
     let s = enrol(name, at: age, for: juz) catch switch {
         .invalid e => {
-            var text = "refused:"
+            var text = StrBuf()
+            text.append("refused:")
             var sep = " "
             for v in e.violations {
-                text = $"{text}{sep}{v.field}"
+                text.append(sep)
+                text.append(v.field)
                 sep = ", "
             }
-            return text
+            return text.finish()
         },
     }
     return $"accepted {s.name}"

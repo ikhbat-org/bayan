@@ -39,7 +39,11 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                     as: "{\n    if (n < 1) byn_panic(\"scope limit below 1\", file, line);\n    return n;\n}\n",
                 )
                 let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
-                line(ref sb, by: in f, for: $"byn_scope_open(&{scope}, {limit}({value}, {loc(in c, by: in f, at: n.span)}));")
+                line(
+                    ref sb,
+                    by: in f,
+                    for: $"byn_scope_open(&{scope}, {limit}({value}, {loc(in c, by: in f, at: n.span)}));",
+                )
             }
         case .scopeExit:
             // The first failure's payload is freed on every exit that does not read it back (`bynh_scope_error`): an
@@ -80,12 +84,24 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 for: $"byn_scope_site(&{scope}, {cString(c.functions[fn].name)}, {loc(in c, by: in f, at: n.span)});",
             )
             if n.task == -1 {
-                let launcher = n.compute ? t235SpawnHelpers(ref cc, from: ref c, for: fn) : t56SpawnHelpers(ref cc, from: ref c, for: fn)
+                let launcher = n.compute ? t235SpawnHelpers(
+                    ref cc,
+                    from: ref c,
+                    for: fn,
+                ) : t56SpawnHelpers(ref cc, from: ref c, for: fn)
                 line(ref sb, by: in f, for: $"(void){launcher}(&{scope}{rest});")
             } else {
-                let launcher = n.compute ? t235TaskHelpers(ref cc, from: ref c, for: fn) : t56TaskHelpers(ref cc, from: ref c, for: fn)
+                let launcher = n.compute ? t235TaskHelpers(
+                    ref cc,
+                    from: ref c,
+                    for: fn,
+                ) : t56TaskHelpers(ref cc, from: ref c, for: fn)
                 let collect = n.collect ? "true" : "false"
-                line(ref sb, by: in f, for: $"{f.names[n.task]} = {launcher}(&{scope}, &{scope}_tasks, {collect}{rest});")
+                line(
+                    ref sb,
+                    by: in f,
+                    for: $"{f.names[n.task]} = {launcher}(&{scope}, &{scope}_tasks, {collect}{rest});",
+                )
             }
         case .scopeTimeout:
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
@@ -118,14 +134,26 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 line(ref sb, by: in f, for: $"(void)byn_shield_exit(&byn_sh{n.slot}, 0);")
             } else {
                 let code = t71DeadlineCode(ref c)
-                line(ref sb, by: in f, for: $"{f.names[n.status]} = byn_shield_exit(&byn_sh{n.slot}, UINT32_C({code}));")
+                line(
+                    ref sb,
+                    by: in f,
+                    for: $"{f.names[n.status]} = byn_shield_exit(&byn_sh{n.slot}, UINT32_C({code}));",
+                )
             }
         case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)
         case .ioEnter:
             // Spec 027 T95: the block runs on a new scheduler of the `Io` kind `value`; T266: an `Io.Evented(…)` call
             // also starts its worker set.
             if n.compute {
-                t266Enter(ref cc, for: ref f, from: ref c, through: in t, to: ref sb, at: n.value & 0xFFFFFFFF, by: n.slot)
+                t266Enter(
+                    ref cc,
+                    for: ref f,
+                    from: ref c,
+                    through: in t,
+                    to: ref sb,
+                    at: n.value & 0xFFFFFFFF,
+                    by: n.slot,
+                )
             } else {
                 let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
                 line(ref sb, by: in f, for: $"byn_io_frame byn_io{n.slot};")
@@ -205,7 +233,9 @@ string t56SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append(
+            $" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};",
+        )
         copies.append($"    a->a{k} = a{k};\n")
         passed.append($"a.a{k}")
     }
@@ -231,7 +261,9 @@ string t56Parameters(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        sb.append($", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k}")
+        sb.append(
+            $", {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k}",
+        )
     }
     return $"{sb.finish()}"
 }
@@ -239,7 +271,14 @@ string t56Parameters(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
 /// The rest of a child's body after its arguments are in `passed`: calls `fn`, storing its result through `result` (C
 /// text of a pointer, "" to drop it), and returns the status `byn_scope_fn` wants. A child that may run in its own
 /// arena (`t68OwnArena`) does (T68), unless `arena` is false: a `.compute` child's arena is the runtime's (T235).
-string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result, bool arena = true)
+string t56RunBody(
+    ref CCtx cc,
+    from ref Ctx c,
+    for FuncId fn,
+    by ref List<string> passed,
+    to string result,
+    bool arena = true
+)
         uses alloc {
     if arena && t68OwnArena(ref cc, from: ref c, for: fn) {
         return t68ArenaBody(ref cc, from: ref c, for: fn, by: ref passed, to: result)
@@ -259,7 +298,9 @@ string t56RunBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string
         body.append($"    {err} e = {callee}({t10Join(in passed)});\n")
         body.append("    if (byn_fiber_check_canceled() != 0) return BYN_STATUS_CANCELED;\n")
         body.append($"    if (e.code == 0) return 0;\n    {err}* q = malloc(sizeof *q);\n")
-        body.append("    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n")
+        body.append(
+            "    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n",
+        )
     } else if value && result != "" {
         body.append($"    *{result} = {callee}({t10Join(in passed)});\n    (void)payload;\n")
         body.append("    return byn_fiber_check_canceled() != 0 ? BYN_STATUS_CANCELED : 0;\n}\n")
@@ -301,7 +342,9 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
     switch kind {
         case .optional:
             let inner = c.optionalTypes[i]
-            body.append($"    if (v.has) r.value = {t68Relocate(ref cc, from: ref c, for: inner, as: "v.value", to: "a")};\n")
+            body.append(
+                $"    if (v.has) r.value = {t68Relocate(ref cc, from: ref c, for: inner, as: "v.value", to: "a")};\n",
+            )
         case .array:
             let element = c.arrayTypes[i].element
             let one = t68Relocate(ref cc, from: ref c, for: element, as: "v.v[k]", to: "a")
@@ -322,7 +365,9 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
             let vt = c.mapTypes[i].value
             let kct = cType(ref cc, from: ref c, for: kt)
             let vct = cType(ref cc, from: ref c, for: vt)
-            body.append($"    byn_map_copy(&v.h, v.keys, (int64_t)sizeof({kct}), (void**)&r.keys, v.vals, (int64_t)sizeof({vct}), (void**)&r.vals, &r.h, a);\n")
+            body.append(
+                $"    byn_map_copy(&v.h, v.keys, (int64_t)sizeof({kct}), (void**)&r.keys, v.vals, (int64_t)sizeof({vct}), (void**)&r.vals, &r.h, a);\n",
+            )
             if semantics.t68Shape(ref c, for: kt, at: 0) > 0 {
                 let one = t68Relocate(ref cc, from: ref c, for: kt, as: "r.keys[k]", to: "a")
                 body.append($"    for (int64_t k = 0; k < r.h.len; k++) r.keys[k] = {one};\n")
@@ -343,7 +388,9 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
                     let ft = c.locals[f].type
                     if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
                         let place = $"u.{vname}.{fieldName(c.locals[f].name)}"
-                        moves.append($"            r.{place} = {t68Relocate(ref cc, from: ref c, for: ft, as: $"v.{place}", to: "a")};\n")
+                        moves.append(
+                            $"            r.{place} = {t68Relocate(ref cc, from: ref c, for: ft, as: $"v.{place}", to: "a")};\n",
+                        )
                     }
                 }
                 let text = moves.finish()
@@ -369,7 +416,9 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
             for k in 0..types.length {
                 if semantics.t68Shape(ref c, for: types[k], at: 0) > 0 {
                     let n = $"item{k + 1}"
-                    body.append($"    r.{n} = {t68Relocate(ref cc, from: ref c, for: types[k], as: $"v.{n}", to: "a")};\n")
+                    body.append(
+                        $"    r.{n} = {t68Relocate(ref cc, from: ref c, for: types[k], as: $"v.{n}", to: "a")};\n",
+                    )
                 }
             }
     }
@@ -415,7 +464,9 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
                 let ft = c.locals[field].type
                 if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
                     let place = $"e.p.e{code}.{fieldName(c.locals[field].name)}"
-                    sb.append($"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: a)};\n")
+                    sb.append(
+                        $"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: a)};\n",
+                    )
                 }
             }
         }
@@ -490,7 +541,8 @@ bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
 /// `t56RunBody` for a child with its own arena: the call runs with `byn_context` on the arena, then the result kept
 /// through `result` and a failure's payload are relocated into the allocator the child started with, and the arena
 /// is freed.
-string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result) uses alloc {
+string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result)
+        uses alloc {
     let callee = functionName(ref cc, from: ref c, for: fn)
     let returnType = c.functions[fn].returnType
     let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
@@ -508,7 +560,9 @@ string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<stri
         }
         let err = errorCType(ref cc, from: ref c)
         body.append($"    {err} e = {callee}({t10Join(in passed)});\n    byn_context = parent;\n")
-        body.append("    if (byn_fiber_check_canceled() != 0) {\n        byn_arena_free(arena);\n        return BYN_STATUS_CANCELED;\n    }\n")
+        body.append(
+            "    if (byn_fiber_check_canceled() != 0) {\n        byn_arena_free(arena);\n        return BYN_STATUS_CANCELED;\n    }\n",
+        )
         body.append("    if (e.code == 0) {\n")
         if keep {
             body.append($"        *{result} = {relocated};\n")
@@ -516,7 +570,9 @@ string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<stri
         body.append("        byn_arena_free(arena);\n        return 0;\n    }\n")
         body.append(t68RelocateError(ref cc, from: ref c, for: fn, to: "parent"))
         body.append($"    byn_arena_free(arena);\n    {err}* q = malloc(sizeof *q);\n")
-        body.append("    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n")
+        body.append(
+            "    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n",
+        )
         return body.finish()
     }
     if value {
@@ -525,7 +581,9 @@ string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<stri
         body.append($"    {callee}({t10Join(in passed)});\n")
     }
     body.append("    byn_context = parent;\n    (void)payload;\n")
-    body.append("    if (byn_fiber_check_canceled() != 0) {\n        byn_arena_free(arena);\n        return BYN_STATUS_CANCELED;\n    }\n")
+    body.append(
+        "    if (byn_fiber_check_canceled() != 0) {\n        byn_arena_free(arena);\n        return BYN_STATUS_CANCELED;\n    }\n",
+    )
     if keep {
         body.append($"    *{result} = {relocated};\n")
     } else if value {
@@ -564,7 +622,9 @@ string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append(
+            $" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};",
+        )
         copies.append($"    k->a{k} = a{k};\n")
         passed.append($"k->a{k}")
     }
@@ -580,7 +640,9 @@ string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     launch.append($"{{\n    {rec}* k = malloc(sizeof *k);\n    if (!k) byn_panic(\"out of memory\", NULL, 0);\n")
     launch.append(copies.finish())
     let task = value ? "&k->h.task" : "&k->h"
-    launch.append($"    if (byn_scope_spawn_task(s, {task}, {run}, k, collect, list) != 0) {{\n        free(k);\n        return NULL;\n    }}\n    return k;\n}}\n")
+    launch.append(
+        $"    if (byn_scope_spawn_task(s, {task}, {run}, k, collect, list) != 0) {{\n        free(k);\n        return NULL;\n    }}\n    return k;\n}}\n",
+    )
     let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
     return name
 }
@@ -603,7 +665,9 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
         var body = StrBuf()
         let zero = value ? $"if (out) *out = ({ctype}){{0}};\n    " : ""
         body.append($"{{\n    {head}* k = p;\n    {err} e = {{0}};\n    if (!k) {{\n        {zero}return e;\n    }}\n")
-        body.append($"    uint32_t st = byn_task_join({task});\n    if (st == BYN_STATUS_CANCELED) {{\n        {zero}return e;\n    }}\n")
+        body.append(
+            $"    uint32_t st = byn_task_join({task});\n    if (st == BYN_STATUS_CANCELED) {{\n        {zero}return e;\n    }}\n",
+        )
         if value {
             body.append($"    if (st == 0 && out) *out = {t235Joined(ref cc, from: ref c, for: type, at: arena)};\n")
         }
@@ -612,7 +676,9 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
             body.append($"        if ({arena}) e = {t235RelocateErrorHelper(ref cc, from: ref c)}(e, byn_context);\n")
         }
         body.append($"        free({payload});\n        {payload} = NULL;\n")
-        body.append($"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    byn_task_release({task});\n    return e;\n}}\n")
+        body.append(
+            $"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    byn_task_release({task});\n    return e;\n}}\n",
+        )
         return helper(ref cc, for: name, from: $"static {err} {name}(void* p{outParam})", as: body.finish())
     }
     let name = $"bynh_join_{suffix}"
@@ -620,7 +686,9 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
     body.append($"{{\n    {head}* k = p;\n")
     if value {
         let joined = t235Joined(ref cc, from: ref c, for: type, at: arena)
-        body.append($"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    byn_task_release({task});\n    return r;\n}}\n")
+        body.append(
+            $"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    byn_task_release({task});\n    return r;\n}}\n",
+        )
     } else {
         body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    byn_task_release({task});\n}}\n")
     }
@@ -668,7 +736,9 @@ string t235RelocateErrorHelper(ref CCtx cc, from ref Ctx c) uses alloc {
             let ft = c.locals[field].type
             if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
                 let place = $"e.p.e{code}.{fieldName(c.locals[field].name)}"
-                body.append($"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: "a")};\n")
+                body.append(
+                    $"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: "a")};\n",
+                )
             }
         }
     }
@@ -708,7 +778,9 @@ string t235SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append(
+            $" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};",
+        )
         passed.append($"a.a{k}")
     }
     if !cc.statics.contains(args) {
@@ -721,7 +793,9 @@ string t235SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let _ = helper(ref cc, for: run, from: $"static uint32_t {run}(void* p, void** payload)", as: body.finish())
     var launch = StrBuf()
     launch.append($"{{\n    {args}* a = malloc(sizeof *a);\n    if (!a) byn_panic(\"out of memory\", NULL, 0);\n")
-    launch.append("    byn_arena* arena = byn_arena_new();\n    byn_alloc* to = byn_arena_alloc(arena);\n    (void)to;\n")
+    launch.append(
+        "    byn_arena* arena = byn_arena_new();\n    byn_alloc* to = byn_arena_alloc(arena);\n    (void)to;\n",
+    )
     launch.append(t235Copies(ref cc, from: ref c, for: fn, as: "a->"))
     launch.append($"    uint32_t st = byn_scope_spawn_compute(s, {run}, a, arena);\n")
     launch.append("    if (st != 0) {\n        free(a);\n        byn_arena_free(arena);\n    }\n    return st;\n}\n")
@@ -747,7 +821,9 @@ string t235TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let parameters = t9Copy(c.functions[fn].parameters)
     for k in 0..parameters.length {
         let p = parameters[k]
-        fields.append($" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};")
+        fields.append(
+            $" {cType(ref cc, from: ref c, for: c.locals[p].type)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""} a{k};",
+        )
         passed.append($"k->a{k}")
     }
     if !cc.statics.contains(rec) {
@@ -760,7 +836,9 @@ string t235TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     let _ = helper(ref cc, for: run, from: $"static uint32_t {run}(void* p, void** payload)", as: body.finish())
     var launch = StrBuf()
     launch.append($"{{\n    {rec}* k = malloc(sizeof *k);\n    if (!k) byn_panic(\"out of memory\", NULL, 0);\n")
-    launch.append("    byn_arena* arena = byn_arena_new();\n    byn_alloc* to = byn_arena_alloc(arena);\n    (void)to;\n")
+    launch.append(
+        "    byn_arena* arena = byn_arena_new();\n    byn_alloc* to = byn_arena_alloc(arena);\n    (void)to;\n",
+    )
     launch.append(t235Copies(ref cc, from: ref c, for: fn, as: "k->"))
     let task = value ? "&k->h.task" : "&k->h"
     launch.append($"    if (byn_scope_spawn_compute_task(s, {task}, {run}, k, collect, list, arena) != 0) {{\n")
@@ -785,7 +863,7 @@ List<string> t266Sizes(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
     var i64? io = null
     var i64? compute = null
     var i64? blocking = 64
-    if (c.manifest is { } m) {
+    if let m = c.manifest {
         io = m.workersIo
         compute = m.workersCompute
         blocking = m.workersBlocking
@@ -805,7 +883,9 @@ List<string> t266Sizes(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             if !ltree.isLowered(a) && semantics.boundKind(a) == .enumMember {
                 sizes.append("byn_rt_cpu_count()")
             } else {
-                sizes.append($"((void)({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: a)}), byn_rt_cpu_count())")
+                sizes.append(
+                    $"((void)({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: a)}), byn_rt_cpu_count())",
+                )
             }
             continue
         }
@@ -817,7 +897,15 @@ List<string> t266Sizes(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
 /// The entry of a `provide io:` block whose value is the `Io.Evented` call `n`: each size evaluated once, in order,
 /// into `byn_ioN_w`, `_c`, `_b`; a size below 1 traps; then the new scheduler and the block's worker set (P1), which
 /// the exit (`ioExit` with `compute`) stops and joins after the block's fibers have ended.
-void t266Enter(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, to ref StrBuf sb, at i64 n, by i64 slot)
+void t266Enter(
+    ref CCtx cc,
+    for ref CFunc f,
+    from ref Ctx c,
+    through in ltree.LTree t,
+    to ref StrBuf sb,
+    at i64 n,
+    by i64 slot
+)
         uses alloc {
     let sizes = t266Sizes(ref cc, for: ref f, from: ref c, through: in t, at: n)
     let names = [$"byn_io{slot}_w", $"byn_io{slot}_c", $"byn_io{slot}_b"]
@@ -825,7 +913,11 @@ void t266Enter(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LT
         line(ref sb, by: in f, for: $"int64_t {names[k]} = {sizes[k]};")
     }
     let check = t266Check(ref cc)
-    line(ref sb, by: in f, for: $"{check}({names[0]}, {names[1]}, {names[2]}, {loc(in c, by: in f, at: c.bCalls[n].span)});")
+    line(
+        ref sb,
+        by: in f,
+        for: $"{check}({names[0]}, {names[1]}, {names[2]}, {loc(in c, by: in f, at: c.bCalls[n].span)});",
+    )
     line(ref sb, by: in f, for: $"byn_io_frame byn_io{slot};")
     line(ref sb, by: in f, for: $"byn_io_provide_enter(&byn_io{slot}, BYN_IO_EVENTED);")
     line(ref sb, by: in f, for: $"byn_worker_start({names[0]}, {names[1]}, {names[2]});")

@@ -212,7 +212,7 @@ break_1:;
     } else {
         {
 #line 4 "list-remove-range.byn"
-            t4 = byn_strbuf_grow(byn_context);
+            t4 = byn_strbuf_temp(byn_context);
 #line 4 "list-remove-range.byn"
             t5 = p_xs.len;
 #line 4 "list-remove-range.byn"

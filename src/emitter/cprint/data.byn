@@ -81,7 +81,9 @@ public string staticArray(ref CCtx cc, from ref Ctx c, for semantics.ConstId k, 
             let ct = cType(ref cc, from: ref c, for: semantics.nullablePointee(in c, for: t) ?? t)
             cc.statics[name] = $"extern {ct} {name} __asm__(BYN_CSYM(\"{c.consts[k].name}\"));\n\n"
         }
-        return name if semantics.nullablePointee(in c, for: t) is null && semantics.kindOf(t) != .pointer && t != semantics.prim(.cstr)
+        return name if semantics.nullablePointee(in c, for: t) is null
+            && semantics.kindOf(t) != .pointer
+            && t != semantics.prim(.cstr)
         let message = $"extern constant `{c.consts[k].name}` read C NULL into `{semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
         return cPointerRead(ref cc, from: ref c, for: t, at: name, by: site, as: message)
     }

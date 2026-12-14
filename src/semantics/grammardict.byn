@@ -222,7 +222,7 @@ test "help-language: golden helps start with a verb" {
     var bad = 0
     for f in all {
         for line in helpLines(Io.readText(f) catch "") {
-            if (helpLine(line) is { } help) {
+            if let help = helpLine(line) {
                 helps.append(help)
                 unless helpStartsWithVerb(help, by: c.lexiconVerbs) {
                     print($"{f}: {help}")

@@ -22,19 +22,19 @@ public i64 comptimeTargetSet(string target) uses alloc {
 
 /// The targets whose OS is the `Os` case `os`, or -1 for no case.
 public i64 comptimeOsSet(string os) => os switch {
-    "linux" => 3,
-    "macos" => 12,
+    "linux"   => 3,
+    "macos"   => 12,
     "windows" => 48,
-    "wasi" => 64,
-    _ => -1,
+    "wasi"    => 64,
+    _         => -1,
 }
 
 /// The targets whose architecture is the `Arch` case `arch`, or -1 for no case.
 public i64 comptimeArchSet(string arch) => arch switch {
-    "x64" => 21,
-    "arm64" => 42,
+    "x64"    => 21,
+    "arm64"  => 42,
     "wasm32" => 64,
-    _ => -1,
+    _        => -1,
 }
 
 /// The targets of `set` as text, each in backticks and in universe order: "`linux-x64`, `linux-arm64`".
@@ -272,7 +272,12 @@ Stmt parseComptimeArm(ref Parser p, from i64 start, through i64 enclosing, by i6
         let elseKeyword = p.advance()
         comptimeElseComptime(ref p)
         if p.kind() == .ifKeyword && p.peek(1) != .letKeyword {
-            otherwise = parseComptimeArm(ref p, from: p.current().start, through: enclosing, by: taken | (own & enclosing))
+            otherwise = parseComptimeArm(
+                ref p,
+                from: p.current().start,
+                through: enclosing,
+                by: taken | (own & enclosing),
+            )
         } else {
             elseSet = enclosing & ~(taken | own)
             comptimeCheckTaken(ref p, for: elseSet, at: spanOf(elseKeyword))
@@ -337,7 +342,8 @@ void parseComptimeItems(ref Parser p, to ref List<Decl> members, through ref Map
 }
 
 /// The `{ … }` of an item-level branch whose set is `set`.
-void parseComptimeItemBody(ref Parser p, to ref List<Decl> members, through ref Map<i64, i64> targets, for i64 set) uses alloc {
+void parseComptimeItemBody(ref Parser p, to ref List<Decl> members, through ref Map<i64, i64> targets, for i64 set)
+        uses alloc {
     if p.kind() != .openBrace {
         let _ = p.expect(.openBrace)
         return
@@ -409,27 +415,27 @@ bool comptimeItemAllowed(Decl d) {
 
 /// The span of a declaration that `parseDeclaration` returned.
 TextSpan declSpanOf(Decl d) => d switch {
-    .importDecl(let n) => n.value.span,
-    .globalStatement(let n) => n.value.span,
-    .functionDecl(let n) => n.value.span,
-    .structDecl(let n) => n.value.span,
-    .interfaceDecl(let n) => n.value.span,
-    .getterDecl(let n) => n.value.span,
+    .importDecl(let n)         => n.value.span,
+    .globalStatement(let n)    => n.value.span,
+    .functionDecl(let n)       => n.value.span,
+    .structDecl(let n)         => n.value.span,
+    .interfaceDecl(let n)      => n.value.span,
+    .getterDecl(let n)         => n.value.span,
     .associatedTypeDecl(let n) => n.value.span,
-    .extensionDecl(let n) => n.value.span,
-    .fieldDecl(let n) => n.value.span,
-    .propertyDecl(let n) => n.value.span,
-    .constructorDecl(let n) => n.value.span,
-    .errorEnumDecl(let n) => n.value.span,
-    .errorSetDecl(let n) => n.value.span,
-    .enumDecl(let n) => n.value.span,
-    .unionDecl(let n) => n.value.span,
-    .typeAliasDecl(let n) => n.value.span,
-    .effectDecl(let n) => n.value.span,
-    .unitDecl(let n) => n.value.span,
-    .testDecl(let n) => n.value.span,
-    .externBlockDecl(let n) => n.value.span,
-    .none => TextSpan { start: 0, length: 0 },
+    .extensionDecl(let n)      => n.value.span,
+    .fieldDecl(let n)          => n.value.span,
+    .propertyDecl(let n)       => n.value.span,
+    .constructorDecl(let n)    => n.value.span,
+    .errorEnumDecl(let n)      => n.value.span,
+    .errorSetDecl(let n)       => n.value.span,
+    .enumDecl(let n)           => n.value.span,
+    .unionDecl(let n)          => n.value.span,
+    .typeAliasDecl(let n)      => n.value.span,
+    .effectDecl(let n)         => n.value.span,
+    .unitDecl(let n)           => n.value.span,
+    .testDecl(let n)           => n.value.span,
+    .externBlockDecl(let n)    => n.value.span,
+    .none                      => TextSpan { start: 0, length: 0 },
 }
 
 /// R9: `@link(…, os: X)` on an `extern c` block in a branch whose set is `set`: D6 when no target of the set has OS
@@ -440,11 +446,8 @@ void comptimeCheckLinks(ref Parser p, for Decl d, by i64 set) uses alloc {
         case .externBlockDecl(let x):
             for a in x.value.attributes {
                 continue if p.lexed.source.getText(a.name) != "link" || a.args.length != 2
-                if (a.args[1].name is { } n) {
-                    continue if p.lexed.source.getText(n) != "os"
-                } else {
-                    continue
-                }
+                let n = a.args[1].name ?? continue
+                continue if p.lexed.source.getText(n) != "os"
                 switch a.args[1].value {
                     case .targetMemberExpr(let t):
                         let os = p.lexed.source.getText(t.value.member)

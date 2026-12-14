@@ -61,8 +61,8 @@ List<SgExample> sgExamples() uses alloc, fs {
         let end = doc.position("\n", from: at) ?? doc.length
         let line = doc[at..end]
         if line.startsWith("## ") || line.startsWith("### ") {
-            if (title is { } t) {
-                if (sgPair(t, from: doc[bodyAt..at], by: titleAt > lints) is { } e) {
+            if let t = title {
+                if let e = sgPair(t, from: doc[bodyAt..at], by: titleAt > lints) {
                     list.append(e)
                 }
             }
@@ -75,8 +75,8 @@ List<SgExample> sgExamples() uses alloc, fs {
         }
         at = end + 1
     }
-    if (title is { } t) {
-        if (sgPair(t, from: doc[bodyAt..doc.length], by: titleAt > lints) is { } e) {
+    if let t = title {
+        if let e = sgPair(t, from: doc[bodyAt..doc.length], by: titleAt > lints) {
             list.append(e)
         }
     }
@@ -93,10 +93,16 @@ SgExample? sgPair(string title, from string body, by bool lint) uses alloc {
         from = d + 1
         continue if d > 0 && body[d - 1..d] != "\n"
         let goodAt = d + open.length
-        if (body.position(middle, from: goodAt) is { } m) {
+        if let m = body.position(middle, from: goodAt) {
             let badAt = m + middle.length
-            if (body.position("```", from: badAt) is { } e) {
-                return SgExample { title: title, good: body[goodAt..m], bad: body[badAt..e], lint: lint, width: sgWidth(body) }
+            if let e = body.position("```", from: badAt) {
+                return SgExample {
+                    title: title,
+                    good: body[goodAt..m],
+                    bad: body[badAt..e],
+                    lint: lint,
+                    width: sgWidth(body),
+                }
             }
         }
     }
@@ -128,7 +134,9 @@ List<string> sgCodes(string source) uses alloc {
     for b in source.bytes {
         bytes.append(b)
     }
-    var p = parser.Parser.create(lexer.lex(lexer.SourceText.create("example.byn", from: move bytes), by: lexer.Keywords.build()))
+    var p = parser.Parser.create(
+        lexer.lex(lexer.SourceText.create("example.byn", from: move bytes), by: lexer.Keywords.build()),
+    )
     let _ = parser.parseCompilationUnit(ref p)
     parser.lintBanners(ref p)
     parser.lintPatterns(ref p)
@@ -166,7 +174,7 @@ test "style guide: each layout don't formats to its do" {
             bytes.append(b)
         }
         let result = layoutApply(bytes, by: LayoutOptions { width: e.width })
-        if (result.skipReason is { } why) {
+        if let why = result.skipReason {
             panic($"{e.title}: layout skipped: {why}")
         }
         if Utf8.decode(result.output, invalid: .replace) != e.good {

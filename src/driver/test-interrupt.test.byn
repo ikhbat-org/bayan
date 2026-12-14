@@ -27,18 +27,25 @@ void intrPackage(string dir, for string name, as string text) uses alloc, fs {
 }
 
 /// The harness line for `command` run in `at`, once `want` pid files exist; `extra` is added to its environment.
-string intrRun(string at, for i64 want, by List<string> command, Map<string, string?>? extra = null) uses alloc, env, fs, process {
+string intrRun(string at, for i64 want, by List<string> command, Map<string, string?>? extra = null)
+        uses alloc, env, fs, process {
     var List<string> args = ["-c", intrHarness, "sh", $"{want}", Path.combine(at, "work")]
     for a in command {
         args.append(a)
     }
     var env = goldenEnv()
-    if (extra is { } more) {
+    if let more = extra {
         for (k, v) in more {
             env[k] = v
         }
     }
-    let r = Io.run("sh", args.span, directory: at, env: env, timeout: Milliseconds(300000)) catch { panic("cannot run the harness") }
+    let r = Io.run(
+        "sh",
+        args.span,
+        directory: at,
+        env: env,
+        timeout: Milliseconds(300000),
+    ) catch { panic("cannot run the harness") }
     return r.stdout.trimmed()
 }
 
@@ -62,7 +69,11 @@ test "interrupt: SIGINT to bayan test --jobs 4 ends the pool, its timed children
     let exe = goldenExe(through: ref failure)
     assert(failure == "")
     let dir = intrDir("pool")
-    intrPackage(dir, for: "intr", as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\ntest \"a sleeps\" { intrChild(\"sleeps\", by: \"exec sleep 60\") }\ntest \"b timed child sleeps\" { intrChild(\"timed\", by: \"exec sleep 60\", timed: true) }\ntest \"c timed child ignores SIGTERM\" { intrChild(\"ignores\", by: \"trap '' TERM; exec sleep 60\", timed: true) }\n@serial because \"it runs alone after the others\"\ntest \"d serial sleeps\" { intrChild(\"serial\", by: \"exec sleep 60\") }\n")
+    intrPackage(
+        dir,
+        for: "intr",
+        as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\ntest \"a sleeps\" { intrChild(\"sleeps\", by: \"exec sleep 60\") }\ntest \"b timed child sleeps\" { intrChild(\"timed\", by: \"exec sleep 60\", timed: true) }\ntest \"c timed child ignores SIGTERM\" { intrChild(\"ignores\", by: \"trap '' TERM; exec sleep 60\", timed: true) }\n@serial because \"it runs alone after the others\"\ntest \"d serial sleeps\" { intrChild(\"serial\", by: \"exec sleep 60\") }\n",
+    )
     let line = intrRun(dir, for: 3, by: [exe, "test", "--jobs", "4"])
     print(line) unless intrClean(line)
     deleteWorkDir(dir)
@@ -78,10 +89,18 @@ test "interrupt: SIGINT to bayan test ends the @serial worker's block and to --j
     let exe = goldenExe(through: ref failure)
     assert(failure == "")
     let dir = intrDir("serial")
-    intrPackage(dir, for: "intr", as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\n\ntest \"a passes\" { assert(true) }\n@serial because \"it runs alone after the others\"\ntest \"b serial timed child ignores SIGTERM\" { intrChild(\"serial\", by: \"trap '' TERM; exec sleep 60\", timed: true) }\n")
+    intrPackage(
+        dir,
+        for: "intr",
+        as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\n\ntest \"a passes\" { assert(true) }\n@serial because \"it runs alone after the others\"\ntest \"b serial timed child ignores SIGTERM\" { intrChild(\"serial\", by: \"trap '' TERM; exec sleep 60\", timed: true) }\n",
+    )
     let serial = intrRun(dir, for: 1, by: [exe, "test", "--jobs", "2"])
     print(serial) unless intrClean(serial)
-    intrPackage(dir, for: "intr", as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\ntest \"a sleeps\" { intrChild(\"sleeps\", by: \"exec sleep 60\") }\ntest \"b timed child sleeps\" { intrChild(\"timed\", by: \"exec sleep 60\", timed: true) }\ntest \"c timed child ignores SIGTERM\" { intrChild(\"ignores\", by: \"trap '' TERM; exec sleep 60\", timed: true) }\n@serial because \"it runs alone after the others\"\ntest \"d serial sleeps\" { intrChild(\"serial\", by: \"exec sleep 60\") }\n")
+    intrPackage(
+        dir,
+        for: "intr",
+        as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\ntest \"a sleeps\" { intrChild(\"sleeps\", by: \"exec sleep 60\") }\ntest \"b timed child sleeps\" { intrChild(\"timed\", by: \"exec sleep 60\", timed: true) }\ntest \"c timed child ignores SIGTERM\" { intrChild(\"ignores\", by: \"trap '' TERM; exec sleep 60\", timed: true) }\n@serial because \"it runs alone after the others\"\ntest \"d serial sleeps\" { intrChild(\"serial\", by: \"exec sleep 60\") }\n",
+    )
     let one = intrRun(dir, for: 1, by: [exe, "test", "--jobs", "1"])
     print(one) unless intrClean(one)
     deleteWorkDir(dir)
@@ -98,7 +117,14 @@ test "interrupt: SIGINT to a golden run with --jobs 4 ends its workers and case 
     assert(failure == "")
     let dir = intrDir("golden")
     for i in 1..5 {
-        goldenWrite(dir, for: $"cases/run/s{i}.byn", as: "let dir = Env.get(\"INTR_PIDS\") ?? \".\"\nlet List<string> args = [\"-c\", $\"echo $$ > '{dir}/g1'; exec sleep 60\"]\nlet _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n".replaced("/g1'", by: $"/g{i}'"))
+        goldenWrite(
+            dir,
+            for: $"cases/run/s{i}.byn",
+            as: "let dir = Env.get(\"INTR_PIDS\") ?? \".\"\nlet List<string> args = [\"-c\", $\"echo $$ > '{dir}/g1'; exec sleep 60\"]\nlet _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n".replaced(
+                "/g1'",
+                by: $"/g{i}'",
+            ),
+        )
     }
     var Map<string, string?> extra = []
     extra["BAYAN_EXE"] = exe
@@ -118,8 +144,16 @@ test "interrupt: SIGINT to bayan mutate with two external workers ends them and 
     assert(failure == "")
     let dir = intrDir("mutate")
     goldenWrite(dir, for: "prog", as: "")
-    goldenWrite(dir, for: "prog.sites.json", as: "{ \"version\": 1, \"sites\": [ { \"id\": 1, \"file\": \"lib.byn\", \"line\": 1, \"column\": 5, \"operator\": \"arithmetic\", \"original\": \"n + 1\", \"mutated\": \"n - 1\" }, { \"id\": 2, \"file\": \"lib.byn\", \"line\": 2, \"column\": 5, \"operator\": \"arithmetic\", \"original\": \"n + 2\", \"mutated\": \"n - 2\" } ] }\n")
-    goldenWrite(dir, for: "replay.sh", as: "[ \"$BAYAN_MUTANT\" = 0 ] && exit 0\necho $$ > \"$INTR_PIDS/m$BAYAN_MUTANT\"\nexec sleep 60\n")
+    goldenWrite(
+        dir,
+        for: "prog.sites.json",
+        as: "{ \"version\": 1, \"sites\": [ { \"id\": 1, \"file\": \"lib.byn\", \"line\": 1, \"column\": 5, \"operator\": \"arithmetic\", \"original\": \"n + 1\", \"mutated\": \"n - 1\" }, { \"id\": 2, \"file\": \"lib.byn\", \"line\": 2, \"column\": 5, \"operator\": \"arithmetic\", \"original\": \"n + 2\", \"mutated\": \"n - 2\" } ] }\n",
+    )
+    goldenWrite(
+        dir,
+        for: "replay.sh",
+        as: "[ \"$BAYAN_MUTANT\" = 0 ] && exit 0\necho $$ > \"$INTR_PIDS/m$BAYAN_MUTANT\"\nexec sleep 60\n",
+    )
     let List<string> command = [
         exe,
         "mutate",
@@ -148,8 +182,16 @@ test "interrupt: SIGINT reaches a nested bayan test's timed grandchild that igno
     let exe = goldenExe(through: ref failure)
     assert(failure == "")
     let dir = intrDir("nested")
-    intrPackage(Path.combine(dir, "inner"), for: "inner", as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\n\ntest \"inner timed child ignores SIGTERM\" { intrChild(\"inner\", by: \"trap '' TERM INT; exec sleep 60\", timed: true) }\n")
-    intrPackage(Path.combine(dir, "outer"), for: "outer", as: "test \"outer runs bayan test\" {\n    let exe = Env.get(\"BAYAN_EXE\") ?? \"bayan\"\n    let List<string> args = [\"test\", Env.get(\"INTR_INNER\") ?? \".\"]\n    let _ = Io.run(exe, args.span, timeout: 120s) catch { panic(\"cannot run bayan\") }\n}\ntest \"outer passes\" { assert(true) }\n")
+    intrPackage(
+        Path.combine(dir, "inner"),
+        for: "inner",
+        as: "/// `sh -c \"echo $$ > <INTR_PIDS>/<name>; <then>\"`, with a 120 s timeout when `timed`.\nvoid intrChild(string name, by string then, bool timed = false) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}'; {then}\"]\n    if timed {\n        let _ = Io.run(\"sh\", args.span, timeout: 120s) catch { panic(\"cannot run sh\") }\n    } else {\n        let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n    }\n}\n\n\ntest \"inner timed child ignores SIGTERM\" { intrChild(\"inner\", by: \"trap '' TERM INT; exec sleep 60\", timed: true) }\n",
+    )
+    intrPackage(
+        Path.combine(dir, "outer"),
+        for: "outer",
+        as: "test \"outer runs bayan test\" {\n    let exe = Env.get(\"BAYAN_EXE\") ?? \"bayan\"\n    let List<string> args = [\"test\", Env.get(\"INTR_INNER\") ?? \".\"]\n    let _ = Io.run(exe, args.span, timeout: 120s) catch { panic(\"cannot run bayan\") }\n}\ntest \"outer passes\" { assert(true) }\n",
+    )
     var Map<string, string?> extra = []
     extra["BAYAN_EXE"] = exe
     extra["INTR_INNER"] = Path.combine(dir, "inner")
@@ -212,7 +254,9 @@ test "interrupt: a progress watcher that exits early ends the pool, and the run 
         dir,
         by: $"BAYAN_TERMINAL=80 '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan[^ /]* test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; echo live $(ps -A -o stat=,comm= | grep -v '^Z' | grep -c ' sleep$')",
     )
-    let ok = o.stdout.contains("test: the progress watcher stopped early") && o.stdout.contains("rc=3") && o.stdout.contains("live 0")
+    let ok = o.stdout.contains("test: the progress watcher stopped early")
+        && o.stdout.contains("rc=3")
+        && o.stdout.contains("live 0")
     print(o.stdout) unless ok
     deleteWorkDir(dir)
     assert(ok)

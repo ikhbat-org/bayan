@@ -153,10 +153,12 @@ void analyzeEffects(ref Ctx c) {
             if c.functions[fn].refThis is not null {
                 thisSpan = c.functions[fn].refThis
             }
-            if (thisSpan is { } r) && c.functions[fn].owner >= 0 && t23UseIndex(e.used[k], by: "suspend") < 0 {
-                if t42Holds(ref c, for: structTypeOf(c.functions[fn].owner), by: ref holds) {
-                    e.used[k].append(T23Use { effect: "suspend", span: r, direct: false })
-                    changed = true
+            if let r = thisSpan {
+                if c.functions[fn].owner >= 0 && t23UseIndex(e.used[k], by: "suspend") < 0 {
+                    if t42Holds(ref c, for: structTypeOf(c.functions[fn].owner), by: ref holds) {
+                        e.used[k].append(T23Use { effect: "suspend", span: r, direct: false })
+                        changed = true
+                    }
                 }
             }
             var sinks = List<BNode>()
@@ -346,11 +348,11 @@ void analyzeEffects(ref Ctx c) {
         if c.packages.length > 0 {
             let p = c.modules[c.files[file].module].package
             packageName = c.packages[p].name
-            if (c.packages[p].capabilities is { } caps) {
+            if let caps = c.packages[p].capabilities {
                 bounded = true
                 allowed = copyStrings(in caps)
             }
-        } else if (c.capabilities is { } caps) {
+        } else if let caps = c.capabilities {
             bounded = true
             allowed = copyStrings(in caps)
         }
@@ -501,14 +503,16 @@ void t102EventedWorkers(ref Ctx c, for FuncId fn) {
         continue if c.functions[c.bCalls[i].function].builtin != .ioEvented
         for a in 0..c.bCalls[i].arguments.length {
             let size = c.bCalls[i].arguments[a]
-            if (exprConstant(in c, for: size) is { } k) && k.kind == .integer && bigToF64(k.integer) < 1.0 {
-                report(
-                    ref c,
-                    for: .countBelowOne,
-                    from: c.functions[fn].file,
-                    at: nodeSpan(in c, for: size),
-                    by: (names[a], "", "", "", ""),
-                )
+            if let k = exprConstant(in c, for: size) {
+                if k.kind == .integer && bigToF64(k.integer) < 1.0 {
+                    report(
+                        ref c,
+                        for: .countBelowOne,
+                        from: c.functions[fn].file,
+                        at: nodeSpan(in c, for: size),
+                        by: (names[a], "", "", "", ""),
+                    )
+                }
             }
         }
     }
@@ -576,7 +580,7 @@ List<string> t23Visible(ref Ctx c, by in T23Effects e, for FuncId f) {
     }
     var callee = f
     if functionIsInstance(ref c, by: callee) {
-        if (templateOf(ref c, for: callee) is { } template) {
+        if let template = templateOf(ref c, for: callee) {
             callee = template
         }
     }
@@ -677,7 +681,7 @@ FuncId t23LambdaTemplate(ref Ctx c, for FuncId fn) {
     return -1 if c.functions[fn].kind != .lambda || c.functions[fn].enclosing == -1
     let outer = c.functions[fn].enclosing
     var FuncId target = -1
-    if (templateOf(ref c, for: outer) is { } template) {
+    if let template = templateOf(ref c, for: outer) {
         target = template
     } else if functionIsInstance(ref c, by: outer) {
         target = t23LambdaTemplate(ref c, for: outer)
@@ -715,7 +719,10 @@ public bool callSuspends(ref Ctx c, for i64 call) uses alloc {
     }
     if c.functions[callee].kind == .invoke {
         if receiver != -1 && kindOf(exprType(in c, for: receiver)) == .function
-                && listContainsString(in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects, by: "suspend") {
+                && listContainsString(
+                    in c.functionTypes[typeIndex(exprType(in c, for: receiver))].effects,
+                    by: "suspend"
+                ) {
             return true
         }
     } else if callee < c.usesSuspend.length && c.usesSuspend[callee] {
@@ -730,7 +737,7 @@ public bool callSuspends(ref Ctx c, for i64 call) uses alloc {
 /// A loop over a user iterable calls its `moveNext`/`count` and `current`/`get` witnesses.
 List<string> t23ForEffects(ref Ctx c, by in T23Effects e, for i64 loop) {
     var result = List<string>()
-    if (c.bFors[loop].userIteration is { } u) {
+    if let u = c.bFors[loop].userIteration {
         for f in [u.advance, u.item] {
             continue if f == -1
             for x in t23Visible(ref c, by: in e, for: f) {
@@ -1017,7 +1024,12 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
 
 List<string> t23Builtin(BuiltinFunction f) {
     return ["console"] if f is .print or .ioStdout or .ioStderr or .ioStdin
-    return ["fs", "alloc"] if f is .ioReadFile or .ioReadText or .ioListDir or .fsRealPath or .rtInternalExecutablePath or .testTempDir
+    return ["fs", "alloc"] if f is .ioReadFile
+        or .ioReadText
+        or .ioListDir
+        or .fsRealPath
+        or .rtInternalExecutablePath
+        or .testTempDir
     return ["alloc"] if f == .testFuzzInput
     return ["fs"] if f is .ioWriteFile
         or .ioRemove
@@ -1061,6 +1073,7 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["alloc"] if f is .listNew
         or .ownedNew
         or .strBufGrow
+        or .strBufTemp
         or .strBufOver
         or .arenaNew
         or .utf8Decode
@@ -1194,7 +1207,7 @@ T23Decl t23DeclOf(ref Ctx c, for FuncId fn) {
 
 T23Decl t23FactsOf(in parser.FunctionDecl d, from FileId f) {
     var r = T23Decl { found: true, file: f, name: d.name }
-    if (d.usesKeyword is { } u) {
+    if let u = d.usesKeyword {
         r.hasUses = true
         r.usesSpan = u.span
         for x in u.effects {

@@ -123,7 +123,9 @@ Type resolve(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax synt
             at: t8TypeSpan(in syntax),
             by: (name, "", "", "", ""),
             label: "not behind a pointer",
-            help: allowVoid && t == prim(.cVoid) ? "write `void` for a function that returns nothing" : $"write `{name}*`",
+            help: allowVoid && t == prim(.cVoid)
+                ? "write `void` for a function that returns nothing"
+                : $"write `{name}*`",
         )
         return errorType()
     }
@@ -174,7 +176,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             var fields = List<TupleField>()
             for e in t.value.elements {
                 var string? name = null
-                if (e.name is { } n) {
+                if let n = e.name {
                     name = t8Text(in c, from: r.file, at: n)
                 }
                 let type = resolve(ref c, through: in r, for: in e.type)
@@ -207,7 +209,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             var failSets = List<ErrorSetId>()
             var marked = List<string>()
             var markedSets = List<ErrorSetId>()
-            if (f.value.failsKeyword is { } clause) {
+            if let clause = f.value.failsKeyword {
                 for e in clause.errors {
                     let t = resolve(ref c, through: in r, for: in e)
                     if kindOf(t) == .errorSet || kindOf(t) == .errorUnion {
@@ -245,7 +247,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
                 }
             }
             var effects = List<string>()
-            if (f.value.usesKeyword is { } usesClause) {
+            if let usesClause = f.value.usesKeyword {
                 effects = effectsOf(ref c, through: in r, for: in usesClause)
             }
             var badParameter = false
@@ -299,7 +301,8 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
 }
 
 /// An opaque `struct Name` of an `extern c` block (Q2): usable only behind a pointer.
-public bool isOpaqueStruct(in Ctx c, for Type t) => kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
+public bool isOpaqueStruct(in Ctx c, for Type t) =>
+    kindOf(t) == .structType && (c.structs[typeIndex(t)].modifiers & 128) != 0
 
 Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType n) {
     let name = n.path[n.path.length - 1]
@@ -506,7 +509,13 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             // `receive` returns `T?`, so a channel item may not itself be optional (spec 027 R9).
             if text != "Task" && kindOf(item) == .optional {
                 let shown = typeDisplay(ref c, by: item)
-                report(ref c, for: .nestedOptional, from: r.file, at: t8TypeSpan(in n.args[0]), by: (shown, "", "", "", ""))
+                report(
+                    ref c,
+                    for: .nestedOptional,
+                    from: r.file,
+                    at: t8TypeSpan(in n.args[0]),
+                    by: (shown, "", "", "", ""),
+                )
             }
             return internHandle(ref c, by: .task, for: item) if text == "Task"
             return internHandle(ref c, by: .channel, for: item) if text == "Channel"
@@ -514,7 +523,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return internHandle(ref c, by: .receiver, for: item)
         }
         // Spec 027 phase 2 (P12, P14, P16): the lock, `Arc` and `Atomic` handles, compiler built-ins like `Task<T>`.
-        if (t241SyncKind(text) is { } sync) {
+        if let sync = t241SyncKind(text) {
             if n.args.length != 1 {
                 report(
                     ref c,

@@ -342,6 +342,30 @@ warning BYN5014: `colon` is not a known verb, noun or adjective
   help: add it to `grammar` in package.byn: `adjectives: ["colon"]`, `verbs: ["colon"]` or
         `nouns: ["colon"]`
 
+warning BYN3224: `digits` is rebuilt from its own text in a loop; each pass copies all of it
+  --> <repo>/src/driver/quality.byn:756:13
+
+  756 │             digits = $"{digits}{c}"
+      │             ^^^^^^^^^^^^^^^^^^^^^^^
+      │
+  help: append to a `StrBuf` and call `finish()` once after the loop
+
+warning BYN3224: `zeros` is rebuilt from its own text in a loop; each pass copies all of it
+  --> <repo>/src/driver/quality.byn:776:13
+
+  776 │             zeros = $"{zeros}0"
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: append to a `StrBuf` and call `finish()` once after the loop
+
+warning BYN3224: `whole` is rebuilt from its own text in a loop; each pass copies all of it
+  --> <repo>/src/driver/quality.byn:783:13
+
+  783 │             whole = $"{whole}0"
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: append to a `StrBuf` and call `finish()` once after the loop
+
 warning BYN2248: `o.target` always holds a value here, so the `??` fallback is never used
   --> <repo>/src/driver/scaffold.byn:154:18
 
@@ -350,6 +374,14 @@ warning BYN2248: `o.target` always holds a value here, so the `??` fallback is n
       │
   154 │     let target = o.target ?? ""
       │                  ^^^^^^^^
+
+warning BYN3224: `digits` is rebuilt from its own text in a loop; each pass copies all of it
+  --> <repo>/src/driver/testreport.byn:116:9
+
+  116 │         digits = $"0{digits}"
+      │         ^^^^^^^^^^^^^^^^^^^^^
+      │
+  help: append to a `StrBuf` and call `finish()` once after the loop
 
 warning BYN2311: `missing` is never reassigned; declare it with `let`
   --> emitter/lowerexpr.byn:939:9
@@ -502,6 +534,22 @@ warning BYN2311: `read` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 241 │         let read = manifestRead(
       │     │         +++
+
+warning BYN3224: `line` is rebuilt from its own text in a loop; each pass copies all of it
+  --> semantics/diag.byn:481:17
+
+  481 │                 line = $"{line} "
+      │                 ^^^^^^^^^^^^^^^^^
+      │
+  help: append to a `StrBuf` and call `finish()` once after the loop
+
+warning BYN3224: `line` is rebuilt from its own text in a loop; each pass copies all of it
+  --> semantics/diag.byn:484:13
+
+  484 │             line = $"{line}{w}"
+      │             ^^^^^^^^^^^^^^^^^^^
+      │
+  help: append to a `StrBuf` and call `finish()` once after the loop
 
 warning BYN2311: `constraints` is never reassigned; declare it with `let`
   --> semantics/express2.byn:1170:17

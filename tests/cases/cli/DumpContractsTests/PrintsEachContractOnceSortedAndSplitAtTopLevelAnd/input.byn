@@ -1,0 +1,18 @@
+/// doc
+public struct Account {
+    i64 balance
+        requires it >= 0
+    i64 limit requires it > 0 && it < 100
+    requires balance <= limit at .balance
+
+    void withdraw(ref this, i64 amount)
+        expects amount > 0 && (amount <= balance and amount < 10)   // comment
+        expects amount != 3
+    {
+        balance -= amount
+    }
+}
+
+type distinct Count = i64 requires it > 0
+
+i64 f(i64 a, string s) expects a > 0 && s != "x && y" => a

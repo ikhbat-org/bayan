@@ -263,7 +263,7 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
     if p.kind() == .switchKeyword {
         let switchStart = p.current().start
         var subject = Expr.caughtErrorExpr(Owned(CaughtErrorExpr { span: spanOf(p.current()) }))
-        if (binding is { } name) {
+        if let name = binding {
             subject = Expr.nameExpr(Owned(NameExpr { span: name, name: name, typeArgs: List<TypeSyntax>() }))
         }
         let _ = p.advance()
@@ -335,7 +335,7 @@ Expr parseSpawnBlock(ref Parser p) {
         default: {}
     }
     let help = "write the call after `spawn`, or move the block into a function and spawn a call of it"
-    if (call is { } c) {
+    if let c = call {
         let _ = p.reportFix(
             .spawnBlockOperand,
             at: blockSpan,
@@ -378,7 +378,10 @@ Expr parsePrefixed(ref Parser p) {
         let operand = parsePrefixed(ref p)
         return Expr.moveExpr(Owned(MoveExpr { span: span, operand: move operand }))
     }
-    if braceLiteralAllowed(ref p) && atContextual(ref p, as: "spawn") && p.peek(1) == .openBrace && !breaksLine(ref p, at: p.pos + 1) {
+    if braceLiteralAllowed(ref p)
+            && atContextual(ref p, as: "spawn")
+            && p.peek(1) == .openBrace
+            && !breaksLine(ref p, at: p.pos + 1) {
         return parseSpawnBlock(ref p)
     }
     if atSpawn(ref p) {

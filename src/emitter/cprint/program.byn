@@ -89,7 +89,7 @@ public string t6Run(ref CCtx cc, from ref Ctx c, through in ltree.LTree t, for i
     for entry in c.cLinks {
         var link = entry
         var at = ""
-        if (entry.position("\n") is { } nl) {
+        if let nl = entry.position("\n") {
             at = $"@{entry[0..nl]}"
             link = $"{entry[(nl + 1)..entry.length]}"
         }
@@ -266,7 +266,9 @@ string t6ExternWrapper(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as 
                 after.append($"    a{i}->has = t{i} != NULL;\n    a{i}->value = t{i};\n")
             } else {
                 let message = $"`{fname}` wrote C NULL into `out {semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
-                after.append($"    if (BYN_UNLIKELY(t{i} == NULL)) byn_panic({cString(message)}, {site});\n    *a{i} = t{i};\n")
+                after.append(
+                    $"    if (BYN_UNLIKELY(t{i} == NULL)) byn_panic({cString(message)}, {site});\n    *a{i} = t{i};\n",
+                )
             }
         } else if nullable is not null {
             args.append($"(a{i}.has ? a{i}.value : NULL)")
@@ -480,7 +482,9 @@ string t6PropertyChecks(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPro
         let body = c.testBodies.tryGet(at: program.testFunctions[i].symbol) ?? continue
         if body.isFuzz {
             let fuzzTitle = cString(c.tests[program.tests[i]].title)
-            sb.append($"            case {i}: if (byn_fuzz_check({i}, {fuzzTitle})) {{ byn_stdout_flush(); return 0; }} break;\n")
+            sb.append(
+                $"            case {i}: if (byn_fuzz_check({i}, {fuzzTitle})) {{ byn_stdout_flush(); return 0; }} break;\n",
+            )
             continue
         }
         continue if body.propertyAt < 0
@@ -502,7 +506,9 @@ string t6PropertyChecks(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPro
         sb.append($"                static const int64_t lo[] = {{{lo.finish()}}};\n")
         sb.append($"                static const int64_t hi[] = {{{hi.finish()}}};\n")
         sb.append($"                static const char* const names[] = {{{names.finish()}}};\n")
-        sb.append($"                if (byn_property_check({i}, {body.propertyCount}, lo, hi, names, {title})) {{ byn_stdout_flush(); return 0; }}\n")
+        sb.append(
+            $"                if (byn_property_check({i}, {body.propertyCount}, lo, hi, names, {title})) {{ byn_stdout_flush(); return 0; }}\n",
+        )
         sb.append("                break;\n            }\n")
     }
     sb.append("            default: break;\n            }\n        }\n")
@@ -510,7 +516,8 @@ string t6PropertyChecks(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPro
 }
 
 /// An `i64` as a C constant: `INT64_MIN` has no literal, so it is written as an expression.
-string t6I64(i64 v) uses alloc => v == -9223372036854775807 - 1 ? "(-INT64_C(9223372036854775807) - 1)" : $"INT64_C({v})"
+string t6I64(i64 v) uses alloc =>
+    v == -9223372036854775807 - 1 ? "(-INT64_C(9223372036854775807) - 1)" : $"INT64_C({v})"
 
 /// CEmitter.cs:288 `EmitMain`.
 public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredProgram program) uses alloc {
@@ -533,14 +540,16 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
     var fuzzes = false
     for i in 0..program.tests.length {
         let body = c.testBodies.tryGet(at: program.testFunctions[i].symbol)
-        if (body is { } b) {
-            properties = properties || b.propertyAt >= 0
-            fuzzes = fuzzes || b.isFuzz
+        if body is not null {
+            properties = properties || body.propertyAt >= 0
+            fuzzes = fuzzes || body.isFuzz
         }
     }
     if properties {
         sb.append("    if (argc >= 3 && strcmp(argv[1], \"--property\") == 0) {\n")
-        sb.append("        byn_property_case(argc - 3, (const char* const*)argv + 3);\n        argv[1] = (char*)\"--test\";\n        argc = 3;\n    }\n")
+        sb.append(
+            "        byn_property_case(argc - 3, (const char* const*)argv + 3);\n        argv[1] = (char*)\"--test\";\n        argc = 3;\n    }\n",
+        )
     }
     if fuzzes {
         sb.append("    if (argc == 4 && strcmp(argv[1], \"--fuzz\") == 0) {\n")
@@ -578,18 +587,24 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             )
             let title = c.tests[program.tests[i]].title
             let span = c.tests[program.tests[i]].span
-            sites.append($"        case {i}: byn_sched_site(f, {t95Site(ref cc, from: ref c, for: fn, as: title, at: span)}); break;\n")
+            sites.append(
+                $"        case {i}: byn_sched_site(f, {t95Site(ref cc, from: ref c, for: fn, as: title, at: span)}); break;\n",
+            )
         }
         if cc.runsFibers || cc.readsStdinChunk {
             // Spec 027 R12, R12b (T98): a program that suspends runs each test as the one fiber of `Io.Simulated`.
             let errType = errorCType(ref cc, from: ref c)
             testFiber.append($"static int bynh_test_index;\nstatic {errType} bynh_test_err;\n\n")
             testFiber.append($"static void bynh_test_fiber(void* p) {{\n    (void)p;\n    {errType} err = {{0}};\n")
-            testFiber.append($"    switch (bynh_test_index) {{\n{cases.finish()}    }}\n    bynh_test_err = err;\n}}\n\n")
+            testFiber.append(
+                $"    switch (bynh_test_index) {{\n{cases.finish()}    }}\n    bynh_test_err = err;\n}}\n\n",
+            )
             sb.append("        bynh_test_index = atoi(argv[2]);\n")
             sb.append($"        if (bynh_test_index < 0 || bynh_test_index >= {program.tests.length}) return 2;\n")
             // a test block stands where `main` does, so it gets main's thread-sized stack, not a spawned task's 1 MiB
-            sb.append("        byn_fiber* f = byn_sched_spawn_main(bynh_test_fiber, NULL);\n        switch (bynh_test_index) {\n")
+            sb.append(
+                "        byn_fiber* f = byn_sched_spawn_main(bynh_test_fiber, NULL);\n        switch (bynh_test_index) {\n",
+            )
             sb.append($"{sites.finish()}        }}\n")
             sb.append("        byn_sched_run_io(BYN_IO_SIMULATED);\n        err = bynh_test_err;\n")
         } else {
@@ -651,8 +666,12 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             if !blocking {
                 sb.append($"    {t221WorkerStart(ref c)}\n")
             }
-            sb.append($"    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n")
-            sb.append($"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n")
+            sb.append(
+                $"    byn_sched_site(byn_sched_spawn_main(bynh_main_fiber, NULL), {t95Site(ref cc, from: ref c, for: main, as: "main", at: mainSpan)});\n",
+            )
+            sb.append(
+                $"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n",
+            )
             if !blocking {
                 // P1: every worker `main`'s `Io` started is joined when `main` returns, before the final flush.
                 sb.append("    byn_worker_stop();\n")
@@ -675,7 +694,7 @@ string t221WorkerStart(ref Ctx c) uses alloc {
     var i64? io = null
     var i64? compute = null
     var i64? blocking = 64
-    if (c.manifest is { } m) {
+    if let m = c.manifest {
         io = m.workersIo
         compute = m.workersCompute
         blocking = m.workersBlocking
@@ -688,14 +707,15 @@ string t221WorkerStart(ref Ctx c) uses alloc {
 
 /// A worker count's C: the integer, or `byn_rt_cpu_count()` for `.perCore` (null).
 string t221Size(i64? n) uses alloc {
-    if (n is { } k) {
-        return $"{k}"
+    if n is not null {
+        return $"{n}"
     }
     return "byn_rt_cpu_count()"
 }
 
 /// Spec 027 D7: `name, file, line` for `byn_sched_site`: the fiber's name and the line `span` starts on in `fn`'s file.
-string t95Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string name, at semantics.TextSpan span) uses alloc {
+string t95Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string name, at semantics.TextSpan span)
+        uses alloc {
     let file = c.functions[fn].file
     var i64 line = 0
     if file != -1 {

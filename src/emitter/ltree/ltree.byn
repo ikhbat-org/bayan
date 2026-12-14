@@ -155,14 +155,14 @@ public struct LFailingCall {
 public struct LWrite {
     public TextSpan     span
     public WriteSink    sink
-    public BExpr        target = -1
+    public BExpr        target         = -1
     public List<BInterpolationPart> parts
-    public List<BExpr>? guards = null
+    public List<BExpr>? guards         = null
     /// A failed `assert a == b` whose sides qualify for a diff (spec 029 R11): the two sides' values, -1 for none, and
     /// their source text (the panic sink only).
-    public BExpr        diffLeft = -1
-    public BExpr        diffRight = -1
-    public string       diffLeftLabel = ""
+    public BExpr        diffLeft       = -1
+    public BExpr        diffRight      = -1
+    public string       diffLeftLabel  = ""
     public string       diffRightLabel = ""
 }
 
@@ -351,21 +351,21 @@ public enum LFiberOp {
 public struct LFiber {
     public TextSpan span
     public LFiberOp op
-    public i64      slot   = -1
-    public LocalId  status = -1
-    public BExpr    call   = -1
-    public bool     early  = false
-    public Type     type   = -1
-    public BExpr    value  = -1
-    public LocalId  task   = -1
-    public bool     collect = false
+    public i64      slot           = -1
+    public LocalId  status         = -1
+    public BExpr    call           = -1
+    public bool     early          = false
+    public Type     type           = -1
+    public BExpr    value          = -1
+    public LocalId  task           = -1
+    public bool     collect        = false
     /// Spec 027 R17 (T235): on a `spawn`, the scope has `workers: .compute`.
-    public bool     compute = false
+    public bool     compute        = false
     /// T81: on a `scopeOpen`, the scope has `cancel:` (declares `byn_sN_cell`).
-    public bool     cell    = false
+    public bool     cell           = false
     /// T81, T86: the local a `drop` drops.
-    public LocalId  local   = -1
-    public bool     tasks  = false
+    public LocalId  local          = -1
+    public bool     tasks          = false
     /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
     public bool     explicitShield = false
 }
@@ -413,11 +413,11 @@ public struct CoverageProbes {
 
 /// `LoweredFunction`: a function body with every local (not parameter) it uses, in first-use order.
 public struct LoweredFunction {
-    public FuncId        symbol
-    public List<LocalId> locals
-    public i64           contextSlots
-    public i64           panicSlots
-    public BStmt         body
+    public FuncId                symbol
+    public List<LocalId>         locals
+    public i64                   contextSlots
+    public i64                   panicSlots
+    public BStmt                 body
     /// Spec 030: a generator's `moveNext` keeps these locals (and the generator's parameters) in fields of `this`.
     public Map<LocalId, FieldId> hoisted = []
 }
@@ -429,9 +429,9 @@ public struct LoweredProgram {
     public FuncId                main
     public List<TestId>          tests
     public List<LoweredFunction> testFunctions
-    public bool                  mutants  = false
-    public bool                  covering = false
-    public CoverageProbes        coverage = {}
+    public bool                  mutants      = false
+    public bool                  covering     = false
+    public CoverageProbes        coverage     = {}
     /// Spec 031 R14: the tests in a `comptime if` branch not taken on this target, checked but not compiled.
     public List<TestId>          otherTargets = []
 }

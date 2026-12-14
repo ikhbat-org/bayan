@@ -75,7 +75,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
     let host = t5HostTarget()
     var string? output = null
-    if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
+    if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
         output = Path.combine(
             dir,
             targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-mutate", for: host),
@@ -94,7 +94,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     // `File.WriteAllText` throws, uncaught, when the site map cannot be written.
     // coverage-exempt: Q1258 an IO failure the C# lets escape
     Io.writeFile(path, sites.bytes) catch { panic($"cannot write {path}") }
-    if (o.run is { } run) {
+    if let run = o.run {
         let full = Path.fullPath(o.path)
         let root = compiled.manifest is not null ? compiled.displayRoot : t5DirectoryExists(
             o.path,
@@ -138,7 +138,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     )
     // CliApp.cs:878-879, inside the `try` whose `finally` deletes the work directory.
     var failed = false
-    if (t13MinMutation(in compiled) is { } min) {
+    if let min = t13MinMutation(in compiled) {
         let noSeconds = List<f64>()
         failed = reportGates(
             in gatesMutation(
@@ -160,7 +160,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
 
 /// `compiled.Manifest?.MinMutation`.
 i64? t13MinMutation(in semantics.Ctx compiled) {
-    if (compiled.manifest is { } manifest) {
+    if let manifest = compiled.manifest {
         return manifest.minMutation
     }
     return null
@@ -566,7 +566,15 @@ MutationResult mutationRun(
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
         Fs.setModified(workDir, to: Time.now()) catch {}
-        let result = t13Mutant(executable, by: in site, for: in ran, through: in reach, as: in time, to: ref processes, runId: runId)
+        let result = t13Mutant(
+            executable,
+            by: in site,
+            for: in ran,
+            through: in reach,
+            as: in time,
+            to: ref processes,
+            runId: runId,
+        )
         print(mutantLine(in result))
         results.append(result)
     }
@@ -768,7 +776,7 @@ i32 mutateWorker(List<string> args) uses alloc, clock, console, fs, process {
             return exitFailure
         }
         // coverage-exempt: Q1286 the null result already returned at the `if ran is null` above
-        if (ran is { } o) {
+        if let o = ran {
             let file = Path.combine(dir, $"{i}")
             Io.writeFile(file, $"{o.timedOut ? 1 : 0} {o.exitCode != 0 ? 1 : 0} {o.elapsedNanos}\n".bytes) catch {
                 Io.stderr.write($"bayan: cannot write {file}\n")
@@ -794,7 +802,14 @@ T13Outcome? t13RunCommand(in List<string> command, at i64 mutant, by string bina
 
 /// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed. A `runId` is
 /// its `BAYAN_TEST_RUN_ID` (spec 029 R7); the test's `Test.tempDir()` is removed after each run, so the next mutant's starts empty.
-T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? reachPath, as i64 limitMs, string? runId = null)
+T13Outcome t13Exec(
+    string executable,
+    at i64 index,
+    by i64 mutant,
+    for string? reachPath,
+    as i64 limitMs,
+    string? runId = null
+)
         uses alloc, clock, env, fs, process {
     var args = List<string>()
     args.append("--test")
@@ -808,8 +823,8 @@ T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? r
     // `Process.Start` of the just-built executable throws, uncaught, when it cannot start.
     // coverage-exempt: Q1258 through `panic` the executable just built cannot start
     let outcome = t13Run(executable, by: in args, for: in env, as: limitMs) ?? panic($"cannot run {executable}")
-    if (runId is { } id) {
-        testRemoveEntry(testTempDirOf(id, at: index))
+    if runId is not null {
+        testRemoveEntry(testTempDirOf(runId, at: index))
     }
     return outcome
 }
@@ -1011,7 +1026,7 @@ test "site-map: the reader reads back each site of a schemata build's sites JSON
     let schema = emitter.buildSchema(ref c, for: none)
     let read = externalSiteReadAll(emitter.sitesJson(schema))
     assert(read is not null)
-    if (read is { } sites) {
+    if let sites = read {
         assert(sites.length > 0)
         assert(sites.length == schema.sites.length)
         var marked = false

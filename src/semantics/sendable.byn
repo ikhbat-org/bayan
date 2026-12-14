@@ -256,7 +256,7 @@ SendCheck t224Parts(
         default: {}
     }
     for k in 0..types.length {
-        let string? next = base is { } b ? $"{b}{steps[k]}" : null
+        let string? next = base is not null ? $"{base}{steps[k]}" : null
         let part = t224Walk(
             ref c,
             for: types[k],

@@ -304,7 +304,7 @@ BExpr lowerStep(ref Ctx c, at TextSpan span, for BExpr receiver, by in BMemberSt
             },
         )
     }
-    if (step.builtin is { } b) {
+    if let b = step.builtin {
         return semantics.addBuiltinCall(
             ref c,
             from: BBuiltinCall { span: span, member: b, receiver: receiver, arguments: List<BExpr>(), type: step.type },

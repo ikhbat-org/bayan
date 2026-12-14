@@ -85,7 +85,7 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
 #line 11 "interface-field-witness-dyn.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 11 "interface-field-witness-dyn.byn"
     t1 = p_n.vt->get_name(p_n.data);
 #line 11 "interface-field-witness-dyn.byn"
@@ -116,7 +116,7 @@ void byn_main__main(void) {
 byn_str byn_main__Person__greet(bynt_main__Person* self) {
     byn_writer t0 = {0};
 #line 4 "interface-field-witness-dyn.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 4 "interface-field-witness-dyn.byn"
     {
         byn_writer* w = &t0;
@@ -133,7 +133,7 @@ byn_str byn_main__Person__greet(bynt_main__Person* self) {
 byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
     byn_writer t0 = {0};
 #line 13 "interface-field-witness-dyn.byn"
-    t0 = byn_strbuf_grow(byn_context);
+    t0 = byn_strbuf_temp(byn_context);
 #line 13 "interface-field-witness-dyn.byn"
     {
         byn_writer* w = &t0;

@@ -198,7 +198,7 @@ byn_str byn_main__read(byn_str p_text) {
             } else {
                 {
 #line 5 "int-parse.byn"
-                    t6 = byn_strbuf_grow(byn_context);
+                    t6 = byn_strbuf_temp(byn_context);
 #line 5 "int-parse.byn"
                     {
                         byn_writer* w = &t6;
@@ -227,7 +227,7 @@ byn_str byn_main__read(byn_str p_text) {
             } else {
                 {
 #line 6 "int-parse.byn"
-                    t8 = byn_strbuf_grow(byn_context);
+                    t8 = byn_strbuf_temp(byn_context);
 #line 6 "int-parse.byn"
                     {
                         byn_writer* w = &t8;
@@ -261,7 +261,7 @@ byn_str byn_main__read(byn_str p_text) {
     } else {
         {
 #line 8 "int-parse.byn"
-            t10 = byn_strbuf_grow(byn_context);
+            t10 = byn_strbuf_temp(byn_context);
 #line 8 "int-parse.byn"
             {
                 byn_writer* w = &t10;

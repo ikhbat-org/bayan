@@ -75,11 +75,13 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             let local = c.bLocalDecls[i].local
             let initializer = c.bLocalDecls[i].initializer
             note(ref c, through: ref l, for: local)
+            l.interpTemp = -1
             if initializer != -1 {
                 let target = localExpr(ref c, at: span, for: local)
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
+            ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
@@ -206,6 +208,7 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let aValue = c.bAssigns[i].value
     let op = c.bAssigns[i].op
     if op is null {
+        l.interpTemp = -1
         var ops = List<BExpr>()
         ops.append(aTarget)
         ops.append(aValue)
@@ -225,6 +228,7 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         let value = t81BeforeAssign(ref c, through: ref l, to: parts[0], as: assigned, at: span)
         let place = ldBeforeAssign(ref c, through: ref l, to: parts[0], from: aValue, at: span)
         emitAssign(ref c, through: ref l, to: place, as: value)
+        ldAfterTextAssign(ref c, through: ref l, at: span, to: place, from: aValue)
         return
     }
     // `t op= v`: the target is evaluated once, so its index (if any) must be stable.
@@ -359,7 +363,8 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     if c.bIfs[i].targets >= 0 {
         if semantics.targetTaken(in c, for: c.bIfs[i].targets) {
             lowerStatement(ref c, through: ref l, for: thenStmt)
-        } else if elseStmt != -1 && (c.bIfs[i].elseTargets < 0 || semantics.targetTaken(in c, for: c.bIfs[i].elseTargets)) {
+        } else if elseStmt != -1
+                && (c.bIfs[i].elseTargets < 0 || semantics.targetTaken(in c, for: c.bIfs[i].elseTargets)) {
             lowerStatement(ref c, through: ref l, for: elseStmt)
         }
         return
@@ -1092,7 +1097,8 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         case .conversion:
             // A narrowed path (spec §7.2) is written in place: its optional's value.
-            if c.bConversions[i].kind == .narrow && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand) {
+            if c.bConversions[i].kind == .narrow
+                    && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand) {
                 return ltree.addLOptionalValue(
                     ref l.tree,
                     from: T3LOptionalValue {
@@ -1124,7 +1130,8 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
         case .tupleElement:
             return isLvalueShape(ref c, through: ref l, for: c.bTupleElements[i].receiver)
         case .conversion:
-            return c.bConversions[i].kind == .narrow && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)
+            return c.bConversions[i].kind == .narrow
+                && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)
         default:
             return false
     }

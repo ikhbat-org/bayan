@@ -1,0 +1,50 @@
+note BYN1080: `maybe(xs) is { } s` binds an optional with a pattern; write `if let`
+
+  42 │     if (maybe(xs) is { } s) { print($"{s.number}") }
+     │        ^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let s = maybe(xs)`
+     │ 42 │     if let s = maybe(xs) { print($"{s.number}") }
+     │    │        +++++++++++++++
+
+warning BYN2311: `s0` is never reassigned; declare it with `let`
+
+  51 │     var s0 = maybe(xs)
+     │         ^^
+     │
+  help: declare it with `let` to tell the reader the value never changes
+     │ 51 │     let s0 = maybe(xs)
+     │    │     +++
+
+note BYN1080: `s0 is { } s` binds an optional with a pattern; the miss leaves, so a `let` can bind
+it
+
+  52 │     if (s0 is { } s) { return s.number } else { return 0 }
+     │        ^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `let s = s0 ?? return 0`
+     │ 52 │     let s = s0 ?? return 0
+     │    │     ++++++++++++++++++++++
+     │ 53 │     return s.number
+     │    │ +++++++++++++++++++
+
+note BYN1080: `maybe(xs) is { } s` binds an optional with a pattern; the miss leaves, so a `let` can
+bind it
+
+  60 │     if (maybe(xs) is { } s) { return s.number } else { return 0 }
+     │        ^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `let s = maybe(xs) ?? return 0`
+     │ 60 │     let s = maybe(xs) ?? return 0
+     │    │     +++++++++++++++++++++++++++++
+     │ 61 │     return s.number
+     │    │ +++++++++++++++++++
+
+note BYN1080: `maybe(xs) is { } s` binds an optional with a pattern; write `while let`
+
+  71 │     while (maybe(xs) is { } s) {
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `while let s = maybe(xs)`
+     │ 71 │     while let s = maybe(xs) {
+     │    │           +++++++++++++++
