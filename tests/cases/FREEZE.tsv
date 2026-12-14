@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4527
-cases	diag	1450
+cases	cli	4528
+cases	diag	1451
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7805
@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	757
+cases	run	759
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -2775,7 +2775,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1T
 file	2723c1ad698a0d058d1bac967184b526c74ba5a3	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-84/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-85/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-85/expected.stderr
-file	16cebe84300f00d4e62355ec9e49d9ca8e6a528e	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-85/expected.stdout
+file	e356d9d5530b6fcc06652c942b5eee649f1daff0	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-85/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-86/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-86/expected.stderr
 file	4defee1e7ea4567be610208bf294b686671baaac	tests/cases/cli/SelfhostDefaultT1Tests/ExplainsEveryDocumentedCode-86/expected.stdout
@@ -6808,11 +6808,11 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixT
 file	4a98c127caf3ee556c9a5da4394bdad5bfdbee47	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-24/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-25/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-25/expected.stderr
-file	e2c2e0adebafc580682eddf2e24f5716f1bb1853	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-25/expected.stdout
+file	6cfcd3a0c5b7083d694b57a6cb28bb788379cca6	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-25/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-25/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-26/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-26/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-26/expected.stdout
+file	c124370cacc520f31ea2aa407b092222972fb072	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-26/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-26/expected.tree
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-27/expected.exitcode
 file	4ce46a77d6384c7e68c62e85b741f01357770626	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-27/expected.stderr
@@ -6828,7 +6828,7 @@ file	c124370cacc520f31ea2aa407b092222972fb072	tests/cases/cli/SelfhostDriverFixT
 file	80966750c7cc390bb7f3902b202f268e9b7d5193	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-29/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-3/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-3/expected.stderr
-file	e2c2e0adebafc580682eddf2e24f5716f1bb1853	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-3/expected.stdout
+file	6cfcd3a0c5b7083d694b57a6cb28bb788379cca6	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-3/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-3/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-30/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-30/expected.stderr
@@ -6844,7 +6844,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixT
 file	9a64a488d9ea4e275431d46f63be7e81a33aa8eb	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-32/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-4/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-4/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-4/expected.stdout
+file	c124370cacc520f31ea2aa407b092222972fb072	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-4/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-4/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-5/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsCSharpCli-5/expected.stderr
@@ -6876,11 +6876,11 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixT
 file	4a98c127caf3ee556c9a5da4394bdad5bfdbee47	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-10/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-11/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-11/expected.stderr
-file	e2c2e0adebafc580682eddf2e24f5716f1bb1853	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-11/expected.stdout
+file	6cfcd3a0c5b7083d694b57a6cb28bb788379cca6	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-11/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-11/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-12/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-12/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-12/expected.stdout
+file	c124370cacc520f31ea2aa407b092222972fb072	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-12/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-12/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-13/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-13/expected.stderr
@@ -6892,11 +6892,11 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixT
 file	74ede034916af9f41e35f72c42ceee8dd153ea17	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-14/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-15/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-15/expected.stderr
-file	e2c2e0adebafc580682eddf2e24f5716f1bb1853	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-15/expected.stdout
+file	6cfcd3a0c5b7083d694b57a6cb28bb788379cca6	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-15/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-15/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-16/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-16/expected.stderr
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-16/expected.stdout
+file	c124370cacc520f31ea2aa407b092222972fb072	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-16/expected.stdout
 file	b72e0cdb81850a7b06f3972b8f959fdb4e0db235	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-16/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-17/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-17/expected.stderr
@@ -6970,6 +6970,10 @@ file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixT
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-32/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-32/expected.stdout
 file	80966750c7cc390bb7f3902b202f268e9b7d5193	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-32/expected.tree
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.stderr
+file	54f8712151e36dd282e66c1e8a2ae0d71897d1b6	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.stdout
+file	e24d3580039b4ab159ad98dbaec92a9e65f26554	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-33/expected.tree
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-4/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-4/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverFixTests/FixAsStage2-4/expected.stdout
@@ -9588,7 +9592,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Te
 file	7d582da757820f971ae609980170ad8543bde22c	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-185/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-185/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.exitcode
-file	b32ad8755ba998731a9e7862757703087f3e73d6	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.stderr
+file	0faffe4c61dc2687739910574245f00210b6d48a	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-186/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-187/expected.exitcode
 file	c8080307741d1be6d44b8220854d21693d2d71fa	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-187/expected.stderr
@@ -9681,7 +9685,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Te
 file	f67061b9dc47d08d4652c1182078d8ae70ff0543	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-212/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-212/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-213/expected.exitcode
-file	2596392d72205b4a763f6ffb01ba370cb00a3250	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-213/expected.stderr
+file	d39f6edf3e51c45fc45493d9975bfd19a4f8020a	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-213/expected.stderr
 file	ad4d593bd6027fb2f2a05f330b0260c14be5f6d9	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-213/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-214/expected.exitcode
 file	7b45dd4b8110eaa41ba8ddf8d93d5445f211a838	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-214/expected.stderr
@@ -9690,7 +9694,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Te
 file	1276bb767822b905aa274c998a89f2670c42815c	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-215/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-215/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.exitcode
-file	6c97066a0b8f161cbdb4478d213927ce2ca13721	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.stderr
+file	ba4d99ba6217138a8728d31cfc796362c3b63196	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-216/expected.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-217/expected.exitcode
 file	bf752fa0702065ee57edd6aac9e2c5eda7dcce1e	tests/cases/cli/SelfhostDriverT2Tests/CheckAsCliApp-217/expected.stderr
@@ -15539,7 +15543,8 @@ file	2deb4b6a82dcabdcb8e248eab99b4587b04efe8f	tests/cases/diag/style-imports-qua
 file	3032e24b4df097c12e8731d3beafbe0e62d7091b	tests/cases/diag/style-lambdas-it.diag
 file	3e805c33b17448a34165f7ca8f72f6888202fcd4	tests/cases/diag/style-literals-empty.diag
 file	c9a41601d55e3659b6416429554954b13a4cbd2f	tests/cases/diag/style-nesting-depth.diag
-file	698fa019d5b45cb5421fbad87bffac71c7f6a5ea	tests/cases/diag/style-optionals-bind.diag
+file	e8b8d62abe7f7d7e6fb216a9b9b99adf96f1914c	tests/cases/diag/style-optionals-bind-forms.diag
+file	13d68fcdea05749979e0a8d5ea1d77ec6e64900c	tests/cases/diag/style-optionals-bind.diag
 file	36c86439507d5ee8f9b3570cfa6d44f4b9b186f8	tests/cases/diag/style-sections-banner.diag
 file	5efc473f4e7c475fea0e5f7a236cba5d122459d0	tests/cases/diag/style-severity-error/main.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/style-severity-none/main.diag
@@ -50203,6 +50208,8 @@ file	4c428734bac806f7fafe937999ab31f979b2d273	tests/cases/run/style-fix-conditio
 file	3a35d860c03978cab0900e7fa55b75a64d3ee08d	tests/cases/run/style-fix-literals-empty-fixed.stdout
 file	3a35d860c03978cab0900e7fa55b75a64d3ee08d	tests/cases/run/style-fix-literals-empty.stdout
 file	3396548a9a3d314f53b5d114ea01343b484728f5	tests/cases/run/style-fix-optionals-bind-fixed.stdout
+file	c8fc5be8d6cb18d09cef144f0427381c2b871c10	tests/cases/run/style-fix-optionals-bind-forms-fixed.stdout
+file	c8fc5be8d6cb18d09cef144f0427381c2b871c10	tests/cases/run/style-fix-optionals-bind-forms.stdout
 file	3396548a9a3d314f53b5d114ea01343b484728f5	tests/cases/run/style-fix-optionals-bind.stdout
 file	48082f72f087ce7e6fa75b9c41d7387daecd447b	tests/cases/run/style-fix-sections-banner-fixed.stdout
 file	48082f72f087ce7e6fa75b9c41d7387daecd447b	tests/cases/run/style-fix-sections-banner.stdout
