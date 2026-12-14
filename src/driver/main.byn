@@ -371,7 +371,8 @@ Options:
 
 /// `bayan help <command>` and `bayan <command> --help`: the help of `command` on stdout, or a usage error naming it.
 i32 helpCommand(string command) {
-    if (commandHelp(command) is not { } text) {
+    let text = commandHelp(command)
+    if text is null {
         Io.stderr.write($"bayan: unknown command `{command}`; `bayan help` lists the commands\n")
         return exitUsage
     }
@@ -554,7 +555,8 @@ bool takeGlobalOptions(ReadOnlySpan<string> args, to ref List<string> kept, thro
         } else if args[i] == "--color" {
             value = ""
         }
-        if (value is not { } v) {
+        let v = value
+        if v is null {
             kept.append(args[i])
             i += 1
             continue

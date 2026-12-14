@@ -150,7 +150,7 @@ test "L038: a fixed set of run/*.byn cases formats idempotently and keeps its em
         "std-json",
         "structs",
         "style-fix-conditions-patterns",
-        "style-fix-optionals-bind",
+        "style-fix-optionals-bind-fixed",
         "suq-money",
         "suq-order",
         "suq-packing",

@@ -1076,7 +1076,8 @@ BExpr bindLiteral(
                 } else if sText == "f" {
                     suffixed = PrimitiveKind.f32
                 }
-                if (suffixed is not { } sk) {
+                let sk = suffixed
+                if sk is null {
                     if let unit = unitBySymbol(ref c, from: b.file, for: sText) {
                         return t17CheckedIntegerLiteral(
                             ref b,
