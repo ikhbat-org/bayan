@@ -2232,3 +2232,15 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   every kept term is narrowed (28cdda910a8); branch names also from `refs/remotes/*` (660ed7d4d02).
 - Tests (wp1 WSL, `MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
   (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`.
+
+## 2026-12-15 — contract-diff gate review round 2 fixes (`feat/contract-diff-gate`)
+
+- Three review items, each a failing case first, then the fix, then a break-check (fix reverted with a length change,
+  case fails, restored): the `.byn` skip happens only when the pinned bayan prints the driver's unknown-command line
+  for `help dump-contracts` (`src/driver/main.byn` `helpCommand`); a crash, a missing binary or another message exits 2
+  (3854b145029). Dev into main also when `<head>` is `origin/dev` (stale or missing local `dev`) (29f52910ae7). The pin
+  is `git rev-list -1 --first-parent <base> -- bootstrap/`, so a bootstrap change that came through a merge pins the
+  merge (c7895c09983).
+- Tests (`MemoryMax=4G`): `contract-diff-check.test.sh` ok, `pre-merge.test.sh` ok, `script-tests.sh` 83/84
+  (`scripts/evals/llm-eval.test.sh`: no zig on PATH). Four review LOWs added to `work/todo.md`; the fifth (an earlier
+  EXIT trap in `pre-merge.sh` replaced) dropped: line 45 holds its only `trap`.
