@@ -3639,7 +3639,7 @@ switches 5
       "id": 1,
       "file": "env-get.byn",
       "line": 3,
-      "column": 46,
+      "column": 43,
       "operator": "emptyReturn",
       "original": "$\"{name} is set: {value.length > 0}\"",
       "mutated": "\"\""
@@ -3648,7 +3648,7 @@ switches 5
       "id": 2,
       "file": "env-get.byn",
       "line": 3,
-      "column": 64,
+      "column": 61,
       "operator": "boundary",
       "original": "value.length > 0",
       "mutated": "value.length >= 0"
@@ -3657,7 +3657,7 @@ switches 5
       "id": 3,
       "file": "env-get.byn",
       "line": 3,
-      "column": 64,
+      "column": 61,
       "operator": "relational",
       "original": "value.length > 0",
       "mutated": "value.length <= 0"
@@ -3666,7 +3666,7 @@ switches 5
       "id": 4,
       "file": "env-get.byn",
       "line": 3,
-      "column": 79,
+      "column": 76,
       "operator": "literal",
       "original": "0",
       "mutated": "1"
@@ -3675,7 +3675,7 @@ switches 5
       "id": 5,
       "file": "env-get.byn",
       "line": 3,
-      "column": 79,
+      "column": 76,
       "operator": "literal",
       "original": "0",
       "mutated": "-1"
@@ -27546,7 +27546,7 @@ switches 24
       "id": 1,
       "file": "owned-list.byn",
       "line": 23,
-      "column": 33,
+      "column": 30,
       "operator": "emptyReturn",
       "original": "$\"{n.item} {show(n.next)}\"",
       "mutated": "\"\""
@@ -27654,7 +27654,7 @@ switches 24
       "id": 13,
       "file": "owned-list.byn",
       "line": 44,
-      "column": 9,
+      "column": 13,
       "operator": "statement",
       "original": "print($\"{h.total()} {h.item} {h.value.item}\")",
       "mutated": ""
@@ -27663,7 +27663,7 @@ switches 24
       "id": 14,
       "file": "owned-list.byn",
       "line": 45,
-      "column": 38,
+      "column": 42,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -27672,7 +27672,7 @@ switches 24
       "id": 15,
       "file": "owned-list.byn",
       "line": 45,
-      "column": 38,
+      "column": 42,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -27681,7 +27681,7 @@ switches 24
       "id": 16,
       "file": "owned-list.byn",
       "line": 45,
-      "column": 66,
+      "column": 70,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -27690,7 +27690,7 @@ switches 24
       "id": 17,
       "file": "owned-list.byn",
       "line": 45,
-      "column": 66,
+      "column": 70,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -27699,7 +27699,7 @@ switches 24
       "id": 18,
       "file": "owned-list.byn",
       "line": 46,
-      "column": 9,
+      "column": 13,
       "operator": "statement",
       "original": "print($\"{two}\")",
       "mutated": ""
@@ -27708,7 +27708,7 @@ switches 24
       "id": 19,
       "file": "owned-list.byn",
       "line": 47,
-      "column": 9,
+      "column": 13,
       "operator": "statement",
       "original": "print($\"{two == Owned(Node { item: 2, next: Owned(Node { item: 1, next: null }) })} {two == h}\")",
       "mutated": ""
@@ -27717,7 +27717,7 @@ switches 24
       "id": 20,
       "file": "owned-list.byn",
       "line": 47,
-      "column": 18,
+      "column": 22,
       "operator": "relational",
       "original": "two == Owned(Node { item: 2, next: Owned(Node { item: 1, next: null }) })",
       "mutated": "two != Owned(Node { item: 2, next: Owned(Node { item: 1, next: null }) })"
@@ -27726,7 +27726,7 @@ switches 24
       "id": 21,
       "file": "owned-list.byn",
       "line": 47,
-      "column": 44,
+      "column": 48,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -27735,7 +27735,7 @@ switches 24
       "id": 22,
       "file": "owned-list.byn",
       "line": 47,
-      "column": 44,
+      "column": 48,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -27744,7 +27744,7 @@ switches 24
       "id": 23,
       "file": "owned-list.byn",
       "line": 47,
-      "column": 72,
+      "column": 76,
       "operator": "literal",
       "original": "1",
       "mutated": "2"
@@ -27753,7 +27753,7 @@ switches 24
       "id": 24,
       "file": "owned-list.byn",
       "line": 47,
-      "column": 72,
+      "column": 76,
       "operator": "literal",
       "original": "1",
       "mutated": "0"
@@ -27762,7 +27762,7 @@ switches 24
       "id": 25,
       "file": "owned-list.byn",
       "line": 47,
-      "column": 94,
+      "column": 98,
       "operator": "relational",
       "original": "two == h",
       "mutated": "two != h"
@@ -27770,7 +27770,7 @@ switches 24
     {
       "id": 26,
       "file": "owned-list.byn",
-      "line": 51,
+      "line": 52,
       "column": 9,
       "operator": "statement",
       "original": "leaf.children.append(Tree { name: \"deep\", children: List<Tree>() })",
@@ -27779,7 +27779,7 @@ switches 24
     {
       "id": 27,
       "file": "owned-list.byn",
-      "line": 52,
+      "line": 53,
       "column": 9,
       "operator": "statement",
       "original": "root.children.append(move leaf)",
@@ -27788,7 +27788,7 @@ switches 24
     {
       "id": 28,
       "file": "owned-list.byn",
-      "line": 53,
+      "line": 54,
       "column": 9,
       "operator": "statement",
       "original": "root.children.append(Tree { name: \"other\", children: List<Tree>() })",
@@ -27797,7 +27797,7 @@ switches 24
     {
       "id": 29,
       "file": "owned-list.byn",
-      "line": 54,
+      "line": 55,
       "column": 9,
       "operator": "statement",
       "original": "print($\"{count(root)}\")",
@@ -27816,7 +27816,7 @@ switches 24
       "id": 31,
       "file": "owned-list.byn",
       "line": 10,
-      "column": 37,
+      "column": 34,
       "operator": "emptyReturn",
       "original": "item + n.total()",
       "mutated": "0"
@@ -27825,7 +27825,7 @@ switches 24
       "id": 32,
       "file": "owned-list.byn",
       "line": 10,
-      "column": 37,
+      "column": 34,
       "operator": "arithmetic",
       "original": "item + n.total()",
       "mutated": "item - n.total()"
@@ -28141,7 +28141,7 @@ switches 3
       "id": 1,
       "file": "path-directory-name.byn",
       "line": 5,
-      "column": 32,
+      "column": 29,
       "operator": "emptyReturn",
       "original": "$\"[{dir}]\"",
       "mutated": "\"\""
@@ -44191,7 +44191,7 @@ switches 45
       "id": 46,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 54,
-      "column": 22,
+      "column": 29,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -44200,7 +44200,7 @@ switches 45
       "id": 47,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 54,
-      "column": 22,
+      "column": 29,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -44209,7 +44209,7 @@ switches 45
       "id": 48,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 54,
-      "column": 37,
+      "column": 34,
       "operator": "statement",
       "original": "total = k",
       "mutated": ""
@@ -44227,16 +44227,16 @@ switches 45
       "id": 50,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 59,
-      "column": 9,
-      "operator": "logical",
-      "original": "ok && find(xs, at: 2) is { } k",
-      "mutated": "ok || find(xs, at: 2) is { } k"
+      "column": 8,
+      "operator": "condition",
+      "original": "ok",
+      "mutated": "!(ok)"
     },
     {
       "id": 51,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 59,
-      "column": 28,
+      "column": 37,
       "operator": "literal",
       "original": "2",
       "mutated": "3"
@@ -44245,7 +44245,7 @@ switches 45
       "id": 52,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 59,
-      "column": 28,
+      "column": 37,
       "operator": "literal",
       "original": "2",
       "mutated": "1"
@@ -44254,7 +44254,7 @@ switches 45
       "id": 53,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 59,
-      "column": 50,
+      "column": 49,
       "operator": "emptyReturn",
       "original": "k",
       "mutated": "0"
@@ -44326,7 +44326,7 @@ switches 45
       "id": 61,
       "file": "style-fix-optionals-bind-fixed.byn",
       "line": 66,
-      "column": 34,
+      "column": 31,
       "operator": "emptyReturn",
       "original": "k",
       "mutated": "0"
@@ -44451,743 +44451,7 @@ switches 45
   ]
 }
 == style-fix-optionals-bind.byn
-notEmitted boundary 0
-notEmitted relational 0
-notEmitted logical 0
-notEmitted condition 9
-notEmitted bool 0
-notEmitted arithmetic 0
-notEmitted literal 0
-notEmitted negation 0
-notEmitted statement 0
-notEmitted emptyReturn 0
-notEmitted variant 0
-switches 48
-{
-  "version": 1,
-  "sites": [
-    {
-      "id": 1,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 4,
-      "column": 21,
-      "operator": "condition",
-      "original": "x == v",
-      "mutated": "!(x == v)"
-    },
-    {
-      "id": 2,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 4,
-      "column": 21,
-      "operator": "relational",
-      "original": "x == v",
-      "mutated": "x != v"
-    },
-    {
-      "id": 3,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 4,
-      "column": 16,
-      "operator": "emptyReturn",
-      "original": "x",
-      "mutated": "null"
-    },
-    {
-      "id": 4,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 10,
-      "column": 22,
-      "operator": "literal",
-      "original": "3",
-      "mutated": "4"
-    },
-    {
-      "id": 5,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 10,
-      "column": 22,
-      "operator": "literal",
-      "original": "3",
-      "mutated": "2"
-    },
-    {
-      "id": 6,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 11,
-      "column": 23,
-      "operator": "arithmetic",
-      "original": "k * 2",
-      "mutated": "k / 2"
-    },
-    {
-      "id": 7,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 11,
-      "column": 27,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "3"
-    },
-    {
-      "id": 8,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 11,
-      "column": 27,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "1"
-    },
-    {
-      "id": 9,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 12,
-      "column": 16,
-      "operator": "emptyReturn",
-      "original": "doubled",
-      "mutated": "0"
-    },
-    {
-      "id": 10,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 14,
-      "column": 16,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 11,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 14,
-      "column": 16,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 12,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 19,
-      "column": 22,
-      "operator": "literal",
-      "original": "3",
-      "mutated": "4"
-    },
-    {
-      "id": 13,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 19,
-      "column": 22,
-      "operator": "literal",
-      "original": "3",
-      "mutated": "2"
-    },
-    {
-      "id": 14,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 20,
-      "column": 16,
-      "operator": "emptyReturn",
-      "original": "k",
-      "mutated": "0"
-    },
-    {
-      "id": 15,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 22,
-      "column": 16,
-      "operator": "emptyReturn",
-      "original": "viaReturn(xs) + 1",
-      "mutated": "0"
-    },
-    {
-      "id": 16,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 22,
-      "column": 16,
-      "operator": "arithmetic",
-      "original": "viaReturn(xs) + 1",
-      "mutated": "viaReturn(xs) - 1"
-    },
-    {
-      "id": 17,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 22,
-      "column": 32,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "2"
-    },
-    {
-      "id": 18,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 22,
-      "column": 32,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "0"
-    },
-    {
-      "id": 19,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 28,
-      "column": 16,
-      "operator": "emptyReturn",
-      "original": "k + 1",
-      "mutated": "0"
-    },
-    {
-      "id": 20,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 28,
-      "column": 16,
-      "operator": "arithmetic",
-      "original": "k + 1",
-      "mutated": "k - 1"
-    },
-    {
-      "id": 21,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 28,
-      "column": 20,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "2"
-    },
-    {
-      "id": 22,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 28,
-      "column": 20,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "0"
-    },
-    {
-      "id": 23,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 30,
-      "column": 12,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 24,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 30,
-      "column": 12,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 25,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 34,
-      "column": 30,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "2"
-    },
-    {
-      "id": 26,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 34,
-      "column": 30,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "0"
-    },
-    {
-      "id": 27,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 35,
-      "column": 34,
-      "operator": "emptyReturn",
-      "original": "k",
-      "mutated": "0"
-    },
-    {
-      "id": 28,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 36,
-      "column": 12,
-      "operator": "emptyReturn",
-      "original": "-1",
-      "mutated": "0"
-    },
-    {
-      "id": 29,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 36,
-      "column": 12,
-      "operator": "literal",
-      "original": "-1",
-      "mutated": "0"
-    },
-    {
-      "id": 30,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 36,
-      "column": 12,
-      "operator": "literal",
-      "original": "-1",
-      "mutated": "-2"
-    },
-    {
-      "id": 31,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 40,
-      "column": 17,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 32,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 40,
-      "column": 17,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 33,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 41,
-      "column": 13,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 34,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 41,
-      "column": 13,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 35,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 43,
-      "column": 9,
-      "operator": "statement",
-      "original": "total += k",
-      "mutated": ""
-    },
-    {
-      "id": 36,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 43,
-      "column": 9,
-      "operator": "arithmetic",
-      "original": "total += k",
-      "mutated": "total -= k"
-    },
-    {
-      "id": 37,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 44,
-      "column": 9,
-      "operator": "statement",
-      "original": "i += 1",
-      "mutated": ""
-    },
-    {
-      "id": 38,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 44,
-      "column": 9,
-      "operator": "arithmetic",
-      "original": "i += 1",
-      "mutated": "i -= 1"
-    },
-    {
-      "id": 39,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 44,
-      "column": 14,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "2"
-    },
-    {
-      "id": 40,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 44,
-      "column": 14,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "0"
-    },
-    {
-      "id": 41,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 46,
-      "column": 12,
-      "operator": "emptyReturn",
-      "original": "total",
-      "mutated": "0"
-    },
-    {
-      "id": 42,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 50,
-      "column": 17,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 43,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 50,
-      "column": 17,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 44,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 52,
-      "column": 26,
-      "operator": "arithmetic",
-      "original": "v + 1",
-      "mutated": "v - 1"
-    },
-    {
-      "id": 45,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 52,
-      "column": 30,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "2"
-    },
-    {
-      "id": 46,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 52,
-      "column": 30,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "0"
-    },
-    {
-      "id": 47,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 53,
-      "column": 13,
-      "operator": "statement",
-      "original": "total += k",
-      "mutated": ""
-    },
-    {
-      "id": 48,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 53,
-      "column": 13,
-      "operator": "arithmetic",
-      "original": "total += k",
-      "mutated": "total -= k"
-    },
-    {
-      "id": 49,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 58,
-      "column": 12,
-      "operator": "emptyReturn",
-      "original": "total",
-      "mutated": "0"
-    },
-    {
-      "id": 50,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 62,
-      "column": 17,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 51,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 62,
-      "column": 17,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 52,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 64,
-      "column": 22,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "3"
-    },
-    {
-      "id": 53,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 64,
-      "column": 22,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "1"
-    },
-    {
-      "id": 54,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 64,
-      "column": 37,
-      "operator": "statement",
-      "original": "total = k",
-      "mutated": ""
-    },
-    {
-      "id": 55,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 65,
-      "column": 12,
-      "operator": "emptyReturn",
-      "original": "total",
-      "mutated": "0"
-    },
-    {
-      "id": 56,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 69,
-      "column": 9,
-      "operator": "logical",
-      "original": "ok && find(xs, at: 2) is { } k",
-      "mutated": "ok || find(xs, at: 2) is { } k"
-    },
-    {
-      "id": 57,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 69,
-      "column": 28,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "3"
-    },
-    {
-      "id": 58,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 69,
-      "column": 28,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "1"
-    },
-    {
-      "id": 59,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 69,
-      "column": 50,
-      "operator": "emptyReturn",
-      "original": "k",
-      "mutated": "0"
-    },
-    {
-      "id": 60,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 70,
-      "column": 12,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 61,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 70,
-      "column": 12,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 62,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 74,
-      "column": 30,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "2"
-    },
-    {
-      "id": 63,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 74,
-      "column": 30,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "0"
-    },
-    {
-      "id": 64,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 75,
-      "column": 5,
-      "operator": "statement",
-      "original": "found = find(xs, at: 2)",
-      "mutated": ""
-    },
-    {
-      "id": 65,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 75,
-      "column": 26,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "3"
-    },
-    {
-      "id": 66,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 75,
-      "column": 26,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "1"
-    },
-    {
-      "id": 67,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 76,
-      "column": 34,
-      "operator": "emptyReturn",
-      "original": "k",
-      "mutated": "0"
-    },
-    {
-      "id": 68,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 77,
-      "column": 12,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "1"
-    },
-    {
-      "id": 69,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 77,
-      "column": 12,
-      "operator": "literal",
-      "original": "0",
-      "mutated": "-1"
-    },
-    {
-      "id": 70,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 81,
-      "column": 25,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "2"
-    },
-    {
-      "id": 71,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 81,
-      "column": 25,
-      "operator": "literal",
-      "original": "1",
-      "mutated": "0"
-    },
-    {
-      "id": 72,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 81,
-      "column": 28,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "3"
-    },
-    {
-      "id": 73,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 81,
-      "column": 28,
-      "operator": "literal",
-      "original": "2",
-      "mutated": "1"
-    },
-    {
-      "id": 74,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 81,
-      "column": 31,
-      "operator": "literal",
-      "original": "3",
-      "mutated": "4"
-    },
-    {
-      "id": 75,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 81,
-      "column": 31,
-      "operator": "literal",
-      "original": "3",
-      "mutated": "2"
-    },
-    {
-      "id": 76,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 82,
-      "column": 5,
-      "operator": "statement",
-      "original": "print($\"{viaReturn(xs)}{viaLongReturn(xs)}{viaParameter(4)}{viaLet(xs)}{viaWhile(xs)}{viaContinue(xs)}\")",
-      "mutated": ""
-    },
-    {
-      "id": 77,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 82,
-      "column": 61,
-      "operator": "literal",
-      "original": "4",
-      "mutated": "5"
-    },
-    {
-      "id": 78,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 82,
-      "column": 61,
-      "operator": "literal",
-      "original": "4",
-      "mutated": "3"
-    },
-    {
-      "id": 79,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 83,
-      "column": 5,
-      "operator": "statement",
-      "original": "print($\"{hitOnly(xs)}{inAnd(xs, at: true)}{varOperand(xs)}\")",
-      "mutated": ""
-    },
-    {
-      "id": 80,
-      "file": "style-fix-optionals-bind.byn",
-      "line": 83,
-      "column": 41,
-      "operator": "bool",
-      "original": "true",
-      "mutated": "false"
-    }
-  ]
-}
+errors
 == style-fix-sections-banner-fixed.byn
 notEmitted boundary 0
 notEmitted relational 0
@@ -51946,15 +51210,15 @@ switches 5
 notEmitted boundary 0
 notEmitted relational 0
 notEmitted logical 0
-notEmitted condition 1
+notEmitted condition 0
 notEmitted bool 0
 notEmitted arithmetic 0
 notEmitted literal 0
 notEmitted negation 0
-notEmitted statement 0
+notEmitted statement 1
 notEmitted emptyReturn 0
 notEmitted variant 0
-switches 72
+switches 71
 {
   "version": 1,
   "sites": [
@@ -52325,15 +51589,16 @@ switches 72
       "column": 5,
       "operator": "statement",
       "original": "ledger.pending = more.take()",
-      "mutated": ""
+      "mutated": "",
+      "emitted": false
     },
     {
       "id": 42,
       "file": "take.byn",
       "line": 50,
-      "column": 29,
+      "column": 5,
       "operator": "statement",
-      "original": "print($\"optional {p.length}\")",
+      "original": "print($\"optional {pending.length}\")",
       "mutated": ""
     },
     {

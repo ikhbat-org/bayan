@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[58];
+static uint64_t byn_cov[51];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -364,14 +364,14 @@ int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
 #line 54 "style-fix-optionals-bind-fixed.byn"
     t1 = byn_main__find(p_xs, ((int32_t)2));
 #line 54 "style-fix-optionals-bind-fixed.byn"
-    if (((t1.has && ((l2_k = t1.value), true)) ? (byn_cov[35]++, true) : (byn_cov[36]++, false))) {
+    if ((t1.has && ((l2_k = t1.value), true))) {
 #line 54 "style-fix-optionals-bind-fixed.byn"
-        (void)byn_cov[37]++;
+        (void)byn_cov[35]++;
 #line 54 "style-fix-optionals-bind-fixed.byn"
         l0_total = l2_k;
     }
 #line 55 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov[36]++;
 #line 55 "style-fix-optionals-bind-fixed.byn"
     return l0_total;
 }
@@ -380,61 +380,58 @@ int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
 int32_t byn_main__inAnd(bynt_list_i32 p_xs, bool p_ok) {
     bynt_opt_i32 t0 = {0};
     int32_t l1_k = {0};
-    bool t2 = {0};
 #line 59 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov[37]++;
 #line 59 "style-fix-optionals-bind-fixed.byn"
-    t2 = (p_ok ? (byn_cov[42]++, true) : (byn_cov[43]++, false));
+    if ((p_ok ? (byn_cov[38]++, true) : (byn_cov[39]++, false))) {
 #line 59 "style-fix-optionals-bind-fixed.byn"
-    if (t2) {
+        (void)byn_cov[40]++;
 #line 59 "style-fix-optionals-bind-fixed.byn"
         t0 = byn_main__find(p_xs, ((int32_t)2));
 #line 59 "style-fix-optionals-bind-fixed.byn"
-        t2 = ((t0.has && ((l1_k = t0.value), true)) ? (byn_cov[44]++, true) : (byn_cov[45]++, false));
-    }
+        if ((t0.has && ((l1_k = t0.value), true))) {
 #line 59 "style-fix-optionals-bind-fixed.byn"
-    if ((t2 ? (byn_cov[40]++, true) : (byn_cov[41]++, false))) {
+            (void)byn_cov[41]++;
 #line 59 "style-fix-optionals-bind-fixed.byn"
-        (void)byn_cov[46]++;
-#line 59 "style-fix-optionals-bind-fixed.byn"
-        return l1_k;
+            return l1_k;
+        }
     }
 #line 60 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov[42]++;
 #line 60 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)0);
 }
-#line 408 "main.c"
+#line 405 "main.c"
 
 int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_found = {0};
     bynt_opt_i32 t1 = {0};
     int32_t l2_k = {0};
 #line 64 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[48]++;
+    (void)byn_cov[43]++;
 #line 64 "style-fix-optionals-bind-fixed.byn"
     l0_found = byn_main__find(p_xs, ((int32_t)1));
 #line 65 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[49]++;
+    (void)byn_cov[44]++;
 #line 65 "style-fix-optionals-bind-fixed.byn"
     t1 = byn_main__find(p_xs, ((int32_t)2));
 #line 65 "style-fix-optionals-bind-fixed.byn"
     l0_found = t1;
 #line 66 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov[45]++;
 #line 66 "style-fix-optionals-bind-fixed.byn"
-    if (((l0_found.has && ((l2_k = l0_found.value), true)) ? (byn_cov[51]++, true) : (byn_cov[52]++, false))) {
+    if ((l0_found.has && ((l2_k = l0_found.value), true))) {
 #line 66 "style-fix-optionals-bind-fixed.byn"
-        (void)byn_cov[53]++;
+        (void)byn_cov[46]++;
 #line 66 "style-fix-optionals-bind-fixed.byn"
         return l2_k;
     }
 #line 67 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[54]++;
+    (void)byn_cov[47]++;
 #line 67 "style-fix-optionals-bind-fixed.byn"
     return ((int32_t)0);
 }
-#line 438 "main.c"
+#line 435 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -447,7 +444,7 @@ void byn_main__main(void) {
     int32_t t7 = {0};
     int32_t t8 = {0};
 #line 71 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[55]++;
+    (void)byn_cov[48]++;
 #line 71 "style-fix-optionals-bind-fixed.byn"
     t1 = ((bynt_list_i32){NULL, 0, 0, byn_context});
 #line 71 "style-fix-optionals-bind-fixed.byn"
@@ -459,7 +456,7 @@ void byn_main__main(void) {
 #line 71 "style-fix-optionals-bind-fixed.byn"
     l0_xs = t1;
 #line 72 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[56]++;
+    (void)byn_cov[49]++;
 #line 72 "style-fix-optionals-bind-fixed.byn"
     t2 = byn_main__viaReturn(l0_xs);
 #line 72 "style-fix-optionals-bind-fixed.byn"
@@ -484,7 +481,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 73 "style-fix-optionals-bind-fixed.byn"
-    (void)byn_cov[57]++;
+    (void)byn_cov[50]++;
 #line 73 "style-fix-optionals-bind-fixed.byn"
     t7 = byn_main__hitOnly(l0_xs);
 #line 73 "style-fix-optionals-bind-fixed.byn"
@@ -502,7 +499,7 @@ void byn_main__main(void) {
 #line 71 "style-fix-optionals-bind-fixed.byn"
     bynh_rel_list_i32(&l0_xs);
 }
-#line 506 "main.c"
+#line 503 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

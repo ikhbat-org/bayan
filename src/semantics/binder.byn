@@ -1875,7 +1875,8 @@ void t7FollowScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref
     let unit = scaled[i].unit
     let name = c.units[unit].name
     let found = unitBySymbol(ref c, from: file, for: scaled[i].rightText)
-    if (found is not { } target) {
+    let target = found
+    if target is null {
         let text = scaled[i].rightText
         report(
             ref c,

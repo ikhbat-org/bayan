@@ -46,7 +46,7 @@ string t21PrintAll(in Ctx c, at string path) uses alloc {
 }
 
 string t21Top(in Ctx c, for BNode e) uses alloc {
-    if (exprSyntax(in c, for: e) is { } n) { return t21Syntax(in c, for: n) }
+    if let n = exprSyntax(in c, for: e) { return t21Syntax(in c, for: n) }
     return "-"
 }
 

@@ -72,6 +72,12 @@ public struct Parser {
     /// The style lints the compilation confirms from how their operands bind (the C# `_typedLints`, lints.byn); every `&&` and `||`
     /// as built (`_logical`); the `if (X is { } k)` sites whose miss leaves, until their block decides them (`_bindExits`).
     public List<TypedLint>    typedLints               = []
+    /// Set by `bayan fix`: BYN1080 is still found where BYN1093 was reported, for its fixes; otherwise the error alone shows.
+    public bool               keepBindLints            = false
+    /// True while a `case` or switch-arm pattern is parsed: `case { } k:` has no other form, so BYN1093 skips it (Q1387).
+    public bool               armPattern               = false
+    /// True while a pattern inside another, or the pattern after `except`, is parsed: BYN1093 there is `emptyPatternInner` (#123).
+    public bool               innerPattern             = false
     public List<LogicalSite>  logical                  = []
     public List<BindExit>     bindExits                = []
     /// Spec 031 R4: the target set of the `comptime if` branch being parsed (every target outside one).

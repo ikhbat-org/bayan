@@ -1,6 +1,7 @@
 // T7: CEmitter.cs 477-587 (`EmitTypes`), 600-681 (`SlotSignature`, `FunctionSignature`, `FunctionThunk`, `Vtable`).
 
 import semantics
+import emitter.ltree
 
 /// CEmitter.cs:477 `EmitTypes`: forward typedefs for every named type, then the definitions with by-value members first.
 public string emitTypes(ref CCtx cc, from ref Ctx c) uses alloc {
@@ -451,11 +452,17 @@ public string ownedVtable(ref CCtx cc, from ref Ctx c, for semantics.StructId s,
     return name if cc.vtables.contains(name)
     let thunks = t7VtableThunks(ref cc, from: ref c, for: s, as: i)
     let st = cType(ref cc, from: ref c, for: sType)
+    // Q1329 (6b): the conformer's derived cleanup, its fields that own storage in reverse declaration order (§3.11);
+    // the caller then frees the box (`byn_owned_release`).
+    var body = "{\n    (void)self;\n}\n"
+    if ltree.ownsHeap(c, for: sType) {
+        body = $"{{\n    {ldReleaseHelper(ref cc, from: ref c, for: sType)}(({st}*)self);\n}}\n"
+    }
     let drop = helper(
         ref cc,
         for: $"bynh_odrop_{key(ref c, for: sType)}",
         from: $"static void bynh_odrop_{key(ref c, for: sType)}(void* self)",
-        as: "{\n    (void)self;\n}\n",
+        as: body,
     )
     cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {t7Join(in thunks)} }}, {drop}, (int64_t)sizeof({st}) }};\n"
     cc.vtableOrder.append(name)

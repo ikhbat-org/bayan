@@ -5,6 +5,18 @@ template: docs
 ---
 <p class="lede">Bayan 0.5.5 is the current release, a prerelease. This page covers 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.5/CHANGELOG.md">CHANGELOG</a>.</p>
 
+<h2 id="is-empty-bind">Binding an optional (0.5.6)</h2>
+<p><strong>Breaking:</strong> <code>X is { } k</code> is now an error, BYN1093. Bind an optional with <code>if let</code>, <code>while let</code> or <code>?? return</code>:</p>
+<pre><code>// before
+if (find(xs, at: 3) is { } k) {
+    print(k)
+}
+// after
+if let k = find(xs, at: 3) {
+    print(k)
+}</code></pre>
+<p><code>bayan fix</code> migrates a project: the file still parses and is still checked, so the fixes pick <code>if let</code>, <code>while let</code>, <code>let k = X ?? return …</code> or <code>x is not null</code> by case. <code>X is not { } k</code>, a condition that uses <code>k</code> or adds a test after it, and a multi-line <code>X</code> are left for you to rewrite. <code>X is { }</code> with no name is unchanged. The <code>optionals.bind</code> lint setting is ignored and goes away in 0.5.7.</p>
+
 <h2 id="memory">Memory safeguards (0.5.5)</h2>
 <p>Every Bayan program, the compiler included, now stops with <code>memory limit exceeded: this process holds … GB, the limit is …</code> when its memory passes a ceiling, instead of filling the machine. The ceiling is <code>BAYAN_MAX_MEMORY</code>: 4G by default, with <code>K</code>, <code>M</code> and <code>G</code> suffixes, and <code>0</code> for no limit. Raise it for a big build with <code>BAYAN_MAX_MEMORY=16G</code>.</p>
 <p>Strings leak less. An interpolation no longer leaks its growth blocks, and a plain <code>var string</code> local rebuilt from interpolations or literals frees its old text when it is assigned again. String fields still leak until 0.6. A loop that rebuilds a string from its own text (<code>s = $"{s}…"</code>) copies all of it on every pass; the new warning BYN3224 points you to <code>StrBuf</code>.</p>
