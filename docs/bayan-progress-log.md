@@ -2167,3 +2167,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   into dev through `chore/merge-release-0.5.5`, no conflicts; the only dev lines removed are the Unreleased "Fixed" entry
   moved under `## [0.5.5]` and the 0.5.4 roadmap version line. ddc dispatched on the release tip (49225107593); release
   run 49225485898 and dev pre-push on wp1 in flight at this entry.
+- ddc 49225107593 and release 49225485898 green (16 jobs); owner published v0.5.5 as a pre-release; installed on mb1.
+- #123 step 1 (remove `X is { } k`, 0.5.6): BYN1080 now reports and fixes the forms it skipped: hit-only `if` →
+  `if let k = X`, `if (A && X is { } k)` with no else → `if A { if let k = X { … } }`, a braced value or left operand
+  in parentheses, `while` with a braced X, `if unlikely` on a local (narrowing only). Left unreported: `if unlikely`
+  on a call, `k` used in the condition, a test after the binding, `&&` with an else, multi-line X. Writer: Sonnet on
+  wp1 WSL `~/code/bayan-123`. Neon round 1: HIGH (braced left operand unparsable after fix), fixed; round 2: one LOW
+  (todo). Tests: `diag/style-` 23, `run/style-fix-optionals-bind-forms` 2, `cli/SelfhostDriverFixTests/` 65,
+  `ExplainsEveryDocumentedCode` 341, `CheckAsCliApp` 642, `SelfhostDriverStage2FormatTests/` 173, `src/parser` 73;
+  break-checks fail as expected. First merge refused by pre-merge (golden-commit-check, bootstrap-fresh, freeze-check):
+  rebuilt as six commits (source, case inputs, expected files, FREEZE + 13 DIVERGENCES rows, EXPORT count 64 → 65,
+  bootstrap regen). Merged 14ca4b7f25. Next: step 2, `bayan fix` over about 830 `is { } k` matches in 140 files.
