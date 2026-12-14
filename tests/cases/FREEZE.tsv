@@ -4,7 +4,7 @@ cases	cli	4530
 cases	diag	1453
 cases	diag-json	2
 cases	emit	3
-cases	emit-c	7803
+cases	emit-c	7800
 cases	lex	20101
 cases	manifest	38
 cases	new	3
@@ -23400,9 +23400,6 @@ file	e09765130a0412025aa4d2b0c4c6e0797f2cba6d	tests/cases/emit-c/SelfhostEmitter
 file	844143c09a510950be653eb9be1ea6602fc2aaaa	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1182/expected.sections
 file	1c1cbad2826acaee79570c035482132654689183	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1183/expected.sections
 file	b351c0cdc651cdc8125bc3e4599773596b719414	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1184/expected.sections
-file	b54351efc712dc678e47aacc009af098f0ed3ef9	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1185/expected.sections
-file	844143c09a510950be653eb9be1ea6602fc2aaaa	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1186/expected.sections
-file	1c1cbad2826acaee79570c035482132654689183	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1187/expected.sections
 file	5f26d9f457228d058c464ee81e4babaee0fc5a20	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1189/expected.sections
 file	b5486618182f0e3acc8128fd21735c7eec88bd57	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-119/expected.sections
 file	844143c09a510950be653eb9be1ea6602fc2aaaa	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-1190/expected.sections
