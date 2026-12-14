@@ -10,7 +10,7 @@ cases	manifest	38
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	762
+cases	run	763
 cases	sem	6350
 cases	style	22
 cases	typed	18
@@ -49991,6 +49991,7 @@ file	d7327ed5d5ca61612046dfb54ceb6cc16330e629	tests/cases/run/owned-dyn-debug.st
 file	eddbd1eadd10dbe22ce9594fa334adfbaa757ff7	tests/cases/run/owned-dyn-handlers.stdout
 file	b33be3d81194973c5d46c952a7116ebc35dfcb67	tests/cases/run/owned-dyn-in-field.stdout
 file	85f87c7127f60b1e34fc7f72d4b65cb639c15f86	tests/cases/run/owned-dyn-in-list.stdout
+file	c80b78ec563f88d48092efd135e0d631245515c6	tests/cases/run/owned-dyn-in-map.stdout
 file	6fff96b8933ff5159b48d867102b626b0141e629	tests/cases/run/owned-dyn-in-optional.stdout
 file	2836eec4347525769c62932fcfd7f7c097bdd625	tests/cases/run/owned-expr.stdout
 file	49019db807899bc5793047943ce0fbb1a09b2e14	tests/cases/run/owned-generic-infer.stdout
