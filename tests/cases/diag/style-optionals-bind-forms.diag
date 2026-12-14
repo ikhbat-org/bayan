@@ -1,0 +1,129 @@
+note BYN1080: `find(xs, at: 2) is { } k` binds an optional with a pattern; write `if let`
+
+  17 │     if (find(xs, at: 2) is { } k) { total = k }
+     │        ^^^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let k = find(xs, at: 2)`
+     │ 17 │     if let k = find(xs, at: 2) { total = k }
+     │    │        ++++++++++++++++++++++
+
+note BYN1080: `find(xs, at: 2) is { } k` binds an optional with a pattern; write `if let`
+
+  23 │     if (find(xs, at: 2) is { } k) {
+     │        ^^^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let k = find(xs, at: 2)`
+     │ 23 │     if let k = find(xs, at: 2) {
+     │    │        ++++++++++++++++++++++
+
+note BYN1080: `find(xs, at: n) is { } k` binds an optional with a pattern; write `if let`
+
+  35 │     } else if (find(xs, at: n) is { } k) {
+     │               ^^^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let k = find(xs, at: n)`
+     │ 35 │     } else if let k = find(xs, at: n) {
+     │    │               ++++++++++++++++++++++
+
+note BYN1080: `found is { } k` binds an optional with a pattern; write `if let`
+
+  47 │     if (found is { } k) { total = k }
+     │        ^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let k = found`
+     │ 47 │     if let k = found { total = k }
+     │    │        +++++++++++++
+
+note BYN1080: `find(xs, at: 2) is { } k` binds an optional with a pattern; write `if let` inside the
+other tests
+
+  53 │     if (ok && find(xs, at: 2) is { } k) { total = k }
+     │               ^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if ok` and `if let k = find(xs, at: 2)` inside it
+     │ 53 │     if ok { if let k = find(xs, at: 2) { total = k } }
+     │    │        +++++++++++++++++++++++++++++++++++++++++++++
+
+note BYN1080: `find(xs, at: v) is { } k` binds an optional with a pattern; write `if let` inside the
+other tests
+
+  60 │         if (ok && find(xs, at: v) is { } k) {
+     │                   ^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if ok` and `if let k = find(xs, at: v)` inside it
+     │ 60 │         if ok {
+     │    │            ++++
+     │ 61 │             if let k = find(xs, at: v) {
+     │    │ ++++++++++++++++++++++++++++++++++++++++
+     │ 62 │                 total += k
+     │    │ ++++++++++++++++++++++++++
+     │ 63 │ 
+     │ 64 │                 total += 1
+     │    │ ++++++++++++++++++++++++++
+     │ 65 │             }
+     │    │ +++++++++++++
+     │ 66 │         }
+
+note BYN1080: `find(xs, at: 3) is { } k` binds an optional with a pattern; write `if let` inside the
+other tests
+
+  71 │     if (ok && also && find(xs, at: 3) is { } k) { total = k }
+     │                       ^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if ok && also` and `if let k = find(xs, at: 3)` inside it
+     │ 71 │     if ok && also { if let k = find(xs, at: 3) { total = k } }
+     │    │        +++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+note BYN1080: `find(xs, at: 2) is { } k` binds an optional with a pattern; write `if let` inside the
+other tests
+
+  77 │     if (s.number == Seat { number: 4 }.number && find(xs, at: 2) is { } k) { total = k }
+     │                                                  ^^^^^^^^^^^^^^^^^^^^^^^^ binds with a
+     │                                                                           pattern
+     │
+  help: write `if (s.number == Seat { number: 4 }.number)` and `if let k = find(xs, at: 2)` inside
+        it
+     │ 77 │     if (s.number == Seat { number: 4 }.number) { if let k = find(xs, at: 2) { total = k } }
+     │    │                                              ++++++++++++++++++++++++++++++++++++++++++++
+
+note BYN1080: `find(xs, at: 2) is { } b` binds an optional with a pattern; write `if let` inside the
+other tests
+
+  83 │     if (find(xs, at: 1) is { } a && find(xs, at: 2) is { } b) { total = a + b }
+     │                                     ^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if (find(xs, at: 1) is { } a)` and `if let b = find(xs, at: 2)` inside it
+     │ 83 │     if (find(xs, at: 1) is { } a) { if let b = find(xs, at: 2) { total = a + b } }
+     │    │                                 ++++++++++++++++++++++++++++++++++++++++++++++++
+
+note BYN1080: `seatNumber(Seat { number: 4 }) is { } k` binds an optional with a pattern; write
+`if let`
+
+  89 │     if (seatNumber(Seat { number: 4 }) is { } k) { total = k }
+     │        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `if let k = (seatNumber(Seat { number: 4 }))`
+     │ 89 │     if let k = (seatNumber(Seat { number: 4 })) { total = k }
+     │    │        +++++++++++++++++++++++++++++++++++++++
+
+note BYN1080: `seatNumber(Seat { number: 4 }) is { } k` binds an optional with a pattern; write
+`while let`
+
+  95 │     while (seatNumber(Seat { number: 4 }) is { } k) {
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ binds with a pattern
+     │
+  help: write `while let k = (seatNumber(Seat { number: 4 }))`
+     │ 95 │     while let k = (seatNumber(Seat { number: 4 })) {
+     │    │           +++++++++++++++++++++++++++++++++++++++
+
+note BYN1080: `p is { } k` binds an optional with a pattern; `p is not null` narrows `p`
+
+  103 │     if unlikely (p is { } k) {
+      │                 ^^^^^^^^^^^^ binds a second name
+      │
+  help: write `if p is not null` and read `p`
+      │ 103 │     if unlikely p is not null {
+      │     │                 +++++++++++++++
+      │ 104 │         return p
+      │     │ ++++++++++++++++
+      │ 105 │     }
