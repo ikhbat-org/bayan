@@ -2150,3 +2150,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   `osx-arm64 other parts` (`runtime/tests/interrupt.c`, known load flake) and `windows-known-failures` with 2 new cases,
   `run/async-mutex-cancel-waiting` (line order) and `run/scope-options-generic-instances` (empty stdout, unexpected stderr
   and exit code; stderr text not kept in the log). Full rerun started. ddc on 50086e4865: success.
+- wlt1 repro with the CI win-x64 compiler (da5ebfb8ba), each case alone in its own dir: `scope-options-generic-instances`
+  panics "worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)", 3/3, so it gets
+  `// os: unix` like the 18 other `scope(workers: .compute)` cases; `async-mutex-cancel-waiting` printed "holder
+  releases" before "waiter defer" 3/3 (20 ms holder sleep and two 2 ms sleeps on one ~15.6 ms timer tick), so the
+  holder now sleeps 200 ms: expected output 5/5. Commit 19cb5f718e. CI run 49203597125 then failed only `emit/run-c`
+  (linux golden 5/12, 3,653 pass); the two digests were re-recorded on wp1 (stage 1 from `bootstrap-build.sh`, the CI
+  Linux build needs glibc 2.38), f8aec02efd.
+- `session-2026-12-14-wp1.sh` also covers `compiler-linux.tar`, `runc-regen-remote.sh` and the clone `bayan-runc-19cb`;
+  new `session-2026-12-14-wlt1.sh` (4 loose files, clone `bayan-rel055w` with `--release-clone` after the tag), its
+  test 14 pass, break-test (exit-1 line dropped) fails 1, restored. Merged c7499df141.
