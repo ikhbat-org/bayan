@@ -30,7 +30,7 @@ bash "$s" --bogus >/dev/null 2>&1 && rc=0 || rc=$?
 check "unknown flag refused" '[ $rc = 2 ]'
 
 if ! command -v pwsh >/dev/null; then
-  echo "note: pwsh not found, PowerShell body not run"
+  echo "FAIL: pwsh not found, the PowerShell body cannot be tested"; fail=$((fail+1))
 else
   g() { git -C "$1" -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null "${@:2}" >/dev/null 2>&1; }
   mkclone() {  # a clean clone of $t/origin at $1
@@ -60,11 +60,32 @@ else
   bash "$s" -e --release-clone >/dev/null 2>&1 && rc=0 || rc=$?
   check "clean clone removed" '[ $rc = 0 ] && [ ! -e "$t/d/bayan-rel055w" ]'
 
-  for kind in dirty unpushed stash nogit emptygit; do
+  setup; rm "$t/d/compiler.tar"; mkdir -p "$t/d/compiler.tar/x"
+  out=$(bash "$s" -e 2>&1) && rc=0 || rc=$?
+  check "loose name that is a directory: refused, kept, exit 1" '[ $rc = 1 ] && [ -d "$t/d/compiler.tar/x" ] && printf "%s" "$out" | grep -q "is not a file"'
+
+  git clone -q "$t/origin" "$t/repo"; export SESSION1214W_REPO="$t/repo"
+  head=$(git -C "$t/origin" rev-parse HEAD)
+  setup; c="$t/d/bayan-rel055w"; g "$c" remote remove origin; g "$c" checkout -q --detach
+  bash "$s" -e --release-clone >/dev/null 2>&1 && rc=0 || rc=$?
+  check "no remote, no --pushed: refused" '[ $rc = 1 ] && [ -d "$c" ]'
+  bash "$s" -e --release-clone --pushed "$head" >/dev/null 2>&1 && rc=0 || rc=$?
+  check "no remote, --pushed HEAD: removed" '[ $rc = 0 ] && [ ! -e "$c" ]'
+  setup; c="$t/d/bayan-rel055w"; g "$c" remote remove origin; g "$c" commit -q --allow-empty -m extra
+  bash "$s" -e --release-clone --pushed "$head" >/dev/null 2>&1 && rc=0 || rc=$?
+  check "--pushed with a commit past it: refused" '[ $rc = 1 ] && [ -d "$c" ]'
+  bash "$s" --release-clone --pushed zz12345 >/dev/null 2>&1 && rc=0 || rc=$?
+  check "--pushed not hex: exit 2" '[ $rc = 2 ]'
+  extra=$(git -C "$c" rev-parse HEAD)
+  bash "$s" --release-clone --pushed "$extra" >/dev/null 2>&1 && rc=0 || rc=$?
+  check "--pushed not on origin: exit 2" '[ $rc = 2 ]'
+
+  for kind in dirty unpushed detached stash nogit emptygit; do
     setup; c="$t/d/bayan-rel055w"
     case $kind in
       dirty) echo x > "$c/new.txt" ;;
       unpushed) g "$c" commit -q --allow-empty -m local ;;
+      detached) g "$c" checkout -q --detach; g "$c" commit -q --allow-empty -m local ;;
       stash) echo x > "$c/f"; g "$c" add f; g "$c" stash ;;
       nogit) rm -rf "$c/.git" ;;
       emptygit) rm -rf "$c/.git"; mkdir "$c/.git"; g "$t/d" init -q ;;
