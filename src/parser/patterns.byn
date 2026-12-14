@@ -183,8 +183,22 @@ Pattern parsePropertyPattern(ref Parser p, at i64 start, by move TypeSyntax type
             && !p.current().hasNewlineBefore {
         designation = nameOf(p.advance())
     }
+    let span = p.spanFrom(start)
+    // #123 (decision 023): `{ } k` is the removed optional bind; it still parses, so `bayan fix` can rewrite it.
+    if let k = designation {
+        if type is .none && properties.length == 0 {
+            let name = p.lexed.source.getText(k)
+            let _ = p.report(
+                .emptyPatternBind,
+                at: span,
+                arg0: name,
+                label: "an empty pattern that binds",
+                help: $"write `if let {name} = X` (`while let` in a loop); `bayan fix` rewrites it",
+            )
+        }
+    }
     return Pattern.propertyPattern(Owned(PropertyPattern {
-        span: p.spanFrom(start), type: move type, properties: move properties, designation: designation,
+        span: span, type: move type, properties: move properties, designation: designation,
     }))
 }
 
