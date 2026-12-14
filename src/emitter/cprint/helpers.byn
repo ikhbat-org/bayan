@@ -118,7 +118,7 @@ string t8EqBody(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
         return $"{sb.finish()}"
     }
     if semantics.kindOf(t) == .structType {
-        if (c.states.tryGet(at: i) is { } states) {
+        if let states = c.states.tryGet(at: i) {
             // The fields, then the tag, then the payload of the state both are in.
             var sb = StrBuf()
             sb.append("{\n")

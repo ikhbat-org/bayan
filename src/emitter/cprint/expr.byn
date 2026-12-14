@@ -139,7 +139,7 @@ string t10BoundName(semantics.BoundKind k) uses alloc {
 /// CEmitter.cs:1617 `FunctionEmitter.Expr`: the C text of expression `e`.
 public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, at ltree.LNode e)
         uses alloc {
-    if (semantics.exprConstant(in c, for: e) is { } konst) {
+    if let konst = semantics.exprConstant(in c, for: e) {
         let ty = ltree.typeOf(in c, through: in t, for: e)
         var isParameter = false
         if semantics.boundKind(e) == .local {
@@ -170,7 +170,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             case .optionalValue:
                 return $"{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.optionalValues[i].optional)}.value"
             case .assignExpr:
-                if (checkedStore(
+                if let stored = checkedStore(
                     ref cc,
                     for: ref f,
                     from: ref c,
@@ -178,7 +178,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                     at: t.assignExprs[i].target,
                     to: t.assignExprs[i].value,
                     claim: false,
-                ) is { } stored) {
+                ) {
                     return stored
                 }
                 let target = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.assignExprs[i].target)
@@ -953,10 +953,10 @@ public string call(
     if c.functions[fn].kind == .invoke {
         value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     }
-    if (dyn is { } d) {
+    if let d = dyn {
         args.append($"{d}.data")
         // Q1: round 4 redoes this (CEmitter.cs:1924-1927).
-    } else if (value is { } v) {
+    } else if let v = value {
         args.append($"{v}.env")
     } else if semantics.functionHasThis(ref c, by: fn) && c.functions[fn].kind != .constructor {
         args.append($"&{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)}")
@@ -992,11 +992,11 @@ public string call(
     }
     // Q1: round 4 redoes this (CEmitter.cs:1943).
     var callee = ""
-    if (dyn is { } d2) {
+    if let d2 = dyn {
         // Callbacks task 2: an owned table holds the interface's table first.
         let owned = semantics.isDynOwned(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
         callee = owned ? $"{d2}.vt->m.{slotName(ref c, for: fn)}" : $"{d2}.vt->{slotName(ref c, for: fn)}"
-    } else if (value is { } v2) {
+    } else if let v2 = value {
         callee = $"{v2}.fn"
     } else {
         callee = functionName(ref cc, from: ref c, for: fn)

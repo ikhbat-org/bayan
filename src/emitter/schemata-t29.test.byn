@@ -135,7 +135,7 @@ string t29SchemaDump(string source) {
     var sb = StrBuf()
     for s in schema.sites {
         sb.append($"{s.site.line}:{s.site.column} {s.site.op} `{s.site.original}` -> `{s.site.mutated}` {s.emitted}")
-        if (s.unobservable is { } u) {
+        if let u = s.unobservable {
             sb.append($" unobservable: {u}")
         }
         sb.append("\n")

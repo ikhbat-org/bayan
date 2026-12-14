@@ -863,7 +863,7 @@ List<string> t266Sizes(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
     var i64? io = null
     var i64? compute = null
     var i64? blocking = 64
-    if (c.manifest is { } m) {
+    if let m = c.manifest {
         io = m.workersIo
         compute = m.workersCompute
         blocking = m.workersBlocking
