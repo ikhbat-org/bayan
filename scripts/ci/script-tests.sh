@@ -16,7 +16,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/dist.test.sh tests/tooling/mcp/replay.test.sh
   scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/peak-rss.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
   scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/bayan-tool.test.sh
-  scripts/parity/run.test.sh scripts/test.test.sh scripts/bootstrap-build.test.sh scripts/selfhost/gen-driver-files.test.sh
+  scripts/parity/run.test.sh scripts/test.test.sh scripts/bootstrap-build.test.sh scripts/bootstrap-build-cache.test.sh scripts/test-need-driver.test.sh scripts/pinned-bayan.test.sh scripts/selfhost/gen-driver-files.test.sh
   scripts/ci/std-test-files.test.sh scripts/ci/std-source.test.sh scripts/selfhost/land-export.test.sh scripts/selfhost/reexport-check.test.sh scripts/selfhost/pre-push-laws.test.sh
   scripts/selfhost/freeze-csharp.test.sh tests/float/run.test.sh tests/float/literals.test.sh scripts/release/version.test.sh
   scripts/ci/diagnostic-codes.test.sh scripts/ci/diagnostic-codes-dup.test.sh scripts/ci/std-naming-lints.test.sh scripts/ci/selfhost-path-dirname-root-panic.test.sh
@@ -33,7 +33,7 @@ docs=(scripts/release/set-version.test.sh scripts/release/cut.test.sh scripts/do
 repo=(scripts/ci/bash32-parse.test.sh scripts/ci/script-tests.test.sh scripts/ci/pre-commit.test.sh scripts/ci/open-dev-pr.test.sh
   scripts/ci/bootstrap-fresh.test.sh scripts/ci/bootstrap-check.test.sh scripts/ci/ddc.test.sh scripts/ci/result-cache-bar.test.sh
   scripts/dist.test.sh scripts/release/preflight.test.sh scripts/release/release-workflow.test.sh scripts/bayan-tool.test.sh
-  scripts/parity/run.test.sh scripts/test.test.sh scripts/selfhost/land-export.test.sh scripts/ci/windows-paths.test.sh
+  scripts/parity/run.test.sh scripts/test.test.sh scripts/pinned-bayan.test.sh scripts/selfhost/land-export.test.sh scripts/ci/windows-paths.test.sh
   scripts/ci/input-blobs.test.sh scripts/quality/coverage.test.sh scripts/quality/converters.test.sh scripts/ci/llm-eval-smoke.test.sh
   scripts/evals/llm-eval.test.sh scripts/evals/llm-sandbox.test.sh scripts/sabk/sabk.test.sh)
 groups=(); filter=""
