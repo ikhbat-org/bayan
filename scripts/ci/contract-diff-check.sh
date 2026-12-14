@@ -23,7 +23,7 @@
 # When <head> is the commit `dev` or `origin/dev` names and <base> the one `main` names (dev into main), the rows of <head>'s approvals
 # file count too, whatever branch they name: they were approved on dev for the branches dev merged.
 # The `bayan`: $CONTRACT_DIFF_BAYAN, else <base>'s pinned bayan (../pinned-bayan.sh beside this script, PINNED_BAYAN_REF
-# the newest commit at or before <base> touching bootstrap/, so a new dev tip reuses the cached build), so a branch
+# the newest commit at or before <base> touching bootstrap/ on its first-parent line, so a new dev tip reuses the cached build), so a branch
 # cannot change the dumper that judges it; it is built only when a changed `.byn` existed at the merge base. When that
 # bayan has no dump-contracts (a <base> from before this gate: `help dump-contracts` prints the driver's unknown-command
 # line), the `.byn` files are skipped with `contract-diff-check: skipped, <base> has no dump-contracts` on stderr; laws are
@@ -87,9 +87,10 @@ dumper() {
       echo "contract-diff-check: $bayan has no dump-contracts; set CONTRACT_DIFF_BAYAN to a driver that has it" >&2; exit 2; }
     return 0
   fi
-  # the pin: the newest commit at or before <base> touching bootstrap/ (same compiler, and cached across dev tips)
+  # the pin: the newest commit at or before <base> touching bootstrap/ on its first-parent line (same compiler, and cached
+  # across dev tips; a change that came through a merge pins that merge, a commit on dev, not the side branch's commit)
   local pin
-  pin="$(git rev-list -1 "$base" -- bootstrap/)"; [ -n "$pin" ] || pin="$base"
+  pin="$(git rev-list -1 --first-parent "$base" -- bootstrap/)"; [ -n "$pin" ] || pin="$base"
   bayan="$(PINNED_BAYAN_REF="$pin" bash "$here/../pinned-bayan.sh")" || { echo "contract-diff-check: no pinned bayan for $pin" >&2; exit 2; }
   # skip only on the driver's own answer for an unknown help topic (src/driver/main.byn helpCommand); a crash, a missing
   # binary or any other message is an error, so a broken dumper cannot wave every `.byn` through

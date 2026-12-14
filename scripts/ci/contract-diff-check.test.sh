@@ -6,7 +6,7 @@
 # `.byn` part skipped when the base's bayan answers that dump-contracts is unknown (any other failure exits 2). Refusals: a removed clause, a dropped `&&` term, a
 # bound moved either way, a `||` replacing a term, a rename, a word of a law's Statement, a deleted law, a file that does
 # not parse, a removal whose approval row only the branch adds, and a branch that edits the approvals file. The pin is
-# the last bootstrap/ commit at or before the base.
+# the last bootstrap/ commit at or before the base on its first-parent line (a merge, when the change came through one).
 # BAYAN_EXE: the self-hosted driver; unset, bootstrap/bayan.c is built with cc into tmp/. bash 3.2.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
@@ -165,6 +165,13 @@ echo note > README.md; git add README.md; git commit -qm "docs: readme"
 rc=0; CONTRACT_DIFF_BAYAN= PINNED_BAYAN="$bayan" bash scripts/ci/contract-diff-check.sh dev remove-clause > "$t/out" 2> "$t/err" || rc=$?
 [ $rc = 1 ] || fail "pinned: exit $rc, not 1: $(cat "$t/out" "$t/err")"
 [ "$(cat "$t/pin.ref")" = "$base" ] || fail "pinned: pinned $(cat "$t/pin.ref"), not the last bootstrap/ commit $base"
+# a bootstrap/ change that reached dev through a merge: the pin is the merge on dev's first-parent line, not the side commit
+git checkout -q -b seed-bump dev; echo 1 > bootstrap/bayan.c; git commit -qam "chore: seed bump"; git checkout -q dev
+git merge -q --no-ff -m "merge: seed-bump" seed-bump; seedmerge="$(git rev-parse HEAD)"
+echo note2 >> README.md; git commit -qam "docs: readme again"
+rc=0; CONTRACT_DIFF_BAYAN= PINNED_BAYAN="$bayan" bash scripts/ci/contract-diff-check.sh dev remove-clause > "$t/out" 2> "$t/err" || rc=$?
+[ $rc = 1 ] || fail "pinned merge: exit $rc, not 1: $(cat "$t/out" "$t/err")"
+[ "$(cat "$t/pin.ref")" = "$seedmerge" ] || fail "pinned merge: pinned $(cat "$t/pin.ref"), not the merge $seedmerge"
 
 # the branch adds its own approval row: still refused, the row is read from dev
 git checkout -q -b self-approved "$base"
