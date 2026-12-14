@@ -31,7 +31,7 @@ for p in \
   $c/rel055-gates-remote.sh $c/rel055-lsan-remote.sh $c/rel055-nm-read.sh $c/rel055-probe.sh $c/rel055-reexport.log \
   $c/rel055-reexport-remote.sh $c/rel055-rerun-remote.sh $c/styleenv-be2db22521.bundle $c/styleenv-remote.sh \
   $c/nm-env-remote.sh $c/wp1-free-clones.sh $c/kill-tree.sh $c/lint-ref.sh $c/llm-eval.byn $c/llm-eval-recheck.sh \
-  $c/recheck \
+  $c/recheck $c/compiler-linux.tar $c/runc-regen-remote.sh \
   $h/034-prompt.txt $h/034-followup.txt $h/034-followup2.txt $h/034-followup3.txt $h/112-brief.txt $h/drop-brief.txt \
   $h/f3-brief.txt $h/spawn-brief.txt $h/to-034.bundle $h/to-034c.bundle $h/fuzz-112.sh $h/ifzbig.log \
   $h/lsan-dev-055.sh $h/lsan-dev-check.sh $h/lsan-log.sh $h/lsan-remote.sh $h/regen-035-remote.sh \
@@ -67,7 +67,7 @@ printf 'EXECUTE=%s\n%s\n' "$execute" "$body" | ssh -- "$host" "wsl -d Debian -- 
 cat <<'EOF'
 == clones (idle and unused checks in remote-test-clones.sh; dry run first, add --execute to delete)
 bash scripts/cleanup/remote-test-clones.sh --host wp1 --match bayan-fallout --match gspawn --match bayan-drop \
-  --match bayan-bisect --match dropl22 --match l22tipg --match rel054runc
+  --match bayan-bisect --match dropl22 --match l22tipg --match rel054runc --match bayan-runc-19cb
 bash scripts/cleanup/remote-test-clones.sh --host wp1 --root /mnt/c/home/code/ikhbat.org --match gspawn
 # after v0.5.5 is tagged:
 bash scripts/cleanup/remote-test-clones.sh --host wp1 --match bayan-v055
