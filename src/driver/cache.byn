@@ -404,36 +404,58 @@ T9Built t9BuildCached(
     let flags = ccFlags(mode, for: triple, by: in compiler, cpu: cpu)
     let identity = t9CompilerIdentity(in compiler, through: ref d)
     let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
-    let hit = (try lookup(key, by: exeName, through: ref d)) is not null
-    unless hit {
-        // Toolchain.cs:302-304.
-        let runtime = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
-        unless runtime.result.succeeded {
-            return T9Built { result: runtime.result }
+    // 037 fix 0: another build sharing the cache may evict the entry this one found, between the lookup and the copy. What vanished
+    // is a miss: the build starts again, at most `t9Attempts` times (a runtime object that vanished before the link: `t9Compile`).
+    for _ in 1..t9Attempts + 1 {
+        let hit = (try lookup(key, by: exeName, through: ref d)) is not null
+        unless hit {
+            // Toolchain.cs:302-304.
+            let runtime = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
+            unless runtime.result.succeeded {
+                return T9Built { result: runtime.result }
+            }
+            let failure = try t9Compile(
+                in compiler,
+                by: in flags,
+                from: cSource,
+                for: key,
+                as: exeName,
+                until: runtime.path,
+                at: targetOs.startsWith("windows"),
+                through: ref d,
+                linkTarget: target,
+            )
+            unless failure.succeeded {
+                return T9Built { result: failure }
+            }
         }
-        let failure = try t9Compile(
-            in compiler,
-            by: in flags,
-            from: cSource,
-            for: key,
-            as: exeName,
-            until: runtime.path,
-            at: targetOs.startsWith("windows"),
-            through: ref d,
-            linkTarget: target,
-        )
-        unless failure.succeeded {
-            return T9Built { result: failure }
+        if hit {
+            tagCacheDirectory(ref d)
+        }
+        let exe = Path.combine(Path.combine(t9Programs(), key), exeName)
+        let ok = NativeBuild { succeeded: true }
+        let given = output ?? return T9Built { result: ok, exe: exe, hit: hit, key: key }
+        let delivered = try t9Deliver(given, from: exe, through: ref d)
+        continue if !delivered
+        return T9Built { result: ok, exe: given, hit: hit, key: key }
+    }
+    // coverage-exempt: 037 fix 0 an entry evicted by another build after each of the `t9Attempts` builds
+    fail .notFound
+}
+
+/// 037 fix 0: the builds `t9BuildCached` starts before an entry that keeps vanishing is a failure.
+const i64 t9Attempts = 3
+
+/// 037 fix 0: `replaceFile(given, from: exe)`, false when it failed because `exe` is gone (another build evicted its entry after
+/// the lookup), which is a miss, not a failure.
+bool t9Deliver(string given, from string exe, through ref DCtx d) uses alloc, clock, fs, random fails IoError {
+    replaceFile(given, from: exe, through: ref d) catch switch {
+        IoError e => {
+            return false unless Fs.fileExists(exe)
+            fail e
         }
     }
-    if hit {
-        tagCacheDirectory(ref d)
-    }
-    let exe = Path.combine(Path.combine(t9Programs(), key), exeName)
-    let ok = NativeBuild { succeeded: true }
-    let given = output ?? return T9Built { result: ok, exe: exe, hit: hit, key: key }
-    try replaceFile(given, from: exe, through: ref d)
-    return T9Built { result: ok, exe: given, hit: hit, key: key }
+    return true
 }
 
 /// Toolchain.cs:322 `ReplaceFile(path, temp => File.Copy(source, temp))`, the one call (:314); the copy keeps the mode bits. The
@@ -722,6 +744,48 @@ T9Runtime t9RuntimeIn(
 /// Toolchain.cs:424 `Compile`: builds into a private directory, linking `runtime`, then renames it to `programs/<key>`. The
 /// failure the C# returns (`Rejected`, :304) or throws as a `Win32Exception` (:306-308) is the `NativeBuild`.
 NativeBuild t9Compile(
+    in List<string> compiler,
+    by in List<string> flags,
+    from string cSource,
+    for string key,
+    as string exeName,
+    until string runtime,
+    at bool windows,
+    through ref DCtx d,
+    string? linkTarget = null
+) uses alloc, clock, env, fs, process, random fails IoError {
+    let result = try t9CompileWork(
+        in compiler,
+        by: in flags,
+        from: cSource,
+        for: key,
+        as: exeName,
+        until: runtime,
+        at: windows,
+        through: ref d,
+        linkTarget: linkTarget,
+    )
+    // 037 fix 0: another build's evict removed the runtime object `t9RuntimeObject` found before this link read it, so the link
+    // failed. The runtime object is a miss: it is built again and the program linked once more.
+    return result if result.succeeded || Fs.fileExists(runtime)
+    let identity = t9CompilerIdentity(in compiler, through: ref d)
+    let rebuilt = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
+    return rebuilt.result if !rebuilt.result.succeeded
+    return try t9CompileWork(
+        in compiler,
+        by: in flags,
+        from: cSource,
+        for: key,
+        as: exeName,
+        until: rebuilt.path,
+        at: windows,
+        through: ref d,
+        linkTarget: linkTarget,
+    )
+}
+
+/// One build of `t9Compile` in a new private directory under staging.
+NativeBuild t9CompileWork(
     in List<string> compiler,
     by in List<string> flags,
     from string cSource,
@@ -1101,61 +1165,23 @@ i64 t9TreeSize(string dir, i64 depth = 0) uses alloc, fs fails IoError {
     return size
 }
 
+/// The entries `t9Evict` weighs (037 fix 0): each directory of `programs/` and `runtime/`, its name, path, write time and size, as
+/// read when the eviction began.
+struct T9Entries {
+    List<string> keys  = []
+    List<string> dirs  = []
+    List<i64>    used  = []
+    List<i64>    sizes = []
+}
+
 /// The `try` body of `Evict` (Toolchain.cs:490-516) on the cache data directory `data` (`cacheData()`; the evict blocks of bounds.byn
 /// give another). A file's size is `Fs.fileSize`.
 void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNanos, at string data, through ref DCtx d)
         uses alloc, clock, env, fs, random
         fails IoError {
     let programs = Path.combine(data, "programs")
-    let runtime = Path.combine(data, "runtime")
-    // Runtime objects share the cap and the LRU order with programs (Toolchain.cs:494-496).
-    var parents = List<string>()
-    parents.append(programs)
-    if t9DirectoryExists(runtime) {
-        parents.append(runtime)
-    }
-    var keys = List<string>()
-    var dirs = List<string>()
-    var used = List<i64>()
-    var sizes = List<i64>()
-    for parent in parents {
-        let names = try Io.listDir(parent)
-        for name in names {
-            let dir = Path.combine(parent, name)
-            unless t9DirectoryExists(dir) {
-                continue
-            }
-            keys.append(name)
-            dirs.append(dir)
-            used.append((try Fs.modified(dir)).nanos)
-            let size = try t9TreeSize(dir)
-            sizes.append(size)
-        }
-    }
-    // `OrderBy(e => e.Used)`, which is stable: an insertion sort of the indices.
-    var order = List<i64>()
-    for i in 0..dirs.length {
-        order.append(i)
-        var at = order.length - 1
-        while at > 0 && used[order[at - 1]] > used[i] {
-            order[at] = order[at - 1]
-            at -= 1
-        }
-        order[at] = i
-    }
-    var count = dirs.length
-    var i64 bytes = 0
-    for s in sizes {
-        bytes += s
-    }
-    let cutoff = Time.now().nanos - minAgeNanos
-    for i in order {
-        break if count <= maxEntries && bytes <= maxBytes
-        continue if keys[i] == keep || used[i] > cutoff
-        try discard(dirs[i], at: Path.combine(data, "tmp"), through: ref d)
-        count -= 1
-        bytes -= sizes[i]
-    }
+    let entries = try t9EvictEntries(data)
+    try t9EvictOldest(keep, from: in entries, to: maxBytes, by: maxEntries, until: minAgeNanos, at: data, through: ref d)
     // Plan 026: a project build's manifest in `builds/` goes with its program as a script's in `scripts/` does.
     for kind in ["scripts", "builds"] {
         let scripts = Path.combine(data, kind)
@@ -1176,6 +1202,76 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
                 try Io.remove(pointer)
             }
         }
+    }
+}
+
+/// The entries of `programs/` and `runtime/` under `data`, as `t9Evict` reads them first.
+T9Entries t9EvictEntries(string data) uses alloc, fs fails IoError {
+    let programs = Path.combine(data, "programs")
+    let runtime = Path.combine(data, "runtime")
+    // Runtime objects share the cap and the LRU order with programs (Toolchain.cs:494-496).
+    var parents = List<string>()
+    parents.append(programs)
+    if t9DirectoryExists(runtime) {
+        parents.append(runtime)
+    }
+    var e = T9Entries {}
+    for parent in parents {
+        let names = try Io.listDir(parent)
+        for name in names {
+            let dir = Path.combine(parent, name)
+            unless t9DirectoryExists(dir) {
+                continue
+            }
+            e.keys.append(name)
+            e.dirs.append(dir)
+            e.used.append((try Fs.modified(dir)).nanos)
+            let size = try t9TreeSize(dir)
+            e.sizes.append(size)
+        }
+    }
+    return e
+}
+
+/// Discards the least recently used of `entries` until at most `maxEntries` and `maxBytes` are left, none named `keep` and none
+/// written less than `minAgeNanos` ago. 037 fix 0: the write time is read again just before an entry goes, because the listing and
+/// sizing of thousands of entries take long enough for another build to look one up (`touch`) in between; deciding on the time
+/// read first discarded the entry that build was about to copy, and its copy failed with "The file does not exist." An entry
+/// gone in between is passed over.
+void t9EvictOldest(
+    string keep,
+    from in T9Entries entries,
+    to i64 maxBytes,
+    by i64 maxEntries,
+    until i64 minAgeNanos,
+    at string data,
+    through ref DCtx d
+) uses alloc, clock, env, fs, random fails IoError {
+    // `OrderBy(e => e.Used)`, which is stable: an insertion sort of the indices.
+    var order = List<i64>()
+    for i in 0..entries.dirs.length {
+        order.append(i)
+        var at = order.length - 1
+        while at > 0 && entries.used[order[at - 1]] > entries.used[i] {
+            order[at] = order[at - 1]
+            at -= 1
+        }
+        order[at] = i
+    }
+    var count = entries.dirs.length
+    var i64 bytes = 0
+    for s in entries.sizes {
+        bytes += s
+    }
+    let cutoff = Time.now().nanos - minAgeNanos
+    for i in order {
+        break if count <= maxEntries && bytes <= maxBytes
+        continue if entries.keys[i] == keep || entries.used[i] > cutoff
+        let now = Fs.modified(entries.dirs[i]) catch continue
+        continue if now.nanos > cutoff
+        try discard(entries.dirs[i], at: Path.combine(data, "tmp"), through: ref d)
+        count -= 1
+        bytes -= entries.sizes[i]
     }
 }
 
@@ -2245,4 +2341,70 @@ test "signaled-program: a compiler killed by a signal fails the program build as
     assert(r.rejected)
     assert(!r.succeeded)
     assert(r.errors == "C compiler failed (exit 137):\n")
+}
+
+// 037 fix 0: two builds sharing one cache, step by step. Build B's eviction read the entries' write times first and discarded
+// by them later, so it removed an entry build A had looked up (and touched) in between; A's copy of that entry then failed with
+// "cannot write the build output or cache (<cache>): The file does not exist." (todo 019 win9, release 0.5.5 gate). The runtime
+// object's case is in cache-race.test.byn.
+
+/// The entry `programs/<name>` under `data`, an intact program holding `name`, written at 2021-01-01 + `hours` hours.
+string raceEntry(string data, for string name, at i64 hours) uses alloc, fs {
+    let dir = Path.combine(Path.combine(data, "programs"), name)
+    goldenWrite(dir, for: "program", as: name)
+    goldenWrite(dir, for: "program.sha256", as: $"{t9Hash(name)}\n")
+    Fs.setModified(dir, to: Time.fromNanos((1609459200 + hours * 3600) * 1000000000)) catch { panic($"cannot stamp {dir}") }
+    return dir
+}
+
+test "cache-race: evict keeps an entry another build looked up after the eviction read the entries" {
+    let data = t9TestRoot("race-evict")
+    let hit = raceEntry(data, for: "hit", at: 0)
+    let other = raceEntry(data, for: "other", at: 1)
+    var d = newDCtx()
+    // B: reads the entries; both were written in 2021, `hit` first.
+    let entries = t9EvictEntries(data) catch { panic("entries") }
+    // A: looks `hit` up, which touches it.
+    let found = t9LookupEntry(hit, by: "program", from: "program.sha256", through: ref d) catch { panic("lookup") }
+    assert found is not null
+    // B: discards the oldest down to one entry, none written in the last 10 minutes.
+    t9EvictOldest(
+        "",
+        from: in entries,
+        to: 9223372036854775807,
+        by: 1,
+        until: 600000000000,
+        at: data,
+        through: ref d,
+    ) catch { panic("evict") }
+    assert Fs.fileExists(Path.combine(hit, "program"))
+    assert !t9DirectoryExists(other)
+    deleteWorkDir(data)
+}
+
+test "cache-race: an entry another build evicts between this build's lookup and its copy is built again, not a failure" {
+    let root = t9TestRoot("race-hit")
+    var d = newDCtx()
+    let main = "int main(void) { return 0; }\n"
+    let cSource = $"{main}/* {t9Unique(ref d)} */\n"
+    // A, an earlier run: builds the program into the cache.
+    let first = t9Build(cSource, by: "safe", to: null, for: null, through: ref d)
+    assert first.result.succeeded && !first.hit
+    let output = Path.combine(root, Path.fileName(first.exe))
+    // A: looks the entry up.
+    let entry = Path.combine(t9Programs(), first.key)
+    let exe = lookup(first.key, by: Path.fileName(first.exe), through: ref d) catch { panic("lookup") }
+    assert exe is not null
+    // B: evicts it.
+    discard(entry, at: t9Staging(), through: ref d) catch { panic("discard") }
+    assert !t9DirectoryExists(entry)
+    // A: copies the program it found, which is gone: a miss, not "The file does not exist."
+    let delivered = t9Deliver(output, from: exe ?? "", through: ref d) catch { panic("the copy of an evicted entry failed") }
+    assert !delivered
+    // A: starts again, and builds it.
+    let again = t9Build(cSource, by: "safe", to: output, for: null, through: ref d)
+    assert again.result.succeeded && !again.hit
+    assert Fs.fileExists(output) && Fs.fileExists(Path.combine(entry, Path.fileName(first.exe)))
+    deleteWorkDir(entry)
+    deleteWorkDir(root)
 }
