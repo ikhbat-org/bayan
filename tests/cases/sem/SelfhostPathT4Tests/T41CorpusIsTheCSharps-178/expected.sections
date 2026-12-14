@@ -1,1 +1,4 @@
 == diags.run/data-enums
+BYN1093 39:30 `is { } first` is not Bayān; bind the optional with `if let first = …`
+  label an empty pattern that binds
+  help write `if let first = X` (`while let` in a loop); `bayan fix` rewrites it

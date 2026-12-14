@@ -1,0 +1,23 @@
+error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+  --> <repo>/tests/cases/run/owned-list.byn:10:21
+
+  10 │         if (next is { } n) { return item + n.total() }
+     │                     ^^^^^ an empty pattern that binds
+     │
+  help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+  --> <repo>/tests/cases/run/owned-list.byn:23:17
+
+  23 │     if (head is { } n) { return $"{n.item} {show(n.next)}" }
+     │                 ^^^^^ an empty pattern that binds
+     │
+  help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } h` is not Bayān; bind the optional with `if let h = …`
+  --> <repo>/tests/cases/run/owned-list.byn:43:25
+
+  43 │         if (head is not { } h) { return }
+     │                         ^^^^^ an empty pattern that binds
+     │
+  help: write `if let h = X` (`while let` in a loop); `bayan fix` rewrites it

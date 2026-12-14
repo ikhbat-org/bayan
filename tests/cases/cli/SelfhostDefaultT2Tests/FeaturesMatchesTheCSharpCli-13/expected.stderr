@@ -1,3 +1,175 @@
+error BYN1093: `is { } text` is not Bayān; bind the optional with `if let text = …`
+  --> <repo>/src/driver/audit.byn:72:29
+
+  72 │             if (b.reason is { } text) {
+     │                             ^^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let text = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
+  --> <repo>/src/driver/build.byn:107:21
+
+  107 │     if (path is not { } p) {
+      │                     ^^^^^ an empty pattern that binds
+      │
+  help: write `if let p = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } package` is not Bayān; bind the optional with `if let package = …`
+  --> <repo>/src/driver/build.byn:185:22
+
+  185 │     if (o.package is { } package) {
+      │                      ^^^^^^^^^^^ an empty pattern that binds
+      │
+  help: write `if let package = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } given` is not Bayān; bind the optional with `if let given = …`
+  --> <repo>/src/driver/build.byn:318:29
+
+  318 │             if (o.output is { } given) {
+      │                             ^^^^^^^^^ an empty pattern that binds
+      │
+  help: write `if let given = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+  --> <repo>/src/driver/build.byn:320:92
+
+  320 │             } else if (t5PrepareOut(in compiled, by: o.mode, for: target, from: source) is { } dir) {
+      │                                                                                            ^^^^^^^ an
+      │                                                                                                    empty
+      │                                                                                                    pattern
+      │                                                                                                    that
+      │                                                                                                    binds
+      │
+  help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } remembered` is not Bayān; bind the optional with `if let remembered = …`
+  --> <repo>/src/driver/build.byn:424:103
+
+  424 │         if (lookupScript(scripted, by: targetExecutableName("program", for: host), through: ref d) is { } remembered) {
+      │                                                                                                       ^^^^^^^^^^^^^^ an
+      │                                                                                                                      empty
+      │                                                                                                                      pattern
+      │                                                                                                                      that
+      │                                                                                                                      binds
+      │
+  help: write `if let remembered = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+  --> <repo>/src/driver/build.byn:452:83
+
+  452 │             if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
+      │                                                                                   ^^^^^^^ an
+      │                                                                                           empty
+      │                                                                                           pattern
+      │                                                                                           that
+      │                                                                                           binds
+      │
+  help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <repo>/src/driver/build.byn:476:16
+
+  476 │     if (key is { } k) {
+      │                ^^^^^ an empty pattern that binds
+      │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
+  --> <repo>/src/driver/cache.byn:292:17
+
+  292 │     if (file is { } f) {
+      │                 ^^^^^ an empty pattern that binds
+      │
+  help: write `if let f = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path = …`
+  --> <repo>/src/driver/cache.byn:537:18
+
+  537 │     if (found is { } path) {
+      │                  ^^^^^^^^ an empty pattern that binds
+      │
+  help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } zig` is not Bayān; bind the optional with `if let zig = …`
+  --> <repo>/src/driver/cc.byn:70:53
+
+  70 │     if (ccFindOnPath("zig", for: $"{Target.os}") is { } zig) {
+     │                                                     ^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let zig = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path = …`
+  --> <repo>/src/driver/cc.byn:76:56
+
+  76 │         if (ccFindOnPath(name, for: $"{Target.os}") is { } path) {
+     │                                                        ^^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
+  --> <repo>/src/driver/dist.byn:99:30
+
+  99 │     if (compiled.manifest is { } manifest) {
+     │                              ^^^^^^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let manifest = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } commit` is not Bayān; bind the optional with `if let commit = …`
+  --> <repo>/src/driver/dist.byn:410:30
+
+  410 │         if (source.commit is { } commit) {
+      │                              ^^^^^^^^^^ an empty pattern that binds
+      │
+  help: write `if let commit = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } host` is not Bayān; bind the optional with `if let host = …`
+  --> <repo>/src/driver/doctor.byn:60:25
+
+  60 │     if (targetHost() is { } host) {
+     │                         ^^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let host = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } fix` is not Bayān; bind the optional with `if let fix = …`
+  --> <repo>/src/driver/doctor.byn:106:22
+
+  106 │         if (c.fix is { } fix) {
+      │                      ^^^^^^^ an empty pattern that binds
+      │
+  help: write `if let fix = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } found` is not Bayān; bind the optional with `if let found = …`
+  --> <repo>/src/driver/doctor.byn:129:48
+
+  129 │     if (t5Version(compiler[0], by: in args) is { } found) {
+      │                                                ^^^^^^^^^ an empty pattern that binds
+      │
+  help: write `if let found = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } cc` is not Bayān; bind the optional with `if let cc = …`
+  --> <repo>/src/driver/doctor.byn:148:40
+
+  148 │     if ((Env.get("BAYAN_CC") ?? "") is { } cc && cc.length > 0) {
+      │                                        ^^^^^^ an empty pattern that binds
+      │
+  help: write `if let cc = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+  --> <repo>/src/driver/doctor.byn:178:40
+
+  178 │     if (t5Version(zig, by: in args) is { } v) {
+      │                                        ^^^^^ an empty pattern that binds
+      │
+  help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+  --> <repo>/src/driver/doctor.byn:198:40
+
+  198 │     if (t5Version(git, by: in args) is { } v) {
+      │                                        ^^^^^ an empty pattern that binds
+      │
+  help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
+
 warning BYN2311: `lexed` is never reassigned; declare it with `let`
   --> <repo>/src/driver/format.byn:476:9
 
@@ -719,3 +891,4 @@ warning BYN2311: `sets` is never reassigned; declare it with `let`
   help: declare it with `let` to tell the reader the value never changes
       │ 728 │     let sets = copyIds(in c.errorUnionTypes[idx].sets)
       │     │     +++
+… and 369 more errors (use --all to show them)

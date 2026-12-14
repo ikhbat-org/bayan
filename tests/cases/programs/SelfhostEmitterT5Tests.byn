@@ -235,7 +235,7 @@ string t5Stmt(ref Ctx c, through LCtx l, for BStmt s) uses alloc {
             case .write:
                 let target = l.tree.writes[i].target == -1 ? "-" : t5Shape(ref c, through: l, for: l.tree.writes[i].target)
                 var guards = StrBuf()
-                if (l.tree.writes[i].guards is { } gs) {
+                if let gs = l.tree.writes[i].guards {
                     guards.append(";g:")
                     for g in gs { guards.append(g == -1 ? "-," : $"{t5Shape(ref c, through: l, for: g)},") }
                 }

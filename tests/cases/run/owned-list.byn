@@ -7,7 +7,7 @@ struct Node {
     }
 
     i64 total() {
-        if (next is { } n) { return item + n.total() }
+        if let n = next { return item + n.total() }
         return item
     }
 }
@@ -20,7 +20,7 @@ struct Tree {
 Owned<Node>? push(i64 item, to move Owned<Node>? head) => Owned(Node { item: item, next: move head })
 
 string show(Owned<Node>? head) {
-    if (head is { } n) { return $"{n.item} {show(n.next)}" }
+    return $"{head.item} {show(head.next)}" if head is not null
     return ""
 }
 
@@ -40,11 +40,11 @@ void main() {
             head = push(i, to: move head)
         }
         print(show(head))
-        if (head is not { } h) { return }
-        print($"{h.total()} {h.item} {h.value.item}")
+        return if head is null
+        print($"{head.total()} {head.item} {head.value.item}")
         let two = Owned(Node { item: 2, next: Owned(Node { item: 1, next: null }) })
         print($"{two}")
-        print($"{two == Owned(Node { item: 2, next: Owned(Node { item: 1, next: null }) })} {two == h}")
+        print($"{two == Owned(Node { item: 2, next: Owned(Node { item: 1, next: null }) })} {two == head}")
 
         var root = Tree { name: "root", children: List<Tree>() }
         var leaf = Tree { name: "leaf", children: List<Tree>() }

@@ -1,0 +1,27 @@
+struct Foo {
+    i64? bar
+}
+
+union Shape {
+    circle(i64? r)
+    none
+}
+
+i64? find(i64 n) => n > 0 ? n : null
+
+void main() uses console {
+    let f = Foo { bar: 1 }
+    if (f is Foo { bar: { } k }) {
+        print($"{k}")
+    }
+    let List<i64?> xs = [1, null]
+    if (xs is [{ } a, ..]) {
+        print("first set")
+    }
+    let s = Shape.circle(2)
+    if (s is .circle({ } r)) {
+        print($"{r}")
+    }
+    let ok = find(2) except { } n
+    print($"{ok}")
+}

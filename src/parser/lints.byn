@@ -637,6 +637,8 @@ OptionalBind? optionalBinding(ref Parser p, for Expr condition) {
                     return null if !(pp.value.type is .none) || pp.value.properties.length != 0
                     let k = pp.value.designation
                     return null if k is null
+                    // #123: the form is now BYN1093, so the lint would repeat it; `bayan fix` keeps it for its fixes.
+                    return null if !p.keepBindLints && reportedAt(ref p, by: "BYN1093", for: pp.value.span)
                     var isName = false
                     if i.value.value is .nameExpr(let n) && n.value.typeArgs.length == 0 {
                         isName = true
@@ -652,6 +654,14 @@ OptionalBind? optionalBinding(ref Parser p, for Expr condition) {
         default:
             return null
     }
+}
+
+/// Whether a `code` error is reported at `span`.
+bool reportedAt(ref Parser p, by string code, for TextSpan span) {
+    for d in p.lexed.diagnostics {
+        return true if d.code == code && sameSpan(d.span, as: span)
+    }
+    return false
 }
 
 /// BYN1080 on `while (X is { } k)`; the fix writes `while let k = X`.

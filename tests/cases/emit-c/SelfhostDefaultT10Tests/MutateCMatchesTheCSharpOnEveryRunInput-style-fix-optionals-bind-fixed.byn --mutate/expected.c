@@ -346,47 +346,20 @@ int32_t byn_main__hitOnly(bynt_list_i32 p_xs) {
 int32_t byn_main__inAnd(bynt_list_i32 p_xs, bool p_ok) {
     bynt_opt_i32 t0 = {0};
     int32_t l1_k = {0};
-    bool t2 = {0};
-    bynt_opt_i32 t3 = {0};
-    bool t4 = {0};
-    bool t5 = {0};
 #line 59 "style-fix-optionals-bind-fixed.byn"
-    if (byn_mutant_is(50)) {
+    if ((byn_mutant_is(50) ? (!p_ok) : p_ok)) {
 #line 59 "style-fix-optionals-bind-fixed.byn"
-        t2 = p_ok;
+        t0 = byn_main__find(p_xs, (byn_mutant_is(51) ? ((int32_t)3) : (byn_mutant_is(52) ? ((int32_t)1) : ((int32_t)2))));
 #line 59 "style-fix-optionals-bind-fixed.byn"
-        if ((!t2)) {
+        if ((t0.has && ((l1_k = t0.value), true))) {
 #line 59 "style-fix-optionals-bind-fixed.byn"
-            t0 = byn_main__find(p_xs, (byn_mutant_is(51) ? ((int32_t)3) : (byn_mutant_is(52) ? ((int32_t)1) : ((int32_t)2))));
-#line 59 "style-fix-optionals-bind-fixed.byn"
-            t2 = (t0.has && ((l1_k = t0.value), true));
+            return (byn_mutant_is(53) ? ((int32_t){0}) : l1_k);
         }
-#line 59 "style-fix-optionals-bind-fixed.byn"
-        t5 = t2;
-    } else {
-        {
-#line 59 "style-fix-optionals-bind-fixed.byn"
-            t4 = p_ok;
-#line 59 "style-fix-optionals-bind-fixed.byn"
-            if (t4) {
-#line 59 "style-fix-optionals-bind-fixed.byn"
-                t3 = byn_main__find(p_xs, (byn_mutant_is(51) ? ((int32_t)3) : (byn_mutant_is(52) ? ((int32_t)1) : ((int32_t)2))));
-#line 59 "style-fix-optionals-bind-fixed.byn"
-                t4 = (t3.has && ((l1_k = t3.value), true));
-            }
-#line 59 "style-fix-optionals-bind-fixed.byn"
-            t5 = t4;
-        }
-    }
-#line 59 "style-fix-optionals-bind-fixed.byn"
-    if (t5) {
-#line 59 "style-fix-optionals-bind-fixed.byn"
-        return (byn_mutant_is(53) ? ((int32_t){0}) : l1_k);
     }
 #line 60 "style-fix-optionals-bind-fixed.byn"
     return (byn_mutant_is(54) ? ((int32_t)1) : (byn_mutant_is(55) ? ((int32_t)-1) : ((int32_t)0)));
 }
-#line 390 "main.c"
+#line 363 "main.c"
 
 int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
     bynt_opt_i32 l0_found = {0};
@@ -412,7 +385,7 @@ int32_t byn_main__varOperand(bynt_list_i32 p_xs) {
 #line 67 "style-fix-optionals-bind-fixed.byn"
     return (byn_mutant_is(62) ? ((int32_t)1) : (byn_mutant_is(63) ? ((int32_t)-1) : ((int32_t)0)));
 }
-#line 416 "main.c"
+#line 389 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -486,7 +459,7 @@ void byn_main__main(void) {
 #line 71 "style-fix-optionals-bind-fixed.byn"
     bynh_rel_list_i32(&l0_xs);
 }
-#line 490 "main.c"
+#line 463 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

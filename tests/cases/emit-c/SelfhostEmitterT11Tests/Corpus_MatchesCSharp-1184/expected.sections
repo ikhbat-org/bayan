@@ -7,6 +7,6 @@ viaLet: found
 viaWhile: total i t k
 viaContinue: total v t t k t t
 hitOnly: total t k
-inAnd: t k t
+inAnd: t k
 varOperand: found t k
 main: xs t t t t t t t t

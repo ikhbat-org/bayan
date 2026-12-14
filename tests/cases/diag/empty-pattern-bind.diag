@@ -1,0 +1,27 @@
+error BYN1093: `is { } u` is not Bayān; bind the optional with `if let u = …`
+
+  8 │     return 0 unless find(3) is { } u
+    │                                ^^^^^ an empty pattern that binds
+    │
+  help: write `if let u = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+
+  13 │     if (find(1) is { } k) {
+     │                    ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } w` is not Bayān; bind the optional with `if let w = …`
+
+  16 │     while (find(0) is { } w) {
+     │                       ^^^^^ an empty pattern that binds
+     │
+  help: write `if let w = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } m` is not Bayān; bind the optional with `if let m = …`
+
+  20 │     if (ok && find(2) is { } m) {
+     │                          ^^^^^ an empty pattern that binds
+     │
+  help: write `if let m = X` (`while let` in a loop); `bayan fix` rewrites it
