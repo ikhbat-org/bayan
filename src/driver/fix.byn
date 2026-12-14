@@ -196,13 +196,13 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
     }
 }
 
-/// The tree's blocking errors: every code but an input form's and BYN1093's, which BYN1080's fixes repair (#123, decision 023).
+/// The tree's blocking errors: every code but an input form's; BYN1093 is one, and BYN1080's fixes repair it (#123, decision 023).
 /// A report the parser withdrew (`unreport`, Q440) is gone from the C# bag.
 // FixCommand.cs: FixModule (its `Blocking`)
 List<T8Diagnostic> fixBlocking(in List<T8Diagnostic> diagnostics) uses alloc {
     var blocking = List<T8Diagnostic>()
     for d in diagnostics {
-        if !d.code.isEmpty && !inputForms(d.code) && d.code != "BYN1093" {
+        if !d.code.isEmpty && !inputForms(d.code) {
             blocking.append(d)
         }
     }

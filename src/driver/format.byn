@@ -18,7 +18,7 @@ struct T8Fix {
     string     replacement
 }
 
-/// Format.cs:17 `InputForms`: the input-form codes whose fix the formatter applies.
+/// Format.cs:17 `InputForms`: the input-form codes whose fix the formatter applies, and BYN1093 (#123), which has none.
 bool inputForms(string code) => code switch {
     "BYN1007"
         or "BYN1017"
@@ -45,6 +45,8 @@ bool inputForms(string code) => code switch {
         or "BYN1057"
         or "BYN1062" => true,
     "BYN1058" or "BYN1059" or "BYN1060" or "BYN1061" or "BYN1063" or "BYN1065" or "BYN1066" or "BYN1068" => true,
+    // #123: BYN1093's form parses in full; it has no fix, so format reports it and fails after formatting the rest.
+    "BYN1093" => true,
     "BYN6001" or "BYN6006" or "BYN7006" => true,
     _ => false,
 }
