@@ -1,3 +1,4 @@
+// os: unix
 // A generic function with `scope(cancel:, limit:, timeout:)` and `shield(timeout:)` whose operands are its own locals,
 // instantiated twice: each instance lowers its own operands. The options were kept by source position, so every
 // instance read the last one's, whose locals it does not have, and the C emitter panicked ("key not found in map",
