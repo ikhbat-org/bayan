@@ -1,7 +1,9 @@
 ---
-status: open
+status: decided
 date: 2026-12-14
 ---
+
+**Owner, 2026-12-14:** (a) for now, built so that switching to (b) is quick: the approval check is one function behind one interface, and (b) replaces only that function plus the `allowed_signers` setup. Move to (b) if an agent is ever found weakening a contract.
 
 # Contract-diff gate: where the owner's approval lives
 
