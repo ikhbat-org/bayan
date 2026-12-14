@@ -6,7 +6,8 @@
 #   Test clones (bayan-v055, bayan-fallout, gspawn, ...) go through remote-test-clones.sh, which checks each
 #   clone is idle and unused first; the command is printed at the end. bayan-v055 is the 0.5.5 release clone:
 #   remove it only after v0.5.5 is tagged.
-#   A file is refused when a git repo above it tracks it; a missing file prints skip.
+#   A file is refused when a git repo above it tracks it or git cannot answer; one a process has open (cwd or fd,
+#   read from /proc) is kept; a missing file prints skip.
 # usage: bash scripts/cleanup/session-2026-12-14-wp1.sh [--execute|-e] [--host wp1]
 #   Dry run by default. Exit 1 when --execute was passed and a step was refused.
 set -euo pipefail
@@ -37,8 +38,21 @@ for p in \
   /home/sy/rcstore.MjTq; do
   if [ ! -e "$p" ] && [ ! -L "$p" ]; then echo "skip:  $p gone"; continue; fi
   d=$(dirname "$p")
-  if top=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null) && git -C "$top" ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then
-    echo "refuse: $p is tracked by git in $top. Left alone."; failed=1; continue
+  if top=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null); then
+    lsout=$(git -C "$top" ls-files --error-unmatch -- "$p" 2>&1) && lsrc=0 || lsrc=$?
+    if [ $lsrc = 0 ]; then
+      echo "refuse: $p is tracked by git in $top. Left alone."; failed=1; continue
+    elif ! printf '%s' "$lsout" | grep -q 'did not match any file'; then
+      echo "refuse: $p: git could not say whether it is tracked ($lsout). Left alone."; failed=1; continue
+    fi
+  else
+    why=$(git -C "$d" rev-parse --show-toplevel 2>&1 >/dev/null || true)
+    if ! printf '%s' "$why" | grep -q 'not a git repository'; then
+      echo "refuse: $p: git could not say whether it is tracked ($why). Left alone."; failed=1; continue
+    fi
+  fi
+  if ls -l /proc/[0-9]*/cwd /proc/[0-9]*/fd 2>/dev/null | grep -qF -- "-> $p"; then
+    echo "keep:  $p (in use by a process)"; continue
   fi
   if [ "$EXECUTE" = 1 ]; then rm -rf -- "$p" && echo "removed $p" || { echo "failed: $p"; failed=1; }
   else echo "would remove $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; fi
@@ -54,6 +68,7 @@ cat <<'EOF'
 == clones (idle and unused checks in remote-test-clones.sh; dry run first, add --execute to delete)
 bash scripts/cleanup/remote-test-clones.sh --host wp1 --match bayan-fallout --match gspawn --match bayan-drop \
   --match bayan-bisect --match dropl22 --match l22tipg --match rel054runc
+bash scripts/cleanup/remote-test-clones.sh --host wp1 --root /mnt/c/home/code/ikhbat.org --match gspawn
 # after v0.5.5 is tagged:
 bash scripts/cleanup/remote-test-clones.sh --host wp1 --match bayan-v055
 EOF
