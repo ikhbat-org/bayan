@@ -176,7 +176,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             var fields = List<TupleField>()
             for e in t.value.elements {
                 var string? name = null
-                if (e.name is { } n) {
+                if let n = e.name {
                     name = t8Text(in c, from: r.file, at: n)
                 }
                 let type = resolve(ref c, through: in r, for: in e.type)
@@ -209,7 +209,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             var failSets = List<ErrorSetId>()
             var marked = List<string>()
             var markedSets = List<ErrorSetId>()
-            if (f.value.failsKeyword is { } clause) {
+            if let clause = f.value.failsKeyword {
                 for e in clause.errors {
                     let t = resolve(ref c, through: in r, for: in e)
                     if kindOf(t) == .errorSet || kindOf(t) == .errorUnion {
@@ -247,7 +247,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
                 }
             }
             var effects = List<string>()
-            if (f.value.usesKeyword is { } usesClause) {
+            if let usesClause = f.value.usesKeyword {
                 effects = effectsOf(ref c, through: in r, for: in usesClause)
             }
             var badParameter = false
@@ -523,7 +523,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return internHandle(ref c, by: .receiver, for: item)
         }
         // Spec 027 phase 2 (P12, P14, P16): the lock, `Arc` and `Atomic` handles, compiler built-ins like `Task<T>`.
-        if (t241SyncKind(text) is { } sync) {
+        if let sync = t241SyncKind(text) {
             if n.args.length != 1 {
                 report(
                     ref c,

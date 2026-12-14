@@ -102,8 +102,8 @@ bool mcpRelay(move ChildReader source, as bool toErr) uses alloc, console, proce
             if failed {
                 ok = false
                 more = false
-            } else if (line is { } got) {
-                let string text = got.trustUnchecked() because "the server's own output, passed through"
+            } else if line is not null {
+                let string text = line.trustUnchecked() because "the server's own output, passed through"
                 if toErr {
                     Io.stderr.write($"{text}\n")
                 } else {

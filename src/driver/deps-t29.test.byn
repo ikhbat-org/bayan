@@ -85,7 +85,7 @@ GoldenOutcome depT29Run(string dir, by List<string> args, Map<string, string?>? 
     var env = goldenEnv()
     // git looks no higher than the test's directory, which is inside this checkout's work tree
     env["GIT_CEILING_DIRECTORIES"] = dir
-    if (extra is { } more) {
+    if let more = extra {
         for (k, v) in more {
             env[k] = v
         }

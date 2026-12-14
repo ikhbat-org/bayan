@@ -509,7 +509,7 @@ void finishGeneratorSignature(ref Ctx c, for FuncId fn, from in parser.FunctionD
         )
         c.generators[g].parameterFields.append(f)
     }
-    if (decl.failsKeyword is { } clause) {
+    if let clause = decl.failsKeyword {
         report(
             ref c,
             for: .generatorFails,
@@ -814,7 +814,7 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
                 help: "do the work that needs this value in the loop that steps the generator",
             )
         } else if heldBorrows(ref c, for: t) {
-            if (yieldAfter(yields, by: runs, from: scopes, at: at.start) is { } y) {
+            if let y = yieldAfter(yields, by: runs, from: scopes, at: at.start) {
                 report(
                     ref c,
                     for: .yieldAcrossBorrow,
@@ -838,7 +838,7 @@ void checkGenerator(ref Ctx c, by i64 g) uses alloc {
         // other iterable the lowering does not step in place (`makeHolder().bag` too) is a lowering temp of the value,
         // and so is each receiver or index target it spills on the way (the span of `a[0..1][0]`, the array of
         // `make()[0]`), for every loop kind: a droppable part anywhere wins over a borrowing one.
-        if (c.bFors[i].userIteration is { } u) {
+        if let u = c.bFors[i].userIteration {
             continue if u.spill != -1 || heldInPlace(c, for: iterable)
         }
         var part = spilledPart(c, for: iterable)

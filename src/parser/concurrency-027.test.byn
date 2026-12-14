@@ -15,7 +15,7 @@ List<u8> t027Bytes(string text) uses alloc {
 string t027ModeOf(string text) uses alloc {
     var p = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes(text)), by: Keywords.build()))
     let unit = parseCompilationUnit(ref p)
-    if (unit.ioMode is { } mode) {
+    if let mode = unit.ioMode {
         return mode.name
     }
     return "absent"

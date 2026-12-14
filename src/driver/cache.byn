@@ -296,7 +296,7 @@ string t9FileStamp(string word) uses alloc, env, fs {
         file = ccFindOnPath(word, for: $"{Target.os}")
     }
     // Toolchain.cs:242.
-    if (file is { } f) {
+    if let f = file {
         unless Fs.fileExists(f) {
             return ""
         }
@@ -528,7 +528,7 @@ List<rune> t9Whitespace() uses alloc {
 string t9ReadTrimmed(string path) uses alloc, fs fails IoError {
     let ws = t9Whitespace()
     let bytes = try Io.readFile(path)
-    if (t9WideText(bytes) is { } wide) {
+    if let wide = t9WideText(bytes) {
         return wide.trimmed(by: ws.span).copy()
     }
     let text = try Io.readText(path)
@@ -636,7 +636,7 @@ T9Runtime t9RuntimeObject(in List<string> compiler, by in List<string> flags, as
     sb.append(runtimeSource)
     let rkey = t9Hash(sb.finish())
     let found = try t9LookupRuntime(rkey, through: ref d)
-    if (found is { } path) {
+    if let path = found {
         return T9Runtime { result: NativeBuild { succeeded: true }, path: path }
     }
     tagCacheDirectory(ref d)
@@ -780,7 +780,10 @@ string t9FrameworkRefusal(List<string> linkArgs, for string? target) uses alloc 
 /// `bayan-link-framework@<os>` counts only when `<os>` is the OS of `target` (null: the host). They follow the first line.
 List<string> t9LinkArguments(string cSource, for string? target) uses alloc {
     var args = List<string>()
-    let targetOs = target is { } t ? semantics.hostTargetSplit(t).os : $"{Target.os}"
+    var targetOs = $"{Target.os}"
+    if let t = target {
+        targetOs = semantics.hostTargetSplit(t).os
+    }
     var at = (cSource.position("\n") ?? cSource.length) + 1
     while at < cSource.length {
         let end = cSource.position("\n", from: at) ?? cSource.length
@@ -1164,7 +1167,7 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
             // Plan 026: a manifest's program key; else, in the pointer format before it, Toolchain.cs:513 `PointerKey(File.ReadAllText(pointer))`.
             let read = try Io.readFile(pointer)
             var text = ""
-            if (t9ParseManifest(in read) is { } m) {
+            if let m = t9ParseManifest(in read) {
                 text = m.program
             } else {
                 text = try t9PointerLine(pointer, for: false)
@@ -1752,8 +1755,8 @@ string scriptKey(ReadOnlySpan<u8> script, by string mode, for string build, stri
         sb.append("\0")
         sb.append(Path.fullPath(path))
         sb.append("\0")
-        if (package is { } p) {
-            sb.append(Path.fullPath(p))
+        if package is not null {
+            sb.append(Path.fullPath(package))
         }
     }
     return t9Hash(sb.finish())
@@ -1780,8 +1783,8 @@ string? t9ExecutableHash() uses alloc, fs {
 /// `t9Unique` name (time, count and OS-random bits): it equals no other run's build and no hashed one (hex has no `-`), so a
 /// compiler that cannot name itself never uses an entry another compiler remembered, nor leaves one another run will use.
 string t9BuildOf(string? hash, through ref DCtx d) uses alloc, clock, random {
-    if (hash is { } h) {
-        return $"{version}+{h}"
+    if hash is not null {
+        return $"{version}+{hash}"
     }
     return $"{version}+unknown-{t9Unique(ref d)}"
 }

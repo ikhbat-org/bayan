@@ -328,16 +328,13 @@ void doctestBody(List<string> lines, from i64 open, to i64 close, for string tit
         let line = lines[k]
         let content = docContent(line) ?? ""
         let slash = line.length - content.length
-        if (docPrints(content.trimmed(from: .start)) is { } first) {
+        if let first = docPrints(content.trimmed(from: .start)) {
             var expected = first
             var last = k
             while last + 1 < close {
-                if (docPrints((docContent(lines[last + 1]) ?? "").trimmed(from: .start)) is { } next) {
-                    expected = $"{expected}\n{next}"
-                    last += 1
-                } else {
-                    break
-                }
+                let next = docPrints((docContent(lines[last + 1]) ?? "").trimmed(from: .start)) ?? break
+                expected = $"{expected}\n{next}"
+                last += 1
             }
             found[last] = $"print(\"\\u{{1}}bayan-doctest {k + 1}\\u{{2}}{docLiteral(expected)}\\u{{1}}\")"
             k = last + 1

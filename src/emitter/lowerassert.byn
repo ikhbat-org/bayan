@@ -32,10 +32,10 @@ bool t5IsBuiltin(Ctx c, for BExpr e, by semantics.BuiltinMember member) =>
 
 /// The `Constant` and syntax facts (Q537) of `old`, which `old with { ... }` keeps, set on its copy.
 BExpr t5Copied(ref Ctx c, from BExpr old, as BExpr copy) uses alloc {
-    if (c.constants.tryGet(at: old) is { } k) {
+    if let k = c.constants.tryGet(at: old) {
         c.constants[copy] = k
     }
-    if (c.syntaxFlags.tryGet(at: old) is { } f) {
+    if let f = c.syntaxFlags.tryGet(at: old) {
         c.syntaxFlags[copy] = f
     }
     return copy
@@ -167,7 +167,7 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     var lazy = List<bool>()
     for k in 0..exprs.length {
         var anchor = ltree.spanOf(c, through: l.tree, for: exprs[k]).start // coverage-exempt: Q780
-        if (semantics.exprSyntax(c, for: exprs[k]) is { } syntax) {
+        if let syntax = semantics.exprSyntax(c, for: exprs[k]) {
             anchor = t5Anchor(c, through: l, for: syntax, to: end)
         }
         let column = powerAssertColumn(t5Source(c, through: l, from: start, to: anchor))
@@ -321,7 +321,7 @@ List<BExpr> t17DiffSides(ref Ctx c, for BExpr condition) uses alloc {
 
 /// R12: the source text of side `e`, as written (the runtime shortens a long or multi-line one); empty without syntax.
 string t17Label(Ctx c, through LCtx l, for BExpr e) uses alloc {
-    if (semantics.exprSyntax(c, for: e) is { } syntax) {
+    if let syntax = semantics.exprSyntax(c, for: e) {
         return t5Source(c, through: l, from: syntax.span.start, to: syntax.span.start + syntax.span.length)
     }
     return ""
@@ -384,7 +384,7 @@ void assertFails(ref Ctx c, through ref LCtx l, for BStmt s, by semantics.ErrorS
     }
     let statement = powerAssertFlatten(t5Source(c, through: l, from: span.start, to: span.start + span.length))
     var anchor = ltree.spanOf(c, through: l.tree, for: call).start // coverage-exempt: Q780
-    if (semantics.exprSyntax(c, for: call) is { } syntax) {
+    if let syntax = semantics.exprSyntax(c, for: call) {
         anchor = syntax.span.start
         if syntax.callee != -1 && semantics.exprSyntaxNode(c, at: syntax.callee).kind == .memberExpr {
             anchor = semantics.exprSyntaxNode(c, at: syntax.callee).member.start
@@ -445,7 +445,7 @@ void shown(
     as ref List<bool> mayNotRuns
 ) uses alloc {
     var literal = false // coverage-exempt: Q780
-    if (semantics.exprSyntax(c, for: e) is { } syntax) {
+    if let syntax = semantics.exprSyntax(c, for: e) {
         literal = isLiteral(c, for: syntax)
     }
     if printable(ltree.typeOf(c, through: l.tree, for: e)) && !literal {

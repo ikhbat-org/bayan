@@ -22,7 +22,7 @@ bool t6IsSkippedDirectory(string name, bool atRoot) =>
 /// Format.cs:121-122 `Inside`: `real` is `within` or lies under it; every path is inside without a bound. The separator is
 /// `Path.DirectorySeparatorChar`, and `Path.EndsInDirectorySeparator` takes `/` or `\` on Windows and `/` elsewhere.
 bool t6Inside(string real, by string? within) {
-    if (within is { } bound) {
+    if let bound = within {
         let windows = Target.os is .windows // coverage-exempt: Q1106
         let prefix = bound.endsWith("/") || (windows && bound.endsWith("\\")) ? bound : $"{bound}{windows ? "\\" : "/"}"
         return real == bound || real.startsWith(prefix)

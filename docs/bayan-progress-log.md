@@ -17,6 +17,21 @@ One entry per working session, added at the end of the session. Entries are kept
   runs in `pre-merge.sh` for each merged head. The test (`contract-diff-check.test.sh`) has one case per item on Neon's
   list, and 16 break-checks each failed it or the parser tests. First merge: the pinned dev bayan lacks `dump-contracts`,
   so set `CONTRACT_DIFF_BAYAN` to this branch's driver.
+- **2026-12-14 — #123 step 2 landed (`is { } k` sites rewritten), review fixes merged, decisions 022/023 (unattended).**
+  `fix/review-2026-12-14-4` (BYN1080 rounds 1–2) passed the full suite on wp1 (42805 golden, 2922 bayan, 190 parity,
+  50 scripts, 23 repo; 5938 s) and merged as 8b32f88e81; pre-push on wp1 passed. `refactor/123-is-empty-sites` (~690
+  sites, Q1099 marker above the `if let` in `src/emitter/coverage.byn`, stale Q1286 marker dropped from
+  `src/driver/doctor.byn`) merged dev (fa491cce65b), bootstrap regenerated (9cc487aea80). Full suite on wp1 (6616 s):
+  golden 42805, bayan 2922, parity 190 and scripts 50 passed; repo failed only on `scripts/parity/run.test.sh`, since
+  the wave-brief baselines embed `scripts/selfhost/bayan-cheatsheet.md`. Re-recorded (6c1b2136d3, `unknown-task`'s
+  recorded traceback kept as it was), wave-brief 10 cases pass; merged as 2c346a123c. Q1286's entry drops the
+  doctor.byn:209 item and quotes mutate.byn's `if let o = ran {`.
+  Decision 023 (`docs/decisions/2026-12-14-023-is-empty-pattern-parser-error.md`): agent pick (a) applied, BYN1080
+  stays the fix provider and the new parser error is exempt from `fixBlocking`; Neon's (b) is one line plus docs.
+  Step 3 and contract-gate writer briefs preflighted by Neon (5 fixes: delete lint-only cases per 023 #4, exact
+  bootstrap regen commands, diag page via `gen-driver-files.sh --write`, `bayan fix` for `.byn` only, BYN1080
+  suppression site).
+
 - **2026-12-14 — Review fix round 2: BYN1080 `?? exit` and `while let` gate, 920f0fef4ab6..14ca4b7f25 (`fix/review-2026-12-14-4`; not merged).**
   The `?? exit` fix (`lintBindExits`, plain and as a narrowing lint's `otherwise`) and the `while let` fix (`lintWhileBind`)
   are now confirmed only on an optional X (`TypedLintCheck.optionalValue`; `otherwiseOptional = true` on `withExit`), so

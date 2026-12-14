@@ -641,15 +641,15 @@ string qualityMutationJson(in MutationReport r) uses alloc {
             t11JsonValue(ref w, for: "operator", by: t11JsonString(m.site.op))
             t11JsonValue(ref w, for: "original", by: t11JsonString(m.site.original))
             t11JsonValue(ref w, for: "mutated", by: t11JsonString(m.site.mutated))
-            if (m.site.unobservable is { } u) {
+            if let u = m.site.unobservable {
                 t11JsonValue(ref w, for: "unobservable", by: t11JsonString(u))
             }
             t11JsonClose(ref w, by: "}")
             t11JsonValue(ref w, for: "status", by: t11JsonString(m.status))
-            if (m.killedBy is { } k) {
+            if let k = m.killedBy {
                 t11JsonValue(ref w, for: "killedBy", by: $"{k}")
             }
-            if (m.suggestion is { } s) {
+            if let s = m.suggestion {
                 t11JsonValue(ref w, for: "suggestion", by: t11JsonString(s))
             }
             t11JsonClose(ref w, by: "}")
@@ -798,7 +798,7 @@ List<string> qualityWarnings(
 ) uses alloc {
     var warnings = List<string>()
     for m in result.mutants {
-        if (m.site.unobservable is { } u) {
+        if let u = m.site.unobservable {
             if m.status is .killed or .timeout {
                 warnings.append(
                     $"warning: {qualityWhere(in m.site)}: the mark is wrong: a test sees this ({m.site.original} → {m.site.mutated}, `{u}`)",

@@ -225,13 +225,13 @@ i32 main(ReadOnlySpan<string> args) {
         return exitUsage
     }
     let symbols = semantics.t26Symbols(ascii)
-    if (many is { } dir) {
+    if let dir = many {
         return rest.length == 0 ? t12Many(dir, by: mode, for: in symbols) : usage()
     }
-    if (time is { } path) {
+    if let path = time {
         return rest.length == 0 ? t12Timed(path, by: mode, through: ascii) : usage()
     }
-    if (package is { } root) {
+    if let root = package {
         return rest.length == 1 ? t12Package(
             root,
             at: rest[0],

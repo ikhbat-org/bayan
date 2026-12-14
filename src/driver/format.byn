@@ -473,7 +473,7 @@ List<u8>? formatFile(
         }
         if !inputOnly && fixes.length == 0 && t8SameBytes(in next, as: in current) {
             let laid = layoutApply(current, by: layout)
-            if (laid.skipReason is { } reason) {
+            if let reason = laid.skipReason {
                 Io.stderr.write($"bayan format: layout skipped for {file}: {reason}\n")
             }
             next = laid.output.copy()
@@ -547,7 +547,7 @@ List<u8> restyle(
             }
         }
         if !renamed {
-            if (operatorFix(in bytes, from: in tokens, at: i, by: booleans) is { } fix) {
+            if let fix = operatorFix(in bytes, from: in tokens, at: i, by: booleans) {
                 operators.append(fix)
             }
         }

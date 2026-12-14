@@ -579,7 +579,7 @@ string tupleKey(in List<TupleField> fields) {
     var sb = StrBuf()
     for f in fields {
         sb.append(string(f.type))
-        if (f.name is { } nm) {
+        if let nm = f.name {
             sb.append($"={nm.length}:{nm}|")
         } else {
             sb.append("|")
@@ -985,7 +985,7 @@ string tupleDisplay(ref Ctx c, by i64 idx) {
             sb.append(", ")
         }
         let f = c.tupleTypes[idx][i]
-        if (f.name is { } nm) {
+        if let nm = f.name {
             sb.append($"{typeDisplay(ref c, by: f.type)} {nm}")
         } else {
             sb.append(typeDisplay(ref c, by: f.type))
@@ -1234,7 +1234,7 @@ public struct InvalidKeyPart {
 }
 
 string fieldPartName(in TupleField f, at i64 i) {
-    if (f.name is { } nm) {
+    if let nm = f.name {
         return nm
     }
     return string(i + 1)
@@ -1315,7 +1315,7 @@ i64 tupleIndexOf(ref Ctx c, by Type tuple, for string name) {
     for i in 0..len {
         let f = c.tupleTypes[typeIndex(tuple)][i]
         var matches = false
-        if (f.name is { } nm) {
+        if let nm = f.name {
             if nm == name {
                 matches = true
             }

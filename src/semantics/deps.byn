@@ -219,7 +219,7 @@ public DepGraph depGraph(
     }
     let real = depReal(root)
     var List<string>? caps = null
-    if (m.capabilities is { } c) {
+    if let c = m.capabilities {
         caps = copyStrings(in c)
     }
     g.packages.append(
@@ -353,7 +353,7 @@ public DepGraph depGraph(
         let read = manifestRead(
             manifestPath,
         ) catch manifestParse(lexer.SourceText.create("package.byn", from: List<u8>()))
-        if (read.editionWritten is { } edition) {
+        if let edition = read.editionWritten {
             depReport(
                 ref g,
                 for: .depEditionUnsupported,
@@ -386,7 +386,7 @@ public DepGraph depGraph(
             continue
         }
         var List<string>? depCaps = null
-        if (read.capabilities is { } listed) {
+        if let listed = read.capabilities {
             depCaps = copyStrings(in listed)
         }
         g.packages.append(
@@ -423,14 +423,14 @@ void depLink(ref DepGraph g, at i64 e) uses alloc {
         g.packages[from].deps[prefix] = to
     }
     var bound = List<string>()
-    if (g.packages[from].capabilities is { } caps) {
+    if let caps = g.packages[from].capabilities {
         bound = copyStrings(in caps)
     } else {
         return
     }
     let file = g.edges[e].file
     let span = g.edges[e].span
-    if (g.packages[to].capabilities is { } theirs) {
+    if let theirs = g.packages[to].capabilities {
         for cap in theirs {
             unless listContainsString(in bound, by: cap) {
                 depReport(
@@ -496,7 +496,7 @@ void depCheckPrefixes(ref DepGraph g) uses alloc, fs {
             continue
         }
         if from == 0 {
-            if (g.scriptDir is { } dir) {
+            if let dir = g.scriptDir {
                 let beside = Path.combine(dir, prefix)
                 if t11DirectoryExists(beside) {
                     let shown = depShown(g.packages[0].root, to: beside)
@@ -561,7 +561,7 @@ void depVisit(ref DepGraph g, at i64 p, to ref List<i64> state, through ref List
 public List<DepPackage> depCtxPackages(in DepGraph g) uses alloc {
     var list = List<DepPackage>()
     let i64 shift = g.scriptDir is null ? 0 : 1
-    if (g.scriptDir is { } dir) {
+    if let dir = g.scriptDir {
         var Map<string, i64> deps = []
         for (prefix, at) in g.packages[0].deps {
             deps[prefix] = at + 1
@@ -574,7 +574,7 @@ public List<DepPackage> depCtxPackages(in DepGraph g) uses alloc {
             deps[prefix] = at + shift
         }
         var List<string>? caps = null
-        if (p.capabilities is { } c) {
+        if let c = p.capabilities {
             caps = copyStrings(in c)
         }
         list.append(
@@ -601,7 +601,7 @@ public List<DepPackage> depCopyPackages(in List<DepPackage> packages) uses alloc
             deps[prefix] = at
         }
         var List<string>? caps = null
-        if (p.capabilities is { } c) {
+        if let c = p.capabilities {
             caps = copyStrings(in c)
         }
         list.append(

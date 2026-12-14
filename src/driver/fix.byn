@@ -221,7 +221,7 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
     var fixes = List<T9PathFix>()
     // That lint is opt-in, so its fix is applied only where the package asks for it (plan 027).
     let qualify = semantics.importsQualifiedNear(dir) != .none
-    if (best is { } found) {
+    if let found = best {
         for lint in found.styleLints {
             if lint.hasFix && (qualify || lint.code != "BYN1085") {
                 fixes.append(

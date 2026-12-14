@@ -182,7 +182,7 @@ BExpr t35FinishCollection(
     if kindOf(target) == .array {
         let known = t35KnownLength(ref c, for: in elements)
         if known is null || c.arrayTypes[typeIndex(target)].length != known {
-            let knownText = known is { } k ? $"{k}" : ""
+            let knownText = known is not null ? $"{known}" : ""
             report(
                 ref b,
                 through: ref c,
@@ -340,7 +340,7 @@ BExpr bindMapLiteral(ref Binder b, through ref Ctx c, for in parser.CollectionEx
                     )
                 }
                 if !isValidKey(ref c, by: keyType) {
-                    if (invalidKeyPart(ref c, by: keyType) is { } part) {
+                    if let part = invalidKeyPart(ref c, by: keyType) {
                         report(
                             ref b,
                             through: ref c,
@@ -474,7 +474,7 @@ BExpr bindTuple(ref Binder b, through ref Ctx c, for in parser.TupleExpr t, to T
         for i in 0..t.elements.length {
             let fieldName = c.tupleTypes[typeIndex(target)][i].name
             let fieldType = c.tupleTypes[typeIndex(target)][i].type
-            if (t.elements[i].name is { } n) {
+            if let n = t.elements[i].name {
                 if fieldName is not null {
                     let text = t15Text(in c, from: b.file, at: n)
                     if text != fieldName {
@@ -523,7 +523,7 @@ BExpr bindTuple(ref Binder b, through ref Ctx c, for in parser.TupleExpr t, to T
             )
         }
         var string? name = null
-        if (t.elements[i].name is { } n) {
+        if let n = t.elements[i].name {
             name = t15Text(in c, from: b.file, at: n)
         }
         fields.append(TupleField { name: name, type: type })
@@ -704,9 +704,9 @@ BExpr bindLambda(
     var BStmt lambdaBody = -1
     // The enclosing function's field-path narrowings do not hold in a lambda body.
     let held = holdChangingNarrowings(ref b, through: ref c, fieldPaths: true)
-    if (block is { } blk) {
+    if let blk = block {
         lambdaBody = bindBlock(ref b, through: ref c, for: in blk)
-    } else if (body is { } e) {
+    } else if let e = body {
         var statements = List<BStmt>()
         statements.append(bindExpressionBody(ref b, through: ref c, for: in e))
         lambdaBody = recordSyntax(
@@ -793,7 +793,7 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
         reason = "it is a `var`"
         help = "copy it into a `let` first"
     }
-    if (reason is { } why) {
+    if let why = reason {
         report(
             ref b,
             through: ref c,
@@ -910,7 +910,7 @@ BExpr bindInterpolated(ref Binder b, through ref Ctx c, for in parser.Interpolat
                 // `as: .debug` shows a struct without `formatInto` in its literal form (SPEC §6.6).
                 var debug = false
                 for a in hole.value.specs {
-                    if (a.name is { } an) {
+                    if let an = a.name {
                         if t15Text(in c, from: b.file, at: an) == "as"
                                 && t35TargetMember(in c, from: b.file, for: in a.value) == "debug" {
                             debug = true
@@ -961,7 +961,7 @@ BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.A
     var seen = List<string>()
     for a in specs {
         var name = ""
-        if (a.name is { } an) {
+        if let an = a.name {
             name = t15Text(in c, from: b.file, at: an)
         }
         if listContainsString(in seen, by: name) {
@@ -1040,7 +1040,7 @@ BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.A
         } else if name == "fill" {
             let fill = bindConverted(ref b, through: ref c, for: in a.value, to: prim(.char))
             continue if isError(exprType(in c, for: fill))
-            if (exprConstant(in c, for: fill) is { } k) {
+            if let k = exprConstant(in c, for: fill) {
                 spec.fill = k.rune
             } else {
                 report(
@@ -1155,7 +1155,7 @@ string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen)
         }
         for f in fields {
             let ft = c.fields[f].type
-            if (t35WhyNotDebugFormattable(ref c, for: ft, by: ref seen) is { } why) {
+            if let why = t35WhyNotDebugFormattable(ref c, for: ft, by: ref seen) {
                 return why == "" ? $"field `{c.fields[f].name}` is `{typeDisplay(ref c, by: ft)}`" : why
             }
         }
@@ -1166,7 +1166,7 @@ string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen)
 
 /// BinderExpressions.cs:2123 Part: why `part` of a type does not format, naming it when it is the culprit.
 string? t35Part(ref Ctx c, for string name, as Type part, by ref List<Type> seen) {
-    if (whyNotFormattable(ref c, for: part, by: ref seen) is { } why) {
+    if let why = whyNotFormattable(ref c, for: part, by: ref seen) {
         return why == "" ? $"{name} is `{typeDisplay(ref c, by: part)}`" : why
     }
     return null

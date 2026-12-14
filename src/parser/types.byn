@@ -277,7 +277,7 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
             )
         }
         // Callbacks task 1: only a function type's parameters take `ref` or `out`.
-        if (firstModifier is { } at) {
+        if let at = firstModifier {
             let _ = p.report(
                 .modifierNotAllowed,
                 at: at,

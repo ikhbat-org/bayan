@@ -91,7 +91,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     let symbols = t19Symbols(in d.styleErr)
     let deps = t5Deps(dir, by: in depFlags, through: in unpinned, for: "dist", as: t5T26(in o), to: in symbols)
     return deps.exit if deps.exit >= 0
-    if (deps.graph is { } g) {
+    if let g = deps.graph {
         return exitUsage unless distDepsPinned(in g, by: in deps)
     }
     t5DepPrint(in deps)
@@ -119,7 +119,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var version = ""
     var distTargets = List<string>()
     // coverage-exempt: Q1151 a project has a manifest (`package.byn` exists, checked above); the C# `compiled.Manifest!` (Dist.cs:55) has no null branch
-    if (compiled.manifest is { } manifest) {
+    if let manifest = compiled.manifest {
         version = manifest.version
         if modeArg is null {
             mode = manifest.distMode
@@ -302,7 +302,7 @@ bool distDepsPinned(in semantics.DepGraph g, by in T5Deps s) uses alloc, console
 
 /// The `deps` member of `BUILDINFO.json`: each pinned dependency's `name`, `rev` and resolved `commit`, sorted by name.
 string distDepsRecord(in T5Deps s) uses alloc {
-    if (s.graph is { } g) {
+    if let g = s.graph {
         return distDepsLines(in g)
     }
     return ""
@@ -525,7 +525,7 @@ string distBuildInfo(
     sb.append($"  \"cpu\": \"{cpu}\",\n")
     if source is not null {
         sb.append("  \"source\": {\n")
-        if (source.commit is { } commit) {
+        if let commit = source.commit {
             sb.append($"    \"commit\": \"{commit}\",\n")
         } else {
             sb.append("    \"commit\": null,\n")

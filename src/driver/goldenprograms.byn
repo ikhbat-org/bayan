@@ -1856,14 +1856,14 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures, throug
         var args = List<string>()
         args.append(plain)
         if failure == "" {
-            if (goldenProgramRun(
+            if let o = goldenProgramRun(
                 k,
                 for: prog,
                 by: ref args,
                 at: k.scratch,
                 from: ref none,
                 to: ref failures,
-            ) is { } o) {
+            ) {
                 goldenCliCheck(k.dir, for: "expected.ast", as: goldenLf(o.stdout), to: ref failures)
                 if Fs.fileExists(Path.combine(k.dir, "expected.exitcode")) {
                     goldenCliCheck(k.dir, for: "expected.exitcode", as: $"{o.exitCode}\n", to: ref failures)
@@ -1879,14 +1879,14 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures, throug
         var args = List<string>()
         args.append("--codes")
         if failure == "" {
-            if (goldenProgramRun(
+            if let o = goldenProgramRun(
                 k,
                 for: prog,
                 by: ref args,
                 at: k.scratch,
                 from: ref none,
                 to: ref failures,
-            ) is { } o) {
+            ) {
                 goldenProgramCodes(k.dir, as: in o, to: ref failures)
             }
         }
@@ -1917,14 +1917,14 @@ void goldenProgramParse(GoldenExportCase k, to ref List<string> failures, throug
         var args = List<string>()
         args.append(plain)
         if failure == "" {
-            if (goldenProgramRun(
+            if let o = goldenProgramRun(
                 k,
                 for: prog,
                 by: ref args,
                 at: k.scratch,
                 from: ref none,
                 to: ref failures,
-            ) is { } o) {
+            ) {
                 goldenCliCheck(k.dir, for: words[0], as: goldenLf(o.stdout), to: ref failures)
             }
         }

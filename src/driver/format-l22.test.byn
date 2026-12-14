@@ -36,9 +36,9 @@ test "format l22: name-first typed locals and loops rewrite to type first" {
         inputOnly: true,
     )
     assert !unfixable
-    if (got is { } fixed) {
+    if got is not null {
         assert l22Same(
-            fixed,
+            got,
             for: "void main() {\n    let i64 n = 0\n    var i64 m = 1\n    m = 2\n    let Grams k = 0\n    var string? s = null\n    for Item item in items {\n    }\n}\n",
         )
     } else {
@@ -65,9 +65,9 @@ test "format l22: a name-first loop whose type starts with `(` rewrites to a for
         inputOnly: true,
     )
     assert !unfixable
-    if (got is { } fixed) {
+    if got is not null {
         assert l22Same(
-            fixed,
+            got,
             for: "void main() {\n    for (i64, string) p in ps {\n    }\n    for (i64 -> bool) f in fs {\n    }\n}\n",
         )
     } else {
@@ -94,8 +94,8 @@ test "format l22: a type-first local or loop is left as it is" {
         inputOnly: true,
     )
     assert !unfixable
-    if (got is { } fixed) {
-        assert l22Same(fixed, for: "void main() {\n    let i64 n = 0\n    for Item item in items {\n    }\n}\n")
+    if got is not null {
+        assert l22Same(got, for: "void main() {\n    let i64 n = 0\n    for Item item in items {\n    }\n}\n")
     } else {
         assert false
     }
