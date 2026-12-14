@@ -51,6 +51,13 @@ bin=$("$script") || fail "pinned build failed"
 git worktree add -q --detach "$tmp/wt" feat/x
 [ "$(cd "$tmp/wt" && "$script")" = "$bin" ] || fail "a worktree did not use the main checkout's cache"
 
+# A git hook (pre-merge-commit) exports GIT_DIR and GIT_INDEX_FILE: the build's clone must not act on the caller's repo.
+git checkout -q -b hookenv feat/x; echo hookenv > bootstrap/stamp; git commit -qam hookenv
+GIT_DIR="$r/.git" GIT_INDEX_FILE="$r/.git/index" PINNED_BAYAN_REF=hookenv "$script" > "$tmp/out" 2> "$tmp/err" || fail "the build under a hook's environment failed: $(cat "$tmp/err")"
+[ "$(git rev-parse --abbrev-ref HEAD)" = hookenv ] || fail "the build under a hook's environment moved the caller's HEAD"
+[ "$(xargs sh < "$tmp/out")" = hookenv ] || fail "the build under a hook's environment was not built from its ref"
+git checkout -q feat/x
+
 # PINNED_BAYAN_REF picks another commit.
 [ "$(PINNED_BAYAN_REF=feat/x "$script" | xargs sh)" = two ] || fail "PINNED_BAYAN_REF was not honoured"
 

@@ -32,6 +32,9 @@ if [ ! -x "$cache/bin/$exe" ]; then
   # Built from a fresh `git clone --shared` checked out at the commit: the caller's tree, index and worktrees are never
   # touched. The compiler is the commit's bootstrap/bayan.c, built with the C compiler and the safe-mode flags of
   # bootstrap/README.md (no .NET); its version line is the selfhost one, so the cache key alone names the pinned commit.
+  # A git hook (pre-merge-commit) exports GIT_DIR and GIT_INDEX_FILE; left set, the clone's checkout below acts on the
+  # caller's repo and detaches its HEAD. $sha and $main are resolved, so nothing below needs them.
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_PREFIX
   build="$main/.cache/bayan/.build-$sha-$$"
   mkdir -p "$build/src" "$build/bin"
   trap 'rm -rf "$build"; exit 1' INT TERM
