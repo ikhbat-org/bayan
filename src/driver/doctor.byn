@@ -213,7 +213,6 @@ T5Check t5CCompilerCheck(List<string> compiler, bool fromEnv) uses alloc, env, f
 /// A `BAYAN_CC` that names an existing file whole is that one program, so a compiler under a path with a space
 /// (`C:\Program Files\LLVM\bin\clang.exe`) runs (audit 0.4.0 review: `build` and the cache read it since the mediums fixes).
 List<string> t5FindCompiler() uses alloc, env, fs {
-    // coverage-exempt: Q1286 the `?? ""` result is never null
     let cc = Env.get("BAYAN_CC") ?? ""
     if cc.length > 0 {
         var found = List<string>()
