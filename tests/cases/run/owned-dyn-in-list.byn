@@ -1,0 +1,44 @@
+// mode: debug
+// Q1329 (6b): `Owned<dyn I>` list elements are released with the list, each conformer's `List` with it. `removeLast`
+// moves one back out, so the list no longer releases it; assigning an element releases the old handler.
+interface ITally {
+    void add(ref this, i64 n) uses console, alloc
+
+    i64 total()
+}
+
+struct Tally : ITally {
+    string    name
+    List<i64> seen
+
+    void add(ref this, i64 n) {
+        seen.append(n)
+        print($"{name} saw {n} ({seen.length} so far)")
+    }
+
+    i64 total() {
+        var sum = 0
+        for x in seen {
+            sum += x
+        }
+        return sum
+    }
+}
+
+void main() {
+    var handlers = List<Owned<dyn ITally>>()
+    let Owned<dyn ITally> a = Owned(Tally { name: "a", seen: [] })
+    let Owned<dyn ITally> b = Owned(Tally { name: "b", seen: [] })
+    handlers.append(move a)
+    handlers.append(move b)
+    for i in 0..handlers.length {
+        handlers[i].add(i + 1)
+    }
+    let Owned<dyn ITally> c = Owned(Tally { name: "c", seen: [] })
+    handlers[0] = move c
+    handlers[0].add(10)
+    let popped = handlers.removeLast()
+    popped.add(4)
+    print($"popped: {popped.total()}, left {handlers.length}")
+    print($"first: {handlers[0].total()}")
+}
