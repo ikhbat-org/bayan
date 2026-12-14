@@ -29,7 +29,7 @@ bool checkExhaustive(
             // Every union is declared in the package being compiled: there are no dependencies yet.
             if hasSyntax(in c, for: pattern, by: syntaxDiscard) && kindOf(type) == .unionType {
                 var rest = List<string>()
-                if (domain is { } all) {
+                if let all = domain {
                     for k in all {
                         if !listContainsString(in covered, by: k) {
                             rest.append(k)
@@ -119,7 +119,7 @@ bool checkExhaustive(
     var all = true
     var hasSome = false
     var missing = List<string>()
-    if (domain is { } dom) {
+    if let dom = domain {
         hasDomain = true
         for k in dom {
             if !listContainsString(in covered, by: k) && !listContainsString(in openKeys, by: k) {
@@ -276,7 +276,7 @@ List<string>? t39Domain(ref Ctx c, for Type type) {
             }
             return keys
         case .optional:
-            if (t39Domain(ref c, for: c.optionalTypes[i]) is { } inner) {
+            if let inner = t39Domain(ref c, for: c.optionalTypes[i]) {
                 for k in inner {
                     keys.append(k)
                 }
@@ -347,8 +347,10 @@ void collect(ref Ctx c, for BPattern p, as Type type, to ref List<string> covere
                     return
                 default: {}
             }
-            if (exprConstant(in c, for: value) is { } k) && k.kind == .flag {
-                t39Add(ref covered, by: k.flag ? "true" : "false")
+            if let k = exprConstant(in c, for: value) {
+                if k.kind == .flag {
+                    t39Add(ref covered, by: k.flag ? "true" : "false")
+                }
             }
         case .unionPattern:
             let subs = copyIds(in c.bUnionPatterns[i].subpatterns)
@@ -377,7 +379,7 @@ void collect(ref Ctx c, for BPattern p, as Type type, to ref List<string> covere
                 return if !irrefutable(ref c, for: c.bPropertyPatterns[i].subpatterns[k].pattern)
             }
             t39Add(ref covered, by: t39Some)
-            if (t39Domain(ref c, for: c.optionalTypes[typeIndex(input)]) is { } all) {
+            if let all = t39Domain(ref c, for: c.optionalTypes[typeIndex(input)]) {
                 for k in all {
                     t39Add(ref covered, by: k)
                 }
@@ -388,7 +390,7 @@ void collect(ref Ctx c, for BPattern p, as Type type, to ref List<string> covere
                 || boundKind(c.bConstantPatterns[boundIndex(operand)].value) != .defaultValue
             return if kindOf(type) != .optional
             t39Add(ref covered, by: t39Some)
-            if (t39Domain(ref c, for: c.optionalTypes[typeIndex(type)]) is { } rest) {
+            if let rest = t39Domain(ref c, for: c.optionalTypes[typeIndex(type)]) {
                 for k in rest {
                     t39Add(ref covered, by: k)
                 }
@@ -466,8 +468,8 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     let _ = checkWritable(ref b, through: ref c, for: target, at: targetSpan, by: "")
     let targetType = exprType(in c, for: target)
     // A compound assignment is its operator (Q17): none applies to a C type yet.
-    if (op is { } cop) {
-        if t19CTypeOperand(ref b, through: ref c, for: $"{binaryText(cop)}=", as: targetType, at: a.span) {
+    if op is not null {
+        if t19CTypeOperand(ref b, through: ref c, for: $"{binaryText(op)}=", as: targetType, at: a.span) {
             let _ = bindExpr(ref b, through: ref c, for: in a.value)
             return recordAssignSyntax(ref c, for: addErrorStmt(ref c, from: BErrorStmt { span: a.span }), from: in a)
         }
@@ -497,7 +499,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
             if kindOf(targetType) == .state && c.stateTypes[typeIndex(targetType)].states.length == 1 {
                 let one = c.stateTypes[typeIndex(targetType)].states[0]
                 var givenType = exprType(in c, for: assigned)
-                if (subject(ref b, through: ref c, for: assigned) is { } subj) {
+                if let subj = subject(ref b, through: ref c, for: assigned) {
                     givenType = subj.type
                 }
                 if kindOf(givenType) == .state && c.stateTypes[typeIndex(givenType)].states.length == 1 {
@@ -649,7 +651,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
         // time unit, with `t` evaluated once; a bare integer constant is BYN3203 through `convert`, anything else BYN2208.
         let duration = t9Type(ref c, for: "Nanoseconds")
         var bare = false
-        if (exprConstant(in c, for: value) is { } k) {
+        if let k = exprConstant(in c, for: value) {
             bare = k.kind == .integer && isInteger(valueType)
         }
         if bare || implicit(ref c, from: valueType, to: duration) is not null {
@@ -670,7 +672,7 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     if kindOf(targetType) == .unitType && (bop is .add or .sub) {
         // Spec 028 R6, R10, D-U7: a bare integer constant is BYN3203 and a unit of the target's family converts or is
         // BYN3205, both through `convert` below; anything else is BYN2208.
-        if (exprConstant(in c, for: value) is { } k) {
+        if let k = exprConstant(in c, for: value) {
             unitApplies = k.kind == .integer && isInteger(valueType)
         }
         unitApplies = unitApplies
@@ -1135,8 +1137,10 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
 bool isWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan span) {
     let written = writtenLocal(ref c, for: target)
     if written != -1 {
-        if (c.locals[written].guardSpan is { } g) && span.start >= g.start && span.end <= g.end {
-            return false
+        if let g = c.locals[written].guardSpan {
+            if span.start >= g.start && span.end <= g.end {
+                return false
+            }
         }
     }
     let i = boundIndex(target)
@@ -1270,7 +1274,7 @@ void t39ReportImmutable(ref Binder b, through ref Ctx c, for LocalId l, at TextS
         case .letKeyword:
             label = $"declared with `let` on line {linePosition(c.files[b.file].text.span, at: c.locals[l].nameSpan.start).line}"
             help = "declare it with `var` if it should change"
-            if (c.locals[l].keywordSpan is { } k) {
+            if let k = c.locals[l].keywordSpan {
                 hasFix = true
                 fixSpan = k
             }

@@ -8,7 +8,7 @@ Borrow t37CopyBorrow(in Borrow b) {
         regions.append(Region { depth: x.depth, name: x.name, source: x.source, isLambda: x.isLambda })
     }
     let owners = copyIds(in b.owners)
-    if (b.lends is { } lends) {
+    if let lends = b.lends {
         var Map<LocalId, i64> copied = []
         for (k, v) in lends {
             copied[k] = v
@@ -305,11 +305,13 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         }
         var Related? note = null
         // coverage-exempt: Q746
-        if (pair.site is { } at) && c.functions[template].file != -1 && c.functions[template].file == r.source {
-            let callee = c.functions[template].name
-            note = Related {
-                span: at,
-                label: $"`{callee}` stores `{t41ParameterName(c, for: template, at: pair.source)}` into `{t41ParameterName(c, for: template, at: pair.target)}` here",
+        if let at = pair.site {
+            if c.functions[template].file != -1 && c.functions[template].file == r.source {
+                let callee = c.functions[template].name
+                note = Related {
+                    span: at,
+                    label: $"`{callee}` stores `{t41ParameterName(c, for: template, at: pair.source)}` into `{t41ParameterName(c, for: template, at: pair.target)}` here",
+                }
             }
         }
         t41StoreIntoBorrow(ref r, through: ref c, for: target, by: source, at: span, note: note)
@@ -1062,7 +1064,7 @@ void t41StoreBorrow(
     for owner in value.owners {
         continue if owner == local
         var created = span.end
-        if (value.lends is { } lends) {
+        if let lends = value.lends {
             if lends.contains(owner) {
                 let at = lends[owner]
                 if span.start <= at && at < created {
@@ -1236,7 +1238,7 @@ void t41StoreIntoBorrow(
             for owner in value.owners {
                 continue if owner == view
                 var created = span.end
-                if (value.lends is { } lends) {
+                if let lends = value.lends {
                     if lends.contains(owner) {
                         let at = lends[owner]
                         if span.start <= at && at < created {

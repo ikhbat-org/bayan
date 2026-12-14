@@ -184,7 +184,7 @@ Type userElement(
 
 /// Binder.cs:1030 Witness: the struct's member standing for `member`, a function or (for a getter) a field; both -1 for none.
 (FuncId fn, FieldId field) witness(ref Ctx c, for ConformanceId conf, by FuncId member) {
-    if (c.conformances[conf].witnesses.tryGet(at: member) is { } fn) {
+    if let fn = c.conformances[conf].witnesses.tryGet(at: member) {
         return (fn: fn, field: -1)
     }
     return (fn: -1, field: c.conformances[conf].fieldWitnesses.tryGet(at: member) ?? -1)
@@ -856,7 +856,7 @@ BStmt bindFail(ref Binder b, through ref Ctx c, for in parser.FailStmt f) {
             at: f.span,
         )
     }
-    if (targetSpan is { } tSpan) {
+    if let tSpan = targetSpan {
         let name = t15Text(in c, from: b.file, at: member)
         let sets = copyIds(in c.functions[fn].errorSets)
         let matches = errorMatches(ref c, for: in sets, by: name)
@@ -1083,7 +1083,7 @@ JumpTarget? findTarget(
 }
 
 BStmt bindBreak(ref Binder b, through ref Ctx c, for in parser.BreakStmt s) {
-    if (findTarget(ref b, through: ref c, for: s.label, loopOnly: false, at: s.span, by: "break") is { } t) {
+    if let t = findTarget(ref b, through: ref c, for: s.label, loopOnly: false, at: s.span, by: "break") {
         if b.switchDepth > 0 {
             b.broken.append(t.id)
         }
@@ -1118,7 +1118,7 @@ BStmt bindBreak(ref Binder b, through ref Ctx c, for in parser.BreakStmt s) {
 }
 
 BStmt bindContinue(ref Binder b, through ref Ctx c, for in parser.ContinueStmt s) {
-    if (findTarget(ref b, through: ref c, for: s.label, loopOnly: true, at: s.span, by: "continue") is { } t) {
+    if let t = findTarget(ref b, through: ref c, for: s.label, loopOnly: true, at: s.span, by: "continue") {
         return recordNodeSyntax(
             ref c,
             for: addContinue(ref c, from: BContinue { span: s.span, target: t.id }),
@@ -1150,7 +1150,7 @@ BStmt bindErrdefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
     }
     pushScope(ref b)
     var LocalId err = -1
-    if (d.binding is { } name) {
+    if let name = d.binding {
         let none = List<VariantId>()
         let sets = fn == -1 ? List<ErrorSetId>() : copyIds(in c.functions[fn].errorSets)
         let marked = fn == -1 ? List<string>() : copyStrings(in c.functions[fn].markedErrors)
@@ -1194,7 +1194,7 @@ BStmt bindCancelDefer(ref Binder b, through ref Ctx c, for parser.DeferStmt d) {
 BStmt bindPanicDefer(ref Binder b, through ref Ctx c, for in parser.DeferStmt d) {
     pushScope(ref b)
     var LocalId panic = -1
-    if (d.binding is { } name) {
+    if let name = d.binding {
         panic = declareLocal(ref b, through: ref c, at: name, as: builtinType(.panic), for: .letKeyword)
     }
     let deferDepth = b.deferDepth
@@ -1489,7 +1489,7 @@ BStmt bindSwitchStatement(ref Binder b, through ref Ctx c, for in parser.SwitchS
         let states = kindOf(valueType) == .optional ? -1 : statesUnion(ref c, for: valueType)
         if states != -1 {
             var subjectType = valueType
-            if (subject(ref b, through: ref c, for: value) is { } found) {
+            if let found = subject(ref b, through: ref c, for: value) {
                 subjectType = found.type
             }
             let TextSpan? lastSection = s.sections.length > 0 ? s.sections[s.sections.length - 1].span : null

@@ -26,26 +26,39 @@ BExpr bindCall(
         case .nameExpr(let ne): calleeName = t15Text(in c, from: b.file, at: ne.value.name)
         default: break
     }
-    if call.becauseKeyword is null && (calleeName is { } m) && m.endsWith("Unchecked") {
-        report(
-            ref b,
-            through: ref c,
-            for: .missingBecause,
-            at: call.span,
-            by: ($"{m}()", "", "", "", ""),
-            label: "bypasses a safety rule",
-            help: "explain the bypass in a `because` clause",
-        )
+    if call.becauseKeyword is null {
+        if let m = calleeName {
+            if m.endsWith("Unchecked") {
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .missingBecause,
+                    at: call.span,
+                    by: ($"{m}()", "", "", "", ""),
+                    label: "bypasses a safety rule",
+                    help: "explain the bypass in a `because` clause",
+                )
+            }
+        }
     }
-    if (calleeName is { } bc) && bc == "bitcast" && t15Lookup(ref b, for: "bitcast") == -1
-            && !c.modules[c.files[b.file].module].functions.contains("bitcast") {
-        switch call.callee {
-            case .nameExpr(let ne):
-                if ne.value.typeArgs.length == 1 && call.args.length == 1 {
-                    return bindBitcast(ref b, through: ref c, for: in call, by: in ne.value.typeArgs[0], from: syntax)
-                }
-            default:
-                break
+    if let bc = calleeName {
+        if bc == "bitcast"
+                && t15Lookup(ref b, for: "bitcast") == -1
+                && !c.modules[c.files[b.file].module].functions.contains("bitcast") {
+            switch call.callee {
+                case .nameExpr(let ne):
+                    if ne.value.typeArgs.length == 1 && call.args.length == 1 {
+                        return bindBitcast(
+                            ref b,
+                            through: ref c,
+                            for: in call,
+                            by: in ne.value.typeArgs[0],
+                            from: syntax,
+                        )
+                    }
+                default:
+                    break
+            }
         }
     }
     switch call.callee {
@@ -62,44 +75,63 @@ BExpr bindCall(
                 switch me.value.target {
                     case .nameExpr(let into):
                         let target = t15Text(in c, from: b.file, at: into.value.name)
-                        return bindTryFrom(
-                            ref b,
-                            through: ref c,
-                            for: in call,
-                            to: primKindOf(typeIndex(tf)),
-                        ) if member == "tryFrom"
-                            && (primitiveByName(target) is { } tf)
-                            && isNumeric(tf)
+                        if member == "tryFrom" {
+                            if let tf = primitiveByName(target) {
+                                if isNumeric(tf) {
+                                    return bindTryFrom(
+                                        ref b,
+                                        through: ref c,
+                                        for: in call,
+                                        to: primKindOf(typeIndex(tf)),
+                                    )
+                                }
+                            }
+                        }
                         return bindDecimalStatic(ref b, through: ref c, for: call, by: member) if target == "dec"
                             && (member is "tryParse" or "fromF64" or "tryFromF64")
-                        return bindSaturatingFrom(
-                            ref b,
-                            through: ref c,
-                            for: in call,
-                            to: primKindOf(typeIndex(ts)),
-                        ) if member == "saturatingFrom"
-                            && (primitiveByName(target) is { } ts)
-                            && isInteger(ts)
-                        if member == "tryParse"
-                                && (primitiveByName(target) is { } tt)
-                                && (isInteger(tt) || isFloat(tt)) {
-                            return bindFloatTryParse(
-                                ref b,
-                                through: ref c,
-                                for: in call,
-                                to: primKindOf(typeIndex(tt)),
-                            ) if isFloat(tt)
-                            return bindTryParse(ref b, through: ref c, for: in call, to: primKindOf(typeIndex(tt)))
+                        if member == "saturatingFrom" {
+                            if let ts = primitiveByName(target) {
+                                if isInteger(ts) {
+                                    return bindSaturatingFrom(
+                                        ref b,
+                                        through: ref c,
+                                        for: in call,
+                                        to: primKindOf(typeIndex(ts)),
+                                    )
+                                }
+                            }
                         }
-                        return bindParse(
-                            ref b,
-                            through: ref c,
-                            for: in call,
-                            from: syntax,
-                            to: primKindOf(typeIndex(tp)),
-                        ) if member == "parse"
-                            && (primitiveByName(target) is { } tp)
-                            && isInteger(tp)
+                        if member == "tryParse" {
+                            if let tt = primitiveByName(target) {
+                                if isInteger(tt) || isFloat(tt) {
+                                    return bindFloatTryParse(
+                                        ref b,
+                                        through: ref c,
+                                        for: in call,
+                                        to: primKindOf(typeIndex(tt)),
+                                    ) if isFloat(tt)
+                                    return bindTryParse(
+                                        ref b,
+                                        through: ref c,
+                                        for: in call,
+                                        to: primKindOf(typeIndex(tt)),
+                                    )
+                                }
+                            }
+                        }
+                        if member == "parse" {
+                            if let tp = primitiveByName(target) {
+                                if isInteger(tp) {
+                                    return bindParse(
+                                        ref b,
+                                        through: ref c,
+                                        for: in call,
+                                        from: syntax,
+                                        to: primKindOf(typeIndex(tp)),
+                                    )
+                                }
+                            }
+                        }
                         let mod = c.files[b.file].module
                         // `StrBuf.over(span)`: the span first, then `context.allocator` (spec §16.4).
                         if member == "over" && target == "StrBuf" && into.value.typeArgs.length == 0
@@ -412,7 +444,11 @@ BExpr bindCall(
 /// `c.Args.Any(a => a.Name?.Text == name)`.
 bool t20HasArgument(Ctx c, from FileId f, for parser.CallExpr call, by string name) {
     for a in call.args {
-        return true if (a.name is { } n) && t15Text(in c, from: f, at: n) == name
+        if let n = a.name {
+            if t15Text(in c, from: f, at: n) == name {
+                return true
+            }
+        }
     }
     return false
 }
@@ -542,17 +578,16 @@ FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr c
     let name = c.functions[fn].name
     if c.functions[fn].owner != -1 {
         overloads = findMethods(ref c, by: c.functions[fn].owner, for: name)
-    } else if (c.modules[c.functions[fn].module].functions.tryGet(at: name) is { } fs) && t15ContainsLocal(
-        in fs,
-        for: fn
-    ) {
-        overloads = copyIds(in fs)
+    } else if let fs = c.modules[c.functions[fn].module].functions.tryGet(at: name) {
+        if t15ContainsLocal(in fs, for: fn) {
+            overloads = copyIds(in fs)
+        }
     }
     return fn if overloads.length < 2
     var named = Map<string, bool>()
     var i64 positional = 0
     for a in call.args {
-        if (a.name is { } n) {
+        if let n = a.name {
             named[t15Text(in c, from: f, at: n)] = true
         } else {
             positional += 1
@@ -577,19 +612,25 @@ bool t20Accepts(Ctx c, for FuncId f, by Map<string, bool> named, as i64 position
         return false if !any
     }
     for p in ps {
-        return false if (p.syntax is { } x) && x.hasParticle && !x.hasDefault && !named.contains(p.label)
+        if let x = p.syntax {
+            if x.hasParticle && !x.hasDefault && !named.contains(p.label) {
+                return false
+            }
+        }
     }
     var i64 open = 0
     var i64 needed = 0
     var rest = false
     for i in 0..ps.length {
-        if (ps[i].syntax is { } x) && !x.hasParticle && !named.contains(c.locals[c.functions[f].parameters[i]].name) {
-            open += 1
-            if !x.hasDefault && !x.isRest {
-                needed += 1
-            }
-            if x.isRest {
-                rest = true
+        if let x = ps[i].syntax {
+            if !x.hasParticle && !named.contains(c.locals[c.functions[f].parameters[i]].name) {
+                open += 1
+                if !x.hasDefault && !x.isRest {
+                    needed += 1
+                }
+                if x.isRest {
+                    rest = true
+                }
             }
         }
     }
@@ -771,8 +812,8 @@ BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr
         ),
         at: syntaxOfCall(ref c, from: in call),
     )
-    if (exprConstant(in c, for: operand) is { } k) {
-        if (foldSaturating(in k, to: prim(target)) is { } folded) {
+    if let k = exprConstant(in c, for: operand) {
+        if let folded = foldSaturating(in k, to: prim(target)) {
             setConstant(ref c, for: conv, to: folded)
         }
     }
@@ -965,7 +1006,11 @@ BExpr bindParse(
             from: in syntax,
         )
     }
-    if !((b.handled is { } h) && h == call.span) {
+    var handledHere = false
+    if let h = b.handled {
+        handledHere = h == call.span
+    }
+    if !handledHere {
         t20Unhandled(ref b, through: ref c, at: call.span, by: name)
     }
     return recordSyntax(
@@ -1039,7 +1084,10 @@ BExpr bindFunctionCall(
     in List<parser.TypeSyntax>? typeArgs = null
 ) {
     var target = fn
-    let explicit = (typeArgs is { } ta) && ta.length > 0
+    var explicit = false
+    if let ta = typeArgs {
+        explicit = ta.length > 0
+    }
     if c.functions[fn].typeParams.length > 0 || explicit {
         var FuncId instance = -1
         if typeArgs is not null {
@@ -1114,27 +1162,29 @@ BExpr bindFunctionCall(
     // A call that `becomes` changes the receiver's state; a statement learns the new state after it (`LearnBecomes`). A call
     // without `becomes` leaves it as it was (revision 0010).
     let facts = t20DeclFacts(c, for: target)
-    if recv != -1 && (facts.becomes is { } to) {
-        @unobservable because "Q616: knownState and forgetState are stubs; add a ref and out argument of a known state when T22 lands"
-        if (subject(ref b, through: ref c, for: recv) is { } changed) {
-            forgetState(ref b, for: changed.key)
-        }
-        if boundKind(recv) == .thisRef && b.fn != -1 {
-            @unobservable because "Q616: checkBecomesCall and declareSignature are stubs; add a becomes call case when T22 and T38 land"
-            checkBecomesCall(ref b, through: ref c, for: in call, from: b.fn, by: target, to: to)
-        } else if boundKind(recv) == .local
-                && c.locals[c.bLocals[boundIndex(recv)].local].isParameter
-                && c.locals[c.bLocals[boundIndex(recv)].local].modifier == .refKeyword {
-            @unobservable because "Q616: checkBecomesCall and declareSignature are stubs; add a becomes call case when T22 and T38 land"
-            let param = c.locals[c.bLocals[boundIndex(recv)].local].name
-            report(
-                ref b,
-                through: ref c,
-                for: .becomesOnRefParameter,
-                at: call.span,
-                by: (c.functions[target].name, param, "", "", ""),
-                help: $"take `{param}` by `move` and return the new state as a value",
-            )
+    if recv != -1 {
+        if let to = facts.becomes {
+            @unobservable because "Q616: knownState and forgetState are stubs; add a ref and out argument of a known state when T22 lands"
+            if let changed = subject(ref b, through: ref c, for: recv) {
+                forgetState(ref b, for: changed.key)
+            }
+            if boundKind(recv) == .thisRef && b.fn != -1 {
+                @unobservable because "Q616: checkBecomesCall and declareSignature are stubs; add a becomes call case when T22 and T38 land"
+                checkBecomesCall(ref b, through: ref c, for: in call, from: b.fn, by: target, to: to)
+            } else if boundKind(recv) == .local
+                    && c.locals[c.bLocals[boundIndex(recv)].local].isParameter
+                    && c.locals[c.bLocals[boundIndex(recv)].local].modifier == .refKeyword {
+                @unobservable because "Q616: checkBecomesCall and declareSignature are stubs; add a becomes call case when T22 and T38 land"
+                let param = c.locals[c.bLocals[boundIndex(recv)].local].name
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .becomesOnRefParameter,
+                    at: call.span,
+                    by: (c.functions[target].name, param, "", "", ""),
+                    help: $"take `{param}` by `move` and return the new state as a value",
+                )
+            }
         }
     }
     // A `ref this` or `move this` call ends the narrowing of its receiver's path (spec §7.2).
@@ -1204,8 +1254,14 @@ BExpr bindFunctionCall(
             },
         )
     }
-    if c.functions[target].hasFails && !((b.handled is { } h) && h == call.span) {
-        t20Unhandled(ref b, through: ref c, at: call.span, by: name)
+    if c.functions[target].hasFails {
+        var handledHere = false
+        if let h = b.handled {
+            handledHere = h == call.span
+        }
+        if !handledHere {
+            t20Unhandled(ref b, through: ref c, at: call.span, by: name)
+        }
     }
     let type = recv == -1 ? c.functions[target].returnType : returnTypeThrough(
         ref b,
@@ -1310,15 +1366,19 @@ FuncId t20Instantiate(
     // A `rest` tail takes every positional argument from its place on, as `t21BindArgumentList` binds it.
     var i64 rest = -1
     for x in fps {
-        if rest == -1 && (t20Param(c, for: x).syntax is { } s) && s.isRest && kindOf(c.locals[x].type) == .span {
-            rest = c.locals[x].ordinal
+        if rest == -1 {
+            if let s = t20Param(c, for: x).syntax {
+                if s.isRest && kindOf(c.locals[x].type) == .span {
+                    rest = c.locals[x].ordinal
+                }
+            }
         }
     }
     var collected = List<bool>()
     for arg in call.args {
         var LocalId p = -1
         collected.append(arg.name is null && rest != -1 && positional >= rest)
-        if (arg.name is { } n) {
+        if let n = arg.name {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
             for x in fps {
@@ -1431,7 +1491,7 @@ FuncId t20Instantiate(
     return -1 if conflict
     var args = List<Type>()
     for tp in parameters {
-        if (found.tryGet(at: typeParamTypeOf(tp)) is { } t) {
+        if let t = found.tryGet(at: typeParamTypeOf(tp)) {
             args.append(t)
         } else {
             var names = List<string>()
@@ -1482,7 +1542,7 @@ bool t20Unify(
     switch kindOf(p) {
         case .typeParam:
             return true if !t15ContainsLocal(in c.functions[fn].typeParams, for: i)
-            if (found.tryGet(at: p) is { } previous) {
+            if let previous = found.tryGet(at: p) {
                 let shared = common(ref c, for: previous, as: a)
                 if shared != -1 {
                     found[p] = shared
@@ -1757,8 +1817,12 @@ List<BExpr> t21BindArgumentList(
     // A `rest` tail takes every positional argument from its place on; parameters after it are named only (J64).
     var LocalId rest = -1
     for x in ps {
-        if rest == -1 && (t20Param(c, for: x).syntax is { } s) && s.isRest && kindOf(c.locals[x].type) == .span {
-            rest = x
+        if rest == -1 {
+            if let s = t20Param(c, for: x).syntax {
+                if s.isRest && kindOf(c.locals[x].type) == .span {
+                    rest = x
+                }
+            }
         }
     }
     var tail = List<i64>()
@@ -1789,7 +1853,7 @@ List<BExpr> t21BindArgumentList(
             tail.append(ai)
             continue
         }
-        if (args[ai].name is { } n) {
+        if let n = args[ai].name {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
             for x in ps {
@@ -1809,7 +1873,7 @@ List<BExpr> t21BindArgumentList(
                     for: .unknownParameter,
                     at: n,
                     by: (name, text, "", "", ""),
-                    help: (s is { } h) ? $"did you mean `{h}`?" : "",
+                    help: s is not null ? $"did you mean `{s}`?" : "",
                     hasFix: s is not null,
                     fixSpan: s is not null ? n : null,
                     fixReplacement: s ?? "",
@@ -1842,7 +1906,13 @@ List<BExpr> t21BindArgumentList(
             // A particle is part of the function's name, so the call writes it (BYN5005).
             let pname = c.locals[p].name
             let param = t20Param(c, for: p)
-            if enforceNames && (param.syntax is { } x) && x.hasParticle {
+            var needsParticle = false
+            if enforceNames {
+                if let x = param.syntax {
+                    needsParticle = x.hasParticle
+                }
+            }
+            if needsParticle {
                 let particle = param.label
                 report(
                     ref b,
@@ -1899,7 +1969,7 @@ List<BExpr> t21BindArgumentList(
             continue
         }
         // `t20Instantiate` bound it already, in source order.
-        if (b.preboundArgs.tryGet(at: argSpan.start) is { } early) {
+        if let early = b.preboundArgs.tryGet(at: argSpan.start) {
             let _ = b.preboundArgs.remove(argSpan.start)
             result[o] = early
             given[o] = true
@@ -1928,10 +1998,12 @@ List<BExpr> t21BindArgumentList(
     for i in 0..ps.length {
         continue if given[i]
         let p = ps[i]
-        if (t20Param(c, for: p).syntax is { } x) && x.hasDefault && fn != -1 {
-            result[i] = parameterDefault(ref c, for: fn, by: p)
-                ?? recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
-            continue
+        if let x = t20Param(c, for: p).syntax {
+            if x.hasDefault && fn != -1 {
+                result[i] = parameterDefault(ref c, for: fn, by: p)
+                    ?? recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
+                continue
+            }
         }
         if fn != -1 && c.functions[fn].builtin == .log && c.locals[p].ordinal == 1 {
             let info = findEnumMember(ref c, by: typeIndex(t9Type(ref c, for: "LogLevel")), for: "info")
@@ -2288,14 +2360,17 @@ BExpr t20BindArgumentValue(
         early = null
     }
     var BExpr value = -1
+    var TextSpan? mentioned = null
+    if early is null && type != -1
+            && kindOf(type) == .function
+            && c.functionTypes[typeIndex(type)].parameters.length == 1
+            && !t20IsLambda(arg.value) {
+        mentioned = t20MentionedIt(c, from: b.file, for: arg.value)
+    }
     if early is not null {
         let _ = b.prebound.remove(arg.span.start)
         value = early
-    } else if type != -1
-            && kindOf(type) == .function
-            && c.functionTypes[typeIndex(type)].parameters.length == 1
-            && !t20IsLambda(arg.value)
-            && (t20MentionedIt(c, from: b.file, for: arg.value) is { } it) {
+    } else if let it = mentioned {
         value = t20BindIt(ref b, through: ref c, for: arg.value, by: it, as: type)
     } else {
         let bound = bindExprFor(ref b, through: ref c, for: in arg.value, to: type)
@@ -2304,13 +2379,16 @@ BExpr t20BindArgumentValue(
     if arg.modifier == .moveKeyword {
         value = bindMove(ref b, through: ref c, at: arg.span, for: value)
     }
-    return recordSyntax(
-        ref c,
-        for: addErrorExpr(ref c, from: BErrorExpr { span: valueSpan }),
-        from: in arg.value,
-    ) if (callee is { } who) && type != -1
-        && kindOf(type) == .state
-        && reportWrongState(ref b, through: ref c, for: who, by: value, as: type, at: valueSpan)
+    if let who = callee {
+        if type != -1 && kindOf(type) == .state
+                && reportWrongState(ref b, through: ref c, for: who, by: value, as: type, at: valueSpan) {
+            return recordSyntax(
+                ref c,
+                for: addErrorExpr(ref c, from: BErrorExpr { span: valueSpan }),
+                from: in arg.value,
+            )
+        }
+    }
     // A type argument inferred from the value is not a typed use of it.
     return value if type == -1
     return convert(
@@ -2377,11 +2455,11 @@ TextSpan? t20MentionedIt(Ctx c, from FileId f, for parser.Expr e) {
         case .parenExpr(let p): return t20MentionedIt(c, from: f, for: p.value.inner)
         case .memberExpr(let m): return t20MentionedIt(c, from: f, for: m.value.target)
         case .callExpr(let x):
-            if (t20MentionedIt(c, from: f, for: x.value.callee) is { } s1) {
+            if let s1 = t20MentionedIt(c, from: f, for: x.value.callee) {
                 return s1
             }
             for a in x.value.args {
-                if (t20MentionedIt(c, from: f, for: a.value) is { } s2) {
+                if let s2 = t20MentionedIt(c, from: f, for: a.value) {
                     return s2
                 }
             }
@@ -2403,14 +2481,14 @@ TextSpan? t20MentionedIt(Ctx c, from FileId f, for parser.Expr e) {
         case .inExpr(let i): return t20MentionedIt(c, from: f, for: i.value.value)
             ?? t20MentionedIt(c, from: f, for: i.value.range)
         case .switchExpr(let s):
-            if (t20MentionedIt(c, from: f, for: s.value.value) is { } v3) {
+            if let v3 = t20MentionedIt(c, from: f, for: s.value.value) {
                 return v3
             }
             for a in s.value.arms {
-                if (t20MentionedIt(c, from: f, for: a.guard) is { } g4) {
+                if let g4 = t20MentionedIt(c, from: f, for: a.guard) {
                     return g4
                 }
-                if (t20MentionedIt(c, from: f, for: a.value) is { } v5) {
+                if let v5 = t20MentionedIt(c, from: f, for: a.value) {
                     return v5
                 }
             }
@@ -2422,17 +2500,17 @@ TextSpan? t20MentionedIt(Ctx c, from FileId f, for parser.Expr e) {
                 ?? t20MentionedIt(c, from: f, for: x.value.handler)
         case .structLiteralExpr(let s):
             for x in s.value.fields {
-                if (t20MentionedIt(c, from: f, for: x.value) is { } v6) {
+                if let v6 = t20MentionedIt(c, from: f, for: x.value) {
                     return v6
                 }
             }
             return null
         case .withExpr(let w):
-            if (t20MentionedIt(c, from: f, for: w.value.target) is { } v7) {
+            if let v7 = t20MentionedIt(c, from: f, for: w.value.target) {
                 return v7
             }
             for x in w.value.fields {
-                if (t20MentionedIt(c, from: f, for: x.value) is { } v8) {
+                if let v8 = t20MentionedIt(c, from: f, for: x.value) {
                     return v8
                 }
             }
@@ -2442,14 +2520,14 @@ TextSpan? t20MentionedIt(Ctx c, from FileId f, for parser.Expr e) {
             ?? t20MentionedIt(c, from: f, for: m.value.value)
         case .collectionExpr(let x):
             for v in x.value.elements {
-                if (t20MentionedIt(c, from: f, for: v) is { } s9) {
+                if let s9 = t20MentionedIt(c, from: f, for: v) {
                     return s9
                 }
             }
             return null
         case .tupleExpr(let t):
             for x in t.value.elements {
-                if (t20MentionedIt(c, from: f, for: x.value) is { } s10) {
+                if let s10 = t20MentionedIt(c, from: f, for: x.value) {
                     return s10
                 }
             }
@@ -2458,7 +2536,7 @@ TextSpan? t20MentionedIt(Ctx c, from FileId f, for parser.Expr e) {
             for part in x.value.parts {
                 switch part {
                     case .interpolationHole(let h):
-                        if (t20MentionedIt(c, from: f, for: h.value.expr) is { } s11) {
+                        if let s11 = t20MentionedIt(c, from: f, for: h.value.expr) {
                             return s11
                         }
                     default:

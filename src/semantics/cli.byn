@@ -140,7 +140,7 @@ public T26Options? t26ParseBuildOptions(in List<string> args, bool allowSpans) u
         }
     }
     // `File.Exists("package.byn")` in the current directory has no Bayan form (Q571).
-    if (path is { } p) {
+    if let p = path {
         if !t26FileExists(p) && !t11DirectoryExists(p) {
             Io.stderr.write($"bayan: not found: {p}\n")
             return null
@@ -197,13 +197,13 @@ public Ctx t26Compile(
             return t26EmptyCtx()
         }
         var List<string>? capabilities = null
-        if (manifest.capabilities is { } caps) {
+        if let caps = manifest.capabilities {
             capabilities = copyStrings(in caps)
         }
         // Spec §19.2: the driver hands in the graph it checked the `rev`s of; another caller reads one with no overrides.
         var packages = List<DepPackage>()
         var depsFailed = false
-        if (deps is { } g) {
+        if let g = deps {
             t26ReportDeps(in o, by: in symbols, for: in g, to: ref reported)
             return t26EmptyCtx() if depBlocking(in g, revStops: false)
             depsFailed = depBlocking(in g)
@@ -275,8 +275,8 @@ public bool t26StyleLints(
     }
     // A single file has no manifest of its own; `qualifiedDir` brings in the `imports.qualified` setting of the one near it.
     var LintSeverity? qualified = null
-    if (qualifiedDir is { } near) {
-        qualified = importsQualifiedNear(near)
+    if qualifiedDir is not null {
+        qualified = importsQualifiedNear(qualifiedDir)
     }
     let lints = lintManifest is not null ? styleLintsAt(c, by: lintManifest) : styleLintsAt(
         c,

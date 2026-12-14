@@ -146,7 +146,7 @@ void declareMembers(ref Ctx c, for StructId s) {
                         }
                         // C# `Decl = m`: the symbol keeps its `becomes`, `ref this` and `move this` scalars (Q656 (e)).
                         var string? becomes = null
-                        if (m.value.becomes is { } becomesAt) {
+                        if let becomesAt = m.value.becomes {
                             becomes = t12Text(in c, from: file, at: becomesAt)
                         }
                         let fn = newFunction(ref c, by: FunctionSymbol {
@@ -403,7 +403,7 @@ void declarePayloads(ref Ctx c, for ErrorSetId set) {
                 for f in v.fields {
                     let fText = t12Text(in c, from: file, at: f.name)
                     checkValue(ref c, from: file, at: f.name)
-                    if (names.tryGet(at: fText) is { } prev) {
+                    if let prev = names.tryGet(at: fText) {
                         reportDuplicate(ref c, from: file, at: f.name, as: prev)
                         continue
                     }
@@ -452,7 +452,7 @@ void checkComposition(ref Ctx c, for AliasId alias, from in parser.ErrorSetDecl 
         for v in copyIds(in c.errorSets[set].variants) {
             let name = c.errorVariants[v].name
             // Instantiations of one generic set are distinct components, matched by type (revision 0011).
-            if (owners.tryGet(at: name) is { } owner) {
+            if let owner = owners.tryGet(at: name) {
                 if c.errorSets[owner].file != c.errorSets[set].file
                         || c.errorSets[owner].declIndex != c.errorSets[set].declIndex {
                     let first = errorSetDisplayName(ref c, by: owner)
@@ -617,7 +617,7 @@ void declareEnumFields(ref Ctx c, for EnumId e) {
     switch c.files[file].unit.members[c.enums[e].declIndex] {
         case .enumDecl(let node):
             let types = TypeResolver { file: file }
-            if (node.value.params is { } ps) {
+            if let ps = node.value.params {
                 for pIdx in 0..ps.length {
                     let pName = ps[pIdx].name
                     let text = t12Text(in c, from: file, at: pName)
@@ -767,7 +767,7 @@ void declareVariantList(ref Ctx c, for UnionId u, from List<parser.UnionVariant>
                     label: "only a case without data can have a value",
                     help: "remove the value",
                 )
-            } else if (t12UnionValue(in variants[vIdx].value) is { } value) {
+            } else if let value = t12UnionValue(in variants[vIdx].value) {
                 tag = value
             } else {
                 report(
@@ -792,7 +792,7 @@ void declareVariantList(ref Ctx c, for UnionId u, from List<parser.UnionVariant>
             tag: tag,
             doc: variants[vIdx].doc,
         })
-        if (values.tryGet(at: tag) is { } same) {
+        if let same = values.tryGet(at: tag) {
             let at = hasValue ? parser.exprSpan(in variants[vIdx].value) : vName
             let last = c.unions[u].variants[c.unions[u].variants.length - 1]
             let label = hasValue ? "already used" : $"follows `{c.unionVariants[last].name}`, so it is {tag}"
@@ -818,7 +818,7 @@ void declareVariantList(ref Ctx c, for UnionId u, from List<parser.UnionVariant>
         for f in variants[vIdx].fields {
             let fText = t12Text(in c, from: file, at: f.name)
             checkValue(ref c, from: file, at: f.name)
-            if (names.tryGet(at: fText) is { } prev) {
+            if let prev = names.tryGet(at: fText) {
                 reportDuplicate(ref c, from: file, at: f.name, as: prev)
                 continue
             }
@@ -962,10 +962,18 @@ bool overlap(ref Ctx c, for FuncId a, as FuncId b) {
         }
     }
     for p in pa {
-        return false if (p.syntax is { } x) && x.hasParticle && !x.hasDefault && !shared.contains(p.label)
+        if let x = p.syntax {
+            if x.hasParticle && !x.hasDefault && !shared.contains(p.label) {
+                return false
+            }
+        }
     }
     for p in pb {
-        return false if (p.syntax is { } x) && x.hasParticle && !x.hasDefault && !shared.contains(p.label)
+        if let x = p.syntax {
+            if x.hasParticle && !x.hasDefault && !shared.contains(p.label) {
+                return false
+            }
+        }
     }
     return t12MinPositional(in pa) <= t12MaxPositional(in pb) && t12MinPositional(in pb) <= t12MaxPositional(in pa)
 }
@@ -973,8 +981,10 @@ bool overlap(ref Ctx c, for FuncId a, as FuncId b) {
 i64 t12MinPositional(in List<T12Param> ps) {
     var i64 n = 0
     for p in ps {
-        if (p.syntax is { } x) && !x.hasParticle && !x.hasDefault && !x.isRest {
-            n += 1
+        if let x = p.syntax {
+            if !x.hasParticle && !x.hasDefault && !x.isRest {
+                n += 1
+            }
         }
     }
     return n
@@ -983,7 +993,7 @@ i64 t12MinPositional(in List<T12Param> ps) {
 i64 t12MaxPositional(in List<T12Param> ps) {
     var i64 n = 0
     for p in ps {
-        if (p.syntax is { } x) {
+        if let x = p.syntax {
             return 2147483647 if x.isRest
             if !x.hasParticle {
                 n += 1
@@ -1037,7 +1047,7 @@ List<T12Param> t12FromSyntax(in Ctx c, for FuncId fn, from in List<parser.Param>
     for p in c.functions[fn].parameters {
         let o = c.locals[p].ordinal
         var label = c.locals[p].name
-        if (ps[o].particle is { } part) {
+        if let part = ps[o].particle {
             label = t12Text(in c, from: f, at: part)
         }
         result.append(T12Param {
@@ -1058,14 +1068,14 @@ bool checkUnique(ref Ctx c, from FileId file, at TextSpan name) {
     let m = c.files[file].module
     let text = t12Text(in c, from: file, at: name)
     var Location? previous = null
-    if (c.modules[m].types.tryGet(at: text) is { } t) {
+    if let t = c.modules[m].types.tryGet(at: text) {
         previous = t12LocationOf(in c, for: t)
-    } else if (c.modules[m].functions.tryGet(at: text) is { } fs) {
+    } else if let fs = c.modules[m].functions.tryGet(at: text) {
         previous = loc(c.functions[fs[0]].file, at: c.functions[fs[0]].nameSpan)
-    } else if (c.modules[m].constants.tryGet(at: text) is { } k) {
+    } else if let k = c.modules[m].constants.tryGet(at: text) {
         previous = loc(c.consts[k].file, at: c.consts[k].nameSpan)
     }
-    if (previous is { } prev) {
+    if let prev = previous {
         reportDuplicate(ref c, from: file, at: name, as: prev)
         return false
     }
@@ -1111,7 +1121,7 @@ Accessibility accessOf(parser.Modifiers m) {
 /// The `Unique` local function of `DeclareMembers`.
 bool t12Unique(ref Ctx c, from FileId file, at TextSpan name, to ref Map<string, Location> names) {
     let text = t12Text(in c, from: file, at: name)
-    if (names.tryGet(at: text) is { } prev) {
+    if let prev = names.tryGet(at: text) {
         reportDuplicate(ref c, from: file, at: name, as: prev)
         return false
     }

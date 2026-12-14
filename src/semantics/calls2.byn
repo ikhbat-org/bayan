@@ -10,7 +10,7 @@ struct SwitchSubjectResult {
 
 /// Whether argument `a` is named `name` (the C# `{ Name.Text: "…" }`).
 bool t21Named(in Ctx c, from FileId f, for in parser.Argument a, by string name) {
-    if (a.name is { } n) {
+    if let n = a.name {
         return t15Text(in c, from: f, at: n) == name
     }
     return false
@@ -830,7 +830,7 @@ BExpr bindBuiltinMethodCall(
         let vt = exprType(in c, for: value)
         if !isError(vt) && !isString(vt) {
             var seen = List<Type>()
-            if (whyNotFormattable(ref c, for: vt, by: ref seen) is { } why) {
+            if let why = whyNotFormattable(ref c, for: vt, by: ref seen) {
                 let at = parser.exprSpan(in call.args[0].value)
                 report(
                     ref b,
@@ -1338,7 +1338,7 @@ BExpr t21Checked(
     let s = typeIndex(st)
     let ci = c.checksOf.tryGet(at: s) ?? -1
     return value if ci == -1
-    if (changed is { } ch) {
+    if let ch = changed {
         var reads = false
         for r in c.checks[ci].rules {
             if r.field != -1 && listContains(in ch, by: r.field) {
@@ -1362,7 +1362,7 @@ BExpr t21Checked(
         ) if decided == 0
     }
     var handled = false
-    if (b.handled is { } h) {
+    if let h = b.handled {
         handled = h == span
     }
     if !handled {
@@ -1404,7 +1404,7 @@ i64 checkConstant(ref Binder b, through ref Ctx c, at TextSpan span, by BExpr li
     for r in 0..rules {
         let cond = c.checks[ci].rules[r].condition
         var i64 result = -1
-        if (evaluate(ref c, for: cond, from: in locals, by: in fields) is { } v) {
+        if let v = evaluate(ref c, for: cond, from: in locals, by: in fields) {
             if v.kind == .flag {
                 result = v.flag ? 1 : 0
             }

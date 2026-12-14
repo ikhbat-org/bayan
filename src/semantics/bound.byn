@@ -902,7 +902,7 @@ BNode recordStmtSyntax(ref Ctx c, for BNode n, from in parser.Stmt s) uses alloc
 /// `n`, built with `Syntax = p`.
 BNode recordPatternSyntax(ref Ctx c, for BNode n, from in parser.Pattern p) uses alloc {
     // coverage-exempt: Q1105 through `return n`
-    if (patternSyntax(in p) is { } s) {
+    if let s = patternSyntax(in p) {
         return recordNodeSyntaxOf(ref c, for: n, from: s)
     }
     return n
