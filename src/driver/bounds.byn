@@ -166,6 +166,42 @@ test "bound: owned-dyn-no-leak: 5,000,000 `Owned<dyn I>` boxes made, called and 
     assert(run.peakKb < 16 * 1024)
 }
 
+test "bound: owned-dyn-field-no-leak: 10,000 rounds of two `Owned<dyn I>` holding 8 KB lists, in a field and a list, stay under 16 MB" {
+    // Q1329 (6b): an `Owned<dyn I>` in a struct field or a list element is released with its owner, and its vtable
+    // `drop` releases the conformer's `List`. With an empty `drop` each round keeps both lists, about 160 MB.
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("owned-dyn-field-no-leak")
+    var text = StrBuf()
+    text.append("interface ITick {\n    void tick(ref this, i64 n) uses alloc\n}\n\n")
+    text.append(
+        "struct Holder : ITick {\n    List<i64> xs\n\n    void tick(ref this, i64 n) {\n        xs.append(n)\n    }\n}\n\n",
+    )
+    text.append("struct Row {\n    Owned<dyn ITick> handler\n}\n\n")
+    text.append(
+        "List<i64> fill(i64 n) {\n    var xs = List<i64>()\n    for i in 0..n {\n        xs.append(i)\n    }\n    return xs\n}\n\n",
+    )
+    text.append("void main() {\n    var i64 total = 0\n    for i in 0..10000 {\n")
+    text.append("        let Owned<dyn ITick> a = Owned(Holder { xs: fill(1000) })\n")
+    text.append("        var row = Row { handler: move a }\n        row.handler.tick(i)\n")
+    text.append("        let Owned<dyn ITick> b = Owned(Holder { xs: fill(1000) })\n")
+    text.append("        var handlers = List<Owned<dyn ITick>>()\n        handlers.append(move b)\n")
+    text.append("        handlers[0].tick(i)\n        total += 1\n    }\n")
+    text.append("    print($\"{total}\")\n}\n")
+    Io.writeFile(Path.combine(root, "main.byn"), text.finish().bytes) catch { panic("cannot write main.byn") }
+    let build = boundStart(boundList([exe, "build", "main.byn", "-o", "prog"]), at: root, as: List<string>())
+    let run = boundStart(boundList(["./prog"]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"build exit {build.exit}; peak {run.peakKb} KB, exit {run.exit}, {run.stdout.trimmed()}")
+    assert(build.exit == 0)
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "10000")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 16 * 1024)
+}
+
 test "bound: list-drop: 500 lists of 800 KB dropped as a local, moved into a field and assigned over one stay under 64 MB" {
     // Q1229: a `List` frees its buffer when its block ends, when a field it is moved into is assigned again, and when a
     // field is assigned a new list. Without the releases each of the three loops keeps every list, about 400 MB each.
