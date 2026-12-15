@@ -2306,3 +2306,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   `run/owned-dyn-in-optional` (debug mode, outputs from running them) and `run/owned-*`, `diag/owned-dyn*` pass; `leaks --atExit` 0 bytes on the four debug cases and a map-value probe; new
   bound "owned-dyn-field-no-leak" peaks at 1,696 KB (bound 16 MB), 162,288 KB with an empty vtable `drop` (fails).
   `run/owned-dyn-debug` ratchet row removed. Full, LSan and Linux runs left to the orchestrator.
+
+## 2026-12-15 — caught error payloads (Q311) merged; non-string leaks handed to writers
+
+- Q311 merged into dev (ee13b4e319): a caught error's owning payload is released when its handler ends, but not when
+  the handler exits by failing (`fail e`). The validation cases now leak 0 bytes. The new `run/error-payload-drop`
+  leaks 1,024,192 B with the release turned off, which confirms the fix. Ratchet down to 179 rows. Pre-push on wp1
+  rc=0 (821 s). Neon review found nothing; `/code-review low` left one LOW unverified (`work/todo.md`).
+- Deep LSan on dev (frame-pointer build, `run/`): 177 keys, 423 MB, nearly all string bytes. 22 cases leak memory that
+  is not strings. Two opus API writers (`leaks2-coll`, `leaks2-rt`) are working on them; handoff
+  `docs/handoffs/2026-12-15-2300-leaks2-writers.md`. Cleanup 023 removed 62 worktrees; the cap is 40 for now.
