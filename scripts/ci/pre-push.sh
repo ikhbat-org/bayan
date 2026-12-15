@@ -68,6 +68,12 @@ if [ -z "$cmd" ]; then
 fi
 # the main checkout (a push from a linked worktree has another toplevel) keeps the zig cache the throwaway checkout would start without
 main="$(cd "$root" && cd "$(git rev-parse --git-common-dir)/.." && pwd)" || main="$root"
+# a tree the full suite passed on the test hosts (scripts/hosts/fan-suite.sh records it in the main checkout) skips the quick
+# script tests, which that suite holds; the static checks below still run (decision 026 item 2, gain 3)
+if grep -qx "$tree" "$main/tmp/pre-push/suite-passed" 2>/dev/null; then
+  echo "pre-push: tree ${tree:0:10} passed the full suite (scripts/hosts/fan-suite.sh), script tests skipped"
+  cmd=true
+fi
 export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$main/tmp/zig-global}"
 wt="$state/wt-$$"
 out="$state/out-$$"

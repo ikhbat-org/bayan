@@ -94,6 +94,12 @@ if [ -n "$zig_parts" ] && [ "${TEST_SH_NO_ZIG:-}" != 1 ] && ! command -v "${TEST
   echo "test.sh: zig is not on PATH; the parts$zig_parts have cases that need it. Put zig on PATH (scripts/ci/install-zig.sh) or set TEST_SH_NO_ZIG=1 to run without it" >&2
   exit 2
 fi
+# ... and it must be the pinned zig (.zig-version): another version fails cases late too (owner 2026-12-15: check the environment
+# and fail fast). TEST_SH_ZIG_ANY=1 accepts any version.
+if [ -n "$zig_parts" ] && [ "${TEST_SH_NO_ZIG:-}" != 1 ] && [ "${TEST_SH_ZIG_ANY:-}" != 1 ]; then
+  ENV_CHECK_ZIG="${TEST_SH_ZIG:-zig}" bash "$root/scripts/hosts/env-check.sh" --zig >/dev/null \
+    || { echo "test.sh: the parts$zig_parts need the pinned zig; set TEST_SH_ZIG_ANY=1 to run with another" >&2; exit 2; }
+fi
 mkdir -p "$root/tmp"
 # Every part shares one zig cache unless the caller names one (scripts/ci/env.sh, which also trims it).
 . "$root/scripts/ci/env.sh"
