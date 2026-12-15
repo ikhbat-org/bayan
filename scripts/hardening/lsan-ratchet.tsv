@@ -385,10 +385,13 @@ map-model	16
 map-slot	16
 memory-arena	16
 memory-assign-order	16
+memory-limit-env-over-baked_main	152043536
 memory-limit-malformed	15824
 memory-limit-off	15824
 memory-readonly-span	16
+memory-set-limit-off	152043536
 memory-stackalloc	16
+memory-test-default	16
 millis	16
 module-cname-dotted_main	16
 module-cname-same-length_main	16
@@ -567,6 +570,7 @@ style-fix-conditions-patterns-fixed	16
 style-fix-literals-empty	16
 style-fix-literals-empty-fixed	16
 style-fix-optionals-bind-fixed	16
+style-fix-optionals-bind-forms-fixed	16
 style-fix-sections-banner	16
 style-fix-sections-banner-fixed	16
 suq-money	32
