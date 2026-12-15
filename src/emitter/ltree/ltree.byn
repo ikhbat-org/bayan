@@ -65,7 +65,7 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
 /// per code, in set order; empty for a type that is not an error set or composition. Codes a marked composition may
 /// carry from sets it does not name are not listed, so their payloads are not released.
 public List<VariantId> errorOwningVariants(semantics.Ctx c, for Type type) uses alloc {
-    var out = List<VariantId>()
+    var found = List<VariantId>()
     let i = i64(type & 0xFFFFFFFF)
     var sets = List<semantics.ErrorSetId>()
     switch semantics.kindOf(type) {
@@ -74,7 +74,7 @@ public List<VariantId> errorOwningVariants(semantics.Ctx c, for Type type) uses 
             for s in c.errorUnionTypes[i].sets {
                 sets.append(s)
             }
-        default: return out
+        default: return found
     }
     var seen = Map<i64, bool>()
     for s in sets {
@@ -84,13 +84,13 @@ public List<VariantId> errorOwningVariants(semantics.Ctx c, for Type type) uses 
             for f in c.errorVariants[v].fields {
                 if ownsHeap(c, for: c.locals[f].type) {
                     seen[code] = true
-                    out.append(v)
+                    found.append(v)
                     break
                 }
             }
         }
     }
-    return out
+    return found
 }
 
 // ── Kinds ────────────────────────────────────────────────────────────────────
