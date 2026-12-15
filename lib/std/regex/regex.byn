@@ -74,7 +74,9 @@ public struct Regex {
     /// Whether the pattern matches the whole of `text`, as Python's `re.fullmatch` (not only a part; `find` is that).
     public bool matches(string text) uses alloc {
         var vm = makeScratch()
-        return search(text, from: 0, whole: true, through: ref vm) is not null
+        // Held in a local so its block is freed: a call result tested and dropped in place is never freed.
+        let found = search(text, from: 0, whole: true, through: ref vm)
+        return found is not null
     }
 
     /// The leftmost-first match in `text`, or `null` when there is none.

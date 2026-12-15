@@ -6299,6 +6299,29 @@ static BYN_NORETURN void byn_bad_arg(int i) {
     exit(1);
 }
 
+/* The array `byn_args` made and its count, freed at exit (after `main` has returned and its workers stopped). */
+static byn_str* byn_args_made;
+static int byn_args_count;
+
+static void byn_args_free(void) {
+#ifdef _WIN32
+    /* each argument was converted from UTF-16 into its own block */
+    for (int i = 0; i < byn_args_count; i++) free((void*)byn_args_made[i].ptr);
+#else
+    (void)byn_args_count; /* the arguments point into `argv` */
+#endif
+    free(byn_args_made);
+    byn_args_made = NULL;
+}
+
+/* Records `args` (`n` of them) for `byn_args_free`; the first call registers it. */
+static byn_str* byn_args_keep(byn_str* args, int n) {
+    if (!byn_args_made) atexit(byn_args_free);
+    byn_args_made = args;
+    byn_args_count = n;
+    return args;
+}
+
 byn_str* byn_args(int* argc, char** argv) {
 #ifdef _WIN32
     /* The CRT's argv is in the ANSI code page; the UTF-16 command line is what the caller passed. */
@@ -6320,7 +6343,7 @@ byn_str* byn_args(int* argc, char** argv) {
         args[i] = (byn_str){(const uint8_t*)p, un - 1};
     }
     LocalFree(wargv);
-    return args;
+    return byn_args_keep(args, n);
 #else
     int n = *argc > 1 ? *argc - 1 : 0;
     byn_str* args = (byn_str*)malloc(sizeof(byn_str) * (size_t)(n > 0 ? n : 1));
@@ -6331,7 +6354,7 @@ byn_str* byn_args(int* argc, char** argv) {
         if (!byn_utf8_valid(p, len)) byn_bad_arg(i + 1);
         args[i] = (byn_str){p, len};
     }
-    return args;
+    return byn_args_keep(args, n);
 #endif
 }
 
