@@ -204,9 +204,10 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
         // coverage-exempt: a method, lambda or builtin spawn needs its own thunk (docs/handoffs Questions)
         panic($"cannot lower `spawn` of `{c.functions[fn].name}`, which is not a plain function")
     }
-    let lowered = lowerCallParts(ref c, through: ref l, for: call)
-    return -1 if lowered == -1
+    let parts = lowerCallParts(ref c, through: ref l, for: call)
+    return -1 if parts == -1
     let inner = l.fiberScopes[l.fiberScopes.length - 1]
+    let lowered = t56HoldSpawnHandles(ref c, through: ref l, for: call, as: parts, at: inner.depth)
     var LocalId task = -1
     if keep != -1 {
         task = newTemp(ref c, through: ref l, for: keep)
@@ -229,6 +230,59 @@ BExpr t56LowerSpawn(ref Ctx c, through ref LCtx l, for BExpr call, as Type keep 
     )
     t55CancelPoint(ref c, through: ref l, at: span, for: t55Bool(ref l, at: span, by: .pending))
     return task == -1 ? -1 : localExpr(ref c, at: span, for: task)
+}
+
+/// Whether `e` (stripped) makes a `CancelSource` handle of its own: `CancelSource()`, `src.share()` or a Bayān call's
+/// result. A projection that borrows one from its container (`m[k]`, `a.value`, `g.value`) does not.
+bool t56MakesHandle(Ctx c, for BExpr e) {
+    return false if ltree.isLowered(e) || semantics.boundKind(e) != .call
+    let fn = c.bCalls[i64(e & 0xFFFFFFFF)].function
+    return c.functions[fn].builtin is .none or .cancelSourceNew or .cancelSourceShare
+}
+
+/// Release 0.5.6: a `CancelSource` made by the argument itself (`t56MakesHandle`) for a parameter that
+/// neither takes it (`move`) nor points at it, in a `spawn` of the scope body's own block, is held in a temporary and
+/// dropped once the scope has joined its children (as a body local is, `t81NoteDrop`); the child only borrows it. One
+/// in a block nested inside the body is not (the old leak stays: the block may run again before the join).
+/// Returns the call to spawn: `lowered`, or a copy of it naming the temporaries.
+BExpr t56HoldSpawnHandles(ref Ctx c, through ref LCtx l, for BExpr call, as BExpr lowered, at i64 depth) uses alloc {
+    return lowered if l.scopes.length - 1 != depth
+    let i = i64(call & 0xFFFFFFFF)
+    let li = i64(lowered & 0xFFFFFFFF)
+    let fn = c.bCalls[i].function
+    let span = c.bCalls[li].span
+    var arguments = List<BExpr>()
+    var held = false
+    for k in 0..c.bCalls[li].arguments.length {
+        var argument = c.bCalls[li].arguments[k]
+        if k < c.functions[fn].parameters.length {
+            let p = c.functions[fn].parameters[k]
+            let core = ldStrip(in c, for: c.bCalls[i].arguments[k])
+            if c.locals[p].type == semantics.builtinType(.cancelSource)
+                    && c.locals[p].modifier != .moveKeyword
+                    && !semantics.paramByPointer(ref c, by: p)
+                    && t56MakesHandle(c, for: core) {
+                let temp = newTemp(ref c, through: ref l, for: c.locals[p].type)
+                emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: argument)
+                argument = localExpr(ref c, at: span, for: temp)
+                l.scopes[depth - 2].cleanups.append(.dropHandle(span, temp))
+                held = true
+            }
+        }
+        arguments.append(argument)
+    }
+    return lowered if !held
+    let copy = semantics.addCall(
+        ref c,
+        from: BCall {
+            span: span,
+            function: c.bCalls[li].function,
+            receiver: c.bCalls[li].receiver,
+            arguments: move arguments,
+            type: c.bCalls[li].type,
+        },
+    )
+    return t5Copied(ref c, from: lowered, as: copy)
 }
 
 /// T71 `timeout:` and `until:` of the scope with body `body`, lowered and spilled before the scope opens (as `limit:` is), so
