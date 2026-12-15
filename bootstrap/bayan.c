@@ -298871,71 +298871,71 @@ void byn_main__boundNames(byn_str p_dir, byn_str p_prefix, bynt_list_str* p_name
     byn_writer t7 = {0};
     byn_str t8 = {0};
     byn_writer t9 = {0};
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
     t1 = (byn_err){ .code = bynh_io_list_dir(p_dir, &t2) };
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
         t2 = ((bynt_list_str){NULL, 0, 0, byn_context});
     }
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
     t3 = t2;
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
     t4 = INT64_C(0);
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
     for (;;) {
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
         if ((!(t4 < t3.len))) {
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
             goto break_1;
         }
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
         l0_name = t3.ptr[t4];
-#line 525 "driver/bounds.byn"
+#line 532 "driver/bounds.byn"
         l5_path = byn_path_combine(p_dir, l0_name, byn_context);
-#line 526 "driver/bounds.byn"
+#line 533 "driver/bounds.byn"
         if (byn_str_eq(p_prefix, BYN_STR("", 0))) {
-#line 526 "driver/bounds.byn"
+#line 533 "driver/bounds.byn"
             t8 = l0_name;
         } else {
-#line 526 "driver/bounds.byn"
+#line 533 "driver/bounds.byn"
             t7 = byn_strbuf_temp(byn_context);
-#line 526 "driver/bounds.byn"
+#line 533 "driver/bounds.byn"
             {
                 byn_writer* w = &t7;
                 w->file = byn_file_107;
-                w->line = 526;
+                w->line = 533;
                 byn_w_str(w, p_prefix);
                 byn_w_str(w, BYN_STR("/", 1));
                 byn_w_str(w, l0_name);
             }
-#line 526 "driver/bounds.byn"
+#line 533 "driver/bounds.byn"
             t8 = byn_strbuf_str(t7);
         }
-#line 526 "driver/bounds.byn"
+#line 533 "driver/bounds.byn"
         l6_rel = t8;
-#line 527 "driver/bounds.byn"
+#line 534 "driver/bounds.byn"
         if (byn_main__boundIsDir(l5_path)) {
-#line 528 "driver/bounds.byn"
+#line 535 "driver/bounds.byn"
             t9 = byn_strbuf_temp(byn_context);
-#line 528 "driver/bounds.byn"
+#line 535 "driver/bounds.byn"
             {
                 byn_writer* w = &t9;
                 w->file = byn_file_107;
-                w->line = 528;
+                w->line = 535;
                 byn_w_str(w, l6_rel);
                 byn_w_str(w, BYN_STR("/", 1));
             }
-#line 528 "driver/bounds.byn"
+#line 535 "driver/bounds.byn"
             (void)bynh_add_list_str(&(*p_names), byn_strbuf_str(t9));
-#line 529 "driver/bounds.byn"
+#line 536 "driver/bounds.byn"
             (void)byn_main__boundNames(l5_path, l6_rel, &(*p_names));
         } else {
-#line 531 "driver/bounds.byn"
+#line 538 "driver/bounds.byn"
             (void)bynh_add_list_str(&(*p_names), l6_rel);
         }
     continue_2:;
-#line 524 "driver/bounds.byn"
+#line 531 "driver/bounds.byn"
         t4 = byn_addw_i64(t4, INT64_C(1));
     }
 break_1:;
@@ -298994,337 +298994,337 @@ byn_str byn_main__boundEvictCase(byn_str p_name) {
     byn_writer t48 = {0};
     byn_str t49 = {0};
     byn_str t50 = {0};
-#line 541 "driver/bounds.byn"
+#line 548 "driver/bounds.byn"
     t1 = byn_strbuf_temp(byn_context);
-#line 541 "driver/bounds.byn"
+#line 548 "driver/bounds.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_107;
-        w->line = 541;
+        w->line = 548;
         byn_w_str(w, BYN_STR("tests/cases/bounds/evict/", 25));
         byn_w_str(w, p_name);
     }
-#line 541 "driver/bounds.byn"
-    l0_stem = byn_path_full_path(byn_strbuf_str(t1), byn_context, byn_file_107, 541);
-#line 542 "driver/bounds.byn"
+#line 548 "driver/bounds.byn"
+    l0_stem = byn_path_full_path(byn_strbuf_str(t1), byn_context, byn_file_107, 548);
+#line 549 "driver/bounds.byn"
     t3 = byn_strbuf_temp(byn_context);
-#line 542 "driver/bounds.byn"
+#line 549 "driver/bounds.byn"
     {
         byn_writer* w = &t3;
         w->file = byn_file_107;
-        w->line = 542;
+        w->line = 549;
         byn_w_str(w, l0_stem);
         byn_w_str(w, BYN_STR(".in", 3));
     }
-#line 542 "driver/bounds.byn"
+#line 549 "driver/bounds.byn"
     t4 = (byn_err){ .code = byn_io_read_text(byn_strbuf_str(t3), &t5, byn_context) };
-#line 542 "driver/bounds.byn"
+#line 549 "driver/bounds.byn"
     if ((!(t4.code == ((uint32_t)0)))) {
-#line 542 "driver/bounds.byn"
+#line 549 "driver/bounds.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 542};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 549};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("cannot read ", 12));
             byn_w_str(w, l0_stem);
             byn_w_str(w, BYN_STR(".in", 3));
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 542);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 549);
         }
     }
-#line 542 "driver/bounds.byn"
+#line 549 "driver/bounds.byn"
     l2_input = t5;
-#line 543 "driver/bounds.byn"
+#line 550 "driver/bounds.byn"
     t7 = byn_strbuf_temp(byn_context);
-#line 543 "driver/bounds.byn"
+#line 550 "driver/bounds.byn"
     {
         byn_writer* w = &t7;
         w->file = byn_file_107;
-        w->line = 543;
+        w->line = 550;
         byn_w_str(w, l0_stem);
         byn_w_str(w, BYN_STR(".expected", 9));
     }
-#line 543 "driver/bounds.byn"
+#line 550 "driver/bounds.byn"
     t8 = (byn_err){ .code = byn_io_read_text(byn_strbuf_str(t7), &t9, byn_context) };
-#line 543 "driver/bounds.byn"
+#line 550 "driver/bounds.byn"
     if ((!(t8.code == ((uint32_t)0)))) {
-#line 543 "driver/bounds.byn"
+#line 550 "driver/bounds.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 543};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 550};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("cannot read ", 12));
             byn_w_str(w, l0_stem);
             byn_w_str(w, BYN_STR(".expected", 9));
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 543);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 550);
         }
     }
-#line 543 "driver/bounds.byn"
+#line 550 "driver/bounds.byn"
     l6_expected = t9;
-#line 544 "driver/bounds.byn"
+#line 551 "driver/bounds.byn"
     t11 = byn_strbuf_temp(byn_context);
-#line 544 "driver/bounds.byn"
+#line 551 "driver/bounds.byn"
     {
         byn_writer* w = &t11;
         w->file = byn_file_107;
-        w->line = 544;
+        w->line = 551;
         byn_w_str(w, BYN_STR("evict-", 6));
         byn_w_str(w, p_name);
     }
-#line 544 "driver/bounds.byn"
+#line 551 "driver/bounds.byn"
     l10_root = byn_main__boundFresh(byn_strbuf_str(t11));
-#line 545 "driver/bounds.byn"
+#line 552 "driver/bounds.byn"
     l12_lines = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 546 "driver/bounds.byn"
-    t14 = byn_parts(l2_input, BYN_STR("\012", 1), 0, byn_file_107, 546);
-#line 546 "driver/bounds.byn"
+#line 553 "driver/bounds.byn"
+    t14 = byn_parts(l2_input, BYN_STR("\012", 1), 0, byn_file_107, 553);
+#line 553 "driver/bounds.byn"
     t15 = INT64_C(0);
-#line 546 "driver/bounds.byn"
+#line 553 "driver/bounds.byn"
     for (;;) {
-#line 546 "driver/bounds.byn"
+#line 553 "driver/bounds.byn"
         if ((!byn_view_more(t14, t15, 3))) {
-#line 546 "driver/bounds.byn"
+#line 553 "driver/bounds.byn"
             goto break_1;
         }
-#line 546 "driver/bounds.byn"
+#line 553 "driver/bounds.byn"
         l13_l = byn_parts_next(&t14, &t15);
-#line 547 "driver/bounds.byn"
+#line 554 "driver/bounds.byn"
         (void)bynh_add_list_str(&l12_lines, l13_l);
     continue_2:;
     }
 break_1:;
-#line 549 "driver/bounds.byn"
+#line 556 "driver/bounds.byn"
     l16_d = byn_main__newDCtx();
-#line 550 "driver/bounds.byn"
+#line 557 "driver/bounds.byn"
     l17_got = BYN_STR("", 0);
-#line 550 "driver/bounds.byn"
+#line 557 "driver/bounds.byn"
     t18 = (byn_writer){0};
-#line 551 "driver/bounds.byn"
+#line 558 "driver/bounds.byn"
     l19_step = ((int32_t)0);
-#line 552 "driver/bounds.byn"
+#line 559 "driver/bounds.byn"
     l20_i = INT64_C(0);
-#line 553 "driver/bounds.byn"
+#line 560 "driver/bounds.byn"
     for (;;) {
-#line 553 "driver/bounds.byn"
+#line 560 "driver/bounds.byn"
         if ((!(l20_i < l12_lines.len))) {
-#line 553 "driver/bounds.byn"
+#line 560 "driver/bounds.byn"
             goto break_3;
         }
-#line 554 "driver/bounds.byn"
-        l21_line = (*bynh_at_list_str(l12_lines, (int64_t)l20_i, false, byn_file_107, 554));
-#line 555 "driver/bounds.byn"
-        l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_107, 555);
-#line 556 "driver/bounds.byn"
+#line 561 "driver/bounds.byn"
+        l21_line = (*bynh_at_list_str(l12_lines, (int64_t)l20_i, false, byn_file_107, 561));
+#line 562 "driver/bounds.byn"
+        l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_107, 562);
+#line 563 "driver/bounds.byn"
         if (byn_str_eq(l21_line, BYN_STR("", 0))) {
-#line 556 "driver/bounds.byn"
+#line 563 "driver/bounds.byn"
             goto continue_4;
         }
-#line 557 "driver/bounds.byn"
+#line 564 "driver/bounds.byn"
         l22_f = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 558 "driver/bounds.byn"
-        t24 = byn_parts(l21_line, BYN_STR(" ", 1), 0, byn_file_107, 558);
-#line 558 "driver/bounds.byn"
+#line 565 "driver/bounds.byn"
+        t24 = byn_parts(l21_line, BYN_STR(" ", 1), 0, byn_file_107, 565);
+#line 565 "driver/bounds.byn"
         t25 = INT64_C(0);
-#line 558 "driver/bounds.byn"
+#line 565 "driver/bounds.byn"
         for (;;) {
-#line 558 "driver/bounds.byn"
+#line 565 "driver/bounds.byn"
             if ((!byn_view_more(t24, t25, 3))) {
-#line 558 "driver/bounds.byn"
+#line 565 "driver/bounds.byn"
                 goto break_5;
             }
-#line 558 "driver/bounds.byn"
+#line 565 "driver/bounds.byn"
             l23_x = byn_parts_next(&t24, &t25);
-#line 559 "driver/bounds.byn"
+#line 566 "driver/bounds.byn"
             (void)bynh_add_list_str(&l22_f, l23_x);
         continue_6:;
         }
     break_5:;
-#line 561 "driver/bounds.byn"
-        l26_path = byn_path_combine(l10_root, (*bynh_at_list_str(l22_f, (int64_t)INT64_C(1), false, byn_file_107, 561)), byn_context);
-#line 562 "driver/bounds.byn"
-        if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 562)), BYN_STR("dir", 3))) {
-#line 563 "driver/bounds.byn"
+#line 568 "driver/bounds.byn"
+        l26_path = byn_path_combine(l10_root, (*bynh_at_list_str(l22_f, (int64_t)INT64_C(1), false, byn_file_107, 568)), byn_context);
+#line 569 "driver/bounds.byn"
+        if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 569)), BYN_STR("dir", 3))) {
+#line 570 "driver/bounds.byn"
             t27 = (byn_err){ .code = byn_io_create_directory(l26_path) };
-#line 563 "driver/bounds.byn"
+#line 570 "driver/bounds.byn"
             if ((!(t27.code == ((uint32_t)0)))) {
-#line 563 "driver/bounds.byn"
+#line 570 "driver/bounds.byn"
                 {
                     uint8_t wb[1024];
-                    byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 563};
+                    byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 570};
                     byn_writer* w = &wv;
                     byn_w_str(w, BYN_STR("cannot create ", 14));
                     byn_w_str(w, l26_path);
-                    byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 563);
+                    byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 570);
                 }
             }
         } else {
-#line 564 "driver/bounds.byn"
-            if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 564)), BYN_STR("file", 4))) {
-#line 565 "driver/bounds.byn"
-                t28 = (byn_err){ .code = bynh_io_write_file(l26_path, bynh_str_bytes((*bynh_at_list_str(l12_lines, (int64_t)l20_i, false, byn_file_107, 565)))) };
-#line 565 "driver/bounds.byn"
+#line 571 "driver/bounds.byn"
+            if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 571)), BYN_STR("file", 4))) {
+#line 572 "driver/bounds.byn"
+                t28 = (byn_err){ .code = bynh_io_write_file(l26_path, bynh_str_bytes((*bynh_at_list_str(l12_lines, (int64_t)l20_i, false, byn_file_107, 572)))) };
+#line 572 "driver/bounds.byn"
                 if ((!(t28.code == ((uint32_t)0)))) {
-#line 565 "driver/bounds.byn"
+#line 572 "driver/bounds.byn"
                     {
                         uint8_t wb[1024];
-                        byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 565};
+                        byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 572};
                         byn_writer* w = &wv;
                         byn_w_str(w, BYN_STR("cannot write ", 13));
                         byn_w_str(w, l26_path);
-                        byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 565);
+                        byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 572);
                     }
                 }
-#line 566 "driver/bounds.byn"
-                l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_107, 566);
+#line 573 "driver/bounds.byn"
+                l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_107, 573);
             } else {
-#line 567 "driver/bounds.byn"
-                if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 567)), BYN_STR("file64", 6))) {
-#line 568 "driver/bounds.byn"
+#line 574 "driver/bounds.byn"
+                if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 574)), BYN_STR("file64", 6))) {
+#line 575 "driver/bounds.byn"
                     t29 = byn_strbuf_temp(byn_context);
-#line 568 "driver/bounds.byn"
+#line 575 "driver/bounds.byn"
                     {
                         byn_writer* w = &t29;
                         w->file = byn_file_107;
-                        w->line = 568;
+                        w->line = 575;
                         byn_w_str(w, BYN_STR("printf %s '", 11));
-                        byn_w_str(w, (*bynh_at_list_str(l12_lines, (int64_t)l20_i, false, byn_file_107, 568)));
+                        byn_w_str(w, (*bynh_at_list_str(l12_lines, (int64_t)l20_i, false, byn_file_107, 575)));
                         byn_w_str(w, BYN_STR("' | base64 -d > \042$1\042", 20));
                     }
-#line 568 "driver/bounds.byn"
-                    (void)byn_main__boundSh(byn_strbuf_str(t29), l26_path);
-#line 569 "driver/bounds.byn"
-                    l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_107, 569);
-                } else {
-#line 570 "driver/bounds.byn"
-                    if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 570)), BYN_STR("age", 3))) {
-#line 571 "driver/bounds.byn"
-                        t31 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(2), false, byn_file_107, 571)), INT64_C(9223372036854775807));
-#line 571 "driver/bounds.byn"
-                        l30_minutes = (t31.has ? t31.value : INT64_C(0));
-#line 572 "driver/bounds.byn"
-                        t32 = (byn_err){ .code = byn_fs_set_modified(l26_path, ((byn_time){byn_sub_i64(byn_time_now().nanos, byn_mul_i64(byn_mul_i64(l30_minutes, INT64_C(60), byn_file_107, 574), INT64_C(1000000000), byn_file_107, 574), byn_file_107, 574)})) };
-#line 572 "driver/bounds.byn"
-                        if ((!(t32.code == ((uint32_t)0)))) {
 #line 575 "driver/bounds.byn"
+                    (void)byn_main__boundSh(byn_strbuf_str(t29), l26_path);
+#line 576 "driver/bounds.byn"
+                    l20_i = byn_add_i64(l20_i, INT64_C(1), byn_file_107, 576);
+                } else {
+#line 577 "driver/bounds.byn"
+                    if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 577)), BYN_STR("age", 3))) {
+#line 578 "driver/bounds.byn"
+                        t31 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(2), false, byn_file_107, 578)), INT64_C(9223372036854775807));
+#line 578 "driver/bounds.byn"
+                        l30_minutes = (t31.has ? t31.value : INT64_C(0));
+#line 579 "driver/bounds.byn"
+                        t32 = (byn_err){ .code = byn_fs_set_modified(l26_path, ((byn_time){byn_sub_i64(byn_time_now().nanos, byn_mul_i64(byn_mul_i64(l30_minutes, INT64_C(60), byn_file_107, 581), INT64_C(1000000000), byn_file_107, 581), byn_file_107, 581)})) };
+#line 579 "driver/bounds.byn"
+                        if ((!(t32.code == ((uint32_t)0)))) {
+#line 582 "driver/bounds.byn"
                             {
                                 uint8_t wb[1024];
-                                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 575};
+                                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 582};
                                 byn_writer* w = &wv;
                                 byn_w_str(w, BYN_STR("cannot age ", 11));
                                 byn_w_str(w, l26_path);
-                                byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 575);
+                                byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 582);
                             }
                         }
                     } else {
-#line 576 "driver/bounds.byn"
-                        if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 576)), BYN_STR("evict", 5))) {
-#line 577 "driver/bounds.byn"
-                            l19_step = byn_add_i32(l19_step, ((int32_t)1), byn_file_107, 577);
-#line 579 "driver/bounds.byn"
-                            t36 = (*bynh_at_list_str(l22_f, (int64_t)INT64_C(1), false, byn_file_107, 579));
-#line 580 "driver/bounds.byn"
-                            t33 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(2), false, byn_file_107, 580)), INT64_C(9223372036854775807));
-#line 580 "driver/bounds.byn"
+#line 583 "driver/bounds.byn"
+                        if (byn_str_eq((*bynh_at_list_str(l22_f, (int64_t)INT64_C(0), false, byn_file_107, 583)), BYN_STR("evict", 5))) {
+#line 584 "driver/bounds.byn"
+                            l19_step = byn_add_i32(l19_step, ((int32_t)1), byn_file_107, 584);
+#line 586 "driver/bounds.byn"
+                            t36 = (*bynh_at_list_str(l22_f, (int64_t)INT64_C(1), false, byn_file_107, 586));
+#line 587 "driver/bounds.byn"
+                            t33 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(2), false, byn_file_107, 587)), INT64_C(9223372036854775807));
+#line 587 "driver/bounds.byn"
                             t37 = (t33.has ? t33.value : INT64_C(0));
-#line 581 "driver/bounds.byn"
-                            t34 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(3), false, byn_file_107, 581)), INT64_C(9223372036854775807));
-#line 581 "driver/bounds.byn"
+#line 588 "driver/bounds.byn"
+                            t34 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(3), false, byn_file_107, 588)), INT64_C(9223372036854775807));
+#line 588 "driver/bounds.byn"
                             t38 = (t34.has ? t34.value : INT64_C(0));
-#line 582 "driver/bounds.byn"
-                            t35 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(4), false, byn_file_107, 582)), INT64_C(9223372036854775807));
-#line 578 "driver/bounds.byn"
-                            t39 = byn_main__t9Evict(t36, t37, t38, byn_mul_i64((t35.has ? t35.value : INT64_C(0)), INT64_C(1000000000), byn_file_107, 582), byn_path_combine(l10_root, BYN_STR("cache/v1", 8), byn_context), &l16_d);
-#line 578 "driver/bounds.byn"
+#line 589 "driver/bounds.byn"
+                            t35 = byn_main__t9Digits((*bynh_at_list_str(l22_f, (int64_t)INT64_C(4), false, byn_file_107, 589)), INT64_C(9223372036854775807));
+#line 585 "driver/bounds.byn"
+                            t39 = byn_main__t9Evict(t36, t37, t38, byn_mul_i64((t35.has ? t35.value : INT64_C(0)), INT64_C(1000000000), byn_file_107, 589), byn_path_combine(l10_root, BYN_STR("cache/v1", 8), byn_context), &l16_d);
+#line 585 "driver/bounds.byn"
                             if ((!(t39.code == ((uint32_t)0)))) {
                             }
-#line 586 "driver/bounds.byn"
+#line 593 "driver/bounds.byn"
                             l40_names = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 587 "driver/bounds.byn"
+#line 594 "driver/bounds.byn"
                             (void)byn_main__boundNames(l10_root, BYN_STR("", 0), &l40_names);
-#line 588 "driver/bounds.byn"
+#line 595 "driver/bounds.byn"
                             (void)bynh_sort_list_str(&l40_names);
-#line 589 "driver/bounds.byn"
+#line 596 "driver/bounds.byn"
                             t41 = byn_strbuf_temp(byn_context);
-#line 589 "driver/bounds.byn"
+#line 596 "driver/bounds.byn"
                             {
                                 byn_writer* w = &t41;
                                 w->file = byn_file_107;
-                                w->line = 589;
+                                w->line = 596;
                                 byn_w_str(w, l17_got);
                                 byn_w_str(w, BYN_STR("== ", 3));
                                 byn_w_i64(w, (int64_t)(l19_step));
                                 byn_w_str(w, BYN_STR("\012", 1));
                             }
-#line 589 "driver/bounds.byn"
+#line 596 "driver/bounds.byn"
                             t42 = byn_strbuf_str(t41);
-#line 589 "driver/bounds.byn"
+#line 596 "driver/bounds.byn"
                             byn_strbuf_release(&t18);
-#line 589 "driver/bounds.byn"
+#line 596 "driver/bounds.byn"
                             l17_got = t42;
-#line 589 "driver/bounds.byn"
+#line 596 "driver/bounds.byn"
                             t18 = (t41).alloc == &byn_general ? t41 : (byn_writer){0};
-#line 590 "driver/bounds.byn"
+#line 597 "driver/bounds.byn"
                             t44 = l40_names;
-#line 590 "driver/bounds.byn"
+#line 597 "driver/bounds.byn"
                             t45 = INT64_C(0);
-#line 590 "driver/bounds.byn"
+#line 597 "driver/bounds.byn"
                             for (;;) {
-#line 590 "driver/bounds.byn"
+#line 597 "driver/bounds.byn"
                                 if ((!(t45 < t44.len))) {
-#line 590 "driver/bounds.byn"
+#line 597 "driver/bounds.byn"
                                     goto break_7;
                                 }
-#line 590 "driver/bounds.byn"
+#line 597 "driver/bounds.byn"
                                 l43_n = t44.ptr[t45];
-#line 591 "driver/bounds.byn"
+#line 598 "driver/bounds.byn"
                                 t46 = byn_strbuf_temp(byn_context);
-#line 591 "driver/bounds.byn"
+#line 598 "driver/bounds.byn"
                                 {
                                     byn_writer* w = &t46;
                                     w->file = byn_file_107;
-                                    w->line = 591;
+                                    w->line = 598;
                                     byn_w_str(w, l17_got);
                                     byn_w_str(w, l43_n);
                                     byn_w_str(w, BYN_STR("\012", 1));
                                 }
-#line 591 "driver/bounds.byn"
+#line 598 "driver/bounds.byn"
                                 t47 = byn_strbuf_str(t46);
-#line 591 "driver/bounds.byn"
+#line 598 "driver/bounds.byn"
                                 byn_strbuf_release(&t18);
-#line 591 "driver/bounds.byn"
+#line 598 "driver/bounds.byn"
                                 l17_got = t47;
-#line 591 "driver/bounds.byn"
+#line 598 "driver/bounds.byn"
                                 t18 = (t46).alloc == &byn_general ? t46 : (byn_writer){0};
                             continue_8:;
-#line 590 "driver/bounds.byn"
+#line 597 "driver/bounds.byn"
                                 t45 = byn_addw_i64(t45, INT64_C(1));
                             }
                         break_7:;
-#line 586 "driver/bounds.byn"
+#line 593 "driver/bounds.byn"
                             bynh_rel_list_str(&l40_names);
                         }
                     }
                 }
             }
         }
-#line 557 "driver/bounds.byn"
+#line 564 "driver/bounds.byn"
         bynh_rel_list_str(&l22_f);
     continue_4:;
     }
 break_3:;
-#line 595 "driver/bounds.byn"
+#line 602 "driver/bounds.byn"
     (void)byn_main__deleteWorkDir(l10_root);
-#line 596 "driver/bounds.byn"
+#line 603 "driver/bounds.byn"
     if (byn_str_eq(l17_got, l6_expected)) {
-#line 596 "driver/bounds.byn"
+#line 603 "driver/bounds.byn"
         t49 = BYN_STR("", 0);
     } else {
-#line 596 "driver/bounds.byn"
+#line 603 "driver/bounds.byn"
         t48 = byn_strbuf_temp(byn_context);
-#line 596 "driver/bounds.byn"
+#line 603 "driver/bounds.byn"
         {
             byn_writer* w = &t48;
             w->file = byn_file_107;
-            w->line = 596;
+            w->line = 603;
             byn_w_str(w, BYN_STR("evict case ", 11));
             byn_w_str(w, p_name);
             byn_w_str(w, BYN_STR(": expected\012", 11));
@@ -299332,16 +299332,16 @@ break_3:;
             byn_w_str(w, BYN_STR("got\012", 4));
             byn_w_str(w, l17_got);
         }
-#line 596 "driver/bounds.byn"
+#line 603 "driver/bounds.byn"
         t49 = byn_strbuf_str(t48);
     }
-#line 596 "driver/bounds.byn"
+#line 603 "driver/bounds.byn"
     t50 = t49;
-#line 545 "driver/bounds.byn"
+#line 552 "driver/bounds.byn"
     bynh_rel_list_str(&l12_lines);
-#line 596 "driver/bounds.byn"
+#line 603 "driver/bounds.byn"
     return t50;
-#line 545 "driver/bounds.byn"
+#line 552 "driver/bounds.byn"
     bynh_rel_list_str(&l12_lines);
 }
 #line 299348 "main.c"
@@ -299355,69 +299355,69 @@ bynt_list_str byn_main__boundFiles(byn_str p_dir) {
     int64_t t5 = {0};
     bynt_list_str t6 = {0};
     bynt_list_str t7 = {0};
-#line 638 "driver/bounds.byn"
+#line 645 "driver/bounds.byn"
     l0_files = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
     t2 = (byn_err){ .code = bynh_io_list_dir(p_dir, &t3) };
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
         t3 = ((bynt_list_str){NULL, 0, 0, byn_context});
     }
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
     t4 = t3;
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
     t5 = INT64_C(0);
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
     for (;;) {
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
         if ((!(t5 < t4.len))) {
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
             goto break_1;
         }
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
         l1_name = t4.ptr[t5];
-#line 640 "driver/bounds.byn"
+#line 647 "driver/bounds.byn"
         if ((!byn_main__boundIsDir(byn_path_combine(p_dir, l1_name, byn_context)))) {
-#line 640 "driver/bounds.byn"
+#line 647 "driver/bounds.byn"
             (void)bynh_add_list_str(&l0_files, l1_name);
         }
     continue_2:;
-#line 639 "driver/bounds.byn"
+#line 646 "driver/bounds.byn"
         t5 = byn_addw_i64(t5, INT64_C(1));
     }
 break_1:;
-#line 642 "driver/bounds.byn"
+#line 649 "driver/bounds.byn"
     t6 = l0_files;
-#line 642 "driver/bounds.byn"
+#line 649 "driver/bounds.byn"
     l0_files = (bynt_list_str){0};
-#line 642 "driver/bounds.byn"
+#line 649 "driver/bounds.byn"
     t7 = t6;
-#line 638 "driver/bounds.byn"
+#line 645 "driver/bounds.byn"
     bynh_rel_list_str(&l0_files);
-#line 642 "driver/bounds.byn"
+#line 649 "driver/bounds.byn"
     return t7;
-#line 638 "driver/bounds.byn"
+#line 645 "driver/bounds.byn"
     bynh_rel_list_str(&l0_files);
 }
 #line 299404 "main.c"
 
 void byn_main__keyTools(byn_str p_root, byn_str p_exe) {
     byn_writer t0 = {0};
-#line 735 "driver/bounds.byn"
+#line 742 "driver/bounds.byn"
     (void)byn_main__boundSh(BYN_STR("for b in bin1 bin2; do mkdir \042$1/$b\042 && ln -s \042$(command -v cc)\042 \042$1/$b/cc\042 || exit 1; done", 91), p_root);
-#line 739 "driver/bounds.byn"
+#line 746 "driver/bounds.byn"
     t0 = byn_strbuf_temp(byn_context);
-#line 739 "driver/bounds.byn"
+#line 746 "driver/bounds.byn"
     {
         byn_writer* w = &t0;
         w->file = byn_file_107;
-        w->line = 739;
+        w->line = 746;
         byn_w_str(w, BYN_STR("cp '", 4));
         byn_w_str(w, p_exe);
         byn_w_str(w, BYN_STR("' \042$1/bayan2\042 && printf x >> \042$1/bayan2\042", 40));
     }
-#line 739 "driver/bounds.byn"
+#line 746 "driver/bounds.byn"
     (void)byn_main__boundSh(byn_strbuf_str(t0), p_root);
 }
 #line 299424 "main.c"
@@ -299427,32 +299427,32 @@ bynt_list_str byn_main__keyPath(byn_str p_root, byn_str p_bin) {
     byn_writer t1 = {0};
     bynt_list_str t2 = {0};
     bynt_list_str t3 = {0};
-#line 744 "driver/bounds.byn"
+#line 751 "driver/bounds.byn"
     l0_env = ((bynt_list_str){NULL, 0, 0, byn_context});
-#line 745 "driver/bounds.byn"
+#line 752 "driver/bounds.byn"
     t1 = byn_strbuf_temp(byn_context);
-#line 745 "driver/bounds.byn"
+#line 752 "driver/bounds.byn"
     {
         byn_writer* w = &t1;
         w->file = byn_file_107;
-        w->line = 745;
+        w->line = 752;
         byn_w_str(w, BYN_STR("PATH=", 5));
         byn_w_str(w, byn_path_combine(p_root, p_bin, byn_context));
         byn_w_str(w, BYN_STR(":/usr/bin:/bin", 14));
     }
-#line 745 "driver/bounds.byn"
+#line 752 "driver/bounds.byn"
     (void)bynh_add_list_str(&l0_env, byn_strbuf_str(t1));
-#line 746 "driver/bounds.byn"
+#line 753 "driver/bounds.byn"
     t2 = l0_env;
-#line 746 "driver/bounds.byn"
+#line 753 "driver/bounds.byn"
     l0_env = (bynt_list_str){0};
-#line 746 "driver/bounds.byn"
+#line 753 "driver/bounds.byn"
     t3 = t2;
-#line 744 "driver/bounds.byn"
+#line 751 "driver/bounds.byn"
     bynh_rel_list_str(&l0_env);
-#line 746 "driver/bounds.byn"
+#line 753 "driver/bounds.byn"
     return t3;
-#line 744 "driver/bounds.byn"
+#line 751 "driver/bounds.byn"
     bynh_rel_list_str(&l0_env);
 }
 #line 299459 "main.c"
@@ -299478,92 +299478,92 @@ bool byn_main__keyBuildHit(byn_str p_exe, byn_str p_root, bynt_span_str p_args, 
     bool t17 = {0};
     bool t18 = {0};
     bool t19 = {0};
-#line 753 "driver/bounds.byn"
+#line 760 "driver/bounds.byn"
     t1 = ((bynt_arr3_str){{p_exe, BYN_STR("build", 5), BYN_STR("--verbose", 9)}});
-#line 753 "driver/bounds.byn"
+#line 760 "driver/bounds.byn"
     l0_cmd = byn_main__boundList(((bynt_span_str){t1.v, 3}));
-#line 754 "driver/bounds.byn"
+#line 761 "driver/bounds.byn"
     t3 = p_args;
-#line 754 "driver/bounds.byn"
+#line 761 "driver/bounds.byn"
     t4 = INT64_C(0);
-#line 754 "driver/bounds.byn"
+#line 761 "driver/bounds.byn"
     for (;;) {
-#line 754 "driver/bounds.byn"
+#line 761 "driver/bounds.byn"
         if ((!(t4 < t3.len))) {
-#line 754 "driver/bounds.byn"
+#line 761 "driver/bounds.byn"
             goto break_1;
         }
-#line 754 "driver/bounds.byn"
+#line 761 "driver/bounds.byn"
         l2_a = t3.ptr[t4];
-#line 755 "driver/bounds.byn"
+#line 762 "driver/bounds.byn"
         (void)bynh_add_list_str(&l0_cmd, l2_a);
     continue_2:;
-#line 754 "driver/bounds.byn"
+#line 761 "driver/bounds.byn"
         t4 = byn_addw_i64(t4, INT64_C(1));
     }
 break_1:;
-#line 757 "driver/bounds.byn"
+#line 764 "driver/bounds.byn"
     (void)bynh_add_list_str(&l0_cmd, BYN_STR("p", 1));
-#line 758 "driver/bounds.byn"
+#line 765 "driver/bounds.byn"
     l5_r = byn_main__boundStart(l0_cmd, p_root, p_env);
-#line 759 "driver/bounds.byn"
+#line 766 "driver/bounds.byn"
     l6_hit = false;
-#line 760 "driver/bounds.byn"
-    t8 = byn_parts(l5_r.stdout_, BYN_STR("\012", 1), 0, byn_file_107, 760);
-#line 760 "driver/bounds.byn"
+#line 767 "driver/bounds.byn"
+    t8 = byn_parts(l5_r.stdout_, BYN_STR("\012", 1), 0, byn_file_107, 767);
+#line 767 "driver/bounds.byn"
     t9 = INT64_C(0);
-#line 760 "driver/bounds.byn"
+#line 767 "driver/bounds.byn"
     for (;;) {
-#line 760 "driver/bounds.byn"
+#line 767 "driver/bounds.byn"
         if ((!byn_view_more(t8, t9, 3))) {
-#line 760 "driver/bounds.byn"
+#line 767 "driver/bounds.byn"
             goto break_3;
         }
-#line 760 "driver/bounds.byn"
+#line 767 "driver/bounds.byn"
         l7_line = byn_parts_next(&t8, &t9);
-#line 761 "driver/bounds.byn"
+#line 768 "driver/bounds.byn"
         t10 = (l6_hit || (byn_str_contains(l7_line, BYN_STR("parse", 5)) && byn_str_contains(l7_line, BYN_STR("from cache", 10))));
-#line 761 "driver/bounds.byn"
+#line 768 "driver/bounds.byn"
         l6_hit = t10;
     continue_4:;
     }
 break_3:;
-#line 763 "driver/bounds.byn"
+#line 770 "driver/bounds.byn"
     if ((l6_hit && (!(l5_r.exit == ((int32_t)0))))) {
-#line 763 "driver/bounds.byn"
+#line 770 "driver/bounds.byn"
         (void)byn_print(((byn_builtin_Stream)0), l5_r.stderr_);
     }
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     t11 = false;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     t12 = false;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     t13 = l6_hit;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     t14 = (!t13);
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     t17 = t14;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     if ((!t17)) {
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
         t15 = l5_r.exit;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
         t11 = true;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
         t16 = (t15 == ((int32_t)0));
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
         t12 = true;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
         t17 = t16;
     }
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     t18 = t17;
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
     if ((!t18)) {
-#line 764 "driver/bounds.byn"
+#line 771 "driver/bounds.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 764};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 771};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("assert(!hit || r.exit == 0)\012              \342\224\202\342\224\202   \342\224\202", 54));
             if (t11) { byn_w_str(w, BYN_STR("    \342\224\202", 7)); }
@@ -299589,16 +299589,16 @@ break_3:;
             byn_w_bool(w, t13);
             byn_w_str(w, BYN_STR("\012              ", 15));
             byn_w_bool(w, t14);
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 764);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 771);
         }
     }
-#line 765 "driver/bounds.byn"
+#line 772 "driver/bounds.byn"
     t19 = l6_hit;
-#line 753 "driver/bounds.byn"
+#line 760 "driver/bounds.byn"
     bynh_rel_list_str(&l0_cmd);
-#line 765 "driver/bounds.byn"
+#line 772 "driver/bounds.byn"
     return t19;
-#line 753 "driver/bounds.byn"
+#line 760 "driver/bounds.byn"
     bynh_rel_list_str(&l0_cmd);
 }
 #line 299605 "main.c"
@@ -299635,114 +299635,114 @@ bool byn_main__keyRunHit(byn_str p_exe, byn_str p_root, bynt_span_str p_args, by
     byn_err t28 = {0};
     byn_time t29 = {0};
     int64_t t30 = {0};
-#line 772 "driver/bounds.byn"
+#line 779 "driver/bounds.byn"
     l0_scripts = byn_path_combine(byn_path_combine(byn_path_combine(p_root, BYN_STR("cache", 5), byn_context), BYN_STR("v1", 2), byn_context), BYN_STR("scripts", 7), byn_context);
-#line 773 "driver/bounds.byn"
+#line 780 "driver/bounds.byn"
     l1_old = ((byn_time){INT64_C(1577836800000000000)});
-#line 774 "driver/bounds.byn"
+#line 781 "driver/bounds.byn"
     l2_before = byn_main__boundFiles(l0_scripts);
-#line 775 "driver/bounds.byn"
+#line 782 "driver/bounds.byn"
     t4 = l2_before;
-#line 775 "driver/bounds.byn"
+#line 782 "driver/bounds.byn"
     t5 = INT64_C(0);
-#line 775 "driver/bounds.byn"
+#line 782 "driver/bounds.byn"
     for (;;) {
-#line 775 "driver/bounds.byn"
+#line 782 "driver/bounds.byn"
         if ((!(t5 < t4.len))) {
-#line 775 "driver/bounds.byn"
+#line 782 "driver/bounds.byn"
             goto break_1;
         }
-#line 775 "driver/bounds.byn"
+#line 782 "driver/bounds.byn"
         l3_name = t4.ptr[t5];
-#line 776 "driver/bounds.byn"
+#line 783 "driver/bounds.byn"
         t6 = (byn_err){ .code = byn_fs_set_modified(byn_path_combine(l0_scripts, l3_name, byn_context), l1_old) };
-#line 776 "driver/bounds.byn"
+#line 783 "driver/bounds.byn"
         if ((!(t6.code == ((uint32_t)0)))) {
-#line 776 "driver/bounds.byn"
+#line 783 "driver/bounds.byn"
             {
                 uint8_t wb[1024];
-                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 776};
+                byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 783};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("cannot age ", 11));
                 byn_w_str(w, l3_name);
-                byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 776);
+                byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 783);
             }
         }
     continue_2:;
-#line 775 "driver/bounds.byn"
+#line 782 "driver/bounds.byn"
         t5 = byn_addw_i64(t5, INT64_C(1));
     }
 break_1:;
-#line 778 "driver/bounds.byn"
+#line 785 "driver/bounds.byn"
     t8 = ((bynt_arr2_str){{p_exe, BYN_STR("run", 3)}});
-#line 778 "driver/bounds.byn"
+#line 785 "driver/bounds.byn"
     l7_cmd = byn_main__boundList(((bynt_span_str){t8.v, 2}));
-#line 779 "driver/bounds.byn"
+#line 786 "driver/bounds.byn"
     t10 = p_args;
-#line 779 "driver/bounds.byn"
+#line 786 "driver/bounds.byn"
     t11 = INT64_C(0);
-#line 779 "driver/bounds.byn"
+#line 786 "driver/bounds.byn"
     for (;;) {
-#line 779 "driver/bounds.byn"
+#line 786 "driver/bounds.byn"
         if ((!(t11 < t10.len))) {
-#line 779 "driver/bounds.byn"
+#line 786 "driver/bounds.byn"
             goto break_3;
         }
-#line 779 "driver/bounds.byn"
+#line 786 "driver/bounds.byn"
         l9_a = t10.ptr[t11];
-#line 780 "driver/bounds.byn"
+#line 787 "driver/bounds.byn"
         (void)bynh_add_list_str(&l7_cmd, l9_a);
     continue_4:;
-#line 779 "driver/bounds.byn"
+#line 786 "driver/bounds.byn"
         t11 = byn_addw_i64(t11, INT64_C(1));
     }
 break_3:;
-#line 782 "driver/bounds.byn"
+#line 789 "driver/bounds.byn"
     (void)bynh_add_list_str(&l7_cmd, BYN_STR("s/tool.byn", 10));
-#line 783 "driver/bounds.byn"
+#line 790 "driver/bounds.byn"
     l12_r = byn_main__boundStart(l7_cmd, p_root, p_env);
-#line 784 "driver/bounds.byn"
+#line 791 "driver/bounds.byn"
     if (((!(l12_r.exit == ((int32_t)0))) || (!byn_str_eq(l12_r.stdout_, p_want)))) {
-#line 784 "driver/bounds.byn"
+#line 791 "driver/bounds.byn"
         (void)byn_print(((byn_builtin_Stream)0), l12_r.stderr_);
     }
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     t13 = false;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     t14 = false;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     t15 = false;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     t16 = l12_r.exit;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     t17 = (t16 == ((int32_t)0));
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     t21 = t17;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     if (t21) {
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         t18 = l12_r.stdout_;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         t13 = true;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         t19 = p_want;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         t15 = true;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         t20 = byn_str_eq(t18, t19);
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         t14 = true;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         t21 = t20;
     }
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     t22 = t21;
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
     if ((!t22)) {
-#line 785 "driver/bounds.byn"
+#line 792 "driver/bounds.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 785};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 792};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("assert(r.exit == 0 && r.stdout == want)\012                \342\224\202    \342\224\202    \342\224\202", 73));
             if (t13) { byn_w_str(w, BYN_STR("    \342\224\202", 7)); }
@@ -299780,75 +299780,75 @@ break_3:;
             byn_w_bool(w, t17);
             byn_w_str(w, BYN_STR("\012                ", 17));
             byn_w_i64(w, (int64_t)(t16));
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 785);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 792);
         }
     }
-#line 786 "driver/bounds.byn"
+#line 793 "driver/bounds.byn"
     l23_after = byn_main__boundFiles(l0_scripts);
-#line 787 "driver/bounds.byn"
+#line 794 "driver/bounds.byn"
     t24 = l23_after.len;
-#line 787 "driver/bounds.byn"
+#line 794 "driver/bounds.byn"
     if ((!(t24 == l2_before.len))) {
-#line 786 "driver/bounds.byn"
+#line 793 "driver/bounds.byn"
         bynh_rel_list_str(&l23_after);
-#line 778 "driver/bounds.byn"
+#line 785 "driver/bounds.byn"
         bynh_rel_list_str(&l7_cmd);
-#line 774 "driver/bounds.byn"
+#line 781 "driver/bounds.byn"
         bynh_rel_list_str(&l2_before);
-#line 787 "driver/bounds.byn"
+#line 794 "driver/bounds.byn"
         return false;
     }
-#line 788 "driver/bounds.byn"
+#line 795 "driver/bounds.byn"
     t26 = l23_after;
-#line 788 "driver/bounds.byn"
+#line 795 "driver/bounds.byn"
     t27 = INT64_C(0);
-#line 788 "driver/bounds.byn"
+#line 795 "driver/bounds.byn"
     for (;;) {
-#line 788 "driver/bounds.byn"
+#line 795 "driver/bounds.byn"
         if ((!(t27 < t26.len))) {
-#line 788 "driver/bounds.byn"
+#line 795 "driver/bounds.byn"
             goto break_5;
         }
-#line 788 "driver/bounds.byn"
+#line 795 "driver/bounds.byn"
         l25_name = t26.ptr[t27];
-#line 789 "driver/bounds.byn"
+#line 796 "driver/bounds.byn"
         t28 = (byn_err){ .code = byn_fs_modified(byn_path_combine(l0_scripts, l25_name, byn_context), &t29) };
-#line 789 "driver/bounds.byn"
+#line 796 "driver/bounds.byn"
         if ((!(t28.code == ((uint32_t)0)))) {
-#line 789 "driver/bounds.byn"
+#line 796 "driver/bounds.byn"
             t29 = ((byn_time){INT64_C(0)});
         }
-#line 789 "driver/bounds.byn"
+#line 796 "driver/bounds.byn"
         t30 = t29.nanos;
-#line 789 "driver/bounds.byn"
+#line 796 "driver/bounds.byn"
         if ((!(t30 == l1_old.nanos))) {
-#line 786 "driver/bounds.byn"
+#line 793 "driver/bounds.byn"
             bynh_rel_list_str(&l23_after);
-#line 778 "driver/bounds.byn"
+#line 785 "driver/bounds.byn"
             bynh_rel_list_str(&l7_cmd);
-#line 774 "driver/bounds.byn"
+#line 781 "driver/bounds.byn"
             bynh_rel_list_str(&l2_before);
-#line 789 "driver/bounds.byn"
+#line 796 "driver/bounds.byn"
             return false;
         }
     continue_6:;
-#line 788 "driver/bounds.byn"
+#line 795 "driver/bounds.byn"
         t27 = byn_addw_i64(t27, INT64_C(1));
     }
 break_5:;
-#line 786 "driver/bounds.byn"
+#line 793 "driver/bounds.byn"
     bynh_rel_list_str(&l23_after);
-#line 778 "driver/bounds.byn"
+#line 785 "driver/bounds.byn"
     bynh_rel_list_str(&l7_cmd);
-#line 774 "driver/bounds.byn"
+#line 781 "driver/bounds.byn"
     bynh_rel_list_str(&l2_before);
-#line 791 "driver/bounds.byn"
+#line 798 "driver/bounds.byn"
     return true;
-#line 786 "driver/bounds.byn"
+#line 793 "driver/bounds.byn"
     bynh_rel_list_str(&l23_after);
-#line 778 "driver/bounds.byn"
+#line 785 "driver/bounds.byn"
     bynh_rel_list_str(&l7_cmd);
-#line 774 "driver/bounds.byn"
+#line 781 "driver/bounds.byn"
     bynh_rel_list_str(&l2_before);
 }
 #line 299855 "main.c"
@@ -299868,75 +299868,75 @@ byn_str byn_main__cpuArgv(byn_str p_exe, byn_str p_root, bynt_list_str p_command
     byn_err t11 = {0};
     byn_str t12 = {0};
     byn_str t13 = {0};
-#line 836 "driver/bounds.byn"
+#line 843 "driver/bounds.byn"
     l0_log = byn_path_combine(p_root, BYN_STR("bin1/argv.log", 13), byn_context);
-#line 837 "driver/bounds.byn"
+#line 844 "driver/bounds.byn"
     t1 = (byn_err){ .code = byn_io_remove(l0_log) };
-#line 837 "driver/bounds.byn"
+#line 844 "driver/bounds.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
     }
-#line 838 "driver/bounds.byn"
+#line 845 "driver/bounds.byn"
     t3 = ((bynt_arr1_str){{p_exe}});
-#line 838 "driver/bounds.byn"
+#line 845 "driver/bounds.byn"
     l2_cmd = byn_main__boundList(((bynt_span_str){t3.v, 1}));
-#line 839 "driver/bounds.byn"
+#line 846 "driver/bounds.byn"
     t5 = p_command;
-#line 839 "driver/bounds.byn"
+#line 846 "driver/bounds.byn"
     t6 = INT64_C(0);
-#line 839 "driver/bounds.byn"
+#line 846 "driver/bounds.byn"
     for (;;) {
-#line 839 "driver/bounds.byn"
+#line 846 "driver/bounds.byn"
         if ((!(t6 < t5.len))) {
-#line 839 "driver/bounds.byn"
+#line 846 "driver/bounds.byn"
             goto break_1;
         }
-#line 839 "driver/bounds.byn"
+#line 846 "driver/bounds.byn"
         l4_c = t5.ptr[t6];
-#line 840 "driver/bounds.byn"
+#line 847 "driver/bounds.byn"
         (void)bynh_add_list_str(&l2_cmd, l4_c);
     continue_2:;
-#line 839 "driver/bounds.byn"
+#line 846 "driver/bounds.byn"
         t6 = byn_addw_i64(t6, INT64_C(1));
     }
 break_1:;
-#line 842 "driver/bounds.byn"
+#line 849 "driver/bounds.byn"
     t8 = p_args;
-#line 842 "driver/bounds.byn"
+#line 849 "driver/bounds.byn"
     t9 = INT64_C(0);
-#line 842 "driver/bounds.byn"
+#line 849 "driver/bounds.byn"
     for (;;) {
-#line 842 "driver/bounds.byn"
+#line 849 "driver/bounds.byn"
         if ((!(t9 < t8.len))) {
-#line 842 "driver/bounds.byn"
+#line 849 "driver/bounds.byn"
             goto break_3;
         }
-#line 842 "driver/bounds.byn"
+#line 849 "driver/bounds.byn"
         l7_a = t8.ptr[t9];
-#line 843 "driver/bounds.byn"
+#line 850 "driver/bounds.byn"
         (void)bynh_add_list_str(&l2_cmd, l7_a);
     continue_4:;
-#line 842 "driver/bounds.byn"
+#line 849 "driver/bounds.byn"
         t9 = byn_addw_i64(t9, INT64_C(1));
     }
 break_3:;
-#line 845 "driver/bounds.byn"
+#line 852 "driver/bounds.byn"
     (void)bynh_add_list_str(&l2_cmd, BYN_STR("p", 1));
-#line 846 "driver/bounds.byn"
+#line 853 "driver/bounds.byn"
     l10__ = byn_main__boundStart(l2_cmd, p_root, byn_main__keyPath(p_root, BYN_STR("bin1", 4)));
-#line 847 "driver/bounds.byn"
+#line 854 "driver/bounds.byn"
     t11 = (byn_err){ .code = byn_io_read_text(l0_log, &t12, byn_context) };
-#line 847 "driver/bounds.byn"
+#line 854 "driver/bounds.byn"
     if ((!(t11.code == ((uint32_t)0)))) {
-#line 847 "driver/bounds.byn"
+#line 854 "driver/bounds.byn"
         t12 = BYN_STR("", 0);
     }
-#line 847 "driver/bounds.byn"
+#line 854 "driver/bounds.byn"
     t13 = t12;
-#line 838 "driver/bounds.byn"
+#line 845 "driver/bounds.byn"
     bynh_rel_list_str(&l2_cmd);
-#line 847 "driver/bounds.byn"
+#line 854 "driver/bounds.byn"
     return t13;
-#line 838 "driver/bounds.byn"
+#line 845 "driver/bounds.byn"
     bynh_rel_list_str(&l2_cmd);
 }
 #line 299943 "main.c"
@@ -299946,18 +299946,18 @@ byn_str byn_main__keyMainC(byn_str p_root) {
     byn_str t1 = {0};
     byn_err t2 = {0};
     byn_str t3 = {0};
-#line 1039 "driver/bounds.byn"
+#line 1046 "driver/bounds.byn"
     t1 = byn_path_combine(byn_path_combine(p_root, BYN_STR("p/out", 5), byn_context), BYN_STR("safe", 4), byn_context);
-#line 1039 "driver/bounds.byn"
+#line 1046 "driver/bounds.byn"
     l0_c = byn_path_combine(byn_path_combine(t1, byn_main__t5HostTarget(), byn_context), BYN_STR("c", 1), byn_context);
-#line 1040 "driver/bounds.byn"
+#line 1047 "driver/bounds.byn"
     t2 = (byn_err){ .code = byn_io_read_text(byn_path_combine(l0_c, BYN_STR("main.c", 6), byn_context), &t3, byn_context) };
-#line 1040 "driver/bounds.byn"
+#line 1047 "driver/bounds.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
-#line 1040 "driver/bounds.byn"
+#line 1047 "driver/bounds.byn"
         t3 = BYN_STR("", 0);
     }
-#line 1040 "driver/bounds.byn"
+#line 1047 "driver/bounds.byn"
     return t3;
 }
 #line 299964 "main.c"
@@ -299975,62 +299975,62 @@ bynt_main__BoundRun byn_main__boundChildStream(byn_str p_mode) {
     bool t9 = {0};
     bynt_main__BoundRun l10_run = {0};
     bynt_arr3_str t11 = {0};
-#line 1437 "driver/bounds.byn"
+#line 1444 "driver/bounds.byn"
     l0_exe = byn_main__boundExe();
-#line 1438 "driver/bounds.byn"
+#line 1445 "driver/bounds.byn"
     t2 = byn_strbuf_temp(byn_context);
-#line 1438 "driver/bounds.byn"
+#line 1445 "driver/bounds.byn"
     {
         byn_writer* w = &t2;
         w->file = byn_file_107;
-        w->line = 1438;
+        w->line = 1445;
         byn_w_str(w, BYN_STR("child-stream-", 13));
         byn_w_str(w, p_mode);
     }
-#line 1438 "driver/bounds.byn"
+#line 1445 "driver/bounds.byn"
     l1_root = byn_main__boundFresh(byn_strbuf_str(t2));
-#line 1439 "driver/bounds.byn"
+#line 1446 "driver/bounds.byn"
     t3 = (byn_err){ .code = byn_io_read_text(BYN_STR("tests/cases/run/child-stream.byn", 32), &t4, byn_context) };
-#line 1439 "driver/bounds.byn"
+#line 1446 "driver/bounds.byn"
     if ((!(t3.code == ((uint32_t)0)))) {
-#line 1439 "driver/bounds.byn"
+#line 1446 "driver/bounds.byn"
         t4 = BYN_STR("", 0);
     }
-#line 1439 "driver/bounds.byn"
+#line 1446 "driver/bounds.byn"
     (void)byn_main__goldenWrite(l1_root, BYN_STR("stream.byn", 10), t4);
-#line 1440 "driver/bounds.byn"
+#line 1447 "driver/bounds.byn"
     l5_program = byn_path_combine(l1_root, BYN_STR("stream", 6), byn_context);
-#line 1441 "driver/bounds.byn"
+#line 1448 "driver/bounds.byn"
     t7 = ((bynt_arr5_str){{l0_exe, BYN_STR("build", 5), BYN_STR("-o", 2), l5_program, BYN_STR("stream.byn", 10)}});
-#line 1441 "driver/bounds.byn"
+#line 1448 "driver/bounds.byn"
     l6_built = byn_main__boundStart(byn_main__boundList(((bynt_span_str){t7.v, 5})), l1_root, ((bynt_list_str){NULL, 0, 0, byn_context}));
-#line 1442 "driver/bounds.byn"
+#line 1449 "driver/bounds.byn"
     (void)byn_print(((byn_builtin_Stream)0), l6_built.stderr_);
-#line 1443 "driver/bounds.byn"
+#line 1450 "driver/bounds.byn"
     t8 = l6_built.exit;
-#line 1443 "driver/bounds.byn"
+#line 1450 "driver/bounds.byn"
     t9 = (t8 == ((int32_t)0));
-#line 1443 "driver/bounds.byn"
+#line 1450 "driver/bounds.byn"
     if ((!t9)) {
-#line 1443 "driver/bounds.byn"
+#line 1450 "driver/bounds.byn"
         {
             uint8_t wb[1024];
-            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 1443};
+            byn_writer wv = {wb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_107, 1450};
             byn_writer* w = &wv;
             byn_w_str(w, BYN_STR("assert(built.exit == 0)\012                    \342\224\202    \342\224\202\012                    \342\224\202    ", 82));
             byn_w_bool(w, t9);
             byn_w_str(w, BYN_STR("\012                    ", 21));
             byn_w_i64(w, (int64_t)(t8));
-            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 1443);
+            byn_panic_str((byn_str){wb, wv.len}, byn_file_107, 1450);
         }
     }
-#line 1444 "driver/bounds.byn"
+#line 1451 "driver/bounds.byn"
     t11 = ((bynt_arr3_str){{l5_program, BYN_STR("104857600", 9), p_mode}});
-#line 1444 "driver/bounds.byn"
+#line 1451 "driver/bounds.byn"
     l10_run = byn_main__boundStart(byn_main__boundList(((bynt_span_str){t11.v, 3})), l1_root, ((bynt_list_str){NULL, 0, 0, byn_context}));
-#line 1445 "driver/bounds.byn"
+#line 1452 "driver/bounds.byn"
     (void)byn_main__deleteWorkDir(l1_root);
-#line 1446 "driver/bounds.byn"
+#line 1453 "driver/bounds.byn"
     return l10_run;
 }
 #line 300037 "main.c"
