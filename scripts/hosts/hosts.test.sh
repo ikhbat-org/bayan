@@ -42,6 +42,17 @@ done
 [ "$(readlink "$h/bin/zig")" = "$h/z/zig-test-$pin/zig" ] || fail "zig is not linked: $(readlink "$h/bin/zig" || true)"
 [ "$(grep -c '# bayan: pinned zig' "$h/.profile")" = 1 ] || fail "the .profile line is not there once: $(cat "$h/.profile")"
 grep -q "env-check: ok zig=$pin" <<<"$out" || fail "install-zig did not end with the zig check: $out"
+# a home with ~/.bash_profile gets the line there (bash -l skips ~/.profile then)
+h2="$tmp/home2"; mkdir -p "$h2"; : > "$h2/.bash_profile"
+HOME="$h2" ZIG_BASE_URL=http://127.0.0.1:9 bash "$root/scripts/hosts/install-zig.sh" --dir "$h/z" --bin "$h2/bin" >/dev/null 2>&1 \
+  || fail "install-zig with .bash_profile failed"
+grep -q '# bayan: pinned zig' "$h2/.bash_profile" && [ ! -e "$h2/.profile" ] || fail "the line is not in .bash_profile alone"
+
+# in-clone.sh asks env-check for MemAvailable of the cap less 2 GB (stub env-check prints its arguments)
+k="$tmp/kit"; mkdir -p "$k"; cp "$root/scripts/hosts/in-clone.sh" "$k/"
+printf '#!/bin/sh\necho "args: $*"\n' > "$k/env-check.sh"
+out="$(bash "$k/in-clone.sh" --mem 14G check 2>&1)"
+grep -q -- '--mem-gb 12$' <<<"$out" && grep -q '^result check rc=0 ' <<<"$out" || fail "in-clone memory floor: $out"
 
 # lib.sh: each host's transport (stub ssh prints its argv), a quote refused, an unknown host refused
 printf '#!/bin/sh\nfor a in "$@"; do printf "[%%s]" "$a"; done; echo\n' > "$tmp/ssh"; chmod +x "$tmp/ssh"
@@ -62,7 +73,7 @@ grep -qE '^wp1 +[0-9]+G +[0-9]+ +[0-9]+ ' <<<"$out" && grep -q '^conf rc=1$' <<<
 
 # run.sh and fan-suite.sh refuse bad arguments with exit 2 before reaching a host (HOSTS_SSH would fail the test if called)
 cd "$root"
-for a in "--host wp1" "--host nowhere check" "--host wp1 bogus" "--host wp1 --commit x regen" "--host wp1 golden a'b" "--host wp1 --ref no-such-ref-zz suite"; do
+for a in "--host wp1" "--host nowhere check" "--host wp1 bogus" "--host wp1 --commit x regen" "--host wp1 golden a'b" "--host wp1 --ref no-such-ref-zz suite" "--host wp1 --update suite" "--host wp1 --mem 4'G check"; do
   rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh $a 2>&1)" || rc=$?
   [ $rc = 2 ] || fail "run.sh $a exited $rc, not 2: $out"
 done

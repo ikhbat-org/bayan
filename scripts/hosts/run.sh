@@ -4,7 +4,8 @@
 # cc, git, memory cap, disk, memory; exit 2 before anything builds), warm clone synced to the commit with a sha guard, the
 # step under a MemoryMax scope, and the zig cache cleared at the end.
 #   bash scripts/hosts/run.sh --host H [--ref REF] [--bundle FILE] [--clone NAME] [--mem M] [--jobs J] [--disk-gb N]
-#                             [--keep-zig-cache] [--worktree WT [--commit MESSAGE]] [--log FILE] <step> [args...]
+#                             [--keep-zig-cache] [--update] [--worktree WT [--commit MESSAGE]] [--log FILE] <step> [args...]
+# --update (golden only): BAYAN_UPDATE=1 on the host, so the selectors' expected files are rewritten.
 # H: a hosts.conf name (wp1, wlt1, bayan-test01); --mem, --jobs, --disk-gb default to its hosts.conf values.
 # REF (default HEAD): the commit; it is bundled with the local dev (scripts/pinned-bayan.sh builds stage 0 from dev) unless
 #   --bundle names a bundle already made (fan-suite.sh makes one for all hosts) holding refs/hosts/run at REF's commit.
@@ -19,7 +20,7 @@
 set -uo pipefail
 root="$(git rev-parse --show-toplevel)" || exit 2
 . "$root/scripts/hosts/lib.sh"
-host=""; ref=HEAD; bundle=""; clone=warm; mem=""; jobs=""; disk=""; keep=""; wt=""; msg=""; log=""
+host=""; ref=HEAD; bundle=""; clone=warm; mem=""; jobs=""; disk=""; keep=""; upd=""; wt=""; msg=""; log=""
 while [ $# -gt 0 ]; do
   case "$1" in
     (--host|--ref|--bundle|--clone|--mem|--jobs|--disk-gb|--worktree|--commit|--log)
@@ -28,6 +29,7 @@ while [ $# -gt 0 ]; do
         (--jobs) jobs=$2 ;; (--disk-gb) disk=$2 ;; (--worktree) wt=$2 ;; (--commit) msg=$2 ;; (--log) log=$2 ;; esac
       shift 2 ;;
     (--keep-zig-cache) keep=--keep-zig-cache; shift ;;
+    (--update) upd=--update; shift ;;
     (--*) echo "run.sh: unexpected option '$1'" >&2; exit 2 ;;
     (*) break ;;
   esac
@@ -35,7 +37,8 @@ done
 [ $# -ge 1 ] || { echo "run.sh: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
 step=$1; shift
 case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
-for a in "$host" "$clone" "$@"; do
+[ -z "$upd" ] || [ "$step" = golden ] || { echo "run.sh: --update is for golden" >&2; exit 2; }
+for a in "$host" "$clone" "$bundle" "$mem" "$jobs" "$disk" "$@"; do
   case "$a" in (*[[:space:]\'\"]*) echo "run.sh: '$a' holds whitespace or a quote" >&2; exit 2 ;; esac
 done
 conf=$(host_conf "$host") || { echo "run.sh: '$host' is not in scripts/hosts/hosts.conf" >&2; exit 2; }
@@ -55,13 +58,16 @@ fi
 
 host_up "$host" || exit 2
 # the kit: this checkout's scripts/hosts, scripts/ci/install-zig.sh and .zig-version, the same on every host
-kit="$root/tmp/hosts/kit.tar"
+# one kit file per run here (fan-suite.sh runs several at once) and one kit dir per clone on the host
+kit="$root/tmp/hosts/kit-$host-$$.tar"
+trap 'rm -f "$kit"' EXIT
+rk="~/code/.hosts/kit-$clone"
 # COPYFILE_DISABLE, --no-xattrs: macOS tar adds its metadata, which GNU tar on the host warns about
 COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/ci/install-zig.sh .zig-version || exit 2
-host_put "$host" "$kit" "~/code/.hosts/kit.tar" || { echo "run.sh: sending the kit to $host failed" >&2; exit 2; }
-host_sh "$host" "rm -rf ~/code/.hosts/kit && mkdir -p ~/code/.hosts/kit && tar -xf ~/code/.hosts/kit.tar -C ~/code/.hosts/kit" || exit 2
+host_put "$host" "$kit" "$rk.tar" || { echo "run.sh: sending the kit to $host failed" >&2; exit 2; }
+host_sh "$host" "rm -rf $rk && mkdir -p $rk && tar -xf $rk.tar -C $rk && rm -f $rk.tar" || exit 2
 
-args=(--clone "$clone" --mem "$mem" --jobs "$jobs" --disk-gb "$disk" $keep)
+args=(--clone "$clone" --mem "$mem" --jobs "$jobs" --disk-gb "$disk" $keep $upd)
 rb=""
 case "$step" in (check|setup) ;; (*)
   if [ -z "$bundle" ]; then
@@ -74,7 +80,7 @@ case "$step" in (check|setup) ;; (*)
   args+=(--bundle "$rb" --sha "$sha") ;;
 esac
 echo "run.sh: $host $step $s10 clone $clone mem $mem jobs $jobs log $log"
-host_sh "$host" "bash ~/code/.hosts/kit/scripts/hosts/in-clone.sh ${args[*]} $step $*" > "$log" 2>&1
+host_sh "$host" "bash $rk/scripts/hosts/in-clone.sh ${args[*]} $step $*" > "$log" 2>&1
 rc=$?
 grep -av '^\*\*' "$log" | tail -70
 res=$(grep -a '^result ' "$log" | tail -1)

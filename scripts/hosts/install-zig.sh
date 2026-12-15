@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the pinned zig (.zig-version, through scripts/ci/install-zig.sh and its checksums) on this host and puts it on PATH:
-# a symlink <bin>/zig and, once, a PATH line for <bin> in ~/.profile (login shells: `wsl -- bash -lc`, `su - bt -c`).
+# a symlink <bin>/zig and, once, a PATH line for <bin> in ~/.bash_profile, ~/.bash_login or ~/.profile, the first that
+# exists (bash login shells read only that one: `wsl -- bash -lc`, `su - bt -c`).
 #   bash scripts/hosts/install-zig.sh [--dir DIR] [--bin BIN]
 # DIR default $HOME/bayan-tools/zig, BIN default $HOME/.local/bin. Ends with scripts/hosts/env-check.sh --zig on the new PATH.
 # Exit 0 installed or already there, 1 install failed, 2 usage error or the check failed.
@@ -26,5 +27,8 @@ fi
 mkdir -p "$bin" || exit 1
 ln -sfn "$zbin/zig" "$bin/zig" || exit 1
 line="export PATH=\"$bin:\$PATH\"  # bayan: pinned zig (scripts/hosts/install-zig.sh)"
-grep -qF "# bayan: pinned zig" "$HOME/.profile" 2>/dev/null || printf '%s\n' "$line" >> "$HOME/.profile"
+# bash -l reads the first of these that exists, so the line goes there
+prof=$HOME/.profile
+for p in "$HOME/.bash_profile" "$HOME/.bash_login"; do [ -f "$p" ] && { prof=$p; break; }; done
+grep -qF "# bayan: pinned zig" "$prof" 2>/dev/null || printf '%s\n' "$line" >> "$prof"
 PATH="$bin:$PATH" bash "$root/scripts/hosts/env-check.sh" --zig

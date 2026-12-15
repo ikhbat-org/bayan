@@ -2,26 +2,28 @@
 # Host side of scripts/hosts/run.sh (Linux test host, the test user): one step on one commit in a warm clone, in this order,
 # stopping at the first failure:
 #   1. env-check (scripts/hosts/env-check.sh beside this file, in the kit run.sh sends): git, cc, the pinned zig, the cap, disk,
-#      memory
+#      and MemAvailable of at least <mem> less 2 GB (the cap is a ceiling; the step seldom fills it)
 #   2. sync: ~/code/<clone> (git init on first use) fetches <bundle>, checks out <sha> detached, and refuses unless HEAD is <sha>
 #   3. suite and golden: stage 1 by bootstrap-build.sh --cache --out tmp/hosts-build under the cap (it checks zig again, from
 #      the clone), as BAYAN_EXE
 #   4. the step, under systemd-run --user --scope -p MemoryMax=<mem>
-#   5. always, on exit: the run's zig cache (<clone>/tmp/zig-global) and ~/.cache/zig are removed, unless --keep-zig-cache
-#      (owner 2026-12-15: zig cache cleared after each run). One run per clone at a time (flock on ~/code/<clone>.lock).
-# usage: in-clone.sh --bundle B --sha S --clone NAME --mem M --jobs J --disk-gb N [--keep-zig-cache] <step> [args...]
+#   5. always, on exit: the run's zig caches (<clone>/tmp/zig-global, global and local, set by ZIG_GLOBAL_CACHE_DIR and
+#      ZIG_LOCAL_CACHE_DIR so zig writes nowhere else) are removed, unless --keep-zig-cache (owner 2026-12-15: zig cache
+#      cleared after each run). One run per clone at a time (flock on ~/code/<clone>.lock); runs in other clones keep their
+#      own caches.
+# usage: in-clone.sh --bundle B --sha S --clone NAME --mem M --jobs J --disk-gb N [--keep-zig-cache] [--update] <step> [args...]
 # steps:
 #   check                     steps 1 only (no clone)
-#   setup                     scripts/hosts/install-zig.sh, ~/.cache/zig removed, then step 1
+#   setup                     scripts/hosts/install-zig.sh, ~/.cache/zig (left by runs before these scripts) removed, step 1
 #   suite [test.sh args]      bash scripts/test.sh --jobs J <args>; prints test.sh's part rows and failed lines
-#   golden <selector>...      bayan test tests/cases --only <selector>, each; BAYAN_UPDATE=1 passes through
+#   golden <selector>...      bayan test tests/cases --only <selector>, each; --update sets BAYAN_UPDATE=1 (rewrite expected)
 #   regen [base]              bootstrap/ regenerated as scripts/selfhost/land.sh does, stage 0 from <base> (default dev)
 #   prepush                   scripts/ci/pre-push.sh <sha> after fetching origin dev and main (public repo)
 # After golden and regen, the tracked files they changed and the new ones are packed to ~/code/.hosts/<clone>-changes.tar
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0
+bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0; upd=0
 while [ $# -gt 0 ]; do
   case "$1" in
     (--bundle) bundle=$2; shift 2 ;;
@@ -31,6 +33,7 @@ while [ $# -gt 0 ]; do
     (--jobs) jobs=$2; shift 2 ;;
     (--disk-gb) disk=$2; shift 2 ;;
     (--keep-zig-cache) keep=1; shift ;;
+    (--update) upd=1; shift ;;
     (--*) echo "in-clone: unexpected option '$1'" >&2; exit 2 ;;
     (*) break ;;
   esac
@@ -41,7 +44,7 @@ case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "in-clone: 
 export PATH="$HOME/.local/bin:$PATH"
 t0=$(date +%s)
 finish() { echo "result $step rc=$1 $(( $(date +%s) - t0 ))s"; exit "$1"; }
-memgb=${mem%G}; case "$memgb" in (""|*[!0-9]*) memgb="" ;; esac
+memgb=${mem%G}; case "$memgb" in (""|*[!0-9]*) memgb="" ;; (*) memgb=$(( memgb > 3 ? memgb - 2 : 1 )) ;; esac
 
 if [ "$step" = setup ]; then
   bash "$here/install-zig.sh" || finish 1
@@ -57,7 +60,7 @@ mkdir -p "$HOME/code/.hosts"
 exec 9> "$d.lock"
 flock -n 9 || { echo "in-clone: $d is busy ($d.lock)" >&2; finish 1; }
 zcache=$d/tmp/zig-global
-cleanup_zig() { [ $keep = 1 ] || rm -rf "$zcache" "$HOME/.cache/zig"; }
+cleanup_zig() { [ $keep = 1 ] || rm -rf "$zcache"; }
 trap cleanup_zig EXIT
 [ -d "$d/.git" ] || git init -q "$d" || finish 1
 cd "$d" || finish 1
@@ -65,7 +68,8 @@ git fetch -q -f "$bundle" '+refs/heads/*:refs/heads/*' '+refs/hosts/*:refs/hosts
 git checkout -q -f --detach "$sha" || { echo "in-clone: checkout $sha failed" >&2; finish 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse "$sha^{commit}")" ] || { echo "in-clone: HEAD is not $sha" >&2; finish 1; }
 mkdir -p tmp
-export ZIG_GLOBAL_CACHE_DIR=$zcache
+export ZIG_GLOBAL_CACHE_DIR=$zcache ZIG_LOCAL_CACHE_DIR=$zcache/local
+[ $upd = 1 ] && export BAYAN_UPDATE=1
 cap=(systemd-run --user --scope -q -p "MemoryMax=$mem")
 echo "in-clone: $clone $(git rev-parse --short=10 HEAD) step $step mem $mem jobs $jobs load $(cut -d' ' -f1-3 /proc/loadavg)"
 
