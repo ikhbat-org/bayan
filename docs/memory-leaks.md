@@ -50,15 +50,25 @@ panic: memory limit exceeded: this process holds 4.1 GB, the limit is 4 GB (set 
 
 - **Default:** 4 GiB. A self-build of the compiler peaks at about 1.7 GB resident (Linux x64, 2026-12-13).
 - **Variable:** `BAYAN_MAX_MEMORY`, read once: bytes, or a number with `K`, `M` or `G` (either case, 1024-based); `0` is no
-  limit; a value that is not a size keeps 4 GiB and prints one `bayan: BAYAN_MAX_MEMORY=<value> is not a size; using 4G` line.
+  limit; a value that is not a size keeps the fallback below and prints one `bayan: BAYAN_MAX_MEMORY=<value> is not a size; using
+  4G` line (naming the fallback).
+- **Order (plan 036):** `Memory.setLimit(bytes)` in code, then `BAYAN_MAX_MEMORY` when set and not empty, then the package's
+  `memoryLimit` (`package.byn`, baked into the executable; not allowed in a library), then 4 GiB. `Memory.limit()` reads the
+  ceiling in force (`0` for none); a trip after `Memory.setLimit` ends `(set by Memory.setLimit)`. The compiler's own
+  `src/package.byn` sets `memoryLimit: "16G"`.
+- **Test processes:** `bayan test`, mutation runs and the golden runner give each test process `BAYAN_MAX_MEMORY=2G` unless its
+  package sets `memoryLimit` (a run case's `.env` wins). An inherited `BAYAN_MAX_MEMORY` reaches neither them nor the C compiler;
+  `bayan run` passes it on.
 - **What counts:** the footprint the OS reports (macOS `phys_footprint`, Linux `VmRSS + VmSwap`, Windows `PrivateUsage`),
   read after every `min(64 MiB, limit/16)` bytes a thread asks the general allocator or an arena for. wasm32 is not checked.
 - **After a trip:** the panic is an ordinary one; the ceiling first rises by 256 MiB, so a leak that keeps going trips again.
 - **Raising it for big builds or data:** `BAYAN_MAX_MEMORY=16G bayan build …`, or `0` to turn it off. The sanitizer and
   Fil-C cells (`scripts/hardening/sanitize.sh`, `filc.sh`) export `BAYAN_MAX_MEMORY=0`.
 - **It is not a test cap.** Heavy runs still go to wp1 under `systemd-run --user --scope -p MemoryMax=…` (AGENTS.md).
-- **Tests:** `run/memory-limit-exceeded` (64M), `run/memory-limit-off`, `run/memory-limit-malformed`, the size parser in
-  `runtime/tests/memory-limit.c`, and the gate block `bound: memory-ceiling` (dies with the message, peak under 200 MB).
+- **Tests:** `run/memory-limit-exceeded` (64M), `run/memory-limit-off`, `run/memory-limit-malformed`, the size parser and the
+  plan 036 order in `runtime/tests/memory-limit.c`, `run/memory-set-limit`, `run/memory-set-limit-off`, `run/memory-limit-baked`,
+  `run/memory-limit-env-over-baked`, `manifest/memory-limit-*`, and the gate block `bound: memory-ceiling` (dies with the message,
+  peak under 200 MB).
 
 ## Catalog (2026-11-06 audit)
 

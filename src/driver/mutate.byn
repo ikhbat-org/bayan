@@ -124,7 +124,15 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     // spec 029 R7: the tests get a run id, as under `bayan test`, so `Test.tempDir()` works
     let runId = testRunId()
     testRunStart(runId)
-    let result = mutationRun(executable, by: in schema, for: in tests, through: work, as: testTimeout(), runId: runId)
+    let result = mutationRun(
+        executable,
+        by: in schema,
+        for: in tests,
+        through: work,
+        as: testTimeout(),
+        runId: runId,
+        ownLimit: testOwnLimit(in compiled.manifest),
+    )
     testRunEnd(runId)
     for t in result.excluded {
         Io.stderr.write($"test {compiled.tests[program.tests[t]].title} does not pass unmutated; left out\n")
@@ -516,14 +524,16 @@ string shellQuote(string text) uses alloc {
 }
 
 /// MutationRunner.cs:31 `Run`: each test once unmutated (mutant 0) with its reach file, then every site against the tests that
-/// reach it. `onMutant` is the one caller's (CliApp.cs:866): the mutant's line on stdout. A `runId` goes to every run (`t13Exec`).
+/// reach it. `onMutant` is the one caller's (CliApp.cs:866): the mutant's line on stdout. A `runId` and `ownLimit` go to every run
+/// (`t13Exec`).
 MutationResult mutationRun(
     string executable,
     by in emitter.Schema schema,
     for in List<i64> tests,
     through string workDir,
     as i64 baselineMs,
-    string? runId = null
+    string? runId = null,
+    bool ownLimit = false
 ) uses alloc, clock, console, env, fs, process {
     var i64 processes = 0
     var Map<i64, i64> time = []
@@ -534,7 +544,7 @@ MutationResult mutationRun(
         // MutationRunner.cs:44 `Directory.CreateDirectory(workDir)`: a directory another process swept is made again.
         Io.createDirectory(workDir) catch {}
         t9DeleteFile(path)
-        let outcome = t13Exec(executable, at: t, by: 0, for: path, as: baselineMs, runId: runId)
+        let outcome = t13Exec(executable, at: t, by: 0, for: path, as: baselineMs, runId: runId, ownLimit: ownLimit)
         processes += 1
         // A pending test (exit 4) is left out without a warning; it is not meant to pass yet.
         // A timed-out run's exit code is -1 (`t13Run`), so `!timedOut` never fails after exit 4 and exit 0 is never timed out.
@@ -574,6 +584,7 @@ MutationResult mutationRun(
             as: in time,
             to: ref processes,
             runId: runId,
+            ownLimit: ownLimit,
         )
         print(mutantLine(in result))
         results.append(result)
@@ -592,7 +603,8 @@ MutantResult t13Mutant(
     as in Map<i64,
     i64> time,
     to ref i64 processes,
-    string? runId = null
+    string? runId = null,
+    bool ownLimit = false
 ) uses alloc, clock, env, fs, process {
     let s = externalSiteFrom(in site)
     unless site.emitted {
@@ -604,7 +616,7 @@ MutantResult t13Mutant(
             continue
         }
         let limit = t13Limit(time[t])
-        let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit, runId: runId)
+        let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit, runId: runId, ownLimit: ownLimit)
         runs += 1
         processes += 1
         return MutantResult { site: s, status: .timeout, runs: runs, killedBy: t } if outcome.timedOut
@@ -802,13 +814,15 @@ T13Outcome? t13RunCommand(in List<string> command, at i64 mutant, by string bina
 
 /// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed. A `runId` is
 /// its `BAYAN_TEST_RUN_ID` (spec 029 R7); the test's `Test.tempDir()` is removed after each run, so the next mutant's starts empty.
+/// Its `BAYAN_MAX_MEMORY` is set as `runTest` sets it from `ownLimit` (plan 036, Q1388).
 T13Outcome t13Exec(
     string executable,
     at i64 index,
     by i64 mutant,
     for string? reachPath,
     as i64 limitMs,
-    string? runId = null
+    string? runId = null,
+    bool ownLimit = false
 )
         uses alloc, clock, env, fs, process {
     var args = List<string>()
@@ -820,6 +834,7 @@ T13Outcome t13Exec(
     if runId is not null {
         env["BAYAN_TEST_RUN_ID"] = runId
     }
+    env["BAYAN_MAX_MEMORY"] = ownLimit ? null : testMemoryDefault
     // `Process.Start` of the just-built executable throws, uncaught, when it cannot start.
     // coverage-exempt: Q1258 through `panic` the executable just built cannot start
     let outcome = t13Run(executable, by: in args, for: in env, as: limitMs) ?? panic($"cannot run {executable}")

@@ -783,6 +783,9 @@ public struct Ctx {
     /// Spec 027 P9 (T221): `bayan run` (and so a script) runs `main` on one I/O worker whatever the manifest says; its
     /// compute pool keeps the manifest's size. Set by the driver before the emit.
     public bool      oneIoWorker = false
+    /// Plan 036: the `memoryLimit` of `<root>/package.byn` under `--package <root>`, which sets no `manifest`; the project
+    /// path's is `manifest.memoryLimit`.
+    public i64?      memoryLimit = null
     // ── T27 state
     // ── T28 state
     /// The text of each name `for try` synthesizes (Binder.cs:1113-1115), by `-1 - span.start` (Q679).

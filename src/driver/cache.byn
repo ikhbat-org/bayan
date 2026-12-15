@@ -256,12 +256,26 @@ string t9ComputeIdentity(in List<string> compiler) uses alloc, clock, env, fs, p
     // 30 s, or the compile timeout when that is shorter (Toolchain.cs:207-208).
     let compile = t9CompileTimeout() / 1000000
     // Not a compiler that reports its version; its command stands in.
-    let r = Io.run(compiler[0], args.span, timeout: Milliseconds(compile < 30000 ? compile : 30000)) catch switch {
+    let env = ccVersionEnv()
+    let r = Io.run(compiler[0], args.span, env: env, timeout: Milliseconds(compile < 30000 ? compile : 30000)) catch switch {
         IoError e => return $"{ccJoin(in compiler)}\0{stamp}",
     }
     // Toolchain.cs:211, :217.
     return $"{r.stdout}\0{stamp}" if r.exitCode == 0
     return $"{ccJoin(in compiler)}\0{stamp}"
+}
+
+/// The env of the compiler's version check: an inherited `BAYAN_MAX_MEMORY` removed (plan 036), as `zigCacheEnv` removes it
+/// for a compile: it is the ceiling of a Bayān program, not of the C compiler.
+Map<string, string?> ccVersionEnv() uses alloc {
+    var Map<string, string?> env = []
+    env["BAYAN_MAX_MEMORY"] = null
+    return env
+}
+
+test "cc-version-env: the compiler's version check does not inherit BAYAN_MAX_MEMORY (plan 036)" {
+    let env = ccVersionEnv()
+    assert(env.length == 1 && env["BAYAN_MAX_MEMORY"] is null)
 }
 
 /// Toolchain.cs:225 `CompilerStamp`: the compiler file's stamp, followed for a launcher (not zig cc) by the stamp of each later
@@ -993,14 +1007,17 @@ const i64 zigCacheMinAge = 600000000000
 
 /// The env of a `zig cc` the driver starts: `ZIG_GLOBAL_CACHE_DIR=<cacheDirectory()>/zig`, its `o/` trimmed first, when the
 /// driver's own `ZIG_GLOBAL_CACHE_DIR` is unset or empty; nothing for another compiler or a set value, which the child inherits.
+/// `BAYAN_MAX_MEMORY` is removed (plan 036): it is the ceiling of a Bayān program, not of the C compiler.
 Map<string, string?> zigCacheEnv(List<string> compiler) uses alloc, clock, env, fs {
-    return zigCacheEnvFor(
+    var env = zigCacheEnvFor(
         compiler,
         from: Env.get("ZIG_GLOBAL_CACHE_DIR"),
         at: cacheDirectory(),
         by: zigCacheEntries,
         until: zigCacheMinAge,
     )
+    env["BAYAN_MAX_MEMORY"] = null
+    return env
 }
 
 /// `zigCacheEnv` with the driver's `ZIG_GLOBAL_CACHE_DIR` (`set`), its cache directory, the entry limit and the minimum age given.

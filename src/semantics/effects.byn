@@ -1052,6 +1052,8 @@ List<string> t23Builtin(BuiltinFunction f) {
     // EffectAnalysis.cs:267
     return ["random"] if f == .ioRandomU64
     return ["env", "alloc"] if f == .envGet
+    // Plan 036 (Q1388): the memory ceiling is a process-wide setting, as the environment is.
+    return ["env"] if f is .memorySetLimit or .memoryLimit
     // Spec 027 (plan Data / interfaces).
     return ["process", "suspend", "alloc"] if f == .ioStart
     return ["console", "suspend", "alloc"] if f == .ioStdinReadLine

@@ -172,6 +172,9 @@ public enum BuiltinFunction {
     testPropertyArg
     /// §20 `fuzz`: the input being run (`t9FuzzInput`).
     testFuzzInput
+    /// Plan 036: `Memory.setLimit` and `Memory.limit` (`findMemory`).
+    memorySetLimit
+    memoryLimit
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

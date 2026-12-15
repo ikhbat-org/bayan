@@ -795,6 +795,13 @@ bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc);
 /* `Rt.Internal.cpuCount`: the online processors (all processor groups on Windows), never below 1. */
 int64_t byn_rt_cpu_count(void);
 
+/* The process ceiling (spec §9.9, plan 036). `byn_mem_bake`: the `memoryLimit` of the program's `package.byn` in bytes,
+   called first thing in `main` when the manifest sets one. `Memory.setLimit`: the ceiling from now on, 0 for none; a
+   negative `bytes` panics. `Memory.limit`: the ceiling now, 0 for none. */
+void byn_mem_bake(int64_t bytes);
+void byn_mem_set_limit(int64_t bytes);
+int64_t byn_mem_get_limit(void);
+
 /* `Rt.Internal.createExclusive`: creates `path` only if nothing is there (O_CREAT|O_EXCL; Windows CREATE_NEW). False when it
    exists or cannot be created. */
 bool byn_rt_create_exclusive(byn_str path);
@@ -4658,9 +4665,10 @@ static void byn_stats_hook(void) {
 }
 #endif
 
-/* The process ceiling (plan 033): a program stops with a panic when its footprint passes $BAYAN_MAX_MEMORY, read once at
- * the first check: digits with an optional K, M or G (either case, 1024-based), a bare number in bytes, 0 for no limit,
- * unset or empty for 4 GiB. Each thread counts the bytes it asks General for and the arena chunks it mallocs; past
+/* The process ceiling (plan 033, plan 036): a program stops with a panic when its footprint passes the limit. Highest
+ * first: `Memory.setLimit`; $BAYAN_MAX_MEMORY, read once at the first check: digits with an optional K, M or G (either
+ * case, 1024-based), a bare number in bytes, 0 for no limit; the `memoryLimit` of the program's package.byn, which
+ * `main` bakes in (same syntax); 4 GiB. Each thread counts the bytes it asks General for and the arena chunks it mallocs; past
  * min(64 MiB, limit/16) since its last check it reads the footprint: macOS phys_footprint, Linux VmRSS + VmSwap, Windows
  * PrivateUsage. Elsewhere (wasm32) there is none, and nothing is checked. Over the limit, the limit is raised by 256 MiB
  * (so the other fibers of the panicking worker, which keep running, do not trip at the same point, and a leak that goes
@@ -4672,6 +4680,8 @@ static void byn_stats_hook(void) {
 /* Shared by the workers, so read and raised atomically; the check is rare, the counting below is not atomic. */
 static int64_t byn_mem_limit = -1; /* bytes, 0 for none; -1 until the first check reads it */
 static int64_t byn_mem_read;       /* set by the first thread to warn about a malformed $BAYAN_MAX_MEMORY */
+static int64_t byn_mem_baked = -1; /* the package's `memoryLimit` in bytes, -1 when it sets none */
+static int64_t byn_mem_by_call;    /* set once `Memory.setLimit` chose the limit */
 static _Thread_local int64_t byn_mem_count; /* bytes asked for since this thread's last check */
 static _Thread_local int64_t byn_mem_step;  /* 0 until this thread's first check */
 static _Thread_local bool byn_mem_checking;
@@ -4700,20 +4710,57 @@ bad:
     return BYN_MEM_DEFAULT;
 }
 
+/* `bytes` as the size syntax reads it back (4G, 64M, 2K, 1000) into `out`. */
+static void byn_mem_size_text(char* out, size_t size, int64_t bytes) {
+    if (bytes > 0 && bytes % ((int64_t)1 << 30) == 0) snprintf(out, size, "%lldG", (long long)(bytes >> 30));
+    else if (bytes > 0 && bytes % ((int64_t)1 << 20) == 0) snprintf(out, size, "%lldM", (long long)(bytes >> 20));
+    else if (bytes > 0 && bytes % ((int64_t)1 << 10) == 0) snprintf(out, size, "%lldK", (long long)(bytes >> 10));
+    else snprintf(out, size, "%lld", (long long)bytes);
+}
+
+/* The limit: $BAYAN_MAX_MEMORY when it is set and not empty, else the baked `memoryLimit`, else 4 GiB; a malformed
+ * $BAYAN_MAX_MEMORY warns once and falls back to the baked one or 4 GiB. `Memory.setLimit` stores over all of them. */
 static int64_t byn_mem_limit_now(void) {
     int64_t limit = byn_atomic_load(&byn_mem_limit);
     if (limit >= 0) return limit;
     const char* text = getenv("BAYAN_MAX_MEMORY");
-    bool ok;
-    limit = byn_mem_parse(text, &ok);
+    int64_t baked = byn_atomic_load(&byn_mem_baked);
+    int64_t fallback = baked >= 0 ? baked : BYN_MEM_DEFAULT;
+    bool ok = true;
+    limit = text && *text ? byn_mem_parse(text, &ok) : fallback;
+    if (!ok) limit = fallback;
     /* Stored only over the unread -1, so a raise another thread made meanwhile is kept; only the first reader warns. */
     byn_atomic64_compare_exchange((uint64_t*)&byn_mem_limit, (uint64_t)-1, (uint64_t)limit);
     if (!ok && byn_atomic_exchange(&byn_mem_read, 1) == 0) {
+        char shown[32];
+        byn_mem_size_text(shown, sizeof shown, fallback);
         byn_stdio_binary();
-        fprintf(stderr, "bayan: BAYAN_MAX_MEMORY=%s is not a size; using 4G\n", text);
+        fprintf(stderr, "bayan: BAYAN_MAX_MEMORY=%s is not a size; using %s\n", text, shown);
         fflush(stderr);
     }
     return limit;
+}
+
+void byn_mem_bake(int64_t bytes) {
+    byn_atomic_store(&byn_mem_baked, bytes);
+}
+
+void byn_mem_set_limit(int64_t bytes) {
+    if (bytes < 0) {
+        char msg[96];
+        int len = snprintf(msg, sizeof msg, "`Memory.setLimit`: %lld is not a size", (long long)bytes);
+        if (len < 0) len = 0;
+        if ((size_t)len >= sizeof msg) len = (int)sizeof msg - 1;
+        byn_panic_str((byn_str){(const uint8_t*)msg, (int64_t)len}, NULL, 0);
+    }
+    byn_atomic_store(&byn_mem_by_call, 1);
+    byn_atomic_store(&byn_mem_limit, bytes);
+    /* This thread checks at its next allocation; the others within their step. */
+    byn_mem_step = 0;
+}
+
+int64_t byn_mem_get_limit(void) {
+    return byn_mem_limit_now();
 }
 
 #if defined(__linux__) && !defined(__wasm__)
@@ -4771,17 +4818,19 @@ static int64_t byn_mem_footprint(void) {
 
 static BYN_NORETURN void byn_mem_exceeded(int64_t held, int64_t limit) {
     const int64_t gib = (int64_t)1 << 30;
+    const int64_t mib = (int64_t)1 << 20;
     char shown[64];
     const char* given = getenv("BAYAN_MAX_MEMORY");
+    bool by_call = byn_atomic_load(&byn_mem_by_call) != 0;
     bool ok;
-    if (given && *given && byn_mem_parse(given, &ok) == limit && ok) snprintf(shown, sizeof shown, "%s", given);
+    if (!by_call && given && *given && byn_mem_parse(given, &ok) == limit && ok) snprintf(shown, sizeof shown, "%s", given);
     else if (limit % gib == 0) snprintf(shown, sizeof shown, "%lld GB", (long long)(limit / gib));
+    else if (limit % mib == 0) snprintf(shown, sizeof shown, "%lld MB", (long long)(limit / mib));
     else snprintf(shown, sizeof shown, "%.1f GB", (double)limit / (double)gib);
     char msg[256];
-    int len = snprintf(msg, sizeof msg,
-                       "memory limit exceeded: this process holds %.1f GB, the limit is %s (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 "
-                       "for no limit)",
-                       (double)held / (double)gib, shown);
+    int len = snprintf(msg, sizeof msg, "memory limit exceeded: this process holds %.1f GB, the limit is %s (%s)",
+                       (double)held / (double)gib, shown,
+                       by_call ? "set by Memory.setLimit" : "set BAYAN_MAX_MEMORY, e.g. 16G, or 0 for no limit");
     if (len < 0) len = 0;
     if ((size_t)len >= sizeof msg) len = (int)sizeof msg - 1;
     byn_atomic_store(&byn_mem_limit, limit > INT64_MAX - BYN_MEM_RAISE ? INT64_MAX : limit + BYN_MEM_RAISE);
@@ -4796,7 +4845,8 @@ static BYN_COLD void byn_memory_check(void) {
     byn_mem_count = 0;
     int64_t limit = byn_mem_limit_now();
     if (limit == 0) {
-        byn_mem_step = INT64_MAX;
+        /* Still looked at every step, so a later `Memory.setLimit` reaches every thread. */
+        byn_mem_step = BYN_MEM_STEP;
         byn_mem_checking = false;
         return;
     }

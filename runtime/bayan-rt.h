@@ -793,6 +793,13 @@ bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc);
 /* `Rt.Internal.cpuCount`: the online processors (all processor groups on Windows), never below 1. */
 int64_t byn_rt_cpu_count(void);
 
+/* The process ceiling (spec §9.9, plan 036). `byn_mem_bake`: the `memoryLimit` of the program's `package.byn` in bytes,
+   called first thing in `main` when the manifest sets one. `Memory.setLimit`: the ceiling from now on, 0 for none; a
+   negative `bytes` panics. `Memory.limit`: the ceiling now, 0 for none. */
+void byn_mem_bake(int64_t bytes);
+void byn_mem_set_limit(int64_t bytes);
+int64_t byn_mem_get_limit(void);
+
 /* `Rt.Internal.createExclusive`: creates `path` only if nothing is there (O_CREAT|O_EXCL; Windows CREATE_NEW). False when it
    exists or cannot be created. */
 bool byn_rt_create_exclusive(byn_str path);

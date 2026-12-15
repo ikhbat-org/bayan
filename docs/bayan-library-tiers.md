@@ -93,7 +93,7 @@ The **015** column marks modules the tooling ports are expected to need first; t
 
 | Module | Contents (full intended scope) | Effect | Status | 015 |
 | --- | --- | --- | --- | --- |
-| `std.alloc` | `General` (default for `main`), `Arena`, `Pool`, `Rc`, `Handle`, `FixedBuffer`, leak-checking test allocator | `alloc` | spec | |
+| `std.alloc` | `General` (default for `main`), `Arena`, `Pool`, `Rc`, `Handle`, `FixedBuffer`, leak-checking test allocator; `Memory.setLimit(bytes)` and `Memory.limit()`, the process memory ceiling (compiler built-ins, plan 036, `env` effect per Q1388) | `alloc` | spec | |
 | `std.collections` | `List`, `Map`, `Set`, `Deque`, `PriorityQueue`, `BitSet`, inline/small-buffer list (`InlineList<T, N>` needs const generics); members `append`/`prepend`, `add` for sets, `get(at:)` behind `[]` (traps), `tryGet(at:)`, `remove(at:)`, `remove(from:until:)`/`(from:through:)`, `replace(at:by:)`, stable `sort`; map literals | `alloc` | v0.1 in part | yes |
 | `std.io` | `Reader`/`Writer` interfaces, buffered I/O, stdin/stdout streams | `console` for std streams | spec | yes |
 | `std.fs` | files, directories, metadata, exists/mkdir/remove/rename, glob, walk, temp files and dirs, watching, user dirs, file locks; capability `Dir` handles (paths resolve relative to a handle; `Untrusted` paths cannot escape it) | `fs` | spec | yes |
