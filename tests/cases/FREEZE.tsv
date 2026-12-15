@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1458
+cases	diag	1462
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -14381,10 +14381,14 @@ file	bdeb573886c406d6d8ea9f1a8e05aeaab1491be8	tests/cases/diag/channel-borrowed-
 file	5487c081556df59ac1032626c59f8d550d85a3cc	tests/cases/diag/channel-borrowed-item.diag
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
+file	8091c997cc75bbee239f681cf4601f85431f41a5	tests/cases/diag/channel-send-borrowed-handle-without-move.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/channel-send-handle-temporary.diag
 file	08ae39468dbed2c05bb9577cb5589ee8a25634ff	tests/cases/diag/channel-send-handle-without-move.diag
+file	e4d85c4eb5d24d028ab12c3e8fd40456f0b3ddd9	tests/cases/diag/channel-send-index-handle-without-move.diag
 file	2730a8d08ab6f50009f6bb3b171a690777c403f0	tests/cases/diag/channel-send-list-handle-without-move.diag
+file	fcecf8c3a12bc5d57e51b4963c290e3ec026be6c	tests/cases/diag/channel-send-map-handle-without-move.diag
 file	627d7b27aefe2c13efd1db149aff97c2c8eb6aed	tests/cases/diag/channel-send-struct-handle-without-move.diag
+file	1f4149682bee6cd0821b8f685a3f6492f23f9664	tests/cases/diag/channel-send-this-handle-without-move.diag
 file	744a99a1c36caf977f48dd9329d0747fe90b86b5	tests/cases/diag/channel-task-item.diag
 file	6705f04fbde601a53748276b7030d920791ce0e5	tests/cases/diag/channel-try-send-handle-without-move.diag
 file	d5d9cedddc9a6cd5d2b16874d586569f7ee2e60e	tests/cases/diag/channel-try-send-suspend-free.diag
