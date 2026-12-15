@@ -522,10 +522,11 @@ void ldAfterTextAssign(ref Ctx c, through ref LCtx l, at TextSpan span, to BExpr
 //
 // A caught error owns its payload (BYN2780 keeps a borrowed `List` or `Map` out of one), so the fields that own storage
 // of the case it holds are released when the `catch` handler ends, on every exit (fall-through, `return`, `break`,
-// `continue`, a failure), through a `.releaseLocal` cleanup of the caught error's local. An error value copies, so the
+// `continue`), through a `.releaseCaught` cleanup of the caught error's local. A failure exit skips it: `fail e` carries
+// the error on (another failure leaves the old leak). An error value copies, so the
 // release is skipped (the old leak stays) when the handler may keep the error or a part of it: a read of an error-typed
-// local other than as a field's receiver, a `switch` or `is` subject, an operand of `==`/`!=` or an interpolation hole
-// (rethrow, return, store, pass); any `move`; any lambda; a pattern binding that owns its part (`switch move`); a
+// local other than as a field's receiver, a `switch` or `is` subject, an operand of `==`/`!=`, an interpolation hole
+// or the operand of `fail` (return, store, pass); any `move`; any lambda; a pattern binding that owns its part (`switch move`); a
 // handler in a generator or inside a `scope` body. A part that owns storage cannot be copied out (BYN2780).
 
 /// Whether `n`, a read of an error-typed local, is only read where `parent` uses it.
@@ -551,6 +552,13 @@ void ldScanCatch(Ctx c, through ref bool escapes, at BNode n, by BNode parent) u
         case .lambda or .moveExpr:
             escapes = true
             return
+        case .failStmt:
+            // `fail e` carries the caught error on; `.releaseCaught` is skipped on a failure exit.
+            var error = c.bFails[i].error
+            if semantics.boundKind(error) == .conversion {
+                error = c.bConversions[i64(error & 0xFFFFFFFF)].operand
+            }
+            return if semantics.boundKind(error) == .local
         case .local:
             let local = c.bLocals[i].local
             let kind = semantics.kindOf(c.locals[local].type)
