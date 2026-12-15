@@ -273,6 +273,10 @@ BoundRun boundDropRun(string name, from string source) uses alloc, console, env,
     return run
 }
 
+/// Statements that wait 200 ms on `sleep` before the program's last line, so the sampler takes a sample: the
+/// string-frees programs ended before its first one on bayan-test01 (peak 0 KB, 3 of 3 runs, 2026-12-15).
+const string boundSamplerHold = "    let string[2] hold = [\"-c\", \"sleep 0.2\"]\n    let _ = try Io.run(\"sh\", hold.span)\n"
+
 test "bound: string-frees: 500 rounds of a 1 MB string rebuilt from itself in a local stay under 64 MB" {
     // Q31 (plan 034): a plain local string rebuilt from itself frees its old value, and the interpolation's temporary
     // grows in place. Without them each round keeps its old value (about 1 MB) and the temporary's growth blocks.
@@ -281,10 +285,11 @@ test "bound: string-frees: 500 rounds of a 1 MB string rebuilt from itself in a 
     }
     var text = StrBuf()
     text.append(
-        "void main() {\n    var b = StrBuf()\n    for _ in 0..65536 {\n        b.append(\"0123456789abcdef\")\n    }\n",
+        "void main() fails IoError {\n    var b = StrBuf()\n    for _ in 0..65536 {\n        b.append(\"0123456789abcdef\")\n    }\n",
     )
     text.append("    let chunk = b.finish()\n")
     text.append("    var s = \"\"\n    for _ in 0..500 {\n        s = $\"{s.length}:{chunk}\"\n    }\n")
+    text.append(boundSamplerHold)
     text.append("    print($\"{s.length}\")\n}\n")
     let run = boundDropRun("string-frees", from: text.finish())
     assert(run.exit == 0)
@@ -301,14 +306,16 @@ test "bound: string-frees: an interpolation of 64 16 KB holes grows its temporar
     }
     var text = StrBuf()
     text.append(
-        "void main() {\n    var b = StrBuf()\n    for _ in 0..1024 {\n        b.append(\"0123456789abcdef\")\n    }\n",
+        "void main() fails IoError {\n    var b = StrBuf()\n    for _ in 0..1024 {\n        b.append(\"0123456789abcdef\")\n    }\n",
     )
     text.append("    let a = b.finish()\n")
     text.append("    var s = \"\"\n    for _ in 0..500 {\n        s = $\"{s.length}:")
     for _ in 0..64 {
         text.append("{a}")
     }
-    text.append("\"\n    }\n    print($\"{s.length}\")\n}\n")
+    text.append("\"\n    }\n")
+    text.append(boundSamplerHold)
+    text.append("    print($\"{s.length}\")\n}\n")
     let run = boundDropRun("string-frees-holes", from: text.finish())
     assert(run.exit == 0)
     assert(run.stdout.trimmed() == "1048584")
