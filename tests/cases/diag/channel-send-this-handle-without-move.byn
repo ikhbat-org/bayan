@@ -1,0 +1,13 @@
+// BYN2308: a method cannot move `this`, so sending it would leave the caller and the channel both owning its `Sender`;
+// there is no fix-it.
+struct Reply {
+    i64         id
+    Sender<i64> to
+
+    void send(to ref Sender<Reply> tx) fails ChannelError {
+        try tx.send(this)
+    }
+}
+
+void main() {
+}
