@@ -43,7 +43,7 @@ for a in "$host" "$clone" "$bundle" "$mem" "$jobs" "$disk" "$@"; do
   case "$a" in (*[!A-Za-z0-9._/:=@+,-]*) echo "run.sh: '$a' holds a character other than letters, digits and . _ / : = @ + , -" >&2; exit 2 ;; esac
 done
 # the clone name becomes ~/code/<clone> and ~/code/.hosts/kit-<clone>, both removed and rewritten: one plain path component
-case "$clone" in (.|..|*[!A-Za-z0-9._-]*) echo "run.sh: bad clone name '$clone'" >&2; exit 2 ;; esac
+case "$clone" in (.*|*[!A-Za-z0-9._-]*) echo "run.sh: bad clone name '$clone'" >&2; exit 2 ;; esac
 conf=$(host_conf "$host") || { echo "run.sh: '$host' is not in scripts/hosts/hosts.conf" >&2; exit 2; }
 read -r _ cmem cjobs cdisk _ <<EOF
 $conf

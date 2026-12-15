@@ -111,6 +111,12 @@ rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 --clone ../cod
 [ $rc = 2 ] && grep -q "bad clone name '../code'" <<<"$out" || fail "run.sh --clone ../code (exit $rc): $out"
 rc=0; out="$(bash scripts/hosts/in-clone.sh --clone .. check 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "bad clone name '..'" <<<"$out" || fail "in-clone --clone .. (exit $rc): $out"
+for c in .hosts .x; do
+  rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 --clone "$c" check 2>&1)" || rc=$?
+  [ $rc = 2 ] && grep -q "bad clone name '$c'" <<<"$out" || fail "run.sh --clone $c (exit $rc): $out"
+  rc=0; out="$(bash scripts/hosts/in-clone.sh --clone "$c" check 2>&1)" || rc=$?
+  [ $rc = 2 ] && grep -q "bad clone name '$c'" <<<"$out" || fail "in-clone --clone $c (exit $rc): $out"
+done
 rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/fan-suite.sh --hosts nowhere 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "'nowhere' is not in hosts.conf" <<<"$out" || fail "fan-suite unknown host (exit $rc): $out"
 rc=0; bash scripts/hosts/in-clone.sh bogus >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "in-clone unknown step exited $rc"

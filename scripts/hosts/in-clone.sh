@@ -42,7 +42,7 @@ done
 step=$1; shift
 case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
 # the clone name becomes ~/code/<clone> and is removed under; one plain path component only
-case "$clone" in (""|.|..|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
+case "$clone" in (""|.*|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
 export PATH="$HOME/.local/bin:$PATH"
 t0=$(date +%s)
 finish() { echo "result $step rc=$1 $(( $(date +%s) - t0 ))s"; exit "$1"; }
@@ -95,7 +95,10 @@ log=tmp/hosts-$step.log
 # the tar holds the changed files, <tar>.n their count (0: no tar); run.sh reads the count first, so a lost transfer is an error,
 # never "no changes"
 pack() {
-  local f=$changes n
+  local f=$changes n del
+  # a tar cannot carry a deletion: refuse rather than hand back part of the change
+  del=$(git diff --name-only --diff-filter=D)
+  [ -z "$del" ] || { echo "in-clone: the step deleted tracked files, which the changes tar cannot carry: $del" >&2; return 1; }
   { git diff --name-only; git ls-files --others --exclude-standard | sort | comm -23 - tmp/hosts-untracked-before.txt; } | sort -u > tmp/hosts-changes.txt
   n=$(wc -l < tmp/hosts-changes.txt | tr -d ' ')
   if [ "$n" -gt 0 ]; then
