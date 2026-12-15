@@ -2290,4 +2290,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - #123 step 3: coverage counts `if let k = X` as no branch where `if (X is { } k)` counted two (T10 counters, `data-enums.byn` 39:5: 25 counters → 23, branches 1 → 0); decide whether `if let` gets branch counters.
 - LOW (review of #123 step 3, 2026-12-15): `armPattern` stays set across the whole arm pattern, so `is { } k` inside an arm's constant or relational operand is exempt too.
 - LOW (same): files whose only parse error is BYN1093 now run doctests (compile.byn:563/627), untested.
+- LOW (2026-12-15, wave build): stage-1 build warns BYN2311 at `src/emitter/lowerexpr.byn:999` (`var` never reassigned); use let in the next src/emitter pass.
 - LOW (review of #123 step 3 fixes, 2026-12-15): `p.innerPattern` stays set while a nested pattern's expression operand is parsed, so an `X is { } k` inside that expression gets the nested BYN1093 message and no `if let` advice.
