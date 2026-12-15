@@ -1,0 +1,21 @@
+// BYN2308: a field and a borrowed parameter cannot be moved (BYN2782), so only the `move` parameter gets the `move`
+// fix-it.
+struct Reply {
+    i64         id
+    Sender<i64> to
+}
+
+void sendField(to ref Sender<Sender<i64>> tx, by Reply reply) fails ChannelError {
+    try tx.send(reply.to)
+}
+
+void sendBorrowed(to ref Sender<Sender<i64>> tx, by Sender<i64> s) fails ChannelError {
+    try tx.send(s)
+}
+
+void sendOwned(to ref Sender<Sender<i64>> tx, by move Sender<i64> s) fails ChannelError {
+    try tx.send(s)
+}
+
+void main() {
+}

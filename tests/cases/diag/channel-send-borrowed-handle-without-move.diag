@@ -1,0 +1,23 @@
+error BYN2308: sending a value of type `Sender<i64>` that holds a unique handle requires `move`
+
+  9 │     try tx.send(reply.to)
+    │                 ^^^^^^^^
+    │
+  help: `reply.to` cannot be moved from here; send a value this code owns, with `move`, or a fresh
+        one
+
+error BYN2308: sending a value of type `Sender<i64>` that holds a unique handle requires `move`
+
+  13 │     try tx.send(s)
+     │                 ^
+     │
+  help: `s` cannot be moved from here; send a value this code owns, with `move`, or a fresh one
+
+error BYN2308: sending a value of type `Sender<i64>` that holds a unique handle requires `move`
+
+  17 │     try tx.send(s)
+     │                 ^
+     │
+  help: write `move s`: the channel takes the handle and `s` is left empty
+     │ 17 │     try tx.send(move s)
+     │    │                 +++++

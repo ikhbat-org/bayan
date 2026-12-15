@@ -246,6 +246,54 @@ bool isUniqueHandle(ref Ctx c, for Type t) {
     return false
 }
 
+/// Whether a value of `t` holds a unique handle (`isUniqueHandle`, or an `Owned<dyn I>`) anywhere inside it: through a
+/// struct, union, tuple, optional, array, `List`, `Map` or `Owned`. A copy of such a value shares the handle (BYN2308).
+bool holdsUniqueHandle(ref Ctx c, for Type t, through ref List<Type> seen) {
+    let i = typeIndex(t)
+    switch kindOf(t) {
+        case .builtin or .handle: return isUniqueHandle(ref c, for: t)
+        case .owned:
+            return isDynOwned(ref c, for: c.ownedTypes[i])
+                || holdsUniqueHandle(ref c, for: c.ownedTypes[i], through: ref seen)
+        case .list: return holdsUniqueHandle(ref c, for: c.listTypes[i], through: ref seen)
+        case .map:
+            return holdsUniqueHandle(ref c, for: c.mapTypes[i].key, through: ref seen)
+                || holdsUniqueHandle(ref c, for: c.mapTypes[i].value, through: ref seen)
+        case .untrusted: return holdsUniqueHandle(ref c, for: c.untrustedTypes[i], through: ref seen)
+        case .optional: return holdsUniqueHandle(ref c, for: c.optionalTypes[i], through: ref seen)
+        case .result: return holdsUniqueHandle(ref c, for: c.resultTypes[i].value, through: ref seen)
+        case .array: return holdsUniqueHandle(ref c, for: c.arrayTypes[i].element, through: ref seen)
+        case .tuple:
+            let fields = copyTupleFields(in c.tupleTypes[i])
+            for f in fields {
+                return true if holdsUniqueHandle(ref c, for: f.type, through: ref seen)
+            }
+            return false
+        case .state: return holdsUniqueHandle(ref c, for: structTypeOf(c.stateTypes[i].s), through: ref seen)
+        case .structType:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let fields = copyIds(in c.structs[i].fields)
+            for f in fields {
+                return true if holdsUniqueHandle(ref c, for: c.fields[f].type, through: ref seen)
+            }
+            return false
+        case .unionType:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let variants = copyIds(in c.unions[i].variants)
+            for v in variants {
+                let fields = copyIds(in c.unionVariants[v].fields)
+                for f in fields {
+                    return true if holdsUniqueHandle(ref c, for: c.locals[f].type, through: ref seen)
+                }
+            }
+            return false
+        default:
+            return false
+    }
+}
+
 /// The innermost unique type `t` holds by value (`t` itself for a `List`), or -1.
 Type uniquePart(ref Ctx c, for Type t) {
     var seen = List<Type>()

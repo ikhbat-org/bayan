@@ -1,0 +1,6 @@
+error BYN2308: sending a value of type `Sender<i64>` that holds a unique handle requires `move`
+
+  13 │             try tx.send(m["k"])
+     │                         ^^^^^^
+     │
+  help: `m["k"]` cannot be moved from here; send a value this code owns, with `move`, or a fresh one
