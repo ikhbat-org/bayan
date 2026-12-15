@@ -73,10 +73,15 @@ grep -qE '^wp1 +[0-9]+G +[0-9]+ +[0-9]+ ' <<<"$out" && grep -q '^conf rc=1$' <<<
 
 # run.sh and fan-suite.sh refuse bad arguments with exit 2 before reaching a host (HOSTS_SSH would fail the test if called)
 cd "$root"
-for a in "--host wp1" "--host nowhere check" "--host wp1 bogus" "--host wp1 --commit x regen" "--host wp1 golden a'b" "--host wp1 --ref no-such-ref-zz suite" "--host wp1 --update suite" "--host wp1 --mem 4'G check"; do
+for a in "--host wp1" "--host nowhere check" "--host wp1 bogus" "--host wp1 --commit x regen" "--host wp1 golden a'b" "--host wp1 --ref no-such-ref-zz suite"; do
   rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh $a 2>&1)" || rc=$?
   [ $rc = 2 ] || fail "run.sh $a exited $rc, not 2: $out"
 done
+# these exit 2 from the stub transport too, so the message is what shows the check ran
+rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 --update suite 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q -- '--update is for golden' <<<"$out" || fail "run.sh --update suite (exit $rc): $out"
+rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 --mem "4'G" check 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "holds whitespace or a quote" <<<"$out" || fail "run.sh --mem with a quote (exit $rc): $out"
 rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/fan-suite.sh --hosts nowhere 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "'nowhere' is not in hosts.conf" <<<"$out" || fail "fan-suite unknown host (exit $rc): $out"
 rc=0; bash scripts/hosts/in-clone.sh bogus >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "in-clone unknown step exited $rc"
