@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Tests scripts/hosts/ with stubs only (no network, no host, no build): env-check's checks and exit codes; install-zig.sh
+# reusing an installed pin, linking it and writing its ~/.profile line once; lib.sh's commands per host (a stub ssh records
+# them) and its refusal of a quote; run.sh's and fan-suite.sh's usage errors; in-clone.sh refusing an unknown step.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/hosts-test.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "FAIL: $1" >&2; exit 1; }
+ec="$root/scripts/hosts/env-check.sh"
+pin="$(tr -d ' \r\n' < "$root/.zig-version")"
+printf '#!/bin/sh\necho %s\n' "$pin" > "$tmp/pinzig"; printf '#!/bin/sh\necho 0.0.1\n' > "$tmp/oldzig"; chmod +x "$tmp/pinzig" "$tmp/oldzig"
+
+# env-check: the pinned zig passes, another version and a missing one exit 2 naming the pin
+out="$(ENV_CHECK_ZIG="$tmp/pinzig" bash "$ec" --zig 2>&1)" || fail "the pinned zig failed: $out"
+[ "$out" = "env-check: ok zig=$pin" ] || fail "the ok line: $out"
+rc=0; out="$(ENV_CHECK_ZIG="$tmp/oldzig" bash "$ec" --zig 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "is '0.0.1', .zig-version pins $pin" <<<"$out" || fail "another zig version (exit $rc): $out"
+rc=0; out="$(ENV_CHECK_ZIG=no-such-zig bash "$ec" --zig 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "zig is not on PATH; zig $pin is pinned" <<<"$out" || fail "a missing zig (exit $rc): $out"
+# disk: a floor no disk has fails, 0 passes; every miss is reported, not only the first
+rc=0; out="$(ENV_CHECK_ZIG=no-such-zig bash "$ec" --zig --disk-gb 999999 --disk-path "$tmp" 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q '^env-check: disk: ' <<<"$out" && grep -q 'zig is not on PATH' <<<"$out" || fail "two misses not both reported (exit $rc): $out"
+bash "$ec" --disk-gb 0 --disk-path "$tmp" >/dev/null || fail "a 0 GB floor failed"
+# usage errors exit 2
+for a in "--disk-gb x" "--mem-gb" "--bogus"; do
+  rc=0; bash "$ec" $a >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "env-check $a exited $rc, not 2"
+done
+# --cap off Linux is a miss, not a pass
+if [ "$(uname -s)" != Linux ]; then
+  rc=0; out="$(bash "$ec" --cap 2>&1)" || rc=$?
+  [ $rc = 2 ] && grep -q -- '--cap needs Linux' <<<"$out" || fail "--cap off Linux (exit $rc): $out"
+fi
+
+# install-zig.sh: an installed pin is reused (no download: ZIG_BASE_URL points nowhere), linked into --bin, the ~/.profile
+# line written once over two runs
+h="$tmp/home"; mkdir -p "$h/z/zig-test-$pin"; cp "$tmp/pinzig" "$h/z/zig-test-$pin/zig"
+for i in 1 2; do
+  out="$(HOME="$h" ZIG_BASE_URL=http://127.0.0.1:9 bash "$root/scripts/hosts/install-zig.sh" --dir "$h/z" --bin "$h/bin" 2>&1)" \
+    || fail "install-zig run $i: $out"
+done
+[ "$(readlink "$h/bin/zig")" = "$h/z/zig-test-$pin/zig" ] || fail "zig is not linked: $(readlink "$h/bin/zig" || true)"
+[ "$(grep -c '# bayan: pinned zig' "$h/.profile")" = 1 ] || fail "the .profile line is not there once: $(cat "$h/.profile")"
+grep -q "env-check: ok zig=$pin" <<<"$out" || fail "install-zig did not end with the zig check: $out"
+
+# lib.sh: each host's transport (stub ssh prints its argv), a quote refused, an unknown host refused
+printf '#!/bin/sh\nfor a in "$@"; do printf "[%%s]" "$a"; done; echo\n' > "$tmp/ssh"; chmod +x "$tmp/ssh"
+cat > "$tmp/lib-probe.sh" <<EOF
+HOSTS_SSH="$tmp/ssh" . "$root/scripts/hosts/lib.sh"
+host_sh wp1 "echo hi"; host_sh wlt1 "echo hi"; host_sh bayan-test01 "echo hi"
+host_sh wp1 "echo 'x'" 2>&1 || echo "rc=\$?"
+host_sh nowhere true 2>&1 || echo "rc=\$?"
+host_conf wp1; host_conf nowhere || echo "conf rc=\$?"
+EOF
+out="$(bash "$tmp/lib-probe.sh")"
+grep -qF "[wp1][wsl -d Debian -- bash -lc 'echo hi']" <<<"$out" || fail "wp1 transport: $out"
+grep -qF "[wlt1][wsl -- bash -lc 'echo hi']" <<<"$out" || fail "wlt1 transport: $out"
+grep -qF "[ghosthive][incus exec bayan-test01 -- su - bt -c 'echo hi']" <<<"$out" || fail "bayan-test01 transport: $out"
+grep -q 'a command with a single quote cannot be sent' <<<"$out" && grep -q '^rc=2$' <<<"$out" || fail "a quote was not refused: $out"
+grep -q "unknown host 'nowhere'" <<<"$out" || fail "an unknown host was not refused: $out"
+grep -qE '^wp1 +[0-9]+G +[0-9]+ +[0-9]+ ' <<<"$out" && grep -q '^conf rc=1$' <<<"$out" || fail "host_conf: $out"
+
+# run.sh and fan-suite.sh refuse bad arguments with exit 2 before reaching a host (HOSTS_SSH would fail the test if called)
+cd "$root"
+for a in "--host wp1" "--host nowhere check" "--host wp1 bogus" "--host wp1 --commit x regen" "--host wp1 golden a'b" "--host wp1 --ref no-such-ref-zz suite"; do
+  rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh $a 2>&1)" || rc=$?
+  [ $rc = 2 ] || fail "run.sh $a exited $rc, not 2: $out"
+done
+rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/fan-suite.sh --hosts nowhere 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "'nowhere' is not in hosts.conf" <<<"$out" || fail "fan-suite unknown host (exit $rc): $out"
+rc=0; bash scripts/hosts/in-clone.sh bogus >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "in-clone unknown step exited $rc"
+echo "hosts tests passed"
