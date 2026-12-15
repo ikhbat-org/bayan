@@ -1,9 +1,8 @@
----
-status: decided (items 1–2); open (item 3, VM memory)
-date: 2026-12-15
----
-# Build-speed fixes to 0.5.7; wave landing and sharded full runs
+# 026 — Build-speed fixes to 0.5.7; wave landing and sharded full runs
 
+Status: decided 2026-12-15 (items 1–2); open (item 3, VM memory)
+Date: 2026-12-15
+Release: 0.5.7 (item 1); unscheduled (items 2–3)
 Sources: owner 2026-12-15; Neon round 2 (neon-think1, `tmp/memsafe/owner-asks/answer-speed-round2.md`, not tracked);
 round 1 and the audit: plan 037 (`docs/plans/2026-12-15-037-build-speed-fixes-0345.md`).
 
