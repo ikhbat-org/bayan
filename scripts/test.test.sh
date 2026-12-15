@@ -2,7 +2,7 @@
 # Tests scripts/test.sh with each part replaced by a stub (TEST_SH_*): all passing exits 0 with one pass line per part;
 # one failing exits 1 naming it, after the parts behind it ran; --jobs reaches the golden part; --only runs one part;
 # --skip golden runs the others; --shard i/n reaches only the golden part as BAYAN_TEST_SHARD; a bad --jobs, --only, --skip
-# or --shard exits 2; an unstubbed golden/bayan/parity part with no zig exits 2 before any part runs; the default zig cache's o/ is trimmed once over 2000 entries to 1500 plus recent entries, a caller-set one is not.
+# or --shard exits 2; an unstubbed golden/bayan/parity part with no zig, or a zig other than .zig-version's, exits 2 before any part runs; the default zig cache's o/ is trimmed once over 2000 entries to 1500 plus recent entries, a caller-set one is not.
 # units.tsv (spec 020 T3): a failing run keeps its log directory, so each units.tsv case fails one part to read its rows back: one row
 # per part in part order, tab-separated part/outcome/tests/seconds, the tests counted from the part's own output, a skip row for a
 # part --skip leaves out or --only excludes. The parts skip() itself routes out (parity and scripts on Windows, reached by a fake
@@ -73,6 +73,20 @@ rc=0; out="$(PATH="$tmp/zwbin:$PATH" TEST_SH_ZIG=no-such-zig-cmd BAYAN_EXE="$tmp
 rm -f "$tmp"/*.args
 rc=0; out="$(TEST_SH_ZIG=no-such-zig-cmd TEST_SH_NO_ZIG=1 BAYAN_EXE="$tmp/golden" env -u TEST_SH_GOLDEN "$BASH" "$s" --only golden 2>&1)" || rc=$?
 [ $rc = 0 ] && [ -f "$tmp/golden.args" ] || fail "TEST_SH_NO_ZIG=1 did not run the golden part without zig (exit $rc): $out"
+# a zig of another version than .zig-version stops an unstubbed golden part too, before it runs; TEST_SH_ZIG_ANY=1 lets it run;
+# the pinned version runs
+pin="$(tr -d ' \r\n' < "$root/.zig-version")"
+printf '#!/bin/sh\necho 0.0.1\n' > "$tmp/oldzig"; printf '#!/bin/sh\necho %s\n' "$pin" > "$tmp/pinzig"; chmod +x "$tmp/oldzig" "$tmp/pinzig"
+rm -f "$tmp"/*.args
+rc=0; out="$(TEST_SH_ZIG="$tmp/oldzig" BAYAN_EXE="$tmp/golden" env -u TEST_SH_GOLDEN "$BASH" "$s" --only golden 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "is '0.0.1', .zig-version pins $pin" <<<"$out" && grep -q 'need the pinned zig' <<<"$out" \
+  || fail "a zig of another version did not stop the golden part (exit $rc): $out"
+! [ -f "$tmp/golden.args" ] || fail "the golden part ran with the wrong zig"
+rc=0; out="$(TEST_SH_ZIG="$tmp/oldzig" TEST_SH_ZIG_ANY=1 BAYAN_EXE="$tmp/golden" env -u TEST_SH_GOLDEN "$BASH" "$s" --only golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -f "$tmp/golden.args" ] || fail "TEST_SH_ZIG_ANY=1 did not run the golden part with another zig (exit $rc): $out"
+rm -f "$tmp"/*.args
+rc=0; out="$(TEST_SH_ZIG="$tmp/pinzig" BAYAN_EXE="$tmp/golden" env -u TEST_SH_GOLDEN "$BASH" "$s" --only golden 2>&1)" || rc=$?
+[ $rc = 0 ] && [ -f "$tmp/golden.args" ] || fail "the pinned zig did not run the golden part (exit $rc): $out"
 
 rm -f "$tmp"/*.args; stub bayan 1
 rc=0; out="$("$BASH" "$s" --jobs 2 2>&1)" || rc=$?

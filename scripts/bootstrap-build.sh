@@ -5,7 +5,7 @@
 #          (the `safe` ones of src/driver/cc.byn, with zig's -mcpu=baseline); -lshell32 instead of -lm on Windows, as runtime/tests/run.sh.
 # Stage 1: stage 0 builds src/driver: `<stage0> build --mode safe --package src -o <stage1> src/driver`, as scripts/test.sh.
 # DIR (default <root>/tmp/bootstrap-build) gets bayan-stage0 and bayan-stage1 (.exe on Windows) and the stage logs. Prints
-# the stage-1 path on success; exit 1 names the failed stage, 2 is a usage error or no C compiler.
+# the stage-1 path on success; exit 1 names the failed stage, 2 is a usage error, no C compiler, or a zig other than .zig-version's.
 # --cache keeps stage 1 through scripts/stage1-cache.sh in <root>/tmp/stage1-cache/<key> (the 3 newest), the key being `git rev-parse HEAD:<dir>` for src, bootstrap,
 # lib and runtime and the C compiler's identity (ci.yml keys its cache on the same trees); a hit copies it to DIR with no build. A tree
 # with uncommitted changes under those directories bypasses the cache, neither reading nor writing it. bash 3.2.
@@ -30,6 +30,13 @@ elif [ -z "$exe" ] && command -v cc >/dev/null 2>&1; then cc=(cc)
 elif command -v zig >/dev/null 2>&1; then cc=(zig cc)
 elif command -v cc >/dev/null 2>&1; then cc=(cc)
 else echo "bootstrap-build.sh: no C compiler: set CC, or install cc or zig" >&2; exit 2
+fi
+# A zig on PATH must be the pinned one (.zig-version), checked before anything builds (owner 2026-12-15): stage 0 may build with
+# it, and stage 1 does (src/driver/cc.byn takes zig before cc) unless BAYAN_CC names another compiler. BOOTSTRAP_ZIG_ANY=1
+# accepts another version.
+if [ -z "${BAYAN_CC:-}" ] && [ "${BOOTSTRAP_ZIG_ANY:-}" != 1 ] && command -v zig >/dev/null 2>&1; then
+  bash "$root/scripts/hosts/env-check.sh" --zig >&2 \
+    || { echo "bootstrap-build.sh: the zig check failed (above); set BOOTSTRAP_ZIG_ANY=1 to build with this zig" >&2; exit 2; }
 fi
 # zig cc tunes for the build machine unless told otherwise; a compiler other machines run must not (Q1322, CI run 47534062117).
 ccname="${cc[0]##*/}"; ccname="$(printf '%s' "${ccname##*\\}" | tr 'A-Z' 'a-z')"
