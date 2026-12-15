@@ -4748,6 +4748,9 @@ static BYN_NORETURN void byn_bad_arg(int i) {
     exit(1);
 }
 
+/* The arguments live as long as the process (like argv): kept here so they stay owned after `main` returns. */
+static byn_str* byn_args_kept;
+
 byn_str* byn_args(int* argc, char** argv) {
 #ifdef _WIN32
     /* The CRT's argv is in the ANSI code page; the UTF-16 command line is what the caller passed. */
@@ -4769,6 +4772,7 @@ byn_str* byn_args(int* argc, char** argv) {
         args[i] = (byn_str){(const uint8_t*)p, un - 1};
     }
     LocalFree(wargv);
+    byn_args_kept = args;
     return args;
 #else
     int n = *argc > 1 ? *argc - 1 : 0;
@@ -4780,6 +4784,7 @@ byn_str* byn_args(int* argc, char** argv) {
         if (!byn_utf8_valid(p, len)) byn_bad_arg(i + 1);
         args[i] = (byn_str){p, len};
     }
+    byn_args_kept = args;
     return args;
 #endif
 }
