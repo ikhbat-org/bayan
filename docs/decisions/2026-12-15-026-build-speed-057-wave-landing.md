@@ -1,6 +1,6 @@
 # 026 — Build-speed fixes to 0.5.7; wave landing and sharded full runs
 
-Status: decided 2026-12-15 (items 1–2); open (item 3, VM memory)
+Status: decided 2026-12-15
 Date: 2026-12-15
 Release: unscheduled (item 1 aimed at 0.5.7)
 Sources: owner 2026-12-15; Neon round 2 (neon-think1, `tmp/memsafe/owner-asks/answer-speed-round2.md`, not tracked);
@@ -24,6 +24,20 @@ and branches queued behind one 12G suite. Neon's ranked gains, all process and h
 4. One zig cache per host with pruning and a 30 GB disk check before each run.
 5. Later: the `test.sh` result cache (medium risk of stale greens).
 
-## 3. Open: bayan-test01 memory
-Neon: raise the VM to 16 GiB (`limits.memory`), cap at 14G with 8 jobs; ghosthive has about 28 GB available. At the
-current ~7 GiB the VM runs 4 jobs. Owner's call.
+## 3. bayan-test01 memory (closed)
+The VM already has 16 GiB. A second VM (bayan-test02) does not fit: ghosthive has about 27 GB available and 16 cores.
+
+## 4. Build process is scripted (owner, 2026-12-15)
+- Every build or test step on a host runs through the committed scripts in `scripts/hosts/` (`run.sh` for one host,
+  `fan-suite.sh` for the sharded full run), with the parts that vary passed as flags. A change to the process is a change
+  to those scripts, committed and reviewed, never a one-off script.
+- Environment check first, fail fast: `env-check.sh` checks the pinned zig version, C compiler, disk and memory before
+  anything builds; `test.sh` and `bootstrap-build.sh` check zig too. zig is installed and on PATH on every host
+  (`install-zig.sh`).
+- The zig cache is per clone and removed after each run.
+- Neon reviewed the scripts (APPROVED AFTER FIXES, all applied).
+
+## 5. Pure Bayān tooling (owner, 2026-12-15)
+The product is Bayān only; shell only where Bayān cannot run yet (installing zig, building the pinned compiler from the C
+seed, the environment check before that build). The shell scripts of item 4 are the 0.5.6 baseline; spec 035
+(`docs/specs/035-bayan-host-tools/`) ports them to Bayān for 0.5.7 with a parity check, then retires them.
