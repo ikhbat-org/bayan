@@ -1,6 +1,8 @@
 # 035 — Tasks
 Plan: ./035-plan.md
-Release: 0.5.7 (the shell scripts in `scripts/hosts/` stay the process for 0.5.6)
+Status: draft
+Release: unscheduled (planned 0.5.7; the shell scripts in `scripts/hosts/` stay the process for 0.5.6)
+Sources: `./035-plan.md`; `./035-spec.md`
 
 - [ ] T1 std check — files: `tmp/` probes, `docs/bayan-questions.md`, `work/todo.md` — covers: R7, R11 — done when: each of
   the five Tech checks (append writes, binary-safe Child stdout, streamed stdin from a file, `Io.start` redirect to files,

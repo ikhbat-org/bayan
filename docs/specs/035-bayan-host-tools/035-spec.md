@@ -1,7 +1,8 @@
 # 035 — Host build tools in Bayān
 Status: draft
 Created: 2026-12-15
-Release: 0.5.7
+Release: unscheduled (planned 0.5.7)
+Sources: `scripts/hosts/`; owner 2026-12-15 (pure Bayān tooling, shell only where impossible); `docs/handoffs/2026-12-15-1320-056-push.md`
 
 ## Problem
 The process that runs builds and tests on the test hosts (wp1, wlt1, bayan-test01) was written as shell scripts on

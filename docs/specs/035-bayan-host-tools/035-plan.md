@@ -1,5 +1,8 @@
 # 035 — Plan
 Spec: ./035-spec.md
+Status: draft
+Release: unscheduled (planned 0.5.7)
+Sources: `./035-spec.md`; `scripts/hosts/`; spec 015 (`docs/specs/015-tooling/`)
 
 ## Approach
 Two Bayān programs replace the five shell files, run the way every ported tool runs today: `bash scripts/bayan-tool.sh
