@@ -1,0 +1,89 @@
+// mode: debug
+// Release 0.5.6, the exits list-drop-leftovers does not take: a `for` over a call result, a literal or a `take()` left
+// by `break`, `continue`, a labeled `continue`/`break`, `return` and `fail`; a map literal passed to a call; a `switch
+// move` arm binding a `Map` payload; and a `switch move` of an optional subject.
+union error E {
+    /// Too big.
+    big
+}
+
+struct Box {
+    List<i64> a
+    List<i64> b
+}
+
+union Work {
+    idle
+    keyed(Map<string, List<i64>> groups, List<i64> tag)
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+i64 firstOver(i64 n) {
+    for x in fill(n) {
+        return x if x > 2
+    }
+    var ys = fill(n)
+    for x in ys.take() {
+        return x * 2 if x > 1
+    }
+    return -1
+}
+
+i64 capped(i64 n) fails E {
+    var i64 s = 0
+    for x in [n, n + 1, n + 2] {
+        fail .big if x > 6
+        s += x
+    }
+    return s
+}
+
+i64 size(Map<string, i64> m) => m.length
+
+Work work(i64 n) {
+    return .idle if n % 3 == 0
+    var groups = Map<string, List<i64>>()
+    groups["a"] = fill(n % 5)
+    return .keyed(groups: move groups, tag: fill(n % 2))
+}
+
+void main() {
+    var i64 total = 0
+    outer: for round in 0..1000 {
+        for x in fill(round % 7) {
+            continue if x == 1
+            break if x > 3
+            total += x
+        }
+        total += firstOver(round % 5)
+        total += capped(round % 6) catch -1
+        total += size(["a": round, "b": 2])
+        let w = work(round)
+        switch move w {
+            case .keyed(let groups, _):
+                total += groups.length
+            case .idle:
+                total += 1
+        }
+        let Box? maybe = round % 4 == 0 ? null : Box { a: fill(round % 3), b: fill(1) }
+        switch move maybe {
+            case { a: let a }:
+                total += a.length
+            default:
+                total += 2
+        }
+        for b in [round % 5, 1] {
+            continue outer if b == 3
+            break outer if round == 999 && b == 1
+        }
+        total += 1
+    }
+    print($"total {total}")
+}
