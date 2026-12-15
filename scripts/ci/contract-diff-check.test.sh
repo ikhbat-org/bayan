@@ -57,6 +57,8 @@ checked.
 Because.
 EOF
 mkdir -p bootstrap; echo 0 > bootstrap/bayan.c
+printf 'Package {\n    name: "local/t",\n    version: "0.0.1",\n    edition: 2027,\n    kind: .app,\n    deps: [],\n}\n' > src/package.byn
+printf 'Package { name: "local/r", version: "0.0.1", edition: 2027, kind: .app, deps: [], }\n' > package.byn
 git add -A; git commit -qm "chore: base"
 base="$(git rev-parse HEAD)"
 
@@ -132,9 +134,8 @@ git rm -q docs/laws/001-sample.md; git commit -qm "docs: drop law"; git checkout
 check law-gone 1 '^removed docs/laws/001-sample.md 001 statement: '
 
 git checkout -q -b manifest "$base"
-printf 'Package {\n    name: "local/t",\n    version: "0.0.1",\n    edition: 2027,\n    kind: .app,\n    deps: [],\n}\n' > src/package.byn
-printf 'Package { name: "local/r", version: "0.0.1", edition: 2027, kind: .app, deps: [], }\n' > package.byn
-git add -A; git commit -qm "chore: manifests"; git checkout -q dev
+perl -pi -e 's/deps: \[\],/deps: [], memoryLimit: "4G",/' src/package.byn package.byn
+git commit -qam "chore: manifests"; git checkout -q dev
 check manifest 0 ''
 [ ! -s "$t/out" ] || fail "a package manifest printed a change: $(cat "$t/out")"
 
