@@ -166,7 +166,8 @@ git diff --no-renames --name-only "$mb" "$head" -- '*.byn' 'docs/laws/*.md' > "$
   || { echo "contract-diff-check: git diff failed" >&2; exit 2; }
 while IFS= read -r path; do
   case "$path" in
-    (tests/*) continue ;;
+    # package.byn is a manifest (a `Package { ... }` value), not a module: it has no contracts and does not parse as one
+    (tests/*|package.byn|*/package.byn) continue ;;
     (*.byn)
       : > "$work/base.tsv"; : > "$work/head.tsv"
       if git cat-file -e "$mb:$path" 2> /dev/null; then

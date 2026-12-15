@@ -131,6 +131,13 @@ git checkout -q -b law-gone "$base"
 git rm -q docs/laws/001-sample.md; git commit -qm "docs: drop law"; git checkout -q dev
 check law-gone 1 '^removed docs/laws/001-sample.md 001 statement: '
 
+git checkout -q -b manifest "$base"
+printf 'Package {\n    name: "local/t",\n    version: "0.0.1",\n    edition: 2027,\n    kind: .app,\n    deps: [],\n}\n' > src/package.byn
+printf 'Package { name: "local/r", version: "0.0.1", edition: 2027, kind: .app, deps: [], }\n' > package.byn
+git add -A; git commit -qm "chore: manifests"; git checkout -q dev
+check manifest 0 ''
+[ ! -s "$t/out" ] || fail "a package manifest printed a change: $(cat "$t/out")"
+
 case_ unparsed 's/i64 plain\(i64 a\) => a/i64 plain(i64 a => a/'
 check unparsed 1 '^unparsed src/acct.byn <file> -: - -> head does not parse$'
 
