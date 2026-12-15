@@ -1,0 +1,29 @@
+// Release 0.5.6: a spawn argument that borrows a `CancelSource` from its container (an `Arc`'s content) is not dropped
+// after the scope joins, so the container still holds a live handle; a share made for a spawn is dropped once each,
+// also when the scope exits early (`continue`, `break`) before the spawn.
+void work(i64 i, by CancelSource src) {
+    print($"child {i} {src.isCanceled}") if i < 2
+}
+
+void main() {
+    let Arc<CancelSource> a = Arc(CancelSource())
+    for i in 0..1000 {
+        scope {
+            spawn work(i, by: a.value)
+        }
+    }
+    a.value.cancel()
+    print($"after {a.value.isCanceled}")
+    let src = CancelSource()
+    var i64 joined = 0
+    for i in 0..1000 {
+        scope {
+            continue if i % 3 == 1
+            break if i == 998
+            spawn work(i, by: src.share())
+        }
+        joined += 1
+    }
+    src.cancel()
+    print($"joined {joined} {src.isCanceled}")
+}
