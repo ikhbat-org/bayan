@@ -1088,6 +1088,9 @@ void emitCleanup(ref Ctx c, through ref LCtx l, at i64 scopeIndex, for LCleanup 
             t81Drop(ref c, through: ref l, at: span, for: local)
         case .releaseLocal(let span, let local):
             ldRelease(ref c, through: ref l, at: span, for: local)
+        case .releaseCaught(let span, let local):
+            return if error != -1
+            ldRelease(ref c, through: ref l, at: span, for: local)
         case .exitIo(let span, let slot, let workers):
             emit(
                 ref l,

@@ -1,0 +1,7 @@
+kept error 7
+fall-through 3
+return 4
+loop 100000
+rethrowing
+rethrown 5
+kept 6

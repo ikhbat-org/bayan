@@ -141,13 +141,17 @@ void byn_main__main(void);
 byn_err byn_main__Qty__requires(bynt_main__Qty* self);
 byn_err byn_main__Box__requires(bynt_main__Box* self);
 
-static void bynh_add_list_builtin__Violation__main__Box(bynt_list_builtin__Violation__main__Box* l, bynt_builtin__Violation__main__Box v);
+static void bynh_rel_err_21(byn_err* p);
 static void bynh_rel_list_builtin__Violation__main__Box(bynt_list_builtin__Violation__main__Box* p);
+static void bynh_add_list_builtin__Violation__main__Box(bynt_list_builtin__Violation__main__Box* l, bynt_builtin__Violation__main__Box v);
 
-static void bynh_add_list_builtin__Violation__main__Box(bynt_list_builtin__Violation__main__Box* l, bynt_builtin__Violation__main__Box v) {
-    if (!l->alloc) l->alloc = byn_context;
-    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Box), l->alloc);
-    l->ptr[l->len++] = v;
+static void bynh_rel_err_21(byn_err* p) {
+    switch (p->code) {
+    case UINT32_C(21):
+        bynh_rel_list_builtin__Violation__main__Box(&p->p.e21.violations);
+        break;
+    default: break;
+    }
 }
 
 static void bynh_rel_list_builtin__Violation__main__Box(bynt_list_builtin__Violation__main__Box* p) {
@@ -155,6 +159,12 @@ static void bynh_rel_list_builtin__Violation__main__Box(bynt_list_builtin__Viola
         byn_release(p->alloc, p->ptr);
     }
     *p = (bynt_list_builtin__Violation__main__Box){0};
+}
+
+static void bynh_add_list_builtin__Violation__main__Box(bynt_list_builtin__Violation__main__Box* l, bynt_builtin__Violation__main__Box v) {
+    if (!l->alloc) l->alloc = byn_context;
+    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Box), l->alloc);
+    l->ptr[l->len++] = v;
 }
 
 byn_err byn_main__built(int32_t p_w, int32_t p_h, bynt_main__Box* byn_out) {
@@ -178,7 +188,7 @@ byn_err byn_main__built(int32_t p_w, int32_t p_h, bynt_main__Box* byn_out) {
     *byn_out = t0;
     return (byn_err){0};
 }
-#line 182 "main.c"
+#line 192 "main.c"
 
 byn_err byn_main__grown(bynt_main__Box p_b, int32_t p_amount, bynt_main__Box* byn_out) {
     bynt_main__Box t0 = {0};
@@ -208,7 +218,7 @@ byn_err byn_main__grown(bynt_main__Box p_b, int32_t p_amount, bynt_main__Box* by
     *byn_out = t1;
     return (byn_err){0};
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 byn_err byn_main__doubled(int32_t p_raw, bynt_main__Qty* byn_out) {
     bynt_main__Qty l0_q = {0};
@@ -254,7 +264,7 @@ byn_err byn_main__doubled(int32_t p_raw, bynt_main__Qty* byn_out) {
     *byn_out = t3;
     return (byn_err){0};
 }
-#line 258 "main.c"
+#line 268 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Box l0_fallback = {0};
@@ -290,6 +300,8 @@ void byn_main__main(void) {
     if ((!(t2.code == ((uint32_t)0)))) {
 #line 23 "struct-requires.byn"
         t3 = l0_fallback;
+#line 23 "struct-requires.byn"
+        bynh_rel_err_21(&t2);
     }
 #line 23 "struct-requires.byn"
     l1_b = t3;
@@ -313,6 +325,8 @@ void byn_main__main(void) {
     if ((!(t5.code == ((uint32_t)0)))) {
 #line 25 "struct-requires.byn"
         t6 = l0_fallback;
+#line 25 "struct-requires.byn"
+        bynh_rel_err_21(&t5);
     }
 #line 25 "struct-requires.byn"
     l4_bad = t6;
@@ -334,6 +348,8 @@ void byn_main__main(void) {
     if ((!(t8.code == ((uint32_t)0)))) {
 #line 27 "struct-requires.byn"
         t9 = l0_fallback;
+#line 27 "struct-requires.byn"
+        bynh_rel_err_21(&t8);
     }
 #line 27 "struct-requires.byn"
     l7_g = t9;
@@ -355,6 +371,8 @@ void byn_main__main(void) {
     if ((!(t11.code == ((uint32_t)0)))) {
 #line 29 "struct-requires.byn"
         t12 = l0_fallback;
+#line 29 "struct-requires.byn"
+        bynh_rel_err_21(&t11);
     }
 #line 29 "struct-requires.byn"
     l10_h = t12;
@@ -429,7 +447,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 433 "main.c"
+#line 451 "main.c"
 
 byn_err byn_main__Qty__requires(bynt_main__Qty* self) {
     byn_err t0 = {0};
@@ -447,7 +465,7 @@ byn_err byn_main__Qty__requires(bynt_main__Qty* self) {
     }
     return (byn_err){0};
 }
-#line 451 "main.c"
+#line 469 "main.c"
 
 byn_err byn_main__Box__requires(bynt_main__Box* self) {
     bool l0_broken_w = {0};
@@ -492,7 +510,7 @@ byn_err byn_main__Box__requires(bynt_main__Box* self) {
     bynh_rel_list_builtin__Violation__main__Box(&l1_violations);
     return (byn_err){0};
 }
-#line 496 "main.c"
+#line 514 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

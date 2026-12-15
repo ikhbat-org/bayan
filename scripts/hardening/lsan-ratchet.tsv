@@ -43,6 +43,7 @@ dep-path-import_src_app_main	16
 dep-script-deps_demo_main	16
 dep-transitive_src_app_main	32
 env-get	2735
+error-payload-drop	64
 errors-except-narrowing	32
 errors-extensible-fallback	16
 float-try-parse	250
@@ -179,6 +180,3 @@ unions	48
 unique-checker-clean	3696
 uptime-debug	32
 utf8-decode	360
-validation-error-composed	160
-validation-error-partial	160
-validation-violations	320

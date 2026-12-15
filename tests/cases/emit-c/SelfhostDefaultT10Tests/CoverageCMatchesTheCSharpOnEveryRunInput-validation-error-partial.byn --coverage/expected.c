@@ -12,9 +12,9 @@ typedef struct byn_err byn_err;
 typedef struct bynt_main__Signup bynt_main__Signup;
 typedef struct bynt_main__Address bynt_main__Address;
 typedef struct bynt_list_builtin__Violation__main__Signup bynt_list_builtin__Violation__main__Signup;
+typedef struct bynt_list_builtin__Violation__main__Address bynt_list_builtin__Violation__main__Address;
 typedef struct bynt_builtin__Violation__main__Signup bynt_builtin__Violation__main__Signup;
 typedef struct byn_builtin_Rule byn_builtin_Rule;
-typedef struct bynt_list_builtin__Violation__main__Address bynt_list_builtin__Violation__main__Address;
 typedef struct bynt_builtin__Violation__main__Address bynt_builtin__Violation__main__Address;
 typedef struct bynt_tup3_i64_i64_bool bynt_tup3_i64_i64_bool;
 
@@ -154,15 +154,23 @@ void byn_main__main(void);
 byn_err byn_main__Signup__requires(bynt_main__Signup* self);
 byn_err byn_main__Address__requires(bynt_main__Address* self);
 
-static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v);
+static void bynh_rel_err_20_21(byn_err* p);
 static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p);
-static void bynh_add_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* l, bynt_builtin__Violation__main__Address v);
 static void bynh_rel_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* p);
+static void bynh_rel_err_21(byn_err* p);
+static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v);
+static void bynh_add_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* l, bynt_builtin__Violation__main__Address v);
 
-static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v) {
-    if (!l->alloc) l->alloc = byn_context;
-    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Signup), l->alloc);
-    l->ptr[l->len++] = v;
+static void bynh_rel_err_20_21(byn_err* p) {
+    switch (p->code) {
+    case UINT32_C(20):
+        bynh_rel_list_builtin__Violation__main__Signup(&p->p.e20.violations);
+        break;
+    case UINT32_C(21):
+        bynh_rel_list_builtin__Violation__main__Address(&p->p.e21.violations);
+        break;
+    default: break;
+    }
 }
 
 static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p) {
@@ -172,17 +180,32 @@ static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Vi
     *p = (bynt_list_builtin__Violation__main__Signup){0};
 }
 
-static void bynh_add_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* l, bynt_builtin__Violation__main__Address v) {
-    if (!l->alloc) l->alloc = byn_context;
-    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Address), l->alloc);
-    l->ptr[l->len++] = v;
-}
-
 static void bynh_rel_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* p) {
     if (p->ptr) {
         byn_release(p->alloc, p->ptr);
     }
     *p = (bynt_list_builtin__Violation__main__Address){0};
+}
+
+static void bynh_rel_err_21(byn_err* p) {
+    switch (p->code) {
+    case UINT32_C(21):
+        bynh_rel_list_builtin__Violation__main__Address(&p->p.e21.violations);
+        break;
+    default: break;
+    }
+}
+
+static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v) {
+    if (!l->alloc) l->alloc = byn_context;
+    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Signup), l->alloc);
+    l->ptr[l->len++] = v;
+}
+
+static void bynh_add_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* l, bynt_builtin__Violation__main__Address v) {
+    if (!l->alloc) l->alloc = byn_context;
+    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Address), l->alloc);
+    l->ptr[l->len++] = v;
 }
 
 byn_err byn_main__register(byn_str p_name, byn_str p_city) {
@@ -243,7 +266,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
     }
     return (byn_err){0};
 }
-#line 247 "main.c"
+#line 270 "main.c"
 
 byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err t0 = {0};
@@ -285,10 +308,12 @@ byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
 #line 18 "validation-error-partial.byn"
         byn_panic("no switch arm matched", byn_file_0, 18);
     switch_end_1:;
+#line 18 "validation-error-partial.byn"
+        bynh_rel_err_20_21(&t1);
     }
     return (byn_err){0};
 }
-#line 292 "main.c"
+#line 317 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
@@ -301,6 +326,8 @@ void byn_main__main(void) {
     if ((!(t0.code == ((uint32_t)0)))) {
 #line 25 "validation-error-partial.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("outer", 5));
+#line 25 "validation-error-partial.byn"
+        bynh_rel_err_21(&t0);
     }
 #line 26 "validation-error-partial.byn"
     (void)byn_cov[9]++;
@@ -310,9 +337,11 @@ void byn_main__main(void) {
     if ((!(t1.code == ((uint32_t)0)))) {
 #line 26 "validation-error-partial.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("outer address", 13));
+#line 26 "validation-error-partial.byn"
+        bynh_rel_err_21(&t1);
     }
 }
-#line 316 "main.c"
+#line 345 "main.c"
 
 byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bool l0_broken_name = {0};
@@ -352,7 +381,7 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bynh_rel_list_builtin__Violation__main__Signup(&l1_violations);
     return (byn_err){0};
 }
-#line 356 "main.c"
+#line 385 "main.c"
 
 byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bool l0_broken_city = {0};
@@ -392,7 +421,7 @@ byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bynh_rel_list_builtin__Violation__main__Address(&l1_violations);
     return (byn_err){0};
 }
-#line 396 "main.c"
+#line 425 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
