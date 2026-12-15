@@ -12,6 +12,8 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 export GIT_CEILING_DIRECTORIES="$root/tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
+# the stub compiler builds nothing with zig, and the scratch repo has no scripts/hosts/env-check.sh
+export BOOTSTRAP_ZIG_ANY=1
 
 r="$t/repo"; mkdir -p "$r/scripts" "$r/src/driver" "$r/bootstrap" "$r/lib" "$r/runtime" "$r/docs"; cd "$r"
 cp "$root/scripts/bootstrap-build.sh" "$root/scripts/stage1-cache.sh" scripts/

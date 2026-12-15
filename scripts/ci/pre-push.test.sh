@@ -2,7 +2,7 @@
 # Tests scripts/ci/pre-push.sh in a scratch repo under tmp/, with a stub in place of the real 90 s script-tests run
 # (PRE_PUSH_TEST_CMD, which pre-push.sh runs in the checkout; this test never runs script-tests.sh).
 # A pass exits 0 and records the tree; the same tree again skips; a failure exits non-zero; the temp checkout is gone after
-# either; it runs from a copy elsewhere under tmp/; a bad sha or no argument exits 2.
+# either; it runs from a copy elsewhere under tmp/; a bad sha or no argument exits 2; a tree in tmp/pre-push/suite-passed skips the tests.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -37,6 +37,14 @@ rc=0; out="$(bash $pp "$two" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a failing st
 grep -q -- '--no-verify' <<<"$out" || fail "the failure does not name --no-verify: $out"
 leftover || fail "the checkout is left after a failure"
 rc=0; bash $pp "$same" >/dev/null 2>&1 || rc=$?; [ $rc != 0 ] || fail "a failed tree was recorded as passed"
+# a tree in tmp/pre-push/suite-passed (scripts/hosts/fan-suite.sh: the full suite passed on the test hosts) skips the tests:
+# the stub that fails on "two" does not run
+n0="$(($(wc -l < ran)))"
+git rev-parse "$two^{tree}" > tmp/pre-push/suite-passed
+rc=0; out="$(bash $pp "$two" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a suite-passed tree exited $rc: $out"
+grep -q 'passed the full suite (scripts/hosts/fan-suite.sh), script tests skipped' <<<"$out" || fail "the suite-passed skip is not named: $out"
+[ "$(($(wc -l < ran)))" = "$n0" ] || fail "a suite-passed tree ran the tests"
+rm -f tmp/pre-push/suite-passed; grep -vx "$(git rev-parse "$two^{tree}")" tmp/pre-push/passed > tmp/pre-push/p2 || true; mv tmp/pre-push/p2 tmp/pre-push/passed
 
 # a copy elsewhere under tmp/ finds the repo from the cwd, not from its own path
 mkdir -p tmp/copy/a/b; cp $pp tmp/copy/a/b/p.sh; rm tmp/pre-push/passed
