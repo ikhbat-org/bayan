@@ -2,7 +2,7 @@
 
 Status: open
 Date: 2026-12-15
-Release: 0.5.6
+Release: unscheduled
 Sources: wp1 golden runs 2026-12-15 (clones `warm` and `prepush`); `src/driver/runtime.byn` `byn_capture_take`.
 
 ## Problem
