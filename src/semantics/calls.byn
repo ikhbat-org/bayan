@@ -1979,6 +1979,9 @@ List<BExpr> t21BindArgumentList(
             result[o] = t218BindWorkerSize(ref b, through: ref c, for: args[ai], as: name)
         } else {
             result[o] = t20BindArgument(ref b, through: ref c, for: args[ai], by: p, as: name)
+            if fn != -1 && (c.functions[fn].builtin is .senderSend or .senderTrySend) {
+                t20CheckSendMove(ref b, through: ref c, for: args[ai], as: result[o])
+            }
         }
         given[o] = true
     }
@@ -2273,6 +2276,33 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
         return place
     }
     return t20BindArgumentValue(ref b, through: ref c, for: arg, as: ptype, by: callee)
+}
+
+/// BYN2308: `send` and `trySend` copy their value into the channel, so a local or field that holds a unique handle and
+/// is passed without `move` would still drop that handle when its block ends. A temporary has no such owner.
+void t20CheckSendMove(ref Binder b, through ref Ctx c, for parser.Argument arg, as BExpr value) {
+    return if arg.modifier == .moveKeyword
+    var place = value
+    while boundKind(place) == .conversion {
+        place = c.bConversions[boundIndex(place)].operand
+    }
+    return if !(boundKind(place) is .local or .field or .tupleElement)
+    let type = exprType(in c, for: value)
+    var seen = List<Type>()
+    return if isError(type) || !holdsUniqueHandle(ref c, for: type, through: ref seen)
+    let valueSpan = parser.exprSpan(in arg.value)
+    let text = t15Text(in c, from: b.file, at: valueSpan)
+    report(
+        ref b,
+        through: ref c,
+        for: .sendNeedsMove,
+        at: valueSpan,
+        by: (typeDisplay(ref c, by: type), "", "", "", ""),
+        help: $"write `move {text}`: the channel takes the handle and `{text}` is left empty",
+        hasFix: true,
+        fixSpan: TextSpan { start: valueSpan.start, length: 0 },
+        fixReplacement: "move ",
+    )
 }
 
 /// Whether an argument bound early, for inference, read a narrowing that an argument before it in source order has
