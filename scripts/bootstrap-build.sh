@@ -36,7 +36,7 @@ fi
 # accepts another version.
 if [ -z "${BAYAN_CC:-}" ] && [ "${BOOTSTRAP_ZIG_ANY:-}" != 1 ] && command -v zig >/dev/null 2>&1; then
   bash "$root/scripts/hosts/env-check.sh" --zig >&2 \
-    || { echo "bootstrap-build.sh: zig on PATH is not the pinned version; set BOOTSTRAP_ZIG_ANY=1 to build with it" >&2; exit 2; }
+    || { echo "bootstrap-build.sh: the zig check failed (above); set BOOTSTRAP_ZIG_ANY=1 to build with this zig" >&2; exit 2; }
 fi
 # zig cc tunes for the build machine unless told otherwise; a compiler other machines run must not (Q1322, CI run 47534062117).
 ccname="${cc[0]##*/}"; ccname="$(printf '%s' "${ccname##*\\}" | tr 'A-Z' 'a-z')"

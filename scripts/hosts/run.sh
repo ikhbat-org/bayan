@@ -38,9 +38,12 @@ done
 step=$1; shift
 case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "run.sh: unknown step '$step'" >&2; exit 2 ;; esac
 [ -z "$upd" ] || [ "$step" = golden ] || { echo "run.sh: --update is for golden" >&2; exit 2; }
+# every value reaches `bash -lc` on the host: letters, digits and . _ / : = @ + , - only
 for a in "$host" "$clone" "$bundle" "$mem" "$jobs" "$disk" "$@"; do
-  case "$a" in (*[[:space:]\'\"]*) echo "run.sh: '$a' holds whitespace or a quote" >&2; exit 2 ;; esac
+  case "$a" in (*[!A-Za-z0-9._/:=@+,-]*) echo "run.sh: '$a' holds a character other than letters, digits and . _ / : = @ + , -" >&2; exit 2 ;; esac
 done
+# the clone name becomes ~/code/<clone> and ~/code/.hosts/kit-<clone>, both removed and rewritten: one plain path component
+case "$clone" in (.|..|*[!A-Za-z0-9._-]*) echo "run.sh: bad clone name '$clone'" >&2; exit 2 ;; esac
 conf=$(host_conf "$host") || { echo "run.sh: '$host' is not in scripts/hosts/hosts.conf" >&2; exit 2; }
 read -r _ cmem cjobs cdisk _ <<EOF
 $conf
@@ -89,12 +92,7 @@ rc=${res#*rc=}; rc=${rc%% *}
 [ -z "$rb" ] || host_sh "$host" "rm -f $rb" || true
 
 if [ -n "$wt" ] && [ "$rc" = 0 ] && { [ "$step" = golden ] || [ "$step" = regen ]; }; then
-  tarf="$root/tmp/hosts/$host-$clone-changes.tar"
-  host_sh "$host" "test -f ~/code/.hosts/$clone-changes.tar && cat ~/code/.hosts/$clone-changes.tar" > "$tarf" 2>/dev/null || : > "$tarf"
-  if [ -s "$tarf" ]; then
-    tar -xf "$tarf" -C "$wt" || { echo "run.sh: unpacking the changes into $wt failed" >&2; exit 1; }
-    echo "run.sh: $(tar -tf "$tarf" | wc -l | tr -d ' ') files into $wt"
-  else echo "run.sh: no changed files"; fi
+  fetch_changes "$host" "~/code/.hosts/$clone-changes.tar" "$root/tmp/hosts/$host-$clone-changes.tar" "$wt" "$sha" || exit 1
   if [ -n "$msg" ]; then
     if [ -n "$(git -C "$wt" status --porcelain)" ]; then
       git -C "$wt" add -A && git -C "$wt" commit -q -m "$msg" || exit 1

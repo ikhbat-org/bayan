@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/hosts/ with stubs only (no network, no host, no build): env-check's checks and exit codes; install-zig.sh
 # reusing an installed pin, linking it and writing its ~/.profile line once; lib.sh's commands per host (a stub ssh records
-# them) and its refusal of a quote; run.sh's and fan-suite.sh's usage errors; in-clone.sh refusing an unknown step.
+# them) and its refusal of a quote; fetch_changes against a local stub host; run.sh's and fan-suite.sh's usage errors and
+# argument and clone-name checks; in-clone.sh refusing an unknown step and a bad clone name.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/hosts-test.XXXXXX")"
@@ -71,6 +72,28 @@ grep -q 'a command with a single quote cannot be sent' <<<"$out" && grep -q '^rc
 grep -q "unknown host 'nowhere'" <<<"$out" || fail "an unknown host was not refused: $out"
 grep -qE '^wp1 +[0-9]+G +[0-9]+ +[0-9]+ ' <<<"$out" && grep -q '^conf rc=1$' <<<"$out" || fail "host_conf: $out"
 
+# fetch_changes: a stub ssh runs the command here, the host's home being $rh. A missing count, a tar that disagrees with the
+# count and a worktree changed during the run fail; 0 is "no changed files"; a good tar lands in the worktree.
+rh="$tmp/rh"; mkdir -p "$rh/code/.hosts" "$tmp/sbin"
+printf '#!/bin/sh\nwhile [ "$1" != -- ]; do shift; done; shift; exec "$@"\n' > "$tmp/sbin/wsl"
+printf '#!/bin/bash\nexport HOME="%s" PATH="%s/sbin:$PATH"; exec bash -c "${@: -1}"\n' "$rh" "$tmp" > "$tmp/rssh"
+chmod +x "$tmp/sbin/wsl" "$tmp/rssh"
+w="$tmp/wt"; mkdir -p "$w"; git -C "$w" init -q; echo x > "$w/x"; git -C "$w" add x
+git -C "$w" -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null commit -qm one; wsha=$(git -C "$w" rev-parse HEAD)
+rt="$rh/code/.hosts/c-changes.tar"
+fc() { HOSTS_SSH="$tmp/rssh" bash -c ". '$root/scripts/hosts/lib.sh'; fetch_changes wp1 '~/code/.hosts/c-changes.tar' '$tmp/got.tar' '$w' $wsha" 2>&1; }
+rc=0; out="$(fc)" || rc=$?
+[ $rc = 1 ] && grep -q 'fetching the change count from wp1 failed' <<<"$out" || fail "fetch_changes, no count (exit $rc): $out"
+echo 0 > "$rt.n"; rc=0; out="$(fc)" || rc=$?
+[ $rc = 0 ] && grep -q 'no changed files' <<<"$out" || fail "fetch_changes, count 0 (exit $rc): $out"
+mkdir -p "$tmp/src"; echo new > "$tmp/src/a.txt"; tar -cf "$rt" -C "$tmp/src" a.txt
+echo 2 > "$rt.n"; rc=0; out="$(fc)" || rc=$?
+[ $rc = 1 ] && grep -q 'lists 1 files, pack counted 2' <<<"$out" && [ ! -e "$w/a.txt" ] || fail "fetch_changes, short tar (exit $rc): $out"
+echo 1 > "$rt.n"; echo edit >> "$w/x"; rc=0; out="$(fc)" || rc=$?
+[ $rc = 1 ] && grep -q 'moved or changed during the run' <<<"$out" && [ ! -e "$w/a.txt" ] || fail "fetch_changes, dirty worktree (exit $rc): $out"
+git -C "$w" checkout -q -- x; rc=0; out="$(fc)" || rc=$?
+[ $rc = 0 ] && grep -q '1 files into' <<<"$out" && [ "$(cat "$w/a.txt")" = new ] || fail "fetch_changes, one file (exit $rc): $out"
+
 # run.sh and fan-suite.sh refuse bad arguments with exit 2 before reaching a host (HOSTS_SSH would fail the test if called)
 cd "$root"
 for a in "--host wp1" "--host nowhere check" "--host wp1 bogus" "--host wp1 --commit x regen" "--host wp1 golden a'b" "--host wp1 --ref no-such-ref-zz suite"; do
@@ -81,7 +104,13 @@ done
 rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 --update suite 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q -- '--update is for golden' <<<"$out" || fail "run.sh --update suite (exit $rc): $out"
 rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 --mem "4'G" check 2>&1)" || rc=$?
-[ $rc = 2 ] && grep -q "holds whitespace or a quote" <<<"$out" || fail "run.sh --mem with a quote (exit $rc): $out"
+[ $rc = 2 ] && grep -q "holds a character other than" <<<"$out" || fail "run.sh --mem with a quote (exit $rc): $out"
+rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 golden 'a;b' 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "'a;b' holds a character other than" <<<"$out" || fail "run.sh golden 'a;b' (exit $rc): $out"
+rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/run.sh --host wp1 --clone ../code check 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "bad clone name '../code'" <<<"$out" || fail "run.sh --clone ../code (exit $rc): $out"
+rc=0; out="$(bash scripts/hosts/in-clone.sh --clone .. check 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "bad clone name '..'" <<<"$out" || fail "in-clone --clone .. (exit $rc): $out"
 rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/fan-suite.sh --hosts nowhere 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "'nowhere' is not in hosts.conf" <<<"$out" || fail "fan-suite unknown host (exit $rc): $out"
 rc=0; bash scripts/hosts/in-clone.sh bogus >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "in-clone unknown step exited $rc"

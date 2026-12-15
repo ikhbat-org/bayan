@@ -36,3 +36,22 @@ host_up() {
 host_put() {
   host_sh "$1" "mkdir -p ${3%/*} && cat > $3.part && mv $3.part $3" < "$2"
 }
+
+# fetch_changes <host> <remote tar> <local tar> <worktree> <sha>: unpacks what in-clone.sh's pack left (<tar>.n holds the file
+# count, the tar exists when it is above 0) into <worktree>, which must still be clean at <sha>. A failed fetch, a bad count or
+# a tar that disagrees with the count returns 1: never read as "no changes".
+fetch_changes() {
+  local n got
+  n=$(host_sh "$1" "cat $2.n" 2>/dev/null) || { echo "run.sh: fetching the change count from $1 failed" >&2; return 1; }
+  case "$n" in (""|*[!0-9]*) echo "run.sh: bad change count '$n' from $1" >&2; return 1 ;; esac
+  # the worktree was checked before the run, which takes minutes: check it again before writing into it
+  [ "$(git -C "$4" rev-parse HEAD 2>/dev/null)" = "$5" ] && [ -z "$(git -C "$4" status --porcelain)" ] \
+    || { echo "run.sh: $4 moved or changed during the run; the changes stay on $1 in $2" >&2; return 1; }
+  if [ "$n" -gt 0 ]; then
+    host_sh "$1" "cat $2" > "$3" 2>/dev/null || { echo "run.sh: fetching the changes from $1 failed" >&2; return 1; }
+    got=$(tar -tf "$3" 2>/dev/null | wc -l | tr -d ' ')
+    [ "$got" = "$n" ] || { echo "run.sh: the changes tar from $1 lists $got files, pack counted $n" >&2; return 1; }
+    tar -xf "$3" -C "$4" || { echo "run.sh: unpacking the changes into $4 failed" >&2; return 1; }
+    echo "run.sh: $n files into $4"
+  else echo "run.sh: no changed files"; fi
+}

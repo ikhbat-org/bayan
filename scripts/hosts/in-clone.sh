@@ -41,6 +41,8 @@ done
 [ $# -ge 1 ] || { echo "in-clone: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
 step=$1; shift
 case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
+# the clone name becomes ~/code/<clone> and is removed under; one plain path component only
+case "$clone" in (""|.|..|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
 export PATH="$HOME/.local/bin:$PATH"
 t0=$(date +%s)
 finish() { echo "result $step rc=$1 $(( $(date +%s) - t0 ))s"; exit "$1"; }
@@ -67,6 +69,15 @@ cd "$d" || finish 1
 git fetch -q -f "$bundle" '+refs/heads/*:refs/heads/*' '+refs/hosts/*:refs/hosts/*' || { echo "in-clone: fetch from $bundle failed" >&2; finish 1; }
 git checkout -q -f --detach "$sha" || { echo "in-clone: checkout $sha failed" >&2; finish 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse "$sha^{commit}")" ] || { echo "in-clone: HEAD is not $sha" >&2; finish 1; }
+# the warm clone keeps untracked files across checkouts (expected files from an earlier --update); they would change what this
+# run tests and what it packs. They move to tmp/hosts-stale/<time>/ (ignored, nothing is deleted); ignored files stay.
+stale=tmp/hosts-stale/$(date +%Y%m%d-%H%M%S)
+git ls-files --others --exclude-standard | while IFS= read -r f; do
+  mkdir -p "$stale/$(dirname "$f")" && mv "$f" "$stale/$f" || exit 1
+done || { echo "in-clone: moving untracked files to $stale failed" >&2; finish 1; }
+[ ! -d "$stale" ] || echo "in-clone: untracked files from an earlier run moved to $stale"
+changes=$HOME/code/.hosts/$clone-changes.tar
+rm -f "$changes" "$changes.n"
 mkdir -p tmp
 export ZIG_GLOBAL_CACHE_DIR=$zcache ZIG_LOCAL_CACHE_DIR=$zcache/local
 [ $upd = 1 ] && export BAYAN_UPDATE=1
@@ -81,12 +92,17 @@ if [ "$step" = suite ] || [ "$step" = golden ]; then
   export BAYAN_EXE=$d/tmp/hosts-build/bayan-stage1
 fi
 log=tmp/hosts-$step.log
+# the tar holds the changed files, <tar>.n their count (0: no tar); run.sh reads the count first, so a lost transfer is an error,
+# never "no changes"
 pack() {
-  local f=$HOME/code/.hosts/$clone-changes.tar
-  rm -f "$f"
+  local f=$changes n
   { git diff --name-only; git ls-files --others --exclude-standard | sort | comm -23 - tmp/hosts-untracked-before.txt; } | sort -u > tmp/hosts-changes.txt
-  [ -s tmp/hosts-changes.txt ] || { echo "changes: none"; return 0; }
-  tar -cf "$f" -T tmp/hosts-changes.txt && echo "changes: $(wc -l < tmp/hosts-changes.txt) files -> $f"
+  n=$(wc -l < tmp/hosts-changes.txt | tr -d ' ')
+  if [ "$n" -gt 0 ]; then
+    tar -cf "$f" -T tmp/hosts-changes.txt || { echo "in-clone: packing the changes failed" >&2; rm -f "$f"; return 1; }
+  fi
+  echo "$n" > "$f.n" || { echo "in-clone: writing $f.n failed" >&2; rm -f "$f"; return 1; }
+  echo "changes: $n files"
 }
 rc=0
 case "$step" in
@@ -98,7 +114,7 @@ case "$step" in
     : > "$log"
     for s in "$@"; do "${cap[@]}" "$BAYAN_EXE" test tests/cases --only "$s" >> "$log" 2>&1 || rc=1; done
     grep -aE '^(failed|timed out) |passed.*failed|[0-9]+ passed' "$log" | tail -20
-    pack ;;
+    pack || rc=1 ;;
   (regen)
     # as scripts/selfhost/land.sh: stage 0 is <base>'s bootstrap (scripts/pinned-bayan.sh), it builds this commit's src/driver
     # (stage 1), and stage 1 emits bootstrap/bayan.c
@@ -110,7 +126,7 @@ case "$step" in
     if [ $rc = 0 ]; then
       cp tmp/bootstrap/stage1/bayan.c bootstrap/bayan.c && cp runtime/bayan-rt.h runtime/bayan-rt.c bootstrap/ || rc=1
       git status --porcelain -- bootstrap/ | head -5
-      pack
+      pack || rc=1
     else tail -20 "$log"; fi ;;
   (prepush)
     git fetch -q https://github.com/ikhbat-org/bayan '+refs/heads/dev:refs/remotes/origin/dev' '+refs/heads/main:refs/remotes/origin/main' \
