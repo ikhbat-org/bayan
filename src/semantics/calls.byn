@@ -2286,20 +2286,24 @@ void t20CheckSendMove(ref Binder b, through ref Ctx c, for parser.Argument arg, 
     while boundKind(place) == .conversion {
         place = c.bConversions[boundIndex(place)].operand
     }
-    return if !(boundKind(place) is .local or .field or .tupleElement)
+    return if !t24IsPlace(ref c, for: place)
     let type = exprType(in c, for: value)
     var seen = List<Type>()
     return if isError(type) || !holdsUniqueHandle(ref c, for: type, through: ref seen)
     let valueSpan = parser.exprSpan(in arg.value)
     let text = t15Text(in c, from: b.file, at: valueSpan)
+    // Only an owned local or `move` parameter can be moved (BYN2782); elsewhere there is no one-word fix.
+    let movable = t24IsMovable(in c, for: place)
     report(
         ref b,
         through: ref c,
         for: .sendNeedsMove,
         at: valueSpan,
         by: (typeDisplay(ref c, by: type), "", "", "", ""),
-        help: $"write `move {text}`: the channel takes the handle and `{text}` is left empty",
-        hasFix: true,
+        help: movable
+            ? $"write `move {text}`: the channel takes the handle and `{text}` is left empty"
+            : $"`{text}` cannot be moved from here; send a value this code owns, with `move`, or a fresh one",
+        hasFix: movable,
         fixSpan: TextSpan { start: valueSpan.start, length: 0 },
         fixReplacement: "move ",
     )
