@@ -44,6 +44,7 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     if semantics.kindOf(type) == .state {
         return ldReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
     }
+    return ldErrorReleaseHelper(ref cc, from: ref c, for: type) if semantics.kindOf(type) is .errorSet or .errorUnion
     let ct = cType(ref cc, from: ref c, for: type)
     let name = $"bynh_rel_{key(ref c, for: type)}"
     let proto = $"static void {name}({ct}* p)"
@@ -154,6 +155,39 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
             }
     }
     body.append("}\n")
+    let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
+    return name
+}
+
+/// Q311: the helper that releases the payload of a caught error of `type`: the fields that own storage of the case its
+/// code names, last first. All error types share one C struct, so the helper is named by the codes it handles. Only
+/// the released fields are cleared: the code stays.
+string ldErrorReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let variants = ltree.errorOwningVariants(c, for: type)
+    var codes = StrBuf()
+    for v in variants {
+        codes.append($"_{c.errorVariants[v].code}")
+    }
+    let name = $"bynh_rel_err{codes.finish()}"
+    let proto = $"static void {name}({cType(ref cc, from: ref c, for: type)}* p)"
+    return name if !helperReserve(ref cc, for: name, from: proto)
+    var body = StrBuf()
+    body.append("{\n    switch (p->code) {\n")
+    for v in variants {
+        let code = c.errorVariants[v].code
+        body.append($"    case UINT32_C({code}):\n")
+        var k = c.errorVariants[v].fields.length - 1
+        while k >= 0 {
+            let field = c.errorVariants[v].fields[k]
+            if ltree.ownsHeap(c, for: c.locals[field].type) {
+                let inner = ldReleaseHelper(ref cc, from: ref c, for: c.locals[field].type)
+                body.append($"        {inner}(&p->p.e{code}.{fieldName(c.locals[field].name)});\n")
+            }
+            k -= 1
+        }
+        body.append("        break;\n")
+    }
+    body.append("    default: break;\n    }\n}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
     return name
 }

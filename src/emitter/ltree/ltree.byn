@@ -61,6 +61,38 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
     }
 }
 
+/// Q311: the variants an error value of `type` can hold whose payload has a field that owns storage (`ownsHeap`), one
+/// per code, in set order; empty for a type that is not an error set or composition. Codes a marked composition may
+/// carry from sets it does not name are not listed, so their payloads are not released.
+public List<VariantId> errorOwningVariants(semantics.Ctx c, for Type type) uses alloc {
+    var out = List<VariantId>()
+    let i = i64(type & 0xFFFFFFFF)
+    var sets = List<semantics.ErrorSetId>()
+    switch semantics.kindOf(type) {
+        case .errorSet: sets.append(i)
+        case .errorUnion:
+            for s in c.errorUnionTypes[i].sets {
+                sets.append(s)
+            }
+        default: return out
+    }
+    var seen = Map<i64, bool>()
+    for s in sets {
+        for v in c.errorSets[s].variants {
+            let code = c.errorVariants[v].code
+            continue if seen.contains(code)
+            for f in c.errorVariants[v].fields {
+                if ownsHeap(c, for: c.locals[f].type) {
+                    seen[code] = true
+                    out.append(v)
+                    break
+                }
+            }
+        }
+    }
+    return out
+}
+
 // ── Kinds ────────────────────────────────────────────────────────────────────
 
 /// The first `LKind` ordinal; `BoundKind` has 78 members (0..77).

@@ -1565,6 +1565,13 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     let target = !ltree.isLowered(r.result) && semantics.boundKind(r.result) == .local ? r.result : -1
     captureBegin(ref l)
     let binding = c.bCatches[i].binding
+    // Q311: the caught error's payload is released when the handler ends (lowerdrop.byn).
+    let owner = binding != -1 ? binding : r.error
+    let releases = ldCatchReleases(c, through: in l, for: i, as: owner)
+    if releases {
+        l.scopes.append(LScope {})
+        l.scopes[l.scopes.length - 1].cleanups.append(.releaseLocal(span, owner))
+    }
     if binding != -1 {
         note(ref c, through: ref l, for: binding)
         emit(
@@ -1585,6 +1592,10 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         emitAssign(ref c, through: ref l, to: target, as: h)
     } else {
         emitEffect(ref c, through: ref l, for: h)
+    }
+    if releases {
+        emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+        l.scopes.remove(at: l.scopes.length - 1)
     }
     var handler = captureEnd(ref l)
     let variant = c.bCatches[i].variant
