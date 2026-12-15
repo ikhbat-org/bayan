@@ -1067,6 +1067,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 )
                 emit(ref l, for: semantics.addExprStmt(ref c, from: BExprStmt { span: span, expr: add }))
             }
+            ldHoldTemporary(ref c, through: ref l, for: e, as: localExpr(ref c, at: span, for: list))
             return localExpr(ref c, at: span, for: list)
         case .map:
             return e if elements0.length == 0
@@ -1111,6 +1112,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 )
                 k += 2
             }
+            ldHoldTemporary(ref c, through: ref l, for: e, as: localExpr(ref c, at: span, for: map))
             return localExpr(ref c, at: span, for: map)
         case .span:
             return semantics.addDefault(ref c, from: BDefault { span: span, type: type }) if elements0.length == 0

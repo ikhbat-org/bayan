@@ -596,6 +596,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
             )
         }
         let taken = spill(ref c, through: ref l, for: read)
+        ldHoldTemporary(ref c, through: ref l, for: e, as: taken)
         // `take` on a narrowed optional path is typed as the payload (spec §7.2): the place gets the optional's empty value.
         let held = semantics.exprType(in c, for: receiver)
         var BExpr empty = -1

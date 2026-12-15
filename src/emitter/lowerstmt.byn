@@ -573,6 +573,7 @@ void lowerFor(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         return
     }
 
+    ldMarkIterable(ref c, through: ref l, for: iterableExpr)
     let iterable = lowerExpr(ref c, through: ref l, for: iterableExpr)
     return if isNeverExpr(iterable)
     let iterableType = t2Type(in c, through: in l, for: iterable)
@@ -953,6 +954,7 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     if !isRepeatable(in c, through: in l, for: value) {
         value = spill(ref c, through: ref l, for: value)
     }
+    let owner = ldSwitchOwner(c, through: in l, for: si, at: value)
     let end = newLabel(ref l, for: "switch_end")
     l.targets[c.bSwitches[si].target] = LTarget { breakLabel: end, depth: l.scopes.length }
     var fallback = -1
@@ -967,6 +969,7 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         lowerClaim(ref c, through: ref l, for: pattern)
         l.scopes.append(LScope {})
         t81NoteBindingDrops(ref c, through: ref l, for: pattern)
+        ldSwitchArm(ref c, through: ref l, for: pattern, at: value, by: owner, from: sectionSpan)
         let statements = copyStmts(in c.bSwitches[si].sections[k].body)
         for inner in statements {
             lowerStatement(ref c, through: ref l, for: inner)
@@ -997,6 +1000,7 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     }
     if fallback != -1 {
         l.scopes.append(LScope {})
+        ldSwitchArm(ref c, through: ref l, for: -1, at: value, by: owner, from: span)
         let statements = copyStmts(in c.bSwitches[si].sections[fallback].body)
         for inner in statements {
             lowerStatement(ref c, through: ref l, for: inner)
@@ -1005,6 +1009,8 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         l.scopes.remove(at: l.scopes.length - 1)
     }
     emit(ref l, for: ltree.addLLabel(ref l.tree, from: T3LLabel { span: span, name: end }))
+    // A value no section matched (no fallback): the arms that ran released it already, so this finds it empty.
+    ldRelease(ref c, through: ref l, at: span, for: owner) if owner != -1 && fallback == -1
 }
 
 /// Lowerer.cs:862 `Lvalue`: lowers an expression that must stay addressable (assignment target, `ref` argument, mutating receiver).
