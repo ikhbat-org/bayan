@@ -1,0 +1,50 @@
+// 037 fix 0: two builds sharing one cache, step by step, through functions `cache.byn` had before the fix, so reverting the fix
+// fails this test on its behaviour. Build A finds (or builds) the runtime object in `t9RuntimeObject`; build B's evict removes it
+// before A's link reads it; A's link fails. The fake compiler is B's step: on the first link it removes the runtime entry it was
+// given, as B's `discard` would, then links as any compiler does, failing for want of the object.
+
+/// A fake C compiler at `<root>/cc`: `--version` prints `fake`; `-c` or a link writes `x` to the `-o` file; the first link
+/// removes the directory of the `bayan-rt.o` it was given (marking `<root>/evicted`), and a link whose object is gone fails.
+string raceCompiler(string root) uses alloc, fs, process {
+    let cc = Path.combine(root, "cc")
+    let mark = Path.combine(root, "evicted")
+    let script = $"#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = --version ] && echo fake && exit 0; done\nout=\nrt=\nc=0\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    -o) out=\"$2\"; shift ;;\n    -c) c=1 ;;\n    *bayan-rt.o) rt=\"$1\" ;;\n  esac\n  shift\ndone\nif [ $c = 0 ] && [ ! -e '{mark}' ]; then : > '{mark}'; rm -rf \"$(dirname \"$rt\")\"; fi\nif [ $c = 0 ] && [ ! -f \"$rt\" ]; then echo \"$rt: No such file or directory\" >&2; exit 1; fi\nprintf x > \"$out\"\n"
+    Io.writeFile(cc, script.bytes) catch { panic($"cannot write {cc}") }
+    let _ = Io.run("chmod", boundList(["+x", cc]).span) catch { panic($"cannot chmod {cc}") }
+    return cc
+}
+
+test "cache-race: a runtime object another build evicts between its lookup and the link is built again, not a failure" {
+    if Target.os is .windows {
+        todo("the compiler is a `sh` script")
+    }
+    let root = t9TestRoot("race-runtime")
+    let compiler = boundList([raceCompiler(root)])
+    let flags = List<string>()
+    var d = newDCtx()
+    let identity = t9CompilerIdentity(in compiler, through: ref d)
+    // A: finds the runtime object (here, builds it into `runtime/<rkey>`).
+    let runtime = t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d) catch { panic("runtime") }
+    assert runtime.result.succeeded && Fs.fileExists(runtime.path)
+    // B evicts `runtime/<rkey>` once A's link has started (the fake compiler's first link), then A's link reads it.
+    let key = t9Hash(t9Unique(ref d))
+    let built = t9Compile(
+        in compiler,
+        by: in flags,
+        from: "int main(void) { return 0; }\n",
+        for: key,
+        as: "a.out",
+        until: runtime.path,
+        at: false,
+        through: ref d,
+    ) catch { panic("compile") }
+    assert Fs.fileExists(Path.combine(root, "evicted"))
+    // A: the vanished object is a miss; it is built again and the program linked against it.
+    assert built.succeeded
+    assert Fs.fileExists(runtime.path)
+    let entry = Path.combine(t9Programs(), key)
+    assert Fs.fileExists(Path.combine(entry, "a.out"))
+    deleteWorkDir(entry)
+    deleteWorkDir(Path.directoryName(runtime.path) ?? "")
+    deleteWorkDir(root)
+}

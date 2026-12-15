@@ -2,7 +2,10 @@
 # Runs the ci script tests on a commit before it is pushed, in a throwaway checkout of that commit.
 #   scripts/ci/pre-push.sh <sha>
 # The git pre-push hook calls it when a push updates dev or main; a non-zero exit refuses the push (bypass once: git push --no-verify).
-# A passing tree is recorded in tmp/pre-push/passed, so the same tree is not tested twice.
+# A passing tree is recorded in tmp/pre-push/passed, so the same tree is not tested twice: a recorded tree skips the freeze check, the
+# static checks and the tests, and still runs the checks that depend on the commit range (golden-commit-check, bootstrap-fresh).
+# The tests run with the main checkout's ZIG_GLOBAL_CACHE_DIR (tmp/zig-global) unless the caller sets one, so the throwaway checkout
+# does not start with a cold zig cache.
 # Before the tests it runs scripts/ci/golden-commit-check.sh over the commits not yet on origin/dev or origin/main (skipped with neither),
 # then scripts/ci/freeze-check.sh on <sha> when the commit has it and tests/cases/FREEZE.tsv, then scripts/ci/bootstrap-fresh.sh
 # (the base's copy) over the same commits. In the checkout, before the tests, it runs ci's static checks (api-index, printer-boundary,
@@ -34,8 +37,10 @@ if [ -n "$base" ] && git -C "$root" cat-file -e "$sha:scripts/ci/golden-commit-c
   rm -f "$state/golden-$$.sh"
   [ "$rc" = 0 ] || { echo "pre-push: FAILED golden-commit-check on ${sha:0:10}" >&2; exit "$rc"; }
 fi
+# a tree that already passed skips the checks that read only the tree (below); the range checks run regardless
+passed=0; grep -qx "$tree" "$state/passed" 2>/dev/null && passed=1
 # ci's Freeze check, on the commit's own manifest and script (0.4.0: 051d36320 pushed with three cases missing from FREEZE.tsv)
-if git -C "$root" cat-file -e "$sha:scripts/ci/freeze-check.sh" 2>/dev/null && git -C "$root" cat-file -e "$sha:tests/cases/FREEZE.tsv" 2>/dev/null; then
+if [ $passed = 0 ] && git -C "$root" cat-file -e "$sha:scripts/ci/freeze-check.sh" 2>/dev/null && git -C "$root" cat-file -e "$sha:tests/cases/FREEZE.tsv" 2>/dev/null; then
   git -C "$root" show "$sha:scripts/ci/freeze-check.sh" > "$state/freeze-$$.sh"
   rc=0; (cd "$root" && bash "$state/freeze-$$.sh" "$sha") || rc=$?
   rm -f "$state/freeze-$$.sh"
@@ -54,13 +59,16 @@ if [ -n "$fresh" ]; then
   rm -f "$state/fresh-$$.sh"
   [ "$rc" = 0 ] || { echo "pre-push: FAILED bootstrap-fresh on ${sha:0:10}" >&2; exit "$rc"; }
 fi
-if grep -qx "$tree" "$state/passed" 2>/dev/null; then
+if [ $passed = 1 ]; then
   echo "pre-push: tree ${tree:0:10} of ${sha:0:10} already passed, skipping"; exit 0
 fi
 cmd="${PRE_PUSH_TEST_CMD:-}"
 if [ -z "$cmd" ]; then
   cmd="bash scripts/ci/script-tests.sh quick"; [ -x /bin/bash ] && cmd="/bin/bash scripts/ci/script-tests.sh quick"
 fi
+# the main checkout (a push from a linked worktree has another toplevel) keeps the zig cache the throwaway checkout would start without
+main="$(cd "$root" && cd "$(git rev-parse --git-common-dir)/.." && pwd)" || main="$root"
+export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$main/tmp/zig-global}"
 wt="$state/wt-$$"
 out="$state/out-$$"
 cleanup() {

@@ -24,7 +24,8 @@
 # ratchet against tests/quality-baseline.json, spec 019 R16, T29; report in tmp/quality/bayan-quality.json); the other
 # parts have no coverage build and run as without it.
 # BAYAN_EXE: the self-hosted driver; unset, src/driver is built with the pinned bayan (scripts/pinned-bayan.sh) into the
-# run's log directory. Each part's output is in <root>/tmp/test.XXXXXX/<part>.log and its row in units.tsv beside it
+# run's log directory, or copied from tmp/stage1-cache (scripts/stage1-cache.sh: keyed by the trees of src, bootstrap, lib and
+# runtime, the pinned path and the C compiler the pinned build uses; a dirty one of those directories builds anew; PINNED_BAYAN, for tests, always builds). Each part's output is in <root>/tmp/test.XXXXXX/<part>.log and its row in units.tsv beside it
 # (spec 020 T3: <part>\t<outcome>\t<tests>\t<seconds>, one row per part, a `skip` row for a part --only excludes or --skip
 # leaves out), both removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error
 # or when golden, bayan or parity would run unstubbed with no zig on PATH (TEST_SH_NO_ZIG=1 runs anyway).
@@ -131,6 +132,18 @@ unit_tests() {
   esac
 }
 
+# The C compiler the pinned bayan builds src/driver with, as src/driver/cc.byn finds it ($BAYAN_CC, else zig, else cc, clang or gcc): its name
+# and version line, so a compiler upgrade or a changed BAYAN_CC is another cache key.
+cc_identity() {
+  local n
+  if [ -n "${BAYAN_CC:-}" ]; then echo "BAYAN_CC=$BAYAN_CC $($BAYAN_CC --version 2>&1 | head -n 1)"; return; fi
+  if command -v zig >/dev/null 2>&1; then echo "zig $(zig version 2>&1 | head -n 1)"; return; fi
+  for n in cc clang gcc; do
+    if command -v "$n" >/dev/null 2>&1; then echo "$n $("$n" --version 2>&1 | head -n 1)"; return; fi
+  done
+  echo none
+}
+
 # The driver for golden, bayan and parity, built once on first use; empty with the reason in $driver_err when it cannot be had.
 driver=""; driver_err=""; driver_tried=0
 need_driver() {
@@ -141,10 +154,17 @@ need_driver() {
   else
     local exe="$logs/bayan" pinned
     [ $os = windows ] && exe="$logs/bayan.exe"
-    if pinned="$(bash scripts/pinned-bayan.sh 2>"$logs/driver.log")" \
-      && "$pinned" build --mode safe --package src -o "$exe" src/driver >>"$logs/driver.log" 2>&1; then
-      driver=$exe
-    else
+    # the pinned bayan builds src/driver; its output is cached by tree hash (scripts/stage1-cache.sh), so a clean tree that was
+    # built before copies it, and a dirty src, bootstrap, lib or runtime builds as before. Not with PINNED_BAYAN (tests).
+    local ckey=""
+    if pinned="$(bash scripts/pinned-bayan.sh 2>"$logs/driver.log")"; then
+      [ -n "${PINNED_BAYAN:-}" ] || ckey="$(bash scripts/stage1-cache.sh key "pinned $pinned $(cc_identity)")" || ckey=""
+      if [ -n "$ckey" ] && bash scripts/stage1-cache.sh get "$ckey" "$exe"; then driver=$exe
+      elif "$pinned" build --mode safe --package src -o "$exe" src/driver >>"$logs/driver.log" 2>&1; then
+        driver=$exe; [ -z "$ckey" ] || bash scripts/stage1-cache.sh put "$ckey" "$exe"
+      fi
+    fi
+    if [ -z "$driver" ]; then
       driver_err="building src/driver failed; log: $logs/driver.log"
     fi
   fi

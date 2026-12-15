@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests scripts/pinned-bayan.sh on a scratch repo with a stub `cc` whose "build" writes a bayan that prints the commit's
-# bootstrap/stamp, and a `dotnet` that fails loudly: the pinned build must never reach for it.
+# bootstrap/bayan.c, and a `dotnet` that fails loudly: the pinned build must never reach for it.
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
@@ -17,7 +17,7 @@ echo build >> "$AUX/builds.txt"
 while [ $# -gt 0 ]; do case "$1" in -o) out=$2 ;; */bayan.c) proj=$(dirname "$1") ;; esac; shift; done
 [ -f "$proj/broken" ] && { echo "error: stub failure"; exit 1; }
 [ -n "${RACE_CACHE:-}" ] && { mkdir -p "$RACE_CACHE/bin"; printf '#!/bin/sh\necho winner\n' > "$RACE_CACHE/bin/bayan"; chmod +x "$RACE_CACHE/bin/bayan"; }
-mkdir -p "$(dirname "$out")"; printf '#!/bin/sh\necho %s\n' "$(cat "$proj/stamp")" > "$out"; chmod +x "$out"
+mkdir -p "$(dirname "$out")"; printf '#!/bin/sh\necho %s\n' "$(cat "$proj/bayan.c")" > "$out"; chmod +x "$out"
 STUB
 cat > "$tmp/aux/dotnet" <<'STUB'
 #!/bin/bash
@@ -31,18 +31,21 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT
 
 r="$tmp/repo"; mkdir -p "$r/bootstrap"; cd "$r"
 git init -q -b dev; git config core.hooksPath /dev/null  # a scratch repo: the global hooks refuse commits on dev
-echo one > bootstrap/stamp; git add -A; git commit -qm one
-devsha=$(git rev-parse dev)
-git checkout -q -b feat/x; echo two > bootstrap/stamp; git commit -qam two
-echo dirty > bootstrap/stamp
+echo one > bootstrap/bayan.c; echo rt > bootstrap/bayan-rt.c; echo h > bootstrap/bayan-rt.h; git add -A; git commit -qm one
+
+# the cache key as the script derives it: the three seed blobs at a ref, hashed together
+keyof() { local s="" f; for f in bayan.c bayan-rt.c bayan-rt.h; do s="$s$(git rev-parse "$1:bootstrap/$f") "; done; printf %s "$s" | git hash-object --stdin; }
+devkey=$(keyof dev)
+git checkout -q -b feat/x; echo two > bootstrap/bayan.c; git commit -qam two
+echo dirty > bootstrap/bayan.c
 
 # Built from dev's tip, not the branch or the dirty tree, and cached by that commit.
 bin=$("$script") || fail "pinned build failed"
-[ "$bin" = "$r/.cache/bayan/$devsha/bin/bayan" ] || fail "binary path was '$bin'"
+[ "$bin" = "$r/.cache/bayan/$devkey/bin/bayan" ] || fail "binary path was '$bin'"
 [ "$("$bin")" = one ] || fail "the binary was not built from dev"
 [ ! -e "$AUX/dotnet-calls.txt" ] || fail "the build called dotnet: $(cat "$AUX/dotnet-calls.txt")"
-[ "$(cat bootstrap/stamp)" = dirty ] && [ "$(git rev-parse --abbrev-ref HEAD)" = feat/x ] || fail "the caller's tree changed"
-[ -z "$(git status --porcelain -- . ':!bootstrap/stamp' ':!.cache')" ] || fail "the build left files outside .cache/: $(git status --porcelain)"
+[ "$(cat bootstrap/bayan.c)" = dirty ] && [ "$(git rev-parse --abbrev-ref HEAD)" = feat/x ] || fail "the caller's tree changed"
+[ -z "$(git status --porcelain -- . ':!bootstrap/bayan.c' ':!.cache')" ] || fail "the build left files outside .cache/: $(git status --porcelain)"
 
 # The second call reuses the cache.
 [ "$("$script")" = "$bin" ] && [ "$(wc -l < "$AUX/builds.txt" | tr -d ' ')" = 1 ] || fail "the cached build was rebuilt"
@@ -51,12 +54,20 @@ bin=$("$script") || fail "pinned build failed"
 git worktree add -q --detach "$tmp/wt" feat/x
 [ "$(cd "$tmp/wt" && "$script")" = "$bin" ] || fail "a worktree did not use the main checkout's cache"
 
-# A git hook (pre-merge-commit) exports GIT_DIR and GIT_INDEX_FILE: the build's clone must not act on the caller's repo.
-git checkout -q -b hookenv feat/x; echo hookenv > bootstrap/stamp; git commit -qam hookenv
+# The key is the seed's content: a commit that changes only a doc file reuses the build, one that changes bootstrap/bayan.c builds anew.
+git checkout -q -- bootstrap/bayan.c; git checkout -q -b docs dev; echo doc > README.md; git add README.md; git commit -qm docs
+nb=$(($(wc -l < "$AUX/builds.txt")))
+[ "$(PINNED_BAYAN_REF=docs "$script")" = "$bin" ] && [ "$(($(wc -l < "$AUX/builds.txt")))" = "$nb" ] || fail "a docs-only commit did not reuse the cached build"
+echo seed2 > bootstrap/bayan.c; git commit -qam seed2
+[ "$(PINNED_BAYAN_REF=docs "$script")" != "$bin" ] && [ "$(($(wc -l < "$AUX/builds.txt")))" = "$((nb + 1))" ] || fail "a bootstrap/bayan.c change did not build anew"
+git checkout -q feat/x; echo dirty > bootstrap/bayan.c
+
+# A git hook (pre-merge-commit) exports GIT_DIR and GIT_INDEX_FILE: the build must not act on the caller's repo.
+git checkout -q -- bootstrap/bayan.c; git checkout -q -b hookenv feat/x; echo hookenv > bootstrap/bayan.c; git commit -qam hookenv
 GIT_DIR="$r/.git" GIT_INDEX_FILE="$r/.git/index" PINNED_BAYAN_REF=hookenv "$script" > "$tmp/out" 2> "$tmp/err" || fail "the build under a hook's environment failed: $(cat "$tmp/err")"
-[ "$(git rev-parse --abbrev-ref HEAD)" = hookenv ] || fail "the build under a hook's environment moved the caller's HEAD"
+[ "$(git rev-parse --abbrev-ref HEAD)" = hookenv ] && [ -z "$(git status --porcelain -- . ':!.cache')" ] || fail "the build under a hook's environment changed the caller's HEAD or tree"
 [ "$(xargs sh < "$tmp/out")" = hookenv ] || fail "the build under a hook's environment was not built from its ref"
-git checkout -q feat/x
+git checkout -q feat/x; echo dirty > bootstrap/bayan.c
 
 # PINNED_BAYAN_REF picks another commit.
 [ "$(PINNED_BAYAN_REF=feat/x "$script" | xargs sh)" = two ] || fail "PINNED_BAYAN_REF was not honoured"
@@ -64,7 +75,7 @@ git checkout -q feat/x
 # A clone with origin/dev and no local dev pins origin/dev; an explicit ref is not replaced; no dev at all is refused.
 git clone -q --branch feat/x "$r" "$tmp/clone"
 cbin=$(cd "$tmp/clone" && "$script") || fail "a clone without a local dev failed"
-[ "$cbin" = "$tmp/clone/.cache/bayan/$devsha/bin/bayan" ] && [ "$("$cbin")" = one ] || fail "the clone pinned '$cbin', not origin/dev"
+[ "$cbin" = "$tmp/clone/.cache/bayan/$devkey/bin/bayan" ] && [ "$("$cbin")" = one ] || fail "the clone pinned '$cbin', not origin/dev"
 if (cd "$tmp/clone" && PINNED_BAYAN_REF=dev "$script") 2> "$tmp/err"; then fail "an explicit missing ref fell back"; fi
 grep -q "no commit for 'dev'" "$tmp/err" || fail "no message for an explicit missing dev: $(cat "$tmp/err")"
 git init -q -b main "$tmp/nodev"; (cd "$tmp/nodev" && git config core.hooksPath /dev/null && git commit -q --allow-empty -m e)
@@ -72,20 +83,20 @@ if (cd "$tmp/nodev" && "$script") > /dev/null 2> "$tmp/err"; then fail "a repo w
 grep -q "no commit for 'origin/dev'" "$tmp/err" || fail "no message for a repo without dev: $(cat "$tmp/err")"
 
 # A concurrent build of the same commit that finishes first wins; ours leaves nothing behind.
-git checkout -q -b race feat/x; echo race > bootstrap/stamp; git commit -qam race; racesha=$(git rev-parse race)
-rc="$r/.cache/bayan/$racesha"
+git checkout -q -b race feat/x; echo race > bootstrap/bayan.c; git commit -qam race; racekey=$(keyof race)
+rc="$r/.cache/bayan/$racekey"
 RACE_CACHE="$rc" PINNED_BAYAN_REF=race "$script" > "$tmp/out" || fail "the lost race failed"
 [ "$(cat "$tmp/out")" = "$rc/bin/bayan" ] && [ "$("$rc/bin/bayan")" = winner ] || fail "the race did not keep the winner's build"
-[ -z "$(ls -d "$rc"/.build-* "$r/.cache/bayan"/.build-"$racesha"-* 2>/dev/null)" ] || fail "the losing build was left behind: $(ls -a "$rc")"
+[ -z "$(ls -d "$rc"/.build-* "$r/.cache/bayan"/.build-"$racekey"-* 2>/dev/null)" ] || fail "the losing build was left behind: $(ls -a "$rc")"
 
 # A cache directory without a binary is refused, not rebuilt into.
-git checkout -q -b hollow race; echo hollow > bootstrap/stamp; git commit -qam hollow; mkdir -p "$r/.cache/bayan/$(git rev-parse hollow)"
+git checkout -q -b hollow race; echo hollow > bootstrap/bayan.c; git commit -qam hollow; mkdir -p "$r/.cache/bayan/$(keyof hollow)"
 if PINNED_BAYAN_REF=hollow "$script" > "$tmp/out" 2> "$tmp/err"; then fail "a hollow cache was accepted: $(cat "$tmp/out")"; fi
 grep -q "exists but holds no bin/bayan" "$tmp/err" || fail "no hollow-cache message: $(cat "$tmp/err")"
 git checkout -q feat/x
 
 # A failed build exits 1 naming the commit and the log, and prints no binary.
-git checkout -q -- bootstrap/stamp; git checkout -q dev; touch bootstrap/broken; git add bootstrap; git commit -qm broken; badsha=$(git rev-parse dev)
+git checkout -q -- bootstrap/bayan.c; git checkout -q dev; touch bootstrap/broken; echo broken > bootstrap/bayan.c; git add bootstrap; git commit -qm broken; badsha=$(git rev-parse dev)
 if out=$("$script" 2> "$tmp/err"); then fail "a failed build succeeded: $out"; fi
 [ -z "$out" ] || fail "a failed build printed '$out'"
 grep -q "building bayan at $badsha (dev) failed; log: .*build.log" "$tmp/err" || fail "no failure message: $(cat "$tmp/err")"
@@ -104,7 +115,7 @@ grep -q "PINNED_BAYAN=$tmp/none is not an executable" "$tmp/err" || fail "no PIN
 for d in "$r/.cache/bayan"/*/; do touch -t 202001010000 "$d"; done  # everything built so far is long unused
 for i in 1 2 3 4 5; do mkdir -p "$r/.cache/bayan/fake$i/bin"; touch -t 20200101000$i "$r/.cache/bayan/fake$i"; done
 mkdir -p "$r/.cache/bayan/.build-other-1"
-git checkout -q -b evict race; echo evict > bootstrap/stamp; git commit -qam evict; evsha=$(git rev-parse evict)
+git checkout -q -b evict race; echo evict > bootstrap/bayan.c; git commit -qam evict; evsha=$(keyof evict)
 PINNED_BAYAN_REF=evict "$script" > "$tmp/out" || fail "the eviction build failed"
 [ -x "$r/.cache/bayan/$evsha/bin/bayan" ] || fail "the new build was evicted"
 [ ! -e "$r/.cache/bayan/$evsha/src" ] || fail "the build's src checkout was kept"
@@ -118,15 +129,15 @@ touch -t 202001010000 "$r/.cache/bayan/$evsha"
 PINNED_BAYAN_REF=evict "$script" > /dev/null || fail "resolving the cached pin failed"
 [ -n "$(find "$r/.cache/bayan/$evsha" -maxdepth 0 -mmin -5)" ] || fail "resolving did not touch the pin"
 for i in 1 2 3 4; do mkdir -p "$r/.cache/bayan/recent$i/bin"; done
-git checkout -q -b evict2 evict; echo evict2 > bootstrap/stamp; git commit -qam evict2
+git checkout -q -b evict2 evict; echo evict2 > bootstrap/bayan.c; git commit -qam evict2
 PINNED_BAYAN_REF=evict2 "$script" > /dev/null || fail "the second eviction build failed"
 for i in 1 2 3 4; do [ -d "$r/.cache/bayan/recent$i" ] || fail "a pin used within 2 hours was evicted"; done
 git checkout -q feat/x
 
 # A cached pin still tags an untagged cache, and a cache that cannot be tagged is no failure.
-rm -f "$r/.cache/bayan/CACHEDIR.TAG"; nb=$(wc -l < "$AUX/builds.txt")
+rm -f "$r/.cache/bayan/CACHEDIR.TAG"; nb=$(($(wc -l < "$AUX/builds.txt")))
 PINNED_BAYAN_REF=evict "$script" > /dev/null || fail "resolving the cached pin failed"
-[ "$(wc -l < "$AUX/builds.txt")" = "$nb" ] || fail "the cached pin was rebuilt"
+[ "$(($(wc -l < "$AUX/builds.txt")))" = "$nb" ] || fail "the cached pin was rebuilt"
 head -1 "$r/.cache/bayan/CACHEDIR.TAG" | grep -qx "Signature: 8a477f597d28d172789f06886806bc55" || fail "a cache hit did not tag the cache"
 rm -f "$r/.cache/bayan/CACHEDIR.TAG"; chmod u-w "$r/.cache/bayan"
 [ ! -w "$r/.cache/bayan" ] || echo "note: running as root, the untaggable-cache case cannot be tested" >&2
@@ -138,7 +149,7 @@ chmod u+w "$r/.cache/bayan"
 # A leftover temporary tag is not counted as a cached commit: a fresh one stays, a stale one goes.
 c="$r/.cache/bayan"; : > "$c/CACHEDIR.TAG.11111"; : > "$c/CACHEDIR.TAG.22222"; touch -t 202001010000 "$c/CACHEDIR.TAG.22222"
 for d in "$c"/*/; do touch -t 202001010000 "$d"; done
-git checkout -q -b evict3 evict; echo evict3 > bootstrap/stamp; git commit -qam evict3
+git checkout -q -b evict3 evict; echo evict3 > bootstrap/bayan.c; git commit -qam evict3
 PINNED_BAYAN_REF=evict3 "$script" > /dev/null || fail "the third eviction build failed"
 [ "$(ls "$c" | grep -v '^CACHEDIR' | wc -l | tr -d ' ')" = 3 ] || fail "a temporary tag took a cached commit's place: $(ls "$c")"
 [ -f "$c/CACHEDIR.TAG.11111" ] || fail "a fresh temporary tag was removed"
