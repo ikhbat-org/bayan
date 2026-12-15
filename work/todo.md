@@ -2291,4 +2291,5 @@ LOW (019 T31, 2026-11-18): each law's proof: line still names a csharp/ or src/t
 - LOW (review of #123 step 3, 2026-12-15): `armPattern` stays set across the whole arm pattern, so `is { } k` inside an arm's constant or relational operand is exempt too.
 - LOW (same): files whose only parse error is BYN1093 now run doctests (compile.byn:563/627), untested.
 - LOW (2026-12-15, wave build): stage-1 build warns BYN2311 at `src/emitter/lowerexpr.byn:999` (`var` never reassigned); use let in the next src/emitter pass.
+- LOW (2026-12-15, host scripts in use): `scripts/hosts/run.sh` takes its root from the cwd (`git rev-parse --show-toplevel`), so run from another worktree it sources that worktree's lib.sh; take it from the script's own path. A failing golden selector's error stays in the host log only (the local log shows nothing for it); print the host log's failed/error lines on rc≠0.
 - LOW (review of #123 step 3 fixes, 2026-12-15): `p.innerPattern` stays set while a nested pattern's expression operand is parsed, so an `X is { } k` inside that expression gets the nested BYN1093 message and no `if let` advice.
