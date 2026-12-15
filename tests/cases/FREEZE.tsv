@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1453
+cases	diag	1458
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	771
+cases	run	772
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14381,7 +14381,12 @@ file	bdeb573886c406d6d8ea9f1a8e05aeaab1491be8	tests/cases/diag/channel-borrowed-
 file	5487c081556df59ac1032626c59f8d550d85a3cc	tests/cases/diag/channel-borrowed-item.diag
 file	5212792cc912ccc0c5a1bbe934402367087a4f75	tests/cases/diag/channel-capacity-zero.diag
 file	b63b4b4ee198689cd477f66bbf3c893ca8738851	tests/cases/diag/channel-optional-item.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/channel-send-handle-temporary.diag
+file	08ae39468dbed2c05bb9577cb5589ee8a25634ff	tests/cases/diag/channel-send-handle-without-move.diag
+file	2730a8d08ab6f50009f6bb3b171a690777c403f0	tests/cases/diag/channel-send-list-handle-without-move.diag
+file	627d7b27aefe2c13efd1db149aff97c2c8eb6aed	tests/cases/diag/channel-send-struct-handle-without-move.diag
 file	744a99a1c36caf977f48dd9329d0747fe90b86b5	tests/cases/diag/channel-task-item.diag
+file	6705f04fbde601a53748276b7030d920791ce0e5	tests/cases/diag/channel-try-send-handle-without-move.diag
 file	d5d9cedddc9a6cd5d2b16874d586569f7ee2e60e	tests/cases/diag/channel-try-send-suspend-free.diag
 file	2fcfe122355b203b8492f4841e20fe7ce60b1d3e	tests/cases/diag/channel-unrelocatable-item.diag
 file	6cc069a6e4e5717264f0d69b6ecbbe3b18a16f76	tests/cases/diag/char-input.diag
@@ -49411,6 +49416,7 @@ file	e0d310b05ca7fca271fa851ad533e4bb9335d1b3	tests/cases/run/channel-capacity-d
 file	21e643ce3a960ea04034c6dd7115b061793c54cd	tests/cases/run/channel-closed.stdout
 file	5c1624862a2953547835412f6e8e44f7613140b8	tests/cases/run/channel-map-arena-reset.stdout
 file	8ff485e820c539827aba4897cb249ab7ba66f331	tests/cases/run/channel-map-from-child.stdout
+file	18ec2b30d8014cc18a2693c7751233bfbaaf28c3	tests/cases/run/channel-send-handle-with-move.stdout
 file	a63f828c3a1c75c0959789f1974dc37020510f26	tests/cases/run/channel-sender-close.stdout
 file	e68771f06d3ff06363ca9e3c07c988f06b0f7fbe	tests/cases/run/channel-streaming-bounded.stdout
 file	93d6a1a7e1d0cb36f59b9cbaec7dc6bdf9425cac	tests/cases/run/channel-three-senders.stdout

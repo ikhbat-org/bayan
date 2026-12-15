@@ -1,0 +1,9 @@
+error BYN2308: sending a value of type `List<Sender<i64>>` that holds a unique handle requires
+`move`
+
+  12 │             try tx.send(xs)
+     │                         ^^
+     │
+  help: write `move xs`: the channel takes the handle and `xs` is left empty
+     │ 12 │             try tx.send(move xs)
+     │    │                         +++++
