@@ -176,22 +176,25 @@ bynt_list_main__S byn_main__make(void) {
 void byn_main__main(void) {
     byn_dyn_main__IThing l0_x = {0};
     bynt_list_main__S t1 = {0};
-    int64_t t2 = {0};
+    bynt_list_main__S t2 = {0};
+    int64_t t3 = {0};
 #line 21 "for-dyn-ref-temporary.byn"
     (void)byn_cov[3]++;
 #line 21 "for-dyn-ref-temporary.byn"
     t1 = byn_main__make();
 #line 21 "for-dyn-ref-temporary.byn"
-    t2 = INT64_C(0);
+    t2 = t1;
+#line 21 "for-dyn-ref-temporary.byn"
+    t3 = INT64_C(0);
 #line 21 "for-dyn-ref-temporary.byn"
     for (;;) {
 #line 21 "for-dyn-ref-temporary.byn"
-        if ((!(t2 < t1.len))) {
+        if ((!(t3 < t2.len))) {
 #line 21 "for-dyn-ref-temporary.byn"
             goto break_1;
         }
 #line 21 "for-dyn-ref-temporary.byn"
-        l0_x = ((byn_dyn_main__IThing){&t1.ptr[t2], &bynh_vtab_main__S_main__IThing});
+        l0_x = ((byn_dyn_main__IThing){&t2.ptr[t3], &bynh_vtab_main__S_main__IThing});
 #line 22 "for-dyn-ref-temporary.byn"
         (void)byn_cov[4]++;
 #line 22 "for-dyn-ref-temporary.byn"
@@ -208,17 +211,19 @@ void byn_main__main(void) {
         }
     continue_2:;
 #line 21 "for-dyn-ref-temporary.byn"
-        t2 = byn_addw_i64(t2, INT64_C(1));
+        t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
+#line 21 "for-dyn-ref-temporary.byn"
+    bynh_rel_list_main__S(&t1);
 }
-#line 216 "main.c"
+#line 221 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 10 "for-dyn-ref-temporary.byn"
     return (*self).n;
 }
-#line 222 "main.c"
+#line 227 "main.c"
 
 void byn_main__S__bump(bynt_main__S* self) {
 #line 11 "for-dyn-ref-temporary.byn"
@@ -226,7 +231,7 @@ void byn_main__S__bump(bynt_main__S* self) {
 #line 11 "for-dyn-ref-temporary.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 11);
 }
-#line 230 "main.c"
+#line 235 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

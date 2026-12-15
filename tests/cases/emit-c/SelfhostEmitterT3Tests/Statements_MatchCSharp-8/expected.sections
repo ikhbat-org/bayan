@@ -22,7 +22,7 @@ fn mkArr locals=0 ctx=0 panic=0
     lreturn ?
 fn nothing locals=0 ctx=0 panic=0
   block
-fn rvalues locals=13 ctx=0 panic=0
+fn rvalues locals=14 ctx=0 panic=0
   local t:i64
   local x:i64
   local t:Digits
@@ -31,6 +31,7 @@ fn rvalues locals=13 ctx=0 panic=0
   local x:i64
   local enumerator_4:Countdown
   local x:i64
+  local t:List<i64>
   local t:List<i64>
   local t:i64
   local x:i64
@@ -62,6 +63,7 @@ fn rvalues locals=13 ctx=0 panic=0
         label continue_4
     label break_3
     assign - t call mkList(-; ):List<i64>
+    assign - t t
     assign - t lit:i64 0:0
     loop
       block
@@ -73,6 +75,7 @@ fn rvalues locals=13 ctx=0 panic=0
         label continue_6
         assign - t (5 t lit:i64 0:1):i64
     label break_5
+    ?
     assign - t call mkArr(-; ):i64[2]
     assign - t lit:i64 0:0
     loop

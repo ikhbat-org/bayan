@@ -1,0 +1,6 @@
+error BYN2308: sending a value of type `Reply` that holds a unique handle requires `move`
+
+  8 │         try tx.send(this)
+    │                     ^^^^
+    │
+  help: `this` cannot be moved from here; send a value this code owns, with `move`, or a fresh one

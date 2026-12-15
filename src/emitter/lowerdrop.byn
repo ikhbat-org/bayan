@@ -11,7 +11,8 @@
 // block is released after the scope joins its children. What is not released (the old leak stays, nothing is freed
 // twice): `StrBuf` (a `finish()` string may outlive the buffer, revision 0018, Q1380), `Owned<T>` boxes other than
 // `Owned<dyn I>` (Q1329 (6b); an `Owned<dyn I>` local itself is dropped by lowerchannel.byn), `Result` and error values
-// holding one, parts a `switch move` arm does not bind, temporaries outside the statements that hold them (loop
+// holding one, parts a `switch move` arm does not bind when a binding is not a place of the subject (release 0.5.6
+// releases the rest otherwise), temporaries outside the statements that hold them (loop
 // conditions, iterables, switch subjects), locals of blocks nested inside a `scope` body, and entries of a map in a
 // lock's content assigned over. A generator cannot hold such a local (R7, BYN2844).
 
@@ -270,7 +271,16 @@ bool ldTempsAllowed(Ctx c, through in LCtx l, for BStmt s) {
     return false if l.fiberScopes.length > 0 || l.unwinding > 0
     let kind = semantics.boundKind(s)
     return kind is .localDecl or .exprStmt or .assign or .yieldStmt if l.generator >= 0
-    return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt
+    return kind is .localDecl or .exprStmt or .assign or .returnStmt or .failStmt or .ifStmt or .forStmt
+}
+
+/// Release 0.5.6: marks the call that the iterable `e` of a `for` over a list reads, when the list's items own no
+/// storage: the loop variable copies an item (or refers to it only while the loop runs), so nothing of the call's
+/// result outlives the loop, after which (or at an exit from it) the statement releases it.
+void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+    let type = semantics.exprType(in c, for: e)
+    return if semantics.kindOf(type) != .list || ldOwnsHeap(c, for: c.listTypes[i64(type & 0xFFFFFFFF)])
+    ldMarkTemporary(ref c, through: ref l, for: e)
 }
 
 /// Whether a use whose result is of `type` keeps nothing of its operands: a plain value, or nothing.
@@ -295,8 +305,27 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             case .index:
                 core = c.bIndexes[i].target
             case .builtinCall:
+                // Release 0.5.6: `x.take()` moved the value out of `x`, so it is the only owner, as a call result is.
+                if c.bBuiltinCalls[i].member is .listTake or .mapTake or .optionalTake {
+                    l.tempCalls[core] = true if ldOwnsHeap(c, for: c.bBuiltinCalls[i].type)
+                    return
+                }
                 return if c.bBuiltinCalls[i].member != .mapIndex
                 core = c.bBuiltinCalls[i].receiver
+            case .collection:
+                // Release 0.5.6: a list or map literal of items that own no storage is a new buffer nothing else
+                // holds (an item that owns storage may share it with the place it was read from: not marked).
+                let type = c.bCollections[i].type
+                let t = i64(type & 0xFFFFFFFF)
+                switch semantics.kindOf(type) {
+                    case .list:
+                        l.tempCalls[core] = true if !ldOwnsHeap(c, for: c.listTypes[t])
+                    case .map:
+                        l.tempCalls[core] = true if !ldOwnsHeap(c, for: c.mapTypes[t].key)
+                            && !ldOwnsHeap(c, for: c.mapTypes[t].value)
+                    default: break
+                }
+                return
             case .call:
                 let fn = c.bCalls[i].function
                 return if c.functions[fn].builtin != .none
@@ -343,6 +372,18 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
     return localExpr(ref c, at: span, for: temp)
 }
 
+/// The temporary `held` that the lowering of `e` (`x.take()`, a list or map literal) put its value in, released at the
+/// end of the statement when `e` is marked.
+void ldHoldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr held) uses alloc {
+    return if !l.tempsOn || !l.tempCalls.contains(e)
+    return if ltree.isLowered(held) || semantics.boundKind(held) != .local
+    let temp = c.bLocals[i64(held & 0xFFFFFFFF)].local
+    let at = l.scopes.length - 1
+    l.scopes[at].cleanups.append(.releaseLocal(semantics.nodeSpan(in c, for: e), temp))
+    l.temps.append(temp)
+    l.tempScopes.append(at)
+}
+
 /// The end of statement `s`: the temporaries it held from `mark` on are released (unless it never falls through:
 /// `return` and `fail` ran them in their cleanups) and leave their scopes' cleanups.
 void ldEndTemporaries(ref Ctx c, through ref LCtx l, for BStmt s, from i64 mark) uses alloc {
@@ -375,6 +416,138 @@ void ldEndTemporaries(ref Ctx c, through ref LCtx l, for BStmt s, from i64 mark)
         let _ = l.temps.removeLast()
         let _ = l.tempScopes.removeLast()
     }
+}
+
+// ── Switch subjects (release 0.5.6) ──────────────────────────────────────────
+//
+// `switch move x` holds `x`'s value in a temporary (`ldLowerMove`); an arm's owning bindings copy their parts out of it
+// and release them. The arm then clears those parts in the temporary and releases the rest at its exit, and a value no
+// section matched is released after the switch. Only when every owning binding names a place of the subject (a field,
+// tuple item, optional value or union payload, through no `not`, `and`/`or`, error pattern, getter or builtin member):
+// else the temporary keeps its value, as before.
+
+/// Whether pattern `p` binds `local` as an owner of `List` or `Map` storage.
+bool ldOwningBind(Ctx c, for LocalId local) =>
+    local != -1 && !c.locals[local].borrowsSubject && ldOwnsHeap(c, for: c.locals[local].type)
+
+/// Whether member `step` reads a place of its receiver (a field or a tuple item, not a getter or a builtin member).
+bool ldPlaceStep(in BMemberStep step) => step.field != -1 || (step.propertyId == -1 && step.builtin is null)
+
+/// Whether every owning binding of `p` names a place of the subject (`blocked`: `p` is under a pattern where it cannot).
+bool ldClearable(Ctx c, for BPattern p, as bool blocked) {
+    let i = i64(p & 0xFFFFFFFF)
+    switch semantics.boundKind(p) {
+        case .bindPattern: return !blocked || !ldOwningBind(c, for: c.bBindPatterns[i].local)
+        case .notPattern: return ldClearable(c, for: c.bNotPatterns[i].operand, as: true)
+        case .binaryPattern:
+            return ldClearable(c, for: c.bBinaryPatterns[i].left, as: true)
+                && ldClearable(c, for: c.bBinaryPatterns[i].right, as: true)
+        case .propertyPattern:
+            for sub in c.bPropertyPatterns[i].subpatterns {
+                var through = blocked
+                for step in sub.path {
+                    through = true if !ldPlaceStep(in step)
+                }
+                return false if !ldClearable(c, for: sub.pattern, as: through)
+            }
+            return !blocked || !ldOwningBind(c, for: c.bPropertyPatterns[i].designation)
+        case .unionPattern:
+            for sub in c.bUnionPatterns[i].subpatterns {
+                return false if !ldClearable(c, for: sub, as: blocked)
+            }
+            return !blocked || !ldOwningBind(c, for: c.bUnionPatterns[i].designation)
+        case .errorPattern:
+            for sub in c.bErrorPatterns[i].subpatterns {
+                return false if !ldClearable(c, for: sub, as: true)
+            }
+            return true
+        default: return true
+    }
+}
+
+/// The temporary that holds the subject `value` of switch `si` when its arms release it (see above), else -1.
+LocalId ldSwitchOwner(Ctx c, through in LCtx l, for i64 si, at BExpr value) {
+    return -1 if l.generator >= 0 || l.fiberScopes.length > 0 || l.unwinding > 0
+    let subject = c.bSwitches[si].value
+    return -1 if ltree.isLowered(subject) || semantics.boundKind(subject) != .moveExpr
+    return -1 if ldMovedLocal(c, through: in l, for: c.bMoves[i64(subject & 0xFFFFFFFF)].operand) == -1
+    return -1 if ltree.isLowered(value) || semantics.boundKind(value) != .local
+    let temp = c.bLocals[i64(value & 0xFFFFFFFF)].local
+    return -1 if c.locals[temp].kind != .temp || !ldOwnsHeap(c, for: c.locals[temp].type)
+    for section in c.bSwitches[si].sections {
+        return -1 if section.pattern != -1 && !ldClearable(c, for: section.pattern, as: false)
+    }
+    return temp
+}
+
+/// At the start of an arm of a switch whose subject `value` is held in `owner` (-1: none): clears what `pattern` (-1:
+/// the fallback) binds in the subject and releases the subject at the arm's exit.
+void ldSwitchArm(
+    ref Ctx c,
+    through ref LCtx l,
+    for BPattern pattern,
+    at BExpr value,
+    by LocalId owner,
+    from TextSpan span
+) uses alloc {
+    return if owner == -1
+    ldClearBound(ref c, through: ref l, for: pattern, at: value) if pattern != -1
+    l.scopes[l.scopes.length - 1].cleanups.append(.releaseLocal(span, owner))
+}
+
+/// Clears in `value` each part that `p` binds with an owning binding (`lowerMatch`'s places): the binding owns it.
+void ldClearBound(ref Ctx c, through ref LCtx l, for BPattern p, at BExpr value) uses alloc {
+    let i = i64(p & 0xFFFFFFFF)
+    let optional = semantics.kindOf(t2Type(in c, through: in l, for: value)) == .optional
+    switch semantics.boundKind(p) {
+        case .bindPattern:
+            if ldOwningBind(c, for: c.bBindPatterns[i].local) {
+                ldClearPlace(ref c, through: ref l, at: c.bBindPatterns[i].span, for: value)
+            }
+        case .propertyPattern:
+            let span = c.bPropertyPatterns[i].span
+            let target = optional ? t4Inner(ref c, through: ref l, at: span, for: value) : value
+            for k in 0..c.bPropertyPatterns[i].subpatterns.length {
+                var member = target
+                var places = true
+                for s in 0..c.bPropertyPatterns[i].subpatterns[k].path.length {
+                    places = places && ldPlaceStep(in c.bPropertyPatterns[i].subpatterns[k].path[s])
+                    member = lowerStep(ref c, at: span, for: member, by: c.bPropertyPatterns[i].subpatterns[k].path[s])
+                }
+                continue if !places
+                ldClearBound(ref c, through: ref l, for: c.bPropertyPatterns[i].subpatterns[k].pattern, at: member)
+            }
+            if ldOwningBind(c, for: c.bPropertyPatterns[i].designation) {
+                ldClearPlace(ref c, through: ref l, at: span, for: target)
+            }
+        case .unionPattern:
+            let span = c.bUnionPatterns[i].span
+            let variant = c.bUnionPatterns[i].variant
+            let target = optional ? t4Inner(ref c, through: ref l, at: span, for: value) : value
+            for k in 0..c.bUnionPatterns[i].subpatterns.length {
+                let field = ltree.addLUnionField(
+                    ref l.tree,
+                    from: LUnionField { span: span, unionValue: target, variant: variant, index: k },
+                )
+                ldClearBound(ref c, through: ref l, for: c.bUnionPatterns[i].subpatterns[k], at: field)
+            }
+            if ldOwningBind(c, for: c.bUnionPatterns[i].designation) {
+                ldClearPlace(ref c, through: ref l, at: span, for: target)
+            }
+        default: break
+    }
+}
+
+/// Emits the clearing of the place `target` (a lowered lvalue) without a release: its value has a new owner.
+void ldClearPlace(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr target) uses alloc {
+    let type = t2Type(in c, through: in l, for: target)
+    emit(
+        ref l,
+        for: ltree.addLFiber(
+            ref l.tree,
+            from: LdLFiber { span: span, op: .release, value: target, type: type, early: true },
+        ),
+    )
 }
 
 // ── Owned text (plan 034 part 2) ─────────────────────────────────────────────

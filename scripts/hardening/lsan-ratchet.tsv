@@ -4,10 +4,10 @@
 arc-share-drop	145
 async-mutex-across-sleep	70
 bare-imported-error-cases_main	32
-bare-imported-types	128
-cancel-source-attached-twice	32
+bare-imported-types	64
 channel-map-arena-reset	186
 channel-map-from-child	280
+channel-send-handle-with-move	136
 channel-sender-close	3
 channel-streaming-bounded	132
 channel-try-send	64
@@ -47,8 +47,6 @@ error-payload-drop	64
 errors-except-narrowing	32
 errors-extensible-fallback	16
 float-try-parse	250
-for-dyn-ref-temporary	32
-for-dyn-ref-temporary-index	160
 format-into-both-forms	16
 format-spec-struct	16
 format-specs	32
@@ -89,21 +87,16 @@ io-run-timeout-output	8
 io-stdin	4096
 io-stdin-read	33
 l072-order-ref-slot-rehash	176
-l072-order-take	32
-l072-read-before-take	64
 lambda-captures	16
 lambda-generic	32
 lambda-named-function	48
 list-append-all	76
 list-append-all-mutex	94
-list-drop-composite	84720
-list-drop-switch-move	1280
 list-remove-forms	192
 list-remove-owned	80
 list-remove-range	240
 list-replace	96
 list-sort	288
-loop-item-ledger	128
 map-copy-allowed	752
 map-key-symbol	16
 map-many	32000
@@ -113,7 +106,6 @@ memory-limit-off	15552
 memory-set-limit-off	152043536
 mutex-store-survives-fiber	332
 narrowing-payload-source-order	32
-narrowing-rules	192
 owned-generic-infer	44
 path-combine	57
 path-combine-span	21
@@ -122,7 +114,6 @@ path-file-name	31
 path-full-path	31
 path-outlives-source	26
 path-relative	41
-positional-requires	160
 ref-out-copy-only	16
 round2-names	16
 runtime/program	357
@@ -163,7 +154,6 @@ string-padded	18
 string-radix	66
 string-to-bytes-once	16
 string-views	8
-struct-requires	320
 suq-money	16
 suq-packing	720
 suq-quote	528

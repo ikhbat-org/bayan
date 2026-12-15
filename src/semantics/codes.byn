@@ -114,6 +114,7 @@ enum SemaCode {
     argumentMustBeNamed
     argumentModifierMismatch
     retiredArgumentsSwapped
+    sendNeedsMove
     spanParameterNeverWritten
     neverReassignedVar
     requiresNotBool
@@ -503,6 +504,7 @@ string codeText(SemaCode code) => code switch {
     .argumentMustBeNamed         => "BYN2305",
     .argumentModifierMismatch    => "BYN2306",
     .retiredArgumentsSwapped     => "BYN2307",
+    .sendNeedsMove               => "BYN2308",
     .spanParameterNeverWritten   => "BYN2310",
     .neverReassignedVar          => "BYN2311",
     .requiresNotBool             => "BYN2320",
@@ -883,6 +885,7 @@ string messageFormat(SemaCode code) => code switch {
     .argumentMustBeNamed => "argument for `{0}` must be named",
     .argumentModifierMismatch => "argument for `{0}` must be passed as {1}",
     .retiredArgumentsSwapped => "retired: particles replace the same-type naming rule",
+    .sendNeedsMove => "sending a value of type `{0}` that holds a unique handle requires `move`",
     .spanParameterNeverWritten => "`{0}` is never written through; use `ReadOnlySpan<{1}>`",
     .neverReassignedVar => "`{0}` is never reassigned; declare it with `let`",
     .requiresNotBool => "a `requires` clause must be `bool`, got `{0}`",

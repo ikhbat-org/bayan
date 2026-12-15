@@ -204,6 +204,8 @@ int64_t byn_main__drain(byn_main_Slot p_slot) {
     p_slot = (byn_main_Slot){0};
 #line 19 "switch-move.byn"
     if (((t0.tag == ((int32_t)1)) && ((l1_items = t0.u.full.items), true))) {
+#line 19 "switch-move.byn"
+        (t0.u.full.items) = (bynt_list_i64){0};
 #line 20 "switch-move.byn"
         (void)byn_cov[5]++;
 #line 20 "switch-move.byn"
@@ -213,11 +215,15 @@ int64_t byn_main__drain(byn_main_Slot p_slot) {
 #line 20 "switch-move.byn"
         t3 = byn_main__keep(t2);
 #line 19 "switch-move.byn"
+        bynh_rel_main__Slot(&t0);
+#line 19 "switch-move.byn"
         bynh_rel_list_i64(&l1_items);
 #line 17 "switch-move.byn"
         bynh_rel_main__Slot(&p_slot);
 #line 20 "switch-move.byn"
         return t3;
+#line 19 "switch-move.byn"
+        bynh_rel_main__Slot(&t0);
 #line 19 "switch-move.byn"
         bynh_rel_list_i64(&l1_items);
 #line 19 "switch-move.byn"
@@ -225,15 +231,19 @@ int64_t byn_main__drain(byn_main_Slot p_slot) {
     }
 #line 22 "switch-move.byn"
     (void)byn_cov[6]++;
+#line 18 "switch-move.byn"
+    bynh_rel_main__Slot(&t0);
 #line 17 "switch-move.byn"
     bynh_rel_main__Slot(&p_slot);
 #line 22 "switch-move.byn"
     return INT64_C(-1);
+#line 18 "switch-move.byn"
+    bynh_rel_main__Slot(&t0);
 switch_end_1:;
 #line 17 "switch-move.byn"
     bynh_rel_main__Slot(&p_slot);
 }
-#line 237 "main.c"
+#line 247 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_a = {0};
@@ -286,6 +296,8 @@ void byn_main__main(void) {
     l1_s = (byn_main_Slot){0};
 #line 32 "switch-move.byn"
     if (((t3.tag == ((int32_t)1)) && ((l4_items = t3.u.full.items), true))) {
+#line 32 "switch-move.byn"
+        (t3.u.full.items) = (bynt_list_i64){0};
 #line 33 "switch-move.byn"
         (void)byn_cov[12]++;
 #line 33 "switch-move.byn"
@@ -312,6 +324,8 @@ void byn_main__main(void) {
 #line 34 "switch-move.byn"
         bynh_rel_main__Holder(&l5_h);
 #line 32 "switch-move.byn"
+        bynh_rel_main__Slot(&t3);
+#line 32 "switch-move.byn"
         bynh_rel_list_i64(&l4_items);
 #line 32 "switch-move.byn"
         goto switch_end_1;
@@ -323,9 +337,13 @@ void byn_main__main(void) {
 #line 37 "switch-move.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("empty", 5));
 #line 36 "switch-move.byn"
+        bynh_rel_main__Slot(&t3);
+#line 36 "switch-move.byn"
         goto switch_end_1;
     }
 switch_end_1:;
+#line 31 "switch-move.byn"
+    bynh_rel_main__Slot(&t3);
 #line 40 "switch-move.byn"
     (void)byn_cov[16]++;
 #line 40 "switch-move.byn"
@@ -440,6 +458,8 @@ switch_end_3:;
     l17_u = (byn_main_Slot){0};
 #line 61 "switch-move.byn"
     if (((t19.tag == ((int32_t)1)) && ((l20_items = t19.u.full.items), true))) {
+#line 61 "switch-move.byn"
+        (t19.u.full.items) = (bynt_list_i64){0};
 #line 62 "switch-move.byn"
         (void)byn_cov[29]++;
 #line 62 "switch-move.byn"
@@ -456,10 +476,14 @@ switch_end_3:;
             byn_w_println(w);
         }
 #line 61 "switch-move.byn"
+        bynh_rel_main__Slot(&t19);
+#line 61 "switch-move.byn"
         bynh_rel_list_i64(&l20_items);
 #line 61 "switch-move.byn"
         goto switch_end_4;
     }
+#line 60 "switch-move.byn"
+    bynh_rel_main__Slot(&t19);
 switch_end_4:;
 #line 54 "switch-move.byn"
     bynh_rel_main__Slot(&l17_u);
@@ -474,7 +498,7 @@ switch_end_4:;
 #line 27 "switch-move.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 478 "main.c"
+#line 502 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,16 @@
+// Release 0.5.6: a `CancelSource` a spawn's argument makes (`src.share()`) is dropped once the scope joins its children.
+void work(i64 i, by CancelSource src) {
+    print($"canceled at {i}") if src.isCanceled
+}
+
+void main() {
+    let src = CancelSource()
+    var i64 runs = 0
+    for i in 0..1000 {
+        scope {
+            spawn work(i, by: src.share())
+        }
+        runs += 1
+    }
+    print($"cancel: {runs} {src.isCanceled}")
+}
