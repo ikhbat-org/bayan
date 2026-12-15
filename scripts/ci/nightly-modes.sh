@@ -113,7 +113,8 @@ lf() { LC_ALL=C sed $'s/\r$//'; }
 # runs $1 in the fresh work directory $2 with BAYAN_MUTANT $3 and BAYAN_COVERAGE $4 (`-` unset), the stdin file $5, the
 # argument file $6 and the environment file $7 (each skipped when "" or absent), then the arguments after them; leaves $2.o,
 # $2.e (CRLF as LF) and $2.c, and $2.timeout when it was killed at run_s. The environment file is golden.byn goldenRunEnv's:
-# a `NAME=value` line sets NAME, a bare `NAME` line unsets it (run/memory-limit-exceeded sets BAYAN_MAX_MEMORY)
+# a `NAME=value` line sets NAME, a bare `NAME` line unsets it (run/memory-limit-exceeded sets BAYAN_MAX_MEMORY). Before it,
+# a non-empty run_mem sets BAYAN_MAX_MEMORY (`-` unsets it), as goldenRunEnv does for run/ programs
 run() {
   local bin=$1 work=$2 mut=$3 cov=$4 stdin=$5 argf=$6 envf=$7 l code; shift 7
   local a=("$@")
@@ -124,6 +125,7 @@ run() {
   [ -n "$stdin" ] && [ -f "$stdin" ] || stdin=/dev/null
   # a fixed run id: a test binary prints its Test.tempDir path (tmp/test-<runid>-<n>), so the plain and instrumented runs agree
   ( unset BAYAN_MUTANT BAYAN_COVERAGE; export BAYAN_TEST_RUN_ID=1
+    case ${run_mem:-} in ('') ;; (-) unset BAYAN_MAX_MEMORY ;; (*) export BAYAN_MAX_MEMORY="$run_mem" ;; esac
     if [ -n "$envf" ] && [ -f "$envf" ]; then
       while IFS= read -r l || [ -n "$l" ]; do
         l=${l%$'\r'}
@@ -229,6 +231,10 @@ program_case() {
     flags=(--schemata-files "$files"); runs=(- 0 x1)
   fi
   p=$(package_dir "$src")
+  # as golden.byn goldenRunEnv (plan 036): the program runs under BAYAN_MAX_MEMORY=2G, or none when its package.byn sets
+  # memoryLimit; run() reads run_mem (`-` unsets), then the case's .env
+  local run_mem=2G
+  if [ -n "$p" ] && grep -q 'memoryLimit' "$p/package.byn"; then run_mem=-; fi
   if ! driver "$root" "$d/build" build --mode "$m" ${p:+--package "$p"} "${flags[@]}" -o "$d/prog$x" "$src"; then
     echo "the $([ "$mode" = mutate ] && echo schemata || echo coverage) build failed: $(said "$d/build")"; return
   fi

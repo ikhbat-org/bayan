@@ -84,6 +84,15 @@ BAYAN_EXE=$bayan bash "$tmp/repo/scripts/ci/nightly-modes.sh" --cases "$tmp/env/
 grep -q '^nightly-modes: coverage 1 ok, 0 failed.*mutate 1 ok, 0 failed' "$tmp/out" \
   || fail "the case with a .env file was not counted ok" "$(cat "$tmp/out")"
 
+# as the golden runner (plan 036): a run/ program gets BAYAN_MAX_MEMORY=2G (memory-test-default prints it), and none when its
+# package.byn sets memoryLimit (memory-limit-baked prints the baked limit, which an inherited variable would override)
+mkdir -p "$tmp/mem/run"; cp "$root"/tests/cases/run/memory-test-default.* "$tmp/mem/run/"
+cp -R "$root"/tests/cases/run/memory-limit-baked "$tmp/mem/run/"
+BAYAN_MAX_MEMORY=3G BAYAN_EXE=$bayan bash "$tmp/repo/scripts/ci/nightly-modes.sh" --cases "$tmp/mem/run" --mode coverage --mode mutate > "$tmp/out" 2>&1 \
+  || fail "a memory case failed" "$(cat "$tmp/out")"
+grep -q '^nightly-modes: coverage 2 ok, 0 failed.*mutate 2 ok, 0 failed' "$tmp/out" \
+  || fail "the memory cases were not counted ok" "$(cat "$tmp/out")"
+
 # a stand-in driver: the real one, with `byn_own` added to what `build --emit-c` prints
 printf '#!/usr/bin/env bash\n"%s" "$@"; s=$?\n[ "${1:-} ${2:-}" != "build --emit-c" ] || echo "void byn_own_check(void);"\nexit $s\n' "$bayan" > "$tmp/stand-in"
 chmod +x "$tmp/stand-in"
