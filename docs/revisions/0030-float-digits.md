@@ -1,6 +1,6 @@
 # 0030 — `digits:` on floats
 
-Status: draft (handoff 2026-12-03 F-R1; not applied; the defaults below are the handoff's §7.1 defaults, unconfirmed)
+Status: done (accepted: owner 2026-12-13, "F3: ok", items 1–7 as drafted from the handoff's §7.1 defaults; applied to SPEC §6.6 and §16.4 2026-12-13; built on `feat/float-f3-swap`, float F3)
 Release: unscheduled
 Sources: `docs/handoffs/2026-12-03-float-engine.md` §5 F-R1, §7.1; `docs/float.md` (F0 snapshot, findings F1-4, F1-5)
 
@@ -35,3 +35,5 @@ None: no Sūq file formats a float with `digits:` (it uses `dec` for money).
 ## Effect on work already done
 
 Changes the output of `{x, digits: n}` for exact binary ties (`0.5`, `2.5`, `0.125`, `0.375`), for `-0.0`, for scaled values past `9e15`, and for the F1-4 cases. Goldens that pin today's output (`tests/cases/run/format-specs.*` and others with `digits:` on floats) change with the swap and are listed then.
+
+Result at F3 (2026-12-13): no existing golden changed (none pins an exact binary tie, `-0.0`, a value past `9e15` or an F1-4 case with `digits:`). `tests/cases/run/float-digits` pins items 1–4, 6 and 7; `tests/float/known/contract-snapshot.stdout` was rerecorded (`docs/float.md`, F3).

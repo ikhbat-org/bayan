@@ -1158,10 +1158,13 @@ BExpr bindLiteral(
             }
             return t17CheckedIntegerLiteral(ref b, through: ref c, for: in l, at: wholeSpan, by: parsed, as: natural)
         case .floatKeyword:
-            var value = f64.tryParse(l.text.replaced("_", by: ""))
-                ?? panic("internal error: a float literal's text parses")
+            let text = l.text.replaced("_", by: "")
+            var value = f64.tryParse(text) ?? panic("internal error: a float literal's text parses")
+            // An f32 literal rounds once, straight to f32, as `f32.tryParse` does (docs/float.md F1-3).
+            var f64 single = f64(f32.tryParse(text) ?? panic("internal error: a float literal's text parses"))
             if negate {
                 value = -value
+                single = -single
             }
             var suffixText = ""
             if let fs = l.suffix {
@@ -1176,7 +1179,7 @@ BExpr bindLiteral(
             ) if suffixText == "dec"
             return t17FromLiteral(
                 ref c,
-                for: literal(ref c, at: l.span, as: prim(.f32), by: Constant { kind: .real, real: f64(f32(value)) }),
+                for: literal(ref c, at: l.span, as: prim(.f32), by: Constant { kind: .real, real: single }),
                 from: in l,
             ) if suffixText == "f"
                 || (suffixText == "" && target != -1 && target == prim(.f32))
@@ -1187,7 +1190,7 @@ BExpr bindLiteral(
                     ref c,
                     at: l.span,
                     as: target,
-                    by: Constant { kind: .real, real: target == prim(.cFloat) ? f64(f32(value)) : value },
+                    by: Constant { kind: .real, real: target == prim(.cFloat) ? single : value },
                 ),
                 from: in l,
             ) if suffixText == "" && target != -1 && (target == prim(.cFloat) || target == prim(.cDouble))
@@ -1841,6 +1844,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.testing) }),
         at: syntax,
     ) if name == "Test"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.memory) }),
+        at: syntax,
+    ) if name == "Memory"
     // A `public` type of a plainly imported module (plan 027), resolved as the type position resolves it.
     if bareImportsOf(c, from: b.file, by: name).length > 0 {
         var path = List<TextSpan>()

@@ -1,0 +1,51 @@
+// The format goldens (cli/SelfhostDriverStage2FormatTests/CorpusFormatsAsCliApp-2, SourcesFormatCheckAsCliApp-2) passed in one wp1
+// clone and failed in another on 2026-12-15: `Io.run` cut stderr at 64 KiB of each side before the clone path was masked.
+
+string reboundCapture(string root, for i64 count, by i64 keep) uses alloc {
+    var b = StrBuf()
+    for i in 0..count {
+        b.append($"error at {root}/src/f{i}.byn:{i}\n")
+    }
+    let full = b.finish()
+    let omitted = full.length - 2 * keep
+    let raw = $"{full[0..keep]}\n… {omitted} bytes omitted …\n{full[full.length - keep..full.length]}"
+    return raw.replaced(root, by: "{D}")
+}
+
+test "golden rebound: text without the omitted line comes back as it is" {
+    let text = "one\n… a few bytes omitted …\ntwo\n"
+    assert goldenCliRebound(text, keep: 8) == text
+    assert goldenCliRebound("", keep: 8) == ""
+}
+
+test "golden rebound: two clone paths of different length give the same text" {
+    let near = goldenCliRebound(reboundCapture("/h/w", for: 200, by: 2000), keep: 500)
+    let far = goldenCliRebound(reboundCapture("/home/someone/code/prepush-clone", for: 200, by: 2000), keep: 500)
+    print(near) if near != far
+    assert near == far
+    assert near.contains("\n… output omitted …\n")
+    assert !near.contains("bytes omitted")
+}
+
+test "golden rebound: the kept head and tail are whole lines" {
+    let text = goldenCliRebound(reboundCapture("/h/w", for: 200, by: 2000), keep: 500)
+    assert text.startsWith("error at {D}/src/f0.byn:0\n")
+    assert text.endsWith("error at {D}/src/f199.byn:199\n")
+    var b = StrBuf()
+    for i in 0..200 {
+        b.append("\nerror at {D}/src/f")
+        b.append($"{i}.byn:{i}")
+    }
+    let whole = $"{b.finish()}\n"
+    for line in text.parts(by: "\n") {
+        assert line == "" || line == "… output omitted …" || whole.contains($"\n{line}\n")
+    }
+}
+
+test "golden rebound: a line that fills the window exactly is kept on either side" {
+    let fits = "aaaa\nbb\ncc\n… 5 bytes omitted …\ndd\neeeeeee\n"
+    assert goldenCliRebound(fits, keep: 8) == "aaaa\nbb\n… output omitted …\neeeeeee\n"
+    let over = "aaaa\nbbb\ncc\n… 5 bytes omitted …\nddd\neeeeeeee\n"
+    assert goldenCliRebound(over, keep: 8) == "aaaa\n… output omitted …\n"
+    assert goldenCliRebound("ab\n… 5 bytes omitted …\ncd\n", keep: 8) == "… output omitted …\ncd\n"
+}

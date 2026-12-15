@@ -350,7 +350,8 @@ check extern-layout "ok
 check rt-internal "ok
 "
 
-# memory-limit.c (plan 033): $BAYAN_MAX_MEMORY values as bytes, malformed ones as the 4 GiB default; a positive footprint.
+# memory-limit.c (plan 033): $BAYAN_MAX_MEMORY values as bytes, malformed ones as the 4 GiB default; a positive footprint;
+# plan 036: Memory.setLimit over $BAYAN_MAX_MEMORY over the baked memoryLimit over 4 GiB.
 want='4G|4294967296 1
 64m|67108864 1
 1024|1024 1
@@ -369,6 +370,15 @@ G|4294967296 0
 8589934592G|4294967296 0
 null|4294967296 1
 footprint positive 1
+default 4294967296
+baked 1073741824
+baked off 0
+empty env, baked 1073741824
+env over baked 67108864
+env 0 over baked 0
+malformed env, baked 1073741824
+setLimit over env 33554432 by call 1
+setLimit 0 0
 interned past the limit 1
 '
 if build memory-limit "$work/none.c"; then

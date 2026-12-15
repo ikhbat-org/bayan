@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 14
+#define BYN_RUNTIME_VERSION 15
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -182,10 +182,10 @@ void byn_w_i64(byn_writer* w, int64_t v);
 void byn_w_u64(byn_writer* w, uint64_t v);
 void byn_w_f64(byn_writer* w, double v);
 void byn_w_f32(byn_writer* w, float v);
-/* The float text engine (docs/float.md F2; F3 routes byn_w_f64, byn_w_f32 and byn_float_parse to it). `bits` is the f64
+/* The float text engine (docs/float.md F2; since F3 byn_w_f64, byn_w_f32 and byn_float_parse call it). `bits` is the f64
  * bit pattern, or the f32 one when single. Shortest round-trip text in SPEC §6.6 form; `{x, digits: n}`, n fractional
- * digits rounded once from the exact value, ties to even (draft revision 0030); the correctly rounded parse of the
- * tryParse form, no allocation, time linear in the input. */
+ * digits rounded once from the exact value, ties to even, always fixed, nan and inf as their shortest text (revision
+ * 0030); the correctly rounded parse of the tryParse form, no allocation, time linear in the input. */
 void byn_fp_w_short(byn_writer* w, uint64_t bits, bool single);
 void byn_fp_w_digits(byn_writer* w, uint64_t bits, bool single, int64_t digits);
 bool byn_fp_parse(byn_str s, bool single, double* out);
@@ -792,6 +792,13 @@ bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc);
 
 /* `Rt.Internal.cpuCount`: the online processors (all processor groups on Windows), never below 1. */
 int64_t byn_rt_cpu_count(void);
+
+/* The process ceiling (spec §9.9, plan 036). `byn_mem_bake`: the `memoryLimit` of the program's `package.byn` in bytes,
+   called first thing in `main` when the manifest sets one. `Memory.setLimit`: the ceiling from now on, 0 for none; a
+   negative `bytes` panics. `Memory.limit`: the ceiling now, 0 for none. */
+void byn_mem_bake(int64_t bytes);
+void byn_mem_set_limit(int64_t bytes);
+int64_t byn_mem_get_limit(void);
 
 /* `Rt.Internal.createExclusive`: creates `path` only if nothing is there (O_CREAT|O_EXCL; Windows CREATE_NEW). False when it
    exists or cannot be created. */

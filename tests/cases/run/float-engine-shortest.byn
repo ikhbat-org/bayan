@@ -1,0 +1,9 @@
+// The float text engine (docs/float.md F3): shortest text at powers of two (F1-1), f32 on f32 neighbours (F1-2), and an
+// f32 literal rounded once (F1-3).
+let f64 pow2 = f64.tryParse("5.9604644775390625e-8") ?? 0.0
+print($"{pow2} {f64.tryParse("8.2090736025967525e-289") ?? 0.0}")
+let f32 single = f32.tryParse("7.038531e-26") ?? 0.0f
+print($"{single} {f32.tryParse("1.5474251e26") ?? 0.0f}")
+let f32 literal = 16777217.000000001f
+let f32 parsed = f32.tryParse("16777217.000000001") ?? 0.0f
+print($"{literal} {parsed} {7.038531e-26f}")

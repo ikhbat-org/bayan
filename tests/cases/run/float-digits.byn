@@ -1,0 +1,12 @@
+// Revision 0030: `{x, digits: n}` on floats, the exact binary value rounded once to n fractional digits.
+let f64 zero = 0.0
+let f64 negativeZero = -0.0
+let f64 nan = zero / zero
+let f64 inf = 1.0 / zero
+print($"{0.5, digits: 0} {1.5, digits: 0} {2.5, digits: 0} {-0.5, digits: 0} {0.125, digits: 2} {0.375, digits: 2}")
+print($"{0.15, digits: 1} {2.55, digits: 1} {0.6, digits: 0} {0.006, digits: 2} {9.99, digits: 1} {99.96, digits: 1}")
+print($"{-0.001, digits: 2} {negativeZero, digits: 2} {zero, digits: 3}")
+print($"{1e20, digits: 2} {9e15, digits: 1} {123.1, digits: 15} {-1e16, digits: 0}")
+print($"{nan, digits: 2} {inf, digits: 2} {-inf, digits: 1}")
+let f32 big = 1e20
+print($"{big, digits: 2} {0.1f, digits: 2} {2.5f, digits: 0}")

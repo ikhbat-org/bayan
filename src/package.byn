@@ -4,4 +4,5 @@ Package {
     edition: 2027,
     kind: .app,
     deps: [],
+    memoryLimit: "16G",
 }

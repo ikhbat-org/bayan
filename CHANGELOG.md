@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+- A per-program memory ceiling (plan 036, spec §9.9): `memoryLimit: "16G"` in an app's `package.byn` bakes the ceiling into the executable (BYN3105 for a malformed size, BYN3106 in a library), and `Memory.setLimit(bytes)` and `Memory.limit()` set and read it from code (`env` effect). Order: `Memory.setLimit`, then `BAYAN_MAX_MEMORY`, then `memoryLimit`, then 4 GiB. The compiler sets `memoryLimit: "16G"`.
+
 ### Changed
+- `bayan test`, mutation runs and the golden runner give each test process `BAYAN_MAX_MEMORY=2G` unless its package sets `memoryLimit`; an inherited `BAYAN_MAX_MEMORY` is no longer passed to test processes or to the C compiler (`bayan run` still passes it).
 - **Breaking:** `X is { } k` is an error, BYN1093 (revision 0036, #123): bind an optional with `if let`, `while let` or `?? return`. The file still parses and is checked, so `bayan fix` rewrites it with BYN1080's fixes; outside `bayan fix` BYN1080 is no longer reported. The `optionals.bind` lint setting is accepted and ignored until 0.5.7.
 
 ## [0.5.5] - 2026-12-14
@@ -22,6 +26,15 @@
 ### Changed
 - `bayan format`, `bayan fix` and a single-file `check` stop their climb for a `package.byn` at the repository root (the first directory with a `.git` entry), as a script's climb already did: a `package.byn` above a repository is no longer found from inside it (spec §19.2).
 - **Breaking** (spec 031): `Target.os` is an `Os` and `Target.arch` an `Arch`, no longer `string`. A use as a string is BYN2901 with a fix (`Target.os == "macos"` → `Target.os is .macos`, a string position → `$"{Target.os}"`); `bayan fix` migrates. Without `--target`, a C compiler with no Bayān OS or architecture fails the C compile of a program that reads them (Q1371). Runtime version 14.
+- Float text comes from the runtime's own engine (float F3, `docs/float.md`): `string(x)`, `$"{x}"`, `{x, digits: n}`, `f64.tryParse`/`f32.tryParse` and the compiler's float literals no longer call `snprintf`, `strtod` or a locale. Runtime version 15.
+- `string(x)` is the shortest text at every f64 power of two: `2^-24` prints `5.960464477539063e-8`, not `5.9604644775390625e-8` (F1-1).
+- `string(x)` on an f32 compares against f32 neighbours: `7.038531e-26` and `1.5474251e26` print with 8 digits, not 9 (F1-2).
+- An f32 literal rounds once, from its text, as `f32.tryParse` does: `16777217.000000001f` is `16777218`, not `16777216` (F1-3).
+- `{x, digits: n}` rounds ties to even (revision 0030): `{0.5, digits: 0}` is `0`, `{2.5, digits: 0}` is `2`, `{0.125, digits: 2}` is `0.12`.
+- `{x, digits: n}` rounds the exact binary value once: `{0.15, digits: 1}` is `0.1` and `{2.55, digits: 1}` is `2.5`, not `0.2` and `2.6` (F1-4).
+- `{x, digits: n}` keeps the sign of a negative value that rounds to zero and of `-0.0`: `{-0.0, digits: 2}` is `-0.00`, `{-0.5, digits: 0}` is `-0`.
+- `{x, digits: n}` always prints fixed notation: `{1e20, digits: 2}` is `100000000000000000000.00`, not `1e20`.
+- `{x, digits: n}` on an f32 prints the f32's own value: `{f32(1e20), digits: 2}` is `100000002004087734272.00`, not `1.0000000200408773e20` (F1-5).
 
 ### Revisions
 - none

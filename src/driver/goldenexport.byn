@@ -216,6 +216,41 @@ string goldenCliDirMasked(string text, at string target) uses alloc, fs {
     return text.replaced(masked, by: "<dir>").replaced(spelled, by: "<dir>")
 }
 
+/// `text` with a capture's `\n… N bytes omitted …\n` line (`byn_capture_take`) cut again after the masks: `Io.run` keeps 64 KiB
+/// of each side before any mask, so where that cut falls, and N, move with the length of the clone path. The head keeps its
+/// whole lines within the first `keep` bytes, the tail its whole lines within the last `keep` bytes, around a `… output
+/// omitted …` line. Text without that line comes back as it is. The result is path-free while the masks shrink a side by
+/// less than 64 KiB − `keep`.
+string goldenCliRebound(string text, i64 keep = 32768) uses alloc {
+    let lead = "\n… "
+    let end = " bytes omitted …\n"
+    var from = 0
+    while true {
+        let start = text.position(lead, from: from) ?? return text
+        let stop = text.position(end, from: start + lead.length) ?? return text
+        if stop > start + lead.length && t9Digits(text[start + lead.length..stop], until: 9223372036854775807) is not null {
+            let head = text[0..start]
+            let tail = text[stop + end.length..text.length]
+            var cut = 0
+            var at = head.position("\n") ?? -1
+            while at >= 0 && at < keep {
+                cut = at + 1
+                at = head.position("\n", from: at + 1) ?? -1
+            }
+            var begin = tail.length
+            if tail.length <= keep {
+                begin = 0
+            } else {
+                // from the byte before the window: a line that starts the window and fits it whole is kept
+                let line = tail.position("\n", from: tail.length - keep - 1) ?? tail.length - 1
+                begin = line + 1
+            }
+            return $"{head[0..cut]}… output omitted …\n{tail[begin..tail.length]}"
+        }
+        from = start + 1
+    }
+}
+
 /// What a `goldenCli` run in `scratch` printed, the scratch directory read as `tag` (`<repo>`, `<root>` or `<D>`, `goldenDirMasked`); with
 /// `t9` first the repo root of the `tmp/t9-cache/` PATH directories and its separator dropped (SelfhostDefaultT9Tests.cs:861 `Machineless`).
 string goldenCliScratchMasked(string text, at string scratch, by string tag, bool t9 = false) uses alloc {
@@ -1835,6 +1870,9 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
         buf = goldenCliT9(buf)
         err = goldenCliT9(err)
     }
+    // only a capture `Io.run` cut (both kept sides full, BYN_RUN_KEEP 64 KiB): a case that prints the marker itself keeps it
+    buf = o.stdout.length > 131072 ? goldenCliRebound(buf) : buf
+    err = o.stderr.length > 131072 ? goldenCliRebound(err) : err
     let exit = $"{o.exitCode}\n"
     var failures = List<string>()
     switch word {

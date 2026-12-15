@@ -1,0 +1,14 @@
+// `Memory.setLimit` lowers the ceiling below BAYAN_MAX_MEMORY at once, and the trip names it (plan 036).
+void main() {
+    Memory.setLimit(64 * 1024 * 1024)
+    print($"{Memory.limit()}")
+    var one = "x"
+    for _ in 0..20 {
+        one = $"{one}{one}"
+    }
+    var held = List<string>()
+    for i in 0..1000 {
+        held.append($"{one}{i}")
+    }
+    print($"{held.length}")
+}

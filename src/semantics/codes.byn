@@ -391,6 +391,8 @@ enum SemaCode {
     noBuildTarget              // spec 031 D8
     redundantLinkOs            // spec 031 D9
     stringRebuiltInLoop        // plan 034
+    manifestMemoryLimitInvalid // plan 036
+    manifestMemoryLimitInLib   // plan 036
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -769,6 +771,8 @@ string codeText(SemaCode code) => code switch {
     .noBuildTarget               => "BYN2906",
     .redundantLinkOs             => "BYN2907",
     .stringRebuiltInLoop         => "BYN3224",
+    .manifestMemoryLimitInvalid  => "BYN3105",
+    .manifestMemoryLimitInLib    => "BYN3106",
 }
 
 /// The message template, in `string.Format` syntax (`{{`/`}}` unescape; `{0}`-`{4}` substitute).
@@ -1147,6 +1151,8 @@ string messageFormat(SemaCode code) => code switch {
     .noBuildTarget => "this program has a `comptime if`, and the compiler's own machine is not a Bayān target",
     .redundantLinkOs => "`os: .{0}` is redundant: this `comptime if` branch is taken only on {1}",
     .stringRebuiltInLoop => "`{0}` is rebuilt from its own text in a loop; each pass copies all of it",
+    .manifestMemoryLimitInvalid => "`memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"",
+    .manifestMemoryLimitInLib => "`memoryLimit` must be left out of a library: a library never chooses the memory ceiling",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.

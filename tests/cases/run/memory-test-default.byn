@@ -1,0 +1,4 @@
+// A test process runs under the 2G default, never the caller's BAYAN_MAX_MEMORY (plan 036).
+void main() {
+    print($"{Memory.limit()}")
+}

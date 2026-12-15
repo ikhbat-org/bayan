@@ -601,6 +601,10 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 
 1386. **LSP support for `comptime if` (2026-12-11, spec 031 R16, T15).** R16 asks for an inactive-branch semantic token, the D2 and D9 quick fixes and completion after `Target.os is .`. bayan-lsp has its own lexer and indexer (`editors/language-server/src/`) and does not run the checker, so it reports none of R5's diagnostics; none of R16 is built on `feat/031-comptime-if-target`. *Conservative option in force:* the server stays as it is: `comptime` lexes as a keyword, every branch is indexed and shown as active (which matches R5), and the fixes are applied by `bayan fix` and `bayan format`. *Status:* open, T15 left for a follow-up.
 
+### Q1388
+
+1388. **The effect of `Memory.setLimit` and `Memory.limit()`, and the ceiling of mutation runs (2026-12-15, plan 036).** `Memory.setLimit(i64 bytes)` changes a process-wide setting and `Memory.limit()` reads one. *Conservative option in force:* both carry the `env` effect, like `Env.set`. *Alternative:* a new `memory` effect. Mutation runs (`src/driver/mutate.byn`) start test processes as `bayan test` does, so they get the same `BAYAN_MAX_MEMORY=2G` default unless the package sets `memoryLimit`; an inherited `BAYAN_MAX_MEMORY` is not passed on. *Who decides:* the owner. Status: open.
+
 ### Q1387
 
 1387. **`case { } k:` in a switch arm (2026-12-14, #123 step 3, revision 0036).** Revision 0036 makes `{ } k` with no type and no properties an error, BYN1093, wherever a pattern is parsed, switch arms included. A `case` arm has no other way to bind the non-null value of an optional subject: `case Task<i32> x:` is BYN2411 and `case let x:` binds the optional itself. Spec 027 R3's owning `switch move t { case { } x: … case null: … }` (`diag/task-switch-move-binding`, `run/move-narrowed`, `tools/fuzz/region-gen.byn`) depends on it, and BYN1080 never covered arms. Meanwhile (most conservative): BYN1093 skips `case` and switch-arm patterns (`Parser.armPattern`). Options: (a) keep arms exempt and say so in the spec; (b) add a non-null arm form (`case let x?` or `case not null x`) and then extend BYN1093 to arms.

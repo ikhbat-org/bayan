@@ -1,6 +1,6 @@
 /* Bayan runtime implementation. See bayan-rt.h. */
 #if defined(__linux__) && !defined(_GNU_SOURCE)
-#define _GNU_SOURCE /* strtod_l, strtof_l */
+#define _GNU_SOURCE /* glibc declarations past -std=c11, realpath among them */
 #endif
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L /* clock_gettime under -std=c11 */
@@ -15,14 +15,12 @@
 
 #include <errno.h>
 #include <limits.h>
-#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
 #include <mach/mach.h>
 #include <mach/mach_time.h>
-#include <xlocale.h>
 #endif
 #ifdef _WIN32
 #include <windows.h>
@@ -1844,22 +1842,6 @@ static void byn_fp_w_fixed(byn_writer* w, bool neg, const uint8_t* dig, int nd, 
     byn_fp_w_zeros(w, digits - lead - take);
 }
 
-/* `{x, digits: n}` notation until draft revision 0030 (F-R1 question 2) is decided: the behaviour F0 recorded, where
- * |x · 10^n| >= 9e15 in f64 arithmetic (or nan, inf) prints the shortest text instead of fixed digits. */
-static bool byn_fp_digits_as_short(uint64_t bits, bool single, int64_t digits) {
-    double v;
-    if (single) {
-        uint32_t b = (uint32_t)bits;
-        float f;
-        memcpy(&f, &b, sizeof f);
-        v = f;
-    } else memcpy(&v, &bits, sizeof v);
-    double p = 1;
-    for (int64_t i = 0; i < digits && i < 400; i++) p *= 10;
-    double s = v * p;
-    return !(s > -9.0e15 && s < 9.0e15);
-}
-
 /* The value rounded to `digits` fractional digits, written fixed. exact forces the decimal-buffer path (the tests'
  * fast-vs-exact differential). Go's ftoa 'f': the fast path when the estimated significant digits are at most 18. */
 static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_t digits, bool exact) {
@@ -1899,8 +1881,10 @@ static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_
     byn_fp_w_fixed(w, f.neg, a.d, a.nd, a.dp, digits);
 }
 
+/* Revision 0030: always fixed notation; nan, inf and -inf ignore `digits:` and print as the shortest form does. */
 void byn_fp_w_digits(byn_writer* w, uint64_t bits, bool single, int64_t digits) {
-    if (byn_fp_digits_as_short(bits, single, digits)) byn_fp_w_short(w, bits, single);
+    byn_fp_parts f;
+    if (!byn_fp_split(bits, single ? &byn_fp_f32 : &byn_fp_f64, &f)) byn_fp_w_short(w, bits, single);
     else byn_fp_w_digits_by(w, bits, single, digits, false);
 }
 
@@ -2085,63 +2069,18 @@ bool byn_fp_parse(byn_str s, bool single, double* out) {
     return true;
 }
 
-/* Shortest text that reads back as the same value: fixed notation for 1e-5 <= |v| < 1e15
- * (.NET's thresholds), otherwise d.ddde<exp> with a lowercase `e`, no `+` and no leading
- * zeros, so the text is a valid Bayan literal and valid JSON. nan, inf, -inf, -0. */
-static void byn_w_float(byn_writer* w, double v, int max_digits, bool single) {
-    char sci[40], out[64];
-    if (v != v) {
-        byn_w_bytes(w, (const uint8_t*)"nan", 3);
-        return;
-    }
-    if (v == 1.0 / 0.0 || v == -1.0 / 0.0) {
-        if (v < 0) byn_w_bytes(w, (const uint8_t*)"-", 1);
-        byn_w_bytes(w, (const uint8_t*)"inf", 3);
-        return;
-    }
-    if (v == 0) {
-        if (1.0 / v < 0) byn_w_bytes(w, (const uint8_t*)"-", 1);
-        byn_w_bytes(w, (const uint8_t*)"0", 1);
-        return;
-    }
-    for (int p = 1; p <= max_digits; p++) {
-        snprintf(sci, sizeof sci, "%.*e", p - 1, v);
-        double back = strtod(sci, NULL);
-        if (single ? (float)back == (float)v : back == v) break;
-    }
-    /* sci is [-]d[.ddd]e[+-]xx: collect the digits and the exponent. */
-    char digits[24];
-    int n = 0, i = 0, len = 0;
-    bool negative = sci[0] == '-';
-    if (negative) i++;
-    for (; sci[i] && sci[i] != 'e'; i++)
-        if (sci[i] != '.') digits[n++] = sci[i];
-    int exp = atoi(sci + i + 1);
-    while (n > 1 && digits[n - 1] == '0') n--;
-    if (negative) out[len++] = '-';
-    if (exp >= 15 || exp < -5) {
-        out[len++] = digits[0];
-        if (n > 1) {
-            out[len++] = '.';
-            for (int k = 1; k < n; k++) out[len++] = digits[k];
-        }
-        len += snprintf(out + len, sizeof out - (size_t)len, "e%d", exp);
-    } else if (exp < 0) {
-        out[len++] = '0';
-        out[len++] = '.';
-        for (int k = 0; k < -exp - 1; k++) out[len++] = '0';
-        for (int k = 0; k < n; k++) out[len++] = digits[k];
-    } else {
-        for (int k = 0; k <= exp || k < n; k++) {
-            if (k == exp + 1) out[len++] = '.';
-            out[len++] = k < n ? digits[k] : '0';
-        }
-    }
-    byn_w_bytes(w, (const uint8_t*)out, len);
+/* Shortest text that reads back as the same value, in SPEC §6.6 form: the float text engine (docs/float.md F3). */
+void byn_w_f64(byn_writer* w, double v) {
+    uint64_t b;
+    memcpy(&b, &v, sizeof b);
+    byn_fp_w_short(w, b, false);
 }
 
-void byn_w_f64(byn_writer* w, double v) { byn_w_float(w, v, 17, false); }
-void byn_w_f32(byn_writer* w, float v) { byn_w_float(w, v, 9, true); }
+void byn_w_f32(byn_writer* w, float v) {
+    uint32_t b;
+    memcpy(&b, &v, sizeof b);
+    byn_fp_w_short(w, b, true);
+}
 
 void byn_w_bool(byn_writer* w, bool v) {
     if (v) byn_w_bytes(w, (const uint8_t*)"true", 4);
@@ -3114,9 +3053,10 @@ static void byn_stats_hook(void) {
 }
 #endif
 
-/* The process ceiling (plan 033): a program stops with a panic when its footprint passes $BAYAN_MAX_MEMORY, read once at
- * the first check: digits with an optional K, M or G (either case, 1024-based), a bare number in bytes, 0 for no limit,
- * unset or empty for 4 GiB. Each thread counts the bytes it asks General for and the arena chunks it mallocs; past
+/* The process ceiling (plan 033, plan 036): a program stops with a panic when its footprint passes the limit. Highest
+ * first: `Memory.setLimit`; $BAYAN_MAX_MEMORY, read once at the first check: digits with an optional K, M or G (either
+ * case, 1024-based), a bare number in bytes, 0 for no limit; the `memoryLimit` of the program's package.byn, which
+ * `main` bakes in (same syntax); 4 GiB. Each thread counts the bytes it asks General for and the arena chunks it mallocs; past
  * min(64 MiB, limit/16) since its last check it reads the footprint: macOS phys_footprint, Linux VmRSS + VmSwap, Windows
  * PrivateUsage. Elsewhere (wasm32) there is none, and nothing is checked. Over the limit, the limit is raised by 256 MiB
  * (so the other fibers of the panicking worker, which keep running, do not trip at the same point, and a leak that goes
@@ -3128,6 +3068,8 @@ static void byn_stats_hook(void) {
 /* Shared by the workers, so read and raised atomically; the check is rare, the counting below is not atomic. */
 static int64_t byn_mem_limit = -1; /* bytes, 0 for none; -1 until the first check reads it */
 static int64_t byn_mem_read;       /* set by the first thread to warn about a malformed $BAYAN_MAX_MEMORY */
+static int64_t byn_mem_baked = -1; /* the package's `memoryLimit` in bytes, -1 when it sets none */
+static int64_t byn_mem_by_call;    /* set once `Memory.setLimit` chose the limit */
 static _Thread_local int64_t byn_mem_count; /* bytes asked for since this thread's last check */
 static _Thread_local int64_t byn_mem_step;  /* 0 until this thread's first check */
 static _Thread_local bool byn_mem_checking;
@@ -3156,20 +3098,57 @@ bad:
     return BYN_MEM_DEFAULT;
 }
 
+/* `bytes` as the size syntax reads it back (4G, 64M, 2K, 1000) into `out`. */
+static void byn_mem_size_text(char* out, size_t size, int64_t bytes) {
+    if (bytes > 0 && bytes % ((int64_t)1 << 30) == 0) snprintf(out, size, "%lldG", (long long)(bytes >> 30));
+    else if (bytes > 0 && bytes % ((int64_t)1 << 20) == 0) snprintf(out, size, "%lldM", (long long)(bytes >> 20));
+    else if (bytes > 0 && bytes % ((int64_t)1 << 10) == 0) snprintf(out, size, "%lldK", (long long)(bytes >> 10));
+    else snprintf(out, size, "%lld", (long long)bytes);
+}
+
+/* The limit: $BAYAN_MAX_MEMORY when it is set and not empty, else the baked `memoryLimit`, else 4 GiB; a malformed
+ * $BAYAN_MAX_MEMORY warns once and falls back to the baked one or 4 GiB. `Memory.setLimit` stores over all of them. */
 static int64_t byn_mem_limit_now(void) {
     int64_t limit = byn_atomic_load(&byn_mem_limit);
     if (limit >= 0) return limit;
     const char* text = getenv("BAYAN_MAX_MEMORY");
-    bool ok;
-    limit = byn_mem_parse(text, &ok);
+    int64_t baked = byn_atomic_load(&byn_mem_baked);
+    int64_t fallback = baked >= 0 ? baked : BYN_MEM_DEFAULT;
+    bool ok = true;
+    limit = text && *text ? byn_mem_parse(text, &ok) : fallback;
+    if (!ok) limit = fallback;
     /* Stored only over the unread -1, so a raise another thread made meanwhile is kept; only the first reader warns. */
     byn_atomic64_compare_exchange((uint64_t*)&byn_mem_limit, (uint64_t)-1, (uint64_t)limit);
     if (!ok && byn_atomic_exchange(&byn_mem_read, 1) == 0) {
+        char shown[32];
+        byn_mem_size_text(shown, sizeof shown, fallback);
         byn_stdio_binary();
-        fprintf(stderr, "bayan: BAYAN_MAX_MEMORY=%s is not a size; using 4G\n", text);
+        fprintf(stderr, "bayan: BAYAN_MAX_MEMORY=%s is not a size; using %s\n", text, shown);
         fflush(stderr);
     }
     return limit;
+}
+
+void byn_mem_bake(int64_t bytes) {
+    byn_atomic_store(&byn_mem_baked, bytes);
+}
+
+void byn_mem_set_limit(int64_t bytes) {
+    if (bytes < 0) {
+        char msg[96];
+        int len = snprintf(msg, sizeof msg, "`Memory.setLimit`: %lld is not a size", (long long)bytes);
+        if (len < 0) len = 0;
+        if ((size_t)len >= sizeof msg) len = (int)sizeof msg - 1;
+        byn_panic_str((byn_str){(const uint8_t*)msg, (int64_t)len}, NULL, 0);
+    }
+    byn_atomic_store(&byn_mem_by_call, 1);
+    byn_atomic_store(&byn_mem_limit, bytes);
+    /* This thread checks at its next allocation; the others within their step. */
+    byn_mem_step = 0;
+}
+
+int64_t byn_mem_get_limit(void) {
+    return byn_mem_limit_now();
 }
 
 #if defined(__linux__) && !defined(__wasm__)
@@ -3227,17 +3206,19 @@ static int64_t byn_mem_footprint(void) {
 
 static BYN_NORETURN void byn_mem_exceeded(int64_t held, int64_t limit) {
     const int64_t gib = (int64_t)1 << 30;
+    const int64_t mib = (int64_t)1 << 20;
     char shown[64];
     const char* given = getenv("BAYAN_MAX_MEMORY");
+    bool by_call = byn_atomic_load(&byn_mem_by_call) != 0;
     bool ok;
-    if (given && *given && byn_mem_parse(given, &ok) == limit && ok) snprintf(shown, sizeof shown, "%s", given);
+    if (!by_call && given && *given && byn_mem_parse(given, &ok) == limit && ok) snprintf(shown, sizeof shown, "%s", given);
     else if (limit % gib == 0) snprintf(shown, sizeof shown, "%lld GB", (long long)(limit / gib));
+    else if (limit % mib == 0) snprintf(shown, sizeof shown, "%lld MB", (long long)(limit / mib));
     else snprintf(shown, sizeof shown, "%.1f GB", (double)limit / (double)gib);
     char msg[256];
-    int len = snprintf(msg, sizeof msg,
-                       "memory limit exceeded: this process holds %.1f GB, the limit is %s (set BAYAN_MAX_MEMORY, e.g. 16G, or 0 "
-                       "for no limit)",
-                       (double)held / (double)gib, shown);
+    int len = snprintf(msg, sizeof msg, "memory limit exceeded: this process holds %.1f GB, the limit is %s (%s)",
+                       (double)held / (double)gib, shown,
+                       by_call ? "set by Memory.setLimit" : "set BAYAN_MAX_MEMORY, e.g. 16G, or 0 for no limit");
     if (len < 0) len = 0;
     if ((size_t)len >= sizeof msg) len = (int)sizeof msg - 1;
     byn_atomic_store(&byn_mem_limit, limit > INT64_MAX - BYN_MEM_RAISE ? INT64_MAX : limit + BYN_MEM_RAISE);
@@ -3252,7 +3233,8 @@ static BYN_COLD void byn_memory_check(void) {
     byn_mem_count = 0;
     int64_t limit = byn_mem_limit_now();
     if (limit == 0) {
-        byn_mem_step = INT64_MAX;
+        /* Still looked at every step, so a later `Memory.setLimit` reaches every thread. */
+        byn_mem_step = BYN_MEM_STEP;
         byn_mem_checking = false;
         return;
     }
@@ -3635,39 +3617,6 @@ bool byn_int_parse(byn_str s, int32_t bits, bool is_signed, byn_builtin_Radix ra
     return byn_int_parse_at(s, bits, is_signed, radix, out) == -1;
 }
 
-/* The "C" locale, created once, so a float's `.` never depends on the process locale. */
-#ifdef _WIN32
-static _locale_t byn_c_locale(void) {
-    static _locale_t volatile c;
-    _locale_t got = c;
-    if (got) return got;
-    got = _create_locale(LC_ALL, "C");
-    if (!got) byn_panic("out of memory", NULL, 0);
-    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
-    _locale_t had = InterlockedCompareExchangePointer((void* volatile*)&c, got, NULL);
-    if (had) {
-        _free_locale(got);
-        return had;
-    }
-    return got;
-}
-#else
-static locale_t byn_c_locale(void) {
-    static locale_t c;
-    locale_t got = __atomic_load_n(&c, __ATOMIC_ACQUIRE);
-    if (got) return got;
-    got = newlocale(LC_ALL_MASK, "C", (locale_t)0);
-    if (!got) byn_panic("out of memory", NULL, 0);
-    /* Two workers may race here (spec 027 P7): the first store wins and the loser frees its copy. */
-    locale_t had = NULL;
-    if (!__atomic_compare_exchange_n(&c, &had, got, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
-        freelocale(got);
-        return had;
-    }
-    return got;
-}
-#endif
-
 /* s is the whole of `-`? digits (`.` digits)? ([eE] [+-]? digits)?. */
 static bool byn_float_form(byn_str s) {
     int64_t i = s.len > 0 && s.ptr[0] == '-' ? 1 : 0, from = i;
@@ -3688,26 +3637,7 @@ static bool byn_float_form(byn_str s) {
     return i == s.len;
 }
 
-bool byn_float_parse(byn_str s, bool single, double* out) {
-    if (!byn_float_form(s)) return false;
-    /* strtod needs a terminated copy. */
-    char small[64];
-    char* buf = s.len < (int64_t)sizeof small ? small : (char*)malloc((size_t)s.len + 1);
-    if (!buf) byn_panic("out of memory", NULL, 0);
-    memcpy(buf, s.ptr, (size_t)s.len);
-    buf[s.len] = '\0';
-    char* end;
-#ifdef _WIN32
-    double v = single ? (double)_strtof_l(buf, &end, byn_c_locale()) : _strtod_l(buf, &end, byn_c_locale());
-#else
-    double v = single ? (double)strtof_l(buf, &end, byn_c_locale()) : strtod_l(buf, &end, byn_c_locale());
-#endif
-    bool whole = end == buf + s.len;
-    if (buf != small) free(buf);
-    if (!whole) return false;
-    *out = v;
-    return true;
-}
+bool byn_float_parse(byn_str s, bool single, double* out) { return byn_fp_parse(s, single, out); }
 
 int64_t byn_hex_decode(byn_str s, uint8_t** out, byn_alloc* to) {
     for (int64_t i = 0; i < s.len; i++) {
