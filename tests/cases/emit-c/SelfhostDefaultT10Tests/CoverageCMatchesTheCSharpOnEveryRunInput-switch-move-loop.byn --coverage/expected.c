@@ -286,6 +286,8 @@ void byn_main__main(void) {
         if (((t9.tag == ((int32_t)1)) && (bynh_chk_set_list_i64(&l10_items, t9.u.full.items, &own_l10_items, false, byn_file_0, 18), true))) {
 #line 18 "switch-move-loop.byn"
             bynh_chk_claim_list_i64(&l10_items, byn_file_0, 18);
+#line 18 "switch-move-loop.byn"
+            (t9.u.full.items) = (bynt_list_i64){0};
 #line 19 "switch-move-loop.byn"
             (void)byn_cov[7]++;
 #line 19 "switch-move-loop.byn"
@@ -295,6 +297,8 @@ void byn_main__main(void) {
 #line 19 "switch-move-loop.byn"
             (void)byn_main__consume(t11);
 #line 18 "switch-move-loop.byn"
+            bynh_rel_main__Slot(&t9);
+#line 18 "switch-move-loop.byn"
             bynh_rel_list_i64(&l10_items);
 #line 18 "switch-move-loop.byn"
             goto switch_end_5;
@@ -303,6 +307,8 @@ void byn_main__main(void) {
         (void)byn_cov[8]++;
 #line 21 "switch-move-loop.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("empty", 5));
+#line 17 "switch-move-loop.byn"
+        bynh_rel_main__Slot(&t9);
     switch_end_5:;
 #line 16 "switch-move-loop.byn"
         bynh_rel_main__Slot(&l7_s);
@@ -377,7 +383,7 @@ break_1:;
     }
 break_6:;
 }
-#line 381 "main.c"
+#line 387 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,5 +1,5 @@
 == locals
 make: xs t t
-main: x t t
+main: x t t t
 get:
 bump:

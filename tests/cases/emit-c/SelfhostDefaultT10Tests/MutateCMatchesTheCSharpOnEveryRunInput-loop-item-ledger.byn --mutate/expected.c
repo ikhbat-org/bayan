@@ -243,9 +243,10 @@ bynt_list_str byn_main__names(bynt_span_main__Expense p_expenses) {
     int64_t t3 = {0};
     byn_str l4_name = {0};
     bynt_list_str t5 = {0};
-    int64_t t6 = {0};
-    bynt_list_str t7 = {0};
+    bynt_list_str t6 = {0};
+    int64_t t7 = {0};
     bynt_list_str t8 = {0};
+    bynt_list_str t9 = {0};
 #line 20 "loop-item-ledger.byn"
     l0_totals = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 21 "loop-item-ledger.byn"
@@ -264,16 +265,18 @@ bynt_list_str byn_main__names(bynt_span_main__Expense p_expenses) {
 #line 22 "loop-item-ledger.byn"
         t5 = byn_main__everyone(((bynt_span_str){l1_e.participants.ptr, l1_e.participants.len}));
 #line 22 "loop-item-ledger.byn"
-        t6 = INT64_C(0);
+        t6 = t5;
+#line 22 "loop-item-ledger.byn"
+        t7 = INT64_C(0);
 #line 22 "loop-item-ledger.byn"
         for (;;) {
 #line 22 "loop-item-ledger.byn"
-            if ((!(t6 < t5.len))) {
+            if ((!(t7 < t6.len))) {
 #line 22 "loop-item-ledger.byn"
                 goto break_3;
             }
 #line 22 "loop-item-ledger.byn"
-            l4_name = t5.ptr[t6];
+            l4_name = t6.ptr[t7];
 #line 23 "loop-item-ledger.byn"
             if (byn_mutant_is(3)) {
             } else {
@@ -284,28 +287,30 @@ bynt_list_str byn_main__names(bynt_span_main__Expense p_expenses) {
             }
         continue_4:;
 #line 22 "loop-item-ledger.byn"
-            t6 = byn_addw_i64(t6, INT64_C(1));
+            t7 = byn_addw_i64(t7, INT64_C(1));
         }
     break_3:;
+#line 22 "loop-item-ledger.byn"
+        bynh_rel_list_str(&t5);
     continue_2:;
 #line 21 "loop-item-ledger.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
 #line 26 "loop-item-ledger.byn"
-    t7 = l0_totals;
+    t8 = l0_totals;
 #line 26 "loop-item-ledger.byn"
     l0_totals = (bynt_list_str){0};
 #line 26 "loop-item-ledger.byn"
-    t8 = t7;
+    t9 = t8;
 #line 20 "loop-item-ledger.byn"
     bynh_rel_list_str(&l0_totals);
 #line 26 "loop-item-ledger.byn"
-    return t8;
+    return t9;
 #line 20 "loop-item-ledger.byn"
     bynh_rel_list_str(&l0_totals);
 }
-#line 309 "main.c"
+#line 314 "main.c"
 
 void byn_main__main(void) {
     bynt_list_str l0_ps = {0};
@@ -313,7 +318,8 @@ void byn_main__main(void) {
     bynt_list_str t2 = {0};
     byn_str l3_n = {0};
     bynt_list_str t4 = {0};
-    int64_t t5 = {0};
+    bynt_list_str t5 = {0};
+    int64_t t6 = {0};
 #line 29 "loop-item-ledger.byn"
     l0_ps = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 30 "loop-item-ledger.byn"
@@ -331,29 +337,33 @@ void byn_main__main(void) {
 #line 34 "loop-item-ledger.byn"
     t4 = byn_main__names(bynh_span_list_main__Expense(l1_xs));
 #line 34 "loop-item-ledger.byn"
-    t5 = INT64_C(0);
+    t5 = t4;
+#line 34 "loop-item-ledger.byn"
+    t6 = INT64_C(0);
 #line 34 "loop-item-ledger.byn"
     for (;;) {
 #line 34 "loop-item-ledger.byn"
-        if ((!(t5 < t4.len))) {
+        if ((!(t6 < t5.len))) {
 #line 34 "loop-item-ledger.byn"
             goto break_1;
         }
 #line 34 "loop-item-ledger.byn"
-        l3_n = t4.ptr[t5];
+        l3_n = t5.ptr[t6];
 #line 35 "loop-item-ledger.byn"
         (void)byn_print(((byn_builtin_Stream)0), l3_n);
     continue_2:;
 #line 34 "loop-item-ledger.byn"
-        t5 = byn_addw_i64(t5, INT64_C(1));
+        t6 = byn_addw_i64(t6, INT64_C(1));
     }
 break_1:;
+#line 34 "loop-item-ledger.byn"
+    bynh_rel_list_str(&t4);
 #line 32 "loop-item-ledger.byn"
     bynh_rel_list_main__Expense(&l1_xs);
 #line 29 "loop-item-ledger.byn"
     bynh_rel_list_str(&l0_ps);
 }
-#line 357 "main.c"
+#line 367 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

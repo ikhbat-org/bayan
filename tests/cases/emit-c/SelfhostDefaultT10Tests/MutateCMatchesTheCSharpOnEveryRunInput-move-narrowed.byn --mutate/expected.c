@@ -224,6 +224,8 @@ void byn_main__main(void) {
         l3_d = (bynt_opt_list_i64){0};
 #line 19 "move-narrowed.byn"
         if ((t4.has && ((l5_l = t4.value), true))) {
+#line 19 "move-narrowed.byn"
+            (t4.value) = (bynt_list_i64){0};
 #line 20 "move-narrowed.byn"
             if (byn_mutant_is(17)) {
             } else {
@@ -241,18 +243,22 @@ void byn_main__main(void) {
                 }
             }
 #line 19 "move-narrowed.byn"
+            bynh_rel_opt_list_i64(&t4);
+#line 19 "move-narrowed.byn"
             bynh_rel_list_i64(&l5_l);
 #line 19 "move-narrowed.byn"
             goto switch_end_1;
         }
     switch_end_1:;
+#line 18 "move-narrowed.byn"
+        bynh_rel_opt_list_i64(&t4);
     }
 #line 16 "move-narrowed.byn"
     bynh_rel_opt_list_i64(&l3_d);
 #line 11 "move-narrowed.byn"
     bynh_rel_opt_list_i64(&l0_b);
 }
-#line 256 "main.c"
+#line 262 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

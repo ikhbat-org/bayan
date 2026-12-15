@@ -81,12 +81,12 @@ static bynt_list_i64* bynh_chk_move_list_i64(bynt_list_i64* p, byn_own_slot* s, 
 static byn_main_Slot bynh_chk_set_main__Slot(byn_main_Slot* p, byn_main_Slot v, byn_own_slot* s, bool claim, const char* file, int line);
 static void bynh_chk_claim_main__Slot(byn_main_Slot* p, const char* file, int line);
 static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s, const char* file, int line);
+static void bynh_rel_main__Slot(byn_main_Slot* p);
 static void bynh_rel_list_i64(bynt_list_i64* p);
 static bynt_main__Pair bynh_chk_set_main__Pair(bynt_main__Pair* p, bynt_main__Pair v, byn_own_slot* s, bool claim, const char* file, int line);
 static void bynh_chk_claim_main__Pair(bynt_main__Pair* p, const char* file, int line);
 static bynt_main__Pair* bynh_chk_move_main__Pair(bynt_main__Pair* p, byn_own_slot* s, const char* file, int line);
 static void bynh_rel_main__Pair(bynt_main__Pair* p);
-static void bynh_rel_main__Slot(byn_main_Slot* p);
 
 static bynt_list_i64 bynh_chk_set_list_i64(bynt_list_i64* p, bynt_list_i64 v, byn_own_slot* s, bool claim, const char* file, int line) {
     byn_own_drop((*p).ptr, &(*p));
@@ -135,6 +135,16 @@ static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s
     return p;
 }
 
+static void bynh_rel_main__Slot(byn_main_Slot* p) {
+    switch (p->tag) {
+    case 0:
+        bynh_rel_list_i64(&p->u.full.items);
+        break;
+    default: break;
+    }
+    *p = (byn_main_Slot){0};
+}
+
 static void bynh_rel_list_i64(bynt_list_i64* p) {
     if (p->ptr) {
         byn_own_release(p->ptr);
@@ -167,16 +177,6 @@ static bynt_main__Pair* bynh_chk_move_main__Pair(bynt_main__Pair* p, byn_own_slo
 
 static void bynh_rel_main__Pair(bynt_main__Pair* p) {
     bynh_rel_list_i64(&p->items);
-}
-
-static void bynh_rel_main__Slot(byn_main_Slot* p) {
-    switch (p->tag) {
-    case 0:
-        bynh_rel_list_i64(&p->u.full.items);
-        break;
-    default: break;
-    }
-    *p = (byn_main_Slot){0};
 }
 
 void byn_main__main(void) {
@@ -230,6 +230,8 @@ void byn_main__main(void) {
     if ((((t3.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l4_x, t3.u.full.items, &own_l4_x, false, byn_file_0, 19), true)) && ((*(byn_own_read(&own_l4_x, "List<i64>", byn_file_0, 19), &l4_x)).len > INT64_C(5)))) {
 #line 19 "switch-move-guard.byn"
         bynh_chk_claim_list_i64(&l4_x, byn_file_0, 19);
+#line 19 "switch-move-guard.byn"
+        (t3.u.full.items) = (bynt_list_i64){0};
 #line 20 "switch-move-guard.byn"
         {
             uint8_t wb[256];
@@ -240,6 +242,8 @@ void byn_main__main(void) {
             byn_w_println(w);
         }
 #line 19 "switch-move-guard.byn"
+        bynh_rel_main__Slot(&t3);
+#line 19 "switch-move-guard.byn"
         bynh_rel_list_i64(&l4_x);
 #line 19 "switch-move-guard.byn"
         goto switch_end_1;
@@ -248,6 +252,8 @@ void byn_main__main(void) {
     if (((t3.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l5_y, t3.u.full.items, &own_l5_y, false, byn_file_0, 21), true))) {
 #line 21 "switch-move-guard.byn"
         bynh_chk_claim_list_i64(&l5_y, byn_file_0, 21);
+#line 21 "switch-move-guard.byn"
+        (t3.u.full.items) = (bynt_list_i64){0};
 #line 22 "switch-move-guard.byn"
         {
             uint8_t wb[256];
@@ -258,6 +264,8 @@ void byn_main__main(void) {
             byn_w_println(w);
         }
 #line 21 "switch-move-guard.byn"
+        bynh_rel_main__Slot(&t3);
+#line 21 "switch-move-guard.byn"
         bynh_rel_list_i64(&l5_y);
 #line 21 "switch-move-guard.byn"
         goto switch_end_1;
@@ -267,9 +275,13 @@ void byn_main__main(void) {
 #line 24 "switch-move-guard.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("empty", 5));
 #line 23 "switch-move-guard.byn"
+        bynh_rel_main__Slot(&t3);
+#line 23 "switch-move-guard.byn"
         goto switch_end_1;
     }
 switch_end_1:;
+#line 18 "switch-move-guard.byn"
+    bynh_rel_main__Slot(&t3);
 #line 27 "switch-move-guard.byn"
     (void)bynh_chk_set_list_i64(&l6_b, ((bynt_list_i64){NULL, 0, 0, byn_context}), &own_l6_b, true, byn_file_0, 27);
 #line 28 "switch-move-guard.byn"
@@ -343,6 +355,8 @@ switch_end_2:;
     if (((bynh_chk_set_list_i64(&l18_x, t17.items, &own_l18_x, false, byn_file_0, 42), true) && (t17.n == INT64_C(5)))) {
 #line 42 "switch-move-guard.byn"
         bynh_chk_claim_list_i64(&l18_x, byn_file_0, 42);
+#line 42 "switch-move-guard.byn"
+        (t17.items) = (bynt_list_i64){0};
 #line 43 "switch-move-guard.byn"
         {
             uint8_t wb[256];
@@ -353,6 +367,8 @@ switch_end_2:;
             byn_w_println(w);
         }
 #line 42 "switch-move-guard.byn"
+        bynh_rel_main__Pair(&t17);
+#line 42 "switch-move-guard.byn"
         bynh_rel_list_i64(&l18_x);
 #line 42 "switch-move-guard.byn"
         goto switch_end_3;
@@ -361,6 +377,8 @@ switch_end_2:;
     if ((bynh_chk_set_list_i64(&l19_y, t17.items, &own_l19_y, false, byn_file_0, 44), true)) {
 #line 44 "switch-move-guard.byn"
         bynh_chk_claim_list_i64(&l19_y, byn_file_0, 44);
+#line 44 "switch-move-guard.byn"
+        (t17.items) = (bynt_list_i64){0};
 #line 45 "switch-move-guard.byn"
         {
             uint8_t wb[256];
@@ -371,11 +389,15 @@ switch_end_2:;
             byn_w_println(w);
         }
 #line 44 "switch-move-guard.byn"
+        bynh_rel_main__Pair(&t17);
+#line 44 "switch-move-guard.byn"
         bynh_rel_list_i64(&l19_y);
 #line 44 "switch-move-guard.byn"
         goto switch_end_3;
     }
 switch_end_3:;
+#line 41 "switch-move-guard.byn"
+    bynh_rel_main__Pair(&t17);
 #line 40 "switch-move-guard.byn"
     bynh_rel_main__Pair(&l15_p);
 #line 37 "switch-move-guard.byn"
@@ -389,7 +411,7 @@ switch_end_3:;
 #line 15 "switch-move-guard.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 393 "main.c"
+#line 415 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
