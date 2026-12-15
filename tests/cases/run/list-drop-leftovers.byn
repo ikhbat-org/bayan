@@ -1,0 +1,92 @@
+// mode: debug
+// Release 0.5.6: a `switch move` subject releases the parts its arm does not bind (also in a `default:` arm and after a
+// guard that failed); a `take()` result, a list literal and a `for` loop's list read only for the call are released at
+// the end of the statement that holds them.
+struct Job {
+    string name
+    List<i64> steps
+    List<i64> done
+}
+
+union Work {
+    idle
+    many(List<i64> xs, List<i64> extra)
+    keyed(Map<string, List<i64>> groups, i64 size)
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Work work(i64 n) {
+    switch n % 3 {
+        case 0: return .idle
+        case 1: return .many(fill(n % 7), fill(2))
+        default:
+            var groups = Map<string, List<i64>>()
+            groups["a"] = fill(n % 5)
+            return .keyed(groups: move groups, size: n)
+    }
+}
+
+i64 consume(move Work w) {
+    switch move w {
+        case .many(let xs, _): return xs.length
+        default: return 1
+    }
+}
+
+i64 partial(move Work w) {
+    var i64 n = 0
+    switch move w {
+        case .many(let xs, _) when xs.length > 3:
+            n = xs.length
+        case .many(_, let extra):
+            n = extra.length
+        case .keyed(_, let size):
+            n = size
+        case .idle:
+            n = -1
+    }
+    return n
+}
+
+i64 count(List<i64> xs) => xs.length
+
+i64 present(List<i64>? xs) => xs is null ? 0 : 1
+
+i64 sum(List<i64> xs) {
+    var i64 total = 0
+    for x in xs {
+        total += x
+    }
+    return total
+}
+
+void main() {
+    var i64 total = 0
+    for round in 0..1000 {
+        let j = Job { name: "j", steps: fill(round % 5), done: [round] }
+        switch move j {
+            case { steps: let steps } when steps.length > 2:
+                total += steps.length * 10
+            case { done: let done }:
+                total += done.length
+        }
+        total += consume(work(round))
+        total += partial(work(round))
+        var ys = fill(round % 4)
+        total += count(ys.take())
+        var List<i64>? zs = fill(2)
+        total += present(zs.take())
+        total += sum([round, 1, 2])
+        for x in fill(round % 6) {
+            total += x
+        }
+    }
+    print($"total {total}")
+}
