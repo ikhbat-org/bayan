@@ -8,6 +8,12 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2026-12-13 float F3 `docs/float.md` F4: benchmarks (ns/op of shortest, `digits:`, parse against the old libc path, code size per target) are open; they need the reference machine.
+- 2026-12-13 float F3: lift BYN2203's 0..15 cap on `digits:` (revision 0030 item 5 leaves `n` uncapped in the spec; the engine's exact path already takes any `n`, `tests/float/engine/engine.c` digits-diff).
+- 2026-12-13 float F3 LOW `src/semantics/express.byn:197`: an f64 constant converted to f32 is `f64(f32(kReal.real))`, a rounded f64 narrowed again; a constant written as a decimal literal could round twice (F1-3's cause). The literals oracle shows 0 diffs; no reproducer yet.
+- 2026-12-13 float F3: the F1 Zig oracle and the `de_DE.UTF-8` locale run were not run on the swapped engine (no zig, no locale on the F3 box); run both on wp1 or macOS.
+- 2026-12-13 float F3 LOW `src/driver/test-interrupt.test.byn:213`: the watcher block counts every `sleep` process on the machine (`ps -A`), so any other shell's `sleep` fails it (`live 1`); count only the run's own descendants.
+- 2026-12-13 float F3: `bayan test tests/cases` over every kind in one process under `MemoryMax=4G` was OOM-killed on the F3 box (WSL); per-kind runs pass. Measure the peak on wp1.
 - Remove `x is { } k` from the language (owner 2026-12-13: "this syntax shouldn't be valid"). 625 lines in 109 files of src/lib/tools plus 43 files in tests/site/docs still use it (Lawh/Midad: 0). Steps: BYN1080's fix writes `if let` when both branches are used; `bayan fix` over every site; then an error with a machine fix for the empty property pattern, with or without a binding (new code, spec §7.2/§3.6 revision, `diag/` case, docs page); `{ x: 0 }` patterns stay. Supersedes the line-967 plan 028 W3 item. Branch after `fix/byn3224-fallout` lands.
 - `bayan format --check src` peaks at 2.87 GB on wp1 with the per-file arena (`fix/byn3224-fallout`, 2026-12-13; was over 8 GB), 72% of the 4 GB `BAYAN_MAX_MEMORY` default: find what still grows across files (230 MB for types.byn alone).
 - `src/semantics/codes.byn:1090` (`computeRefArgument`): an `out` argument of a `.compute` spawn reads "a `.compute` child cannot take `ref count`"; the message names `ref` for an `out` parameter (`diag/compute-ref-argument`, second report). Name the modifier the parameter has. review 2026-12-12 027-p2-w5, LOW

@@ -2172,6 +2172,26 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   zig cross-compiles of the runtime for x86_64-windows-gnu and aarch64-macos are clean; neither was run. Not run: macOS,
   Windows, the full suite.
 
+## 2026-12-13 — float F3, the swap (`feat/float-f3-swap`)
+
+- One swap: `byn_w_f64`/`byn_w_f32` → `byn_fp_w_short`, `byn_float_parse` → `byn_fp_parse`, the emitter's `bynh_w_digits`
+  → `byn_fp_w_digits` (bits and `single`), f32 literals rounded once from their text (`src/semantics/express.byn`). The
+  `snprintf`/`strtod` loop, `byn_c_locale` and the `strtod_l` parse are gone, no fallback; `libc-uses.txt` lost 10 symbols.
+  Runtime version 15. Revision 0030 accepted (items 1–7 as drafted) and applied to SPEC §6.6 and §16.4.
+- Tests (Linux x86-64 WSL, every run under `systemd-run --user --scope -p MemoryMax=4G`): engine checks 0 diffs; F1 oracles
+  on the stage 2 compiler 0 diffs in every class incl. literals 0/1083, known diffs 196 → 0; run/ 750 passed, none changed;
+  new `run/float-digits` and `run/float-engine-shortest`; 7 emit-c cases and `emit/run-c` re-recorded (helper C text);
+  LSan `--only run/float` 17 passed, 0 over the ratchet. Break-test: literal routing reverted → `run/float-engine-shortest`
+  fails. `bootstrap-check` OK.
+- Full suite (`scripts/test.sh`, 70m48s, `MemoryMax=4G`): runtime, scripts, docs pass; golden 42 676 passed, 63 failed, 54
+  pending; test blocks 1275 passed, 17 failed. One golden failure came from the swap
+  (`cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-86`, the helper's C text; re-recorded). The rest are
+  environment: no zig (cli T5/T9/T12 doctor and cross-target cases, `out/dist`, parity `cli-environment` and `cli-output`,
+  repo `llm-eval.test.sh` 171 FAIL lines on `cannot run zig env`, the T9 Windows PATH block); load (14 driver blocks timed
+  out at 60 s and 2 mutate goldens hit their timeout; all pass alone); the interrupt watcher block counts every `sleep` on the
+  machine and saw another session's wait loop (`live 1`).
+- Open (`work/todo.md`): F4 benchmarks (reference machine), BYN2203 cap lift, `preview.c` removal, `express.byn:197`,
+  Zig and locale runs, the one-process golden run's OOM at 4G.
 ## 2026-12-13 — generic scope options per instance (`fix/spawn-generic-second-instance`)
 
 - Lawh report: `bayan test --only "T4:"` panicked `key not found in map` at `emitter/cprint/expr.byn:255` with a second

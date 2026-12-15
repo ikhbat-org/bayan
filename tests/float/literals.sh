@@ -32,13 +32,13 @@ HEAD
     function close_part() { if (calls > 0) print "    return bad\n}\n"; calls = 0 }
     $0 ~ /^#/ || $4 ~ /^rule/ || length($2) > 400 { next }
     { if (calls == 50) close_part()
-      if (calls == 0) { parts += 1; printf "i64 part%d() uses console, alloc {\n    var bad: i64 = 0\n", parts }
+      if (calls == 0) { parts += 1; printf "i64 part%d() uses console, alloc {\n    var i64 bad = 0\n", parts }
       calls += 1; n += 1
       lit = $2; if (lit !~ /[.eE]/) lit = lit ".0"
       if ($1 == "f32") printf "    bad += same32(%sf, for: \"%s\")\n", lit, $2
       else printf "    bad += same64(%s, for: \"%s\")\n", lit, $2 }
     END { close_part()
-      print "void main() {\n    var bad: i64 = 0"
+      print "void main() {\n    var i64 bad = 0"
       for (k = 1; k <= parts; k++) printf "    bad += part%d()\n", k
       printf "    print($\"literal: {bad} diffs / %d checks\")\n}\n", n }'
 } > "$prog"
