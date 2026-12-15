@@ -56,7 +56,8 @@ fi
 host_up "$host" || exit 2
 # the kit: this checkout's scripts/hosts, scripts/ci/install-zig.sh and .zig-version, the same on every host
 kit="$root/tmp/hosts/kit.tar"
-tar -cf "$kit" -C "$root" scripts/hosts scripts/ci/install-zig.sh .zig-version || exit 2
+# COPYFILE_DISABLE, --no-xattrs: macOS tar adds its metadata, which GNU tar on the host warns about
+COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/ci/install-zig.sh .zig-version || exit 2
 host_put "$host" "$kit" "~/code/.hosts/kit.tar" || { echo "run.sh: sending the kit to $host failed" >&2; exit 2; }
 host_sh "$host" "rm -rf ~/code/.hosts/kit && mkdir -p ~/code/.hosts/kit && tar -xf ~/code/.hosts/kit.tar -C ~/code/.hosts/kit" || exit 2
 
