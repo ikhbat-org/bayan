@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	769
+cases	run	770
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49846,6 +49846,7 @@ file	03da55dda39a079539bf33bc0a6397d5b1c69837	tests/cases/run/list-drop-assign.s
 file	320e246040b5216991450a5d02da2cc889781b88	tests/cases/run/list-drop-composite.stdout
 file	8a159e156e80aa637211a09933812e63d72c7ba5	tests/cases/run/list-drop-element.stdout
 file	a6f676a391efd9e6b2dfa99eb82a79568ca7114c	tests/cases/run/list-drop-fail-payload.stdout
+file	9448a8ea9016a7d34a9405858d62770e53aa7322	tests/cases/run/list-drop-leftovers.stdout
 file	d8181cde2cb98e6d511d1e11fc253cc9080a0cf5	tests/cases/run/list-drop-loop-item.stdout
 file	25dbda3ee8629c391fc27872157b4c8a0e5842e7	tests/cases/run/list-drop-move.stdout
 file	fe800e4e5ec189f076b035a17a6b0a8685d5cb04	tests/cases/run/list-drop-return.stdout
