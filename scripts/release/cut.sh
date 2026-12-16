@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prepares release <X.Y.Z> in the working tree (docs/RELEASING.md); edits files only, never commits, tags or pushes.
-#   cut.sh <X.Y.Z>
+#   cut.sh [--check] <X.Y.Z>
+# --check runs only the refusals and edits nothing.
 # Sets VERSION, its mirrors and every release doc's `Version:` line to X.Y.Z (set-version.sh), each `Revisions applied:` line to the highest
 # revision, regenerates docs/DIAGNOSTICS.md, docs/STATUS.md and docs/specs/README.md, and turns CHANGELOG.md's `## [Unreleased]` body into
 # `## [X.Y.Z] - <today>` with two more lists: the revisions added since the previous v* tag (the highest v<A.B.C>
@@ -20,7 +21,12 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 . "$root/scripts/release/version.sh"
 die() { echo "cut: $*" >&2; exit 1; }
 
-v="${1:?usage: cut.sh <X.Y.Z>}"
+check_only=0
+if [ "${1:-}" = "--check" ]; then
+  check_only=1
+  shift
+fi
+v="${1:?usage: cut.sh [--check] <X.Y.Z>}"
 grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' <<<"$v" || die "'$v' is not X.Y.Z"
 cur="$(bayan_version "$root")"
 case "$cur" in "$v"|"$v"-*) ;; *) die "VERSION is $cur, not $v or $v-…; set it with next-dev.sh or set-version.sh first" ;; esac
@@ -86,6 +92,9 @@ if [ "$cur" != "$v" ] && [ "$top" = "$(cd -P "$root" && pwd -P)" ]; then
   done
   [ -z "$left" ] || die "tracked files still contain $cur (nothing was changed):
 $left"
+fi
+if [ "$check_only" = 1 ]; then
+  exit 0
 fi
 bash "$root/scripts/release/set-version.sh" "$v"
 rev="$(bayan_latest_revision "$root")"

@@ -141,5 +141,27 @@ rm -f zig; rc=0; ZIG_GLOBAL_CACHE_DIR="$t2/mine" bash scripts/ci/pre-push.sh "$(
 printf 'exit 1\n' > scripts/ci/bootstrap-fresh.sh; git commit -qam "test: failing fresh script"; git update-ref refs/remotes/origin/dev HEAD; git commit -q --allow-empty -m "test: same tree again"
 echo "$(git rev-parse HEAD^{tree})" >> tmp/pre-push/passed
 rc=0; bash scripts/ci/pre-push.sh "$(git rev-parse HEAD)" >/dev/null 2>&1 || rc=$?; [ $rc != 0 ] || fail "a passed tree skipped bootstrap-fresh"
+# host offload: PRE_PUSH_HOST / bayan.prepushHost runs scripts/hosts/run.sh prepush; PRE_PUSH_HOST=local forces local
+cd "$root/tmp"; t3="$root/tmp/pre-push-test3"; rm -rf "$t3"; mkdir -p "$t3/scripts/ci" "$t3/scripts/hosts"; cd "$t3"
+git init -q -b scratch .; printf 'tmp/\n' > .gitignore; cp "$root/scripts/ci/pre-push.sh" scripts/ci/
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/host.log"\nexit "${STUB_RUN_RC:-0}"\n' "$t3" > scripts/hosts/run.sh
+chmod +x scripts/hosts/run.sh
+echo one > file; git add -A; git commit -qm "test: host1"; h1="$(git rev-parse HEAD)"
+echo two > file; git commit -qam "test: host2"; h2="$(git rev-parse HEAD)"
+export PRE_PUSH_TEST_CMD='echo local >> "'"$t3"'/local.log"'
+# 1. host success via bayan.prepushHost records the tree and skips local tests
+git config bayan.prepushHost wp1
+rc=0; out="$(bash scripts/ci/pre-push.sh "$h1" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "host success exited $rc: $out"
+grep -qx "$(git rev-parse "$h1^{tree}")" tmp/pre-push/passed || fail "host success did not record passed tree"
+grep -qx -- "--host wp1 --ref $h1 prepush" host.log || fail "host run.sh args wrong: $(cat host.log)"
+[ ! -e local.log ] || fail "host offload ran local tests"
+# 2. host failure refuses, prints log path, and does not record the tree
+rc=0; out="$(STUB_RUN_RC=1 bash scripts/ci/pre-push.sh "$h2" 2>&1)" || rc=$?; [ $rc = 1 ] || fail "host failure exited $rc: $out"
+grep -q "tmp/hosts/wp1-prepush-${h2:0:10}.log" <<<"$out" || fail "host failure did not print log path: $out"
+! grep -qx "$(git rev-parse "$h2^{tree}")" tmp/pre-push/passed || fail "host failure recorded passed tree"
+# 3. PRE_PUSH_HOST=local overrides bayan.prepushHost and runs locally
+rc=0; out="$(PRE_PUSH_HOST=local bash scripts/ci/pre-push.sh "$h2" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "PRE_PUSH_HOST=local exited $rc: $out"
+grep -qx local local.log || fail "PRE_PUSH_HOST=local did not run local tests"
+grep -qx "$(git rev-parse "$h2^{tree}")" tmp/pre-push/passed || fail "PRE_PUSH_HOST=local did not record passed tree"
 unset PRE_PUSH_TEST_CMD
 echo "pre-push.test: all passed"

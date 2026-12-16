@@ -11,6 +11,8 @@
 # (the base's copy) over the same commits. In the checkout, before the tests, it runs ci's static checks (api-index, printer-boundary,
 # libc-inventory, inventory), each present in the commit.
 # PRE_PUSH_TEST_CMD names the test command, run in the checkout (default: /bin/bash scripts/ci/script-tests.sh quick, or bash if there is no /bin/bash).
+# When PRE_PUSH_HOST is set, or `git config --get bayan.prepushHost` names a host (other than `local`), the test part runs on that host
+# via `bash scripts/hosts/run.sh --host <H> --ref <sha> prepush` after the local range/freeze checks; PRE_PUSH_HOST=local forces local.
 set -uo pipefail
 root="$(git rev-parse --show-toplevel)" || { echo "pre-push: not in a git repo" >&2; exit 2; }
 [ $# = 1 ] || { echo "usage: scripts/ci/pre-push.sh <sha>" >&2; exit 2; }
@@ -61,6 +63,22 @@ if [ -n "$fresh" ]; then
 fi
 if [ $passed = 1 ]; then
   echo "pre-push: tree ${tree:0:10} of ${sha:0:10} already passed, skipping"; exit 0
+fi
+host="${PRE_PUSH_HOST:-}"
+if [ -z "$host" ]; then
+  host="$(git -C "$root" config --get bayan.prepushHost 2>/dev/null || true)"
+fi
+if [ -n "$host" ] && [ "$host" != "local" ]; then
+  log="$root/tmp/hosts/$host-prepush-${sha:0:10}.log"
+  rc=0
+  (cd "$root" && bash scripts/hosts/run.sh --host "$host" --ref "$sha" prepush) || rc=$?
+  if [ "$rc" = 0 ]; then
+    echo "$tree" >> "$state/passed"
+    exit 0
+  fi
+  echo "pre-push: FAILED on ${sha:0:10} (host $host; log: $log)" >&2
+  echo "pre-push: to push anyway, once: git push --no-verify" >&2
+  exit "$rc"
 fi
 cmd="${PRE_PUSH_TEST_CMD:-}"
 if [ -z "$cmd" ]; then
