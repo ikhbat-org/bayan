@@ -77,15 +77,27 @@ fi
 export ZIG_GLOBAL_CACHE_DIR="${ZIG_GLOBAL_CACHE_DIR:-$main/tmp/zig-global}"
 wt="$state/wt-$$"
 out="$state/out-$$"
+use_wt=1
+cur_head="$(git -C "$root" rev-parse --verify -q HEAD 2>/dev/null || true)"
+if [ "$cur_head" = "$sha" ] && [ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then
+  use_wt=0
+  wt="$root"
+fi
 cleanup() {
-  git -C "$root" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
-  git -C "$root" worktree prune
+  if [ "$use_wt" = 1 ]; then
+    git -C "$root" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
+    git -C "$root" worktree prune
+  fi
   rm -f "$out"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
-echo "pre-push: testing ${sha:0:10} (script tests, about 90 s)"
-git -C "$root" worktree add --detach -q "$wt" "$sha" || exit 1
+if [ "$use_wt" = 1 ]; then
+  echo "pre-push: testing ${sha:0:10} in throwaway checkout (script tests)"
+  git -C "$root" worktree add --detach -q "$wt" "$sha" || exit 1
+else
+  echo "pre-push: testing ${sha:0:10} in clean checkout (fast path, no worktree copy)"
+fi
 # ci's "other parts" static checks (ci.yml), on the checkout's own scripts and files, each when the commit has it (PR #1 went
 # red on a stale 010-api.md line)
 for c in api-index-check printer-boundary-check libc-inventory-check inventory-check; do
