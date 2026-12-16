@@ -33,7 +33,11 @@ on_exit() {
     if [ "$failed_reported" -eq 0 ]; then
       echo "ship: FAILED $cmd at $step" >&2
     fi
-    if [ "$cut_rollback" -eq 1 ]; then
+    if [ "$cut_rollback" -eq 1 ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+      # cut.sh already edited files: keep them for inspection rather than carrying them onto the start branch
+      echo "ship: $cut_branch keeps the uncommitted cut edits; fix and rerun, or discard:" >&2
+      echo "  git checkout -f $cut_start_branch && git branch -D $cut_branch" >&2
+    elif [ "$cut_rollback" -eq 1 ]; then
       local cur_b cur_sha
       cur_b="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
       if [ -n "$cut_start_branch" ] && [ "$cut_start_branch" != "HEAD" ] && [ "$cur_b" != "$cut_start_branch" ]; then
@@ -148,7 +152,7 @@ case "$cmd" in
     git rev-parse --verify -q "release/$v^{commit}" >/dev/null || die "branch release/$v not found; run 'ship.sh cut $v' first"
     ver_on_br="$(git show "release/$v:VERSION" 2>/dev/null | tr -d '[:space:]' || true)"
     [ "$ver_on_br" = "$v" ] || die "release/$v VERSION is '$ver_on_br', expected '$v'"
-    rel_commit="$(git log "dev..release/$v" --format='%H %s' | awk -v subj="chore(release): $v" '$0 ~ (" " subj "$") { print $1; exit }')"
+    rel_commit="$(git log "dev..release/$v" --format='%s' | grep -Fx -m1 "chore(release): $v" || true)"
     [ -n "$rel_commit" ] || die "release/$v has no commit 'chore(release): $v' beyond dev"
 
     step="push-release-branch"

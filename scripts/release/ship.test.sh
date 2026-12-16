@@ -45,7 +45,7 @@ case "$sub" in
         emit_json "$(cat "$state/pr-list.json" 2>/dev/null || echo "[]")"
         ;;
       create)
-        echo "[https://github.com/example/bayan/pull/42](https://github.com/example/bayan/pull/42)"
+        echo "https://github.com/example/bayan/pull/42"
         ;;
       view)
         emit_json "$(cat "$state/pr-view.json" 2>/dev/null || echo '{"statusCheckRollup":[]}')"
@@ -127,6 +127,7 @@ echo "regen" > bootstrap.stamp
 EOF
 cat > "$r/scripts/docs/check.sh" <<'EOF'
 #!/usr/bin/env bash
+[ -z "${STUB_DOCS_FAIL:-}" ] || exit 1
 exit 0
 EOF
 cat > "$r/scripts/ci/bootstrap-check.sh" <<'EOF'
@@ -156,16 +157,15 @@ grep -q 'ship: FAILED cut at cut-check' <<<"$out" || fail "missing FAILED line o
 [ "$(g rev-parse --abbrev-ref HEAD)" = "dev" ] || fail "cut left HEAD on $(g rev-parse --abbrev-ref HEAD), not dev"
 ! g rev-parse --verify -q "release/0.5.6" >/dev/null || fail "cut created release/0.5.6 despite failing prereq"
 
-# A2. cut rollback if a later step fails after branch creation
-printf '#!/usr/bin/env bash\nexit 1\n' > "$r/scripts/docs/check.sh"
-chmod +x "$r/scripts/docs/check.sh"
-rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
+# A2. a step failing after cut.sh edited files: FAILED line, the branch and its edits are kept with a discard hint
+rc=0; out="$(cd "$r" && STUB_DOCS_FAIL=1 bash "$ship" cut 0.5.6 2>&1)" || rc=$?
 [ "$rc" -ne 0 ] || fail "cut succeeded when docs/check.sh failed"
 grep -q 'ship: FAILED cut at docs-check' <<<"$out" || fail "missing FAILED line on docs-check: $out"
-[ "$(g rev-parse --abbrev-ref HEAD)" = "dev" ] || fail "cut rollback did not return to dev"
-! g rev-parse --verify -q "release/0.5.6" >/dev/null || fail "cut rollback did not delete empty release/0.5.6"
-printf '#!/usr/bin/env bash\nexit 0\n' > "$r/scripts/docs/check.sh"
-chmod +x "$r/scripts/docs/check.sh"
+grep -q 'git checkout -f dev && git branch -D release/0.5.6' <<<"$out" || fail "missing discard hint: $out"
+[ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "cut moved off release/0.5.6 with edits in the tree"
+g checkout -q -f dev && g branch -q -D release/0.5.6
+rm -f "$r/bootstrap.stamp"
+[ -z "$(g status --porcelain)" ] || fail "tree not clean after discarding the cut: $(g status --porcelain)"
 
 # B. dry-run refuses an un-cut branch (VERSION mismatch or no chore(release) commit)
 g checkout -q -b release/0.5.6 dev
@@ -188,7 +188,7 @@ grep -qx -- '--host wp1' "$r/preflight.args" || fail "cut did not invoke preflig
 # B2. dry-run pushes release/0.5.6 and opens PR without touching local main
 echo "[]" > "$t/gh-state/pr-list.json"
 out="$(cd "$r" && bash "$ship" dry-run 0.5.6 2>&1)" || fail "dry-run failed: $out"
-grep -q '[https://github.com/example/bayan/pull/42](https://github.com/example/bayan/pull/42)' <<<"$out" || fail "dry-run did not print PR URL: $out"
+grep -q 'https://github.com/example/bayan/pull/42' <<<"$out" || fail "dry-run did not print PR URL: $out"
 [ "$(git -C "$t/remote.git" rev-parse refs/heads/main)" != "$(git -C "$t/remote.git" rev-parse refs/heads/release/0.5.6)" ] || fail "dry-run pushed directly to main"
 
 # C. merge-release refuses non-green checks, then merges when green
