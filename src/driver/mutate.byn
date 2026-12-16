@@ -572,6 +572,8 @@ MutationResult mutationRun(
             ran.append(t)
         }
     }
+    // Spec 037 R5: sort covering tests fastest-first (deterministic tie-break by test index) so cheap unit tests kill mutants first.
+    t13SortFastest(ref ran, by: in time)
     var results = List<MutantResult>()
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
@@ -590,6 +592,25 @@ MutationResult mutationRun(
         results.append(result)
     }
     return MutationResult { mutants: move results, excluded: move excluded, processes: processes }
+}
+
+/// Spec 037 R5: sorts test indices in `ran` by baseline duration ascending (`time[t]`), tie-breaking by index ascending.
+void t13SortFastest(ref List<i64> ran, by in Map<i64, i64> time) {
+    for i in 1..ran.length {
+        let key = ran[i]
+        let keyTime = time.contains(key) ? time[key] : 0
+        var j = i - 1
+        while j >= 0 {
+            let cur = ran[j]
+            let curTime = time.contains(cur) ? time[cur] : 0
+            if curTime < keyTime || (curTime == keyTime && cur < key) {
+                break
+            }
+            ran[j + 1] = cur
+            j -= 1
+        }
+        ran[j + 1] = key
+    }
 }
 
 /// MutationRunner.cs:61 `Mutant`: a reaching test that fails or times out kills the site; a marked one that none kills is marked.

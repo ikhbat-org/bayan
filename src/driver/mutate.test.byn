@@ -189,3 +189,18 @@ test "mutate --binary: --jobs 0, --jobs x and BAYAN_MUTATE_JOBS=abc exit 2 namin
     assert(env.exitCode == exitUsage
         && env.stderr == "bayan: `BAYAN_MUTATE_JOBS` expects a positive whole number, got `abc`\n")
 }
+
+test "spec 037 R5: t13SortFastest orders tests by duration ascending with index tie-break" {
+    var List<i64> ran = [0, 1, 2, 3]
+    var Map<i64, i64> times = []
+    times[0] = 5000
+    times[1] = 1000
+    times[2] = 5000
+    times[3] = 200
+    t13SortFastest(ref ran, by: in times)
+    assert(ran.length == 4)
+    assert(ran[0] == 3)
+    assert(ran[1] == 1)
+    assert(ran[2] == 0)
+    assert(ran[3] == 2)
+}
