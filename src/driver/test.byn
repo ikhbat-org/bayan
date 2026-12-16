@@ -279,7 +279,7 @@ string? t11GoldenUnsupported(in T11Options o) {
 }
 
 /// CliApp.cs:639 `Test`. `kept` is the command and its arguments.
-i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     let args = t2Rest(kept)
     // `--list-cases <dir>` (spec 019 T1): list the golden cases under `dir` and stop; golden.byn.
     if args.length == 2 && args[0] == "--list-cases" {
