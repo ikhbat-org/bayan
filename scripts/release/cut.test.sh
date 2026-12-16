@@ -99,12 +99,30 @@ g checkout -q HEAD -- docs/bayan-roadmap.md
 
 # Site pages that still name the previous release stop the cut before anything changes; matching ones let it through.
 mkdir -p "$r/site/content"
-printf '<p class="lede">The current release is Bayan 1.2.2, a prerelease.</p>\n' > "$r/site/content/install.page"
+install_page() {  # <lede version> <archive version> <--version sample>
+  printf '<p class="lede">The current release is Bayan %s, a prerelease.</p>\ntar -xzf bayan-%s-macos-arm64.tar.gz\n<p>prints <code>bayan %s</code>.</p>\n' "$1" "$2" "$3" > "$r/site/content/install.page"
+}
+install_page 1.2.2 1.2.3 1.2.3
 printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted an install page naming 1.2.2"
 grep -qF "site/content/install.page does not say 'The current release is Bayan 1.2.3,'" <<<"$out" || fail "no stale-install-page message: $out"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "a stale-site refusal changed VERSION"
+# The derived samples: stale archive names, a stale --version line, a stale doctor line and a missing sample each stop the cut.
+install_page 1.2.3 1.2.2 1.2.3
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted archive names for 1.2.2"
+grep -qF "site/content/install.page archive names" <<<"$out" || fail "no stale-archive message: $out"
+install_page 1.2.3 1.2.3 1.2.2
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a --version sample of 1.2.2"
+grep -qF "site/content/install.page --version sample" <<<"$out" || fail "no stale-version-sample message: $out"
 printf '<p class="lede">The current release is Bayan 1.2.3, a prerelease.</p>\n' > "$r/site/content/install.page"
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted an install page with no samples"
+grep -qF "site/content/install.page has no archive names" <<<"$out" || fail "no missing-sample message: $out"
+install_page 1.2.3 1.2.3 1.2.3
+printf '◆ bayan       1.2.2\n' > "$r/site/content/ref-cli.page"
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a ref-cli doctor sample of 1.2.2"
+grep -qF "site/content/ref-cli.page doctor sample" <<<"$out" || fail "no stale-doctor-sample message: $out"
+printf '◆ bayan       1.2.3\n' > "$r/site/content/ref-cli.page"
+cmp -s "$t/VERSION" "$r/VERSION" || fail "a stale-sample refusal changed VERSION"
 printf "title: What's new in 1.2.2\n" > "$r/site/content/whats-new.page"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a whats-new page titled 1.2.2"
 grep -qF "site/content/whats-new.page is not titled 'What's new in 1.2.3'" <<<"$out" || fail "no stale-whats-new message: $out"
