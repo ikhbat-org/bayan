@@ -6,6 +6,28 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-16 — Leak root-cause audit & first round of fixes on `fix/leaks-and-build` (in `.worktrees/fix-leaks-and-build`).**
+  Root-caused all unanalysed LeakSanitizer rows from release dry run 49658244279: all 9 `runtime/*` C test leaks
+  (~5.5 MB total) were test drivers allocating on `&byn_general`/`malloc` without freeing; `runtime/stand-in`
+  (248,894 B) is the child program of `ide-p2-streams` (`readLine` + interpolation strings on `General`, spec 033
+  `Text`); `io-run`/`io-run-input`/`io-run-omitted` are returned `ProcessResult` strings on `General` (not a runtime
+  buffer leak — `byn_process_finish` frees its capture buffers); `run/ide-p2-streams` (738,462 B) was a real emitter
+  bug in `src/emitter/cprint/fiber.byn` (`t68Writable` treated `Child`/`ChildStdin`/`ChildReader` and all
+  `Channel`/`Sender` handles as writable-into-parent, preventing child arenas on `writer`, `outReader`, `errReader`).
+  Fixed: (1) all 9 `runtime/tests/*.c` drivers now free/use arenas (`bash scripts/test.sh --only runtime` passed in
+  86s; macOS `leaks --atExit` verified 0 leaks); (2) `runtime/bayan-rt.c` (`byn_channel_open` OOM leak and
+  `byn_io_list_dir` error-path leak); (3) `src/emitter/cprint/fiber.byn` (`t68Writable` exempts `Child`, `ChildStdin`,
+  `ChildReader`, and `Channel<T>`/`Sender<T>` whose item has `t68Shape >= 0`, verified all three fibers in
+  `ide-p2-streams` now run in child arenas); (4) `src/emitter/cprint/builtin.byn` (`Map.clear()` now releases live
+  heap-owning keys/values like `List.clear()`, new golden `tests/cases/run/map-clear-heap-values.byn`, verified 0
+  leaks under `leaks --atExit`); (5) `src/emitter/lowerchannel.byn` (`t81LowerAttach` drops temporary `CancelSource`
+  values such as `scope(cancel: x.share())`, verified 0 leaks under `leaks --atExit`); (6) `scripts/hardening/filc.sh`
+  (visibly reports unchecked fiber-stub cases without failing exit 3 by default; `--strict-fibers` retains strict mode;
+  also fixed `--compiler` failure reporting skipping the `env-check:` line); (7) preflight `env-check.sh --zig --cc`
+  added to `scripts/dist.sh` and `scripts/release/memory-gate.sh`, and `.zig-version` added to `ci.yml` stage-1 cache
+  keys. Verified `runtime`, `dist.test.sh`, `memory-gate.test.sh`, `filc.test.sh`, `hosts.test.sh`, and targeted
+  golden suites (`ide-p2`, `channel`, `child`, `fiber`, `map`, `spawn`, `cancel`, `scope`, `map-clear-heap-values`).
+
 - **2026-12-15 — #123 suite fixes on `land/123-s3` (unattended).**
   The branch's full suite on wp1 (6203 s) failed 24 golden cases, the calls2 t29 block and the docs check, all from
   BYN1093. Docs: revision 0036 added to the "Revisions applied" headers, STATUS and feature history §6; its `Release:`

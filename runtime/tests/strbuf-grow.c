@@ -6,12 +6,20 @@
 #include <string.h>
 
 static int handed_back;
+static void* blocks[32];
+static int nblocks;
 
 static void* counting_resize(byn_alloc* self, void* old, int64_t old_size, int64_t new_size) {
     (void)self;
     (void)old_size;
     if (old) handed_back++;
-    return realloc(old, new_size > 0 ? (size_t)new_size : 1);
+    void* p = realloc(old, new_size > 0 ? (size_t)new_size : 1);
+    if (!old && p && nblocks < 32) blocks[nblocks++] = p;
+    else if (old && p) {
+        for (int i = 0; i < nblocks; i++)
+            if (blocks[i] == old) blocks[i] = p;
+    }
+    return p;
 }
 
 int main(void) {
@@ -29,5 +37,6 @@ int main(void) {
             if (memcmp(taken[i].ptr + 16 * j, "0123456789abcdef", 16) != 0) same = 0;
     }
     printf("cap %lld, taken text unchanged %d, old blocks handed back %d\n", (long long)w.cap, same, handed_back);
+    for (int i = 0; i < nblocks; i++) free(blocks[i]);
     return 0;
 }

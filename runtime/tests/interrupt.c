@@ -134,31 +134,36 @@ static int parent(const char* kind, const char* pidfile, const char* how) {
     setrlimit(RLIMIT_CORE, &none); /* SIGQUIT dumps no core, here or in the child */
     if (strcmp(kind, "ignore-int") == 0) signal(SIGINT, SIG_IGN);
     if (strcmp(kind, "chld-ign") == 0) signal(SIGCHLD, SIG_IGN); /* children reaped by the kernel: the handler's waitpid gets ECHILD */
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     byn_process out = {0};
     if (strcmp(kind, "finished") == 0 || strcmp(kind, "unreaped") == 0) {
         byn_str args[3] = {S("sleeper"), S(pidfile), S(how)};
         if (strcmp(kind, "finished") == 0) {
             byn_str quick[2] = {S("-c"), S("exit 0")};
-            byn_io_run_with(S("sh"), quick, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, 10000, &out, NULL, &byn_general);
+            byn_io_run_with(S("sh"), quick, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, 10000, &out, NULL, alloc);
         } else {
             /* the child ignores SIGTERM and the patched runtime's SIGKILL fails: timed out, left unreaped */
             char sleeperfile[4200];
             snprintf(sleeperfile, sizeof sleeperfile, "%s.child", pidfile);
             args[1] = S(sleeperfile);
-            byn_io_run_with(S(self), args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, 200, &out, NULL, &byn_general);
+            byn_io_run_with(S(self), args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, 200, &out, NULL, alloc);
         }
         char text[64];
         snprintf(text, sizeof text, "%ld groups %d\n", (long)getpid(), byn_rt_interrupt_groups());
         put(pidfile, text);
         for (int i = 0; i < 600; i++) nap(100);
+        byn_arena_free(arena);
         return 0;
     }
     byn_str args[3] = {S("sleeper"), S(pidfile), S(how)};
     if (strcmp(kind, "group") == 0) {
         int32_t code = -1;
+        byn_arena_free(arena);
         return byn_rt_run_group(S(self), args, 3, &code) && code == 0 ? 0 : 3;
     }
-    byn_io_run_with(S(self), args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, 60000, &out, NULL, &byn_general);
+    byn_io_run_with(S(self), args, 3, NULL, NULL, -1, NULL, NULL, NULL, 0, 60000, &out, NULL, alloc);
+    byn_arena_free(arena);
     return 0;
 }
 
@@ -359,15 +364,18 @@ static void depth_of(const char* value, char* out, size_t n) {
 }
 
 static int depth_mode(void) {
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     byn_str args[2] = {S("-c"), S("printf %s \"${BAYAN_INTERRUPT_DEPTH-unset}\"")};
     byn_process out = {0};
-    byn_io_run_with(S("sh"), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, &out, NULL, &byn_general);
+    byn_io_run_with(S("sh"), args, 2, NULL, NULL, -1, NULL, NULL, NULL, 0, -1, &out, NULL, alloc);
     byn_process given = {0};
     byn_str keys[1] = {S("BAYAN_INTERRUPT_DEPTH")};
     byn_str vals[1] = {S("9")};
-    byn_io_run_with(S("sh"), args, 2, NULL, NULL, -1, keys, vals, NULL, 1, 5000, &given, NULL, &byn_general);
+    byn_io_run_with(S("sh"), args, 2, NULL, NULL, -1, keys, vals, NULL, 1, 5000, &given, NULL, alloc);
     printf("%d %.*s %.*s\n", byn_rt_interrupt_depth(), (int)out.out.len, (const char*)out.out.ptr, (int)given.out.len,
            (const char*)given.out.ptr);
+    byn_arena_free(arena);
     return 0;
 }
 

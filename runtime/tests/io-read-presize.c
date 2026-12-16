@@ -30,5 +30,7 @@ int main(int argc, char** argv) {
     uint32_t err = byn_io_read((byn_str){(const uint8_t*)path, (int64_t)strlen(path)}, &got, &len, &counter);
     int same = err == 0 && len == SIZE && memcmp(got, bytes, SIZE) == 0;
     printf("file %u resizes %d same %d\n", err, resizes, same);
+    free(got);
+    free(bytes);
     return 0;
 }
