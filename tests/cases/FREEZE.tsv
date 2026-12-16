@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	775
+cases	run	776
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49605,6 +49605,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/ffi-callback-null-
 file	f2946d04a7b1722175e0b76dc2b75c047e5ab171	tests/cases/run/ffi-callback-nullable.stdout
 file	d5a7909ab06a1a08247d8d47c43d1f55aa95239e	tests/cases/run/ffi-callback-stateless-spilled-argument.stdout
 file	17267208097a33440117060e1cf4a65721944434	tests/cases/run/ffi-callback-stateless.stdout
+file	9a042375855a03213bd443cb2bae634948d28a62	tests/cases/run/ffi-registry.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout
