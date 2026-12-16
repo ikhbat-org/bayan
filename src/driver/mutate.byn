@@ -142,6 +142,12 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     // spec 029 R7: the tests get a run id, as under `bayan test`, so `Test.tempDir()` works
     let runId = testRunId()
     testRunStart(runId)
+    let useCache = t13CacheEnabled(noCache: o.noCache)
+    var string? cacheDir = null
+    if useCache {
+        cacheDir = Path.combine(cacheDirectory(), "mutate")
+    }
+    let sourceHash = useCache ? Hex.encode(sha256(source.bytes).span) : ""
     let result = mutationRun(
         executable,
         by: in schema,
@@ -150,6 +156,8 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
         as: testTimeout(),
         runId: runId,
         ownLimit: testOwnLimit(in compiled.manifest),
+        cacheDir: cacheDir,
+        sourceHash: sourceHash,
     )
     testRunEnd(runId)
     for t in result.excluded {
@@ -547,7 +555,9 @@ MutationResult mutationRun(
     through string workDir,
     as i64 baselineMs,
     string? runId = null,
-    bool ownLimit = false
+    bool ownLimit = false,
+    string? cacheDir = null,
+    string sourceHash = ""
 ) uses alloc, clock, console, env, fs, process {
     var i64 processes = 0
     var Map<i64, i64> time = []
@@ -592,7 +602,22 @@ MutationResult mutationRun(
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
         Fs.setModified(workDir, to: Time.now()) catch {}
-        let result = t13Mutant(
+        var MutantResult? cached = null
+        var string cacheKey = ""
+        if let dir = cacheDir {
+            if sourceHash.length > 0 {
+                var covering = List<i64>()
+                for t in ran {
+                    if reach[t].contains(site.id) {
+                        covering.append(t)
+                    }
+                }
+                let ext = externalSiteFrom(in site)
+                cacheKey = t13MutantCacheKey(sourceHash, by: in ext, for: in covering)
+                cached = t13CacheLookup(dir, by: cacheKey, for: in ext)
+            }
+        }
+        let result = cached ?? t13Mutant(
             executable,
             by: in site,
             for: in ran,
@@ -602,10 +627,89 @@ MutationResult mutationRun(
             runId: runId,
             ownLimit: ownLimit,
         )
+        if cached is null {
+            if let dir = cacheDir {
+                if cacheKey.length > 0 {
+                    t13CacheStore(dir, by: cacheKey, for: in result)
+                }
+            }
+        }
         print(mutantLine(in result))
         results.append(result)
     }
     return MutationResult { mutants: move results, excluded: move excluded, processes: processes }
+}
+
+/// Spec 037 R4: returns true unless `--no-cache` was passed or `BAYAN_RESULT_CACHE=off`.
+bool t13CacheEnabled(bool noCache) uses alloc, env {
+    return false if noCache
+    let v = Env.get("BAYAN_RESULT_CACHE") ?? ""
+    return v != "off"
+}
+
+/// Spec 037 R4: content-addressed key for one mutant outcome under `<cache>/mutate/`.
+string t13MutantCacheKey(string sourceHash, by in ExternalSite site, for in List<i64> covering) uses alloc {
+    var sb = StrBuf()
+    sb.append($"v1\0{sourceHash}\0{site.file}\0{site.line}\0{site.column}\0{site.op}\0{site.original}\0{site.mutated}\0")
+    for i in 0..covering.length {
+        sb.append(",") if i > 0
+        sb.append($"{covering[i]}")
+    }
+    return Hex.encode(sha256(sb.finish().bytes).span)
+}
+
+string t13StatusCode(MutantStatus s) {
+    return "killed" if s is .killed
+    return "survived" if s is .survived
+    return "timeout" if s is .timeout
+    return "notReached" if s is .notReached
+    return "marked" if s is .marked
+    return "notEmitted"
+}
+
+MutantStatus? t13ParseStatusCode(string code) {
+    return MutantStatus.killed if code == "killed"
+    return MutantStatus.survived if code == "survived"
+    return MutantStatus.timeout if code == "timeout"
+    return MutantStatus.notReached if code == "notReached"
+    return MutantStatus.marked if code == "marked"
+    return MutantStatus.notEmitted if code == "notEmitted"
+    return null
+}
+
+/// Spec 037 R4: looks up a cached mutant result at `<dir>/<key>`; returns null on miss or malformed entry.
+MutantResult? t13CacheLookup(string dir, by string key, for in ExternalSite site) uses alloc, fs {
+    let path = Path.combine(dir, key)
+    return null unless Fs.fileExists(path)
+    let raw = Io.readText(path) catch return null
+    let trimmed = raw.trimmed()
+    var string statusStr = ""
+    var string killerStr = ""
+    var i64 idx = 0
+    for part in trimmed.parts(by: "\t") {
+        if idx == 0 {
+            statusStr = part
+        } else if idx == 1 {
+            killerStr = part
+        }
+        idx += 1
+    }
+    return null if idx == 0
+    let status = t13ParseStatusCode(statusStr) ?? return null
+    var i64? killedBy = null
+    if killerStr.length > 0 {
+        killedBy = t9Digits(killerStr, until: 2147483647)
+    }
+    return MutantResult { site: site, status: status, runs: 0, killedBy: killedBy }
+}
+
+/// Spec 037 R4: persists one mutant result to `<dir>/<key>` (best-effort; IO errors are ignored).
+void t13CacheStore(string dir, by string key, for in MutantResult result) uses alloc, fs {
+    Io.createDirectory(dir) catch return
+    let path = Path.combine(dir, key)
+    let killer = result.killedBy is not null ? $"{result.killedBy}" : ""
+    let payload = $"{t13StatusCode(result.status)}\t{killer}\n"
+    Io.writeFile(path, payload.bytes) catch {}
 }
 
 /// Spec 037 R5: sorts test indices in `ran` by baseline duration ascending (`time[t]`), tie-breaking by index ascending.

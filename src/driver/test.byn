@@ -35,6 +35,8 @@ struct T11Options {
     i64?          jobs        = null
     /// `--nightly` (§20): also run the `@nightly` test blocks.
     bool          nightly     = false
+    /// `--no-cache` (spec 037 R4): bypass the per-mutant result cache.
+    bool          noCache     = false
     /// `--dep` and `--dep-unpinned` (spec §19.2), as given.
     List<string>  deps        = []
     List<string>  unpinned    = []
@@ -54,6 +56,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var mutate = false
     var coverage = false
     var nightly = false
+    var noCache = false
     var string? baseRef = null
     var string? run = null
     var string? package = null
@@ -119,6 +122,8 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             coverage = true
         } else if a == "--nightly" {
             nightly = true
+        } else if a == "--no-cache" {
+            noCache = true
         } else if a == "--only" && i + 1 < args.length {
             i += 1
             only.append(args[i])
@@ -178,6 +183,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         package: package,
         jobs: jobs,
         nightly: nightly,
+        noCache: noCache,
         deps: move deps,
         unpinned: move unpinned,
     }
