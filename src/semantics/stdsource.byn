@@ -5,18 +5,20 @@ List<StdSource> stdShippedSources() {
     var sources = List<StdSource>()
     sources.append(StdSource { path: "encoding/base64.byn", text: stdSource0 })
     sources.append(StdSource { path: "encoding/base64.test.byn", text: stdSource1 })
-    sources.append(StdSource { path: "fs/fs.test.byn", text: stdSource2 })
-    sources.append(StdSource { path: "fs/glob.byn", text: stdSource3 })
-    sources.append(StdSource { path: "fs/glob.test.byn", text: stdSource4 })
-    sources.append(StdSource { path: "json/json.test.byn", text: stdSource5 })
-    sources.append(StdSource { path: "json/reader.byn", text: stdSource6 })
-    sources.append(StdSource { path: "json/value.byn", text: stdSource7 })
-    sources.append(StdSource { path: "path/glob.byn", text: stdSource8 })
-    sources.append(StdSource { path: "path/glob.test.byn", text: stdSource9 })
-    sources.append(StdSource { path: "regex/regex.byn", text: stdSource10 })
-    sources.append(StdSource { path: "regex/regex.test.byn", text: stdSource11 })
-    sources.append(StdSource { path: "time/uptime.byn", text: stdSource12 })
-    sources.append(StdSource { path: "time/uptime.test.byn", text: stdSource13 })
+    sources.append(StdSource { path: "ffi/registry.byn", text: stdSource2 })
+    sources.append(StdSource { path: "ffi/registry.test.byn", text: stdSource3 })
+    sources.append(StdSource { path: "fs/fs.test.byn", text: stdSource4 })
+    sources.append(StdSource { path: "fs/glob.byn", text: stdSource5 })
+    sources.append(StdSource { path: "fs/glob.test.byn", text: stdSource6 })
+    sources.append(StdSource { path: "json/json.test.byn", text: stdSource7 })
+    sources.append(StdSource { path: "json/reader.byn", text: stdSource8 })
+    sources.append(StdSource { path: "json/value.byn", text: stdSource9 })
+    sources.append(StdSource { path: "path/glob.byn", text: stdSource10 })
+    sources.append(StdSource { path: "path/glob.test.byn", text: stdSource11 })
+    sources.append(StdSource { path: "regex/regex.byn", text: stdSource12 })
+    sources.append(StdSource { path: "regex/regex.test.byn", text: stdSource13 })
+    sources.append(StdSource { path: "time/uptime.byn", text: stdSource14 })
+    sources.append(StdSource { path: "time/uptime.test.byn", text: stdSource15 })
     return sources
 }
 
@@ -189,7 +191,186 @@ test "decode refuses broken text with the bad byte offset" (string input, string
 }
 """
 
-const string stdSource2 = """// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.
+const string stdSource2 = """// std.ffi (spec 038 R1, spec §18.1): generational handle registry for safe C callback dispatch.
+
+/// An opaque generational handle produced by `Registry<T>.insert`.
+/// `Handle { raw: 0 }` (for example an unset C ivar or zero-initialized field) is always invalid and
+/// maps to `null` / `false` on every lookup.
+public struct Handle {
+    /// Packed representation: upper 32 bits are the non-zero generation, lower 32 bits are the
+    /// 1-based slot index (so `0` is never a live handle).
+    public u64 raw = 0
+
+    /// Constructs a handle from a raw integer arriving across an FFI boundary.
+    public static Handle fromRaw(u64 raw) {
+        return Handle { raw: raw }
+    }
+
+    /// True when `raw` is non-zero (syntactically valid; liveness is checked by `Registry`).
+    public bool isValid() {
+        return this.raw != 0
+    }
+}
+
+struct RegistrySlot<T> {
+    u32     generation = 1
+    bool    occupied   = false
+    List<T> entry      = []
+}
+
+/// Generational slab mapping opaque `Handle` values to stored `T` values (spec 038 R1).
+/// Wrap in `Mutex<Registry<T>>` when shared across threads or C callbacks.
+public struct Registry<T> {
+    List<RegistrySlot<T>> slots    = []
+    List<i64>             freeList = []
+    i64                   live     = 0
+
+    /// Stores `value` in the registry and returns a fresh generational `Handle`.
+    public Handle insert(ref this, move T value) uses alloc {
+        if this.freeList.length > 0 {
+            let idx = this.freeList[this.freeList.length - 1]
+            this.freeList.remove(at: this.freeList.length - 1)
+            let gen = this.slots[idx].generation
+            this.slots[idx].occupied = true
+            this.slots[idx].entry.append(move value)
+            this.live += 1
+            return Handle { raw: (u64(gen) << 32) | u64(idx + 1) }
+        }
+        let idx = this.slots.length
+        var entry = List<T>()
+        entry.append(move value)
+        this.slots.append(RegistrySlot<T> { generation: 1, occupied: true, entry: move entry })
+        this.live += 1
+        return Handle { raw: (u64(1) << 32) | u64(idx + 1) }
+    }
+
+    /// Returns the number of live entries in the registry.
+    public i64 count() {
+        return this.live
+    }
+
+    /// True when the registry has no live entries.
+    public bool isEmpty() {
+        return this.live == 0
+    }
+
+    /// True when `handle` refers to a currently live entry (false for zero, stale, or out-of-range handles).
+    public bool contains(Handle handle) {
+        return this.slotIndex(handle) >= 0
+    }
+
+    /// Invokes `action` with a read-only reference to the stored value when `handle` is live.
+    /// Returns `true` if `handle` was live, `false` when zero, stale, or unknown.
+    public bool read(Handle handle, for (T) -> void action) {
+        let idx = this.slotIndex(handle)
+        return false if idx < 0
+        action(this.slots[idx].entry[0])
+        return true
+    }
+
+    /// Removes and returns the value for `handle`, or `null` when `handle` is zero, stale, or unknown.
+    public T? remove(ref this, Handle handle) uses alloc {
+        let idx = this.slotIndex(handle)
+        return null if idx < 0
+        let old = this.slots[idx].entry.removeLast()
+        this.slots[idx].occupied = false
+        let maxGen = u32(0xFFFF_FFFF)
+        let nextGen = this.slots[idx].generation == maxGen ? u32(1) : this.slots[idx].generation + 1
+        this.slots[idx].generation = nextGen
+        this.freeList.append(idx)
+        this.live -= 1
+        return old
+    }
+
+    /// Replaces the stored value for `handle` with `value` and returns the previous value, or `null`
+    /// when `handle` is zero, stale, or unknown.
+    public T? replace(ref this, Handle handle, by move T value) uses alloc {
+        let idx = this.slotIndex(handle)
+        return null if idx < 0
+        let old = this.slots[idx].entry.removeLast()
+        this.slots[idx].entry.append(move value)
+        return old
+    }
+
+    i64 slotIndex(Handle handle) {
+        return -1 if handle.raw == 0
+        let low = handle.raw & 0xFFFF_FFFF
+        return -1 if low == 0
+        let idx = i64(low - 1)
+        return -1 if idx < 0 || idx >= this.slots.length
+        let gen = u32(handle.raw >> 32)
+        return -1 if !this.slots[idx].occupied || this.slots[idx].generation != gen
+        return idx
+    }
+}
+
+/// Invokes `action` with a read-only reference to the stored value when `handle` is live, returning
+/// its result; returns `null` when `handle` is zero, stale, or unknown.
+public R? readWith<T, R>(Registry<T> registry, for Handle handle, by (T) -> R action) {
+    let idx = registry.slotIndex(handle)
+    return null if idx < 0
+    return action(registry.slots[idx].entry[0])
+}
+"""
+
+const string stdSource3 = """struct WindowState {
+    string title
+    i64    width
+    i64    height
+}
+
+test "spec 038 R1: zero and unknown handles map to null safely" {
+    var reg = Registry<WindowState>()
+    let zero = Handle.fromRaw(0)
+    assert(!zero.isValid())
+    assert(reg.isEmpty())
+    assert(!reg.contains(zero))
+    assert(!reg.read(zero, for: (w) => { assert(w.width >= 0) }))
+    assert(reg.remove(zero) is null)
+    assert(reg.replace(zero, by: WindowState { title: "x", width: 1, height: 1 }) is null)
+    let missing = Handle.fromRaw(999999)
+    assert(!reg.contains(missing))
+    assert(!reg.read(missing, for: (w) => { assert(w.width >= 0) }))
+}
+
+test "spec 038 R1: insert, read, replace, remove, and generational stale-handle rejection" {
+    var reg = Registry<WindowState>()
+    let h1 = reg.insert(WindowState { title: "main", width: 800, height: 600 })
+    assert(h1.isValid())
+    assert(reg.count() == 1)
+    assert(reg.contains(h1))
+
+    let prev = reg.replace(h1, by: WindowState { title: "main", width: 1024, height: 768 })
+    assert(prev is not null)
+    if let w = prev {
+        assert(w.width == 800)
+    }
+
+    let area = readWith<WindowState, i64>(reg, for: h1, by: (w) => w.width * w.height)
+    assert(area == 1024 * 768)
+
+    let removed = reg.remove(h1)
+    assert(removed is not null)
+    if let w = removed {
+        assert(w.title == "main")
+        assert(w.width == 1024)
+    }
+    assert(reg.isEmpty())
+    assert(!reg.contains(h1))
+    assert(readWith<WindowState, i64>(reg, for: h1, by: (w) => w.width) is null)
+    assert(reg.remove(h1) is null)
+
+    // Reusing the freed slot bumps the generation so `h1` stays stale.
+    let h2 = reg.insert(WindowState { title: "second", width: 320, height: 240 })
+    assert(h2.raw != h1.raw)
+    assert(!reg.contains(h1))
+    assert(reg.contains(h2))
+    assert(readWith<WindowState, i64>(reg, for: h1, by: (w) => w.width) is null)
+    assert(readWith<WindowState, i64>(reg, for: h2, by: (w) => w.width) == 320)
+}
+"""
+
+const string stdSource4 = """// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.
 // Ported from StdFsTests; the expected values are the literals of that class.
 
 /// Makes `dir` an empty directory: removes what an earlier run left (with `rm`; none on Windows, where the leftovers stay).
@@ -348,7 +529,7 @@ test "real-path-matches-dotnet" {
 }
 """
 
-const string stdSource3 = """// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.
+const string stdSource5 = """// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.
 
 import std.path
 
@@ -500,7 +681,7 @@ void walk(
 }
 """
 
-const string stdSource4 = """// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.
+const string stdSource6 = """// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.
 
 import std.path
 
@@ -684,7 +865,7 @@ test "the found paths are sorted in O(n log n), not O(n²), when they come out o
 }
 """
 
-const string stdSource5 = """// Tests of std.json. The "parse then encode" table's expected encodings are python3 `json.dumps` output (indent 0 is
+const string stdSource7 = """// Tests of std.json. The "parse then encode" table's expected encodings are python3 `json.dumps` output (indent 0 is
 // `json.dumps(v)`, N is `json.dumps(v, indent=N)`) for `json.loads` of the input, recorded from a run, not written by hand.
 // Number text is kept as read (`1e400`, `1E2`; spec 016), so the cases with such numbers are not python's output.
 
@@ -978,7 +1159,7 @@ test "a reader error is the parse error" {
 }
 """
 
-const string stdSource6 = """// std.json pull reader (spec 016 T4, 015 S7): RFC 8259 text as a stream of tokens, one per `next()`.
+const string stdSource8 = """// std.json pull reader (spec 016 T4, 015 S7): RFC 8259 text as a stream of tokens, one per `next()`.
 
 /// One step of a JSON text: a container bound, an object key, or a scalar.
 public union JsonToken {
@@ -1346,7 +1527,7 @@ public struct JsonReader {
 bool isDigit(u8 b) => b >= '0' && b <= '9'
 """
 
-const string stdSource7 = """// std.json tree (spec 016 T4, 015 S7): `JsonValue` built on `JsonReader`, and `Json.encode`.
+const string stdSource9 = """// std.json tree (spec 016 T4, 015 S7): `JsonValue` built on `JsonReader`, and `Json.encode`.
 
 /// A JSON value. A number keeps its text, so `Json.encode` writes it back as read (a built one whose text is not a
 /// JSON number is written from its value, and refused when that is not finite); an object keeps its members in text order, duplicate keys included.
@@ -1529,7 +1710,7 @@ void unitInto(ref StrBuf sb, from u32 unit) {
 }
 """
 
-const string stdSource8 = """// std.path glob matching (spec 015 S5, T13): shell-style patterns over `/`-separated paths, compared character by
+const string stdSource10 = """// std.path glob matching (spec 015 S5, T13): shell-style patterns over `/`-separated paths, compared character by
 // character (UTF-8).
 
 /// Matching `/`-separated paths against shell-style glob patterns.
@@ -1898,7 +2079,7 @@ i64 charLength(i64 ch) {
 }
 """
 
-const string stdSource9 = """// Tests of std.path Glob. The expected results are not recorded from another implementation: S5 settles the
+const string stdSource11 = """// Tests of std.path Glob. The expected results are not recorded from another implementation: S5 settles the
 // semantics (`*` and `?` stop at `/`, `**` crosses it), so the table is written from the rules in `Glob.matches`.
 
 @cases(
@@ -2040,7 +2221,7 @@ test "nested `{…}` groups keep one copy of the pattern, not one per level (aud
 }
 """
 
-const string stdSource10 = """// std.regex (spec 015 S3, T14): RE2-style patterns run by a Pike VM over the runes of UTF-8 text, so matching takes
+const string stdSource12 = """// std.regex (spec 015 S3, T14): RE2-style patterns run by a Pike VM over the runes of UTF-8 text, so matching takes
 // time linear in the text times the program, never backtracking; no backreferences, no lookaround.
 
 /// A `{m,n}` count above this is refused, as in RE2.
@@ -2750,7 +2931,7 @@ bool isMeta(u8 b) {
 }
 """
 
-const string stdSource11 = """// Tests of std.regex. The expected `findAll`, `matches`, `replaced` and `escaped` values are recorded from a run of
+const string stdSource13 = """// Tests of std.regex. The expected `findAll`, `matches`, `replaced` and `escaped` values are recorded from a run of
 // Go's `regexp` (RE2 syntax and semantics: `FindAllStringSubmatchIndex`, `MatchString` of `^(?:p)$`,
 // `ReplaceAllLiteralString`, `QuoteMeta`), not written by hand. The error kinds and offsets are this module's own; Go
 // rejects each of those patterns too, except `(?P<n>a)`, `(?i)a` and `[[:alpha:]]`, which S3 leaves out.
@@ -2987,7 +3168,7 @@ test "(a*)*b and (a?){n}a{n} run in linear time on long input" {
 }
 """
 
-const string stdSource12 = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
+const string stdSource14 = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
 // (028 D-U1) that the compiler declares in this module, so this file declares nothing and a plain `import std.time`
 // brings it in bare (plan 027).
 
@@ -2999,7 +3180,7 @@ const string stdSource12 = """// std.time (spec 028 R14, R15): the module a prog
 /// output only), is not a `const`, not a `Map` key, and does not convert to or from an integer.
 """
 
-const string stdSource13 = """// Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
+const string stdSource15 = """// Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
 
 import std.time
 
