@@ -317,6 +317,14 @@ Usage: bayan cache stats
 Show the shared build cache's location and size (`bayan clean --cache`
 empties it).
 """
+        case "lsp":
+            body = """
+Usage: bayan lsp
+
+Experimental: run the self-hosted Language Server Protocol server over stdio
+(`initialize`, `shutdown`, `exit`, `textDocument/didOpen`, `didChange`,
+`didClose`, and `textDocument/publishDiagnostics`).
+"""
         case "mcp":
             body = """
 Usage: bayan mcp [--root <dir>] [--allow-write]
@@ -505,6 +513,8 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return scaffoldNew(newArgs.span)
         case "dist":
             return distCommand(in kept, by: ref d)
+        case "lsp":
+            return lspCommand(in kept)
         case "mcp":
             return mcpCommand(kept)
         case "deps":
