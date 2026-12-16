@@ -109,10 +109,11 @@ case "$cmd" in
     cut_rollback=0
 
     step="create-branch"
+    ! git rev-parse --verify -q "refs/heads/release/$v" >/dev/null || die "branch release/$v already exists; finish it or delete it first"
     cut_branch="release/$v"
     cut_start_sha="$dev_sha"
     cut_rollback=1
-    git checkout -B "release/$v" dev
+    git checkout -b "release/$v" dev
     step="cut"
     bash scripts/release/cut.sh "$v"
     step="regen-bootstrap"
@@ -181,10 +182,12 @@ case "$cmd" in
     pr_num="$(gh pr list --state open --base main --head "release/$v" --json number --jq '.[0].number // ""' 2>/dev/null || true)"
     [ -n "$pr_num" ] || die "no open PR found for release/$v into main"
     step="check-pr-status"
+    st_expr='(if (.conclusion // "") != "" then .conclusion elif (.state // "") != "" then .state elif (.status // "") != "" then .status else "PENDING" end)'
     rollup="$(gh pr view "$pr_num" --json statusCheckRollup --jq '.statusCheckRollup // []')"
+    [ "$(printf '%s' "$rollup" | jq 'length')" -gt 0 ] || die "PR #$pr_num has no status checks yet"
     bad_checks="$(printf '%s' "$rollup" | jq -r '
       .[] |
-      (.conclusion // .state // "PENDING") as $st |
+      '"$st_expr"' as $st |
       select($st != "SUCCESS" and $st != "NEUTRAL" and $st != "SKIPPED") |
       "\(.name // .context // "check"): \($st)"
     ')"
@@ -241,7 +244,7 @@ $bad_checks"
         break
       fi
     done < <(printf '%s' "$runs_json" | jq -r '.[] | [.databaseId, .headSha, (.conclusion // ""), (.event // ""), (.url // "")] | @tsv')
-    [ -n "$matched_run" ] || die "no successful release.yml dry run (pull_request or workflow_dispatch) found matching tree $target_tree"
+    [ -n "$matched_run" ] || die "no successful release.yml dry run (pull_request or workflow_dispatch) found matching tree $target_tree; run one on main: gh workflow run release.yml --ref main -f dry_run=true -f version=$v-rc.N"
     echo "ship: trusted dry run: $matched_run"
 
     step="create-push-tag"
@@ -322,7 +325,7 @@ $bad_checks"
       else .[0] as $p |
         ($p.statusCheckRollup // []) as $c |
         ($c | length) as $tot |
-        ([$c[] | select((.conclusion // .state) == "SUCCESS" or (.conclusion // .state) == "NEUTRAL" or (.conclusion // .state) == "SKIPPED")] | length) as $ok |
+        ([$c[] | select((if (.conclusion // "") != "" then .conclusion elif (.state // "") != "" then .state elif (.status // "") != "" then .status else "PENDING" end) as $st | $st == "SUCCESS" or $st == "NEUTRAL" or $st == "SKIPPED")] | length) as $ok |
         "#\($p.number) (\($p.state)) \($p.url) [checks: \($ok)/\($tot) green]"
       end
     ' 2>/dev/null || echo "unavailable")"

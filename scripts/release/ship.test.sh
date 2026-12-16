@@ -178,6 +178,12 @@ rc=0; out="$(cd "$r" && bash "$ship" dry-run 0.5.6 2>&1)" || rc=$?
 [ "$rc" -ne 0 ] || fail "dry-run accepted branch without chore(release) commit"
 grep -q 'no commit' <<<"$out" || fail "missing chore(release) error: $out"
 g checkout -q dev
+# cut refuses an existing release branch and leaves its commits alone
+kept="$(g rev-parse release/0.5.6)"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "cut reused an existing release/0.5.6"
+grep -q 'release/0.5.6 already exists' <<<"$out" || fail "missing existing-branch refusal: $out"
+[ "$(g rev-parse release/0.5.6)" = "$kept" ] || fail "cut moved or deleted an existing release/0.5.6"
 g branch -D release/0.5.6 >/dev/null
 
 # Valid cut succeeds, runs preflight --host wp1, and commits chore(release): 0.5.6
@@ -198,7 +204,18 @@ rc=0; out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || rc=$?
 [ "$rc" -ne 0 ] || fail "merge-release merged failing PR"
 grep -q 'non-green checks' <<<"$out" || fail "missing non-green check message: $out"
 
-echo '{"statusCheckRollup":[{"name":"laws","conclusion":"SUCCESS"}]}' > "$t/gh-state/pr-view.json"
+refuse_merge() { # <rollup json> <expected message>
+  echo "{\"statusCheckRollup\":$1}" > "$t/gh-state/pr-view.json"
+  rc=0; out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] || fail "merge-release merged with rollup $1"
+  grep -q "$2" <<<"$out" || fail "merge-release with rollup $1: expected '$2' in: $out"
+}
+refuse_merge '[]' 'no status checks yet'
+refuse_merge '[{"name":"laws","conclusion":"","status":"IN_PROGRESS"}]' 'laws: IN_PROGRESS'
+refuse_merge '[{"name":"laws","conclusion":"","status":""}]' 'laws: PENDING'
+refuse_merge '[{"context":"ext","state":"PENDING"}]' 'ext: PENDING'
+refuse_merge '[{"name":"a","conclusion":"SUCCESS"},{"name":"b","conclusion":"CANCELLED"}]' 'b: CANCELLED'
+echo '{"statusCheckRollup":[{"name":"laws","conclusion":"SUCCESS"},{"name":"draft","conclusion":"SKIPPED"},{"name":"n","conclusion":"NEUTRAL"},{"context":"ext","state":"SUCCESS"}]}' > "$t/gh-state/pr-view.json"
 export GH_MERGE_REPO="$t/remote.git" GH_MERGE_HEAD="$r" GH_MERGE_VER="0.5.6"
 out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || fail "merge-release failed on green PR: $out"
 [ "$(g rev-parse --abbrev-ref HEAD)" = "main" ] || fail "merge-release did not leave HEAD on main"
@@ -217,7 +234,19 @@ grep -q 'does not exist' <<<"$out" || fail "missing untagged refusal in next-dev
 
 # D2. tag succeeds when a green dry run matches main's tree, and refuses a duplicate tag
 main_sha="$(g rev-parse HEAD)"
-printf '[{"databaseId":999,"headSha":"%s","conclusion":"success","event":"pull_request","url":"[https://github.com/example/bayan/actions/runs/999](https://github.com/example/bayan/actions/runs/999)"}]\n' "$main_sha" > "$t/gh-state/runs.json"
+other_sha="$(g rev-parse HEAD^1)"
+refuse_tag() { # <runs json> <why>
+  printf '%s\n' "$1" > "$t/gh-state/runs.json"
+  rc=0; out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] || fail "tag succeeded with $2"
+  grep -q 'no successful release.yml dry run' <<<"$out" || fail "tag with $2: missing refusal: $out"
+}
+refuse_tag "[{\"databaseId\":1,\"headSha\":\"$other_sha\",\"conclusion\":\"success\",\"event\":\"pull_request\"}]" "a green run on another tree"
+refuse_tag "[{\"databaseId\":2,\"headSha\":\"$main_sha\",\"conclusion\":\"success\",\"event\":\"push\"}]" "a push-event run"
+refuse_tag "[{\"databaseId\":3,\"headSha\":\"$main_sha\",\"conclusion\":\"failure\",\"event\":\"pull_request\"}]" "a failed run"
+refuse_tag "[{\"databaseId\":4,\"headSha\":\"$main_sha\",\"conclusion\":\"\",\"event\":\"workflow_dispatch\"}]" "a pending run"
+! g rev-parse -q --verify refs/tags/v0.5.6 >/dev/null || fail "a refused tag left v0.5.6 behind"
+printf '[{"databaseId":999,"headSha":"%s","conclusion":"success","event":"pull_request","url":"https://github.com/example/bayan/actions/runs/999"}]\n' "$main_sha" > "$t/gh-state/runs.json"
 out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || fail "tag failed despite green dry run: $out"
 grep -q 'trusted dry run: run #999' <<<"$out" || fail "tag did not print trusted run: $out"
 
