@@ -93,15 +93,26 @@ for f in "$root/runtime/bayan-rt.c" "$root/bootstrap/bayan-rt.c"; do [ -f "$f" ]
 audit=$(wc -l <"$dir/log/audit.txt" 2>/dev/null | tr -d ' ')
 echo "filc: audit ${audit:-0} lines (see $dir/log/audit.txt)"
 
-(cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
-    "$BAYAN_EXE" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1
-rc=$?
-excluded='run/extern-c-'
 # Cases with a `<case>.filc-no-fibers` sidecar (no Fil-C fiber backend yet): left out of every count like extern-c.
 : >"$dir/log/nofibers.txt"
 list_cases | LC_ALL=C sort | while read -r n f; do
     [ -f "${f%.byn}.filc-no-fibers" ] && case "run/$n" in *"$only"*) echo "run/$n" >>"$dir/log/nofibers.txt" ;; esac
 done
+# The golden runner has no skip list but takes several --only filters (substring of kind/name): with marked cases, it is given each
+# unmarked run/ case instead of $only, so a marked case is not built or run by it either.
+onlys=(--only "$only")
+if [ -s "$dir/log/nofibers.txt" ]; then
+    onlys=()
+    while read -r n f; do
+        [ -f "${f%.byn}.filc-no-fibers" ] || case "run/$n" in *"$only"*) onlys+=(--only "run/$n") ;; esac
+    done < <(list_cases | LC_ALL=C sort)
+fi
+if [ ${#onlys[@]} = 0 ]; then : >"$dir/log/golden.txt"; rc=0; else
+(cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
+    "$BAYAN_EXE" test "$root/tests/cases" "${onlys[@]}" --jobs 4) >"$dir/log/golden.txt" 2>&1
+rc=$?
+fi
+excluded='run/extern-c-'
 { echo " $excluded"; sed 's/^.*$/ & *$/' "$dir/log/nofibers.txt"; } >"$dir/log/skip.re"
 gp=$(grep '^passed ' "$dir/log/golden.txt" | grep -vc -f "$dir/log/skip.re")
 gf=$(grep '^failed \|^timed out ' "$dir/log/golden.txt" | grep -vc -f "$dir/log/skip.re")
