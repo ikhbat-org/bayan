@@ -28,6 +28,10 @@ case "${1:-}" in
 esac
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+# Preflight: fail fast if pinned zig or C compiler is missing before building or running the 30-minute gate.
+if [ "${MEMORY_GATE_NO_PREFLIGHT:-0}" != 1 ] && [ -f scripts/hosts/env-check.sh ]; then
+  bash scripts/hosts/env-check.sh --zig --cc >&2 || exit 2
+fi
 # One zig cache for every case, as scripts/test.sh: unset, the driver puts it under each case's BAYAN_CACHE and the shard
 # rebuilds libc and compiler_rt per case (release dry run 46162921184: the ubuntu bound hit 1790 s of its 1800 s).
 . scripts/ci/env.sh

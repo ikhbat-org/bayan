@@ -461,7 +461,25 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .symbolText:
             return symbolText(ref cc, for: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r))
         case .mapClear:
-            return $"byn_map_clear(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.h)"
+            let keys = ltree.ownsHeap(c, for: c.mapTypes[ri].key)
+            let values = ltree.ownsHeap(c, for: c.mapTypes[ri].value)
+            let m = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            if keys || values {
+                let mt = cType(ref cc, from: ref c, for: rt)
+                let name = $"bynh_clear_{key(ref c, for: rt)}"
+                var sb = StrBuf()
+                sb.append("{\n    for (int64_t i = 0; i < m->h.len; i++) {\n        if (m->h.dead[i]) continue;\n")
+                if values {
+                    sb.append($"        {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[ri].value)}(&m->vals[i]);\n")
+                }
+                if keys {
+                    sb.append($"        {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[ri].key)}(&m->keys[i]);\n")
+                }
+                sb.append("    }\n    byn_map_clear(&m->h);\n}\n")
+                let _ = helper(ref cc, for: name, from: $"static void {name}({mt}* m)", as: sb.finish())
+                return $"{name}(&{m})"
+            }
+            return $"byn_map_clear(&{m}.h)"
         case .mapSlotCount:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.h.len"
         case .mapSlotLive:

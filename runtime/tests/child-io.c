@@ -270,10 +270,11 @@ static void drops(void* p) {
     int64_t took = ms_since(t0);
     /* EOF comes once the pipe's one holder, the child, is dead */
     t0 = byn_io_monotonic_nanos();
-    uint8_t* ptr;
+    uint8_t* ptr = NULL;
     int64_t len;
     bool got = true;
     uint32_t st = byn_child_pipe_read(out, 16, &ptr, &len, &got, &byn_general);
+    if (got) free(ptr);
     byn_child_pipe_drop(out);
     printf("drop fast:%s child-gone:%s live:%lld\n", took < 500 ? "yes" : "no",
            st == 0 && !got && ms_since(t0) < 1000 ? "yes" : "no", (long long)byn_child_live_count());
@@ -285,6 +286,7 @@ static void drops(void* p) {
     st = byn_child_pipe_read_line(out, 32, &line, &got, TOO_LONG, &byn_general);
     int grandchild = 0;
     for (int64_t i = 0; got && i < line.len; i++) grandchild = grandchild * 10 + (line.ptr[i] - '0');
+    if (got) free((void*)line.ptr);
     int child = (int)byn_child_pid(c);
     byn_child_drop(c);
     bool child_gone = kill(child, 0) != 0;

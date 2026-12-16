@@ -69,7 +69,10 @@ static void floats(void) {
 /* `string(n, as:)` reads back through `parse(as:)` at every width, signedness and radix. */
 static void ints(void) {
     static const int widths[] = {8, 16, 32, 64};
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     for (int it = 0; it < 40000; it++) {
+        byn_arena_reset(arena);
         int bits = widths[rnd() % 4];
         bool is_signed = rnd() & 1;
         int radix = (int)(rnd() % 4);
@@ -80,12 +83,13 @@ static void ints(void) {
             if (is_signed && (u >> (bits - 1)) != 0) u |= ~mask;
             v = (int64_t)u;
         }
-        byn_str s = byn_int_string(v, bits, is_signed, radix, &byn_general);
+        byn_str s = byn_int_string(v, bits, is_signed, radix, alloc);
         int64_t out = 0;
         int64_t r = byn_int_parse_at(s, bits, is_signed, radix, &out);
         CHECK(r == -1 && out == v, "%lld (bits %d, signed %d, radix %d) printed as %.*s, parsed %lld (%lld)", (long long)v, bits,
               is_signed, radix, (int)s.len, (const char*)s.ptr, (long long)out, (long long)r);
     }
+    byn_arena_free(arena);
 }
 
 /* Well-formed UTF-8 by the Unicode standard's table 3-7, written independently of the runtime's decoder. */
@@ -113,7 +117,10 @@ static bool reference_valid(const uint8_t* p, int64_t n) {
 static void utf8(void) {
     static const uint32_t trim[] = {'a', 0xE9};
     static const uint8_t edges[] = {0xC0, 0xC1, 0xC2, 0xDF, 0xE0, 0xED, 0xEF, 0xF0, 0xF4, 0xF5, 0xFF};
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     for (int it = 0; it < 40000; it++) {
+        byn_arena_reset(arena);
         uint8_t b[12];
         int n = (int)(rnd() % 12);
         for (int i = 0; i < n; i++) {
@@ -123,7 +130,7 @@ static void utf8(void) {
                                 : (uint8_t)(x >> 16);
         }
         CHECK(byn_utf8_valid(b, n) == reference_valid(b, n), "validation disagrees with the reference");
-        byn_str d = byn_utf8_decode_replace(b, n, &byn_general);
+        byn_str d = byn_utf8_decode_replace(b, n, alloc);
         CHECK(reference_valid(d.ptr, d.len), "decode with replacement is not valid UTF-8");
         int ascii_in = 0, ascii_out = 0;
         for (int i = 0; i < n; i++) ascii_in += b[i] < 0x80;
@@ -135,7 +142,7 @@ static void utf8(void) {
 
         int64_t units = 0, len16 = 0;
         for (int64_t p = 0; p < n;) units += byn_str_next(s, &p) >= 0x10000 ? 2 : 1;
-        byn_utf16_copy(s, &len16, &byn_general);
+        byn_utf16_copy(s, &len16, alloc);
         CHECK(len16 == units, "utf16 count %lld, expected %lld", (long long)len16, (long long)units);
 
         int64_t k = (int64_t)(rnd() % 5);
@@ -152,14 +159,18 @@ static void utf8(void) {
         CHECK(byn_utf8_valid(tail.ptr, tail.len), "takeLast splits a code point");
         byn_str trimmed = byn_str_trimmed_by(s, trim, 2);
         CHECK(byn_utf8_valid(trimmed.ptr, trimmed.len), "trimmed(by:) splits a code point");
-        byn_str lower = byn_str_case(s, false, &byn_general), upper = byn_str_case(s, true, &byn_general);
+        byn_str lower = byn_str_case(s, false, alloc), upper = byn_str_case(s, true, alloc);
         CHECK(byn_utf8_valid(lower.ptr, lower.len) && byn_utf8_valid(upper.ptr, upper.len), "case mapping is not valid UTF-8");
     }
+    byn_arena_free(arena);
 }
 
 /* replaced, count, lastPosition and parts against a naive scan over a two-letter alphabet. */
 static void search(void) {
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     for (int it = 0; it < 40000; it++) {
+        byn_arena_reset(arena);
         char s[16], x[3], y[3], ref[64];
         int n = (int)(rnd() % 16), xn = 1 + (int)(rnd() % 3), yn = (int)(rnd() % 4);
         for (int i = 0; i < n; i++) s[i] = "ab"[rnd() % 2];
@@ -181,7 +192,7 @@ static void search(void) {
         for (int i = 0; i + xn <= n; i++)
             if (memcmp(s + i, x, (size_t)xn) == 0) last = i;
 
-        byn_str r = byn_str_replaced(S, X, Y, &byn_general, "props", 0);
+        byn_str r = byn_str_replaced(S, X, Y, alloc, "props", 0);
         CHECK(r.len == rn && (rn == 0 || memcmp(r.ptr, ref, (size_t)rn) == 0), "replaced %.*s", n, s);
         CHECK(byn_str_count(S, X) == count, "count in %.*s", n, s);
         CHECK(byn_str_last_position(S, X) == last, "lastPosition in %.*s", n, s);
@@ -192,6 +203,7 @@ static void search(void) {
         CHECK(limit == 0 || parts <= limit, "parts(limit: %lld) gave %lld", (long long)limit, (long long)parts);
         CHECK(total + (parts - 1) * xn == n, "parts of %.*s do not add up", n, s);
     }
+    byn_arena_free(arena);
 }
 
 typedef struct {
@@ -220,9 +232,12 @@ static uint64_t key_hash(int64_t k) { return byn_hash_bytes(&k, sizeof k); }
 
 /* Map insert, remove, find and copy against an array indexed by key. */
 static void maps(void) {
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     for (int it = 0; it < 60; it++) {
+        byn_arena_reset(arena);
         byn_map_hdr h = {0};
-        h.alloc = &byn_general;
+        h.alloc = alloc;
         int64_t *keys = NULL, *vals = NULL, model[64];
         for (int i = 0; i < 64; i++) model[i] = -1;
         for (int op = 0; op < 2000; op++) {
@@ -249,7 +264,7 @@ static void maps(void) {
             if (op % 500 == 499) {
                 byn_map_hdr d;
                 int64_t *dk, *dv;
-                byn_map_copy(&h, keys, sizeof k, (void**)&dk, vals, sizeof k, (void**)&dv, &d, &byn_general);
+                byn_map_copy(&h, keys, sizeof k, (void**)&dk, vals, sizeof k, (void**)&dv, &d, alloc);
                 for (int64_t q = 0; q < 64; q++) {
                     int64_t e = byn_map_find(&d, dk, sizeof q, &q, key_hash(q), i64_eq);
                     CHECK((e >= 0) == (model[q] >= 0) && (e < 0 || dv[e] == model[q]), "copy lost %lld", (long long)q);
@@ -257,17 +272,22 @@ static void maps(void) {
             }
         }
     }
+    byn_arena_free(arena);
 }
 
 /* Hex.encode then Hex.decode gives the bytes back. */
 static void hex(void) {
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     for (int it = 0; it < 10000; it++) {
+        byn_arena_reset(arena);
         uint8_t b[10], *out = NULL;
         int n = (int)(rnd() % 10);
         for (int i = 0; i < n; i++) b[i] = (uint8_t)rnd();
-        byn_str s = byn_hex_encode(b, n, &byn_general);
-        CHECK(byn_hex_decode(s, &out, &byn_general) == -1 && (n == 0 || memcmp(out, b, (size_t)n) == 0), "hex round trip");
+        byn_str s = byn_hex_encode(b, n, alloc);
+        CHECK(byn_hex_decode(s, &out, alloc) == -1 && (n == 0 || memcmp(out, b, (size_t)n) == 0), "hex round trip");
     }
+    byn_arena_free(arena);
 }
 
 int main(void) {

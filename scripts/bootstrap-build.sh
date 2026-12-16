@@ -47,7 +47,7 @@ s0="$out/bayan-stage0$exe"; s1="$out/bayan-stage1$exe"
 rm -f "$s0" "$s1"
 
 sc="$root/scripts/stage1-cache.sh"; ckey=""
-[ $usecache = 0 ] || ckey="$(bash "$sc" key "cc ${cc[*]} $("${cc[@]}" --version 2>&1 | head -n 1)")" || ckey=""
+[ $usecache = 0 ] || ckey="$(bash "$sc" key "cc ${cc[*]} $("${cc[@]}" --version 2>&1 | head -n 1) zig $(zig version 2>/dev/null || echo none)")" || ckey=""
 if [ -n "$ckey" ] && bash "$sc" get "$ckey" "$s1"; then echo "$s1"; exit 0; fi
 
 if ! "${cc[@]}" -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c "$lib" -o "$s0" >"$out/stage0.log" 2>&1; then

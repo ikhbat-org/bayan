@@ -17,9 +17,12 @@ static void fail(const char* what) {
 
 int main(int argc, char** argv) {
     (void)argc;
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     byn_str p = {NULL, 0};
-    if (!byn_rt_executable_path(&p, byn_context)) {
+    if (!byn_rt_executable_path(&p, alloc)) {
         fail("no path");
+        byn_arena_free(arena);
         return 0;
     }
     const char* name = "executable-path.exe";
@@ -35,7 +38,8 @@ int main(int argc, char** argv) {
     if (!real || (int64_t)strlen(real) != p.len || memcmp(real, p.ptr, (size_t)p.len) != 0) fail("not realpath(argv[0])");
     free(real);
 #endif
-    if (!byn_rt_executable_path(NULL, byn_context)) fail("NULL out");
+    if (!byn_rt_executable_path(NULL, alloc)) fail("NULL out");
     if (!failed) printf("ok\n");
+    byn_arena_free(arena);
     return 0;
 }

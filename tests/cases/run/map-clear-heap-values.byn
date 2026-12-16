@@ -1,0 +1,18 @@
+// Clearing a map whose values own heap storage releases every live entry (and skips dead slots).
+void main() uses alloc {
+    var m = Map<i64, List<i64>>()
+    for round in 0..5 {
+        for i in 0..6 {
+            var xs = List<i64>()
+            for j in 0..4 {
+                xs.append(round * 100 + i * 10 + j)
+            }
+            m[i] = move xs
+        }
+        let _ = m.remove(2)
+        let _ = m.remove(4)
+        print($"round {round}: len={m.length} first={m[0][0]}")
+        m.clear()
+        print($"cleared: len={m.length}")
+    }
+}

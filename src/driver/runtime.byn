@@ -6782,6 +6782,11 @@ bool byn_fs_file_exists(byn_str path) {
     return found;
 }
 
+static void byn_list_dir_free(byn_str* names, int64_t n, byn_alloc* alloc) {
+    for (int64_t i = 0; i < n; i++) byn_release(alloc, (void*)names[i].ptr);
+    byn_release(alloc, names);
+}
+
 uint32_t byn_io_list_dir(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc) {
     byn_str* names = NULL;
     int64_t n = 0;
@@ -6826,8 +6831,14 @@ uint32_t byn_io_list_dir(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* a
         } while (FindNextFileW(h, &fd));
         DWORD e = GetLastError();
         FindClose(h);
-        if (err != 0) return err;
-        if (e != ERROR_NO_MORE_FILES) return byn_win_error(e);
+        if (err != 0) {
+            byn_list_dir_free(names, n, alloc);
+            return err;
+        }
+        if (e != ERROR_NO_MORE_FILES) {
+            byn_list_dir_free(names, n, alloc);
+            return byn_win_error(e);
+        }
     }
 #else
     char* cpath = byn_cstr(path);
@@ -6846,11 +6857,15 @@ uint32_t byn_io_list_dir(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* a
         if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
         if (!byn_list_dir_add(&names, &n, &cap, name, (int64_t)strlen(name), alloc)) {
             closedir(d);
+            byn_list_dir_free(names, n, alloc);
             return BYN_IO_INVALID_UTF8;
         }
     }
     closedir(d);
-    if (e != 0) return byn_io_error(e);
+    if (e != 0) {
+        byn_list_dir_free(names, n, alloc);
+        return byn_io_error(e);
+    }
 #endif
     if (n > 1) qsort(names, (size_t)n, sizeof(byn_str), byn_str_order);
     *ptr = names;
@@ -13858,7 +13873,11 @@ byn_channel* byn_channel_open(int64_t capacity, int64_t item_size, const char* f
     if (capacity > INT64_MAX / size || (uint64_t)(capacity * size) > SIZE_MAX) byn_panic("out of memory", file, line);
     byn_channel* ch = malloc(sizeof *ch);
     unsigned char* slots = malloc((size_t)(capacity * size));
-    if (!ch || !slots) byn_panic("out of memory", file, line);
+    if (!ch || !slots) {
+        free(ch);
+        free(slots);
+        byn_panic("out of memory", file, line);
+    }
     *ch = (byn_channel){.slots = slots, .capacity = capacity, .size = item_size, .senders = 1};
     byn_lock_init(&ch->lock);
     return ch;

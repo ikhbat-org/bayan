@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="420" rx="14" fill="url(#bg)"/>
+  <text x="32" y="42" fill="#f8fafc" font-size="22" font-weight="700">Bayān — Self-Hosted Architecture Overview</text>
+  <text x="32" y="64" fill="#94a3b8" font-size="13">Zero-GC deterministic memory · Structured concurrency · Native &amp; cross-platform C/Sabk backends</text>
+
+  <!-- Compiler Pipeline Row -->
+  <text x="32" y="102" fill="#38bdf8" font-size="12" font-weight="600" letter-spacing="1">1. COMPILER PIPELINE (src/)</text>
+
+  <g transform="translate(32,114)">
+    <rect width="120" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="60" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Lexer</text>
+    <text x="60" y="44" text-anchor="middle" fill="#94a3b8" font-size="11">src/lexer/</text>
+  </g>
+  <line x1="152" y1="143" x2="182" y2="143" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <g transform="translate(186,114)">
+    <rect width="120" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="60" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Parser</text>
+    <text x="60" y="44" text-anchor="middle" fill="#94a3b8" font-size="11">src/parser/</text>
+  </g>
+  <line x1="306" y1="143" x2="336" y2="143" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <g transform="translate(340,114)">
+    <rect width="166" height="58" rx="8" fill="#1e293b" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="83" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Semantics &amp; Effects</text>
+    <text x="83" y="44" text-anchor="middle" fill="#94a3b8" font-size="11">types · ownership · regions</text>
+  </g>
+  <line x1="506" y1="143" x2="536" y2="143" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <g transform="translate(540,114)">
+    <rect width="166" height="58" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="83" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Emitter &amp; Lowering</text>
+    <text x="83" y="44" text-anchor="middle" fill="#94a3b8" font-size="11">LTree · drops · C11 / Sabk</text>
+  </g>
+  <line x1="706" y1="143" x2="736" y2="143" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <g transform="translate(740,114)">
+    <rect width="188" height="58" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="94" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Native Executable</text>
+    <text x="94" y="44" text-anchor="middle" fill="#bae6fd" font-size="11">zig cc / cc + bayan-rt.c</text>
+  </g>
+
+  <!-- Runtime & Memory Row -->
+  <text x="32" y="210" fill="#34d399" font-size="12" font-weight="600" letter-spacing="1">2. RUNTIME &amp; DETERMINISTIC MEMORY (runtime/ + lib/)</text>
+
+  <g transform="translate(32,222)">
+    <rect width="286" height="68" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+    <text x="143" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Allocators &amp; Ownership</text>
+    <text x="143" y="45" text-anchor="middle" fill="#94a3b8" font-size="11">General · Arena · Child Arenas</text>
+    <text x="143" y="60" text-anchor="middle" fill="#6ee7b7" font-size="10">Spec 033 (Text) + Spec 036 (unique Arena &amp; handles)</text>
+  </g>
+
+  <g transform="translate(338,222)">
+    <rect width="286" height="68" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+    <text x="143" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Structured Concurrency</text>
+    <text x="143" y="45" text-anchor="middle" fill="#94a3b8" font-size="11">scope · spawn · Channel · CancelSource</text>
+    <text x="143" y="60" text-anchor="middle" fill="#6ee7b7" font-size="10">M:N fibers + slot-arena channel relocation</text>
+  </g>
+
+  <g transform="translate(644,222)">
+    <rect width="284" height="68" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+    <text x="142" y="26" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Standard Library</text>
+    <text x="142" y="45" text-anchor="middle" fill="#94a3b8" font-size="11">lib/std/ · IO · Path · Time · Process</text>
+    <text x="142" y="60" text-anchor="middle" fill="#6ee7b7" font-size="10">Zero external runtime deps</text>
+  </g>
+
+  <!-- Tooling & Ecosystem Row -->
+  <text x="32" y="328" fill="#fbbf24" font-size="12" font-weight="600" letter-spacing="1">3. TOOLING, QUALITY GATES &amp; ECOSYSTEM</text>
+
+  <g transform="translate(32,340)">
+    <rect width="212" height="54" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="106" y="24" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Bootstrap &amp; Cache</text>
+    <text x="106" y="42" text-anchor="middle" fill="#94a3b8" font-size="11">bootstrap/bayan.c · 0.6s cache</text>
+  </g>
+
+  <g transform="translate(260,340)">
+    <rect width="212" height="54" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="106" y="24" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Editor &amp; AI Tooling</text>
+    <text x="106" y="42" text-anchor="middle" fill="#94a3b8" font-size="11">bayan-lsp · bayan-mcp · fmt</text>
+  </g>
+
+  <g transform="translate(488,340)">
+    <rect width="212" height="54" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="106" y="24" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Hardening &amp; CI</text>
+    <text x="106" y="42" text-anchor="middle" fill="#94a3b8" font-size="11">LSan · ASan · Fil-C · 36 shards</text>
+  </g>
+
+  <g transform="translate(716,340)">
+    <rect width="212" height="54" rx="8" fill="#1e293b" stroke="#f472b6" stroke-width="1.5"/>
+    <text x="106" y="24" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600">Product Stack</text>
+    <text x="106" y="42" text-anchor="middle" fill="#f9a8d4" font-size="11">bayan → lawh → midad · suq</text>
+  </g>
+</svg>

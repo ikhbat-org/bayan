@@ -39,8 +39,14 @@ int main(void) {
     show("C:\\x\\y.cmd", "a");
     byn_str two[2] = {s("x"), s("y z")};
     byn_str line;
-    if (byn_batch_cmdline(s(".\\echo.cmd"), two, 2, &line)) printf("%.*s\n", (int)line.len, (const char*)line.ptr);
-    if (byn_batch_cmdline(s(".\\echo.cmd"), NULL, 0, &line)) printf("%.*s\n", (int)line.len, (const char*)line.ptr);
+    if (byn_batch_cmdline(s(".\\echo.cmd"), two, 2, &line)) {
+        printf("%.*s\n", (int)line.len, (const char*)line.ptr);
+        free((void*)line.ptr);
+    }
+    if (byn_batch_cmdline(s(".\\echo.cmd"), NULL, 0, &line)) {
+        printf("%.*s\n", (int)line.len, (const char*)line.ptr);
+        free((void*)line.ptr);
+    }
     byn_str nul = {(const uint8_t*)"a\0b", 3};
     printf("%s\n", byn_batch_cmdline(s(".\\echo.cmd"), &nul, 1, &line) ? "accepted" : "refused");
     return 0;

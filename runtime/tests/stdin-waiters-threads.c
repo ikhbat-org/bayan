@@ -48,12 +48,14 @@ typedef struct reader {
 static void reader_main(void* p) {
     reader* r = p;
     bump(r->started);
-    byn_str line;
-    bool got;
-    r->status = byn_io_stdin_read_line(64, &line, &got, 77, &byn_general);
+    byn_arena* arena = byn_arena_new();
+    byn_str line = {0};
+    bool got = false;
+    r->status = byn_io_stdin_read_line(64, &line, &got, 77, byn_arena_alloc(arena));
     if (r->status == 0 && got) snprintf(r->got, sizeof r->got, "[%.*s]", (int)line.len, (const char*)line.ptr);
     else if (r->status == BYN_STATUS_CANCELED) snprintf(r->got, sizeof r->got, "canceled");
     else snprintf(r->got, sizeof r->got, "st%u", r->status);
+    byn_arena_free(arena);
     bump(r->done);
 }
 
