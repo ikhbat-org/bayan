@@ -89,6 +89,9 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
    every case built under Fil-C (a case listed as `unbuilt` was never checked). A finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
    133 with `filc user error: abort() called`, where it expects 134, is not a finding. The `run/extern-c-*` cases are
    excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023).
+   **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
+   the measured table as the artifact `lsan-measured`. Seed or raise rows from that CI artifact, never from wp1 (decision 029). A
+   `# skip <key>` line exempts a stress case whose bytes are a memory ceiling, not a leak.
 4. **Commit** the release as one commit and merge it to `main`.
 5. **Dry run.** Run the release workflow by hand on that commit (Actions, `release`, Run workflow) with `dry_run: true`, version `X.Y.Z-rc.N`: every job but the draft. The release job refuses a `-rc` tag or dispatch (`scripts/release/refuse-draft.sh`), so no dry run drafts. The dry run's `laws` job is the release's laws gate (a pull request into main runs it too), and the tag reuses its result by tree hash: a tag whose tree differs from the dry-run tree (main moved, an extra commit) fails `laws-reuse` and needs a new dry run. Before dispatching, run `bash scripts/release/preflight.sh`: it runs on this machine by default (`--host local`; `--host wp1` runs it on wp1).
 6. **Tag** that commit `vX.Y.Z` and push the tag.
