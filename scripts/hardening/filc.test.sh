@@ -10,7 +10,7 @@ check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1));
 
 cat >"$tmp/driver" <<'F'
 #!/bin/sh
-if [ "$1" = test ]; then echo "passed run/fake"; echo "failed run/extern-c-abs"; exit 0; fi
+if [ "$1" = test ]; then case "$4" in *workers-percore*) echo "passed run/workers-percore" ;; esac; echo "passed run/fake"; echo "failed run/extern-c-abs"; exit 0; fi
 # build --mode <m> -o <out> <src>
 out=$5; src=$6
 case "${src##*/}" in
@@ -54,6 +54,11 @@ grep -qx '  excluded run/extern-c-abs' <<<"$out"; check "an extern C case is nam
 grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "an excluded case's golden result is not counted" $?
 grep -q 'golden failed run/extern-c-abs\|unbuilt run/extern-c-\|finding run/extern-c-' <<<"$out"; [ $? != 0 ]
 check "an excluded case is neither a golden failure, unbuilt nor a finding" $?
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/workers-percore 2>&1); rc=$?
+grep -qx '  excluded run/workers-percore' <<<"$out"; check "a case marked .filc-no-fibers is named as excluded" $?
+grep -q 'excluded 1 (no Fil-C fiber backend:' <<<"$out"; check "the marked cases are counted on the excluded line" $?
+grep -q 'golden 1 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a marked case is in no total and is not built" $?
+[ $rc = 0 ]; check "a marked case does not fail the gate" $?
 
 # --compiler: a fake Fil-C clang writes a fake stage 0 whose behaviour $FAKE picks.
 cat >"$tmp/filc-cc" <<'F'
