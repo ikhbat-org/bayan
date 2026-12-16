@@ -1606,7 +1606,7 @@ let yes = op == .add || op == .sub</code></pre>
 <pre><code class="byn">let List&lt;string&gt; names = List&lt;string&gt;()</code></pre>
 
 <h3 id="byn1080">BYN1080: optional bound with <code>is { } k</code></h3>
-<p><strong>What.</strong> An <code>if</code> or <code>while</code> condition <code>X is { } k</code> that binds an optional. It is not reported inside <code>&amp;&amp;</code>, or when the result is used only on a hit and nothing leaves on a miss (unless <code>X</code> is a <code>let</code> local or a parameter).</p>
+<p><strong>What.</strong> Since 0.5.6 only <code>bayan fix</code> uses this code; a compile reports <a href="#byn1093">BYN1093</a> instead. An <code>if</code> or <code>while</code> condition <code>X is { } k</code> that binds an optional. It is not reported inside <code>&amp;&amp;</code>, or when the result is used only on a hit and nothing leaves on a miss (unless <code>X</code> is a <code>let</code> local or a parameter).</p>
 <p><strong>Why.</strong> Bayan has a form for each use: <code>let k = X ?? exit</code> when the miss leaves, <code>x is not null</code> to narrow a name, and <code>while let</code> for a loop. The pattern form nests the hit path for no gain.</p>
 <p><strong>Fix.</strong> The machine fix writes, by case:</p>
 <p>- the miss leaves with a literal, a name, a case, <code>continue</code> or <code>break</code>: <code>let k = X ?? return 0</code>, and the hit body moves up; - the miss leaves with anything else: <code>let k = X</code>, then <code>return &lt;fallback&gt; if k is null</code>; - <code>X</code> is a <code>let</code> local or a parameter: <code>if x is not null</code>, with <code>k</code> renamed to <code>x</code>; - <code>while (X is { } k)</code>: <code>while let k = X</code>.</p>
