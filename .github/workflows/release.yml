@@ -151,6 +151,36 @@ jobs:
         shell: bash
         run: BAYAN_EXE="$PWD/tmp/leak-check/bayan" bash scripts/hardening/sanitize.sh --lsan
 
+  # Fil-C memory-safety gate on every release build (pinned in scripts/hardening/versions.env, cached via actions/cache@v5).
+  filc:
+    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Restore Fil-C toolchain
+        uses: actions/cache@v5
+        with:
+          path: tmp/hardening/filc
+          key: filc-${{ runner.os }}-${{ hashFiles('scripts/hardening/versions.env') }}
+      - name: Install Fil-C
+        id: filc
+        shell: bash
+        run: echo "cc=$(bash scripts/hardening/install-filc.sh)" >> "$GITHUB_OUTPUT"
+      - name: Build the driver
+        shell: bash
+        run: bash scripts/release/build-driver.sh "$PWD/tmp/filc-gate/bayan"
+      - name: Fil-C memory-safety gate
+        shell: bash
+        run: BAYAN_EXE="$PWD/tmp/filc-gate/bayan" bash scripts/hardening/filc.sh --compiler "${{ steps.filc.outputs.cc }}"
+
   # The memory gate of the VS Code extension and bayan-lsp (editor-gate.yml, also run on every push to dev).
   editor-gate:
     uses: ./.github/workflows/editor-gate.yml
@@ -223,11 +253,11 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, memory-gate, leak-check, editor-gate, laws, laws-reuse, ddc, docs]
+    needs: [build, memory-gate, leak-check, filc, editor-gate, laws, laws-reuse, ddc, docs]
     # laws runs on the dry run and laws-reuse on the tag push; the other is skipped, so `!cancelled()` lets this job start and the
     # condition names each result.
     if: >-
-      !cancelled() && needs.build.result == 'success' && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.editor-gate.result == 'success' && needs.ddc.result == 'success' && needs.docs.result == 'success' && (needs.laws.result == 'success' || needs.laws-reuse.result == 'success') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+      !cancelled() && needs.build.result == 'success' && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.ddc.result == 'success' && needs.docs.result == 'success' && (needs.laws.result == 'success' || needs.laws-reuse.result == 'success') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
