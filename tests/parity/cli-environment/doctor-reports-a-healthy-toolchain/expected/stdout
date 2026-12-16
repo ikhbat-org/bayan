@@ -1,6 +1,6 @@
 == 1 exit 1
 doctor 0
-◆ bayan       0.5.6
+◆ bayan       0.5.7-dev
 ◆ host        <host>
 1
 ◆ cache       $WORK/cache (writable, 
