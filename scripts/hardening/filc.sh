@@ -17,9 +17,10 @@
 # label links past Fil-C's checks or not at all. They are named on an `excluded` line and left out of every count.
 # Marker (decision 031): a run/ case with a `<case>.filc-no-fibers` sidecar (an empty file beside its .exitcode) is not built or
 # run here and is counted in no total; a `filc: excluded N (no Fil-C fiber backend: ...)` line with `  excluded <case>` rows names
-# them. The runtime has no fiber backend under Fil-C yet (the pthread fiber backend is a 0.5.7 item). A sidecar, not a `// filc:`
+# them (each `  excluded <case> (<reason>)` row says why). The runtime has no fiber backend under Fil-C yet (the pthread fiber backend is a 0.5.7 item). A sidecar, not a `// filc:`
 # comment, because a header line would shift every #line and diagnostic in the expected output. An unmarked case that reaches the
-# fiber stub is still `fibers unchecked` and exits 3.
+# fiber stub is still `fibers unchecked` and exits 3. The golden runner's --only is a substring filter and cannot skip a case, so a
+# marked case may still run there; its result is dropped from the golden counts by exact name, never by prefix or regex.
 # --compiler (owner 2026-12-08, option A, nightly on wp1): checks the compiler itself instead. scripts/bootstrap-build.sh with
 # CC=<Fil-C clang> builds bootstrap/bayan.c under Fil-C (stage 0), and stage 0 builds src/driver (stage 1, the compiler compiling
 # itself under Fil-C); then stage 0 runs the golden suite (--only filter, default every case) with the system C compiler for the
@@ -32,6 +33,36 @@ export BAYAN_MAX_MEMORY=0
 wrap="$root/scripts/hardening/cc-wrap.sh"
 # shellcheck source=differential.sh
 source "$root/scripts/hardening/differential.sh"
+excluded='run/extern-c-'
+# Golden runner log lines (golden.byn goldenPrint): `passed <kind>/<name>`, `failed <kind>/<name>` or `timed out <kind>/<name>`, each
+# detail line indented 4 spaces. filc_golden_tally <log> <file of excluded case names, one per line> <excluded name prefix> <mode>:
+# mode `count` prints `<passed> <failed>`, `failures` prints the `failed <name>`/`timed out <name>` lines; a result is dropped when its
+# name is exactly one of the file's lines or starts with the prefix (never a substring or regex match: `run/foo` leaves `run/foo-bar`).
+filc_golden_tally() {
+    awk -v prefix="$3" -v mode="$4" '
+        FILENAME == ARGV[1] { skip[$0] = 1; next }
+        { st = ""; if (index($0, "passed ") == 1) { st = "passed"; n = substr($0, 8) }
+          else if (index($0, "failed ") == 1) { st = "failed"; n = substr($0, 8) }
+          else if (index($0, "timed out ") == 1) { st = "failed"; n = substr($0, 11) }
+          if (st == "" || (n in skip) || (prefix != "" && index(n, prefix) == 1)) next
+          if (st == "passed") p++; else { f++; fl[++k] = $0 } }
+        END { if (mode == "count") print p + 0, f + 0; else for (i = 1; i <= k; i++) print fl[i] }' "$2" "$1"
+}
+# stdin: `<name> <file>` lines of list_cases. Succeeds when some run/<name> contains $1, is not marked (its names are in file $2) and
+# is unmarked.
+filc_any_checked() {
+    local n f
+    while read -r n f; do
+        case "run/$n" in *"$1"*) grep -qxF "run/$n" "$2" || return 0 ;; esac
+    done
+    return 1
+}
+# <extern-c list> <no-fiber list>: one `  excluded <case> (<reason>)` row per case.
+filc_excluded_lines() {
+    sed 's/$/ (extern C asm labels)/; s/^/  excluded /' "$1"
+    sed 's/$/ (no Fil-C fiber backend)/; s/^/  excluded /' "$2"
+}
+[ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 usage() { echo "usage: BAYAN_EXE=<driver> $0 [--only <case filter>] [--strict-fibers] (default filter run/) | $0 --compiler [--only <case filter>]" >&2; exit 2; }
 only="run/"; compiler=0; strict_fibers=0
 while [ $# -gt 0 ]; do
@@ -100,24 +131,18 @@ echo "filc: audit ${audit:-0} lines (see $dir/log/audit.txt)"
 list_cases | LC_ALL=C sort | while read -r n f; do
     [ -f "${f%.byn}.filc-no-fibers" ] && case "run/$n" in *"$only"*) echo "run/$n" >>"$dir/log/nofibers.txt" ;; esac
 done
-# The golden runner has no skip list but takes several --only filters (substring of kind/name): with marked cases, it is given each
-# unmarked run/ case instead of $only, so a marked case is not built or run by it either.
-onlys=(--only "$only")
-if [ -s "$dir/log/nofibers.txt" ]; then
-    onlys=()
-    while read -r n f; do
-        [ -f "${f%.byn}.filc-no-fibers" ] || case "run/$n" in *"$only"*) onlys+=(--only "run/$n") ;; esac
-    done < <(list_cases | LC_ALL=C sort)
-fi
-if [ ${#onlys[@]} = 0 ]; then : >"$dir/log/golden.txt"; rc=0; else
+# The golden runner has no skip list and --only is a substring filter of `kind/name` (src/driver/test.byn t11Matches: `run/fiber`
+# also selects `run/fiber-sleep`), so no --only form can leave a marked case out. It gets $only once and the marked and extern-c
+# cases it ran are dropped from its log by exact name (filc_golden_tally). It is skipped when $only names only run/ cases and all
+# of them are marked.
+if [ -s "$dir/log/nofibers.txt" ] && [ "${only#run/}" != "$only" ] && ! list_cases | LC_ALL=C sort | filc_any_checked "$only" "$dir/log/nofibers.txt"; then
+    : >"$dir/log/golden.txt"; rc=0
+else
 (cd "$dir" && env BAYAN_CC="$wrap" HARDEN_CC="$cc" HARDEN_STRIP="" BAYAN_CC_TIMEOUT_S=1800 BAYAN_CACHE="$dir/cache" \
-    "$BAYAN_EXE" test "$root/tests/cases" "${onlys[@]}" --jobs 4) >"$dir/log/golden.txt" 2>&1
+    "$BAYAN_EXE" test "$root/tests/cases" --only "$only" --jobs 4) >"$dir/log/golden.txt" 2>&1
 rc=$?
 fi
-excluded='run/extern-c-'
-{ echo " $excluded"; sed 's/^.*$/ & *$/' "$dir/log/nofibers.txt"; } >"$dir/log/skip.re"
-gp=$(grep '^passed ' "$dir/log/golden.txt" | grep -vc -f "$dir/log/skip.re")
-gf=$(grep '^failed \|^timed out ' "$dir/log/golden.txt" | grep -vc -f "$dir/log/skip.re")
+read -r gp gf < <(filc_golden_tally "$dir/log/golden.txt" "$dir/log/nofibers.txt" "$excluded" count)
 if [ "$gp" = 0 ] && [ "$gf" = 0 ] && [ $rc != 0 ]; then
     echo "filc: the golden runner did not run (exit $rc), see $dir/log/golden.txt"; tail -n 3 "$dir/log/golden.txt"
     exit 1
@@ -161,8 +186,8 @@ unchecked=$(wc -l <"$dir/log/unchecked.txt" | tr -d ' ')
 echo "filc: golden $gp passed, $gf failed; findings $findings; did not build $unbuilt; fibers unchecked $unchecked"
 echo "filc: excluded $(wc -l <"$dir/log/excluded.txt" | tr -d ' ') (extern C asm labels, see the header)"
 echo "filc: excluded $(wc -l <"$dir/log/nofibers.txt" | tr -d ' ') (no Fil-C fiber backend: the pthread fiber backend is a 0.5.7 item, see the header)"
-grep -v -f "$dir/log/skip.re" "$dir/log/golden.txt" | sed -nE "s/^(failed|timed out) /  golden \1 /p"
-sed 's/^/  excluded /' "$dir/log/excluded.txt" "$dir/log/nofibers.txt"
+filc_golden_tally "$dir/log/golden.txt" "$dir/log/nofibers.txt" "$excluded" failures | sed 's/^/  golden /'
+filc_excluded_lines "$dir/log/excluded.txt" "$dir/log/nofibers.txt"
 sed 's/^/  finding /' "$dir/log/findings.txt"
 sed 's/^/  unbuilt /' "$dir/log/unbuilt.txt"
 sed 's/^/  unchecked /' "$dir/log/unchecked.txt"
