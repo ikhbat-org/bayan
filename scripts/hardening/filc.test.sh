@@ -46,7 +46,10 @@ out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/fi
 [ $rc = 3 ]; check "every case failing to build exits 3, not a clean pass" $?
 grep -q 'findings 0; did not build 1; fibers unchecked 0$' <<<"$out"; check "0 findings with an unbuilt case is reported as such" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-values 2>&1); rc=$?
-[ $rc = 3 ]; check "a case expecting 134 that stopped at the fiber stub exits 3, not through the abort exemption" $?
+[ $rc = 0 ]; check "a fiber-stub case is visibly excluded and exits 0 by default" $?
+grep -qx '  unchecked run/assert-values' <<<"$out"; check "excluded fiber-stub case is still listed as unchecked" $?
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --strict-fibers --only run/assert-values 2>&1); rc=$?
+[ $rc = 3 ]; check "with --strict-fibers, a case expecting 134 that stopped at the fiber stub exits 3" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-pass 2>&1); rc=$?
 [ $rc = 0 ]; check "filc.sh exits 0 when every case built and none is a finding" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/extern-c- 2>&1); rc=$?

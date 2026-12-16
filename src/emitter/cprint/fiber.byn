@@ -485,9 +485,16 @@ bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
     var parts = List<Type>()
     switch semantics.kindOf(type) {
         case .primitive or .enumType or .textView or .range or .nullType: return false
-        // T81: a `CancelSource` writes only its runtime-heap cell, so a child holding one keeps its arena.
-        case .builtin: return semantics.builtinKindOf(i) != .cancelSource
-        case .handle: return c.handleTypes[i].kind == .channel || c.handleTypes[i].kind == .sender
+        // T81: `CancelSource`, `Child`, `ChildStdin` and `ChildReader` write only their runtime-heap cells or OS pipes,
+        // never storing child-arena pointers into parent memory.
+        case .builtin:
+            let bk = semantics.builtinKindOf(i)
+            return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader
+        // A `Channel<T>` or `Sender<T>` whose item is relocatable (shape >= 0) copies into its own slot arena on send,
+        // so it cannot leak child-arena pointers into parent memory.
+        case .handle:
+            let hk = c.handleTypes[i].kind
+            return (hk == .channel || hk == .sender) && semantics.t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
         case .span:
             return true if !c.spanTypes[i].readOnly
             return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)

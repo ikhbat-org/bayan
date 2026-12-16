@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	774
+cases	run	775
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -27839,7 +27839,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	afade35a55c0d439d5cd34658140ba2a9f5026cc	tests/cases/emit/run-c.sha256
+file	7669f4133cb4dfd91d7eb385458f72d250dcca75	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49907,6 +49907,7 @@ file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/main-fails-exit-co
 file	86e7d56d10a9ac0825fc72b84bfa4ca9f074b91b	tests/cases/run/main-fails-exit-code.stderr
 file	702c346b16f0c9b58fc76bd16861c7311ed1e3f3	tests/cases/run/main-fails-exit-code.stdout
 file	ef7366ade4b6e882d915d1b18c39cefb8c306db4	tests/cases/run/map-basics.stdout
+file	46cd2e858dd9ef9ec4f110473ee5d959a9ff0c9f	tests/cases/run/map-clear-heap-values.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/map-coalesce-assign-missing.exitcode
 file	44dbd4c79f4b0dd4a60130e382f5c20fa0eb5306	tests/cases/run/map-coalesce-assign-missing.stderr
 file	0e14428d7625159ece7ca2c93e134f7cfec18cb1	tests/cases/run/map-coalesce-assign-missing.stdout

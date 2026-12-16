@@ -98,9 +98,14 @@ void t81LowerAttach(ref Ctx c, through ref LCtx l, at TextSpan span, by BStmt bo
     return if !c.scopeOptions.contains(body)
     let source = c.scopeOptions[body].cancel
     return if source == -1
-    let value = lowerExpr(ref c, through: ref l, for: source)
+    let borrowed = !ltree.isLowered(source) && semantics.boundKind(source) is .local or .field
+    let lowered = lowerExpr(ref c, through: ref l, for: source)
+    let value = borrowed ? lowered : spill(ref c, through: ref l, for: lowered)
     l.tree.fibers[open].cell = true
     emit(ref l, for: ltree.addLFiber(ref l.tree, from: T81LFiber { span: span, op: .attach, slot: slot, value: value }))
+    if !borrowed {
+        t81Drop(ref c, through: ref l, at: span, for: c.bLocals[i64(value & 0xFFFFFFFF)].local)
+    }
 }
 
 /// The drops of the handles an owning pattern `p` binds (`switch move ends { case (let tx, let rx): … }`), at the end
