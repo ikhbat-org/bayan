@@ -13,7 +13,13 @@
 
 ### Fixed
 - Memory leaks in generated programs: lists and maps built or taken from a temporary are released on every exit path (`return`, `break`, failed `switch move` guards, `for` over a temporary), `Owned<dyn I>` values in lists, maps and optionals are released, an error payload is dropped (Q311), the cancel source handed to a `spawn` is dropped unless it is borrowed, and the CLI frees its argument list, fuzz input and regex match slots. Eight list and map `run/` cases now leak 0 bytes (`list-drop-composite` was 84,720 B); the LSan ratchet fell from 623 to about 170 keys.
+- More leaks: a channel's or sender's child arena is released when it moves, `Map.clear()` drops the values it removes, and a temporary `CancelSource` is dropped; two error paths in the runtime and nine runtime C test drivers no longer leak.
+- Release gates (decision 031): the leak gate skips the two 152 MB stress rows and takes its rows from a CI artifact (decision 029 (e) and (b)); the Fil-C gate lists the six fiber cases on an `excluded (no Fil-C fiber backend)` line instead of exiting 3.
 - `send` and `trySend` of a unique-handle place (a variable, field, index, map entry or `this`) without `move` is an error, BYN2308, because the sender kept a handle that the receiver also owned. A temporary such as `s.share()` needs no `move`.
+
+### Tooling
+- `scripts/dev.sh` rebuilds `src/` reusing stage 0 (about 3.9x faster); `scripts/release/ship.sh` runs the release steps; `docs/bayan-architecture.md` and `docs/bayan-build-process.md` describe the compiler and the build, test and release process.
+- CI: `actions/cache@v5`, `.zig-version` in the cache keys; `dist.sh` and `memory-gate.sh` check for zig and a C compiler first.
 
 ### Known limits
 - Leaks remain in `Arena` reassignment (an `Arena` is not a unique handle yet, Q1317; decision 030), `Owned<T>` and `Result` payloads, `Arc`, `Mutex` and channel contents, a few `Map` values and `AsyncMutex` contents that hold a `CancelSource`, and about 99% of the leaked bytes are strings (spec 033, an owned `Text` type, leads 0.5.7). They are listed in `work/todo.md`.
