@@ -24,9 +24,14 @@ One entry per working session, added at the end of the session. Entries are kept
   values such as `scope(cancel: x.share())`, verified 0 leaks under `leaks --atExit`); (6) `scripts/hardening/filc.sh`
   (visibly reports unchecked fiber-stub cases without failing exit 3 by default; `--strict-fibers` retains strict mode;
   also fixed `--compiler` failure reporting skipping the `env-check:` line); (7) preflight `env-check.sh --zig --cc`
-  added to `scripts/dist.sh` and `scripts/release/memory-gate.sh`, and `.zig-version` added to `ci.yml` stage-1 cache
-  keys. Verified `runtime`, `dist.test.sh`, `memory-gate.test.sh`, `filc.test.sh`, `hosts.test.sh`, and targeted
-  golden suites (`ide-p2`, `channel`, `child`, `fiber`, `map`, `spawn`, `cancel`, `scope`, `map-clear-heap-values`).
+  added to `scripts/dist.sh` and `scripts/release/memory-gate.sh`, `.zig-version` added to `ci.yml` stage-1 cache
+  keys, `zig version` added to `scripts/bootstrap-build.sh` local cache key, and `actions/cache@v4` upgraded to `@v5`
+  across workflows; (8) regenerated `bootstrap/bayan-rt.{c,h}`, `bootstrap/bayan.c`, and 13 emitted-C golden snapshots
+  (`scripts/ci/bootstrap-check.sh` passes locally and in CI run `49712304334`); (9) added visual architecture guide
+  (`docs/bayan-architecture.md` + `docs/diagrams/bayan-overview.svg`), ergonomic dev CLI (`scripts/dev.sh`), leak-prevention
+  spec (`docs/specs/036-leak-free-by-construction/036-spec.md`), and session report
+  (`docs/handoffs/2026-12-16-leaks-ci-build-report.md`). Merged `docs/session-2026-12-16` into `dev`, removed 10 merged
+  worktrees, and archived 6 superseded unmerged branches under `archive/2026-12-16/*`.
 
 - **2026-12-15 — #123 suite fixes on `land/123-s3` (unattended).**
   The branch's full suite on wp1 (6203 s) failed 24 golden cases, the calls2 t29 block and the docs check, all from
