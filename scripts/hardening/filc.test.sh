@@ -10,7 +10,7 @@ check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1));
 
 cat >"$tmp/driver" <<'F'
 #!/bin/sh
-if [ "$1" = test ]; then echo "passed run/fake"; echo "failed run/extern-c-abs"; exit 0; fi
+if [ "$1" = test ]; then echo "$*" >>"${FAKE_ARGS:-/dev/null}"; echo "passed run/fake"; echo "failed run/extern-c-abs"; exit 0; fi
 # build --mode <m> -o <out> <src>
 out=$5; src=$6
 case "${src##*/}" in
@@ -57,6 +57,14 @@ grep -qx '  excluded run/extern-c-abs' <<<"$out"; check "an extern C case is nam
 grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "an excluded case's golden result is not counted" $?
 grep -q 'golden failed run/extern-c-abs\|unbuilt run/extern-c-\|finding run/extern-c-' <<<"$out"; [ $? != 0 ]
 check "an excluded case is neither a golden failure, unbuilt nor a finding" $?
+out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/workers-percore 2>&1); rc=$?
+grep -qx '  excluded run/workers-percore' <<<"$out"; check "a case marked .filc-no-fibers is named as excluded" $?
+grep -q 'excluded 1 (no Fil-C fiber backend:' <<<"$out"; check "the marked cases are counted on the excluded line" $?
+grep -q 'golden 0 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a marked case is in no total and is not built" $?
+[ $rc = 0 ]; check "a marked case does not fail the gate" $?
+out=$(FAKE_ARGS="$tmp/args" BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/stdin- 2>&1)
+grep -q -- '--only run/stdin-' "$tmp/args"; check "the golden runner is given the unmarked cases" $?
+grep -q 'run/stdin-two-readers\|run/stdin-readline-then-readall' "$tmp/args"; [ $? != 0 ]; check "the golden runner is not given a marked case" $?
 
 # --compiler: a fake Fil-C clang writes a fake stage 0 whose behaviour $FAKE picks.
 cat >"$tmp/filc-cc" <<'F'
@@ -84,7 +92,7 @@ D
 chmod +x "$out"
 F
 chmod +x "$tmp/filc-cc"
-fc() { out=$(FAKE=$1 FAKE_ONLY=$2 FILC_CC="$tmp/filc-cc" env -u BAYAN_EXE bash "$root/scripts/hardening/filc.sh" --compiler $3 2>&1); rc=$?; }
+fc() { out=$(FAKE=$1 FAKE_ONLY=$2 BOOTSTRAP_ZIG_ANY=1 FILC_CC="$tmp/filc-cc" env -u BAYAN_EXE bash "$root/scripts/hardening/filc.sh" --compiler $3 2>&1); rc=$?; }
 
 fc ok ""; [ $rc = 0 ]; check "--compiler exits 0 when both stages built and every golden case passed" $?
 grep -q 'compiler golden 1 passed, 0 failed; Fil-C or fiber-stub lines 0$' <<<"$out"; check "--compiler reports the golden counts" $?

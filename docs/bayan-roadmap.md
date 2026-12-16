@@ -1,8 +1,8 @@
 # Bayān roadmap
 
-Version: 0.5.5 (matches `bayan --version`)
+Version: 0.5.6 (matches `bayan --version`)
 
-State of `dev` at 7c21618c5a, 2026-12-14. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at 39dd454e1e, 2026-12-16. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -26,6 +26,7 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.5.3 | 2026-12-12 | `v0.5.3` | tagged: spec 027 phase 2 (compute workers, `Mutex`, `Arc`, `Atomic`), `dec`, `List.appendAll` and `reserve`, the float text engine, `List` and `Map` storage freed at scope end | `CHANGELOG.md` `[0.5.3]` |
 | 0.5.4 | 2026-12-12 | `v0.5.4` | tagged: type-first local and loop bindings (L22) | `CHANGELOG.md` `[0.5.4]` |
 | 0.5.5 | none yet | none yet | cut from `dev` at 7c21618c5a: memory safeguards (`BAYAN_MAX_MEMORY` ceiling, string frees of plan 034, the LeakSanitizer ratchet, BYN3224), `comptime if` over the build target (spec 031), `Os`/`Arch` enums; not tagged | `CHANGELOG.md` `[0.5.5]` |
+| 0.5.6 | none yet | none yet | cut from `dev` at 0c8cae5a7f: the per-program memory ceiling (plan 036), BYN1093 for `X is { } k`, list, map, `Owned<dyn I>` and spawn-handle leak fixes, BYN2308; the owner tags | `CHANGELOG.md` `[0.5.6]` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 
@@ -138,7 +139,7 @@ The order below follows the sources where they give one and the dependencies whe
 | mmap arena chunks | `bayan-rt.c` large arena chunks through `mmap` and `munmap`, so macOS returns freed arenas to the OS | `work/todo.md` line 778 |
 | Mutation CI | The `mutation` workflow stays disabled; `ci` and `laws-nightly` are re-enabled | `docs/bayan-progress-log.md`, "CI repair before 0.3.0" |
 | After 0.3.0 list | Q1229 (`List` and `Map` storage freed at scope end, ships in 0.5.3; `StrBuf`, Q1380, open), Q1272, Q1273, the General allocator (Q31) arena per phase, parser and ownership depth (BYN1xxx "nested too deep") | `docs/decisions/2026-11-14-004-answered-questions.md` (Decided by the user 2026-11-12, "After 0.3.0") |
-| Before the tag | `authors` CI is red on `dev` since 2026-11-03; fixing needs a history rewrite the user runs | `work/todo.md` ("Before 0.3.0"), `scripts/move/2026-11-14-history-rewrite.sh` |
+| `authors` CI | **Green** on `dev` (runs of 2026-12-15 and 2026-12-16); the 2026-11-03 failure no longer reproduces | `gh run list --workflow authors.yml --branch dev` |
 
 ## Pending specs and plans
 
