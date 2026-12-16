@@ -152,7 +152,7 @@ jobs:
         run: BAYAN_EXE="$PWD/tmp/leak-check/bayan" bash scripts/hardening/sanitize.sh --lsan
       - name: Upload the measured leak table
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lsan-measured
           path: tmp/lsan-measured.tsv
