@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	774
+cases	run	775
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49907,6 +49907,7 @@ file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/main-fails-exit-co
 file	86e7d56d10a9ac0825fc72b84bfa4ca9f074b91b	tests/cases/run/main-fails-exit-code.stderr
 file	702c346b16f0c9b58fc76bd16861c7311ed1e3f3	tests/cases/run/main-fails-exit-code.stdout
 file	ef7366ade4b6e882d915d1b18c39cefb8c306db4	tests/cases/run/map-basics.stdout
+file	46cd2e858dd9ef9ec4f110473ee5d959a9ff0c9f	tests/cases/run/map-clear-heap-values.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/map-coalesce-assign-missing.exitcode
 file	44dbd4c79f4b0dd4a60130e382f5c20fa0eb5306	tests/cases/run/map-coalesce-assign-missing.stderr
 file	0e14428d7625159ece7ca2c93e134f7cfec18cb1	tests/cases/run/map-coalesce-assign-missing.stdout
