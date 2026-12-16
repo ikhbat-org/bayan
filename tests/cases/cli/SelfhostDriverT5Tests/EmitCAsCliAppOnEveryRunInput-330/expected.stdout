@@ -101,13 +101,17 @@ void byn_main__byValue(byn_str p_name, int32_t p_age);
 void byn_main__main(void);
 byn_err byn_main__Signup__requires(bynt_main__Signup* self);
 
-static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v);
+static void bynh_rel_err_20(byn_err* p);
 static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p);
+static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v);
 
-static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v) {
-    if (!l->alloc) l->alloc = byn_context;
-    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Signup), l->alloc);
-    l->ptr[l->len++] = v;
+static void bynh_rel_err_20(byn_err* p) {
+    switch (p->code) {
+    case UINT32_C(20):
+        bynh_rel_list_builtin__Violation__main__Signup(&p->p.e20.violations);
+        break;
+    default: break;
+    }
 }
 
 static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p) {
@@ -115,6 +119,12 @@ static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Vi
         byn_release(p->alloc, p->ptr);
     }
     *p = (bynt_list_builtin__Violation__main__Signup){0};
+}
+
+static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v) {
+    if (!l->alloc) l->alloc = byn_context;
+    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Signup), l->alloc);
+    l->ptr[l->len++] = v;
 }
 
 byn_err byn_main__signup(byn_str p_name, int32_t p_age, bynt_main__Signup* byn_out) {
@@ -133,7 +143,7 @@ byn_err byn_main__signup(byn_str p_name, int32_t p_age, bynt_main__Signup* byn_o
     *byn_out = t0;
     return (byn_err){0};
 }
-#line 137 "main.c"
+#line 147 "main.c"
 
 void byn_main__report(bynt_list_builtin__Violation__main__Signup p_violations) {
     bynt_builtin__Violation__main__Signup l0_v = {0};
@@ -208,7 +218,7 @@ void byn_main__report(bynt_list_builtin__Violation__main__Signup p_violations) {
     }
 break_1:;
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 void byn_main__byPosition(byn_str p_name, int32_t p_age) {
     bynt_main__Signup l0_s = {0};
@@ -227,6 +237,8 @@ void byn_main__byPosition(byn_str p_name, int32_t p_age) {
         if (((t3.code == ((uint32_t)20)) && ((l5_violations = t3.p.e20.violations), true))) {
 #line 32 "validation-violations.byn"
             (void)byn_main__report(l5_violations);
+#line 30 "validation-violations.byn"
+            bynh_rel_err_20(&t3);
 #line 33 "validation-violations.byn"
             return;
 #line 31 "validation-violations.byn"
@@ -237,6 +249,8 @@ void byn_main__byPosition(byn_str p_name, int32_t p_age) {
     switch_end_1:;
 #line 30 "validation-violations.byn"
         t2 = t4;
+#line 30 "validation-violations.byn"
+        bynh_rel_err_20(&t3);
     }
 #line 30 "validation-violations.byn"
     l0_s = t2;
@@ -250,7 +264,7 @@ void byn_main__byPosition(byn_str p_name, int32_t p_age) {
         byn_w_println(w);
     }
 }
-#line 254 "main.c"
+#line 268 "main.c"
 
 void byn_main__byValue(byn_str p_name, int32_t p_age) {
     bynt_main__Signup l0_s = {0};
@@ -269,6 +283,8 @@ void byn_main__byValue(byn_str p_name, int32_t p_age) {
         if (((t3.code == ((uint32_t)20)) && ((l5_e = t3), true))) {
 #line 42 "validation-violations.byn"
             (void)byn_main__report(l5_e.p.e20.violations);
+#line 40 "validation-violations.byn"
+            bynh_rel_err_20(&t3);
 #line 43 "validation-violations.byn"
             return;
 #line 41 "validation-violations.byn"
@@ -279,6 +295,8 @@ void byn_main__byValue(byn_str p_name, int32_t p_age) {
     switch_end_1:;
 #line 40 "validation-violations.byn"
         t2 = t4;
+#line 40 "validation-violations.byn"
+        bynh_rel_err_20(&t3);
     }
 #line 40 "validation-violations.byn"
     l0_s = t2;
@@ -292,7 +310,7 @@ void byn_main__byValue(byn_str p_name, int32_t p_age) {
         byn_w_println(w);
     }
 }
-#line 296 "main.c"
+#line 314 "main.c"
 
 void byn_main__main(void) {
 #line 51 "validation-violations.byn"
@@ -302,7 +320,7 @@ void byn_main__main(void) {
 #line 55 "validation-violations.byn"
     (void)byn_main__byValue(BYN_STR("amira", 5), ((int32_t)30));
 }
-#line 306 "main.c"
+#line 324 "main.c"
 
 byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bool l0_broken_password = {0};
@@ -365,7 +383,7 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bynh_rel_list_builtin__Violation__main__Signup(&l3_violations);
     return (byn_err){0};
 }
-#line 369 "main.c"
+#line 387 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

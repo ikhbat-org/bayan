@@ -53,10 +53,10 @@ jobs:
         run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Restore stage 1
         id: stage1
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: tmp/bootstrap-build/bayan-stage1*
-          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
@@ -99,10 +99,10 @@ jobs:
         run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Restore stage 1
         id: stage1
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: tmp/bootstrap-build/bayan-stage1*
-          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
@@ -145,10 +145,10 @@ jobs:
         run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Restore stage 1
         id: stage1
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: tmp/bootstrap-build/bayan-stage1*
-          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash

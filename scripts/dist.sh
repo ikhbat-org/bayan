@@ -81,6 +81,11 @@ if [ -z "$commit" ]; then
   if [ -n "$from" ]; then commit=unknown; else commit="$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)"; fi
 fi
 
+# Preflight: fail fast before taking locks or starting bootstrap if pinned zig or C compiler is missing.
+if [ -z "$from" ] && [ -f "$root/scripts/hosts/env-check.sh" ]; then
+  bash "$root/scripts/hosts/env-check.sh" --zig --cc >&2 || die "environment preflight failed"
+fi
+
 compiler="" hrid="$(host_rid "$(uname -s)" "$(uname -m)" 2>/dev/null || :)"
 for rid in "${rids[@]}"; do
   t="$(target "$rid")" || die "unknown rid $rid"
