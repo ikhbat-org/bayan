@@ -91,13 +91,17 @@ byn_err byn_main__at(int64_t p_x, int64_t p_y, bynt_main__Point* byn_out);
 void byn_main__main(void);
 byn_err byn_main__Point__requires(bynt_main__Point* self);
 
-static void bynh_add_list_builtin__Violation__main__Point(bynt_list_builtin__Violation__main__Point* l, bynt_builtin__Violation__main__Point v);
+static void bynh_rel_err_20(byn_err* p);
 static void bynh_rel_list_builtin__Violation__main__Point(bynt_list_builtin__Violation__main__Point* p);
+static void bynh_add_list_builtin__Violation__main__Point(bynt_list_builtin__Violation__main__Point* l, bynt_builtin__Violation__main__Point v);
 
-static void bynh_add_list_builtin__Violation__main__Point(bynt_list_builtin__Violation__main__Point* l, bynt_builtin__Violation__main__Point v) {
-    if (!l->alloc) l->alloc = byn_context;
-    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Point), l->alloc);
-    l->ptr[l->len++] = v;
+static void bynh_rel_err_20(byn_err* p) {
+    switch (p->code) {
+    case UINT32_C(20):
+        bynh_rel_list_builtin__Violation__main__Point(&p->p.e20.violations);
+        break;
+    default: break;
+    }
 }
 
 static void bynh_rel_list_builtin__Violation__main__Point(bynt_list_builtin__Violation__main__Point* p) {
@@ -105,6 +109,12 @@ static void bynh_rel_list_builtin__Violation__main__Point(bynt_list_builtin__Vio
         byn_release(p->alloc, p->ptr);
     }
     *p = (bynt_list_builtin__Violation__main__Point){0};
+}
+
+static void bynh_add_list_builtin__Violation__main__Point(bynt_list_builtin__Violation__main__Point* l, bynt_builtin__Violation__main__Point v) {
+    if (!l->alloc) l->alloc = byn_context;
+    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Point), l->alloc);
+    l->ptr[l->len++] = v;
 }
 
 byn_err byn_main__at(int64_t p_x, int64_t p_y, bynt_main__Point* byn_out) {
@@ -123,7 +133,7 @@ byn_err byn_main__at(int64_t p_x, int64_t p_y, bynt_main__Point* byn_out) {
     *byn_out = t0;
     return (byn_err){0};
 }
-#line 127 "main.c"
+#line 137 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Point l0_origin = {0};
@@ -141,6 +151,8 @@ void byn_main__main(void) {
     if ((!(t2.code == ((uint32_t)0)))) {
 #line 11 "positional-requires.byn"
         t3 = l0_origin;
+#line 11 "positional-requires.byn"
+        bynh_rel_err_20(&t2);
     }
 #line 11 "positional-requires.byn"
     l1_p = t3;
@@ -160,6 +172,8 @@ void byn_main__main(void) {
     if ((!(t5.code == ((uint32_t)0)))) {
 #line 13 "positional-requires.byn"
         t6 = l0_origin;
+#line 13 "positional-requires.byn"
+        bynh_rel_err_20(&t5);
     }
 #line 13 "positional-requires.byn"
     l4_q = t6;
@@ -174,7 +188,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 178 "main.c"
+#line 192 "main.c"
 
 byn_err byn_main__Point__requires(bynt_main__Point* self) {
     bynt_list_builtin__Violation__main__Point l0_violations = {0};
@@ -204,7 +218,7 @@ byn_err byn_main__Point__requires(bynt_main__Point* self) {
     bynh_rel_list_builtin__Violation__main__Point(&l0_violations);
     return (byn_err){0};
 }
-#line 208 "main.c"
+#line 222 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
