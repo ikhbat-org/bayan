@@ -82,16 +82,19 @@ lsan_harness() {
     return $bad
 }
 
+# A `# skip <key>` comment line in the ratchet names a key that compare, update and the leaking count ignore (a stress case whose
+# bytes are a runtime memory ceiling, not a leak); lsan_update keeps the comment and never writes a row for it.
 # lsan_compare <ratchet file> <leaks file> [complete]: `  leak <key>: <N> bytes (ratchet <R>)` for a key over its row (no row is 0),
 # `  lower ...` for one under it, sorted. A row with no report is `lower ... 0 bytes` only when complete (default 1): in a partial
 # or failed run its program may not have run.
 lsan_compare() {
     awk -F'\t' -v complete="${3:-1}" '
-        FILENAME == ARGV[1] { if ($0 !~ /^#/ && NF >= 2) old[$1] = $2; next }
+        FILENAME == ARGV[1] { if ($0 ~ /^# skip /) skip[substr($0, 8)] = 1; else if ($0 !~ /^#/ && NF >= 2) old[$1] = $2; next }
+        $1 in skip { next }
         { r = ($1 in old) ? old[$1] : 0; seen[$1] = 1
           if ($2 + 0 > r + 0) printf "  leak %s: %.0f bytes (ratchet %.0f)\n", $1, $2, r
           else if ($2 + 0 < r + 0) printf "  lower %s: %.0f bytes (ratchet %.0f)\n", $1, $2, r }
-        END { if (complete == 1) for (k in old) if (!(k in seen) && old[k] + 0 > 0) printf "  lower %s: 0 bytes (ratchet %.0f)\n", k, old[k] }
+        END { if (complete == 1) for (k in old) if (!(k in seen) && !(k in skip) && old[k] + 0 > 0) printf "  lower %s: 0 bytes (ratchet %.0f)\n", k, old[k] }
     ' "$1" "$2" | LC_ALL=C sort
 }
 
@@ -104,7 +107,8 @@ lsan_update() {
     {
         grep '^#' "$src"
         awk -F'\t' -v seed="$seed" '
-            FILENAME == ARGV[1] { if ($0 !~ /^#/ && NF >= 2) old[$1] = $2; next }
+            FILENAME == ARGV[1] { if ($0 ~ /^# skip /) skip[substr($0, 8)] = 1; else if ($0 !~ /^#/ && NF >= 2) old[$1] = $2; next }
+            $1 in skip { next }
             seed == 1 && $2 + 0 > 0 { printf "%s\t%.0f\n", $1, $2; next }
             ($1 in old) && $2 + 0 > 0 { printf "%s\t%.0f\n", $1, ($2 + 0 <= old[$1] + 0) ? $2 : old[$1] }
         ' "$src" "$2" | LC_ALL=C sort
@@ -130,7 +134,7 @@ lsan_report() {
     fi
     [ "$update" != 2 ] || lsan_update "$ratchet" "$dir/leaks.tsv" 1
     [ -f "$src" ] || src=/dev/null
-    counts=$(awk -F'\t' 'NF { k++; b += $2 } END { printf "%d keys, %.0f bytes", k, b }' "$dir/leaks.tsv")
+    counts=$(awk -F'\t' 'FILENAME == ARGV[1] { if ($0 ~ /^# skip /) skip[substr($0, 8)] = 1; next } NF && !($1 in skip) { k++; b += $2 } END { printf "%d keys, %.0f bytes", k, b }' "$src" "$dir/leaks.tsv")
     over=$(lsan_compare "$src" "$dir/leaks.tsv" "$complete")
     found=$(lsan_findings "$dir")
     echo "leaking $counts; over ratchet $(printf '%s\n' "$over" | grep -c '^  leak ')"

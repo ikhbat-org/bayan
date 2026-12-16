@@ -1,6 +1,6 @@
 # Releasing Bayān
 
-Version: 0.5.5 (matches `bayan --version`)
+Version: 0.5.7-dev (matches `bayan --version`)
 
 How a version is cut, checked, tagged, published; where the version and its docs live.
 
@@ -88,7 +88,10 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
    `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/filc.sh`. The release waits until it exits 0: 0 findings and
    every case built under Fil-C (a case listed as `unbuilt` was never checked). A finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
    133 with `filc user error: abort() called`, where it expects 134, is not a finding. The `run/extern-c-*` cases are
-   excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023).
+   excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023). A `run/` case with a `<case>.filc-no-fibers` sidecar file (decision 031) is likewise excluded and listed (`filc: excluded N (no Fil-C fiber backend: ...)`), because the runtime has no fiber backend under Fil-C yet; the pthread fiber backend is a 0.5.7 item. An unmarked case that reaches the fiber stub is still `fibers unchecked` and fails the gate.
+   **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
+   the measured table as the artifact `lsan-measured`. Seed or raise rows from that CI artifact, never from wp1 (decision 029). A
+   `# skip <key>` line exempts a stress case whose bytes are a memory ceiling, not a leak.
 4. **Commit** the release as one commit on `release/X.Y.Z` (`bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts the branch, regenerates `bootstrap/bayan.c`, runs `check.sh`, `bootstrap-check.sh`, and `preflight.sh --host wp1`, and commits).
 5. **Dry run.** Push `release/X.Y.Z` and open a pull request into `main` (`bash scripts/release/ship.sh dry-run X.Y.Z`; `--dispatch` also triggers a `workflow_dispatch` dry run for `X.Y.Z-rc.N`). Every pull request into `main` runs `release.yml` as a dry run (including `laws`), and the tag reuses its result by tree hash: a tag whose tree differs from the dry-run tree fails `laws-reuse` and needs a new dry run. Once PR checks are green, merge into `main` (`bash scripts/release/ship.sh merge-release X.Y.Z`).
 6. **Tag** `main` with `vX.Y.Z` and push the tag (`bash scripts/release/ship.sh tag X.Y.Z` verifies a green dry run for `main`'s tree first).

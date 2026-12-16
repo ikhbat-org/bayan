@@ -2363,3 +2363,24 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Deep LSan on dev (frame-pointer build, `run/`): 177 keys, 423 MB, nearly all string bytes. 22 cases leak memory that
   is not strings. Two opus API writers (`leaks2-coll`, `leaks2-rt`) are working on them; handoff
   `docs/handoffs/2026-12-15-2300-leaks2-writers.md`. Cleanup 023 removed 62 worktrees; the cap is 40 for now.
+
+## 2026-12-16 — 0.5.6 release recovery, ship.sh guards, pre-push on wp1, LSan reseed, branch cleanup
+
+- `ship.sh cut 0.5.6` had refused (site pages named 0.5.5) without a visible failure, and `dry-run` then merged plain `dev`
+  into `main` (13e92ba826, VERSION 0.5.5) and dispatched a dry run that failed its version check (cancelled). `tag`
+  refused on VERSION: no tag was made. The release continues on PR #23 (`chore/release-0.5.6`), which had the real cut.
+- PR #23: merged `dev` in (ff4faa1eb8; wp1 regen: C unchanged, 9648fb9009), CHANGELOG and roadmap for the dev work, LSan
+  ratchet seeded from CI artifact `lsan-measured` (decision 029 (b); 165 keys, 1,901,866 B; `runtime/stand-in` is the
+  `ide-p2-streams` child), decision 031 resolved. Neon reviewed the merge and the reseed. The 136 uncommitted
+  `.filc-no-fibers` markers a worker left are in that worktree's `stash@{0}`, not taken.
+- `scripts/release/ship.sh` (dev 71a266da15, Neon wrote, Neon reviewed, review fixes and break tests here): `cut` checks
+  `cut.sh --check` before branching and never resets an existing branch; every failure prints `ship: FAILED <cmd> at
+  <step>`; `dry-run` refuses an un-cut branch and opens a PR into `main` instead of pushing `main`; new `merge-release`
+  needs green PR checks (none or pending is not green); `tag` needs a successful release.yml run on the same tree and
+  refuses an existing tag. New `scripts/release/ship.test.sh`.
+- `scripts/ci/pre-push.sh`: `PRE_PUSH_HOST` or `git config bayan.prepushHost` runs the tests on a host through
+  `scripts/hosts/run.sh prepush`; set to wp1 here. The dev push took 1,036 s on wp1 (the same tests took 71 min on mb1).
+- wp1 disk was under the 30 GB floor: removed four idle test clones and old scratch in `~/code/warm/tmp` (44 GB free).
+- Cleanup: 991 local branches merged into `dev` deleted with `scripts/cleanup/019-merged-branches.sh --execute`
+  (1,307 to 320; list in `.git/branch-backup-2026-12-16.txt`); five leftover pre-push throwaway worktrees removed. The
+  remaining worktrees hold uncommitted files and need an owner look.

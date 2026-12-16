@@ -187,6 +187,34 @@ grep -q "  harness: runtime/tests/run.sh exited 137" <<<"$out"; check "sanitize.
 out=$(PATH="$tmp/bin:$PATH" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan --all 2>&1)
 grep -q '^lsan: golden' <<<"$out"; check "--lsan --all keeps the lsan cell" $?
 
+# `# skip <key>`: ignored by the compare, the count and the update; the comment survives.
+fresh; leak "$d" san.run_alpha.100 40; leak "$d" san.run_big.101 9000; printf '# skip big\nalpha\t50\nbig\t5\n' >> "$r"
+out=$(lsan_report "$d" "$r"); rc=$?
+! grep -q 'big' <<<"$out"; check "a skipped key has no leak or lower line" $?
+has "$out" "leaking 1 keys, 40 bytes; over ratchet 0"; check "a skipped key is not in the leaking count" $?
+has "$out" "  lower alpha: 40 bytes (ratchet 50)"; check "a key beside a skipped one is still compared" $?
+fresh; leak "$d" san.run_alpha.100 40; leak "$d" san.run_big.101 9000; printf '# skip big\nalpha\t50\n' >> "$r"
+lsan_report "$d" "$r" 2 >/dev/null
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|40 " ]; check "--lsan-seed never writes a skipped key" $?
+grep -q '^# skip big$' "$r"; check "--lsan-seed keeps the skip comment" $?
+fresh; leak "$d" san.run_alpha.100 40; leak "$d" san.run_big.101 9000; printf '# skip big\nalpha\t50\nbig\t5\n' >> "$r"
+lsan_report "$d" "$r" 1 >/dev/null
+[ "$(grep -v '^#' "$r" | tr '\n\t' ' |')" = "alpha|40 " ]; check "--lsan-update never writes a skipped key" $?
+fresh; printf '# skip big\nalpha\t3\n' >> "$r"; lsan_check_ratchet "$r" >/dev/null; check "a skip comment passes the ratchet check" $?
+
+# sanitize.sh --lsan writes the measured table even when the run is over its ratchet.
+cat >"$tmp/leak-bayan" <<STUB
+#!/usr/bin/env bash
+mkdir -p "$tmp/out/lsan/log"
+printf '==1==ERROR: LeakSanitizer: detected memory leaks\n\nSUMMARY: AddressSanitizer: 77 byte(s) leaked in 1 allocation(s).\n' > "$tmp/out/lsan/log/san.run_zed.1"
+echo "passed run/zed"
+STUB
+chmod +x "$tmp/leak-bayan"
+printf 'echo "ok z"\n' >"$tmp/ok-run.sh"; rm -f "$tmp/measured.tsv"
+out=$(PATH="$tmp/bin:$PATH" BAYAN_EXE="$tmp/leak-bayan" HARDEN_RUNSH="$tmp/ok-run.sh" HARDEN_LSAN_RATCHET="$tmp/none.tsv" HARDEN_LSAN_MEASURED="$tmp/measured.tsv" bash "$san" --lsan 2>&1); rc=$?
+[ $rc = 3 ]; check "sanitize.sh --lsan over the ratchet exits 3" $?
+[ "$(cat "$tmp/measured.tsv" 2>/dev/null)" = "$(printf 'zed\t77')" ]; check "sanitize.sh --lsan writes the measured table when over the ratchet" $?
+
 for a in "--asan --all" "--all --asan" "--ubsan --all" "--all --all"; do
     out=$(bash "$san" $a 2>&1)
     [ "$(grep -c '^asan: golden' <<<"$out")" = 1 ] && [ "$(grep -c '^ubsan-wrapv: golden' <<<"$out")" -le 1 ]; check "$a runs each cell once (asan)" $?

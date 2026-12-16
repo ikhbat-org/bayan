@@ -9,6 +9,8 @@
 # LSAN_OPTIONS=exitcode=0, so a leak writes its report and the golden case still passes. Each report holding `ERROR: LeakSanitizer`
 # has a `SUMMARY: ... <N> byte(s) leaked`; N is summed per program (run_<case> is <case>, a runtime test is runtime/<name>) and
 # compared with scripts/hardening/lsan-ratchet.tsv ($HARDEN_LSAN_RATCHET): `<key>\t<bytes>` per line, no line is 0, no suppressions.
+# Every --lsan run writes the measured per-key bytes (same format, skipped keys included) to tmp/lsan-measured.tsv ($HARDEN_LSAN_MEASURED),
+# which the release leak-check job uploads. A `# skip <key>` comment line in the ratchet exempts that key from the comparison and the update.
 # A key over its line is a finding, and with --lsan the exit is 3 when any key is over or the cell has an ASan finding (after
 # printing everything). --lsan-update rewrites the file with the measured values of the keys that leak, never raising a row;
 # --lsan-seed writes every measured key as measured (the deliberate baseline: raising a row is this flag or a hand edit, both
@@ -34,6 +36,7 @@ base="${HARDEN_DIR:-$root/tmp/hardening}"
 runsh="${HARDEN_RUNSH:-$root/runtime/tests/run.sh}"
 fsize="${HARDEN_FSIZE:-2000000}"
 ratchet="${HARDEN_LSAN_RATCHET:-$root/scripts/hardening/lsan-ratchet.tsv}"
+measured="${HARDEN_LSAN_MEASURED:-$root/tmp/lsan-measured.tsv}"
 . "$root/scripts/hardening/lsan-lib.sh"
 norand=()
 sa="${HARDEN_SETARCH:-setarch}"
@@ -94,6 +97,7 @@ cell() {
         hz=$(lsan_harness "$gp" "$gf" "$rp" "$rf" "$have" "$rrc" "$rc") || { complete=0; harness=1; }
         [ "$only" = "run/" ] || complete=0
         out=$(lsan_report "$dir/log" "$ratchet" "$update" "$complete") || rc2=$?
+        [ ! -f "$dir/log/leaks.tsv" ] || { mkdir -p "$(dirname "$measured")"; cp "$dir/log/leaks.tsv" "$measured"; }
         [ $rc2 = 0 ] || { [ $rc2 = 1 ] && harness=1 || lsan_rc=3; }
         echo "$name: golden $gp passed, $gf failed; $rt; $(printf '%s\n' "$out" | head -n 1)"
         [ -z "$hz" ] || printf '%s\n' "$hz"
