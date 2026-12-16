@@ -61,12 +61,30 @@ struct T13Outcome {
     i64  elapsedNanos = 0
 }
 
+/// Spec 037 R3: returns the file paths in `compiled` that are NOT in `changed.files` (empty when `changed.all`).
+List<string> t13SkipUnchangedFiles(in semantics.Ctx compiled, by in T11ChangedSet changed) uses alloc, fs {
+    var skip = List<string>()
+    return skip if changed.all
+    for f in compiled.files {
+        let full = Path.isRooted(f.path) ? f.path : Path.fullPath(Path.combine(compiled.displayRoot, f.path))
+        unless changed.files.contains(t11RealOr(full)) {
+            skip.append(f.path)
+        }
+    }
+    return skip
+}
+
 /// CliApp.cs:855 `MutateTests`: one schemata build, then every mutant run against the tests that reach it, a line per mutant and
 /// the totals; the site map is written beside the binary.
 i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx d)
         uses alloc, clock, console, env, fs, process, random, suspend {
-    let none = List<string>()
-    var schema = emitter.buildSchema(ref compiled, for: in none)
+    var skipFiles = List<string>()
+    if o.changed {
+        let entry = t11EntryModule(ref compiled, for: o.path)
+        let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
+        skipFiles = t13SkipUnchangedFiles(in compiled, by: in changed)
+    }
+    var schema = emitter.buildSchema(ref compiled, for: in skipFiles)
     let sites = emitter.sitesJson(in schema)
     var l = T11LCtx {}
     l.mutating = true

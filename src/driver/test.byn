@@ -104,7 +104,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             all = true
         } else if a == "--changed" {
             changed = true
-        } else if a == "--base" && i + 1 < args.length {
+        } else if a is "--base" or "--since" && i + 1 < args.length {
             i += 1
             baseRef = args[i]
             changed = true
@@ -1155,6 +1155,8 @@ test "failure-detail: other panics keep their indented lines" {
 struct T11ChangedSet {
     bool all = false
     Map<string, bool> directories = []
+    /// Spec 037 R3: resolved paths of changed `.byn` files (for file-level incremental mutation).
+    Map<string, bool> files = []
 }
 
 /// CliApp.cs:1029 `ChangedModules`: the module directories with files that differ from `HEAD` (or `--base`), untracked files
@@ -1204,6 +1206,7 @@ T11ChangedSet? changedModules(in semantics.Ctx compiled, by in T11Options o, for
             return set
         }
         if full.endsWith(".byn") {
+            set.files[t11RealOr(full)] = true
             set.directories[t11RealOr(moduleDirectory(in compiled, for: full, by: entry))] = true
         }
     }

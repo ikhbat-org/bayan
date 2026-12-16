@@ -204,3 +204,48 @@ test "spec 037 R5: t13SortFastest orders tests by duration ascending with index 
     assert(ran[2] == 0)
     assert(ran[3] == 2)
 }
+
+test "spec 037 R3: --since and --changed restrict buildSchema sites to changed files" {
+    let parsed = t11ParseBuildOptions(["--mutate", "--since", "HEAD", "."])
+    assert(parsed is not null)
+    if let o = parsed {
+        assert(o.mutate && o.changed && o.baseRef == "HEAD")
+    }
+    let dir = Path.combine(Path.fullPath("tmp"), "mutate-changed-r3")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let aPath = Path.combine(dir, "a.byn")
+    let bPath = Path.combine(dir, "b.byn")
+    var files = List<lexer.SourceText>()
+    let aSrc = "i64 fa(i64 x) => x + 1\n"
+    let bSrc = "i64 fb(i64 x) => x * 2\n"
+    var aBytes = List<u8>()
+    for b in aSrc.bytes {
+        aBytes.append(b)
+    }
+    var bBytes = List<u8>()
+    for b in bSrc.bytes {
+        bBytes.append(b)
+    }
+    files.append(lexer.SourceText.create(aPath, from: move aBytes))
+    files.append(lexer.SourceText.create(bPath, from: move bBytes))
+    let options = GoldenOptions { includeTests: true, library: true }
+    var c = semantics.create(from: move files, at: dir, by: options)
+    assert(!t5HasErrors(c))
+    var changed = T11ChangedSet {}
+    changed.files[t11RealOr(aPath)] = true
+    let skip = t13SkipUnchangedFiles(in c, by: in changed)
+    var skipsA = false
+    var skipsB = false
+    for p in skip {
+        skipsA = skipsA || p == aPath
+        skipsB = skipsB || p == bPath
+    }
+    assert(!skipsA && skipsB)
+    let schema = emitter.buildSchema(ref c, for: in skip)
+    assert(schema.sites.length > 0)
+    for s in schema.sites {
+        assert(s.site.file == aPath)
+    }
+    deleteWorkDir(dir)
+}
