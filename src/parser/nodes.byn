@@ -49,6 +49,7 @@
 //   UnionDecl              UnionDecl, Decl.unionDecl
 //   TypeAliasDecl          TypeAliasDecl, Decl.typeAliasDecl
 //   UnitDecl               UnitDecl, Decl.unitDecl
+//   ExternBlockDecl        ExternBlockDecl, Decl.externBlockDecl
 //   EffectDecl             EffectDecl, Decl.effectDecl
 //   TestDecl               TestDecl, Decl.testDecl
 //   TypeSyntax             union TypeSyntax
@@ -69,6 +70,7 @@
 //   IncDecStmt             IncDecStmt, Stmt.incDecStmt
 //   ReturnStmt             ReturnStmt, Stmt.returnStmt
 //   FailStmt               FailStmt, Stmt.failStmt
+//   YieldStmt              YieldStmt, Stmt.yieldStmt (spec 030 R3; no C# counterpart)
 //   BreakStmt              BreakStmt, Stmt.breakStmt
 //   ContinueStmt           ContinueStmt, Stmt.continueStmt
 //   BecomeStmt             BecomeStmt, Stmt.becomeStmt
@@ -89,6 +91,7 @@
 //   ContextStmt            ContextStmt, Stmt.contextStmt
 //   ScopeStmt              ScopeStmt, Stmt.scopeStmt
 //   ShieldStmt             ShieldStmt, Stmt.shieldStmt
+//   UnsafeStmt             UnsafeStmt, Stmt.unsafeStmt
 //   EmptyStmt              EmptyStmt, Stmt.emptyStmt
 //   ErrorStmt              ErrorStmt, Stmt.errorStmt
 //   Expr                   union Expr
@@ -152,26 +155,57 @@
 /// The C# `[Flags] enum Modifiers`.
 public type Modifiers = u16
 
-const modifierNone: u16     = 0
-const modifierPublic: u16   = 1
-const modifierPrivate: u16  = 2
-const modifierStatic: u16   = 4
-const modifierReadonly: u16 = 8
-const modifierRequired: u16 = 16
-const modifierConst: u16    = 32
-const modifierUnique: u16   = 64
-const modifierExtern: u16   = 128
-const modifierUnsafe: u16   = 256
+const u16 modifierNone     = 0
+const u16 modifierPublic   = 1
+const u16 modifierPrivate  = 2
+const u16 modifierStatic   = 4
+const u16 modifierReadonly = 8
+const u16 modifierRequired = 16
+const u16 modifierConst    = 32
+const u16 modifierUnique   = 64
+const u16 modifierExtern   = 128
+const u16 modifierUnsafe   = 256
 
 // ── Compilation unit and declarations ────────────────────────────────────────
 
 public struct CompilationUnit {
-    public TextSpan   span
-    public List<Decl> members
+    public TextSpan           span
+    public List<Decl>         members
     /// The `#:io` directive's choice, null without one (§13.1).
-    public IoMode?    ioMode = null
+    public IoMode?            ioMode        = null
     /// The span of every `#:io` directive, in source order (BYN1084).
-    public List<TextSpan> ioDirectives = []
+    public List<TextSpan>     ioDirectives  = []
+    /// Spec 031 R2, R4: the target set of each member declared in an item-level `comptime if` branch, by its index in
+    /// `members`; a member not listed is available on every target.
+    public Map<i64, i64>      memberTargets = []
+    /// Spec 031: what the parser found about the file's `comptime if` chains, reported by the checker (D1, D5, D6, D9).
+    public List<ComptimeNote> comptimeNotes = []
+    /// Spec 031 R12: whether the file has a `comptime if`.
+    public bool               hasComptime   = false
+    /// Spec 031 D8: the file's first `comptime` keyword.
+    public TextSpan           comptimeSpan  = TextSpan { start: 0, length: 0 }
+}
+
+/// Spec 031: a finding about a `comptime if` chain that the parser computes from the text alone (R4) and the checker
+/// reports with its semantic code.
+public enum ComptimeNoteKind {
+    conditionNotTarget
+    unknownCase
+    neverTaken
+    linkNeverApplies
+    redundantLinkOs
+}
+
+public struct ComptimeNote {
+    public ComptimeNoteKind kind
+    public TextSpan         span
+    public string           arg0           = ""
+    public string           arg1           = ""
+    public string           label          = ""
+    public string           help           = ""
+    public bool             hasFix         = false
+    public TextSpan         fixSpan        = TextSpan { start: 0, length: 0 }
+    public string           fixReplacement = ""
 }
 
 /// What a `#:io` directive chooses: `Io.Evented(workers: 1)` or `Io.Blocking`.
@@ -221,7 +255,19 @@ public union Decl {
     effectDecl(Owned<EffectDecl> node)
     unitDecl(Owned<UnitDecl> node)
     testDecl(Owned<TestDecl> node)
+    externBlockDecl(Owned<ExternBlockDecl> node)
     none
+}
+
+/// `extern c { … }` (spec §18): C function signatures, each with its own attributes (`@blocking`), and opaque
+/// `struct Name`s; each member carries `modifierExtern`.
+public struct ExternBlockDecl {
+    public TextSpan   span
+    /// The `c` after `extern`.
+    public TextSpan   abi
+    public List<Decl> members
+    public string?    doc = null
+    public List<AttributeSyntax> attributes = []
 }
 
 public struct ImportDecl {
@@ -234,10 +280,12 @@ public struct ImportDecl {
 
 /// A statement written at module level; together they form the implicit `main`.
 public struct GlobalStatement {
-    public TextSpan span
-    public Stmt     statement
-    public string?  doc = null
+    public TextSpan  span
+    public Stmt      statement
+    public string?   doc       = null
     public List<AttributeSyntax> attributes = []
+    /// `public` or `private` on an enum's constant (Q1370); none elsewhere.
+    public Modifiers modifiers = 0
 }
 
 public enum ParamModifier {
@@ -438,10 +486,14 @@ public struct EnumDecl {
     public TextSpan              name
     public List<Param>?          params
     public List<EnumMember>      members
-    public List<TypeSyntax>      bases      = []
-    public List<WhereClause>     where      = []
-    public string?               doc        = null
-    public List<AttributeSyntax> attributes = []
+    /// Q1370: the `static` functions (`functionDecl`) and constants (`globalStatement` holding a `const`) after the
+    /// members. The semantics loader moves them after the enum at the top level (`spliceExtern`), keeping their count.
+    public List<Decl>            statics     = []
+    public i64                   staticCount = 0
+    public List<TypeSyntax>      bases       = []
+    public List<WhereClause>     where       = []
+    public string?               doc         = null
+    public List<AttributeSyntax> attributes  = []
 }
 
 /// A positional payload field of a union variant: `f32 r`.
@@ -487,16 +539,16 @@ public struct TypeAliasDecl {
 /// `unit Name(sym): S`, `unit Name: S`, `unit Name(sym) = N sym2` or `unit Name = N sym2`; a `*` or `/`
 /// right-hand side is kept whole as the compound form (BYN2022 in the checker).
 public struct UnitDecl {
-    public TextSpan              span
-    public Modifiers             modifiers
-    public TextSpan              name
-    public TextSpan?             symbol        = null
-    public TypeSyntax            storageType   = .none
-    public Expr                  scale         = .none
-    public TextSpan?             rightSymbol   = null
-    public Expr                  compound      = .none
-    public string?               doc           = null
-    public List<AttributeSyntax> attributes    = []
+    public TextSpan   span
+    public Modifiers  modifiers
+    public TextSpan   name
+    public TextSpan?  symbol      = null
+    public TypeSyntax storageType = .none
+    public Expr       scale       = .none
+    public TextSpan?  rightSymbol = null
+    public Expr       compound    = .none
+    public string?    doc         = null
+    public List<AttributeSyntax> attributes = []
 }
 
 /// `effect name = net, fs` (§14).
@@ -509,13 +561,17 @@ public struct EffectDecl {
     public List<AttributeSyntax> attributes = []
 }
 
-/// `test "name" { … }`, or `test "name" (T a, U b) { … }`.
+/// `test "name" { … }`, or `test "name" (T a, U b) { … }`; with `isProperty` set, `property "name" (T a, U b) { … }`, with `isFuzz`
+/// set, `fuzz "name" (string s) { … }` (§20).
 public struct TestDecl {
     public TextSpan    span
     public string      title
     public List<Param> params
     public Stmt        body
-    public string?     doc = null
+    public bool        isProperty   = false
+    public bool        isFuzz       = false
+    public i64         keywordStart = 0
+    public string?     doc          = null
     public List<AttributeSyntax> attributes = []
 }
 
@@ -553,9 +609,11 @@ public struct ArrayType {
 }
 
 public struct TupleTypeElement {
-    public TextSpan   span
-    public TypeSyntax type
-    public TextSpan?  name
+    public TextSpan      span
+    public TypeSyntax    type
+    public TextSpan?     name
+    /// Callbacks task 1: `ref` or `out` before a function type's parameter, `(ref App, i64) -> void`.
+    public ParamModifier modifier = .none
 }
 
 public struct TupleType {
@@ -565,11 +623,13 @@ public struct TupleType {
 
 /// `P -> R uses e fails E`: `P` is one type, `(A, B)` or `()`.
 public struct FunctionTypeSyntax {
-    public TextSpan         span
-    public List<TypeSyntax> params
-    public TypeSyntax       returnKeyword
-    public FailsClause?     failsKeyword
-    public UsesClause?      usesKeyword
+    public TextSpan            span
+    public List<TypeSyntax>    params
+    public TypeSyntax          returnKeyword
+    public FailsClause?        failsKeyword
+    public UsesClause?         usesKeyword
+    /// Callbacks task 1: each parameter's `ref` or `out`, parallel to `params`; empty when every one is plain.
+    public List<ParamModifier> modifiers = []
 }
 
 /// `dyn ref I`, `dyn ref readonly I`, or `dyn I`; `inner` is a `namedType`.
@@ -604,6 +664,7 @@ public union Stmt {
     incDecStmt(Owned<IncDecStmt> node)
     returnStmt(Owned<ReturnStmt> node)
     failStmt(Owned<FailStmt> node)
+    yieldStmt(Owned<YieldStmt> node)
     breakStmt(Owned<BreakStmt> node)
     continueStmt(Owned<ContinueStmt> node)
     becomeStmt(Owned<BecomeStmt> node)
@@ -621,6 +682,7 @@ public union Stmt {
     contextStmt(Owned<ContextStmt> node)
     scopeStmt(Owned<ScopeStmt> node)
     shieldStmt(Owned<ShieldStmt> node)
+    unsafeStmt(Owned<UnsafeStmt> node)
     emptyStmt(Owned<EmptyStmt> node)
     errorStmt(Owned<ErrorStmt> node)
     none
@@ -698,6 +760,13 @@ public struct FailStmt {
     public List<AttributeSyntax> attributes = []
 }
 
+/// `yield e` in a generator (spec 030 R3). `value` is `.none` only after the bare-`yield` error (BYN1090).
+public struct YieldStmt {
+    public TextSpan span
+    public Expr     value
+    public List<AttributeSyntax> attributes = []
+}
+
 public struct BreakStmt {
     public TextSpan  span
     public TextSpan? label
@@ -730,8 +799,14 @@ public struct IfStmt {
     public Expr       condition
     public Stmt       then
     public Stmt       elseKeyword
-    public Likelihood likelihood = .none
+    public Likelihood likelihood  = .none
     public List<AttributeSyntax> attributes = []
+    /// `if let x = e { … }`: the name `x`, with `e` in `condition`; empty for a plain `if`.
+    public TextSpan   variable    = TextSpan { start: 0, length: 0 }
+    /// Spec 031: a `comptime if` branch's target set (R4), a bit per target of `comptimeUniverse`; -1 for a runtime `if`.
+    public i64        targets     = -1
+    /// The set of a `comptime if` chain's final `else { … }` (R4); -1 when there is none or it is an `else if`.
+    public i64        elseTargets = -1
 }
 
 public struct UnlessStmt {
@@ -864,6 +939,14 @@ public struct ScopeStmt {
 public struct ShieldStmt {
     public TextSpan              span
     public List<NamedArg>        options
+    public Stmt                  body
+    public List<AttributeSyntax> attributes = []
+}
+
+/// `unsafe because "…" { … }` (spec §4.4, §18); `becauseKeyword` is null when the reason is missing (BYN8001).
+public struct UnsafeStmt {
+    public TextSpan              span
+    public BecauseClause?        becauseKeyword
     public Stmt                  body
     public List<AttributeSyntax> attributes = []
 }
@@ -1218,10 +1301,12 @@ public struct ParenExpr {
 
 /// `x => body`, `(a, b) => body` or `() => body`; the body is an expression or a block.
 public struct LambdaExpr {
-    public TextSpan       span
-    public List<TextSpan> params
-    public Expr           body
-    public Stmt           block
+    public TextSpan            span
+    public List<TextSpan>      params
+    public Expr                body
+    public Stmt                block
+    /// Callbacks task 1: `ref` or `out` repeated from the function type, parallel to `params`; empty when none has one.
+    public List<ParamModifier> modifiers = []
 }
 
 /// `stackalloc T[n]`.

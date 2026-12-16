@@ -1,0 +1,14 @@
+import lawh.kit.rows
+
+struct Ledger {
+    i64 count
+
+    void upsertRow(ref this) {
+        count += 1
+    }
+}
+
+var t = Table { count: 0 }
+t.upsertRow()
+var l = Ledger { count: 0 }
+l.upsertRow()

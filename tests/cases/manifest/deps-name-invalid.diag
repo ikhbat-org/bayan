@@ -1,0 +1,5 @@
+error BYN3102: `deps.name` must be a string `namespace/name` of lowercase words joined by `-`, e.g.
+`"local/tally"`
+
+  4 │     deps: [Dep { name: "Lawh", path: "../lawh" }],
+    │                        ^^^^^^

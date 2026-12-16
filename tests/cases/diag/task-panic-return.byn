@@ -1,0 +1,22 @@
+// Spec 027 R3: only a `spawn` makes a task, so `return panic("x")` in a function returning `Task<i32>` borrows no
+// `scope` and reports nothing; the spawned tasks returned after it still report BYN3003.
+i32 work(i32 n) => n
+
+Task<i32> panics() {
+    scope {
+        return panic("x")
+    }
+}
+
+Task<i32> spawned(bool b) {
+    scope {
+        if b {
+            return panic("x")
+        }
+        return b ? spawn work(1) : spawn work(2)
+    }
+}
+
+void main() {
+    let _ = panics()
+}

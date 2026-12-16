@@ -1,0 +1,8 @@
+panic: assert aisha == bilal
+                    │
+                    false
+       diff (- left: aisha, + right: bilal):
+       - path: "C:\\Users\\Aisha\tq"
+       + path: "C:\\Users\\Bilal\tq"
+         note: "Salam, world! Salam, world! Salam, world! Salam, world!"
+  at assert-diff-struct-escapes.byn:10

@@ -42,7 +42,7 @@ void main() {
     advance(p.left, by: 1)
     advance(p.right, by: 5)
     throughRef(ref p.left)
-    let r: dyn ref ICounter = pick(ref p)
+    let dyn ref ICounter r = pick(ref p)
     r.bump(1)
     observe(r)
     p.left.show()

@@ -1,0 +1,17 @@
+// Q1370: an enum's `static` functions and constants share one namespace with its members and generated members.
+enum Shape {
+    circle
+    square
+
+    static i64 count() => 1
+    static i64 circle() => 2
+    const sides = 4
+    static i64 sides() => 3
+    private const hidden = 1
+
+    static i64 inside() => Shape.hidden
+}
+
+void main() {
+    print($"{Shape.hidden} {Shape.sidez} {Shape.inside()}")
+}

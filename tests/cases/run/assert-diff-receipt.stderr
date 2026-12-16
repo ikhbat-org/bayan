@@ -1,0 +1,21 @@
+panic: assert render(order) == expected
+              │             │  │
+              │             │  Aisha
+2 × dates  4.00
+1 × laban 1.50
+Total 5.50
+
+              │             false
+              Aisha
+2 × dates  4.00
+1 × laban 1.25
+Total 5.25
+
+       diff (- left: render(order), + right: expected):
+         Aisha
+         2 × dates  4.00
+       - 1 × laban 1.25
+       + 1 × laban 1.50
+       - Total 5.25
+       + Total 5.50
+  at assert-diff-receipt.byn:23

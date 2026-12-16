@@ -1,0 +1,18 @@
+// BYN2308: a struct that holds a `Sender` holds a unique handle, so sending a local of it needs `move`.
+struct Reply {
+    i64         id
+    Sender<i64> to
+}
+
+void main() fails ChannelError {
+    let ends = Channel<Reply>.open(capacity: 2)
+    switch move ends {
+        case (let tx, let rx):
+            let inner = Channel<i64>.open(capacity: 1)
+            switch move inner {
+                case (let itx, let irx):
+                    let reply = Reply { id: 1, to: move itx }
+                    try tx.send(reply)
+            }
+    }
+}

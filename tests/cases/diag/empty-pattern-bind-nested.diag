@@ -1,0 +1,37 @@
+error BYN1093: `{ } k` is not Bayān; test the value with `not null`
+
+  14 │     if (f is Foo { bar: { } k }) {
+     │                         ^^^^^ an empty pattern that binds
+     │
+  help: write `not null` in its place, then read the value after the match
+
+error BYN2022: list patterns is not supported in v0.1
+
+  18 │     if (xs is [{ } a, ..]) {
+     │               ^^^^^^^^^^^
+
+error BYN1093: `{ } a` is not Bayān; test the value with `not null`
+
+  18 │     if (xs is [{ } a, ..]) {
+     │                ^^^^^ an empty pattern that binds
+     │
+  help: write `not null` in its place, then read the value after the match
+
+error BYN1093: `{ } r` is not Bayān; test the value with `not null`
+
+  22 │     if (s is .circle({ } r)) {
+     │                      ^^^^^ an empty pattern that binds
+     │
+  help: write `not null` in its place, then read the value after the match
+
+error BYN2022: this expression is not supported in v0.1
+
+  25 │     let ok = find(2) except { } n
+     │              ^^^^^^^^^^^^^^
+
+error BYN1093: `{ } n` is not Bayān; test the value with `not null`
+
+  25 │     let ok = find(2) except { } n
+     │                             ^^^^^ an empty pattern that binds
+     │
+  help: write `not null` in its place, then read the value after the match

@@ -1,0 +1,35 @@
+# Rejection corpus for f64/f32.tryParse (SPEC §6.2, revision 0015): every input must give null.
+# <input><TAB><reason>. Inputs are percent-escaped (%XX is one byte), so spaces, tabs and NUL fit on a line.
+_	lone underscore
+1_000.0	underscore (rev 0015)
+%201	leading space
+1%20	trailing space
+1%20.5	inner space
+%091	leading tab
++1	leading plus
+inf	inf
+-inf	-inf
+infinity	infinity
+nan	nan
+NaN	NaN
+0x1p0	hex float
+0x10	hex integer
+%%	empty string (written %%; decoded as empty)
+-	lone minus
+.	lone point
+1e	exponent without digits
+1e+	exponent sign without digits
+1e-	exponent sign without digits
+1.0%00	embedded NUL at the end
+1%00.5	embedded NUL inside
+%D9%A1.%D9%A5	Arabic-Indic digits ١.٥
+%EF%BC%91	fullwidth digit １
+.5	no integer digits (rev 0015)
+5.	no fraction digits (rev 0015)
+-.5	no integer digits after minus
+1..2	two points
+1e5.5	fractional exponent
+--1	two minus signs
+1,5	comma decimal separator
+1.5f	f32 suffix
+1d	suffix

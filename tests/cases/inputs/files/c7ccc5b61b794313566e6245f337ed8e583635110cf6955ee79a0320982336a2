@@ -1,0 +1,27 @@
+union error Bad {
+    bad
+}
+
+i64 plain(i64 x) => x
+
+void unit() { }
+
+i64 failing(i64 x) fails Bad {
+    fail .bad if x < 0
+    return x
+}
+
+void failingUnit() fails Bad { }
+
+never halt() { panic("stop") }
+
+never haltFails() fails Bad { panic("stop") }
+
+void main() {
+    let (i64) -> i64 a = plain
+    let () -> void b = unit
+    let (i64) -> i64 fails Bad c = failing
+    let () -> void fails Bad d = failingUnit
+    let () -> never e = halt
+    let () -> never fails Bad g = haltFails
+}

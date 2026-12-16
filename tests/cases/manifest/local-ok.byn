@@ -1,0 +1,3 @@
+LocalPackage {
+    deps: ["local/lawh": "../../lawh", "local/qalam": "/opt/src/qalam"],
+}

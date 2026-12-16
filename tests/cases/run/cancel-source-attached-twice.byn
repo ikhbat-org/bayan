@@ -1,0 +1,30 @@
+// Spec 027 R6b (T83): one source attached to two live scopes, nested and in sibling children, cancels every one of
+// them; each unwinds and control continues after each block.
+void request(string name, by CancelSource src) {
+    scope(cancel: src) {
+        defer { print($"{name} defer") }
+        Fiber.sleep(for: 50ms)
+        print($"{name} not reached")
+    }
+    print($"{name} after its scope")
+}
+
+void main() {
+    let src = CancelSource()
+    let stop = src.share()
+    scope {
+        spawn request("left", by: src.share())
+        spawn request("right", by: src.share())
+        scope(cancel: src) {
+            scope(cancel: src) {
+                Fiber.sleep(for: 5ms)
+                stop.cancel()
+                Fiber.yieldNow()
+                print("inner not reached")
+            }
+            print("outer not reached")
+        }
+        print("after the nested pair")
+    }
+    print($"done: {src.isCanceled}")
+}

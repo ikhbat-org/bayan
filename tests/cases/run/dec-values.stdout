@@ -1,0 +1,4 @@
+true 2.50 Line { name: "a", price: 2.5 }
+6.00 0.025
+null 1.0 false true
+three

@@ -1,0 +1,39 @@
+// os: unix
+// Spec 027 R4, R17 (T238): `limit: 2` caps the alive children of `scope(workers: .compute)` at 2 of 20: each child
+// reads the clock when it starts and again after a 5 ms sleep, and after joining them all the parent finds at most 2
+// alive at any child's start and exactly 2 at some (a broken cap lets them all overlap; one by one gives 1). The
+// intervals come back through `join()`, relocated on this worker.
+import std.time
+
+struct Interval {
+    Uptime start
+    Uptime end
+}
+
+Interval child() {
+    let start = Uptime.now()
+    Fiber.sleep(for: 5ms)
+    return Interval { start: start, end: Uptime.now() }
+}
+
+void main() {
+    var spans = List<Interval>()
+    scope(workers: .compute, limit: 2) {
+        var tasks = List<Task<Interval>>()
+        for _ in 0..20 {
+            tasks.append(spawn child())
+        }
+        for t in tasks {
+            spans.append(t.join())
+        }
+    }
+    var peak = 0
+    for a in spans {
+        var alive = 0
+        for b in spans {
+            alive += 1 if b.start <= a.start && a.start < b.end
+        }
+        peak = alive if alive > peak
+    }
+    print($"{spans.length} children, peak {peak}")
+}

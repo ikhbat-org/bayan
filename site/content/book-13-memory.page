@@ -93,6 +93,7 @@ template: docs
 <example name="book-13-moves"/>
 <p><code>let b = move a</code> gives the list to <code>b</code>; the struct literal moves <code>b</code> into <code>batch.items</code>. <code>batch.items.take()</code> moves the list <em>out</em> of the field and leaves an empty list, so <code>left</code> is 0. <code>total(move items)</code> gives the list to a function declaring <code>move List&lt;i64&gt; xs</code>, which owns and frees it when it returns.</p>
 <p>Only a local variable or a <code>move</code> parameter can be moved from: moving out of a field or an element would leave a half-emptied value, so use <code>take()</code> there.</p>
+<p>On an optional field, <code>take()</code> leaves <code>null</code> behind. After <code>if order.items is not null</code>, <code>order.items.take()</code> returns the <code>List&lt;i64&gt;</code> itself, not a <code>List&lt;i64&gt;?</code>, and <code>order.items</code> is null from there on.</p>
 <p>After a move the old name is dead; using it is an error that points at the move:</p>
 <pre><code class="byn">void main() {
     var xs = List&lt;i64&gt;()

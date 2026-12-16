@@ -1,0 +1,29 @@
+// Spec 030 R6: an `if let` binding's scope ends with the `if`'s first block, so a `yield` after the `if` or in its `else`
+// is outside it.
+string? maybe() => "abc"
+
+string? none() => null
+
+Seq<i64> after() {
+    if let s = maybe() {
+        let _ = s.length
+    }
+    yield 1
+}
+
+Seq<i64> inElse() {
+    if let s = none() {
+        let _ = s.length
+    } else {
+        yield 2
+    }
+}
+
+void main() {
+    for x in after() {
+        print($"{x}")
+    }
+    for x in inElse() {
+        print($"{x}")
+    }
+}

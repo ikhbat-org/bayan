@@ -1,0 +1,13 @@
+break child 0 slept
+break child 0 ended
+round 0 done
+break child 1 ended
+after break
+continue child 0 ended
+continue child 1 slept
+continue child 1 ended
+round 1 reached the end
+after continue
+try child ended
+try failed
+done

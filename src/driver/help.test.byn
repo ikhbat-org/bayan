@@ -3,7 +3,7 @@
 // `-v` and an unknown `help <command>`. The spellings run through `$BAYAN_EXE` as a child process.
 
 /// The 62-line `bayan --help` before the owner decision of 2026-11-16, kept to check no flag was lost.
-const helpOld: string = """
+const string helpOld = """
 usage: bayan <command> [args]
 
 commands:
@@ -70,14 +70,14 @@ matters, run `bayan build` first or read `--diagnostics json`.
 
 /// The commands `commandHelp` describes.
 List<string> helpCommands() uses alloc => [
-    "new", "init", "build", "run", "test", "check", "types", "features", "mutate", "lex", "parse", "format", "fix", "audit",
-    "explain", "doctor", "clean", "cache", "dist",
+    "new", "init", "build", "run", "test", "check", "types", "features", "mutate", "lex", "parse", "format", "fix",
+    "audit", "explain", "doctor", "clean", "cache", "dist", "mcp", "dump-contracts",
 ]
 
 /// The lines of `text`, split at each LF.
 List<string> helpLines(string text) uses alloc {
     var lines = List<string>()
-    var start: i64 = 0
+    var i64 start = 0
     for i in 0..text.length {
         if text.bytes[i] == 0x0a {
             lines.append(text[start..i])
@@ -90,7 +90,7 @@ List<string> helpLines(string text) uses alloc {
 
 /// The columns of `line`: its UTF-8 bytes that start a character.
 i64 helpWidth(string line) {
-    var width: i64 = 0
+    var i64 width = 0
     for c in line.bytes {
         width += 1 if (c & 0xc0) != 0x80
     }
@@ -116,7 +116,7 @@ bool helpFlagByte(u8 c) => c is 0x61..=0x7a || c is 0x30..=0x39 || c == 0x2d
 List<string> helpFlags(string text) uses alloc {
     var flags = List<string>()
     let b = text.bytes
-    var i: i64 = 1
+    var i64 i = 1
     while i + 1 < b.length {
         let before = b[i - 1]
         let starts = b[i] == 0x2d && (before is 0x20 or 0x5b or 0x28 or 0x7c or 0x60)
@@ -201,4 +201,30 @@ test "help: help of an unknown command is a one-line usage error" {
     assert(o.exitCode == exitUsage)
     assert(o.stdout == "")
     assert(o.stderr == "bayan: unknown command `nosuch`; `bayan help` lists the commands\n")
+}
+
+test "help: -h or --help as the value of an option is that value, not a help request" {
+    let build = commandHelp("build") ?? ""
+    let tests = commandHelp("test") ?? ""
+    assert(!asksHelp(["build", "-o", "-h"], by: build))
+    assert(!asksHelp(["test", "--only", "-h"], by: tests))
+    assert(!asksHelp(["test", "--only", "--help"], by: tests))
+    assert(!asksHelp(["build", "--target", "-h"], by: build))
+    assert(!asksHelp(["run", "x.byn", "--", "-h"], by: commandHelp("run") ?? ""))
+    assert(asksHelp(["build", "-v", "-h"], by: build))
+    assert(asksHelp(["build", "-o", "x", "--help"], by: build))
+    assert(asksHelp(["test", "--json", "-h"], by: tests))
+    let o = helpRun(["build", "-o", "-h", "nosuch.byn"])
+    assert(o.exitCode != exitOk)
+    assert(o.stdout == "")
+}
+
+test "help: help --help and help -h print the general help" {
+    let general = helpRun(["help"])
+    for spelled in ["--help", "-h"] {
+        let o = helpRun(["help", spelled])
+        print(o.stderr) if o.stderr != ""
+        assert(o.exitCode == exitOk)
+        assert(o.stdout == general.stdout)
+    }
 }

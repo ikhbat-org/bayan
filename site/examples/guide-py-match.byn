@@ -11,7 +11,7 @@ f64 area(Shape s) => s switch {
 }
 
 void main() {
-    let shapes: List<Shape> = [.circle(1.0), .rect(2.0, 3.0), .point]
+    let List<Shape> shapes = [.circle(1.0), .rect(2.0, 3.0), .point]
     for s in shapes {
         print($"{area(s)}")
     }

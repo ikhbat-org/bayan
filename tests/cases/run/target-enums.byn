@@ -1,0 +1,35 @@
+// Spec 031 R19, R20: `Os` and `Arch` are plain enums: `==`, `is`, `switch`, `Map` keys, `values`, `count`, and their text
+// is the case name, as the strings were.
+string family(Os os) => os switch {
+    .linux or .macos => "unix",
+    .windows => "windows",
+    .wasi => "sandbox",
+}
+
+void main() uses console {
+    var names = List<string>()
+    for os in Os.values {
+        names.append($"{os}")
+    }
+    print(names.joined(by: " "))
+    var arches = List<string>()
+    for arch in Arch.values {
+        arches.append($"{arch}")
+    }
+    print(arches.joined(by: " "))
+    print($"{Os.count} {Arch.count}")
+    var families = Map<Os, string>()
+    for os in Os.values {
+        families[os] = family(os)
+    }
+    print($"{families[.linux]} {families[.windows]} {families[.wasi]}")
+    let os = Target.os
+    print($"host family known: {family(os) is "unix" or "windows" or "sandbox"}")
+    let arch = Target.arch switch {
+        .x64 => "x64",
+        .arm64 => "arm64",
+        .wasm32 => "wasm32",
+    }
+    print($"text is the case name: {arch == $"{Target.arch}"}")
+    print($"separator: {(Target.os is .windows ? "\\" : "/").length}")
+}

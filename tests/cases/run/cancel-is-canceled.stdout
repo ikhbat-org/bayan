@@ -1,0 +1,4 @@
+main: canceled false
+child start: canceled false
+child defer: canceled true
+scope failed

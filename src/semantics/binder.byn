@@ -49,6 +49,7 @@ TextSpan t15StmtSpan(in parser.Stmt s) {
         case .incDecStmt(let n): return n.value.span
         case .returnStmt(let n): return n.value.span
         case .failStmt(let n): return n.value.span
+        case .yieldStmt(let n): return n.value.span
         case .breakStmt(let n): return n.value.span
         case .continueStmt(let n): return n.value.span
         case .becomeStmt(let n): return n.value.span
@@ -66,6 +67,7 @@ TextSpan t15StmtSpan(in parser.Stmt s) {
         case .contextStmt(let n): return n.value.span
         case .scopeStmt(let n): return n.value.span
         case .shieldStmt(let n): return n.value.span
+        case .unsafeStmt(let n): return n.value.span
         case .emptyStmt(let n): return n.value.span
         case .errorStmt(let n): return n.value.span
         case .none: return TextSpan { start: 0, length: 0 }
@@ -218,7 +220,7 @@ void t15CaptureTypes(ref Binder b, through ref Ctx c) {
     } else if b.fn >= 0 && c.functions[b.fn].iface >= 0 {
         b.thisType = t15InterfaceSelf(ref c, for: c.functions[b.fn].iface)
     }
-    if (b.typeArgs is { } args) {
+    if let args = b.typeArgs {
         for (k, v) in args {
             b.types[k] = v
         }
@@ -369,7 +371,7 @@ void t15DeclareParameters(ref Binder b, through ref Ctx c) {
 
 /// The C# `_thisFacts`: the fact key for `this`, a `let` named `this` of the error type, made on first use (Q593).
 LocalId t15ThisFacts(ref Binder b, through ref Ctx c) {
-    if (b.thisFacts is { } made) {
+    if let made = b.thisFacts {
         return made
     }
     let fresh = newLocal(ref c, by: LocalSymbol { name: "this", type: errorType(), kind: .letKeyword })
@@ -590,7 +592,7 @@ void bindChecks(ref Binder b, through ref Ctx c, for in StructChecks checks) {
         default: panic("a struct is declared by a `StructDecl` or a `type distinct`")
     }
     // A distinct type has no `T.Field`, so its set is the payload-less one and the first broken rule fails.
-    var list: LocalId = -1
+    var LocalId list = -1
     if c.errorVariants[invalid].fields.length != 0 {
         list = newLocal(
             ref c,
@@ -634,7 +636,7 @@ void bindChecks(ref Binder b, through ref Ctx c, for in StructChecks checks) {
                 }
             }
             for r in d.value.rules {
-                if (r.at is { } at) {
+                if let at = r.at {
                     let text = t15Text(in c, from: file, at: at)
                     if findField(ref c, by: s, for: text) == -1 {
                         let name = c.structs[s].name
@@ -813,7 +815,7 @@ void t28AddRule(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, a
     // A struct rule is reported at its `at` field, else at the first field it reads.
     var at = field
     if at == -1 {
-        if (r.at is { } name) {
+        if let name = r.at {
             at = findField(ref c, by: b.owner, for: t15Text(in c, from: b.file, at: name))
         }
     }
@@ -917,7 +919,7 @@ void t28AddRule(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, a
         at: r.span,
     )
     if field != -1 {
-        var flag: LocalId = -1
+        var LocalId flag = -1
         if st.broken.contains(field) {
             flag = st.broken[field]
         } else {
@@ -1002,7 +1004,7 @@ void t28AddRule(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, a
 /// constant integer ends; anything else is `custom`. `field` -1 is C#'s null.
 BExpr ruleOf(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, at FieldId field, by BExpr condition) {
     let rule = typeIndex(t8BuiltinUnion(in c, for: "Rule"))
-    var shape: string? = null
+    var string? shape = null
     switch r.condition {
         case .inExpr(let ie):
             switch ie.value.value {
@@ -1027,7 +1029,7 @@ BExpr ruleOf(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, at F
             break
     }
     if field != -1 && boundKind(condition) == .isExpr {
-        if (shape is { } sh) {
+        if let sh = shape {
             let pattern = c.bIses[boundIndex(condition)].pattern
             if boundKind(pattern) == .rangePattern {
                 let p = boundIndex(pattern)
@@ -1081,7 +1083,7 @@ BExpr ruleOf(ref Binder b, through ref Ctx c, for in parser.RequiresRule r, at F
 
 /// `RuleOf`'s local `Bound(e)`: an `i64` literal of `e`'s integer constant when it fits, else -1 (C#'s null).
 BExpr t28RuleBound(ref Ctx c, for BExpr e) {
-    if (exprConstant(in c, for: e) is { } k) {
+    if let k = exprConstant(in c, for: e) {
         return shareSyntax(
             ref c,
             for: addLiteral(
@@ -1308,13 +1310,25 @@ void bindTest(ref Binder b, through ref Ctx c, for TestBody body) {
                     var statements = List<BStmt>()
                     for i in 0..d.value.params.length {
                         let type = resolveType(ref b, through: ref c, for: in d.value.params[i].type)
-                        let value = t15BindCaseValue(
-                            ref b,
-                            through: ref c,
-                            for: in d.value.attributes[body.caseArgument.memberIndex].args[body.caseArgument.itemIndex].value,
-                            at: i,
-                            to: type,
-                        )
+                        var BExpr value = -1
+                        if body.isFuzz {
+                            value = t15FuzzValue(ref c, at: d.value.params[i].span)
+                        } else if body.propertyAt >= 0 {
+                            value = t15PropertyValue(ref c, at: d.value.params[i].span, by: i, as: type)
+                        } else if body.pairwiseAt >= 0 {
+                            let v = c.pairwiseValues[body.pairwiseAt + i]
+                            value = t15PairwiseValue(ref c, at: d.value.params[i].span, by: v, as: type)
+                        } else if body.fromList {
+                            value = t15BindListValue(ref b, through: ref c, for: in body.caseArgument, at: i, to: type)
+                        } else {
+                            value = t15BindCaseValue(
+                                ref b,
+                                through: ref c,
+                                for: in d.value.attributes[body.caseArgument.memberIndex].args[body.caseArgument.itemIndex].value,
+                                at: i,
+                                to: type,
+                            )
+                        }
                         let local = declareLocal(
                             ref b,
                             through: ref c,
@@ -1357,6 +1371,89 @@ BExpr t15BindCaseValue(ref Binder b, through ref Ctx c, for in parser.Expr arg, 
         default:
             return bindConverted(ref b, through: ref c, for: in arg, to: type)
     }
+}
+
+/// §20 `@cases(constList)`: `values[i]` of element `element.itemIndex` of the `const` list declared at `element.declIndex`.
+BExpr t15BindListValue(ref Binder b, through ref Ctx c, for in SyntaxRef element, at i64 i, to Type type) {
+    switch c.files[element.file].unit.members[element.declIndex] {
+        case .globalStatement(let g):
+            switch g.value.statement {
+                case .localDecl(let k):
+                    switch k.value.init {
+                        case .collectionExpr(let items):
+                            return t15BindCaseValue(
+                                ref b,
+                                through: ref c,
+                                for: in items.value.elements[element.itemIndex],
+                                at: i,
+                                to: type,
+                            )
+                        default:
+                            break
+                    }
+                default:
+                    break
+            }
+        default:
+            break
+    }
+    panic("internal error: a `@cases` list ref is not a `const` collection literal")
+}
+
+/// §20 `property`: parameter `index` (of type `type`, at `span`) of a property, the value generated for it when the test runs:
+/// `Test.propertyArg(index)` typed as the parameter, which the C emitter converts. The generator kept it within the type's bounds
+/// (`t11PropertyBounds`), so a `type distinct` is not checked again.
+BExpr t15PropertyValue(ref Ctx c, at TextSpan span, by i64 index, as Type type) {
+    let k = Constant { kind: .integer, integer: bigFromI64(index) }
+    let literal = recordNodeSyntax(
+        ref c,
+        for: addLiteral(ref c, from: BLiteral { span: span, type: prim(.i64), value: k }),
+        as: .param,
+        at: span,
+    )
+    setConstant(ref c, for: literal, to: Constant { kind: .integer, integer: bigFromI64(index) })
+    var args = List<BExpr>()
+    args.append(literal)
+    let fn = t9PropertyArg(ref c)
+    return recordNodeSyntax(
+        ref c,
+        for: addCall(ref c, from: BCall { span: span, function: fn, arguments: move args, type: type }),
+        as: .param,
+        at: span,
+    )
+}
+
+/// §20 `fuzz`: its `string` parameter (at `span`), the input being run: `Test.fuzzInput()`.
+BExpr t15FuzzValue(ref Ctx c, at TextSpan span) {
+    let fn = t9FuzzInput(ref c)
+    return recordNodeSyntax(
+        ref c,
+        for: addCall(ref c, from: BCall { span: span, function: fn, arguments: List<BExpr>(), type: prim(.string) }),
+        as: .param,
+        at: span,
+    )
+}
+
+/// §20 `@pairwise`: the value `value` of a parameter of type `type` at `span`: `false` or `true` (0 or 1) for a `bool`, else
+/// the enum member with that id.
+BExpr t15PairwiseValue(ref Ctx c, at TextSpan span, by i64 value, as Type type) {
+    if type == prim(.bool) {
+        let flag = Constant { kind: .flag, flag: value == 1 }
+        let literal = recordNodeSyntax(
+            ref c,
+            for: addLiteral(ref c, from: BLiteral { span: span, type: prim(.bool), value: flag }),
+            as: .param,
+            at: span,
+        )
+        setConstant(ref c, for: literal, to: Constant { kind: .flag, flag: value == 1 })
+        return literal
+    }
+    return recordNodeSyntax(
+        ref c,
+        for: addEnumMember(ref c, from: BEnumMember { span: span, member: value }),
+        as: .param,
+        at: span,
+    )
 }
 
 BExpr bindFieldDefault(ref Binder b, through ref Ctx c, for FieldId f) {
@@ -1421,7 +1518,7 @@ void bindEnumArguments(ref Binder b, through ref Ctx c, for EnumId e) {
                     },
                 )
                 var args = List<BExpr>()
-                if (m.args is { } given) {
+                if let given = m.args {
                     args = t21BindArgumentList(
                         ref b,
                         through: ref c,
@@ -1458,7 +1555,7 @@ void bindEnumArguments(ref Binder b, through ref Ctx c, for EnumId e) {
                     if boundKind(arg) == .enumMember {
                         let ordinal = c.enumMembers[c.bEnumMembers[boundIndex(arg)].member].ordinal
                         c.enumMembers[member].values[i] = Constant { kind: .integer, integer: bigFromI64(ordinal) }
-                    } else if (exprConstant(in c, for: arg) is { } value) {
+                    } else if let value = exprConstant(in c, for: arg) {
                         c.enumMembers[member].values[i] = value
                     } else {
                         report(
@@ -1488,6 +1585,9 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
                 default:
                     break
             }
+        case .fieldDecl(let f):
+            // An extern constant: C defines its value, so only its type is bound (spec §18).
+            c.consts[k].type = resolveType(ref b, through: ref c, for: in f.value.type)
         default:
             break
     }
@@ -1495,7 +1595,7 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
 
 /// The body of `BindModuleConstant` once `c.Decl` is found.
 void t15BindConstant(ref Binder b, through ref Ctx c, for ConstId k, by in parser.LocalDecl decl) {
-    var declared: Type = -1
+    var Type declared = -1
     if decl.type is not .none {
         declared = resolveType(ref b, through: ref c, for: in decl.type)
         if functionTypeNotHere(ref c, for: declared, from: b.file, at: typeSyntaxSpan(in decl.type), as: "a constant") {
@@ -1552,7 +1652,7 @@ void t15BindStaticArray(ref Binder b, through ref Ctx c, for ConstId k, by in pa
     let name = t15Text(in c, from: b.file, at: decl.name)
     let help = $"write `const T[N] {name} = [ … ]` with `T` a number type, `bool`, `rune` or `string`, and only literals or constants inside"
     let type = c.consts[k].type
-    var element: Type = -1
+    var Type element = -1
     if kindOf(type) == .array {
         element = c.arrayTypes[typeIndex(type)].element
     }
@@ -1595,7 +1695,7 @@ void t15BindStaticArray(ref Binder b, through ref Ctx c, for ConstId k, by in pa
     }
     c.consts[k].isStaticArray = true
     for x in elements {
-        if (exprConstant(in c, for: x) is { } v) {
+        if let v = exprConstant(in c, for: x) {
             c.consts[k].elements.append(v)
         }
     }
@@ -1607,7 +1707,7 @@ i64 bindArraySize(ref Binder b, through ref Ctx c, for in parser.Expr size) {
     let value = bindConverted(ref b, through: ref c, for: in size, to: prim(.i64))
     return -1 if isError(exprType(in c, for: value))
     let span = parser.exprSpan(in size)
-    if (exprConstant(in c, for: value) is { } k) {
+    if let k = exprConstant(in c, for: value) {
         if k.kind == .integer {
             if bigIsNeg(k.integer) {
                 report(
@@ -1673,7 +1773,7 @@ void declareUnits(ref Ctx c, for ModId m) {
 void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref List<T7ScaledUnit> scaled) {
     let name = t15Text(in c, from: file, at: u.name)
     var symbol = ""
-    if (u.symbol is { } s) {
+    if let s = u.symbol {
         symbol = unitNormalizeSymbol(t15Text(in c, from: file, at: s))
         let other = t7SymbolOwner(ref c, from: file, for: symbol)
         if other != "" {
@@ -1700,7 +1800,7 @@ void t7DeclareUnit(ref Ctx c, from FileId file, for parser.UnitDecl u, to ref Li
             report(ref c, for: .unsupported, from: file, at: span, by: ("a compound unit declaration", "", "", "", ""))
             return
     }
-    if (u.rightSymbol is { } rightSymbol) {
+    if let rightSymbol = u.rightSymbol {
         var factor = bigZero()
         var valid = false
         switch u.scale {
@@ -1775,7 +1875,8 @@ void t7FollowScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref
     let unit = scaled[i].unit
     let name = c.units[unit].name
     let found = unitBySymbol(ref c, from: file, for: scaled[i].rightText)
-    if (found is not { } target) {
+    let target = found
+    if target is null {
         let text = scaled[i].rightText
         report(
             ref c,
@@ -1787,7 +1888,7 @@ void t7FollowScale(ref Ctx c, by ref List<T7ScaledUnit> scaled, at i64 i, to ref
         return
     }
     let t = typeIndex(target)
-    var j: i64 = -1
+    var i64 j = -1
     for k in 0..scaled.length {
         if scaled[k].unit == t {
             j = k

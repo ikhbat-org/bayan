@@ -1,0 +1,36 @@
+/* BYN_RUNTIME_VERSION against the built-in error codes it was given with (spec §8: the version is bumped by every change
+ * that moves a built-in code). `Utf8Error.invalidSequence` follows the last `IoError` case, so its code names the table.
+ * Each row is a version and that code as it was on `dev`; the current version must have a row, and its code must be
+ * today's. A change that moves the codes without a bump fails here; it adds a row for the new version.
+ * Prints "ok", else one line per failed check. */
+#include "bayan-rt.h"
+#include <stdio.h>
+
+static const struct {
+    int version;
+    unsigned utf8;
+} rows[] = {
+    {12, 14u}, /* dec, property and fuzz tests: `IoError` 1-13 */
+    {13, 15u}, /* `IoError.alreadyExists` 14 (spec 015 T15, Q1140) */
+    {14, 15u}, /* spec 031 `Os`/`Arch` ordinals for BYN_HOST_OS/ARCH; error codes unchanged */
+    {15, 15u}, /* float F3: the float text engine routed (revision 0030); error codes unchanged */
+};
+
+int main(void) {
+    int found = 0, failed = 0;
+    for (size_t i = 0; i < sizeof rows / sizeof rows[0]; i++) {
+        if (rows[i].version != BYN_RUNTIME_VERSION) continue;
+        found = 1;
+        if (rows[i].utf8 != BYN_UTF8_INVALID_SEQUENCE) {
+            printf("version %d was given with Utf8Error %u; the runtime has Utf8Error %u\n", BYN_RUNTIME_VERSION,
+                   rows[i].utf8, BYN_UTF8_INVALID_SEQUENCE);
+            failed = 1;
+        }
+    }
+    if (!found) {
+        printf("version %d has no row\n", BYN_RUNTIME_VERSION);
+        failed = 1;
+    }
+    if (!failed) printf("ok\n");
+    return 0;
+}

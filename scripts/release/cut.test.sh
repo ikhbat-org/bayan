@@ -3,6 +3,8 @@
 # and headers set, the CHANGELOG section with the revisions added and the status rows changed since v1.2.2, check.sh
 # passing after each, no commit or tag made, refusals.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 t="$root/tmp/release-cut-test"
 rm -rf "$t" && mkdir -p "$t"
@@ -32,7 +34,7 @@ printf '# docs/bayan-roadmap.md\n\nVersion: 1.2.3-dev (matches `bayan --version`
   "$(g rev-parse --short HEAD)" "$tagdate" > "$r/docs/bayan-roadmap.md"
 
 out="$(bash "$nd" 1.2.3)"
-echo "$out" | grep -qx "changed VERSION" || fail "next-dev output: $out"
+grep -qx "changed VERSION" <<<"$out" || fail "next-dev output: $out"
 [ "$(cat "$r/VERSION")" = 1.2.3-dev ] || fail "next-dev VERSION: $(cat "$r/VERSION")"
 grep -qx 'Version: 1.2.3-dev (matches `bayan --version`)' "$r/docs/STATUS.md" || fail "next-dev STATUS header"
 check next-dev
@@ -43,7 +45,7 @@ m="$t/minor"; cp -R "$r" "$m"
 printf 'a (not in 1.2) b (partial in 1.2, x)\n' >> "$m/docs/bayan-spec.md"
 printf 'c (not in 1.2)\n' >> "$m/docs/bayan-style.md"
 out="$(bash "$m/scripts/release/next-dev.sh" 1.3.0)"
-echo "$out" | grep -qx "changed docs/bayan-spec.md" || fail "minor next-dev did not name the spec: $out"
+grep -qx "changed docs/bayan-spec.md" <<<"$out" || fail "minor next-dev did not name the spec: $out"
 grep -qx 'a (not in 1.3) b (partial in 1.3, x)' "$m/docs/bayan-spec.md" || fail "spec tags: $(tail -n 1 "$m/docs/bayan-spec.md")"
 grep -qx 'c (not in 1.3)' "$m/docs/bayan-style.md" || fail "style tags: $(tail -n 1 "$m/docs/bayan-style.md")"
 bash "$m/scripts/docs/check.sh" || fail "check.sh fails after a minor next-dev"
@@ -67,16 +69,16 @@ head="$(g rev-parse HEAD)"
 # again on a rerun.
 printf 'version 1.2.3-dev\n' > "$r/stray.txt"; g add stray.txt
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a leftover 1.2.3-dev"
-echo "$out" | grep -q "still contain 1.2.3-dev" || fail "no leftover message: $out"
-echo "$out" | grep -qx "stray.txt" || fail "leftover file not named: $out"
+grep -q "still contain 1.2.3-dev" <<<"$out" || fail "no leftover message: $out"
+grep -qx "stray.txt" <<<"$out" || fail "leftover file not named: $out"
 grep -q '^## \[1.2.3\]' "$r/CHANGELOG.md" && fail "a refused cut wrote the CHANGELOG section"
 [ "$(cat "$r/VERSION")" = 1.2.3-dev ] || fail "a refused cut bumped VERSION: $(cat "$r/VERSION")"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "a second cut accepted the leftover 1.2.3-dev"
-echo "$out" | grep -qx "stray.txt" || fail "second cut did not name the leftover: $out"
+grep -qx "stray.txt" <<<"$out" || fail "second cut did not name the leftover: $out"
 g rm -qf stray.txt; g checkout -q HEAD -- . ; g clean -qfd -- . 2>/dev/null || true
 printf 'body still says 1.2.3-dev\n' >> "$r/docs/bayan-spec.md"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a 1.2.3-dev body line in a header doc"
-echo "$out" | grep -qx "docs/bayan-spec.md" || fail "header doc with a leftover body line not named: $out"
+grep -qx "docs/bayan-spec.md" <<<"$out" || fail "header doc with a leftover body line not named: $out"
 [ "$(cat "$r/VERSION")" = 1.2.3-dev ] || fail "a refused cut (header body) bumped VERSION: $(cat "$r/VERSION")"
 g checkout -q HEAD -- .
 [ "$(cat "$r/VERSION")" = 1.2.3-dev ] || fail "fixture not restored after the refused cut: $(cat "$r/VERSION")"
@@ -86,12 +88,12 @@ cp "$r/VERSION" "$t/VERSION"; cp "$r/CHANGELOG.md" "$t/CHANGELOG"
 printf '# docs/bayan-roadmap.md\n\nVersion: 1.2.3-dev (matches `bayan --version`)\n\nState of `dev` at %s, 2000-01-01. Kept live.\n' \
   "$(g rev-parse --short HEAD)" > "$r/docs/bayan-roadmap.md"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a roadmap dated before v1.2.2"
-echo "$out" | grep -q "docs/bayan-roadmap.md is dated 2000-01-01, before v1.2.2 ($tagdate)" || fail "no stale-roadmap message: $out"
+grep -q "docs/bayan-roadmap.md is dated 2000-01-01, before v1.2.2 ($tagdate)" <<<"$out" || fail "no stale-roadmap message: $out"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "a stale-roadmap refusal changed VERSION"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a stale-roadmap refusal changed CHANGELOG.md"
 printf '# docs/bayan-roadmap.md\n\nVersion: 1.2.3-dev (matches `bayan --version`)\n\nNo dated line.\n' > "$r/docs/bayan-roadmap.md"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a roadmap without its dated line"
-echo "$out" | grep -q 'State of `dev` at <sha>, <YYYY-MM-DD>.' || fail "no undated-roadmap message: $out"
+grep -q 'State of `dev` at <sha>, <YYYY-MM-DD>.' <<<"$out" || fail "no undated-roadmap message: $out"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "an undated-roadmap refusal changed VERSION"
 g checkout -q HEAD -- docs/bayan-roadmap.md
 
@@ -100,18 +102,18 @@ mkdir -p "$r/site/content"
 printf '<p class="lede">The current release is Bayan 1.2.2, a prerelease.</p>\n' > "$r/site/content/install.page"
 printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted an install page naming 1.2.2"
-echo "$out" | grep -qF "site/content/install.page does not say 'The current release is Bayan 1.2.3,'" || fail "no stale-install-page message: $out"
+grep -qF "site/content/install.page does not say 'The current release is Bayan 1.2.3,'" <<<"$out" || fail "no stale-install-page message: $out"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "a stale-site refusal changed VERSION"
 printf '<p class="lede">The current release is Bayan 1.2.3, a prerelease.</p>\n' > "$r/site/content/install.page"
 printf "title: What's new in 1.2.2\n" > "$r/site/content/whats-new.page"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a whats-new page titled 1.2.2"
-echo "$out" | grep -qF "site/content/whats-new.page is not titled 'What's new in 1.2.3'" || fail "no stale-whats-new message: $out"
+grep -qF "site/content/whats-new.page is not titled 'What's new in 1.2.3'" <<<"$out" || fail "no stale-whats-new message: $out"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a stale-site refusal changed CHANGELOG.md"
 printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
 # A missing page with site/content present stops the cut too: a moved or renamed page does not turn its check off.
 mv "$r/site/content/install.page" "$t/install.page"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a site/content without install.page"
-echo "$out" | grep -qF "site/content/install.page is missing" || fail "no missing-install-page message: $out"
+grep -qF "site/content/install.page is missing" <<<"$out" || fail "no missing-install-page message: $out"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "a missing-page refusal changed VERSION"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a missing-page refusal changed CHANGELOG.md"
 mv "$t/install.page" "$r/site/content/install.page"
@@ -119,7 +121,7 @@ mv "$t/install.page" "$r/site/content/install.page"
 out="$(bash "$cut" 1.2.3)"
 rm -r "$r/site"
 for f in VERSION docs/bayan-spec.md CHANGELOG.md docs/specs/README.md; do
-  echo "$out" | grep -qx "changed $f" || fail "no 'changed $f' in: $out"
+  grep -qx "changed $f" <<<"$out" || fail "no 'changed $f' in: $out"
 done
 [ "$(cat "$r/VERSION")" = 1.2.3 ] || fail "cut VERSION: $(cat "$r/VERSION")"
 for d in bayan-spec bayan-grammar bayan-style DIAGNOSTICS STATUS; do
@@ -133,17 +135,17 @@ want="$(printf '%s\n' '# Changelog' '' '## [Unreleased]' '' "## [1.2.3] - $(date
   '- `x` (Features): new, proposed' '- units (Features): spec-only → built' '' '## [1.2.2] - 2026-01-01' '' '- old')"
 [ "$(cat "$r/CHANGELOG.md")" = "$want" ] || fail "CHANGELOG.md:
 $(cat "$r/CHANGELOG.md")"
-echo "$out" | grep -qx -- '- units (Features): spec-only → built' || fail "cut does not print the section: $out"
+grep -qx -- '- units (Features): spec-only → built' <<<"$out" || fail "cut does not print the section: $out"
 [ "$(bash "$r/scripts/release/package.sh" notes 1.2.3 | grep -c '^### ')" = 3 ] || fail "package.sh notes of the cut section"
 [ "$(g rev-parse HEAD)" = "$head" ] || fail "cut committed"
 [ "$(g tag --list | tr '\n' ' ')" = "v1.0.0 v1.2.2 " ] || fail "cut tagged: $(g tag --list)"
 
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "second cut accepted"
-echo "$out" | grep -q "already has a ## \[1.2.3\] section" || fail "no repeat message: $out"
+grep -q "already has a ## \[1.2.3\] section" <<<"$out" || fail "no repeat message: $out"
 out="$(bash "$cut" 1.2 2>&1)" && fail "bad version accepted"
-echo "$out" | grep -q "'1.2' is not X.Y.Z" || fail "no bad-version message: $out"
+grep -q "'1.2' is not X.Y.Z" <<<"$out" || fail "no bad-version message: $out"
 out="$(bash "$cut" 2.0.0 2>&1)" && fail "cut of another version accepted"
-echo "$out" | grep -q "VERSION is 1.2.3, not 2.0.0" || fail "no version-mismatch message: $out"
+grep -q "VERSION is 1.2.3, not 2.0.0" <<<"$out" || fail "no version-mismatch message: $out"
 out="$(bash "$nd" 1.2.4-dev 2>&1)" && fail "next-dev of a suffixed version accepted"
 
 commit "release 1.2.3"
@@ -162,6 +164,6 @@ rm -rf "$r/.git"
 bash "$r/scripts/release/set-version.sh" 1.2.4-dev >/dev/null
 sed -i.bak 's/^## \[1.2.3\]/## [1.2.3x]/' "$r/CHANGELOG.md"
 out="$(bash "$cut" 1.2.4)"
-echo "$out" | grep -qx -- '- 0001 — First (`docs/revisions/0001-first.md`)' || fail "untagged cut lacks 0001: $out"
-echo "$out" | grep -qx -- '- no previous v\* tag; nothing to compare' || fail "untagged cut status note: $out"
+grep -qx -- '- 0001 — First (`docs/revisions/0001-first.md`)' <<<"$out" || fail "untagged cut lacks 0001: $out"
+grep -qx -- '- no previous v\* tag; nothing to compare' <<<"$out" || fail "untagged cut status note: $out"
 echo PASS

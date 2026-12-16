@@ -42,9 +42,9 @@ void outside(ref Outer o) {
     o.items[0] = 3
     o.m["a"] = 1
     poke(o.inner)
-    let r: dyn ref IBump = o.inner
+    let dyn ref IBump r = o.inner
     r.bump()
-    for e: dyn ref IBump in o.inners {
+    for dyn ref IBump e in o.inners {
         e.bump()
     }
     o.inners[0].x = 4

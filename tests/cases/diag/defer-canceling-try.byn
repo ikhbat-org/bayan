@@ -1,0 +1,21 @@
+// 027 T46: `try` in a `defer canceling` body is BYN2601, in a function that fails and in one that does not.
+union error IoError {
+    full
+}
+
+void flush() fails IoError {
+    fail .full if false
+}
+
+void work() fails IoError {
+    defer canceling try flush()
+}
+
+void serve() {
+    defer canceling {
+        try flush()
+    }
+}
+
+work() catch return
+serve()

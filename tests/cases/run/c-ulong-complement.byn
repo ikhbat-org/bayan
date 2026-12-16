@@ -1,0 +1,10 @@
+// os: unix
+// Spec §18: `~` applies to an unsigned C integer as it does to `u64`; `~c_ulong(0)` has every bit of the target's
+// `c_ulong` set, 64 bits on Linux (the 32-bit range is the literal limit, see diag/c-ulong-literal.byn).
+void main() {
+    print($"{u64(~c_ulong(0))}")
+    print($"{u64(~c_uint(0))}")
+    print($"{u64(~c_ushort(0))}")
+    let mask = u64(~c_ulong(0))
+    print($"{mask == 18446744073709551615}")
+}

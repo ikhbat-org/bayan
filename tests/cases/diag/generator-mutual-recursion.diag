@@ -1,0 +1,13 @@
+error BYN2849: the value of the generator `a` would contain itself
+
+  3 │     let x = b()
+    │         ^ this holds a `Seq<i32> (from b)`
+    │
+  help: use an explicit stack: keep the pending work in a loop instead of a nested generator
+
+error BYN2849: the value of the generator `b` would contain itself
+
+  8 │     let y = a()
+    │         ^ this holds a `Seq<i32> (from a)`
+    │
+  help: use an explicit stack: keep the pending work in a loop instead of a nested generator

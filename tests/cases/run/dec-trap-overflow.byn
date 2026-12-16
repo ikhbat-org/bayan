@@ -1,0 +1,4 @@
+// Spec §3.1: a `dec` result past (2^96 - 1) at scale 0 traps in every build mode.
+let max = 79_228_162_514_264_337_593_543_950_335dec
+print("before")
+print($"{max + 1dec}")

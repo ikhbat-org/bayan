@@ -1,0 +1,9 @@
+string? findGuest(string name) => name == "Aisha" ? name : null
+
+let iftarReady = true
+if let guest = findGuest("Aisha") && iftarReady {
+    print(guest)
+}
+if let guest = findGuest("Bilal") || iftarReady {
+    print(guest)
+}

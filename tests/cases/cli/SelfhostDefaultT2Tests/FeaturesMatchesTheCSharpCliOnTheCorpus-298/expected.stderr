@@ -1,0 +1,23 @@
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <repo>/tests/cases/run/style-fix-optionals-bind-fixed.byn:54:28
+
+  54 │     if (find(xs, at: 2) is { } k) { total = k }
+     │                            ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <repo>/tests/cases/run/style-fix-optionals-bind-fixed.byn:59:34
+
+  59 │     if (ok && find(xs, at: 2) is { } k) { return k }
+     │                                  ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
+
+error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+  --> <repo>/tests/cases/run/style-fix-optionals-bind-fixed.byn:66:18
+
+  66 │     if (found is { } k) { return k }
+     │                  ^^^^^ an empty pattern that binds
+     │
+  help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it

@@ -1,0 +1,8 @@
+squares(1): 0
+squares(4): 0
+squares(4): 1
+squares(4): 4
+squares(4): 9
+upTo(3): 0
+upTo(3): 1
+upTo(3): 2

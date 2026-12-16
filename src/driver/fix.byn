@@ -11,7 +11,8 @@ struct T9PathFix {
     T8Fix  fix
 }
 
-/// Applies the fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints`, and of BYN1085 where it is on;
+/// Applies the fix of every style lint (BYN1072–BYN1080), whatever its severity in `lints`, of BYN1085 where it is on, and of
+/// the spec 031 migrations (BYN2900, BYN2901, BYN2907);
 /// overlapping fixes wait for the next pass, up to `d.maxPasses`. It does not run the formatter.
 // FixCommand.cs: Run
 i32 fixCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, fs, random {
@@ -57,7 +58,7 @@ i32 fixCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, f
     files.sort()
     var sorted = List<string>()
     // A file named twice (`dup ./dup`, `. src`) is fixed once: a second copy would apply the fixes found before the first rewrote it.
-    var reals: Map<string, bool> = []
+    var Map<string, bool> reals = []
     for f in files {
         continue if sorted.length > 0 && sorted[sorted.length - 1] == f
         if Path.fileName(f) != "package.byn" {
@@ -107,7 +108,7 @@ i32 fixCommand(in List<string> kept, by in DCtx d) uses alloc, clock, console, f
 
 /// Fixes the files of one module until no fix applies, then prints each changed file's count. As `bayan format`, a file with a blocking
 /// parse error is not fixed and its errors are rendered, and a pass whose fixed bytes no longer parse is abandoned for that file; either
-/// sets `exit` to 1 (the C# `false`).
+/// sets `exit` to 1 (the C# `false`). A BYN1093 left after the last pass is rendered and sets `exit` to 1 too (#123).
 // FixCommand.cs: FixModule
 void fixModule(string dir, for in List<string> files, until i64 maxPasses, through ref i32 exit)
         uses alloc, clock, console, fs, random
@@ -126,6 +127,7 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
             let real = try realPath(files[k])
             let bytes = try Io.readFile(real)
             var p = t8Parser(files[k], from: in bytes)
+            p.keepBindLints = true
             let _ = parser.parseCompilationUnit(ref p)
             let blocking = fixBlocking(in p.lexed.diagnostics)
             if blocking.length > 0 {
@@ -148,7 +150,7 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
                 }
             }
             continue if fixes.length == 0
-            var applied: i64 = 0
+            var i64 applied = 0
             let fixedBytes = applyFixesCounting(in bytes, for: in fixes, to: ref applied)
             continue if t8SameBytes(in fixedBytes, as: in bytes)
             var check = t8Parser(files[k], from: in fixedBytes)
@@ -175,9 +177,27 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
             Io.stdout.write($"fixed {files[k]} ({counts[k]})\n")
         }
     }
+    // #123: a BYN1093 no fix removed (`X is { } k && k > 1`, a nested `{ } k`) is an error the file still holds.
+    for k in 0..files.length {
+        continue if refused[k]
+        let bytes = try Io.readFile(try realPath(files[k]))
+        var p = t8Parser(files[k], from: in bytes)
+        let _ = parser.parseCompilationUnit(ref p)
+        var left = List<T8Diagnostic>()
+        for d in p.lexed.diagnostics {
+            if d.code == "BYN1093" {
+                left.append(d)
+            }
+        }
+        if left.length > 0 {
+            Io.stderr.write(t8RenderAll(files[k], from: in bytes, for: in left))
+            exit = exitFailure
+        }
+    }
 }
 
-/// The tree's blocking errors: every code but an input form's. A report the parser withdrew (`unreport`, Q440) is gone from the C# bag.
+/// The tree's blocking errors: every code but an input form's; BYN1093 is one, and BYN1080's fixes repair it (#123, decision 023).
+/// A report the parser withdrew (`unreport`, Q440) is gone from the C# bag.
 // FixCommand.cs: FixModule (its `Blocking`)
 List<T8Diagnostic> fixBlocking(in List<T8Diagnostic> diagnostics) uses alloc {
     var blocking = List<T8Diagnostic>()
@@ -200,15 +220,15 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
             paths.append(try realPath(f))
         }
     }
-    var best: semantics.Ctx? = null
-    var bestErrors: i64 = 0
+    var semantics.Ctx? best = null
+    var i64 bestErrors = 0
     for root in fixRoots(dir) {
         var sources = List<lexer.SourceText>()
         for path in paths {
             let bytes = try Io.readFile(path)
             sources.append(lexer.SourceText.create(path, from: move bytes))
         }
-        let options = T5CompilationOptions { includeTests: true }
+        let options = T5CompilationOptions { includeTests: true, keepBindLints: true }
         let c = semantics.create(from: move sources, at: root, by: in options)
         let errors = fixErrorCount(in c)
         if best is null || errors < bestErrors {
@@ -220,7 +240,7 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
     var fixes = List<T9PathFix>()
     // That lint is opt-in, so its fix is applied only where the package asks for it (plan 027).
     let qualify = semantics.importsQualifiedNear(dir) != .none
-    if (best is { } found) {
+    if let found = best {
         for lint in found.styleLints {
             if lint.hasFix && (qualify || lint.code != "BYN1085") {
                 fixes.append(
@@ -231,15 +251,28 @@ List<T9PathFix> typedFixes(string dir) uses alloc, clock, console, fs fails IoEr
                 )
             }
         }
+        // Spec 031: a target compared or used as a `string` (BYN2901), a `comptime if` condition spelled with `==`
+        // (BYN2900) and a redundant `@link` `os:` (BYN2907) migrate by their fixes.
+        for diag in found.diagnostics {
+            if diag.hasFix && (diag.code is "BYN2900" or "BYN2901" or "BYN2907") {
+                fixes.append(
+                    T9PathFix {
+                        path: found.files[diag.file].path,
+                        fix: T8Fix { span: diag.fixSpan, replacement: diag.fixReplacement },
+                    },
+                )
+            }
+        }
     }
     return fixes
 }
 
 // FixCommand.cs: ErrorCount
 i64 fixErrorCount(in semantics.Ctx c) {
-    var n: i64 = 0
+    var i64 n = 0
     for d in c.diagnostics {
-        if !d.isWarning && !d.isNote {
+        // BYN1093 is in every root alike, and its fixes come from this compilation.
+        if !d.isWarning && !d.isNote && d.code != "BYN1093" {
             n += 1
         }
     }
@@ -252,14 +285,16 @@ List<string> fixRoots(string dir) uses alloc, fs {
     var up = Path.directoryName(dir)
     while let u = up {
         let src = Path.combine(u, "src")
-        if t1FileExists(Path.combine(u, "package.byn")) && dir.startsWith($"{src}{Target.os == "windows" ? "\\" : "/"}") {
+        if t1FileExists(Path.combine(u, "package.byn"))
+                && dir.startsWith($"{src}{Target.os is .windows ? "\\" : "/"}") {
             roots.append(src)
             break
         }
+        break if semantics.depIsRepoRoot(u)
         up = Path.directoryName(u)
     }
-    var at: string? = dir
-    var i: i64 = 0
+    var string? at = dir
+    var i64 i = 0
     while let a = at {
         break if i == 3
         roots.append(a)

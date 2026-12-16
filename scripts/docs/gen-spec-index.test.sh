@@ -63,10 +63,10 @@ grep -qxF '| [004](004-delta/004-spec.md) | Title of 004 | deferred; parked | un
 
 spec 009 iota 'maybe' unscheduled 'Q9'
 out="$(bash "$s" 2>&1)" && fail "unknown Status accepted"
-echo "$out" | grep -qF "gen-spec-index: docs/specs/009-iota/009-spec.md: unknown Status 'maybe'" || fail "no Status message: $out"
+grep -qF "gen-spec-index: docs/specs/009-iota/009-spec.md: unknown Status 'maybe'" <<<"$out" || fail "no Status message: $out"
 rm -rf "$sp/009-iota"
 spec 009 iota 'done' unscheduled 'Q9'
 sed -i.bak '/^Release: /d' "$sp/009-iota/009-spec.md"
 out="$(bash "$s" 2>&1)" && fail "missing key accepted"
-echo "$out" | grep -qF "009-spec.md: no Release: line" || fail "no key message: $out"
+grep -qF "009-spec.md: no Release: line" <<<"$out" || fail "no key message: $out"
 echo PASS

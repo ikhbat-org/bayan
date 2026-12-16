@@ -14,7 +14,7 @@ string t27Render(string text, for move Diag d, by i64 width) uses alloc, clock, 
     var sources = List<lexer.SourceText>()
     sources.append(lexer.SourceText.create("a.byn", from: move bytes))
     let c = create(from: move sources, at: ".", by: CompilationOptions {})
-    var at: i64 = -1
+    var i64 at = -1
     for i in 0..c.files.length {
         at = i if c.files[i].path == "a.byn"
     }
@@ -41,7 +41,7 @@ TextSpan t27Find(string text, for string needle) {
 List<string> t27Split(string rendered) uses alloc {
     let t = rendered.bytes
     var lines = List<string>()
-    var from: i64 = 0
+    var i64 from = 0
     for i in 0..t.length {
         if t[i] == 0x0A {
             lines.append(rendered[from..i])
@@ -136,7 +136,7 @@ Ctx t2Ctx() uses alloc {
 
 /// SelfhostSemanticsT2Tests.cs:167-171, the `==T2Q==` query: the omitted count, then the rendered text.
 string t2Render(Ctx c, by bool includePath, until i64 errorLimit) uses alloc {
-    var omitted: i64 = 0
+    var i64 omitted = 0
     let rendered = renderAll(in c, from: in c.diagnostics, by: includePath, until: errorLimit, to: ref omitted)
     return $"omitted {omitted}\n{rendered}"
 }
@@ -905,7 +905,7 @@ test "diag t2: report builds the diag" {
         fixSpan: TextSpan { start: 18, length: 5 },
         fixReplacement: "value",
     )
-    var omitted: i64 = 0
+    var i64 omitted = 0
     let text = renderAll(in c, from: in c.diagnostics, by: true, until: 1000, to: ref omitted)
     let expected = """
         error BYN2001: `total` is not defined
@@ -1067,6 +1067,9 @@ test "diag t2: format matches string.Format" {
     want.append("BYN2242\tno unit has the symbol `m`\n")
     want.append("BYN2243\t`d` is not a suffix\n")
     want.append("BYN2244\t`a0` is not a coarser unit in the family of `a1`\n")
+    want.append("BYN2246\t`if let` needs a `T?` value, got `a0`\n")
+    want.append("BYN2247\t`a0` here is `a1?.a0`, which empties the optional, not `a1.a0`\n")
+    want.append("BYN2248\t`a0` always holds a value here, so a1\n")
     want.append("BYN2742\t`a0` takes no type arguments\n")
     want.append("BYN2301\tmissing argument `a0` for `a1`\n")
     want.append("BYN2302\t`a0` takes a1 argument(s)\n")
@@ -1075,6 +1078,7 @@ test "diag t2: format matches string.Format" {
     want.append("BYN2305\targument for `a0` must be named\n")
     want.append("BYN2306\targument for `a0` must be passed as a1\n")
     want.append("BYN2307\tretired: particles replace the same-type naming rule\n")
+    want.append("BYN2308\tsending a value of type `a0` that holds a unique handle requires `move`\n")
     want.append("BYN2310\t`a0` is never written through; use `ReadOnlySpan<a1>`\n")
     want.append("BYN2311\t`a0` is never reassigned; declare it with `let`\n")
     want.append("BYN2320\ta `requires` clause must be `bool`, got `a0`\n")
@@ -1101,7 +1105,7 @@ test "diag t2: format matches string.Format" {
     want.append("BYN2607\tpublic function `a0` must list its errors\n")
     want.append("BYN2608\t`a0` is not an error enum\n")
     want.append("BYN2609\terror enum `a0` has no variants\n")
-    want.append("BYN2610\t`a0` cannot leave a `defer` or `defer failing` body\n")
+    want.append("BYN2610\t`a0` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
     want.append(
         "BYN2611\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
     )
@@ -1178,6 +1182,7 @@ test "diag t2: format matches string.Format" {
     want.append("BYN2830\t`HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order\n")
     want.append("BYN2831\t`a0` cannot be a `Map` key: a1 `a2` is a `a3`\n")
     want.append("BYN2832\ta `string` value is not a `Symbol`; only a string literal converts\n")
+    want.append("BYN2853\tthe lambda parameter `a0` must be written a1, as `a2` declares it\n")
     want.append("BYN3001\ta struct field cannot hold a borrowed `a0`\n")
     want.append("BYN3002\ta0 does not live as long as `a1`, which borrows it\n")
     want.append("BYN3003\tcannot return a borrow of a0, which is freed when `a1` returns\n")
@@ -1199,9 +1204,13 @@ test "diag t2: format matches string.Format" {
     want.append("BYN3214\t`a0` is borrowed for the call and cannot be stored\n")
     want.append("BYN3215\t`a0` is overloaded; give the reference a function type\n")
     want.append("BYN3216\t`a0.a1` can be written only by `a0`'s own methods or with `with`: `a0` a2\n")
-    want.append("BYN3217\t`a0` holds a reference into `a1` and cannot be passed to a fiber that may outlive it\n")
+    want.append("BYN3217\t`a0` holds a reference and cannot be a channel item\n")
     want.append("BYN3218\tthis `requires` reads `it` and other fields\n")
     want.append("BYN3219\t`a0` is not a mutation operator\n")
+    want.append("BYN3220\t`a0` is used while the task `a1` holds `ref` to it\n")
+    want.append("BYN3221\t`a0` cannot be moved between fibers and cannot be a channel item\n")
+    want.append("BYN3222\t`a0` names both a function in this module and the imported module `a1`\n")
+    want.append("BYN3223\ta0 captures, so `a1` cannot store it\n")
     want.append("BYN3100\t`package.byn` is data only: expected a0\n")
     want.append("BYN3101\t`a0` is not a field of `a1`\n")
     want.append("BYN3102\t`a0` must be a1\n")
@@ -1252,8 +1261,21 @@ test "diag t2: format matches string.Format" {
     want.append("BYN6005\t`a0` uses `a1`, beyond the bound `a2` declared by `a3`\n")
     want.append("BYN6006\t`context (…) { }` is now `provide … { }`\n")
     want.append(
-        "BYN6007\t`a0` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`\n",
+        "BYN6007\t`a0` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
+    want.append("BYN6009\t`spawn` is allowed only inside a `scope` block\n")
+    want.append("BYN6010\t`a0` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n")
+    want.append("BYN6011\t`a0` must be at least 1\n")
+    want.append("BYN6012\t`a0` suspends, and `wasm32` has no fibers\n")
+    want.append("BYN6013\tphase 1 runs one worker; write `Io.Evented(workers: 1)`\n")
+    want.append("BYN6015\t`defer failing (a0)` in `a1` runs on failure only, not when `a1` is canceled\n")
+    want.append("BYN6017\t`a0` can't move to another thread: `a1` is `a2`\n")
+    want.append("BYN6018\t`a0` can't be read from another thread: `a1` is `a2`\n")
+    want.append("BYN6019\t`a0` is marked `@sendable`, but `a1` is `a2`\n")
+    want.append("BYN6022\t`Atomic<a0>` holds `bool` or an integer type\n")
+    want.append("BYN6024\ta `.compute` child cannot take `ref a0`\n")
+    want.append("BYN6020\tthe `Mutex` guard `a0` is held across `a1`, which suspends\n")
+    want.append("BYN6025\t`a0` is in a lock's content and holds heap data, so it cannot be a1\n")
     want.append("BYN7001\t`a0` needs `a1` to be `.a2`, but it is `a3`\n")
     want.append("BYN7002\t`a0` is a payload of `.a1`; `a2` is not known to be `.a1`\n")
     want.append("BYN7003\t`become` needs `becomes .a0` on `a1`\n")
@@ -1275,9 +1297,20 @@ test "diag t2: format matches string.Format" {
     var got = StrBuf()
     let args = (a0: "a0", a1: "a1", a2: "a2", a3: "a3", a4: "a4")
     for code in allSemaCodes() {
-        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as is BYN2833 (spec 029 N1), with no `DiagnosticCodes.cs`
-        // descriptor to match.
-        if code != .endlessInstantiation && code != .internalBuiltin {
+        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
+        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034) and BYN3105–BYN3106 (plan 036), with no `DiagnosticCodes.cs` descriptor to match.
+        if code != .endlessInstantiation
+                && code != .internalBuiltin
+                && code != .misplacedSerial
+                && code != .pairwiseParameter
+                && code != .casesWithPairwise
+                && code != .propertyParameter
+                && code != .propertyWithCases
+                && code != .fuzzParameter
+                && code != .stringRebuiltInLoop
+                && code != .manifestMemoryLimitInvalid
+                && code != .manifestMemoryLimitInLib
+                && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
             got.append($"{codeText(code)}\t{format(messageFormat(code), by: args)}\n")
         }
     }
@@ -1387,6 +1420,9 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN2242\t0\tno unit has the symbol `m`\n")
     want.append("BYN2243\t0\t`d` is not a suffix\n")
     want.append("BYN2244\t0\t`{0}` is not a coarser unit in the family of `{1}`\n")
+    want.append("BYN2246\t0\t`if let` needs a `T?` value, got `{0}`\n")
+    want.append("BYN2247\t1\t`{0}` here is `{1}?.{0}`, which empties the optional, not `{1}.{0}`\n")
+    want.append("BYN2248\t1\t`{0}` always holds a value here, so {1}\n")
     want.append("BYN2742\t0\t`{0}` takes no type arguments\n")
     want.append("BYN2301\t0\tmissing argument `{0}` for `{1}`\n")
     want.append("BYN2302\t0\t`{0}` takes {1} argument(s)\n")
@@ -1395,6 +1431,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN2305\t0\targument for `{0}` must be named\n")
     want.append("BYN2306\t0\targument for `{0}` must be passed as {1}\n")
     want.append("BYN2307\t0\tretired: particles replace the same-type naming rule\n")
+    want.append("BYN2308\t0\tsending a value of type `{0}` that holds a unique handle requires `move`\n")
     want.append("BYN2310\t1\t`{0}` is never written through; use `ReadOnlySpan<{1}>`\n")
     want.append("BYN2311\t1\t`{0}` is never reassigned; declare it with `let`\n")
     want.append("BYN2320\t0\ta `requires` clause must be `bool`, got `{0}`\n")
@@ -1421,7 +1458,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN2607\t0\tpublic function `{0}` must list its errors\n")
     want.append("BYN2608\t0\t`{0}` is not an error enum\n")
     want.append("BYN2609\t0\terror enum `{0}` has no variants\n")
-    want.append("BYN2610\t0\t`{0}` cannot leave a `defer` or `defer failing` body\n")
+    want.append("BYN2610\t0\t`{0}` cannot leave a `defer`, `defer failing` or `defer canceling` body\n")
     want.append(
         "BYN2611\t0\tthis `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic\n",
     )
@@ -1500,6 +1537,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN2830\t0\t`HashMap` is not supported yet: `Map` hashes the same way and keeps insertion order\n")
     want.append("BYN2831\t0\t`{0}` cannot be a `Map` key: {1} `{2}` is a `{3}`\n")
     want.append("BYN2832\t0\ta `string` value is not a `Symbol`; only a string literal converts\n")
+    want.append("BYN2853\t0\tthe lambda parameter `{0}` must be written {1}, as `{2}` declares it\n")
     want.append("BYN3001\t0\ta struct field cannot hold a borrowed `{0}`\n")
     want.append("BYN3002\t0\t{0} does not live as long as `{1}`, which borrows it\n")
     want.append("BYN3003\t0\tcannot return a borrow of {0}, which is freed when `{1}` returns\n")
@@ -1521,9 +1559,13 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN3214\t0\t`{0}` is borrowed for the call and cannot be stored\n")
     want.append("BYN3215\t0\t`{0}` is overloaded; give the reference a function type\n")
     want.append("BYN3216\t0\t`{0}.{1}` can be written only by `{0}`'s own methods or with `with`: `{0}` {2}\n")
-    want.append("BYN3217\t0\t`{0}` holds a reference into `{1}` and cannot be passed to a fiber that may outlive it\n")
+    want.append("BYN3217\t0\t`{0}` holds a reference and cannot be a channel item\n")
     want.append("BYN3218\t0\tthis `requires` reads `it` and other fields\n")
     want.append("BYN3219\t0\t`{0}` is not a mutation operator\n")
+    want.append("BYN3220\t0\t`{0}` is used while the task `{1}` holds `ref` to it\n")
+    want.append("BYN3221\t0\t`{0}` cannot be moved between fibers and cannot be a channel item\n")
+    want.append("BYN3222\t0\t`{0}` names both a function in this module and the imported module `{1}`\n")
+    want.append("BYN3223\t0\t{0} captures, so `{1}` cannot store it\n")
     want.append("BYN3100\t0\t`package.byn` is data only: expected {0}\n")
     want.append("BYN3101\t0\t`{0}` is not a field of `{1}`\n")
     want.append("BYN3102\t0\t`{0}` must be {1}\n")
@@ -1574,8 +1616,23 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN6005\t0\t`{0}` uses `{1}`, beyond the bound `{2}` declared by `{3}`\n")
     want.append("BYN6006\t0\t`context (…) {{ }}` is now `provide … {{ }}`\n")
     want.append(
-        "BYN6007\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console` or `log`\n",
+        "BYN6007\t0\t`{0}` is not a handler; `provide` takes `alloc`, `net`, `fs`, `clock`, `random`, `env`, `process`, `console`, `log` or `io`\n",
     )
+    want.append("BYN6009\t0\t`spawn` is allowed only inside a `scope` block\n")
+    want.append(
+        "BYN6010\t0\t`{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost\n",
+    )
+    want.append("BYN6011\t0\t`{0}` must be at least 1\n")
+    want.append("BYN6012\t0\t`{0}` suspends, and `wasm32` has no fibers\n")
+    want.append("BYN6013\t0\tphase 1 runs one worker; write `Io.Evented(workers: 1)`\n")
+    want.append("BYN6015\t1\t`defer failing ({0})` in `{1}` runs on failure only, not when `{1}` is canceled\n")
+    want.append("BYN6017\t0\t`{0}` can't move to another thread: `{1}` is `{2}`\n")
+    want.append("BYN6018\t0\t`{0}` can't be read from another thread: `{1}` is `{2}`\n")
+    want.append("BYN6019\t0\t`{0}` is marked `@sendable`, but `{1}` is `{2}`\n")
+    want.append("BYN6022\t0\t`Atomic<{0}>` holds `bool` or an integer type\n")
+    want.append("BYN6024\t0\ta `.compute` child cannot take `ref {0}`\n")
+    want.append("BYN6020\t0\tthe `Mutex` guard `{0}` is held across `{1}`, which suspends\n")
+    want.append("BYN6025\t0\t`{0}` is in a lock's content and holds heap data, so it cannot be {1}\n")
     want.append("BYN7001\t0\t`{0}` needs `{1}` to be `.{2}`, but it is `{3}`\n")
     want.append("BYN7002\t0\t`{0}` is a payload of `.{1}`; `{2}` is not known to be `.{1}`\n")
     want.append("BYN7003\t0\t`become` needs `becomes .{0}` on `{1}`\n")
@@ -1596,9 +1653,20 @@ test "diag t2: the code table matches DiagnosticCodes" {
     want.append("BYN8006\t0\t`expects` reads `{0}`, which is `Untrusted`; a violation would trap on outside data\n")
     var got = StrBuf()
     for code in allSemaCodes() {
-        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as is BYN2833 (spec 029 N1), with no `DiagnosticCodes.cs`
-        // descriptor to match.
-        if code != .endlessInstantiation && code != .internalBuiltin {
+        // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
+        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034) and BYN3105–BYN3106 (plan 036), with no `DiagnosticCodes.cs` descriptor to match.
+        if code != .endlessInstantiation
+                && code != .internalBuiltin
+                && code != .misplacedSerial
+                && code != .pairwiseParameter
+                && code != .casesWithPairwise
+                && code != .propertyParameter
+                && code != .propertyWithCases
+                && code != .fuzzParameter
+                && code != .stringRebuiltInLoop
+                && code != .manifestMemoryLimitInvalid
+                && code != .manifestMemoryLimitInLib
+                && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
             let warning = isWarning(code) ? "1" : "0"
             got.append($"{codeText(code)}\t{warning}\t{messageFormat(code)}\n")
         }

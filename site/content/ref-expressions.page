@@ -52,8 +52,8 @@ template: docs
   <li><code>with</code> binds looser than any prefix operator: <code>move tx with { … }</code> is <code>(move tx) with { … }</code>.</li>
 </ul>
 <example name="ref-expressions-operators"/>
-<pre><code class="byn">let a: f64 = 2.5
-let b: i64 = 2
+<pre><code class="byn">let f64 a = 2.5
+let i64 b = 2
 let c = a + b</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2208:</span> `+` cannot be applied to `f64` and `i64`
@@ -75,7 +75,10 @@ let c = a + b</code></pre>
     <tr><td>Lossless widening</td><td>Implicit.</td></tr>
     <tr><td>Narrowing, <code>u8(x)</code></td><td>Explicit. Panics if the value does not fit.</td></tr>
     <tr><td><code>u8.tryFrom(x)</code></td><td><code>u8?</code>, null when it does not fit.</td></tr>
-    <tr><td>Float to integer, <code>i64(2.9)</code></td><td>Drops the fraction.</td></tr>
+    <tr><td>Float to integer, <code>i64(2.9)</code></td><td>Drops the fraction (toward zero: <code>i64(-2.9)</code> is -2). Panics in every build mode on <code>nan</code>, an infinity or a value out of range.</td></tr>
+    <tr><td><code>u8.saturatingFrom(x)</code>, <code>x</code> a float</td><td>Drops the fraction and clamps to the type's bounds (0 for a negative value into an unsigned type); <code>nan</code> gives 0.</td></tr>
+    <tr><td><code>u8.tryFrom(x)</code>, <code>x</code> a float</td><td><code>null</code> on <code>nan</code>, out of range, or a nonzero fraction: <code>u8.tryFrom(255.5)</code> is <code>null</code>.</td></tr>
+    <tr><td><code>bitcast&lt;T&gt;(x)</code></td><td>The same bytes as a <code>T</code> of the same size (BYN2882 otherwise); only inside <code>unsafe</code> (<a href="ref-memory.html#unsafe">unsafe</a>).</td></tr>
     <tr><td>Text to integer</td><td><code>i64.tryParse(text)</code> gives <code>i64?</code>.</td></tr>
     <tr><td>Anything to text</td><td><code>$"{x}"</code> or <code>string(x)</code>. There is no <code>toString()</code> (BYN2031).</td></tr>
     <tr><td>List or array to span</td><td>Implicit when passed as an argument. Elsewhere <code>xs.span</code>.</td></tr>
@@ -98,7 +101,7 @@ print(n.toString())</code></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <p>Numeric conversion examples are in <a href="ref-types.html#numbers">Types</a>.</p>
-<note>Planned: <code>x.truncate&lt;u8&gt;()</code>, <code>bitcast&lt;T&gt;(x)</code>, <code>checked(expr)</code>, <code>IFrom</code>/<code>ITryFrom</code> for user types, and the <code>Radix</code> forms <code>string(n, as: .hex)</code> and <code>tryParse(text, as: .hex)</code>. Test before relying; <code>$"{n, as: .hex}"</code> gives hex today.</note>
+<note>Planned: <code>x.truncate&lt;u8&gt;()</code>, <code>checked(expr)</code>, <code>IFrom</code>/<code>ITryFrom</code> for user types, and the <code>Radix</code> forms <code>string(n, as: .hex)</code> and <code>tryParse(text, as: .hex)</code>. Test before relying; <code>$"{n, as: .hex}"</code> gives hex today.</note>
 
 <h2 id="target-typed">Target-typed literals</h2>
 <p><code>[…]</code>, <code>["k": v]</code>, <code>{ f: v }</code> and <code>.member</code> take their type from context (variable, parameter or return). No type to take is an error; a <code>.member</code> the type lacks is BYN2003.</p>
@@ -108,13 +111,13 @@ print(n.toString())</code></pre>
   <li>More than one overload accepting the literal is an error, never a silent pick.</li>
 </ul>
 <pre><code class="byn">void show(i64 x) { print("i") }
-let c: i64 = .red</code></pre>
+let i64 c = .red</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2003:</span> `red` is not a member of `i64`
-  --&gt; x-ambig.byn:2:15
+  --&gt; x-ambig.byn:2:14
 
-<span class="gut">  2 │</span> let c: i64 = .red
-<span class="gut">    │</span>               <span class="hl">^^^</span></pre>
+<span class="gut">  2 │</span> let i64 c = .red
+<span class="gut">    │</span>              <span class="hl">^^^</span></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 
@@ -178,10 +181,11 @@ print($"{p}")</code></pre>
   <li><code>&lt; &lt;= &gt; &gt;=</code> work on numbers, runes, strings and <code>Symbol</code>s; a bare generic <code>T</code> has no <code>&gt;</code> (BYN2743).</li>
   <li>A distinct type compares only with itself.</li>
   <li>Strings compare byte by byte.</li>
+  <li>Two C pointers of one type (<code>T*</code>, <code>T*?</code>, <code>cstr</code>) compare by address; C types take no other operator (BYN2883).</li>
   <li>Null tests with <code>is null</code> / <code>is not null</code>; <code>x == null</code> is BYN2027.</li>
   <li>Comparing a partial struct literal is a lint, since missing fields take defaults; use <code>is</code>.</li>
 </ul>
-<pre><code class="byn">let s: string? = null
+<pre><code class="byn">let string? s = null
 if s == null { print("x") }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2027:</span> compare with `is null` / `is not null`, not `==`
@@ -246,7 +250,7 @@ or a panic
 <h2 id="except">except</h2>
 <p><code>except</code> subtracts a pattern from a sequence, set or error set, patterns only. A boolean after it is BYN1052; <code>case _ except .draft</code> is BYN1051, fixed to <code>case not .draft</code>. A line starting <code>except</code> continues the previous statement.</p>
 <p>On an error set it works today (see <a href="ref-types.html#error-sets">Error sets</a>); not on a sequence.</p>
-<pre><code class="byn">let xs: List&lt;i64&gt; = [1, 2]
+<pre><code class="byn">let List&lt;i64&gt; xs = [1, 2]
 for x in xs except 1 { print("x") }</code></pre>
 <figure class="diag">
 <pre><span class="err">error BYN2022:</span> this expression is not supported in v0.1

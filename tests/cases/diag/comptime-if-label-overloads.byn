@@ -1,0 +1,14 @@
+// Spec 031 R6: overloads that differ by argument labels, each declared in both disjoint branches, are one function per
+// target each.
+comptime if Target.os is .macos {
+    void f(at i64 x) {}
+    void f(by i64 x) {}
+} else {
+    void f(at i64 x) {}
+    void f(by i64 x) {}
+}
+
+void main() {
+    f(at: 1)
+    f(by: 2)
+}

@@ -1,0 +1,13 @@
+error BYN2851: `@pairwise` combines `bool` and enum parameters; `s` is `string`
+
+  7 │ test "a string parameter" (Currency c, string s) {
+    │                                        ^^^^^^
+    │
+  help: list this test's cases with `@cases(...)`, or give it only `bool` and enum parameters
+
+error BYN2851: `@pairwise` combines `bool` and enum parameters; this test takes no parameters
+
+  11 │ @pairwise
+     │ ^^^^^^^^^
+     │
+  help: give the test the `bool` or enum parameters to combine, or remove `@pairwise`

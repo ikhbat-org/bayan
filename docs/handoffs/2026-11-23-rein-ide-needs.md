@@ -10,7 +10,7 @@ with untracked files on 2026-11-23. Move it into the repo when picked up.
 
 Owner's call (2026-11-23): **concurrency is next.**
 
-## Checked on 2026-11-23 against bayan `dev` (276d6e21e)
+## Checked on 2026-11-23 against bayan `dev` (a635a580e)
 
 | Need | State | Evidence |
 |---|---|---|

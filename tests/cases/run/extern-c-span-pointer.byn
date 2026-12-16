@@ -1,0 +1,10 @@
+// Spec §18: `.pointer` of a span is its data pointer, here passed to libc's `strlen`.
+extern c {
+    c_size strlen(readonly u8* s)
+}
+
+let bytes = [u8(104), u8(105), u8(33), u8(0), u8(120)]
+unsafe because "the bytes hold a NUL before their end" {
+    print($"{u64(strlen(bytes.span.pointer))}")
+    print($"{u64(strlen(bytes.span[1..5].pointer))}")
+}

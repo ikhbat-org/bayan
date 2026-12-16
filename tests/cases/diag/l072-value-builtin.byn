@@ -1,0 +1,10 @@
+i64 pick(ref Map<i64, i64> m) {
+    m.clear()
+    return 1
+}
+
+void main() {
+    var m = Map<i64, i64>()
+    m[1] = 1
+    print($"{m.contains(pick(ref m))}")
+}

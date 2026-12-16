@@ -1,0 +1,7 @@
+error BYN2843: `text`, a `string`, may borrow, and a `yield` follows in its scope
+
+  2 │     let text = "abc"
+    │         ^^^^ a `yield` follows on line 4
+    │
+  help: end the borrow before the `yield` by putting it in a block of its own, or hold a value
+        instead

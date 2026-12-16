@@ -21,7 +21,7 @@ string t4LastWord(string text) uses alloc {
 /// SelfhostSemanticsT4Tests.cs:611-614: each `struct` (or `public struct`) of `source` whose body lines all start with four spaces,
 /// mapped to its fields joined by ` `, a field being the last word of a body line before ` = `, `///` lines left out.
 Map<string, string> t4Structs(string source) uses alloc {
-    var structs: Map<string, string> = []
+    var Map<string, string> structs = []
     var name = ""
     var fields = StrBuf()
     var open = false
@@ -58,7 +58,7 @@ test "bound t4: every record has a struct" {
     var want = StrBuf()
     want.append("BLiteral: span type value\n")
     want.append("BSymbolLiteral: span text\n")
-    want.append("BHostTarget: span isOs\n")
+    want.append("BHostTarget: span isOs type\n")
     want.append("BDefault: span type\n")
     want.append("BLocal: span local type\n")
     want.append("BThis: span type\n")
@@ -111,7 +111,7 @@ test "bound t4: every record has a struct" {
     want.append("BBecome: span state payload\n")
     want.append("BBreak: span target\n")
     want.append("BContinue: span target\n")
-    want.append("BIf: span condition then elseBranch isNever guarded\n")
+    want.append("BIf: span condition then elseBranch isNever guarded letBinding targets elseTargets\n")
     want.append("BWhile: span condition body target\n")
     want.append("BDoWhile: span body condition target\n")
     want.append("BFor: span variable iterable body target userIteration\n")
@@ -142,7 +142,7 @@ test "bound t4: every record has a struct" {
     want.append("StructRule: span field condition reads\n")
     want.append("BMethodGroup: span receiver function typeArgs\n")
     want.append("BVariantGroup: span variant\n")
-    want.append("BBuiltinGroup: span receiver name\n")
+    want.append("BBuiltinGroup: span receiver name narrowed\n")
     let structs = t4Structs(Io.readText("src/semantics/bound.byn") catch "")
     let expected = want.finish()
     var got = StrBuf()

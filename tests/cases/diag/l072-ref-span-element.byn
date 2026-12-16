@@ -1,0 +1,16 @@
+i64 bump(ref i64 n, by i64 m) {
+    n += m
+    return n
+}
+i64 grow(ref List<i64> xs) {
+    for i in 0..100 {
+        xs.append(i)
+    }
+    return 0
+}
+void main() {
+    var xs = List<i64>()
+    xs.append(1)
+    let s = xs.mutableSpan()
+    print($"{bump(ref s[0], by: grow(ref xs))}")
+}

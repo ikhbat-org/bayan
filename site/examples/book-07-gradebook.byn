@@ -20,7 +20,7 @@ i64 average(ReadOnlySpan<i64> xs) {
 void main() {
     let input = "ali, 90\nhafsa,85\n\nali,95\nyusuf,x7\nhafsa, 70\n"
     var best = Map<string, i64>()
-    var all: List<i64> = []
+    var List<i64> all = []
     for line in input.lines {
         if line.isEmpty {
             continue

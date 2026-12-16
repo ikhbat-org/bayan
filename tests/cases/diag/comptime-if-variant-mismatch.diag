@@ -1,0 +1,22 @@
+error BYN2903: `openWindow` is declared differently for `linux-x64`, `linux-arm64`, `windows-x64`,
+`windows-arm64`, `wasm32` and for `macos-x64`, `macos-arm64`
+
+  9 │     i32 openWindow(string title) => 1
+    │         ^^^^^^^^^^ declared differently here
+    │
+  help: give every target's `openWindow` the same parameters, labels, return type, `uses` and
+        `fails`, so a caller type-checks the same way on each
+
+error BYN2903: `close` is declared differently for `linux-x64`, `linux-arm64`, `windows-x64`,
+`windows-arm64`, `wasm32` and for `macos-x64`, `macos-arm64`
+
+  11 │     void close(i32 code) {}
+     │          ^^^^^ declared differently here
+     │
+  help: give every target's `close` the same parameters, labels, return type, `uses` and `fails`, so
+        a caller type-checks the same way on each
+
+error BYN2006: `tick` is declared twice
+
+  19 │     void tick() {}
+     │          ^^^^ already declared on line 15

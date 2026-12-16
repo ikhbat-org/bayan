@@ -5,7 +5,7 @@ import parser
 // ── Error-case payloads ──────────────────────────────────────────────────────
 
 BExpr bindErrorNew(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to Type expected) {
-    var callee: BExpr = -1
+    var BExpr callee = -1
     switch call.callee {
         case .targetMemberExpr(let t):
             var inner = expected
@@ -25,7 +25,7 @@ BExpr bindErrorNew(ref Binder b, through ref Ctx c, for in parser.CallExpr call,
                     return -1 if t15Lookup(ref b, for: text) != -1
                     var type = c.modules[c.files[b.file].module].types.tryGet(at: text) ?? -1
                     let builtinSet = type == -1 && !c.files[b.file].imports.contains(text)
-                        && (text is "IoError" or "Utf8Error" or "ParseError")
+                        && (text is "IoError" or "Utf8Error" or "ParseError" or "DeadlineError" or "ChannelError")
                     if builtinSet {
                         type = t8BuiltinSet(in c, for: text)
                     }
@@ -43,7 +43,8 @@ BExpr bindErrorNew(ref Binder b, through ref Ctx c, for in parser.CallExpr call,
                             return -1 if c.modules[c.files[b.file].module].types.contains(text)
                             let mod = c.files[b.file].imports.tryGet(at: text) ?? -1
                             return -1 if mod == -1
-                            let type = c.modules[mod].types.tryGet(at: t15Text(in c, from: b.file, at: q.value.member)) ?? -1
+                            let type = c.modules[mod].types.tryGet(at: t15Text(in c, from: b.file, at: q.value.member))
+                                ?? -1
                             return -1 if type == -1 || kindOf(type) != .errorSet
                         default: return -1
                     }
@@ -172,7 +173,7 @@ BPattern bindErrorCasePattern(
 ) {
     let span = parser.patternSpan(in p)
     let target = unwrap(ref c, for: input)
-    var variant: VariantId = -1
+    var VariantId variant = -1
     if boundKind(bound) == .errorVariant {
         let ev = c.bErrorVariants[boundIndex(bound)].variant
         let set = c.errorVariants[ev].set

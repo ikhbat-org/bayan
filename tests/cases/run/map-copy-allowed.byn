@@ -24,7 +24,7 @@ Map<string, i64> passThrough(move Map<string, i64> m) {
 }
 
 i64 total(Map<string, i64> m) {
-    var sum: i64 = 0
+    var i64 sum = 0
     for e in m { sum += e.value }
     return sum
 }
@@ -56,11 +56,11 @@ var list = List<Map<string, i64>>()
 list.append(fresh(6, at: "u"))
 var nested = Map<i64, Map<string, i64>>()
 nested[1] = fresh(7, at: "t")
-var arr: Map<string, i64>[2] = [fresh(8, at: "q"), Map<string, i64>()]
+var Map<string, i64>[2] arr = [fresh(8, at: "q"), Map<string, i64>()]
 let pair = (fresh(9, at: "p"), 1)
 let o = Owned(fresh(10, at: "o"))
 let r = found()
-let maybe: Map<string, i64>? = fresh(11, at: "n")
+let Map<string, i64>? maybe = fresh(11, at: "n")
 let c = passThrough(fresh(12, at: "m"))
 
 // Receivers, `for` sources, read-only and `ref` arguments, formatting.

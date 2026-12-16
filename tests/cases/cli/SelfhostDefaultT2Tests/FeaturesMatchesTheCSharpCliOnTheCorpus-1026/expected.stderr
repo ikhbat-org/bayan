@@ -1,0 +1,7 @@
+error BYN1093: `is { } value` is not Bayān; bind the optional with `if let value = …`
+  --> <repo>/tests/cases/diag/valid-types.byn:27:14
+
+  27 │ if (maybe is { } value) {
+     │              ^^^^^^^^^ an empty pattern that binds
+     │
+  help: write `if let value = X` (`while let` in a loop); `bayan fix` rewrites it

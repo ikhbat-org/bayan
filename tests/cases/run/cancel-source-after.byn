@@ -1,0 +1,22 @@
+// Spec 027 R6b (T82): a source canceled after its scope ended does nothing to that scope, but stays canceled:
+// attaching it to a new scope cancels that scope before its body's first suspend point.
+void work(string name) {
+    Fiber.sleep(for: 1ms)
+    print($"{name} finished")
+}
+
+void main() {
+    let src = CancelSource()
+    scope(cancel: src) {
+        spawn work("first")
+    }
+    print("first scope ended")
+    src.cancel()
+    print($"canceled after: {src.isCanceled}")
+    scope(cancel: src) {
+        print("second body runs to its first suspend point")
+        spawn work("second")
+        print("second body not reached")
+    }
+    print("after second scope")
+}

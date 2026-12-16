@@ -1,0 +1,23 @@
+// Spec 029 R13: a struct diffs one field per line, so a single changed field is one `-`/`+` pair; R12: a side whose
+// source is over 60 columns is labelled bare `right`.
+struct Customer {
+    string name
+    string city
+    i64    orders
+    string note
+}
+
+Customer customerNamed(string name, from string city, by i64 orders, as string note) {
+    return Customer { name: name, city: city, orders: orders, note: note }
+}
+
+test "one changed field" {
+    let aisha = Customer { name: "Aisha", city: "Muscat", orders: 3, note: "prefers dates from the Batinah coast" }
+    let seen = Customer { name: "Aisha", city: "Muscat", orders: 4, note: "prefers dates from the Batinah coast" }
+    assert aisha == seen
+}
+
+test "a long source is labelled bare" {
+    let bilal = Customer { name: "Bilal", city: "Sohar", orders: 1, note: "asks for laban with every order he makes" }
+    assert bilal == customerNamed("Bilal", from: "Sohar", by: 2, as: "asks for laban with every order he makes")
+}

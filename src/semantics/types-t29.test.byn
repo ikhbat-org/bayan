@@ -38,6 +38,11 @@ test "types t29: borrows, displays and tuple indexes" {
     let tuple = internTuple(ref c, for: in plain)
     assert !isBorrow(ref c, by: tuple)
     assert isBorrow(ref c, by: internResult(ref c, by: textViewType(.lines), to: prim(.i64)))
+    // Spec 027 T163: an untrusted chunk is a borrow of its buffer; an untrusted string is not.
+    let chunk = internUntrusted(ref c, by: internSpan(ref c, by: prim(.u8), readOnly: true))
+    assert isBorrow(ref c, by: chunk)
+    assert isBorrow(ref c, by: internOptional(ref c, by: chunk))
+    assert !isBorrow(ref c, by: internUntrusted(ref c, by: prim(.string)))
     var params = List<Type>()
     params.append(tuple)
     let none = List<ErrorSetId>()
@@ -104,9 +109,9 @@ test "types t29: keys and occurs over tuples, structs and interfaces" {
     sources.append(lexer.SourceText.create("a.byn", from: move bytes))
     var c = create(from: move sources, at: ".", by: CompilationOptions {})
     assert t29s1Diags(in c) == ""
-    var thing: Type = -1
-    var node: Type = -1
-    var pair: Type = -1
+    var Type thing = -1
+    var Type node = -1
+    var Type pair = -1
     for m in c.modules {
         thing = m.types["IThing"] if m.types.contains("IThing")
         node = m.types["Node"] if m.types.contains("Node")
@@ -149,7 +154,17 @@ test "types t29: keys and occurs over tuples, structs and interfaces" {
 
 test "types t29: a unit type is a Map key and displays its name" {
     var c = t26EmptyCtx()
-    c.units.append(UnitEntry { name: "Grams", module: 0, isPublic: false, familyRoot: -1, scale: 1, storage: prim(.i64), symbol: "g" })
+    c.units.append(
+        UnitEntry {
+            name: "Grams",
+            module: 0,
+            isPublic: false,
+            familyRoot: -1,
+            scale: 1,
+            storage: prim(.i64),
+            symbol: "g",
+        },
+    )
     let grams = makeType(.unitType, at: 0)
     assert kindOf(grams) == .unitType
     assert typeDisplay(ref c, by: grams) == "Grams"

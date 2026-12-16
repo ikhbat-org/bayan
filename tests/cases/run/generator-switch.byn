@@ -1,0 +1,27 @@
+// Spec 030 R8: `yield` in `switch` arms and `if`/`unless` branches.
+enum Step {
+    one
+    two
+    skip
+}
+
+Seq<i32> steps(i32 count) {
+    for i in 0..count {
+        let step = i % 3 == 0 ? Step.one : (i % 3 == 1 ? Step.two : Step.skip)
+        switch step {
+            case .one:
+                yield 1
+            case .two:
+                yield 2
+                yield 22
+            case .skip:
+                unless i > 4 {
+                    yield 0
+                }
+        }
+    }
+}
+
+for s in steps(7) {
+    print($"{s}")
+}

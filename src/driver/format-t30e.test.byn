@@ -16,7 +16,7 @@ GoldenOutcome f30eRun(List<string> args) uses alloc, clock, console, env, fs, pr
 
 /// FormatTests.cs:16 `Fresh(name)`: a fresh, empty tmp/format/<name>.
 string f30eFresh(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "format"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "format"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir
@@ -44,7 +44,7 @@ test "format t30e: ACSharpPrimitivesProjectFormatsAndBuilds" {
         for: "package.byn",
         as: "Package {\n    name: \"local/shop\",\n    version: \"0.1.0\",\n    style: Style { primitives: .csharp },\n}\n",
     )
-    let source = "long twice(int n) => n * 2\n\nvoid main() {\n    let r: double = 0.5\n    print($\"{twice(3)} {r}\")\n}\n"
+    let source = "long twice(int n) => n * 2\n\nvoid main() {\n    let double r = 0.5\n    print($\"{twice(3)} {r}\")\n}\n"
     goldenWrite(dir, for: "src/main.byn", as: source)
     let file = Path.combine(Path.combine(dir, "src"), "main.byn")
     var format = List<string>()

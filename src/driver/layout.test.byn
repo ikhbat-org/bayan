@@ -53,16 +53,16 @@ List<SgExample> sgExamples() uses alloc, fs {
     let doc = Utf8.decode(bytes, invalid: .replace).replaced("\r\n", by: "\n")
     let lints = doc.position("\n## Style lints", from: 0) ?? -1
     var list = List<SgExample>()
-    var title: string? = null
-    var titleAt: i64 = 0
-    var bodyAt: i64 = 0
-    var at: i64 = 0
+    var string? title = null
+    var i64 titleAt = 0
+    var i64 bodyAt = 0
+    var i64 at = 0
     while at < doc.length {
         let end = doc.position("\n", from: at) ?? doc.length
         let line = doc[at..end]
         if line.startsWith("## ") || line.startsWith("### ") {
-            if (title is { } t) {
-                if (sgPair(t, from: doc[bodyAt..at], by: titleAt > lints) is { } e) {
+            if let t = title {
+                if let e = sgPair(t, from: doc[bodyAt..at], by: titleAt > lints) {
                     list.append(e)
                 }
             }
@@ -75,8 +75,8 @@ List<SgExample> sgExamples() uses alloc, fs {
         }
         at = end + 1
     }
-    if (title is { } t) {
-        if (sgPair(t, from: doc[bodyAt..doc.length], by: titleAt > lints) is { } e) {
+    if let t = title {
+        if let e = sgPair(t, from: doc[bodyAt..doc.length], by: titleAt > lints) {
             list.append(e)
         }
     }
@@ -87,16 +87,22 @@ List<SgExample> sgExamples() uses alloc, fs {
 SgExample? sgPair(string title, from string body, by bool lint) uses alloc {
     let open = "Do:\n\n```bayan\n"
     let middle = "```\n\nDon't:\n\n```bayan\n"
-    var from: i64 = 0
+    var i64 from = 0
     while from < body.length {
         let d = body.position(open, from: from) ?? return null
         from = d + 1
         continue if d > 0 && body[d - 1..d] != "\n"
         let goodAt = d + open.length
-        if (body.position(middle, from: goodAt) is { } m) {
+        if let m = body.position(middle, from: goodAt) {
             let badAt = m + middle.length
-            if (body.position("```", from: badAt) is { } e) {
-                return SgExample { title: title, good: body[goodAt..m], bad: body[badAt..e], lint: lint, width: sgWidth(body) }
+            if let e = body.position("```", from: badAt) {
+                return SgExample {
+                    title: title,
+                    good: body[goodAt..m],
+                    bad: body[badAt..e],
+                    lint: lint,
+                    width: sgWidth(body),
+                }
             }
         }
     }
@@ -106,11 +112,11 @@ SgExample? sgPair(string title, from string body, by bool lint) uses alloc {
 /// StyleGuideExamplesTests.cs:27 `ShownAtWidth`: the first "Shown at width N." of `body`, else 120.
 i64 sgWidth(string body) uses alloc {
     let key = "Shown at width "
-    var from: i64 = 0
+    var i64 from = 0
     while from < body.length {
         let k = body.position(key, from: from) ?? return 120
         var i = k + key.length
-        var n: i64 = 0
+        var i64 n = 0
         while i < body.length {
             let digit = "0123456789".position(body[i..i + 1], from: 0) ?? break
             n = n * 10 + digit
@@ -128,7 +134,9 @@ List<string> sgCodes(string source) uses alloc {
     for b in source.bytes {
         bytes.append(b)
     }
-    var p = parser.Parser.create(lexer.lex(lexer.SourceText.create("example.byn", from: move bytes), by: lexer.Keywords.build()))
+    var p = parser.Parser.create(
+        lexer.lex(lexer.SourceText.create("example.byn", from: move bytes), by: lexer.Keywords.build()),
+    )
     let _ = parser.parseCompilationUnit(ref p)
     parser.lintBanners(ref p)
     parser.lintPatterns(ref p)
@@ -142,8 +150,8 @@ List<string> sgCodes(string source) uses alloc {
 
 // StyleGuideExamplesTests.TheDocHasLayoutAndLintPairs.
 test "style guide: the doc has layout and lint pairs" {
-    var layout: i64 = 0
-    var lint: i64 = 0
+    var i64 layout = 0
+    var i64 lint = 0
     for e in sgExamples() {
         if e.lint {
             lint += 1
@@ -157,7 +165,7 @@ test "style guide: the doc has layout and lint pairs" {
 
 // StyleGuideExamplesTests.DontFormatsToDo, one row per layout section but Naming.
 test "style guide: each layout don't formats to its do" {
-    var rows: i64 = 0
+    var i64 rows = 0
     for e in sgExamples() {
         continue if e.lint || e.title == "Naming"
         rows += 1
@@ -166,7 +174,7 @@ test "style guide: each layout don't formats to its do" {
             bytes.append(b)
         }
         let result = layoutApply(bytes, by: LayoutOptions { width: e.width })
-        if (result.skipReason is { } why) {
+        if let why = result.skipReason {
             panic($"{e.title}: layout skipped: {why}")
         }
         if Utf8.decode(result.output, invalid: .replace) != e.good {
@@ -179,7 +187,7 @@ test "style guide: each layout don't formats to its do" {
 // StyleGuideExamplesTests.DontReportsTheLintAndDoReportsNone, one row per section under `## Style lints`.
 test "style guide: each lint don't reports the lint and its do none" {
     let known = ["BYN1072", "BYN1073", "BYN1074", "BYN1075", "BYN1076"]
-    var rows: i64 = 0
+    var i64 rows = 0
     for e in sgExamples() {
         continue if !e.lint || e.title == "Naming"
         rows += 1

@@ -1,0 +1,7 @@
+Seq<T> repeat<T>(T value, by i32 count) {
+    for i in 0..count {
+        yield value
+    }
+}
+
+let n = 1

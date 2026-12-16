@@ -33,8 +33,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -50,17 +51,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_str byn_main__describe(byn_main_Mode p_m);
 void byn_main__show(byn_main_Reply p_r);
@@ -69,6 +75,7 @@ void byn_main__main(void);
 static void bynh_add_list_main__Mode(bynt_list_main__Mode* l, byn_main_Mode v);
 static void bynh_fmt_main__Mode(byn_writer* w, byn_main_Mode v);
 static bool bynh_eq_main__Mode(byn_main_Mode a, byn_main_Mode b);
+static void bynh_rel_list_main__Mode(bynt_list_main__Mode* p);
 
 static void bynh_add_list_main__Mode(bynt_list_main__Mode* l, byn_main_Mode v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -98,6 +105,13 @@ static bool bynh_eq_main__Mode(byn_main_Mode a, byn_main_Mode b) {
     switch (a.tag) {
     default: return true;
     }
+}
+
+static void bynh_rel_list_main__Mode(bynt_list_main__Mode* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Mode){0};
 }
 
 byn_str byn_main__describe(byn_main_Mode p_m) {
@@ -136,7 +150,7 @@ switch_end_1:;
 #line 14 "union-values.byn"
     return t0;
 }
-#line 140 "main.c"
+#line 154 "main.c"
 
 void byn_main__show(byn_main_Reply p_r) {
     byn_str l0_to = {0};
@@ -170,7 +184,7 @@ void byn_main__show(byn_main_Reply p_r) {
     }
 switch_end_1:;
 }
-#line 174 "main.c"
+#line 188 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Mode l0_modes = {0};
@@ -234,8 +248,10 @@ break_1:;
     (void)byn_main__show(((byn_main_Reply){.tag = 404}));
 #line 39 "union-values.byn"
     (void)byn_main__show(((byn_main_Reply){.tag = 405, .u.moved = {BYN_STR("/home", 5)}}));
+#line 32 "union-values.byn"
+    bynh_rel_list_main__Mode(&l0_modes);
 }
-#line 239 "main.c"
+#line 255 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,5 @@
+import text
+
+public void run() {
+    let w = text.width()
+}

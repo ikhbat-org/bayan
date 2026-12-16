@@ -1,0 +1,32 @@
+// Spec 027 T24 with spec 029 R11: a failed `assert a == b` whose message is kept whole past the 1024-byte panic
+// buffer, in a fiber whose `defer panicking` handler suspends, keeps its message across the switch.
+string lines(string tag) uses alloc {
+    var sb = StrBuf()
+    for i in 0..60 {
+        sb.append($"{i + 1000}-{tag}\n")
+    }
+    return $"{sb.finish()}"
+}
+
+void sibling() {
+    Fiber.yieldNow()
+    print("sibling ran")
+}
+
+void child() {
+    defer panicking {
+        print("handler start")
+        Fiber.yieldNow()
+        print("handler end")
+    }
+    let left = lines("a")
+    let right = lines("b")
+    assert left == right
+}
+
+void main() {
+    scope {
+        spawn child()
+        spawn sibling()
+    }
+}

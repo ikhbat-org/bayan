@@ -1,1 +1,41 @@
 == tests/cases/diag/capability-exceeded
+15..143 blockStmt
+21..74 localDecl
+32..74 catchExpr
+32..57 callExpr
+44..56 literalExpr string
+64..74 blockExpr
+64..74 blockStmt
+66..72 returnStmt
+79..90 exprStmt
+79..90 callExpr
+85..89 nameExpr
+79..90 callExpr
+95..141 localDecl
+108..141 catchExpr
+108..124 callExpr
+115..119 literalExpr string
+121..123 collectionExpr
+108..124 callExpr
+108..124 callExpr
+108..124 callExpr
+108..124 callExpr
+131..141 blockExpr
+131..141 blockStmt
+133..139 returnStmt
+176..233 blockStmt
+182..231 exprStmt
+182..231 catchExpr
+182..214 callExpr
+195..207 literalExpr string
+209..213 nameExpr
+209..213 nameExpr
+221..231 blockExpr
+221..231 blockStmt
+223..229 returnStmt
+247..278 blockStmt
+253..262 exprStmt
+253..262 callExpr
+267..276 exprStmt
+267..276 callExpr
+272..275 literalExpr string

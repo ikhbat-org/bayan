@@ -1,0 +1,106 @@
+panic: assert aisha == bilal
+              │     │  │
+              │     │  10000000-rite-b
+10000001-rite-b
+10000002-rite-b
+10000003-rite-b
+10000004-rite-b
+10000005-rite-b
+10000006-rite-b
+10000007-rite-b
+10000008-rite-b
+10000009-rite-b
+10000010-rite-b
+10000011-rite-b
+10000012-rite-b
+10000013-rite-b
+10000014-rite-b
+10000015-rite-b
+10000016-rite-b
+10000017-rite-b
+10000018-rite-b
+10000019-rite-b
+10000020-rite-b
+10000021-rite-b
+10000022-rite-b
+10000023-rite-b
+10000024-rite-b
+10000025-rite-b
+10000026-rite-b
+10000027-rite-b
+10000028-rite-b
+10000029-rite-b
+10000030-rite-b
+10000031-rite-b
+10000032-rite-b
+10000033-rite-b
+10000034-rite-b
+10000035-rite-b
+10000036-rite-b
+10000037-rite-b
+10000038-rite-b
+10000039-rite-b
+10000040-rite-b
+10000041-rite-b
+10000042-rite-b
+10000043-rite-b
+10000044-rite-b
+10000045-rite-b
+10000046-rite-b
+10000047-rite-b
+10000048-rite-b
+10000049-rite-b
+10000050-rite-b
+10000051-rite-b
+10000052-rite-b
+10000053-rite-b
+10000054-rite-b
+10000055-rite-b
+10000056-rite-b
+10000057-rite-b
+10000058-rite-b
+
+       diff (- left: aisha, + right: bilal):
+       … the middle of each side over 128 KiB is omitted: its first and last 64 KiB are diffed
+       - 10000000-left-a
+       + 10000000-rite-b
+       - 10000001-left-a
+       + 10000001-rite-b
+       - 10000002-left-a
+       + 10000002-rite-b
+       - 10000003-left-a
+       + 10000003-rite-b
+       - 10000004-left-a
+       + 10000004-rite-b
+       - 10000005-left-a
+       + 10000005-rite-b
+       - 10000006-left-a
+       + 10000006-rite-b
+       - 10000007-left-a
+       + 10000007-rite-b
+       - 10000008-left-a
+       + 10000008-rite-b
+       - 10000009-left-a
+       + 10000009-rite-b
+       - 10000010-left-a
+       + 10000010-rite-b
+       - 10000011-left-a
+       + 10000011-rite-b
+       - 10000012-left-a
+       + 10000012-rite-b
+       - 10000013-left-a
+       + 10000013-rite-b
+       - 10000014-left-a
+       + 10000014-rite-b
+       - 10000015-left-a
+       + 10000015-rite-b
+       - 10000016-left-a
+       + 10000016-rite-b
+       - 10000017-left-a
+       + 10000017-rite-b
+       - 10000018-left-a
+       + 10000018-rite-b
+       - 10000019-left-a
+       + 10000019-rite-b
+       … 16344 more lines
+  at assert-diff-mebibyte.byn:13

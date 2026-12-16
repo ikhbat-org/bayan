@@ -1,0 +1,6 @@
+error BYN2781: `t` is used after it was moved
+
+  4 │     let b = t.join()
+    │             ^ moved on line 3
+    │
+  help: assign `t` a new value before using it again, or move a `.copy(to: alloc)` of it instead

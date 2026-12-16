@@ -40,14 +40,17 @@ static int utf8_step(const uint8_t* p, int64_t left) {
 
 int main(void) {
     static char buf[1 << 16];
+    byn_arena* arena = byn_arena_new();
+    byn_alloc* alloc = byn_arena_alloc(arena);
     while (fgets(buf, sizeof buf, stdin)) {
+        byn_arena_reset(arena);
         size_t len = strlen(buf);
         while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) buf[--len] = 0;
         if (len == 0) continue;
         byn_str from, to;
         char* p = field(buf, &from);
         field(p + 1, &to);
-        byn_str r = byn_path_relative(from, to, &byn_general, __FILE__, __LINE__);
+        byn_str r = byn_path_relative(from, to, alloc, __FILE__, __LINE__);
         /* StdPathTests decodes the runtime's bytes with Encoding.UTF8.GetString, so each maximal invalid subpart is U+FFFD. */
         for (int64_t i = 0; i < r.len;) {
             int n = utf8_step(r.ptr + i, r.len - i);
@@ -57,5 +60,6 @@ int main(void) {
         }
         printf("\n");
     }
+    byn_arena_free(arena);
     return 0;
 }

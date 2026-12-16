@@ -1,0 +1,8 @@
+error BYN2308: sending a value of type `Sender<i64>` that holds a unique handle requires `move`
+
+  9 │                     let back = try tx.trySend(itx)
+    │                                               ^^^
+    │
+  help: write `move itx`: the channel takes the handle and `itx` is left empty
+    │ 9 │                     let back = try tx.trySend(move itx)
+    │   │                                               +++++

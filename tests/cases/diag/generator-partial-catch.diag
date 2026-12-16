@@ -1,0 +1,6 @@
+error BYN2848: the generator `g` cannot fail
+
+  18 │     let v = parse(n) catch (E.a) 0
+     │             ^^^^^^^^^^^^^^^^^^^^^^ this passes on `E`
+     │
+  help: handle every error with a total `catch` inside the generator

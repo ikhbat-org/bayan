@@ -1,0 +1,7 @@
+import kit.text
+
+public struct Button {
+    public string label
+}
+
+public string render(Button b) uses alloc => text.bracket(b.label)

@@ -1,0 +1,7 @@
+long woke
+short woke
+main: both woke
+main: at least 50 ms true, under 500 ms true
+late: canceled
+main: deadline exceeded
+main: at least 50 ms true, under 500 ms true

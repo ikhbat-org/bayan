@@ -5,7 +5,7 @@ void main() {
         return
     }
     let readers = 0
-    let pages: i64 = 0
+    let i64 pages = 0
     for line in read.value.lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {

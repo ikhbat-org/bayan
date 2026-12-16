@@ -1,0 +1,10 @@
+error BYN2202: expected `List<string>`, found `List<string>?`
+
+  17 │             it.items.append("b") // i == 1: the enumerator emptied it.items
+     │             ^^^^^^^^
+     │
+  19 │                 for _ in it {}
+     │                          -- `moveNext` takes `ref this` here, which ends the narrowing before
+     │                             the loop repeats
+     │
+  help: check it again inside the loop; the value may be absent when the loop repeats

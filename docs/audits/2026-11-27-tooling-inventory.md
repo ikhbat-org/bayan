@@ -1,7 +1,7 @@
 # Tooling handoff T0 inventory
-Status: final (dev @ 70be08e7e, 0.4.1)
+Status: final (dev @ f8188849c, 0.4.1)
 Release: unscheduled
-Sources: `docs/handoffs/2026-11-27-tooling.md`, the repo at dev 70be08e7e
+Sources: `docs/handoffs/2026-11-27-tooling.md`, the repo at dev f8188849c
 
 
 ## T0 core
@@ -11,7 +11,7 @@ Sources: `docs/handoffs/2026-11-27-tooling.md`, the repo at dev 70be08e7e
   - check, build, run and types share `t5ParseBuildOptions` (`src/driver/build.byn:44-110`). `--mode` accepts only debug, safe and fast (build.byn:67-73). `--diagnostics json|text` is at build.byn:75.
   - test has its own parser (`src/driver/test.byn:41-87`).
 - **Rebuild cost.** There is no incremental compilation. The only cache is a whole-program, input-hash build cache (`src/driver/cache.byn`, spec 017 T3).
-  - The one measurement is `bench/results/32330daf-baseline.txt`, dated 2026-11-05 (before 019): clean self-host build 32.6 s, one-file rebuild 30.3 s. The README says outright that there is no incremental gain (`bench/README.md`, Notes).
+  - The one measurement is `bench/results/d45b5d98-baseline.txt`, dated 2026-11-05 (before 019): clean self-host build 32.6 s, one-file rebuild 30.3 s. The README says outright that there is no incremental gain (`bench/README.md`, Notes).
   - The SPEC §21.3 target of under 100 ms (`docs/bayan-spec.md:2639`) is unmet. I did not time a single `run/` golden.
 - **Allocator and debug path.** See (c).
 - **JSON output.** See (d). Both flags are built.
@@ -100,7 +100,7 @@ Hot reload is in SPEC Appendix B (`docs/bayan-spec.md:2853`) and marked Wait at 
 - **SPEC locations.**
   - CLI table is §21.2 (`docs/bayan-spec.md:2590-2636`). It has no watch, mcp or `BAYAN_ALLOC_REPORT` rows.
   - Performance targets are §21.3 (spec:2638-2643).
-- **Freeze.** The rev 0023 freeze is over: it ended when 019a landed at e57839016 on 2026-11-23 (`docs/bayan-roadmap.md:85,92`). `docs/revisions/README.md` (last bullet) still states the freeze rule without saying it has ended.
+- **Freeze.** The rev 0023 freeze is over: it ended when 019a landed at 3a58221a1 on 2026-11-23 (`docs/bayan-roadmap.md:85,92`). `docs/revisions/README.md` (last bullet) still states the freeze rule without saying it has ended.
 - **Revision numbers.**
   - Highest on disk is 0024.
   - 0025 is reserved by spec 026 (`docs/specs/026-extensible-error-sets/026-plan.md:18,29`; `026-tasks.md:11`).
@@ -123,7 +123,7 @@ Hot reload is in SPEC Appendix B (`docs/bayan-spec.md:2853`) and marked Wait at 
 - Nightly `golden-bound` job: `laws-nightly.yml:131-170`, via `scripts/ci/nightly-modes.sh --mode bound`.
 - Nothing measures the RSS of a cold self-host build per bootstrap stage, or of `check` on src/. That part of T6 is new.
 - Plan 020 step 10 (H10 per-module report) is not started, so there is no hardening job to attach T6 to yet.
-- `bench/` contains `run.sh`, `baseline.sh` (clean and rebuild time plus sizes), `friction.sh`, `programs/{c,hash,parse,rust,zig}` and `results/` (one commit, 32330daf). There is no `bench/soa`.
+- `bench/` contains `run.sh`, `baseline.sh` (clean and rebuild time plus sizes), `friction.sh`, `programs/{c,hash,parse,rust,zig}` and `results/` (one commit, d45b5d98). There is no `bench/soa`.
 - `bench/README.md` still says "NativeAOT `bayan`", which is stale.
 
 ## (i) Obsolete or conflicting handoff items

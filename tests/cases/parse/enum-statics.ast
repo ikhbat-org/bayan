@@ -1,0 +1,17 @@
+CompilationUnit
+  Enum public Planet(f64 mass)
+    Member mercury(3.303e23)
+    Member earth(5.976e24)
+    Modifiers public
+    Const count2 = 2
+    Modifiers private
+    Const label: string = "planet"
+    doc `The planet named `text`, or null.`
+    Function public static named(string text) -> Planet?
+      Block
+        For Let p in (. Planet values)
+          Block
+            Guarded if (== (. p name) text)
+              Return p
+        Return null
+    Function static heaviest() -> f64 => (. (. Planet earth) mass)

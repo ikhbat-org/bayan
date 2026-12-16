@@ -1,0 +1,5 @@
+// target: wasm32
+// A private function that infers `suspend` is BYN6012 on wasm32 (spec 027 R20).
+void pause() {
+    Fiber.yieldNow()
+}

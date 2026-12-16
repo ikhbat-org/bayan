@@ -68,9 +68,9 @@ void main() {
     }
     var donors = List<string>()
     var sums = Map<string, i64>()
-    var zakat: i64 = 0
-    var sadaqah: i64 = 0
-    var fidya: i64 = 0
+    var i64 zakat = 0
+    var i64 sadaqah = 0
+    var i64 fidya = 0
     var number = 0
     for line in read.value.lines {
         number += 1
@@ -103,7 +103,7 @@ void main() {
     }
     for _ in donors {
         var best = -1
-        var bestSum: i64 = 0
+        var i64 bestSum = 0
         for i in 0..donors.length {
             continue if printed[i]
             if sums[donors[i]] > bestSum {

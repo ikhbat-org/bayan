@@ -1,0 +1,25 @@
+// Spec 030 R6: a generic struct instance's states are built where it is instantiated, not in the region analysis's arena
+// (`mayBorrow` reads them there); the C types emitted for `Box<i64>` read them after that arena is gone.
+struct Box<T> {
+    i64 id
+    states {
+        empty
+        full(T value)
+    }
+}
+
+void peek(Box<i64>? b) {
+    let _ = b is null
+}
+
+Seq<i64> ids(Box<i64> b) {
+    yield b.id
+    yield b.id + 1
+}
+
+void main() {
+    peek(null)
+    for n in ids(Box<i64>.full { id: 7, value: 3 }) {
+        print($"{n}")
+    }
+}

@@ -21,8 +21,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -43,17 +44,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -107,6 +113,7 @@ void byn_main__main(void);
 static uint32_t bynh_io_run_batch(byn_str path, bynt_span_str args, byn_process* out);
 static bynt_span_str bynh_span_list_str(bynt_list_str l);
 static bool bynh_eq_err(byn_err a, byn_err b);
+static void bynh_rel_list_str(bynt_list_str* p);
 
 static uint32_t bynh_io_run_batch(byn_str path, bynt_span_str args, byn_process* out) {
     return byn_io_run_batch(path, args.ptr, args.len, out, byn_context);
@@ -125,10 +132,18 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
-    case 13: return (a.p.e13.at == b.p.e13.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 byn_str byn_main__describe(byn_str p_path) {
@@ -138,8 +153,12 @@ byn_str byn_main__describe(byn_str p_path) {
     byn_process t3 = {0};
     byn_err t4 = {0};
     byn_process t5 = {0};
-    byn_writer t6 = {0};
+    byn_str t6 = {0};
     byn_str t7 = {0};
+    byn_str t8 = {0};
+    byn_writer t9 = {0};
+    byn_str t10 = {0};
+    byn_str t11 = {0};
 #line 4 "io-run-batch.byn"
     l0_none = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 5 "io-run-batch.byn"
@@ -151,21 +170,33 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 6 "io-run-batch.byn"
         if (bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(7) }))) {
 #line 6 "io-run-batch.byn"
-            return (byn_mutant_is(1) ? ((byn_str){0}) : BYN_STR("unsupported", 11));
+            t6 = (byn_mutant_is(1) ? ((byn_str){0}) : BYN_STR("unsupported", 11));
+#line 4 "io-run-batch.byn"
+            bynh_rel_list_str(&l0_none);
+#line 6 "io-run-batch.byn"
+            return t6;
 #line 6 "io-run-batch.byn"
             goto switch_end_1;
         }
 #line 7 "io-run-batch.byn"
         if (bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(6) }))) {
 #line 7 "io-run-batch.byn"
-            return (byn_mutant_is(2) ? ((byn_str){0}) : BYN_STR("invalid input", 13));
+            t7 = (byn_mutant_is(2) ? ((byn_str){0}) : BYN_STR("invalid input", 13));
+#line 4 "io-run-batch.byn"
+            bynh_rel_list_str(&l0_none);
+#line 7 "io-run-batch.byn"
+            return t7;
 #line 7 "io-run-batch.byn"
             goto switch_end_1;
         }
 #line 8 "io-run-batch.byn"
         if (true) {
 #line 8 "io-run-batch.byn"
-            return (byn_mutant_is(3) ? ((byn_str){0}) : BYN_STR("some other error", 16));
+            t8 = (byn_mutant_is(3) ? ((byn_str){0}) : BYN_STR("some other error", 16));
+#line 4 "io-run-batch.byn"
+            bynh_rel_list_str(&l0_none);
+#line 8 "io-run-batch.byn"
+            return t8;
 #line 8 "io-run-batch.byn"
             goto switch_end_1;
         }
@@ -180,27 +211,33 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 10 "io-run-batch.byn"
     if (byn_mutant_is(4)) {
 #line 10 "io-run-batch.byn"
-        t7 = ((byn_str){0});
+        t10 = ((byn_str){0});
     } else {
         {
 #line 10 "io-run-batch.byn"
-            t6 = byn_strbuf_grow(byn_context);
+            t9 = byn_strbuf_temp(byn_context);
 #line 10 "io-run-batch.byn"
             {
-                byn_writer* w = &t6;
+                byn_writer* w = &t9;
                 w->file = byn_file_0;
                 w->line = 10;
                 byn_w_str(w, BYN_STR("exit ", 5));
                 byn_w_i64(w, (int64_t)(l1_r.exit_code));
             }
 #line 10 "io-run-batch.byn"
-            t7 = byn_strbuf_str(t6);
+            t10 = byn_strbuf_str(t9);
         }
     }
 #line 10 "io-run-batch.byn"
-    return t7;
+    t11 = t10;
+#line 4 "io-run-batch.byn"
+    bynh_rel_list_str(&l0_none);
+#line 10 "io-run-batch.byn"
+    return t11;
+#line 4 "io-run-batch.byn"
+    bynh_rel_list_str(&l0_none);
 }
-#line 204 "main.c"
+#line 241 "main.c"
 
 void byn_main__main(void) {
 #line 14 "io-run-batch.byn"
@@ -220,7 +257,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 224 "main.c"
+#line 261 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

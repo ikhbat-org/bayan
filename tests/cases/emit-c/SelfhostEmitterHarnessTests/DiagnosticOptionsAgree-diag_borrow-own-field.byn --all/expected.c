@@ -48,8 +48,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -65,17 +66,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__main(void);
 bynt_span_main__Token byn_main__Lexer__tokens(bynt_main__Lexer* self);
@@ -85,6 +91,8 @@ bynt_span_i64 byn_main__Lexer__firstMarks(bynt_main__Lexer* self);
 
 static void bynh_add_list_main__Token(bynt_list_main__Token* l, bynt_main__Token v);
 static bynt_main__Token* bynh_at_span_main__Token(bynt_span_main__Token s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_main__Lexer(bynt_main__Lexer* p);
+static void bynh_rel_list_main__Token(bynt_list_main__Token* p);
 static bynt_span_main__Token bynh_span_list_main__Token(bynt_list_main__Token l);
 static bynt_span_main__Token bynh_slice_span_main__Token(bynt_span_main__Token x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
 static bynt_span_i64 bynh_slice_span_i64(bynt_span_i64 x, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
@@ -98,6 +106,17 @@ static void bynh_add_list_main__Token(bynt_list_main__Token* l, bynt_main__Token
 static bynt_main__Token* bynh_at_span_main__Token(bynt_span_main__Token s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_main__Lexer(bynt_main__Lexer* p) {
+    bynh_rel_list_main__Token(&p->toks);
+}
+
+static void bynh_rel_list_main__Token(bynt_list_main__Token* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_main__Token){0};
 }
 
 static bynt_span_main__Token bynh_span_list_main__Token(bynt_list_main__Token l) {
@@ -163,20 +182,22 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(byn_main__Lexer__firstMarks(&l0_lexer).len));
         byn_w_println(w);
     }
+#line 22 "borrow-own-field.byn"
+    bynh_rel_main__Lexer(&l0_lexer);
 }
-#line 168 "main.c"
+#line 189 "main.c"
 
 bynt_span_main__Token byn_main__Lexer__tokens(bynt_main__Lexer* self) {
 #line 9 "borrow-own-field.byn"
     return bynh_span_list_main__Token((*self).toks);
 }
-#line 174 "main.c"
+#line 195 "main.c"
 
 int64_t byn_main__Lexer__count(bynt_main__Lexer* self) {
 #line 11 "borrow-own-field.byn"
     return (*self).toks.len;
 }
-#line 180 "main.c"
+#line 201 "main.c"
 
 bynt_span_main__Token byn_main__Lexer__rest(bynt_main__Lexer* self, int64_t p_from) {
     bynt_span_main__Token t0 = {0};
@@ -185,7 +206,7 @@ bynt_span_main__Token byn_main__Lexer__rest(bynt_main__Lexer* self, int64_t p_fr
 #line 13 "borrow-own-field.byn"
     return bynh_slice_span_main__Token(t0, (int64_t)p_from, 0, 0, 2, false, byn_file_0, 13);
 }
-#line 189 "main.c"
+#line 210 "main.c"
 
 bynt_span_i64 byn_main__Lexer__firstMarks(bynt_main__Lexer* self) {
     bynt_span_i64 l0_all = {0};
@@ -194,7 +215,7 @@ bynt_span_i64 byn_main__Lexer__firstMarks(bynt_main__Lexer* self) {
 #line 17 "borrow-own-field.byn"
     return bynh_slice_span_i64(l0_all, 0, 2, (int64_t)INT64_C(2), 0, false, byn_file_0, 17);
 }
-#line 198 "main.c"
+#line 219 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,5 @@
+error BYN3102: `deps` must be a map from a package name to a path, e.g.
+`["local/lawh": "../../lawh"]`
+
+  2 │     deps: ["../../lawh"],
+    │           ^^^^^^^^^^^^^^

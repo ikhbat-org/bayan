@@ -26,8 +26,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e17;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -113,21 +114,26 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
+    BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
+    BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
     BYN_STR("The amount is empty.", 20),
     BYN_STR("The amount must be digits with at most one decimal point.", 57),
     BYN_STR("The amount has more than two decimal places.", 44),
     BYN_STR("The amount is too large.", 24),
-    BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
-    BYN_STR("The number does not fit the type.", 33),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 18) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 23) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out);
 void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb);
@@ -143,11 +149,16 @@ byn_err byn_main__main(void);
 static bynt_span_u8 bynh_str_bytes(byn_str s);
 static byn_str* bynh_at_span_str(bynt_span_str s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_add_list_tup2_str_i64(bynt_list_tup2_str_i64* l, bynt_tup2_str_i64 v);
+static void bynh_rel_list_tup2_str_i64(bynt_list_tup2_str_i64* p);
 static bynt_tup2_str_i64* bynh_at_list_tup2_str_i64(bynt_list_tup2_str_i64 s, int64_t i, bool from_end, const char* file, int line);
 static bynt_span_tup2_str_i64 bynh_span_list_tup2_str_i64(bynt_list_tup2_str_i64 l);
 static void bynh_add_list_ledger__Transfer(bynt_list_ledger__Transfer* l, bynt_ledger__Transfer v);
+static void bynh_rel_list_ledger__Transfer(bynt_list_ledger__Transfer* p);
 static bynt_tup2_str_i64* bynh_at_span_tup2_str_i64(bynt_span_tup2_str_i64 s, int64_t i, bool from_end, const char* file, int line);
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
+static void bynh_rel_list_ledger__Expense(bynt_list_ledger__Expense* p);
+static void bynh_rel_ledger__Expense(bynt_ledger__Expense* p);
+static void bynh_rel_list_str(bynt_list_str* p);
 static void bynh_add_list_ledger__Expense(bynt_list_ledger__Expense* l, bynt_ledger__Expense v);
 static void bynh_fmt_money__Money(byn_writer* w, bynt_money__Money v);
 
@@ -166,6 +177,13 @@ static void bynh_add_list_tup2_str_i64(bynt_list_tup2_str_i64* l, bynt_tup2_str_
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_list_tup2_str_i64(bynt_list_tup2_str_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_tup2_str_i64){0};
+}
+
 static bynt_tup2_str_i64* bynh_at_list_tup2_str_i64(bynt_list_tup2_str_i64 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
@@ -181,6 +199,13 @@ static void bynh_add_list_ledger__Transfer(bynt_list_ledger__Transfer* l, bynt_l
     l->ptr[l->len++] = v;
 }
 
+static void bynh_rel_list_ledger__Transfer(bynt_list_ledger__Transfer* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_ledger__Transfer){0};
+}
+
 static bynt_tup2_str_i64* bynh_at_span_tup2_str_i64(bynt_span_tup2_str_i64 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
@@ -190,6 +215,25 @@ static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(byn_str), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_ledger__Expense(bynt_list_ledger__Expense* p) {
+    if (p->ptr) {
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_ledger__Expense(&p->ptr[k]);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_ledger__Expense){0};
+}
+
+static void bynh_rel_ledger__Expense(bynt_ledger__Expense* p) {
+    bynh_rel_list_str(&p->participants);
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 static void bynh_add_list_ledger__Expense(bynt_list_ledger__Expense* l, bynt_ledger__Expense v) {
@@ -223,7 +267,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 36 "money/money.byn"
     if ((p_text.len == 0)) {
 #line 36 "money/money.byn"
-        t0 = ((byn_err){ .code = UINT32_C(13) });
+        t0 = ((byn_err){ .code = UINT32_C(20) });
 #line 36 "money/money.byn"
         return t0;
     }
@@ -255,7 +299,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 44 "money/money.byn"
             if (l5_seenPoint) {
 #line 44 "money/money.byn"
-                t9 = ((byn_err){ .code = UINT32_C(14) });
+                t9 = ((byn_err){ .code = UINT32_C(21) });
 #line 44 "money/money.byn"
                 return t9;
             }
@@ -267,7 +311,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 48 "money/money.byn"
         if (((l6_b < ((uint8_t)48)) || (l6_b > ((uint8_t)57)))) {
 #line 48 "money/money.byn"
-            t10 = ((byn_err){ .code = UINT32_C(14) });
+            t10 = ((byn_err){ .code = UINT32_C(21) });
 #line 48 "money/money.byn"
             return t10;
         }
@@ -280,7 +324,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 52 "money/money.byn"
             if ((l4_fractionDigits > INT64_C(2))) {
 #line 52 "money/money.byn"
-                t12 = ((byn_err){ .code = UINT32_C(15) });
+                t12 = ((byn_err){ .code = UINT32_C(22) });
 #line 52 "money/money.byn"
                 return t12;
             }
@@ -294,7 +338,7 @@ byn_err byn_money__parseAmount(byn_str p_text, int64_t* byn_out) {
 #line 56 "money/money.byn"
             if ((l3_wholeDigits > INT64_C(15))) {
 #line 56 "money/money.byn"
-                t14 = ((byn_err){ .code = UINT32_C(16) });
+                t14 = ((byn_err){ .code = UINT32_C(23) });
 #line 56 "money/money.byn"
                 return t14;
             }
@@ -311,7 +355,7 @@ break_1:;
 #line 60 "money/money.byn"
     if (((l3_wholeDigits == INT64_C(0)) && (l4_fractionDigits == INT64_C(0)))) {
 #line 60 "money/money.byn"
-        t16 = ((byn_err){ .code = UINT32_C(14) });
+        t16 = ((byn_err){ .code = UINT32_C(21) });
 #line 60 "money/money.byn"
         return t16;
     }
@@ -324,7 +368,7 @@ break_1:;
     *byn_out = byn_add_i64(byn_mul_i64(l1_whole, INT64_C(100), byn_file_0, 64), l2_fraction, byn_file_0, 64);
     return (byn_err){0};
 }
-#line 328 "main.c"
+#line 372 "main.c"
 
 void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb) {
     int64_t l0_magnitude = {0};
@@ -369,7 +413,7 @@ void byn_money__Money__formatInto(bynt_money__Money* self, byn_writer* p_sb) {
         byn_w_str(w, (*self).currency);
     }
 }
-#line 373 "main.c"
+#line 417 "main.c"
 
 bynt_list_tup2_str_i64 byn_ledger__splitEvenly(int64_t p_amount, bynt_span_str p_participants) {
     bynt_list_tup2_str_i64 l0_shares = {0};
@@ -380,6 +424,8 @@ bynt_list_tup2_str_i64 byn_ledger__splitEvenly(int64_t p_amount, bynt_span_str p
     int64_t t5 = {0};
     int64_t t6 = {0};
     int32_t l7_extra = {0};
+    bynt_list_tup2_str_i64 t8 = {0};
+    bynt_list_tup2_str_i64 t9 = {0};
 #line 21 "ledger/ledger.byn"
     l0_shares = ((bynt_list_tup2_str_i64){NULL, 0, 0, byn_context});
 #line 22 "ledger/ledger.byn"
@@ -411,9 +457,19 @@ bynt_list_tup2_str_i64 byn_ledger__splitEvenly(int64_t p_amount, bynt_span_str p
     }
 break_1:;
 #line 29 "ledger/ledger.byn"
-    return l0_shares;
+    t8 = l0_shares;
+#line 29 "ledger/ledger.byn"
+    l0_shares = (bynt_list_tup2_str_i64){0};
+#line 29 "ledger/ledger.byn"
+    t9 = t8;
+#line 21 "ledger/ledger.byn"
+    bynh_rel_list_tup2_str_i64(&l0_shares);
+#line 29 "ledger/ledger.byn"
+    return t9;
+#line 21 "ledger/ledger.byn"
+    bynh_rel_list_tup2_str_i64(&l0_shares);
 }
-#line 417 "main.c"
+#line 473 "main.c"
 
 bynt_list_tup2_str_i64 byn_ledger__balances(bynt_span_ledger__Expense p_expenses) {
     bynt_list_tup2_str_i64 l0_totals = {0};
@@ -422,7 +478,10 @@ bynt_list_tup2_str_i64 byn_ledger__balances(bynt_span_ledger__Expense p_expenses
     int64_t t3 = {0};
     bynt_tup2_str_i64 l4_share = {0};
     bynt_list_tup2_str_i64 t5 = {0};
-    int64_t t6 = {0};
+    bynt_list_tup2_str_i64 t6 = {0};
+    int64_t t7 = {0};
+    bynt_list_tup2_str_i64 t8 = {0};
+    bynt_list_tup2_str_i64 t9 = {0};
 #line 34 "ledger/ledger.byn"
     l0_totals = ((bynt_list_tup2_str_i64){NULL, 0, 0, byn_context});
 #line 35 "ledger/ledger.byn"
@@ -443,32 +502,46 @@ bynt_list_tup2_str_i64 byn_ledger__balances(bynt_span_ledger__Expense p_expenses
 #line 37 "ledger/ledger.byn"
         t5 = byn_ledger__splitEvenly(l1_e.amount, ((bynt_span_str){l1_e.participants.ptr, l1_e.participants.len}));
 #line 37 "ledger/ledger.byn"
-        t6 = INT64_C(0);
+        t6 = t5;
+#line 37 "ledger/ledger.byn"
+        t7 = INT64_C(0);
 #line 37 "ledger/ledger.byn"
         for (;;) {
 #line 37 "ledger/ledger.byn"
-            if ((!(t6 < t5.len))) {
+            if ((!(t7 < t6.len))) {
 #line 37 "ledger/ledger.byn"
                 goto break_3;
             }
 #line 37 "ledger/ledger.byn"
-            l4_share = t5.ptr[t6];
+            l4_share = t6.ptr[t7];
 #line 38 "ledger/ledger.byn"
             (void)byn_ledger__credit(((bynt_tup2_str_i64){l4_share.item1, byn_neg_i64(l4_share.item2, byn_file_1, 38)}), &l0_totals);
         continue_4:;
 #line 37 "ledger/ledger.byn"
-            t6 = byn_addw_i64(t6, INT64_C(1));
+            t7 = byn_addw_i64(t7, INT64_C(1));
         }
     break_3:;
+#line 37 "ledger/ledger.byn"
+        bynh_rel_list_tup2_str_i64(&t5);
     continue_2:;
 #line 35 "ledger/ledger.byn"
         t3 = byn_addw_i64(t3, INT64_C(1));
     }
 break_1:;
 #line 41 "ledger/ledger.byn"
-    return l0_totals;
+    t8 = l0_totals;
+#line 41 "ledger/ledger.byn"
+    l0_totals = (bynt_list_tup2_str_i64){0};
+#line 41 "ledger/ledger.byn"
+    t9 = t8;
+#line 34 "ledger/ledger.byn"
+    bynh_rel_list_tup2_str_i64(&l0_totals);
+#line 41 "ledger/ledger.byn"
+    return t9;
+#line 34 "ledger/ledger.byn"
+    bynh_rel_list_tup2_str_i64(&l0_totals);
 }
-#line 472 "main.c"
+#line 545 "main.c"
 
 void byn_ledger__credit(bynt_tup2_str_i64 p_share, bynt_list_tup2_str_i64* p_totals) {
     int64_t l0_i = {0};
@@ -505,7 +578,7 @@ break_1:;
 #line 51 "ledger/ledger.byn"
     (void)bynh_add_list_tup2_str_i64(&(*p_totals), p_share);
 }
-#line 509 "main.c"
+#line 582 "main.c"
 
 bynt_list_ledger__Transfer byn_ledger__settle(bynt_span_tup2_str_i64 p_balances) {
     bynt_list_tup2_str_i64 l0_pending = {0};
@@ -519,6 +592,8 @@ bynt_list_ledger__Transfer byn_ledger__settle(bynt_span_tup2_str_i64 p_balances)
     int64_t l8_amount = {0};
     bynt_tup2_str_i64 t9 = {0};
     bynt_tup2_str_i64 t10 = {0};
+    bynt_list_ledger__Transfer t11 = {0};
+    bynt_list_ledger__Transfer t12 = {0};
 #line 56 "ledger/ledger.byn"
     l0_pending = ((bynt_list_tup2_str_i64){NULL, 0, 0, byn_context});
 #line 57 "ledger/ledger.byn"
@@ -577,9 +652,23 @@ break_1:;
     }
 break_3:;
 #line 71 "ledger/ledger.byn"
-    return l4_transfers;
+    t11 = l4_transfers;
+#line 71 "ledger/ledger.byn"
+    l4_transfers = (bynt_list_ledger__Transfer){0};
+#line 71 "ledger/ledger.byn"
+    t12 = t11;
+#line 60 "ledger/ledger.byn"
+    bynh_rel_list_ledger__Transfer(&l4_transfers);
+#line 56 "ledger/ledger.byn"
+    bynh_rel_list_tup2_str_i64(&l0_pending);
+#line 71 "ledger/ledger.byn"
+    return t12;
+#line 60 "ledger/ledger.byn"
+    bynh_rel_list_ledger__Transfer(&l4_transfers);
+#line 56 "ledger/ledger.byn"
+    bynh_rel_list_tup2_str_i64(&l0_pending);
 }
-#line 583 "main.c"
+#line 672 "main.c"
 
 int64_t byn_ledger__extreme(bynt_span_tup2_str_i64 p_shares, bool p_lowest) {
     int64_t l0_best = {0};
@@ -617,7 +706,7 @@ break_1:;
 #line 81 "ledger/ledger.byn"
     return l0_best;
 }
-#line 621 "main.c"
+#line 710 "main.c"
 
 byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     bynt_list_ledger__Expense l0_trip = {0};
@@ -645,6 +734,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     bynt_list_str t22 = {0};
     byn_err t23 = {0};
     bynt_ledger__Expense t24 = {0};
+    bynt_list_ledger__Expense t25 = {0};
+    bynt_list_ledger__Expense t26 = {0};
 #line 6 "main.byn"
     l0_trip = ((bynt_list_ledger__Expense){NULL, 0, 0, byn_context});
 #line 7 "main.byn"
@@ -661,6 +752,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t2 = byn_main__expense(BYN_STR("360.00", 6), BYN_STR("alice", 5), t1, &t3);
 #line 7 "main.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 7 "main.byn"
         return t2;
     }
@@ -680,6 +773,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t5 = byn_main__expense(BYN_STR("85.50", 5), BYN_STR("bob", 3), t4, &t6);
 #line 8 "main.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 8 "main.byn"
         return t5;
     }
@@ -697,6 +792,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t8 = byn_main__expense(BYN_STR("42.75", 5), BYN_STR("chen", 4), t7, &t9);
 #line 9 "main.byn"
     if ((!(t8.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 9 "main.byn"
         return t8;
     }
@@ -716,6 +813,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t11 = byn_main__expense(BYN_STR("36.10", 5), BYN_STR("dina", 4), t10, &t12);
 #line 10 "main.byn"
     if ((!(t11.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 10 "main.byn"
         return t11;
     }
@@ -733,6 +832,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t14 = byn_main__expense(BYN_STR("48.00", 5), BYN_STR("alice", 5), t13, &t15);
 #line 11 "main.byn"
     if ((!(t14.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 11 "main.byn"
         return t14;
     }
@@ -748,6 +849,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t17 = byn_main__expense(BYN_STR("99.26", 5), BYN_STR("bob", 3), t16, &t18);
 #line 12 "main.byn"
     if ((!(t17.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 12 "main.byn"
         return t17;
     }
@@ -763,6 +866,8 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t20 = byn_main__expense(BYN_STR("65.54", 5), BYN_STR("chen", 4), t19, &t21);
 #line 13 "main.byn"
     if ((!(t20.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 13 "main.byn"
         return t20;
     }
@@ -778,32 +883,58 @@ byn_err byn_main__sampleTrip(bynt_list_ledger__Expense* byn_out) {
     t23 = byn_main__expense(BYN_STR("45.44", 5), BYN_STR("dina", 4), t22, &t24);
 #line 14 "main.byn"
     if ((!(t23.code == ((uint32_t)0)))) {
+#line 6 "main.byn"
+        bynh_rel_list_ledger__Expense(&l0_trip);
 #line 14 "main.byn"
         return t23;
     }
 #line 14 "main.byn"
     (void)bynh_add_list_ledger__Expense(&l0_trip, t24);
 #line 15 "main.byn"
-    *byn_out = l0_trip;
+    t25 = l0_trip;
+#line 15 "main.byn"
+    l0_trip = (bynt_list_ledger__Expense){0};
+#line 15 "main.byn"
+    t26 = t25;
+#line 6 "main.byn"
+    bynh_rel_list_ledger__Expense(&l0_trip);
+#line 15 "main.byn"
+    *byn_out = t26;
     return (byn_err){0};
+#line 6 "main.byn"
+    bynh_rel_list_ledger__Expense(&l0_trip);
 }
-#line 791 "main.c"
+#line 908 "main.c"
 
 byn_err byn_main__expense(byn_str p_amount, byn_str p_payer, bynt_list_str p_among, bynt_ledger__Expense* byn_out) {
     byn_err t0 = {0};
     int64_t t1 = {0};
+    bynt_list_str t2 = {0};
+    bynt_ledger__Expense t3 = {0};
 #line 21 "main.byn"
     t0 = byn_money__parseAmount(p_amount, &t1);
 #line 21 "main.byn"
     if ((!(t0.code == ((uint32_t)0)))) {
+#line 18 "main.byn"
+        bynh_rel_list_str(&p_among);
 #line 21 "main.byn"
         return t0;
     }
+#line 22 "main.byn"
+    t2 = p_among;
+#line 22 "main.byn"
+    p_among = (bynt_list_str){0};
 #line 19 "main.byn"
-    *byn_out = ((bynt_ledger__Expense){p_payer, t1, p_among});
+    t3 = ((bynt_ledger__Expense){p_payer, t1, t2});
+#line 18 "main.byn"
+    bynh_rel_list_str(&p_among);
+#line 19 "main.byn"
+    *byn_out = t3;
     return (byn_err){0};
+#line 18 "main.byn"
+    bynh_rel_list_str(&p_among);
 }
-#line 807 "main.c"
+#line 938 "main.c"
 
 byn_err byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -813,8 +944,9 @@ byn_err byn_main__main(void) {
     bynt_list_tup2_str_i64 l4_owed = {0};
     bynt_ledger__Transfer l5_t = {0};
     bynt_list_ledger__Transfer t6 = {0};
-    int64_t t7 = {0};
-    bynt_money__Money l8_paid = {0};
+    bynt_list_ledger__Transfer t7 = {0};
+    int64_t t8 = {0};
+    bynt_money__Money l9_paid = {0};
     byn_alloc* ctx0 = byn_context;
 #line 27 "main.byn"
     l0_arena = byn_arena_new();
@@ -839,18 +971,20 @@ byn_err byn_main__main(void) {
 #line 31 "main.byn"
     t6 = byn_ledger__settle(((bynt_span_tup2_str_i64){l4_owed.ptr, l4_owed.len}));
 #line 31 "main.byn"
-    t7 = INT64_C(0);
+    t7 = t6;
+#line 31 "main.byn"
+    t8 = INT64_C(0);
 #line 31 "main.byn"
     for (;;) {
 #line 31 "main.byn"
-        if ((!(t7 < t6.len))) {
+        if ((!(t8 < t7.len))) {
 #line 31 "main.byn"
             goto break_1;
         }
 #line 31 "main.byn"
-        l5_t = t6.ptr[t7];
+        l5_t = t7.ptr[t8];
 #line 32 "main.byn"
-        l8_paid = ((bynt_money__Money){l5_t.cents, BYN_STR("MYR", 3)});
+        l9_paid = ((bynt_money__Money){l5_t.cents, BYN_STR("MYR", 3)});
 #line 33 "main.byn"
         {
             uint8_t wb[256];
@@ -860,21 +994,27 @@ byn_err byn_main__main(void) {
             byn_w_str(w, BYN_STR(" pays ", 6));
             byn_w_str(w, l5_t.to);
             byn_w_str(w, BYN_STR(" ", 1));
-            bynh_fmt_money__Money(w, l8_paid);
+            bynh_fmt_money__Money(w, l9_paid);
             byn_w_println(w);
         }
     continue_2:;
 #line 31 "main.byn"
-        t7 = byn_addw_i64(t7, INT64_C(1));
+        t8 = byn_addw_i64(t8, INT64_C(1));
     }
 break_1:;
+#line 31 "main.byn"
+    bynh_rel_list_ledger__Transfer(&t6);
+#line 30 "main.byn"
+    bynh_rel_list_tup2_str_i64(&l4_owed);
+#line 29 "main.byn"
+    bynh_rel_list_ledger__Expense(&l1_trip);
 #line 28 "main.byn"
     byn_context = ctx0;
 #line 27 "main.byn"
     byn_arena_free(l0_arena);
     return (byn_err){0};
 }
-#line 878 "main.c"
+#line 1018 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,4 @@
+error BYN3102: `deps.name` must be a package listed once in `deps`; `local/lawh` is there twice
+
+  6 │         Dep { name: "local/lawh", path: "../lawh-2" },
+    │                     ^^^^^^^^^^^^

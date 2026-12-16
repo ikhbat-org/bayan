@@ -1,0 +1,14 @@
+// Law=L072: Arguments take effect left to right
+i64 tick(string name, by i64 n) {
+    print(name)
+    return n
+}
+
+void pair(i64 a, by i64 b) {
+    print($"{a} {b}")
+}
+
+void main() {
+    pair(tick("first", by: 1), by: tick("second", by: 2))
+    pair(tick("second", by: 2), by: tick("first", by: 1))
+}

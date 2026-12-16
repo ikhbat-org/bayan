@@ -27,14 +27,14 @@ struct ScaffoldNames {
     string module
 }
 
-const scaffoldScript: string = """
+const string scaffoldScript = """
     #!/usr/bin/env bayan
 
     print("Salam, world!")
 
     """
 
-const scaffoldPackage: string = """
+const string scaffoldPackage = """
     Package {
         name: "local/{kebab}",      // `local/` until published under a verified namespace
         version: "0.1.0",
@@ -50,7 +50,7 @@ const scaffoldPackage: string = """
 
     """
 
-const scaffoldReadmeLib: string = """
+const string scaffoldReadmeLib = """
     # {kebab}
 
     A Bayan library. Its code is in `src/{module}/`; other packages use it with `import {module}`.
@@ -63,7 +63,7 @@ const scaffoldReadmeLib: string = """
 
     """
 
-const scaffoldReadmeApp: string = """
+const string scaffoldReadmeApp = """
     # {kebab}
 
     A Bayan app. Its code is in `src/app/`.
@@ -82,7 +82,7 @@ const scaffoldReadmeApp: string = """
 
     """
 
-const scaffoldEditorconfig: string = """
+const string scaffoldEditorconfig = """
     root = true
 
     [*]
@@ -95,7 +95,7 @@ const scaffoldEditorconfig: string = """
 
     """
 
-const scaffoldLibSource: string = """
+const string scaffoldLibSource = """
     /// Returns twice `x`.
     public i64 twice(i64 x) {
         return x * 2
@@ -103,14 +103,14 @@ const scaffoldLibSource: string = """
 
     """
 
-const scaffoldLibTest: string = """
+const string scaffoldLibTest = """
     test "twice doubles" {
         assert(twice(21) == 42)
     }
 
     """
 
-const scaffoldAppSource: string = """
+const string scaffoldAppSource = """
     /// The line this app prints.
     string greeting() {
         return "Salam, world!"
@@ -120,14 +120,14 @@ const scaffoldAppSource: string = """
 
     """
 
-const scaffoldAppTest: string = """
+const string scaffoldAppTest = """
     test "greets the world" {
         assert(greeting() == "Salam, world!")
     }
 
     """
 
-const scaffoldCi: string = """
+const string scaffoldCi = """
     name: bayan
 
     on: [push, pull_request]
@@ -146,11 +146,11 @@ const scaffoldCi: string = """
 /// Scaffold.cs:18 `New`.
 i32 scaffoldNew(ReadOnlySpan<string> args) uses alloc, console, env, fs, process {
     let o = scaffoldParseOptions(args, for: "new") ?? return exitUsage
+    let target = o.target ?? ""
     if o.target is null {
         Io.stderr.write("bayan: expected a name, e.g. `bayan new tally`\n")
         return exitUsage
     }
-    let target = o.target ?? ""
     let full = scaffoldTrimEnd(Path.fullPath(target))
     let dirName = Path.fileName(full)
     let names = scaffoldNames(dirName, for: o.layout) ?? return exitUsage
@@ -212,7 +212,7 @@ i32 scaffoldInit(ReadOnlySpan<string> args) uses alloc, console, env, fs, proces
 /// `TrimEnd(Path.DirectorySeparatorChar)`: `\` on Windows, `/` elsewhere.
 string scaffoldTrimEnd(string path) {
     // coverage-exempt: Q1086 the Windows branch runs only on a Windows host
-    let separator = Target.os == "windows" ? "\\" : "/"
+    let separator = Target.os is .windows ? "\\" : "/"
     var end = path.length
     while end > 0 && path[end - 1..end] == separator {
         end -= 1
@@ -229,11 +229,11 @@ i64 scaffoldEntryCount(string full) uses alloc, fs {
 
 /// Scaffold.cs:79 `ParseOptions`: null after reporting.
 ScaffoldOptions? scaffoldParseOptions(ReadOnlySpan<string> args, for string command) uses alloc, console {
-    var target: string? = null
+    var string? target = null
     var layout = ScaffoldLayout.app
     var git = true
     var ci = false
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         let a = args[i]
         if a == "--lib" {
@@ -310,7 +310,7 @@ void scaffoldWrite(Map<string, string> files, to string root, for bool listing) 
         Io.writeFile(path, contents.bytes) catch { panic($"cannot write {path}") }
         // `Io.writeFile` has no executable bit and no chmod builtin: `chmod a+x` adds it as `File.SetUnixFileMode` does; with no `chmod` on `PATH` it panics (Q1089).
         // coverage-exempt: Q1086 the Windows branch runs only on a Windows host (`OperatingSystem.IsWindows()`)
-        if contents.startsWith("#!") && Target.os != "windows" {
+        if contents.startsWith("#!") && Target.os is not .windows {
             var chmod = List<string>()
             chmod.append("a+x")
             chmod.append(path)
@@ -327,7 +327,7 @@ void scaffoldInitGit(string dir, for ScaffoldOptions o) uses alloc, console, env
     unless o.git {
         return
     }
-    let found = ccFindOnPath("git", for: Target.os)
+    let found = ccFindOnPath("git", for: $"{Target.os}")
     if found is null {
         Io.stdout.write("note: git isn't installed, so no repository was created\n")
         return
@@ -372,7 +372,7 @@ ScaffoldGitResult scaffoldGit(string git, at string dir, for string first, throu
 
 /// Scaffold.cs:191 `Files`: path to contents; `scaffoldWrite` sorts the paths.
 Map<string, string> scaffoldFiles(ScaffoldNames n, for ScaffoldOptions o) uses alloc {
-    var files: Map<string, string> = []
+    var Map<string, string> files = []
     if o.layout == .script {
         files[$"{n.kebab}.byn"] = scaffoldScript
         return files
@@ -382,7 +382,7 @@ Map<string, string> scaffoldFiles(ScaffoldNames n, for ScaffoldOptions o) uses a
     files["README.md"] = (lib
         ? scaffoldReadmeLib
         : scaffoldReadmeApp).replaced("{kebab}", by: n.kebab).replaced("{module}", by: n.module)
-    files[".gitignore"] = "/out/\n/dist/\n/gen/\n"
+    files[".gitignore"] = "/out/\n/dist/\n/gen/\n/package.local.byn\n"
     files[".gitattributes"] = "* text=auto eol=lf\n*.byn linguist-language=C#\n"
     files[".editorconfig"] = scaffoldEditorconfig
     if lib {
@@ -401,13 +401,14 @@ Map<string, string> scaffoldFiles(ScaffoldNames n, for ScaffoldOptions o) uses a
 }
 
 // Spec 029 N1: `new bayan` (app or library) is refused before anything is written; the name is the compiler's own package.
+@serial because "tmp/scaffold, which goldenTest empties when it ends"
 test "scaffold: new refuses the package name bayan" {
     let dir = Path.combine(Path.fullPath("tmp"), "scaffold/reserved")
     assert(goldenFresh(dir))
     let target = Path.combine(dir, "bayan")
-    let app: List<string> = [target]
+    let List<string> app = [target]
     assert(scaffoldNew(app.span) == exitUsage)
-    let lib: List<string> = [target, "--lib"]
+    let List<string> lib = [target, "--lib"]
     assert(scaffoldNew(lib.span) == exitUsage)
     assert(!Fs.fileExists(Path.combine(target, "package.byn")))
     deleteWorkDir(dir)
@@ -415,15 +416,16 @@ test "scaffold: new refuses the package name bayan" {
 
 // SelfhostDefaultT4Tests.cs:146 `ScriptWithAnEmptyPathPanicsAtChmod`: `new tally --script` with `PATH` empty fails with "cannot make",
 // leaves tally.byn and gives it no execute bit. No builtin reads a file's mode, so the bits are the user, group and other `x` of `ls -l`.
+@serial because "tmp/scaffold, which goldenTest empties when it ends"
 test "scaffold: a script with an empty PATH panics at chmod" {
-    if Target.os != "windows" {
+    if Target.os is not .windows {
         var failure = ""
         let exe = goldenExe(through: ref failure)
         print(failure) if exe == ""
         assert(exe != "")
         let dir = Path.combine(Path.fullPath("tmp"), "scaffold/empty-path")
         assert(goldenFresh(dir))
-        var env: Map<string, string?> = []
+        var Map<string, string?> env = []
         env["PATH"] = ""
         var args = List<string>()
         for a in ["new", "tally", "--script"] {

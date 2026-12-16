@@ -1,0 +1,9 @@
+error BYN2211: `length` is not a member of `string?`; the value may be null
+
+  13 │         h.clear()
+     │         --------- `clear` takes `ref this` here, which ends the narrowing
+     │
+  15 │     print($"{h.label.length}")
+     │                      ^^^^^^
+     │
+  help: check it first: `if let value = h.label { … value.length … }`

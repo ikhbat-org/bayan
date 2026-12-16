@@ -1,0 +1,6 @@
+@serial("now") because "touches tmp/shared"
+test "with an argument" {
+    assert(true)
+}
+
+void main() { }

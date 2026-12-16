@@ -43,9 +43,9 @@ test "a rule that prints is accepted by both functions" {
 }
 
 test "the declared effects are alloc, none and none" {
-    let adjust: (List<i64>, i64 -> i64) -> List<i64> uses alloc = adjustPledges
-    let total: (List<i64>, i64 -> i64) -> i64 = totalAfter
-    let count: (List<i64>, i64) -> i64 = countAbove
+    let ((List<i64>, i64 -> i64) -> List<i64> uses alloc) adjust = adjustPledges
+    let ((List<i64>, i64 -> i64) -> i64) total = totalAfter
+    let ((List<i64>, i64) -> i64) count = countAbove
     assert adjust(pledges(), p => p).length == 3
     assert total(pledges(), p => p) == 75
     assert count(pledges(), 0) == 3

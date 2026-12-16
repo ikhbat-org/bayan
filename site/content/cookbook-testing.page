@@ -25,7 +25,7 @@ template: docs
 <pre><code class="other" data-lang="Python">def test_check_percent():
     with pytest.raises(RangeError):
         check_percent(101)</code></pre>
-<p>Spec §20 lists <code>@pairwise</code>, <code>property</code>, <code>fuzz</code>, snapshots and doctests, all Planned; doctests are "Not in v0.1". <code>bayan test --help</code> shows what your build runs.</p>
+<p><code>@cases</code> (rows written out or a <code>const</code> list), <code>@pairwise</code>, <code>@nightly</code> and <code>@serial</code> work; <a href="book-12-testing.html#cases">Testing</a> shows each. <code>property</code>, <code>fuzz</code>, snapshots and doctests are Planned. <code>bayan help test</code> lists the options your build has.</p>
 
 <h2 id="benchmark">Benchmark a block of code</h2>
 <p><strong>Planned</strong> for <code>bench</code> (§20, "Not in v0.1"): the spec form reports time and allocations per operation, and variance:</p>

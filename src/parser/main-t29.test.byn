@@ -1,6 +1,6 @@
 // 019 T29 (coverage ratchet): main.byn paths no golden case reaches: `--many` over a directory with a non-`.byn` entry,
 // over a `.byn` directory and over a missing directory, `--time`, `--codes`, a path argument and the usage errors. The
-// inputs are files the test writes under `tmp/parser-t29`. The standard-input path of `parseOne` is not reached. The
+// inputs are files the test writes under `tmp/parser-t29` and removes at its end. The standard-input path of `parseOne` is not reached. The
 // expected values are the exit codes of the self-hosted parser at the commit that added the test.
 
 /// `tmp/parser-t29/<name>` holding `main.byn`, `notes.txt` and, given `withDir`, a directory named `sub.byn`.
@@ -13,6 +13,20 @@ string t29Fixture(string name, bool withDir) uses alloc, fs {
     Io.writeFile($"{dir}/notes.txt", "x\n".bytes) catch { assert false }
     Io.createDirectory($"{dir}/sub.byn") catch {} if withDir
     return dir
+}
+
+/// Removes the fixtures `t29Fixture` wrote under the `names`, then `tmp/parser-t29` once it is empty; asserts each is gone.
+void t29Clean(ReadOnlySpan<string> names) uses alloc, fs {
+    for name in names {
+        let dir = $"tmp/parser-t29/{name}"
+        Io.remove($"{dir}/main.byn") catch {}
+        Io.remove($"{dir}/notes.txt") catch {}
+        Io.removeDirectory($"{dir}/sub.byn") catch {}
+        Io.removeDirectory(dir) catch {}
+        let left = Io.listDir(dir) catch { continue }
+        panic($"{dir} still holds {left.length} entries")
+    }
+    Io.removeDirectory("tmp/parser-t29") catch {}
 }
 
 test "parser t29: the driver modes give their exit codes" {
@@ -34,6 +48,7 @@ test "parser t29: the driver modes give their exit codes" {
     for c in codes {
         sb.append($"{c} ")
     }
+    t29Clean(["modes", "modes-dir"])
     assert sb.finish() == "0 2 2 0 2 0 4 0 "
 }
 
@@ -52,5 +67,6 @@ test "parser t29: main routes its arguments" {
     for c in codes {
         sb.append($"{c} ")
     }
+    t29Clean(["route"])
     assert sb.finish() == "0 0 0 0 2 2 2 "
 }

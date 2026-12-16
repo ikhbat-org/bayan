@@ -111,7 +111,7 @@ test "types t29: vtables pass ref and out by pointer, do not return never, and p
 test "types t29: function thunks for failing void, failing never and never function types" {
     var c = tyCompile("never halt() {\n    panic(\"h\")\n}\n\nvoid main() {}\n")
     assert tyErrors(in c) == ""
-    var fn: semantics.FuncId = -1
+    var semantics.FuncId fn = -1
     for i in 0..c.functions.length {
         fn = i if c.functions[i].name == "halt"
     }
@@ -130,4 +130,14 @@ test "types t29: function thunks for failing void, failing never and never funct
     assert bodies[0] == failing
     assert bodies[1] == failing
     assert bodies[2] == "static void bynh_fnthunk_byn_main__halt(void* env) {\n    (void)env;\n    byn_main__halt();\n}\n"
+}
+
+test "types t29: an opaque struct of extern c gets its typedef and no definition" {
+    var c = tyCompile("extern c {\n    struct File\n    File* tmpfile()\n}\n\nvoid main() {}\n")
+    assert tyErrors(in c) == ""
+    var cc = CCtx {}
+    let name = cType(ref cc, from: ref c, for: semantics.makeType(.structType, at: tyStruct(in c, for: "File")))
+    assert name == "bynt_main__File"
+    let text = emitTypes(ref cc, from: ref c)
+    assert text == "typedef struct bynt_main__File bynt_main__File;\n\n"
 }

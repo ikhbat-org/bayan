@@ -1,0 +1,39 @@
+// Spec 027 R9, plan Decision 5 (W2B-4): a `Map` built in a user arena is relocated into the channel's slot by `send`, so
+// resetting the arena and filling it again leaves the buffered item intact; `receive` relocates it into the
+// receiver's allocator, where a later insert grows it.
+string attempt(ref Sender<Map<string, i64>> sink, by Map<string, i64> item) fails ChannelError {
+    try sink.send(item)
+    return "sent"
+}
+
+string sendOne(ref Sender<Map<string, i64>> sink, by Map<string, i64> item) => attempt(ref sink, by: item) catch switch {
+    .closed => "closed",
+}
+
+void main() {
+    let ends = Channel<Map<string, i64>>.open(capacity: 1)
+    switch move ends {
+        case (var tx, let rx):
+            using var arena = Arena()
+            provide allocator: arena {
+                var m = Map<string, i64>()
+                m["aisha"] = 11
+                m["bilal"] = 22
+                print(sendOne(ref tx, by: m))
+            }
+            arena.reset()
+            provide allocator: arena {
+                var junk = Map<string, i64>()
+                for i in 0..64 {
+                    junk[$"k{i}"] = 999
+                }
+                print($"junk {junk.length}")
+            }
+            var got = rx.receive() ?? Map<string, i64>()
+            print($"got {got.length} aisha={got.tryGet(at: "aisha") ?? -1} bilal={got.tryGet(at: "bilal") ?? -1}")
+            for i in 0..16 {
+                got[$"n{i}"] = i
+            }
+            print($"grown {got.length} n15={got.tryGet(at: "n15") ?? -1} aisha={got.tryGet(at: "aisha") ?? -1}")
+    }
+}

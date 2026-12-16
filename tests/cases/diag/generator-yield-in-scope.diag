@@ -1,0 +1,15 @@
+error BYN6002: `each` uses `suspend` but does not declare it
+
+  2 │     scope {
+    │           ^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 1 │ Seq<i32> each(i32 count) uses suspend {
+    │   │                         +++++++++++++
+
+error BYN2846: `yield` is not allowed inside a `scope` block
+
+  3 │         yield count
+    │         ^^^^^^^^^^^
+    │
+  help: move the `yield` out of the block; a generator may yield in `if`, `switch` and loop bodies

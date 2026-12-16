@@ -1,0 +1,26 @@
+// Spec 027 R3 (T59): under `policy: .collectAll` a child's failure cancels no sibling; each `join()` returns its own
+// result, and two of three children finish.
+union error FetchError {
+    bad
+}
+
+i32 fetch(i32 id) fails FetchError {
+    Fiber.sleep(for: 1ms)
+    fail FetchError.bad if id == 2
+    Fiber.sleep(for: 2ms)
+    print($"fetch {id} finished")
+    return id * 10
+}
+
+void main() {
+    scope(policy: .collectAll) {
+        let a = spawn fetch(1)
+        let b = spawn fetch(2)
+        let c = spawn fetch(3)
+        let ra = a.join() catch -1
+        let rb = b.join() catch -1
+        let rc = c.join() catch -1
+        print($"results {ra} {rb} {rc}")
+    }
+    print("scope ended")
+}

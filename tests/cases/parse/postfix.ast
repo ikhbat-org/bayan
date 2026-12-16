@@ -18,3 +18,10 @@ CompilationUnit
       Guarded unless ready
         Continue
       Return n
+
+error BYN1093: `is { } order` is not Bayān; bind the optional with `if let order = …`
+
+  3 │     return .notFound unless db.find(id) is { } order
+    │                                            ^^^^^^^^^ an empty pattern that binds
+    │
+  help: write `if let order = X` (`while let` in a loop); `bayan fix` rewrites it

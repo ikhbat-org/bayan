@@ -1,0 +1,13 @@
+error BYN2881: `string*` cannot cross the C boundary in the `@cLayout` field `names`
+
+  9 │     string*         names
+    │     ^^^^^^^
+    │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN2881: `List<u8>*?` cannot cross the C boundary in the `@cLayout` field `buffer`
+
+  10 │     List<u8>*?      buffer
+     │     ^^^^^^^^^^
+     │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct

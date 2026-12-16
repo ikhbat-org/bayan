@@ -1,1 +1,16 @@
 == tests/cases/diag/style-severity-error
+167..219 blockStmt
+173..217 ifStmt
+176..189 memberExpr
+176..181 nameExpr
+190..217 blockStmt
+200..204 failStmt
+205..211 targetMemberExpr
+249..303 blockStmt
+255..280 localDecl
+277..280 collectionExpr
+278..279 literalExpr integer
+285..301 exprStmt
+285..301 tryExpr
+289..301 callExpr
+295..300 nameExpr

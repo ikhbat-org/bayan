@@ -1,0 +1,24 @@
+// Spec 027 T114, R10: once the child closed its stdin, a write to it fails `IoError.closed`; the parent gets no
+// `SIGPIPE` (the runtime ignores it around the write) and goes on to wait for the child.
+void main() {
+    let child = Io.start("sh", args: ["-c", "exec 0<&-; echo closed; sleep 0.1"]) catch {
+        print("start failed")
+        return
+    }
+    let input = child.takeStdin() ?? return
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 64) catch {
+        print("read failed")
+        return
+    }
+    print(line is null ? "no line" : "the child closed its stdin")
+    input.write("hello\n".bytes) catch switch {
+        .closed => print("write: closed"),
+        _ => print("write: another error"),
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}")
+}

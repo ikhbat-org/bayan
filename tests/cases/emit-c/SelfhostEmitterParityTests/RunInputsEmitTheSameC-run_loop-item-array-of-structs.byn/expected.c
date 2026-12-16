@@ -36,8 +36,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -53,23 +54,31 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 bynt_span_str byn_main__pass(bynt_span_str p_s);
 void byn_main__main(void);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
 static byn_str* bynh_at_list_str(bynt_list_str s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_str(bynt_list_str* p);
+static void bynh_rel_arr2_main__Inner(bynt_arr2_main__Inner* p);
+static void bynh_rel_main__Inner(bynt_main__Inner* p);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -82,22 +91,41 @@ static byn_str* bynh_at_list_str(bynt_list_str s, int64_t i, bool from_end, cons
     return &s.ptr[byn_index(i, s.len, file, line)];
 }
 
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
+}
+
+static void bynh_rel_arr2_main__Inner(bynt_arr2_main__Inner* p) {
+    for (int64_t k = 2 - 1; k >= 0; k--) bynh_rel_main__Inner(&p->v[k]);
+    *p = (bynt_arr2_main__Inner){0};
+}
+
+static void bynh_rel_main__Inner(bynt_main__Inner* p) {
+    bynh_rel_list_str(&p->list);
+}
+
 bynt_span_str byn_main__pass(bynt_span_str p_s) {
 #line 6 "loop-item-array-of-structs.byn"
     return p_s;
 }
-#line 90 "main.c"
+#line 115 "main.c"
 
 void byn_main__main(void) {
     bynt_list_str l0_ps = {0};
     bynt_list_str l1_qs = {0};
     bynt_arr2_main__Inner l2_arr = {0};
-    bynt_list_str l3_kept = {0};
-    bynt_main__Inner l4_e = {0};
-    int64_t t5 = {0};
-    byn_str l6_s = {0};
-    bynt_span_str t7 = {0};
+    bynt_list_str t3 = {0};
+    bynt_list_str t4 = {0};
+    bynt_main__Inner t5 = {0};
+    bynt_list_str l6_kept = {0};
+    bynt_main__Inner l7_e = {0};
     int64_t t8 = {0};
+    byn_str l9_s = {0};
+    bynt_span_str t10 = {0};
+    int64_t t11 = {0};
 #line 8 "loop-item-array-of-structs.byn"
     l0_ps = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 9 "loop-item-array-of-structs.byn"
@@ -107,43 +135,53 @@ void byn_main__main(void) {
 #line 11 "loop-item-array-of-structs.byn"
     (void)bynh_add_list_str(&l1_qs, BYN_STR("bob", 3));
 #line 12 "loop-item-array-of-structs.byn"
-    l2_arr = ((bynt_arr2_main__Inner){{((bynt_main__Inner){l0_ps}), ((bynt_main__Inner){l1_qs})}});
+    t3 = l0_ps;
+#line 12 "loop-item-array-of-structs.byn"
+    l0_ps = (bynt_list_str){0};
+#line 12 "loop-item-array-of-structs.byn"
+    t5 = ((bynt_main__Inner){t3});
+#line 12 "loop-item-array-of-structs.byn"
+    t4 = l1_qs;
+#line 12 "loop-item-array-of-structs.byn"
+    l1_qs = (bynt_list_str){0};
+#line 12 "loop-item-array-of-structs.byn"
+    l2_arr = ((bynt_arr2_main__Inner){{t5, ((bynt_main__Inner){t4})}});
 #line 13 "loop-item-array-of-structs.byn"
-    l3_kept = ((bynt_list_str){NULL, 0, 0, byn_context});
+    l6_kept = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 14 "loop-item-array-of-structs.byn"
-    t5 = INT64_C(0);
+    t8 = INT64_C(0);
 #line 14 "loop-item-array-of-structs.byn"
     for (;;) {
 #line 14 "loop-item-array-of-structs.byn"
-        if ((!(t5 < ((void)l2_arr, INT64_C(2))))) {
+        if ((!(t8 < ((void)l2_arr, INT64_C(2))))) {
 #line 14 "loop-item-array-of-structs.byn"
             goto break_1;
         }
 #line 14 "loop-item-array-of-structs.byn"
-        l4_e = l2_arr.v[t5];
+        l7_e = l2_arr.v[t8];
 #line 15 "loop-item-array-of-structs.byn"
-        t7 = byn_main__pass(((bynt_span_str){l4_e.list.ptr, l4_e.list.len}));
+        t10 = byn_main__pass(((bynt_span_str){l7_e.list.ptr, l7_e.list.len}));
 #line 15 "loop-item-array-of-structs.byn"
-        t8 = INT64_C(0);
+        t11 = INT64_C(0);
 #line 15 "loop-item-array-of-structs.byn"
         for (;;) {
 #line 15 "loop-item-array-of-structs.byn"
-            if ((!(t8 < t7.len))) {
+            if ((!(t11 < t10.len))) {
 #line 15 "loop-item-array-of-structs.byn"
                 goto break_3;
             }
 #line 15 "loop-item-array-of-structs.byn"
-            l6_s = t7.ptr[t8];
+            l9_s = t10.ptr[t11];
 #line 16 "loop-item-array-of-structs.byn"
-            (void)bynh_add_list_str(&l3_kept, l6_s);
+            (void)bynh_add_list_str(&l6_kept, l9_s);
         continue_4:;
 #line 15 "loop-item-array-of-structs.byn"
-            t8 = byn_addw_i64(t8, INT64_C(1));
+            t11 = byn_addw_i64(t11, INT64_C(1));
         }
     break_3:;
     continue_2:;
 #line 14 "loop-item-array-of-structs.byn"
-        t5 = byn_addw_i64(t5, INT64_C(1));
+        t8 = byn_addw_i64(t8, INT64_C(1));
     }
 break_1:;
 #line 19 "loop-item-array-of-structs.byn"
@@ -151,13 +189,21 @@ break_1:;
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 19};
         byn_writer* w = &wv;
-        byn_w_str(w, (*bynh_at_list_str(l3_kept, (int64_t)INT64_C(0), false, byn_file_0, 19)));
+        byn_w_str(w, (*bynh_at_list_str(l6_kept, (int64_t)INT64_C(0), false, byn_file_0, 19)));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_str(w, (*bynh_at_list_str(l3_kept, (int64_t)INT64_C(1), false, byn_file_0, 19)));
+        byn_w_str(w, (*bynh_at_list_str(l6_kept, (int64_t)INT64_C(1), false, byn_file_0, 19)));
         byn_w_println(w);
     }
+#line 13 "loop-item-array-of-structs.byn"
+    bynh_rel_list_str(&l6_kept);
+#line 12 "loop-item-array-of-structs.byn"
+    bynh_rel_arr2_main__Inner(&l2_arr);
+#line 10 "loop-item-array-of-structs.byn"
+    bynh_rel_list_str(&l1_qs);
+#line 8 "loop-item-array-of-structs.byn"
+    bynh_rel_list_str(&l0_ps);
 }
-#line 161 "main.c"
+#line 207 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

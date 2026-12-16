@@ -5,10 +5,12 @@
 # A cited directory path resolves exactly, a bare basename keeps the owned/semantics lookup, a missing path is reported.
 # The 011 oracles (the C# parser, the harness over the C# CLI) pass the oracle check; a test class with no C# call fails it.
 set -e
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/guard-checks-test"
 rm -rf "$r" && mkdir -p "$r/src/semantics" "$r/src/parser" "$r/docs" && cd "$r"
-git init -q -b fixture && git config user.email t@t && git config user.name t
+git init -q -b fixture
 printf 'void f() {\n    let x = 1\n}\n' > src/semantics/a.byn
 printf 'x\nlet y = 2\n' > src/parser/e.byn
 printf '# Handoff\n' > docs/bayan-questions.md
@@ -35,14 +37,14 @@ printf 'class S { void F() { SelfhostEmitterHarness.SameAsCli("n", ["build"], [m
 printf 'class N { void F() { Assert.Equal("1", Run()); } }\n' > csharp/tests/Bayan.Tests/NoOracleTests.cs
 out6=$(bash "$root/scripts/bayan-tool.sh" guard-checks base T99 'src/semantics/a.byn,csharp/tests/Bayan.Tests/ParseOracleTests.cs,csharp/tests/Bayan.Tests/CliOracleTests.cs,csharp/tests/Bayan.Tests/NoOracleTests.cs' 011 || true)
 rm -rf "$r"
-if echo "$out" | grep -q 'a.byn:9'; then echo "FAIL: stale committed citation reported"; exit 1; fi
-if echo "$out" | grep -q 'Progress log'; then echo "FAIL: working-tree Progress log entry not seen"; exit 1; fi
-if echo "$out3" | grep -q '^ctx:'; then echo "FAIL: ctx.byn line removed in the working tree still reported"; echo "$out3"; exit 1; fi
-if echo "$out2" | grep -q 'e.byn:2'; then echo "FAIL: directory-path citation not resolved exactly"; echo "$out2"; exit 1; fi
-if echo "$out2" | grep -q ' a.byn:2'; then echo "FAIL: bare basename citation not resolved"; echo "$out2"; exit 1; fi
-echo "$out2" | grep -q 'nope.byn:3, but src/parser/nope.byn does not exist' || { echo "FAIL: missing cited path not reported"; echo "$out2"; exit 1; }
-if echo "$out4" | grep -q '^ctx:'; then echo "FAIL: a task's own new section header reported"; echo "$out4"; exit 1; fi
-echo "$out5" | grep -q '^ctx: ctx.byn:5-6 is outside' || { echo "FAIL: another task's section edit not reported"; echo "$out5"; exit 1; }
-if echo "$out6" | grep -qE 'oracle: csharp/tests/Bayan.Tests/(Parse|Cli)OracleTests.cs never'; then echo "FAIL: a 011 oracle (C# parser, harness over the CLI) not recognized"; echo "$out6"; exit 1; fi
-echo "$out6" | grep -q 'oracle: csharp/tests/Bayan.Tests/NoOracleTests.cs never runs' || { echo "FAIL: a test class with no C# call passed the oracle check"; echo "$out6"; exit 1; }
+if grep -q 'a.byn:9' <<<"$out"; then echo "FAIL: stale committed citation reported"; exit 1; fi
+if grep -q 'Progress log' <<<"$out"; then echo "FAIL: working-tree Progress log entry not seen"; exit 1; fi
+if grep -q '^ctx:' <<<"$out3"; then echo "FAIL: ctx.byn line removed in the working tree still reported"; echo "$out3"; exit 1; fi
+if grep -q 'e.byn:2' <<<"$out2"; then echo "FAIL: directory-path citation not resolved exactly"; echo "$out2"; exit 1; fi
+if grep -q ' a.byn:2' <<<"$out2"; then echo "FAIL: bare basename citation not resolved"; echo "$out2"; exit 1; fi
+grep -q 'nope.byn:3, but src/parser/nope.byn does not exist' <<<"$out2" || { echo "FAIL: missing cited path not reported"; echo "$out2"; exit 1; }
+if grep -q '^ctx:' <<<"$out4"; then echo "FAIL: a task's own new section header reported"; echo "$out4"; exit 1; fi
+grep -q '^ctx: ctx.byn:5-6 is outside' <<<"$out5" || { echo "FAIL: another task's section edit not reported"; echo "$out5"; exit 1; }
+if grep -qE 'oracle: csharp/tests/Bayan.Tests/(Parse|Cli)OracleTests.cs never' <<<"$out6"; then echo "FAIL: a 011 oracle (C# parser, harness over the CLI) not recognized"; echo "$out6"; exit 1; fi
+grep -q 'oracle: csharp/tests/Bayan.Tests/NoOracleTests.cs never runs' <<<"$out6" || { echo "FAIL: a test class with no C# call passed the oracle check"; echo "$out6"; exit 1; }
 echo PASS

@@ -78,6 +78,13 @@ test "a run of `*` or `**/` that cannot match fails in polynomial time" {
     assert Glob.matches($"{"**/".repeated(20)}b", for: $"{"a/".repeated(25)}b")
 }
 
+test "a run of unclosed `{` is scanned once, not once per `{` (quadratic: minutes at this length)" {
+    let open = "{".repeated(500000)
+    assert Glob.matches(open, for: open)
+    assert !Glob.matches(open, for: "x")
+    assert Glob.matches($"{open}{"[}]"}", for: $"{open}{"}"}")
+}
+
 test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert !Glob.matches("{a,b}".repeated(40), for: "x")
     assert Glob.matches("{a,b}".repeated(40), for: "ab".repeated(20))
@@ -89,14 +96,14 @@ test "{a,b} groups are tried one alternative at a time, not all built first" {
 i64 globResidentKb() uses alloc, process {
     var args = List<string>()
     args.append("-c")
-    if Target.os == "macos" {
+    if Target.os is .macos {
         args.append("vmmap --summary $PPID | awk '/^Physical footprint:/{s=$3;u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"K\")v=v;else if(u==\"M\")v=v*1024;else if(u==\"G\")v=v*1048576;else v=v/1024;printf \"%d\\n\",v}'")
     } else {
         args.append("ps -o rss= -p $PPID")
     }
     let r = Io.run("sh", args.span) catch { panic("cannot run sh to read the resident set") }
     assert(r.exitCode == 0)
-    var kb: i64 = 0
+    var i64 kb = 0
     for b in r.stdout.trimmed().bytes {
         assert(b >= '0' && b <= '9')
         kb = kb * 10 + i64(b - '0')
@@ -105,7 +112,7 @@ i64 globResidentKb() uses alloc, process {
 }
 
 test "matching many paths keeps nothing per call (audit 0.4.0 mediums review: the `*` table built in the caller's allocator)" {
-    return if Target.os == "windows"
+    return if Target.os is .windows
     let pattern = $"*{"c".repeated(300)}"
     let path = "a".repeated(400)
     assert !Glob.matches(pattern, for: path)
@@ -116,4 +123,18 @@ test "matching many paths keeps nothing per call (audit 0.4.0 mediums review: th
     let grown = globResidentKb() - before
     print($"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB") if grown >= 40 * 1024
     assert grown < 40 * 1024
+}
+
+test "nested `{…}` groups keep one copy of the pattern, not one per level (audit 0.4.0 13 #2, the quadratic half)" {
+    return if Target.os is .windows
+    let n = 4000
+    let pattern = $"{"x{".repeated(n)}a{"}".repeated(n)}"
+    let path = $"{"x".repeated(n)}a"
+    let before = globResidentKb()
+    assert Glob.matches(pattern, for: path)
+    assert !Glob.matches(pattern, for: $"{path}b")
+    let grown = globResidentKb() - before
+    // One copy per level is about 4000 * 12000 bytes, 46 MB, for each call.
+    print($"{n} nested groups grew the resident set by {grown} KB") if grown >= 16 * 1024
+    assert grown < 16 * 1024
 }

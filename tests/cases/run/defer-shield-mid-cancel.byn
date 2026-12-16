@@ -1,0 +1,40 @@
+// Spec 027 R7 (T78): a cancel arriving while a `defer` body suspends gets the full grace: the child's body ends
+// normally and its `defer` starts with no cancel pending; the sibling fails 50 ms into the defer's 200 ms of sleeps,
+// and the defer still runs to its end, no earlier than 200 ms. The child's own body after the `defer` is not reached
+// again, and the scope fails with the sibling's error.
+import std.time
+
+union error StepError {
+    late
+}
+
+void child() {
+    defer {
+        print($"defer start, canceled {Fiber.isCanceled()}")
+        Fiber.sleep(for: 100ms)
+        print($"defer middle, canceled {Fiber.isCanceled()}")
+        Fiber.sleep(for: 100ms)
+        print("defer end")
+    }
+    print("child body")
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 50ms)
+    print("sibling fails")
+    fail StepError.late
+}
+
+void run() fails StepError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run() catch { print("scope failed") }
+    let elapsed = Uptime.now() - start
+    print($"at least 200 ms {elapsed >= 200ms}, under 500 ms {elapsed < 500ms}")
+}

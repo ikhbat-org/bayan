@@ -84,8 +84,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -108,17 +109,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -196,6 +202,12 @@ static bool bynh_keq_bool(const void* a, const void* b);
 static byn_str* bynh_slot_map_bool_str(bynt_map_bool_str* m, bool k, byn_str d);
 static byn_str bynh_index_map_bool_str(bynt_map_bool_str m, bool k, const char* file, int line);
 static void bynh_fmt_main__Inventory(byn_writer* w, bynt_main__Inventory v);
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p);
+static void bynh_rel_main__Inventory(bynt_main__Inventory* p);
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
+static void bynh_rel_map_bool_str(bynt_map_bool_str* p);
+static void bynh_rel_map_rune_bool(bynt_map_rune_bool* p);
+static void bynh_rel_map_main__Suit_i32(bynt_map_main__Suit_i32* p);
 
 static uint64_t bynh_hash_str(byn_str k) {
     return byn_hash_bytes(k.ptr, k.len);
@@ -382,6 +394,55 @@ static void bynh_fmt_main__Inventory(byn_writer* w, bynt_main__Inventory v) {
     byn_main__Inventory__formatInto(&v, w);
 }
 
+static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_i64_i64){0};
+}
+
+static void bynh_rel_main__Inventory(bynt_main__Inventory* p) {
+    bynh_rel_map_str_i64(&p->stock);
+}
+
+static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_str_i64){0};
+}
+
+static void bynh_rel_map_bool_str(bynt_map_bool_str* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_bool_str){0};
+}
+
+static void bynh_rel_map_rune_bool(bynt_map_rune_bool* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_rune_bool){0};
+}
+
+static void bynh_rel_map_main__Suit_i32(bynt_map_main__Suit_i32* p) {
+    byn_release(p->h.alloc, p->keys);
+    byn_release(p->h.alloc, p->vals);
+    byn_release(p->h.alloc, p->h.hashes);
+    byn_release(p->h.alloc, p->h.dead);
+    byn_release(p->h.alloc, p->h.index);
+    *p = (bynt_map_main__Suit_i32){0};
+}
+
 void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n) {
     int64_t l0_have = {0};
     bynt_opt_i64 t1 = {0};
@@ -401,7 +462,7 @@ void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n)
         }
     }
 }
-#line 405 "main.c"
+#line 466 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_prices = {0};
@@ -740,6 +801,8 @@ break_11:;
         byn_w_i64(w, (int64_t)(l31_total));
         byn_w_println(w);
     }
+#line 65 "map-basics.byn"
+    bynh_rel_map_i64_i64(&l26_seen);
 #line 64 "map-basics.byn"
     byn_context = ctx0;
 #line 63 "map-basics.byn"
@@ -767,8 +830,20 @@ break_11:;
         bynh_fmt_map_str_i64(w, l0_prices);
         byn_w_println(w);
     }
+#line 55 "map-basics.byn"
+    bynh_rel_main__Inventory(&l24_inv);
+#line 49 "map-basics.byn"
+    bynh_rel_map_bool_str(&l22_answers);
+#line 46 "map-basics.byn"
+    bynh_rel_map_rune_bool(&l18_letters);
+#line 43 "map-basics.byn"
+    bynh_rel_map_i64_i64(&l13_squares);
+#line 37 "map-basics.byn"
+    bynh_rel_map_main__Suit_i32(&l7_counts);
+#line 23 "map-basics.byn"
+    bynh_rel_map_str_i64(&l0_prices);
 }
-#line 772 "main.c"
+#line 847 "main.c"
 
 void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_sb) {
 #line 13 "map-basics.byn"
@@ -789,7 +864,7 @@ void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_s
         }
     }
 }
-#line 793 "main.c"
+#line 868 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

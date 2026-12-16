@@ -1,0 +1,12 @@
+// Spec 027 R12b: `io` is a `provide` handler taking an `Io` value; BYN6007's message lists it.
+void main() {
+    provide io: Io.Evented(workers: 1) {
+        print("evented")
+    }
+    provide io: 3 {
+        print("not an Io")
+    }
+    provide fibers: Io.Evented(workers: 1) {
+        print("not a handler")
+    }
+}

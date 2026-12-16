@@ -1,0 +1,32 @@
+// Spec 027 R6, R7: a `defer` body is an implicit shield. A child canceled by a sibling's failure runs its whole
+// `defer`, also past a call that suspends, on the unwind and on the normal block end.
+union error StepError { late }
+
+void pause() {
+    Fiber.sleep(for: 50ms)
+}
+
+void child() {
+    defer {
+        print("defer start")
+        pause()
+        print("defer end")
+    }
+    print("child body")
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 1ms)
+    fail StepError.late
+}
+
+void run() fails StepError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}

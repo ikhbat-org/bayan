@@ -6,7 +6,7 @@ void main() {
     Io.stderr.write("to stderr, ")
     Io.stderr.write("no newline")
     Io.stdout.write("last, no newline")
-    let start: i64 = Io.monotonicNanos()
-    let end: i64 = Io.monotonicNanos()
+    let i64 start = Io.monotonicNanos()
+    let i64 end = Io.monotonicNanos()
     print("") if end < start
 }

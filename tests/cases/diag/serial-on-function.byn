@@ -1,0 +1,6 @@
+@serial because "writes a shared file"
+void step() { }
+
+void main() {
+    step()
+}

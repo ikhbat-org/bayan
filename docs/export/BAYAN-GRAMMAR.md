@@ -1,8 +1,8 @@
-Commit 821afa40, 2026-11-09. GRAMMAR (`docs/bayan-grammar.md`) followed by STYLE (`docs/bayan-style.md`) as Part 2, revisions 0001-0019 applied; changed rules are tagged (rev NNNN). Diagnostic page links point at `docs/diagnostics/`.
+Commit f2d6998b, 2026-11-09. GRAMMAR (`docs/bayan-grammar.md`) followed by STYLE (`docs/bayan-style.md`) as Part 2, revisions 0001-0019 applied; changed rules are tagged (rev NNNN). Diagnostic page links point at `docs/diagnostics/`.
 
 # Bayān grammar guide and style guide
 
-Snapshot: 2026-11-09 (821afa40); not maintained. Current text: docs/bayan-grammar.md and docs/bayan-style.md
+Snapshot: 2026-11-09 (f2d6998b); not maintained. Current text: docs/bayan-grammar.md and docs/bayan-style.md
 
 Version: 0.2.0 (matches `bayan --version`)
 Revisions applied: 0001–0019

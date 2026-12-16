@@ -1,0 +1,1 @@
+public string hello() uses alloc => "hello from acme/date-time"

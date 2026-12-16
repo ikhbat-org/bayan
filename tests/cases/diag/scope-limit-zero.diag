@@ -1,0 +1,4 @@
+error BYN6011: `limit` must be at least 1
+
+  4 │     scope(limit: 0) {
+    │                  ^

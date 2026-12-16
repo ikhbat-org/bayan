@@ -1,0 +1,6 @@
+error BYN2841: `return` with a value in the generator `once`
+
+  3 │     return n
+    │            ^ a generator returns no value
+    │
+  help: hand the value out with `yield`, then end with a bare `return`

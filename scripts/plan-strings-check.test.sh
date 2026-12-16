@@ -5,6 +5,8 @@
 # a page without the plan's strings fails; a plan help without a leading verb fails, alone and in --all-help; `{{ }}`
 # escapes and a `(plan, revision NNNN)` tag are matched.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 d="$root/tmp/plan-strings-check-test"
 trap 'rm -rf "$d"' EXIT

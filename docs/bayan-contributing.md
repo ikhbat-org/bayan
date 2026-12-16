@@ -1,6 +1,6 @@
 # Working on Bayān: rules, stack, layout and conventions
 
-Version: 0.4.4 (matches `bayan --version`)
+Version: 0.5.5 (matches `bayan --version`)
 
 How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGENTS.md`; this file holds only what neither says. Milestones: `docs/bayan-milestones.md`. How a change travels from decision to release, and which machine does what: `docs/bayan-dev-process.md`.
 
@@ -15,7 +15,7 @@ How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGE
 Stack and lexer rules are in `AGENTS.md`; beyond them:
 
 - Hand-written lexer; recursive-descent parser with Pratt-style expressions.
-- C output is **C11**, compiled by `zig cc` from `PATH` (else `cc`, `clang` or `gcc`) or by `BAYAN_CC`. Defaults: `-std=c11 -fwrapv -ffp-contract=off`; `fast` wraps, `debug`/`safe` check (M4).
+- C output is **C11**, compiled by `zig cc` from `PATH` (else `cc`, `clang` or `gcc`) or by `BAYAN_CC` (an absolute path or a command name on PATH; a relative path is refused, exit 4). Defaults: `-std=c11 -fwrapv -ffp-contract=off`; `fast` wraps, `debug`/`safe` check (M4).
 - CI targets: Linux x64, macOS arm64, Windows x64.
 
 ## Repository layout
@@ -46,7 +46,7 @@ bayan/
     tally-lite/…
 ```
 
-Plan 017 (2026-11-15) moved the tree (last pre-move commit `3c3ccc82`); done records keep old paths, `git log --follow` crosses it.
+Plan 017 (2026-11-15) moved the tree (last pre-move commit `c31c55b6`); done records keep old paths, `git log --follow` crosses it.
 
 | Before | After |
 |---|---|
@@ -119,7 +119,9 @@ Pushes to `dev` or `main` run `scripts/ci/pre-push.sh <sha>` through git's pre-p
 The same checks run earlier, through the owner's global hooks:
 
 - **Commit on a task branch:** `scripts/ci/pre-commit.sh` refuses a commit that stages expected files together with any other file, and stages the `tests/cases/FREEZE.tsv` rows of a golden commit.
-- **Merge into `dev` or `main`:** `scripts/ci/pre-merge.sh` runs golden-commit-check, freeze-check, bootstrap-fresh and `scripts/docs/check.sh` on the merge, in about 20 s. A refusal leaves the merge in progress: `git merge --abort` backs it out.
+- **Merge into `dev` or `main`:** `scripts/ci/pre-merge.sh` runs golden-commit-check, freeze-check, bootstrap-fresh, contract-diff-check and `scripts/docs/check.sh` on the merge, in about 20 s. A refusal leaves the merge in progress: `git merge --abort` backs it out.
+
+**Contract-diff gate (decision 022).** `scripts/ci/contract-diff-check.sh` compares each changed `.byn` outside `tests/` (through `bayan dump-contracts`, the base's pinned driver) and each changed `docs/laws/NNN-*.md` between the merge base and the branch. A new `expects` or `requires`, or added top-level `&&` terms, pass. It refuses a removed clause (a rename counts as removed), a dropped `&&` term, a new top-level `||` term, any other edit to a contract's expression (moving a bound either way included), a file that no longer parses, a deleted law or `## Statement`, and any non-whitespace edit inside a law's `## Statement`. The owner approves a refused change by committing, on `dev` before the merge, a row `<path>\t<symbol or law NNN>\t<branch>\t<date>\t<note>` to `docs/decisions/contract-approvals.tsv`, with the path and symbol as the refusal line prints them (`<file>` for a file that does not parse). The gate reads that file from `dev`, never from the branch, so a branch cannot approve itself; a merge whose diff changes `contract-approvals.tsv` is refused (never approvable), except `dev` into `main`, so the owner adds a row by a direct commit on `dev` (not a merge, which pre-merge does not check). For `dev` into `main` the rows of `dev`'s own file count too, whatever branch they name. Branch names are the local branches at the merged commit plus remote-tracking ones with the remote stripped. A new `||` clause beside every kept term counts as narrowed; a `||` that replaces a term is loosened. Pre-merge runs the gate and `scripts/pinned-bayan.sh` as `dev` (or `main`) has them, from `tmp/`, so a branch cannot swap either; the dumper is the pinned bayan of the newest commit at or before the base that touches `bootstrap/` (cached across dev tips). A base without `scripts/ci/contract-diff-check.sh`, or whose bayan has no `dump-contracts`, skips the gate (the latter skips `.byn` files only; laws are still checked) with a `contract-diff-check: skipped, …` line.
 
 `dev` reaches origin by pull request (owner, 2026-11-30):
 
@@ -128,7 +130,7 @@ The same checks run earlier, through the owner's global hooks:
 3. The owner merges with **Create a merge commit**, never squash or rebase, so every task merge and its commits stay in `dev`; the task merges then sit on the batch's side of the merge commit, so first-parent tools (`git log --first-parent dev`) see one merge per batch.
 4. Then the `dev` checkout runs `git merge --ff-only origin/dev`.
 
-Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh` and the six L028 shards of `laws-nightly.yml`, on wp1 by default (the current branch's commit, through `scripts/selfhost/wp1-test.sh`) or here with `--host local`; `--dry-run` lists them.
+Before asking the owner to merge `main` and dispatch a release dry run, run `bash scripts/release/preflight.sh` and get all PASS. It runs the release workflow's Linux steps that ci.yml does not, `scripts/release/memory-gate.sh`, the full laws tier and the nightly modes of `laws-nightly.yml`, here by default (`--host local`) or on wp1 with `--host wp1` (the current branch's commit, through `scripts/selfhost/wp1-test.sh`; wp1 runs Windows, where memory-gate's bound blocks are pending); `--dry-run` lists them.
 
 macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only when its line runs, so a bare `pat)` case arm closes the substitution; `bash -n` passes and the script dies later. Inside one, write `(pat)`. `scripts/ci/bash32-parse.test.sh` enforces this on every tracked `.sh` on every OS.
 

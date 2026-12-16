@@ -10,9 +10,9 @@ import emitter.ltree
 type BNode  = semantics.BNode
 type FileId = semantics.FileId
 
-const coverageLine: string      = "line"
-const coverageBranch: string    = "branch"
-const coverageErrorPath: string = "error"
+const string coverageLine      = "line"
+const string coverageBranch    = "branch"
+const string coverageErrorPath = "error"
 
 /// C# `CoverageCounter`: `kind` `line` (a statement started), `branch` (a condition had `outcome`) or `error`
 /// (`function` returned `variant` from the `origin` at the location).
@@ -92,11 +92,11 @@ bool t10Contains(in List<string> xs, for string x) {
 /// C# `BoundNode.Syntax` as an identity: the file, the record type and the span of the syntax node `n` was bound
 /// from, so the instances of a generic, bound again from the same syntax, share it (Q1098).
 string t10SyntaxKey(in Ctx c, for BNode n, at FileId file) uses alloc {
-    if (semantics.exprSyntax(in c, for: n) is { } e) {
+    if let e = semantics.exprSyntax(in c, for: n) {
         return $"{file} e{e.kind.ordinal} {e.span.start} {e.span.length}"
     }
     // coverage-exempt: Q1099 through `return $"{file} - {span.start} {span.length}"`
-    if (semantics.nodeSyntax(in c, for: n) is { } s) {
+    if let s = semantics.nodeSyntax(in c, for: n) {
         return $"{file} n{s.kind.ordinal} {s.span.start} {s.span.length}"
     }
     let span = semantics.nodeSpan(in c, for: n)
@@ -105,11 +105,11 @@ string t10SyntaxKey(in Ctx c, for BNode n, at FileId file) uses alloc {
 
 /// C# `n.Syntax.Span`.
 TextSpan t10SyntaxSpan(in Ctx c, for BNode n) {
-    if (semantics.exprSyntax(in c, for: n) is { } e) {
+    if let e = semantics.exprSyntax(in c, for: n) {
         return e.span
     }
     // coverage-exempt: Q1099 through `return semantics.nodeSpan(in c, for: n)`
-    if (semantics.nodeSyntax(in c, for: n) is { } s) {
+    if let s = semantics.nodeSyntax(in c, for: n) {
         return s.span
     }
     return semantics.nodeSpan(in c, for: n)
@@ -117,7 +117,7 @@ TextSpan t10SyntaxSpan(in Ctx c, for BNode n) {
 
 /// C# `n.Syntax is Stmt`: one of the 24 `Stmt` records, `blockStmt` to `errorStmt`.
 bool t10SyntaxIsStmt(in Ctx c, for BNode n) {
-    if (semantics.nodeSyntax(in c, for: n) is { } s) {
+    if let s = semantics.nodeSyntax(in c, for: n) {
         return s.kind.ordinal <= semantics.NodeSyntaxKind.errorStmt.ordinal
     }
     return false
@@ -125,7 +125,7 @@ bool t10SyntaxIsStmt(in Ctx c, for BNode n) {
 
 /// C# `Syntax is <kind>` for a syntax node that is not an `Expr`.
 bool t10SyntaxIs(in Ctx c, for BNode n, as semantics.NodeSyntaxKind kind) {
-    if (semantics.nodeSyntax(in c, for: n) is { } s) {
+    if let s = semantics.nodeSyntax(in c, for: n) {
         return s.kind == kind
     }
     return false
@@ -192,8 +192,11 @@ void coverageVisit(in Ctx c, through ref CoverageWalker w, for BNode node) uses 
             coverageCondition(in c, through: ref w, for: c.bConditionals[i].condition)
         case .binary:
             let op = c.bBinaries[i].op
+            var isBinaryExpr = false
             // coverage-exempt: Q1099
-            let isBinaryExpr = (semantics.exprSyntax(in c, for: node) is { } e) && e.kind == .binaryExpr
+            if let e = semantics.exprSyntax(in c, for: node) {
+                isBinaryExpr = e.kind == .binaryExpr
+            }
             if (op is .logicalAnd or .logicalOr) && isBinaryExpr {
                 // An operand that is itself `&&` or `||` gets its own operands' counters instead.
                 unless t10IsLogical(in c, for: c.bBinaries[i].left) {

@@ -1,0 +1,4 @@
+void main() {
+    let a = c"one"
+    print($"value {a}")
+}

@@ -1,0 +1,5 @@
+// Spec §18: `~` applies to an unsigned C integer only; a signed one is refused (BYN2883).
+void main() {
+    let x = ~c_int(1)
+    print($"{x}")
+}

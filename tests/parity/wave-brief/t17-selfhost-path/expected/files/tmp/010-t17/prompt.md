@@ -138,7 +138,7 @@ switch lexed.tokens[i].kind {
 
 **Optional: `T?`, `null` literal, `is null` / `is not null`; bind a field path with `is { }` to narrow.**
 ```byn
-if (d.value.failsKeyword is { } fails) { … fails.errors … }
+if let fails = d.value.failsKeyword { … fails.errors … }
 if failsSpan is null { failsSpan = at }
 ```
 `docs/decisions/2026-11-14-004-answered-questions.md:1343` (Q480), `src/parser/decls.byn:825`
@@ -322,7 +322,7 @@ enum ParamModifier { none, refKeyword, moveKeyword }   // written one per line
 | lambda capturing a `var` / `this` / `Map` | BYN2821 (§3.16:600), BYN2780 (`docs/bayan-spec.md:252`) | capture only `let`/`const`/params by copy; pass the map as a parameter |
 | stored lambda keyed in a `Map<Symbol, () -> void>` | BYN2822, **spec §3.3:251** | `Map<Symbol, i32>` + switch |
 | LINQ (`Where`/`Select`/`Sum` chains) | §16:1774 "Not in v0.1: everything that takes a lambda"; only plain loops/builtins | `for`, `if`, explicit `List` building |
-| `a?.x` | BYN2022 "`?.` is not supported in v0.1" (compiler-checked) | `if (a is { } v) { … v.x … }`; `??` does work |
+| `a?.x` | BYN2022 "`?.` is not supported in v0.1" (compiler-checked) | `if let v = a { … v.x … }`; `??` does work |
 | exceptions / `throw` / `try … finally` / `using` for disposal | §1:44 errors are `fails`/`Result`; §7.6:1072 "no `using` for disposal"; `using` is only arena scoping and is BYN2226 on a `Map` (`work/todo.md:50`) | `fails`, `try`, `catch`, `defer` |
 | `Int128`, `BigInteger`, `decimal` (C# `decimal`/`m` suffix) | §3.1:169 "`decimal` … not accepted"; types are `i8…u64/isize/usize/f32/f64/dec`; no Int128/BigInteger anywhere in §3.1 or §17 | `i64`/`u64`, `dec` for decimal; overflow traps |
 | `var` as a parameter or field type (implicitly typed declarations) | §7.1:964 `var` is only a local binding; fields/params are type-first (§3.10:368); `var` parameters would be BYN1043 if written name-first | write the type; `var` only for mutable locals |
@@ -364,7 +364,7 @@ enum ParamModifier { none, refKeyword, moveKeyword }   // written one per line
 - Q472: bool literals must be named (`value: true`), `== null` is BYN2027, `unless` rejects `&&`/`||` (BYN1022).
 - Q473: C# evaluates `SpanFrom(start)` before its child, so a `move`/`fail`/`except`/`?.` span ends early; the port matches C# and the child falls outside the parent span (L018).
 - Q475/Q477: a `TextSpan` cannot hold a renamed name (compact specs, `stackalloc int` → `i32`), and storing `decodeInterpolatedText(p.text(token))` is BYN3004 (p modified while borrowed) — copy with `$"{…}"`.
-- Q480: field paths do not narrow, so bind the field: `if (d.value.failsKeyword is { } fails)`; `for` over `List<Param>` binds a borrow because `let param = parameters[i]` is BYN2780; a parameter named like its function shadows it (BYN2220), so rename to `node`.
+- Q480: field paths do not narrow, so bind the field: `if let fails = d.value.failsKeyword`; `for` over `List<Param>` binds a borrow because `let param = parameters[i]` is BYN2780; a parameter named like its function shadows it (BYN2220), so rename to `node`.
 - Q485/Q487: `BlockExpr` needs a statement dump entry point; `Sexp` with `params Expr?[]` was inlined because there is no `params` and move-only unions cannot go in a list.
 - Q486: `is { }` must be parenthesized in an `if` head; a payload variant needs a pattern (`x is .mapEntryExpr(_)`), and `none` needs none.
 - Q488/Q493/Q504: break-tests were run by editing one arm/string, running a named test, then restoring from `tmp/*.bak`.

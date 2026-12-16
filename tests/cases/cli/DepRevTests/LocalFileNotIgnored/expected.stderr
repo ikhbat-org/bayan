@@ -1,0 +1,10 @@
+error BYN2871: `package.local.byn` is not ignored by git
+  --> package.local.byn:1:1
+
+  1 │ LocalPackage {
+    │ ^
+    │
+  help: add `package.local.byn` to `.gitignore`; it holds paths of this checkout only
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN2871

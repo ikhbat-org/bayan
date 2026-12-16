@@ -15,24 +15,24 @@
 347..351 failStmt
 352..378 callExpr
 373..374 literalExpr integer
-395..434 blockStmt
-401..432 localDecl
-423..432 callExpr
-451..522 blockStmt
-457..487 localDecl
-479..487 targetMemberExpr
-492..520 localDecl
-500..520 memberExpr
-550..552 blockStmt
-574..596 blockStmt
-580..594 exprStmt
-580..594 callExpr
-585..593 targetMemberExpr
-624..647 blockStmt
-630..645 returnStmt value 637..645
-637..645 targetMemberExpr
-682..695 binaryExpr eq right 687..695
-682..695 binaryExpr eq right 687..695
-682..695 binaryExpr eq right 687..695
-682..683 nameExpr
-687..695 targetMemberExpr
+395..433 blockStmt
+401..431 localDecl
+422..431 callExpr
+450..520 blockStmt
+456..485 localDecl
+477..485 targetMemberExpr
+490..518 localDecl
+498..518 memberExpr
+548..550 blockStmt
+572..594 blockStmt
+578..592 exprStmt
+578..592 callExpr
+583..591 targetMemberExpr
+622..645 blockStmt
+628..643 returnStmt value 635..643
+635..643 targetMemberExpr
+680..693 binaryExpr eq right 685..693
+680..693 binaryExpr eq right 685..693
+680..693 binaryExpr eq right 685..693
+680..681 nameExpr
+685..693 targetMemberExpr

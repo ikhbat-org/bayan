@@ -14,7 +14,7 @@ expect() {
   printf '%s\n' "$3" > "$t/page.md"
   local out
   out="$(bash "$s" "$t/page.md" 2>&1)" && fail "$1: check passed"
-  echo "$out" | grep -qF ": $2: " || fail "$1: no '$2' finding in: $out"
+  grep -qF ": $2: " <<<"$out" || fail "$1: no '$2' finding in: $out"
 }
 pass() {
   printf '%s\n' "$2" > "$t/${3:-page.md}"

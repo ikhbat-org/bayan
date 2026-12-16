@@ -5,7 +5,7 @@ Category: repair
 Tier: 2
 Split: dev
 Revision: 0023
-Checked: bayan 0.3.3-dev (commit 5b753d2c27b6)
+Checked: bayan 0.3.3-dev (commit 4efecef78a6d)
 Check: stdout
 
 ## Files

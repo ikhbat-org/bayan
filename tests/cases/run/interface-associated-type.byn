@@ -7,7 +7,7 @@ struct Digits : IIndexable {
 }
 
 void show<T>(T items) where T : IIndexable {
-    let none: T.Item? = null
+    let T.Item? none = null
     print($"{none is null}")
 }
 

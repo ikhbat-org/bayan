@@ -4,7 +4,7 @@
 /// A fresh `tmp/<name>` with a stand-in binary `prog`, its site map of sites 1 to 4 (site 3 not emitted) and `replay.sh`, the replay
 /// command: mutant 2 exits 1, the others exit 0. Returns the directory.
 string t29Fixture(string name) uses alloc, fs {
-    let dir = Path.combine(Path.fullPath("tmp"), name)
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), name)
     deleteWorkDir(dir)
     goldenWrite(dir, for: "prog", as: "")
     var sites = StrBuf()
@@ -37,10 +37,10 @@ List<string> t29Args(string dir, by List<string> extra) uses alloc {
 }
 
 /// The `totals` object of a mutation report with 1 killed, 2 survived and 1 not emitted, as `qualityMutationJson` writes it.
-const t29Totals: string = "\"totals\": {\n    \"killed\": 1,\n    \"survived\": 2,\n    \"timeout\": 0,\n    \"marked\": 0,\n    \"not_reached\": 0,\n    \"not_emitted\": 1\n  }"
+const string t29Totals = "\"totals\": {\n    \"killed\": 1,\n    \"survived\": 2,\n    \"timeout\": 0,\n    \"marked\": 0,\n    \"not_reached\": 0,\n    \"not_emitted\": 1\n  }"
 
 test "mutate t29: --jobs 2 runs the sites through workers of $BAYAN_EXE and writes the report beside the binary" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the replay command is a `sh` script and the workers start through `sh`")
     }
     let dir = t29Fixture("mutate-t29-jobs")
@@ -66,7 +66,7 @@ test "mutate t29: a worker flag alone, --jobs without its value and --jobs 0 exi
 }
 
 test "mutate t29: a mutation gate of 100% fails on survivors and the report is still written" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the replay command is a `sh` script")
     }
     let dir = t29Fixture("mutate-t29-gate")
@@ -110,7 +110,7 @@ test "mutate t29: a worker refuses bad arguments and a missing site list" {
 }
 
 test "mutate t29: a worker writes each of its sites' outcomes and stops at a bad id, a command that cannot start or a write that fails" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the command is a `sh` script")
     }
     let dir = t29Fixture("mutate-t29-worker")
@@ -138,8 +138,48 @@ test "mutate t29: a worker writes each of its sites' outcomes and stops at a bad
     assert(badId == exitUsage && noStart == exitFailure && noWrite == exitFailure)
 }
 
+test "mutate t29: the workers' directory is a new bayan-mutate-* name under the temp path, which sweepStale covers" {
+    let a = t13WorkersDir()
+    let b = t13WorkersDir()
+    assert(a != b)
+    assert(Path.directoryName(a) == Path.directoryName(Path.combine(t9TempPath(), "x")))
+    assert(Path.fileName(a).startsWith("bayan-mutate-jobs-"))
+    // the clocks and 64 random bits: a fourth `-` part, so the name is not one a monotonic reading alone gives
+    var parts = List<string>()
+    for p in Path.fileName(a)["bayan-mutate-jobs-".length..Path.fileName(a).length].parts(by: "-") {
+        parts.append(p)
+    }
+    assert(parts.length == 3)
+}
+
+test "mutate t29: a worker touches its directory before each mutant, so a sweep does not take it mid-run" {
+    if Target.os is .windows {
+        todo("the command is a `sh` script")
+    }
+    let dir = t29Fixture("mutate-t29-worker-touch")
+    let work = Path.combine(dir, "work")
+    Io.createDirectory(work) catch { panic($"cannot create {work}") }
+    goldenWrite(work, for: "sites", as: "1\n")
+    let seen = Path.combine(dir, "seen")
+    goldenWrite(
+        dir,
+        for: "w.sh",
+        as: $"[ -n \"$(find '{work}' -maxdepth 0 -mmin -5)\" ] && echo fresh > '{seen}'\nexit 0\n",
+    )
+    Fs.setModified(
+        work,
+        to: Time.fromNanos(Time.now().nanos - 3 * 60 * 60 * 1000000000),
+    ) catch { panic($"cannot age {work}") }
+    let ran = mutateWorker(
+        ["--mutate-worker", work, "0", "1", "30000", "b", "--", "/bin/sh", Path.combine(dir, "w.sh")],
+    )
+    let fresh = Io.readText(seen) catch ""
+    deleteWorkDir(dir)
+    assert(ran == exitOk && fresh == "fresh\n")
+}
+
 test "mutate t29: a worker's outcome file is read back, null when missing or not three numbers" {
-    let dir = Path.combine(Path.fullPath("tmp"), "mutate-t29-outcome")
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "mutate-t29-outcome")
     deleteWorkDir(dir)
     goldenWrite(dir, for: "1", as: "1 2\n")
     goldenWrite(dir, for: "2", as: "x 0 5\n")
@@ -148,7 +188,7 @@ test "mutate t29: a worker's outcome file is read back, null when missing or not
     goldenWrite(dir, for: "5", as: "1 1 7\n")
     goldenWrite(dir, for: "6", as: "0 0 9\n")
     goldenWrite(dir, for: "err-0", as: "a\n")
-    var nulls: i64 = 0
+    var i64 nulls = 0
     for i in 0..5 {
         nulls += t13WorkerOutcome(dir, at: i) is null ? 1 : 0
     }

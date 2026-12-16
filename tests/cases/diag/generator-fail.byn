@@ -1,0 +1,10 @@
+union error ParseError { empty }
+
+Seq<i32> digits(i32 count) {
+    if count < 0 {
+        fail .empty
+    }
+    yield count
+}
+
+let n = 1

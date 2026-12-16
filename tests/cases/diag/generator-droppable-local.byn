@@ -1,0 +1,7 @@
+Seq<i32> items(i32 count) uses alloc {
+    var list = List<i32>()
+    list.append(count)
+    yield list[0]
+}
+
+let n = 1

@@ -1,0 +1,7 @@
+i64 fetch(i64 id) => id
+
+void main() {
+    scope(limit: 0) {
+        let task = spawn fetch(1)
+    }
+}

@@ -1,0 +1,5 @@
+string? findGuest(string name) => name == "Aisha" ? name : null
+
+unless let guest = findGuest("Bilal") {
+    print("no booking")
+}

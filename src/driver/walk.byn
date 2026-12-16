@@ -22,8 +22,8 @@ bool t6IsSkippedDirectory(string name, bool atRoot) =>
 /// Format.cs:121-122 `Inside`: `real` is `within` or lies under it; every path is inside without a bound. The separator is
 /// `Path.DirectorySeparatorChar`, and `Path.EndsInDirectorySeparator` takes `/` or `\` on Windows and `/` elsewhere.
 bool t6Inside(string real, by string? within) {
-    if (within is { } bound) {
-        let windows = Target.os == "windows" // coverage-exempt: Q1106
+    if let bound = within {
+        let windows = Target.os is .windows // coverage-exempt: Q1106
         let prefix = bound.endsWith("/") || (windows && bound.endsWith("\\")) ? bound : $"{bound}{windows ? "\\" : "/"}"
         return real == bound || real.startsWith(prefix)
     }
@@ -34,7 +34,7 @@ bool t6Inside(string real, by string? within) {
 /// (ASCII letters only here, Q1106).
 bool t6IsByn(string name) {
     // coverage-exempt: Q1106 through `return name.endsWith(".byn")`
-    return name.endsWith(".byn") if Target.os == "linux"
+    return name.endsWith(".byn") if Target.os is .linux
     let n = name.length
     return false if n < 4
     let b = name.bytes
@@ -57,8 +57,8 @@ List<string> bynFiles(
 )
         uses alloc, console, fs {
     var files = List<string>()
-    var seenFiles: Map<string, bool> = []
-    var seenDirs: Map<string, bool> = []
+    var Map<string, bool> seenFiles = []
+    var Map<string, bool> seenDirs = []
     var failed = false
     var pending = List<T6Pending>()
     let root = realPath(dir) catch switch {
@@ -160,7 +160,7 @@ Map<string, bool> t6OtherUses(
 T6Found? manifestFor(string file, through ref Map<string, T6Found?> cache) uses alloc, fs fails IoError {
     var dir = Path.directoryName(try realPath(file))
     var seen = List<string>()
-    var found: T6Found? = null
+    var T6Found? found = null
     while let current = dir {
         if cache.contains(current) {
             found = cache[current]
@@ -179,6 +179,7 @@ T6Found? manifestFor(string file, through ref Map<string, T6Found?> cache) uses 
                 indent: manifest.indent, width: manifest.width, align: manifest.align, trailingCommas: manifest.trailingCommas }
             break
         }
+        break if semantics.depIsRepoRoot(current)
         dir = Path.directoryName(current)
     }
     for d in seen {
@@ -190,7 +191,7 @@ T6Found? manifestFor(string file, through ref Map<string, T6Found?> cache) uses 
 /// Format.cs:255 `PackageNames`: every name the package's `.byn` files under `dir` use other than as a type, callee or receiver (the C#
 /// `HashSet<string>`, as the keys of a map).
 Map<string, bool> packageNames(string dir) uses alloc, console, fs {
-    var names: Map<string, bool> = []
+    var Map<string, bool> names = []
     var ignored = exitOk
     // coverage-exempt: Q1106
     let root = realPath(dir) catch return names

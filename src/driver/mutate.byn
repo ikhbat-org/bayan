@@ -74,8 +74,8 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     let program = emitter.lower(ref compiled, to: ref l)
     let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
     let host = t5HostTarget()
-    var output: string? = null
-    if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
+    var string? output = null
+    if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
         output = Path.combine(
             dir,
             targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-mutate", for: host),
@@ -83,7 +83,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     }
     let built = Io.monotonicNanos()
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d)
+    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
     done(ref progress)
     unless native.result.succeeded {
         t5ReportToolchain(native.result, by: o.json, for: t19Symbols(in d.styleErr))
@@ -94,7 +94,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     // `File.WriteAllText` throws, uncaught, when the site map cannot be written.
     // coverage-exempt: Q1258 an IO failure the C# lets escape
     Io.writeFile(path, sites.bytes) catch { panic($"cannot write {path}") }
-    if (o.run is { } run) {
+    if let run = o.run {
         let full = Path.fullPath(o.path)
         let root = compiled.manifest is not null ? compiled.displayRoot : t5DirectoryExists(
             o.path,
@@ -117,9 +117,23 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     Io.createDirectory(work) catch { panic($"cannot create the directory {work}") }
     var tests = List<i64>()
     for i in 0..program.tests.length {
+        // §20: a `@nightly` block runs only with `--nightly`, here as under a plain `bayan test`
+        continue if compiled.tests[program.tests[i]].nightly && !o.nightly
         tests.append(i)
     }
-    let result = mutationRun(executable, by: in schema, for: in tests, through: work, as: testTimeout())
+    // spec 029 R7: the tests get a run id, as under `bayan test`, so `Test.tempDir()` works
+    let runId = testRunId()
+    testRunStart(runId)
+    let result = mutationRun(
+        executable,
+        by: in schema,
+        for: in tests,
+        through: work,
+        as: testTimeout(),
+        runId: runId,
+        ownLimit: testOwnLimit(in compiled.manifest),
+    )
+    testRunEnd(runId)
     for t in result.excluded {
         Io.stderr.write($"test {compiled.tests[program.tests[t]].title} does not pass unmutated; left out\n")
     }
@@ -132,7 +146,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     )
     // CliApp.cs:878-879, inside the `try` whose `finally` deletes the work directory.
     var failed = false
-    if (t13MinMutation(in compiled) is { } min) {
+    if let min = t13MinMutation(in compiled) {
         let noSeconds = List<f64>()
         failed = reportGates(
             in gatesMutation(
@@ -154,7 +168,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
 
 /// `compiled.Manifest?.MinMutation`.
 i64? t13MinMutation(in semantics.Ctx compiled) {
-    if (compiled.manifest is { } manifest) {
+    if let manifest = compiled.manifest {
         return manifest.minMutation
     }
     return null
@@ -180,14 +194,14 @@ i64 t13Index(MutantStatus s) {
 
 /// CliApp.cs:888 `MutateBinary`: `bayan mutate --binary <exe> --sites <map.json> [--jobs N] -- <cmd>`, the command run once per site
 /// of a prebuilt schemata binary, up to N sites at once (`--jobs`, else `$BAYAN_MUTATE_JOBS`, else 1; `mutationRunExternal`).
-i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, process {
+i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, process, random {
     return mutateWorker(args) if args.length > 0 && args[0] == "--mutate-worker"
-    var binary: string? = null
-    var sites: string? = null
-    var jobsText: string? = null
+    var string? binary = null
+    var string? sites = null
+    var string? jobsText = null
     var jobsName = "--jobs"
     var command = List<string>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < args.length {
         if args[i] == "--binary" && i + 1 < args.length {
             i += 1
@@ -215,7 +229,8 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
         Io.stderr.write("bayan: usage: bayan mutate --binary <exe> --sites <map.json> [--jobs N] -- <command>\n")
         return exitUsage
     }
-    if jobsText is null {
+    // an empty `BAYAN_MUTATE_JOBS` is unset, as an empty `TMPDIR` is
+    if jobsText is null && (Env.get("BAYAN_MUTATE_JOBS") ?? "") != "" {
         jobsText = Env.get("BAYAN_MUTATE_JOBS")
         jobsName = "BAYAN_MUTATE_JOBS"
     }
@@ -229,7 +244,7 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
     // runner's `--jobs` workers (golden.byn `goldenJobs`); Windows has no `sh` to start them
     var driver = ""
     // coverage-exempt: Q1286 through `jobs = 1` the Windows arm
-    if jobs > 1 && Target.os == "windows" {
+    if jobs > 1 && Target.os is .windows {
         Io.stderr.write($"bayan: Windows has no `sh` to start mutant workers: {jobsName} {jobs} runs as 1\n")
         jobs = 1
     } else if jobs > 1 {
@@ -255,7 +270,7 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
     let text = t13ReadAllText(in bytes)
     let map = externalSiteReadAll(text) ?? return t13BadSites(s)
     let full = Path.fullPath(b)
-    var min: i64? = null
+    var i64? min = null
     // coverage-exempt: Q1286 through `min = manifest.minMutation` needs `package.byn` in the working directory
     if Fs.fileExists("package.byn") {
         // `Manifest.Read` throws, uncaught, when the existing manifest cannot be read.
@@ -306,9 +321,9 @@ string t13DecodeUtf8(in List<u8> b, from i64 start) uses alloc {
             i += 1
             continue
         }
-        var need: i64 = 0
-        var lo: i64 = 0x80
-        var hi: i64 = 0xBF
+        var i64 need = 0
+        var i64 lo = 0x80
+        var i64 hi = 0xBF
         if c is 0xC2..=0xDF {
             need = 1
         } else if c is 0xE0..=0xEF {
@@ -328,7 +343,7 @@ string t13DecodeUtf8(in List<u8> b, from i64 start) uses alloc {
                 hi = 0x8F
             }
         }
-        var k: i64 = 1
+        var i64 k = 1
         while k <= need && i + k < b.length && i64(b[i + k]) >= lo && i64(b[i + k]) <= hi {
             k += 1
             lo = 0x80
@@ -386,7 +401,7 @@ string t13DecodeWide(in List<u8> b, from i64 start, by i64 width, as bool bigEnd
 
 /// The `width`-byte unit of `b` at `i`, in the byte order `bigEndian` names.
 i64 t13Unit(in List<u8> b, at i64 i, by i64 width, as bool bigEndian) {
-    var u: i64 = 0
+    var i64 u = 0
     for k in 0..width {
         u = u * 256 + i64(b[bigEndian ? i + k : i + width - 1 - k])
     }
@@ -415,7 +430,7 @@ void t13AppendUtf8(ref List<u8> utf8, for i64 cp) uses alloc {
 /// CliApp.cs:928 `ShellCommand`.
 List<string> shellCommand(string command) uses alloc {
     // coverage-exempt: Q1258 through `["cmd", "/c", command]` Windows
-    if Target.os == "windows" {
+    if Target.os is .windows {
         return ["cmd", "/c", command]
     }
     return ["/bin/sh", "-c", command]
@@ -433,7 +448,7 @@ i32 runExternal(
     i64? minMutation = null,
     i64 jobs = 1,
     string driver = ""
-) uses alloc, clock, console, env, fs, process {
+) uses alloc, clock, console, env, fs, process, random {
     let total = Io.monotonicNanos()
     let results = mutationRunExternal(
         in sites,
@@ -509,22 +524,27 @@ string shellQuote(string text) uses alloc {
 }
 
 /// MutationRunner.cs:31 `Run`: each test once unmutated (mutant 0) with its reach file, then every site against the tests that
-/// reach it. `onMutant` is the one caller's (CliApp.cs:866): the mutant's line on stdout.
+/// reach it. `onMutant` is the one caller's (CliApp.cs:866): the mutant's line on stdout. A `runId` and `ownLimit` go to every run
+/// (`t13Exec`).
 MutationResult mutationRun(
     string executable,
     by in emitter.Schema schema,
     for in List<i64> tests,
     through string workDir,
-    as i64 baselineMs
-) uses alloc, clock, console, fs, process {
-    var processes: i64 = 0
-    var time: Map<i64, i64> = []
-    var reach: Map<i64, Map<i64, bool>> = []
+    as i64 baselineMs,
+    string? runId = null,
+    bool ownLimit = false
+) uses alloc, clock, console, env, fs, process {
+    var i64 processes = 0
+    var Map<i64, i64> time = []
+    var Map<i64, Map<i64, bool>> reach = []
     var excluded = List<i64>()
     for t in tests {
         let path = Path.combine(workDir, $"reach.{t}")
+        // MutationRunner.cs:44 `Directory.CreateDirectory(workDir)`: a directory another process swept is made again.
+        Io.createDirectory(workDir) catch {}
         t9DeleteFile(path)
-        let outcome = t13Exec(executable, at: t, by: 0, for: path, as: baselineMs)
+        let outcome = t13Exec(executable, at: t, by: 0, for: path, as: baselineMs, runId: runId, ownLimit: ownLimit)
         processes += 1
         // A pending test (exit 4) is left out without a warning; it is not meant to pass yet.
         // A timed-out run's exit code is -1 (`t13Run`), so `!timedOut` never fails after exit 4 and exit 0 is never timed out.
@@ -535,7 +555,7 @@ MutationResult mutationRun(
             continue
         }
         time[t] = outcome.elapsedNanos
-        var ids: Map<i64, bool> = []
+        var Map<i64, bool> ids = []
         // A run that exits 0 writes the reach file at exit (CEmitter.cs:182 `atexit`); reading it fails only on an IO error the C# lets escape.
         // coverage-exempt: Q1258 through `let text = Io.readText(path)` a passing run always writes its reach file
         if Fs.fileExists(path) {
@@ -556,7 +576,16 @@ MutationResult mutationRun(
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
         Fs.setModified(workDir, to: Time.now()) catch {}
-        let result = t13Mutant(executable, by: in site, for: in ran, through: in reach, as: in time, to: ref processes)
+        let result = t13Mutant(
+            executable,
+            by: in site,
+            for: in ran,
+            through: in reach,
+            as: in time,
+            to: ref processes,
+            runId: runId,
+            ownLimit: ownLimit,
+        )
         print(mutantLine(in result))
         results.append(result)
     }
@@ -573,19 +602,21 @@ MutantResult t13Mutant(
     bool>> reach,
     as in Map<i64,
     i64> time,
-    to ref i64 processes
-) uses alloc, clock, process {
+    to ref i64 processes,
+    string? runId = null,
+    bool ownLimit = false
+) uses alloc, clock, env, fs, process {
     let s = externalSiteFrom(in site)
     unless site.emitted {
         return MutantResult { site: s, status: .notEmitted }
     }
-    var runs: i64 = 0
+    var i64 runs = 0
     for t in tests {
         unless reach[t].contains(site.id) {
             continue
         }
         let limit = t13Limit(time[t])
-        let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit)
+        let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit, runId: runId, ownLimit: ownLimit)
         runs += 1
         processes += 1
         return MutantResult { site: s, status: .timeout, runs: runs, killedBy: t } if outcome.timedOut
@@ -619,7 +650,7 @@ List<ExternalResult>? mutationRunExternal(
     as i64 baselineMs,
     i64 jobs = 1,
     string driver = ""
-) uses alloc, clock, console, env, fs, process {
+) uses alloc, clock, console, env, fs, process, random {
     // The command could not be started (not found, not executable).
     let baseline = t13RunCommand(in command, at: 0, by: binary, as: baselineMs) ?? return null
     return null if baseline.timedOut || baseline.exitCode != 0
@@ -640,7 +671,7 @@ List<ExternalResult>? mutationRunExternal(
                 ? t13RunCommand(in command, at: site.id, by: binary, as: timeout)
                 : t13WorkerOutcome(dir, at: i))
                 ?? panic($"cannot run {command[0]}{t13WorkerErr(dir, by: jobs)}")
-            let status: MutantStatus = outcome.timedOut ? .timeout : outcome.exitCode != 0 ? .killed : site.unobservable is not null ? .marked : .survived
+            let MutantStatus status = outcome.timedOut ? .timeout : outcome.exitCode != 0 ? .killed : site.unobservable is not null ? .marked : .survived
             result = ExternalResult { site: site, status: status, seconds: f64(outcome.elapsedNanos / 100) / 1e7 }
         }
         print(externalLine(in result))
@@ -654,7 +685,7 @@ List<ExternalResult>? mutationRunExternal(
 
 /// `sh -c` text: starts `$1 mutate --mutate-worker $3 <k> $2 $4 $5 -- <command>` for k from 0 to `$2 - 1` in the background, the
 /// command being the arguments after `$5`, stdout dropped and stderr in `$3`/err-<k>, and waits for all.
-const t13WorkersScript: string = "exe=$1 n=$2 dir=$3 limit=$4 bin=$5; shift 5; k=0; while [ \"$k\" -lt \"$n\" ]; do \"$exe\" mutate --mutate-worker \"$dir\" \"$k\" \"$n\" \"$limit\" \"$bin\" -- \"$@\" >/dev/null 2>\"$dir/err-$k\" & k=$((k + 1)); done; wait"
+const string t13WorkersScript = "exe=$1 n=$2 dir=$3 limit=$4 bin=$5; shift 5; k=0; while [ \"$k\" -lt \"$n\" ]; do \"$exe\" mutate --mutate-worker \"$dir\" \"$k\" \"$n\" \"$limit\" \"$bin\" -- \"$@\" >/dev/null 2>\"$dir/err-$k\" & k=$((k + 1)); done; wait"
 
 /// The emitted `sites` run by `jobs` workers of `driver` (`mutateWorker`), each mutant within `limitMs`: their outcomes are in the
 /// returned directory, a file per site index (`t13WorkerOutcome`). The directory, under the temp path and named for this run, is the
@@ -666,9 +697,8 @@ string t13Workers(
     as i64 limitMs,
     to i64 jobs,
     through string driver
-) uses alloc, clock, env, fs, process {
-    let dir = Path.combine(t9TempPath(), $"bayan-mutjobs-{Io.monotonicNanos()}")
-    deleteWorkDir(dir)
+) uses alloc, clock, env, fs, process, random {
+    let dir = t13WorkersDir()
     var list = StrBuf()
     for s in sites {
         list.append(s.emitted ? $"{s.id}\n" : "-\n")
@@ -684,10 +714,16 @@ string t13Workers(
     for a in command {
         args.append(a)
     }
-    // a failure to start `sh` leaves every outcome unwritten, which `mutationRunExternal` reports at the first site
-    // coverage-exempt: Q1286 needs `sh` to fail to start
-    let _ = Io.run("sh", args.span) catch return dir
+    // a failure to start `sh` leaves every outcome unwritten, which `mutationRunExternal` reports at the first site; `sh` leads a process
+    // group of its own that the runtime sends SIGTERM when this process is interrupted (spec 029 T9, R6)
+    let _ = Rt.Internal.runGroup("sh", args.span)
     return dir
+}
+
+/// A new name for `t13Workers`' directory under the temp path: `bayan-mutate-` (swept by `sweepStale` an hour after its last write,
+/// should this run die) and `t9Unique`'s clocks and 64 OS-random bits, so no other process can guess it before it is created.
+string t13WorkersDir() uses alloc, clock, env, random {
+    return Path.combine(t9TempPath(), $"bayan-mutate-jobs-{Time.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}")
 }
 
 /// The outcome worker `mutateWorker` wrote for site index `i` in `dir`; null when there is none.
@@ -738,19 +774,21 @@ i32 mutateWorker(List<string> args) uses alloc, clock, console, fs, process {
         return exitFailure
     }
     let lines = t11ReadAllLines(text)
-    var emitted: i64 = 0
+    var i64 emitted = 0
     for i in 0..lines.length {
         continue if lines[i] == "-"
         emitted += 1
         continue if (emitted - 1) % n != k
         let id = t9Digits(lines[i], until: 9223372036854775807) ?? return exitUsage
+        // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
+        Fs.setModified(dir, to: Time.now()) catch {}
         let ran = t13RunCommand(in command, at: id, by: args[5], as: limit)
         if ran is null {
             Io.stderr.write($"bayan: cannot run {command[0]} for mutant {id}\n")
             return exitFailure
         }
         // coverage-exempt: Q1286 the null result already returned at the `if ran is null` above
-        if (ran is { } o) {
+        if let o = ran {
             let file = Path.combine(dir, $"{i}")
             Io.writeFile(file, $"{o.timedOut ? 1 : 0} {o.exitCode != 0 ? 1 : 0} {o.elapsedNanos}\n".bytes) catch {
                 Io.stderr.write($"bayan: cannot write {file}\n")
@@ -768,24 +806,42 @@ T13Outcome? t13RunCommand(in List<string> command, at i64 mutant, by string bina
     for k in 1..command.length {
         args.append(command[k])
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_BINARY"] = binary
     env["BAYAN_MUTANT"] = $"{mutant}"
     return t13Run(command[0], by: in args, for: in env, as: limitMs)
 }
 
-/// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed.
-T13Outcome t13Exec(string executable, at i64 index, by i64 mutant, for string? reachPath, as i64 limitMs)
-        uses alloc, clock, process {
+/// MutationRunner.cs:127 `Exec`: `executable --test <test>` with `BAYAN_MUTANT` set and `BAYAN_SITE_REACH` set or removed. A `runId` is
+/// its `BAYAN_TEST_RUN_ID` (spec 029 R7); the test's `Test.tempDir()` is removed after each run, so the next mutant's starts empty.
+/// Its `BAYAN_MAX_MEMORY` is set as `runTest` sets it from `ownLimit` (plan 036, Q1388).
+T13Outcome t13Exec(
+    string executable,
+    at i64 index,
+    by i64 mutant,
+    for string? reachPath,
+    as i64 limitMs,
+    string? runId = null,
+    bool ownLimit = false
+)
+        uses alloc, clock, env, fs, process {
     var args = List<string>()
     args.append("--test")
     args.append($"{index}")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_MUTANT"] = $"{mutant}"
     env["BAYAN_SITE_REACH"] = reachPath
+    if runId is not null {
+        env["BAYAN_TEST_RUN_ID"] = runId
+    }
+    env["BAYAN_MAX_MEMORY"] = ownLimit ? null : testMemoryDefault
     // `Process.Start` of the just-built executable throws, uncaught, when it cannot start.
     // coverage-exempt: Q1258 through `panic` the executable just built cannot start
-    return t13Run(executable, by: in args, for: in env, as: limitMs) ?? panic($"cannot run {executable}")
+    let outcome = t13Run(executable, by: in args, for: in env, as: limitMs) ?? panic($"cannot run {executable}")
+    if runId is not null {
+        testRemoveEntry(testTempDirOf(runId, at: index))
+    }
+    return outcome
 }
 
 /// MutationRunner.cs `Exec(psi, limit)`: the output is discarded; a signal-killed run is exit 128 + the signal, as
@@ -852,7 +908,7 @@ List<ExternalSite>? externalSiteReadAll(string text) uses alloc {
 
 /// The nesting depth of `v` as `Utf8JsonReader` counts it against `MaxDepth`: one per object or array.
 i64 t13Depth(in json.JsonValue v) {
-    var deepest: i64 = 0
+    var i64 deepest = 0
     switch v {
         case .object(let members):
             for m in members {
@@ -896,7 +952,7 @@ ExternalSite? t13Site(in json.JsonValue s) uses alloc {
                         return null
                 }
             }
-            var unobservable: string? = null
+            var string? unobservable = null
             let u = t13Find(in members, for: "unobservable")
             if u >= 0 {
                 switch members[u].value {
@@ -926,7 +982,7 @@ ExternalSite? t13Site(in json.JsonValue s) uses alloc {
 
 /// `TryGetProperty`/`GetProperty`: the index of the last member named `key`, as `JsonDocument` reads a duplicate; -1 when none.
 i64 t13Find(in List<json.JsonMember> members, for string key) {
-    var found: i64 = -1
+    var i64 found = -1
     for i in 0..members.length {
         if members[i].key == key {
             found = i
@@ -968,7 +1024,7 @@ string? t13Str(in List<json.JsonMember> members, for string key) uses alloc {
 }
 
 /// ExternalModeTests.cs:203 `TheSiteMapReaderRoundTripsSitesJson`'s source.
-const t13RoundTripSource: string = "i64 inc(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return n + 1\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n"
+const string t13RoundTripSource = "i64 inc(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return n + 1\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n"
 
 // ExternalModeTests.TheSiteMapReaderRoundTripsSitesJson.
 test "site-map: the reader reads back each site of a schemata build's sites JSON, its unobservable mark kept, and refuses version 2" {
@@ -985,7 +1041,7 @@ test "site-map: the reader reads back each site of a schemata build's sites JSON
     let schema = emitter.buildSchema(ref c, for: none)
     let read = externalSiteReadAll(emitter.sitesJson(schema))
     assert(read is not null)
-    if (read is { } sites) {
+    if let sites = read {
         assert(sites.length > 0)
         assert(sites.length == schema.sites.length)
         var marked = false
@@ -999,7 +1055,7 @@ test "site-map: the reader reads back each site of a schemata build's sites JSON
 }
 
 /// MutationRunnerTests.cs:14 `Fixture`.
-const t13RunnerFixture: string = "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ni64 inc(i64 n) {\n    return n + 1\n}\n\ni64 count() {\n    var i = 0\n    while i < 3 {\n        i += 1\n    }\n    return i\n}\n\ni64 hidden(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return y\n}\n\ni64 unused(i64 n) {\n    return n * 2\n}\n\ntest \"big\" {\n    assert big(9) == 1\n    assert big(2) == 0\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n\ntest \"inc again\" {\n    assert inc(2) == 3\n}\n\ntest \"count\" {\n    assert count() == 3\n}\n\ntest \"hidden\" {\n    assert hidden(4) == 4\n}\n\n"
+const string t13RunnerFixture = "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ni64 inc(i64 n) {\n    return n + 1\n}\n\ni64 count() {\n    var i = 0\n    while i < 3 {\n        i += 1\n    }\n    return i\n}\n\ni64 hidden(i64 n) {\n    var y = n\n    @unobservable because \"no test can see it\"\n    y += 0\n    return y\n}\n\ni64 unused(i64 n) {\n    return n * 2\n}\n\ntest \"big\" {\n    assert big(9) == 1\n    assert big(2) == 0\n}\n\ntest \"inc\" {\n    assert inc(1) == 2\n}\n\ntest \"inc again\" {\n    assert inc(2) == 3\n}\n\ntest \"count\" {\n    assert count() == 3\n}\n\ntest \"hidden\" {\n    assert hidden(4) == 4\n}\n\n"
 
 /// A fresh `tmp/<name>` and `source` compiled there as `lib.test.byn`, a library with its tests.
 semantics.Ctx t13RunnerCompile(string name, by string source, at ref string dir) uses alloc, clock, fs {
@@ -1030,7 +1086,7 @@ MutantResult t13RunnerMutant(in MutationResult result, by string op, for string 
 
 /// `Processes`: the wrapper's log lines for `mutant`.
 i64 t13RunnerProcesses(in List<string> log, for i64 mutant) uses alloc {
-    var n: i64 = 0
+    var i64 n = 0
     for line in log {
         n += line.startsWith($"{mutant} ") ? 1 : 0
     }
@@ -1049,7 +1105,7 @@ bool t13RunnerHas(in List<string> log, for string line) {
 // ATimedOutMutantCountsAsKilledAndIsNamed and SitesJsonCarriesTheMark, on the C#'s one shared run: the fixture built once, every
 // mutant run through a wrapper that logs `mutant test` per process. Sites are found by line, as `ExternalSite` has no function.
 test "mutation-runner: statuses, reach, the first failure, timeouts and the mark" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the wrapper is a `sh` script")
     }
     var dir = ""
@@ -1081,8 +1137,8 @@ test "mutation-runner: statuses, reach, the first failure, timeouts and the mark
     let survived = t13RunnerMutant(result, by: "boundary", for: "n > 5", to: "n >= 5")
     let spin = t13RunnerMutant(result, by: "statement", for: "i += 1", to: "")
     assert(killed.status == .killed && survived.status == .survived && spin.status == .timeout)
-    var unused: i64 = 0
-    var hidden: i64 = 0
+    var i64 unused = 0
+    var i64 hidden = 0
     var hiddenRan = false
     for m in result.mutants {
         if m.site.line == 26 {
@@ -1101,7 +1157,7 @@ test "mutation-runner: statuses, reach, the first failure, timeouts and the mark
     assert(t13RunnerHas(lines, for: $"{killed.site.id} 1"))
     assert(t13RunnerProcesses(lines, for: survived.site.id) == 1 && t13RunnerHas(lines, for: $"{survived.site.id} 0"))
     // Mutants not run start no process; the total is mutant 0 once per test plus every counted run.
-    var runs: i64 = 0
+    var i64 runs = 0
     for m in result.mutants {
         if m.status is .notReached or .notEmitted {
             assert(t13RunnerProcesses(lines, for: m.site.id) == 0)
@@ -1134,9 +1190,41 @@ test "mutation-runner: the work directory is touched so another process does not
     deleteWorkDir(dir)
 }
 
+// MutationRunner.cs:44: the work directory is made before each unmutated test run, so a test still writes its reach file when
+// another process swept the directory first.
+test "mutation-runner: a work directory swept before the unmutated runs is made again for their reach files" {
+    if Target.os is .windows {
+        todo("the test is a `sh` script")
+    }
+    var root = ""
+    var c = t13RunnerCompile("mutation-runner-recreate", by: "i64 inc(i64 n) {\n    return n + 1\n}\n", at: ref root)
+    let none = List<string>()
+    let schema = emitter.buildSchema(ref c, for: none)
+    assert(schema.sites.length > 0)
+    var ids = StrBuf()
+    for site in schema.sites {
+        ids.append($"{site.id}\\n")
+    }
+    goldenWrite(
+        root,
+        for: "test.sh",
+        as: $"#!/bin/sh\n[ -z \"$BAYAN_SITE_REACH\" ] || printf '{ids.finish()}' > \"$BAYAN_SITE_REACH\"\n",
+    )
+    boundSh("chmod 700 \"$1/test.sh\"", at: root)
+    let work = Path.combine(root, "work")
+    let result = mutationRun(Path.combine(root, "test.sh"), by: schema, for: [0], through: work, as: 10000)
+    deleteWorkDir(root)
+    assert(result.excluded.length == 0)
+    for m in result.mutants {
+        if m.site.emitted {
+            assert(m.status == .survived)
+        }
+    }
+}
+
 // MutationRunnerTests.AWorkDirectoryAnotherProcessSweptIsRecreatedAndARemovedReachFileReachesNothing.
 test "mutation-runner: a work directory another process swept leaves a removed reach file reaching nothing" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the test is a `sh` script")
     }
     var root = ""

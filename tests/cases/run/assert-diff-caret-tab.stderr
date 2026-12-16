@@ -1,0 +1,8 @@
+panic: assert "Salam, world! This line is long enough to pass eighty columns before it ends:\tAisha" == "Salam, world! This line is long enough to pass eighty columns before it ends: Aisha"
+                                                                                                     │
+                                                                                                     false
+       diff (- left, + right):
+       - Salam, world! This line is long enough to pass eighty columns before it ends:\tAisha
+       + Salam, world! This line is long enough to pass eighty columns before it ends: Aisha
+                                                                                      ^
+  at assert-diff-caret-tab.byn:2

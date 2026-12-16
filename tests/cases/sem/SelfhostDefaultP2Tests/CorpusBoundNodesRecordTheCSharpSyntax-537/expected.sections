@@ -1,1 +1,26 @@
 == tests/cases/diag/grammar-dictionary
+330..341 globalStatement
+330..341 exprStmt
+330..341 callExpr
+336..340 literalExpr string
+330..341 callExpr
+61..87 blockStmt
+71..81 assignStmt add target 71..76 value 80..81
+71..76 nameExpr
+71..76 nameExpr
+80..81 literalExpr integer
+109..114 nameExpr
+109..114 nameExpr
+109..114 nameExpr
+109..114 nameExpr
+141..145 literalExpr trueKeyword
+141..145 literalExpr trueKeyword
+141..145 literalExpr trueKeyword
+277..303 blockStmt
+287..297 assignStmt add target 287..292 value 296..297
+287..292 nameExpr
+287..292 nameExpr
+296..297 literalExpr integer
+325..326 literalExpr integer
+325..326 literalExpr integer
+325..326 literalExpr integer

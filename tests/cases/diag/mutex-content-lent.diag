@@ -1,0 +1,43 @@
+error BYN6025: `g.value.items` is in a lock's content and holds heap data, so it cannot be passed as
+`ref`
+
+  28 │     fill(ref g.value.items, as: "x")
+     │              ^^^^^^^^^^^^^ a value stored through it would stay in this fiber's arena
+     │
+  help: store into it with an assignment or a built-in collection method on the guard's `value`,
+        which move the value to the general heap
+
+error BYN6025: `g.value` is in a lock's content and holds heap data, so it cannot be the `ref this`
+of `add`
+
+  29 │     g.value.add(as: "y")
+     │     ^^^^^^^ a value stored through it would stay in this fiber's arena
+     │
+  help: store into it with an assignment or a built-in collection method on the guard's `value`,
+        which move the value to the general heap
+
+error BYN6025: `g.value.items[0]` is in a lock's content and holds heap data, so it cannot be passed
+as `out`
+
+  30 │     reset(out g.value.items[0])
+     │               ^^^^^^^^^^^^^^^^ a value stored through it would stay in this fiber's arena
+     │
+  help: store into it with an assignment or a built-in collection method on the guard's `value`,
+        which move the value to the general heap
+
+error BYN6025: `g.value.items` is in a lock's content and holds heap data, so it cannot be lent as a
+mutable span
+
+  31 │     let s = g.value.items.mutableSpan()
+     │             ^^^^^^^^^^^^^ a value stored through it would stay in this fiber's arena
+     │
+  help: store into it with an assignment or a built-in collection method on the guard's `value`,
+        which move the value to the general heap
+
+error BYN6025: `h.value` is in a lock's content and holds heap data, so it cannot be passed as `ref`
+
+  39 │     fill(ref h.value, as: "v")
+     │              ^^^^^^^ a value stored through it would stay in this fiber's arena
+     │
+  help: store into it with an assignment or a built-in collection method on the guard's `value`,
+        which move the value to the general heap

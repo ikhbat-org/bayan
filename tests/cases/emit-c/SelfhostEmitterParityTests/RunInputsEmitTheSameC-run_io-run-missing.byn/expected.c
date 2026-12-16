@@ -14,8 +14,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -43,17 +44,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out);
 byn_str byn_main__describe(byn_str p_program);
@@ -61,6 +67,7 @@ void byn_main__main(void);
 
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail);
 static bynt_span_str bynh_span_list_str(bynt_list_str l);
+static void bynh_rel_list_str(bynt_list_str* p);
 static bool bynh_eq_err(byn_err a, byn_err b);
 
 static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* out, int64_t* detail) {
@@ -69,6 +76,13 @@ static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* ou
 
 static bynt_span_str bynh_span_list_str(bynt_list_str l) {
     return (bynt_span_str){l.ptr, l.len};
+}
+
+static void bynh_rel_list_str(bynt_list_str* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_str){0};
 }
 
 static bool bynh_eq_err(byn_err a, byn_err b) {
@@ -80,8 +94,9 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
-    case 13: return (a.p.e13.at == b.p.e13.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
 }
@@ -92,6 +107,7 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
     byn_err t2 = {0};
     byn_process t3 = {0};
     byn_writer t4 = {0};
+    byn_str t5 = {0};
 #line 3 "io-run-missing.byn"
     l0_none = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 4 "io-run-missing.byn"
@@ -107,13 +123,15 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
     }
 #line 4 "io-run-missing.byn"
     if ((!(t2.code == ((uint32_t)0)))) {
+#line 3 "io-run-missing.byn"
+        bynh_rel_list_str(&l0_none);
 #line 4 "io-run-missing.byn"
         return t2;
     }
 #line 4 "io-run-missing.byn"
     l1_r = t3;
 #line 5 "io-run-missing.byn"
-    t4 = byn_strbuf_grow(byn_context);
+    t4 = byn_strbuf_temp(byn_context);
 #line 5 "io-run-missing.byn"
     {
         byn_writer* w = &t4;
@@ -123,10 +141,16 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
         byn_w_i64(w, (int64_t)(l1_r.exit_code));
     }
 #line 5 "io-run-missing.byn"
-    *byn_out = byn_strbuf_str(t4);
+    t5 = byn_strbuf_str(t4);
+#line 3 "io-run-missing.byn"
+    bynh_rel_list_str(&l0_none);
+#line 5 "io-run-missing.byn"
+    *byn_out = t5;
     return (byn_err){0};
+#line 3 "io-run-missing.byn"
+    bynh_rel_list_str(&l0_none);
 }
-#line 130 "main.c"
+#line 154 "main.c"
 
 byn_str byn_main__describe(byn_str p_program) {
     byn_err t0 = {0};
@@ -162,7 +186,7 @@ byn_str byn_main__describe(byn_str p_program) {
 #line 8 "io-run-missing.byn"
     return t1;
 }
-#line 166 "main.c"
+#line 190 "main.c"
 
 void byn_main__main(void) {
 #line 14 "io-run-missing.byn"
@@ -170,7 +194,7 @@ void byn_main__main(void) {
 #line 15 "io-run-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("./no-such-dir/program", 21)));
 }
-#line 174 "main.c"
+#line 198 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

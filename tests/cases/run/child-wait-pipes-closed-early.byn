@@ -1,0 +1,19 @@
+// Spec 027 T118, R10: a child that closes its stdout and stderr and keeps running: the reader sees the end at once,
+// and `wait()` still waits for the child's exit and returns its code.
+void main() {
+    let child = Io.start("sh", args: ["-c", "exec >&- 2>&-; sleep 0.2; exit 3"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 64) catch {
+        print("read failed")
+        return
+    }
+    print(line is null ? "stdout ended" : "a line")
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}")
+}

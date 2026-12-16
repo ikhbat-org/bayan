@@ -1,0 +1,11 @@
+/// Prints a greeting.
+///
+/// ```
+/// greet("ada")
+/// // prints: hello, ada
+/// greet("bob")
+/// // prints: hi, bob
+/// ```
+void greet(string name) uses console {
+    print($"hello, {name}")
+}

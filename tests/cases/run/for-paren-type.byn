@@ -1,0 +1,11 @@
+void main() {
+    var ps = List<(i64, string)>()
+    ps.append((1, "a"))
+    for (i64, string) p in ps { print("p") }
+    for (a, b) in ps { print(b) }
+    for (x) in [3] { print($"{x}") }
+    var fs = List<i64 -> bool>()
+    fs.append(n => n > 0)
+    for (i64 -> bool) f in fs { print($"{f(2)}") }
+    for ((i64) -> bool) g in fs { print($"{g(-2)}") }
+}

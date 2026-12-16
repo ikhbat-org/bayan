@@ -1,0 +1,14 @@
+// Spec 030 R6: a borrowing local in one `switch` section does not live across a `yield` in another.
+Seq<i64> g(i32 k) {
+    switch k {
+        case 0:
+            let text = "abc"
+            let _ = text.length
+        default:
+            yield k
+    }
+}
+
+for x in g(1) {
+    print($"{x}")
+}

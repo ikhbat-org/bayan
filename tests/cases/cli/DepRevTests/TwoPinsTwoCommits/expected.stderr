@@ -1,0 +1,11 @@
+error BYN2866: `local/lawh` is pinned to `v1` in `package.byn` and to `v2` in
+`../midad/package.byn`, which are different commits
+  --> ../midad/package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "../lawh", rev: "v2" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: pin both to one `rev`
+
+✗ build failed: 1 error, 0 warnings
+  explain: bayan explain BYN2866

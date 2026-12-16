@@ -1,1 +1,16 @@
 == tests/cases/diag/style-severity-suggestion
+126..178 blockStmt
+132..176 ifStmt
+135..148 memberExpr
+135..140 nameExpr
+149..176 blockStmt
+159..163 failStmt
+164..170 targetMemberExpr
+208..262 blockStmt
+214..239 localDecl
+236..239 collectionExpr
+237..238 literalExpr integer
+244..260 exprStmt
+244..260 tryExpr
+248..260 callExpr
+254..259 nameExpr

@@ -1,0 +1,6 @@
+error BYN2848: the generator `rows` cannot fail
+
+  16 │     for try row in (Rows { at: 0, limit: limit }) {
+     │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this passes on `ReadError`
+     │
+  help: handle every error with a total `catch` inside the generator

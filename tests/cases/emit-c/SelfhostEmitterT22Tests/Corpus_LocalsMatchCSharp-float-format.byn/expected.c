@@ -1,1 +1,1 @@
-main: 0:below@4 0:boundary@39 0:smallest@64 0:under@92 0:a@119 0:b@136 0:zero@153 0:negativeZero@173 0:single@378 0:singleUnder@404 0:singleLarge@437
+main: 0:below@8 0:boundary@42 0:smallest@66 0:under@93 0:a@119 0:b@135 0:zero@151 0:negativeZero@170 0:single@374 0:singleUnder@399 0:singleLarge@431

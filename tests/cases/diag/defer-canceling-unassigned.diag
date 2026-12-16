@@ -1,0 +1,6 @@
+error BYN2102: `n` is used before it is assigned
+
+  4 │     defer canceling print($"{n}")
+    │                              ^ declared without a value on line 3
+    │
+  help: assign it on every path before this, or give the declaration a value

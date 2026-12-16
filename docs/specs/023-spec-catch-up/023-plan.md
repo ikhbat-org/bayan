@@ -4,10 +4,10 @@ Spec: ./023-spec.md
 
 Status: draft
 Release: unscheduled (Phases 1–4 are the catch-up cut; see Needs decision ND1 for its release number)
-Sources: `./023-spec.md`; `docs/STATUS.md` (0.4.1); `docs/bayan-roadmap.md` (dev 6fae880df, 2026-11-27); `docs/audits/2026-11-28-decisions-0.4.md`; plans `docs/specs/026-extensible-error-sets/026-plan.md`, `docs/specs/027-concurrency/027-plan.md`, `docs/specs/028-units-duration-uptime/028-plan.md`; `docs/specs/021-std-time/021-spec.md`; `docs/specs/015-tooling/015-tasks.md`; `docs/decisions/2026-11-23-011-csharp-archive.md`
+Sources: `./023-spec.md`; `docs/STATUS.md` (0.4.1); `docs/bayan-roadmap.md` (dev 15c04801b, 2026-11-27); `docs/audits/2026-11-28-decisions-0.4.md`; plans `docs/specs/026-extensible-error-sets/026-plan.md`, `docs/specs/027-concurrency/027-plan.md`, `docs/specs/028-units-duration-uptime/028-plan.md`; `docs/specs/021-std-time/021-spec.md`; `docs/specs/015-tooling/015-tasks.md`; `docs/decisions/2026-11-23-011-csharp-archive.md`
 
 ## Approach
-Spec 019 is done (removal commit 493d3fd78), so every item is built in the self-hosted compiler only: `src/lexer/`, `src/parser/`, `src/semantics/`, `src/emitter/` (lowering in `src/emitter/*.byn`, C output in `src/emitter/cprint/`), `src/driver/`, the runtime in `runtime/bayan-rt.{h,c}` (copied into `src/driver/runtime.byn`), and std sources in `lib/std/` (bundled through `src/semantics/stdsource.byn`). `src/sabk/` is not touched by any item; a feature Sabk cannot lower is reported by Sabk's existing refusal path.
+Spec 019 is done (removal commit 930ba7deb), so every item is built in the self-hosted compiler only: `src/lexer/`, `src/parser/`, `src/semantics/`, `src/emitter/` (lowering in `src/emitter/*.byn`, C output in `src/emitter/cprint/`), `src/driver/`, the runtime in `runtime/bayan-rt.{h,c}` (copied into `src/driver/runtime.byn`), and std sources in `lib/std/` (bundled through `src/semantics/stdsource.byn`). `src/sabk/` is not touched by any item; a feature Sabk cannot lower is reported by Sabk's existing refusal path.
 
 Each item lands as its own change, in this order inside the item:
 1. The revision text, when the item changes `docs/bayan-spec.md` (`docs/revisions/README.md`). Numbers are taken at merge: 0025 is planned by spec 026, the next ones by 027 and 028.

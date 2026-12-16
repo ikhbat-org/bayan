@@ -1,0 +1,7 @@
+// Spec §18: `bitcast<T>(x)` reinterprets the bytes of `x`, through a temporary.
+unsafe because "f64 and u64 have the same size" {
+    let bits = bitcast<u64>(1.5)
+    print($"{bits}")
+    print($"{bitcast<f64>(bits)}")
+    print($"{bitcast<i64>(-0.0)}")
+}

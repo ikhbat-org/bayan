@@ -1,0 +1,18 @@
+error BYN2206: cannot convert `i64` to `u8`
+
+  4 │ let a = u8.saturatingFrom(n)
+    │                           ^
+    │
+  help: `saturatingFrom` converts `f32` and `f64`; write `u8(x)` or `u8.tryFrom(x)`
+
+error BYN2302: `u8.saturatingFrom` takes 1 argument(s)
+
+  5 │ let b = u8.saturatingFrom(1.5, 2.5)
+    │         ^^^^^^^^^^^^^^^^^
+
+error BYN2206: cannot convert `string` to `u8`
+
+  6 │ let c = u8.saturatingFrom("1")
+    │                           ^^^
+    │
+  help: `saturatingFrom` converts `f32` and `f64`; write `u8(x)` or `u8.tryFrom(x)`

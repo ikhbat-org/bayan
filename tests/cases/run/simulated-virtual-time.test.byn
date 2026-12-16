@@ -1,0 +1,32 @@
+// Spec 027 R12b, R5, R8 (T99): under `Io.Simulated` `Fiber.sleep` and deadlines use the virtual clock: an hour's sleep
+// ends at once with exactly an hour passed, and a `scope(timeout: 1s)` around a child sleeping an hour fails
+// `DeadlineError.exceeded` at exactly 1 s.
+import std.time
+
+void sleeper(string name, for Duration d) {
+    let start = Uptime.now()
+    Fiber.sleep(for: d)
+    print($"{name} woke after {(Uptime.now() - start).floor<Milliseconds>()}")
+}
+
+void bounded() fails DeadlineError {
+    scope(timeout: 1s) {
+        spawn sleeper("hour", for: 3600s)
+    }
+}
+
+test "sleeps take virtual time" {
+    let start = Uptime.now()
+    scope {
+        spawn sleeper("hour", for: 3600s)
+        spawn sleeper("minute", for: 60s)
+    }
+    print($"scope ended after {(Uptime.now() - start).floor<Seconds>()}")
+}
+
+test "a timeout fires on the virtual clock" {
+    let start = Uptime.now()
+    bounded() catch switch {
+        .exceeded => print($"exceeded after {(Uptime.now() - start).floor<Milliseconds>()}"),
+    }
+}

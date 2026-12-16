@@ -1,0 +1,30 @@
+union error KitchenError {
+    /// The oven is off.
+    ovenOff
+}
+
+void bake(string dish, for i64 ms) {
+    Fiber.sleep(for: Nanoseconds(ms * 1000000))
+    print($"{dish} baked")
+}
+
+void checkOven() fails KitchenError {
+    Fiber.sleep(for: 50ms)
+    fail .ovenOff
+}
+
+void cook() fails KitchenError, DeadlineError {
+    scope(timeout: 1s) {
+        spawn bake("bread", for: 1)
+        spawn checkOven()
+        spawn bake("pie", for: 2000)
+    }
+    print("not reached")
+}
+
+void main() {
+    cook() catch switch {
+        KitchenError e => print($"the kitchen stopped: {e}"),
+        DeadlineError e => print("too slow"),
+    }
+}

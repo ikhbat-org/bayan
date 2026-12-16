@@ -29,7 +29,7 @@ GoldenOutcome t30hOwnBuild(string name, by string text, for ReadOnlySpan<string>
 
 /// tmp/ownership-t30h/<name>, a full path.
 string t30hOwnDir(string name) uses alloc, fs =>
-    Path.combine(Path.combine(Path.fullPath("tmp"), "ownership-t30h"), name)
+    Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "ownership-t30h"), name)
 
 /// The program `t30hOwnBuild` built with `-o <dir>/prog` for `name`.
 string t30hOwnExe(string name) uses alloc, fs =>
@@ -51,7 +51,7 @@ string t30hOwnCase(string file) uses alloc, fs => Io.readText(Path.fullPath($"te
 bool t30hOwnHas(List<u8> bytes, for string needle) {
     let n = needle.bytes
     for i in 0..bytes.length - n.length + 1 {
-        var k: i64 = 0
+        var i64 k = 0
         while k < n.length && bytes[i + k] == n[k] {
             k += 1
         }
@@ -85,7 +85,7 @@ test "ownership t30h: DebugCMovesASwitchSubjectOnce" {
     assert(lines.length == 4)
     let emitted = goldenLines(goldenLf(t30hOwnBuild(name, by: source, for: ["--mode", "debug", "--emit-c"]).stdout))
     for line in lines {
-        var count: i64 = 0
+        var i64 count = 0
         for l in emitted {
             if l.contains("bynh_chk_move_") && l.contains($", {line})") && !l.startsWith("static") {
                 count += 1
@@ -122,12 +122,12 @@ test "ownership t30h: DebugCCompilesStandalone" {
     goldenWrite(dir, for: "out.c", as: o.stdout)
     goldenWrite(dir, for: "bayan-rt.c", as: runtimeSource)
     goldenWrite(dir, for: "bayan-rt.h", as: runtimeHeader)
-    let exe = Path.combine(dir, Target.os == "windows" ? "out.exe" : "out")
+    let exe = Path.combine(dir, Target.os is .windows ? "out.exe" : "out")
     var args = List<string>()
     for i in 1..compiler.length {
         args.append(compiler[i])
     }
-    for a in ["-std=c11", "out.c", "bayan-rt.c", "-I.", "-o", exe, (Target.os == "windows" ? "-lshell32" : "-lm")] {
+    for a in ["-std=c11", "out.c", "bayan-rt.c", "-I.", "-o", exe, (Target.os is .windows ? "-lshell32" : "-lm")] {
         args.append(a)
     }
     var failure = ""

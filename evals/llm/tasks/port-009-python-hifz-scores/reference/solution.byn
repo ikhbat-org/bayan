@@ -18,7 +18,7 @@ void main() {
         }
         continue if fields.length == 0
         let name = fields[0]
-        let score: i64? = fields.length > 1 ? i64.tryParse(fields[1]) : null
+        let i64? score = fields.length > 1 ? i64.tryParse(fields[1]) : null
         if !best.contains(name) {
             best[name] = score
             continue
@@ -30,7 +30,7 @@ void main() {
             best[name] = score
         }
     }
-    var top: i64? = null
+    var i64? top = null
     var absent = 0
     for (name, score) in best {
         print($"{name}: {shown(score)}")

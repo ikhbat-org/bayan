@@ -1,0 +1,13 @@
+// Spec 027 R16, P10: a `Receiver<T>` is registered with one worker's event loop, so it cannot move to another thread
+// and a channel of receivers is `NotSendable`. A `Sender<T>` of a sendable `T` and a `CancelSource` can.
+struct Reply {
+    i64 id
+    Receiver<string> answer
+}
+
+void open() {
+    let receivers = Channel<Receiver<i32>>.open(capacity: 1)
+    let replies = Channel<Reply>.open(capacity: 1)
+    let senders = Channel<Sender<i32>>.open(capacity: 1)
+    let sources = Channel<CancelSource>.open(capacity: 1)
+}

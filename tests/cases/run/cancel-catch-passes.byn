@@ -1,0 +1,46 @@
+// Spec 027 R6 (T66): cancellation is not an error value: it passes through `catch value` and `catch switch`, which do
+// not stop the unwind; only the boundary of the canceled scope does.
+union error ReadError {
+    empty
+}
+
+i32 slowRead() fails ReadError {
+    Fiber.sleep(for: 2000ms)
+    fail ReadError.empty
+}
+
+void reader(string name) {
+    defer { print($"{name}: unwound") }
+    let n = slowRead() catch 42
+    print($"{name}: caught {n}, not reached")
+}
+
+void switcher() {
+    defer { print("switcher: unwound") }
+    let n = slowRead() catch switch {
+        .empty => -1,
+    }
+    print($"switcher: caught {n}, not reached")
+}
+
+union error StopError {
+    stop
+}
+
+void stopper() fails StopError {
+    Fiber.sleep(for: 1ms)
+    fail StopError.stop
+}
+
+void run() fails StopError {
+    scope {
+        spawn reader("reader")
+        spawn switcher()
+        spawn stopper()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+    print("done")
+}

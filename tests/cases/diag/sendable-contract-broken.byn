@@ -1,0 +1,39 @@
+// Spec 027 R16, P11: a bare `@sendable` asserts the derivation holds; where it does not is `SendableContractBroken` at
+// the attribute, with the field path. A struct, union, enum or `type distinct` whose parts are sendable keeps it.
+@sendable
+struct Session {
+    string user
+    Cache cache
+}
+
+struct Cache {
+    List<string> keys
+    Receiver<string> updates
+}
+
+@sendable
+union Event {
+    tick(i64 at)
+    started(Child process)
+}
+
+@sendable
+struct Point {
+    i64 x
+    i64 y
+}
+
+@sendable
+enum Color {
+    red
+    green
+}
+
+@sendable
+union Shape {
+    circle(f64 radius)
+    named(string label)
+}
+
+@sendable
+type distinct UserId = i64

@@ -1,0 +1,28 @@
+// Q1326 (a), T164: a chunk of `Io.stdin.read(to:)` borrows the buffer it was read into, and the next read into the same
+// buffer overwrites it, so using the first chunk after the second read is BYN3004.
+void alias() {
+    let buffer = Untrusted(stackalloc u8[64])
+    let first = Io.stdin.read(to: buffer) catch {
+        return
+    }
+    let second = Io.stdin.read(to: buffer) catch {
+        return
+    }
+    print($"{first is null} {second is null}")
+}
+
+// Not reported: the first chunk is no longer used when the second read fills the buffer.
+void inTurn() {
+    let buffer = Untrusted(stackalloc u8[64])
+    let first = Io.stdin.read(to: buffer) catch {
+        return
+    }
+    print($"{first is null}")
+    let second = Io.stdin.read(to: buffer) catch {
+        return
+    }
+    print($"{second is null}")
+}
+
+void main() {
+}

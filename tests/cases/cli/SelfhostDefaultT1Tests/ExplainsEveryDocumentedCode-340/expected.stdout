@@ -20,4 +20,4 @@ void warm(Cache cache) {
 }
 ```
 
-There is no automatic fix: the reason is human text. This version reports `@allow`, `@json(expose)` and calls to a member ending in `Unchecked` without a reason, and any empty reason; `unsafe` is checked once `unsafe` blocks parse.
+There is no automatic fix: the reason is human text. This version reports `@allow`, `@json(expose)`, calls to a member ending in `Unchecked` and `unsafe { … }` blocks without a reason, and any empty reason.

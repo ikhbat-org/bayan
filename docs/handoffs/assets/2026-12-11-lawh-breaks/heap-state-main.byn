@@ -1,0 +1,27 @@
+// Heap state through a C pointer to a @cLayout struct: does a callback reach it (case 6)?
+@cLayout struct State {
+    c_long count
+    c_double w
+}
+
+extern c {
+    @cName("calloc") State* makeState(c_size n, c_size size)
+    @cName("objc_msgSend") c_void* sendPtr(c_void* receiver, c_void* selector, State* p)
+    c_void* objc_getClass(cstr name)
+    c_void* sel_registerName(cstr name)
+}
+
+@exportC("probe_bump") void bump(State* s) {
+    unsafe because "s is the calloc'd state" {
+        s[0] = State { count: s[0].count + 1, w: 2.5 }
+    }
+}
+
+void main() {
+    unsafe because "probe" {
+        let s = makeState(c_size(1), size: c_size(16))
+        bump(s)
+        bump(s)
+        print($"{s[0].count} {s[0].w}")
+    }
+}

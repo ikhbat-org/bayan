@@ -76,7 +76,7 @@ bool t35CannotInfer(Type t) => kindOf(t) == .nullType || isVoid(t) || isNever(t)
 
 /// BinderExpressions.cs:1674 BindUntypedCollection: `[1, 2, 3]` with no target type, a fixed array of the first element's type.
 BExpr t35BindUntypedCollection(ref Binder b, through ref Ctx c, for in parser.CollectionExpr coll) {
-    var first: BExpr = -1
+    var BExpr first = -1
     switch coll.elements[0] {
         case .spreadExpr(let s): first = bindSpread(ref b, through: ref c, for: in s.value, to: -1)
         default: first = bindExpr(ref b, through: ref c, for: in coll.elements[0])
@@ -182,7 +182,7 @@ BExpr t35FinishCollection(
     if kindOf(target) == .array {
         let known = t35KnownLength(ref c, for: in elements)
         if known is null || c.arrayTypes[typeIndex(target)].length != known {
-            let knownText = known is { } k ? $"{k}" : ""
+            let knownText = known is not null ? $"{known}" : ""
             report(
                 ref b,
                 through: ref c,
@@ -205,7 +205,7 @@ BExpr t35FinishCollection(
 
 /// BinderExpressions.cs:1717 KnownLength: each spread fixed array counts its length; null if a spread's length is known only at run time.
 i64? t35KnownLength(ref Ctx c, for in List<BExpr> elements) {
-    var n: i64 = 0
+    var i64 n = 0
     for e in elements {
         if boundKind(e) != .spread {
             n += 1
@@ -316,8 +316,8 @@ BExpr bindMapLiteral(ref Binder b, through ref Ctx c, for in parser.CollectionEx
         )
     }
     var parts = List<BExpr>()
-    var map: Type = -1
-    var start: i64 = 0
+    var Type map = -1
+    var i64 start = 0
     if target != -1 && kindOf(target) == .map {
         map = target
     } else if target == -1 {
@@ -340,7 +340,7 @@ BExpr bindMapLiteral(ref Binder b, through ref Ctx c, for in parser.CollectionEx
                     )
                 }
                 if !isValidKey(ref c, by: keyType) {
-                    if (invalidKeyPart(ref c, by: keyType) is { } part) {
+                    if let part = invalidKeyPart(ref c, by: keyType) {
                         report(
                             ref b,
                             through: ref c,
@@ -474,7 +474,7 @@ BExpr bindTuple(ref Binder b, through ref Ctx c, for in parser.TupleExpr t, to T
         for i in 0..t.elements.length {
             let fieldName = c.tupleTypes[typeIndex(target)][i].name
             let fieldType = c.tupleTypes[typeIndex(target)][i].type
-            if (t.elements[i].name is { } n) {
+            if let n = t.elements[i].name {
                 if fieldName is not null {
                     let text = t15Text(in c, from: b.file, at: n)
                     if text != fieldName {
@@ -522,13 +522,13 @@ BExpr bindTuple(ref Binder b, through ref Ctx c, for in parser.TupleExpr t, to T
                 at: syntaxLeaf(ref c, as: .tupleExpr, at: t.span),
             )
         }
-        var name: string? = null
-        if (t.elements[i].name is { } n) {
+        var string? name = null
+        if let n = t.elements[i].name {
             name = t15Text(in c, from: b.file, at: n)
         }
         fields.append(TupleField { name: name, type: type })
     }
-    var notHere: i64 = 0
+    var i64 notHere = 0
     for i in 0..fields.length {
         if functionTypeNotHere(
             ref c,
@@ -562,7 +562,8 @@ BExpr bindLambda(
     for in List<TextSpan> parameters,
     from in parser.Expr? body,
     by in parser.BlockStmt? block,
-    to Type expected
+    to Type expected,
+    as in List<parser.ParamModifier> modifiers
 ) {
     if expected == -1 {
         report(
@@ -571,7 +572,7 @@ BExpr bindLambda(
             for: .noTargetType,
             at: span,
             by: (t15Text(in c, from: b.file, at: span), "", "", "", ""),
-            help: "write the function type it has, such as `let f: i64 -> i64 = x => x`",
+            help: "write the function type it has, such as `let (i64 -> i64) f = x => x`",
         )
         return addErrorExpr(ref c, from: BErrorExpr { span: span })
     }
@@ -611,6 +612,26 @@ BExpr bindLambda(
         )
         return addErrorExpr(ref c, from: BErrorExpr { span: span })
     }
+    // Callbacks task 1 (owner Q3): a lambda repeats each `ref` or `out` of its function type, and adds none.
+    var mismatched = false
+    for i in 0..count {
+        let wanted = functionTypeModifier(ref c, for: expected, at: i)
+        let written = i < modifiers.length ? modifiers[i] : parser.ParamModifier.none
+        continue if wanted == written
+        mismatched = true
+        let name = t15Text(in c, from: b.file, at: parameters[i])
+        let word = wanted == .refKeyword ? "ref" : wanted == .outKeyword ? "out" : ""
+        let form = wanted == .none ? $"`{name}`, with no modifier" : $"`{word} {name}`"
+        report(
+            ref b,
+            through: ref c,
+            for: .lambdaModifierMismatch,
+            at: parameters[i],
+            by: (name, form, typeDisplay(ref c, by: expected), "", ""),
+            help: $"write {form}",
+        )
+    }
+    return addErrorExpr(ref c, from: BErrorExpr { span: span }) if mismatched
     // Numbered in the order the enclosing function's lambdas are bound, which is source order (L009).
     let ordinal = (b.lambdaCount.tryGet(at: b.fn) ?? 0) + 1
     b.lambdaCount[b.fn] = ordinal
@@ -665,7 +686,7 @@ BExpr bindLambda(
             kind: .parameter,
             id: b.nextLocalId,
             isParameter: true,
-            modifier: .none,
+            modifier: functionTypeModifier(ref c, for: expected, at: i),
             ordinal: i,
         })
         b.nextLocalId += 1
@@ -680,10 +701,12 @@ BExpr bindLambda(
     for l in lambdaParams {
         c.functions[lambda].parameters.append(l)
     }
-    var lambdaBody: BStmt = -1
-    if (block is { } blk) {
+    var BStmt lambdaBody = -1
+    // The enclosing function's field-path narrowings do not hold in a lambda body.
+    let held = holdChangingNarrowings(ref b, through: ref c, fieldPaths: true)
+    if let blk = block {
         lambdaBody = bindBlock(ref b, through: ref c, for: in blk)
-    } else if (body is { } e) {
+    } else if let e = body {
         var statements = List<BStmt>()
         statements.append(bindExpressionBody(ref b, through: ref c, for: in e))
         lambdaBody = recordSyntax(
@@ -694,6 +717,16 @@ BExpr bindLambda(
     }
     c.functions[lambda].body = lambdaBody
     popScope(ref b)
+    for i in held {
+        b.nonNullPaths[i].ended = false
+    }
+    // A lambda ends the narrowing of each path rooted at a local it captures (spec §7.2).
+    for l in copyIds(in c.functions[lambda].captures) {
+        endPath(ref b, for: l, by: in List<FieldId>(), at: span, as: "captured by a lambda here")
+        if kindOf(c.locals[l].type) == .dynRef && !c.dynRefTypes[typeIndex(c.locals[l].type)].readOnly {
+            endDynRefOwners(ref b, at: span, as: "captured as a writable `dyn ref` here")
+        }
+    }
     var captures = List<BExpr>()
     switch b.lambdas[b.lambdas.length - 1] {
         case (let _, let caps):
@@ -742,7 +775,7 @@ FuncId t35LambdaAt(in Binder b, at i64 i) {
 bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by LocalId local, as Type type) {
     return true if b.lambdas.length == 0
         || listContains(in c.functions[t35LambdaAt(in b, at: b.lambdas.length - 1)].locals, by: local)
-    var reason: string? = null
+    var string? reason = null
     var help = ""
     if c.locals[local].isParameter && c.locals[local].modifier != .none {
         var m = ""
@@ -753,13 +786,14 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
             case .inKeyword: m = "in"
             case .none: m = "none"
         }
-        reason = $"it is a `{m}` parameter"
+        let article = (m is "out" or "in") ? "an" : "a"
+        reason = $"it is {article} `{m}` parameter"
         help = "pass it as a plain parameter"
     } else if localIsMutable(ref c, by: local) {
         reason = "it is a `var`"
         help = "copy it into a `let` first"
     }
-    if (reason is { } why) {
+    if let why = reason {
         report(
             ref b,
             through: ref c,
@@ -876,7 +910,7 @@ BExpr bindInterpolated(ref Binder b, through ref Ctx c, for in parser.Interpolat
                 // `as: .debug` shows a struct without `formatInto` in its literal form (SPEC §6.6).
                 var debug = false
                 for a in hole.value.specs {
-                    if (a.name is { } an) {
+                    if let an = a.name {
                         if t15Text(in c, from: b.file, at: an) == "as"
                                 && t35TargetMember(in c, from: b.file, for: in a.value) == "debug" {
                             debug = true
@@ -906,7 +940,7 @@ BExpr bindInterpolated(ref Binder b, through ref Ctx c, for in parser.Interpolat
                         )
                     }
                 }
-                var spec: BFormatSpec? = null
+                var BFormatSpec? spec = null
                 if !(hole.value.specs.length == 0 || isError(valueType)) {
                     spec = bindFormatSpec(ref b, through: ref c, for: in hole.value.specs, as: valueType)
                 }
@@ -927,7 +961,7 @@ BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.A
     var seen = List<string>()
     for a in specs {
         var name = ""
-        if (a.name is { } an) {
+        if let an = a.name {
             name = t15Text(in c, from: b.file, at: an)
         }
         if listContainsString(in seen, by: name) {
@@ -938,7 +972,7 @@ BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.A
         let member = t35TargetMember(in c, from: b.file, for: in a.value)
         let valueSpan = parser.exprSpan(in a.value)
         let radixType = t9Type(ref c, for: "Radix")
-        var radixMember: EnumMemberId = -1
+        var EnumMemberId radixMember = -1
         if member is not null {
             radixMember = findEnumMember(ref c, by: typeIndex(radixType), for: member)
         }
@@ -1006,7 +1040,7 @@ BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.A
         } else if name == "fill" {
             let fill = bindConverted(ref b, through: ref c, for: in a.value, to: prim(.char))
             continue if isError(exprType(in c, for: fill))
-            if (exprConstant(in c, for: fill) is { } k) {
+            if let k = exprConstant(in c, for: fill) {
                 spec.fill = k.rune
             } else {
                 report(
@@ -1051,7 +1085,7 @@ bool isFormattable(ref Ctx c, for Type t) {
 string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
     let i = typeIndex(t)
     switch kindOf(t) {
-        case .primitive: return !(isVoid(t) || isNever(t)) ? null : ""
+        case .primitive: return !(isVoid(t) || isNever(t) || t == prim(.cstr)) ? null : ""
         case .errorSet or .errorUnion or .enumType or .typeParam: return null
         // A unit formats as its value and its symbol (spec 028 R11).
         case .unitType: return null
@@ -1121,7 +1155,7 @@ string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen)
         }
         for f in fields {
             let ft = c.fields[f].type
-            if (t35WhyNotDebugFormattable(ref c, for: ft, by: ref seen) is { } why) {
+            if let why = t35WhyNotDebugFormattable(ref c, for: ft, by: ref seen) {
                 return why == "" ? $"field `{c.fields[f].name}` is `{typeDisplay(ref c, by: ft)}`" : why
             }
         }
@@ -1132,7 +1166,7 @@ string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen)
 
 /// BinderExpressions.cs:2123 Part: why `part` of a type does not format, naming it when it is the culprit.
 string? t35Part(ref Ctx c, for string name, as Type part, by ref List<Type> seen) {
-    if (whyNotFormattable(ref c, for: part, by: ref seen) is { } why) {
+    if let why = whyNotFormattable(ref c, for: part, by: ref seen) {
         return why == "" ? $"{name} is `{typeDisplay(ref c, by: part)}`" : why
     }
     return null

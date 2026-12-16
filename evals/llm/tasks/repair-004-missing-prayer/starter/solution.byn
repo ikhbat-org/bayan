@@ -19,7 +19,7 @@ Prayer? prayerNamed(string word) {
 
 /// How many rak'ahs the obligatory part of `prayer` has.
 i64 rakats(Prayer prayer) {
-    var count: i64 = 0
+    var i64 count = 0
     switch prayer {
         case .fajr: count = 2
         case .dhuhr: count = 4
@@ -35,7 +35,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    var total: i64 = 0
+    var i64 total = 0
     for line in read.value.lines {
         let word = line.trimmed()
         continue if word.isEmpty

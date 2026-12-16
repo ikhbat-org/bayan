@@ -1,0 +1,14 @@
+// Review LOWs on recover.byn (audit 0.4.0 m-lex): `synchronize` restarts at a line that starts an `interface`, `extension`
+// or `effect` declaration, words `isStatementKeyword` holds beyond the C# list. Not a C# expectation.
+
+import lexer
+
+test "parser low: synchronize stops at a line starting interface, extension or effect" {
+    var sb = StrBuf()
+    for word in ["interface", "extension", "effect"] {
+        var p = t3ParserOf($"a b ( c\n{word} X")
+        synchronize(ref p)
+        sb.append($"{p.pos} {p.textOf(p.current())};")
+    }
+    assert sb.finish() == "4 interface;4 extension;4 effect;"
+}

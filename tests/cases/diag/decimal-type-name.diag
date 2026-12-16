@@ -1,0 +1,6 @@
+error BYN2022: the `decimal` type is not supported in v0.1
+
+  2 │ void f(decimal x) {}
+    │        ^^^^^^^
+    │
+  help: write `dec`

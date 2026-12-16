@@ -1,0 +1,11 @@
+// Spec 030 R7: a unique IIndexable rvalue of a `for` is held across the `yield`.
+struct unique Pack : IIndexable {
+    type Item = i64
+    i64 n
+    i64 count => n
+    i64 get(i64 i) => i
+}
+Seq<i64> gen() {
+    for x in (Pack { n: 3 }) { yield x }
+}
+for x in gen() { print($"{x}") }

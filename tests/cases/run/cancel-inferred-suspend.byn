@@ -1,0 +1,33 @@
+// Spec 027 R6, R8b (T67): a private function that suspends only through inference (it calls a private function that
+// sleeps) has a cancel point after that call, so it unwinds there and runs its defers, innermost function first.
+union error StopError {
+    stop
+}
+
+void nap() {
+    defer { print("nap: defer") }
+    Fiber.sleep(for: 2000ms)
+}
+
+void outer() {
+    defer { print("outer: defer") }
+    defer canceling { print("outer: defer canceling") }
+    nap()
+    print("outer: not reached")
+}
+
+void stopper() fails StopError {
+    Fiber.sleep(for: 1ms)
+    fail StopError.stop
+}
+
+void run() fails StopError {
+    scope {
+        spawn outer()
+        spawn stopper()
+    }
+}
+
+void main() {
+    run() catch { print("scope failed") }
+}

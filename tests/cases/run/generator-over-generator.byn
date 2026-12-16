@@ -1,0 +1,18 @@
+// Spec 030 R8: `yield` inside a `for` over another generator; the inner one lives in the outer one's value.
+Seq<i32> digits(i32 n) {
+    for i in 0..n {
+        yield i
+    }
+}
+
+Seq<i32> doubled(i32 n) {
+    for d in digits(n) {
+        yield d
+        yield d * 10
+    }
+    yield -1
+}
+
+for x in doubled(3) {
+    print($"{x}")
+}

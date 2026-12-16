@@ -1,6 +1,6 @@
 # Plan: arenas for `analyzeRegions` and the first summary pass; a cheaper `sweepStale` (Q31, `build` peak)
 
-Status: done (fce07891).
+Status: done (5a44b8fc).
 Release: 0.3.0
 Sources: Q31
 

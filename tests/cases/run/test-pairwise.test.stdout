@@ -1,0 +1,22 @@
+running 8 tests in 1 module
+  ◆ run_test-pairwise.test: parses across currencies (c: .usd, negative: false, fractional: false)
+  ◆ run_test-pairwise.test: parses across currencies (c: .usd, negative: true, fractional: true)
+  ◆ run_test-pairwise.test: parses across currencies (c: .eur, negative: false, fractional: true)
+  ◆ run_test-pairwise.test: parses across currencies (c: .eur, negative: true, fractional: false)
+  ◆ run_test-pairwise.test: parses across currencies (c: .gbp, negative: false, fractional: false)
+
+  ✗ run_test-pairwise.test: parses across currencies (c: .gbp, negative: true, fractional: true)
+      assert(c != .gbp || !negative)
+             │ │  │    │  ││
+             │ │  │    │  │true
+             │ │  │    │  false
+             │ │  │    false
+             │ │  gbp
+             │ false
+             gbp
+      test-pairwise.test.byn:9
+  ◆ run_test-pairwise.test: one flag (on: false)
+  ◆ run_test-pairwise.test: one flag (on: true)
+
+◆ 7 passed · ✗ 1 failed · 0 pending · Ts
+  rerun the failure: bayan test --only "parses across currencies (c: .gbp, negative: true, fractional: true)"

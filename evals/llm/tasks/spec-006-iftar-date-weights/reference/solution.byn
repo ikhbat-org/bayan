@@ -8,6 +8,6 @@ void main() {
         let text = line.trimmed()
         continue if text.isEmpty
         let weight = f64.tryParse(text) ?? 0.0
-        print($"{text}: u8 {u8(weight)}, i8 {i8(weight)}")
+        print($"{text}: u8 {u8.saturatingFrom(weight)}, i8 {i8.saturatingFrom(weight)}")
     }
 }

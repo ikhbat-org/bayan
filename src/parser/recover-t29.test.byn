@@ -8,8 +8,9 @@ import lexer
 
 /// The diagnostics, style lints and typed lints of `text` parsed as a compilation unit after `keepComments`, one line each:
 /// code, span and, when it has one, the fix.
-string t29Lints(string text) uses alloc {
+string t29Lints(string text, bool fixing = false) uses alloc {
     var p = t3ParserOf(text)
+    p.keepBindLints = fixing
     let _ = parseCompilationUnit(ref p)
     keepComments(ref p)
     var all = List<Diagnostic>()
@@ -21,7 +22,7 @@ string t29Lints(string text) uses alloc {
     }
     for t in p.typedLints {
         all.append(t.lint)
-        if (t.otherwise is { } o) {
+        if let o = t.otherwise {
             all.append(o)
         }
     }
@@ -103,10 +104,9 @@ test "parser t29: semicolons, guards, it lambdas and comments under fixes" {
             [BYN1047 19+7 fix 19+7 "`// c\n    `"]
             [BYN1073 17+16]
             == 13
-            [BYN1080 18+12 fix 18+37 "`x is not null {\n        print(x)\n    }`"]
-            [BYN1080 18+12 fix 15+68 "`let k = x\n    return if k is null\n    print(k)`"]
+            [BYN1093 24+5]
             == 14
-            [BYN1080 18+12 fix 18+37 "`x is not null {\n        return x\n    }`"]
+            [BYN1093 24+5]
             == 15
             == 16
             [BYN1040 36+1 fix 36+1 "``"]
@@ -117,6 +117,98 @@ test "parser t29: semicolons, guards, it lambdas and comments under fixes" {
             [BYN1012 0+4]
             == long
             [BYN1076 9+1]
+
+            """
+    assert sb.finish() == expected
+}
+
+test "parser: BYN1080 rewrites the `is { } k` forms with no `?? exit` to `if let`, nested `if let` and `while let`" {
+    let sources = [
+        "void f() {\n    if (g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (g() is { } k) { print(k) } else { print(0) }\n}\n",
+        "void f() {\n    if (a && g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (a && b && g() is { } k) {\n        print(k)\n\n        print(1)\n    }\n}\n",
+        "void f() {\n    if (g(P { x: 1 }) is { } k) { print(k) }\n}\n",
+        "void f() {\n    while (g(P { x: 1 }) is { } k) { print(k) }\n}\n",
+        "void f() {\n    if unlikely (g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (g() is { } k && k > 1) { print(k) }\n}\n",
+        "void f() {\n    if (a && g() is { } k) { print(k) } else { print(0) }\n}\n",
+        "void f() {\n    if (g(\n    ) is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (s == P { x: 1 } && g() is { } k) { print(k) }\n}\n",
+        "void f() {\n    if (g() is { } a && h() is { } b) { print(a) }\n}\n",
+    ]
+    var sb = StrBuf()
+    for i in 0..sources.length {
+        sb.append($"== {i}\n{t29Lints(sources[i], fixing: true)}")
+    }
+    let expected = """
+            == 0
+            [BYN1093 26+5]
+            [BYN1080 18+14 fix 15+17 "`if let k = g()`"]
+            == 1
+            [BYN1093 26+5]
+            [BYN1080 18+14 fix 15+17 "`if let k = g()`"]
+            == 2
+            [BYN1093 31+5]
+            [BYN1080 24+12 fix 15+35 "`if a { if let k = g() { print(k) } }`"]
+            == 3
+            [BYN1093 36+5]
+            [BYN1080 29+12 fix 15+70 "`if a && b {\n        if let k = g() {\n            print(k)\n\n            print(1)\n        }\n    }`"]
+            == 4
+            [BYN1093 36+5]
+            [BYN1080 18+24 fix 15+27 "`if let k = (g(P { x: 1 }))`"]
+            == 5
+            [BYN1093 39+5]
+            [BYN1080 15+30 fix 15+30 "`while let k = (g(P { x: 1 }))`"]
+            == 6
+            [BYN1093 35+5]
+            == 7
+            [BYN1093 26+5]
+            == 8
+            [BYN1093 31+5]
+            == 9
+            [BYN1093 31+5]
+            [BYN1074 19+17]
+            == 10
+            [BYN1093 45+5]
+            [BYN1080 38+12 fix 15+49 "`if (s == P { x: 1 }) { if let k = g() { print(k) } }`"]
+            == 11
+            [BYN1093 26+5]
+            [BYN1093 42+5]
+            [BYN1080 35+12 fix 15+46 "`if (g() is { } a) { if let b = h() { print(a) } }`"]
+
+            """
+    assert sb.finish() == expected
+}
+
+test "parser: BYN1080 indents a nested or lifted block by the file's unit and leaves blank lines unindented" {
+    let sources = [
+        "void f() {\n\tif (a && g() is { } k) {\n\t\tprint(k)\n\t}\n}\n",
+        "void f() {\nif (a && g() is { } k) {\n\tprint(k)\n}\n}\n",
+        "void f() {\n    if (a && g() is { } k) {\n        print(k)\n    \t\n        print(1)\n    }\n}\n",
+        "void f() {\n\tif (g() is { } k) {\n\t\tprint(k)\n\t} else {\n\t\treturn\n\t}\n}\n",
+        "void f() {\n\tif (a && g() is { } k) {\n\n\t\tprint(k)\n\t}\n}\n",
+    ]
+    var sb = StrBuf()
+    for i in 0..sources.length {
+        sb.append($"== {i}\n{t29Lints(sources[i], fixing: true)}")
+    }
+    let expected = """
+            == 0
+            [BYN1093 28+5]
+            [BYN1080 21+12 fix 12+38 "`if a {\n\t\tif let k = g() {\n\t\t\tprint(k)\n\t\t}\n\t}`"]
+            == 1
+            [BYN1093 27+5]
+            [BYN1080 20+12 fix 11+36 "`if a {\n\tif let k = g() {\n\t\tprint(k)\n\t}\n}`"]
+            == 2
+            [BYN1093 31+5]
+            [BYN1080 24+12 fix 15+70 "`if a {\n        if let k = g() {\n            print(k)\n    \t\n            print(1)\n        }\n    }`"]
+            == 3
+            [BYN1093 23+5]
+            [BYN1080 15+14 fix 12+52 "`let k = g()\n\treturn if k is null\n\tprint(k)`"]
+            == 4
+            [BYN1093 28+5]
+            [BYN1080 21+12 fix 12+39 "`if a {\n\t\tif let k = g() {\n\n\t\t\tprint(k)\n\t\t}\n\t}`"]
 
             """
     assert sb.finish() == expected

@@ -1,0 +1,3 @@
+the child closed its stdin
+write: closed
+exit 0

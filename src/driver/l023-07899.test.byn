@@ -12,7 +12,7 @@ test "L023 07899: a struct whose field needs an ever-deeper instance of itself i
         "struct G<T> { Owned<G<Owned<T>>>? g }\nlet x = G<i64> {}\n",
         "struct G<T> { List<G<Owned<T>>> g }\nlet x = G<i64> {}\n",
     ]
-    let root = Path.combine(Path.fullPath("tmp"), "l023-07899")
+    let root = Path.combine(Path.fullPath(Test.tempDir()), "l023-07899")
     Io.createDirectory(root) catch {}
     for i in 0..inputs.length {
         // each input alone in its directory: a check reads the whole directory

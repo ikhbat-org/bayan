@@ -1,7 +1,7 @@
 ---
 id: L001
 title: The Bayan lexer and the C# lexer agree on every input
-status: enacted
+status: retired
 release: 0.1.0
 sources: none recorded
 kind: property
@@ -24,3 +24,6 @@ An input `let é = 1;` written with `e` + U+0301 where the C# JSON dump has a BY
 
 ## Proof since 019b
 Since spec 019b (2026-11-24) the proof is the `check:` command, which runs with no .NET (spec 019 R18). The C# test `src/tests/SelfhostLexerTests.cs` this law cited before is at the tag `csharp-final`.
+
+## History
+retired 2026-12-07: the C#/.NET oracle is gone since spec 019b; the frozen goldens it replayed (tests/cases lex/) are gated by the ci.yml golden shards

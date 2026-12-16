@@ -69,7 +69,7 @@ template: docs
 <p>It is <code>bayan format</code>; the error message says so.</p>
 
 <h3 id="lint">Is there a linter, a REPL or a package manager?</h3>
-<p>Not as commands: <code>lint</code>, <code>repl</code>, <code>lsp</code>, <code>pkg</code> and similar names are rejected with exit status 2. See the <a href="ref-cli.html#planned">planned section</a>.</p>
+<p>Style lints run with every <code>check</code> and <code>build</code>, and <code>bayan fix</code> applies their fixes. The language server ships as <code>bayan-lsp</code> beside <code>bayan</code>. A package can use libraries on disk through <code>deps</code> (<a href="book-11-modules.html#deps">Modules</a>), but there is no registry yet. <code>lint</code>, <code>repl</code>, <code>lsp</code> and <code>pkg</code> as commands are rejected with exit status 2; see the <a href="ref-cli.html#planned">planned section</a>.</p>
 
 <h3 id="dir-module">Why do two files in one directory clash?</h3>
 <p>A directory is one module; two files with top-level statements make the compiler report <a href="ref-diagnostics.html#byn2015">BYN2015</a>.</p>

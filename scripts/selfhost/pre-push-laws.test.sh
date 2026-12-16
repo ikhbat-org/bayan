@@ -18,25 +18,25 @@ gate
 [ $rc = 0 ] || fail "passing laws exited $rc: $out"
 [ "$(cat "$t/tier")" = tier=full ] || fail "BAYAN_LAW_TIER=full did not reach the check"
 [ ! -e "$t/ran-proposed" ] && [ ! -e "$t/ran-retired" ] || fail "a proposed or retired law was run"
-echo "$out" | grep -qx '== L901 (full tier)' || fail "no == L901 line"
-echo "$out" | grep -q 'All enacted laws hold' || fail "no pass line"
+grep -qx '== L901 (full tier)' <<<"$out" || fail "no == L901 line"
+grep -q 'All enacted laws hold' <<<"$out" || fail "no pass line"
 
 law L904 enacted "exit 3" 0904
 gate
 [ $rc = 1 ] || fail "a failing check exited $rc"
-echo "$out" | grep -q 'LAWS FAILED (full tier): L904$' || fail "the failing id is not named: $out"
+grep -q 'LAWS FAILED (full tier): L904$' <<<"$out" || fail "the failing id is not named: $out"
 
 law L904 enacted "" 0904
 gate
 [ $rc = 1 ] || fail "a missing check line exited $rc"
-echo "$out" | grep -q 'L904: no check: line' || fail "the missing check is not named: $out"
-echo "$out" | grep -q 'LAWS FAILED (full tier): L904$' || fail "the missing check did not fail the gate"
+grep -q 'L904: no check: line' <<<"$out" || fail "the missing check is not named: $out"
+grep -q 'LAWS FAILED (full tier): L904$' <<<"$out" || fail "the missing check did not fail the gate"
 
 law L904 enacted "touch '$t/ran-left'" 0904
 rc=0; out="$(BAYAN_LAWS_LEFT=L904 bash "$root/scripts/selfhost/pre-push-laws.sh" "$t/laws" 2>&1)" || rc=$?
 [ $rc = 0 ] && [ ! -e "$t/ran-left" ] || fail "a law in BAYAN_LAWS_LEFT was run or failed the gate ($rc): $out"
-echo "$out" | grep -qx '== L904 left to another job (BAYAN_LAWS_LEFT)' || fail "the left law is not printed: $out"
+grep -qx '== L904 left to another job (BAYAN_LAWS_LEFT)' <<<"$out" || fail "the left law is not printed: $out"
 rc=0; out="$(BAYAN_LAWS_LEFT=L902 bash "$root/scripts/selfhost/pre-push-laws.sh" "$t/laws" 2>&1)" || rc=$?
 [ $rc = 1 ] || fail "a BAYAN_LAWS_LEFT id that is not enacted exited $rc"
-echo "$out" | grep -q 'L902: in BAYAN_LAWS_LEFT but not an enacted law' || fail "the stale left id is not named: $out"
+grep -q 'L902: in BAYAN_LAWS_LEFT but not an enacted law' <<<"$out" || fail "the stale left id is not named: $out"
 echo "pre-push-laws.test: ok"

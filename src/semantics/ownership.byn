@@ -185,6 +185,8 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
             return move state
         case .exprStmt:
             return t24Expr(ref a, through: ref c, for: c.bExprStmts[i].expr, by: move state)
+        case .yieldStmt:
+            return t24Expr(ref a, through: ref c, for: c.bYields[i].value, by: move state)
         case .assertStmt:
             return t24Expr(ref a, through: ref c, for: c.bAsserts[i].condition, by: move state)
         case .assign:
@@ -223,17 +225,29 @@ OwnState t24Statement(ref Ownership a, through ref Ctx c, for BStmt s, by move O
             t24RunCleanups(ref a, through: ref c, for: ref state, from: 0, failing: false)
             return t24Unreachable()
         case .failStmt:
-            var after = t24Expr(ref a, through: ref c, for: c.bFails[i].error, by: move state)
+            var after = t24Fail(ref a, through: ref c, for: c.bFails[i].error, by: move state)
             t24RunCleanups(ref a, through: ref c, for: ref after, from: 0, failing: true)
             return t24Unreachable()
         case .breakStmt:
             let target = c.bBreaks[i].target
-            t24RunCleanups(ref a, through: ref c, for: ref state, from: a.depths.tryGet(at: target) ?? 0, failing: false)
+            t24RunCleanups(
+                ref a,
+                through: ref c,
+                for: ref state,
+                from: a.depths.tryGet(at: target) ?? 0,
+                failing: false,
+            )
             t24Merge(ref a.breaks, for: target, by: in state)
             return t24Unreachable()
         case .continueStmt:
             let target = c.bContinues[i].target
-            t24RunCleanups(ref a, through: ref c, for: ref state, from: a.depths.tryGet(at: target) ?? 0, failing: false)
+            t24RunCleanups(
+                ref a,
+                through: ref c,
+                for: ref state,
+                from: a.depths.tryGet(at: target) ?? 0,
+                failing: false,
+            )
             t24Merge(ref a.continues, for: target, by: in state)
             return t24Unreachable()
         case .ifStmt:
@@ -615,6 +629,13 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
             let arguments = copyIds(in c.bCalls[i].arguments)
             if receiver != -1 {
                 state = t24Expr(ref a, through: ref c, for: receiver, by: move state)
+                // A `move this` member (`join`, `wait`, `close`) consumes its receiver.
+                if c.functions[function].moveThis is not null && t24IsMovable(in c, for: receiver) {
+                    let moved = c.bLocals[boundIndex(receiver)].local
+                    if isUnique(ref c, for: c.locals[moved].type) {
+                        t24Set(ref state.moved, for: moved, at: c.bLocals[boundIndex(receiver)].span)
+                    }
+                }
             }
             var outs = List<LocalId>()
             let parameters = copyIds(in c.functions[function].parameters)
@@ -681,6 +702,29 @@ OwnState t24Default(ref Ownership a, through ref Ctx c, for BExpr e, by move Own
     return isNever(exprType(in c, for: e)) && boundKind(e) != .errorExpr ? t24Unreachable() : move state
 }
 
+/// Q1229: `fail error`. A local or `move` parameter in the payload of `fail .variant(…)` goes out of scope with the
+/// failure, so it moves before the cleanups run, as a returned one does; any other unique payload is a store
+/// (BYN2780).
+OwnState t24Fail(ref Ownership a, through ref Ctx c, for BExpr error, by move OwnState start) {
+    var state = move start
+    let core = t24StripConversions(in c, for: error)
+    return t24Expr(ref a, through: ref c, for: error, by: move state) if boundKind(core) != .errorVariant
+    let payload = copyIds(in c.bErrorVariants[boundIndex(core)].payload)
+    for p in payload {
+        state = t24Expr(ref a, through: ref c, for: p, by: move state)
+        let moved = t24StripConversions(in c, for: p)
+        if !t24IsMovable(in c, for: moved) {
+            t24CheckStore(ref a, through: ref c, for: p)
+            continue
+        }
+        let l = c.bLocals[boundIndex(moved)].local
+        if isUnique(ref c, for: c.locals[l].type) {
+            t24Set(ref state.moved, for: l, at: c.bLocals[boundIndex(moved)].span)
+        }
+    }
+    return move state
+}
+
 /// Operands that `e` stores into a new location: elements, fields, payloads, inserted values.
 List<BExpr> t24StoredOperands(in Ctx c, for BExpr e) {
     var r = List<BExpr>()
@@ -696,6 +740,11 @@ List<BExpr> t24StoredOperands(in Ctx c, for BExpr e) {
             }
         case .unionNew:
             for x in c.bUnionNews[i].payload {
+                r.append(x)
+            }
+        // Q1229: an error's payload is stored as a union's is (a bare local in a `fail` payload moves, `t24Fail`).
+        case .errorVariant:
+            for x in c.bErrorVariants[i].payload {
                 r.append(x)
             }
         case .tuple:
@@ -837,6 +886,9 @@ bool t24IsPlace(ref Ctx c, for BExpr e) {
                     return false
                 case .ownedValue or .resultValue or .mapIndex or .mapIndexSet or .mapSlot or .mapTryGet or .listTryGet:
                     return true
+                // Spec 027 phase 2: a guard's and an `Arc`'s `value` is the content they reach.
+                case .guardValue or .arcValue:
+                    return true
                 default:
                     return false
             }
@@ -890,7 +942,7 @@ void lintNeverReassignedVar(ref Ctx c, for FuncId fn) {
     let body = c.functions[fn].body
     return if file == -1 || body == -1
     for node in descendants(in c, for: body) {
-        var local: LocalId = -1
+        var LocalId local = -1
         if boundKind(node) == .localDecl && c.bLocalDecls[boundIndex(node)].initializer != -1 {
             local = c.bLocalDecls[boundIndex(node)].local
         }
@@ -911,6 +963,88 @@ void lintNeverReassignedVar(ref Ctx c, for FuncId fn) {
             fixSpan: keyword,
             fixReplacement: "let",
         )
+    }
+}
+
+// ── BYN3224 (plan 034) ───────────────────────────────────────────────────────
+
+/// The text of a place (`s`, `this.text`, `p.text`), or "" when `e` (conversions aside) is not a local, `this` or a field
+/// chain over one. `root` is set to the local a chain starts at, or -1 for `this`.
+string stringRebuiltPlace(in Ctx c, for BExpr e, to ref LocalId root) {
+    let core = t24StripConversions(in c, for: e)
+    let i = boundIndex(core)
+    switch boundKind(core) {
+        case .local:
+            root = c.bLocals[i].local
+            return c.locals[root].name
+        case .thisRef:
+            root = -1
+            return "this"
+        case .field:
+            let inner = stringRebuiltPlace(in c, for: c.bFields[i].receiver, to: ref root)
+            return "" if inner == ""
+            return $"{inner}.{c.fields[c.bFields[i].field].name}"
+        default:
+            return ""
+    }
+}
+
+bool stringRebuiltHas(in List<i64> items, for i64 x) {
+    for item in items {
+        return true if item == x
+    }
+    return false
+}
+
+/// BYN3224: inside a `for` or `while`, `text = $"{text}…"` copies all of `text` on every pass. Does not fire when the loop
+/// also declares the local the place starts at.
+void lintStringRebuiltInLoop(ref Ctx c, for FuncId fn) {
+    let file = c.functions[fn].file
+    let body = c.functions[fn].body
+    return if file == -1 || body == -1
+    var reported = List<BNode>()
+    for loop in descendants(in c, for: body) {
+        continue if boundKind(loop) != .whileStmt && boundKind(loop) != .forStmt
+        let inLoop = descendants(in c, for: loop)
+        var declared = List<LocalId>()
+        if boundKind(loop) == .forStmt {
+            declared.append(c.bFors[boundIndex(loop)].variable)
+        }
+        for node in inLoop {
+            if boundKind(node) == .localDecl {
+                declared.append(c.bLocalDecls[boundIndex(node)].local)
+            }
+            if boundKind(node) == .bindPattern {
+                declared.append(c.bBindPatterns[boundIndex(node)].local)
+            }
+        }
+        for node in inLoop {
+            continue if boundKind(node) != .assign
+            let a = c.bAssigns[boundIndex(node)]
+            continue if a.op is not null
+            let value = t24StripConversions(in c, for: a.value)
+            continue if boundKind(value) != .interpolated
+            var LocalId root = -1
+            let place = stringRebuiltPlace(in c, for: a.target, to: ref root)
+            continue if place == ""
+            continue if root != -1 && stringRebuiltHas(in declared, for: root)
+            var reads = false
+            for part in c.bInterpolateds[boundIndex(value)].parts {
+                continue if part.value == -1
+                var LocalId other = -1
+                reads = true if stringRebuiltPlace(in c, for: part.value, to: ref other) == place && other == root
+            }
+            continue if !reads || stringRebuiltHas(in reported, for: node)
+            reported.append(node)
+            report(
+                ref c,
+                for: .stringRebuiltInLoop,
+                from: file,
+                at: a.span,
+                by: (place, "", "", "", ""),
+                help: "append to a `StrBuf` and call `finish()` once after the loop",
+            )
+        }
     }
 }
 
@@ -952,7 +1086,7 @@ void lintSpanParameter(ref Ctx c, for FuncId fn) {
                     t24Written(ref candidates, through: in c, for: c.bCalls[i].receiver)
                 }
                 let callee = c.bCalls[i].function
-                var j: i64 = 0
+                var i64 j = 0
                 while j < c.bCalls[i].arguments.length && j < c.functions[callee].parameters.length {
                     if c.locals[c.functions[callee].parameters[j]].modifier != .none {
                         t24Written(ref candidates, through: in c, for: c.bCalls[i].arguments[j])
@@ -1026,7 +1160,7 @@ bool t24ReadOnlyUse(ref Ctx c, for BNode parent, by BExpr use) {
             let t = c.bConversions[i].type
             return kindOf(t) == .span && c.spanTypes[typeIndex(t)].readOnly
         case .call:
-            var at: i64 = -1
+            var i64 at = -1
             for k in 0..c.bCalls[i].arguments.length {
                 if at == -1 && c.bCalls[i].arguments[k] == use {
                     at = k
@@ -1253,6 +1387,7 @@ bool t24AllocatingFunction(BuiltinFunction b) {
         case .listNew
             or .ownedNew
             or .strBufGrow
+            or .strBufTemp
             or .strBufOver
             or .arenaNew
             or .utf8Decode
@@ -1275,7 +1410,9 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .pathFullPath
             or .envGet
             or .fsRealPath
-            or .rtInternalExecutablePath:
+            or .rtInternalExecutablePath
+            or .testTempDir
+            or .testFuzzInput:
             return true
         default:
             return false
@@ -1293,6 +1430,8 @@ bool t24AllocatingMember(BuiltinMember m) {
             or .intToString
             or .listAdd
             or .listReplace
+            or .listAppendAll
+            or .listReserve
             or .mapSlot
             or .mapIndexSet
             or .stringLowercased

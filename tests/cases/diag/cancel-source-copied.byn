@@ -1,0 +1,16 @@
+// Spec 027 R6b: a `CancelSource` is `unique`; a second handle comes only from `share()`.
+void main() {
+    let src = CancelSource()
+    let s2 = src
+    scope(cancel: src) {
+    }
+}
+
+// `share()` makes the second handle: no report.
+void shared() {
+    let src = CancelSource()
+    let s2 = src.share()
+    scope(cancel: src) {
+    }
+    print($"{s2.isCanceled}")
+}

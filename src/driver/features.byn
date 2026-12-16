@@ -8,7 +8,7 @@ import parser
 import semantics
 
 /// Features.cs:17 `Version`.
-const featuresVersion: i64 = 1
+const i64 featuresVersion = 1
 
 /// Insertion into the set `items`, kept as a list in first-seen order (sorted by `t2Sorted`).
 void t2Add(string item, to ref List<string> items) uses alloc {
@@ -131,6 +131,7 @@ string t2NodeName(semantics.NodeSyntaxKind kind) {
         case .name: return "Name"
         case .param: return "Param"
         case .argument: return "Argument"
+        case .yieldStmt: return "YieldStmt"
     }
 }
 
@@ -208,6 +209,9 @@ void t2Declarations(in List<parser.Decl> decls, to ref List<string> nodes) uses 
             case .unitDecl(let n):
                 t2Add("UnitDecl", to: ref nodes)
                 t2Attributes(in n.value.attributes, to: ref nodes)
+            case .externBlockDecl(let n):
+                t2Add("ExternBlockDecl", to: ref nodes)
+                t2Attributes(in n.value.attributes, to: ref nodes)
             case .testDecl(let n):
                 t2Add("TestDecl", to: ref nodes)
                 t2Attributes(in n.value.attributes, to: ref nodes)
@@ -229,13 +233,13 @@ void t2Function(
     // coverage-exempt: Q1078 every function the C# counts has a block body here: no test row has a bodiless one
     return if body == -1 || semantics.boundKind(body) != .block
     for node in semantics.descendants(in c, for: body) {
-        if (semantics.exprSyntax(in c, for: node) is { } e) {
+        if let e = semantics.exprSyntax(in c, for: node) {
             t2Add(t2ExprName(e.kind), to: ref nodes)
             if e.kind == .callExpr && e.becauseKeyword {
                 t2Add("BecauseClause", to: ref nodes)
             }
             // coverage-exempt: Q1078 a bound node with neither syntax is not reached by the rows; the C# `else if` has no else
-        } else if (semantics.nodeSyntax(in c, for: node) is { } s) {
+        } else if let s = semantics.nodeSyntax(in c, for: node) {
             t2Add(t2NodeName(s.kind), to: ref nodes)
         }
         let index = node & 0xFFFFFFFF

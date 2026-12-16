@@ -1,0 +1,8 @@
+error BYN2004: no module `qalam.kit.ui`
+  --> src/app/main.byn:1:8
+
+  1 │ import qalam.kit.ui
+    │        ^^^^^^^^^^^^
+    │
+  help: put the module's `.byn` files in `qalam/kit/ui/` next to the entry file; a module is a
+        directory; or declare the package that has it in `deps`

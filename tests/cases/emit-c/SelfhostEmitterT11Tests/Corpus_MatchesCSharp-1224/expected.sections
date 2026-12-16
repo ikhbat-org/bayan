@@ -1,4 +1,4 @@
 == locals
-keep: total x t t
-drain: t items
-main: a s t items h b t c t total t t items u items t items
+keep: total x t t t
+drain: t items t t
+main: a s t t items h t b t t c t t total t t items u items t items t

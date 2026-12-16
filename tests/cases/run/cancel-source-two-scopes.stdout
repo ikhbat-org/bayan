@@ -1,0 +1,8 @@
+a body finished
+a child finished
+a child defer
+after a
+canceled
+b child defer
+after b
+a canceled: false, b canceled: true

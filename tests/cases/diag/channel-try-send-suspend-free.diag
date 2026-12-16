@@ -1,0 +1,8 @@
+error BYN6002: `sends` uses `suspend` but does not declare it
+
+  8 │     try s.send(1)
+    │         ^^^^^^^^^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 7 │ public void sends(ref Sender<i32> s) uses alloc, suspend fails ChannelError {
+    │   │                                                +++++++++

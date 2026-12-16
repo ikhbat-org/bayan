@@ -1,0 +1,11 @@
+// os: unix
+// Spec §18 (Q1341): a C NULL read from a plain `cstr` (or `T*`) extern constant traps in every build mode: POSIX
+// `optarg` is NULL until `getopt` runs.
+extern c {
+    cstr optarg
+}
+
+unsafe because "nothing calls getopt" {
+    let p = optarg
+    print("not reached")
+}

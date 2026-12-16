@@ -1,0 +1,10 @@
+// Break: Atomic<i64> at module level (case 6).
+let count: Atomic<i64> = Atomic<i64>(0)
+
+void helper() {
+    count.add(1)
+}
+
+void main() {
+    helper()
+}

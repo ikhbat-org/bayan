@@ -1,0 +1,6 @@
+error BYN2852: a test takes `@cases` or `@pairwise`, not both
+
+  1 │ @pairwise
+    │ ^^^^^^^^^
+    │
+  help: keep `@cases(...)` to name the cases, or remove it and let `@pairwise` choose them

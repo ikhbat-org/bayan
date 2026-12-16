@@ -4,23 +4,25 @@
 struct Region {
     i64    depth
     string name
-    i64    source = regionNoSource
+    i64    source   = regionNoSource
+    /// Set on a capturing lambda's environment: BYN3223 finds it by this, not by the wording of `name`.
+    bool   isLambda = false
 }
 
 /// C# `NoSource`.
-const regionNoSource: i64 = -9223372036854775807
+const i64 regionNoSource = -9223372036854775807
 
 /// C# `This`: the index standing for `this` in a store summary.
-const regionThis: i64 = -1
+const i64 regionThis = -1
 
 /// The index standing for the call's result as a store summary's target.
-const regionResult: i64 = -2
+const i64 regionResult = -2
 
 /// One entry of a C# store summary: `(Source, Target)` and the first place the body stores it (none for a broad callee).
 struct StorePair {
     i64       source
     i64       target
-    TextSpan? site = null
+    TextSpan? site  = null
     /// The stored value may point into the source's own storage, not only where the source points.
     bool      lends = false
 }
@@ -43,6 +45,9 @@ struct Loan {
     LocalId holder = -1
     i64     created
     i64     loopEnd
+    /// A share's loan on its own binding (`t25NoteShare`): only a change of the subject's place breaks it, and such a
+    /// change breaks no other loan.
+    bool    share  = false
 }
 
 struct Mutation {
@@ -50,7 +55,31 @@ struct Mutation {
     TextSpan span
     bool     moved   = false
     LocalId  through = -1
+    /// The name the report gives the changed place, when `target` is a share's binding (Q1380 leftovers); else empty.
+    string   shown   = ""
 }
+
+/// Q1380 leftovers: a pattern binding sharing the `List` or `Map` storage of its subject's place (`argPath`).
+struct Share {
+    LocalId   local
+    List<i64> path
+}
+
+/// A change of a place, whatever its type, by its `argPath` (L072).
+struct ArgChange {
+    List<i64> path
+    TextSpan  span
+}
+
+/// `argPath` segments other than a field: an element of a list or map (its storage can move), of an array (it cannot),
+/// an optional or union payload, `this` as a root, an element through a span (rebinding the span moves it), and the base
+/// of a tuple or union field's index (`argPathTuple - index`).
+const i64 argPathElement = -1
+const i64 argPathFixed   = -2
+const i64 argPathPayload = -3
+const i64 argPathThis    = -4
+const i64 argPathHandle  = -5
+const i64 argPathTuple   = -1000
 
 /// `holder = value` with no operator: from `span.end` to `scopeEnd` the holder no longer holds what it held before.
 struct WholeStore {
@@ -69,37 +98,43 @@ struct RestTail {
 
 // The C# `RegionAnalysis` instance state for one function.
 struct Regions {
-    FuncId                 fn
-    FileId                 source
-    Map<FieldId, LocalId>  thisFields        = []
-    Map<LocalId, Borrow>   locals            = []
-    Map<LocalId, i64>      depthOf           = []
-    Map<LocalId, i64>      declaredAt        = []
-    List<Loan>             loans             = []
-    List<Mutation>         mutations         = []
-    Map<LocalId, bool>     referentMayBorrow = []
-    List<Borrow>           contexts          = []
-    List<(i64, i64)>       reported          = []
-    List<RestTail>         restTails         = []
-    i64                    depth             = 0
-    i64                    iteration         = 0
-    List<Region>           environments      = []
-    bool                   reporting         = false
+    FuncId                  fn
+    FileId                  source
+    Map<FieldId, LocalId>   thisFields        = []
+    Map<LocalId, Borrow>    locals            = []
+    Map<LocalId, i64>       depthOf           = []
+    Map<LocalId, i64>       declaredAt        = []
+    List<Loan>              loans             = []
+    List<Mutation>          mutations         = []
+    /// Pattern bindings sharing their subject's storage (`t25NoteShare`), while reporting.
+    List<Share>             shares            = []
+    /// Every change of a place while reporting, as `mutations` but by path and of any type: `callBorrow` checks them (L072).
+    List<ArgChange>         changes           = []
+    Map<LocalId, bool>      referentMayBorrow = []
+    List<Borrow>            contexts          = []
+    List<(i64, i64)>        reported          = []
+    List<RestTail>          restTails         = []
+    i64                     depth             = 0
+    i64                     iteration         = 0
+    List<Region>            environments      = []
+    bool                    reporting         = false
     /// A by-value loop variable over a list, array, span or map, with the iterable and its borrow: its lists share the element's storage.
-    Map<LocalId, LoopItem> loopItems         = []
+    Map<LocalId, LoopItem>  loopItems         = []
     /// Set while computing `fn`'s store summary: nothing is reported, and stores into a target are recorded in `pairs`.
-    bool                   summary           = false
-    List<StorePair>        pairs             = []
+    bool                    summary           = false
+    List<StorePair>         pairs             = []
     /// The parameters (or `regionThis`) the result may borrow.
-    List<i64>              returns           = []
+    List<i64>               returns           = []
     /// The summary's target parameters, with their index.
-    Map<LocalId, i64>      targets           = []
+    Map<LocalId, i64>       targets           = []
     /// The locals whose borrow (or `referentMayBorrow`) a collecting pass has read so far.
-    Map<LocalId, bool>     read              = []
+    Map<LocalId, bool>      read              = []
     /// Set when a collecting pass changes a local it has already read: a later pass must run.
-    bool                   dirty             = false
+    bool                    dirty             = false
     /// A span view of a list or array (`xs.span`), with the borrow of the list itself: what a copy of the view's elements holds.
-    Map<BExpr, Borrow>     viewBases         = []
+    Map<BExpr, Borrow>      viewBases         = []
+    /// A span local's viewed storage, by `argPath` with its element step (`argSpanPath`): where its elements live (L072).
+    Map<LocalId, List<i64>> spanPaths         = []
 }
 
 // ── The C# immutable sets (Q640): a `List` with no duplicates stands for `ImmutableHashSet`, copied on every change ──
@@ -140,8 +175,8 @@ Borrow t25WithoutOwners(Borrow b) {
 }
 
 Map<LocalId, i64>? t25CopyLends(Map<LocalId, i64>? lends) {
-    if (lends is { } l) {
-        var m: Map<LocalId, i64> = []
+    if let l = lends {
+        var Map<LocalId, i64> m = []
         for (k, v) in l {
             m[k] = v
         }
@@ -198,22 +233,22 @@ Borrow lent(in Borrow b, for LocalId owner, at i64 at) {
         owners.append(o)
     }
     t25AddOwner(to: ref owners, by: owner)
-    var one: Map<LocalId, i64> = []
+    var Map<LocalId, i64> one = []
     one[owner] = at
-    let added: Map<LocalId, i64>? = move one
+    let Map<LocalId, i64>? added = move one
     return Borrow { regions: move regions, owners: move owners, lends: t25Merge(b.lends, by: added) }
 }
 
 Map<LocalId, i64>? t25Merge(Map<LocalId, i64>? a, by Map<LocalId, i64>? b) {
     return t25CopyLends(b) if a is null
     return t25CopyLends(a) if b is null
-    var result: Map<LocalId, i64> = []
-    if (a is { } x) {
+    var Map<LocalId, i64> result = []
+    if let x = a {
         for (k, v) in x {
             result[k] = v
         }
     }
-    if (b is { } y) {
+    if let y = b {
         for (owner, at) in y {
             if result.contains(owner) {
                 let other = result[owner]
@@ -320,11 +355,11 @@ void summarizeRegions(ref Ctx c) {
     while changed {
         changed = false
         for fn in functions {
-            var known: i64 = 0
+            var i64 known = 0
             if c.storeSummaries.contains(fn) {
                 known = c.storeSummaries[fn].length
             }
-            var returned: i64 = 0
+            var i64 returned = 0
             if c.returnSummaries.contains(fn) {
                 returned = c.returnSummaries[fn].length
             }
@@ -455,10 +490,12 @@ void runRegions(ref Regions r, through ref Ctx c) {
             }
         }
         // A `rest` tail is borrowed for the call only (J62): it lives in the caller's frame for this statement.
-        if (syntax[i].syntax is { } x) && x.isRest && kindOf(type) == .span {
-            let tail = Region { depth: 1, name: $"`{c.locals[p].name}`" }
-            t25SetRestTail(ref r, for: tail, to: c.locals[p].name)
-            r.locals[p] = t25Region(1, as: $"`{c.locals[p].name}`")
+        if let x = syntax[i].syntax {
+            if x.isRest && kindOf(type) == .span {
+                let tail = Region { depth: 1, name: $"`{c.locals[p].name}`" }
+                t25SetRestTail(ref r, for: tail, to: c.locals[p].name)
+                r.locals[p] = t25Region(1, as: $"`{c.locals[p].name}`")
+            }
         }
     }
     // The first pass collects what each local may borrow (each loop body runs to a fixed point, `iterateRegions`);
@@ -471,6 +508,7 @@ void runRegions(ref Regions r, through ref Ctx c) {
     stmtRegions(ref r, through: ref c, for: body)
     if !r.summary {
         checkMutations(ref r, through: ref c)
+        checkSpawnBorrows(ref r, through: ref c)
     }
 }
 
@@ -485,7 +523,7 @@ struct RegionTotals {
 
 RegionTotals t25Totals(Borrow b) {
     var t = RegionTotals { regions: b.regions.length, owners: b.owners.length }
-    if (b.lends is { } l) {
+    if let l = b.lends {
         for (_, at) in l {
             t.lends += 1
             t.lendsAt += at
@@ -507,7 +545,6 @@ void t25Changed(ref Regions r, for LocalId local) {
         r.dirty = true
     }
 }
-
 
 /// C# `_restTails[tail] = name`.
 void t25SetRestTail(ref Regions r, for Region tail, to string name) {
@@ -540,9 +577,12 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let value = exprRegions(ref r, through: ref c, for: init)
                 storeBorrow(ref r, through: ref c, for: local, by: in value, at: nodeSpan(in c, for: init))
                 referBorrow(ref r, through: ref c, for: local, by: init)
+                argSpanBind(ref r, through: ref c, for: local, by: init)
             }
         case .exprStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bExprStmts[i].expr)
+        case .yieldStmt:
+            let _ = exprRegions(ref r, through: ref c, for: c.bYields[i].value)
         case .assertStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bAsserts[i].condition)
         case .assign:
@@ -554,8 +594,16 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let _ = exprRegions(ref r, through: ref c, for: target)
             }
             storeIntoBorrow(ref r, through: ref c, for: target, by: in value, at: nodeSpan(in c, for: valueExpr))
+            // Q1229: storing a new value frees the old one's `List` or `Map` storage, a structural change (§9.4 rule 5);
+            // `x = x with { … }` keeps it.
+            if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(in c, for: target))
+                    && boundKind(t25StripConversions(c, for: valueExpr)) != .withExpr {
+                mutateBorrow(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
+                t25ShareChanges(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
+            }
             if boundKind(target) == .local {
                 referBorrow(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
+                argSpanBind(ref r, through: ref c, for: c.bLocals[boundIndex(target)].local, by: valueExpr)
             }
         case .returnStmt:
             let valueExpr = c.bReturns[i].value
@@ -577,7 +625,13 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let body = c.bWhiles[i].body
             iterateRegions(ref r, through: ref c, at: r.depth + 1, for: body, from: c.bWhiles[i].condition)
         case .doWhile:
-            iterateRegions(ref r, through: ref c, at: r.depth + 1, for: c.bDoWhiles[i].body, to: c.bDoWhiles[i].condition)
+            iterateRegions(
+                ref r,
+                through: ref c,
+                at: r.depth + 1,
+                for: c.bDoWhiles[i].body,
+                to: c.bDoWhiles[i].condition,
+            )
         case .forStmt:
             t25For(ref r, through: ref c, for: s)
         case .switchStmt:
@@ -588,7 +642,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let guard = c.bSwitches[i].sections[k].guard
                 let body = copyIds(in c.bSwitches[i].sections[k].body)
                 if pattern != -1 {
-                    t37BindPattern(ref r, through: ref c, for: pattern, by: in value)
+                    t37BindPattern(ref r, through: ref c, for: pattern, by: in value, from: c.bSwitches[i].value)
                 }
                 if guard != -1 {
                     let _ = exprRegions(ref r, through: ref c, for: guard)
@@ -696,7 +750,14 @@ void t25For(ref Regions r, through ref Ctx c, for BStmt s) {
     r.depth -= 1
 }
 
-void iterateRegions(ref Regions r, through ref Ctx c, at i64 depth, for BStmt body, from BExpr before = -1, to BExpr after = -1) {
+void iterateRegions(
+    ref Regions r,
+    through ref Ctx c,
+    at i64 depth,
+    for BStmt body,
+    from BExpr before = -1,
+    to BExpr after = -1
+) {
     let outer = r.iteration
     // The collecting pass runs a loop body until a run changes no local it has read: a store late in the body reaches
     // a read early in it on the next iteration, one store per run. Straight-line code runs once, in source order.
@@ -709,7 +770,7 @@ void iterateRegions(ref Regions r, through ref Ctx c, at i64 depth, for BStmt bo
     let outerDirty = r.dirty
     let cap = 2 * c.functions[r.fn].locals.length + 8
     var changed = false
-    var runs: i64 = 0
+    var i64 runs = 0
     while true {
         r.dirty = false
         if before != -1 {
@@ -733,6 +794,42 @@ void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 p
     r.depthOf[local] = r.depth
     r.declaredAt[local] = position
 }
+
+/// Q1229: whether a value of `type` owns `List` or `Map` storage that assigning over it frees (the emitter's
+/// `ltree.ownsHeap`): a `List`, a `Map`, an `Owned<dyn I>` (Q1329 (6b)), or a struct (or a typestate of one),
+/// optional, tuple, fixed array or union with such a part.
+bool t25FreesStorage(Ctx c, for Type type) {
+    let i = typeIndex(type)
+    switch kindOf(type) {
+        case .list or .map: return true
+        case .owned: return kindOf(c.ownedTypes[i]) == .dynRef && c.dynRefTypes[typeIndex(c.ownedTypes[i])].owned
+        case .structType:
+            for f in c.structs[i].fields {
+                return true if t25FreesStorage(c, for: c.fields[f].type)
+            }
+            return false
+        case .state: return t25FreesStorage(c, for: makeType(.structType, at: c.stateTypes[i].s))
+        case .optional: return t25FreesStorage(c, for: c.optionalTypes[i])
+        case .array: return t25FreesStorage(c, for: c.arrayTypes[i].element)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                return true if t25FreesStorage(c, for: f.type)
+            }
+            return false
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    return true if t25FreesStorage(c, for: c.locals[f].type)
+                }
+            }
+            return false
+        default: return false
+    }
+}
+
+/// `e` without its conversions.
+BExpr t25StripConversions(Ctx c, for BExpr e) =>
+    boundKind(e) == .conversion ? t25StripConversions(c, for: c.bConversions[boundIndex(e)].operand) : e
 
 // ── Expressions: RegionAnalysis.cs:245 Expr, :251 Compute, :367 Builtin ──────
 
@@ -815,7 +912,15 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             }
             let kind = kindOf(exprType(in c, for: targetExpr))
             if kind == .span {
-                t41LaterMutations(ref r, through: ref c, for: targetExpr, by: copyIds(target.owners), from: before, to: r.mutations.length, as: ("is still sliced", "bound"))
+                t41LaterMutations(
+                    ref r,
+                    through: ref c,
+                    for: targetExpr,
+                    by: copyIds(target.owners),
+                    from: before,
+                    to: r.mutations.length,
+                    as: ("is still sliced", "bound"),
+                )
             }
             return lendBorrow(ref r, through: ref c, for: targetExpr, by: in target, at: span.end) if kind is .list
                 or .array
@@ -828,7 +933,15 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             let _ = exprRegions(ref r, through: ref c, for: index)
             // A span is read after its index is computed: an index that changes the span's owner reads freed memory.
             if kindOf(exprType(in c, for: c.bIndexes[i].target)) == .span {
-                t41LaterMutations(ref r, through: ref c, for: c.bIndexes[i].target, by: copyIds(target.owners), from: before, to: r.mutations.length, as: ("is still indexed", "index"))
+                t41LaterMutations(
+                    ref r,
+                    through: ref c,
+                    for: c.bIndexes[i].target,
+                    by: copyIds(target.owners),
+                    from: before,
+                    to: r.mutations.length,
+                    as: ("is still indexed", "index"),
+                )
             }
             return t25WithoutOwners(target)
         case .spread:
@@ -882,7 +995,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         case .isExpr:
             let pattern = c.bIses[i].pattern
             let value = exprRegions(ref r, through: ref c, for: c.bIses[i].value)
-            t37BindPattern(ref r, through: ref c, for: pattern, by: in value)
+            t37BindPattern(ref r, through: ref c, for: pattern, by: in value, from: c.bIses[i].value)
             return t25None()
         case .switchExpr:
             let value = exprRegions(ref r, through: ref c, for: c.bSwitchExprs[i].value)
@@ -891,7 +1004,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 let pattern = c.bSwitchExprs[i].arms[k].pattern
                 let guard = c.bSwitchExprs[i].arms[k].guard
                 let armValue = c.bSwitchExprs[i].arms[k].value
-                t37BindPattern(ref r, through: ref c, for: pattern, by: in value)
+                t37BindPattern(ref r, through: ref c, for: pattern, by: in value, from: c.bSwitchExprs[i].value)
                 if guard != -1 {
                     let _ = exprRegions(ref r, through: ref c, for: guard)
                 }
@@ -907,7 +1020,15 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             if binding != -1 {
                 declareBorrow(ref r, through: ref c, for: binding, at: span.start)
             }
+            let mark = r.changes.length
             let handled = exprRegions(ref r, through: ref c, for: handler)
+            // A handler that never completes normally (§8, BYN2611): no enclosing call runs after its changes (L072).
+            // One that yields a value feeds the enclosing call, so its changes count.
+            if isNever(exprType(in c, for: handler)) {
+                while r.changes.length > mark {
+                    let _ = r.changes.removeLast()
+                }
+            }
             return unionBorrow(in operand, by: in handled)
         case .lambda:
             // A lambda borrows what its captures borrow, and its captures live in this frame,
@@ -923,9 +1044,11 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             let environment = Region {
                 depth: r.iteration > 1 ? r.iteration : 1,
                 name: $"the lambda on line {lineOf(ref r, through: ref c, at: span)}",
+                isLambda: true,
             }
             t25AddRegion(to: ref r.environments, by: environment)
-            let own = t25Region(environment.depth, as: environment.name)
+            var own = t25None()
+            own.regions.append(environment)
             return unionBorrow(in captures, by: in own)
         default:
             var result = t25None()
@@ -947,13 +1070,50 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     let member = c.bBuiltinCalls[i].member
     let span = c.bBuiltinCalls[i].span
     let receiver = exprRegions(ref r, through: ref c, for: receiverExpr)
+    // Where each argument's changes start in `r.changes` (L072).
+    var changeStarts = List<i64>()
     var args = List<Borrow>()
     for a in argExprs {
+        changeStarts.append(r.changes.length)
         args.append(exprRegions(ref r, through: ref c, for: a))
     }
+    changeStarts.append(r.changes.length)
+    // L072, as in `callBorrow`: the receiver of a member that changes it is lent by `ref`, the rest by value.
+    if r.reporting {
+        let writes = member is .listReplace or .listAdd or .mapIndexSet or .mapSlot or .listTake or .mapTake
+            or .strBufTake or .optionalTake or .listRemoveLast or .mapRemove or .mapClear or .listRemoveRange
+            or .listAppendAll or .listReserve
+            or .listRemoveThrough or .listRemoveAt or .listRemoveAtRange or .listSort or .listClear or .strBufClear
+            or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .arenaReset
+        let callee = $"{getText(c.files[r.source].text.span, at: span)}"
+        for k in -1..argExprs.length {
+            let holder = k == -1 ? receiverExpr : argExprs[k]
+            continue if holder == -1
+            let byRef = k == -1 && writes
+            continue if !byRef && t41PlainValue(ref c, for: exprType(c, for: holder), at: 0)
+            var path = List<i64>()
+            continue if !argPath(ref c, for: holder, to: ref path)
+            argLaterChanges(
+                ref r,
+                through: ref c,
+                for: holder,
+                by: path,
+                from: changeStarts[k + 1],
+                to: changeStarts[argExprs.length],
+                as: (byRef, callee),
+            )
+        }
+    }
     let stored = t41BuiltinStore(member)
+    var store = stored != -1 && stored < args.length
+    // `appendAll` copies the elements: plain ones borrow nothing, so the source may die before the list.
+    if store && member == .listAppendAll {
+        let listType = exprType(in c, for: receiverExpr)
+        var seen = List<Type>()
+        store = kindOf(listType) != .list || mayBorrow(ref c, for: c.listTypes[typeIndex(listType)], by: ref seen)
+    }
     // coverage-exempt: Q746
-    if stored != -1 && stored < args.length {
+    if store {
         storeIntoBorrow(
             ref r,
             through: ref c,
@@ -997,7 +1157,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             // A direct view (`xs.span.copy()`, `make().span.copy()`, `this.items.span.copy()`): the elements are the list's.
             if r.viewBases.contains(receiverExpr) {
                 elements = t25Copy(r.viewBases[receiverExpr])
-            } else if (receiver.lends is { } lent) {
+            } else if let lent = receiver.lends {
                 var element = errorType()
                 switch kindOf(receiverType) {
                     case .list: element = c.listTypes[ti]
@@ -1048,7 +1208,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             // Fresh text from `context.allocator`, like `Io.readText`; `elements` is empty but for a collection copy.
             return unionBorrow(in r.contexts[r.contexts.length - 1], by: in elements) if r.contexts.length > 0
             return move elements
-        case .listReplace or .listAdd:
+        case .listReplace or .listAdd or .listAppendAll or .listReserve:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span)
             return t25None()
         case .mapIndexSet or .mapSlot:
@@ -1087,6 +1247,7 @@ i64 t41BuiltinStore(BuiltinMember member) {
     switch member {
         case .listAdd: return 0
         case .listReplace: return 1
+        case .listAppendAll: return 0
         case .mapIndexSet: return 0
         case .mapSlot: return 0
         default: return -1

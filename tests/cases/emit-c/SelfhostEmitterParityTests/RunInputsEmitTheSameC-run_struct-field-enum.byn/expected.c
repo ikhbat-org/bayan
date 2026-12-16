@@ -31,9 +31,10 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
-        struct { bynt_list_builtin__Violation__main__Booking violations; } e15;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
+        struct { bynt_list_builtin__Violation__main__Booking violations; } e20;
     } p;
 };
 
@@ -78,29 +79,42 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
     BYN_STR("The value breaks a `requires` rule of its type.", 47),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 15) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 20) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_str byn_main__describe(byn_main_Booking_Field p_f);
 void byn_main__main(void);
 byn_err byn_main__Booking__requires(bynt_main__Booking* self);
 
 static void bynh_add_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* l, bynt_builtin__Violation__main__Booking v);
+static void bynh_rel_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* p);
 
 static void bynh_add_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* l, bynt_builtin__Violation__main__Booking v) {
     if (!l->alloc) l->alloc = byn_context;
     byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof(bynt_builtin__Violation__main__Booking), l->alloc);
     l->ptr[l->len++] = v;
+}
+
+static void bynh_rel_list_builtin__Violation__main__Booking(bynt_list_builtin__Violation__main__Booking* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_builtin__Violation__main__Booking){0};
 }
 
 byn_str byn_main__describe(byn_main_Booking_Field p_f) {
@@ -125,7 +139,7 @@ switch_end_1:;
 #line 7 "struct-field-enum.byn"
     return t0;
 }
-#line 129 "main.c"
+#line 143 "main.c"
 
 void byn_main__main(void) {
     byn_main_Booking_Field l0_first = {0};
@@ -191,12 +205,13 @@ break_1:;
         }
     }
 }
-#line 195 "main.c"
+#line 209 "main.c"
 
 byn_err byn_main__Booking__requires(bynt_main__Booking* self) {
     bool l0_broken_nights = {0};
     bynt_list_builtin__Violation__main__Booking l1_violations = {0};
-    byn_err t2 = {0};
+    bynt_list_builtin__Violation__main__Booking t2 = {0};
+    byn_err t3 = {0};
 #line 1 "struct-field-enum.byn"
     l0_broken_nights = false;
 #line 1 "struct-field-enum.byn"
@@ -216,13 +231,21 @@ byn_err byn_main__Booking__requires(bynt_main__Booking* self) {
 #line 1 "struct-field-enum.byn"
     if ((!(l1_violations.len == 0))) {
 #line 1 "struct-field-enum.byn"
-        t2 = ((byn_err){ .code = UINT32_C(15), .p.e15 = { l1_violations } });
+        t2 = l1_violations;
 #line 1 "struct-field-enum.byn"
-        return t2;
+        l1_violations = (bynt_list_builtin__Violation__main__Booking){0};
+#line 1 "struct-field-enum.byn"
+        t3 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { t2 } });
+#line 1 "struct-field-enum.byn"
+        bynh_rel_list_builtin__Violation__main__Booking(&l1_violations);
+#line 1 "struct-field-enum.byn"
+        return t3;
     }
+#line 1 "struct-field-enum.byn"
+    bynh_rel_list_builtin__Violation__main__Booking(&l1_violations);
     return (byn_err){0};
 }
-#line 226 "main.c"
+#line 249 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

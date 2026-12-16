@@ -1,0 +1,13 @@
+#!/usr/bin/env bayan
+// Finding F1-2 (docs/float.md#findings): string(x) on some f32 values prints 9 digits where 8 read back.
+// Expected (SPEC §6.6 shortest for f32; f32.tryParse reads the shorter text back to the same bits):
+//   7.038531e-26, 1.5474251e26, 1.2379401e27, 1.2621775e-29
+// Path: runtime/bayan-rt.c byn_w_float(single): its read-back test is (float)strtod(text), an f64 parse then a cast,
+// which rounds twice, so a text that reads back under one correctly rounded f32 parse is refused (7.038531e-26, the
+// Ryu f2s double-rounding trap); the three powers of two are the F1-1 cause in f32.
+void main() {
+    for s in ["7.038531e-26", "1.5474251e26", "1.2379401e27", "1.2621775e-29"] {
+        let x = f32.tryParse(s) ?? 0.0f
+        print($"{s} -> {x}")
+    }
+}

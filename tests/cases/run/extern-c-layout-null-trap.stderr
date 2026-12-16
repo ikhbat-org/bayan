@@ -1,0 +1,2 @@
+panic: a `@cLayout` field `text` read C NULL into `cstr`; declare it `cstr?`
+  at extern-c-layout-null-trap.byn:15

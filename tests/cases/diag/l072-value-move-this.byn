@@ -1,0 +1,22 @@
+struct Box {
+    string name
+    i64 drop(move this) => 1
+    string show(by i64 n) => name
+}
+
+void greet(string name, by i64 n) {
+    print($"{name} {n}")
+}
+
+void greetBox(Box b, by i64 n) {
+    print($"{b.name} {n}")
+}
+
+void main() {
+    var b = Box { name: "x" }
+    greet(b.name, by: b.drop())
+    var c = Box { name: "y" }
+    greetBox(c, by: c.drop())
+    var d = Box { name: "z" }
+    print(d.show(by: d.drop()))
+}

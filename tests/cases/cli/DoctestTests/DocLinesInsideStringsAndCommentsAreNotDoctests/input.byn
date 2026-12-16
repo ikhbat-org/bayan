@@ -1,0 +1,12 @@
+let string text = """
+/// ```
+/// assert false
+/// ```
+"""
+
+/// Adds one.
+///
+/// ```
+/// assert inc(1) == 2
+/// ```
+i64 inc(i64 a) => a + 1

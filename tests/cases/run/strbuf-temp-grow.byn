@@ -1,0 +1,26 @@
+// mode: debug
+// Plan 034: an interpolation's temporary grows in place, under General and under an arena; a user StrBuf keeps its
+// fresh-block growth, so text taken with finish() stays valid while the buffer is appended to (Q745).
+string wide(string piece, as i64 times) {
+    let block = piece.repeated(times)
+    return $"<{block}|{block}|{block}>"
+}
+
+void main() {
+    let a = wide("abcdefgh", as: 50)
+    print($"general {a.length} {a.contains("abcdefghabcdefgh|")}")
+    for round in 0..3 {
+        using let arena = Arena()
+        provide alloc: arena {
+            let b = wide("xyz", as: 40 + round)
+            print($"arena {round} {b.length} {b.startsWith("<xyz")}")
+        }
+    }
+    var sb = StrBuf()
+    sb.append("head-")
+    let first = sb.finish()
+    for i in 0..200 {
+        sb.append($"{i},")
+    }
+    print($"{first} {sb.finish().length}")
+}

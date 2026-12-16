@@ -1,0 +1,78 @@
+// Spec 031 R9, R11 and law candidate L1: the C of a `comptime if` program for each `--target` holds the taken branch's
+// code, literals, prototypes and `@link` lines, and nothing of the other branches.
+
+import semantics
+import lexer
+
+/// A program with one item-level chain (an `extern c` block, an `@link` and a namesake per branch) and one statement chain.
+string t031Source() => """
+    comptime if Target.os is .macos {
+        @link(framework: "AppKit")
+        extern c {
+            c_int t031MacOnly()
+        }
+
+        string where() => "t031-mac"
+    } else if Target.os is .linux {
+        @link("t031linux")
+        extern c {
+            c_int t031LinuxOnly()
+        }
+
+        string where() => "t031-linux"
+    } else {
+        string where() => "t031-other"
+    }
+
+    void main() uses console {
+        print(where())
+        comptime if Target.arch is .arm64 {
+            print("t031-arm64")
+        } else {
+            print("t031-not-arm64")
+        }
+    }
+    """
+
+/// The C of `t031Source` built for `target`.
+string t031Emit(string target) {
+    var bytes = List<u8>()
+    for b in t031Source().bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create("t29.byn", from: move bytes))
+    let options = CompilationOptions { target: target }
+    var c = semantics.create(from: move sources, at: Path.fullPath("tmp"), by: in options)
+    let errors = t29Errors(in c)
+    return $"errors: {errors}" if errors != ""
+    return t12Emit(ref c, by: "safe")
+}
+
+test "031: the C for macos-arm64 holds the macOS branch and the arm64 arm alone" {
+    let text = t031Emit("macos-arm64")
+    assert text.contains("t031-mac") && text.contains("t031-arm64")
+    assert text.contains("bayan-link-framework: AppKit") && text.contains("t031MacOnly")
+    assert !text.contains("t031-linux") && !text.contains("t031-other") && !text.contains("t031-not-arm64")
+    assert !text.contains("t031LinuxOnly") && !text.contains("t031linux")
+}
+
+test "031: the C for linux-x64 holds the Linux branch and the else arm alone" {
+    let text = t031Emit("linux-x64")
+    assert text.contains("t031-linux") && text.contains("t031-not-arm64")
+    assert text.contains("bayan-link: t031linux") && text.contains("t031LinuxOnly")
+    assert !text.contains("t031-mac") && !text.contains("t031-other") && !text.contains("t031-arm64\"")
+    assert !text.contains("AppKit") && !text.contains("t031MacOnly")
+}
+
+test "031: the C for windows-x64 holds the else branch, no extern block and no link line" {
+    let text = t031Emit("windows-x64")
+    assert text.contains("t031-other") && text.contains("t031-not-arm64")
+    assert !text.contains("t031-mac") && !text.contains("t031-linux\"")
+    assert !text.contains("bayan-link") && !text.contains("t031MacOnly") && !text.contains("t031LinuxOnly")
+}
+
+test "031: a chain leaves no #if and no condition in the C" {
+    let text = t031Emit("wasm32")
+    assert text.contains("t031-other") && !text.contains("#if BYN_HOST") && !text.contains("BYN_HOST_OS")
+}

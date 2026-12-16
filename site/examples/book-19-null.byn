@@ -1,0 +1,19 @@
+extern c {
+    cstr? getenv(cstr name)
+    c_size strlen(cstr s)
+    c_void* malloc(c_size n)
+    void free(c_void*? p)
+}
+
+unsafe because "getenv and strlen only read; each malloc is freed once" {
+    let path = getenv(c"PATH")
+    print(path is not null ? "PATH is set" : "PATH is not set")
+    let greeting = getenv(c"SALAM_WORLD_UNSET") ?? c"Salam, world!"
+    print($"{u64(strlen(greeting))} bytes")
+    let a = malloc(c_size(8))
+    let b = malloc(c_size(8))
+    print($"{a == a} {a == b}")
+    free(a)
+    free(b)
+    free(null)
+}

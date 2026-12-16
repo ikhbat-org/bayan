@@ -3,7 +3,7 @@
 //
 // The lowered tree shares the bound tree's handle space (bound.byn:3): a lowered node is
 // `(LKind << 32) | index` into a per-kind arena on `LTree`, -1 is null, and `LKind`'s ordinals start at 100,
-// above `BoundKind`'s 77 members, so a `BStmt`/`BExpr` handle and a lowered one tell apart by kind without a
+// above `BoundKind`'s 78 members, so a `BStmt`/`BExpr` handle and a lowered one tell apart by kind without a
 // tag. One struct per C# record, fields in C# order: `Node Syntax` is `TextSpan span`, a symbol is its
 // semantics handle, `T[]` is a `List<T>`, and a base type computed from a field (`LOptionalValue`'s `Type`)
 // is the field. The records that C# derives from `BoundStmt`/`BoundExpr` only for their `Syntax` and `Type`
@@ -26,10 +26,77 @@ public type BNode              = semantics.BNode
 /// A lowered node, or a bound one: `(kind << 32) | index`; -1 is null.
 public type LNode = i64
 
+/// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, an
+/// `Owned<dyn I>` (Q1329 (6b): its box and what the conformer holds), or a struct (or a typestate of one), optional,
+/// tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a box, so the
+/// walk ends; an `Owned<dyn I>` is not walked into, and other `Owned<T>`, `Result` and error values are not walked.
+public bool ownsHeap(semantics.Ctx c, for Type type) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .list or .map: return true
+        case .owned:
+            let element = c.ownedTypes[i]
+            return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
+        case .structType:
+            for f in c.structs[i].fields {
+                return true if ownsHeap(c, for: c.fields[f].type)
+            }
+            return false
+        case .state: return ownsHeap(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        case .optional: return ownsHeap(c, for: c.optionalTypes[i])
+        case .array: return ownsHeap(c, for: c.arrayTypes[i].element)
+        case .tuple:
+            for f in c.tupleTypes[i] {
+                return true if ownsHeap(c, for: f.type)
+            }
+            return false
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    return true if ownsHeap(c, for: c.locals[f].type)
+                }
+            }
+            return false
+        default: return false
+    }
+}
+
+/// Q311: the variants an error value of `type` can hold whose payload has a field that owns storage (`ownsHeap`), one
+/// per code, in set order; empty for a type that is not an error set or composition. Codes a marked composition may
+/// carry from sets it does not name are not listed, so their payloads are not released.
+public List<VariantId> errorOwningVariants(semantics.Ctx c, for Type type) uses alloc {
+    var found = List<VariantId>()
+    let i = i64(type & 0xFFFFFFFF)
+    var sets = List<semantics.ErrorSetId>()
+    switch semantics.kindOf(type) {
+        case .errorSet: sets.append(i)
+        case .errorUnion:
+            for s in c.errorUnionTypes[i].sets {
+                sets.append(s)
+            }
+        default: return found
+    }
+    var seen = Map<i64, bool>()
+    for s in sets {
+        for v in c.errorSets[s].variants {
+            let code = c.errorVariants[v].code
+            continue if seen.contains(code)
+            for f in c.errorVariants[v].fields {
+                if ownsHeap(c, for: c.locals[f].type) {
+                    seen[code] = true
+                    found.append(v)
+                    break
+                }
+            }
+        }
+    }
+    return found
+}
+
 // ── Kinds ────────────────────────────────────────────────────────────────────
 
-/// The first `LKind` ordinal; `BoundKind` has 77 members (0..76).
-const lKindBase: i64 = 100
+/// The first `LKind` ordinal; `BoundKind` has 78 members (0..77).
+const i64 lKindBase = 100
 
 /// `LoweredNodes.cs` order. The handle's kind is `lKindBase + ordinal`.
 public enum LKind {
@@ -61,6 +128,7 @@ public enum LKind {
     mutantIs
     count
     voidValue
+    fiber
 }
 
 /// `WriteSink`.
@@ -123,9 +191,15 @@ public struct LFailingCall {
 public struct LWrite {
     public TextSpan     span
     public WriteSink    sink
-    public BExpr        target = -1
+    public BExpr        target         = -1
     public List<BInterpolationPart> parts
-    public List<BExpr>? guards = null
+    public List<BExpr>? guards         = null
+    /// A failed `assert a == b` whose sides qualify for a diff (spec 029 R11): the two sides' values, -1 for none, and
+    /// their source text (the panic sink only).
+    public BExpr        diffLeft       = -1
+    public BExpr        diffRight      = -1
+    public string       diffLeftLabel  = ""
+    public string       diffRightLabel = ""
 }
 
 /// Panics with a fixed message (failed `assert`, unmatched `switch`).
@@ -265,6 +339,73 @@ public struct LCount {
 }
 
 /// The value of a `void` expression whose effects were already emitted.
+/// What an `LFiber` does (spec 027 T55, T56).
+public enum LFiberOp {
+    /// `byn_scope sN; byn_scope_open(&sN, limit);` (`value` the `limit:`, -1 for none), and the list of its kept tasks
+    /// when `tasks`.
+    scopeOpen
+    /// `status = byn_scope_exit(&sN, early);`, or the status dropped when `status` is -1.
+    scopeExit
+    /// Spawns `call` (a lowered call of a user function) into scope `slot`; a kept task (`task` not -1) stores its
+    /// handle in local `task`, collecting a failure when `collect`.
+    spawn
+    /// The `bool` whether the running fiber has a pending cancel.
+    pending
+    /// The `bool` whether `status` is the cancel status.
+    canceled
+    /// The `bool` whether `status` is a failure (not 0, not the cancel status).
+    failed
+    /// The scope `slot`'s first failure, of the error type `type`, from `status` and the scope's payload.
+    scopeError
+    /// Spec 027 T71: arms scope `slot`'s deadline, `value` (a `Duration`) from now (`timeout:`).
+    scopeTimeout
+    /// Spec 027 T71: arms scope `slot`'s deadline at `value` (an `Uptime`, `until:`).
+    scopeUntil
+    /// Spec 027 T76: `byn_shield byn_shN; byn_shield_enter(&byn_shN, …)`, a `defer` body's implicit shield with the
+    /// 5 s grace, or with `explicitShield` a `shield` statement's, its limit `value` (-1 for the 5 s default).
+    shieldEnter
+    /// Spec 027 T76: `byn_shield_exit(&byn_shN, 0)`, its status dropped when `status` is -1; else (an explicit shield)
+    /// `status = byn_shield_exit(&byn_shN, code)` with the code of `DeadlineError.exceeded`.
+    shieldExit
+    /// Spec 027 T76: the `DeadlineError.exceeded` error, of the error type `type`, from an explicit shield's `status`.
+    shieldError
+    /// T81: `scope(cancel: value)`: scope `slot` takes a handle of its own to the source `value` and attaches it.
+    attach
+    /// T81, T86: drops the runtime handle in local `local` (of type `type`) unless it was moved, then clears it.
+    drop
+    /// Spec 027 T95: `provide io:`: `byn_io_frame byn_ioN; byn_io_provide_enter(&byn_ioN, value);` (`slot` N, `value`
+    /// the `Io`), a new scheduler for the block.
+    ioEnter
+    /// Spec 027 T95: `byn_io_provide_exit(&byn_ioN);`, the outer scheduler back on every exit of the block.
+    ioExit
+    /// Q1229: frees the `List` or `Map` storage of local `local` (or of the place `value` when `local` is -1) of type
+    /// `type` through its own allocator and clears it; with `early`, only clears it (its value has a new owner).
+    release
+}
+
+/// A `scope`/`spawn` operation, statement or expression by `op`.
+public struct LFiber {
+    public TextSpan span
+    public LFiberOp op
+    public i64      slot           = -1
+    public LocalId  status         = -1
+    public BExpr    call           = -1
+    public bool     early          = false
+    public Type     type           = -1
+    public BExpr    value          = -1
+    public LocalId  task           = -1
+    public bool     collect        = false
+    /// Spec 027 R17 (T235): on a `spawn`, the scope has `workers: .compute`.
+    public bool     compute        = false
+    /// T81: on a `scopeOpen`, the scope has `cancel:` (declares `byn_sN_cell`).
+    public bool     cell           = false
+    /// T81, T86: the local a `drop` drops.
+    public LocalId  local          = -1
+    public bool     tasks          = false
+    /// T76: on a `shieldEnter`, a `shield` statement (not a `defer` body's implicit shield).
+    public bool     explicitShield = false
+}
+
 public struct LVoid {
     public TextSpan span
 }
@@ -308,11 +449,13 @@ public struct CoverageProbes {
 
 /// `LoweredFunction`: a function body with every local (not parameter) it uses, in first-use order.
 public struct LoweredFunction {
-    public FuncId        symbol
-    public List<LocalId> locals
-    public i64           contextSlots
-    public i64           panicSlots
-    public BStmt         body
+    public FuncId                symbol
+    public List<LocalId>         locals
+    public i64                   contextSlots
+    public i64                   panicSlots
+    public BStmt                 body
+    /// Spec 030: a generator's `moveNext` keeps these locals (and the generator's parameters) in fields of `this`.
+    public Map<LocalId, FieldId> hoisted = []
 }
 
 /// `LoweredProgram`, with a `Ctx` passed alongside instead of `Compilation`. C#'s `CoverageProbes? Coverage` is
@@ -322,9 +465,11 @@ public struct LoweredProgram {
     public FuncId                main
     public List<TestId>          tests
     public List<LoweredFunction> testFunctions
-    public bool                  mutants  = false
-    public bool                  covering = false
-    public CoverageProbes        coverage = {}
+    public bool                  mutants      = false
+    public bool                  covering     = false
+    public CoverageProbes        coverage     = {}
+    /// Spec 031 R14: the tests in a `comptime if` branch not taken on this target, checked but not compiled.
+    public List<TestId>          otherTargets = []
 }
 
 // ── Arenas ───────────────────────────────────────────────────────────────────
@@ -359,6 +504,7 @@ public struct LTree {
     public List<LMutantIs>         mutantIss         = []
     public List<LCount>            counts            = []
     public List<LVoid>             voidValues        = []
+    public List<LFiber>            fibers            = []
 }
 
 // ── Constructors ─────────────────────────────────────────────────────────────
@@ -498,6 +644,11 @@ public LNode addLCount(ref LTree t, from move LCount n) uses alloc {
     return lNode(.count, at: t.counts.length - 1)
 }
 
+public LNode addLFiber(ref LTree t, from move LFiber n) uses alloc {
+    t.fibers.append(move n)
+    return lNode(.fiber, at: t.fibers.length - 1)
+}
+
 public LNode addLVoid(ref LTree t, from move LVoid n) uses alloc {
     t.voidValues.append(move n)
     return lNode(.voidValue, at: t.voidValues.length - 1)
@@ -526,6 +677,7 @@ public Type typeOf(in semantics.Ctx c, through in LTree t, for LNode e) {
         case .mutantIs: return semantics.prim(.bool)
         case .count: return semantics.prim(.void)
         case .voidValue: return semantics.prim(.void)
+        case .fiber: return t.fibers[i].type
         // coverage-exempt: Q766
         default: return semantics.errorType()
     }
@@ -567,5 +719,6 @@ public TextSpan spanOf(in semantics.Ctx c, through in LTree t, for LNode n) {
         case .mutantIs: return t.mutantIss[i].span
         case .count: return t.counts[i].span
         case .voidValue: return t.voidValues[i].span
+        case .fiber: return t.fibers[i].span
     }
 }

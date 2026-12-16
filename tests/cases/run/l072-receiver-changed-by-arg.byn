@@ -1,0 +1,22 @@
+struct Box {
+    List<i64> xs
+    i64 n
+
+    i64 pick(ref this, by i64 v) {
+        this.xs.append(v)
+        return this.xs[this.xs.length - 1] + this.xs.length
+    }
+}
+
+i64 grow(ref Box b) {
+    for i in 0..50 {
+        b.xs.append(i)
+    }
+    return b.xs.length
+}
+
+void main() {
+    var b = Box { xs: [7], n: 1 }
+    print($"{b.pick(by: grow(ref b))}")
+    print($"{b.xs.length} {b.n}")
+}

@@ -81,7 +81,7 @@ case "${1:-}" in
   check-dry-run-tag)
     # A dispatch dry run: v<VERSION without -dev>-rc.<N> is accepted; a pushed tag keeps the exact check-tag.
     tag="${2:?usage: package.sh check-dry-run-tag <tag>}"; base="$(version)"; base="${base%-dev}"
-    printf '%s\n' "$tag" | grep -Eqx "v$(printf '%s' "$base" | sed 's/\./\\./g')-rc\.[0-9]+" \
+    grep -Eqx "v$(printf '%s' "$base" | sed 's/\./\\./g')-rc\.[0-9]+" <<<"$tag" \
       || die "dry-run tag $tag is not v$base-rc.N (VERSION $(version))"
     echo "$base" ;;
   pack)

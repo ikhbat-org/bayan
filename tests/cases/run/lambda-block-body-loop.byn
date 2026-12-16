@@ -4,7 +4,7 @@ void main() {
     for round in 0..2 {
         let found = run(n => {
             defer print($"deferred {n}")
-            var i: i64 = 0
+            var i64 i = 0
             while true {
                 if i == n {
                     break

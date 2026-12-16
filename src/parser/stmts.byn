@@ -93,6 +93,8 @@ Stmt parseStatement(ref Parser p) {
             return parseLocal(ref p, from: start)
         case .ifKeyword:
             return parseIf(ref p, from: start, rejectPostfix: true)
+        case .comptimeKeyword:
+            return parseComptimeStatement(ref p, from: start)
         case .unlessKeyword:
             return parseUnless(ref p, from: start, rejectPostfix: true)
         case .whileKeyword:
@@ -114,7 +116,7 @@ Stmt parseStatement(ref Parser p) {
                 }))
             }
             var parenthesized = false
-            var parens: i64 = -1
+            var i64 parens = -1
             let condition = parseCondition(ref p, to: ref parenthesized, for: ref parens)
             let conditionEnd = p.prevEnd
             lintWrappedCondition(ref p, from: whileIndex, for: condition)
@@ -125,7 +127,6 @@ Stmt parseStatement(ref Parser p) {
                 for: condition,
                 by: body,
                 until: conditionEnd,
-                parenthesized: parenthesized,
             )
             return Stmt.whileStmt(Owned(WhileStmt {
                 span: statementSpan(ref p, at: start, from: p.spanFrom(start)),
@@ -137,7 +138,7 @@ Stmt parseStatement(ref Parser p) {
             let doKeyword = p.advance()
             let body = parseBody(ref p, by: doKeyword)
             let _ = p.expect(.whileKeyword)
-            var parens: i64 = -1
+            var i64 parens = -1
             let paren = p.kind() == .openParen && endsBefore(ref p, at: matchingClose(ref p, at: p.pos) + 1)
             let condition = paren ? parseParenCondition(ref p, to: ref parens) : parseBareCondition(ref p)
             expectEnd(ref p)
@@ -175,7 +176,7 @@ Stmt parseStatement(ref Parser p) {
             // `assert(x)` is `assert (x)`: the parentheses are part of the expression.
             let condition = parseExpression(ref p)
             // `assert f() fails E.x`: the call must fail with that error.
-            var failure: Expr = .none
+            var Expr failure = .none
             if p.kind() == .failsKeyword && !breaksLine(ref p, at: p.pos) {
                 let _ = p.advance()
                 failure = parseExpression(ref p)
@@ -187,6 +188,8 @@ Stmt parseStatement(ref Parser p) {
                 failsKeyword: move failure,
                 attributes: takeStatementAttributes(ref p, at: start),
             }))
+        case .unsafeKeyword:
+            return parseUnsafe(ref p, at: start)
         case .identifier:
             return parseScope(ref p, at: start) if isScopeStart(ref p)
             if p.peek(1) == .colon {
@@ -275,25 +278,37 @@ Stmt parseLocal(ref Parser p, from i64 start) {
         kind = .letKeyword
     }
 
-    var type: TypeSyntax = .none
+    var TypeSyntax type = .none
     var name = TextSpan { start: 0, length: 0 }
     if isNameThenType(ref p, at: p.pos) {
+        // The input form `let x: T` (BYN1043); the normal form is `let T x`.
         name = expectName(ref p, "a variable name")
         let _ = p.advance()
-        type = parseRefinement(ref p, from: parseType(ref p, fatArrow: true, lists: true))
+        type = parseType(ref p, fatArrow: true, lists: true)
+        reportNameFirstLocal(ref p, as: kind, from: typeSpan(in type), for: name, by: type is .functionTypeSyntax(_))
+        type = parseRefinement(ref p, from: move type)
     } else if isTypeThenName(ref p, at: p.pos) {
         type = parseType(ref p, lists: true)
         name = expectName(ref p, "a variable name")
         // A `let` needs a value, so a local declared without one is a `var`.
-        if !keyword && !isUsing {
-            kind = p.kind() != .equals
-                || isWrittenLater(ref p, for: name) ? BindingKind.varKeyword : BindingKind.letKeyword
+        if !keyword {
+            if !isUsing {
+                kind = p.kind() != .equals
+                    || isWrittenLater(ref p, for: name) ? BindingKind.varKeyword : BindingKind.letKeyword
+            }
+            reportTypeFirstLocal(
+                ref p,
+                as: kind,
+                from: typeSpan(in type),
+                for: name,
+                by: type is .functionTypeSyntax(_),
+            )
         }
-        reportTypeFirstLocal(ref p, as: kind, by: keyword, from: typeSpan(in type), for: name)
+        type = parseRefinement(ref p, from: move type, name: name)
     } else {
         name = expectName(ref p, "a variable name")
     }
-    var init: Expr = .none
+    var Expr init = .none
     if p.accept(.equals) {
         init = kind == .constKeyword && isPatternExprStart(ref p) ? parsePatternExpr(ref p) : parseExpression(ref p)
     }
@@ -322,27 +337,85 @@ Stmt parseLocal(ref Parser p, from i64 start) {
     }))
 }
 
-/// The input form `T x` of a local binding (BYN1043); the fix writes `let x: T`, keeping a `let`, `var` or
-/// `const` already written.
-void reportTypeFirstLocal(ref Parser p, as BindingKind kind, by bool keyword, from TextSpan type, for TextSpan name) {
-    let span = TextSpan.fromBounds(type.start, until: name.end)
-    let typeText = p.lexed.source.getText(type)
-    let nameText = p.lexed.source.getText(name)
-    let word = kind switch {
-        .letKeyword   => "let",
-        .constKeyword => "const",
-        _             => "var",
+/// The word of a local binding's keyword, as the BYN1043 fixes write it.
+string bindingWord(BindingKind kind) => kind switch {
+    .letKeyword   => "let",
+    .constKeyword => "const",
+    _             => "var",
+}
+
+/// A type as a fix writes it before a name: a function type gets parentheses, `(i32 -> bool) f`, since `->` in a
+/// declaration needs them (§3.10). `(Level) -> i64` is not parenthesized already: its first `(` closes before the end.
+string typeBeforeName(ref Parser p, from TextSpan type, by bool functionType) {
+    let text = p.lexed.source.getText(type)
+    return $"({text})" if functionType && !isParenthesized(ref p, at: type)
+    return text
+}
+
+/// Whether one pair of parentheses encloses the whole of `type`: `(i64 -> bool)` and `((Level) -> i64)`, not `(Level) -> i64`.
+bool isParenthesized(ref Parser p, at TextSpan type) {
+    return false if type.length < 2 || p.lexed.source.bytes[type.start] != '('
+    var i64 depth = 0
+    for i in type.start..type.end {
+        let ch = p.lexed.source.bytes[i]
+        if ch == '(' {
+            depth += 1
+        } else if ch == ')' {
+            depth -= 1
+            return i == type.end - 1 if depth == 0
+        }
     }
-    let prefix = keyword ? "" : $"{word} "
+    return false
+}
+
+/// The input form `let x: T` of a local binding (BYN1043); the fix writes `let T x`, keeping the keyword written.
+void reportNameFirstLocal(
+    ref Parser p,
+    as BindingKind kind,
+    from TextSpan type,
+    for TextSpan name,
+    by bool functionType
+) {
+    let span = TextSpan.fromBounds(name.start, until: type.end)
+    let typeText = p.lexed.source.getText(type)
+    let written = typeBeforeName(ref p, from: type, by: functionType)
+    let nameText = p.lexed.source.getText(name)
+    let word = bindingWord(kind)
     let _ = p.reportFix(
         .typeNameOrder,
         at: span,
         through: span,
-        by: $"{prefix}{nameText}: {typeText}",
+        by: $"{written} {nameText}",
+        arg0: $"{word} {nameText}: {typeText}",
+        arg1: $"{word} {written} {nameText}",
+        label: "name before type",
+        help: $"write `{word} {written} {nameText}`; local bindings put the type first",
+    )
+}
+
+/// The input form `T x` of a local binding with no keyword (BYN1043); the fix writes `let T x`, or `var T x` when the
+/// binding is assigned later (`isWrittenLater`).
+void reportTypeFirstLocal(
+    ref Parser p,
+    as BindingKind kind,
+    from TextSpan type,
+    for TextSpan name,
+    by bool functionType
+) {
+    let span = TextSpan.fromBounds(type.start, until: name.end)
+    let typeText = p.lexed.source.getText(type)
+    let written = typeBeforeName(ref p, from: type, by: functionType)
+    let nameText = p.lexed.source.getText(name)
+    let word = bindingWord(kind)
+    let _ = p.reportFix(
+        .typeNameOrder,
+        at: span,
+        through: span,
+        by: $"{word} {written} {nameText}",
         arg0: $"{typeText} {nameText}",
-        arg1: $"{word} {nameText}: {typeText}",
-        label: "type before name",
-        help: $"write `{word} {nameText}: {typeText}`; local bindings put the name first",
+        arg1: $"{word} {written} {nameText}",
+        label: "add let or var",
+        help: $"write `{word} {written} {nameText}`; a local binding names its keyword",
     )
 }
 
@@ -350,7 +423,7 @@ void reportTypeFirstLocal(ref Parser p, as BindingKind kind, by bool keyword, fr
 /// the BYN1043 fix declares it `var` (J55). A write through a mutating method is not seen here; the binder
 /// reports it (BYN2104) with a fix to `var`.
 bool isWrittenLater(ref Parser p, for TextSpan name) {
-    var depth: i64 = 0
+    var i64 depth = 0
     for i in p.pos..p.count {
         let kind = p.kindAt(i)
         if kind == .openBrace {
@@ -448,7 +521,7 @@ bool isTrimmed(u8 b) => b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 
 /// The body of `keyword` after a parenthesized condition: a block, or the input form of a single statement,
 /// reported (BYN1018) with a fix that wraps it in `{ }`.
 Stmt parseBody(ref Parser p, by Token keyword) {
-    var header: i64 = -1
+    var i64 header = -1
     return parseBody(ref p, by: keyword, to: ref header)
 }
 
@@ -615,7 +688,7 @@ bool isParenthesizedCondition(ref Parser p) {
 /// Whether, from `index`, a top-level `{` comes before any `;`, `}`, assignment, line break that ends the
 /// statement, or the end. A condition has no assignment, so `(ok) p = P { x: 1 }` is a statement.
 bool bodyBraceFirst(ref Parser p, from i64 index) {
-    var depth: i64 = 0
+    var i64 depth = 0
     for i in index..p.count {
         return false if depth == 0 && i > index && breaksLine(ref p, at: i) && !lineContinues(ref p, at: i)
         let kind = p.kindAt(i)
@@ -637,7 +710,7 @@ bool bodyBraceFirst(ref Parser p, from i64 index) {
 
 /// The index of the `)` closing the `(` at `open`, or the end of file.
 i64 matchingClose(ref Parser p, at i64 open) {
-    var depth: i64 = 0
+    var i64 depth = 0
     for i in open..p.count {
         switch p.kindAt(i) {
             case .openParen or .openBracket or .openBrace:
@@ -697,6 +770,25 @@ Stmt parseScope(ref Parser p, at i64 start) {
     }))
 }
 
+/// `unsafe because "…" { … }` (spec §18); a missing reason is BYN8001. Pointer types are allowed in the block.
+Stmt parseUnsafe(ref Parser p, at i64 start) {
+    let keyword = p.advance()
+    let reason = parseBecause(ref p, for: "unsafe", at: spanOf(keyword))
+    if reason is null {
+        reportMissingBecause(ref p, for: "unsafe", at: spanOf(keyword))
+    }
+    let outerUnsafe = p.inUnsafe
+    p.inUnsafe = true
+    let body = parseBlock(ref p)
+    p.inUnsafe = outerUnsafe
+    return Stmt.unsafeStmt(Owned(UnsafeStmt {
+        span: statementSpan(ref p, at: start, from: p.spanFrom(start)),
+        becauseKeyword: reason,
+        body: move body,
+        attributes: takeStatementAttributes(ref p, at: start),
+    }))
+}
+
 /// A condition without parentheses: a `{` at its top level opens the body, not a struct literal (spec §7.2).
 Expr parseBareCondition(ref Parser p) {
     let saved = p.setConditionStart(p.pos)
@@ -708,7 +800,7 @@ Expr parseBareCondition(ref Parser p) {
 /// Whether a `{` here may open a struct literal or property pattern: not at the top level of a bare condition.
 bool braceLiteralAllowed(ref Parser p) {
     return true if p.conditionStart < 0
-    var depth: i64 = 0
+    var i64 depth = 0
     for i in p.conditionStart..p.pos {
         switch p.kindAt(i) {
             case .openParen or .openBracket or .openBrace:
@@ -731,6 +823,7 @@ bool atUnlikely(ref Parser p) =>
 
 Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostfix = false) {
     let keyword = p.advance()
+    return parseIfLet(ref p, from: start, rejectPostfix: rejectPostfix) if p.kind() == .letKeyword
     let keywordIndex = p.pos - 1
     var likelihood = Likelihood.none
     if p.kind() == .neverKeyword && p.peek(1) != .openBrace && canStartExpression(p.peek(1)) {
@@ -741,14 +834,14 @@ Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostf
         likelihood = .unlikely
     }
     var parenthesized = false
-    var parens: i64 = -1
+    var i64 parens = -1
     let conditionStart = p.current().start
     let condition = parseCondition(ref p, to: ref parenthesized, for: ref parens)
     let conditionEnd = p.prevEnd
     lintWrappedCondition(ref p, from: keywordIndex, for: condition)
     // The BYN1017 fix leaves a bare condition, after which `then` and `else` must both be blocks: it braces both.
     let then = parenthesized ? parseBody(ref p, by: keyword, to: ref parens) : parseBlock(ref p)
-    var otherwise: Stmt = .none
+    var Stmt otherwise = .none
     if p.kind() == .elseKeyword {
         if p.current().hasNewlineBefore && isBlockStmt(in then) && p.kindAt(p.pos - 1) == .closeBrace {
             let _ = p.reportFix(
@@ -779,7 +872,6 @@ Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostf
         from: otherwise,
         as: likelihood,
         through: TextSpan.fromBounds(conditionStart, until: conditionEnd),
-        parenthesized: parenthesized,
         elseIf: elseIf,
     )
     if rejectPostfix {
@@ -793,6 +885,115 @@ Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostf
         likelihood: likelihood,
         attributes: takeStatementAttributes(ref p, at: start),
     }))
+}
+
+/// `if let x = e { … }`, after `if`: a bare value as in `while let`, then an optional `else if` or `else` block.
+Stmt parseIfLet(ref Parser p, from i64 start, bool rejectPostfix) {
+    let _ = p.advance()
+    let variable = expectName(ref p, "a variable name")
+    let _ = p.expect(.equals)
+    // One value (plan 028 rule 3): a top-level `&&`, `||` or `,` before the body is BYN1086, and the rest is skipped.
+    let extra = ifLetExtra(ref p)
+    var Expr value = .none
+    if extra >= 0 && p.kindAt(extra) != .comma {
+        let saved = p.setConditionStart(p.pos)
+        value = parseBinary(ref p, at: precBitOr)
+        p.conditionStart = saved
+    } else {
+        value = parseBareCondition(ref p)
+    }
+    if extra >= 0 {
+        let joined = p.lexed.tokens[extra]
+        let comma = joined.kind == .comma
+        let _ = p.report(
+            .ifLetOneValue,
+            at: spanOf(joined),
+            arg0: p.textOf(joined),
+            label: comma ? "a second binding" : "a second condition",
+            help: comma
+                ? "bind the second value inside the block with its own `if let`"
+                : "test the other condition inside the block: `if let x = … { if ready { … } }`",
+        )
+        var i64 depth = 0
+        while !p.atEnd() && !(depth == 0 && p.kind() == .openBrace) {
+            switch p.kind() {
+                case .openParen or .openBracket or .openBrace:
+                    depth += 1
+                case .closeParen or .closeBracket or .closeBrace:
+                    depth -= 1
+                default:
+                    let _ = 0
+            }
+            let _ = p.advance()
+        }
+    }
+    let then = parseBlock(ref p)
+    var Stmt otherwise = .none
+    if p.kind() == .elseKeyword {
+        if p.current().hasNewlineBefore && p.kindAt(p.pos - 1) == .closeBrace {
+            let _ = p.reportFix(
+                .elseOnNewLine,
+                at: spanOf(p.current()),
+                through: TextSpan.fromBounds(p.prevEnd, until: p.current().start),
+                by: " ",
+                label: "on a new line",
+                help: "move `else` up to the line of `}`",
+            )
+        }
+        let _ = p.advance()
+        if p.kind() == .ifKeyword {
+            otherwise = parseIf(ref p, from: p.current().start, elseIf: true, rejectPostfix: true)
+        } else {
+            otherwise = parseBlock(ref p)
+        }
+    }
+    let span = p.spanFrom(start)
+    if rejectPostfix {
+        rejectPostfixAfterCompound(ref p)
+    }
+    return Stmt.ifStmt(Owned(IfStmt {
+        span: statementSpan(ref p, at: start, from: span),
+        condition: move value,
+        then: move then,
+        elseKeyword: move otherwise,
+        attributes: takeStatementAttributes(ref p, at: start),
+        variable: variable,
+    }))
+}
+
+/// The index of the first `&&`, `||`, `and`, `or` or `,` at the top level of an `if let` value, before the `{` that
+/// opens its body; -1 when there is none. In a value that is a conditional (`c ? a : b`), only a `,` is one: the
+/// conditional takes every operator around it.
+i64 ifLetExtra(ref Parser p) {
+    var i64 depth = 0
+    var i64 joined = -1
+    var question = false
+    var conditional = false
+    for i in p.pos..p.count {
+        switch p.kindAt(i) {
+            case .openParen or .openBracket:
+                depth += 1
+            case .openBrace:
+                return conditional ? -1 : joined if depth == 0
+                depth += 1
+            case .closeParen or .closeBracket or .closeBrace:
+                return conditional ? -1 : joined if depth == 0
+                depth -= 1
+            case .comma:
+                return i if depth == 0
+            case .ampAmp or .barBar or .andKeyword or .orKeyword:
+                if depth == 0 && joined == -1 {
+                    joined = i
+                }
+            case .question:
+                question = question || depth == 0
+            case .colon:
+                conditional = conditional || (depth == 0 && question)
+            default:
+                continue
+        }
+    }
+    return conditional ? -1 : joined
 }
 
 /// `x is null`. The C# `Unwrap` is the recursion through `parenExpr` in `checkUnlessCondition`: a union is
@@ -882,10 +1083,19 @@ void skipUnlessLikelihood(ref Parser p) {
 
 Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
     let keyword = p.advance()
+    if p.kind() == .letKeyword {
+        // No `unless let` (plan 028 rule 3): BYN1087, then parsed as `if let` so the rest still checks.
+        let _ = p.report(
+            .unlessLet,
+            at: TextSpan.fromBounds(keyword.start, until: p.current().start + p.current().length),
+            help: "write `if let x = … { … } else { … }`, or `let x = … ?? return` when a miss leaves",
+        )
+        return parseIfLet(ref p, from: start, rejectPostfix: rejectPostfix)
+    }
     let keywordIndex = p.pos - 1
     skipUnlessLikelihood(ref p)
     var parenthesized = false
-    var parens: i64 = -1
+    var i64 parens = -1
     let condition = parseCondition(ref p, to: ref parenthesized, for: ref parens)
     lintWrappedCondition(ref p, from: keywordIndex, for: condition)
     // The `if` fix spans the parentheses and drops them, so it replaces the BYN1017 report.
@@ -937,13 +1147,15 @@ Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
 Stmt parseFor(ref Parser p, from i64 start) {
     let keyword = p.advance()
     let isTry = p.accept(.tryKeyword)
+    // `for (i64, string) p in ps`, `for (i64 -> bool) f in fs`: a type that starts with `(`, then the name (L22).
+    let parenType = p.kind() == .openParen && isTypeThenName(ref p, at: p.pos)
     return parseParenFor(ref p, from: start, by: keyword, tryKeyword: isTry) if keyword.kind == .foreachKeyword
-        || p.kind() == .openParen && !isTupleLoopVariables(ref p)
+        || p.kind() == .openParen && !parenType && !isTupleLoopVariables(ref p)
 
-    var type: TypeSyntax = .none
+    var TypeSyntax type = .none
     var variable = TextSpan { start: 0, length: 0 }
     var names = List<TextSpan>()
-    if p.kind() == .openParen {
+    if p.kind() == .openParen && !parenType {
         let groupStart = p.current().start
         let _ = p.advance()
         names.append(expectName(ref p, "a loop variable"))
@@ -959,27 +1171,28 @@ Stmt parseFor(ref Parser p, from i64 start) {
             names = List<TextSpan>()
         }
     } else if isNameThenType(ref p, at: p.pos) {
+        // `for x: T in e` is the input form (BYN1043); the normal form is `for T x in e`.
         variable = expectName(ref p, "a loop variable")
         let _ = p.advance()
         type = parseType(ref p)
-    } else if isTypeThenName(ref p, at: p.pos) {
-        // `for T x in e` follows the local rule, not the declaration rule (§25): BYN1043 with a fix to `for x: T in e`.
-        type = parseType(ref p)
-        variable = expectName(ref p, "a loop variable")
         let typeSpanOf = typeSpan(in type)
-        let span = TextSpan.fromBounds(typeSpanOf.start, until: variable.end)
+        let span = TextSpan.fromBounds(variable.start, until: typeSpanOf.end)
         let typeText = p.lexed.source.getText(typeSpanOf)
+        let written = typeBeforeName(ref p, from: typeSpanOf, by: type is .functionTypeSyntax(_))
         let variableText = p.lexed.source.getText(variable)
         let _ = p.reportFix(
             .typeNameOrder,
             at: span,
             through: span,
-            by: $"{variableText}: {typeText}",
-            arg0: $"for {typeText} {variableText}",
-            arg1: $"for {variableText}: {typeText}",
-            label: "type before name",
-            help: $"write `for {variableText}: {typeText}`; loop variables put the name first",
+            by: $"{written} {variableText}",
+            arg0: $"for {variableText}: {typeText}",
+            arg1: $"for {written} {variableText}",
+            label: "name before type",
+            help: $"write `for {written} {variableText}`; loop variables put the type first",
         )
+    } else if isTypeThenName(ref p, at: p.pos) {
+        type = parseType(ref p)
+        variable = expectName(ref p, "a loop variable")
     } else {
         variable = expectName(ref p, "a loop variable")
     }
@@ -1010,7 +1223,7 @@ bool isTupleLoopVariables(ref Parser p) =>
 Stmt parseParenFor(ref Parser p, from i64 start, by Token keyword, bool tryKeyword = false) {
     let open = p.expect(.openParen)
     var kind = BindingKind.letKeyword
-    var type: TypeSyntax = .none
+    var TypeSyntax type = .none
     if p.accept(.letKeyword) {
         kind = .letKeyword
     } else if p.accept(.varKeyword) {
@@ -1044,7 +1257,7 @@ Stmt parseParenFor(ref Parser p, from i64 start, by Token keyword, bool tryKeywo
     let errors = p.errorCount()
     let iterable = parseExpression(ref p)
     let close = p.expect(.closeParen)
-    var input: i64 = -1
+    var i64 input = -1
     if close.length > 0 && p.errorCount() == errors {
         let span = TextSpan.fromBounds(keyword.kind == .foreachKeyword ? keyword.start : open.start, until: close.end)
         let typeText = isNoType(in type) ? "" : $"{p.lexed.source.getText(typeSpan(in type))} "
@@ -1073,7 +1286,7 @@ Stmt parseParenFor(ref Parser p, from i64 start, by Token keyword, bool tryKeywo
 }
 
 void skipPastCloseParen(ref Parser p) {
-    var depth: i64 = 0
+    var i64 depth = 0
     while !p.atEnd() {
         if p.kind() == .openParen {
             depth += 1
@@ -1129,6 +1342,7 @@ public TextSpan stmtSpan(in Stmt s) => s switch {
     .incDecStmt(let n)   => n.value.span,
     .returnStmt(let n)   => n.value.span,
     .failStmt(let n)     => n.value.span,
+    .yieldStmt(let n)    => n.value.span,
     .breakStmt(let n)    => n.value.span,
     .continueStmt(let n) => n.value.span,
     .becomeStmt(let n)   => n.value.span,
@@ -1146,6 +1360,7 @@ public TextSpan stmtSpan(in Stmt s) => s switch {
     .contextStmt(let n)  => n.value.span,
     .scopeStmt(let n)    => n.value.span,
     .shieldStmt(let n)   => n.value.span,
+    .unsafeStmt(let n)   => n.value.span,
     .emptyStmt(let n)    => n.value.span,
     .errorStmt(let n)    => n.value.span,
     .none                => TextSpan { start: 0, length: 0 },

@@ -1,0 +1,2 @@
+panic: value out of range for the target type
+  at dec-trap-to-int-range.byn:4

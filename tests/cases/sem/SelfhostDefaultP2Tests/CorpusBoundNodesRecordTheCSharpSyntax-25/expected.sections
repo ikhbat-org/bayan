@@ -5,15 +5,15 @@
 21..26 binaryExpr mul right 25..26
 21..22 nameExpr
 25..26 literalExpr integer
-40..131 blockStmt
-46..64 localDecl
-63..64 literalExpr integer
-69..92 localDecl
-89..92 literalExpr floatKeyword
-97..129 exprStmt
-97..129 callExpr
-103..128 interpolatedExpr
-106..118 callExpr
-112..117 nameExpr
-121..126 nameExpr
-97..129 callExpr
+40..129 blockStmt
+46..63 localDecl
+62..63 literalExpr integer
+68..90 localDecl
+87..90 literalExpr floatKeyword
+95..127 exprStmt
+95..127 callExpr
+101..126 interpolatedExpr
+104..116 callExpr
+110..115 nameExpr
+119..124 nameExpr
+95..127 callExpr

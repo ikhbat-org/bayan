@@ -1,0 +1,5 @@
+native arm
+else arm
+nested: native arch
+not wasi: true
+every target: 1

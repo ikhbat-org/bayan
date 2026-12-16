@@ -1,11 +1,11 @@
 # BYN2203: literal out of range
 
-**Why.** An integer literal takes its type from the context; a value outside that type's range would silently wrap.
+**Why.** An integer literal takes its type from the context; a value outside that type's range would silently wrap. A `c_long` or `c_ulong` literal keeps to the 32-bit range on every target, since their width differs by platform; all bits of a `c_ulong` set is `~c_ulong(0)`.
 
 **Example.**
 
 ```
-let b: u8 = 300
+let u8 b = 300
 ```
 
 **Fix.** Use a wider type or a smaller value.

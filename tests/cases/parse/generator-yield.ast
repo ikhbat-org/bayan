@@ -1,0 +1,18 @@
+CompilationUnit
+  Function evens(i32 limit) -> Seq<i32>
+    Block
+      Var i = 0
+      While (< i limit)
+        Block
+          Yield i
+          Assign i += 2
+  Function squares(i64 count) -> Seq<i64>
+    Block
+      Yield 0
+      Guarded if (< count 2)
+        Return
+      For Let i in (.. 1 count)
+        Block
+          Yield (* i i)
+      Guarded if (> count 10)
+        Yield count

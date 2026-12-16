@@ -1,0 +1,32 @@
+// Spec 027 R16, R17 (T234): a child of `scope(workers: .compute)` reads a read-only argument from another thread
+// while the parent holds it, so its type must be shareable; `NotShareable` names the field path. A plain `string`
+// and a struct of strings are shareable. The receiver of a spawned method is read the same way.
+struct Inbox {
+    string owner
+    Receiver<string> messages
+
+    i64 size() => 1
+}
+
+struct Note {
+    string title
+    string body
+}
+
+i64 peek(Inbox inbox) => 1
+
+i64 measure(Note note) => note.body.length
+
+void main() {
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            let inbox = Inbox { owner: "ann", messages: move rx }
+            let note = Note { title: "t", body: "b" }
+            scope(workers: .compute) {
+                let first = spawn peek(inbox)
+                let second = spawn measure(note)
+                let third = spawn inbox.size()
+            }
+    }
+}

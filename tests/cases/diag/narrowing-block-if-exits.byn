@@ -1,0 +1,13 @@
+void greet(string? name) {
+    {
+        if name is null {
+            print("none")
+            return
+        }
+    }
+    print($"{name.length}")
+}
+
+void main() {
+    greet("Aisha")
+}

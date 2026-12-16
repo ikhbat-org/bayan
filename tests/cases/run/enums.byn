@@ -46,14 +46,14 @@ for s in Suit.values {
 }
 
 let c = Color.blue
-let target: Color = .green
+let Color target = .green
 print($"{c == Color.blue} {c != .blue} {target == Color.green} {c == target}")
 
 let third = Color.fromOrdinal(2)
 let none = Color.fromOrdinal(3)
 let negative = Color.fromOrdinal(-1)
 print($"{third} {none} {negative}")
-if (Color.fromOrdinal(0) is { } first) {
+if let first = Color.fromOrdinal(0) {
     print($"first {first}")
 }
 
@@ -72,7 +72,7 @@ hand.append(card.suit)
 for s in hand {
     print($"hand {s}")
 }
-let maybe: Suit? = hand[1]
-let missing: Suit? = null
+let Suit? maybe = hand[1]
+let Suit? missing = null
 print($"{maybe} {missing} {maybe == Suit.diamonds}")
 print(maybe switch { null => "none", .diamonds => "diamonds", _ => "other" })

@@ -1,0 +1,15 @@
+// Spec 027 R15, P9 (T266, T268): a `workers:` known only at run time is evaluated once when the block starts; one
+// below 1 traps with BYN6011's message (a constant one is BYN6011, `diag/io-evented-workers-zero`).
+i64 workers(i64 n) => n - 3
+
+void main() {
+    provide io: Io.Evented(workers: workers(4)) {
+        print("one worker")
+    }
+    provide io: Io.Evented(workers: workers(5)) {
+        print("two workers")
+    }
+    provide io: Io.Evented(workers: workers(3)) {
+        print("not reached")
+    }
+}

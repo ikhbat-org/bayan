@@ -1,4 +1,4 @@
-error BYN2610: `return` cannot leave a `defer` or `defer failing` body
+error BYN2610: `return` cannot leave a `defer`, `defer failing` or `defer canceling` body
   --> <repo>/tmp/t2/diag/jump-out-of-defer/jump-out-of-defer.byn:3:9
 
   3 │         return

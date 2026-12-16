@@ -1,0 +1,34 @@
+// Spec 027 R6b (T82): two scopes with separate sources; canceling one unwinds only its scope (body and children),
+// without failing it: control continues after its block, `isCanceled` is true, and the other scope runs to its end.
+void work(string name, for i64 ms) {
+    defer { print($"{name} defer") }
+    Fiber.sleep(for: ms * 1ms)
+    print($"{name} finished")
+}
+
+void cancelAfter(move CancelSource src, by i64 ms) {
+    Fiber.sleep(for: ms * 1ms)
+    src.cancel()
+    print("canceled")
+}
+
+void main() {
+    let a = CancelSource()
+    let b = CancelSource()
+    scope {
+        spawn cancelAfter(b.share(), by: 30)
+        scope(cancel: a) {
+            spawn work("a child", for: 10)
+            Fiber.sleep(for: 10ms)
+            print("a body finished")
+        }
+        print("after a")
+        scope(cancel: b) {
+            spawn work("b child", for: 100)
+            Fiber.sleep(for: 100ms)
+            print("b body not reached")
+        }
+        print("after b")
+    }
+    print($"a canceled: {a.isCanceled}, b canceled: {b.isCanceled}")
+}

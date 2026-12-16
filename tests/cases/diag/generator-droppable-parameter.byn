@@ -1,0 +1,5 @@
+Seq<i64> items(List<i32> values) {
+    yield values.length
+}
+
+let n = 1

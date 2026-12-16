@@ -1,0 +1,10 @@
+one: queued
+two: full, two came back
+receiver got one
+three: queued
+four: full, four came back
+receiver got three
+main closes the sender
+receiver saw the end
+receiver dropped
+five: closed

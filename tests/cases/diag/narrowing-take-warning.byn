@@ -1,0 +1,10 @@
+struct Iftar {
+    List<string>? dishes
+}
+
+void clear(ref Iftar iftar) {
+    if iftar.dishes is not null {
+        let dishes = iftar.dishes.take()
+        print(iftar.dishes.length)
+    }
+}

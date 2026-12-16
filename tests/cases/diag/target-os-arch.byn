@@ -1,4 +1,5 @@
-// `Target.os` and `Target.arch` are strings (spec 012 Q970), so they can be printed and compared.
+// `Target.os` is an `Os` and `Target.arch` an `Arch` (spec 031 R19, R20): they print as their case names, and comparing
+// one with the other is a type mismatch.
 void main() {
     print(Target.os)
     print(Target.arch)

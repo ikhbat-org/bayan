@@ -1,0 +1,19 @@
+struct Guest {
+    string name
+}
+
+struct Seat {
+    Guest? guest
+}
+
+void seatAll(List<Seat> seats) {
+    for s in seats {
+        if s.guest is null { continue }
+        let string guest = s.guest
+    }
+}
+
+void seatOne(Seat seat) {
+    if seat.guest is null { panic("no guest") }
+    let string guest = seat.guest
+}

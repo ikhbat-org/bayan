@@ -1,0 +1,2 @@
+panic: scope limit below 1
+  at scope-limit-dynamic-trap.byn:13

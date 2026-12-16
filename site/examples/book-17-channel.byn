@@ -1,0 +1,19 @@
+void announce(move Sender<string> door, for List<string> guests) {
+    for guest in guests {
+        door.send(guest) catch return
+    }
+}
+
+void main() {
+    let ends = Channel<string>.open(capacity: 2)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn announce(move tx, for: ["Aisha", "Bilal", "Khadija"])
+                while let guest = rx.receive() {
+                    print($"Salam, {guest}!")
+                }
+            }
+    }
+    print("everyone is in")
+}

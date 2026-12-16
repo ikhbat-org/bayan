@@ -1,0 +1,6 @@
+property "addition commutes" (i32 a, i32 b) {
+    assert(a + b == b + a)
+}
+
+@nightly
+property "one flag" (bool on) { assert(on || !on) }

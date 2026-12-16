@@ -1,0 +1,32 @@
+// Spec 027 R12b (T101): `provide io: Io.Evented(workers: 1) { … }` inside a test runs its block on a new scheduler;
+// the outer `Io.Simulated` one, with a fiber sleeping on its virtual clock, resumes only after every fiber of the
+// block ended, and its clock did not move meanwhile.
+import std.time
+
+void outer(Uptime start) {
+    Fiber.sleep(for: 5ms)
+    print($"outer woke after {(Uptime.now() - start).floor<Milliseconds>()}")
+}
+
+void worker(string name) {
+    for i in 0..2 {
+        print($"{name} {i}")
+        Fiber.yieldNow()
+    }
+}
+
+test "a nested provide io" {
+    let start = Uptime.now()
+    scope {
+        spawn outer(start)
+        provide io: Io.Evented(workers: 1) {
+            scope {
+                spawn worker("a")
+                spawn worker("b")
+            }
+            print("block: done")
+        }
+        print($"after the block, virtual clock at {(Uptime.now() - start).floor<Milliseconds>()}")
+    }
+    print("test: done")
+}

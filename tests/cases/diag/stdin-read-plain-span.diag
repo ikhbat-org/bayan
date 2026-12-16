@@ -1,0 +1,4 @@
+error BYN2202: expected `Untrusted<Span<u8>>`, found `Span<u8>`
+
+  5 │     let _ = Io.stdin.read(to: buffer) catch {
+    │                               ^^^^^^

@@ -1,0 +1,8 @@
+error BYN2854: no `package.byn` at `pkgs/lawh` for dependency `local/lawh`
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: set `path` to the package's root directory, or override it in `package.local.byn` or with
+        `--dep local/lawh=<path>`

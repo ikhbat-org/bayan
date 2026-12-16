@@ -1,0 +1,145 @@
+== main.byn
+// BYN1080 on the forms that have no `?? exit`: `if let` where the miss goes on, nested `if let` for `&&`, parentheses for a brace.
+struct Seat {
+    public i32 number
+}
+
+i32? find(List<i32> xs, at i32 v) {
+    for x in xs {
+        return x if x == v
+    }
+    return null
+}
+
+i32? seatNumber(Seat s) => s.number > 0 ? s.number : null
+
+i32 hitOnly(List<i32> xs) {
+    var total = 0
+    if let k = find(xs, at: 2) { total = k }
+    return total
+}
+
+i32 hitElse(List<i32> xs) {
+    var total = 0
+    if let k = find(xs, at: 2) {
+        total = k
+    } else {
+        total = 9
+    }
+    return total
+}
+
+i32 hitElseIf(List<i32> xs, at i32 n) {
+    var total = 0
+    if n == 0 {
+        total = 5
+    } else if let k = find(xs, at: n) {
+        total = k
+    } else {
+        total = 7
+    }
+    return total
+}
+
+i32 varOperand(List<i32> xs) {
+    var found = find(xs, at: 1)
+    found = find(xs, at: 2)
+    var total = 0
+    if let k = found { total = k }
+    return total
+}
+
+i32 inAnd(List<i32> xs, at bool ok) {
+    var total = 0
+    if ok { if let k = find(xs, at: 2) { total = k } }
+    return total
+}
+
+i32 inAndMultiLine(List<i32> xs, at bool ok) {
+    var total = 0
+    for v in xs {
+        if ok {
+            if let k = find(xs, at: v) {
+                total += k
+
+                total += 1
+            }
+        }
+    }
+    return total
+}
+
+i32 inAndChain(List<i32> xs, at bool ok, by bool also) {
+    var total = 0
+    if ok && also { if let k = find(xs, at: 3) { total = k } }
+    return total
+}
+
+i32 braceInLeft(List<i32> xs, at Seat s) {
+    var total = 0
+    if (s.number == Seat { number: 4 }.number) { if let k = find(xs, at: 2) { total = k } }
+    return total
+}
+
+i32 chainedBinds(List<i32> xs) {
+    var total = 0
+    if let a = find(xs, at: 1) { if let b = find(xs, at: 2) { total = a + b } }
+    return total
+}
+
+i32 braceInValue() {
+    var total = 0
+    if let k = (seatNumber(Seat { number: 4 })) { total = k }
+    return total
+}
+
+i32 braceInWhile() {
+    var total = 0
+    while let k = (seatNumber(Seat { number: 4 })) {
+        total += k
+        break
+    }
+    return total
+}
+
+i32 unlikelyNarrow(i32? p) {
+    if unlikely p is not null {
+        return p
+    }
+    return 0
+}
+
+// Silent: `if unlikely` has no `if let` spelling.
+i32 unlikelyCall(List<i32> xs) {
+    var total = 0
+    if unlikely (find(xs, at: 1) is { } k) { total = k }
+    return total
+}
+
+// Silent: the bound name is used in the condition.
+i32 usedInCondition(List<i32> xs, at bool ok) {
+    var total = 0
+    if (find(xs, at: 2) is { } k && k > 1) { total = k }
+    return total
+}
+
+// Silent: another test follows the binding.
+i32 andAfter(List<i32> xs, at bool ok) {
+    var total = 0
+    if (find(xs, at: 2) is { } k && ok) { total = k }
+    return total
+}
+
+// Silent: `if let` cannot take an `else` after the `&&` test.
+i32 inAndElse(List<i32> xs, at bool ok) {
+    var total = 0
+    if (ok && find(xs, at: 2) is { } k) { total = k } else { total = 8 }
+    return total
+}
+
+void main() {
+    let List<i32> xs = [1, 2, 3]
+    print($"{hitOnly(xs)}{hitElse(xs)}{hitElseIf(xs, at: 0)}{hitElseIf(xs, at: 3)}{varOperand(xs)}")
+    print($"{inAnd(xs, at: true)}{inAndMultiLine(xs, at: true)}{inAndChain(xs, at: true, by: true)}{braceInLeft(xs, at: Seat { number: 4 })}{chainedBinds(xs)}{braceInValue()}{braceInWhile()}")
+    print($"{unlikelyNarrow(5)}{unlikelyCall(xs)}{usedInCondition(xs, at: true)}{andAfter(xs, at: true)}{inAndElse(xs, at: false)}")
+}

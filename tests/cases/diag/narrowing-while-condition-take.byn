@@ -1,0 +1,9 @@
+void main() {
+    var List<string>? guests = ["Aisha"]
+    if guests is null {
+        return
+    }
+    while guests.take() is not null {
+        print($"{guests.length}")
+    }
+}

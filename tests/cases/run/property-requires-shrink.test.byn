@@ -1,0 +1,18 @@
+type distinct Qty = i32 requires it in 1..=1000
+type distinct Celsius = i64 requires it >= -40 requires 60 > it
+
+/// Doubles a quantity; a planted bug caps the result at 600.
+i32 doubled(Qty q) => q.value < 300 ? q.value * 2 : 600
+
+property "doubling is exact" (Qty q) {
+    assert(doubled(q) == q.value * 2)
+}
+
+property "a reading stays in range" (Celsius t, bool warm) {
+    let shown = warm ? t.value + 40 : t.value + 40
+    assert(shown >= 0 && shown < 100)
+}
+
+property "i8 negation fits i16" (i8 x) {
+    assert(-i16(x) <= 128)
+}

@@ -76,7 +76,7 @@ test "cprint t29: formatInto picks only the instance formatInto(ref StrBuf[, For
     var plain = StrBuf()
     var spec = StrBuf()
     for name in ["S1", "S2", "S3", "S4", "S5", "S6", "S7"] {
-        var s: i64 = 0
+        var i64 s = 0
         while c.structs[s].name != name {
             s += 1
         }
@@ -128,7 +128,7 @@ test "cprint t29: formatInto and formatIntoWithSpec skip other methods and a ref
     var plain = StrBuf()
     var spec = StrBuf()
     for name in ["S8", "S9", "S10", "S11"] {
-        var s: i64 = 0
+        var i64 s = 0
         while c.structs[s].name != name {
             s += 1
         }
@@ -158,11 +158,11 @@ test "cprint t29: equalHelper of untrusted, state, array and field-less struct t
         """,
     )
     var cc = CCtx {}
-    var p: i64 = 0
+    var i64 p = 0
     while c.structs[p].name != "P" {
         p += 1
     }
-    var q: i64 = 0
+    var i64 q = 0
     while c.structs[q].name != "Q" {
         q += 1
     }
@@ -205,9 +205,21 @@ test "cprint t29: a unit formats its value, then a space and its symbol only whe
         cents = semantics.makeType(.unitType, at: i) if c.units[i].name == "Cents"
         big = semantics.makeType(.unitType, at: i) if c.units[i].name == "Big"
     }
-    assert format(ref cc, from: ref c, for: bytes, at: "v", to: "w") == "byn_w_i64(w, (int64_t)(v)); byn_w_str(w, BYN_STR(\" B\", 2));"
+    assert format(
+        ref cc,
+        from: ref c,
+        for: bytes,
+        at: "v",
+        to: "w",
+    ) == "byn_w_i64(w, (int64_t)(v)); byn_w_str(w, BYN_STR(\" B\", 2));"
     assert format(ref cc, from: ref c, for: cents, at: "v", to: "w") == "byn_w_i64(w, (int64_t)(v));"
-    assert format(ref cc, from: ref c, for: big, at: "v", to: "w") == "byn_w_u64(w, (uint64_t)(v)); byn_w_str(w, BYN_STR(\" big\", 4));"
+    assert format(
+        ref cc,
+        from: ref c,
+        for: big,
+        at: "v",
+        to: "w",
+    ) == "byn_w_u64(w, (uint64_t)(v)); byn_w_str(w, BYN_STR(\" big\", 4));"
 }
 
 test "cprint t29: a unit-keyed Map compares keys as their storage integers (spec 028 D-OQ1)" {

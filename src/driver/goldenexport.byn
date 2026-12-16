@@ -9,7 +9,7 @@
 // for its directory), else at the scratch root; several entries each at the named path of its name. The driver `$BAYAN_EXE` runs in the case's
 // `cwd` (else the scratch root), with `goldenEnv` and the case's `env` (`NAME=value`, or a bare `NAME` unset); the scratch directory reads back
 // as `<repo>` in what it prints, and the case's `compare` word picks what is compared and how it is masked, each as its C# call site does.
-// `links` and `modes` are read for the SelfhostDefault and SelfhostDriver classes, `env.git` for the SelfhostDefault ones (see `goldenCliStage`, `goldenCli`); `probe` and `expected.tree`, `expected.inputs` and `expected.names` are not read here.
+// `links` and `modes` are read for the SelfhostDefault and SelfhostDriver classes, `env.git` for the SelfhostDefault and Dep ones (see `goldenCliStage`, `goldenCli`); `probe` and `expected.tree`, `expected.inputs` and `expected.names` are not read here.
 //
 // The other exported kinds (`emit-c`, `sem`, and `lex` and `parse` class directories) ran per-class harness programs the cases do not name
 // (T17b2a); each class directory is one skipped result, "unsupported kind", until T17b2b.
@@ -105,14 +105,14 @@ string? goldenCliSkip(string kind, at string input) uses alloc, fs {
     if kind == "cli" {
         let dir = Path.directoryName(input) ?? ""
         let cases = Path.directoryName(Path.directoryName(Path.directoryName(dir) ?? "") ?? "") ?? ""
-        let skip = goldenCliRunInputSkip(dir, from: cases, for: Target.os)
+        let skip = goldenCliRunInputSkip(dir, from: cases, for: $"{Target.os}")
         return skip if skip is not null
     }
     let os = Path.combine(kind == "cli" ? Path.directoryName(input) ?? "" : input, "os")
     return null unless Fs.fileExists(os)
     let line = goldenLines(goldenLf(Io.readText(os) catch ""))[0]
     for word in line.parts(by: " ") {
-        return null if $"{word.trimmed()}" == Target.os
+        return null if $"{word.trimmed()}" == $"{Target.os}"
     }
     return $"skipped: its `os` file names {line.trimmed()}, not {Target.os}"
 }
@@ -214,6 +214,41 @@ string goldenCliDirMasked(string text, at string target) uses alloc, fs {
         return goldenDirMasked(goldenDirMasked(text, at: masked, by: "<dir>"), at: spelled, by: "<dir>")
     }
     return text.replaced(masked, by: "<dir>").replaced(spelled, by: "<dir>")
+}
+
+/// `text` with a capture's `\n… N bytes omitted …\n` line (`byn_capture_take`) cut again after the masks: `Io.run` keeps 64 KiB
+/// of each side before any mask, so where that cut falls, and N, move with the length of the clone path. The head keeps its
+/// whole lines within the first `keep` bytes, the tail its whole lines within the last `keep` bytes, around a `… output
+/// omitted …` line. Text without that line comes back as it is. The result is path-free while the masks shrink a side by
+/// less than 64 KiB − `keep`.
+string goldenCliRebound(string text, i64 keep = 32768) uses alloc {
+    let lead = "\n… "
+    let end = " bytes omitted …\n"
+    var from = 0
+    while true {
+        let start = text.position(lead, from: from) ?? return text
+        let stop = text.position(end, from: start + lead.length) ?? return text
+        if stop > start + lead.length && t9Digits(text[start + lead.length..stop], until: 9223372036854775807) is not null {
+            let head = text[0..start]
+            let tail = text[stop + end.length..text.length]
+            var cut = 0
+            var at = head.position("\n") ?? -1
+            while at >= 0 && at < keep {
+                cut = at + 1
+                at = head.position("\n", from: at + 1) ?? -1
+            }
+            var begin = tail.length
+            if tail.length <= keep {
+                begin = 0
+            } else {
+                // from the byte before the window: a line that starts the window and fits it whole is kept
+                let line = tail.position("\n", from: tail.length - keep - 1) ?? tail.length - 1
+                begin = line + 1
+            }
+            return $"{head[0..cut]}… output omitted …\n{tail[begin..tail.length]}"
+        }
+        from = start + 1
+    }
 }
 
 /// What a `goldenCli` run in `scratch` printed, the scratch directory read as `tag` (`<repo>`, `<root>` or `<D>`, `goldenDirMasked`); with
@@ -877,8 +912,8 @@ string goldenCliTimes(string text, from string lead, by string repl, bool two = 
     let b = text.bytes
     let n = text.length
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < n {
         var starts = false
         if lead == "" {
@@ -886,7 +921,7 @@ string goldenCliTimes(string text, from string lead, by string repl, bool two = 
         } else {
             starts = goldenCliHas(text, at: i, for: lead)
         }
-        var end: i64 = -1
+        var i64 end = -1
         if starts {
             var j = i + lead.length
             let first = j
@@ -933,7 +968,7 @@ string goldenCliVersionLine(string line) uses alloc {
     return line unless line.startsWith("bayan ")
     return "bayan <version> (masked)" if line == $"bayan {version}"
     let b = line.bytes
-    var k: i64 = 6
+    var i64 k = 6
     while k < line.length && !(b[k] is 0x20 or 0x09 or 0x0b or 0x0c or 0x0d) {
         k += 1
     }
@@ -975,7 +1010,7 @@ string goldenCliSlashedAfter(string text, at string tag, by bool windows) uses a
             first = false
             continue
         }
-        var end: i64 = 0
+        var i64 end = 0
         while end < part.length && !(part.bytes[end] is 0x20 or 0x09 or 0x0a or 0x0d) {
             end += 1
         }
@@ -1021,8 +1056,8 @@ string goldenCliCommit(string text) uses alloc {
 string goldenCliMessage(string text, from string lead, until u8 close) uses alloc {
     let b = text.bytes
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < text.length {
         if goldenCliHas(text, at: i, for: lead) {
             var j = i + lead.length
@@ -1058,8 +1093,8 @@ string goldenCliT9(string text) uses alloc {
     )
     let b = m.bytes
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < m.length {
         if goldenCliHas(m, at: i, for: "scripts/") && i + 8 + 64 <= m.length {
             var hex = true
@@ -1109,10 +1144,10 @@ bool goldenCliSep(string text, at i64 i) => i < text.length && (text.bytes[i] ==
 /// build output or cache \(<root>[^)]*\)): .*` as `$1: <message>`, ` in \d+\.\d+s` as ` in <time>`.
 string goldenCliT12(string text) uses alloc {
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < text.length {
-        var end: i64 = -1
+        var i64 end = -1
         if goldenCliHas(text, at: i, for: "<root>") {
             var j = i + 6
             var ok = true
@@ -1231,7 +1266,7 @@ string goldenCliDoctor(string text, by bool cache) uses alloc {
 /// the one line `<cc output>`; `text` as is when it has no such line.
 string goldenCliCc(string text) uses alloc {
     let lead = "C compiler failed (exit "
-    var start: i64 = 0
+    var i64 start = 0
     while start < text.length {
         var end = start
         while end < text.length && text.bytes[end] != 0x0a {
@@ -1259,8 +1294,8 @@ string goldenCliTimingLine(string line) uses alloc {
     return line unless line.startsWith("timing: ")
     let b = line.bytes
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 1
+    var i64 copied = 0
+    var i64 i = 1
     while i < line.length {
         if b[i - 1] == 0x20 && goldenCliTimingByte(b[i]) {
             var j = i
@@ -1296,11 +1331,11 @@ string goldenCliMutation(string text) uses alloc {
     let t = each.finish()
     let n = t.length
     var sb = StrBuf()
-    var copied: i64 = 0
-    var i: i64 = 0
+    var i64 copied = 0
+    var i64 i = 0
     while i < n {
-        var end: i64 = -1
-        var head: i64 = 0
+        var i64 end = -1
+        var i64 head = 0
         if t.bytes[i] == 0x22 {
             for key in ["build_s", "mean_mutant_s", "max_mutant_s", "total_s", "mutant_share_of_build"] {
                 let lead = $"\"{key}\": "
@@ -1399,7 +1434,7 @@ string goldenCliPassCount(string text) uses alloc {
 void goldenCliCheck(string dir, for string name, as string actual, to ref List<string> failures) uses alloc, env, fs {
     let expected = Path.combine(dir, name)
     let host = goldenCliHost(dir, for: targetHost() ?? "")
-    if (goldenCompare(actual, for: expected, at: expected, by: host) is { } f) {
+    if let f = goldenCompare(actual, for: expected, at: expected, by: host) {
         failures.append(f)
     }
 }
@@ -1461,7 +1496,7 @@ string goldenCliT5Stub(string bin, at string scratch) uses alloc, fs, process {
 
 /// SelfhostDriverT3Tests.cs:134-160 `FakeSource`: the fake compiler as C, for Windows, which has no /bin/sh; the behaviour of each /bin/sh
 /// fake is chosen by the `<name>.mode` file beside it (`goldenCliT3Mode`).
-const goldenCliFakeSource: string = """
+const string goldenCliFakeSource = """
 #include <stdio.h>
 #include <string.h>
 int main(int argc, char **argv) {
@@ -1596,6 +1631,8 @@ string goldenCliT3Windows(string argv, for string target, at string host) uses a
     var first = true
     for part in argv.parts(by: "\n") {
         let line = $"{part}"
+        // A host build names its CPU (Q1322); the cross form it is masked to names a `-target` instead.
+        continue if target == host && line == "-mcpu=baseline"
         sb.append("\n") unless first
         first = false
         if target == "" && line == "program.exe" {
@@ -1667,7 +1704,8 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
     let gitBin = $"{scratch}-bin"
     let host = targetHost() ?? ""
     var ccDir = ""
-    if cls.startsWith("SelfhostDefault") {
+    // the Dep classes (path dependencies, spec §19.3) stand a fake `git` in for the rev check the same way
+    if cls.startsWith("SelfhostDefault") || cls.startsWith("Dep") {
         failure = goldenCliBin(dir, at: gitBin)
         return $"{dir}\n{failure}" if failure != ""
     }
@@ -1832,6 +1870,9 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
         buf = goldenCliT9(buf)
         err = goldenCliT9(err)
     }
+    // only a capture `Io.run` cut (both kept sides full, BYN_RUN_KEEP 64 KiB): a case that prints the marker itself keeps it
+    buf = o.stdout.length > 131072 ? goldenCliRebound(buf) : buf
+    err = o.stderr.length > 131072 ? goldenCliRebound(err) : err
     let exit = $"{o.exitCode}\n"
     var failures = List<string>()
     switch word {
@@ -1916,7 +1957,7 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
                 as: goldenDirMasked(o.stdout, at: scratch, by: tag),
                 to: ref failures,
             )
-            let slashed = goldenCliSlashedAfter(err, at: tag, by: Target.os == "windows")
+            let slashed = goldenCliSlashedAfter(err, at: tag, by: Target.os is .windows)
             goldenCliCheck(dir, for: "expected.stderr", as: goldenCliT5(slashed), to: ref failures)
         case "masked":
             goldenCliCheck(dir, for: "expected.exitcode", as: exit, to: ref failures)
@@ -2030,7 +2071,7 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
     return text
 }
 
-const goldenCliSpecExit: string = """
+const string goldenCliSpecExit = """
 === args
 --ascii
 <repo>/tmp/t1-driver/tool.byn
@@ -2046,7 +2087,7 @@ exit
 print("hi")
 """
 
-const goldenCliSpecStdout: string = """
+const string goldenCliSpecStdout = """
 === args
 lex
 <repo>/tests/cases/lex/bad-chars.byn
@@ -2114,7 +2155,7 @@ error BYN0008: unterminated char literal
 'x
 """
 
-const goldenCliSpecStderr: string = """
+const string goldenCliSpecStderr = """
 === args
 build
 --emit-c
@@ -2128,7 +2169,7 @@ stderr
 i32 main() => 0
 """
 
-const goldenCliSpecVersion: string = """
+const string goldenCliSpecVersion = """
 === args
 audit
 === compare
@@ -2140,7 +2181,7 @@ usage: bayan audit <path>
 === expected.stdout
 """
 
-const goldenCliSpecVersionSeconds: string = """
+const string goldenCliSpecVersionSeconds = """
 === args
 --version
 === compare
@@ -2152,7 +2193,7 @@ version-seconds-masked
 bayan <version> (masked)
 """
 
-const goldenCliSpecSeconds: string = """
+const string goldenCliSpecSeconds = """
 === args
 check
 <repo>/tmp/t2/clean/main.byn
@@ -2170,7 +2211,7 @@ void main() {
 }
 """
 
-const goldenCliSpecDirSeconds: string = """
+const string goldenCliSpecDirSeconds = """
 === args
 format
 <repo>/tmp/t8-corpus/cs/lib
@@ -2182,7 +2223,7 @@ dir-seconds-masked
 === expected.stdout
 """
 
-const goldenCliSpecStderrPrefix: string = """
+const string goldenCliSpecStderrPrefix = """
 === args
 build
 <repo>/examples/hello/main.byn
@@ -2204,7 +2245,7 @@ exit 0
 print("Salam, world!")
 """
 
-const goldenCliSpecBayanPrefix: string = """
+const string goldenCliSpecBayanPrefix = """
 === args
 build
 -o
@@ -2218,39 +2259,39 @@ stderr-bayan-prefix
 bayan: cannot write the build output or cache<space>
 === expected.stdout
 === input/arithmetic.byn
-let a: i64 = 17
-let b: i64 = 5
+let i64 a = 17
+let i64 b = 5
 print($"{a + b} {a - b} {a * b} {a / b} {a % b}")
 print($"{-a / b} {-a % b} {a / -b}")
-let x: u8 = 250
+let u8 x = 250
 print($"{x +% 10} {x +| 10} {u8(3) -| u8(5)} {u8(3) -% u8(5)}")
-let big: i32 = 2147483647
+let i32 big = 2147483647
 print($"{big +| 1} {big +% 1} {big *| 2}")
 print($"{1 << 4} {256 >> 2} {0xF0 & 0x3C} {0xF0 | 0x0F} {0xFF ^ 0x0F}")
-let h: f64 = 1.0 / 3.0
+let f64 h = 1.0 / 3.0
 print($"{h} {0.1 + 0.2} {2.5 * 4.0} {7.5 % 2.0}")
-let single: f32 = 0.1
+let f32 single = 0.1
 print($"{single} {f64(single)}")
 print($"{i64(3.99)} {i64(-3.99)} {u8(300.0)} {i32(1.0 / 0.0)}")
-let wide: i64 = 1000
+let i64 wide = 1000
 print($"{i16(wide)} {u16(wide)}")
 let c = 'A'
 print($"{c} {c.value} {rune(0x1F600)} {'é'}")
 let abc = "abc"
 print($"{true} {false} {1 < 2} {2 <= 1} {abc < "abd"} {abc == "abc"}")
-let low: i64 = -9223372036854775808
-let high: u64 = 18446744073709551615
+let i64 low = -9223372036854775808
+let u64 high = 18446744073709551615
 print($"{low} {high} {low - 0}")
-let tiny: f64 = 0.00001
-let small: f64 = 0.0001
-let huge: f64 = 1000000000000000.0
-let large: f64 = 100000000000000.0
+let f64 tiny = 0.00001
+let f64 small = 0.0001
+let f64 huge = 1000000000000000.0
+let f64 large = 100000000000000.0
 print($"{tiny} {small} {huge} {large} {-2.5} {123.456} {1.0} {-0.0} {6.02e23}")
 === input/file
 a file
 """
 
-const goldenCliSpecExact: string = """
+const string goldenCliSpecExact = """
 === args
 build
 --emit-c
@@ -2275,8 +2316,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -2292,17 +2334,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__main(void);
 
@@ -2311,7 +2358,7 @@ void byn_main__main(void) {
 #line 1 "hello.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("Salam, world!", 13));
 }
-#line 52 "main.c"
+#line 58 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
@@ -2327,7 +2374,7 @@ int main(int argc, char** argv) {
 print("Salam, world!")
 """
 
-const goldenCliSpecMasked: string = """
+const string goldenCliSpecMasked = """
 === args
 init
 nowhere
@@ -2340,7 +2387,7 @@ bayan: `nowhere` doesn't exist; `bayan new nowhere` creates it
 === expected.stdout
 """
 
-const goldenCliSpecRepo: string = """
+const string goldenCliSpecRepo = """
 === args
 features
 --used
@@ -2354,7 +2401,7 @@ bayan: not found: <repo>/tmp/t2-features/sample/missing
 === expected.stdout
 """
 
-const goldenCliSpecRoot: string = """
+const string goldenCliSpecRoot = """
 === args
 clean
 --cache
@@ -2372,7 +2419,7 @@ XDG_CACHE_HOME
 === expected.stdout
 """
 
-const goldenCliSpecDir: string = """
+const string goldenCliSpecDir = """
 === args
 fix
 <repo>/tmp/t9-fix/cs-selfhost/missing-nope.byn/nope.byn
@@ -2385,7 +2432,7 @@ bayan: not found: <dir>/nope.byn
 === expected.stdout
 """
 
-const goldenCliSpecMutation: string = """
+const string goldenCliSpecMutation = """
 === args
 mutate
 --binary
@@ -2423,7 +2470,7 @@ bayan: the command does not exit 0 on the unmutated binary
 ] }
 """
 
-const goldenCliSpecPassCount: string = """
+const string goldenCliSpecPassCount = """
 === args
 test
 lib/std/json
@@ -2436,7 +2483,7 @@ pass-count
 96 passed
 """
 
-const goldenCliSpecArgv: string = """
+const string goldenCliSpecArgv = """
 === args
 build
 <repo>/examples/hello/main.byn
@@ -2459,7 +2506,7 @@ bayan: no C compiler found: install zig (https://ziglang.org) or set BAYAN_CC
 print("Salam, world!")
 """
 
-const goldenCliSpecArgvArguments: string = """
+const string goldenCliSpecArgvArguments = """
 === args
 build
 <repo>/examples/hello/main.byn
@@ -2615,6 +2662,7 @@ string goldenCliFake(string root, for string name, as string body) uses alloc, f
     return path
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`exit` compares the exit code alone (SelfhostDriverTests.cs:465), a changed one fails" {
     let r = goldenCliPair(
         "SelfhostDriverT1Tests/AScriptRunsAndAGlobalOptionBeforeItIsTaken",
@@ -2626,6 +2674,7 @@ test "`exit` compares the exit code alone (SelfhostDriverTests.cs:465), a change
     assert(r[1].contains("expected.exitcode\nexpected line 1: 1\nactual line 1: 0"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stdout` compares the exit code and stdout (SelfhostDriverT2Tests.cs:187), a changed stdout line fails" {
     let r = goldenCliPair(
         "SelfhostDriverT2Tests/LexReadsStandardInput",
@@ -2637,6 +2686,7 @@ test "`stdout` compares the exit code and stdout (SelfhostDriverT2Tests.cs:187),
     assert(r[1].contains("expected.stdout\nexpected line 7: 7:1 Changed\nactual line 7: 7:1 EndOfFile"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stderr` compares stderr alone (SelfhostDriverTests.cs:913-919), a changed one fails" {
     let r = goldenCliPair(
         "SelfhostDriverT1Tests/RefuseLibraryAsCliAppDoes-2",
@@ -2648,6 +2698,7 @@ test "`stderr` compares stderr alone (SelfhostDriverTests.cs:913-919), a changed
     assert(r[1].contains("expected.stderr\nexpected line 1: changed\nactual line 1: "))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`version-masked` masks the version line (SelfhostDriverTests.cs:142-149), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDriverT1Tests/AuditAsCliApp-10",
@@ -2659,6 +2710,7 @@ test "`version-masked` masks the version line (SelfhostDriverTests.cs:142-149), 
     assert(r[1].contains("expected.stderr\nexpected line 1: usage: changed\nactual line 1: usage: bayan audit <path>"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`version-seconds-masked` masks the version line and times (SelfhostDriverT2Tests.cs:33, :49-50), a changed stdout fails" {
     let r = goldenCliPair(
         "SelfhostDriverT2Tests/DispatchAsCliApp",
@@ -2676,6 +2728,7 @@ test "`version-seconds-masked` masks the version line and times (SelfhostDriverT
     assert(goldenCliVersion($"bayan {version}\nbayan {version}x\n") == $"bayan <version> (masked)\nbayan {version}x\n")
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`seconds-masked` masks ` in <seconds>s` (SelfhostDriverT2Tests.cs:30, :50), a changed exit code fails" {
     let r = goldenCliPair(
         "SelfhostDriverT2Tests/ACleanProgramAsCliApp-2",
@@ -2687,6 +2740,7 @@ test "`seconds-masked` masks ` in <seconds>s` (SelfhostDriverT2Tests.cs:30, :50)
     assert(r[1].contains("expected.exitcode\nexpected line 1: 1\nactual line 1: 0"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`dir-seconds-masked` masks the directory and times (SelfhostDriverTests.cs:1492-1496), a changed stdout fails" {
     // the recorded input is lib/std/json at the export's commit, byte for byte the same files here
     var spec = goldenCliSpecDirSeconds
@@ -2704,8 +2758,9 @@ test "`dir-seconds-masked` masks the directory and times (SelfhostDriverTests.cs
     assert(r[1].contains("expected.stdout\nexpected line 1: formatted {D}\nactual line 1: "))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stderr-prefix` compares stderr up to its first \"`:\" for SelfhostDriverT3Tests (:450-453), a changed one fails" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the case puts a `cc` with no execute mode on PATH, and Windows has no such mode")
     }
     let r = goldenCliPair(
@@ -2720,6 +2775,7 @@ test "`stderr-prefix` compares stderr up to its first \"`:\" for SelfhostDriverT
     ))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stderr-bayan-prefix` compares stderr's `bayan:` line up to its `(` (SelfhostDriverT5Tests.cs:488-496), a changed one fails" {
     let r = goldenCliPair(
         "SelfhostDriverT5Tests/CannotWriteTheOutputAsCliApp",
@@ -2733,6 +2789,7 @@ test "`stderr-bayan-prefix` compares stderr's `bayan:` line up to its `(` (Selfh
     ))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`stdout-exact-stderr-masked` compares stdout byte for byte (SelfhostDriverT5Tests.cs:166-171), a changed line fails" {
     let r = goldenCliPair(
         "SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-100",
@@ -2742,12 +2799,13 @@ test "`stdout-exact-stderr-masked` compares stdout byte for byte (SelfhostDriver
     )
     assert(r[0] == "")
     assert(
-        r[1].contains("expected.stdout\nexpected line 58:     byn_changed();\nactual line 58:     byn_main__main();")
+        r[1].contains("expected.stdout\nexpected line 64:     byn_changed();\nactual line 64:     byn_main__main();")
     )
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "the T5 cases pass in their C# directories: emit in tmp/t5/emit, run in tmp/t5/cwd, a named build in tmp/t5/cs, stubs on PATH" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo(
             "OutputNamesAsCliApp-2's stdout names the export host `macos-arm64`, and the PATH stubs of goldenCliT5Stub are `#!/bin/sh` scripts made executable by `chmod`, which Windows cannot start",
         )
@@ -2768,6 +2826,7 @@ test "the T5 cases pass in their C# directories: emit in tmp/t5/emit, run in tmp
     }
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a cli case run as a golden case leaves neither its scratch directory nor its bin directory under tmp/cli" {
     let input = Path.fullPath("tests/cases/cli/SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli/args")
     let scratch = goldenCliScratch(input)
@@ -2777,9 +2836,10 @@ test "a cli case run as a golden case leaves neither its scratch directory nor i
     assert(!t6DirectoryExists(scratch) && !t6DirectoryExists($"{scratch}-bin"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a SelfhostDriverStyleEnvironmentTests case runs in the C#'s terminal env, not under a host's UTF-8 LC_ALL, LC_CTYPE or TERM" {
     // TheEnvironmentPaintsAsCliAppRun-38 sets LANG=C, so its success line has `*`; a host LC_ALL naming UTF-8 would win over it (`t7Utf8`)
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the case's `os` file names macos and linux, so Windows skips it")
     }
     var failure = ""
@@ -2799,6 +2859,7 @@ test "a SelfhostDriverStyleEnvironmentTests case runs in the C#'s terminal env, 
     assert(r.exitCode == 0 && r.stdout.contains($"\npassed {name}\n"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`masked` reads the SelfhostDefaultT4Tests directory as `<D>` (SelfhostDefaultT4Tests.cs:87-106), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDefaultT4Tests/InitReportsAMissingDirectoryAsCSharp",
@@ -2812,6 +2873,7 @@ test "`masked` reads the SelfhostDefaultT4Tests directory as `<D>` (SelfhostDefa
     )
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`repo-masked` reads the repo as `<repo>` (SelfhostDefaultT2Tests.cs:30-40), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDefaultT2Tests/FeaturesMatchesTheCSharpCli-21",
@@ -2825,6 +2887,7 @@ test "`repo-masked` reads the repo as `<repo>` (SelfhostDefaultT2Tests.cs:30-40)
     ))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`root-masked` reads the root as `<root>` in the case's `cwd` and `env` (SelfhostDefaultT3Tests.cs:88-111), a changed exit code fails" {
     let r = goldenCliPair(
         "SelfhostDefaultT3Tests/CleanCacheOfAnEmptyCache",
@@ -2836,6 +2899,7 @@ test "`root-masked` reads the root as `<root>` in the case's `cwd` and `env` (Se
     assert(r[1].contains("expected.exitcode\nexpected line 1: 2\nactual line 1: 0"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`dir-masked` reads the target's directory as `<dir>` (SelfhostDriverFixTests.cs:64-131), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDriverFixTests/FixAsCSharpCli-27",
@@ -2871,11 +2935,12 @@ test "a path below tests/cases is read below it with `/` or the OS separator, so
     let cases = Path.combine(Path.combine(Path.fullPath("tmp"), "tests"), "cases")
     assert(goldenCliBelow(Path.combine(cases, "diag"), at: cases) == "diag")
     assert(goldenCliBelow($"{cases}/diag", at: cases) == "diag")
-    assert(goldenCliBelow($"{cases}\\diag", at: cases) == (Target.os == "windows" ? "diag" : ""))
+    assert(goldenCliBelow($"{cases}\\diag", at: cases) == (Target.os is .windows ? "diag" : ""))
     assert(goldenCliBelow(cases, at: cases) == "")
     assert(goldenCliBelow($"{cases}-other/diag", at: cases) == "")
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`mutation-masked` compares stdout, stderr and the report (SelfhostDriverMutateTests.cs:40, :45-95), a changed report fails" {
     let r = goldenCliPair(
         "SelfhostDriverMutateTests/MutateExternalAsCliAppDoes-2",
@@ -2887,6 +2952,7 @@ test "`mutation-masked` compares stdout, stderr and the report (SelfhostDriverMu
     assert(r[1].contains("expected.report\nexpected line 1: {}\nactual line 1: (none)"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`pass-count` compares the first `N passed` (SelfhostDefaultJsonCountTests.cs:20-43), a changed count fails" {
     let r = goldenCliPair(
         "SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli",
@@ -2899,6 +2965,7 @@ test "`pass-count` compares the first `N passed` (SelfhostDefaultJsonCountTests.
     assert(goldenCliPassCount("◆ 12 passed · ✗ 1 failed\n") == "12 passed\n")
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`argv-masked` compares exit, stderr and the compiler's argv (SelfhostDriverT3Tests.cs:262-281), a changed stderr fails" {
     let r = goldenCliPair(
         "SelfhostDriverT3Tests/NoCompilerIsExitFour",
@@ -2910,8 +2977,9 @@ test "`argv-masked` compares exit, stderr and the compiler's argv (SelfhostDrive
     assert(r[1].contains("expected.stderr\nexpected line 1: bayan: no compiler: install zig"))
 }
 
+@serial because "tmp/cli, which goldenTest empties when it ends"
 test "`argv-masked-arguments` compares the argv after the compiler's name (SelfhostDriverT3Tests.cs:410-423), a changed one fails" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the fake driver is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     // this driver compiles main.c in its cache, not beside the output as the C# did (a T19 divergence), so a fake driver calls the
@@ -2932,6 +3000,7 @@ test "`argv-masked-arguments` compares the argv after the compiler's name (Selfh
     assert(r[1].contains("expected.argv\nexpected line 7: -DBYN_CHANGED\nactual line 7: -DBYN_DEBUG"))
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an unknown `compare` word fails the case naming the word" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-unknown")
     deleteWorkDir(root)
@@ -3015,7 +3084,7 @@ test "a SelfhostDefault plain `input` goes to the env path of its `input.name`, 
 }
 
 test "a T5 input tree no path names goes to its first env path, created even when empty, and `modes` lock it last" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`modes` is applied by `chmod` and read by `test -r` and `test -w`, and Windows has no POSIX modes")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-stage-env")
@@ -3055,7 +3124,7 @@ test "a T5 input tree no path names goes to its first env path, created even whe
 }
 
 test "SelfhostDefault `links` are made below the input's place, a target below its original place read there" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("`links` are made by `ln -s`, which on Windows copies a file and fails on a dangling target")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-stage-links")
@@ -3099,7 +3168,7 @@ test "a SelfhostDefault env naming `<bin>` gets a fresh bin directory holding `e
 }
 
 test "a T9 step case replays the steps before it in one tree, each after its `Before`, and only when its first step is beside it" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the driver stand-in is a `#!/bin/sh` script made executable by `chmod`, which Windows cannot start")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-t9")
@@ -3134,7 +3203,7 @@ test "a T9 step case replays the steps before it in one tree, each after its `Be
 }
 
 test "T9 seeds and PATH directories: an unwritable cache, a read-only `programs`, an odd `cc`, `$PATH` and `tmp/t9-cache/` read here" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the seeds lock directories and make a non-executable `cc` by `chmod`, and Windows has no POSIX modes")
     }
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-t9-seed")
@@ -3179,6 +3248,7 @@ test "T9 seeds and PATH directories: an unwritable cache, a read-only `programs`
     assert(value == $"{repo}/tmp/t9-cache/a-bin:{Env.get("PATH") ?? ""}")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an `input.byn.ref` pointer is placed where input.byn goes, and BAYAN_UPDATE=1 keeps it and writes no input.byn" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-ref")
     deleteWorkDir(root)
@@ -3210,6 +3280,7 @@ test "an `input.byn.ref` pointer is placed where input.byn goes, and BAYAN_UPDAT
     assert(!written)
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "an `input.byn.ref` pointer with no file below inputs/files fails the case naming the missing file" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-ref-missing")
     deleteWorkDir(root)
@@ -3324,6 +3395,7 @@ test "the cc mask reads everything after `C compiler failed (exit N):` as `<cc o
     ) == "C compiler failed (exit 1): x\nC compiler failed (exit ):\n")
 }
 
+@serial because "tmp/run, tmp/style, tmp/output, tmp/scaffold, tmp/l009, tmp/cli and tmp/p, which goldenTest empties when it ends"
 test "a cli case without `args` is reported, and BAYAN_UPDATE=1 rewrites a cli case's expected files" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cli-update")
     deleteWorkDir(root)
@@ -3528,6 +3600,13 @@ test "a Windows run reads the T3 argv of a host build as the macOS run made it, 
     ) == "zig\ncc\n-target\nx86_64-windows-gnu\n-std=c11\n-O2\nmain.c\nbayan-rt.o\n-o\nprogram.exe\n-lshell32")
     assert(goldenCliT3Windows(argv, for: "windows-arm64", at: "windows-x64") == argv)
     assert(goldenCliT3Windows(argv, for: "", at: "macos-arm64") == argv)
+    let cpu = "zig\ncc\n-mcpu=baseline\n-std=c11\n-O2\nmain.c"
+    assert(goldenCliT3Windows(
+        cpu,
+        for: "windows-x64",
+        at: "windows-x64",
+    ) == "zig\ncc\n-target\nx86_64-windows-gnu\n-std=c11\n-O2\nmain.c")
+    assert(goldenCliT3Windows(cpu, for: "", at: "windows-x64") == cpu)
 }
 
 test "on a Windows host a T3 PATH is joined with `;` and each /bin/sh fake gets the fake compiler as `.exe` with its `.mode` (SelfhostDriverT3Tests.cs:121-131, :566)" {
@@ -3638,7 +3717,7 @@ test "the T9 step that spoils the cached program writes `program.exe` for a wind
 }
 
 test "a T9 case gets the runner's ZIG_GLOBAL_CACHE_DIR when set, else <repo>/tmp/zig-global, never none (release 0.4.2 dry run, rt-clean-2)" {
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     goldenCliZigCache(ref env, from: "/z")
     assert(env["ZIG_GLOBAL_CACHE_DIR"] == "/z")
     let pinned = Path.combine(Path.fullPath("tmp"), "zig-global")

@@ -21,7 +21,7 @@ c1: => conditional:i64?(optionalHas:bool(local o#-:i64?) local o#-:i64? call ho:
 c2: => structLiteral:Order.paid(literal 0:1:i64=0:1 literal 0:5:i64=0:5 call h:i64) locals=0
 stmt: exprStmt(call print:void(literal "a":string="a" enumMember:Stream)) => voidValue:void locals=0
 stmt: exprStmt(call log:void(literal "b":string="b" enumMember:LogLevel)) => voidValue:void locals=0
-c4: assign(local t#0:R structLiteral:R(local k#-:i64)) failingCall t#1 -(call requires:R(local t#0:R)) ifStmt(binary op18:bool(errorCode:u32(local t#1:ValidationError<R>) literal 0:0:u32) block(assign(local t#0:R structLiteral:R(literal 0:2:i64=0:2)))) => local t#0:R locals=2
+c4: assign(local t#0:R structLiteral:R(local k#-:i64)) failingCall t#1 -(call requires:R(local t#0:R)) ifStmt(binary op18:bool(errorCode:u32(local t#1:ValidationError<R>) literal 0:0:u32) block(assign(local t#0:R structLiteral:R(literal 0:2:i64=0:2)) fiber:ValidationError<R>)) => local t#0:R locals=2
 c7: => unary op2:bool(optionalHas:bool(local o#-:i64?)) locals=0
 c8: => binary op22:bool(optionalHas:bool(local op#-:P?) binary op17:bool(field:i64(optionalValue:P(local op#-:P?)) literal 0:1:i64=0:1)) locals=0
 c9: => binary op22:bool(binary op17:bool(field:i64(local p#-:P) literal 0:1:i64=0:1) sequence:bool(assignExpr:P(local pq#0:P local p#-:P) literal true:bool=true)) locals=1

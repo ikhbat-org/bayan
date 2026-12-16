@@ -72,7 +72,7 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             enter(n.value.span, for: "importDecl", through: parent, until: length, to: ref sb)
             let s = n.value.span
             childSpans(in n.value.path, for: "importDecl path", through: s, to: ref sb)
-            if (n.value.alias is { } al) {
+            if let al = n.value.alias {
                 childSpan(al, for: "importDecl alias", through: s, to: ref sb)
             }
             for a in n.value.attributes {
@@ -92,16 +92,16 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             for p in n.value.params {
                 walkParam(in p, through: s, until: length, to: ref sb)
             }
-            if (n.value.failsKeyword is { } f) {
+            if let f = n.value.failsKeyword {
                 walkFailsClause(in f, through: s, until: length, to: ref sb)
             }
             walkStmt(in n.value.body, through: s, until: length, to: ref sb)
             walkExpr(in n.value.expressionBody, through: s, until: length, to: ref sb)
             childSpans(in n.value.typeParams, for: "functionDecl typeParams", through: s, to: ref sb)
-            if (n.value.refThis is { } r) {
+            if let r = n.value.refThis {
                 childSpan(r, for: "functionDecl refThis", through: s, to: ref sb)
             }
-            if (n.value.moveThis is { } m) {
+            if let m = n.value.moveThis {
                 childSpan(m, for: "functionDecl moveThis", through: s, to: ref sb)
             }
             childSpans(in n.value.receiverStates, for: "functionDecl receiverStates", through: s, to: ref sb)
@@ -111,10 +111,10 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             for w in n.value.where {
                 walkWhereClause(in w, through: s, until: length, to: ref sb)
             }
-            if (n.value.becomes is { } b) {
+            if let b = n.value.becomes {
                 childSpan(b, for: "functionDecl becomes", through: s, to: ref sb)
             }
-            if (n.value.usesKeyword is { } u) {
+            if let u = n.value.usesKeyword {
                 walkUsesClause(in u, through: s, until: length, to: ref sb)
             }
             for a in n.value.attributes {
@@ -242,13 +242,16 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             enter(n.value.span, for: "enumDecl", through: parent, until: length, to: ref sb)
             let s = n.value.span
             childSpan(n.value.name, for: "enumDecl name", through: s, to: ref sb)
-            if (n.value.params is { } ps) {
+            if let ps = n.value.params {
                 for p in ps {
                     walkParam(in p, through: s, until: length, to: ref sb)
                 }
             }
             for m in n.value.members {
                 walkEnumMember(in m, through: s, until: length, to: ref sb)
+            }
+            for st in n.value.statics {
+                walkDecl(in st, through: s, until: length, to: ref sb)
             }
             for b in n.value.bases {
                 walkType(in b, through: s, until: length, to: ref sb)
@@ -294,16 +297,26 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             for a in n.value.attributes {
                 walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
             }
+        case .externBlockDecl(let n):
+            enter(n.value.span, for: "externBlockDecl", through: parent, until: length, to: ref sb)
+            let s = n.value.span
+            childSpan(n.value.abi, for: "externBlockDecl abi", through: s, to: ref sb)
+            for m in n.value.members {
+                walkDecl(in m, through: s, until: length, to: ref sb)
+            }
+            for a in n.value.attributes {
+                walkAttribute(in a, through: s, until: length, to: ref sb)
+            }
         case .unitDecl(let n):
             enter(n.value.span, for: "unitDecl", through: parent, until: length, to: ref sb)
             let s = n.value.span
             childSpan(n.value.name, for: "unitDecl name", through: s, to: ref sb)
-            if (n.value.symbol is { } symbol) {
+            if let symbol = n.value.symbol {
                 childSpan(symbol, for: "unitDecl symbol", through: s, to: ref sb)
             }
             walkType(in n.value.storageType, through: s, until: length, to: ref sb)
             walkExpr(in n.value.scale, through: s, until: length, to: ref sb)
-            if (n.value.rightSymbol is { } rightSymbol) {
+            if let rightSymbol = n.value.rightSymbol {
                 childSpan(rightSymbol, for: "unitDecl rightSymbol", through: s, to: ref sb)
             }
             walkExpr(in n.value.compound, through: s, until: length, to: ref sb)
@@ -332,7 +345,7 @@ void walkAttribute(in AttributeSyntax a, through TextSpan parent, until i64 leng
     for arg in a.args {
         walkArgument(in arg, through: a.span, until: length, to: ref sb)
     }
-    if (a.becauseKeyword is { } bc) {
+    if let bc = a.becauseKeyword {
         enter(bc.span, for: "becauseClause", through: a.span, until: length, to: ref sb)
     }
 }
@@ -340,7 +353,7 @@ void walkAttribute(in AttributeSyntax a, through TextSpan parent, until i64 leng
 void walkRequiresRule(in RequiresRule r, through TextSpan parent, until i64 length, to ref StrBuf sb) {
     enter(r.span, for: "requiresRule", through: parent, until: length, to: ref sb)
     walkExpr(in r.condition, through: r.span, until: length, to: ref sb)
-    if (r.at is { } at) {
+    if let at = r.at {
         childSpan(at, for: "requiresRule at", through: r.span, to: ref sb)
     }
 }
@@ -350,7 +363,7 @@ void walkParam(in Param p, through TextSpan parent, until i64 length, to ref Str
     walkType(in p.type, through: p.span, until: length, to: ref sb)
     childSpan(p.name, for: "param name", through: p.span, to: ref sb)
     walkExpr(in p.defaultKeyword, through: p.span, until: length, to: ref sb)
-    if (p.particle is { } pa) {
+    if let pa = p.particle {
         childSpan(pa, for: "param particle", through: p.span, to: ref sb)
     }
 }
@@ -404,7 +417,7 @@ void walkErrorVariant(in ErrorVariant v, through TextSpan parent, until i64 leng
 void walkEnumMember(in EnumMember m, through TextSpan parent, until i64 length, to ref StrBuf sb) {
     enter(m.span, for: "enumMember", through: parent, until: length, to: ref sb)
     childSpan(m.name, for: "enumMember name", through: m.span, to: ref sb)
-    if (m.args is { } args) {
+    if let args = m.args {
         for a in args {
             walkArgument(in a, through: m.span, until: length, to: ref sb)
         }
@@ -413,7 +426,7 @@ void walkEnumMember(in EnumMember m, through TextSpan parent, until i64 length, 
 
 void walkArgument(in Argument a, through TextSpan parent, until i64 length, to ref StrBuf sb) {
     enter(a.span, for: "argument", through: parent, until: length, to: ref sb)
-    if (a.name is { } nm) {
+    if let nm = a.name {
         childSpan(nm, for: "argument name", through: a.span, to: ref sb)
     }
     walkExpr(in a.value, through: a.span, until: length, to: ref sb)
@@ -455,14 +468,14 @@ void walkSwitchArm(in SwitchArm a, through TextSpan parent, until i64 length, to
 void walkTupleTypeElement(in TupleTypeElement e, through TextSpan parent, until i64 length, to ref StrBuf sb) {
     enter(e.span, for: "tupleTypeElement", through: parent, until: length, to: ref sb)
     walkType(in e.type, through: e.span, until: length, to: ref sb)
-    if (e.name is { } nm) {
+    if let nm = e.name {
         childSpan(nm, for: "tupleTypeElement name", through: e.span, to: ref sb)
     }
 }
 
 void walkTupleElement(in TupleElement e, through TextSpan parent, until i64 length, to ref StrBuf sb) {
     enter(e.span, for: "tupleElement", through: parent, until: length, to: ref sb)
-    if (e.name is { } nm) {
+    if let nm = e.name {
         childSpan(nm, for: "tupleElement name", through: e.span, to: ref sb)
     }
     walkExpr(in e.value, through: e.span, until: length, to: ref sb)
@@ -502,10 +515,10 @@ void walkType(in TypeSyntax t, through TextSpan parent, until i64 length, to ref
                 walkType(in tp, through: n.value.span, until: length, to: ref sb)
             }
             walkType(in n.value.returnKeyword, through: n.value.span, until: length, to: ref sb)
-            if (n.value.failsKeyword is { } f) {
+            if let f = n.value.failsKeyword {
                 walkFailsClause(in f, through: n.value.span, until: length, to: ref sb)
             }
-            if (n.value.usesKeyword is { } u) {
+            if let u = n.value.usesKeyword {
                 walkUsesClause(in u, through: n.value.span, until: length, to: ref sb)
             }
         case .dynType(let n):
@@ -573,9 +586,15 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             for a in n.value.attributes {
                 walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
             }
+        case .yieldStmt(let n):
+            enter(n.value.span, for: "yieldStmt", through: parent, until: length, to: ref sb)
+            walkExpr(in n.value.value, through: n.value.span, until: length, to: ref sb)
+            for a in n.value.attributes {
+                walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
+            }
         case .breakStmt(let n):
             enter(n.value.span, for: "breakStmt", through: parent, until: length, to: ref sb)
-            if (n.value.label is { } l) {
+            if let l = n.value.label {
                 childSpan(l, for: "breakStmt label", through: n.value.span, to: ref sb)
             }
             for a in n.value.attributes {
@@ -583,7 +602,7 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             }
         case .continueStmt(let n):
             enter(n.value.span, for: "continueStmt", through: parent, until: length, to: ref sb)
-            if (n.value.label is { } l) {
+            if let l = n.value.label {
                 childSpan(l, for: "continueStmt label", through: n.value.span, to: ref sb)
             }
             for a in n.value.attributes {
@@ -600,6 +619,9 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             }
         case .ifStmt(let n):
             enter(n.value.span, for: "ifStmt", through: parent, until: length, to: ref sb)
+            if n.value.variable.length > 0 {
+                childSpan(n.value.variable, for: "ifStmt variable", through: n.value.span, to: ref sb)
+            }
             walkExpr(in n.value.condition, through: n.value.span, until: length, to: ref sb)
             walkStmt(in n.value.then, through: n.value.span, until: length, to: ref sb)
             walkStmt(in n.value.elseKeyword, through: n.value.span, until: length, to: ref sb)
@@ -670,7 +692,7 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             }
         case .deferStmt(let n):
             enter(n.value.span, for: "deferStmt", through: parent, until: length, to: ref sb)
-            if (n.value.binding is { } b) {
+            if let b = n.value.binding {
                 childSpan(b, for: "deferStmt binding", through: n.value.span, to: ref sb)
             }
             walkStmt(in n.value.body, through: n.value.span, until: length, to: ref sb)
@@ -697,6 +719,15 @@ void walkStmt(in Stmt s, through TextSpan parent, until i64 length, to ref StrBu
             enter(n.value.span, for: "scopeStmt", through: parent, until: length, to: ref sb)
             for v in n.value.options {
                 walkNamedArg(in v, through: n.value.span, until: length, to: ref sb)
+            }
+            walkStmt(in n.value.body, through: n.value.span, until: length, to: ref sb)
+            for a in n.value.attributes {
+                walkAttribute(in a, through: n.value.span, until: length, to: ref sb)
+            }
+        case .unsafeStmt(let n):
+            enter(n.value.span, for: "unsafeStmt", through: parent, until: length, to: ref sb)
+            if let bc = n.value.becauseKeyword {
+                enter(bc.span, for: "becauseClause", through: n.value.span, until: length, to: ref sb)
             }
             walkStmt(in n.value.body, through: n.value.span, until: length, to: ref sb)
             for a in n.value.attributes {
@@ -731,7 +762,7 @@ void walkExpr(in Expr e, through TextSpan parent, until i64 length, to ref StrBu
     switch e {
         case .literalExpr(let n):
             enter(n.value.span, for: "literalExpr", through: parent, until: length, to: ref sb)
-            if (n.value.suffix is { } s) {
+            if let s = n.value.suffix {
                 childSpan(s, for: "literalExpr suffix", through: n.value.span, to: ref sb)
             }
         case .interpolatedExpr(let n):
@@ -763,7 +794,7 @@ void walkExpr(in Expr e, through TextSpan parent, until i64 length, to ref StrBu
             for a in n.value.args {
                 walkArgument(in a, through: n.value.span, until: length, to: ref sb)
             }
-            if (n.value.becauseKeyword is { } bc) {
+            if let bc = n.value.becauseKeyword {
                 enter(bc.span, for: "becauseClause", through: n.value.span, until: length, to: ref sb)
             }
         case .indexExpr(let n):
@@ -820,7 +851,7 @@ void walkExpr(in Expr e, through TextSpan parent, until i64 length, to ref StrBu
         case .catchExpr(let n):
             enter(n.value.span, for: "catchExpr", through: parent, until: length, to: ref sb)
             walkExpr(in n.value.operand, through: n.value.span, until: length, to: ref sb)
-            if (n.value.binding is { } b) {
+            if let b = n.value.binding {
                 childSpan(b, for: "catchExpr binding", through: n.value.span, to: ref sb)
             }
             walkExpr(in n.value.variant, through: n.value.span, until: length, to: ref sb)
@@ -915,7 +946,7 @@ void walkPattern(in Pattern p, through TextSpan parent, until i64 length, to ref
             for sub in n.value.properties {
                 walkPropertySubpattern(in sub, through: n.value.span, until: length, to: ref sb)
             }
-            if (n.value.designation is { } d) {
+            if let d = n.value.designation {
                 childSpan(d, for: "propertyPattern designation", through: n.value.span, to: ref sb)
             }
         case .positionalPattern(let n):
@@ -930,7 +961,7 @@ void walkPattern(in Pattern p, through TextSpan parent, until i64 length, to ref
             for el in n.value.elements {
                 walkPattern(in el, through: n.value.span, until: length, to: ref sb)
             }
-            if (n.value.binding is { } b) {
+            if let b = n.value.binding {
                 childSpan(b, for: "variantPattern binding", through: n.value.span, to: ref sb)
             }
         case .slicePattern(let n):

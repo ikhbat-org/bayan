@@ -1,5 +1,5 @@
 // L002 (spec 019 T31c): SelfhostLexerTests.cs:376 `BayanLexNeverPanicsAndKeepsSpansInsideTheInput` without .NET. The corpus of
-// SelfhostLexerTests.cs:183-232 `GenerateCorpus` (10,000 inputs) and the 24 lex/*.byn cases go through one `bayan-lex --many` run over
+// SelfhostLexerTests.cs:183-232 `GenerateCorpus` (10,000 inputs) and the 25 lex/*.byn cases go through one `bayan-lex --many` run over
 // tmp/l002-nopanic; the cases and the empty input also through `bayan-lex --json` on stdin. Each generated input is compared with the frozen C#
 // corpus: the `input.byn.ref` blob of lex/SelfhostLexerTests/CorpusMatchesTheReferenceLexer-<i + 1> (input 0: the case with no suffix).
 
@@ -21,7 +21,7 @@ struct L002Rng {
 }
 
 /// The corpus size (SelfhostLexerTests.cs:152 `CorpusSize`); the C# had no tiers.
-const l002CorpusSize: i64 = 10000
+const i64 l002CorpusSize = 10000
 
 /// `bytes` with `b` inserted at `at` (`op` 0), the byte at `at` removed (1) or replaced by `b` (2), SelfhostLexerTests.cs:216-222.
 List<u8> l002Mutated(List<u8> bytes, at i64 at, as i64 op, by u8 b) uses alloc {
@@ -47,7 +47,7 @@ string l002Outside(string json, until i64 size, to ref i64 count) uses alloc {
     let text = json.bytes
     let key = "\"start\":".bytes
     let mid = ",\"end\":".bytes
-    var i: i64 = 0
+    var i64 i = 0
     while i + key.length <= text.length {
         var hit = true
         for k in 0..key.length {
@@ -61,7 +61,7 @@ string l002Outside(string json, until i64 size, to ref i64 count) uses alloc {
             continue
         }
         i += key.length
-        var start: i64 = 0
+        var i64 start = 0
         while i < text.length && text[i] >= 0x30 && text[i] <= 0x39 {
             start = start * 10 + i64(text[i] - 0x30)
             i += 1
@@ -76,7 +76,7 @@ string l002Outside(string json, until i64 size, to ref i64 count) uses alloc {
         }
         continue unless after
         i += mid.length
-        var end: i64 = 0
+        var i64 end = 0
         while i < text.length && text[i] >= 0x30 && text[i] <= 0x39 {
             end = end * 10 + i64(text[i] - 0x30)
             i += 1
@@ -94,7 +94,7 @@ string l002Name(i64 i) uses alloc {
 }
 
 // L002: the lexer never panics and keeps spans inside the input
-test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 lex cases, 10,000 generated inputs and the empty input" {
+test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 25 lex cases, 10,000 generated inputs and the empty input" {
     let started = Io.monotonicNanos()
     var failure = ""
     let exe = goldenExe(through: ref failure)
@@ -114,9 +114,10 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 le
     for name in listed {
         continue unless name.endsWith(".byn")
         goldens.append(name)
-        // added after csharp-final (audit 0.4.0 03; unit-suffix-micro: spec 028 T3): lexed below, kept out of the pool so the
-        // corpus stays the frozen C# one
+        // added after csharp-final (audit 0.4.0 03; unit-suffix-micro: spec 028 T3; c-string-literals: handoff 023 T4.1): lexed
+        // below, kept out of the pool so the corpus stays the frozen C# one
         continue if name == "shebang.byn" || name == "bom-shebang.byn" || name == "unit-suffix-micro.byn"
+            || name == "c-string-literals.byn"
         let bytes = Io.readFile(Path.combine(cases, name)) catch List<u8>()
         caseStart.append(pool.length)
         var from = pool.length
@@ -134,7 +135,7 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 le
         }
         caseEnd.append(pool.length)
     }
-    assert(goldens.length == 24)
+    assert(goldens.length == 25)
     // SelfhostLexerTests.cs:169-180
     let invalid = [
         0xFF, 0x80, 0xC0, 0x80, 0xC3, 0xE2, 0x82, 0xED, 0xA0, 0x80, 0xF0, 0x9F, 0x98, 0xF4, 0x90, 0x80, 0x80, 0xF8,
@@ -187,7 +188,7 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 le
     ]
     assert(specials.length == 42)
     let tier = Env.get("BAYAN_LAW_TIER") ?? "quick"
-    let dir = Path.combine(Path.fullPath("tmp"), "l002-nopanic")
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "l002-nopanic")
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     let frozen = Path.fullPath("tests/cases/lex/SelfhostLexerTests")
@@ -290,7 +291,7 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 le
         || o.exitCode != 0
         || o.stderr.contains("panic:")
     assert(failure == "" && o.exitCode == 0 && !o.stderr.contains("panic:"))
-    var seen: i64 = 0
+    var i64 seen = 0
     var outside = ""
     for line in goldenLines(o.stdout) {
         if seen < names.length && line == $"== {names[seen]}" {
@@ -303,7 +304,7 @@ test "L002: bayan-lex exits 0 or 1 with every span inside the input on the 24 le
     print(outside) if outside != ""
     assert(seen == names.length && outside == "")
     // SelfhostLexerTests.cs:288-301, :376-392: `--json` on stdin, exit 0 or 1, every span in [0, length]
-    var spans: i64 = 0
+    var i64 spans = 0
     for path in stdins {
         let input = path == "" ? List<u8>() : Io.readFile(path) catch List<u8>()
         var json = List<string>()

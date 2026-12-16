@@ -1,0 +1,10 @@
+// Is a module-level `let` readable inside a function (case 6)?
+let limit: i64 = 5
+
+i64 helper() {
+    return limit
+}
+
+void main() {
+    let _ = helper()
+}

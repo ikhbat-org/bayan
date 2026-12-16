@@ -1,0 +1,8 @@
+panic: assert "日本語のテキストと Salam, world! This line is long enough to pass eighty columns: Aisha" == "日本語のテキストと Salam, world! This line is long enough to pass eighty columns: Bilal"
+                                                                                               │
+                                                                                               false
+       diff (- left, + right):
+       - 日本語のテキストと Salam, world! This line is long enough to pass eighty columns: Aisha
+       + 日本語のテキストと Salam, world! This line is long enough to pass eighty columns: Bilal
+                                                                                           ^
+  at assert-diff-caret-wide.byn:2

@@ -1,8 +1,8 @@
 # Bayān: not planned
 
-Version: 0.4.4 (matches `bayan --version`)
+Version: 0.5.5 (matches `bayan --version`)
 
-What Bayān will not do, or not soon. State of `dev` at 04366a4f, 2026-11-14. Every row names its source. The plan for what does come is `docs/bayan-roadmap.md`. Settled decisions are not re-proposed (`docs/bayan-spec.md`, Appendix A).
+What Bayān will not do, or not soon. State of `dev` at c3db14c7, 2026-11-14. Every row names its source. The plan for what does come is `docs/bayan-roadmap.md`. Settled decisions are not re-proposed (`docs/bayan-spec.md`, Appendix A).
 
 ## Rejected
 
@@ -49,6 +49,7 @@ Decided against.
 | A method named after a particle (`at(k)`) | Rejected | The source gives no reason | `docs/bayan-design-round-3.md` ("Rejected") |
 | Instance `toX` and `asX` members | Rejected | The source gives no reason | `docs/bayan-design-round-3.md` ("Rejected") |
 | Test builds at `-O0` | Closed; `bayan test` stays at `-O2` | The gate failed: 1,416 s against 1,334 s, and 200 failures against 20, mostly out of memory | `docs/plans/2026-11-13-010-test-builds-at-o0.md` (Result) |
+| Optimising sabk ("release sabk") and a Bayān C compiler | Rejected (owner 2026-12-14); sabk stays the debug backend, release builds keep clang/LLVM, users get `bayan cc` (spec 034) | Matching LLVM's optimisation is multi-person-year work; a C11 front end is 18–36+ person-months and still cannot build Objective-C | `docs/specs/024-sabk-native-backend/024-spec.md` (Decisions, 2026-12-14) |
 
 ## Not soon
 
@@ -62,7 +63,7 @@ Deferred with no slot. Each waits for evidence or a user decision.
 | JS backend, `bayan gen ts` | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
 | Guaranteed tail calls | Deferred | `become` now means typestate; the spelling is open | `docs/bayan-spec.md` Appendix B |
 | Interpolating prefixed literals (`sql"…{x}…"`, `html"…"`) | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
-| Fiber isolation on panic, `if let`, string `+`, fluent asserts | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
+| Fiber isolation on panic, string `+`, fluent asserts | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
 | Effect variables in function types and interfaces | Deferred | No design exists | `docs/bayan-spec.md` Appendix B |
 | Growing the particle set (`until`, `between`, `per`, `within`) | Only by revision when Sūq shows a need | Evidence first | `docs/bayan-spec.md` Appendix B |
 | Compile-time evaluation (section 12) | Not in 0.2; waits for evidence | Provisional text | `docs/bayan-spec.md` §12; `docs/bayan-design-round-4-inventory.md` (R4D §7 v0.3 comptime) |

@@ -1,0 +1,6 @@
+const string[2] words = ["a", "b"]
+
+@cases(words)
+test "wrong element type" (i32 n) {
+    assert(n > 0)
+}

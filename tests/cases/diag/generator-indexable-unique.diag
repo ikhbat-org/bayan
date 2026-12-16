@@ -1,0 +1,6 @@
+error BYN2844: the `for` iterable is a `Pack`, which a generator cannot hold in v1
+
+  9 │     for x in (Pack { n: 3 }) { yield x }
+    │               ^^^^^^^^^^^^^
+    │
+  help: do the work that needs this value in the loop that steps the generator

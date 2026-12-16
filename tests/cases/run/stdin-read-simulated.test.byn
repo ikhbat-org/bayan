@@ -1,0 +1,21 @@
+// Spec 027 T106, plan Decision 7, Q1326 (a): under `Io.Simulated` the suspending chunk read `Io.stdin.read(to:)` fails
+// `IoError.unsupported` at once and reads nothing; a test feeds input with `provide io:`. The call alone makes the program
+// run fibers, so its test blocks run under `Io.Simulated` (W3A-5) with no `spawn` to force it.
+void reader(string name) {
+    let buffer = Untrusted(stackalloc u8[4])
+    let chunk = Io.stdin.read(to: buffer) catch switch {
+        .unsupported => {
+            print($"{name}: unsupported")
+            return
+        },
+        _ => {
+            print($"{name}: another error")
+            return
+        },
+    }
+    print(chunk is null ? $"{name}: null" : $"{name}: a chunk")
+}
+
+test "read(to:) under Io.Simulated" {
+    reader("test")
+}

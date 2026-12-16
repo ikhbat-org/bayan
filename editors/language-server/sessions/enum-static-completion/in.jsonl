@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://@WS@/a.byn","languageId":"bayan","version":1,"text":"enum Color {\n    red\n    green\n\n    public const limit = 3\n\n    public static Color? named(string text) => null\n}\n\nvoid main() {\n    let c = Color.\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/completion","params":{"textDocument":{"uri":"file://@WS@/a.byn"},"position":{"line":10,"character":18}}}
+{"jsonrpc":"2.0","id":3,"method":"shutdown","params":null}
+{"jsonrpc":"2.0","method":"exit","params":null}

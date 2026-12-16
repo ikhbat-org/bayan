@@ -14,11 +14,11 @@ import sabk.check
 import sabk.macho
 
 type Assembler = enc.Assembler
-type Section = macho.Section
+type Section   = macho.Section
 type ObjSymbol = macho.ObjSymbol
-type Segment = check.Segment
-type Module = sir.Module
-type Global = sir.Global
+type Segment   = check.Segment
+type Module    = sir.Module
+type Global    = sir.Global
 
 /// main(): print "Salam, world!" on stdout, flush, add 7 to the global `_counter` (35), return it: exit code 42. Its
 /// string constant and global are added to `m`.
@@ -67,7 +67,7 @@ List<Segment> segmentsOf(sir.Function f, from ra.Allocation a) uses alloc {
 List<u8> objectOf(sir.Function f, for Module m) uses alloc {
     let a = ra.allocate(f) catch switch {
         .tooManyCallArgs(let n) => panic("allocate"),
-        .frameTooLarge(let n) => panic("allocate"),
+        .frameTooLarge(let n)   => panic("allocate"),
     }
     assert check.checkAllocation(f, as: segmentsOf(f, from: a)).length == 0
     var asm = Assembler {}
@@ -115,7 +115,7 @@ List<u8> objectOf(sir.Function f, for Module m) uses alloc {
 }
 
 test "salam.o: the R8 program is written to tmp/sabk" {
-    return if Target.os != "macos"
+    return if Target.os is not .macos
     var m = Module { functions: List<sir.Function>(), strings: List<string>(), globals: List<Global>() }
     let f = salam(ref m)
     let obj = objectOf(f, for: m)

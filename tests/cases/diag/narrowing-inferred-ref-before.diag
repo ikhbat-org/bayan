@@ -1,0 +1,15 @@
+warning BYN2311: `box` is never reassigned; declare it with `let`
+
+  6 │     var box = Box { guests: ["a"] }
+    │         ^^^
+    │
+  help: declare it with `let` to tell the reader the value never changes
+    │ 6 │     let box = Box { guests: ["a"] }
+    │   │     +++
+
+error BYN2740: cannot infer type argument `U` of `touch`
+
+  8 │         touch(ref box, by: box.guests) // `ref box` ends the narrowing of box.guests before the second argument reads it
+    │         ^^^^^
+    │
+  help: pass an argument it can be read from, or write it out: `touch<T, U>(…)`

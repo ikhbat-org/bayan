@@ -1,0 +1,9 @@
+// `print` output still in the runtime's buffer when C code calls `exit()` reaches stdout (an atexit flush).
+extern c {
+    void exit(c_int code)
+}
+
+print("before exit")
+unsafe because "exit is libc's process exit; the runtime's atexit flush writes the buffered output" {
+    exit(c_int(0))
+}

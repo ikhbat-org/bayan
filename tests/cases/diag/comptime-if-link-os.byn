@@ -1,0 +1,27 @@
+// Spec 031 R9 (BYN2905, BYN2907): `@link(…, os:)` in a branch that never takes that OS is an error; one the branch already
+// implies is redundant, and its fix deletes it. One that narrows the branch, or one outside any branch, is kept.
+comptime if Target.os is .macos {
+    @link(framework: "AppKit", os: .macos)
+    extern c {
+        c_int a()
+    }
+
+    @link("m", os: .windows)
+    extern c {
+        c_int b()
+    }
+}
+
+comptime if Target.arch is .arm64 {
+    @link("m", os: .linux)
+    extern c {
+        c_int c()
+    }
+}
+
+@link("m", os: .linux)
+extern c {
+    c_int d()
+}
+
+void main() {}

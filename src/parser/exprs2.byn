@@ -15,11 +15,11 @@ Expr parsePrimary(ref Parser p) {
     switch kind {
         case .integerLiteral or .floatLiteral:
             let _ = p.advance()
-            var suffix: TextSpan? = null
+            var TextSpan? suffix = null
             if p.kind() == .numericSuffix && !p.current().hasTriviaBefore {
                 suffix = spanOf(p.advance())
             }
-            let literal: LiteralKind = kind == .integerLiteral ? .integer : .floatKeyword
+            let LiteralKind literal = kind == .integerLiteral ? .integer : .floatKeyword
             return Expr.literalExpr(
                 Owned(LiteralExpr { span: p.spanFrom(start), kind: literal, text: p.textOf(token), suffix: suffix }),
             )
@@ -87,6 +87,18 @@ Expr parsePrimary(ref Parser p) {
                 )
             }
     }
+    // Spec 031 R1 (D7): `comptime if` is a statement, not a value.
+    if p.kind() == .comptimeKeyword {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "`comptime if`",
+            arg1: "as an expression",
+            help: "use a `comptime if` statement that assigns or returns in each branch",
+        )
+        skipComptimeChain(ref p)
+        return Expr.errorExpr(Owned(ErrorExpr { span: p.spanFrom(start) }))
+    }
     let _ = p.report(.expectedExpression, at: spanOf(p.current()), arg0: p.describe(p.current()))
     return Expr.errorExpr(Owned(ErrorExpr { span: TextSpan { start: start, length: 0 } }))
 }
@@ -96,17 +108,30 @@ Expr literal(LiteralKind kind, at TextSpan span, as string text) =>
     Expr.literalExpr(Owned(LiteralExpr { span: span, kind: kind, text: text, suffix: null }))
 
 /// `x => body`, `(a, b) => body` or `() => body`; the body is a block on `{`, else an expression. A
-/// parameter is a name only: a type, a modifier, a particle or a default is an error.
+/// parameter is a name only, or `ref` or `out` and a name (callbacks task 1, repeating the function type's modifier):
+/// a type, another modifier, a particle or a default is an error.
 Expr parseLambda(ref Parser p) {
     let start = p.current().start
     var parameters = List<TextSpan>()
+    var modifiers = List<ParamModifier>()
     if p.kind() != .openParen {
         parameters.append(spanOf(p.advance()))
+        modifiers.append(.none)
     } else {
         let close = matchingClose(ref p, at: p.pos)
         let _ = p.advance()
         while p.pos < close {
             if isName(p.kind()) && (p.peek(1) == .comma || p.peek(1) == .closeParen) {
+                parameters.append(spanOf(p.advance()))
+                modifiers.append(.none)
+                if p.pos < close {
+                    let _ = p.advance()
+                }
+                continue
+            }
+            if (p.kind() is .refKeyword or .outKeyword) && isName(p.peek(1))
+                    && (p.peek(2) == .comma || p.peek(2) == .closeParen) {
+                modifiers.append(p.advance().kind == .refKeyword ? ParamModifier.refKeyword : ParamModifier.outKeyword)
                 parameters.append(spanOf(p.advance()))
                 if p.pos < close {
                     let _ = p.advance()
@@ -126,7 +151,7 @@ Expr parseLambda(ref Parser p) {
                 continue
             }
             let from = p.pos
-            var depth: i64 = 0
+            var i64 depth = 0
             while p.pos < close && !(depth == 0 && p.kind() == .comma) {
                 switch p.kind() {
                     case .openParen or .openBracket or .openBrace:
@@ -158,18 +183,37 @@ Expr parseLambda(ref Parser p) {
         }
     }
     let _ = p.expect(.fatArrow)
+    var anyModifier = false
+    for m in modifiers {
+        anyModifier = anyModifier || m != .none
+    }
+    if !anyModifier || modifiers.length != parameters.length {
+        modifiers = List<ParamModifier>()
+    }
     if p.kind() == .openBrace {
         // The C# takes the span before it parses the block, so it ends at `=>` (work/todo.md).
         let span = p.spanFrom(start)
         let block = parseBlock(ref p)
         return Expr.lambdaExpr(
-            Owned(LambdaExpr { span: span, params: move parameters, body: .none, block: move block }),
+            Owned(LambdaExpr {
+                span: span,
+                params: move parameters,
+                body: .none,
+                block: move block,
+                modifiers: move modifiers,
+            }),
         )
     }
     let body = parseExpression(ref p)
     let span = p.spanFrom(start)
     lintItLambda(ref p, at: span, for: parameters, by: body, from: tokenAt(ref p, at: start))
-    return Expr.lambdaExpr(Owned(LambdaExpr { span: span, params: move parameters, body: move body, block: .none }))
+    return Expr.lambdaExpr(Owned(LambdaExpr {
+        span: span,
+        params: move parameters,
+        body: move body,
+        block: .none,
+        modifiers: move modifiers,
+    }))
 }
 
 /// The contextual `pattern` followed on its line by a type name; `pattern` is a name everywhere else,
@@ -280,7 +324,7 @@ TypeSyntax parseTypeNameOnly(ref Parser p) {
 /// Whether the brace body opening at the current token separates statements at its own depth: a line
 /// break not after `,` or `{` (fields of a struct literal end their lines with `,`), or a `;`.
 bool braceBodyHasStatementBreak(ref Parser p) {
-    var depth: i64 = 0
+    var i64 depth = 0
     for i in p.pos + 1..p.count {
         if depth == 0 && p.lexed.tokens[i].hasNewlineBefore && p.kindAt(i) != .closeBrace
                 && p.kindAt(i - 1) != .comma && p.kindAt(i - 1) != .openBrace {
@@ -381,7 +425,7 @@ TupleElement parseTupleElement(ref Parser p) {
 
 /// The `name:` of a tuple element, or `null`.
 TextSpan? parseTupleName(ref Parser p) {
-    var name: TextSpan? = null
+    var TextSpan? name = null
     if isName(p.kind()) && p.peek(1) == .colon {
         name = spanOf(p.advance())
         let _ = p.advance()

@@ -1,0 +1,19 @@
+// Spec 027 R3, §9.4 rule 8: a `become` payload is stored into `this`, which outlives a `scope` inside the method, so a
+// task spawned in that scope cannot be its payload (BYN3002).
+i32 work(i32 n) => n
+
+struct Holder {
+    i64 id
+    states {
+        idle
+        running(Task<i32> t)
+    }
+    void start(ref this is .idle) becomes .running {
+        scope {
+            become .running(t: spawn work(1))
+        }
+    }
+}
+
+void main() {
+}

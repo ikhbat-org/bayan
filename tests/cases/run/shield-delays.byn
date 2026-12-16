@@ -1,0 +1,41 @@
+// Spec 027 R7 (T77): a cancel arriving inside `shield(timeout: 1s)` is delayed to the shield's end: the sibling fails
+// 50 ms into the shield's 200 ms sleep, the body still runs to its end (no cancel pending inside it), and the unwind
+// starts after the shield, so the code after it is not reached. The scope fails with the sibling's error, no earlier
+// than 200 ms and before 500 ms.
+import std.time
+
+union error StepError {
+    late
+}
+
+void child() fails DeadlineError {
+    shield(timeout: 1s) {
+        print("shield start")
+        Fiber.sleep(for: 200ms)
+        print($"shield end, canceled {Fiber.isCanceled()}")
+    }
+    print("after shield: not reached")
+}
+
+void failing() fails StepError {
+    Fiber.sleep(for: 50ms)
+    print("sibling fails")
+    fail StepError.late
+}
+
+void run() fails StepError, DeadlineError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run() catch switch {
+        .late => print("scope failed: late"),
+        .exceeded => print("scope failed: exceeded"),
+    }
+    let elapsed = Uptime.now() - start
+    print($"at least 200 ms {elapsed >= 200ms}, under 500 ms {elapsed < 500ms}")
+}

@@ -1,0 +1,28 @@
+// Spec §18: `@link` takes one string literal (positional or `framework:`), then optionally `os: .linux|.macos|.windows|.wasi`;
+// an unknown OS name, `os:` first, a repeated `os:`, a non-dot value and a third argument are BYN1016.
+@link("m", os: .plan9)
+extern c {
+    c_double sin(c_double x)
+}
+
+@link(os: .linux, "m")
+extern c {
+    c_double cos(c_double x)
+}
+
+@link("m", os: .linux, os: .macos)
+extern c {
+    c_double tan(c_double x)
+}
+
+@link("m", os: "linux")
+extern c {
+    c_double asin(c_double x)
+}
+
+@link("m", os: .linux, "z")
+extern c {
+    c_double acos(c_double x)
+}
+
+void main() {}

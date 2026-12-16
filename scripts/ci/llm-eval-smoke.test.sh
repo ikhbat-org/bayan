@@ -5,6 +5,8 @@
 # its arguments, so a recheck that ran is seen; a good list with the stub shows the stub is reached. For --changed-since
 # a `git` stub on PATH answers rev-parse and prints a fixed diff, so no commit is needed.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 script="$root/scripts/ci/llm-eval-smoke.sh"
 list="$root/evals/llm/smoke.txt"
@@ -54,7 +56,7 @@ code=0; "$BASH" "$script" > "$tmp/out" 2>&1 || code=$?
 # --changed-since with the git stub: rev-parse knows every commit but the all-zero sha; the diff names a task outside the
 # list (two files), one on it, a new file in a third, a task that no longer exists and a file directly under tasks/.
 mkdir -p "$tmp/bin"
-printf '#!/bin/sh\necho "$*" >> "%s/git-args"\ncase "$1" in\n  (rev-parse) case "$*" in (*" 0000000000000000000000000000000000000000^{commit}") exit 1 ;; esac; echo 1111111111111111111111111111111111111111 ;;\n  (diff) cat "%s/diff" ;;\n  (*) exit 2 ;;\nesac\n' "$tmp" "$tmp" > "$tmp/bin/git"
+printf '#!/bin/sh\necho "$*" >> "%s/git-args"\ncase "$1" in\n  (rev-parse) case "$*" in (*" 0000000000000000000000000000000000000000^{commit}") exit 1 ;; esac; echo 1111111111111111111111111111111111111111 ;;\n  (diff) [ ! -e "%s/difffail" ] || exit 128; cat "%s/diff" ;;\n  (*) exit 2 ;;\nesac\n' "$tmp" "$tmp" "$tmp" > "$tmp/bin/git"
 chmod +x "$tmp/bin/git"
 printf '%s\n' evals/llm/tasks/README.md evals/llm/tasks/std-010-regex-notice-boards/task.md \
   evals/llm/tasks/std-010-regex-notice-boards/reference.byn evals/llm/tasks/small-006-locker-codes/task.md \
@@ -69,6 +71,7 @@ since() {
 runs() { grep -c -- "--only $1\$" "$tmp/args" || true; }
 since abc123
 grep -q '^diff .* abc123 HEAD -- evals/llm/tasks$' "$tmp/git-args" || fail "changed tasks: no diff from abc123 to HEAD: $(cat "$tmp/git-args")"
+grep -q '^diff .*--diff-filter=[A-Z]*D' "$tmp/git-args" || fail "changed tasks: a deleted file does not count as a change: $(cat "$tmp/git-args")"
 [ "$(wc -l < "$tmp/args" | tr -d ' ')" = 14 ] || fail "changed tasks: want 14 rechecks: $(cat "$tmp/args")"
 for n in std-010-regex-notice-boards errors-010-library-loans small-006-locker-codes; do
   [ "$(runs "$n")" = 1 ] || fail "changed tasks: $n ran $(runs "$n") times, want 1: $(cat "$tmp/args")"
@@ -77,4 +80,9 @@ since 0000000000000000000000000000000000000000
 grep -q "git cannot resolve '0000000000000000000000000000000000000000'" "$tmp/out" || fail "an unknown commit: no message: $(cat "$tmp/out")"
 [ "$(cat "$tmp/args")" = "run $root/tools/llm-eval.byn -- recheck evals/llm/tasks" ] ||
   fail "an unknown commit did not take the whole-set path: $(cat "$tmp/args")"
+# a diff that fails after rev-parse resolved the commit: the whole set, with a line saying why
+touch "$tmp/difffail"; since abc123; rm "$tmp/difffail"
+grep -q "git cannot resolve 'abc123' or diff from it" "$tmp/out" || fail "a failed diff: no message: $(cat "$tmp/out")"
+[ "$(cat "$tmp/args")" = "run $root/tools/llm-eval.byn -- recheck evals/llm/tasks" ] ||
+  fail "a failed diff did not take the whole-set path: $(cat "$tmp/args")"
 echo PASS

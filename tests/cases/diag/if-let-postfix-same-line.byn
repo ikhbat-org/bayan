@@ -1,0 +1,8 @@
+// A postfix `if let` on its statement's line is still rejected: `let` does not start an expression (N1).
+string? pick(string s) => s
+
+void main() {
+    var s: string? = null
+    s = pick("c") if let v = s
+    print(s ?? "")
+}

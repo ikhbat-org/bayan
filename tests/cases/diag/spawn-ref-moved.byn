@@ -1,0 +1,13 @@
+void bump(ref List<i64> items) {
+    items.append(1)
+}
+
+void keep(move List<i64> items) {}
+
+void main() {
+    var items = List<i64>()
+    scope {
+        spawn bump(ref items)
+        keep(move items)
+    }
+}

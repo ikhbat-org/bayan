@@ -1,0 +1,2 @@
+panic: value out of range for the target type
+  at float-to-int-trap-literal.byn:4

@@ -1,0 +1,17 @@
+// Spec 030 R4: a generator that never reaches a `yield` gives an empty sequence.
+Seq<i32> none(i32 limit) {
+    var i = 0
+    while i < limit {
+        yield i
+        i += 1
+    }
+}
+
+var steps = 0
+for n in none(0) {
+    steps += 1
+}
+print($"steps {steps}")
+var g = none(-5)
+print($"{g.moveNext()}")
+print($"{g.moveNext()}")

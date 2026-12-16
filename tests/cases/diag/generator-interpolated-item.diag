@@ -1,0 +1,7 @@
+error BYN2845: a generator cannot yield `string` in v1
+
+  2 │ Seq<string> labels(i32 n) uses alloc {
+    │ ^^^^^^^^^^^ the item may borrow or needs cleanup
+    │
+  help: yield a plain value, such as an index into data the caller holds; `Seq<string>` waits for
+        v1.1

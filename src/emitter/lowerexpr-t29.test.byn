@@ -61,7 +61,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
         }
 
         void n03() {
-            let x: i64 = panic("a")
+            let i64 x = panic("a")
         }
 
         void n04() {
@@ -76,7 +76,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
 
 
         void n09() {
-            let xs: List<i64> = [1, panic("a")]
+            let List<i64> xs = [1, panic("a")]
         }
 
         void n10(bool b) {
@@ -92,7 +92,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
         }
 
         void n13() {
-            let m: Map<string, i64> = ["a": panic("a")]
+            let Map<string, i64> m = ["a": panic("a")]
         }
 
         void n14() {
@@ -137,7 +137,7 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
         }
 
         void n22() {
-            var x: i64 = 0
+            var i64 x = 0
             x += panic("a")
         }
 
@@ -206,6 +206,8 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
             (void)bynh_add_list_i64(&t1, INT64_C(1));
         #line 46 "t29.byn"
             (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 46);
+        #line 46 "t29.byn"
+            bynh_rel_list_i64(&l0_xs);
         }
         void byn_main__n10(bool p_b) {
             bool l0_x = {0};
@@ -255,6 +257,8 @@ test "emitter t29: a program whose expressions hold a never-returning operand lo
             t1 = ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL});
         #line 62 "t29.byn"
             (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 62);
+        #line 62 "t29.byn"
+            bynh_rel_map_str_i64(&l0_m);
         }
         void byn_main__n14(void) {
             int64_t l0_x = {0};
@@ -469,7 +473,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let t: (i64, i64) = (1, panic("a"))
+            let (i64, i64) t = (1, panic("a"))
         }
         """,
         by: """
@@ -553,7 +557,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
             byn_str l0_s = {0};
             byn_writer t1 = {0};
         #line 32 "t29.byn"
-            t1 = byn_strbuf_grow(byn_context);
+            t1 = byn_strbuf_temp(byn_context);
         #line 32 "t29.byn"
             (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 32);
         }
@@ -604,7 +608,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let s: Span<i64> = [1, panic("a")]
+            let Span<i64> s = [1, panic("a")]
         }
         """,
         by: """
@@ -618,7 +622,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let a: i64[2] = [1, panic("a")]
+            let i64[2] a = [1, panic("a")]
         }
         """,
         by: """
@@ -632,8 +636,8 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let xs: i64[2] = [1, 2]
-            let a: i64[3] = [..xs, panic("a")]
+            let i64[2] xs = [1, 2]
+            let i64[3] a = [..xs, panic("a")]
         }
         """,
         by: """
@@ -653,7 +657,7 @@ test "emitter t29: an operand that never returns ends the expression at the pani
     t29LxCase(
         """
         void f() {
-            let a: i64[3] = [1, 2, 3]
+            let i64[3] a = [1, 2, 3]
             let s = a[0..two(1, by: panic("a"))]
         }
         """,
@@ -695,10 +699,15 @@ test "emitter t29: operands that are not trivial are stored first" {
         by: """
         int64_t byn_main__f(void) {
             bynt_list_i64 t0 = {0};
+            int64_t t1 = {0};
         #line 32 "t29.byn"
             t0 = byn_main__mkList(INT64_C(1));
         #line 32 "t29.byn"
-            return byn_main__sumSpan(((bynt_span_i64){t0.ptr, t0.len}));
+            t1 = byn_main__sumSpan(((bynt_span_i64){t0.ptr, t0.len}));
+        #line 32 "t29.byn"
+            bynh_rel_list_i64(&t0);
+        #line 32 "t29.byn"
+            return t1;
         }
         """,
     )
@@ -753,8 +762,8 @@ test "emitter t29: operands that are not trivial are stored first" {
     t29LxCase(
         """
         void f(i64 n) {
-            let xs: i64[2] = [1, 2]
-            let a: i64[3] = [..xs, two(n, by: 2)]
+            let i64[2] xs = [1, 2]
+            let i64[3] a = [..xs, two(n, by: 2)]
         }
         """,
         by: """
@@ -777,7 +786,7 @@ test "emitter t29: operands that are not trivial are stored first" {
     t29LxCase(
         """
         void f(Span<i64> sp) {
-            let l: List<i64> = [..sp]
+            let List<i64> l = [..sp]
         }
         """,
         by: """
@@ -807,6 +816,8 @@ test "emitter t29: operands that are not trivial are stored first" {
         break_1:;
         #line 32 "t29.byn"
             l0_l = t1;
+        #line 32 "t29.byn"
+            bynh_rel_list_i64(&l0_l);
         }
         """,
     )
@@ -833,7 +844,7 @@ test "emitter t29: a never-typed conditional and a never-returning failing call"
     t29LxCase(
         """
         void f(bool b) {
-            let v: i64 = b ? panic("a") : panic("b")
+            let i64 v = b ? panic("a") : panic("b")
         }
         """,
         by: """

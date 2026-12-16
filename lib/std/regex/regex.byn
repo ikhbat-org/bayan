@@ -2,13 +2,13 @@
 // time linear in the text times the program, never backtracking; no backreferences, no lookaround.
 
 /// A `{m,n}` count above this is refused, as in RE2.
-const maxRepeat: i64 = 1000
+const i64 maxRepeat = 1000
 
 /// A compiled program longer than this many instructions is refused (`tooLarge`).
-const maxProgram: i64 = 100000
+const i64 maxProgram = 100000
 
 /// Groups nest at most this deep, so parsing never recurses past it (docs/memory-leaks.md rule 5).
-const maxDepth: i64 = 1000
+const i64 maxDepth = 1000
 
 /// Why `Regex.parse` refused a pattern, at a byte offset of the pattern.
 public union error RegexError {
@@ -74,7 +74,9 @@ public struct Regex {
     /// Whether the pattern matches the whole of `text`, as Python's `re.fullmatch` (not only a part; `find` is that).
     public bool matches(string text) uses alloc {
         var vm = makeScratch()
-        return search(text, from: 0, whole: true, through: ref vm) is not null
+        // Held in a local so its block is freed: a call result tested and dropped in place is never freed.
+        let found = search(text, from: 0, whole: true, through: ref vm)
+        return found is not null
     }
 
     /// The leftmost-first match in `text`, or `null` when there is none.
@@ -165,7 +167,7 @@ public struct Regex {
                 vm.add(text, at: 0, to: ref now, from: program.span)
             }
             break if now.pcs.length == 0 && (matched || whole)
-            var value: u32 = 0
+            var u32 value = 0
             var width = 0
             if pos < text.length {
                 let r = runeAt(text, at: pos)

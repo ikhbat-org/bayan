@@ -1,0 +1,6 @@
+// Spec §3.1: a `dec` literal with more than 28 fractional digits, a coefficient above 2^96 - 1 or an exponent is an error.
+let a = 0.00000000000000000000000000001dec
+let b = 79_228_162_514_264_337_593_543_950_336dec
+let c = -79_228_162_514_264_337_593_543_950_336dec
+let d = 1e5dec
+let fits = 79_228_162_514_264_337_593_543_950_335dec

@@ -102,7 +102,7 @@ $ echo $?
 <h2 id="tests">Step 5: test it</h2>
 <p>Tests live in <code>tests/</code> and can call the public functions; <code>assert f() fails Error.case</code> checks a call fails with the given error.</p>
 <pre><code class="byn">test "parses flags, pattern and files" {
-    let args: string[4] = ["-n", "apple", "a.txt", "b.txt"]
+    let string[4] args = ["-n", "apple", "a.txt", "b.txt"]
     let opts = try parseArgs(args.span)
     assert opts.numbers
     assert !opts.ignoreCase
@@ -111,12 +111,12 @@ $ echo $?
 }
 
 test "a missing pattern is a usage error" {
-    let none: string[1] = ["-i"]
+    let string[1] none = ["-i"]
     assert parseArgs(none.span) fails UsageError.missingPattern
 }
 
 test "search counts matching lines" {
-    let args: string[2] = ["-c", "apple"]
+    let string[2] args = ["-c", "apple"]
     let opts = try parseArgs(args.span)
     assert search("one apple\ntwo\nthree apple\n", by: opts, as: "t.txt", to: false) == 2
 }</code></pre>
@@ -127,6 +127,7 @@ test "search counts matching lines" {
 
 <h2 id="next">Where to go next</h2>
 <p>Add a <code>-v</code> flag that inverts the match, or read standard input with no files. The <a href="cookbook-cli.html">CLI cookbook</a> covers arguments and exit codes.</p>
+<p>To share the matcher with another tool, move it into a library (<code>bayan new bmatch --lib</code>), mark what the tool calls <code>public</code>, and list the library in <code>bgrep</code>'s <code>deps</code>: <code>Dep { name: "local/bmatch", path: "../bmatch" }</code>, then <code>import bmatch.bmatch</code>. <a href="book-11-modules.html#deps">Chapter 11</a> covers paths, <code>rev</code> pins and working on both packages at once.</p>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>1. The demo in <code>book-18-bgrep</code> prints <code>3:Green Apple</code>. Which flags matched and numbered the line?</summary>

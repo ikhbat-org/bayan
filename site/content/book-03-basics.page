@@ -13,7 +13,7 @@ template: docs
   <li><code>let</code> names a value that does not change; start with it.</li>
   <li><code>var</code> names a value you can change later: <code>visits += 1</code> adds one.</li>
   <li><code>const</code> names a value known at compile time, for fixed values like limits and sizes.</li>
-  <li>The type is optional on <code>let</code> and <code>var</code>; the compiler infers it: <code>let age: i64 = 36</code> asks for <code>i64</code>, <code>let n = 3</code> is an <code>i32</code>, the whole-number default.</li>
+  <li>The type is optional on <code>let</code> and <code>var</code>; the compiler infers it: <code>let i64 age = 36</code> asks for <code>i64</code>, <code>let n = 3</code> is an <code>i32</code>, the whole-number default.</li>
   <li>Underscores in a number are for you: <code>86_400</code> is 86400.</li>
 </ul>
 <p>Change a <code>let</code> and the compiler stops you and shows the fix:</p>
@@ -68,14 +68,27 @@ template: docs
   <tr><td><code>300 0</code></td><td><code>T.tryFrom(x)</code> gives <code>null</code> when the value does not fit: 300 fits <code>i64</code>, not <code>u8</code>, so <code>??</code> supplies 0. <a href="book-06-unions.html#optionals">Chapter 6</a> explains <code>?</code> types.</td></tr>
 </table>
 
+<h3 id="float-to-int">From a float to an integer</h3>
+<p>Converting a float to an integer type drops the fraction (toward zero). When the value is <code>nan</code>, infinite, or outside the integer type's range, the conversion stops the program, in every build mode, as any narrowing does. Two other forms say what to do instead:</p>
+<example name="book-03-float-to-int"/>
+<table>
+  <tr><th>Form</th><th>Out of range or <code>nan</code></th><th>With a fraction</th></tr>
+  <tr><td><code>u8(x)</code></td><td>stops the program</td><td>drops it: <code>i64(299.99)</code> is 299</td></tr>
+  <tr><td><code>u8.saturatingFrom(x)</code></td><td>the nearest bound (255, or 0 below); <code>nan</code> gives 0</td><td>drops it</td></tr>
+  <tr><td><code>u8.tryFrom(x)</code></td><td><code>null</code></td><td><code>null</code>: <code>u8.tryFrom(255.5)</code> is <code>null</code></td></tr>
+</table>
+<p>Use <code>saturatingFrom</code> when clamping is what you mean, such as a sensor reading shown on a 0–255 scale. The plain form on <code>1e12</code> prints:</p>
+<pre><code>panic: value out of range for the target type
+  at float-trap.byn:2</code></pre>
+
 <h3 id="numeric-errors">When a number does not fit or does not match</h3>
 <p>A literal too big for its type is a compile error:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2203:</span> 300 does not fit in `u8`
-  <span class="gut">--&gt;</span> range.byn:1:17
+  <span class="gut">--&gt;</span> range.byn:1:16
 
-<span class="gut">  1 │</span> let small: u8 = 300
-<span class="gut">    │</span>                 ^^^
+<span class="gut">  1 │</span> let u8 small = 300
+<span class="gut">    │</span>                ^^^
 <span class="gut">    │</span>
 <span class="gut">  help: use a value from 0 to 255, the range of `u8`</span>
 
@@ -97,7 +110,7 @@ template: docs
 <span class="gut">  explain: bayan explain BYN2208</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check mixed.byn</code>). The path is shortened to <code>mixed.byn</code>.</figcaption>
 </figure>
-<p>The message says <code>*</code> cannot be applied to the two types; the help says to convert one side by type name, <code>f64(count) * ratio</code>, not the <code>(f64)…</code> cast it shows. The same holds for a rune and an integer (<code>let n: i32 = 'x'</code> is refused; use <code>i32(c)</code>) and for <code>f64</code> to <code>f32</code> (<code>f32(r)</code>).</p>
+<p>The message says <code>*</code> cannot be applied to the two types; the help says to convert one side by type name, <code>f64(count) * ratio</code>, not the <code>(f64)…</code> cast it shows. The same holds for a rune and an integer (<code>let i32 n = 'x'</code> is refused; use <code>i32(c)</code>) and for <code>f64</code> to <code>f32</code> (<code>f32(r)</code>).</p>
 
 <h2 id="strings">Strings</h2>
 <p>A <code>string</code> is UTF-8: <code>length</code> counts bytes, <code>runeCount</code> counts characters (Unicode code points, called runes).</p>
@@ -240,7 +253,7 @@ template: docs
 <h2 id="recap">What you have now</h2>
 <ul>
   <li><code>let</code> by default, <code>var</code> when it changes, <code>const</code> for compile-time values.</li>
-  <li>Numbers have sizes; convert with the type name, and <code>T.tryFrom</code> checks.</li>
+  <li>Numbers have sizes; convert with the type name, and <code>T.tryFrom</code> checks. A float out of an integer's range stops the program; <code>T.saturatingFrom</code> clamps.</li>
   <li>Strings are UTF-8: interpolate, slice by byte offsets, iterate by rune.</li>
   <li>Conditions are <code>bool</code>; single statements can end in <code>if</code>/<code>unless</code>.</li>
   <li>Loops: <code>for</code> over ranges and collections, <code>while</code>, <code>do … while</code>, labels.</li>

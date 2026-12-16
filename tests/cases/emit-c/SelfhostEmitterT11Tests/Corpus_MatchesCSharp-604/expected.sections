@@ -11,7 +11,7 @@ enumRow: source held c t t c c
 unionRow: source held c t t c c t
 optionalRow: source held c t t c c
 tupleRow: source held c t t c c t
-functionRow: source held c t t c t c t t t t t
+functionRow: source held c t t c t c t t t t
 call:
 parameterRow: held t t t t
 main: v

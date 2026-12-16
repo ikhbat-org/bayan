@@ -1,0 +1,9 @@
+// Spec 027 R9 (T89): a `capacity:` known only at run time that is below 1 traps when the channel opens.
+i64 slots(i64 n) => n - 3
+
+void main() {
+    let one = Channel<i32>.open(capacity: slots(4))
+    print("capacity 1 opened")
+    let none = Channel<i32>.open(capacity: slots(3))
+    print("not reached")
+}

@@ -1,6 +1,6 @@
 # Revisions
 
-Version: 0.4.4 (matches `bayan --version`)
+Version: 0.5.5 (matches `bayan --version`)
 
 After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-grammar.md` and `docs/bayan-style.md` change only through a numbered revision here (HANDOFF round 3 §32).
 
@@ -20,3 +20,11 @@ After round 3's documentation deliverables, `docs/bayan-spec.md`, `docs/bayan-gr
 |---|---|---|
 | [0026](0026-units-duration-uptime.md) | Units, `Duration` and `Uptime` | draft |
 | [0027](0027-concurrency.md) | Concurrency: `scope`, `spawn`, cancellation, streamed child processes | draft |
+| [0029](0029-generators.md) | Generators (`yield` iterators), v1 | done |
+| [0030](0030-float-digits.md) | `digits:` on floats | done |
+| [0031](0031-float-case.md) | `case:` on floats | draft |
+| [0032](0032-float-notation.md) | A notation option for floats | draft |
+| [0033](0033-float-parse-guarantees.md) | Float parse guarantees | draft |
+| [0034](0034-concurrency-phase-2.md) | Concurrency phase 2: workers, sending and sharing, locks and shared state | draft |
+| [0035](0035-l22-type-first-locals.md) | Type-first local and loop bindings (L22) | applied |
+| [0036](0036-empty-pattern-bind-error.md) | `X is { } k` is an error (#123) | applied |

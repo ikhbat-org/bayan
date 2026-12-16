@@ -50,10 +50,10 @@
 
 import std.json
 
-const usage: string = "usage: llm-eval score <task-dir> <candidate-file> [--out <dir>]\n       llm-eval recheck <tasks-dir> [--only <task>] [--out <dir>]\n       llm-eval run <tasks-dir> --model '<command>' (--machine <text> | --remote <provider>) [--samples <k>] [--context <file>]\n            [--label <text>] [--settings <text>] [--only <task>] [--out <dir>] [--retry-diagnostics]"
-const buildMs: i64 = 120000
-const runMs: i64 = 10000
-const outputBytes: i64 = 1048576
+const string usage = "usage: llm-eval score <task-dir> <candidate-file> [--out <dir>]\n       llm-eval recheck <tasks-dir> [--only <task>] [--out <dir>]\n       llm-eval run <tasks-dir> --model '<command>' (--machine <text> | --remote <provider>) [--samples <k>] [--context <file>]\n            [--label <text>] [--settings <text>] [--only <task>] [--out <dir>] [--retry-diagnostics]"
+const i64 buildMs = 120000
+const i64 runMs = 10000
+const i64 outputBytes = 1048576
 
 union error EvalError {
     /// Scoring could not start; the message says why.
@@ -117,8 +117,9 @@ i64? wholeMember(ReadOnlySpan<JsonMember> members, for string key) {
     while i >= 0 {
         if members[i].key == key {
             if members[i].value is .number(let v, _) {
-                let n = i64(v)
-                return f64(n) == v && n >= 0 ? n : null
+                // `i64(v)` traps on a value beyond `i64` (revision 0028 item 6); `tryFrom` is null there and on a fraction.
+                let n = i64.tryFrom(v) ?? return null
+                return n >= 0 ? n : null
             }
             return null
         }
@@ -224,7 +225,7 @@ Step launch(
     for a in command.parts(by: "\t") {
         args.append(a)
     }
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["BAYAN_CACHE"] = Path.combine(p.sample, "cache")
     env["TMPDIR"] = Path.combine(p.sample, "tmp")
     env["BAYAN_TEST_TIMEOUT_MS"] = $"{runMs}"
@@ -378,7 +379,7 @@ Tools makeTools(string dir, from string bayan) fails EvalError {
     let tools = Tools { dir: dir, bayan: Path.combine(bayanCopy, Path.fileName(bayan)), zigLib: zigLib }
     var version = List<string>()
     version.append("version")
-    var env: Map<string, string?> = []
+    var Map<string, string?> env = []
     env["ZIG_LIB_DIR"] = zigLib
     let started = Io.run(Path.combine(zigCopy, "zig"), version.span, env: env) catch fail .failed(message: "cannot start the copy of zig")
     fail .failed(message: $"the copy of zig exited {started.exitCode}") if started.exitCode != 0
@@ -498,7 +499,7 @@ Scored scoreSample(
     var passes = false
     var limit = check.limit
     var formatStable = false
-    var runNanos: i64 = 0
+    var i64 runNanos = 0
     if compiles {
         if task.check == "stdout" {
             let exe = Path.combine(sample, "bin/solution")
@@ -544,7 +545,7 @@ Scored scoreSample(
                 let expected = Io.readFile(expectedPath) catch fail .failed(message: $"cannot read {expectedPath}")
                 let actual = Io.readFile(outFile) catch fail .failed(message: $"cannot read {outFile}")
                 let codePath = Path.combine(checks, "exitcode")
-                var wantCode: i64 = 0
+                var i64 wantCode = 0
                 if Fs.fileExists(codePath) {
                     let codeText = Io.readText(codePath) catch fail .failed(message: $"cannot read {codePath}")
                     wantCode = i64.tryParse(codeText.trimmed()) ?? fail .failed(message: $"{codePath} is not a number")
@@ -555,7 +556,7 @@ Scored scoreSample(
             let outFile = Path.combine(outputs, "test.json")
             let started = Io.monotonicNanos()
             let tested = try launch(
-                $"{p.bayan}\ttest\t--json\t{src}",
+                $"{p.bayan}\ttest\t--json\t--jobs\t1\t{src}",
                 at: p,
                 to: outFile,
                 from: null,
@@ -623,7 +624,7 @@ Scored scoreSample(
     if reply is not null {
         m.append(JsonMember { key: "wallMs", value: number(reply.wallMs) })
         if reply.tokens is not null {
-            m.append(JsonMember { key: "tokens", value: number(reply.tokens ?? 0) })
+            m.append(JsonMember { key: "tokens", value: number(reply.tokens) })
         }
         m.append(JsonMember { key: "reply", value: .text(value: reply.text) })
     }
@@ -844,7 +845,7 @@ List<string> taskProblems(string tasksDir, at string name, from List<string> nam
     problems.append("`Checked:` does not name a bayan version and commit") if !stamp.isEmpty
         && (!stamp.startsWith("bayan ") || !stamp.contains("(commit "))
     let sections = ["\n## Files\n", "\n## Notes\n", "\n## Check command\n"]
-    var offset: i64 = 0
+    var i64 offset = 0
     for section in sections {
         let found = text[offset..].position(section) ?? -1
         if found < 0 {
@@ -895,7 +896,7 @@ List<string> taskNames(string tasksDir, for string? only) fails EvalError {
 /// The first `<outDir>/<n>` that does not exist: each recheck or run scores in a new one, so a sample directory is never
 /// reused.
 string freshDir(string outDir) {
-    var n: i64 = 1
+    var i64 n = 1
     while isDirectory(Path.combine(outDir, $"{n}")) {
         n += 1
     }
@@ -957,9 +958,9 @@ bool recheck(string tasksDir, for string? only, to string outDir) fails EvalErro
     }
     var allPassed = true
     // The slowest program run, and apart from it the slowest `bayan test`, whose time holds a build.
-    var slowest: i64 = -1
+    var i64 slowest = -1
     var slowestTask = ""
-    var slowestTest: i64 = -1
+    var i64 slowestTest = -1
     var slowestTestTask = ""
     for name in names {
         continue if only is not null && name != only
@@ -1023,25 +1024,35 @@ bool recheck(string tasksDir, for string? only, to string outDir) fails EvalErro
 string extracted(string reply) {
     var found = false
     var inside = false
-    var block = ""
+    var List<string> block = List<string>()
     var code = ""
     for line in reply.parts(by: "\n") {
         if line.trimmed().startsWith("```") {
             if inside {
-                code = block
+                code = blockText(block)
                 found = true
             }
             inside = !inside
-            block = ""
+            block.clear()
             continue
         }
-        block = $"{block}{line}\n" if inside
+        block.append(line) if inside
     }
     if inside {
-        code = block
+        code = blockText(block)
         found = true
     }
     return found ? code : reply
+}
+
+/// The lines of a fenced block, each ended by a newline.
+string blockText(List<string> lines) uses alloc {
+    var buf = StrBuf()
+    for line in lines {
+        buf.append(line)
+        buf.append("\n")
+    }
+    return buf.finish()
 }
 
 /// What `run` is given apart from the tasks directory and `--out`.
@@ -1105,13 +1116,13 @@ string groupKey(Counted c, by string kind) {
 /// The five metrics of R30 over the tasks of `counts` whose `kind` key is `key`, with the number of tasks, and with
 /// `retry` pass@1 after retry (R42).
 JsonValue metrics(List<Counted> counts, by string kind, at string key, bool retry = false) {
-    var tasks: i64 = 0
-    var passedFirst: i64 = 0
-    var passedRetry: i64 = 0
-    var passedAny: i64 = 0
-    var compiles: i64 = 0
-    var lintClean: i64 = 0
-    var formatStable: i64 = 0
+    var i64 tasks = 0
+    var i64 passedFirst = 0
+    var i64 passedRetry = 0
+    var i64 passedAny = 0
+    var i64 compiles = 0
+    var i64 lintClean = 0
+    var i64 formatStable = 0
     for c in counts {
         continue if groupKey(c, by: kind) != key
         tasks += 1
@@ -1216,7 +1227,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     let preamble = Io.readText(preamblePath) catch fail .failed(message: $"cannot read {preamblePath}")
     var contextText = ""
     if o.contextFile is not null {
-        let path = o.contextFile ?? ""
+        let path = o.contextFile
         let text = Io.readText(path) catch fail .failed(message: $"cannot read {path}")
         contextText = $"{text}\n"
     }
@@ -1230,9 +1241,9 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     var revisions = List<string>()
     var splits = List<string>()
     var sandbox = "none"
-    var samples: i64 = 0
-    var wallTotal: i64 = 0
-    var tokensTotal: i64 = 0
+    var i64 samples = 0
+    var i64 wallTotal = 0
+    var i64 tokensTotal = 0
     var everyTokens = true
     for name in names {
         continue if o.only is not null && name != o.only
@@ -1301,7 +1312,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
             samples += 1
             wallTotal += reply.wallMs
             if reply.tokens is not null {
-                tokensTotal += reply.tokens ?? 0
+                tokensTotal += reply.tokens
             } else {
                 everyTokens = false
             }
@@ -1344,8 +1355,8 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     }
     // One block per split, never one number over both; a `dev` block says so (R21).
     var blocks = List<JsonValue>()
-    var headline: i64 = -1
-    var heldoutTasks: i64 = 0
+    var i64 headline = -1
+    var i64 heldoutTasks = 0
     for split in splits {
         let part = ofSplit(counts, for: split)
         // No headline over part of the set (R21).
@@ -1388,7 +1399,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     m.append(JsonMember { key: "sandbox", value: .text(value: sandbox) })
     if o.remote is not null {
         m.append(JsonMember { key: "machine", value: .text(value: "remote") })
-        m.append(JsonMember { key: "provider", value: .text(value: o.remote ?? "") })
+        m.append(JsonMember { key: "provider", value: .text(value: o.remote) })
     } else {
         m.append(JsonMember { key: "machine", value: .text(value: o.machine ?? "") })
     }
@@ -1403,7 +1414,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
 }
 
 i32 main(ReadOnlySpan<string> argv) {
-    var args: List<string> = List<string>()
+    var List<string> args = List<string>()
     for a in argv {
         args.append(a)
     }
@@ -1417,17 +1428,17 @@ i32 main(ReadOnlySpan<string> argv) {
         return 2
     }
     var outDir = Path.combine(Env.get("BAYAN_REPO_ROOT") ?? ".", $"tmp/llm-eval/{command}")
-    var only: string? = null
-    var modelCommand: string? = null
-    var contextFile: string? = null
-    var samples: i64? = 1
-    var label: string? = null
-    var settings: string? = null
-    var machine: string? = null
-    var remote: string? = null
+    var string? only = null
+    var string? modelCommand = null
+    var string? contextFile = null
+    var i64? samples = 1
+    var string? label = null
+    var string? settings = null
+    var string? machine = null
+    var string? remote = null
     var retry = false
     var rest = List<string>()
-    var i: i64 = 1
+    var i64 i = 1
     while i < args.length {
         let a = args[i]
         let runOption = command == "run"
@@ -1513,4 +1524,16 @@ i32 main(ReadOnlySpan<string> argv) {
         },
     }
     return 0
+}
+
+test "wholeMember: a count beyond i64, a fraction or a negative is null, without a trap" {
+    var m = List<JsonMember>()
+    m.append(JsonMember { key: "huge", value: .number(value: 1e300, text: "1e300") })
+    m.append(JsonMember { key: "half", value: .number(value: 2.5, text: "2.5") })
+    m.append(JsonMember { key: "negative", value: .number(value: -1.0, text: "-1") })
+    m.append(JsonMember { key: "two", value: .number(value: 2.0, text: "2") })
+    assert wholeMember(m.span, for: "huge") is null
+    assert wholeMember(m.span, for: "half") is null
+    assert wholeMember(m.span, for: "negative") is null
+    assert wholeMember(m.span, for: "two") == 2
 }

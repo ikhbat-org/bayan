@@ -1,0 +1,6 @@
+error BYN3220: `counter` is used while the task `add` holds `ref` to it
+
+  13 │         print($"{counter.total}")
+     │                  ^^^^^^^ the task holds `ref` to it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

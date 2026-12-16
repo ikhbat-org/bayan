@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # The full suite with no dotnet call (spec 019 R15, T23): golden cases, Bayān tests, CLI parity cases, script tests,
 # runtime C tests.
-#   bash scripts/test.sh [--jobs N] [--only golden|bayan|parity|scripts|repo|runtime] [--skip <part>]... [--shard i/n] [--coverage]
+#   bash scripts/test.sh [--jobs N] [--only golden|bayan|parity|scripts|repo|runtime|docs] [--skip <part>]... [--shard i/n] [--coverage]
 # Parts, in order:
 #   golden   $BAYAN_EXE test tests/cases --jobs N (the self-hosted golden runner, src/driver/golden.byn)
 #   bayan    $BAYAN_EXE test --package src src/<m> for each src/<m> with a test block, then test lib/std/<m> for each module
 #   parity   scripts/parity/run.sh <tool> --impl $BAYAN_EXE for each tests/parity/cli-<tool> (spec 019 T25); skipped on Windows
-#   scripts  scripts/ci/script-tests.sh: unix on macOS, unix and docs on Linux; SCRIPT_TESTS_GROUPS replaces the groups
-#            (ci.yml: `fast` or `fast docs` in the other-parts job, `slow` in the slow job), less the repo tests (`no-repo`);
-#            skipped on Windows
+#   scripts  scripts/ci/script-tests.sh: unix on macOS and Linux; SCRIPT_TESTS_GROUPS replaces the groups
+#            (ci.yml: `fast` or `fast docs` in the other-parts job, `slow` in the slow job), less the docs group (its own
+#            part, except under `--only scripts` or with `quick`, where the scripts part keeps it and never reuses a cached pass) and the repo tests (`no-repo`); skipped on Windows, and with no group left
 #   repo     scripts/ci/script-tests.sh with the same groups, only the tests that read the checkout's own .git (`only-repo`;
 #            spec 020 T13c): a `never` row of scripts/selfhost/result-cache.tsv, so it is never cached; skipped on Windows
 #   runtime  runtime/tests/run.sh; skipped with no C compiler (no $CC, cc or zig)
+#   docs     scripts/ci/script-tests.sh docs, when the groups hold `docs` (on Linux by default; spec 020 T13b): a `never` row of
+#            scripts/selfhost/result-cache.tsv, so it runs on every cache-on run (it reads the checkout's .git); skipped on
+#            Windows and where the groups lack it
 # --jobs (default: the CPU count) goes to the golden runner, the one part that runs in parallel.
 # --skip <part> (repeatable) leaves that part out, as --only leaves out the others (ci.yml: `--skip golden` beside the golden shards).
 # --shard i/n (1 <= i <= n <= 64): the golden part runs shard i of n (BAYAN_TEST_SHARD, src/driver/golden.byn goldenShard; spec 019
@@ -21,22 +24,24 @@
 # ratchet against tests/quality-baseline.json, spec 019 R16, T29; report in tmp/quality/bayan-quality.json); the other
 # parts have no coverage build and run as without it.
 # BAYAN_EXE: the self-hosted driver; unset, src/driver is built with the pinned bayan (scripts/pinned-bayan.sh) into the
-# run's log directory. Each part's output is in <root>/tmp/test.XXXXXX/<part>.log and its row in units.tsv beside it
+# run's log directory, or copied from tmp/stage1-cache (scripts/stage1-cache.sh: keyed by the trees of src, bootstrap, lib and
+# runtime, the pinned path and the C compiler the pinned build uses; a dirty one of those directories builds anew; PINNED_BAYAN, for tests, always builds). Each part's output is in <root>/tmp/test.XXXXXX/<part>.log and its row in units.tsv beside it
 # (spec 020 T3: <part>\t<outcome>\t<tests>\t<seconds>, one row per part, a `skip` row for a part --only excludes or --skip
-# leaves out), both removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error.
+# leaves out), both removed when every part passes. One summary line per part; exit 1 when any part fails, 2 on a usage error
+# or when golden, bayan or parity would run unstubbed with no zig on PATH (TEST_SH_NO_ZIG=1 runs anyway).
 # BAYAN_RESULT_CACHE=off|on|record (spec 020 T9, R25; default off, anything else is a usage error): off prints `result cache: off`
 # and nothing else changes. on and record compute the one whole-suite key once (`key` of tools/selfhost/result-cache.byn, run by
 # $BAYAN_EXE); a host where it cannot be computed prints the tool's `result cache: key unavailable: ...` line and runs every part
 # as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env` rows of
 # scripts/selfhost/result-cache.tsv, R4; HOME is one of them) and a new empty BAYAN_CACHE in the log
 # directory (R6), and `store` is handed its units.tsv row. on also calls `lookup` once per asked part before any runs: a hit is
-# reported from its entry and not started, except the sample (R16: max(1, ceil 5%) of the hits, ordered by sha256 of HEAD's commit + part), which reruns, and fails the run with a
+# reported from its entry and not started, except the sample (R16, Q1291 (b): each hit whose sha256 of HEAD's commit + part falls in the first 5% of the range; a run may rerun none), which reruns, and fails the run with a
 # SOUNDNESS: line when it does not pass; barred parts and misses run. record never calls `lookup`. The cache never picks parts:
 # --only and --skip choose them as before (R14). The report lines (R24) close the part summary. A reused part's units.tsv row is
 # `skip`, since it did not run.
-# Tests only: TEST_SH_GOLDEN, TEST_SH_BAYAN, TEST_SH_PARITY, TEST_SH_SCRIPTS, TEST_SH_REPO, TEST_SH_RUNTIME replace a part's command (golden's gets
+# Tests only: TEST_SH_GOLDEN, TEST_SH_BAYAN, TEST_SH_PARITY, TEST_SH_SCRIPTS, TEST_SH_REPO, TEST_SH_RUNTIME, TEST_SH_DOCS replace a part's command (golden's gets
 # `--jobs N`), and no driver is built for a replaced part; TEST_SH_RESULT_CACHE replaces `$BAYAN_EXE run
-# tools/selfhost/result-cache.byn --`. bash 3.2.
+# tools/selfhost/result-cache.byn --`; TEST_SH_ZIG replaces the command name the zig preflight looks for. bash 3.2.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root" || exit 2
@@ -47,14 +52,14 @@ while [ $# -gt 0 ]; do
     (--jobs) [ $# -ge 2 ] || { echo "test.sh: --jobs expects a number" >&2; exit 2; }; jobs=$2; shift 2 ;;
     (--only) [ $# -ge 2 ] || { echo "test.sh: --only expects a part" >&2; exit 2; }; only=$2; shift 2 ;;
     (--skip) [ $# -ge 2 ] || { echo "test.sh: --skip expects a part" >&2; exit 2; }
-      case "$2" in (golden|bayan|parity|scripts|repo|runtime) ;; (*) echo "test.sh: unknown part '$2' (golden, bayan, parity, scripts, repo, runtime)" >&2; exit 2 ;; esac
+      case "$2" in (golden|bayan|parity|scripts|repo|runtime|docs) ;; (*) echo "test.sh: unknown part '$2' (golden, bayan, parity, scripts, repo, runtime, docs)" >&2; exit 2 ;; esac
       skips="$skips $2"; shift 2 ;;
     (--shard) [ $# -ge 2 ] || { echo "test.sh: --shard expects i/n" >&2; exit 2; }; shard=$2; shift 2 ;;
     (--coverage) coverage=1; shift ;;
-    (*) echo "test.sh: unexpected argument '$1' (--jobs N, --only golden|bayan|parity|scripts|repo|runtime, --skip <part>, --shard i/n, --coverage)" >&2; exit 2 ;;
+    (*) echo "test.sh: unexpected argument '$1' (--jobs N, --only golden|bayan|parity|scripts|repo|runtime|docs, --skip <part>, --shard i/n, --coverage)" >&2; exit 2 ;;
   esac
 done
-case "$only" in (""|golden|bayan|parity|scripts|repo|runtime) ;; (*) echo "test.sh: unknown part '$only' (golden, bayan, parity, scripts, repo, runtime)" >&2; exit 2 ;; esac
+case "$only" in (""|golden|bayan|parity|scripts|repo|runtime|docs) ;; (*) echo "test.sh: unknown part '$only' (golden, bayan, parity, scripts, repo, runtime, docs)" >&2; exit 2 ;; esac
 # --shard as the runner reads BAYAN_TEST_SHARD: i/n, whole numbers with 1 <= i <= n <= 64.
 unset BAYAN_TEST_SHARD
 if [ -n "$shard" ]; then
@@ -71,8 +76,30 @@ fi
 case "$jobs" in (""|*[!0-9]*|0) echo "test.sh: --jobs expects a positive whole number, got '$jobs'" >&2; exit 2 ;; esac
 rcache=${BAYAN_RESULT_CACHE:-off}
 case "$rcache" in (off|on|record) ;; (*) echo "test.sh: BAYAN_RESULT_CACHE must be off, on or record, got '$rcache'" >&2; exit 2 ;; esac
-
 os=unix; case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) os=windows ;; (Linux) os=linux ;; esac
+
+# zig preflight: the golden, bayan and parity parts hold cross-target, doctor and toolchain-cache cases that find zig on PATH
+# (ci.yml installs it, scripts/ci/install-zig.sh). Without it those cases fail only at the end of a long run (2026-12-13 on wp1:
+# 35 min, 55 golden + 5 bayan + 3 parity failures), so a run that starts one of these parts unstubbed stops here, exit 2.
+# Parity never runs on Windows (see the parity part), so it does not count there. TEST_SH_NO_ZIG=1 runs without zig anyway.
+zig_parts=""
+for p in golden bayan parity; do
+  case " $skips " in (*" $p "*) continue ;; esac
+  [ -z "$only" ] || [ "$only" = "$p" ] || continue
+  [ "$p" = parity ] && [ "$os" = windows ] && continue
+  case "$p" in (golden) stub=${TEST_SH_GOLDEN:-} ;; (bayan) stub=${TEST_SH_BAYAN:-} ;; (parity) stub=${TEST_SH_PARITY:-} ;; esac
+  [ -n "$stub" ] || zig_parts="$zig_parts $p"
+done
+if [ -n "$zig_parts" ] && [ "${TEST_SH_NO_ZIG:-}" != 1 ] && ! command -v "${TEST_SH_ZIG:-zig}" >/dev/null 2>&1; then
+  echo "test.sh: zig is not on PATH; the parts$zig_parts have cases that need it. Put zig on PATH (scripts/ci/install-zig.sh) or set TEST_SH_NO_ZIG=1 to run without it" >&2
+  exit 2
+fi
+# ... and it must be the pinned zig (.zig-version): another version fails cases late too (owner 2026-12-15: check the environment
+# and fail fast). TEST_SH_ZIG_ANY=1 accepts any version.
+if [ -n "$zig_parts" ] && [ "${TEST_SH_NO_ZIG:-}" != 1 ] && [ "${TEST_SH_ZIG_ANY:-}" != 1 ]; then
+  ENV_CHECK_ZIG="${TEST_SH_ZIG:-zig}" bash "$root/scripts/hosts/env-check.sh" --zig >/dev/null \
+    || { echo "test.sh: the parts$zig_parts need the pinned zig; set TEST_SH_ZIG_ANY=1 to run with another" >&2; exit 2; }
+fi
 mkdir -p "$root/tmp"
 # Every part shares one zig cache unless the caller names one (scripts/ci/env.sh, which also trims it).
 . "$root/scripts/ci/env.sh"
@@ -102,13 +129,25 @@ unit_tests() {
            } END { print t + 0 }' "$log" ;;
     parity)  # `PASS <tool> <n> cases` per passing tool, one `FAIL <tool>/<case>` line per failing case (scripts/parity/run.sh)
       awk '/^PASS / && $NF == "cases" && $(NF - 1) ~ /^[0-9]+$/ { t += $(NF - 1) } /^FAIL / { t++ } END { print t + 0 }' "$log" ;;
-    scripts|repo) # `script-tests: N passed` (scripts/ci/script-tests.sh); a failing run prints no total, so its `== <file>` lines count
+    scripts|repo|docs) # `script-tests: N passed` (scripts/ci/script-tests.sh); a failing run prints no total, so its `== <file>` lines count
       n=$(sed -n 's/^script-tests: \([0-9][0-9]*\) passed (bash .*$/\1/p' "$log" | tail -n 1)
       if [ -n "$n" ]; then echo "$n"; else grep -c '^== [^ ][^ ]*$' "$log"; fi ;;
     runtime) # `<pass> ok, <fail> failed, <skipped> skipped` (runtime/tests/run.sh), else its ok/FAIL/skip lines
       n=$(sed -n 's/^\([0-9][0-9]*\) ok, \([0-9][0-9]*\) failed, \([0-9][0-9]*\) skipped$/\1 \2 \3/p' "$log" | tail -n 1)
       if [ -n "$n" ]; then set -- $n; echo $(($1 + $2 + $3)); else grep -cE '^(ok|FAIL|skip) ' "$log"; fi ;;
   esac
+}
+
+# The C compiler the pinned bayan builds src/driver with, as src/driver/cc.byn finds it ($BAYAN_CC, else zig, else cc, clang or gcc): its name
+# and version line, so a compiler upgrade or a changed BAYAN_CC is another cache key.
+cc_identity() {
+  local n
+  if [ -n "${BAYAN_CC:-}" ]; then echo "BAYAN_CC=$BAYAN_CC $($BAYAN_CC --version 2>&1 | head -n 1)"; return; fi
+  if command -v zig >/dev/null 2>&1; then echo "zig $(zig version 2>&1 | head -n 1)"; return; fi
+  for n in cc clang gcc; do
+    if command -v "$n" >/dev/null 2>&1; then echo "$n $("$n" --version 2>&1 | head -n 1)"; return; fi
+  done
+  echo none
 }
 
 # The driver for golden, bayan and parity, built once on first use; empty with the reason in $driver_err when it cannot be had.
@@ -121,10 +160,17 @@ need_driver() {
   else
     local exe="$logs/bayan" pinned
     [ $os = windows ] && exe="$logs/bayan.exe"
-    if pinned="$(bash scripts/pinned-bayan.sh 2>"$logs/driver.log")" \
-      && "$pinned" build --mode safe --package src -o "$exe" src/driver >>"$logs/driver.log" 2>&1; then
-      driver=$exe
-    else
+    # the pinned bayan builds src/driver; its output is cached by tree hash (scripts/stage1-cache.sh), so a clean tree that was
+    # built before copies it, and a dirty src, bootstrap, lib or runtime builds as before. Not with PINNED_BAYAN (tests).
+    local ckey=""
+    if pinned="$(bash scripts/pinned-bayan.sh 2>"$logs/driver.log")"; then
+      [ -n "${PINNED_BAYAN:-}" ] || ckey="$(bash scripts/stage1-cache.sh key "pinned $pinned $(cc_identity)")" || ckey=""
+      if [ -n "$ckey" ] && bash scripts/stage1-cache.sh get "$ckey" "$exe"; then driver=$exe
+      elif "$pinned" build --mode safe --package src -o "$exe" src/driver >>"$logs/driver.log" 2>&1; then
+        driver=$exe; [ -z "$ckey" ] || bash scripts/stage1-cache.sh put "$ckey" "$exe"
+      fi
+    fi
+    if [ -z "$driver" ]; then
       driver_err="building src/driver failed; log: $logs/driver.log"
     fi
   fi
@@ -169,6 +215,7 @@ parity_run() {
 # The result cache (spec 020 T9): rkey is the run's key when on or record computed it, else empty and nothing is recorded;
 # hits holds `<part>:<entry id>` words, sampled the hit parts that rerun, reused the R24 lines of the parts not started.
 rkey=""; allow=""; hits=""; sampled=" "; reused=""; nreused=0; treused=0; nrun=0; nsampled=0; nbarred=0
+scripts_docs=0  # 1: --only scripts or `quick` put docs in the scripts part, which then never reuses a cached pass
 
 # result_cache <sub-command> <args...>: tools/selfhost/result-cache.byn, run by the driver. Under --shard it sees
 # BAYAN_TEST_SHARD as the golden part does, so that env row's value is in every key, lookup and store of the run (R4): a
@@ -180,8 +227,9 @@ result_cache() (
   else echo "result cache: key unavailable: BAYAN_EXE is not set"; return 2; fi
 )
 
-# sample_count <hits>: how many of that many hits rerun as the sample (R16), max(1, ceil 5%); 0 of none.
-sample_count() { [ "$1" -gt 0 ] && echo $((($1 * 5 + 99) / 100)) || echo 0; }
+# in_sample <sha256 hex>: whether a hit's SHA-256(commit + part) falls in the first 5% of the range (R16, Q1291 (b)): its first
+# 8 hex digits, times 20, under 2^32. Per hit, so a run may rerun none; scripts/selfhost/wp1-test.sh applies the same rule.
+in_sample() { [ $((16#${1:0:8} * 20)) -lt 4294967296 ]; }
 
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then printf '%s' "$1" | sha256sum; else printf '%s' "$1" | shasum -a 256; fi | cut -d ' ' -f 1
@@ -237,6 +285,7 @@ part() {
   [ -z "$only" ] || [ "$only" = "$name" ] || { unit_row "$name" skip 0 0; return 0; }
   case "$skips " in (*" $name "*) unit_row "$name" skip 0 0; return 0 ;; esac
   [ -z "$rkey" ] || [ $rcache != on ] || id=$(hit_of "$name")
+  [ "$name$scripts_docs" != scripts1 ] || id=""
   if [ -n "$id" ]; then
     case "$sampled" in (*" $name "*) ;; (*) reuse "$name" "$id"; return 0 ;; esac
   fi
@@ -299,19 +348,18 @@ if [ $rcache != off ]; then
   fi
 fi
 if [ -n "$rkey" ] && [ $rcache = on ]; then
-  for p in golden bayan parity scripts repo runtime; do
+  for p in golden bayan parity scripts repo runtime docs; do
     asked $p || continue
     lout=$(result_cache lookup $p "$root" 2>&1); lrc=$?
     id=$(printf '%s\n' "$lout" | sed -n "s/^hit $p \([^ ][^ ]*\)\$/\1/p" | head -n 1)
     if [ $lrc != 0 ]; then echo "result cache: lookup $p exited $lrc: $(printf '%s\n' "$lout" | tail -n 1)"
     elif [ -n "$id" ]; then hits="$hits $p:$id"
-    elif printf '%s\n' "$lout" | grep -q "^miss $p: barred: "; then nbarred=$((nbarred + 1)); fi
+    elif grep -q "^miss $p: barred: " <<<"$lout"; then nbarred=$((nbarred + 1)); fi
   done
   nhits=$(echo $hits | wc -w | tr -d ' ')
   if [ "$nhits" -gt 0 ]; then
     commit=$(git rev-parse HEAD 2>/dev/null)
-    sampled=" $(for h in $hits; do echo "$(sha256_of "$commit${h%%:*}") ${h%%:*}"; done | sort | head -n "$(sample_count "$nhits")" \
-      | cut -d ' ' -f 2 | tr '\n' ' ')"
+    sampled=" "; for h in $hits; do in_sample "$(sha256_of "$commit${h%%:*}")" && sampled="$sampled${h%%:*} "; done
   fi
 fi
 
@@ -329,9 +377,20 @@ else part parity "" "scripts/parity/run.sh cli-* against the driver" parity_run;
 
 groups="unix"; [ $os = linux ] && groups="unix docs"
 [ -z "${SCRIPT_TESTS_GROUPS:-}" ] || groups=$SCRIPT_TESTS_GROUPS
+# docs is its own part (T13b): the scripts part gets the groups less `docs`; `quick` holds docs already, so then no docs part.
+sgroups=""; docs=0
+for g in $groups; do
+  case "$g" in (docs) docs=1 ;; (*) sgroups="$sgroups $g" ;; esac
+done
+sgroups=${sgroups# }
+# --only scripts keeps the groups whole, docs included: callers know no docs part word (--skip, as ci.yml does, leaves them split)
+[ "$only" != scripts ] || { sgroups=$groups; scripts_docs=$docs; }
+# quick holds docs too: no docs part, and the scripts part, which runs docs, never reuses a cached pass (Q1292 (b))
+case " $groups " in (*" quick "*) docs=0; scripts_docs=1 ;; esac
 if [ -n "${TEST_SH_SCRIPTS:-}" ]; then part scripts "$TEST_SH_SCRIPTS" "script tests" "$TEST_SH_SCRIPTS"
 elif [ $os = windows ]; then skip scripts "the script tests run on the Linux and macOS jobs only (ci.yml)"
-else part scripts "" "scripts/ci/script-tests.sh $groups no-repo" "$BASH" scripts/ci/script-tests.sh $groups no-repo; fi
+elif [ -z "$sgroups" ]; then skip scripts "the groups hold only docs, which have their own part"
+else part scripts "" "scripts/ci/script-tests.sh $sgroups no-repo" "$BASH" scripts/ci/script-tests.sh $sgroups no-repo; fi
 
 if [ -n "${TEST_SH_REPO:-}" ]; then part repo "$TEST_SH_REPO" "script tests that read the checkout's .git" "$TEST_SH_REPO"
 elif [ $os = windows ]; then skip repo "the script tests run on the Linux and macOS jobs only (ci.yml)"
@@ -342,11 +401,17 @@ elif [ -z "${CC:-}" ] && ! command -v cc >/dev/null 2>&1 && ! command -v zig >/d
   skip runtime "no C compiler: set CC, or install cc or zig"
 else part runtime "" "runtime/tests/run.sh" bash runtime/tests/run.sh; fi
 
+if [ -n "${TEST_SH_DOCS:-}" ]; then part docs "$TEST_SH_DOCS" "docs script tests" "$TEST_SH_DOCS"
+elif [ $os = windows ]; then skip docs "the script tests run on the Linux and macOS jobs only (ci.yml)"
+elif [ $docs = 0 ]; then skip docs "the script-test groups do not hold docs (Linux runs them by default)"
+else part docs "" "scripts/ci/script-tests.sh docs" "$BASH" scripts/ci/script-tests.sh docs; fi
+
 if [ $rcache = off ]; then echo "result cache: off"
 elif [ -n "$rkey" ]; then
   echo "result cache: $nreused parts ($treused tests) reused from cache, $nrun parts run, $nsampled reused parts rerun as a sample, $nbarred barred"
   printf '%s' "$reused"
 fi
 if [ -n "$failed" ]; then echo "test: FAILED$failed"; exit 1; fi
-rm -rf "$logs"
+# BAYAN_TEST_KEEP_UNITS=1 keeps the log directory (and units.tsv) of a passing run too, for the nightly's shadow step.
+if [ "${BAYAN_TEST_KEEP_UNITS:-}" = 1 ]; then echo "test: units kept in $logs"; else rm -rf "$logs"; fi
 echo "test: all passed"

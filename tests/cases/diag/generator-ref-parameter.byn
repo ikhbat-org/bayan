@@ -1,0 +1,5 @@
+Seq<i32> countUp(ref i32 start) {
+    yield start
+}
+
+let n = 1

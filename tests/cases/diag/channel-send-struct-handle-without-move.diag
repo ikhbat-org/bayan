@@ -1,0 +1,8 @@
+error BYN2308: sending a value of type `Reply` that holds a unique handle requires `move`
+
+  15 │                     try tx.send(reply)
+     │                                 ^^^^^
+     │
+  help: write `move reply`: the channel takes the handle and `reply` is left empty
+     │ 15 │                     try tx.send(move reply)
+     │    │                                 +++++

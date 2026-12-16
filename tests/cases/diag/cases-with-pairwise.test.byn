@@ -1,0 +1,5 @@
+@pairwise
+@cases((true, false))
+test "both" (bool a, bool b) {
+    assert(a || b)
+}

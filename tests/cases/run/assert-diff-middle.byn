@@ -1,0 +1,11 @@
+// Spec 029 R17: two 1 MiB strings whose first and last 64 KiB agree give the "difference lies in the omitted middle"
+// note and no diff lines.
+string mebibyte(i64 changed) uses alloc {
+    var sb = StrBuf()
+    for i in 0..65536 {
+        sb.append($"{i + 10000000}-{i == changed ? "rite-b" : "left-a"}\n")
+    }
+    return $"{sb.finish()}"
+}
+
+assert mebibyte(-1) == mebibyte(30000)

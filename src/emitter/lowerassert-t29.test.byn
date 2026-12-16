@@ -101,7 +101,7 @@ test "lowerassert t29: power asserts, writes, switches and tryFrom" {
         }
 
         i64 apply((i64) -> i64 f) {
-            let g: (i64) -> i64 = v => f(v) + 1
+            let ((i64) -> i64) g = v => f(v) + 1
             return g(1)
         }
 

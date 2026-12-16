@@ -1,0 +1,5 @@
+import other
+
+void main() {
+    let w = other.text.width()
+}

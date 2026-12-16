@@ -20,7 +20,9 @@ import json, os, sys
 inp, out = sys.stdin.buffer, sys.stdout.buffer
 def send(m):
     b = json.dumps(dict(jsonrpc="2.0", **m)).encode()
-    out.write(b"Content-Length: %d\r\n\r\n" % len(b) + b); out.flush()
+    # BADLEN in the environment spells every Content-Length as a word.
+    n = b"many" if os.environ.get("BADLEN") else b"%d" % len(b)
+    out.write(b"Content-Length: " + n + b"\r\n\r\n" + b); out.flush()
 while True:
     n = None
     while True:
@@ -116,6 +118,12 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' '{"ra
   '{"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}' > "$r/in.jsonl"
 bash "$record" "$r" 2> "$tmp/err" || fail "the raw session failed: $(cat "$tmp/err")"
 [ "$(wc -l < "$r/out.jsonl" | tr -d ' ')" = 1 ] || fail "a message after the truncated body was answered: $(cat "$r/out.jsonl")"
+
+# A Content-Length the server sends that is not a number stops the reader and fails the session, naming it.
+BADLEN=1 bash "$record" "$r" > /dev/null 2> "$tmp/err" && st=0 || st=$?
+[ $st = 2 ] || fail "a Content-Length that is not a number exited $st, not 2"
+grep -q "s3: the server sent a Content-Length that is not a number: b'many'" "$tmp/err" \
+  || fail "the bad Content-Length was not named: $(cat "$tmp/err")"
 
 # BAYAN_LSP unset: the server is built with BAYAN_EXE from editors/language-server/src (a stub compiler copies the stub).
 printf '#!/bin/sh\necho "$*" > "%s/build-args"\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && cp "%s/stub" "$2"; shift; done\n' "$tmp" "$tmp" > "$tmp/bayan"

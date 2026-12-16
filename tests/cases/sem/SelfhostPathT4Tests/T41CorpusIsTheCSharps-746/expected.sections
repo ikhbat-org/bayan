@@ -1,2 +1,5 @@
 == diags.run/take
+BYN1093 50:20 `is { } p` is not Bayān; bind the optional with `if let p = …`
+  label an empty pattern that binds
+  help write `if let p = X` (`while let` in a loop); `bayan fix` rewrites it
 returns drain 0

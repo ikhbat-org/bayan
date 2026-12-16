@@ -3,7 +3,7 @@
 // lists, pipe tables, blockquotes and rules. Anything else is escaped text. Lists and blockquotes nest
 // at most `maxNesting` deep and inline emphasis and links as deep, so recursion is bounded.
 
-const maxNesting: i64 = 16
+const i64 maxNesting = 16
 
 /// Where the relative links of one doc point (FORMAT.md §Release docs).
 public struct DocLinks {
@@ -52,7 +52,7 @@ bool has(string s, for string part) => (s.position(part) ?? -1) >= 0
 
 /// The number of leading spaces of `line`.
 i64 indentOf(string line) {
-    var i: i64 = 0
+    var i64 i = 0
     while i < line.length && line.bytes[i] == ' ' {
         i += 1
     }
@@ -67,14 +67,14 @@ string dedented(string line, by i64 count) => line[(indentOf(line) < count ? ind
 /// The lines of `source`, without `\r` and with leading tabs as four spaces.
 List<string> sourceLines(string source) {
     var lines = List<string>()
-    var start: i64 = 0
+    var i64 start = 0
     while start < source.length {
         let end = source.position("\n", from: start) ?? source.length
         var line = source[start..end]
         if line.endsWith("\r") {
             line = line[0..(line.length - 1)]
         }
-        var lead: i64 = 0
+        var i64 lead = 0
         while lead < line.length && (line.bytes[lead] == ' ' || line.bytes[lead] == '\t') {
             lead += 1
         }
@@ -142,7 +142,7 @@ string headingText(string line, at i64 level) {
 /// Whether `line` is a thematic break: 3 or more `-`, spaces allowed.
 bool isRule(string line) {
     return false if indentOf(line) > 3
-    var count: i64 = 0
+    var i64 count = 0
     for c in line.bytes {
         continue if c == ' '
         return false if c != '-'
@@ -200,8 +200,8 @@ List<string> tableCells(string line) {
         row = row[0..(row.length - 1)]
     }
     var cells = List<string>()
-    var start: i64 = 0
-    var i: i64 = 0
+    var i64 start = 0
+    var i64 i = 0
     while i < row.length {
         let c = row.bytes[i]
         if c == '\\' {
@@ -250,7 +250,7 @@ bool startsBlock(ReadOnlySpan<string> lines, at i64 i, by i64 depth) {
 
 /// `base`, or `base-2`, `base-3` … for its later uses; never an id already taken.
 string uniqueSlug(string base, for ref MdState md) {
-    var k: i64 = 0
+    var i64 k = 0
     while k < md.bases.length && md.bases[k] != base {
         k += 1
     }
@@ -316,7 +316,7 @@ string resolved(string path, from string source) {
     let slash = source.lastPosition("/") ?? -1
     let joined = path.startsWith("/") ? path : $"{source[0..(slash + 1)]}{path}"
     var parts = List<string>()
-    var start: i64 = 0
+    var i64 start = 0
     while start <= joined.length {
         let end = joined.position("/", from: start) ?? joined.length
         let part = joined[start..end]
@@ -386,7 +386,7 @@ i64 emphasisEnd(string text, from i64 start, by u8 c) {
             j += 2
             continue
         }
-        let after: u8 = j + 1 < text.length ? text.bytes[j + 1] : ' '
+        let u8 after = j + 1 < text.length ? text.bytes[j + 1] : ' '
         return j if b == c && text.bytes[j - 1] != ' ' && !(c == '_' && isAlnum(after))
         j += 1
     }
@@ -403,8 +403,8 @@ void wrapInto(string tag, from string inner, by i64 depth, to ref StrBuf html, f
 /// A delimiter with no closer is text; once a search finds none, later ones of the same kind are skipped.
 void inlineInto(string text, by i64 depth, to ref StrBuf html, for ref MdState md) {
     let n = text.length
-    var i: i64 = 0
-    var plain: i64 = 0
+    var i64 i = 0
+    var i64 plain = 0
     var noStrong = depth >= maxNesting
     var noStar = noStrong
     var noUnderscore = noStrong
@@ -412,8 +412,8 @@ void inlineInto(string text, by i64 depth, to ref StrBuf html, for ref MdState m
     var failedTicks = List<i64>()
     while i < n {
         let c = text.bytes[i]
-        let next: u8 = i + 1 < n ? text.bytes[i + 1] : 0
-        let prev: u8 = i > 0 ? text.bytes[i - 1] : ' '
+        let u8 next = i + 1 < n ? text.bytes[i + 1] : 0
+        let u8 prev = i > 0 ? text.bytes[i - 1] : ' '
         if c == '\\' && isPunctuation(next) {
             escapeInto(text[plain..i], to: ref html)
             escapeInto(text[(i + 1)..(i + 2)], to: ref html)
@@ -422,7 +422,7 @@ void inlineInto(string text, by i64 depth, to ref StrBuf html, for ref MdState m
             continue
         }
         if c == '`' {
-            var count: i64 = 1
+            var i64 count = 1
             while i + count < n && text.bytes[i + count] == '`' {
                 count += 1
             }
@@ -627,7 +627,7 @@ i64 listInto(ReadOnlySpan<string> lines, at i64 start, by i64 depth, to ref StrB
         let line = lines[j]
         body.append(marker.content >= line.length ? "" : line[marker.content..line.length])
         j += 1
-        var blanks: i64 = 0
+        var i64 blanks = 0
         while j < lines.length {
             let next = lines[j]
             if isBlank(next) {
@@ -659,7 +659,7 @@ i64 listInto(ReadOnlySpan<string> lines, at i64 start, by i64 depth, to ref StrB
     }
     let tag = first.ordered ? "ol" : "ul"
     html.append(first.ordered && first.start != 1 ? $"<ol start=\"{first.start}\">\n" : $"<{tag}>\n")
-    var from: i64 = 0
+    var i64 from = 0
     for end in ends {
         html.append("<li>")
         renderBlocks(body.span[from..end], by: depth + 1, as: !loose, to: ref html, for: ref md)
@@ -738,7 +738,7 @@ i64 paragraphInto(
 
 /// Appends the blocks of `lines`, nested `depth` lists and blockquotes deep; past `maxNesting` markers are text.
 void renderBlocks(ReadOnlySpan<string> lines, by i64 depth, as bool tight, to ref StrBuf html, for ref MdState md) {
-    var i: i64 = 0
+    var i64 i = 0
     var bare = false
     while i < lines.length {
         let line = lines[i]

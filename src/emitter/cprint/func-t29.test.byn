@@ -37,7 +37,7 @@ string fnErrors(in Ctx c) {
 }
 
 FuncId fnNamed(in Ctx c, for string name) {
-    var found: FuncId = -1
+    var FuncId found = -1
     for i in 0..c.functions.length {
         if c.functions[i].name == name && c.functions[i].body != -1 {
             found = i
@@ -101,7 +101,7 @@ string fnSource() {
         void tuples(ref List<i64> rp, by i64 vp, to ref Map<i64, i64> m) {
             var t = (one(), [1])
             t.item1 = 2
-            var xs: List<i64> = [1, 2]
+            var List<i64> xs = [1, 2]
             xs[0] = 3
             m[1] = 2
             var n = one()
@@ -308,7 +308,7 @@ test "func t29: Io.run's failing call, claims with nothing to claim, and a write
     var t = FnTree {}
     let f = fnLowered(in c, for: "runs")
     var fe = fnFrame(ref cc, from: ref c, for: in f)
-    var run: BExpr = -1
+    var BExpr run = -1
     for i in 0..c.bCalls.length {
         if c.functions[c.bCalls[i].function].builtin == .ioRun {
             run = semantics.makeBound(.call, at: i)
@@ -366,8 +366,8 @@ test "func t29: Io.run fills a held detail variant without its streams when it h
     var t = FnTree {}
     let f = fnLowered(in c, for: "runs")
     var fe = fnFrame(ref cc, from: ref c, for: in f)
-    var run: BExpr = -1
-    var hex: FuncId = -1
+    var BExpr run = -1
+    var FuncId hex = -1
     for i in 0..c.bCalls.length {
         if c.functions[c.bCalls[i].function].builtin == .ioRun {
             run = semantics.makeBound(.call, at: i)
@@ -394,7 +394,7 @@ test "func t29: Io.run fills a held detail variant without its streams when it h
             "        if (l0_r.code == UINT32_C(10)) { l0_r.p.e10.stdout_ = proc.out; l0_r.p.e10.stderr_ = proc.err; }",
             "        if (l0_r.code == UINT32_C(11)) l0_r.p.e11.after = (int64_t)detail;",
             "        if (l0_r.code == UINT32_C(11)) { l0_r.p.e11.stdout_ = proc.out; l0_r.p.e11.stderr_ = proc.err; }",
-            "        if (l0_r.code == UINT32_C(13)) l0_r.p.e13.at = (int64_t)detail;",
+            "        if (l0_r.code == UINT32_C(16)) l0_r.p.e16.at = (int64_t)detail;",
             "    }",
         ],
     )
@@ -437,11 +437,11 @@ test "func t29: format specs on a struct that formats itself, an unsigned radix 
 
 test "func t29: the statement names Statement's panic reports" {
     let names = t9StmtNames()
-    assert names.length == 49
+    assert names.length == 50
     assert names[0] == "BoundBlock"
     assert names[t9BoundStmtCount - 1] == "BoundErrorStmt"
     assert names[t9BoundStmtCount] == "LLabel"
-    assert names[names.length - 1] == "LVoid"
+    assert names[names.length - 1] == "LFiber"
 }
 
 test "func t29: a statement that reads and moves one local is emitted after a dry run" {
@@ -452,7 +452,7 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
         }
 
         void moves() {
-            var xs: List<i64> = [1, 2]
+            var List<i64> xs = [1, 2]
             eat(move xs, by: xs.length)
         }
 
@@ -460,7 +460,7 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
         }
         """,
     )
-    assert fnErrors(in c) == "BYN2781 110 `xs` is used after it was moved\n"
+    assert fnErrors(in c) == "BYN2781 109 `xs` is used after it was moved\n"
     var cc = CCtx { ownershipChecks: true, packageRoot: c.packageRoot }
     var t = FnTree {}
     let f = fnLowered(in c, for: "moves")
@@ -478,5 +478,11 @@ test "func t29: a statement that reads and moves one local is emitted after a dr
 test "func t29: Uptime's debug view is Uptime(<n> ns) (spec 028 D-U9)" {
     var c = fnCompile(fnSource())
     var cc = CCtx { packageRoot: c.packageRoot }
-    assert debug(ref cc, from: ref c, for: semantics.builtinType(.uptime), at: "v", to: "w") == "byn_w_str(w, BYN_STR(\"Uptime(\", 7)); byn_w_i64(w, v); byn_w_str(w, BYN_STR(\" ns)\", 4));"
+    assert debug(
+        ref cc,
+        from: ref c,
+        for: semantics.builtinType(.uptime),
+        at: "v",
+        to: "w",
+    ) == "byn_w_str(w, BYN_STR(\"Uptime(\", 7)); byn_w_i64(w, v); byn_w_str(w, BYN_STR(\" ns)\", 4));"
 }

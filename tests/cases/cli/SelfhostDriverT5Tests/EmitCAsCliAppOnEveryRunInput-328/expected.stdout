@@ -12,9 +12,9 @@ typedef struct byn_err byn_err;
 typedef struct bynt_main__Signup bynt_main__Signup;
 typedef struct bynt_main__Address bynt_main__Address;
 typedef struct bynt_list_builtin__Violation__main__Signup bynt_list_builtin__Violation__main__Signup;
+typedef struct bynt_list_builtin__Violation__main__Address bynt_list_builtin__Violation__main__Address;
 typedef struct bynt_builtin__Violation__main__Signup bynt_builtin__Violation__main__Signup;
 typedef struct byn_builtin_Rule byn_builtin_Rule;
-typedef struct bynt_list_builtin__Violation__main__Address bynt_list_builtin__Violation__main__Address;
 typedef struct bynt_builtin__Violation__main__Address bynt_builtin__Violation__main__Address;
 typedef struct bynt_tup3_i64_i64_bool bynt_tup3_i64_i64_bool;
 
@@ -37,10 +37,11 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
-        struct { bynt_list_builtin__Violation__main__Signup violations; } e15;
-        struct { bynt_list_builtin__Violation__main__Address violations; } e16;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
+        struct { bynt_list_builtin__Violation__main__Signup violations; } e20;
+        struct { bynt_list_builtin__Violation__main__Address violations; } e21;
     } p;
 };
 
@@ -88,19 +89,24 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
     BYN_STR("The value breaks a `requires` rule of its type.", 47),
     BYN_STR("The value breaks a `requires` rule of its type.", 47),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 16) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 21) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 byn_err byn_main__register(byn_str p_name, byn_str p_city);
 void byn_main__attempt(byn_str p_name, byn_str p_city);
@@ -108,8 +114,37 @@ void byn_main__main(void);
 byn_err byn_main__Signup__requires(bynt_main__Signup* self);
 byn_err byn_main__Address__requires(bynt_main__Address* self);
 
+static void bynh_rel_err_20_21(byn_err* p);
+static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p);
+static void bynh_rel_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* p);
 static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v);
 static void bynh_add_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* l, bynt_builtin__Violation__main__Address v);
+
+static void bynh_rel_err_20_21(byn_err* p) {
+    switch (p->code) {
+    case UINT32_C(20):
+        bynh_rel_list_builtin__Violation__main__Signup(&p->p.e20.violations);
+        break;
+    case UINT32_C(21):
+        bynh_rel_list_builtin__Violation__main__Address(&p->p.e21.violations);
+        break;
+    default: break;
+    }
+}
+
+static void bynh_rel_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_builtin__Violation__main__Signup){0};
+}
+
+static void bynh_rel_list_builtin__Violation__main__Address(bynt_list_builtin__Violation__main__Address* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_builtin__Violation__main__Address){0};
+}
 
 static void bynh_add_list_builtin__Violation__main__Signup(bynt_list_builtin__Violation__main__Signup* l, bynt_builtin__Violation__main__Signup v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -165,7 +200,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
     }
     return (byn_err){0};
 }
-#line 169 "main.c"
+#line 204 "main.c"
 
 void byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err t0 = {0};
@@ -179,14 +214,14 @@ void byn_main__attempt(byn_str p_name, byn_str p_city) {
 #line 21 "validation-error-composed.byn"
         t1 = t0;
 #line 22 "validation-error-composed.byn"
-        if (((t1.code == ((byn_err){ .code = UINT32_C(15) }).code) && ((l3_e = t1), true))) {
+        if (((t1.code == ((byn_err){ .code = UINT32_C(20) }).code) && ((l3_e = t1), true))) {
 #line 22 "validation-error-composed.byn"
             (void)byn_print(((byn_builtin_Stream)0), BYN_STR("signup rejected", 15));
 #line 22 "validation-error-composed.byn"
             goto switch_end_1;
         }
 #line 23 "validation-error-composed.byn"
-        if (((t1.code == ((byn_err){ .code = UINT32_C(16) }).code) && ((l4_e = t1), true))) {
+        if (((t1.code == ((byn_err){ .code = UINT32_C(21) }).code) && ((l4_e = t1), true))) {
 #line 23 "validation-error-composed.byn"
             (void)byn_print(((byn_builtin_Stream)0), BYN_STR("address rejected", 16));
 #line 23 "validation-error-composed.byn"
@@ -195,9 +230,11 @@ void byn_main__attempt(byn_str p_name, byn_str p_city) {
 #line 21 "validation-error-composed.byn"
         byn_panic("no switch arm matched", byn_file_0, 21);
     switch_end_1:;
+#line 21 "validation-error-composed.byn"
+        bynh_rel_err_20_21(&t1);
     }
 }
-#line 201 "main.c"
+#line 238 "main.c"
 
 void byn_main__main(void) {
 #line 28 "validation-error-composed.byn"
@@ -207,12 +244,13 @@ void byn_main__main(void) {
 #line 30 "validation-error-composed.byn"
     (void)byn_main__attempt(BYN_STR("amira", 5), BYN_STR("", 0));
 }
-#line 211 "main.c"
+#line 248 "main.c"
 
 byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bool l0_broken_name = {0};
     bynt_list_builtin__Violation__main__Signup l1_violations = {0};
-    byn_err t2 = {0};
+    bynt_list_builtin__Violation__main__Signup t2 = {0};
+    byn_err t3 = {0};
 #line 2 "validation-error-composed.byn"
     l0_broken_name = false;
 #line 2 "validation-error-composed.byn"
@@ -227,18 +265,27 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
 #line 2 "validation-error-composed.byn"
     if ((!(l1_violations.len == 0))) {
 #line 2 "validation-error-composed.byn"
-        t2 = ((byn_err){ .code = UINT32_C(15), .p.e15 = { l1_violations } });
+        t2 = l1_violations;
 #line 2 "validation-error-composed.byn"
-        return t2;
+        l1_violations = (bynt_list_builtin__Violation__main__Signup){0};
+#line 2 "validation-error-composed.byn"
+        t3 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { t2 } });
+#line 2 "validation-error-composed.byn"
+        bynh_rel_list_builtin__Violation__main__Signup(&l1_violations);
+#line 2 "validation-error-composed.byn"
+        return t3;
     }
+#line 2 "validation-error-composed.byn"
+    bynh_rel_list_builtin__Violation__main__Signup(&l1_violations);
     return (byn_err){0};
 }
-#line 237 "main.c"
+#line 283 "main.c"
 
 byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bool l0_broken_city = {0};
     bynt_list_builtin__Violation__main__Address l1_violations = {0};
-    byn_err t2 = {0};
+    bynt_list_builtin__Violation__main__Address t2 = {0};
+    byn_err t3 = {0};
 #line 7 "validation-error-composed.byn"
     l0_broken_city = false;
 #line 7 "validation-error-composed.byn"
@@ -253,13 +300,21 @@ byn_err byn_main__Address__requires(bynt_main__Address* self) {
 #line 7 "validation-error-composed.byn"
     if ((!(l1_violations.len == 0))) {
 #line 7 "validation-error-composed.byn"
-        t2 = ((byn_err){ .code = UINT32_C(16), .p.e16 = { l1_violations } });
+        t2 = l1_violations;
 #line 7 "validation-error-composed.byn"
-        return t2;
+        l1_violations = (bynt_list_builtin__Violation__main__Address){0};
+#line 7 "validation-error-composed.byn"
+        t3 = ((byn_err){ .code = UINT32_C(21), .p.e21 = { t2 } });
+#line 7 "validation-error-composed.byn"
+        bynh_rel_list_builtin__Violation__main__Address(&l1_violations);
+#line 7 "validation-error-composed.byn"
+        return t3;
     }
+#line 7 "validation-error-composed.byn"
+    bynh_rel_list_builtin__Violation__main__Address(&l1_violations);
     return (byn_err){0};
 }
-#line 263 "main.c"
+#line 318 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -66,7 +66,7 @@ Fix? t22BecomesFixOf(ref Binder b, through ref Ctx c, for FuncId fn, by string s
     let d = c.functions[fn].declIndex
     let m = c.functions[fn].memberIndex
     return null if d < 0
-    var fix: Fix? = null
+    var Fix? fix = null
     switch c.files[f].unit.members[d] {
         case .functionDecl(let n): fix = becomesFix(ref b, through: ref c, for: fn, from: in n.value, by: state)
         case .structDecl(let n):
@@ -167,7 +167,7 @@ BStmt bindBecome(ref Binder b, through ref Ctx c, for in parser.BecomeStmt s) {
         )
         let _ = checkWritable(ref b, through: ref c, for: thisExpr, at: keyword, by: "`become` changes its state")
     }
-    if (decl.becomes is { } becomes) {
+    if let becomes = decl.becomes {
         let becomesText = t15Text(in c, from: c.functions[fn].file, at: becomes)
         if becomesText != stateName {
             report(
@@ -244,14 +244,18 @@ void checkBecomesCall(
     // `to` is a name in the callee's declaration (Q626).
     let toText = t15Text(in c, from: c.functions[fn].file, at: state)
     let decl = t22DeclFacts(ref c, for: caller)
-    return if (decl.becomes is { } own) && t15Text(in c, from: c.functions[caller].file, at: own) == toText
-    var fix: Fix? = null
+    if let own = decl.becomes {
+        if t15Text(in c, from: c.functions[caller].file, at: own) == toText {
+            return
+        }
+    }
+    var Fix? fix = null
     if decl.found && decl.becomes is null {
         fix = t22BecomesFixOf(ref b, through: ref c, for: caller, by: toText)
     }
     let callerName = c.functions[caller].name
     let fnName = c.functions[fn].name
-    if (fix is { } x) {
+    if let x = fix {
         report(
             ref b,
             through: ref c,
@@ -310,7 +314,7 @@ i64 afterParams(ref Binder b, through ref Ctx c, for in parser.FunctionDecl decl
             at = end
         }
     }
-    if (decl.usesKeyword is { } clause) {
+    if let clause = decl.usesKeyword {
         if clause.span.end > at {
             at = clause.span.end
         }
@@ -406,7 +410,7 @@ string? stateTestHelp(ref Binder b, through ref Ctx c, for string value, as Type
         let memberName = t9Text(ref c, for: b.file, at: b.thenOf[k].item3)
         let p = findProperty(ref c, by: s, for: memberName)
         continue if p == -1
-        var tested: TextSpan? = null
+        var TextSpan? tested = null
         switch c.files[c.properties[p].file].unit.members[c.properties[p].declIndex] {
             case .structDecl(let n):
                 switch n.value.members[c.properties[p].memberIndex] {
@@ -420,7 +424,7 @@ string? stateTestHelp(ref Binder b, through ref Ctx c, for string value, as Type
                 }
             default: {}
         }
-        if (tested is { } at) {
+        if let at = tested {
             let name = t9Text(ref c, for: c.properties[p].file, at: at)
             for v in c.stateTypes[typeIndex(wanted)].states {
                 if c.unionVariants[v].name == name {
@@ -485,7 +489,7 @@ BExpr t21BindPayloadField(
     to i64 syntax
 ) {
     let name = t15Text(in c, from: b.file, at: member)
-    var holder: VariantId = -1
+    var VariantId holder = -1
     for v in copyIds(in c.unions[states].variants) {
         if t22FieldIndex(c, for: copyIds(in c.unionVariants[v].fields), by: name) >= 0 {
             holder = v
@@ -599,7 +603,7 @@ bool checkStatesExhaustive(
         let rest = t15Text(in c, from: b.file, at: TextSpan.fromBounds(valueEnd, until: length))
         keyword = valueEnd + (rest.position("switch") ?? -1)
     }
-    var indent: i64 = 0
+    var i64 indent = 0
     if lastSection is not null {
         while lastSection.start - indent > 0
                 && (c.files[b.file].text[lastSection.start - indent - 1] == 32
@@ -692,7 +696,10 @@ void forgetChangingStates(ref Binder b, through ref Ctx c) {
     let mutating = b.fn != -1 && c.functions[b.fn].isMutating
     var kept = List<(i64, LocalId, Type)>()
     for f in b.stateFacts {
-        let isThis = (b.thisFacts is { } t) && f.item2 == t
+        var isThis = false
+        if let t = b.thisFacts {
+            isThis = f.item2 == t
+        }
         continue if localIsMutable(ref c, by: f.item2) || paramIsByRef(ref c, by: f.item2) || isThis && mutating
         kept.append(f)
     }
@@ -780,7 +787,7 @@ void t22Collect(ref Binder b, through ref Ctx c, for BExpr cond, bool when, to r
         case .isExpr:
             let value = c.bIses[boundIndex(cond)].value
             let pattern = c.bIses[boundIndex(cond)].pattern
-            if (subject(ref b, through: ref c, for: value) is { } s) {
+            if let s = subject(ref b, through: ref c, for: value) {
                 let type = narrow(ref c, for: s.type, by: pattern, matched: when)
                 @unobservable because "Q627: statesOf is a stub; add cases on a struct with states when T38 lands"
                 if type != -1 {
@@ -828,8 +835,8 @@ void unlearnStates(ref Binder b, by in List<(i64, LocalId, Type)> learned) {
 
 void learnArmState(ref Binder b, through ref Ctx c, for BExpr subject, by BPattern pattern) {
     // C# `Subject(subject)`, inlined: the parameter hides the function (Q628).
-    var key: LocalId = -1
-    var type: Type = -1
+    var LocalId key = -1
+    var Type type = -1
     switch boundKind(subject) {
         case .local:
             key = c.bLocals[boundIndex(subject)].local
@@ -933,7 +940,7 @@ void learnBecomes(ref Binder b, through ref Ctx c, for BExpr e) {
     let owner = c.functions[fn].owner
     return if !c.functions[fn].isMutating || owner == -1
     let decl = t22DeclFacts(ref c, for: fn)
-    if (decl.becomes is { } to) {
+    if let to = decl.becomes {
         return if c.functions[fn].hasFails && !isTry
         let states = statesOf(ref c, for: owner)
         return if states == -1

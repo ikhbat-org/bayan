@@ -1,0 +1,27 @@
+error BYN1016: `@link("")` is not allowed here
+
+  3 │ @link("")
+    │ ^^^^^^^^^
+    │
+  help: name a library with no spaces, no control characters and no `*/`
+
+error BYN1016: `@link("two words")` is not allowed here
+
+  4 │ @link("two words")
+    │ ^^^^^^^^^^^^^^^^^^
+    │
+  help: name a library with no spaces, no control characters and no `*/`
+
+error BYN1016: `@link("m*/x")` is not allowed here
+
+  5 │ @link("m*/x")
+    │ ^^^^^^^^^^^^^
+    │
+  help: name a library with no spaces, no control characters and no `*/`
+
+error BYN1016: `@link(framework: "App\tKit")` is not allowed here
+
+  6 │ @link(framework: "App\tKit")
+    │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: name a library with no spaces, no control characters and no `*/`

@@ -1,0 +1,2 @@
+// Spec 029 R15: on a single line over 80 columns, a caret marks the first difference, past a tab printed as `\t`.
+assert "Salam, world! This line is long enough to pass eighty columns before it ends:\tAisha" == "Salam, world! This line is long enough to pass eighty columns before it ends: Aisha"

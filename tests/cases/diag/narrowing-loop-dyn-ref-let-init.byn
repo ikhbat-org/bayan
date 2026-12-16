@@ -1,0 +1,22 @@
+interface IClear {
+    void clear(ref this)
+}
+
+struct Holder : IClear {
+    string? label
+
+    void clear(ref this) {
+        label = null
+    }
+}
+
+void main() {
+    var h = Holder { label: "l" }
+    return if h.label is null
+    for _ in 0..2 {
+        let string? copy = h.label
+        print(copy ?? "none")
+        let dyn ref IClear d = h
+        d.clear()
+    }
+}

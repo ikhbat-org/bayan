@@ -1,0 +1,16 @@
+timeout 1s, canceled first
+  child: defer
+  after scope: canceled true
+  no earlier than the bound and before the limit true
+timeout 50ms, no cancel
+  child: defer
+  deadline exceeded
+  no earlier than the bound and before the limit true
+until 1s, canceled first
+  child: defer
+  after scope: canceled true
+  no earlier than the bound and before the limit true
+until 50ms, no cancel
+  child: defer
+  deadline exceeded
+  no earlier than the bound and before the limit true

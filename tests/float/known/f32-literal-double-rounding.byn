@@ -1,0 +1,13 @@
+#!/usr/bin/env bayan
+// Finding F1-3 (docs/float.md#findings): an f32 literal is read as f64 and then narrowed (src/semantics/express.byn,
+// `f64(f32(value))` after `f64.tryParse`), which rounds twice; f32.tryParse on the same text rounds once.
+// Expected (exact-parse.sh, correctly rounded f32): 16777218 and bits 15ae43fd for both columns.
+// 94 of 1083 corpus literals differ (tests/float/literals.sh); f64 literals all agree.
+void main() {
+    let a = 16777217.000000001f
+    let b = f32.tryParse("16777217.000000001") ?? 0.0f
+    print($"literal {a}, tryParse {b}")
+    let c = 7.038531e-26f
+    let d = f32.tryParse("7.038531e-26") ?? 0.0f
+    print($"literal {c}, tryParse {d}")
+}

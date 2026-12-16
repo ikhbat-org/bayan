@@ -1,0 +1,21 @@
+error BYN2202: expected `List<string>`, found `List<string>?`
+
+  30 │             for _ in it {}
+     │                      -- `moveNext` takes `ref this` here, which ends the narrowing before the
+     │                         loop repeats
+     │
+  33 │         it.items.append("b") // i == 1: the enumerator emptied it.items at the end of i == 0
+     │         ^^^^^^^^
+     │
+  help: check it again inside the loop; the value may be absent when the loop repeats
+
+error BYN2202: expected `List<string>`, found `List<string>?`
+
+  50 │             for _ in it {}
+     │                      -- `moveNext` takes `ref this` here, which ends the narrowing before the
+     │                         loop repeats
+     │
+  53 │         it.items.append("b") // i == 1: the enumerator emptied it.items at the end of i == 0
+     │         ^^^^^^^^
+     │
+  help: check it again inside the loop; the value may be absent when the loop repeats

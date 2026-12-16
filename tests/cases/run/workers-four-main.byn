@@ -1,0 +1,20 @@
+// Spec 027 R15, P1 (T222): `main`'s work under `Io.Evented(workers: 4)` runs and the program exits cleanly. A plain
+// `spawn` stays on its parent's worker, so workers 1–3 never start here: this proves acceptance and a clean exit;
+// `worker-placement.c` and `worker-stop.c` prove the start and the join.
+import std.time
+
+i64 slow(i64 n) {
+    Fiber.sleep(for: 1ms)
+    return n * 10
+}
+
+void main() {
+    provide io: Io.Evented(workers: 4) {
+        scope {
+            let a = spawn slow(1)
+            let b = spawn slow(2)
+            print($"{a.join() + b.join()}")
+        }
+    }
+    print("exited the set of four")
+}

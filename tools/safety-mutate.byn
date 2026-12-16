@@ -188,23 +188,24 @@ List<Mutant> mutants(List<string> ls) uses alloc {
     }
 
     // untrusted-to-trusted (BYN2202, diag/untrusted-no-implicit; BYN2786, diag/run-untrusted): a one-line
-    // `let|var <x>: Untrusted<T> = …` gets `let mutantTrusted: T = <x>` after it; each `.trustUnchecked() because "…"`
+    // `let|var Untrusted<T> <x> = …` gets `let T mutantTrusted = <x>` after it; each `.trustUnchecked() because "…"`
     // is removed, leaving the `Untrusted` value where the trusted one was (BYN2786 on a line calling `Io.run`).
     for i in 0..ls.length {
         let t = ls[i].trimmed()
         if !(t.startsWith("let ") || t.startsWith("var ")) { continue }
-        let x = identAt(t[4..])
-        let rest = t[4 + x.length..]
-        if !isIdent(x) || !rest.startsWith(": Untrusted<") { continue }
+        let rest = t[4..]
+        if !rest.startsWith("Untrusted<") { continue }
         var depth = 1
-        var e = 12
+        var e = 10
         while e < rest.length && depth > 0 {
             if rest.bytes[e] == '<' { depth += 1 }
             if rest.bytes[e] == '>' { depth -= 1 }
             e += 1
         }
-        if depth > 0 || !rest[e..].startsWith(" = ") { continue }
-        let text = joined(withLine(ls, at: i + 1, by: $"{indentOf(ls[i])}let mutantTrusted: {rest[12..e - 1]} = {x}"))
+        if depth > 0 || !rest[e..].startsWith(" ") { continue }
+        let x = identAt(rest[e + 1..])
+        if !isIdent(x) || !rest[e + 1 + x.length..].startsWith(" = ") { continue }
+        let text = joined(withLine(ls, at: i + 1, by: $"{indentOf(ls[i])}let {rest[10..e - 1]} mutantTrusted = {x}"))
         found.append(Mutant { kind: "untrusted-to-trusted", code: "BYN2202", text: text })
     }
     for i in 0..ls.length {

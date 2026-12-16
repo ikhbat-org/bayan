@@ -1,0 +1,44 @@
+error BYN2890: the `@cLayout` field `addRef` cannot have a function type: a function value has no C
+layout yet
+
+  4 │     (c_int) -> c_int addRef
+    │     ^^^^^^^^^^^^^^^^
+    │
+  help: keep the function table in a C source file, or pass the function as an `extern` callback
+        parameter
+
+error BYN2890: the `@cLayout` field `release` cannot have a function type: a function value has no C
+layout yet
+
+  9 │     (c_long) -> c_long release
+    │     ^^^^^^^^^^^^^^^^^^
+    │
+  help: keep the function table in a C source file, or pass the function as an `extern` callback
+        parameter
+
+error BYN2890: the `@cLayout` field `slots` cannot have a function type: a function value has no C
+layout yet
+
+  15 │     ((c_int) -> c_int)[2] slots
+     │     ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the function table in a C source file, or pass the function as an `extern` callback
+        parameter
+
+error BYN2890: the `@cLayout` field `grid` cannot have a function type: a function value has no C
+layout yet
+
+  20 │     ((c_int) -> c_int)[2][2] grid
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the function table in a C source file, or pass the function as an `extern` callback
+        parameter
+
+error BYN2890: the `@cLayout` field `maybe` cannot have a function type: a function value has no C
+layout yet
+
+  25 │     ((c_int) -> c_int)[2]? maybe
+     │     ^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the function table in a C source file, or pass the function as an `extern` callback
+        parameter

@@ -234,19 +234,19 @@ L0:;
     {
         int64_t detail = 0;
         l0_k1 = (byn_err){ .code = bynh_hex_decode(p_zs, &l1_k2, &detail) };
-        if (l0_k1.code == UINT32_C(15)) l0_k1.p.e15.at = (int64_t)detail;
+        if (l0_k1.code == UINT32_C(16)) l0_k1.p.e16.at = (int64_t)detail;
     }
 #line 32 "a.byn"
     {
         int64_t detail = 0;
         l0_k1 = (byn_err){ .code = bynh_parse_i64(p_zs, ((byn_builtin_Radix)2), NULL, &detail) };
-        if (l0_k1.code == UINT32_C(15)) l0_k1.p.e15.at = (int64_t)detail;
+        if (l0_k1.code == UINT32_C(16)) l0_k1.p.e16.at = (int64_t)detail;
     }
 #line 32 "a.byn"
     {
         int64_t detail = 0;
         l0_k1 = (byn_err){ .code = bynh_utf8_decode(((bynt_span_u8){(*(byn_own_read(&own_l0_k1, "List<u8>", byn_file_0, 36), &l0_k1)).ptr, (*(byn_own_read(&own_l0_k1, "List<u8>", byn_file_0, 36), &l0_k1)).len}), NULL, &detail) };
-        if (l0_k1.code == UINT32_C(12)) l0_k1.p.e12.at = (int64_t)detail;
+        if (l0_k1.code == UINT32_C(15)) l0_k1.p.e15.at = (int64_t)detail;
     }
 #line 32 "a.byn"
     return (byn_err){0};
@@ -334,7 +334,7 @@ L0:;
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)(p_zq.tag)); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)(p_zq.u.ua9.n)); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_u64(sw, (uint64_t)(p_zq.code)); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)(p_zq.p.e14.code)); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
+        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)(p_zq.p.e21.code)); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)((p_zq = p_zq))); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)((p_zq, p_zq))); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 39}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)(p_zq.ptr[p_zq])); bynh_w_padded(w, (byn_str){sb, sv.len}, 1, 32u, 1); }
@@ -526,7 +526,7 @@ L0:;
         if (p_zb) { byn_w_i64(w, (int64_t)(p_zq)); }
         { int64_t rv = (int64_t)(p_zq); bynh_w_radix(w, (uint64_t)rv, rv < 0, 16); }
         bynh_w_radix(w, (uint64_t)(p_zb), false, 2);
-        bynh_w_digits(w, (double)(p_zq), 2);
+        bynh_w_digits(w, (double)(p_zq), false, 2);
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 68}; byn_writer* sw = &sv; { int64_t rv = (int64_t)(p_zq); bynh_w_radix(sw, (uint64_t)rv, rv < 0, 8); } bynh_w_padded(w, (byn_str){sb, sv.len}, 6, 32u, 1); }
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 68}; byn_writer* sw = &sv; bynh_w_quoted(sw, p_zs, '"'); bynh_w_padded(w, (byn_str){sb, sv.len}, 4, 32u, 0); }
         bynh_w_quoted(w, p_zs, '"');
@@ -535,7 +535,7 @@ L0:;
         bynh_w_quoted(w, byn_sym_text(p_zy), '"');
         bynh_debug_main__P(w, p_zp);
         bynh_debug_main__Q(w, p_zr);
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 68}; byn_writer* sw = &sv; bynh_w_digits(sw, (double)(p_zq), 1); bynh_w_padded(w, (byn_str){sb, sv.len}, 2, 42u, 2); }
+        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 68}; byn_writer* sw = &sv; bynh_w_digits(sw, (double)(p_zq), false, 1); bynh_w_padded(w, (byn_str){sb, sv.len}, 2, 42u, 2); }
         { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 68}; byn_writer* sw = &sv; byn_w_i64(sw, (int64_t)(p_zq)); bynh_w_padded(w, (byn_str){sb, sv.len}, 3, 32u, 1); }
         byn_w_println(w);
     }

@@ -1,0 +1,6 @@
+error BYN3004: `o` is modified while `o.items` still borrows it
+
+  13 │     f(o.items, by: swap(ref o))
+     │                             ^ `o.items` is still passed to `f`
+     │
+  help: store the argument that changes `o` in a local before the call

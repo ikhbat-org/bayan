@@ -1,7 +1,7 @@
 ---
 id: L026
 title: Path agrees with .NET
-status: enacted
+status: retired
 release: 0.2.0
 sources: none recorded
 kind: property
@@ -27,3 +27,6 @@ An input and function name, the Bayan output, and the .NET result (or exception)
 
 ## Proof since 019b
 Since spec 019b (2026-11-24) the proof is the `check:` command, which runs with no .NET (spec 019 R18). The C# test `csharp/tests/Bayan.Tests/StdPathLawTests.cs` this law cited before is at the tag `csharp-final`.
+
+## History
+retired 2026-12-07: the .NET oracle is gone since spec 019b; the frozen run/path goldens are gated by the ci.yml golden shards and runtime/tests/run.sh by the ci.yml runtime part

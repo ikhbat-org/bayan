@@ -5,6 +5,7 @@
 # and opens a pull request into dev; with a batch pull request open it pushes there and opens none; a failing check or a
 # diverged origin/dev pushes nothing.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/open-dev-pr-test"; rm -rf "$t"; mkdir -p "$t/repo/scripts/ci" "$t/bin"; cd "$t/repo"

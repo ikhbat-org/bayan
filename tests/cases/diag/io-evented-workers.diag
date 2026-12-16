@@ -1,0 +1,4 @@
+error BYN6011: `workers` must be at least 1
+
+  5 │     let none = Io.Evented(workers: 0)
+    │                                    ^

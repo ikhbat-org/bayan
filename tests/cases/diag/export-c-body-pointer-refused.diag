@@ -1,0 +1,6 @@
+error BYN1067: pointer types are allowed only in `extern` declarations and `@cLayout` struct fields
+
+  4 │     let u8* p = null
+    │         ^^^ a pointer type
+    │
+  help: wrap the C call in an `extern` declaration

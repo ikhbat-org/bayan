@@ -1,0 +1,12 @@
+// Spec §18: names inside `extern c` are C names, so the casing and grammar lints skip them; the same name outside
+// the block is still checked.
+extern c {
+    struct sqlite3_stmt
+    c_int sqlite3_step(sqlite3_stmt* stmt)
+    c_int GetTickCount_X(c_int nCount_Arg)
+    c_int errno_value
+}
+
+c_int sqlite3_finalize(c_int x) => x
+
+void main() {}

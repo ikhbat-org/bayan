@@ -1,0 +1,13 @@
+// The `memoryLimit: "64M"` of package.byn is baked into the program and trips with no BAYAN_MAX_MEMORY (plan 036).
+void main() {
+    print($"{Memory.limit()}")
+    var one = "x"
+    for _ in 0..20 {
+        one = $"{one}{one}"
+    }
+    var held = List<string>()
+    for i in 0..1000 {
+        held.append($"{one}{i}")
+    }
+    print($"{held.length}")
+}

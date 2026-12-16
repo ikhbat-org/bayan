@@ -1,8 +1,8 @@
 error BYN2202: expected `i64`, found `string`
-  --> input.byn:1:28
+  --> input.byn:1:27
 
-  1 │ void main() { let x: i64 = "no" }
-    │                            ^^^^
+  1 │ void main() { let i64 x = "no" }
+    │                           ^^^^
 
 error BYN2013: the program has two entry points
   --> b.byn:46:6

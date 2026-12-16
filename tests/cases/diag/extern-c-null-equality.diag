@@ -1,0 +1,17 @@
+error BYN2027: compare with `is null` / `is not null`, not `==`
+
+  12 │         let a = p == null
+     │                 ^^^^^^^^^
+     │
+  help: write `p is null`
+     │ 12 │         let a = p is null
+     │    │                   ++
+
+error BYN2027: compare with `is null` / `is not null`, not `==`
+
+  13 │         let b = s != null
+     │                 ^^^^^^^^^
+     │
+  help: write `s is not null`
+     │ 13 │         let b = s is not null
+     │    │                   ++++++

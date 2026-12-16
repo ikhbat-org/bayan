@@ -1,0 +1,19 @@
+// An `if let` value that is a conditional takes `&&` and `||` in its condition; only a `,` is a second binding.
+string? seat(string name) => name == "Aisha" ? "front" : null
+
+void f(string name) {
+    if let guest = name == "Aisha" || name == "Bilal" ? seat(name) : null {
+        print(guest)
+    } else {
+        print($"{name}: none")
+    }
+    if let place = name != "Umar" && name.length > 3 ? seat(name) : seat("Aisha") {
+        print(place)
+    }
+}
+
+void main() {
+    f("Aisha")
+    f("Bilal")
+    f("Umar")
+}

@@ -2,7 +2,12 @@
 
 List<string> l051Storages() => ["i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64"]
 List<string> l051Ops() => ["add", "sub", "addAssign", "subAssign", "neg", "mulLeft", "mulRight", "div", "convert"]
-List<string> l051RawOperators() => [" + ", " - ", " * ", " / ", " % ", "+=", "-=", "*=", "/=", "++", "--", "(-", "= -", "return -", " -p_", " -l", " -t"]
+
+List<string> l051RawOperators() =>
+    [
+        " + ", " - ", " * ", " / ", " % ", "+=", "-=", "*=", "/=", "++", "--", "(-", "= -", "return -", " -p_", " -l",
+        " -t",
+    ]
 
 string l051CType(string s) =>
     s == "i8" ? "int8_t" : s == "i16" ? "int16_t" : s == "i32" ? "int32_t" : s == "i64" ? "int64_t" : s == "u8" ? "uint8_t" : s == "u16" ? "uint16_t" : s == "u32" ? "uint32_t" : "uint64_t"
@@ -25,7 +30,7 @@ string l051Function(string op, for string s) {
     } else if op == "div" {
         return $"{s} f(Grains a, by Bags b) => a / b\n"
     }
-    return "Grains f(Bags b) {\n    let x: Grains = b\n    return x\n}\n"
+    return "Grains f(Bags b) {\n    let Grains x = b\n    return x\n}\n"
 }
 
 string l051Call(string op) {
@@ -121,8 +126,8 @@ test "L051: each unit operation on each integer storage type emits the storage t
     var failure = ""
     let exe = goldenExe(through: ref failure)
     assert(failure == "")
-    let scratch = Path.combine(Path.fullPath("tmp"), "l051")
-    var programs: i64 = 0
+    let scratch = Path.combine(Path.fullPath(Test.tempDir()), "l051")
+    var i64 programs = 0
     var mismatch = ""
     for s in l051Storages() {
         for op in l051Ops() {

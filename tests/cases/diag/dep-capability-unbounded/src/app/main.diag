@@ -1,0 +1,7 @@
+error BYN2865: `local/lawh` declares no `capabilities`, so `local/midad` cannot bound it
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "pkgs/lawh" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: add a `capabilities` list to `local/lawh`

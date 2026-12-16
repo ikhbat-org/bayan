@@ -1,0 +1,16 @@
+// Spec 030 R1–R3: `for` steps a generator; a manual `moveNext`/`current` loop does the same.
+Seq<i32> evens(i32 limit) {
+    var i = 0
+    while i < limit {
+        yield i
+        i += 2
+    }
+}
+
+for n in evens(10) {
+    print($"{n}")
+}
+var g = evens(3)
+while g.moveNext() {
+    print($"manual {g.current}")
+}

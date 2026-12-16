@@ -1,0 +1,12 @@
+import text
+
+struct P {
+    string text() uses alloc {
+        return "x"
+    }
+}
+
+void main() {
+    let p = P {}
+    let w = p.text.width()
+}

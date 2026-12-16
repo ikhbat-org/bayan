@@ -2,8 +2,9 @@
 # Tests scripts/ci/pre-push.sh in a scratch repo under tmp/, with a stub in place of the real 90 s script-tests run
 # (PRE_PUSH_TEST_CMD, which pre-push.sh runs in the checkout; this test never runs script-tests.sh).
 # A pass exits 0 and records the tree; the same tree again skips; a failure exits non-zero; the temp checkout is gone after
-# either; it runs from a copy elsewhere under tmp/; a bad sha or no argument exits 2.
+# either; it runs from a copy elsewhere under tmp/; a bad sha or no argument exits 2; a tree in tmp/pre-push/suite-passed skips the tests.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fail() { echo "FAIL $1"; exit 1; }
 t="$root/tmp/pre-push-test"; rm -rf "$t"; mkdir -p "$t/scripts/ci"; cd "$t"
@@ -36,6 +37,14 @@ rc=0; out="$(bash $pp "$two" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a failing st
 grep -q -- '--no-verify' <<<"$out" || fail "the failure does not name --no-verify: $out"
 leftover || fail "the checkout is left after a failure"
 rc=0; bash $pp "$same" >/dev/null 2>&1 || rc=$?; [ $rc != 0 ] || fail "a failed tree was recorded as passed"
+# a tree in tmp/pre-push/suite-passed (scripts/hosts/fan-suite.sh: the full suite passed on the test hosts) skips the tests:
+# the stub that fails on "two" does not run
+n0="$(($(wc -l < ran)))"
+git rev-parse "$two^{tree}" > tmp/pre-push/suite-passed
+rc=0; out="$(bash $pp "$two" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a suite-passed tree exited $rc: $out"
+grep -q 'passed the full suite (scripts/hosts/fan-suite.sh), script tests skipped' <<<"$out" || fail "the suite-passed skip is not named: $out"
+[ "$(($(wc -l < ran)))" = "$n0" ] || fail "a suite-passed tree ran the tests"
+rm -f tmp/pre-push/suite-passed; grep -vx "$(git rev-parse "$two^{tree}")" tmp/pre-push/passed > tmp/pre-push/p2 || true; mv tmp/pre-push/p2 tmp/pre-push/passed
 
 # a copy elsewhere under tmp/ finds the repo from the cwd, not from its own path
 mkdir -p tmp/copy/a/b; cp $pp tmp/copy/a/b/p.sh; rm tmp/pre-push/passed
@@ -94,4 +103,43 @@ grep -q 'api-index-check: stale' <<<"$out" || fail "the refusal does not show th
 leftover || fail "the checkout is left after a failed static check"
 git commit -qam "test: fresh api index"
 rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a commit passing api-index-check exited $rc: $out"
+# the golden script is asked whether it takes refs (--supports-refs), not grepped: a reworded usage comment keeps the exclusion
+git checkout -q -b probe; rm -f tmp/pre-push/passed
+sed 's/<head> \[<ref>\.\.\.\]/<head> [<published ref>...]/' "$root/scripts/ci/golden-commit-check.sh" > scripts/ci/golden-commit-check.sh
+git commit -qam "test: reworded golden usage"
+git checkout -q -b pubmix; echo r > tests/cases/diag/a.diag; echo r > file; git commit -qam "test: published mixed 2"
+git update-ref refs/remotes/origin/main HEAD
+git checkout -q probe; for i in 3 4 5; do git commit -q --allow-empty -m "test: dev $i"; done; git update-ref refs/remotes/origin/dev HEAD
+git merge -q --no-ff pubmix -m "test: merge published"  # nearer to origin/dev: the mixed commit is in the range, left out by the ref
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc = 0 ] || fail "a reworded golden usage dropped the published-ref exclusion: $out"
+# bootstrap-fresh runs as of the base: a pushed commit that loosens the script is still judged by the published one
+rm -f tmp/pre-push/passed; git update-ref refs/remotes/origin/dev HEAD
+printf 'exit 0\n' > scripts/ci/bootstrap-fresh.sh; echo y > src/driver/a.byn; git commit -qam "test: loosen fresh, compiler change"
+rc=0; out="$(bash $pp "$(git rev-parse HEAD)" 2>&1)" || rc=$?; [ $rc != 0 ] || fail "a loosened bootstrap-fresh.sh judged its own commit"
+grep -q 'FAILED bootstrap-fresh' <<<"$out" || fail "the loosened-script refusal does not name bootstrap-fresh: $out"
+# a tree that already passed skips the tree-only checks (freeze check, tests) and still runs the range checks (golden-commit-check,
+# bootstrap-fresh), each a counting stub; the tests see the main checkout's zig cache, or the caller's
+cd "$root/tmp"; t2="$root/tmp/pre-push-test2"; rm -rf "$t2"; mkdir -p "$t2/scripts/ci" "$t2/tests/cases"; cd "$t2"
+git init -q -b scratch .; printf 'tmp/\n' > .gitignore; cp "$root/scripts/ci/pre-push.sh" scripts/ci/
+printf 'cases\n' > tests/cases/FREEZE.tsv
+printf '[ "$1" = --supports-refs ] && exit 0\necho g >> "%s/log"\n' "$t2" > scripts/ci/golden-commit-check.sh
+printf 'echo f >> "%s/log"\n' "$t2" > scripts/ci/freeze-check.sh
+printf 'echo b >> "%s/log"\n' "$t2" > scripts/ci/bootstrap-fresh.sh
+echo one > file; git add -A; git commit -qm "test: base"; git update-ref refs/remotes/origin/dev HEAD
+echo two > file; git commit -qam "test: head"; head2="$(git rev-parse HEAD)"
+count() { grep -c "^$1\$" "$t2/log" || true; }
+export PRE_PUSH_TEST_CMD='echo t >> "'"$t2"'/log"; echo "$ZIG_GLOBAL_CACHE_DIR" > "'"$t2"'/zig"'
+unset ZIG_GLOBAL_CACHE_DIR
+rc=0; bash scripts/ci/pre-push.sh "$head2" >/dev/null 2>&1 || rc=$?; [ $rc = 0 ] || fail "the first run exited $rc"
+[ "$(cat zig)" = "$t2/tmp/zig-global" ] || fail "the tests got ZIG_GLOBAL_CACHE_DIR '$(cat zig)', not the main checkout's tmp/zig-global"
+rc=0; bash scripts/ci/pre-push.sh "$head2" >/dev/null 2>&1 || rc=$?; [ $rc = 0 ] || fail "the second run exited $rc"
+[ "$(count g)" = 2 ] && [ "$(count b)" = 2 ] || fail "a passed tree skipped a range check: g=$(count g) b=$(count b)"
+[ "$(count f)" = 1 ] && [ "$(count t)" = 1 ] || fail "a passed tree ran a tree-only check again: f=$(count f) t=$(count t)"
+rm -f zig; rc=0; ZIG_GLOBAL_CACHE_DIR="$t2/mine" bash scripts/ci/pre-push.sh "$(git rev-parse HEAD~1)" >/dev/null 2>&1 || rc=$?
+[ $rc = 0 ] && [ "$(cat zig)" = "$t2/mine" ] || fail "the caller's ZIG_GLOBAL_CACHE_DIR was not kept"
+# a range check still refuses a passed tree
+printf 'exit 1\n' > scripts/ci/bootstrap-fresh.sh; git commit -qam "test: failing fresh script"; git update-ref refs/remotes/origin/dev HEAD; git commit -q --allow-empty -m "test: same tree again"
+echo "$(git rev-parse HEAD^{tree})" >> tmp/pre-push/passed
+rc=0; bash scripts/ci/pre-push.sh "$(git rev-parse HEAD)" >/dev/null 2>&1 || rc=$?; [ $rc != 0 ] || fail "a passed tree skipped bootstrap-fresh"
+unset PRE_PUSH_TEST_CMD
 echo "pre-push.test: all passed"

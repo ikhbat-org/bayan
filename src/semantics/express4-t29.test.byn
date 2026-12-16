@@ -62,9 +62,9 @@ test "express4 t29: collections, stackalloc and format specs" {
         }
 
         void f(i64 n) {
-            let a: i64 = [1, 2]
+            let i64 a = [1, 2]
             let b = [null, null]
-            let m: Map<string, i64> = ["a": 1]
+            let Map<string, i64> m = ["a": 1]
             let e = []
             let t = (null, 1)
             let s1 = stackalloc i64[n]
@@ -103,7 +103,6 @@ test "express4 t29: collections, stackalloc and format specs" {
     let expected = """
         BYN5004 `formatInto` has 2 unlabeled parameters; give each but one a particle
         BYN5006 `spec` is a required parameter besides the object and needs a particle
-        BYN2822 a function type is not supported as a field yet
         BYN2022 a lambda outside a function body is not supported in v0.1
         BYN2202 expected `i64`, found `a collection literal`
         BYN2217 cannot infer the type of `null`
@@ -155,14 +154,14 @@ test "express4 t29: maps, tuples, spreads and captures" {
         i64 i(in i64 n) => apply(x => x + n)
 
         void f(List<List<i64>> xs, Map<i64, i64> mm, (i64 -> i64) g) {
-            let s: List<List<i64>> = [..xs]
+            let List<List<i64>> s = [..xs]
             let a = [nope: 1]
             let b = [P { x: 1.0 }: 1]
             let d = [1: g]
-            let e: i64 = [1: 2]
+            let i64 e = [1: 2]
             let h = [nope: 1, ..mm, 2: 3]
             let k = [[1]: 1, 2: 3]
-            let t: (i64 a, i64 b) = (c: 1, b: 2)
+            let (i64 a, i64 b) t = (c: 1, b: 2)
             let u = (1, null)
             let v = (nope, 1)
             let n = 1
@@ -179,8 +178,8 @@ test "express4 t29: maps, tuples, spreads and captures" {
         BYN5006 `g` is a required parameter besides the object and needs a particle
         BYN2821 `n` cannot be captured: it is a `ref` parameter
         BYN2821 `n` cannot be captured: it is a `move` parameter
-        BYN2821 `n` cannot be captured: it is a `out` parameter
-        BYN2821 `n` cannot be captured: it is a `in` parameter
+        BYN2821 `n` cannot be captured: it is an `out` parameter
+        BYN2821 `n` cannot be captured: it is an `in` parameter
         BYN2822 a function type is not supported as a map value yet
         BYN2022 spreading elements that own memory (`List<i64>`) is not supported in v0.1
         BYN2001 `nope` is not defined
@@ -339,7 +338,7 @@ test "express4 t29: which formatInto takes a spec and which types cannot be infe
         """
     var c = t29s1Compile(text)
     var sb = StrBuf()
-    let names: List<string> = ["A", "B", "C", "D", "F", "G", "H", "J", "K"]
+    let List<string> names = ["A", "B", "C", "D", "F", "G", "H", "J", "K"]
     for n in names {
         sb.append($"{n}:{t35TakesFormatSpec(ref c, for: t29s1Type(in c, for: n))} ")
     }

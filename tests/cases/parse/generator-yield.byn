@@ -1,0 +1,16 @@
+Seq<i32> evens(i32 limit) {
+    var i = 0
+    while i < limit {
+        yield i
+        i += 2
+    }
+}
+
+Seq<i64> squares(i64 count) {
+    yield 0
+    return if count < 2
+    for i in 1..count {
+        yield i * i
+    }
+    yield count if count > 10
+}

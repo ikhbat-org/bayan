@@ -1,0 +1,10 @@
+error BYN2211: `length` is not a member of `List<string>?`; the value may be null
+
+  5 │         print($"{guests.length}")
+    │                         ^^^^^^
+    │
+  6 │         let _ = guests.take()
+    │                 ------------- `take` empties it here, which ends the narrowing before the loop
+    │                               repeats
+    │
+  help: check it first: `if let value = guests { … value.length … }`

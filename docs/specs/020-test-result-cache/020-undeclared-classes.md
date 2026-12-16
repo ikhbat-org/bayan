@@ -62,18 +62,18 @@ Picked by Opus with a review critic (tmp/w020/critic-declare.out); Neon was unav
 | 3 tmp/cache, tmp/golden-programs | (a) per-run dirs | not done; see Needs decision | goldenprograms.byn hard-codes the dir; R6 names only `BAYAN_CACHE` |
 | 4 symlink cascade | run the parity work dirs in the scratch | scripts/parity/run.sh takes `BAYAN_PARITY_DIR` (default tmp/parity); the recorder sets it to `<scratch>/parity`, where verify resolves links on disk (result-cache.byn `physicalPath`/`linkPath`). L071 test clause | text folding (option (b)) would excuse `link/..` reads landing in a pre-existing tmp/parity: not taken. Golden tmp/cli links are not moved |
 
-## wp1 rerun (79e7a1fa4, 2026-12-02)
+## wp1 rerun (1916a47f7, 2026-12-02)
 
 - scripts: rc=1 in 7071 s, UNDECLARED 161 (was 14421), UNRESOLVED 66380. Every UNDECLARED prefix falls in a class above: .git refs/objects/info 37 (class 2, Needs decision); tmp/glob-* 25 and tmp/llm-sandbox-test 10 (deliberate-symlink tests, Needs decision); .cache/bayan 4 (pinned compiler cache, Needs decision); tmp/zig-global 2 (tests that set their own zig cache); the rest single test-dir reads of the same symlink cascade. No new class.
 - UNRESOLVED: 46678 `newfstatat`, 18869 `unlinkat`, 829 `openat`, all `*at()` calls relative to a dir fd the trace does not open: `rm -rf`/`find` walking through `F_DUPFD` copies, the verifier gap already in work/todo.md (fcntl `F_DUPFD`/`F_DUPFD_CLOEXEC`, `CLONE_FILES`). Unresolved rows bar the part, which fails safe.
 - Two test failures, both fixed: scripts/parity/run.test.sh read tmp/parity while the recorder's `BAYAN_PARITY_DIR` pointed elsewhere (fixed here: the test unsets it); gen-driver-files.test.sh failed on dev itself (diagdocs.byn stale after the 028 BYN2241 doc revision, fixed on dev by fix/diagdocs-regen).
-- golden: not verified. The traced run hit the 10800 s strace timeout (40e0a8627), and WSL went past its 15 GB cap (vmmemWSL 16.8 GB) and hung. See Needs decision.
+- golden: not verified. The traced run hit the 10800 s strace timeout (784bcab04), and WSL went past its 15 GB cap (vmmemWSL 16.8 GB) and hung. See Needs decision.
 
-## wp1 rerun after T13a rows (04ac3c621, 2026-12-03)
+## wp1 rerun after T13a rows (adfe88e05, 2026-12-03)
 
 - scripts rc=1 in 1725 s, UNDECLARED 18; parity rc=1 in 557 s, UNDECLARED 16; runtime rc=1 in 27 s, UNDECLARED 1. Every part passed under the trace (result cache off). result-cache tests 19 passed; recorder proven.
 - Every UNDECLARED line is one of the four T13a Needs-decision items: `tmp` read (1 per part), `tmp/result-record` and its `.git`/`HEAD` probes (parity), the checkout `.git` and `tmp/.git` walk-up (parity, 11), the deliberate-symlink tests (scripts, 17). No new class.
-- Owner picks (2026-12-03) for the four items under "Needs decision" in the wp1 run 86ddf3bb2 section:
+- Owner picks (2026-12-03) for the four items under "Needs decision" in the wp1 run b9d429948 section:
   1. Parity reads the checkout .git: (a). Built: scripts/parity/run.sh exports `GIT_CEILING_DIRECTORIES` at each case's work dir parent for the `cli-*` tools (the parity part's; the other tools' originals find the checkout through git, review-brief its `scripts/selfhost/specs.tsv`); test: scripts/parity/run.test.sh "git in a cli-* parity work directory found a repository above it".
   2. `tmp` read: (a). Built: verify takes a metadata-only call (the stat family, `access`/`faccessat`, `statx`; not `readlink`) on exactly `<top>/tmp` as no read; test: result-cache.byn "verify takes a metadata-only call on exactly tmp as no read, and still bars its listing, a readlink of it and a path below it (020 T13a item 2)".
   3. `tmp/result-record` read: (a). Built: the same excuse for exactly the scratch's parent; test: result-cache.byn "verify takes a metadata-only call on exactly the scratch's parent as no read, and still bars its listing, a readlink of it and a sibling of the scratch (020 T13a item 3)".
@@ -118,10 +118,10 @@ Recorded in `docs/decisions/2026-12-02-014-owner-picks-028-020.md` (items 5 and 
 
 | Shard | Commit | Seconds | UNDECLARED | UNRESOLVED |
 | --- | --- | --- | --- | --- |
-| 1/4 | e83fc2634 | 7465 | 7 | 96 |
+| 1/4 | 4c0859803 | 7465 | 7 | 96 |
 | 2/4 | 968397215 | 4293 | 1551 | 8 |
-| 3/4 | d4192238e | 8833 | 94 | 167 |
-| 4/4 | 64583a2cd | 4365 | 7 | 14 |
+| 3/4 | 568c6b888 | 8833 | 94 | 167 |
+| 4/4 | 46e2177e1 | 4365 | 7 | 14 |
 
 Every UNDECLARED prefix falls in a class above; no new class.
 
@@ -140,9 +140,9 @@ The tmp/cache, tmp/golden-programs and tmp/p rows appear only in shard 2; why th
 
 UNRESOLVED: `*at()` calls relative to a dir fd the trace does not open (shard 3: `N/tally`, `N/SHA256SUMS`, `N/BUILDINFO.json`, the T12 dist tests; shard 1: `N/program`, `N/arithmetic`; shard 2: six zig object files, `units.tsv`, `golden.log`). The same `F_DUPFD` verifier gap as the scripts part; they bar the part, which fails safe.
 
-## wp1 run 86ddf3bb2 (2026-12-03)
+## wp1 run b9d429948 (2026-12-03)
 
-Logs: `tmp/w020/record-86ddf3bb2/{scripts,parity,runtime}.log` (summary lines only; the recorder removed the traces, so every accessor below is inferred from the test sources, `inferred (source)`, and the next wp1 run confirms the rows). UNDECLARED: scripts 31, parity 24, runtime 1. The `repo` part was not run; `bayan` and `golden` have `never` rows. Rows added to scripts/selfhost/result-cache.tsv; the `.github/workflows` row widened to `.github`. The absence-keyed rows follow the 2026-12-03 `-lm` decision, which supersedes "a row would key nothing" for the root-level `build.zig`, `package.byn` and `csharp` probes in the classes table.
+Logs: `tmp/w020/record-b9d429948/{scripts,parity,runtime}.log` (summary lines only; the recorder removed the traces, so every accessor below is inferred from the test sources, `inferred (source)`, and the next wp1 run confirms the rows). UNDECLARED: scripts 31, parity 24, runtime 1. The `repo` part was not run; `bayan` and `golden` have `never` rows. Rows added to scripts/selfhost/result-cache.tsv; the `.github/workflows` row widened to `.github`. The absence-keyed rows follow the 2026-12-03 `-lm` decision, which supersedes "a row would key nothing" for the root-level `build.zig`, `package.byn` and `csharp` probes in the classes table.
 
 | Prefix | Part | Count | Resolution | Evidence |
 | --- | --- | --- | --- | --- |
@@ -202,16 +202,16 @@ Needs decision:
   | /.git, /HEAD, /build.zig, /package.byn | 5 | 0 | 1 |
   | /opt, /xdg, /elsewhere | 5 | 0 | 1 |
 
-## wp1 rerun after the 86ddf3bb2 rows (560d9708b, 2026-12-03)
+## wp1 rerun after the b9d429948 rows (2e2bac905, 2026-12-03)
 
-| Part | UNDECLARED at 04ac3c621 | UNDECLARED at 560d9708b |
+| Part | UNDECLARED at adfe88e05 | UNDECLARED at 2e2bac905 |
 | --- | --- | --- |
 | scripts | 18 | 17, all deliberate-symlink tests (owner pick 4(b): they stay UNDECLARED until the verifier records link targets) |
 | parity | 16 | 0 |
 | runtime | 1 | 0 |
 
 The result-cache tests passed (19), and the recorder is proven. Two untraced reruns failed. Neither is a recorder problem; both are dev regressions from plan 026:
-- **parity `cli-cache`** (macOS too): `a-second-worktree-compiles-nothing`, `cache-stats-and-clean-cache` (`scripts:  0` expected, got 1) and `moving-a-project-keeps-its-cache-hits`. Project build keys and manifests are stored in `cache/v1/scripts`, and the key includes the project's root path, so `cache stats` counts them and a moved project or a second worktree adds entries. The fix goes to the review fix branch for `ab4a542..0fecebbb8`.
+- **parity `cli-cache`** (macOS too): `a-second-worktree-compiles-nothing`, `cache-stats-and-clean-cache` (`scripts:  0` expected, got 1) and `moving-a-project-keeps-its-cache-hits`. Project build keys and manifests are stored in `cache/v1/scripts`, and the key includes the project's root path, so `cache stats` counts them and a moved project or a second worktree adds entries. The fix goes to the review fix branch for `62e7fbc..faf546a7a`.
 - **runtime `executable-path.c`** (Linux only, exit 139): the test defined `_POSIX_C_SOURCE` alone. glibc then hides `realpath`, so its implicit `int` return truncated the pointer. Fixed on `fix/exe-path-test-realpath` (`_XOPEN_SOURCE 700`), merged into dev; it passes on wp1 Debian and macOS.
 
 ## Needs decision
@@ -230,9 +230,9 @@ The result-cache tests passed (19), and the recorder is proven. Two untraced rer
 - Golden tmp/cli links (the class 4 cascade outside parity): the golden runner's cli case dirs stay under tmp/cli. Moving them into the scratch needs a `src/driver` change. **Decided 2026-12-03 (owner via Neon):** the same scratch-root variable as tmp/golden-programs; meanwhile `golden` closes T13a with a `never` row.
 - Built 2026-12-04 (class 3, golden tmp/cli links, item 4 (a)): `BAYAN_SCRATCH_DIR` (src/driver/golden.byn `goldenScratchRoot`, relative refused with exit 2) roots tmp/cache, tmp/golden-programs, tmp/p and tmp/cli; tools/selfhost/result-record.byn sets it to its scratch; lib/std/fs/fs.test.byn, lib/std/fs/glob.test.byn and tests/tooling/mcp/replay.test.sh make their links under it. The bootstrap regen (at landing) and the removal of the `never` rows bayan and golden (after the confirming wp1 pass) are still to do.
 
-## wp1 re-record with the scratch root (142c9c0628, 2026-12-04)
+## wp1 re-record with the scratch root (fd916d4650, 2026-12-04)
 
-bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/golden-programs and tmp/p: the scratch root moved them). Four test failures: three 60 s timeouts while the four golden shards ran beside it, and T41b (`goldenprograms.byn` sliced scratch paths by `tmp/`, fixed in dfa2a4dd87). Golden shards: still running when this was written.
+bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/golden-programs and tmp/p: the scratch root moved them). Four test failures: three 60 s timeouts while the four golden shards ran beside it, and T41b (`goldenprograms.byn` sliced scratch paths by `tmp/`, fixed in 2cb2d485ec). Golden shards: still running when this was written.
 
 | Path (bayan part) | Lines | Verdict | Source and treatment |
 | --- | --- | --- | --- |
@@ -245,32 +245,32 @@ bayan part: rc=1 in 58 min, UNDECLARED 66 (was thousands under tmp/cache, tmp/go
 | Log missing | 1 | declared, absence-keyed | a checkout-relative probe; the source is not pinned (the trace left with the recorder's scratch) |
 | out/test probed-then-created | 1 | excused (Neon 2026-12-05: option b scoped to `out/test`) | src/driver/test.byn:660 `Io.createDirectory(<cwd>/out/test)` before writing results.json, never read back; the verifier's `scratchExcusable` now covers `out/test` as it does `tmp/`; a read under it, or any other `out/` path, stays UNDECLARED |
 
-## wp1 confirming pass (e810b53ab1, 2026-12-05)
+## wp1 confirming pass (5b7bbbc3ca, 2026-12-05)
 
-bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0. Its rc=1 was not only the VOLATILE bars: `src/driver/test-pool.test.byn` `poolWatchPeak` (from dev, spec 029) calls `boundFresh`, which `uses env` since the scratch-root change, and did not declare it (BYN6002), so the driver test blocks did not compile. Fixed on the branch (74b6244b62). Golden shards 1/8 and 2/8:
+bayan part (rerun with `OUT=tmp/bootstrap-build`): UNDECLARED 0. Its rc=1 was not only the VOLATILE bars: `src/driver/test-pool.test.byn` `poolWatchPeak` (from dev, spec 029) calls `boundFresh`, which `uses env` since the scratch-root change, and did not declare it (BYN6002), so the driver test blocks did not compile. Fixed on the branch (dbc29ff30f). Golden shards 1/8 and 2/8:
 
 | Path (golden part) | Lines | Verdict | Source and treatment |
 | --- | --- | --- | --- |
-| tmp/w/bayan-stage1 read | 1 per shard | harness | as in the 142c9c0628 table: the chain built into tmp/w |
+| tmp/w/bayan-stage1 read | 1 per shard | harness | as in the fd916d4650 table: the chain built into tmp/w |
 | tmp/output missing | 1 per shard | declared, absence-keyed | src/driver/golden.byn:1283 clears it at the end of a golden run |
 | tmp/style-cache missing | 1 (2/8) | declared, absence-keyed | the same cleanup loop |
 | tmp/scaffold missing | 1 (4/8) | declared, absence-keyed | the same cleanup loop (golden.byn:1283; the scaffold cases make tmp/scaffold/new-<layout>, :2418) |
 | out/test read | 1 (4/8) | excused (Neon 2026-12-05: option (a), tightened) | test.byn:660 `mkdir` gets EEXIST and stats the existing directory, because golden 2/8 ran earlier in the same clone and left out/test behind. The verifier now excuses a stat-family call (not access, not readlink) on exactly `<top>/out/test` after a `mkdir` of it failed with EEXIST; a stat without that mkdir, a listing, or anything under out/test stays UNDECLARED. Rejected: an input row (results.json holds elapsed time, so the key would churn on every developer checkout), and calling it a harness artifact (a warm checkout would still bar golden) |
-| .git (commondir missing, config, HEAD, index, info/exclude, objects, refs), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 12 (3/8) | fixed in the driver | the `dist` out case (golden.byn `goldenOut`) runs `bayan dist` in tmp/output/dist-layout/tally, and its `git -C … rev-parse --is-inside-work-tree` walked up to the checkout's .git. OutputTests.cs ran these cases in a fresh temp dir outside any work tree; the out cases now pass `GIT_CEILING_DIRECTORIES=<case dir>` as goldenexport.byn:686 does (2d4460e6b5). Expected output unchanged (tmp/ is ignored, so the source read was null either way) |
+| .git (commondir missing, config, HEAD, index, info/exclude, objects, refs), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 12 (3/8) | fixed in the driver | the `dist` out case (golden.byn `goldenOut`) runs `bayan dist` in tmp/output/dist-layout/tally, and its `git -C … rev-parse --is-inside-work-tree` walked up to the checkout's .git. OutputTests.cs ran these cases in a fresh temp dir outside any work tree; the out cases now pass `GIT_CEILING_DIRECTORIES=<case dir>` as goldenexport.byn:686 does (73d2c70b6b). Expected output unchanged (tmp/ is ignored, so the source read was null either way) |
 
-## wp1 final pass (74b6244b62, 2026-12-05)
+## wp1 final pass (dbc29ff30f, 2026-12-05)
 
 golden 2/8: UNDECLARED 0. bayan part: UNDECLARED 38, all new, because the driver test blocks compiled for the first time (the poolWatchPeak fix):
 
 | Path (bayan part) | Lines | Verdict | Source and treatment |
 | --- | --- | --- | --- |
-| .git (HEAD, commondir, config, objects, packs, commit-graph, refs, index, info/exclude), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 32 | fixed in the test | src/driver/test-t29.test.byn:107 ran `test --changed` on tmp/test-t29/project, which was not a repository, so `git rev-parse` and `git diff HEAD` walked up to the checkout and read its .git; found with a logging git shim on the Mac. The block now makes its own repository and commits its sources first (48e27a9264), as the other `--changed` blocks do |
+| .git (HEAD, commondir, config, objects, packs, commit-graph, refs, index, info/exclude), tmp/.git missing, tmp/.git/HEAD missing, tmp/HEAD missing | 32 | fixed in the test | src/driver/test-t29.test.byn:107 ran `test --changed` on tmp/test-t29/project, which was not a repository, so `git rev-parse` and `git diff HEAD` walked up to the checkout and read its .git; found with a logging git shim on the Mac. The block now makes its own repository and commits its sources first (bfe5130a0a), as the other `--changed` blocks do |
 | tmp/no-such-file.byn, tmp/no-such-dir missing | 2 | declared, absence-keyed | src/driver/parser-t13.test.byn:33, :75 |
 | tmp/byn-unobservable/package.byn missing | 1 | declared, absence-keyed (row on the directory) | src/driver/quality.byn:1222 compiles in memory at that directory |
 | tmp/test-t29-no-such.byn, a.byn missing | 2 | declared, absence-keyed | test.byn:128 stats the path the option parser is given (test-t29.test.byn:81, :206) |
 | tmp/walk-t29-no-such missing | 1 | declared, absence-keyed | src/driver/walk-t29.test.byn:36 |
 
-Failing blocks, separate from the verdicts: "pool: a block no worker reached" fails on Linux on dev as well (sh prints `Killed`, and the pool appends that stderr since dev 9d018f50b8); fixed on dev (fix/pool-unreached-linux, merge e38e4ce2f9). "new, out, emit and quality cases pass over tests/cases" passed its 60 s block timeout under load with a cold zig cache.
+Failing blocks, separate from the verdicts: "pool: a block no worker reached" fails on Linux on dev as well (sh prints `Killed`, and the pool appends that stderr since dev 66f04b9fea); fixed on dev (fix/pool-unreached-linux, merge ab264305d2). "new, out, emit and quality cases pass over tests/cases" passed its 60 s block timeout under load with a cold zig cache.
 
 golden 1/8, 4/8: UNDECLARED 0. golden 6/8 (run again after the 23:22Z chain restart, in the clone where the killed attempt had run): UNDECLARED 32, one class:
 
@@ -278,11 +278,11 @@ golden 1/8, 4/8: UNDECLARED 0. golden 6/8 (run again after the 23:22Z chain rest
 | --- | --- | --- | --- |
 | tmp/run, tmp/run-build, and under them the work and build dirs of 10 run cases (run_assert-plain, run_enums, run_errors-main-fails, run_generics-types, run_interface-default-method, run_lambda-capture-no-alloc, run_list-sort, run_overflow-fast, run_path-file-name, run_slice-inclusive-max) read | 32 | declared, absence-keyed (rows on tmp/run and tmp/run-build) | the killed 22:47Z attempt left these trees; each case clears its own dir when it starts (golden.byn:2289 `deleteWorkDir`), which lists the leftover. The same class as tmp/output, tmp/style-cache and tmp/scaffold (the golden.byn:1283 cleanup loop); no failed cases |
 
-Rerun of golden 6/8 at 75778d00e4 (the tmp/run rows, chain cJ, 2026-12-05 01:46–02:25Z, a fresh clone): UNDECLARED 0,
+Rerun of golden 6/8 at 3ed01f8058 (the tmp/run rows, chain cJ, 2026-12-05 01:46–02:25Z, a fresh clone): UNDECLARED 0,
 `result golden shard 6/8: pass (the traced run)`.
 
-**Final state, T13a done (2026-12-05):** bayan part at 243f607e0f (chain cI) UNDECLARED 0; golden 1/8, 2/8, 3/8, 4/8,
-5/8, 7/8 and 8/8 at 74b6244b62 UNDECLARED 0, each with its pass line; golden 6/8 at 75778d00e4 UNDECLARED 0. The commits
-after 74b6244b62 touch only driver test blocks, `result-cache.tsv` rows and docs, so those shards stand for the branch.
+**Final state, T13a done (2026-12-05):** bayan part at 0a2da19f74 (chain cI) UNDECLARED 0; golden 1/8, 2/8, 3/8, 4/8,
+5/8, 7/8 and 8/8 at dbc29ff30f UNDECLARED 0, each with its pass line; golden 6/8 at 3ed01f8058 UNDECLARED 0. The commits
+after dbc29ff30f touch only driver test blocks, `result-cache.tsv` rows and docs, so those shards stand for the branch.
 Every chain ended rc=1, as every traced pass this spec ran did; the verdict is the `undeclared=` count and the
 pass line.

@@ -11,6 +11,6 @@ out=$(python3 -I "$root/scripts/selfhost/mutation-exempt.py" a.byn h.md)
 rm -rf "$r"
 fail() { echo "FAIL: $1"; echo "$out"; exit 1; }
 [ "$(echo "$out" | grep '^skip' | tr '\n' ' ')" = "skip 3 skip 5 skip 6 " ] || fail "skipped lines"
-echo "$out" | grep -q 'a.byn:7 exempts 8-9 for Q903, but Q903 cites no a.byn line' || fail "uncited span not reported"
-echo "$out" | grep -q 'a.byn:10 exempts through 2' || fail "backward span not reported"
+grep -q 'a.byn:7 exempts 8-9 for Q903, but Q903 cites no a.byn line' <<<"$out" || fail "uncited span not reported"
+grep -q 'a.byn:10 exempts through 2' <<<"$out" || fail "backward span not reported"
 echo PASS

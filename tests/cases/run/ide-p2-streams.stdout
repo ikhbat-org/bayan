@@ -1,0 +1,4 @@
+writer: the reader saw `out line 1` before the other lines were written
+stdout: 10000 lines, first `out line 1`, out of order 0
+stderr: 10000 lines, out of order 0
+exit 7, within 60 s: true

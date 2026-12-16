@@ -1,0 +1,15 @@
+void serve(List<string> guests) {
+    if let guest = guests.find("Aisha") {
+        print(guest)
+    } else if let other = guests.find("Bilal") {
+        print(other)
+    } else {
+        print("none")
+    }
+    if let seat = (Seat { row: 1 }).next() {
+        print(seat)
+    }
+    if let iftar = try nextIftar() {
+        print(iftar)
+    }
+}

@@ -1,0 +1,8 @@
+Seq<i32> counted(i32 count) uses console {
+    defer panicking print("panicked")
+    for i in 0..count {
+        yield i
+    }
+}
+
+let n = 1

@@ -1,0 +1,6 @@
+fuzz "reading never crashes" (string text) {
+    assert(text.length >= 0)
+}
+
+@nightly
+fuzz "nightly" (string s) { assert(s == s) }

@@ -1,0 +1,27 @@
+// Spec 027 R6b (T84): a child makes a source in its own arena and returns it; the cell is on the runtime heap, so it
+// survives the child: canceling it afterwards and attaching it cancels the new scope at once.
+CancelSource makeSource(string name) {
+    Fiber.yieldNow()
+    let src = CancelSource()
+    print($"{name} made a source")
+    return src
+}
+
+void work() {
+    Fiber.sleep(for: 1ms)
+    print("work not reached")
+}
+
+void main() {
+    scope {
+        let task = spawn makeSource("child")
+        let src = task.join()
+        print($"returned: canceled {src.isCanceled}")
+        let other = src.share()
+        other.cancel()
+        scope(cancel: src) {
+            spawn work()
+        }
+        print($"after scope: canceled {src.isCanceled}")
+    }
+}

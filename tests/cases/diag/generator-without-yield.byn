@@ -1,0 +1,5 @@
+Seq<i32> nothing(i32 limit) {
+    return
+}
+
+let n = 1

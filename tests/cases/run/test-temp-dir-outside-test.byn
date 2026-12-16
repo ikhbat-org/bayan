@@ -1,0 +1,5 @@
+// spec 029 R7: `Test.tempDir()` belongs to a test block of a `bayan test` run; called from `main` it panics.
+void main() {
+    print("before")
+    print(Test.tempDir())
+}

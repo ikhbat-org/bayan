@@ -1,0 +1,4 @@
+void main() uses alloc {
+    let string? d = Path.directoryName("/a/b")
+    print(d ?? "")
+}

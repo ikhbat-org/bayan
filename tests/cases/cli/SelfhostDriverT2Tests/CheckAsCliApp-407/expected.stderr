@@ -1,18 +1,18 @@
 error BYN3004: `w` is modified while `w.items.span` still borrows it
-  --> <repo>/tmp/t2/diag/borrow-then-mutated-in-initializer/borrow-then-mutated-in-initializer.byn:37:57
+  --> <repo>/tmp/t2/diag/borrow-then-mutated-in-initializer/borrow-then-mutated-in-initializer.byn:37:56
 
-  37 │     let sp: ReadOnlySpan<i64> = first(w.items.span, at: w.grow())
-     │                                                         ^^^^^^^^ `w.items.span` is still
-     │                                                                  passed to `first`
+  37 │     let ReadOnlySpan<i64> sp = first(w.items.span, at: w.grow())
+     │                                                        ^^^^^^^^ `w.items.span` is still
+     │                                                                 passed to `first`
      │
   help: store the argument that changes `w` in a local before the call
 
 error BYN3004: `b` is modified while `b.items[0]` still borrows it
-  --> <repo>/tmp/t2/diag/borrow-then-mutated-in-initializer/borrow-then-mutated-in-initializer.byn:41:50
+  --> <repo>/tmp/t2/diag/borrow-then-mutated-in-initializer/borrow-then-mutated-in-initializer.byn:41:49
 
-  41 │     let d: dyn ref IThing = pick(b.items[0], at: b.grow())
-     │                                                  ^^^^^^^^ `b.items[0]` is still passed to
-     │                                                           `pick`
+  41 │     let dyn ref IThing d = pick(b.items[0], at: b.grow())
+     │                                                 ^^^^^^^^ `b.items[0]` is still passed to
+     │                                                          `pick`
      │
   help: store the argument that changes `b` in a local before the call
 

@@ -62,14 +62,16 @@ $check_only && { echo "llm-eval-smoke: $list is good (12 tasks, 8 categories)"; 
 # The changed tasks not on the list, or the whole set when the previous commit is unknown.
 whole=false extra=()
 if $since_set; then
-  if [ -n "$since" ] && git rev-parse -q --verify "$since^{commit}" > /dev/null; then
-    for t in $(git diff --name-only --diff-filter=ACMRT "$since" HEAD -- "$tasks" | sed -n "s|^$tasks/\([^/]*\)/.*|\1|p" | sort -u); do
+  # D too: a task whose only change is a deleted file (under checks/) is re-checked; a failed diff re-checks the whole set
+  if [ -n "$since" ] && git rev-parse -q --verify "$since^{commit}" > /dev/null \
+    && changed="$(git diff --name-only --diff-filter=ACDMRT "$since" HEAD -- "$tasks")"; then
+    for t in $(printf '%s\n' "$changed" | sed -n "s|^$tasks/\([^/]*\)/.*|\1|p" | sort -u); do
       [ -d "$tasks/$t" ] || continue
       case " ${names[*]} " in (*" $t "*) continue ;; esac
       extra+=("$t")
     done
   else
-    echo "llm-eval-smoke: git cannot resolve '$since' (--changed-since); re-checking the whole set"; whole=true
+    echo "llm-eval-smoke: git cannot resolve '$since' or diff from it (--changed-since); re-checking the whole set"; whole=true
   fi
 fi
 

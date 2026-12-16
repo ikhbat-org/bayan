@@ -1,0 +1,1 @@
+public string bracket(string s) uses alloc => $"[{s}]"

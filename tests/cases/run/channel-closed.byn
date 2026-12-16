@@ -1,0 +1,31 @@
+// Spec 027 R9 (T87): once the receiver is gone (moved into a child that ended), `send` fails `ChannelError.closed`.
+// "two" parks on the full channel until the child's receive frees a slot, and is dropped with the receiver.
+void takeOne(move Receiver<string> source) {
+    while let first = source.receive() {
+        print($"child got {first}")
+        return
+    }
+}
+
+string attempt(ref Sender<string> sink, by string item) fails ChannelError {
+    try sink.send(item)
+    return "sent"
+}
+
+string sendOne(ref Sender<string> sink, by string item) => attempt(ref sink, by: item) catch switch {
+    .closed => "closed",
+}
+
+void main() {
+    let ends = Channel<string>.open(capacity: 1)
+    switch move ends {
+        case (var tx, let rx):
+            scope {
+                spawn takeOne(move rx)
+                print($"one: {sendOne(ref tx, by: "one")}")
+                print($"two: {sendOne(ref tx, by: "two")}")
+                print($"three: {sendOne(ref tx, by: "three")}")
+            }
+            print($"four: {sendOne(ref tx, by: "four")}")
+    }
+}

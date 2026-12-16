@@ -51,29 +51,60 @@ struct Grammar {
     Map<string, string> forms       = []
 }
 
+/// A `Dep { name, path, rev }` of `deps` (spec §19.2): `span` is the `Dep { … }` value, where the cross-package rules report.
+public struct ManifestDep {
+    public string   name
+    public string   path
+    public string?  rev = null
+    public TextSpan span
+}
+
+/// An entry of `package.local.byn`'s `deps` map (spec §19.2): `span` is the entry's path value.
+public struct LocalDep {
+    public string   name
+    public string   path
+    public TextSpan span
+}
+
+/// `package.local.byn`, checked against `LocalPackage` (spec §19.2); its diagnostics have no file, as a manifest's.
+public struct LocalManifest {
+    public List<LocalDep> deps        = []
+    public List<Diag>     diagnostics = []
+}
+
 // The C# `Manifest`; `capabilities` is null when the package lists none.
 public struct Manifest {
-    public string                    name           = ""
-    public string                    version        = ""
-    public i64                       edition        = 2027
-    public PackageKind               kind           = .app
-    public List<string>?             capabilities   = null
-    public List<string>              distTargets    = []
-    public string                    distMode       = "safe"
-    public i64?                      minLines       = null
-    public i64?                      minBranches    = null
-    public i64?                      minErrorPaths  = null
-    public i64?                      minMutation    = null
-    public bool                      summary        = true
-    public i64                       indent         = 4
-    public i64                       width          = 120
-    public AlignStyle                align          = .runs
-    public TrailingCommaStyle        trailingCommas = .multiline
-    public Map<string, LintSeverity> lints          = t10DefaultLints()
-    public BooleanStyle              booleans       = .symbols
-    public PrimitiveStyle            primitives     = .sized
-    Grammar                          grammar        = {}
-    public List<Diag>                diagnostics    = []
+    public string                    name            = ""
+    public string                    version         = ""
+    public i64                       edition         = 2027
+    public PackageKind               kind            = .app
+    public List<string>?             capabilities    = null
+    public List<string>              distTargets     = []
+    public string                    distMode        = "safe"
+    public i64?                      minLines        = null
+    public i64?                      minBranches     = null
+    public i64?                      minErrorPaths   = null
+    public i64?                      minMutation     = null
+    public bool                      summary         = true
+    public i64                       indent          = 4
+    public i64                       width           = 120
+    public AlignStyle                align           = .runs
+    public TrailingCommaStyle        trailingCommas  = .multiline
+    public Map<string, LintSeverity> lints           = t10DefaultLints()
+    public BooleanStyle              booleans        = .symbols
+    public PrimitiveStyle            primitives      = .sized
+    /// Spec 027 P9: `workers: Workers { io, compute, blocking }`; null is `.perCore`.
+    public i64?                      workersIo       = null
+    public i64?                      workersCompute  = null
+    public i64?                      workersBlocking = 64
+    /// Plan 036: `memoryLimit: "<size>"` in bytes, `0` for no limit; null when the manifest sets none.
+    public i64?                      memoryLimit     = null
+    Grammar                          grammar         = {}
+    public List<Diag>                diagnostics     = []
+    /// The path dependencies of `deps`, in order, each `name` once.
+    public List<ManifestDep>         deps            = []
+    /// The `edition` written when it is an integer this toolchain does not support (spec §19.2: an error at a `Dep` naming it).
+    public i64?                      editionWritten  = null
 }
 
 // ── Values (the C# `Value` records) ──────────────────────────────────────────
@@ -119,7 +150,7 @@ struct T10Reader {
 
 /// Manifest.cs:73 `HasErrors`, as a count.
 public i64 manifestErrorCount(in Manifest m) {
-    var n: i64 = 0
+    var i64 n = 0
     for d in m.diagnostics {
         unless d.isWarning {
             n += 1
@@ -171,15 +202,15 @@ Manifest manifestParse(move lexer.SourceText source) {
 
 // ── Bind ─────────────────────────────────────────────────────────────────────
 
-const t10NameExpected: string    = "a string `namespace/name` of lowercase words joined by `-`, e.g. `\"local/tally\"`"
-const t10VersionExpected: string = "a semantic version string, e.g. `\"0.1.0\"`"
+const string t10NameExpected    = "a string `namespace/name` of lowercase words joined by `-`, e.g. `\"local/tally\"`"
+const string t10VersionExpected = "a semantic version string, e.g. `\"0.1.0\"`"
 
 /// Manifest.cs:96 `Bind`.
 void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     let fields = t10Fields(ref m, from: in r, at: package, by: t10PackageFields(), for: [])
     let name = t10Required(ref m, from: in r, for: in fields, by: "name", at: package)
     if name >= 0 {
-        if (t10Text(ref m, from: in r, at: name, for: "name", as: t10NameExpected) is { } n) {
+        if let n = t10Text(ref m, from: in r, at: name, for: "name", as: t10NameExpected) {
             if t10IsPackageName(n) {
                 m.name = n
             } else {
@@ -189,7 +220,7 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     }
     let version = t10Required(ref m, from: in r, for: in fields, by: "version", at: package)
     if version >= 0 {
-        if (t10Text(ref m, from: in r, at: version, for: "version", as: t10VersionExpected) is { } v) {
+        if let v = t10Text(ref m, from: in r, at: version, for: "version", as: t10VersionExpected) {
             if t10IsSemanticVersion(v) {
                 m.version = v
             } else {
@@ -202,6 +233,9 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
         if r.values[edition].kind == .intValue && r.values[edition].number == 2027 {
             m.edition = 2027
         } else {
+            if r.values[edition].kind == .intValue {
+                m.editionWritten = r.values[edition].number
+            }
             t10Invalid(ref m, from: in r, at: edition, for: "edition", as: "`2027`, the only edition so far")
         }
     }
@@ -245,6 +279,338 @@ void t10Bind(ref Manifest m, from in T10Reader r, at i64 package) {
     if fields.contains("dist") {
         t10BindDist(ref m, from: in r, at: fields["dist"])
     }
+    if fields.contains("deps") {
+        t10BindDeps(ref m, from: in r, at: fields["deps"])
+    }
+    if fields.contains("workers") {
+        t10BindWorkers(ref m, from: in r, at: fields["workers"])
+    }
+    if fields.contains("memoryLimit") {
+        t10BindMemoryLimit(ref m, from: in r, at: fields["memoryLimit"])
+    }
+}
+
+const string t10DepsExpected = "a list of `Dep { name: …, path: …, rev: … }`, e.g. `[Dep { name: \"local/lawh\", path: \"../lawh\" }]`"
+const string t10DepPathExpected = "a relative path with `/` separators, e.g. `\"../lawh\"`"
+const string t10DepRevExpected = "a tag name or a full commit sha (40 or 64 hex digits), e.g. `\"v0.4.0\"`"
+
+/// The `deps` part of `Bind` (spec §19.2): each item a `Dep { name, path, rev }`; shape errors are BYN3101, BYN3102 and BYN3103.
+void t10BindDeps(ref Manifest m, from in T10Reader r, at i64 deps) {
+    if r.values[deps].kind != .listValue {
+        t10Invalid(ref m, from: in r, at: deps, for: "deps", as: t10DepsExpected)
+        return
+    }
+    for item in r.values[deps].items {
+        if r.values[item].kind != .objectValue || r.values[item].text != "Dep" {
+            t10Invalid(ref m, from: in r, at: item, for: "deps", as: t10DepsExpected)
+            continue
+        }
+        let fields = t10Fields(ref m, from: in r, at: item, by: t10DepFields(), for: [], reserved: "as")
+        var ok = true
+        var name = ""
+        if fields.contains("name") {
+            let at = fields["name"]
+            if r.values[at].kind == .stringValue && t10IsPackageName(r.values[at].text) {
+                name = r.values[at].text
+                var twice = false
+                for d in m.deps {
+                    twice = twice || d.name == name
+                }
+                if twice {
+                    t10Invalid(
+                        ref m,
+                        from: in r,
+                        at: at,
+                        for: "deps.name",
+                        as: $"a package listed once in `deps`; `{name}` is there twice",
+                    )
+                    ok = false
+                }
+            } else {
+                t10Invalid(ref m, from: in r, at: at, for: "deps.name", as: t10NameExpected)
+                ok = false
+            }
+        } else {
+            t10Report(
+                ref m,
+                for: .manifestMissingField,
+                at: t10TypeSpan(in r, at: item),
+                by: t10Args("name` in `Dep", by: ""),
+            )
+            ok = false
+        }
+        var path = ""
+        if fields.contains("path") {
+            let at = fields["path"]
+            if r.values[at].kind == .stringValue && t10IsRelativePath(r.values[at].text) {
+                path = r.values[at].text
+            } else {
+                t10Invalid(ref m, from: in r, at: at, for: "deps.path", as: t10DepPathExpected)
+                ok = false
+            }
+        } else {
+            t10Report(
+                ref m,
+                for: .manifestMissingField,
+                at: t10TypeSpan(in r, at: item),
+                by: t10Args("path` in `Dep", by: ""),
+            )
+            ok = false
+        }
+        var string? rev = null
+        if fields.contains("rev") {
+            let at = fields["rev"]
+            if r.values[at].kind == .stringValue
+                    && (t10IsFullSha(r.values[at].text) || t10IsTagName(r.values[at].text)) {
+                rev = r.values[at].text
+            } else {
+                t10Invalid(ref m, from: in r, at: at, for: "deps.rev", as: t10DepRevExpected)
+                ok = false
+            }
+        }
+        if ok {
+            m.deps.append(ManifestDep { name: name, path: path, rev: rev, span: r.values[item].span })
+        }
+    }
+}
+
+List<string> t10DepFields() => ["name", "path", "rev"]
+
+/// The span of an object value's type name (`Dep` of `Dep { … }`), where BYN3103 points.
+TextSpan t10TypeSpan(in T10Reader r, at i64 obj) =>
+    TextSpan { start: r.values[obj].span.start, length: r.values[obj].text.length }
+
+/// A `path` of `Dep`: not empty, no `\\`, and not rooted (`/…`, or a drive `c:` on any host).
+public bool t10IsRelativePath(string text) {
+    let t = text.bytes
+    return false if t.length == 0 || t[0] == 0x2F
+    for c in t {
+        return false if c == 0x5C
+    }
+    return false if t.length >= 2 && t[1] == 0x3A
+    return true
+}
+
+/// A full commit sha: 40 or 64 hex digits.
+public bool t10IsFullSha(string text) {
+    let t = text.bytes
+    return false if t.length != 40 && t.length != 64
+    for c in t {
+        return false unless c is 0x30..=0x39 or 0x61..=0x66 or 0x41..=0x46
+    }
+    return true
+}
+
+/// A tag name git accepts (`git check-ref-format`, as the last part of `refs/tags/<rev>`): printable ASCII without space,
+/// `~ ^ : ? * [ \\`, no `..`, `@{`, `//`, no part starting with `.` or ending with `.lock`, not `@`, not starting with `-` or `/`,
+/// not ending with `/` or `.`.
+public bool t10IsTagName(string text) {
+    let t = text.bytes
+    return false if t.length == 0 || text == "@" || t[0] == 0x2D || t[0] == 0x2F
+    return false if t[t.length - 1] == 0x2F || t[t.length - 1] == 0x2E
+    for i in 0..t.length {
+        let c = t[i]
+        return false if c <= 0x20 || c >= 0x7F
+        return false if c is 0x7E or 0x5E or 0x3A or 0x3F or 0x2A or 0x5B or 0x5C
+        if i > 0 {
+            let p = t[i - 1]
+            return false if p == 0x2E && c == 0x2E
+            return false if p == 0x40 && c == 0x7B
+            return false if p == 0x2F && c == 0x2F
+            return false if p == 0x2F && c == 0x2E
+        }
+    }
+    return false if t[0] == 0x2E
+    for part in text.parts(by: "/") {
+        return false if part.endsWith(".lock")
+    }
+    return true
+}
+
+/// Reads `package.local.byn` (spec §19.2), checked against `LocalPackage { deps: [name: path] }`. Fails as `manifestRead` does.
+public LocalManifest localRead(string path) uses alloc, fs fails IoError {
+    let bytes = try Io.readFile(path)
+    return localParse(lexer.SourceText.create("package.local.byn", from: move bytes))
+}
+
+/// `package.local.byn` from its text: a `LocalPackage { … }` whose one field, `deps`, maps a package name to a path.
+public LocalManifest localParse(move lexer.SourceText source) uses alloc {
+    var m = Manifest {}
+    var local = LocalManifest {}
+    var lexed = lexer.lex(move source, by: lexer.Keywords.build())
+    for d in lexed.diagnostics {
+        local.diagnostics.append(t10FromLexer(in d))
+    }
+    return local if local.diagnostics.length > 0
+    var bytes = List<u8>()
+    for b in lexed.source.bytes {
+        bytes.append(b)
+    }
+    var tokens = List<lexer.Token>()
+    for t in lexed.tokens {
+        tokens.append(t)
+    }
+    var r = T10Reader { bytes: move bytes, tokens: move tokens }
+    var diags = List<Diag>()
+    let root = t10ReadValue(ref r, to: ref diags)
+    if root >= 0 && !t10AtEnd(in r) {
+        t10Fail(in r, for: "the end of the file after `LocalPackage { … }`", to: ref diags)
+    }
+    for d in diags {
+        m.diagnostics.append(t10CopyDiag(in d))
+    }
+    if manifestErrorCount(in m) == 0 {
+        if r.values[root].kind != .objectValue || r.values[root].text != "LocalPackage" {
+            t10Report(
+                ref m,
+                for: .manifestNotData,
+                at: r.values[root].span,
+                by: t10Args("`LocalPackage { … }`", by: ""),
+            )
+        } else {
+            let fields = t10Fields(ref m, from: in r, at: root, by: ["deps"], for: [])
+            if fields.contains("deps") {
+                let deps = fields["deps"]
+                if t10IsStringMap(in r, at: deps) {
+                    for i in 0..r.values[deps].keys.length {
+                        let key = r.values[deps].keys[i]
+                        let value = r.values[deps].items[i]
+                        if !t10IsPackageName(r.values[key].text) {
+                            t10Invalid(
+                                ref m,
+                                from: in r,
+                                at: key,
+                                for: "deps",
+                                as: $"keyed by package names; {t10NameExpected}",
+                            )
+                        } else if r.values[value].text == "" || r.values[value].text.contains("\\") {
+                            t10Invalid(
+                                ref m,
+                                from: in r,
+                                at: value,
+                                for: "deps",
+                                as: "a map to absolute paths or paths relative to this file, with `/` separators",
+                            )
+                        } else {
+                            local.deps.append(
+                                LocalDep {
+                                    name: r.values[key].text,
+                                    path: r.values[value].text,
+                                    span: r.values[value].span,
+                                },
+                            )
+                        }
+                    }
+                } else if r.values[deps].kind != .listValue || r.values[deps].items.length != 0 {
+                    t10Invalid(
+                        ref m,
+                        from: in r,
+                        at: deps,
+                        for: "deps",
+                        as: "a map from a package name to a path, e.g. `[\"local/lawh\": \"../../lawh\"]`",
+                    )
+                }
+            }
+        }
+    }
+    for d in m.diagnostics {
+        local.diagnostics.append(t10CopyDiag(in d))
+    }
+    return local
+}
+
+/// Spec 027 P9 (T220): `workers: Workers { io, compute, blocking }`, each `.perCore` or an integer of at least 1
+/// (defaults `.perCore`, `.perCore`, 64). A library never chooses an `Io` (R12), so `workers:` in a `kind: .lib`
+/// manifest is invalid.
+void t10BindWorkers(ref Manifest m, from in T10Reader r, at i64 workers) {
+    if m.kind == .lib {
+        t10Invalid(
+            ref m,
+            from: in r,
+            at: workers,
+            for: "workers",
+            as: "left out of a library: a library never chooses an `Io`",
+        )
+        return
+    }
+    if r.values[workers].kind != .objectValue || r.values[workers].text != "Workers" {
+        t10Invalid(ref m, from: in r, at: workers, for: "workers", as: "a `Workers { … }`")
+        return
+    }
+    let fields = t10Fields(ref m, from: in r, at: workers, by: t10WorkersFields(), for: [])
+    if fields.contains("io") {
+        m.workersIo = t10WorkerSize(ref m, from: in r, at: fields["io"], for: "io", by: m.workersIo)
+    }
+    if fields.contains("compute") {
+        let compute = fields["compute"]
+        m.workersCompute = t10WorkerSize(ref m, from: in r, at: compute, for: "compute", by: m.workersCompute)
+    }
+    if fields.contains("blocking") {
+        let blocking = fields["blocking"]
+        m.workersBlocking = t10WorkerSize(ref m, from: in r, at: blocking, for: "blocking", by: m.workersBlocking)
+    }
+}
+
+/// Plan 036: `memoryLimit: "<size>"`, the process ceiling built into the program (spec §9.9), in the syntax of
+/// `BAYAN_MAX_MEMORY`. A malformed value is BYN3105; a library never chooses the ceiling, so the field in a `kind: .lib`
+/// manifest is BYN3106.
+void t10BindMemoryLimit(ref Manifest m, from in T10Reader r, at i64 value) {
+    if m.kind == .lib {
+        t10Report(ref m, for: .manifestMemoryLimitInLib, at: r.values[value].span, by: t10Args("", by: ""))
+        return
+    }
+    if r.values[value].kind == .stringValue {
+        if let bytes = t10MemorySize(r.values[value].text) {
+            m.memoryLimit = bytes
+            return
+        }
+    }
+    t10Report(ref m, for: .manifestMemoryLimitInvalid, at: r.values[value].span, by: t10Args("", by: ""))
+}
+
+/// A size as the runtime reads `BAYAN_MAX_MEMORY` (plan 033): digits with an optional `K`, `M` or `G` (either case,
+/// 1024-based), a bare number in bytes, `0` for no limit; null when `text` is not one or is past the `i64` range.
+public i64? t10MemorySize(string text) {
+    let t = text.bytes
+    var i64 n = 0
+    var i64 k = 0
+    while k < t.length && t[k] is 0x30..=0x39 {
+        let d = i64(t[k]) - 0x30
+        return null if n > (9223372036854775807 - d) / 10
+        n = n * 10 + d
+        k += 1
+    }
+    return null if k == 0
+    var i64 shift = 0
+    if k < t.length {
+        if t[k] is 0x4B or 0x6B {
+            shift = 10
+        } else if t[k] is 0x4D or 0x6D {
+            shift = 20
+        } else if t[k] is 0x47 or 0x67 {
+            shift = 30
+        } else {
+            return null
+        }
+        return null if k + 1 != t.length
+    }
+    return null if n > (9223372036854775807 >> shift)
+    return n << shift
+}
+
+/// One size of `Workers { … }`: null for `.perCore`, the integer when it is at least 1; anything else is reported and
+/// keeps `fallback`, the default.
+i64? t10WorkerSize(ref Manifest m, from in T10Reader r, at i64 value, for string name, by i64? fallback) {
+    return null if t10IsEnum(in r, at: value, as: "perCore")
+    return r.values[value].number if r.values[value].kind == .intValue && r.values[value].number >= 1
+    t10Invalid(
+        ref m,
+        from: in r,
+        at: value,
+        for: $"workers.{name}",
+        as: "`.perCore` or an integer of at least 1, e.g. `4`",
+    )
+    return fallback
 }
 
 /// The `test` part of `Bind` (Manifest.cs:157-163): `lines`, `branches`, `errorPaths`, `mutation` and `summary`.
@@ -520,7 +886,23 @@ void t10BindDist(ref Manifest m, from in T10Reader r, at i64 dist) {
 }
 
 List<string> t10PackageFields() =>
-    ["name", "version", "edition", "kind", "codes", "capabilities", "deps", "test", "dist", "style", "grammar"]
+    [
+        "name",
+        "version",
+        "edition",
+        "kind",
+        "codes",
+        "capabilities",
+        "deps",
+        "test",
+        "dist",
+        "style",
+        "grammar",
+        "workers",
+        "memoryLimit",
+    ]
+
+List<string> t10WorkersFields() => ["io", "compute", "blocking"]
 
 List<string> t10TestsFields() => ["lines", "branches", "errorPaths", "mutation", "summary", "diffCoverage", "nightly"]
 
@@ -567,11 +949,20 @@ Map<string, i64> t10Fields(
     from in T10Reader r,
     at i64 obj,
     by in List<string> known,
-    for in List<string> removed
+    for in List<string> removed,
+    string reserved = ""
 ) {
-    var fields: Map<string, i64> = []
+    var Map<string, i64> fields = []
     for f in r.values[obj].fields {
-        if !t10Contains(in known, for: f.name) && !t10Contains(in removed, for: f.name) {
+        if reserved != "" && f.name == reserved {
+            t10Report(
+                ref m,
+                for: .manifestUnknownField,
+                at: f.nameSpan,
+                by: t10Args(f.name, by: r.values[obj].text),
+                help: $"`{reserved}` is reserved for a prefix alias",
+            )
+        } else if !t10Contains(in known, for: f.name) && !t10Contains(in removed, for: f.name) {
             var help = StrBuf()
             help.append("use one of the fields ")
             for i in 0..known.length {
@@ -621,8 +1012,8 @@ string? t10Text(ref Manifest m, from in T10Reader r, at i64 value, for string fi
 /// Manifest.cs:291 `CheckOverlap`: a word in two classes is an error, except a verb that is also a noun; the
 /// words compare in lowercase and a word repeated within one list is no overlap.
 void t10CheckOverlap(ref Manifest m, from T10Reader r, for Map<string, i64> fields) {
-    var seen: Map<string, string> = []
-    let classes: List<string> = ["verbs", "nouns", "adjectives", "collectives"]
+    var Map<string, string> seen = []
+    let List<string> classes = ["verbs", "nouns", "adjectives", "collectives"]
     for field in classes {
         unless fields.contains(field) {
             continue
@@ -762,7 +1153,7 @@ public string kebabOf(string camel) uses alloc {
 public string camelOf(string kebab) uses alloc {
     let t = kebab.bytes
     var buf = List<u8>()
-    var i: i64 = 0
+    var i64 i = 0
     while i < t.length {
         if t[i] == 0x2D && i + 1 < t.length {
             i += 1
@@ -827,8 +1218,8 @@ public bool t10IsSemanticVersion(string text) {
     let dash = t10IndexOf(main, for: 0x2D)
     let core = dash < 0 ? main : main[0..dash]
     return false if dash >= 0 && !t10Identifiers(main[dash + 1..main.length])
-    var parts: i64 = 0
-    var start: i64 = 0
+    var i64 parts = 0
+    var i64 start = 0
     for i in 0..core.length + 1 {
         continue if i < core.length && core[i] != 0x2E
         let p = core[start..i]
@@ -853,12 +1244,12 @@ public i64 compareVersions(string a, to string b) uses alloc {
     for i in 0..3 {
         return pa.core[i] < pb.core[i] ? -1 : 1 if pa.core[i] != pb.core[i]
     }
-    if (pa.pre is { } x) {
+    if let x = pa.pre {
         // A prerelease is below a release.
         let y = pb.pre ?? return -1
         let u = x.bytes
         let w = y.bytes
-        var k: i64 = 0
+        var i64 k = 0
         while k < u.length && k < w.length {
             // coverage-exempt: Q1152 the only caller visits names in `Io.listDir` order (ordinal), so a name never sorts below the best so far inside a prerelease
             return u[k] < w[k] ? -1 : 1 if u[k] != w[k]
@@ -885,7 +1276,7 @@ VersionParts splitVersion(string v) uses alloc {
     let dash = t10IndexOf(main, for: 0x2D)
     let core = dash < 0 ? main : main[0..dash]
     var numbers = List<i64>()
-    var value: i64 = 0
+    var i64 value = 0
     for i in 0..core.length + 1 {
         if i < core.length && core[i] != 0x2E {
             value = value * 10 + (i64(core[i]) - 0x30)
@@ -894,7 +1285,7 @@ VersionParts splitVersion(string v) uses alloc {
         numbers.append(value)
         value = 0
     }
-    var pre: string? = null
+    var string? pre = null
     if dash >= 0 {
         var sb = StrBuf()
         appendUtf8(main[dash + 1..main.length], to: ref sb)
@@ -905,7 +1296,7 @@ VersionParts splitVersion(string v) uses alloc {
 
 /// The local `Identifiers` of Manifest.cs:301: non-empty dot-separated runs of `[0-9A-Za-z-]`.
 bool t10Identifiers(ReadOnlySpan<u8> text) {
-    var length: i64 = 0
+    var i64 length = 0
     for c in text {
         if c == 0x2E {
             return false if length == 0
@@ -994,7 +1385,7 @@ i64 t10ReadValue(ref T10Reader r, to ref List<Diag> diags) {
         return t10Add(ref r, by: move val)
     }
     if t.kind == .integerLiteral {
-        if (t10ParseLong(r.bytes.span[t.start..t.end]) is { } n) {
+        if let n = t10ParseLong(r.bytes.span[t.start..t.end]) {
             r.pos += 1
             let val = T10Value { kind: .intValue, span: t10SpanOf(t), number: n }
             return t10Add(ref r, by: move val)
@@ -1017,7 +1408,7 @@ i64 t10ReadValue(ref T10Reader r, to ref List<Diag> diags) {
         var items = List<i64>()
         var keys = List<i64>()
         // The first entry decides: `[a, b]` is a list, `[a: x, b: y]` a map (-1 undecided, 0 list, 1 map).
-        var isMap: i64 = -1
+        var i64 isMap = -1
         while !t10Accept(ref r, for: .closeBracket) {
             let item = t10ReadValue(ref r, to: ref diags)
             return -1 if item < 0
@@ -1097,8 +1488,8 @@ i64 t10ReadValue(ref T10Reader r, to ref List<Diag> diags) {
 
 /// `long.TryParse(text.Replace("_", ""), NumberStyles.None)`: decimal digits only, at least one, in `i64`.
 i64? t10ParseLong(ReadOnlySpan<u8> text) {
-    var value: i64 = 0
-    var digits: i64 = 0
+    var i64 value = 0
+    var i64 digits = 0
     for b in text {
         continue if b == 0x5F
         unless t10IsAsciiDigit(b) {
@@ -1129,7 +1520,7 @@ string t10DecodeString(ReadOnlySpan<u8> token) {
             continue
         }
         let next = token[i + 1]
-        var escaped: i64 = -1
+        var i64 escaped = -1
         switch next {
             case 0x6E: escaped = 0x0A
             case 0x72: escaped = 0x0D
@@ -1165,10 +1556,10 @@ string t10DecodeString(ReadOnlySpan<u8> token) {
 /// `int.TryParse(hex, AllowHexSpecifier)` then `Rune.IsValid`: hex digits only, at most 8 after leading
 /// zeros (a ninth overflows `int`; 8 digits above `0x7FFFFFFF` wrap negative), not a surrogate. -1 if not.
 i64 t10ParseScalar(ReadOnlySpan<u8> hex) {
-    var value: i64 = 0
-    var significant: i64 = 0
+    var i64 value = 0
+    var i64 significant = 0
     for c in hex {
-        var digit: i64 = -1
+        var i64 digit = -1
         if t10IsAsciiDigit(c) {
             digit = i64(c - 0x30)
         } else if c is 0x61..=0x66 {

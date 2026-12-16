@@ -1,0 +1,6 @@
+error BYN3101: `as` is not a field of `Dep`
+
+  4 │     deps: [Dep { name: "local/lawh", path: "../lawh", as: "ui" }],
+    │                                                       ^^
+    │
+  help: `as` is reserved for a prefix alias

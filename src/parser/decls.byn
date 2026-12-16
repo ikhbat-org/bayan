@@ -11,6 +11,7 @@
 
 public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
     var members = List<Decl>()
+    var Map<i64, i64> targets = []
     while !p.atEnd() {
         let start = p.pos
         let errors = p.syntaxErrors
@@ -25,9 +26,24 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
             let _ = p.advance()
             continue
         }
+        if p.kind() == .comptimeKeyword {
+            parseComptimeItems(ref p, to: ref members, through: ref targets)
+            recoverIfNeeded(ref p, from: errors)
+            if p.pos == start {
+                let _ = p.advance()
+            }
+            continue
+        }
         let decl = parseDeclaration(ref p, topLevel: true, for: null)
         unless decl is .none {
             members.append(move decl)
+        }
+        var reversed = List<Decl>()
+        while p.externMembers.length > 0 {
+            reversed.append(p.externMembers.removeLast())
+        }
+        while reversed.length > 0 {
+            members.append(reversed.removeLast())
         }
         recoverIfNeeded(ref p, from: errors)
         if p.pos == start {
@@ -41,6 +57,10 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
         members: move members,
         ioMode: mode,
         ioDirectives: move io,
+        memberTargets: move targets,
+        comptimeNotes: p.comptimeNotes.take(),
+        hasComptime: p.hasComptime,
+        comptimeSpan: p.comptimeSpan,
     }
 }
 
@@ -50,12 +70,14 @@ public CompilationUnit parseCompilationUnit(ref Parser p) uses alloc {
 IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
     var word = ""
     for d in p.lexed.directives {
-        let text = d.text.bytes
+        // Source bytes, not `d.text`: decoding replaces an invalid byte with U+FFFD (3 bytes), which would shift the
+        // offsets below off the source (L023).
+        let text = p.lexed.source.bytes.span[d.span.start + 2..d.span.end]
         continue if text.length < 2 || text[0] != 'i' || text[1] != 'o'
         continue if text.length > 2 && text[2] != ' ' && text[2] != '\t'
         spans.append(d.span)
         continue if spans.length > 1
-        var a: i64 = 2
+        var i64 a = 2
         while a < text.length && (text[a] == ' ' || text[a] == '\t') {
             a += 1
         }
@@ -75,7 +97,7 @@ IoMode? ioModeOf(ref Parser p, to ref List<TextSpan> spans) uses alloc {
     let _ = p.report(
         .unknownIoDirective,
         at: spans[0],
-        arg0: word,
+        arg0: word.length == 0 ? "" : $" {word}",
         label: "not an `Io` choice",
         help: "write `#:io evented` or `#:io blocking`",
     )
@@ -176,15 +198,39 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     if doc is null {
         doc = docOf(ref p, for: p.current())
     }
-    let modifiers = parseModifiers(ref p)
+    // Spec 031 R2 (D7): an item-level `comptime if` is at file level only.
+    if p.kind() == .comptimeKeyword && !topLevel {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "`comptime if`",
+            arg1: "inside a type or `extern c` body",
+            help: "put the whole declaration in a file-level `comptime if` branch for each target",
+        )
+        skipComptimeChain(ref p)
+        return .none
+    }
+    // `unsafe because "…" { … }` / `unsafe { … }` is a statement, not a modifier.
+    let unsafeBlock = p.kind() == .unsafeKeyword && (p.peek(1) == .becauseKeyword || p.peek(1) == .openBrace)
+    let modifiers = unsafeBlock ? modifierNone : parseModifiers(ref p)
     let outerExtern = p.inExtern
     if (modifiers & modifierExtern) != 0 {
         p.inExtern = true
     }
 
     let kind = p.kind()
-    var decl: Decl = .none
-    if kind == .importKeyword && topLevel {
+    var Decl decl = .none
+    if (modifiers & modifierExtern) != 0 && topLevel && kind == .identifier && p.textOf(p.current()) == "c"
+            && p.peek(1) == .openBrace {
+        rejectModifiers(ref p, for: modifiers, by: modifierExtern, at: startIndex)
+        var d = parseExternBlock(ref p, at: start)
+        d.doc = doc
+        d.attributes = move attributes
+        if p.spliceExtern {
+            p.externMembers = d.members.take()
+        }
+        decl = Decl.externBlockDecl(Owned(move d))
+    } else if kind == .importKeyword && topLevel {
         rejectModifiers(ref p, for: modifiers, by: modifierNone, at: startIndex)
         var d = parseImport(ref p, at: start)
         d.doc = doc
@@ -202,14 +248,23 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
                 reportKeywordOrder(ref p, from: p.lexed.tokens[i], to: p.current(), as: "struct unique")
             }
         }
+        // Spec §18 (Q1365): a `@cLayout` struct's fields may be `T*` and `T*?`.
+        let outerCLayout = p.cLayoutStruct
+        p.cLayoutStruct = false
+        for a in attributes {
+            p.cLayoutStruct = p.cLayoutStruct || p.lexed.source.getText(a.name) == "cLayout"
+        }
         var d = parseStruct(ref p, at: start, by: modifiers)
+        p.cLayoutStruct = outerCLayout
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.structDecl(Owned(move d))
     } else if kind == .unionKeyword && p.peek(1) == .errorKeyword && isName(p.peek(2))
             || kind == .errorKeyword
             && (p.peek(1) == .enumKeyword || p.peek(1) == .unionKeyword || p.peek(1) == .setKeyword)
-            || kind == .extensibleKeyword && p.peek(1) == .unionKeyword && p.peek(2) == .errorKeyword {
+            || kind == .extensibleKeyword
+            && (p.peek(1) == .unionKeyword && p.peek(2) == .errorKeyword
+            || p.peek(1) == .errorKeyword && p.peek(2) == .unionKeyword) {
         rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
         decl = parseErrorUnion(ref p, at: start, by: modifiers, through: move attributes, doc: doc)
     } else if kind == .enumKeyword && topLevel {
@@ -257,7 +312,7 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.unitDecl(Owned(move d))
-    } else if kind == .testKeyword && topLevel && modifiers == modifierNone {
+    } else if (kind is .testKeyword or .propertyKeyword or .fuzzKeyword) && topLevel && modifiers == modifierNone {
         var d = parseTest(ref p, at: start)
         d.doc = doc
         d.attributes = move attributes
@@ -311,7 +366,9 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
             by: modifierPublic | modifierPrivate | modifierStatic | modifierUnsafe,
             at: startIndex,
         )
-        var d = parseFunction(ref p, at: start, by: modifiers)
+        // Only a function outside a struct is exported (BYN2892 on a method), so only its signature takes pointers.
+        let exported = structName is null && hasExportCAttribute(in attributes, from: ref p)
+        var d = parseFunction(ref p, at: start, by: modifiers, exported: exported)
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.functionDecl(Owned(move d))
@@ -345,6 +402,99 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
     }
     p.inExtern = outerExtern
     return decl
+}
+
+/// `extern c { … }`: C function signatures (no body), constants (`T name`, a field) and opaque `struct Name`s, each
+/// with `modifierExtern`.
+ExternBlockDecl parseExternBlock(ref Parser p, at i64 start) {
+    let abi = spanOf(p.advance())
+    let open = p.expect(.openBrace)
+    var members = List<Decl>()
+    while p.kind() != .closeBrace && !p.atEnd() {
+        let before = p.pos
+        let errors = p.syntaxErrors
+        let first = p.current()
+        var doc = docOf(ref p, for: first)
+        let startIndex = p.pos
+        let memberStart = first.start
+        let attributes = parseAttributes(ref p)
+        if doc is null {
+            doc = docOf(ref p, for: p.current())
+        }
+        // `readonly T* name` is a type here (C `const`), not a modifier.
+        let readOnlyType = p.kind() == .readonlyKeyword && isTypeThenName(ref p, at: p.pos + 1)
+        let modifiers = readOnlyType ? modifierNone : parseModifiers(ref p)
+        rejectModifiers(ref p, for: modifiers, by: modifierNone, at: startIndex)
+        let afterType = readOnlyType ? scanType(ref p, at: p.pos + 1) : scanType(ref p, at: p.pos)
+        if p.kind() == .structKeyword && isName(p.peek(1)) && p.peek(2) != .openBrace {
+            let _ = p.advance()
+            let name = expectName(ref p, what: "a struct name")
+            expectEnd(ref p)
+            members.append(Decl.structDecl(Owned(StructDecl {
+                span: p.spanFrom(memberStart),
+                modifiers: modifierExtern,
+                name: name,
+                members: [],
+                doc: doc,
+                attributes: move attributes,
+            })))
+        } else if p.kind() == .structKeyword && isName(p.peek(1)) && p.peek(2) == .openBrace {
+            let close = matchingClose(ref p, at: p.pos + 2)
+            let _ = p.report(
+                .expected,
+                at: spanOf(p.peekToken(2)),
+                arg0: "the end of the opaque struct",
+                arg1: "a body",
+                help: "write `struct Name` without a body; a struct in `extern c` is opaque",
+            )
+            while p.pos <= close && !p.atEnd() {
+                let _ = p.advance()
+            }
+        } else if afterType > 0 && isName(p.kindAt(afterType)) && p.kindAt(afterType + 1) != .openParen
+                && p.kindAt(afterType + 1) != .less {
+            // An extern constant: `c_int kFoo`, defined by C, with no initializer.
+            let type = parseType(ref p)
+            let name = expectName(ref p, what: "a constant name")
+            expectEnd(ref p)
+            members.append(Decl.fieldDecl(Owned(FieldDecl {
+                span: p.spanFrom(memberStart),
+                modifiers: modifierExtern,
+                type: move type,
+                name: name,
+                defaultKeyword: .none,
+                doc: doc,
+                attributes: move attributes,
+            })))
+        } else if readOnlyType || isFunctionStart(ref p) {
+            var d = parseFunction(ref p, at: memberStart, by: modifierExtern, allowNoBody: true)
+            if !(d.body is .none) || !(d.expressionBody is .none) {
+                let _ = p.report(
+                    .expected,
+                    at: d.span,
+                    arg0: "the end of the C signature",
+                    arg1: "a body",
+                    help: "remove the body; a function in `extern c` is declared by C",
+                )
+            }
+            d.doc = doc
+            d.attributes = move attributes
+            members.append(Decl.functionDecl(Owned(move d)))
+        } else {
+            let _ = p.report(
+                .expected,
+                at: spanOf(p.current()),
+                arg0: "a C function signature or `struct Name`",
+                arg1: p.describe(p.current()),
+            )
+            synchronize(ref p)
+        }
+        recoverIfNeeded(ref p, from: errors)
+        if p.pos == before {
+            let _ = p.advance()
+        }
+    }
+    expectClose(ref p, from: open, for: "extern block")
+    return ExternBlockDecl { span: p.spanFrom(start), abi: abi, members: move members }
 }
 
 bool isAttributeStart(ref Parser p) =>
@@ -387,7 +537,7 @@ List<AttributeSyntax> parseAttributes(ref Parser p) {
             nameText = camel
         }
         let span = p.spanFrom(start)
-        var becauseClause: BecauseClause? = null
+        var BecauseClause? becauseClause = null
         unless bracket {
             becauseClause = parseBecause(ref p, for: $"@{nameText}", at: span)
         }
@@ -635,7 +785,7 @@ ImportDecl parseImport(ref Parser p, at i64 start) {
     while p.accept(.dot) {
         path.append(expectName(ref p, what: "a module name"))
     }
-    var alias: TextSpan? = null
+    var TextSpan? alias = null
     if p.accept(.asKeyword) {
         alias = expectName(ref p, what: "an alias")
     }
@@ -765,7 +915,7 @@ StructDecl parseStruct(ref Parser p, at i64 start, by Modifiers modifiers) {
     // The C# `rules.OrderBy(r => r.Span.Start)`: stable, so the earliest of equal starts first.
     var sorted = List<RequiresRule>()
     while rules.length > 0 {
-        var best: i64 = 0
+        var i64 best = 0
         for k in 1..rules.length {
             if rules[k].span.start < rules[best].span.start {
                 best = k
@@ -839,7 +989,7 @@ void reportStateLines(ref Parser p, from in List<Token> keywords, for in List<Un
     var ends = List<i64>()
     var all = true
     for i in 0..lines.length {
-        var end: i64 = -1
+        var i64 end = -1
         let segmentStart = segment(ref p, from: keywords[i], for: in lines[i], to: ref end)
         if segmentStart < 0 {
             all = false
@@ -933,7 +1083,7 @@ bool namesAny(ref Parser p, for in RequiresRule rule, from in List<string> field
 
 /// The index of the first token starting at or after `offset`.
 i64 tokenAt(ref Parser p, at i64 offset) {
-    var lo: i64 = 0
+    var i64 lo = 0
     var hi = p.count
     while lo < hi {
         let mid = (lo + hi) / 2
@@ -965,7 +1115,7 @@ RequiresRule parseRequiresRule(ref Parser p) {
             )
         }
     }
-    var field: TextSpan? = null
+    var TextSpan? field = null
     if atContextual(ref p, as: "at") && !breaksLine(ref p, at: p.pos) && p.peek(1) == .dot {
         let _ = p.advance()
         let _ = p.advance()
@@ -1011,9 +1161,26 @@ struct SignatureClause {
     i64   end
 }
 
-FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, bool allowNoBody = false) {
+/// Whether an attribute list carries `@exportC`: its signature takes the pointer types of an `extern` declaration (spec §18).
+bool hasExportCAttribute(in List<AttributeSyntax> attributes, from ref Parser p) {
+    for a in attributes {
+        return true if p.lexed.source.getText(a.name) == "exportC"
+    }
+    return false
+}
+
+FunctionDecl parseFunction(
+    ref Parser p,
+    at i64 start,
+    by Modifiers modifiers,
+    bool allowNoBody = false,
+    bool exported = false
+) {
+    // The signature of an `@exportC` function is read like an `extern` one (BYN1067); the body is not.
+    // `setInExtern` returns the value it replaced, which the signature's end restores.
+    let outerExtern = exported ? p.setInExtern(value: true) : p.inExtern
     let nameFirst = !isFunctionStart(ref p)
-    var returnType: TypeSyntax = .none
+    var TypeSyntax returnType = .none
     unless nameFirst {
         returnType = parseType(ref p)
     }
@@ -1035,28 +1202,29 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
     let name = expectName(ref p)
     let typeParams = parseTypeParams(ref p)
     let paramsStart = p.current().end
-    var refThis: TextSpan? = null
-    var moveThis: TextSpan? = null
+    var TextSpan? refThis = null
+    var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
     let parameters = parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates)
     let paramsEnd = p.prevEnd
     if nameFirst {
         returnType = parseNameFirstReturn(ref p, for: name, at: paramsEnd)
     }
+    p.inExtern = outerExtern
     var where = List<WhereClause>()
     var requiresList = List<Expr>()
-    var becomes: TextSpan? = null
+    var TextSpan? becomes = null
     // The C# `fails` clause as its span and errors, built after the shorthand is merged in.
-    var failsSpan: TextSpan? = null
+    var TextSpan? failsSpan = null
     var failsErrors = List<TypeSyntax>()
     // The errors of the `fails` clauses before the last, in source order (the C# `allFails` less the last clause's).
     var earlierFails = List<TypeSyntax>()
-    var usesClause: UsesClause? = null
+    var UsesClause? usesClause = null
     var clauses = List<SignatureClause>()
     reportRemovedEffects(ref p)
     while true {
         let keyword = p.current()
-        var rank: i64 = 0
+        var i64 rank = 0
         if atContextual(ref p, as: "where") {
             rank = 0
             var more = parseWhere(ref p)
@@ -1185,7 +1353,7 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
             let from = k == 0 ? paramsEnd : clauses[k - 1].end
             leads.append(p.lexed.source.getText(TextSpan.fromBounds(from, until: clauses[k].keyword.start)))
         }
-        var firstFails: i64 = -1
+        var i64 firstFails = -1
         for k in 0..clauses.length {
             if firstFails < 0 && clauses[k].rank == 4 {
                 firstFails = k
@@ -1252,13 +1420,13 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
         }
         failsErrors = move all
     }
-    var failsClause: FailsClause? = null
+    var FailsClause? failsClause = null
     let clauseSpan = failsSpan
     if clauseSpan is not null {
         failsClause = FailsClause { span: clauseSpan, errors: move failsErrors }
     }
-    var body: Stmt = .none
-    var expressionBody: Expr = .none
+    var Stmt body = .none
+    var Expr expressionBody = .none
     if p.kind() == .openBrace {
         // Parser.cs: ParseFunction (a body's depth counts from 0)
         let outer = p.blockDepth
@@ -1299,7 +1467,7 @@ FunctionDecl parseFunction(ref Parser p, at i64 start, by Modifiers modifiers, b
 /// `uses`, `becomes`, `fails`); the fix sorts the clauses and keeps the gaps between them.
 void reportClauseOrder(ref Parser p, for in List<SignatureClause> clauses) {
     for i in 1..clauses.length {
-        var before: i64 = -1
+        var i64 before = -1
         for k in 0..i {
             if before < 0 && clauses[k].rank > clauses[i].rank {
                 before = k
@@ -1437,8 +1605,8 @@ TypeSyntax parseNameFirstReturn(ref Parser p, for TextSpan name, at i64 paramsEn
 }
 
 List<Param> parseParams(ref Parser p) {
-    var refThis: TextSpan? = null
-    var moveThis: TextSpan? = null
+    var TextSpan? refThis = null
+    var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
     return parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates, allowRefThis: false)
 }
@@ -1462,6 +1630,18 @@ List<Param> parseParamsWith(
         // The C# `do … while (Accept(Comma))`; each C# `continue` ends its branch.
         while true {
             let start = p.current().start
+            // Spec 031 R2 (D7): not in a parameter list.
+            if p.kind() == .comptimeKeyword {
+                let _ = p.report(
+                    .comptimeIfPlacement,
+                    at: spanOf(p.current()),
+                    arg0: "`comptime if`",
+                    arg1: "in a parameter list",
+                    help: "declare the function in a file-level `comptime if` branch for each target",
+                )
+                skipToCloseParen(ref p)
+                break
+            }
             let first = list.length == 0 && refThis is null && moveThis is null && receiverStates.length == 0
             if allowRefThis && p.kind() == .refKeyword && p.kindAt(p.pos + 1) == .thisKeyword {
                 let _ = p.advance()
@@ -1513,7 +1693,7 @@ List<Param> parseParamsWith(
                         && (isVariadicArray(ref p, at: p.pos + 1) || isParamsSpan(ref p, at: p.pos + 1)) {
                     list.append(parseParamsInput(ref p, at: start))
                 } else {
-                    var particle: TextSpan? = null
+                    var TextSpan? particle = null
                     unless rest {
                         particle = parseParticle(ref p)
                     }
@@ -1527,7 +1707,7 @@ List<Param> parseParamsWith(
                     if modifier != .none {
                         let _ = p.advance()
                     }
-                    var type: TypeSyntax = .none
+                    var TypeSyntax type = .none
                     var name = TextSpan { start: 0, length: 0 }
                     var ellipsis = false
                     if isNameThenType(ref p, at: p.pos) {
@@ -1547,7 +1727,7 @@ List<Param> parseParamsWith(
                     }
                     unless ellipsis {
                         let refined = parseRefinement(ref p, from: move type, name: name)
-                        var defaultValue: Expr = .none
+                        var Expr defaultValue = .none
                         let hasDefault = p.accept(.equals)
                         if hasDefault {
                             defaultValue = parseExpression(ref p)

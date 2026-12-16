@@ -24,7 +24,7 @@ jobs:
   laws:
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    # L048-L050 run tools through bayan-tool.sh on the pinned bayan; a depth-1 checkout has no local `dev` (as ci.yml).
+    # L049 runs tools through bayan-tool.sh on the pinned bayan; a depth-1 checkout has no local `dev` (as ci.yml).
     env:
       PINNED_BAYAN_REF: HEAD
     steps:
@@ -47,6 +47,15 @@ jobs:
         run: |
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+      # Spec 019 T30h item 2 and T30d: the corpus-wide coverage, mutate and ownership theories and the emitted-C libc inventory
+      # (libc mode) over tests/cases/run, through the stage-1 driver of the build step (scripts/ci/nightly-modes.sh;
+      # scripts/test.sh does not run it). It runs before the laws step (owner 2026-12-12, ask 9 (a)): its failures show
+      # within minutes instead of after the laws step's two and a half hours.
+      - name: Run cases under coverage, mutate, ownership and libc
+        shell: bash
+        run: |
+          mkdir -p tmp
+          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log
       - name: Laws (full tier)
         shell: bash
         env:
@@ -55,21 +64,13 @@ jobs:
           # each (l025RunBoundMs); the 60 s default killed it first (release dry runs 44740598481, 44759382772).
           BAYAN_TEST_TIMEOUT_MS: 600000
           # L043 re-exports with the frozen C# compiler; ddc.yml, the one job with .NET, runs it (spec 019 R27).
-          # L001, L004, L011, L014 and L017 check a folder of tests/cases (lex/, diag/non-exhaustive, style/, diag|run/lambda-capture,
-          # parse/), all inside the golden tree that ci.yml's golden shards run on every pull request into dev and every push to main (L028, which ran it here too, retired 2026-11-29). L001's lex/ alone took 104 min here (release dry
+          # L004, L011 and L014 check a folder of tests/cases (diag/non-exhaustive, style/, diag|run/lambda-capture; retired L001
+          # and L017 checked lex/ and parse/), all inside the golden tree that ci.yml's golden shards run on every pull request into dev and every push to main (L028, which ran it here too, retired 2026-11-29). L001's lex/ alone took 104 min here (release dry
           # run 45274688368) of the job's 167, against its 180.
-          BAYAN_LAWS_LEFT: L043 L001 L004 L011 L014 L017
+          BAYAN_LAWS_LEFT: L043 L004 L011 L014
         run: |
           mkdir -p tmp
           bash scripts/selfhost/pre-push-laws.sh 2>&1 | tee tmp/ci-laws.log
-      # Spec 019 T30h item 2 and T30d: the corpus-wide coverage, mutate and ownership theories and the emitted-C libc inventory
-      # (libc mode) over tests/cases/run, through the stage-1 driver of the build step (scripts/ci/nightly-modes.sh;
-      # scripts/test.sh does not run it).
-      - name: Run cases under coverage, mutate, ownership and libc
-        shell: bash
-        run: |
-          mkdir -p tmp
-          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log
       # Traces: the two long steps' full output and the test runner's logs, kept whether the job passed, failed or was
       # cancelled, so a failure is readable without waiting for the whole calling run to end.
       - name: Upload the logs
@@ -82,6 +83,19 @@ jobs:
             tmp/test.*/
             tmp/bootstrap-build/stage*.log
           if-no-files-found: ignore
+      # Last, on success only: the tree this run proved. A release tag's laws-reuse job looks this artifact up by tree hash
+      # (scripts/ci/laws-green-for-tree.sh) instead of running the full tier again.
+      - name: Record the green tree
+        shell: bash
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "TREE=$tree" >> "$GITHUB_ENV"
+          echo "$tree" > laws-green-tree.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: laws-green-${{ env.TREE }}
+          path: laws-green-tree.txt
+          retention-days: 30
 
   # The golden runner bound (docs/memory-leaks.md rule 8) over the full tests/cases tree, which the release memory gate samples
   # one shard of (Decision 2026-11-20, Fable for the owner): a hosted runner took 889 s for one twelfth of the tree at --jobs 3,

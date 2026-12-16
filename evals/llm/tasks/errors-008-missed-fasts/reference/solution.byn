@@ -35,7 +35,7 @@ string reasonOf(Fast fast) {
 
 /// The latest day among `fasts`, or `null` when there are none.
 i64? latestDay(List<Fast> fasts) {
-    var latest: i64? = null
+    var i64? latest = null
     for fast in fasts {
         let current = latest ?? fast.day
         latest = fast.day if fast.day >= current

@@ -93,7 +93,7 @@ struct TextRange {
 /// The name of `e` in `text`: a test's name without its quotes.
 public string nameOf(SymbolEntry e, from ReadOnlySpan<u16> text) uses alloc {
     if e.kind is .testCase {
-        let len: i64 = e.nameEnd - e.nameStart - 2 > 0 ? i64(e.nameEnd - e.nameStart) - 2 : 0
+        let i64 len = e.nameEnd - e.nameStart - 2 > 0 ? i64(e.nameEnd - e.nameStart) - 2 : 0
         return decode(text[i64(e.nameStart) + 1..i64(e.nameStart) + 1 + len])
     }
     return decode(text[i64(e.nameStart)..i64(e.nameEnd)])
@@ -130,7 +130,7 @@ public IndexedSymbol expand(SymbolEntry e, from ReadOnlySpan<u16> text, by ReadO
 }
 
 /// `Lexer.MaxNesting`: a `{` past this many open frames opens none.
-const maxNesting: i64 = 256
+const i64 maxNesting = 256
 
 enum FrameKind {
     typeFrame
@@ -210,7 +210,7 @@ public struct Indexer {
 
     void scan(ref this) uses alloc {
         var line = List<lexer.Token>()
-        var i: i64 = 0
+        var i64 i = 0
         while i < tokens.length && !(tokens[i].kind is .eof) {
             line.clear()
             var hadDoc = false
@@ -246,7 +246,7 @@ public struct Indexer {
     }
 
     void processLine(ref this, ReadOnlySpan<lexer.Token> line) uses alloc {
-        var k: i64 = 0
+        var i64 k = 0
         // Leading `}` close frames first (`} else {`).
         while k < line.length && isWord(line[k], as: "}") {
             pop(at: line[k].start)
@@ -268,7 +268,7 @@ public struct Indexer {
         docLines.clear()
 
         // Brace bookkeeping for the rest of the line.
-        var firstHeaderOpen: i64 = -1
+        var i64 firstHeaderOpen = -1
         if opener >= 0 || lineScoped.length > 0 {
             for j in k..line.length {
                 if isWord(line[j], as: "{") {
@@ -357,7 +357,7 @@ public struct Indexer {
     }
 
     i64 skipGroup(ReadOnlySpan<lexer.Token> line, at i64 from) {
-        var depth: i64 = 0
+        var i64 depth = 0
         var k = from
         while k < line.length {
             if isWord(line[k], as: "(") || isWord(line[k], as: "[") || isWord(line[k], as: "<") {
@@ -376,7 +376,7 @@ public struct Indexer {
     /// `text[a..b]` without leading and trailing white space.
     TextRange trimmedRange(i64 a, until i64 b) {
         let t = trimmed(text.span[a..b])
-        var lead: i64 = 0
+        var i64 lead = 0
         while lead < b - a && isWhiteSpace(text[a + lead]) {
             lead += 1
         }
@@ -426,6 +426,17 @@ public struct Indexer {
 
     bool identAt(ReadOnlySpan<lexer.Token> line, at i64 j) => j < line.length && line[j].kind is .ident
 
+    /// A name as the parser's `isName` takes one: an identifier, or a contextual keyword (`isContextualKeyword`, spec §2.4) the
+    /// server lexes as a keyword.
+    bool nameAt(ReadOnlySpan<lexer.Token> line, at i64 j) {
+        return false if j >= line.length
+        return true if line[j].kind is .ident
+        for word in ["error", "flags", "unit", "distinct", "open", "extensible", "set", "type", "law", "derivation", "attribute", "embed", "effect"] {
+            return true if isWord(line[j], as: word)
+        }
+        return false
+    }
+
     bool wordAt(ReadOnlySpan<lexer.Token> line, at i64 j, as string v) => j < line.length && isWord(line[j], as: v)
 
     void declare(ref this, ReadOnlySpan<lexer.Token> line, at i64 k) uses alloc {
@@ -439,7 +450,8 @@ public struct Indexer {
             return
         }
 
-        if equalsAscii(w, to: "struct") || equalsAscii(w, to: "union") || equalsAscii(w, to: "type") || equalsAscii(w, to: "interface") {
+        if equalsAscii(w, to: "struct") || equalsAscii(w, to: "union") || equalsAscii(w, to: "enum") || equalsAscii(w, to: "type")
+                || equalsAscii(w, to: "interface") {
             var j = k + 1
             var isError = false
             if wordAt(line, at: j, as: "unique") || wordAt(line, at: j, as: "distinct") || wordAt(line, at: j, as: "error") {
@@ -447,14 +459,15 @@ public struct Indexer {
                 j += 1
             }
             // `union error extensible { … }` declares a set named `extensible`.
-            if isError && wordAt(line, at: j, as: "extensible") && identAt(line, at: j + 1) {
+            if isError && wordAt(line, at: j, as: "extensible") && nameAt(line, at: j + 1) {
                 j += 1
             }
-            return if !identAt(line, at: j)
-            var kind: SymbolKind = .interfaceType
+            return if !nameAt(line, at: j)
+            var SymbolKind kind = .interfaceType
             if equalsAscii(w, to: "struct") {
                 kind = .structType
-            } else if equalsAscii(w, to: "union") {
+            } else if equalsAscii(w, to: "union") || equalsAscii(w, to: "enum") {
+                // An enum is indexed as a union: its body's `static` functions and constants are `E.` members (Q1370).
                 kind = isError ? .errorUnion : .unionType
             } else if equalsAscii(w, to: "type") {
                 kind = .typeAlias
@@ -503,7 +516,11 @@ public struct Indexer {
             if wordAt(line, at: j, as: "try") {
                 j += 1
             }
-            if identAt(line, at: j) {
+            let typeEnd = scanBindingType(line, at: j)
+            if typeEnd > j && identAt(line, at: typeEnd) {
+                let ty = typeText(line, from: j, until: typeEnd)
+                lineScoped.append(add(.local, for: line[typeEnd], at: line, from: k, as: ty, until: false))
+            } else if identAt(line, at: j) {
                 var ty = TextRange {}
                 if wordAt(line, at: j + 1, as: ":") {
                     ty = typeText(line, from: j + 2, until: -1, as: "in")
@@ -542,6 +559,14 @@ public struct Indexer {
 
     /// `scoped`: the local belongs to the line's header (`while let`); otherwise to the innermost frame.
     void declareLocal(ref this, ReadOnlySpan<lexer.Token> line, at i64 j, from i64 from, by bool scoped) uses alloc {
+        // Type first (L22): `let List<i64> xs`, `let regex.Regex r`, `let (i64, string) t`; the name-first
+        // `let xs: List<i64>` is an input form.
+        let typeEnd = scanBindingType(line, at: j)
+        if typeEnd > j && identAt(line, at: typeEnd) {
+            let sym = add(.local, for: line[typeEnd], at: line, from: from, as: typeText(line, from: j, until: typeEnd), until: false)
+            finishLocal(sym, from: line, at: typeEnd, by: scoped)
+            return
+        }
         return if j >= line.length || !(line[j].kind is .ident)
         let nameTok = line[j]
         var ty = TextRange {}
@@ -551,6 +576,11 @@ public struct Indexer {
             ty = inferType(line, at: j + 2)
         }
         let sym = add(.local, for: nameTok, at: line, from: from, as: ty, until: false)
+        finishLocal(sym, from: line, at: j, by: scoped)
+    }
+
+    /// The scope and initializer of the local `sym` named by `line[j]`.
+    void finishLocal(ref this, i64 sym, from ReadOnlySpan<lexer.Token> line, at i64 j, by bool scoped) uses alloc {
         // Not visible in its own initializer.
         symbols[sym].scopeStart = line[line.length - 1].end
         var e = j + 1
@@ -583,7 +613,7 @@ public struct Indexer {
     }
 
     void declareParams(ref this, ReadOnlySpan<lexer.Token> line, at i64 open, from i64 from) uses alloc {
-        var depth: i64 = 0
+        var i64 depth = 0
         var start = open + 1
         for j in open..line.length {
             if isWord(line[j], as: "(") || isWord(line[j], as: "[") || isWord(line[j], as: "<") {
@@ -658,6 +688,26 @@ public struct Indexer {
         return j
     }
 
+    /// The end of a binding's type at `line[k]` (L22 `let T x`, `for T x in`), or `k`: what `scanType` takes, a module path
+    /// before it (`regex.Regex`), or a group (`(i64, string)`, `(i64 -> bool)?`).
+    i64 scanBindingType(ReadOnlySpan<lexer.Token> line, at i64 k) {
+        return k if k >= line.length
+        if isWord(line[k], as: "(") {
+            var j = skipGroup(line, at: k)
+            while j < line.length && isWord(line[j], as: "?") {
+                j += 1
+            }
+            return j
+        }
+        var j = k
+        while j + 2 < line.length && line[j].kind is .ident && !isUpper(text[i64(line[j].start)]) && isWord(line[j + 1], as: ".")
+            && line[j + 2].kind is .ident {
+            j += 2
+        }
+        let end = scanType(line, at: j)
+        return end > j ? end : k
+    }
+
     /// The trimmed text of `line[a..end]`; with `end` -1, up to `stopAt` or a `{`.
     TextRange typeText(ReadOnlySpan<lexer.Token> line, from i64 a, until i64 end, as string? stopAt = null) {
         var e = end
@@ -695,7 +745,7 @@ public bool isWhiteSpace(u16 c) {
 
 /// `Trim()`: `s` without leading and trailing white space.
 public ReadOnlySpan<u16> trimmed(ReadOnlySpan<u16> s) {
-    var a: i64 = 0
+    var i64 a = 0
     var b = s.length
     while a < b && isWhiteSpace(s[a]) {
         a += 1
@@ -709,7 +759,7 @@ public ReadOnlySpan<u16> trimmed(ReadOnlySpan<u16> s) {
 /// The UTF-16 code units `s` as a string; a surrogate without its pair becomes U+FFFD (a Bayan string is UTF-8).
 public string decode(ReadOnlySpan<u16> s) uses alloc {
     var b = StrBuf()
-    var i: i64 = 0
+    var i64 i = 0
     while i < s.length {
         let c = u32(s[i])
         if c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length && s[i + 1] >= 0xDC00 && s[i + 1] <= 0xDFFF {

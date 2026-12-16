@@ -3,6 +3,8 @@
 # --discard-worktree-changes the six untracked files go and the T28 un-skips are reverted, and the worktrees then go with
 # their branches; a t28survey holding any other change is refused.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 r="$root/tmp/cleanup-018-test"
 rm -rf "$r" && mkdir -p "$r" && cd "$r"
@@ -27,8 +29,8 @@ printf '    [Fact]\n    public void A() {}\n' > "$s"
 fail() { echo "FAIL: $1"; echo "$out"; cd "$root"; exit 1; }
 
 out="$(bash scripts/cleanup/018-superseded-branches.sh)"
-echo "$out" | grep -q "^would: rm .worktrees/feat-010-self-hosted-semantics/input.bin (needs --execute --discard-worktree-changes)$" || fail "untracked file not listed"
-echo "$out" | grep -q "^would: git -C tmp/wt/t28survey checkout -- tests/Bayan.Tests" || fail "un-skip revert not listed"
+grep -q "^would: rm .worktrees/feat-010-self-hosted-semantics/input.bin (needs --execute --discard-worktree-changes)$" <<<"$out" || fail "untracked file not listed"
+grep -q "^would: git -C tmp/wt/t28survey checkout -- tests/Bayan.Tests" <<<"$out" || fail "un-skip revert not listed"
 [ -f .worktrees/feat-010-self-hosted-semantics/a.txt ] && grep -q '\[Fact\]' "$s" || fail "dry run changed something"
 
 out="$(bash scripts/cleanup/018-superseded-branches.sh -e)"
@@ -36,7 +38,7 @@ out="$(bash scripts/cleanup/018-superseded-branches.sh -e)"
 
 echo '    // more' >> "$s"
 out="$(bash scripts/cleanup/018-superseded-branches.sh -e --discard-worktree-changes)" && fail "a foreign change was not a failure"
-echo "$out" | grep -q "^refuse: tmp/wt/t28survey holds changes other than the T28 un-skips" || fail "foreign change not refused"
+grep -q "^refuse: tmp/wt/t28survey holds changes other than the T28 un-skips" <<<"$out" || fail "foreign change not refused"
 [ -d tmp/wt/t28survey ] || fail "t28survey removed with a foreign change"
 [ ! -d .worktrees/feat-010-self-hosted-semantics ] && ! git rev-parse -q --verify feat/010-self-hosted-semantics >/dev/null \
   || fail "feat-010 worktree or branch left"
@@ -49,21 +51,21 @@ out="$(bash scripts/cleanup/018-superseded-branches.sh -e --discard-worktree-cha
 g switch -q -c side && echo x > a.txt && git add a.txt && g commit -q -m tracked && g switch -q dev && g merge -q --no-ff side -m ms
 g worktree add -q .worktrees/feat-010-self-hosted-semantics side && echo changed > .worktrees/feat-010-self-hosted-semantics/a.txt
 out="$(bash scripts/cleanup/018-superseded-branches.sh -e --discard-worktree-changes)" && fail "a tracked change was not a failure"
-echo "$out" | grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/a.txt is not untracked" || fail "tracked change not refused"
+grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/a.txt is not untracked" <<<"$out" || fail "tracked change not refused"
 grep -q changed .worktrees/feat-010-self-hosted-semantics/a.txt || fail "a tracked change was discarded"
 [ -d .worktrees/fresh ] && git rev-parse -q --verify fresh >/dev/null || fail "a worktree cut in the last hour was removed"
 # On another branch, or bigger than the run cases write: not the leftover.
 echo x > .worktrees/feat-010-self-hosted-semantics/b.txt
 out="$(bash scripts/cleanup/018-superseded-branches.sh -e --discard-worktree-changes)" && fail "a file on another branch was not a failure"
-echo "$out" | grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/b.txt is not the run-case leftover (branch side" || fail "other branch not refused"
+grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/b.txt is not the run-case leftover (branch side" <<<"$out" || fail "other branch not refused"
 [ -f .worktrees/feat-010-self-hosted-semantics/b.txt ] || fail "a file on another branch was removed"
 git worktree remove --force .worktrees/feat-010-self-hosted-semantics
 g branch feat/010-self-hosted-semantics && g worktree add -q .worktrees/feat-010-self-hosted-semantics feat/010-self-hosted-semantics
 echo 'more than six bytes' > .worktrees/feat-010-self-hosted-semantics/C.txt
 out="$(bash scripts/cleanup/018-superseded-branches.sh -e --discard-worktree-changes)" && fail "a large file was not a failure"
-echo "$out" | grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/C.txt is not the run-case leftover" || fail "large file not refused"
+grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/C.txt is not the run-case leftover" <<<"$out" || fail "large file not refused"
 [ -f .worktrees/feat-010-self-hosted-semantics/C.txt ] || fail "a large file was removed"
 rm .worktrees/feat-010-self-hosted-semantics/C.txt && mkdir .worktrees/feat-010-self-hosted-semantics/empty.bin && touch .worktrees/feat-010-self-hosted-semantics/empty.bin/x
 out="$(bash scripts/cleanup/018-superseded-branches.sh -e --discard-worktree-changes)" && fail "a directory was not a failure"
-echo "$out" | grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/empty.bin/\? is not the run-case leftover" || fail "directory not refused"
+grep -q "^refuse: .worktrees/feat-010-self-hosted-semantics/empty.bin/\? is not the run-case leftover" <<<"$out" || fail "directory not refused"
 cd "$root"; echo ok

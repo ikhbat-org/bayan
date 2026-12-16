@@ -21,7 +21,7 @@ The export harness changes (step 2) are the only edits to C# in 019. They live o
 
 ## Tech / dependencies
 
-Verified in the repo at 06eab86f:
+Verified in the repo at 2a537924:
 
 | Thing | Version | Where | After 019 |
 |---|---|---|---|

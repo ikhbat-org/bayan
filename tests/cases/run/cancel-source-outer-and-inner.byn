@@ -1,0 +1,23 @@
+// Spec 027 R6b (T83): with the inner scope's source and an enclosing scope's source both canceled, the unwind does
+// not stop at the inner scope: it continues outward and ends at the outer scope's boundary.
+void cancelBoth(move CancelSource outer, by move CancelSource inner) {
+    Fiber.sleep(for: 5ms)
+    inner.cancel()
+    outer.cancel()
+}
+
+void main() {
+    let outer = CancelSource()
+    let inner = CancelSource()
+    scope(cancel: outer) {
+        spawn cancelBoth(outer.share(), by: inner.share())
+        scope(cancel: inner) {
+            defer { print("inner defer") }
+            Fiber.sleep(for: 50ms)
+            print("inner body not reached")
+        }
+        print("after inner not reached")
+        Fiber.sleep(for: 1ms)
+    }
+    print($"after outer: outer {outer.isCanceled}, inner {inner.isCanceled}")
+}

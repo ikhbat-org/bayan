@@ -125,7 +125,11 @@ test "parser: async and await report BYN1081" {
     let _ = parseStatement(ref b)
     var c = t3ParserOf("let actor = 1")
     let _ = parseStatement(ref c)
-    assert t3Diags(ref a) == " [BYN1081 4+5 `async` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
-    assert t3Diags(ref b) == " [BYN1081 0+5 `await` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
+    assert t3Diags(
+        ref a,
+    ) == " [BYN1081 4+5 `async` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
+    assert t3Diags(
+        ref b,
+    ) == " [BYN1081 0+5 `await` is not Bayān; run work at once with `scope { spawn … }` and `join()`]"
     assert t3Diags(ref c) == " [BYN0012 4+5 `actor` is reserved and cannot be used as an identifier]"
 }

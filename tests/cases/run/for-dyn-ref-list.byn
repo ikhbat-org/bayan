@@ -18,7 +18,7 @@ i64 total<T>(List<T> xs) where T : IShape {
 
 i64 totalDyn(List<Sq> xs) {
     var sum = 0
-    for x: dyn ref readonly IShape in xs {
+    for dyn ref readonly IShape x in xs {
         sum += x.area()
     }
     return sum

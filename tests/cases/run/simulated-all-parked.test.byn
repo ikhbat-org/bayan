@@ -1,0 +1,20 @@
+// Spec 027 R12b, D7 (T100): under `Io.Simulated`, when every fiber is parked and no timer is pending, the run panics
+// with the `Io.Blocking` text instead of hanging: `waiter` waits on a `receive` while the test, which holds the only
+// sender, waits for the scope to end.
+void waiter(move Receiver<i64> source) {
+    while let v = source.receive() {
+        print($"waiter got {v}")
+    }
+}
+
+test "every fiber parked" {
+    let ends = Channel<i64>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn waiter(move rx)
+                print("test: waiting for the scope")
+            }
+            tx.close()
+    }
+}

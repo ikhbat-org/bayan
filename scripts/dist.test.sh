@@ -2,6 +2,8 @@
 # scripts/dist.sh with a fake bootstrap build and compiler: layout per target and version, latest replaced on each build, --from import, refusals,
 # and bayan-lsp beside bayan in every build, built by the same compiler (spec 019 R37).
 set -uo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 t="$root/tmp/dist-test-$$"
 mkdir -p "$t/bin"

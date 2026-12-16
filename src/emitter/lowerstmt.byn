@@ -13,6 +13,7 @@ type T3LLabel            = ltree.LLabel
 type T3LLoop             = ltree.LLoop
 type T3LNever            = ltree.LNever
 type T3LNextChar         = ltree.LNextChar
+type T3LOptionalValue    = ltree.LOptionalValue
 type T3LPushPanicHandler = ltree.LPushPanicHandler
 type T3LReturnError      = ltree.LReturnError
 type T3BBuiltinCall      = semantics.BBuiltinCall
@@ -24,8 +25,19 @@ type T3BIndex            = semantics.BIndex
 type T3BTupleElement     = semantics.BTupleElement
 type T3UserIteration     = semantics.UserIteration
 
-/// Lowerer.cs:352 `Statement`: lowers `s`, appending to the current output list.
+/// Lowerer.cs:352 `Statement`: lowers `s`, appending to the current output list. The call results it holds in
+/// temporaries are released at its end (Q1380 leftovers, lowerdrop.byn).
 public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
+    let outer = l.tempsOn
+    let mark = l.temps.length
+    l.tempsOn = ldTempsAllowed(c, through: in l, for: s)
+    lowerStatementNode(ref c, through: ref l, for: s)
+    ldEndTemporaries(ref c, through: ref l, for: s, from: mark)
+    l.tempsOn = outer
+}
+
+/// `lowerStatement` without the release of its temporaries.
+void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let i = i64(s & 0xFFFFFFFF)
     let span = semantics.nodeSpan(in c, for: s)
     if l.covering && l.coverage.statements.contains(s) && !l.plain.contains(s) {
@@ -47,26 +59,40 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
     }
     switch semantics.boundKind(s) {
         case .block:
-            l.scopes.append(LScope {})
-            let statements = copyStmts(in c.bBlocks[i].statements)
-            for inner in statements {
-                lowerStatement(ref c, through: ref l, for: inner)
+            if t56IsScopeBody(in c, through: in l, for: s) {
+                t56LowerScope(ref c, through: ref l, for: s)
+                return
             }
+            if t76IsShieldBody(in c, through: in l, for: s) {
+                t76LowerShield(ref c, through: ref l, for: s)
+                return
+            }
+            l.scopes.append(LScope {})
+            t95LowerStatements(ref c, through: ref l, at: i)
             emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
             l.scopes.remove(at: l.scopes.length - 1)
         case .localDecl:
             let local = c.bLocalDecls[i].local
             let initializer = c.bLocalDecls[i].initializer
             note(ref c, through: ref l, for: local)
+            l.interpTemp = -1
             if initializer != -1 {
                 let target = localExpr(ref c, at: span, for: local)
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
+            ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+            t81NoteDrop(c, through: ref l, at: span, for: local)
+            ldNoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
                 l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
             }
         case .exprStmt:
+            if t56IsSpawnCall(in c, through: in l, for: c.bExprStmts[i].expr) {
+                let _ = t56LowerSpawn(ref c, through: ref l, for: c.bExprStmts[i].expr)
+                return
+            }
+            ldMarkTemporary(ref c, through: ref l, for: c.bExprStmts[i].expr)
             let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
             emitEffect(ref c, through: ref l, for: value)
         case .assertStmt:
@@ -114,9 +140,14 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             let body = captureGuard(ref c, through: ref l, for: c.bDefers[i].body)
             l.scopes[l.scopes.length - 1].cleanups.append(.deferCleanup(body))
         case .errdeferStmt:
-            let error = c.bErrdefers[i].error
             let body = captureGuard(ref c, through: ref l, for: c.bErrdefers[i].body)
-            l.scopes[l.scopes.length - 1].cleanups.append(.errdeferCleanup(error, body))
+            // `defer canceling` (027 T43, T65) runs only on a cancel unwind.
+            if c.cancelErrdefers.contains(i) {
+                l.scopes[l.scopes.length - 1].cleanups.append(.cancelCleanup(body))
+            } else {
+                let error = c.bErrdefers[i].error
+                l.scopes[l.scopes.length - 1].cleanups.append(.errdeferCleanup(error, body))
+            }
         case .panicDefer:
             // The handler runs while a panic is in progress, in place of every cleanup: none of the scopes' cleanups apply in it.
             let panicLocal = c.bPanicDefers[i].panic
@@ -127,7 +158,10 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             let slot = l.panicSlots
             l.panicSlots += 1
             captureBegin(ref l)
+            // Spec 027 R7: a `defer` body takes no cancel point (`t55CancelPoint`).
+            l.unwinding += 1
             lowerOutside(ref c, through: ref l, at: 0, for: handler)
+            l.unwinding -= 1
             let lowered = captureEnd(ref l)
             let body = block(ref c, at: semantics.nodeSpan(in c, for: handler), for: move lowered)
             emit(
@@ -142,6 +176,8 @@ public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses allo
             lowerProvide(ref c, through: ref l, for: s)
         case .becomeStmt:
             lowerBecome(ref c, through: ref l, for: s)
+        case .yieldStmt:
+            lowerYield(ref c, through: ref l, for: s)
         // coverage-exempt: Q769 through `cannot lower {semantics.boundKind(s)}`
         default:
             panic($"cannot lower {semantics.boundKind(s)}")
@@ -159,10 +195,7 @@ void lowerProvide(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     emit(ref l, for: ltree.addLSetContext(ref l.tree, from: LSetContext { span: span, arena: arena, slot: slot }))
     l.scopes.append(LScope {})
     l.scopes[l.scopes.length - 1].cleanups.append(.restoreContext(span, slot))
-    let statements = copyStmts(in c.bBlocks[i64(c.bContexts[i].body & 0xFFFFFFFF)].statements)
-    for inner in statements {
-        lowerStatement(ref c, through: ref l, for: inner)
-    }
+    t95LowerStatements(ref c, through: ref l, at: i64(c.bContexts[i].body & 0xFFFFFFFF))
     emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
     l.scopes.remove(at: l.scopes.length - 1)
 }
@@ -175,13 +208,14 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let aValue = c.bAssigns[i].value
     let op = c.bAssigns[i].op
     if op is null {
+        l.interpTemp = -1
         var ops = List<BExpr>()
         ops.append(aTarget)
         ops.append(aValue)
         var lvalues = List<bool>()
         lvalues.append(true)
         var parts = List<BExpr>()
-        unless operands(ref c, through: ref l, for: in ops, as: in lvalues, to: ref parts) {
+        unless operands(ref c, through: ref l, for: in ops, as: in lvalues, to: ref parts, store: true) {
             return
         }
         // C leaves `*at(xs, i) = f(&xs)` unsequenced: the value is computed first, so a call
@@ -191,7 +225,10 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             through: in l,
             for: parts[1],
         ) ? parts[1] : spill(ref c, through: ref l, for: parts[1])
-        emitAssign(ref c, through: ref l, to: parts[0], as: assigned)
+        let value = t81BeforeAssign(ref c, through: ref l, to: parts[0], as: assigned, at: span)
+        let place = ldBeforeAssign(ref c, through: ref l, to: parts[0], from: aValue, at: span)
+        emitAssign(ref c, through: ref l, to: place, as: value)
+        ldAfterTextAssign(ref c, through: ref l, at: span, to: place, from: aValue)
         return
     }
     // `t op= v`: the target is evaluated once, so its index (if any) must be stable.
@@ -200,7 +237,7 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     target = lowerStable(ref c, through: ref l, for: target, until: aValue)
     // The old value is read before `v` runs, which may change or move the target.
     // `map[k] op= v` reads through the panicking index: only `slot` inserts a missing key.
-    var current: BExpr = -1
+    var BExpr current = -1
     if !ltree.isLowered(target)
             && semantics.boundKind(target) == .builtinCall
             && c.bBuiltinCalls[i64(target & 0xFFFFFFFF)].member == .mapIndexSet {
@@ -260,9 +297,17 @@ void lowerReturn(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let i = i64(s & 0xFFFFFFFF)
     let span = c.bReturns[i].span
     let result = c.bReturns[i].value
-    var value: BExpr = -1
+    var BExpr value = -1
     if result != -1 {
-        value = lowerExpr(ref c, through: ref l, for: result)
+        // T81, T86: a returned handle local moves out, so its drop among the cleanups finds it cleared.
+        value = t81LowerMove(ref c, through: ref l, for: result, at: span)
+        if value == -1 {
+            value = lowerExpr(ref c, through: ref l, for: result)
+            // Q1229: a returned local that owns `List` or `Map` storage moves out the same way.
+            if !isNeverExpr(value) {
+                value = ldHandOver(ref c, through: ref l, for: result, as: value, at: span)
+            }
+        }
         return if isNeverExpr(value)
         // coverage-exempt: Q777 through `value = -1`
         if semantics.isVoid(t2Type(in c, through: in l, for: value)) || isVoidExpr(value) {
@@ -273,7 +318,19 @@ void lowerReturn(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             value = spill(ref c, through: ref l, for: value)
         }
     }
+    if value != -1 && t81Droppable(c, for: t2Type(in c, through: in l, for: value)) {
+        let held = newTemp(ref c, through: ref l, for: t2Type(in c, through: in l, for: value))
+        emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: held), as: value)
+        value = localExpr(ref c, at: span, for: held)
+        l.returnTemp = held
+    }
     emitCleanups(ref c, through: ref l, at: 0, for: -1)
+    l.returnTemp = -1
+    if l.generator >= 0 {
+        // Spec 030 R4: a bare `return` ends the sequence.
+        generatorEnd(ref c, through: ref l, at: span)
+        return
+    }
     emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: value }))
 }
 
@@ -302,6 +359,16 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let thenStmt = c.bIfs[i].then
     let elseStmt = c.bIfs[i].elseBranch
     let isNeverIf = c.bIfs[i].isNever
+    // Spec 031 R11: a `comptime if` arm is its taken branch alone, with no condition.
+    if c.bIfs[i].targets >= 0 {
+        if semantics.targetTaken(in c, for: c.bIfs[i].targets) {
+            lowerStatement(ref c, through: ref l, for: thenStmt)
+        } else if elseStmt != -1
+                && (c.bIfs[i].elseTargets < 0 || semantics.targetTaken(in c, for: c.bIfs[i].elseTargets)) {
+            lowerStatement(ref c, through: ref l, for: elseStmt)
+        }
+        return
+    }
     let condition = lowerExpr(ref c, through: ref l, for: c.bIfs[i].condition)
     return if isNeverExpr(condition)
     captureBegin(ref l)
@@ -344,7 +411,7 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         otherwise = captureEnd(ref l)
     }
     let thenBlock = block(ref c, at: semantics.nodeSpan(in c, for: thenStmt), for: move thenBody)
-    let elseBlock: BStmt = elseStmt == -1 ? -1 : block(
+    let BStmt elseBlock = elseStmt == -1 ? -1 : block(
         ref c,
         at: semantics.nodeSpan(in c, for: elseStmt),
         for: move otherwise,
@@ -461,7 +528,7 @@ void lowerFor(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         let endTarget = localExpr(ref c, at: span, for: endLocal)
         emitAssign(ref c, through: ref l, to: endTarget, as: bounds[1])
         let labels = enterLoop(ref l, for: forTarget)
-        let cmp: parser.BinaryOp = inclusive ? .le : .lt
+        let parser.BinaryOp cmp = inclusive ? .le : .lt
         captureBegin(ref l)
         let iRead = localExpr(ref c, at: span, for: i)
         let endRead = localExpr(ref c, at: span, for: endLocal)
@@ -506,6 +573,7 @@ void lowerFor(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         return
     }
 
+    ldMarkIterable(ref c, through: ref l, for: iterableExpr)
     let iterable = lowerExpr(ref c, through: ref l, for: iterableExpr)
     return if isNeverExpr(iterable)
     let iterableType = t2Type(in c, through: in l, for: iterable)
@@ -665,8 +733,8 @@ void lowerFor(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             for: iterable,
             until: forBody,
         ) : spill(ref c, through: ref l, for: iterable)
-    var lengthMember: semantics.BuiltinMember = .arrayLength
-    var element: Type = -1
+    var semantics.BuiltinMember lengthMember = .arrayLength
+    var Type element = -1
     switch semantics.kindOf(iterableType) {
         case .span:
             lengthMember = .spanLength
@@ -758,7 +826,7 @@ void lowerUserFor(ref Ctx c, through ref LCtx l, for BStmt s, at BExpr variable,
     let iterableExpr = c.bFors[fi].iterable
     let forBody = c.bFors[fi].body
     let forTarget = c.bFors[fi].target
-    var subject: BExpr = -1
+    var BExpr subject = -1
     if user.spill != -1 {
         note(ref c, through: ref l, for: user.spill)
         let value = lowerExpr(ref c, through: ref l, for: iterableExpr)
@@ -886,6 +954,7 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     if !isRepeatable(in c, through: in l, for: value) {
         value = spill(ref c, through: ref l, for: value)
     }
+    let owner = ldSwitchOwner(c, through: in l, for: si, at: value)
     let end = newLabel(ref l, for: "switch_end")
     l.targets[c.bSwitches[si].target] = LTarget { breakLabel: end, depth: l.scopes.length }
     var fallback = -1
@@ -899,6 +968,8 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         captureBegin(ref l)
         lowerClaim(ref c, through: ref l, for: pattern)
         l.scopes.append(LScope {})
+        t81NoteBindingDrops(ref c, through: ref l, for: pattern)
+        ldSwitchArm(ref c, through: ref l, for: pattern, at: value, by: owner, from: sectionSpan)
         let statements = copyStmts(in c.bSwitches[si].sections[k].body)
         for inner in statements {
             lowerStatement(ref c, through: ref l, for: inner)
@@ -929,6 +1000,7 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     }
     if fallback != -1 {
         l.scopes.append(LScope {})
+        ldSwitchArm(ref c, through: ref l, for: -1, at: value, by: owner, from: span)
         let statements = copyStmts(in c.bSwitches[si].sections[fallback].body)
         for inner in statements {
             lowerStatement(ref c, through: ref l, for: inner)
@@ -937,6 +1009,8 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         l.scopes.remove(at: l.scopes.length - 1)
     }
     emit(ref l, for: ltree.addLLabel(ref l.tree, from: T3LLabel { span: span, name: end }))
+    // A value no section matched (no fallback): the arms that ran released it already, so this finds it empty.
+    ldRelease(ref c, through: ref l, at: span, for: owner) if owner != -1 && fallback == -1
 }
 
 /// Lowerer.cs:862 `Lvalue`: lowers an expression that must stay addressable (assignment target, `ref` argument, mutating receiver).
@@ -1024,6 +1098,22 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
         case .builtinCall:
             return lowerBuiltinCall(ref c, through: ref l, for: e) if c.bBuiltinCalls[i].member is .mapIndexSet
                 or .mapSlot
+                or .guardValue
+                or .arcValue
+            return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
+        case .conversion:
+            // A narrowed path (spec §7.2) is written in place: its optional's value.
+            if c.bConversions[i].kind == .narrow
+                    && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand) {
+                return ltree.addLOptionalValue(
+                    ref l.tree,
+                    from: T3LOptionalValue {
+                        span: c.bConversions[i].span,
+                        optional: lowerLvalue(ref c, through: ref l, for: c.bConversions[i].operand),
+                        type: c.bConversions[i].type,
+                    },
+                )
+            }
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         default:
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
@@ -1039,11 +1129,15 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
         case .local or .thisRef or .index or .staticArray:
             return true
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot
+            // Spec 027 T276: an `Atomic` in an `Arc` is acted on in place.
+            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
         case .field:
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:
             return isLvalueShape(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+        case .conversion:
+            return c.bConversions[i].kind == .narrow
+                && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)
         default:
             return false
     }

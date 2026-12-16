@@ -1,0 +1,15 @@
+error BYN6017: `Task<i32>` can't move to another thread: `Task<i32>` is `Task<i32>`
+
+  6 │     let e = Channel<Task<i32>>.open(capacity: 1)
+    │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or
+    │                                                  thread
+    │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)
+
+error BYN6017: `List<Task<i32>>` can't move to another thread: `List<Task<i32>>` is `Task<i32>`
+
+  15 │     let e = Channel<List<Task<i32>>>.open(capacity: 1)
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber
+     │                                                        or thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)

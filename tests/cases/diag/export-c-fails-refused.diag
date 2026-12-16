@@ -1,0 +1,6 @@
+error BYN2881: `fails` cannot cross the C boundary in the signature of `check`
+
+  8 │ public i64 check(i64 a) fails Bad {
+    │                         ^^^^^^^^^
+    │
+  help: drop `fails` and return a C status the caller can test

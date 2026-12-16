@@ -1,0 +1,81 @@
+// error-payload-drop.byn — Q311: a caught error's payload list is released when the handler ends, on every exit; a
+// handler that rethrows the error or moves a part out keeps it.
+union error Bad { held(List<i64> items) }
+
+void failWith(i64 n) fails Bad {
+    var items = List<i64>()
+    for k in 0..n {
+        items.append(k)
+    }
+    fail .held(items)
+}
+
+void fallThrough() {
+    failWith(3) catch switch {
+        .held(let items) => print($"fall-through {items.length}"),
+    }
+}
+
+i64 returnInArm() {
+    failWith(4) catch switch {
+        .held(let items) => {
+            return items.length
+        },
+    }
+    return -1
+}
+
+void rethrow() fails Bad {
+    failWith(5) catch switch {
+        .held e => {
+            print("rethrowing")
+            fail e
+        },
+    }
+}
+
+List<i64> moveOut() {
+    var kept = List<i64>()
+    failWith(6) catch switch {
+        .held(let items) => {
+            for k in items {
+                kept.append(k)
+            }
+        },
+    }
+    return move kept
+}
+
+Bad? keepError() {
+    failWith(7) catch switch {
+        .held e => {
+            return e
+        },
+    }
+    return null
+}
+
+void main() {
+    if let e = keepError() {
+        let n = e switch {
+            .held(let items) => items.length,
+        }
+        print($"kept error {n}")
+    }
+    fallThrough()
+    print($"return {returnInArm()}")
+    var total = 0
+    for k in 0..1000 {
+        failWith(100) catch switch {
+            .held(let items) => {
+                total += items.length
+            },
+        }
+    }
+    print($"loop {total}")
+    rethrow() catch switch {
+        .held(let items) => print($"rethrown {items.length}"),
+    }
+    let kept = moveOut()
+    print($"kept {kept.length}")
+}

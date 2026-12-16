@@ -1,0 +1,13 @@
+error BYN6019: `Session` is marked `@sendable`, but `Session.cache.updates` is `Receiver<string>`
+
+  3 │ @sendable
+    │ ^^^^^^^^^ the type can't move to another thread
+    │
+  help: change the field, or write `@sendable because "…"` if the handle is safe to move
+
+error BYN6019: `Event` is marked `@sendable`, but `Event.started.process` is `Child`
+
+  14 │ @sendable
+     │ ^^^^^^^^^ the type can't move to another thread
+     │
+  help: change the field, or write `@sendable because "…"` if the handle is safe to move

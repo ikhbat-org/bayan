@@ -1,0 +1,8 @@
+// Spec §3.1: `+% -% *%` and `+| -| *|` do not apply to `dec`; nor do bitwise operators or `++`.
+var a = 1.5dec
+let b = a +% 2dec
+let c = a -| 2dec
+let d = a *% a
+let e = a & a
+a += 1dec
+a++

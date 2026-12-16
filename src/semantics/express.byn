@@ -101,7 +101,8 @@ bool t17Constructible(in Ctx c, for StructId s) =>
 BExpr bindStatementExpression(ref Binder b, through ref Ctx c, for in parser.Expr e) {
     let bound = bindExpr(ref b, through: ref c, for: in e)
     let t = exprType(in c, for: bound)
-    if !isVoid(t) && !isNever(t) && !isError(t) {
+    // A bare `spawn f(…)` is allowed whatever `f` returns (spec 027 R3).
+    if !isVoid(t) && !isNever(t) && !isError(t) && !(e is .spawnExpr(_)) {
         let span = parser.exprSpan(in e)
         let text = t15Text(in c, from: b.file, at: span)
         report(
@@ -124,7 +125,8 @@ BExpr convert(
     to Type target,
     at TextSpan span,
     bool argument = false,
-    bool constrains = true
+    bool constrains = true,
+    bool assigned = false
 ) {
     if constrains {
         constrain(ref b, through: ref c, for: value, to: target)
@@ -140,6 +142,22 @@ BExpr convert(
     if argument && vt == target && kindOf(vt) == .span && !c.spanTypes[typeIndex(vt)].readOnly {
         markSpanViewed(ref c, for: value)
     }
+    // A writable `dyn ref` passed on as one may change any path borrowed as one (spec §7.2).
+    if argument && kindOf(vt) == .dynRef && !c.dynRefTypes[typeIndex(vt)].readOnly
+            && target != -1 && kindOf(target) == .dynRef && !c.dynRefTypes[typeIndex(target)].readOnly {
+        endDynRefOwners(ref b, at: span, as: "passed on as a writable `dyn ref` here")
+    }
+    // So may a function value passed on: it may have captured one, and the callee may call it.
+    if argument && kindOf(vt) == .function {
+        endDynRefOwners(ref b, at: span, as: "passed on as a function that may write through a `dyn ref` here")
+    }
+    // A narrowed read used as its own `T?` is the path's value as is: a loop that ends the narrowing before it repeats
+    // has nothing to check (spec §7.2). An assignment keeps it: `endAssigned` narrows the target from the `T` it stores.
+    if !assigned && boundKind(value) == .conversion && c.bConversions[boundIndex(value)].kind == .narrow
+            && exprType(in c, for: c.bConversions[boundIndex(value)].operand) == target {
+        dropNarrowedRead(ref b, for: value)
+        return c.bConversions[boundIndex(value)].operand
+    }
     return value if vt == target || isError(target) || isError(vt)
     // Every node below is built on `value.Syntax`: its span and syntax facts.
     let at = nodeSpan(in c, for: value)
@@ -147,40 +165,58 @@ BExpr convert(
         && isBool(c.untrustedTypes[typeIndex(vt)])
         && isBool(target)
 
-    if (exprConstant(in c, for: value) is { } k) && k.kind == .integer && isInteger(vt)
-            && (isInteger(target)
-            || isFloat(target)
-            || (kindOf(target) == .optional && isNumeric(c.optionalTypes[typeIndex(target)]))) {
-        let inner = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
-        if isInteger(inner) && !fits(k.integer, for: primKindOf(typeIndex(inner))) {
-            let innerDisp = typeDisplay(ref c, by: inner)
-            report(
-                ref b,
-                through: ref c,
-                for: .literalOutOfRange,
-                at: span,
-                by: (bigText(k.integer), $"`{innerDisp}`", "", "", ""),
-                help: t17RangeHelp(primKindOf(typeIndex(inner))),
+    if let k = exprConstant(in c, for: value) {
+        if k.kind == .integer
+                && isInteger(vt)
+                && (isInteger(target)
+                || isFloat(target)
+                || (kindOf(target) == .optional && isNumeric(c.optionalTypes[typeIndex(target)]))) {
+            let inner = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
+            if isInteger(inner) && !fits(k.integer, for: primKindOf(typeIndex(inner))) {
+                let innerDisp = typeDisplay(ref c, by: inner)
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .literalOutOfRange,
+                    at: span,
+                    by: (bigText(k.integer), $"`{innerDisp}`", "", "", ""),
+                    help: t17RangeHelp(primKindOf(typeIndex(inner))),
+                )
+                return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+            }
+            let litVal = isFloat(inner) ? Constant { kind: .real, real: bigToF64(k.integer) } : k
+            let lit = t17SameSyntax(ref c, for: literal(ref c, at: at, as: inner, by: litVal), from: value)
+            return lit if inner == target
+            return t17SameSyntax(
+                ref c,
+                for: addConversion(
+                    ref c,
+                    from: BConversion { span: at, operand: lit, type: target, kind: .toOptional },
+                ),
+                from: value,
             )
-            return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
         }
-        let litVal = isFloat(inner) ? Constant { kind: .real, real: bigToF64(k.integer) } : k
-        let lit = t17SameSyntax(ref c, for: literal(ref c, at: at, as: inner, by: litVal), from: value)
-        return lit if inner == target
-        return t17SameSyntax(
-            ref c,
-            for: addConversion(ref c, from: BConversion { span: at, operand: lit, type: target, kind: .toOptional }),
-            from: value,
-        )
     }
 
-    return t17SameSyntax(
-        ref c,
-        for: literal(ref c, at: at, as: target, by: Constant { kind: .real, real: f64(f32(kReal.real)) }),
-        from: value,
-    ) if (exprConstant(in c, for: value) is { } kReal) && kReal.kind == .real
-        && target == prim(.f32)
-        && hasSyntax(in c, for: value, by: syntaxLiteral)
+    if let kReal = exprConstant(in c, for: value) {
+        if kReal.kind == .real && (target == prim(.f32) || target == prim(.cFloat))
+                && hasSyntax(in c, for: value, by: syntaxLiteral) {
+            return t17SameSyntax(
+                ref c,
+                for: literal(ref c, at: at, as: target, by: Constant { kind: .real, real: f64(f32(kReal.real)) }),
+                from: value,
+            )
+        }
+    }
+    if let kDouble = exprConstant(in c, for: value) {
+        if kDouble.kind == .real && target == prim(.cDouble) && hasSyntax(in c, for: value, by: syntaxLiteral) {
+            return t17SameSyntax(
+                ref c,
+                for: literal(ref c, at: at, as: target, by: Constant { kind: .real, real: kDouble.real }),
+                from: value,
+            )
+        }
+    }
 
     return t17SameSyntax(
         ref c,
@@ -193,6 +229,13 @@ BExpr convert(
         && argument
         && kindOf(vt) == .enumType
         && isString(target)
+
+    // Spec 031 R21 (D2): `Target.os` where a `string` or `string?` is expected.
+    if isTargetValue(in c, for: value) && target != -1
+            && (isString(target) || kindOf(target) == .optional && isString(c.optionalTypes[typeIndex(target)])) {
+        let text = t031ConvertToString(ref b, through: ref c, for: value, at: span)
+        return convert(ref b, through: ref c, for: text, to: target, at: span, argument: argument, constrains: false)
+    }
 
     if boundKind(value) == .staticArray && kindOf(target) == .span && !c.spanTypes[typeIndex(target)].readOnly {
         let elemDisp = typeDisplay(ref c, by: c.spanTypes[typeIndex(target)].element)
@@ -208,7 +251,7 @@ BExpr convert(
         return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
     }
 
-    if (implicit(ref c, from: vt, to: target, argument: argument) is { } kind) {
+    if let kind = implicit(ref c, from: vt, to: target, argument: argument) {
         return value if kind == .identity
         return t17SameSyntax(
             ref c,
@@ -223,6 +266,12 @@ BExpr convert(
                 at: span,
                 by: $"it is borrowed as `{typeDisplay(ref c, by: target)}`",
             )
+            endNarrowing(ref b, through: ref c, for: value, at: span, by: "borrowed as a writable `dyn ref` here")
+            var fields = List<FieldId>()
+            let root = pathOf(in c, for: value, to: ref fields)
+            if root != -1 {
+                b.dynRefOwners.append(NonNullPath { scope: t16ScopeId(ref b), local: root, fields: move fields })
+            }
         }
         if kind is .listToSpan or .arrayToSpan
                 && kindOf(target) == .span
@@ -254,25 +303,30 @@ BExpr convert(
             from: value,
         )
         // A constant finer conversion carries value x scale; overflow is BYN2204 (spec 028 R7).
-        if !foldFinerUnit(ref b, through: ref c, for: operand) || !foldFinerUnit(ref b, through: ref c, for: converted) {
+        if !foldFinerUnit(ref b, through: ref c, for: operand)
+                || !foldFinerUnit(ref b, through: ref c, for: converted) {
             return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
         }
-        if (exprConstant(in c, for: value) is { } cConst) && kind == .widen {
-            setConstant(ref c, for: converted, to: t17WidenConstant(in cConst, to: target))
+        if let cConst = exprConstant(in c, for: value) {
+            if kind == .widen {
+                setConstant(ref c, for: converted, to: t17WidenConstant(in cConst, to: target))
+            }
         }
         return converted
     }
 
-    if (b.sinkArgument is { } sink) && t17ContainsUntrusted(in c, for: vt) {
-        report(
-            ref b,
-            through: ref c,
-            for: .untrustedSink,
-            at: span,
-            by: (typeDisplay(ref c, by: vt), sink, "", "", ""),
-            help: "check the value, then clear the mark with `x.trustUnchecked() because \"…\"`",
-        )
-        return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+    if let sink = b.sinkArgument {
+        if t17ContainsUntrusted(in c, for: vt) {
+            report(
+                ref b,
+                through: ref c,
+                for: .untrustedSink,
+                at: span,
+                by: (typeDisplay(ref c, by: vt), sink, "", "", ""),
+                help: "check the value, then clear the mark with `x.trustUnchecked() because \"…\"`",
+            )
+            return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+        }
     }
 
     let isTargetSymbol = target == builtinType(.symbol)
@@ -314,26 +368,27 @@ BExpr convert(
     }
 
     let unitTarget = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
-    if kindOf(unitTarget) == .unitType
-            && (exprConstant(in c, for: value) is { } kBare)
-            && kBare.kind == .integer
-            && isInteger(vt) {
-        let u = c.units[typeIndex(unitTarget)]
-        let text = t15Text(in c, from: b.file, at: span)
-        let withSymbol = u.symbol != "" && hasSyntax(in c, for: value, by: syntaxLiteral)
-        let fix = withSymbol ? $"{text}{u.symbol}" : $"{u.name}({text})"
-        report(
-            ref b,
-            through: ref c,
-            for: .bareLiteralForUnit,
-            at: span,
-            by: (text, u.name, "", "", ""),
-            help: $"write `{fix}`",
-            hasFix: true,
-            fixSpan: span,
-            fixReplacement: fix,
-        )
-        return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+    if kindOf(unitTarget) == .unitType {
+        if let kBare = exprConstant(in c, for: value) {
+            if kBare.kind == .integer && isInteger(vt) {
+                let u = c.units[typeIndex(unitTarget)]
+                let text = t15Text(in c, from: b.file, at: span)
+                let withSymbol = u.symbol != "" && hasSyntax(in c, for: value, by: syntaxLiteral)
+                let fix = withSymbol ? $"{text}{u.symbol}" : $"{u.name}({text})"
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .bareLiteralForUnit,
+                    at: span,
+                    by: (text, u.name, "", "", ""),
+                    help: $"write `{fix}`",
+                    hasFix: true,
+                    fixSpan: span,
+                    fixReplacement: fix,
+                )
+                return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+            }
+        }
     }
 
     if isFinerUnit(ref c, for: vt, as: unitTarget) {
@@ -379,7 +434,7 @@ BExpr t17ConvertToFunction(ref Binder b, through ref Ctx c, for BExpr value, to 
                 && c.bMethodGroups[bi].typeArgs.length == 0 {
             var overloads = List<FuncId>()
             overloads.append(fn)
-            if (c.modules[c.functions[fn].module].functions.tryGet(at: c.functions[fn].name) is { } fs) {
+            if let fs = c.modules[c.functions[fn].module].functions.tryGet(at: c.functions[fn].name) {
                 var has = false
                 for f in fs {
                     if f == fn {
@@ -540,7 +595,7 @@ BExpr t17ConvertToFunction(ref Binder b, through ref Ctx c, for BExpr value, to 
         if ai > 0 {
             argsBuf.append(", ")
         }
-        if (pParticles[ai] is { } particle) {
+        if let particle = pParticles[ai] {
             argsBuf.append(particle)
             argsBuf.append(": ")
         }
@@ -560,9 +615,11 @@ void t17ParameterNames(in Ctx c, for FuncId fn, to ref List<string> names, by re
     let ps = t12Params(in c, for: fn)
     for i in 0..ps.length {
         names.append(c.locals[c.functions[fn].parameters[i]].name)
-        var particle: string? = null
-        if (ps[i].syntax is { } x) && x.hasParticle {
-            particle = ps[i].label
+        var string? particle = null
+        if let x = ps[i].syntax {
+            if x.hasParticle {
+                particle = ps[i].label
+            }
         }
         particles.append(particle)
     }
@@ -698,7 +755,8 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
         hasFix = true
         fixReplacement = $"{targetDisp}({text})"
     } else if kindOf(vt) == .optional && c.optionalTypes[typeIndex(vt)] == target {
-        help = "unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent"
+        help = b.narrowingHelp.tryGet(at: value)
+            ?? "unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent"
     } else if kindOf(vt) == .list && kindOf(target) == .span {
         help = "use `.span` here; a `List` becomes a `Span` implicitly only as a call argument"
     }
@@ -713,15 +771,20 @@ void t17ReportMismatch(ref Binder b, through ref Ctx c, for BExpr value, to Type
         fixSpan: span,
         fixReplacement: fixReplacement,
     )
+    noteNarrowingEnd(ref b, through: ref c, for: value)
 }
 
 string t17RangeHelp(PrimitiveKind k) {
-    let r = range(k)
-    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range of `{primitiveName(k)}`"
+    let r = constantRange(k)
+    let whose = k is .cLong or .cUlong ? $"`{primitiveName(k)}` has on every target" : $"of `{primitiveName(k)}`"
+    // `c_ulong` keeps to its 32-bit range on every target; all its bits set is `~0`, which takes the target's width, so
+    // the C compiler computes it and it is no constant (a parameter default cannot take it, BYN2219).
+    let allBits = k == .cUlong ? "; for all its bits set outside a constant, write `~c_ulong(0)`" : ""
+    return $"use a value from {bigText(r.min)} to {bigText(r.max)}, the range {whose}{allBits}"
 }
 
 bool fits(Big n, for PrimitiveKind t) {
-    let r = range(t)
+    let r = constantRange(t)
     return bigCmp(n, as: r.min) >= 0 && bigCmp(n, as: r.max) <= 0
 }
 
@@ -784,7 +847,12 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
         case .castExpr(let cast):
             return bindCast(ref b, through: ref c, for: in cast.value, from: e)
         case .isExpr(let isE):
-            let val = bindExpr(ref b, through: ref c, for: in isE.value.value)
+            var val = bindExpr(ref b, through: ref c, for: in isE.value.value)
+            let nullKind = nullTest(in isE.value.pattern)
+            if nullKind != -1 {
+                let outcome = nullKind == 0 ? "`is null` is always false" : "`is not null` is always true"
+                val = testedRead(ref b, through: ref c, for: val, by: outcome)
+            }
             if c.typedLints.length > 0 {
                 noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in isE.value.value), by: val)
             }
@@ -878,7 +946,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
             }
             switch l.value.block {
                 case .blockStmt(let bs):
-                    let noBody: parser.Expr? = null
+                    let parser.Expr? noBody = null
                     return recordSyntaxNode(
                         ref c,
                         for: bindLambda(
@@ -889,11 +957,12 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                             from: in noBody,
                             by: in bs.value,
                             to: fExpected,
+                            as: in l.value.modifiers,
                         ),
                         at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.value.span),
                     )
                 default:
-                    let noBlock: parser.BlockStmt? = null
+                    let parser.BlockStmt? noBlock = null
                     return recordSyntaxNode(
                         ref c,
                         for: bindLambda(
@@ -904,6 +973,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                             from: in l.value.body,
                             by: in noBlock,
                             to: fExpected,
+                            as: in l.value.modifiers,
                         ),
                         at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.value.span),
                     )
@@ -915,10 +985,59 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                 for: addErrorExpr(ref c, from: BErrorExpr { span: eNode.value.span }),
                 from: in e,
             )
+        case .spawnExpr(let sp):
+            report(
+                ref b,
+                through: ref c,
+                for: .spawnOutsideScope,
+                at: sp.value.span,
+                by: ("", "", "", "", ""),
+            ) if b.scopeDepth == 0
+            return bindSpawn(ref b, through: ref c, for: in sp.value.operand, at: sp.value.span)
         default:
             let span = parser.exprSpan(in e)
             report(ref b, through: ref c, for: .unsupported, at: span, by: ("this expression", "", "", "", ""))
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: in e)
+    }
+}
+
+/// `spawn f(…)` (spec 027 R3). A bare `spawn` statement (`bindStatementOrSpawn` marks its call handled) keeps the
+/// call, whose failure belongs to the scope. A kept one is a `Task<T>`: the call is handled here, its failure reaches
+/// its `join()` (`t9TaskJoin`), and under the default policy also the scope, so the enclosing function must be able to
+/// fail with it. The task is the call under a `.identity` conversion to `Task<T>`.
+BExpr bindSpawn(ref Binder b, through ref Ctx c, for in parser.Expr operand, at TextSpan span) {
+    switch operand {
+        case .callExpr(let call):
+            c.spawnCalls[declKey(b.file, at: call.value.span.start)] = 1
+            if let h = b.handled {
+                if h == call.value.span {
+                    return bindExpr(ref b, through: ref c, for: in operand)
+                }
+            }
+            let saved = b.handled
+            b.handled = call.value.span
+            let bound = bindExpr(ref b, through: ref c, for: in operand)
+            b.handled = saved
+            let t = exprType(in c, for: bound)
+            return bound if isError(t) || isNever(t)
+            if boundKind(bound) == .call && b.scopeDepth > 0 && !(b.collectAll && b.fn == b.scopeFn) {
+                let fn = c.bCalls[boundIndex(bound)].function
+                if c.functions[fn].hasFails {
+                    for set in errorSetsOf(ref c, for: fn) {
+                        checkCanFailWith(ref b, through: ref c, for: set, at: call.value.span)
+                    }
+                }
+            }
+            return addConversion(
+                ref c,
+                from: BConversion {
+                    span: span,
+                    operand: bound,
+                    type: internHandle(ref c, by: .task, for: t),
+                    kind: .identity,
+                },
+            )
+        default: return bindExpr(ref b, through: ref c, for: in operand)
     }
 }
 
@@ -941,9 +1060,10 @@ BExpr bindLiteral(
             if negate {
                 parsed = bigNeg(parsed)
             }
-            if (l.suffix is { } suffix) {
+            if let suffix = l.suffix {
                 let sText = t15Text(in c, from: b.file, at: suffix)
-                var suffixed: PrimitiveKind? = null
+                return t17DecimalLiteral(ref b, through: ref c, for: l, at: wholeSpan, negate: negate) if sText == "dec"
+                var PrimitiveKind? suffixed = null
                 if sText == "u" {
                     suffixed = bigCmp(
                         parsed,
@@ -956,8 +1076,9 @@ BExpr bindLiteral(
                 } else if sText == "f" {
                     suffixed = PrimitiveKind.f32
                 }
-                if (suffixed is not { } sk) {
-                    if (unitBySymbol(ref c, from: b.file, for: sText) is { } unit) {
+                let sk = suffixed
+                if sk is null {
+                    if let unit = unitBySymbol(ref c, from: b.file, for: sText) {
                         return t17CheckedIntegerLiteral(
                             ref b,
                             through: ref c,
@@ -1037,20 +1158,44 @@ BExpr bindLiteral(
             }
             return t17CheckedIntegerLiteral(ref b, through: ref c, for: in l, at: wholeSpan, by: parsed, as: natural)
         case .floatKeyword:
-            var value = f64.tryParse(l.text.replaced("_", by: ""))
-                ?? panic("internal error: a float literal's text parses")
+            let text = l.text.replaced("_", by: "")
+            var value = f64.tryParse(text) ?? panic("internal error: a float literal's text parses")
+            // An f32 literal rounds once, straight to f32, as `f32.tryParse` does (docs/float.md F1-3).
+            var f64 single = f64(f32.tryParse(text) ?? panic("internal error: a float literal's text parses"))
             if negate {
                 value = -value
+                single = -single
             }
-            let suffixText = l.suffix is { } fs ? t15Text(in c, from: b.file, at: fs) : ""
+            var suffixText = ""
+            if let fs = l.suffix {
+                suffixText = t15Text(in c, from: b.file, at: fs)
+            }
+            return t17DecimalLiteral(
+                ref b,
+                through: ref c,
+                for: l,
+                at: wholeSpan,
+                negate: negate,
+            ) if suffixText == "dec"
             return t17FromLiteral(
                 ref c,
-                for: literal(ref c, at: l.span, as: prim(.f32), by: Constant { kind: .real, real: f64(f32(value)) }),
+                for: literal(ref c, at: l.span, as: prim(.f32), by: Constant { kind: .real, real: single }),
                 from: in l,
             ) if suffixText == "f"
                 || (suffixText == "" && target != -1 && target == prim(.f32))
-            if (l.suffix is { } s) {
-                if (unitBySymbol(ref c, from: b.file, for: suffixText) is { } unit) {
+            // Spec §18: an unsuffixed literal takes a C float type from its target (`sin(1.0)`).
+            return t17FromLiteral(
+                ref c,
+                for: literal(
+                    ref c,
+                    at: l.span,
+                    as: target,
+                    by: Constant { kind: .real, real: target == prim(.cFloat) ? single : value },
+                ),
+                from: in l,
+            ) if suffixText == "" && target != -1 && (target == prim(.cFloat) || target == prim(.cDouble))
+            if let s = l.suffix {
+                if let unit = unitBySymbol(ref c, from: b.file, for: suffixText) {
                     let name = c.units[typeIndex(unit)].name
                     let rewrite = t11FinerRewrite(ref c, from: b.file, for: l.text, negate: negate, by: unit)
                     report(
@@ -1153,9 +1298,29 @@ BExpr bindLiteral(
                 ),
                 from: in l,
             )
+        case .cString:
+            // C reads up to the first NUL, so a `\0` inside would silently shorten the string.
+            for i in 0..l.text.bytes.length {
+                if l.text.bytes[i] == 0 {
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .literalOutOfRange,
+                        at: l.span,
+                        by: ("a `c\"…\"` literal holding `\\0`", "`cstr`", "", "", ""),
+                        help: "remove the `\\0` or pass the bytes another way; C would stop at it",
+                    )
+                    break
+                }
+            }
+            return t17FromLiteral(
+                ref c,
+                for: literal(ref c, at: l.span, as: prim(.cstr), by: Constant { kind: .cText, text: l.text }),
+                from: in l,
+            )
         default:
-            let name = l.kind == .cString ? "C string literals" : "UTF-16 string literals"
-            report(ref b, through: ref c, for: .unsupported, at: l.span, by: (name, "", "", "", ""))
+            // `u16"…"` has no type yet (spec §18 names none).
+            report(ref b, through: ref c, for: .unsupported, at: l.span, by: ("UTF-16 string literals", "", "", "", ""))
             return t17FromLiteral(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: l.span }), from: in l)
     }
 }
@@ -1167,6 +1332,58 @@ BExpr t17FromLiteral(ref Ctx c, for BExpr n, from in parser.LiteralExpr l) {
     return recordSyntaxNode(ref c, for: n, at: syntaxOfLiteral(ref c, from: in l))
 }
 
+/// A `dec` literal (spec §3.1): digits, `_` separators and at most one `.`, keeping the written scale (`1.50dec` has
+/// scale 2). More than 28 fractional digits, a coefficient above `2^96 - 1` or an exponent is BYN2203.
+BExpr t17DecimalLiteral(ref Binder b, through ref Ctx c, for parser.LiteralExpr l, at TextSpan span, bool negate) {
+    let max = Big { lo: 0xFFFFFFFFFFFFFFFF, hi: 0xFFFFFFFF }
+    let bytes = l.text.replaced("_", by: "").bytes
+    var coefficient = bigZero()
+    var i64 scale = 0
+    var point = false
+    var ok = true
+    for i in 0..bytes.length {
+        let ch = bytes[i]
+        if ch == 46 && !point {
+            point = true
+            continue
+        }
+        if !(ch is 48..=57) {
+            ok = false
+            break
+        }
+        if point {
+            scale += 1
+        }
+        coefficient = bigAdd(bigMul(coefficient, by: bigFromU64(10)), by: bigFromU64(u64(ch - 48)))
+        if scale > 28 || bigCmp(coefficient, as: max) > 0 {
+            ok = false
+            break
+        }
+    }
+    if !ok {
+        report(
+            ref b,
+            through: ref c,
+            for: .literalOutOfRange,
+            at: span,
+            by: ($"{negate ? "-" : ""}{l.text}dec", "`dec`", "", "", ""),
+            help: "write at most 28 fractional digits, a coefficient up to 79_228_162_514_264_337_593_543_950_335 and no exponent",
+        )
+        return t17FromLiteral(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: l.span }), from: in l)
+    }
+    let zero = coefficient.lo == 0 && coefficient.hi == 0
+    return t17FromLiteral(
+        ref c,
+        for: literal(
+            ref c,
+            at: l.span,
+            as: prim(.dec),
+            by: Constant { kind: .decimal, integer: coefficient, flag: negate && !zero, rune: u32(scale) },
+        ),
+        from: in l,
+    )
+}
+
 BExpr t17CheckedIntegerLiteral(
     ref Binder b,
     through ref Ctx c,
@@ -1176,7 +1393,7 @@ BExpr t17CheckedIntegerLiteral(
     as PrimitiveKind typeKind,
     Type unit = -1
 ) {
-    let r = range(typeKind)
+    let r = constantRange(typeKind)
     if bigCmp(value, as: r.min) < 0 || bigCmp(value, as: r.max) > 0 {
         // Above 2^127-1 `value` is a truncated prefix; the text gives the exact digits (C# BigInteger).
         let text = bigParse(
@@ -1209,9 +1426,9 @@ BExpr t17CheckedIntegerLiteral(
 string t11FinerRewrite(ref Ctx c, from FileId file, for string text, bool negate, by Type unit) uses alloc {
     // The literal read exactly as `mantissa` × 10^`exp`.
     var digits = List<u8>()
-    var exp: i64 = 0
-    var expSign: i64 = 1
-    var expValue: i64 = 0
+    var i64 exp = 0
+    var i64 expSign = 1
+    var i64 expValue = 0
     var inFraction = false
     var inExponent = false
     for ch in text.bytes {
@@ -1236,7 +1453,7 @@ string t11FinerRewrite(ref Ctx c, from FileId file, for string text, bool negate
         end -= 1
         exp += 1
     }
-    var start: i64 = 0
+    var i64 start = 0
     while start < end - 1 && digits[start] == 48 {
         start += 1
     }
@@ -1307,19 +1524,26 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
     let name = t15Text(in c, from: b.file, at: n.name)
     let m = c.files[b.file].module
     if n.typeArgs.length > 0 {
-        if t15Lookup(ref b, for: name) == -1 && (c.modules[m].functions.tryGet(at: name) is { } generic) {
-            var tArgsSpans = List<TextSpan>()
-            for ta in n.typeArgs {
-                tArgsSpans.append(typeSyntaxSpan(in ta))
-            }
-            return recordSyntaxNode(
-                ref c,
-                for: addMethodGroup(
+        if t15Lookup(ref b, for: name) == -1 {
+            if let generic = c.modules[m].functions.tryGet(at: name) {
+                var tArgsSpans = List<TextSpan>()
+                for ta in n.typeArgs {
+                    tArgsSpans.append(typeSyntaxSpan(in ta))
+                }
+                return recordSyntaxNode(
                     ref c,
-                    from: BMethodGroup { span: n.span, receiver: -1, function: generic[0], typeArgs: move tArgsSpans },
-                ),
-                at: syntax,
-            )
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup {
+                            span: n.span,
+                            receiver: -1,
+                            function: generic[0],
+                            typeArgs: move tArgsSpans,
+                        },
+                    ),
+                    at: syntax,
+                )
+            }
         }
         var path = List<TextSpan>()
         path.append(n.name)
@@ -1373,12 +1597,15 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
 
     let local = t15Lookup(ref b, for: name)
     if local != -1 {
-        if c.locals[local].kind == .constKeyword && (c.locals[local].constant is { } cVal) {
-            let t = c.locals[local].type
-            return t21ConstantLiteral(ref c, at: n.span, as: t, by: in cVal, from: syntax)
+        if c.locals[local].kind == .constKeyword {
+            if let cVal = c.locals[local].constant {
+                let t = c.locals[local].type
+                return t21ConstantLiteral(ref c, at: n.span, as: t, by: in cVal, from: syntax)
+            }
         }
-        var read: BExpr = -1
-        if isNonNull(ref b, for: local) {
+        var BExpr read = -1
+        let narrowed = narrowedIndex(in b, for: local, by: in List<FieldId>(), ended: false)
+        if narrowed != -1 {
             let locNode = recordSyntaxNode(ref c, for: addLocalNode(ref c, at: n.span, for: local), at: syntax)
             let optInner = c.optionalTypes[typeIndex(c.locals[local].type)]
             read = recordSyntaxNode(
@@ -1389,6 +1616,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 ),
                 at: syntax,
             )
+            addNarrowedRead(ref b, for: read, at: narrowed)
         } else {
             let known = knownState(ref b, for: local)
             let locType = known != -1 ? known : c.locals[local].type
@@ -1397,6 +1625,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
                 for: addLocal(ref c, from: BLocal { span: n.span, local: local, type: locType }),
                 at: syntax,
             )
+            keepNarrowingEnd(ref b, through: in c, for: read, by: local, at: in List<FieldId>())
         }
         let readType = exprType(in c, for: read)
         return capture(
@@ -1464,10 +1693,18 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         }
     }
 
-    if (c.modules[m].constants.tryGet(at: name) is { } kId) {
+    if let kId = c.modules[m].constants.tryGet(at: name) {
         return t21ConstantRef(ref b, through: ref c, at: n.span, for: kId, from: syntax)
     }
-    if (c.modules[m].functions.tryGet(at: name) is { } fns) {
+    if let fns = c.modules[m].functions.tryGet(at: name) {
+        // A call checks the overload it selects (`bindCall`); any other use checks the group's head.
+        var isCallee = false
+        if let active = b.calleeOf {
+            isCallee = !active.isMember && active.span.start == n.span.start
+        }
+        if !isCallee {
+            t031CheckAvailable(ref b, through: ref c, for: fns[0], at: n.span)
+        }
         return recordSyntaxNode(
             ref c,
             for: addMethodGroup(ref c, from: BMethodGroup { span: n.span, receiver: -1, function: fns[0] }),
@@ -1490,7 +1727,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             at: syntax,
         )
     }
-    if (c.files[b.file].imports.tryGet(at: name) is { } impMod) {
+    if let impMod = c.files[b.file].imports.tryGet(at: name) {
         return recordSyntaxNode(
             ref c,
             for: addModuleRef(ref c, from: BModuleRef { span: n.span, module: impMod }),
@@ -1498,7 +1735,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         )
     }
 
-    if (find(ref c, for: name) is { } builtin) {
+    if let builtin = find(ref c, for: name) {
         return recordSyntaxNode(
             ref c,
             for: addMethodGroup(ref c, from: BMethodGroup { span: n.span, receiver: -1, function: builtin }),
@@ -1506,7 +1743,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         )
     }
 
-    if (primitiveByName(name) is { } primitive) {
+    if let primitive = primitiveByName(name) {
         return recordSyntaxNode(
             ref c,
             for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: primitive }),
@@ -1523,9 +1760,14 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "IoError"
             or "Utf8Error"
             or "ParseError"
+            or "DeadlineError"
+            or "ChannelError"
             or "ValidationError"
             or "ProcessResult"
-            or "Panic" {
+            or "Panic"
+            or "WorkerCount"
+            or "Os"
+            or "Arch" {
         var path = List<TextSpan>()
         path.append(n.name)
         let t = resolveType(
@@ -1592,6 +1834,21 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.rt) }),
         at: syntax,
     ) if name == "Rt"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.fiber) }),
+        at: syntax,
+    ) if name == "Fiber"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.testing) }),
+        at: syntax,
+    ) if name == "Test"
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.memory) }),
+        at: syntax,
+    ) if name == "Memory"
     // A `public` type of a plainly imported module (plan 027), resolved as the type position resolves it.
     if bareImportsOf(c, from: b.file, by: name).length > 0 {
         var path = List<TextSpan>()
@@ -1606,7 +1863,11 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
         )
         c.bareLintOff = false
         // An ambiguous name was reported by the resolver; no member error follows on the unresolved type.
-        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }), at: syntax) if isError(t)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }),
+            at: syntax,
+        ) if isError(t)
         return recordSyntaxNode(
             ref c,
             for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: t }),
@@ -1649,7 +1910,12 @@ parser.TypeSyntax t17CloneTypeSyntax(in parser.TypeSyntax t) {
         case .tupleType(let tt):
             var elements = List<TupleTypeElement>()
             for x in tt.value.elements {
-                elements.append(TupleTypeElement { span: x.span, type: t17CloneTypeSyntax(in x.type), name: x.name })
+                elements.append(TupleTypeElement {
+                    span: x.span,
+                    type: t17CloneTypeSyntax(in x.type),
+                    name: x.name,
+                    modifier: x.modifier,
+                })
             }
             return parser.TypeSyntax.tupleType(Owned(TupleType { span: tt.value.span, elements: move elements }))
         case .functionTypeSyntax(let f):
@@ -1657,25 +1923,29 @@ parser.TypeSyntax t17CloneTypeSyntax(in parser.TypeSyntax t) {
             for x in f.value.params {
                 params.append(t17CloneTypeSyntax(in x))
             }
-            var failsClause: FailsClause? = null
-            if (f.value.failsKeyword is { } fc) {
+            var FailsClause? failsClause = null
+            if let fc = f.value.failsKeyword {
                 var errors = List<parser.TypeSyntax>()
                 for x in fc.errors {
                     errors.append(t17CloneTypeSyntax(in x))
                 }
                 failsClause = FailsClause { span: fc.span, errors: move errors }
             }
-            var usesClause: UsesClause? = null
-            if (f.value.usesKeyword is { } uc) {
+            var UsesClause? usesClause = null
+            if let uc = f.value.usesKeyword {
                 var effects = List<TextSpan>()
                 for x in uc.effects {
                     effects.append(x)
                 }
                 usesClause = UsesClause { span: uc.span, effects: move effects }
             }
+            var modifiers = List<parser.ParamModifier>()
+            for m in f.value.modifiers {
+                modifiers.append(m)
+            }
             return parser.TypeSyntax.functionTypeSyntax(Owned(FunctionTypeSyntax {
                 span: f.value.span, params: move params, returnKeyword: t17CloneTypeSyntax(in f.value.returnKeyword),
-                failsKeyword: move failsClause, usesKeyword: move usesClause,
+                failsKeyword: move failsClause, usesKeyword: move usesClause, modifiers: move modifiers,
             }))
         case .dynType(let d):
             return parser.TypeSyntax.dynType(
@@ -1793,7 +2063,7 @@ void t17ReportUndefined(ref Binder b, through ref Ctx c, for TextSpan nameSpan) 
 }
 
 string? suggest(string name, by in List<string> candidates) {
-    var best: string? = null
+    var string? best = null
     var bestDistance = 2147483647
     var seen = List<string>()
     for c in candidates {
@@ -1858,8 +2128,8 @@ i64 t17Distance(string a, as string b) {
 /// rounded; 2^1024 and above is infinity. `bigToF64` rounds and stops at 2^127-1, so it does not fit here.
 f64 t17LiteralToF64(string text, bool negate) {
     let b = text.bytes
-    var base: u64 = 10
-    var i: i64 = 0
+    var u64 base = 10
+    var i64 i = 0
     if b.length >= 2 && b[0] == 48 {
         if b[1] is 120 or 88 {
             base = 16
@@ -1874,7 +2144,7 @@ f64 t17LiteralToF64(string text, bool negate) {
         let ch = b[i]
         i += 1
         continue if ch == 95
-        var dv: u64 = 0
+        var u64 dv = 0
         if ch is 48..=57 {
             dv = u64(ch - 48)
         } else if ch is 97..=102 {
@@ -1882,7 +2152,7 @@ f64 t17LiteralToF64(string text, bool negate) {
         } else if ch is 65..=70 {
             dv = u64(ch - 55)
         }
-        var carry: u64 = dv
+        var u64 carry = dv
         for j in 0..limbs.length {
             let v = limbs[j] * base + carry
             limbs[j] = v & 0xFFFFFFFF
@@ -1900,7 +2170,7 @@ f64 t17LiteralToF64(string text, bool negate) {
         top = top >> 1
     }
     let n = k < 53 ? k : 53
-    var m: u64 = 0
+    var u64 m = 0
     for p in 0..n {
         let idx = k - 1 - p
         m = (m << 1) | ((limbs[idx / 32] >> u64(idx % 32)) & 1)

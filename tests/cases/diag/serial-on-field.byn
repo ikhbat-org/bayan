@@ -1,0 +1,9 @@
+struct Order {
+    @serial
+    i32 count
+}
+
+void main() {
+    let o = Order { count: 1 }
+    print($"{o.count}")
+}

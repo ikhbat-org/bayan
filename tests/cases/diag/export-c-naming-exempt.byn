@@ -1,0 +1,10 @@
+// Spec §18: an `@exportC` function's C caller fixes its signature, so its unlabeled parameters are exempt from the
+// particle rule (BYN5004, BYN5006); a Bayān function with the same signature still needs particles.
+@exportC("bayan_add")
+public i64 addC(i64 a, i64 b) {
+    return a + b
+}
+
+public i64 addBayan(i64 a, i64 b) {
+    return a + b
+}

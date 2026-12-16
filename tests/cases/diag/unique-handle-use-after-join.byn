@@ -1,0 +1,9 @@
+// A `Task<T>` is consumed by `join()`: it cannot be used again (BYN2781).
+i64 twice(move Task<i64> t) uses suspend {
+    let a = t.join()
+    let b = t.join()
+    return a + b
+}
+
+void main() {
+}

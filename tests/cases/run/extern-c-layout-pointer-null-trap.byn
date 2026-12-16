@@ -1,0 +1,17 @@
+// os: unix
+// Spec §18 (Q1341, Q1365): a C NULL read from a plain `T*` field of a `@cLayout` struct traps in every build mode.
+@cLayout
+struct Holder {
+    c_void* at
+}
+
+extern c {
+    @cName("getenv")
+    Holder holderOf(cstr name)
+}
+
+unsafe because "getenv of an unset variable returns NULL" {
+    let unset = holderOf(c"BAYAN_EXTERN_C_LAYOUT_POINTER_NULL_UNSET")
+    let at = unset.at
+    print("not reached")
+}

@@ -1,0 +1,2 @@
+panic: `mark` received C NULL in `cstr`; declare it `cstr?`
+  at export-c-null-trap.byn:5

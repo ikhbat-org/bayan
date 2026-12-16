@@ -1,46 +1,46 @@
 == tests/cases/run/io-run-relative-program.byn
-271..691 blockStmt
-277..495 localDecl
-300..495 collectionExpr
-301..305 literalExpr string
-307..494 literalExpr string
-500..536 localDecl
-508..536 tryExpr
-512..536 callExpr
-519..523 literalExpr string
-525..535 memberExpr
-525..530 nameExpr
-512..536 callExpr
-512..536 callExpr
-512..536 callExpr
-512..536 callExpr
-541..567 localDecl
-563..567 collectionExpr
-564..566 literalExpr string
-572..619 exprStmt
-572..619 callExpr
-578..618 memberExpr
-579..610 tryExpr
-583..610 callExpr
-590..598 literalExpr string
-600..609 memberExpr
-600..604 nameExpr
-583..610 callExpr
-583..610 callExpr
-583..610 callExpr
-583..610 callExpr
-572..619 callExpr
-624..689 exprStmt
-624..689 callExpr
-630..688 memberExpr
-631..680 tryExpr
-635..680 callExpr
-642..650 literalExpr string
-652..661 memberExpr
-652..656 nameExpr
-674..679 literalExpr string
-674..679 literalExpr string
-635..680 callExpr
-635..680 callExpr
-635..680 callExpr
-624..689 callExpr
+271..689 blockStmt
+277..494 localDecl
+299..494 collectionExpr
+300..304 literalExpr string
+306..493 literalExpr string
+499..535 localDecl
+507..535 tryExpr
+511..535 callExpr
+518..522 literalExpr string
+524..534 memberExpr
+524..529 nameExpr
+511..535 callExpr
+511..535 callExpr
+511..535 callExpr
+511..535 callExpr
+540..565 localDecl
+561..565 collectionExpr
+562..564 literalExpr string
+570..617 exprStmt
+570..617 callExpr
+576..616 memberExpr
+577..608 tryExpr
+581..608 callExpr
+588..596 literalExpr string
+598..607 memberExpr
+598..602 nameExpr
+581..608 callExpr
+581..608 callExpr
+581..608 callExpr
+581..608 callExpr
+570..617 callExpr
+622..687 exprStmt
+622..687 callExpr
+628..686 memberExpr
+629..678 tryExpr
+633..678 callExpr
+640..648 literalExpr string
+650..659 memberExpr
+650..654 nameExpr
+672..677 literalExpr string
+672..677 literalExpr string
+633..678 callExpr
+633..678 callExpr
+633..678 callExpr
+622..687 callExpr

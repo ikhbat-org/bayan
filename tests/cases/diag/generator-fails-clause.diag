@@ -1,0 +1,6 @@
+error BYN2848: the generator `digits` cannot fail
+
+  3 │ Seq<i32> digits(i32 count) fails ParseError {
+    │                            ^^^^^^^^^^^^^^^^ declared here
+    │
+  help: remove the `fails` clause; in v1 a generator handles its errors inside its body

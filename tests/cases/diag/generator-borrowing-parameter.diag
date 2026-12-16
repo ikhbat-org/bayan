@@ -1,0 +1,7 @@
+error BYN2842: `text` cannot be a parameter of the generator `lengths`: `string` may borrow, and the
+generator outlives the call
+
+  1 │ Seq<i64> lengths(string text) {
+    │                         ^^^^
+    │
+  help: pass a value the generator can copy, such as a length or an index

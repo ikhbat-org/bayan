@@ -32,10 +32,10 @@ template: docs
 <p>A nonexistent case is refused, naming the union:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2700:</span> `square` is not a variant of union `Shape`
-  <span class="gut">--&gt;</span> wrongcase.byn:6:17
+  <span class="gut">--&gt;</span> wrongcase.byn:6:16
 
-<span class="gut">  6 │</span> let s: Shape = .square(2.0)
-<span class="gut">    │</span>                 ^^^^^^
+<span class="gut">  6 │</span> let Shape s = .square(2.0)
+<span class="gut">    │</span>                ^^^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2700</span></pre>
@@ -103,16 +103,16 @@ template: docs
 <example name="book-06-enum"/>
 <ul>
   <li><code>Color</code> lists three values; <code>name</code> must cover all three, as with a union.</li>
-  <li><code>let c: Color = .green</code> uses the leading dot; <code>Color.blue.ordinal</code> is its position, from 0.</li>
+  <li><code>let Color c = .green</code> uses the leading dot; <code>Color.blue.ordinal</code> is its position, from 0.</li>
   <li><code>enum Planet(f64 mass, f64 radius)</code> gives every case the same fields, read as <code>Planet.earth.mass</code>.</li>
 </ul>
 <p>A name not in the enum is refused; the message names the enum:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2720:</span> `blue` is not a member of `Color`
-  <span class="gut">--&gt;</span> nonlist.byn:6:17
+  <span class="gut">--&gt;</span> nonlist.byn:6:16
 
-<span class="gut">  6 │</span> let c: Color = .blue
-<span class="gut">    │</span>                 ^^^^
+<span class="gut">  6 │</span> let Color c = .blue
+<span class="gut">    │</span>                ^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2720</span></pre>
@@ -127,15 +127,18 @@ template: docs
   <li><code>if a is not null { … }</code> narrows <code>a</code> to a <code>string</code> inside, so <code>a.length</code> works.</li>
   <li><code>b is null</code> tests for absence; <code>b switch { null =&gt; …, _ =&gt; … }</code> also works.</li>
 </ul>
+<p>To use the value only when it is there, bind it with <code>if let</code>. The name holds the plain value inside the first block; <code>else if</code> and <code>else</code> work as on any <code>if</code>:</p>
+<example name="book-06-if-let"/>
+<p><code>if let</code> takes one binding and does not combine with <code>&amp;&amp;</code> or <code>||</code>, and there is no <code>unless let</code>. When the miss should leave the function, <code>let place = seat(guest) ?? return</code> is shorter. <code>while let</code> is the loop form.</p>
 <p>An optional is not the plain type: assigning it, or using a member unchecked, is refused:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `string`, found `string?`
-  <span class="gut">--&gt;</span> optionalunwrap.byn:6:20
+  <span class="gut">--&gt;</span> optionalunwrap.byn:6:19
 
-<span class="gut">  6 │</span> let name: string = findName(2)
-<span class="gut">    │</span>                    ^^^^^^^^^^^
+<span class="gut">  6 │</span> let string name = findName(2)
+<span class="gut">    │</span>                   ^^^^^^^^^^^
 <span class="gut">    │</span>
-<span class="gut">  help: unwrap it with `??`, `is { } v`, or `?? return`; the value may be absent</span>
+<span class="gut">  help: unwrap it with `??`, `if let v = …`, or `?? return`; the value may be absent</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2202</span></pre>
@@ -148,13 +151,13 @@ template: docs
 <span class="gut">  2 │</span> print($"{name.length}")
 <span class="gut">    │</span>               ^^^^^^
 <span class="gut">    │</span>
-<span class="gut">  help: check it first: `if (name is { } value) { … value.length … }`</span>
+<span class="gut">  help: check it first: `if let value = name { … value.length … }`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
 <span class="gut">  explain: bayan explain BYN2211</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check optionalmember.byn</code>). The path is shortened to <code>optionalmember.byn</code>.</figcaption>
 </figure>
-<p>Both help texts suggest <code>is { } v</code>, which does not compile; use <code>??</code>, <code>is not null</code>, or <code>switch</code>. <code>==</code> is refused too (chapter 3).</p>
+<p>Both help texts name a fix: <code>??</code>, or <code>if let</code> to bind the value. <code>is not null</code> and <code>switch</code> work too. <code>==</code> is refused too (chapter 3).</p>
 <note>Planned: not in the compiler yet. The safe-navigation form <code>name?.length</code> is not available.</note>
 <pre><code class="byn">let n = name?.length   // i64?, null when name is null</code></pre>
 
@@ -200,7 +203,7 @@ template: docs
   <p>It stops compiling (<code>BYN2410</code>), with <code>.triangle</code> not covered. That is the point: a missing case cannot run and fail later, nor can a new case fall into another arm.</p>
 </details>
 <details class="quiz">
-  <summary>Why is <code>let name: string = findName(2)</code> an error when <code>findName</code> returns <code>string?</code>?</summary>
+  <summary>Why is <code>let string name = findName(2)</code> an error when <code>findName</code> returns <code>string?</code>?</summary>
   <p>A <code>string?</code> may be null; a <code>string</code> never is (<code>BYN2202</code>). Decide what happens when it is absent: <code>findName(2) ?? "nobody"</code>, or <code>is not null</code> first. Declaring <code>string?</code> compiles, but you face the question later.</p>
 </details>
 

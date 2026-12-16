@@ -1,0 +1,14 @@
+error BYN3001: a struct field cannot hold a borrowed `Untrusted<ReadOnlySpan<u8>>`
+
+  6 │     Untrusted<ReadOnlySpan<u8>> chunk
+    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in
+        a later version
+
+error BYN2708: a union payload cannot hold a borrowed `Untrusted<ReadOnlySpan<u8>>?`
+
+  11 │     received(Untrusted<ReadOnlySpan<u8>>? chunk)
+     │                                           ^^^^^
+     │
+  help: store a `List` copied with `.copy(to: alloc)` instead

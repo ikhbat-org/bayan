@@ -15,6 +15,7 @@ trim_trailing_whitespace = true
 /out/
 /dist/
 /gen/
+/package.local.byn
 === tally/README.md
 # tally
 

@@ -1,0 +1,6 @@
+error BYN3002: the `scope` block does not live as long as `ts`, which borrows it
+
+  41 │         keep(ref ts, by: spawn work(3))
+     │                          ^^^^^^^^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it

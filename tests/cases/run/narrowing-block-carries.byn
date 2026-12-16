@@ -1,0 +1,31 @@
+void greet(string? name) {
+    {
+        if name is null {
+            print("none")
+            return
+        }
+    }
+    print($"{name.length}")
+}
+
+void main() {
+    var i64? n = null
+    {
+        n = 3
+    }
+    print($"{n + 1}")
+    let string? s = "a"
+    {
+        return if s is null
+    }
+    print($"{s.length}")
+    var string? t = "a"
+    return if t is null
+    {
+        t = null
+        t = "bc"
+    }
+    print($"{t.length}")
+    greet("Aisha")
+    greet(null)
+}

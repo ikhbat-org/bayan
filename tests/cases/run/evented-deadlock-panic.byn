@@ -1,0 +1,22 @@
+// Spec 027 R12, D7 (T168): under the default `Io.Evented(workers: 1)` `waiter` parks on a `receive` that nothing can
+// complete (`main` holds the sender while it waits for the scope to end). No fiber runs, no timer is pending and no
+// stdin or child wait is registered, so the run panics naming `waiter`, then lists `main` as also parked, instead of
+// ending quietly.
+void waiter(move Receiver<i64> source) {
+    while let v = source.receive() {
+        print($"waiter got {v}")
+    }
+}
+
+void main() fails ChannelError {
+    let ends = Channel<i64>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                print("main: spawning waiter")
+                spawn waiter(move rx)
+            }
+            print("main: not reached")
+            try tx.send(1)
+    }
+}

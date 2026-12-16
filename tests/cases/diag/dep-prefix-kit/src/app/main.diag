@@ -1,0 +1,7 @@
+error BYN2858: dependency `local/kit` would be imported as `kit`, which names a library tier
+  --> package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/kit", path: "pkgs/kit" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use a package with another name; `std`, `core` and `kit` are reserved

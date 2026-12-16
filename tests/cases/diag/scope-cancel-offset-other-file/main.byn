@@ -1,0 +1,10 @@
+import other
+
+void main() {
+    let source = CancelSource()
+    var i64 cut
+    scope(cancel: source) {
+        cut = 2
+    }
+    other.mian()
+}

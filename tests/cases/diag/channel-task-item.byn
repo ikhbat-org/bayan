@@ -1,0 +1,19 @@
+// Spec 027 R9, R16, §9.4 rule 8: a `Task<T>` borrows its `scope`, so it is a reference a channel item may not hold
+// (`NotSendable`, BYN6017, at the `open`; BYN3217 before phase 2).
+i32 work(i32 n) => n
+
+void sends() fails ChannelError {
+    let e = Channel<Task<i32>>.open(capacity: 1)
+    let tx = e.sender.share()
+    scope {
+        let ltx = tx.share()
+        try ltx.send(spawn work(1))
+    }
+}
+
+void opens() {
+    let e = Channel<List<Task<i32>>>.open(capacity: 1)
+}
+
+void main() {
+}

@@ -1,0 +1,11 @@
+void bump(ref i64 total) {
+    total += 1
+}
+
+void main() {
+    var i64 total = 0
+    scope {
+        spawn bump(ref total)
+        print($"{total}")
+    }
+}

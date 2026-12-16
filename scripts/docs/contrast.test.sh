@@ -41,7 +41,7 @@ while read -r role light dark; do
 done <<< "$table"
 
 paint="$(awk '/^string t5Paint\(/ { on = 1 } on && /^}/ { print; exit } on' "$doctor")"
-echo "$paint" | grep -A2 -F 'unless style.color {' | grep -qF 'return $"{text}"' \
+grep -A2 -F 'unless style.color {' <<<"$paint" | grep -F 'return $"{text}"' >/dev/null \
   || fail "paint-without-colours-is-identity: t5Paint does not return the text alone without colour"
 for f in "$root"/tests/cases/style/*.plain; do
   ! grep -q "$(printf '\033')" "$f" || fail "paint-without-colours-is-identity: $f holds an escape"
@@ -49,7 +49,7 @@ done
 
 [ "$(echo "$prefixes" | sed -n 1p)" = "ESC[31m" ] || fail "paint-with-colours-wraps-in-prefix-and-reset: Ansi16 error is $(echo "$prefixes" | sed -n 1p)"
 [ "$(echo "$prefixes" | sed -n 5p)" = "ESC[2m" ] || fail "paint-with-colours-wraps-in-prefix-and-reset: Ansi16 note is $(echo "$prefixes" | sed -n 5p)"
-echo "$paint" | grep -qF 'return $"{prefix}{text}\u{1b}[0m"' \
+grep -qF 'return $"{prefix}{text}\u{1b}[0m"' <<<"$paint" \
   || fail "paint-with-colours-wraps-in-prefix-and-reset: t5Paint does not wrap in prefix and reset"
 
 [ "$(echo "$prefixes" | sed -n 6p)" = "ESC[38;2;180;35;24m" ] || fail "truecolor-prefixes-come-from-hex: light error $(echo "$prefixes" | sed -n 6p)"

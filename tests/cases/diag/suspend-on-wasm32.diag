@@ -1,0 +1,20 @@
+error BYN6012: `waits` suspends, and `wasm32` has no fibers
+
+  4 │     Fiber.yieldNow()
+    │     ^^^^^^^^^^^^^^^^ suspends
+    │
+  help: build for a native target, or remove the suspending call
+
+error BYN6012: `declares` suspends, and `wasm32` has no fibers
+
+  7 │ public void declares() uses suspend {
+    │             ^^^^^^^^ suspends
+    │
+  help: build for a native target, or remove the suspending call
+
+error BYN6012: `check` suspends, and `wasm32` has no fibers
+
+  11 │     Fiber.checkCanceled()
+     │     ^^^^^^^^^^^^^^^^^^^^^ suspends
+     │
+  help: build for a native target, or remove the suspending call

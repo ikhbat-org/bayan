@@ -1,0 +1,7 @@
+error BYN2863: package cycle: local/lawh → local/qalam → local/lawh
+  --> pkgs/qalam/package.byn:5:12
+
+  5 │     deps: [Dep { name: "local/lawh", path: "../lawh" }],
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: move the shared modules into a package both depend on

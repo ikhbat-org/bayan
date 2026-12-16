@@ -1,0 +1,13 @@
+// Spec 030 R6: a pattern binding of a `do`-`while` condition lives on after the loop, in the enclosing block.
+string? maybe() => "abc"
+
+Seq<i64> g() {
+    var k = 0
+    do {
+        k += 1
+    } while (maybe() is { } s) && k < 0
+    yield 1
+    yield s.length
+}
+
+let n = 1

@@ -1,0 +1,20 @@
+/// Adds `b` to `a`.
+///
+/// ```
+/// assert add(2, to: 3) == 5
+/// print($"{add(1, to: 1)}")
+/// // prints: 2
+/// ```
+i64 add(i64 a, to i64 b) => a + b
+
+struct Counter {
+    i64 count = 0
+
+    /// The count after one more.
+    ///
+    /// ```bayan
+    /// let c = Counter { count: 4 }
+    /// assert c.next() == 5
+    /// ```
+    i64 next() => count + 1
+}

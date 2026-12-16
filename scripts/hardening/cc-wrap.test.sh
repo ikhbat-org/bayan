@@ -20,7 +20,7 @@ unset HARDEN_CFLAGS HARDEN_COMPILE_ONLY HARDEN_STRIP FAKE_RC
 
 pass=0; failed=0
 check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1)); echo "FAIL: $1"; fi; }
-has() { printf '%s\n' "$1" | grep -qxF -- "$2"; }
+has() { grep -qxF -- "$2" <<<"$1"; }
 
 out=$(HARDEN_STRIP="-w -fwrapv" sh "$wrap" -w -Wall -fno-wrapv -fwrapv x.c)
 has "$out" "arg:-w"; [ $? != 0 ]; check "strip -w drops the exact -w" $?

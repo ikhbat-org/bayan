@@ -29,6 +29,17 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
     switch member {
         case .stringLength or .spanLength or .listLength or .strBufLength:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len"
+        // Spec §18: the span's data pointer, as the `T*` or `readonly T*` it was bound to. An empty span's data pointer
+        // may be NULL; it gives a non-null address aligned for `T` instead, never read since the length is 0 (Q1366).
+        case .spanPointer:
+            let name = helper(
+                ref cc,
+                for: "bynh_span_pointer",
+                from: "static inline void* bynh_span_pointer(const void* p, size_t align)",
+                as: "{\n    return p != NULL ? (void*)p : (void*)(uintptr_t)align;\n}\n",
+            )
+            let element = cType(ref cc, from: ref c, for: c.pointerTypes[i64(bType & 0xFFFFFFFF)].element)
+            return $"(({cType(ref cc, from: ref c, for: bType)}){name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.ptr, _Alignof({element})))"
         case .stringIsEmpty or .spanIsEmpty or .listIsEmpty:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len == 0)"
         case .stringRuneCount:
@@ -132,6 +143,49 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: $"{{\n    double v;\n    if (!byn_float_parse(s, {f32}, &v)) return ({opt}){{0}};\n    return ({opt}){{true, ({it})v}};\n}}\n",
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        // `dec` (spec §3.1): rounding, and the statics whose receiver is their first argument.
+        case .decimalRounded:
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            return $"byn_decimal_rounded({rv}, {args.length > 0 ? arg : "0"}, {loc(in c, by: in f, at: syntax)})"
+        case .decimalFloor: return $"byn_decimal_floor({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .decimalCeiling:
+            return $"byn_decimal_ceiling({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .decimalFromF64:
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            return $"byn_decimal_from_f64((double){rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+        case .decimalTryParse or .decimalTryFromF64 or .decimalTryInt:
+            let opt = cType(ref cc, from: ref c, for: bType)
+            let inner = c.optionalTypes[i64(bType & 0xFFFFFFFF)]
+            let it = cType(ref cc, from: ref c, for: inner)
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            if member == .decimalTryParse {
+                let name = helper(
+                    ref cc,
+                    for: "bynh_decimal_try_parse",
+                    from: $"static {opt} bynh_decimal_try_parse(byn_str s)",
+                    as: $"{{\n    byn_decimal v;\n    if (!byn_decimal_parse(s, &v)) return ({opt}){{0}};\n    return ({opt}){{true, v}};\n}}\n",
+                )
+                return $"{name}({rv})"
+            }
+            if member == .decimalTryFromF64 {
+                let name = helper(
+                    ref cc,
+                    for: "bynh_decimal_try_from_f64",
+                    from: $"static {opt} bynh_decimal_try_from_f64(double x, int64_t digits, const char* file, int line)",
+                    as: $"{{\n    byn_decimal v;\n    if (!byn_decimal_try_from_f64(x, digits, &v, file, line)) return ({opt}){{0}};\n    return ({opt}){{true, v}};\n}}\n",
+                )
+                return $"{name}((double){rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+            }
+            let p = semantics.primKindOf(i64(inner & 0xFFFFFFFF))
+            let signed = semantics.isSignedInteger(inner) ? "true" : "false"
+            let name = $"bynh_decimal_try_{key(ref c, for: inner)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static {opt} {name}(byn_decimal d)",
+                as: $"{{\n    int64_t v;\n    if (!byn_decimal_try_int(d, {semantics.primitiveBits(p)}, {signed}, &v)) return ({opt}){{0}};\n    return ({opt}){{true, ({it})v}};\n}}\n",
+            )
+            return $"{name}({rv})"
         case .stringJoined:
             let xt = cType(ref cc, from: ref c, for: rt)
             let name = $"bynh_joined_{key(ref c, for: rt)}"
@@ -211,7 +265,52 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 from: $"static void {name}({lt}* l, {et} v)",
                 as: $"{{\n    if (!l->alloc) l->alloc = byn_context;\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + 1, (int64_t)sizeof({et}), l->alloc);\n    l->ptr[l->len++] = v;\n}}\n",
             )
-            let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg})"
+            // P13 (T246): an item appended to a list in a lock's `T` is relocated into `byn_general` first.
+            let item = t246InShared(
+                in c,
+                through: in t,
+                for: r,
+            ) ? t246Shared(ref cc, from: ref c, for: c.listTypes[ri], as: arg) : arg
+            let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {item})"
+            return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
+        // One growth to `length + items.length`, then one bulk copy; items read from the list itself are found by
+        // address before the growth and read from the grown buffer after it.
+        case .listAppendAll:
+            let lt = cType(ref cc, from: ref c, for: rt)
+            let items = cType(ref cc, from: ref c, for: ltree.typeOf(in c, through: in t, for: args[0]))
+            let name = $"bynh_append_all_{key(ref c, for: rt)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static void {name}({lt}* l, {items} items, const char* file, int line)",
+                as: "{\n    if (!l->alloc) l->alloc = byn_context;\n    if (items.len <= 0) return;\n    if (items.len > INT64_MAX - l->len) byn_panic(\"list is too long\", file, line);\n    int64_t self = -1;\n    if (l->ptr && items.ptr >= l->ptr && items.ptr < l->ptr + l->len) self = items.ptr - l->ptr;\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + items.len, (int64_t)sizeof(*l->ptr), l->alloc);\n    memcpy(l->ptr + l->len, self >= 0 ? l->ptr + self : items.ptr, (size_t)items.len * sizeof(*l->ptr));\n    l->len += items.len;\n}\n",
+            )
+            let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            let element = c.listTypes[ri]
+            var appended = $"{name}(&{rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+            if t246InShared(in c, through: in t, for: r) && semantics.t68Shape(ref c, for: element, at: 0) > 0 {
+                // P13 (T246): the new elements of a list in a lock's `T` are relocated into `byn_general` in place.
+                let shared = $"bynh_append_all_shared_{key(ref c, for: rt)}"
+                let one = t246Shared(ref cc, from: ref c, for: element, as: "l->ptr[k]")
+                let _ = helper(
+                    ref cc,
+                    for: shared,
+                    from: $"static void {shared}({lt}* l, {items} items, const char* file, int line)",
+                    as: $"{{\n    int64_t from = l->len;\n    {name}(l, items, file, line);\n    for (int64_t k = from; k < l->len; k++) l->ptr[k] = {one};\n}}\n",
+                )
+                appended = $"{shared}(&{rv}, {arg}, {loc(in c, by: in f, at: syntax)})"
+            }
+            return claimed(ref cc, for: ref f, from: ref c, through: t, at: appended, by: r, to: syntax)
+        case .listReserve:
+            let lt = cType(ref cc, from: ref c, for: rt)
+            let name = $"bynh_reserve_{key(ref c, for: rt)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static void {name}({lt}* l, int64_t count, const char* file, int line)",
+                as: "{\n    if (count < 0) byn_panic(\"reserve with a negative count\", file, line);\n    if (!l->alloc) l->alloc = byn_context;\n    if (count > INT64_MAX - l->len) byn_panic(\"list is too long\", file, line);\n    byn_list_reserve((void**)&l->ptr, &l->cap, l->len + count, (int64_t)sizeof(*l->ptr), l->alloc);\n}\n",
+            )
+            let text = $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg}, {loc(in c, by: in f, at: syntax)})"
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         case .listAsSpan:
             let lt = cType(ref cc, from: ref c, for: rt)
@@ -236,6 +335,19 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .listClear or .strBufClear:
+            if member == .listClear && ltree.ownsHeap(c, for: c.listTypes[ri]) {
+                // The elements own storage: each is released before the length drops (Midad 2026-12-12, O(n²) leak).
+                let lt = cType(ref cc, from: ref c, for: rt)
+                let rel = ldReleaseHelper(ref cc, from: ref c, for: c.listTypes[ri])
+                let name = $"bynh_clear_{key(ref c, for: rt)}"
+                let _ = helper(
+                    ref cc,
+                    for: name,
+                    from: $"static void {name}({lt}* l)",
+                    as: $"{{\n    for (int64_t k = 0; k < l->len; k++) {rel}(&l->ptr[k]);\n    l->len = 0;\n}}\n",
+                )
+                return $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+            }
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len = 0)"
         case .listRemoveLast:
             let lt = cType(ref cc, from: ref c, for: rt)
@@ -266,7 +378,7 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 ref cc,
                 for: name,
                 from: $"static void {name}({lt}* l, int64_t start, int64_t end, const char* file, int line)",
-                as: "{\n    byn_slice_check(start, end, l->len, file, line);\n    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}\n",
+                as: $"{{\n    byn_slice_check(start, end, l->len, file, line);\n{removedRelease(ref cc, from: ref c, for: c.listTypes[ri])}    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}}\n",
             )
             let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
             return $"{name}(&{rv}, {arg}, {t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: args[1])}, {loc(in c, by: in f, at: syntax)})"
@@ -278,7 +390,7 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 ref cc,
                 for: name,
                 from: $"static void {name}({lt}* l, int64_t start, int64_t end, int mode, const char* file, int line)",
-                as: "{\n    if (mode == 2) {\n        if (start < 0 || start >= l->len) bayan_trap_bounds(file, line);\n        end = start;\n    }\n    if (mode != 0) {\n        byn_slice_check(start, end, l->len - 1, file, line);\n        end++;\n    }\n    byn_slice_check(start, end, l->len, file, line);\n    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}\n",
+                as: $"{{\n    if (mode == 2) {{\n        if (start < 0 || start >= l->len) bayan_trap_bounds(file, line);\n        end = start;\n    }}\n    if (mode != 0) {{\n        byn_slice_check(start, end, l->len - 1, file, line);\n        end++;\n    }}\n    byn_slice_check(start, end, l->len, file, line);\n{removedRelease(ref cc, from: ref c, for: c.listTypes[ri])}    if (end > start) memmove(l->ptr + start, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    l->len -= end - start;\n}}\n",
             )
             if member == .listRemoveThrough {
                 let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
@@ -307,6 +419,19 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: "{\n    int64_t start = at.item1, end = at.item3 ? at.item2 + 1 : at.item2;\n    byn_slice_check(start, end, l->len, file, line);\n    int64_t len = l->len - (end - start) + items.len;\n    if (!l->alloc) l->alloc = byn_context;\n    void* copy = NULL;\n    if (items.len > 0 && items.ptr >= l->ptr && items.ptr < l->ptr + l->cap)\n        items.ptr = copy = byn_copy_bytes(items.ptr, items.len * (int64_t)sizeof(*l->ptr), l->alloc);\n    byn_list_reserve((void**)&l->ptr, &l->cap, len, (int64_t)sizeof(*l->ptr), l->alloc);\n    memmove(l->ptr + start + items.len, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));\n    if (items.len > 0) memcpy(l->ptr + start, items.ptr, (size_t)items.len * sizeof(*l->ptr));\n    l->len = len;\n    if (copy) byn_release(l->alloc, copy);\n}\n",
             )
             let rv = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            let element = c.listTypes[ri]
+            if t246InShared(in c, through: in t, for: r) && semantics.t68Shape(ref c, for: element, at: 0) > 0 {
+                // P13 (T246): the new elements of a list in a lock's `T` are relocated into `byn_general` in place.
+                let shared = $"bynh_replace_shared_{key(ref c, for: rt)}"
+                let one = t246Shared(ref cc, from: ref c, for: element, as: "l->ptr[k]")
+                let _ = helper(
+                    ref cc,
+                    for: shared,
+                    from: $"static void {shared}({lt}* l, {at} at, {items} items, const char* file, int line)",
+                    as: $"{{\n    {name}(l, at, items, file, line);\n    for (int64_t k = at.item1; k < at.item1 + items.len; k++) l->ptr[k] = {one};\n}}\n",
+                )
+                return $"{shared}(&{rv}, {arg}, {t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: args[1])}, {loc(in c, by: in f, at: syntax)})"
+            }
             return $"{name}(&{rv}, {arg}, {t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: args[1])}, {loc(in c, by: in f, at: syntax)})"
         case .listSort:
             let element = c.listTypes[ri]
@@ -336,7 +461,25 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .symbolText:
             return symbolText(ref cc, for: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r))
         case .mapClear:
-            return $"byn_map_clear(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.h)"
+            let keys = ltree.ownsHeap(c, for: c.mapTypes[ri].key)
+            let values = ltree.ownsHeap(c, for: c.mapTypes[ri].value)
+            let m = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            if keys || values {
+                let mt = cType(ref cc, from: ref c, for: rt)
+                let name = $"bynh_clear_{key(ref c, for: rt)}"
+                var sb = StrBuf()
+                sb.append("{\n    for (int64_t i = 0; i < m->h.len; i++) {\n        if (m->h.dead[i]) continue;\n")
+                if values {
+                    sb.append($"        {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[ri].value)}(&m->vals[i]);\n")
+                }
+                if keys {
+                    sb.append($"        {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[ri].key)}(&m->keys[i]);\n")
+                }
+                sb.append("    }\n    byn_map_clear(&m->h);\n}\n")
+                let _ = helper(ref cc, for: name, from: $"static void {name}({mt}* m)", as: sb.finish())
+                return $"{name}(&{m})"
+            }
+            return $"byn_map_clear(&{m}.h)"
         case .mapSlotCount:
             return $"{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.h.len"
         case .mapSlotLive:
@@ -361,6 +504,10 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             var cargs = List<string>()
             for a in args {
                 cargs.append(t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: a))
+            }
+            // P13 (T246): a key a slot of a map in a lock's `T` may insert is relocated into `byn_general` first.
+            if member is .mapIndexSet or .mapSlot && cargs.length > 0 && t246InShared(in c, through: in t, for: r) {
+                cargs[0] = t246Shared(ref cc, from: ref c, for: c.mapTypes[ri].key, as: cargs[0])
             }
             return mapMethod(
                 ref cc,
@@ -456,7 +603,29 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return $"{names}[{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}]"
         case .resultIsOk:
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.err.code == 0)"
+        // Spec 027 T246 (Needs decision 5 (a)): a guard's `value` is the `T` in its lock's block.
+        case .guardValue:
+            return t246Value(
+                ref cc,
+                from: ref c,
+                for: rt,
+                as: bType,
+                by: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r),
+            )
+        // Spec 027 T291 (P16): an `Arc`'s `value` is the `T` in its block, read only.
+        case .arcValue:
+            let it = cType(ref cc, from: ref c, for: bType)
+            return $"(*({it}*)byn_arc_value({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}))"
         case .ownedValue:
+            // Callbacks task 2: an `Owned<dyn I>` is already the fat pointer its `dyn I` is.
+            let receiverType = ltree.typeOf(in c, through: in t, for: r)
+            return t11Expr(
+                ref cc,
+                for: ref f,
+                from: ref c,
+                through: in t,
+                at: r,
+            ) if semantics.isOwnedDyn(ref c, for: receiverType)
             return $"(*{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .resultValue or .resultError:
             let value = member == .resultValue
@@ -477,6 +646,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             let factor = c.units[i64(bType & 0xFFFFFFFF)].scale / c.units[ri].scale
             let name = unitRounding(ref cc, from: ref c, for: member, as: storageOf(c, for: rt))
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, UINT64_C({factor}))"
+        // Spec 027 T81: `src.isCanceled` reads the cell's flag.
+        case .cancelSourceIsCanceled:
+            return $"byn_cancel_cell_is_canceled({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         default:
             panic($"cannot emit {csName($"{member}")}")
     }
@@ -499,6 +671,7 @@ public string unary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.
         case .plus: return v
         case .negate:
             return $"byn_neg_{intSuffix(type)}({v}, {loc(in c, by: in f, at: span)})" if semantics.isInteger(type)
+            return $"byn_decimal_neg({v})" if semantics.isDecimal(type)
             return $"(-{v})"
         case .notKeyword: return $"(!{v})"
         case .complement: return $"(({cType(ref cc, from: ref c, for: type)})~{v})"
@@ -554,6 +727,18 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
     return type == semantics.prim(.f32) ? $"fmodf({l}, {r})" : $"fmod({l}, {r})" if semantics.isFloat(type)
         && op == .rem
     let ordering = op is .lt or .gt or .le or .ge
+    // `dec` (spec §3.1): the runtime's arithmetic, which traps on overflow and division by zero.
+    if semantics.isDecimal(type) {
+        switch op {
+            case .add: return $"byn_decimal_add({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .sub: return $"byn_decimal_sub({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .mul: return $"byn_decimal_mul({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .div: return $"byn_decimal_div({l}, {r}, {loc(in c, by: in f, at: span)})"
+            case .rem: return $"byn_decimal_rem({l}, {r}, {loc(in c, by: in f, at: span)})"
+            default: {}
+        }
+        return $"(byn_decimal_cmp({l}, {r}) {opText(op)} 0)" if ordering
+    }
     return $"(byn_str_cmp({l}, {r}) {opText(op)} 0)" if semantics.isString(type) && ordering
     // Symbols order by text, as `string` does (R1).
     if type == semantics.builtinType(.symbol) && ordering {
@@ -618,7 +803,22 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
             return $"byn_mul_{n}({v}, {scale}, {loc(in c, by: in f, at: span)})"
         default: {}
     }
-    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .numericCast
+    // `dec` (spec §6.2): exact from an integer; to an integer truncated, trapping out of range; to a float rounded once.
+    if kind == .numericCast && semantics.isDecimal(to) {
+        return $"byn_decimal_from_i64((int64_t){v})" if semantics.isSignedInteger(from)
+        return $"byn_decimal_from_u64((uint64_t){v})"
+    }
+    if kind == .numericCast && semantics.isDecimal(from) {
+        let ct = cType(ref cc, from: ref c, for: to)
+        let single = to == semantics.prim(.f32) ? "true" : "false"
+        return $"(({ct})byn_decimal_to_f64({v}, {single}))" if semantics.isFloat(to)
+        let bits = semantics.primitiveBits(semantics.primKindOf(i64(to & 0xFFFFFFFF)))
+        let signed = semantics.isSignedInteger(to) ? "true" : "false"
+        return $"(({ct})byn_decimal_to_int({v}, {bits}, {signed}, {loc(in c, by: in f, at: span)}))"
+    }
+    // `I(x)` from a float traps on `nan` and out of range; `I.saturatingFrom(x)` clamps (revision 0028 item 6).
+    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .saturatingCast
+    return $"byn_f2ic_{intSuffix(to)}((double){v}, {loc(in c, by: in f, at: span)})" if kind == .numericCast
         && semantics.isInteger(to)
         && semantics.isFloat(from)
     if (kind is .numericCast or .charToInteger) && semantics.isInteger(to) {
@@ -649,6 +849,24 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
                 as: c.dynRefTypes[i64(to & 0xFFFFFFFF)].iface,
             )
             return $"(({ct}){{&{v}, &{vt}}})"
+        // Spec §18: the bytes copied through a temporary with `memcpy`, so no pointer is read as another type.
+        case .bitcast:
+            let ft = cType(ref cc, from: ref c, for: from)
+            let tt = cType(ref cc, from: ref c, for: to)
+            let name = helper(
+                ref cc,
+                for: $"bynh_bitcast_{key(ref c, for: from)}_{key(ref c, for: to)}",
+                from: $"static {tt} bynh_bitcast_{key(ref c, for: from)}_{key(ref c, for: to)}({ft} x)",
+                as: $"{{\n    {tt} r;\n    memcpy(&r, &x, sizeof r);\n    return r;\n}}\n",
+            )
+            return $"{name}({v})"
+        // Callbacks task 2: the box of an `Owned<S>` with `S`'s owned vtable.
+        case .toOwnedDyn:
+            let ct = cType(ref cc, from: ref c, for: to)
+            let element = c.ownedTypes[i64(from & 0xFFFFFFFF)]
+            let target = c.dynRefTypes[i64(c.ownedTypes[i64(to & 0xFFFFFFFF)] & 0xFFFFFFFF)]
+            let vt = ownedVtable(ref cc, from: ref c, for: i64(element & 0xFFFFFFFF), as: target.iface)
+            return $"(({ct}){{(void*)({v}), &{vt}}})"
         // coverage-exempt: Q812
         default: panic($"cannot emit conversion {csName($"{kind}")}")
     }

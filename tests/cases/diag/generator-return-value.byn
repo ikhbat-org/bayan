@@ -1,0 +1,6 @@
+Seq<i32> once(i32 n) {
+    yield n
+    return n
+}
+
+let x = 1

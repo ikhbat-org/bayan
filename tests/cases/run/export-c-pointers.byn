@@ -1,0 +1,25 @@
+// os: unix
+// Spec §18 (`@exportC`): a function outside `extern c` takes and returns C pointers, and its C symbol is what C calls.
+// Here `extern c` declarations call the exported symbols back, so the wrappers' rules run: a C NULL into `cstr?`
+// arrives as `null`, and a `null` result returns NULL.
+@exportC("bayan_mark")
+public i64 mark(cstr? name, cstr text) {
+    return name is null ? 1 : 2
+}
+
+@exportC("bayan_pick")
+public cstr? pick(cstr? first, cstr second) {
+    return first
+}
+
+extern c {
+    @cName("bayan_mark") i64 markC(cstr? name, cstr? text)
+    @cName("bayan_pick") cstr? pickC(cstr? first, cstr? second)
+}
+
+unsafe because "calls the exported functions through their C symbols, the way a C caller does" {
+    print($"mark without a name: {markC(null, c"x")}")
+    print($"mark with a name: {markC(c"n", c"x")}")
+    print($"pick of null: {pickC(null, c"x") is null}")
+    print($"pick of a name: {pickC(c"f", c"s") is not null}")
+}

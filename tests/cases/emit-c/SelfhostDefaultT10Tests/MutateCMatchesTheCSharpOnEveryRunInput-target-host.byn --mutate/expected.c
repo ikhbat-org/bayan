@@ -22,9 +22,23 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
+};
+
+static const byn_str byn_builtin_Os_names[] = {
+    BYN_STR("linux", 5),
+    BYN_STR("macos", 5),
+    BYN_STR("windows", 7),
+    BYN_STR("wasi", 4),
+};
+
+static const byn_str byn_builtin_Arch_names[] = {
+    BYN_STR("x64", 3),
+    BYN_STR("arm64", 5),
+    BYN_STR("wasm32", 6),
 };
 
 static const byn_str byn_errors[] = {
@@ -39,17 +53,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -106,9 +125,11 @@ void byn_main__main(void) {
     bool l2_osKnown = {0};
     byn_str l3_name = {0};
     int64_t t4 = {0};
-    bool l5_archKnown = {0};
-    byn_str l6_name = {0};
-    int64_t t7 = {0};
+    byn_writer t5 = {0};
+    bool l6_archKnown = {0};
+    byn_str l7_name = {0};
+    int64_t t8 = {0};
+    byn_writer t9 = {0};
 #line 2 "target-host.byn"
     l0_oses = ((bynt_arr3_str){{BYN_STR("linux", 5), BYN_STR("macos", 5), BYN_STR("windows", 7)}});
 #line 3 "target-host.byn"
@@ -127,7 +148,16 @@ void byn_main__main(void) {
 #line 5 "target-host.byn"
         l3_name = l0_oses.v[t4];
 #line 6 "target-host.byn"
-        if (byn_str_eq(BYN_HOST_OS, l3_name)) {
+        t5 = byn_strbuf_temp(byn_context);
+#line 6 "target-host.byn"
+        {
+            byn_writer* w = &t5;
+            w->file = byn_file_0;
+            w->line = 6;
+            byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
+        }
+#line 6 "target-host.byn"
+        if (byn_str_eq(byn_strbuf_str(t5), l3_name)) {
 #line 6 "target-host.byn"
             l2_osKnown = true;
         }
@@ -137,26 +167,35 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 8 "target-host.byn"
-    l5_archKnown = false;
+    l6_archKnown = false;
 #line 9 "target-host.byn"
-    t7 = INT64_C(0);
+    t8 = INT64_C(0);
 #line 9 "target-host.byn"
     for (;;) {
 #line 9 "target-host.byn"
-        if ((!(t7 < ((void)l1_arches, INT64_C(2))))) {
+        if ((!(t8 < ((void)l1_arches, INT64_C(2))))) {
 #line 9 "target-host.byn"
             goto break_3;
         }
 #line 9 "target-host.byn"
-        l6_name = l1_arches.v[t7];
+        l7_name = l1_arches.v[t8];
 #line 10 "target-host.byn"
-        if (byn_str_eq(BYN_HOST_ARCH, l6_name)) {
+        t9 = byn_strbuf_temp(byn_context);
 #line 10 "target-host.byn"
-            l5_archKnown = true;
+        {
+            byn_writer* w = &t9;
+            w->file = byn_file_0;
+            w->line = 10;
+            byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
+        }
+#line 10 "target-host.byn"
+        if (byn_str_eq(byn_strbuf_str(t9), l7_name)) {
+#line 10 "target-host.byn"
+            l6_archKnown = true;
         }
     continue_4:;
 #line 9 "target-host.byn"
-        t7 = byn_addw_i64(t7, INT64_C(1));
+        t8 = byn_addw_i64(t8, INT64_C(1));
     }
 break_3:;
 #line 12 "target-host.byn"
@@ -174,11 +213,11 @@ break_3:;
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 13};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("arch known: ", 12));
-        byn_w_bool(w, l5_archKnown);
+        byn_w_bool(w, l6_archKnown);
         byn_w_println(w);
     }
 }
-#line 182 "main.c"
+#line 221 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,4 @@
+import lawh.kit.rows
+
+var t = Table { count: 0 }
+t.upsertRow()

@@ -1,0 +1,3 @@
+import lawh.kit.ui
+
+print(ui.render(Button { label: "ok" }))

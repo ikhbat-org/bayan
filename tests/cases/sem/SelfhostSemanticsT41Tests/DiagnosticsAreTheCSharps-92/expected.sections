@@ -1,5 +1,5 @@
 == diags.loop-alloc
-BYN2202 36:12 expected `dyn ref ISink`, found `(string key, Box value)`
+BYN2202 36:9 expected `dyn ref ISink`, found `(string key, Box value)`
 BYN2003 37:11 `put` is not a member of `(string key, Box value)`
 BYN2225 41:15 `i64 -> i64` cannot be formatted
 BYN2311 35:9 `m` is never reassigned; declare it with `let`

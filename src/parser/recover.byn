@@ -22,6 +22,20 @@ void expectEnd(ref Parser p) {
     return if p.atEnd() || p.kind() == .closeBrace || p.current().hasNewlineBefore
     // The token after the statement was already reported (e.g. as a bad expression); one error is enough.
     return if p.lastErrorAt == p.current().start
+    // Spec 031 R1 (D7): `stmt comptime if C` is not a form.
+    if p.kind() == .comptimeKeyword {
+        let _ = p.report(
+            .comptimeIfPlacement,
+            at: spanOf(p.current()),
+            arg0: "`comptime if`",
+            arg1: "as a postfix condition",
+            help: "put the statement in a `comptime if … { … }` block",
+        )
+        while !p.atEnd() && p.kind() != .closeBrace && !(p.pos > 0 && p.current().hasNewlineBefore) {
+            let _ = p.advance()
+        }
+        return
+    }
     let _ = p.reportFix(
         .missingLineBreak,
         at: TextSpan { start: p.prevEnd, length: 0 },
@@ -217,8 +231,8 @@ public List<Diagnostic> lintLineJoins(ref Parser p) uses alloc {
 // appends to `p.styleLints` through `reportStyleLint`; the parse functions call them where `Parser.cs` does.
 
 // Parser.cs: MaxNesting, MaxFunctionLines
-const maxNesting: i64       = 4
-const maxFunctionLines: i64 = 60
+const i64 maxNesting       = 4
+const i64 maxFunctionLines = 60
 
 /// The C# `_styleLints.Report`: a lint has a fix exactly when `fixSpan` is set.
 void reportStyleLint(
@@ -431,7 +445,7 @@ public void keepComments(ref Parser p) uses alloc {
     for i in 0..p.typedLints.length {
         let lint = p.typedLints[i].lint
         p.typedLints[i].lint = keepingComments(ref p, for: lint)
-        if (p.typedLints[i].otherwise is { } o) {
+        if let o = p.typedLints[i].otherwise {
             p.typedLints[i].otherwise = keepingComments(ref p, for: o)
         }
     }
@@ -536,10 +550,10 @@ bool isName(TokenKind kind) => kind == .identifier || isContextualKeyword(kind)
 // ── Recovery ─────────────────────────────────────────────────────────────────
 
 bool isStatementKeyword(TokenKind kind) => kind switch {
-    .letKeyword or .varKeyword or .constKeyword or .ifKeyword or
+    .letKeyword or .varKeyword or .constKeyword or .ifKeyword or .comptimeKeyword or
         .unlessKeyword or .whileKeyword or .doKeyword or .forKeyword or
         .foreachKeyword or .switchKeyword or .returnKeyword or .failKeyword or .breakKeyword or
-        .continueKeyword or .deferKeyword or .errdeferKeyword or .usingKeyword or
+        .continueKeyword or .deferKeyword or .errdeferKeyword or .usingKeyword or .yieldKeyword or
         .contextKeyword or .provideKeyword or .becomeKeyword or .structKeyword or .publicKeyword or .privateKeyword or
         .importKeyword or .errorKeyword or .testKeyword or .typeKeyword or
         .staticKeyword or .readonlyKeyword or .requiredKeyword or .uniqueKeyword or

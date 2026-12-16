@@ -1,0 +1,4 @@
+main: timeout first exceeded
+main: timeout first, at least 50 ms true, under 500 ms true
+main: until first exceeded
+main: until first, at least 50 ms true, under 500 ms true

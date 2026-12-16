@@ -1,0 +1,36 @@
+// Spec 030 R6: a `for` over an enumerator the lowering does not step in place spills the span it reaches it through,
+// which a `yield` in the loop would outlive; a local enumerator and an rvalue one (the binder's local) are held.
+struct Counter : IEnumerator {
+    type Item = i64
+    i64 n
+    bool moveNext(ref this) {
+        return false if n >= 3
+        n += 1
+        return true
+    }
+    i64 current => n
+}
+
+Counter makeCounter() => Counter { n: 0 }
+
+Seq<i64> spanned() {
+    var arr = [Counter { n: 0 }]
+    for x in arr.mutableSpan()[0] {
+        yield x
+    }
+}
+
+Seq<i64> local() {
+    var counter = Counter { n: 0 }
+    for x in counter {
+        yield x
+    }
+}
+
+Seq<i64> rvalue() {
+    for x in makeCounter() {
+        yield x
+    }
+}
+
+let n = 1

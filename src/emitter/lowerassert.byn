@@ -7,6 +7,7 @@
 import semantics
 import parser
 import emitter.ltree
+import emitter.cprint
 
 type T5LGoto          = ltree.LGoto
 type T5LLabel         = ltree.LLabel
@@ -31,10 +32,10 @@ bool t5IsBuiltin(Ctx c, for BExpr e, by semantics.BuiltinMember member) =>
 
 /// The `Constant` and syntax facts (Q537) of `old`, which `old with { ... }` keeps, set on its copy.
 BExpr t5Copied(ref Ctx c, from BExpr old, as BExpr copy) uses alloc {
-    if (c.constants.tryGet(at: old) is { } k) {
+    if let k = c.constants.tryGet(at: old) {
         c.constants[copy] = k
     }
-    if (c.syntaxFlags.tryGet(at: old) is { } f) {
+    if let f = c.syntaxFlags.tryGet(at: old) {
         c.syntaxFlags[copy] = f
     }
     return copy
@@ -77,7 +78,7 @@ bool t5Mutating(semantics.BuiltinMember m) {
             or .listRemoveThrough
             or .listRemoveAt
             or .listRemoveAtRange: return true
-        case .listReplace or .listSort: return true
+        case .listReplace or .listSort or .listAppendAll or .listReserve: return true
         case .mapIndexSet or .mapSlot or .mapRemove or .mapClear: return true
         case .strBufAppend
             or .strBufAppendRepeated
@@ -166,7 +167,7 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     var lazy = List<bool>()
     for k in 0..exprs.length {
         var anchor = ltree.spanOf(c, through: l.tree, for: exprs[k]).start // coverage-exempt: Q780
-        if (semantics.exprSyntax(c, for: exprs[k]) is { } syntax) {
+        if let syntax = semantics.exprSyntax(c, for: exprs[k]) {
             anchor = t5Anchor(c, through: l, for: syntax, to: end)
         }
         let column = powerAssertColumn(t5Source(c, through: l, from: start, to: anchor))
@@ -192,9 +193,14 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         columns[at] = exprs[k]
         lazy[at] = mayNotRuns[k]
     }
+    let diff = t17DiffSides(ref c, for: c.bAsserts[a].condition)
     l.showing = true
     l.shown = Map<BExpr, BExpr>()
     l.ran = Map<BExpr, LocalId>()
+    // Spec 029 R11: the two sides of a qualifying `==` are kept, as shown columns are, for the diff.
+    for e in diff {
+        l.shown[e] = -1
+    }
     for k in 0..columns.length {
         let e = columns[k]
         l.shown[e] = -1
@@ -230,8 +236,18 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         flags.append(flag)
         always.append(flag == -1)
     }
-    var panic: BStmt = -1
-    if kept.length == 0 {
+    var BExpr diffLeft = -1
+    var BExpr diffRight = -1
+    if diff.length == 2 {
+        let lv = values[diff[0]]
+        let rv = values[diff[1]]
+        if lv != -1 && rv != -1 && !isNeverExpr(lv) && !isNeverExpr(rv) {
+            diffLeft = lv
+            diffRight = rv
+        }
+    }
+    var BStmt panic = -1
+    if kept.length == 0 && diffLeft == -1 {
         panic = ltree.addLPanic(ref l.tree, from: T5LPanic { span: span, message: statement })
     } else {
         var parts = List<BInterpolationPart>()
@@ -263,6 +279,12 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         if guarded {
             write.guards = move guards
         }
+        if diffLeft != -1 {
+            write.diffLeft = diffLeft
+            write.diffRight = diffRight
+            write.diffLeftLabel = t17Label(c, through: l, for: diff[0])
+            write.diffRightLabel = t17Label(c, through: l, for: diff[1])
+        }
         panic = ltree.addLWrite(ref l.tree, from: move write)
     }
     var body = List<BStmt>()
@@ -281,10 +303,34 @@ public void lowerAssert(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     )
 }
 
+/// Spec 029 R11, decided at compile time: the left and right sides of `condition` when it is an `==` whose sides have
+/// one type that gets a diff (`cprint.diffable`), else none. R18: no other condition changes.
+List<BExpr> t17DiffSides(ref Ctx c, for BExpr condition) uses alloc {
+    var r = List<BExpr>()
+    return r if ltree.isLowered(condition) || semantics.boundKind(condition) != .binary
+    let i = condition & 0xFFFFFFFF
+    return r if c.bBinaries[i].op != .eq
+    let left = c.bBinaries[i].left
+    let right = c.bBinaries[i].right
+    let type = semantics.exprType(in c, for: left)
+    return r if semantics.exprType(in c, for: right) != type || !cprint.diffable(ref c, for: type)
+    r.append(left)
+    r.append(right)
+    return r
+}
+
+/// R12: the source text of side `e`, as written (the runtime shortens a long or multi-line one); empty without syntax.
+string t17Label(Ctx c, through LCtx l, for BExpr e) uses alloc {
+    if let syntax = semantics.exprSyntax(c, for: e) {
+        return t5Source(c, through: l, from: syntax.span.start, to: syntax.span.start + syntax.span.length)
+    }
+    return ""
+}
+
 /// Lowerer.cs:1437 `Assert`'s local `Guard`: the condition `piece` is written under (-1 for always), from the flags of the kept columns.
 BExpr t5Guard(ref Ctx c, through LCtx l, for PowerAssertPiece piece, at TextSpan span, by List<LocalId> flags)
         uses alloc {
-    var g: BExpr = -1
+    var BExpr g = -1
     for k in piece.allShown {
         let t = localExpr(ref c, at: span, for: flags[k])
         g = g == -1 ? t : andExpr(ref c, through: l, for: g, by: t)
@@ -327,7 +373,7 @@ void assertFails(ref Ctx c, through ref LCtx l, for BStmt s, by semantics.ErrorS
     let span = c.bAsserts[a].span
     let call = c.bAsserts[a].condition
     let r = lowerFailingCall(ref c, through: ref l, for: call) ?? return
-    var expected: BExpr = -1
+    var BExpr expected = -1
     if c.bAsserts[a].failsCase != -1 {
         expected = t5IsVariant(ref c, at: span, for: r.error, by: c.bAsserts[a].failsCase)
     } else {
@@ -338,7 +384,7 @@ void assertFails(ref Ctx c, through ref LCtx l, for BStmt s, by semantics.ErrorS
     }
     let statement = powerAssertFlatten(t5Source(c, through: l, from: span.start, to: span.start + span.length))
     var anchor = ltree.spanOf(c, through: l.tree, for: call).start // coverage-exempt: Q780
-    if (semantics.exprSyntax(c, for: call) is { } syntax) {
+    if let syntax = semantics.exprSyntax(c, for: call) {
         anchor = syntax.span.start
         if syntax.callee != -1 && semantics.exprSyntaxNode(c, at: syntax.callee).kind == .memberExpr {
             anchor = semantics.exprSyntaxNode(c, at: syntax.callee).member.start
@@ -399,7 +445,7 @@ void shown(
     as ref List<bool> mayNotRuns
 ) uses alloc {
     var literal = false // coverage-exempt: Q780
-    if (semantics.exprSyntax(c, for: e) is { } syntax) {
+    if let syntax = semantics.exprSyntax(c, for: e) {
         literal = isLiteral(c, for: syntax)
     }
     if printable(ltree.typeOf(c, through: l.tree, for: e)) && !literal {
@@ -450,33 +496,41 @@ bool isLiteral(Ctx c, for semantics.ExprSyntax syntax) {
 
 /// Lowerer.cs:1528 `CallParts` (Q845): the call `e` with its receiver and arguments lowered, or -1 when one never returns.
 public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
+    ldMarkCallOperands(ref c, through: ref l, for: e)
     let i = i64(e & 0xFFFFFFFF)
     let function = c.bCalls[i].function
     let span = c.bCalls[i].span
     let type = c.bCalls[i].type
     let invoke = c.functions[function].kind == .invoke
-    let hasReceiver = c.bCalls[i].receiver != -1 && (semantics.functionHasThis(ref c, by: function) || invoke)
+    // Spec 027 T56: `task.join()` is a builtin that keeps its receiver, the task.
+    let hasReceiver = c.bCalls[i].receiver != -1
+        && (semantics.functionHasThis(ref c, by: function) || invoke || c.functions[function].builtin == .taskJoin
+            || t81KeepsReceiver(c.functions[function].builtin))
     var ops = List<BExpr>()
     var lvalues = List<bool>()
     if hasReceiver {
         let receiver = c.bCalls[i].receiver
         ops.append(receiver)
-        lvalues.append(isLvalueShape(ref c, through: ref l, for: receiver))
+        // A plain value a method only reads is copied in source order, before a later argument can change it.
+        let reads = c.functions[function].refThis is null
+            && c.functions[function].moveThis is null
+            && plainValue(ref c, for: semantics.exprType(in c, for: receiver), at: 0)
+        lvalues.append(!reads && isLvalueShape(ref c, through: ref l, for: receiver))
     }
-    let offset: i64 = hasReceiver ? 1 : 0
+    let i64 offset = hasReceiver ? 1 : 0
     for k in 0..c.bCalls[i].arguments.length {
         ops.append(c.bCalls[i].arguments[k])
         let p = k
         lvalues.append(
             p < c.functions[function].parameters.length
-                && semantics.paramIsByRef(ref c, by: c.functions[function].parameters[p]),
+                && semantics.paramByPointer(ref c, by: c.functions[function].parameters[p]),
         )
     }
     var parts = List<BExpr>()
-    unless operands(ref c, through: ref l, for: ops, as: lvalues, to: ref parts) {
+    unless sourceOperands(ref c, through: ref l, for: ops, as: lvalues, at: span, from: offset, to: ref parts) {
         return -1
     }
-    var receiver: BExpr = -1
+    var BExpr receiver = -1
     if hasReceiver {
         receiver = parts[0]
         // A function value is named twice in C (its code and its environment), so anything but a local is evaluated once first.
@@ -542,16 +596,27 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
             )
         }
         let taken = spill(ref c, through: ref l, for: read)
-        var empty: BExpr = -1
+        ldHoldTemporary(ref c, through: ref l, for: e, as: taken)
+        // `take` on a narrowed optional path is typed as the payload (spec §7.2): the place gets the optional's empty value.
+        let held = semantics.exprType(in c, for: receiver)
+        var BExpr empty = -1
         if member == .strBufTake {
             empty = semantics.addCall(ref c, from: BCall { span: span, function: c.builtinStrBufGrow, type: type })
         } else {
-            empty = semantics.addDefault(ref c, from: BDefault { span: span, type: type })
+            empty = semantics.addDefault(ref c, from: BDefault { span: span, type: held })
         }
         emitAssign(ref c, through: ref l, to: place, as: empty)
+        return ltree.addLOptionalValue(
+            ref l.tree,
+            from: T4LOptionalValue { span: span, optional: taken, type: type },
+        ) if member == .optionalTake && held != type
         return taken
     }
     let mutating = t5Mutating(member)
+    // Q1380 leftovers: a call result read only by this member is released at the end of the statement.
+    if ldDetached(ref c, for: type) {
+        ldMarkTemporary(ref c, through: ref l, for: receiver)
+    }
     var ops = List<BExpr>()
     ops.append(receiver)
     for a in c.bBuiltinCalls[i].arguments {
@@ -584,7 +649,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
     var lvalues = List<bool>()
     lvalues.append(mutating && isLvalueShape(ref c, through: ref l, for: receiver))
     var parts = List<BExpr>()
-    unless operands(ref c, through: ref l, for: ops, as: lvalues, to: ref parts) {
+    unless sourceOperands(ref c, through: ref l, for: ops, as: lvalues, at: span, from: 1, to: ref parts) {
         return ltree.addLNever(ref l.tree, from: T5LNever { span: span, type: type })
     }
     var lowered = parts[0]
@@ -778,7 +843,7 @@ public BExpr lowerWriteParts(
         }
     }
     var parts = List<BInterpolationPart>()
-    var next: i64 = 0
+    var i64 next = 0
     for k in 0..c.bInterpolateds[ti].parts.length {
         let p = c.bInterpolateds[ti].parts[k]
         if p.value == -1 {
@@ -805,7 +870,7 @@ public BExpr lowerSwitchExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses al
     unless isRepeatable(c, through: l, for: value) {
         value = spill(ref c, through: ref l, for: value)
     }
-    let result: LocalId = semantics.isNever(type) ? -1 : newTemp(ref c, through: ref l, for: type)
+    let LocalId result = semantics.isNever(type) ? -1 : newTemp(ref c, through: ref l, for: type)
     let end = newLabel(ref l, for: "switch_end")
     for k in 0..c.bSwitchExprs[si].arms.length {
         let arm = c.bSwitchExprs[si].arms[k]
@@ -878,7 +943,12 @@ public BExpr lowerTryFrom(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc
         value = spill(ref c, through: ref l, for: value)
     }
     let from = ltree.typeOf(c, through: l.tree, for: value)
-    var fits: BExpr = -1
+    // `I.tryFrom(d)` of a `dec` (spec §3.1): the runtime truncates and checks the fraction and the range.
+    return semantics.addBuiltinCall(
+        ref c,
+        from: BBuiltinCall { span: span, member: .decimalTryInt, receiver: value, arguments: [], type: type },
+    ) if semantics.isDecimal(from)
+    var BExpr fits = -1
     if semantics.isInteger(target) && semantics.isFloat(from) {
         let r = semantics.range(semantics.primKindOf(i64(target & 0xFFFFFFFF)))
         let min = semantics.bigToF64(r.min)
@@ -916,6 +986,17 @@ public BExpr lowerTryFrom(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc
             to: value,
             as: t5Literal(ref c, at: span, by: from, as: Constant { kind: .real, real: max + 1.0 }),
         )
+        // A nonzero fraction is `null` too (revision 0024 item 5, spec §6.2): the value, truncated into range and
+        // converted back, is itself. The conversion back is exact, so only a fraction makes the two differ.
+        let truncated = semantics.addConversion(
+            ref c,
+            from: BConversion { span: span, operand: value, type: target, kind: .numericCast },
+        )
+        let back = semantics.addConversion(
+            ref c,
+            from: BConversion { span: span, operand: truncated, type: from, kind: .numericCast },
+        )
+        fits = t5Check(ref c, through: l, at: span, for: fits, by: .eq, to: back, as: value)
     } else if semantics.isInteger(target) {
         let r = semantics.range(semantics.primKindOf(i64(target & 0xFFFFFFFF)))
         let fr = semantics.range(semantics.primKindOf(i64(from & 0xFFFFFFFF)))

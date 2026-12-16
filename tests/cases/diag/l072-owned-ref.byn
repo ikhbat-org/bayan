@@ -1,0 +1,11 @@
+struct Box {
+    List<i64> items
+}
+void f(List<i64> a, by ref Owned<Box> b) {
+    b = Owned(Box { items: [7] })
+    print($"{a[0]}")
+}
+void main() {
+    var o = Owned(Box { items: [1] })
+    f(o.items, by: ref o)
+}

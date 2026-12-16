@@ -78,3 +78,90 @@ test "manifest t29: digits" {
     assert t10ParseLong("12a".bytes) is null
     assert t10ParseLong("_".bytes) is null
 }
+
+// Spec 027 P9 (T220): the `workers: Workers { io, compute, blocking }` block.
+test "manifest t220: workers defaults" {
+    let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\" }\n")
+    assert t29s2bManifestDiags(in m) == ""
+    assert m.workersIo is null && m.workersCompute is null && m.workersBlocking == 64
+}
+
+test "manifest t220: workers sizes" {
+    let m = grammarDictParse(
+        "Package { name: \"local/a\", version: \"0.1.0\", workers: Workers { io: 4, compute: .perCore, blocking: 8 } }\n",
+    )
+    assert t29s2bManifestDiags(in m) == ""
+    assert m.workersIo == 4 && m.workersCompute is null && m.workersBlocking == 8
+}
+
+test "manifest t220: workers per core" {
+    let m = grammarDictParse(
+        "Package { name: \"local/a\", version: \"0.1.0\", workers: Workers { io: .perCore, blocking: .perCore } }\n",
+    )
+    assert t29s2bManifestDiags(in m) == ""
+    assert m.workersIo is null && m.workersCompute is null && m.workersBlocking is null
+}
+
+test "manifest t220: workers below one" {
+    let m = grammarDictParse(
+        "Package { name: \"local/a\", version: \"0.1.0\", workers: Workers { io: 0, compute: 2, blocking: .many } }\n",
+    )
+    let expected = "must be `.perCore` or an integer of at least 1, e.g. `4`\n"
+    let io = $"BYN3102 `workers.io` {expected}"
+    assert t29s2bManifestDiags(in m) == $"{io}BYN3102 `workers.blocking` {expected}"
+    assert m.workersIo is null && m.workersCompute == 2 && m.workersBlocking == 64
+}
+
+test "manifest t220: workers not a Workers" {
+    let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", workers: 4 }\n")
+    assert t29s2bManifestDiags(in m) == "BYN3102 `workers` must be a `Workers { … }`\n"
+}
+
+test "manifest t220: workers unknown field" {
+    let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", workers: Workers { threads: 2 } }\n")
+    assert t29s2bManifestCodes(in m) == "BYN3101 "
+}
+
+test "manifest t220: workers in a library" {
+    let m = grammarDictParse(
+        "Package { name: \"local/a\", version: \"0.1.0\", kind: .lib, workers: Workers { io: 2 } }\n",
+    )
+    let expected = "BYN3102 `workers` must be left out of a library: a library never chooses an `Io`\n"
+    assert t29s2bManifestDiags(in m) == expected
+    assert m.workersIo is null
+}
+
+// Plan 036: `memoryLimit: "<size>"`, the process ceiling built into the program.
+test "manifest 036: memoryLimit absent" {
+    let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\" }\n")
+    assert m.memoryLimit is null
+}
+
+test "manifest 036: memoryLimit sizes" {
+    let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", memoryLimit: \"16G\" }\n")
+    assert t29s2bManifestDiags(in m) == ""
+    assert m.memoryLimit == 17179869184
+    let off = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", memoryLimit: \"0\" }\n")
+    assert t29s2bManifestDiags(in off) == ""
+    assert off.memoryLimit == 0
+    assert t10MemorySize("512m") == 536870912 && t10MemorySize("2k") == 2048 && t10MemorySize("1024") == 1024
+    assert t10MemorySize("8589934591G") == 9223372035781033984
+}
+
+test "manifest 036: memoryLimit malformed" {
+    for text in ["", "G", "12X", "4GB", " 4G", "-1", "8589934592G", "9223372036854775808"] {
+        assert t10MemorySize(text) is null
+    }
+    let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", memoryLimit: \"4GB\" }\n")
+    assert t29s2bManifestDiags(in m) == "BYN3105 `memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"\n"
+    assert m.memoryLimit is null
+    let number = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", memoryLimit: 1024 }\n")
+    assert t29s2bManifestCodes(in number) == "BYN3105 "
+}
+
+test "manifest 036: memoryLimit in a library" {
+    let m = grammarDictParse("Package { name: \"local/a\", version: \"0.1.0\", kind: .lib, memoryLimit: \"1G\" }\n")
+    let expected = "BYN3106 `memoryLimit` must be left out of a library: a library never chooses the memory ceiling\n"
+    assert t29s2bManifestDiags(in m) == expected
+    assert m.memoryLimit is null
+}

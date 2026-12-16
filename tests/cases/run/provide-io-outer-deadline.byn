@@ -1,0 +1,23 @@
+// Spec 027 R5, R8, R12b (T95, review fix 4): a deadline armed outside a `provide io:` block still bounds it when both
+// schedulers read the same clock: the 5 s sleep inside the block ends at the enclosing `scope(timeout: 50ms)`, the
+// block's exit runs and the scope fails `DeadlineError.exceeded`.
+import std.time
+
+void run() fails DeadlineError {
+    scope(timeout: 50ms) {
+        provide io: Io.Evented(workers: 1) {
+            defer { print("block: exit") }
+            Fiber.sleep(for: 5000ms)
+            print("block: not reached")
+        }
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run() catch switch {
+        .exceeded => print("main: deadline exceeded"),
+    }
+    let elapsed = Uptime.now() - start
+    print($"main: at least 50 ms {elapsed >= 50ms}, well before the 5 s sleep {elapsed < 4000ms}")
+}

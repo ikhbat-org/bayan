@@ -15,7 +15,7 @@ List<u8> t027Bytes(string text) uses alloc {
 string t027ModeOf(string text) uses alloc {
     var p = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes(text)), by: Keywords.build()))
     let unit = parseCompilationUnit(ref p)
-    if (unit.ioMode is { } mode) {
+    if let mode = unit.ioMode {
         return mode.name
     }
     return "absent"
@@ -46,22 +46,28 @@ test "parser 027: `#:io` sets the compilation unit's mode, which is absent witho
 }
 
 test "parser 027: `#:io threaded` reports BYN1082 and another word BYN1083, at the first directive only" {
-    var threaded = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threaded\n")), by: Keywords.build()))
+    var threaded = Parser.create(
+        lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threaded\n")), by: Keywords.build()),
+    )
     let _ = parseCompilationUnit(ref threaded)
     assert t3Diags(ref threaded) == " [BYN1082 0+13 `#:io threaded` is now `#:io evented`]"
-    var threads = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threads\n")), by: Keywords.build()))
+    var threads = Parser.create(
+        lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io threads\n")), by: Keywords.build()),
+    )
     let _ = parseCompilationUnit(ref threads)
     assert t3Diags(ref threads) == " [BYN1083 0+12 `#:io threads` is not an `Io` choice; write `evented` or `blocking`]"
     var bare = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io\n")), by: Keywords.build()))
     let _ = parseCompilationUnit(ref bare)
-    assert t3Diags(ref bare) == " [BYN1083 0+4 `#:io ` is not an `Io` choice; write `evented` or `blocking`]"
+    assert t3Diags(ref bare) == " [BYN1083 0+4 `#:io` is not an `Io` choice; write `evented` or `blocking`]"
     var two = Parser.create(
         lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io blocking\n#:io threaded\n")), by: Keywords.build()),
     )
     let unit = parseCompilationUnit(ref two)
     assert t3Diags(ref two) == ""
     assert unit.ioDirectives.length == 2 && unit.ioDirectives[1].start == 14
-    var good = Parser.create(lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io evented\n")), by: Keywords.build()))
+    var good = Parser.create(
+        lexer.lex(SourceText.create("t.byn", from: t027Bytes("#:io evented\n")), by: Keywords.build()),
+    )
     let _ = parseCompilationUnit(ref good)
     assert t3Diags(ref good) == ""
 }

@@ -1,7 +1,7 @@
 == children
 literal literal 1000+3 i8: | literal
 symbolLiteral symbolLiteral 1001+3 builtin: | symbolLiteral
-hostTarget hostTarget 1002+3 string: | hostTarget
+hostTarget hostTarget 1002+3 alias: | hostTarget
 default defaultValue 1003+3 u16: | defaultValue
 local local 1004+3 i64: | local
 this thisRef 1005+3 u32: | thisRef

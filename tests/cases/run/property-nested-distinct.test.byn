@@ -1,0 +1,6 @@
+type distinct Small = i32 requires it in -5..=1000
+type distinct Tiny = Small
+
+property "nested distinct stays in range" (Tiny t) {
+    assert(t.value.value >= -5 && t.value.value <= 1000)
+}

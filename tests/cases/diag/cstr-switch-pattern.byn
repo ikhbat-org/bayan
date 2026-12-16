@@ -1,0 +1,12 @@
+// A `cstr` is not equatable (spec §18): a `c"…"` pattern would compare pointers.
+void main() {
+    let a = c"ab"
+    switch a {
+        case c"ab": print("yes")
+        default: print("no")
+    }
+    let n = a switch {
+        c"ab" => 1,
+        _ => 2,
+    }
+}

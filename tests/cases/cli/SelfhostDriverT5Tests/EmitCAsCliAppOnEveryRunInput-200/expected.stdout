@@ -41,8 +41,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -58,22 +59,29 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__keep(bynt_main__S p_s);
 void byn_main__main(void);
 int64_t byn_main__S__get(bynt_main__S* self);
 
+static void bynh_rel_main__S(bynt_main__S* p);
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
 static int64_t bynh_vt_main__S_main__IThing_get(void* self);
 static bynt_span_i64 bynh_span_list_i64(bynt_list_i64 l);
@@ -81,6 +89,17 @@ static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, cons
 static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, const char* file, int line);
 
 static const struct byn_vt_main__IThing bynh_vtab_main__S_main__IThing = { bynh_vt_main__S_main__IThing_get };
+
+static void bynh_rel_main__S(bynt_main__S* p) {
+    bynh_rel_list_i64(&p->xs);
+}
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
 
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -116,83 +135,110 @@ void byn_main__keep(bynt_main__S p_s) {
         byn_w_i64(w, (int64_t)(p_s.xs.len));
         byn_w_println(w);
     }
+#line 12 "move-after-borrow-last-use.byn"
+    bynh_rel_main__S(&p_s);
 }
-#line 121 "main.c"
+#line 142 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
     bynt_main__S l1_s = {0};
-    byn_dyn_main__IThing l2_d = {0};
-    bynt_span_i64 l3_sp = {0};
-    bynt_main__S l4_t = {0};
-    bynt_list_i64 l5_ys = {0};
-    bynt_span_i64 l6_view = {0};
-    bynt_list_i64 l7_zs = {0};
-    bynt_list_i64 t8 = {0};
+    bynt_list_i64 t2 = {0};
+    byn_dyn_main__IThing l3_d = {0};
+    bynt_span_i64 l4_sp = {0};
+    bynt_main__S l5_t = {0};
+    bynt_main__S t6 = {0};
+    bynt_main__S t7 = {0};
+    bynt_list_i64 l8_ys = {0};
+    bynt_span_i64 l9_view = {0};
+    bynt_list_i64 l10_zs = {0};
+    bynt_list_i64 t11 = {0};
 #line 17 "move-after-borrow-last-use.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 18 "move-after-borrow-last-use.byn"
     (void)bynh_add_list_i64(&l0_xs, INT64_C(42));
 #line 19 "move-after-borrow-last-use.byn"
-    l1_s = ((bynt_main__S){l0_xs});
+    t2 = l0_xs;
+#line 19 "move-after-borrow-last-use.byn"
+    l0_xs = (bynt_list_i64){0};
+#line 19 "move-after-borrow-last-use.byn"
+    l1_s = ((bynt_main__S){t2});
 #line 20 "move-after-borrow-last-use.byn"
-    l2_d = ((byn_dyn_main__IThing){&l1_s, &bynh_vtab_main__S_main__IThing});
+    l3_d = ((byn_dyn_main__IThing){&l1_s, &bynh_vtab_main__S_main__IThing});
 #line 21 "move-after-borrow-last-use.byn"
-    l3_sp = bynh_span_list_i64(l1_s.xs);
+    l4_sp = bynh_span_list_i64(l1_s.xs);
 #line 22 "move-after-borrow-last-use.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 22};
         byn_writer* w = &wv;
-        byn_w_i64(w, (int64_t)(l2_d.vt->get(l2_d.data)));
+        byn_w_i64(w, (int64_t)(l3_d.vt->get(l3_d.data)));
         byn_w_str(w, BYN_STR(" ", 1));
-        byn_w_i64(w, (int64_t)((*bynh_at_span_i64(l3_sp, (int64_t)INT64_C(0), false, byn_file_0, 22))));
+        byn_w_i64(w, (int64_t)((*bynh_at_span_i64(l4_sp, (int64_t)INT64_C(0), false, byn_file_0, 22))));
         byn_w_println(w);
     }
 #line 23 "move-after-borrow-last-use.byn"
-    l4_t = l1_s;
+    t6 = l1_s;
+#line 23 "move-after-borrow-last-use.byn"
+    l1_s = (bynt_main__S){0};
+#line 23 "move-after-borrow-last-use.byn"
+    l5_t = t6;
 #line 24 "move-after-borrow-last-use.byn"
-    (void)bynh_add_list_i64(&l4_t.xs, INT64_C(1));
+    (void)bynh_add_list_i64(&l5_t.xs, INT64_C(1));
 #line 25 "move-after-borrow-last-use.byn"
-    (void)byn_main__keep(l4_t);
+    t7 = l5_t;
+#line 25 "move-after-borrow-last-use.byn"
+    l5_t = (bynt_main__S){0};
+#line 25 "move-after-borrow-last-use.byn"
+    (void)byn_main__keep(t7);
 #line 26 "move-after-borrow-last-use.byn"
-    l5_ys = ((bynt_list_i64){NULL, 0, 0, byn_context});
+    l8_ys = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 27 "move-after-borrow-last-use.byn"
-    (void)bynh_add_list_i64(&l5_ys, INT64_C(7));
+    (void)bynh_add_list_i64(&l8_ys, INT64_C(7));
 #line 28 "move-after-borrow-last-use.byn"
-    l6_view = bynh_span_list_i64(l5_ys);
+    l9_view = bynh_span_list_i64(l8_ys);
 #line 29 "move-after-borrow-last-use.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 29};
         byn_writer* w = &wv;
-        byn_w_i64(w, (int64_t)((*bynh_at_span_i64(l6_view, (int64_t)INT64_C(0), false, byn_file_0, 29))));
+        byn_w_i64(w, (int64_t)((*bynh_at_span_i64(l9_view, (int64_t)INT64_C(0), false, byn_file_0, 29))));
         byn_w_println(w);
     }
 #line 30 "move-after-borrow-last-use.byn"
-    t8 = l5_ys;
+    t11 = l8_ys;
 #line 30 "move-after-borrow-last-use.byn"
-    l5_ys = ((bynt_list_i64){0});
+    l8_ys = ((bynt_list_i64){0});
 #line 30 "move-after-borrow-last-use.byn"
-    l7_zs = t8;
+    l10_zs = t11;
 #line 31 "move-after-borrow-last-use.byn"
-    (void)bynh_add_list_i64(&l7_zs, INT64_C(8));
+    (void)bynh_add_list_i64(&l10_zs, INT64_C(8));
 #line 32 "move-after-borrow-last-use.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 32};
         byn_writer* w = &wv;
-        byn_w_i64(w, (int64_t)(l7_zs.len));
+        byn_w_i64(w, (int64_t)(l10_zs.len));
         byn_w_println(w);
     }
+#line 30 "move-after-borrow-last-use.byn"
+    bynh_rel_list_i64(&l10_zs);
+#line 26 "move-after-borrow-last-use.byn"
+    bynh_rel_list_i64(&l8_ys);
+#line 23 "move-after-borrow-last-use.byn"
+    bynh_rel_main__S(&l5_t);
+#line 19 "move-after-borrow-last-use.byn"
+    bynh_rel_main__S(&l1_s);
+#line 17 "move-after-borrow-last-use.byn"
+    bynh_rel_list_i64(&l0_xs);
 }
-#line 190 "main.c"
+#line 236 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 9 "move-after-borrow-last-use.byn"
     return (*bynh_at_list_i64((*self).xs, (int64_t)INT64_C(0), false, byn_file_0, 9));
 }
-#line 196 "main.c"
+#line 242 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

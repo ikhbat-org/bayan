@@ -2,9 +2,10 @@
 // A helper is registered in C#'s order: reserve, build the body (which may register others), fill (D5).
 
 import semantics
+import emitter.ltree
 
 /// CEmitter.cs:1045 `NoFormatSpec`: the spec a struct's two-parameter `formatInto` receives outside a hole with specs.
-const t8NoFormatSpec: string = "((byn_format_spec){2, false, 0, ' ', 0, -1})"
+const string t8NoFormatSpec = "((byn_format_spec){2, false, 0, ' ', 0, -1})"
 
 /// `string.Join(sep, parts)`.
 string t8Join(in List<string> parts, by string sep) uses alloc {
@@ -24,8 +25,12 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
     switch semantics.kindOf(t) {
         case .primitive:
             return $"byn_str_eq({a}, {b})" if semantics.isString(t)
+            // `1.50dec == 1.5dec` (spec §3.1): by numerical value.
+            return $"(byn_decimal_cmp({a}, {b}) == 0)" if semantics.isDecimal(t)
             return $"({a} == {b})"
         case .enumType: return $"({a} == {b})"
+        // Spec §18: two pointers of one type compare by address.
+        case .pointer: return $"({a} == {b})"
         // A unit compares as its storage integer (spec 028 D-OQ1).
         case .unitType: return $"({a} == {b})"
         case .builtin:
@@ -114,7 +119,7 @@ string t8EqBody(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
         return $"{sb.finish()}"
     }
     if semantics.kindOf(t) == .structType {
-        if (c.states.tryGet(at: i) is { } states) {
+        if let states = c.states.tryGet(at: i) {
             // The fields, then the tag, then the payload of the state both are in.
             var sb = StrBuf()
             sb.append("{\n")
@@ -309,12 +314,25 @@ public string mapMethod(
             return $"{name}({map}, {args[0]})"
         default:
             let name = $"bynh_remove_{key(ref c, for: t)}"
-            let _ = helper(
-                ref cc,
-                for: name,
-                from: $"static bool {name}({mt}* m, {kt} k)",
-                as: $"{{\n    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof({kt}), &k, {hash}(k), {eq});\n}}\n",
-            )
+            var body = $"{{\n    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof({kt}), &k, {hash}(k), {eq});\n}}\n"
+            let keys = ltree.ownsHeap(c, for: c.mapTypes[i].key)
+            let values = ltree.ownsHeap(c, for: c.mapTypes[i].value)
+            if keys || values {
+                // Q1329 (6b): the removed entry is marked dead, then its key and value are released, as the map's
+                // drop releases its live ones (an `Owned<dyn I>` value's box, a `List` value's buffer).
+                var sb = StrBuf()
+                sb.append($"{{\n    int64_t i = byn_map_find(&m->h, m->keys, (int64_t)sizeof({kt}), &k, {hash}(k), {eq});\n")
+                sb.append("    if (i < 0) return false;\n    m->h.dead[i] = true;\n    m->h.live--;\n")
+                if values {
+                    sb.append($"    {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[i].value)}(&m->vals[i]);\n")
+                }
+                if keys {
+                    sb.append($"    {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[i].key)}(&m->keys[i]);\n")
+                }
+                sb.append("    return true;\n}\n")
+                body = sb.finish()
+            }
+            let _ = helper(ref cc, for: name, from: $"static bool {name}({mt}* m, {kt} k)", as: body)
             return $"{name}(&{map}, {args[0]})"
     }
 }
@@ -328,6 +346,7 @@ public string format(ref CCtx cc, from ref Ctx c, for Type t, at string v, to st
                 case .string: return $"byn_w_str({w}, {v});"
                 case .f64: return $"byn_w_f64({w}, {v});"
                 case .f32: return $"byn_w_f32({w}, {v});"
+                case .dec: return $"byn_w_decimal({w}, {v});"
                 case .bool: return $"byn_w_bool({w}, {v});"
                 case .char: return $"byn_w_char({w}, {v});"
                 default:
@@ -445,7 +464,7 @@ string t8FormatBody(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
 
 /// CEmitter.cs:1032 `FormatInto` (Q845): struct `s`'s `formatInto` method a hole without specs calls, or -1.
 public semantics.FuncId formatInto(ref Ctx c, for semantics.StructId s) {
-    var found: semantics.FuncId = -1
+    var semantics.FuncId found = -1
     for m in 0..c.structs[s].methods.length {
         let fn = c.structs[s].methods[m]
         let n = c.functions[fn].parameters.length
@@ -453,10 +472,10 @@ public semantics.FuncId formatInto(ref Ctx c, for semantics.StructId s) {
                 && !c.functions[fn].isStatic
                 && !c.functions[fn].hasFails
                 && (n is 1 or 2)
-                && semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[0])
+                && semantics.paramByPointer(ref c, by: c.functions[fn].parameters[0])
                 && c.locals[c.functions[fn].parameters[0]].type == semantics.builtinType(.strBuf)
                 && (n == 1
-                || (!semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[1])
+                || (!semantics.paramByPointer(ref c, by: c.functions[fn].parameters[1])
                 && c.locals[c.functions[fn].parameters[1]].type == semantics.builtinType(.formatSpec))) {
             // `OrderBy(m => m.Parameters.Count).FirstOrDefault()`: the fewest parameters, the first of them.
             if found == -1 || n < c.functions[found].parameters.length {
@@ -475,9 +494,9 @@ public semantics.FuncId formatIntoWithSpec(ref Ctx c, for semantics.StructId s) 
                 && !c.functions[fn].isStatic
                 && !c.functions[fn].hasFails
                 && c.functions[fn].parameters.length == 2
-                && semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[0])
+                && semantics.paramByPointer(ref c, by: c.functions[fn].parameters[0])
                 && c.locals[c.functions[fn].parameters[0]].type == semantics.builtinType(.strBuf)
-                && !semantics.paramIsByRef(ref c, by: c.functions[fn].parameters[1])
+                && !semantics.paramByPointer(ref c, by: c.functions[fn].parameters[1])
                 && c.locals[c.functions[fn].parameters[1]].type == semantics.builtinType(.formatSpec) {
             return fn
         }

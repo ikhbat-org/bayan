@@ -4,7 +4,7 @@ void main() {
     scores.append(90)
     scores.append(72)
     scores.append(85)
-    var total: i32 = 0
+    var i32 total = 0
     for s in scores {
         total += s
     }

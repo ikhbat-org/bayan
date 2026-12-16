@@ -1,0 +1,6 @@
+error BYN2103: `out` parameter `n` is not assigned on every path
+
+  10 │     }
+     │     ^
+     │
+  help: assign `n` before every `return`

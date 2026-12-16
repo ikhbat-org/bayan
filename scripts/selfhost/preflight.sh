@@ -198,10 +198,10 @@ elif [ ! -f "$W" ]; then fail "wp1: no tmp/wp1/$SHA.out for $BR's HEAD; run: $RU
 elif [ "$(tail -1 "$W")" != "exit 0" ]; then fail "wp1: tmp/wp1/$SHA.out ends in '$(tail -1 "$W")', not 'exit 0'"
 elif ! grep -qx 'test: all passed' "$W"; then fail "wp1: tmp/wp1/$SHA.out ran no tests"
 else
-  # a part ran when it is the latest run's filter, or when wp1-test.sh cached a pass of it for this tree (an earlier run of the sequence)
-  wf=$(sed -n 's/^filter: //p' "$W" | head -1); TREE=$(git rev-parse "$SHA^{tree}"); miss=(); got=""
+  # a part ran when it is the latest run's filter, or when its own record tmp/wp1/<sha>.<part>.out passed (an earlier run of the sequence, cached or not)
+  wf=$(sed -n 's/^filter: //p' "$W" | head -1); miss=(); got=""
   for c in "${NEED[@]+"${NEED[@]}"}"; do
-    if [ "$c" = "$wf" ] || [ -f "$OUT/tmp/wp1/cache/$TREE-$(printf '%s' "$c" | shasum | cut -c1-16).out" ]; then got="${got:+$got,}$c"; else miss+=("$c"); fi
+    if [ "$c" = "$wf" ] || { P=$OUT/tmp/wp1/$SHA.$c.out; [ -f "$P" ] && [ "$(tail -1 "$P")" = "exit 0" ] && grep -qx 'test: all passed' "$P"; }; then got="${got:+$got,}$c"; else miss+=("$c"); fi
   done
   if [ ${#miss[@]} = 0 ]; then ok "wp1 (parts: ${got:-${wf:-none}})"
   else fail "wp1: tmp/wp1/$SHA.out ran '$wf', without ${miss[*]}; run: $RUN"; fi

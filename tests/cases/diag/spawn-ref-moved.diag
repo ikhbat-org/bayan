@@ -1,0 +1,6 @@
+error BYN3006: `items` is moved while the task `bump` still borrows it
+
+  11 │         keep(move items)
+     │                   ^^^^^ the task still holds it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

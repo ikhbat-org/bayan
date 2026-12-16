@@ -12,8 +12,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -29,17 +30,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 #ifdef _WIN32
@@ -85,7 +91,7 @@ void byn_main__main(void);
 
 static void bynh_w_radix(byn_writer* w, uint64_t v, bool negative, int base);
 static void bynh_w_padded(byn_writer* w, byn_str s, int64_t width, uint32_t fill, int align);
-static void bynh_w_digits(byn_writer* w, double v, int digits);
+static void bynh_w_digits(byn_writer* w, double v, bool single, int64_t digits);
 static void bynh_w_quoted(byn_writer* w, byn_str s, uint32_t quote);
 static void bynh_w_rune_quoted(byn_writer* w, uint32_t c);
 
@@ -119,22 +125,15 @@ static void bynh_w_padded(byn_writer* w, byn_str s, int64_t width, uint32_t fill
     for (int64_t i = before; i < gap; i++) byn_w_char(w, fill);
 }
 
-static void bynh_w_digits(byn_writer* w, double v, int digits) {
-    double p = 1;
-    for (int i = 0; i < digits; i++) p *= 10;
-    double s = v * p;
-    if (!(s > -9.0e15 && s < 9.0e15)) {
-        byn_w_f64(w, v);
-        return;
-    }
-    int64_t n = (int64_t)(s < 0 ? s - 0.5 : s + 0.5);
-    if (n < 0 || (n == 0 && v < 0)) byn_w_char(w, '-');
-    uint64_t m = n < 0 ? (uint64_t)-n : (uint64_t)n, q = (uint64_t)p;
-    byn_w_u64(w, m / q);
-    if (digits == 0) return;
-    byn_w_char(w, '.');
-    uint64_t f = m % q;
-    for (uint64_t k = q / 10; k > 0; k /= 10) byn_w_char(w, (uint32_t)('0' + f / k % 10));
+static void bynh_w_digits(byn_writer* w, double v, bool single, int64_t digits) {
+    uint64_t b;
+    if (single) {
+        float f = (float)v;
+        uint32_t u;
+        memcpy(&u, &f, sizeof u);
+        b = u;
+    } else memcpy(&b, &v, sizeof b);
+    byn_fp_w_digits(w, b, single, digits);
 }
 
 static void bynh_w_quoted(byn_writer* w, byn_str s, uint32_t quote) {
@@ -253,13 +252,13 @@ void byn_main__main(void) {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 10};
         byn_writer* w = &wv;
-        bynh_w_digits(w, (double)(l3_x), 2);
+        bynh_w_digits(w, (double)(l3_x), false, 2);
         byn_w_str(w, BYN_STR(" ", 1));
-        bynh_w_digits(w, (double)(l3_x), 0);
+        bynh_w_digits(w, (double)(l3_x), false, 0);
         byn_w_str(w, BYN_STR(" ", 1));
-        bynh_w_digits(w, (double)(l4_y), 2);
+        bynh_w_digits(w, (double)(l4_y), false, 2);
         byn_w_str(w, BYN_STR(" ", 1));
-        bynh_w_digits(w, (double)((2.5)), 3);
+        bynh_w_digits(w, (double)((2.5)), false, 3);
         byn_w_println(w);
     }
 #line 11 "format-specs.byn"
@@ -296,13 +295,13 @@ void byn_main__main(void) {
 #line 15 "format-specs.byn"
     (void)byn_cov[14]++;
 #line 15 "format-specs.byn"
-    t7 = byn_strbuf_grow(byn_context);
+    t7 = byn_strbuf_temp(byn_context);
 #line 15 "format-specs.byn"
     {
         byn_writer* w = &t7;
         w->file = byn_file_0;
         w->line = 15;
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 15}; byn_writer* sw = &sv; bynh_w_digits(sw, (double)(l3_x), 1); bynh_w_padded(w, (byn_str){sb, sv.len}, 6, 32u, 1); }
+        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 15}; byn_writer* sw = &sv; bynh_w_digits(sw, (double)(l3_x), false, 1); bynh_w_padded(w, (byn_str){sb, sv.len}, 6, 32u, 1); }
     }
 #line 15 "format-specs.byn"
     l6_s = byn_strbuf_str(t7);
@@ -319,7 +318,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 323 "main.c"
+#line 322 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,6 @@
+after the nested pair
+right defer
+right after its scope
+left defer
+left after its scope
+done: true

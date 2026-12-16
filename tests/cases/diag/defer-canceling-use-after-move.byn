@@ -1,0 +1,10 @@
+// A `defer canceling` body is cleanup like a `defer` body: using a local moved before it is a use after move (BYN2781).
+void consume(move List<i64> xs) {
+    print($"{xs.length}")
+}
+
+void main() {
+    let xs = List<i64>()
+    consume(move xs)
+    defer canceling print($"{xs.length}")
+}

@@ -1,0 +1,20 @@
+// Spec 027 R16, P10: a generic item is checked as instantiated: `Box<Receiver<i32>>` holds a receiver in `Box.value`,
+// and `relay` called with a `Receiver<i32>` opens a channel of receivers, so both are `NotSendable`; `Box<i64>` and
+// `relay` with an `i64` are sendable.
+struct Box<T> {
+    T value
+}
+
+void relay<T>(move T first) {
+    let items = Channel<T>.open(capacity: 1)
+}
+
+void main() uses alloc {
+    let boxes = Channel<Box<Receiver<i32>>>.open(capacity: 1)
+    let numbers = Channel<Box<i64>>.open(capacity: 1)
+    relay(4)
+    let ends = Channel<i32>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx): relay(move rx)
+    }
+}

@@ -1,0 +1,6 @@
+error BYN2844: the parameter `values` is a `List<i32>`, which a generator cannot hold in v1
+
+  1 │ Seq<i64> items(List<i32> values) {
+    │                          ^^^^^^
+    │
+  help: pass plain values; do the work that needs this one in the loop that steps the generator

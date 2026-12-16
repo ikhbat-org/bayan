@@ -1,0 +1,17 @@
+// Spec 027 R12b (T95, review fix 1): a `provide io:` block is a scope. A child spawned in the block into a `scope`
+// opened outside it runs on the block's scheduler, and the block ends only after that child has ended.
+void child() {
+    Fiber.yieldNow()
+    print("child: done")
+}
+
+void main() {
+    scope {
+        provide io: Io.Evented(workers: 1) {
+            spawn child()
+            print("block: end reached")
+        }
+        print("main: after the block")
+    }
+    print("main: done")
+}

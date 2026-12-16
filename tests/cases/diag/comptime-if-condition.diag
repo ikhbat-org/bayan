@@ -1,0 +1,58 @@
+error BYN2900: a `comptime if` condition reads only `Target.os` and `Target.arch`; `local` is not
+one
+
+  8 │     comptime if local {
+    │                 ^^^^^
+    │
+  help: test `Target.os is .linux` or `Target.arch is .arm64`, combined with `and`, `or` and `not`
+
+error BYN2900: a `comptime if` condition reads only `Target.os` and `Target.arch`; `linux` is not
+one
+
+  11 │     comptime if linux {
+     │                 ^^^^^
+     │
+  help: test `Target.os is .linux` or `Target.arch is .arm64`, combined with `and`, `or` and `not`
+
+error BYN2900: a `comptime if` condition reads only `Target.os` and `Target.arch`; `isLinux()` is
+not one
+
+  14 │     comptime if isLinux() {
+     │                 ^^^^^^^^^
+     │
+  help: test `Target.os is .linux` or `Target.arch is .arm64`, combined with `and`, `or` and `not`
+
+error BYN2900: a `comptime if` condition reads only `Target.os` and `Target.arch`; `true` is not one
+
+  17 │     comptime if true {
+     │                 ^^^^
+     │
+  help: test `Target.os is .linux` or `Target.arch is .arm64`, combined with `and`, `or` and `not`
+
+error BYN2900: a `comptime if` condition reads only `Target.os` and `Target.arch`;
+`Target.os == .linux` is not one
+
+  20 │     comptime if Target.os == .linux {
+     │                 ^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `Target.os is .linux`
+     │ 20 │     comptime if Target.os is .linux {
+     │    │                           ++
+
+error BYN2900: a `comptime if` condition reads only `Target.os` and `Target.arch`;
+`Target.arch != .arm64` is not one
+
+  23 │     comptime if Target.arch != .arm64 {
+     │                 ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `Target.arch is not .arm64`
+     │ 23 │     comptime if Target.arch is not .arm64 {
+     │    │                             ++++++
+
+error BYN2900: a `comptime if` condition reads only `Target.os` and `Target.arch`; `local` is not
+one
+
+  26 │     comptime if Target.os is .linux && local {
+     │                                        ^^^^^
+     │
+  help: test `Target.os is .linux` or `Target.arch is .arm64`, combined with `and`, `or` and `not`

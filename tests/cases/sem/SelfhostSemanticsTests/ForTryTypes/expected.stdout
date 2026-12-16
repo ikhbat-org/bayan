@@ -77,8 +77,8 @@
           "name": "row",
           "kind": "pattern",
           "span": {
-            "start": 437,
-            "end": 440
+            "start": 441,
+            "end": 444
           },
           "type": "i64"
         }
@@ -88,16 +88,16 @@
       "path": "steps.byn",
       "name": "fromLet",
       "span": {
-        "start": 539,
-        "end": 546
+        "start": 538,
+        "end": 545
       },
       "bindings": [
         {
           "name": "rows",
           "kind": "let",
           "span": {
-            "start": 575,
-            "end": 579
+            "start": 574,
+            "end": 578
           },
           "type": "Rows"
         },
@@ -105,8 +105,8 @@
           "name": "sum",
           "kind": "var",
           "span": {
-            "start": 615,
-            "end": 618
+            "start": 614,
+            "end": 617
           },
           "type": "i64"
         },
@@ -114,8 +114,8 @@
           "name": "row",
           "kind": "pattern",
           "span": {
-            "start": 635,
-            "end": 638
+            "start": 634,
+            "end": 637
           },
           "type": "i64"
         }
@@ -125,16 +125,16 @@
       "path": "steps.byn",
       "name": "byRef",
       "span": {
-        "start": 694,
-        "end": 699
+        "start": 693,
+        "end": 698
       },
       "bindings": [
         {
           "name": "rows",
           "kind": "param",
           "span": {
-            "start": 709,
-            "end": 713
+            "start": 708,
+            "end": 712
           },
           "type": "Rows"
         },
@@ -142,8 +142,8 @@
           "name": "sum",
           "kind": "var",
           "span": {
-            "start": 741,
-            "end": 744
+            "start": 740,
+            "end": 743
           },
           "type": "i64"
         },
@@ -151,8 +151,8 @@
           "name": "row",
           "kind": "pattern",
           "span": {
-            "start": 761,
-            "end": 764
+            "start": 760,
+            "end": 763
           },
           "type": "i64"
         }
@@ -162,16 +162,16 @@
       "path": "steps.byn",
       "name": "main",
       "span": {
-        "start": 808,
-        "end": 843
+        "start": 807,
+        "end": 842
       },
       "bindings": [
         {
           "name": "rows",
           "kind": "var",
           "span": {
-            "start": 812,
-            "end": 816
+            "start": 811,
+            "end": 815
           },
           "type": "Rows"
         }

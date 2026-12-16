@@ -1,17 +1,17 @@
 # Hardening handoff (written against 0.3.3), checked against `dev` at 0.4.1
 Status: final (Opus audit, 2026-11-27)
-Release: 0.4.1 (dev 36d332a87)
-Sources: `docs/handoffs/2026-11-27-hardening.md` and the repo at 36d332a87
+Release: 0.4.1 (dev 880df7e4b)
+Sources: `docs/handoffs/2026-11-27-hardening.md` and the repo at 880df7e4b
 
-Base checked: worktree `hardening-handoff` at 6a2ad3a4d (dev 36d332a87 plus the handoff). This is the first pass, so there is no earlier report to compare against.
+Base checked: worktree `hardening-handoff` at 8796c30d6 (dev 880df7e4b plus the handoff). This is the first pass, so there is no earlier report to compare against.
 
 ## 1. Stale facts
 
 | Handoff says | True now | Evidence |
 |---|---|---|
-| Base `0.3.3-dev` (l.3) | 0.4.1. The pinned driver at 36d332a87 prints `bayan 0.4.1 (selfhost)` | `VERSION:1`; `.cache/bayan/36d332a87…/bin/bayan version` |
+| Base `0.3.3-dev` (l.3) | 0.4.1. The pinned driver at 880df7e4b prints `bayan 0.4.1 (selfhost)` | `VERSION:1`; `.cache/bayan/880df7e4b…/bin/bayan version` |
 | Revisions 0001–0024 applied (l.3) | Still correct: 0024 is the last revision | `docs/revisions/0024-numeric-conversions-and-dec.md`; `docs/bayan-roadmap.md:90` |
-| The C# CLI and `Toolchain.cs` (l.74, 78, 90, 102) | The C# compiler was removed in 019b and archived at tag `csharp-final`. `Toolchain.cs` survives only as port comments in the driver | `AGENTS.md:6`; `docs/bayan-roadmap.md:92` (493d3fd78); `src/driver/cc.byn:1-3` |
+| The C# CLI and `Toolchain.cs` (l.74, 78, 90, 102) | The C# compiler was removed in 019b and archived at tag `csharp-final`. `Toolchain.cs` survives only as port comments in the driver | `AGENTS.md:6`; `docs/bayan-roadmap.md:92` (930ba7deb); `src/driver/cc.byn:1-3` |
 | H1: add `BAYAN_CC` "if no override exists", in both CLIs | `BAYAN_CC` exists. It is read in one place and used by build, cache and doctor. There is only one CLI now | `src/driver/doctor.byn:206-231`; `src/driver/cache.byn:364,1132,1161`; `src/driver/cc.byn:250` |
 | H2 DDC: "C#-built vs self-built" | Built as `scripts/ci/ddc.sh`: the frozen `csharp-final` C# build must reproduce `bootstrap/bayan.c`. It runs weekly | `scripts/ci/ddc.sh:2-15`; `.github/workflows/ddc.yml:11,31,65` |
 | H2 fixpoint: stage 2 vs stage 3 | Built, as stage 1 vs stage 2 in `safe` and `debug`, plus a path and timestamp scan. It is law L027. The roadmap says stages 1, 2 and 3 emit identical C | `scripts/ci/fixpoint-check.sh:2-12`; `docs/laws/027-bootstrap-fixpoint.md:9-10`; `docs/bayan-roadmap.md:50` |

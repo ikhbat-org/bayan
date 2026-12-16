@@ -1,0 +1,23 @@
+// os: unix
+// Spec 027 R17 (T238): a string built by a child of `scope(workers: .compute)` in its own arena on a compute worker is
+// read intact after `join()`, which relocates it into this fiber's allocator before the arena is freed.
+string render(move string name, by i64 count) {
+    var text = name
+    for i in 0..count {
+        text = $"{text},{i}"
+    }
+    return text
+}
+
+void main() {
+    var brief = ""
+    var full = ""
+    scope(workers: .compute) {
+        let a = spawn render("alpha", by: 5)
+        let b = spawn render("beta", by: 2000)
+        brief = a.join()
+        full = b.join()
+    }
+    print(brief)
+    print($"{full.length} {full.startsWith("beta,0,1,2")} {full.endsWith(",1998,1999")}")
+}

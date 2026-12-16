@@ -1,0 +1,20 @@
+// Neon #1: `IEnumerator.moveNext` is pure, so an effectful generator does not conform (spec 030 R1).
+Seq<i32> loud() uses console {
+    print("x")
+    yield 1
+}
+
+i64 drain<S>(ref S items) where S : IEnumerator {
+    var n = 0
+    for x in items {
+        n += 1
+    }
+    return n
+}
+
+void pureFn() {
+    var g = loud()
+    let _ = drain(ref g)
+}
+
+pureFn()

@@ -1,0 +1,7 @@
+Account	requires-struct:balance	(<= balance limit)
+Account.balance	requires-field	(>= it 0)
+Account.limit	requires-field	(> it 0)	(< it 100)
+Account.withdraw(i64)	expects	(!= amount 3)
+Account.withdraw(i64)	expects	(> amount 0)	(<= amount balance)	(< amount 10)
+Count	requires-type	(> it 0)
+f(i64,string)	expects	(> a 0)	(!= s "x && y")

@@ -2,6 +2,8 @@
 # record-encodings.sh: two runs give the same TSV, the committed TSV equals a fresh run, one row per '// form:' line,
 # and an invalid instruction fails the script. Off arm64 macOS, or without otool and zig, it says why and skips (exit 0).
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 skip() { echo "record-encodings.test: skipped: $1"; exit 0; }
 [ "$(uname -s)" = Darwin ] || skip "not macOS ($(uname -s))"
 [ "$(uname -m)" = arm64 ] || skip "not arm64 ($(uname -m))"

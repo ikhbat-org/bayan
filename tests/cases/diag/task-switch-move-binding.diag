@@ -1,0 +1,20 @@
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `letArm` returns
+
+  9 │             case let x: return move x
+    │                                ^^^^ the task borrows its `scope`
+    │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3003: cannot return a borrow of the `scope` block, which is freed when `someArm` returns
+
+  18 │             case { } x: return x
+     │                                ^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it
+
+error BYN3002: the `scope` block does not live as long as `ts`, which borrows it
+
+  30 │                 ts.append(move x)
+     │                           ^^^^^^ the task borrows its `scope`
+     │
+  help: join the task before its `scope` ends; a `Task` cannot leave the block that spawned it

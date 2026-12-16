@@ -34,12 +34,12 @@ check() {
   h="$(hits "$1")"
   for f in $h; do
     case " $(echo $2) " in (*" $f "*) continue ;; esac
-    echo "$3" | grep -q "^$f " && continue
+    grep -q "^$f " <<<"$3" && continue
     echo "FAIL: $f runs .NET and is not on the allow list (spec 019 R28)"; bad=1
   done
   while read -r f t; do
     [ -n "$f" ] || continue
-    echo "$h" | grep -qxF "$f" || { echo "FAIL: pending $f ($t) has no hit; remove it from the pending list"; bad=1; }
+    grep -qxF "$f" <<<"$h" || { echo "FAIL: pending $f ($t) has no hit; remove it from the pending list"; bad=1; }
   done <<EOF
 $3
 EOF

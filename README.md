@@ -159,13 +159,13 @@ error: The guest list is empty.
 
 One `bayan` binary holds the compiler, formatter, test runner and release builder; else only a C compiler
 is needed. Commands come from `bayan --help`, except `bayan test --coverage`, which works but is not
-listed there yet.
+listed there yet, and `bayan dump-contracts` (`bayan help dump-contracts`), kept out of the 28-line help.
 
 | Command | What it does |
 |---|---|
 | `bayan new`, `bayan init` | Create an app, library (`--lib`) or script (`--script`), new or existing directory |
 | `bayan run` | Compile and run a project, script or file |
-| `bayan build` | Compile to an executable; `--mode debug\|safe\|fast`, `--target`, `--emit-c` |
+| `bayan build` | Compile to an executable; `--mode debug\|safe\|fast`, `--cpu baseline\|native` (default `baseline`: any CPU of the platform), `--target`, `--emit-c` |
 | `bayan test` | One process per test; `--coverage` (lines, branches, error paths); `--mutate` (mutation testing); `--changed` (modules touched since `HEAD`); `--json` |
 | `bayan check` | Report diagnostics without building; `--diagnostics json` for tools |
 | `bayan format` | Rewrite input forms and apply the `style` in `package.byn`; `--check` writes nothing |
@@ -177,6 +177,7 @@ listed there yet.
 | `bayan audit` | List every `because` bypass and every `unsafe` or `extern` declaration, with its reason |
 | `bayan clean`, `bayan cache stats` | Remove `out/` (and `dist/`, the cache on request); show the shared build cache |
 | `bayan lex`, `types`, `features --used <path>` | Tokens, inferred types and features a build used |
+| `bayan dump-contracts <file>...` | Every `expects` and `requires`, one sorted line each (for the contract-diff merge gate) |
 
 `bayan-lsp`, an early language server with a VS Code extension, is in
 [`editors/`](editors/README.md); each release archive holds it beside `bayan` (`bayan-lsp.exe` on Windows).
@@ -438,8 +439,8 @@ Assalamu alaykum Bilal, join us for iftar on Friday
 
 - **Particles.** At most one parameter is unlabeled; the rest carry a word such as `for`, said at the
   call: `iftar.book("Umar", for: 2)`, so arguments can't swap.
-- **Locals** are `let` or `var`: `let list = …` or `let list: string = …`. Declarations put the type
-  first (`i32 countGuests(…)`), local bindings the name first; the reverse shows the fix in the error.
+- **Locals** are `let` or `var`: `let list = …` or `let string list = …`. Declarations and local
+  bindings put the type first (`i32 countGuests(…)`, `let i32 n`); the reverse shows the fix in the error.
 - **`stmt if condition`** guards a statement: `fail .full if left == 0`.
 - **Errors teach.** Each has a code; `bayan explain BYN1043` explains it.
 
@@ -490,14 +491,14 @@ cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstr
 `bash scripts/test.sh` runs the suite (golden cases, `test` blocks, CLI parity, script tests, runtime C
 tests); `--only <part>` runs one part.
 
-The compiler looks for a C compiler in this order: `BAYAN_CC`, then `zig cc`, then `cc`.
+The compiler looks for a C compiler in this order: `BAYAN_CC` (an absolute path or a command name on PATH), then `zig cc`, then `cc`.
 
 Local builds go in `dist/` (gitignored); `scripts/dist.sh` writes `dist/<target>/<version>/` plus a
 per-target `latest/` that every build replaces, while `bayan dist` writes `dist/<version>/` and one
 `dist/latest/`.
 
 ```sh
-scripts/dist.sh                                # this host: dist/macos-arm64/0.4.4/bayan
+scripts/dist.sh                                # this host: dist/macos-arm64/0.5.5/bayan
 scripts/dist.sh --rid linux-x64                # another target, cross-built through zig
 ```
 

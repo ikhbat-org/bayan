@@ -69,10 +69,18 @@ public enum ParseCode {
     pointerOutsideExtern
     compactFormatSpec
     statementAttribute
-    asyncAwaitInput // target: 19xx input form
-    ioThreadedInput // target: 19xx input form
-    unknownIoDirective // target: 0xxx project
+    asyncAwaitInput      // target: 19xx input form
+    ioThreadedInput      // target: 19xx input form
+    unknownIoDirective   // target: 0xxx project
     ioDirectiveMisplaced // target: 0xxx project
+    spawnBlockOperand    // target: 19xx input form
+    bareYield            // spec 030 R3
+    enumBodyItem         // Q1370
+    comptimeIfPlacement  // spec 031 D7
+    emptyPatternBind     // #123, decision 023
+    emptyPatternInner    // #123: BYN1093 inside another pattern or after `except`
+    ifLetOneValue
+    unlessLet
     duplicateDeclaration
     refThisNotFirst
     requiresMixesFields
@@ -150,6 +158,14 @@ string codeText(ParseCode code) => code switch {
     .ioThreadedInput            => "BYN1082",
     .unknownIoDirective         => "BYN1083",
     .ioDirectiveMisplaced       => "BYN1084",
+    .spawnBlockOperand          => "BYN1089",
+    .bareYield                  => "BYN1090",
+    .enumBodyItem               => "BYN1091",
+    .comptimeIfPlacement        => "BYN1092",
+    .emptyPatternBind           => "BYN1093",
+    .emptyPatternInner          => "BYN1093",
+    .ifLetOneValue              => "BYN1086",
+    .unlessLet                  => "BYN1087",
     .duplicateDeclaration       => "BYN2006",
     .refThisNotFirst            => "BYN2117",
     .requiresMixesFields        => "BYN3218",
@@ -221,13 +237,21 @@ string messageFormat(ParseCode code) => code switch {
     .payloadNeedsName => "payload `{0}` of `.{1}` needs a name",
     .clauseOrder => "`{0}` must come before `{1}`; the order is `where`, `expects`, `uses`, `becomes`, `fails`",
     .prefixPointerInput => "`{0}` is an input form; write `{1}`",
-    .pointerOutsideExtern => "pointer types are allowed only in `extern` declarations",
+    .pointerOutsideExtern => "pointer types are allowed only in `extern` declarations and `@cLayout` struct fields",
     .compactFormatSpec => "`{0}` is an input form; write `{1}`",
     .statementAttribute => "attribute `{0}` is not allowed before a statement",
     .asyncAwaitInput => "`{0}` is not Bayān; run work at once with `scope {{ spawn … }}` and `join()`",
     .ioThreadedInput => "`#:io threaded` is now `#:io evented`",
-    .unknownIoDirective => "`#:io {0}` is not an `Io` choice; write `evented` or `blocking`",
+    .unknownIoDirective => "`#:io{0}` is not an `Io` choice; write `evented` or `blocking`",
     .ioDirectiveMisplaced => "`#:io` chooses the program's `Io`, so it belongs once, in the entry file",
+    .spawnBlockOperand => "`spawn` takes a call, not a block",
+    .bareYield => "`yield` needs a value",
+    .enumBodyItem => "an enum body cannot hold {0}",
+    .comptimeIfPlacement => "{0} is not allowed {1}",
+    .emptyPatternBind => "`is {{ }} {0}` is not Bayān; bind the optional with `if let {0} = …`",
+    .emptyPatternInner => "`{{ }} {0}` is not Bayān; test the value with `not null`",
+    .ifLetOneValue => "`if let` binds one value; `{0}` cannot join it",
+    .unlessLet => "`unless let` is not Bayān; bind with `if let` or `?? return`",
     .duplicateDeclaration => "`{0}` is declared twice",
     .refThisNotFirst => "`ref this` must be the first parameter",
     .requiresMixesFields => "this `requires` reads `it` and other fields",
@@ -249,7 +273,8 @@ bool isInputForm(ParseCode code) => code switch {
         .fatArrowFunctionType or .trustInput or .restInput or .stateLineInput or .interfaceGetInput or
         .receiverWithoutState or .requiresOnFunction or .clauseOrder or .prefixPointerInput or
         .compactFormatSpec or .noallocRemoved or .contextBlockInput or .singleStateInline or
-        .missingBecause or .statementAttribute or .declarationKeywordOrder or .castInput => true,
+        .missingBecause or .statementAttribute or .declarationKeywordOrder or .castInput or .emptyPatternBind
+        or .emptyPatternInner => true,
     _ => false,
 }
 

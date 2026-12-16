@@ -31,8 +31,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -48,28 +49,43 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 void byn_main__consume(bynt_list_i64 p_xs);
 void byn_main__main(void);
 
+static void bynh_rel_list_i64(bynt_list_i64* p);
 static bynt_list_i64 bynh_chk_set_list_i64(bynt_list_i64* p, bynt_list_i64 v, byn_own_slot* s, bool claim, const char* file, int line);
 static void bynh_chk_claim_list_i64(bynt_list_i64* p, const char* file, int line);
 static void bynh_add_list_i64(bynt_list_i64* l, int64_t v);
+static bynt_list_i64* bynh_chk_move_list_i64(bynt_list_i64* p, byn_own_slot* s, const char* file, int line);
 static byn_main_Slot bynh_chk_set_main__Slot(byn_main_Slot* p, byn_main_Slot v, byn_own_slot* s, bool claim, const char* file, int line);
 static void bynh_chk_claim_main__Slot(byn_main_Slot* p, const char* file, int line);
-static bynt_list_i64* bynh_chk_move_list_i64(bynt_list_i64* p, byn_own_slot* s, const char* file, int line);
 static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s, const char* file, int line);
+static void bynh_rel_main__Slot(byn_main_Slot* p);
+
+static void bynh_rel_list_i64(bynt_list_i64* p) {
+    if (p->ptr) {
+        byn_own_release(p->ptr);
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_i64){0};
+}
 
 static bynt_list_i64 bynh_chk_set_list_i64(bynt_list_i64* p, bynt_list_i64 v, byn_own_slot* s, bool claim, const char* file, int line) {
     byn_own_drop((*p).ptr, &(*p));
@@ -89,16 +105,6 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
     l->ptr[l->len++] = v;
 }
 
-static byn_main_Slot bynh_chk_set_main__Slot(byn_main_Slot* p, byn_main_Slot v, byn_own_slot* s, bool claim, const char* file, int line) {
-    *p = v;
-    if (s) s->line = 0;
-    if (claim) bynh_chk_claim_main__Slot(p, file, line);
-    return v;
-}
-
-static void bynh_chk_claim_main__Slot(byn_main_Slot* p, const char* file, int line) {
-}
-
 static bynt_list_i64* bynh_chk_move_list_i64(bynt_list_i64* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "List<i64>", file, line);
     byn_own_release((*p).ptr);
@@ -109,6 +115,16 @@ static bynt_list_i64* bynh_chk_move_list_i64(bynt_list_i64* p, byn_own_slot* s, 
     return p;
 }
 
+static byn_main_Slot bynh_chk_set_main__Slot(byn_main_Slot* p, byn_main_Slot v, byn_own_slot* s, bool claim, const char* file, int line) {
+    *p = v;
+    if (s) s->line = 0;
+    if (claim) bynh_chk_claim_main__Slot(p, file, line);
+    return v;
+}
+
+static void bynh_chk_claim_main__Slot(byn_main_Slot* p, const char* file, int line) {
+}
+
 static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s, const char* file, int line) {
     if (s) byn_own_read(s, "Slot", file, line);
     if (s) {
@@ -116,6 +132,16 @@ static byn_main_Slot* bynh_chk_move_main__Slot(byn_main_Slot* p, byn_own_slot* s
         s->line = line;
     }
     return p;
+}
+
+static void bynh_rel_main__Slot(byn_main_Slot* p) {
+    switch (p->tag) {
+    case 1:
+        bynh_rel_list_i64(&p->u.full.items);
+        break;
+    default: break;
+    }
+    *p = (byn_main_Slot){0};
 }
 
 void byn_main__consume(bynt_list_i64 p_xs) {
@@ -128,8 +154,10 @@ void byn_main__consume(bynt_list_i64 p_xs) {
         byn_w_i64(w, (int64_t)((*(byn_own_read(&own_p_xs, "List<i64>", byn_file_0, 9), &p_xs)).len));
         byn_w_println(w);
     }
+#line 8 "switch-move-loop.byn"
+    bynh_rel_list_i64(&p_xs);
 }
-#line 133 "main.c"
+#line 161 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_i = {0};
@@ -140,19 +168,21 @@ void byn_main__main(void) {
     int32_t t5 = {0};
     int32_t t6 = {0};
     byn_main_Slot l7_s = {0};
-    byn_main_Slot t8 = {0};
-    bynt_list_i64 l9_items = {0};
-    int32_t l10_j = {0};
-    byn_main_Slot l11_s = {0};
-    int64_t l12_n = {0};
-    byn_main_Slot t13 = {0};
-    int64_t t14 = {0};
-    bynt_list_i64 l15_items = {0};
+    bynt_list_i64 t8 = {0};
+    byn_main_Slot t9 = {0};
+    bynt_list_i64 l10_items = {0};
+    bynt_list_i64 t11 = {0};
+    int32_t l12_j = {0};
+    byn_main_Slot l13_s = {0};
+    int64_t l14_n = {0};
+    byn_main_Slot t15 = {0};
+    int64_t t16 = {0};
+    bynt_list_i64 l17_items = {0};
     byn_own_slot own_l3_xs = {0};
     byn_own_slot own_l7_s = {0};
-    byn_own_slot own_l9_items = {0};
-    byn_own_slot own_l11_s = {0};
-    byn_own_slot own_l15_items = {0};
+    byn_own_slot own_l10_items = {0};
+    byn_own_slot own_l13_s = {0};
+    byn_own_slot own_l17_items = {0};
 #line 13 "switch-move-loop.byn"
     t1 = ((int32_t)0);
 #line 13 "switch-move-loop.byn"
@@ -189,52 +219,76 @@ void byn_main__main(void) {
         }
     break_3:;
 #line 16 "switch-move-loop.byn"
-        (void)bynh_chk_set_main__Slot(&l7_s, ((byn_main_Slot){.tag = 1, .u.full = {(*bynh_chk_move_list_i64(&l3_xs, &own_l3_xs, byn_file_0, 16))}}), &own_l7_s, true, byn_file_0, 16);
+        t8 = (*bynh_chk_move_list_i64(&l3_xs, &own_l3_xs, byn_file_0, 16));
+#line 16 "switch-move-loop.byn"
+        l3_xs = (bynt_list_i64){0};
+#line 16 "switch-move-loop.byn"
+        (void)bynh_chk_set_main__Slot(&l7_s, ((byn_main_Slot){.tag = 1, .u.full = {t8}}), &own_l7_s, true, byn_file_0, 16);
 #line 17 "switch-move-loop.byn"
-        t8 = (*bynh_chk_move_main__Slot(&l7_s, &own_l7_s, byn_file_0, 17));
+        t9 = (*bynh_chk_move_main__Slot(&l7_s, &own_l7_s, byn_file_0, 17));
+#line 17 "switch-move-loop.byn"
+        l7_s = (byn_main_Slot){0};
 #line 18 "switch-move-loop.byn"
-        if (((t8.tag == ((int32_t)1)) && (bynh_chk_set_list_i64(&l9_items, t8.u.full.items, &own_l9_items, false, byn_file_0, 18), true))) {
+        if (((t9.tag == ((int32_t)1)) && (bynh_chk_set_list_i64(&l10_items, t9.u.full.items, &own_l10_items, false, byn_file_0, 18), true))) {
 #line 18 "switch-move-loop.byn"
-            bynh_chk_claim_list_i64(&l9_items, byn_file_0, 18);
+            bynh_chk_claim_list_i64(&l10_items, byn_file_0, 18);
+#line 18 "switch-move-loop.byn"
+            (t9.u.full.items) = (bynt_list_i64){0};
 #line 19 "switch-move-loop.byn"
-            (void)byn_main__consume((*bynh_chk_move_list_i64(&l9_items, &own_l9_items, byn_file_0, 19)));
+            t11 = (*bynh_chk_move_list_i64(&l10_items, &own_l10_items, byn_file_0, 19));
+#line 19 "switch-move-loop.byn"
+            l10_items = (bynt_list_i64){0};
+#line 19 "switch-move-loop.byn"
+            (void)byn_main__consume(t11);
+#line 18 "switch-move-loop.byn"
+            bynh_rel_main__Slot(&t9);
+#line 18 "switch-move-loop.byn"
+            bynh_rel_list_i64(&l10_items);
 #line 18 "switch-move-loop.byn"
             goto switch_end_5;
         }
 #line 21 "switch-move-loop.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("empty", 5));
+#line 17 "switch-move-loop.byn"
+        bynh_rel_main__Slot(&t9);
     switch_end_5:;
+#line 16 "switch-move-loop.byn"
+        bynh_rel_main__Slot(&l7_s);
+#line 14 "switch-move-loop.byn"
+        bynh_rel_list_i64(&l3_xs);
     continue_2:;
 #line 13 "switch-move-loop.byn"
         t1 = byn_addw_i32(t1, ((int32_t)1));
     }
 break_1:;
 #line 24 "switch-move-loop.byn"
-    l10_j = ((int32_t)0);
+    l12_j = ((int32_t)0);
 #line 25 "switch-move-loop.byn"
     for (;;) {
 #line 25 "switch-move-loop.byn"
-        if ((!(l10_j < ((int32_t)2)))) {
+        if ((!(l12_j < ((int32_t)2)))) {
 #line 25 "switch-move-loop.byn"
             goto break_6;
         }
 #line 26 "switch-move-loop.byn"
-        (void)bynh_chk_set_main__Slot(&l11_s, ((byn_main_Slot){.tag = 1, .u.full = {((bynt_list_i64){NULL, 0, 0, byn_context})}}), &own_l11_s, true, byn_file_0, 26);
+        (void)bynh_chk_set_main__Slot(&l13_s, ((byn_main_Slot){.tag = 1, .u.full = {((bynt_list_i64){NULL, 0, 0, byn_context})}}), &own_l13_s, true, byn_file_0, 26);
 #line 27 "switch-move-loop.byn"
-        t13 = (*bynh_chk_move_main__Slot(&l11_s, &own_l11_s, byn_file_0, 27));
+        t15 = (*bynh_chk_move_main__Slot(&l13_s, &own_l13_s, byn_file_0, 27));
+#line 27 "switch-move-loop.byn"
+        l13_s = (byn_main_Slot){0};
 #line 28 "switch-move-loop.byn"
-        if (((t13.tag == ((int32_t)1)) && (bynh_chk_set_list_i64(&l15_items, t13.u.full.items, &own_l15_items, false, byn_file_0, 28), true))) {
+        if (((t15.tag == ((int32_t)1)) && (bynh_chk_set_list_i64(&l17_items, t15.u.full.items, &own_l17_items, false, byn_file_0, 28), true))) {
 #line 28 "switch-move-loop.byn"
-            bynh_chk_claim_list_i64(&l15_items, byn_file_0, 28);
+            bynh_chk_claim_list_i64(&l17_items, byn_file_0, 28);
 #line 28 "switch-move-loop.byn"
-            t14 = (*(byn_own_read(&own_l15_items, "List<i64>", byn_file_0, 28), &l15_items)).len;
+            t16 = (*(byn_own_read(&own_l17_items, "List<i64>", byn_file_0, 28), &l17_items)).len;
 #line 28 "switch-move-loop.byn"
             goto switch_end_8;
         }
 #line 29 "switch-move-loop.byn"
-        if ((t13.tag == ((int32_t)0))) {
+        if ((t15.tag == ((int32_t)0))) {
 #line 29 "switch-move-loop.byn"
-            t14 = INT64_C(-1);
+            t16 = INT64_C(-1);
 #line 29 "switch-move-loop.byn"
             goto switch_end_8;
         }
@@ -242,22 +296,24 @@ break_1:;
         byn_panic("no switch arm matched", byn_file_0, 27);
     switch_end_8:;
 #line 27 "switch-move-loop.byn"
-        l12_n = t14;
+        l14_n = t16;
 #line 31 "switch-move-loop.byn"
         {
             uint8_t wb[256];
             byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 31};
             byn_writer* w = &wv;
-            byn_w_i64(w, (int64_t)(l12_n));
+            byn_w_i64(w, (int64_t)(l14_n));
             byn_w_println(w);
         }
 #line 32 "switch-move-loop.byn"
-        l10_j = byn_add_i32(l10_j, ((int32_t)1), byn_file_0, 32);
+        l12_j = byn_add_i32(l12_j, ((int32_t)1), byn_file_0, 32);
+#line 26 "switch-move-loop.byn"
+        bynh_rel_main__Slot(&l13_s);
     continue_7:;
     }
 break_6:;
 }
-#line 261 "main.c"
+#line 317 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

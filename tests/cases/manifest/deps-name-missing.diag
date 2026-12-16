@@ -1,0 +1,4 @@
+error BYN3103: `package.byn` has no `name` in `Dep`
+
+  4 │     deps: [Dep { path: "../lawh" }],
+    │            ^^^

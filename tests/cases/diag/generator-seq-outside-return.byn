@@ -1,0 +1,17 @@
+Seq<i32> evens(i32 limit) {
+    var i = 0
+    while i < limit {
+        yield i
+        i += 2
+    }
+}
+
+i32 sum(Seq<i32> values) {
+    var total = 0
+    for v in values {
+        total += v
+    }
+    return total
+}
+
+let all = sum(evens(10))

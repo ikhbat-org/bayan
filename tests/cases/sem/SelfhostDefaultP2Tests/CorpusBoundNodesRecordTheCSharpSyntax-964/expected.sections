@@ -1,85 +1,85 @@
 == tests/cases/diag/valid-types.byn
-140..159 globalStatement
-140..159 localDecl
-156..159 literalExpr integer
-160..183 localDecl
-179..183 unaryExpr negate operand 180..183
-184..205 localDecl
-200..205 nameExpr
-200..205 nameExpr
-206..226 localDecl
-223..226 literalExpr floatKeyword
-227..250 localDecl
-242..250 callExpr
-245..249 nameExpr
-251..274 localDecl
-270..274 literalExpr integer
-275..309 localDecl
-286..309 tupleExpr
-293..298 literalExpr string
-307..308 literalExpr integer
-310..332 localDecl
-328..332 literalExpr nullKeyword
-333..358 localDecl
-348..358 binaryExpr coalesce right 357..358
-348..353 nameExpr
-357..358 literalExpr integer
-359..388 localDecl
-379..388 collectionExpr
-380..381 literalExpr integer
-383..384 literalExpr integer
-386..387 literalExpr integer
-389..411 localDecl
-397..411 structLiteralExpr
-408..409 literalExpr integer
+140..158 globalStatement
+140..158 localDecl
+155..158 literalExpr integer
+159..181 localDecl
+177..181 unaryExpr negate operand 178..181
+182..202 localDecl
+197..202 nameExpr
+197..202 nameExpr
+203..222 localDecl
+219..222 literalExpr floatKeyword
+223..246 localDecl
+238..246 callExpr
+241..245 nameExpr
+247..269 localDecl
+265..269 literalExpr integer
+270..304 localDecl
+281..304 tupleExpr
+288..293 literalExpr string
+302..303 literalExpr integer
+305..326 localDecl
+322..326 literalExpr nullKeyword
+327..352 localDecl
+342..352 binaryExpr coalesce right 351..352
+342..347 nameExpr
+351..352 literalExpr integer
+353..381 localDecl
+372..381 collectionExpr
+373..374 literalExpr integer
+376..377 literalExpr integer
+379..380 literalExpr integer
+382..404 localDecl
+390..404 structLiteralExpr
+401..402 literalExpr integer
 55..56 literalExpr integer
-412..426 exprStmt
-412..426 callExpr
-412..413 nameExpr
-424..425 literalExpr integer
-427..450 localDecl
-435..450 withExpr
-435..436 nameExpr
-447..448 literalExpr integer
-451..500 ifStmt
-455..473 isExpr
-455..460 nameExpr
-464..473 propertyPattern
-475..500 blockStmt
-481..498 exprStmt
-481..498 callExpr
-487..497 interpolatedExpr
-490..495 nameExpr
-481..498 callExpr
-501..517 localDecl
-514..517 literalExpr char
-518..549 localDecl
-530..549 binaryExpr add right 541..549
-530..538 indexExpr
-530..535 nameExpr
-536..537 literalExpr integer
-541..549 indexExpr
-541..546 nameExpr
-547..548 literalExpr integer
-550..664 exprStmt
-550..664 callExpr
-556..663 interpolatedExpr
-559..568 memberExpr
-559..563 nameExpr
-571..581 memberExpr
-571..575 nameExpr
-584..589 memberExpr
-584..585 nameExpr
-592..595 memberExpr
-592..593 nameExpr
-598..606 nameExpr
-609..614 nameExpr
-617..622 nameExpr
-625..633 nameExpr
-636..642 nameExpr
-645..650 nameExpr
-653..661 nameExpr
-550..664 callExpr
+405..419 exprStmt
+405..419 callExpr
+405..406 nameExpr
+417..418 literalExpr integer
+420..443 localDecl
+428..443 withExpr
+428..429 nameExpr
+440..441 literalExpr integer
+444..493 ifStmt
+448..466 isExpr
+448..453 nameExpr
+457..466 propertyPattern
+468..493 blockStmt
+474..491 exprStmt
+474..491 callExpr
+480..490 interpolatedExpr
+483..488 nameExpr
+474..491 callExpr
+494..510 localDecl
+507..510 literalExpr char
+511..542 localDecl
+523..542 binaryExpr add right 534..542
+523..531 indexExpr
+523..528 nameExpr
+529..530 literalExpr integer
+534..542 indexExpr
+534..539 nameExpr
+540..541 literalExpr integer
+543..657 exprStmt
+543..657 callExpr
+549..656 interpolatedExpr
+552..561 memberExpr
+552..556 nameExpr
+564..574 memberExpr
+564..568 nameExpr
+577..582 memberExpr
+577..578 nameExpr
+585..588 memberExpr
+585..586 nameExpr
+591..599 nameExpr
+602..607 nameExpr
+610..615 nameExpr
+618..626 nameExpr
+629..635 nameExpr
+638..643 nameExpr
+646..654 nameExpr
+543..657 callExpr
 73..78 binaryExpr add right 77..78
 73..78 binaryExpr add right 77..78
 73..78 binaryExpr add right 77..78

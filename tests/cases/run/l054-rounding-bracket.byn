@@ -154,9 +154,9 @@ bool pkBundles(u64 r) {
 }
 void pair(string name, for i64 factor, by Check check) uses console, alloc {
     let half = factor / 2
-    var count: i64 = 0
-    var failed: i64 = 0
-    var values: List<i64> = []
+    var i64 count = 0
+    var i64 failed = 0
+    var List<i64> values = []
     for r in -300..=300 {
         values.append(r)
     }
@@ -180,9 +180,9 @@ void pair(string name, for i64 factor, by Check check) uses console, alloc {
 
 void upair(string name, for u64 factor, by UCheck check) uses console, alloc {
     let half = factor / 2
-    var count: i64 = 0
-    var failed: i64 = 0
-    var values: List<u64> = []
+    var i64 count = 0
+    var i64 failed = 0
+    var List<u64> values = []
     for r in 0..=600 {
         values.append(u64(r))
     }

@@ -15,8 +15,9 @@ struct byn_err {
     union {
         struct { int32_t signal; byn_str stdout_; byn_str stderr_; } e10;
         struct { int64_t after; byn_str stdout_; byn_str stderr_; } e11;
-        struct { int64_t at; } e12;
-        struct { int64_t at; } e13;
+        struct { int64_t limit; } e13;
+        struct { int64_t at; } e15;
+        struct { int64_t at; } e16;
     } p;
 };
 
@@ -48,17 +49,22 @@ static const byn_str byn_errors[] = {
     BYN_STR("The path is a directory where a file is needed.", 47),
     BYN_STR("The child process was ended by this signal; what it wrote to stdout and stderr before then is kept", 98),
     BYN_STR("The child process ran longer than this and was stopped; what it wrote to stdout and stderr before then is kept", 110),
+    BYN_STR("The other end of the pipe is closed.", 36),
+    BYN_STR("A line is longer than the limit given to `readLine(max:)`.", 58),
+    BYN_STR("The destination already exists: a rename onto a non-empty directory.", 68),
     BYN_STR("The bytes are not well-formed UTF-8.", 36),
     BYN_STR("The text has no digit, or a character that is not a digit, at this byte offset.", 79),
     BYN_STR("The number does not fit the type.", 33),
+    BYN_STR("The deadline passed.", 20),
+    BYN_STR("The other end of the channel is gone.", 37),
 };
 
 static __attribute__((unused)) void byn_w_error(byn_writer* w, uint32_t code) {
-    if (code == 0 || code > 14) byn_w_str(w, BYN_STR("no error", 8));
+    if (code == 0 || code > 19) byn_w_str(w, BYN_STR("no error", 8));
     else byn_w_str(w, byn_errors[code - 1]);
 }
 
-static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
 #include <stdio.h>
 
@@ -112,6 +118,7 @@ static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes);
 static bool bynh_eq_err(byn_err a, byn_err b);
 static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out);
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line);
+static void bynh_rel_list_u8(bynt_list_u8* p);
 
 static uint32_t bynh_io_write_file(byn_str path, bynt_span_u8 bytes) {
     return byn_io_write_file(path, bytes.ptr, bytes.len);
@@ -126,8 +133,9 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
     case 11: return (a.p.e11.after == b.p.e11.after)
         && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
         && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
-    case 12: return (a.p.e12.at == b.p.e12.at);
-    case 13: return (a.p.e13.at == b.p.e13.at);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
     }
     return true;
 }
@@ -143,6 +151,13 @@ static uint32_t bynh_io_read_file(byn_str path, bynt_list_u8* out) {
 static uint8_t* bynh_at_list_u8(bynt_list_u8 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
+}
+
+static void bynh_rel_list_u8(bynt_list_u8* p) {
+    if (p->ptr) {
+        byn_release(p->alloc, p->ptr);
+    }
+    *p = (bynt_list_u8){0};
 }
 
 byn_err byn_main__main(void) {
@@ -241,14 +256,18 @@ byn_err byn_main__main(void) {
     t11 = (byn_err){ .code = byn_io_read_text(BYN_STR("bad.txt", 7), &t12, byn_context) };
 #line 12 "io-invalid-utf8.byn"
     if ((!(t11.code == ((uint32_t)0)))) {
+#line 10 "io-invalid-utf8.byn"
+        bynh_rel_list_u8(&l7_bytes);
 #line 12 "io-invalid-utf8.byn"
         return t11;
     }
 #line 12 "io-invalid-utf8.byn"
     l10__ = t12;
+#line 10 "io-invalid-utf8.byn"
+    bynh_rel_list_u8(&l7_bytes);
     return (byn_err){0};
 }
-#line 252 "main.c"
+#line 271 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

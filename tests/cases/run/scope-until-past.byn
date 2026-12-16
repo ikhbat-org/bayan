@@ -1,0 +1,23 @@
+// Spec 027 R5 (T73): `scope(until: t)` with `t` already past cancels at once: the body unwinds at its first suspend
+// point and the scope fails with `DeadlineError.exceeded`.
+import std.time
+
+void run(Uptime deadline) fails DeadlineError {
+    scope(until: deadline) {
+        defer { print("run: defer") }
+        print("run: body starts")
+        Fiber.yieldNow()
+        print("run: not reached")
+    }
+}
+
+void main() uses clock {
+    let start = Uptime.now()
+    run(start - 1s) catch switch {
+        .exceeded => print("main: past exceeded"),
+    }
+    run(start) catch switch {
+        .exceeded => print("main: now exceeded"),
+    }
+    print($"main: under 500 ms {Uptime.now() - start < 500ms}")
+}

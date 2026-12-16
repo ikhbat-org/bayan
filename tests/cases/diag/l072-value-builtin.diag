@@ -1,0 +1,6 @@
+error BYN3004: `m` is modified while `m` still borrows it
+
+  9 │     print($"{m.contains(pick(ref m))}")
+    │                                  ^ `m` is still passed to `m.contains(pick(ref m))`
+    │
+  help: store the argument that changes `m` in a local before the call

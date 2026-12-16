@@ -1,0 +1,29 @@
+// Spec 027 L15: `Fiber.isCanceled()` is pure and reads whether a cancel is pending for the running fiber without
+// unwinding: false outside a fiber and before the cancel, true in the `defer` of a canceled child.
+union error StopError { stop }
+
+public bool pending() => Fiber.isCanceled()
+
+void child() {
+    defer { print($"child defer: canceled {pending()}") }
+    print($"child start: canceled {pending()}")
+    Fiber.sleep(for: 2000ms)
+    print("child not reached")
+}
+
+void failing() fails StopError {
+    Fiber.sleep(for: 1ms)
+    fail StopError.stop
+}
+
+void run() fails StopError {
+    scope {
+        spawn child()
+        spawn failing()
+    }
+}
+
+void main() {
+    print($"main: canceled {pending()}")
+    run() catch { print("scope failed") }
+}

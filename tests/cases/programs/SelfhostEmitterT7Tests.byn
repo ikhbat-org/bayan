@@ -149,7 +149,7 @@ FuncId t7Func(ref Ctx c, for string name) uses alloc {
 string t7PrintThunk(ref Ctx c, for string name, by string local) uses alloc {
     var cc = CCtx {}
     let main = t7Func(ref c, for: "main")
-    var type: Type = -1
+    var Type type = -1
     for s in c.bBlocks[c.functions[main].body & 0xFFFFFFFF].statements {
         if !ltree.isLowered(s) && semantics.boundKind(s) == .localDecl && c.locals[c.bLocalDecls[s & 0xFFFFFFFF].local].name == local {
             type = c.locals[c.bLocalDecls[s & 0xFFFFFFFF].local].type
@@ -173,8 +173,8 @@ string t7PrintIface(ref Ctx c) uses alloc {
 /// `Vtable` of struct `S` and interface `I`, which `S` does not conform to.
 string t7VtableFail(ref Ctx c) uses alloc {
     var cc = CCtx {}
-    var s: semantics.StructId = -1
-    var i: semantics.InterfaceId = -1
+    var semantics.StructId s = -1
+    var semantics.InterfaceId i = -1
     for m in 0..c.modules.length {
         for k in c.modules[m].structs {
             if c.structs[k].name == "S" { s = k }

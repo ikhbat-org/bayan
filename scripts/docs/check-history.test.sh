@@ -40,7 +40,7 @@ run() { bash "$s" "$t/repo/history.md" "$t/repo/spec.md" "$t/repo/revisions"; }
 expect() {
   local out
   out="$(run 2>&1)" && fail "$1: check passed"
-  echo "$out" | grep -qF "$2" || fail "$1: no '$2' in: $out"
+  grep -qF "$2" <<<"$out" || fail "$1: no '$2' in: $out"
   reset
 }
 

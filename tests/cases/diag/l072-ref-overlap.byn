@@ -1,0 +1,17 @@
+struct Cell {
+    i64 x
+}
+
+void link(ref Cell a, to ref Cell b) {
+    b.x = a.x
+}
+
+void copyX(ref Cell a, to ref i64 x) {
+    x = a.x
+}
+
+void main() {
+    var c = Cell { x: 1 }
+    link(ref c, to: ref c)
+    copyX(ref c, to: ref c.x)
+}

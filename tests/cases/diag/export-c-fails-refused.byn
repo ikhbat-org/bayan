@@ -1,0 +1,11 @@
+// Spec §18: an exported function is not `fails`; its C caller has no error to receive.
+union error Bad {
+    /// Below zero.
+    oops
+}
+
+@exportC("bayan_check")
+public i64 check(i64 a) fails Bad {
+    fail .oops if a < 0
+    return a
+}

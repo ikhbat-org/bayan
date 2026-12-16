@@ -1,0 +1,34 @@
+error BYN3004: `t` is modified while `s` still borrows it
+
+  20 │     t = (xs: [3], n: 1)
+     │     ^^^^^^^^^^^^^^^^^^^ `s` is used again on line 21
+     │
+  help: finish using `s` first, or copy what it needs before changing `t`
+
+error BYN3004: `grid` is modified while `g` still borrows it
+
+  24 │     grid = [List<i64>(), List<i64>()]
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `g` is used again on line 25
+     │
+  help: finish using `g` first, or copy what it needs before changing `grid`
+
+error BYN3004: `o` is modified while `xs` still borrows it
+
+  28 │         o = null
+     │         ^^^^^^^^ `xs` is used again on line 29
+     │
+  help: finish using `xs` first, or copy what it needs before changing `o`
+
+error BYN3004: `u` is modified while `xs` still borrows it
+
+  34 │             u = .empty
+     │             ^^^^^^^^^^ `xs` is used again on line 35
+     │
+  help: finish using `xs` first, or copy what it needs before changing `u`
+
+error BYN3004: `h` is modified while `xs` still borrows it
+
+  41 │             h.xs = [3]
+     │             ^^^^^^^^^^ `xs` is used again on line 42
+     │
+  help: finish using `xs` first, or copy what it needs before changing `h`

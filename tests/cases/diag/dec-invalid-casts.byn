@@ -1,0 +1,8 @@
+// Spec §6.2: `dec` converts to and from the Bayān integer types and to `f32`/`f64`; C types and other types take no
+// `dec` (BYN2206).
+let a = c_int(1.5dec)
+let b = dec(c_int(2))
+let c = dec("1.5")
+let d = bool(1dec)
+let e = c_double(1dec)
+let f = rune(65dec)

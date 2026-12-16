@@ -9,7 +9,7 @@ import emitter
 
 /// CoverageTests.cs:158 `Dir`: tmp/coverage-t30h/<name>, emptied.
 string t30h4Dir(string name) uses alloc, fs {
-    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "coverage-t30h"), name)
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "coverage-t30h"), name)
     deleteWorkDir(dir)
     Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
     return dir
@@ -103,11 +103,11 @@ emitter.CoverageCounter t30h4At(
     i64 nth = 0
 ) uses alloc {
     let line = t30h4LineOf(t30h4Paths(), by: snippet)
-    var seen: i64 = 0
+    var i64 seen = 0
     for c in map.counters {
         continue if c.kind != kind || c.line != line
-        if (outcome is { } want) {
-            continue if c.outcome != want
+        if outcome is not null {
+            continue if c.outcome != outcome
         }
         return c if seen == nth
         seen += 1
@@ -124,12 +124,12 @@ string t30h4Branch(T11CoverageMap map, by Map<i64, u64> counts, for string snipp
 
 /// CoverageTests.cs:196 `Paths`.
 string t30h4Paths() =>
-    "union error E {\n    bad\n    worse\n}\n\ni64 check(i64 n) fails E {\n    fail .bad if n < 0\n    return n\n}\n\ni64 pass(i64 n) fails E {\n    return try check(n)\n}\n\ni64 count(i64 n) {\n    var i: i64 = 0\n    while i < n {\n        i += 1\n    }\n    return i\n}\n\nstring sign(i64 n) {\n    if n > 0 {\n        return \"pos\"\n    }\n    return n == 0 ? \"zero\" : \"neg\"\n}\n\nbool both(bool a, bool b) => a && b\n\nbool either(bool a, bool b) => a || b\n\nprint(sign(1))\nprint(sign(-1))\nprint($\"{count(3)}\")\nprint($\"{both(a: true, b: false)} {either(a: false, b: false)}\")\nlet r = pass(-1) catch switch {\n    E.bad => 1,\n    E.worse => 2\n}\nprint($\"{r}\")\n"
+    "union error E {\n    bad\n    worse\n}\n\ni64 check(i64 n) fails E {\n    fail .bad if n < 0\n    return n\n}\n\ni64 pass(i64 n) fails E {\n    return try check(n)\n}\n\ni64 count(i64 n) {\n    var i64 i = 0\n    while i < n {\n        i += 1\n    }\n    return i\n}\n\nstring sign(i64 n) {\n    if n > 0 {\n        return \"pos\"\n    }\n    return n == 0 ? \"zero\" : \"neg\"\n}\n\nbool both(bool a, bool b) => a && b\n\nbool either(bool a, bool b) => a || b\n\nprint(sign(1))\nprint(sign(-1))\nprint($\"{count(3)}\")\nprint($\"{both(a: true, b: false)} {either(a: false, b: false)}\")\nlet r = pass(-1) catch switch {\n    E.bad => 1,\n    E.worse => 2\n}\nprint($\"{r}\")\n"
 
 // CoverageTests.cs:240 `ProbesCountWhatRan` (R9): statements, both outcomes of if, while, ternary, `&&` and `||`, and error
 // paths by (function, variant) with their origin.
 test "coverage t30h: ProbesCountWhatRan" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pid is read through `sh -c 'echo $$; exec'`, and Windows has no `sh`")
     }
     let dir = t30h4Dir("paths")
@@ -182,7 +182,7 @@ test "coverage t30h: ProbesCountWhatRan" {
 // (`todo` exits 4) and on a panic (`byn_cov_flush`); one row per C# InlineData.
 @cases(("todo(\"later\")", 4), ("panic(\"boom\")", 134))
 test "coverage t30h: CountersFlushOnExitAndPanic" (string stop, i32 exitCode) {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pid is read through `sh -c 'echo $$; exec'`, and Windows has no `sh`")
     }
     let dir = t30h4Dir(exitCode == 4 ? "stop-todo" : "stop-panic")
@@ -210,7 +210,7 @@ test "coverage t30h: CountersFlushOnExitAndPanic" (string stop, i32 exitCode) {
 // `--test` and `<BAYAN_COVERAGE>.<pid>` without it; stale files are deleted first; with `BAYAN_COVERAGE` unset nothing is
 // written; test bodies have no counters. The test binary is the one `$BAYAN_EXE test --coverage` leaves under out/.
 test "coverage t30h: CounterFilesAreNamedByTestIndexOrPid" {
-    if Target.os == "windows" {
+    if Target.os is .windows {
         todo("the pid is read through `sh -c 'echo $$; exec'`, and Windows has no `sh`")
     }
     let root = t30h4Dir("tests")

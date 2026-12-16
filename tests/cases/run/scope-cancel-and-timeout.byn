@@ -1,0 +1,74 @@
+// Spec 027 R5, R6b (T158): a scope with both `cancel:` and a deadline. `scope(cancel: s, timeout: 1s)` whose source is
+// canceled first (5 ms in) ends normally and control continues after it, well before 1 s; `scope(cancel: s,
+// timeout: 50ms)` with no cancel fails with `DeadlineError.exceeded` no earlier than 50 ms. The same twice with
+// `until:` in place of `timeout:`.
+import std.time
+
+void cancelSoon(move CancelSource source) {
+    Fiber.sleep(for: 5ms)
+    source.cancel()
+}
+
+void sleeper() {
+    defer { print("  child: defer") }
+    Fiber.sleep(for: 2000ms)
+    print("  child: not reached")
+}
+
+void withTimeout(Duration limit, by bool cancel) fails DeadlineError {
+    let source = CancelSource()
+    scope(cancel: source, timeout: limit) {
+        if cancel {
+            spawn cancelSoon(source.share())
+        }
+        spawn sleeper()
+        Fiber.sleep(for: 2000ms)
+        print("  body: not reached")
+    }
+    print($"  after scope: canceled {source.isCanceled}")
+}
+
+void withUntil(Uptime deadline, by bool cancel) fails DeadlineError {
+    let source = CancelSource()
+    scope(cancel: source, until: deadline) {
+        if cancel {
+            spawn cancelSoon(source.share())
+        }
+        spawn sleeper()
+        Fiber.sleep(for: 2000ms)
+        print("  body: not reached")
+    }
+    print($"  after scope: canceled {source.isCanceled}")
+}
+
+void report(Uptime start, at Duration least, by Duration most) uses clock, console {
+    let elapsed = Uptime.now() - start
+    print($"  no earlier than the bound and before the limit {elapsed >= least && elapsed < most}")
+}
+
+void main() uses clock {
+    print("timeout 1s, canceled first")
+    var start = Uptime.now()
+    withTimeout(1000ms, by: true) catch switch {
+        .exceeded => print("  deadline exceeded: not reached"),
+    }
+    report(start, at: 5ms, by: 500ms)
+    print("timeout 50ms, no cancel")
+    start = Uptime.now()
+    withTimeout(50ms, by: false) catch switch {
+        .exceeded => print("  deadline exceeded"),
+    }
+    report(start, at: 50ms, by: 500ms)
+    print("until 1s, canceled first")
+    start = Uptime.now()
+    withUntil(start + 1000ms, by: true) catch switch {
+        .exceeded => print("  deadline exceeded: not reached"),
+    }
+    report(start, at: 5ms, by: 500ms)
+    print("until 50ms, no cancel")
+    start = Uptime.now()
+    withUntil(start + 50ms, by: false) catch switch {
+        .exceeded => print("  deadline exceeded"),
+    }
+    report(start, at: 50ms, by: 500ms)
+}

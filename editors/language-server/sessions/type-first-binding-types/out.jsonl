@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":2},"completionProvider":{"resolveProvider":true,"triggerCharacters":[".","@"]},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"workspaceSymbolProvider":true,"signatureHelpProvider":{"triggerCharacters":["(",","]}},"serverInfo":{"name":"bayan-lsp","version":"0.0.1"}}}
+{"jsonrpc":"2.0","id":2,"result":{"uri":"file://@WS@/main.byn","range":{"start":{"line":5,"character":20},"end":{"line":5,"character":21}}}}
+{"jsonrpc":"2.0","id":3,"result":{"uri":"file://@WS@/main.byn","range":{"start":{"line":6,"character":22},"end":{"line":6,"character":23}}}}
+{"jsonrpc":"2.0","id":4,"result":{"uri":"file://@WS@/main.byn","range":{"start":{"line":7,"character":22},"end":{"line":7,"character":23}}}}
+{"jsonrpc":"2.0","id":5,"result":{"uri":"file://@WS@/main.byn","range":{"start":{"line":8,"character":20},"end":{"line":8,"character":21}}}}
+{"jsonrpc":"2.0","id":6,"result":null}

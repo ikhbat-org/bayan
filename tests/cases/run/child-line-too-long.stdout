@@ -1,0 +1,5 @@
+line: 16 bytes, xxxxxxxxxxxxxxxx
+line: 5 bytes, short
+line: 3 bytes, end
+lineTooLong 65535 times, limit 16
+exit 0

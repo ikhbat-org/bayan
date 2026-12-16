@@ -1,0 +1,26 @@
+// Spec 030 R6: a pattern binding of a guard, negated `if` or `unless` condition lives on in the enclosing block.
+string? maybe() => "abc"
+
+Seq<i64> guarded() {
+    return unless maybe() is { } s
+    yield 1
+    yield s.length
+}
+
+Seq<i64> negated() {
+    if !(maybe() is { } s) {
+        return
+    }
+    yield 1
+    yield s.length
+}
+
+Seq<i64> unlessBlock() {
+    unless (maybe() is { } s) {
+        return
+    }
+    yield 1
+    yield s.length
+}
+
+let n = 1

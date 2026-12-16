@@ -41,7 +41,7 @@ static uint32_t bynh_hex_decode(byn_str text, bynt_list_u8* out, int64_t* detail
     int64_t at = byn_hex_decode(text, &p, byn_context);
     if (at >= 0) {
         if (detail) *detail = at;
-        return UINT32_C(15);
+        return UINT32_C(16);
     }
     if (out) *out = (bynt_list_u8){p, text.len / 2, text.len / 2, byn_context};
     return 0;
@@ -50,10 +50,10 @@ bynh_parse_i64 static uint32_t bynh_parse_i64(byn_str s, byn_builtin_Radix radix
 static uint32_t bynh_parse_i64(byn_str s, byn_builtin_Radix radix, int64_t* out, int64_t* detail) {
     int64_t v = 0;
     int64_t at = byn_int_parse_at(s, 64, true, radix, &v);
-    if (at == -2) return UINT32_C(16);
+    if (at == -2) return UINT32_C(17);
     if (at >= 0) {
         if (detail) *detail = at;
-        return UINT32_C(15);
+        return UINT32_C(16);
     }
     if (out) *out = (int64_t)v;
     return 0;
@@ -98,23 +98,16 @@ static void bynh_w_radix(byn_writer* w, uint64_t v, bool negative, int base) {
     } while (v > 0);
     while (n > 0) byn_w_bytes(w, &d[--n], 1);
 }
-bynh_w_digits static void bynh_w_digits(byn_writer* w, double v, int digits)
-static void bynh_w_digits(byn_writer* w, double v, int digits) {
-    double p = 1;
-    for (int i = 0; i < digits; i++) p *= 10;
-    double s = v * p;
-    if (!(s > -9.0e15 && s < 9.0e15)) {
-        byn_w_f64(w, v);
-        return;
-    }
-    int64_t n = (int64_t)(s < 0 ? s - 0.5 : s + 0.5);
-    if (n < 0 || (n == 0 && v < 0)) byn_w_char(w, '-');
-    uint64_t m = n < 0 ? (uint64_t)-n : (uint64_t)n, q = (uint64_t)p;
-    byn_w_u64(w, m / q);
-    if (digits == 0) return;
-    byn_w_char(w, '.');
-    uint64_t f = m % q;
-    for (uint64_t k = q / 10; k > 0; k /= 10) byn_w_char(w, (uint32_t)('0' + f / k % 10));
+bynh_w_digits static void bynh_w_digits(byn_writer* w, double v, bool single, int64_t digits)
+static void bynh_w_digits(byn_writer* w, double v, bool single, int64_t digits) {
+    uint64_t b;
+    if (single) {
+        float f = (float)v;
+        uint32_t u;
+        memcpy(&u, &f, sizeof u);
+        b = u;
+    } else memcpy(&b, &v, sizeof b);
+    byn_fp_w_digits(w, b, single, digits);
 }
 bynh_w_quoted static void bynh_w_quoted(byn_writer* w, byn_str s, uint32_t quote)
 static void bynh_w_quoted(byn_writer* w, byn_str s, uint32_t quote) {

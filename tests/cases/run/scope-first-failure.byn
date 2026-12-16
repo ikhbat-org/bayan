@@ -1,0 +1,29 @@
+// Spec 027 R2, R3 (T58): the first child failure cancels its siblings (the slow one never prints) and fails the
+// scope, whose body has ended; nothing after the scope runs.
+union error FetchError { bad }
+
+void work(string name, for i64 ms) {
+    Fiber.sleep(for: Nanoseconds(ms * 1000000))
+    print($"{name} done")
+}
+
+void failing() fails FetchError {
+    Fiber.sleep(for: 5ms)
+    fail FetchError.bad
+}
+
+void run() fails FetchError {
+    scope {
+        spawn work("fast", for: 1)
+        spawn failing()
+        spawn work("slow", for: 2000)
+        print("body ended")
+    }
+    print("not reached")
+}
+
+void main() {
+    run() catch switch {
+        FetchError e => print($"scope failed: {e}"),
+    }
+}

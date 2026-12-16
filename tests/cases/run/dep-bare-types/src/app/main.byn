@@ -1,0 +1,5 @@
+import lawh.kit.ui
+
+let Button b = Button { label: "bare" }
+let ui.Button q = b
+print(ui.render(q))

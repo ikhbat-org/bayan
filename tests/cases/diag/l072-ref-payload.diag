@@ -1,0 +1,11 @@
+error BYN2106: cannot modify this value
+
+  25 │     print($"{bump(ref o.payment, by: o.ship(42))}")
+     │                       ^^^^^^^^^ it is passed as `ref`
+
+error BYN3004: `o` is modified while `o.payment` still borrows it
+
+  25 │     print($"{bump(ref o.payment, by: o.ship(42))}")
+     │                                      ^^^^^^^^^^ `o.payment` is still passed to `bump`
+     │
+  help: store the argument that changes `o` in a local before the call

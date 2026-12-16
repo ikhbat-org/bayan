@@ -34,7 +34,7 @@ out=$(q check $B "$d/w" $d/null.json) || fail "a null baseline score failed" "$o
 out=$(q check $B "$d/w" $d/marked.json) || fail "a null new score (only marked mutants) failed" "$out"
 out=$(q check $B "$d/w" $d/drop.json $d/abs.json) || fail "two reports on one file were not summed ((2+4)/(6+1) > 0.75)" "$out"
 out=$(q check $B "$d/w" $d/covdrop.json) && fail "a coverage drop passed" "$out"
-echo "$out" | grep -q 'coverage score of a.byn fell from 0.5 to 0.25' || fail "coverage drop message" "$out"
+grep -q 'coverage score of a.byn fell from 0.5 to 0.25' <<<"$out" || fail "coverage drop message" "$out"
 out=$(q check $B "$d/w" $d/brdrop.json) && fail "a branch coverage drop passed" "$out"
 [ "$out" = "baseline: branches score of a.byn fell from 0.5 to 0.25 ($B)" ] || fail "branch drop message" "$out"
 out=$(q check $B "$d/w" $d/brnone.json) || fail "a report with no branches (null branch score) failed" "$out"
@@ -56,7 +56,7 @@ got=$(tr -d ' \n' < $d/fresh.json)
 mut /elsewhere/z.byn 1 0 > $d/outabs.json; mut ../z.byn 1 0 > $d/outdot.json; cp $d/fresh.json $d/fresh-before.json
 for r in outabs outdot; do for c in check update; do
   out=$(q $c $d/fresh.json "$d/w" $d/$r.json 2>&1) && fail "$c accepted the path of $r.json" "$out"
-  echo "$out" | grep -q "$d/$r.json" || fail "$c did not name $r.json" "$out"
+  grep -q "$d/$r.json" <<<"$out" || fail "$c did not name $r.json" "$out"
 done; done
 cmp -s $d/fresh.json $d/fresh-before.json || fail "a refused path changed the baseline" "$(cat $d/fresh.json)"
 # the two-shard loss: shard 1 raises a.byn, shard 2 raises b.byn; the baseline each uploads misses the other's raise, one update over both reports keeps both

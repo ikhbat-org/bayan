@@ -1,0 +1,21 @@
+// Spec 027 decision 7B: a `return` out of a scope whose child failed fails the function with the child's error.
+union error NetError { timeout }
+
+void verify() fails NetError {
+    fail NetError.timeout
+}
+
+i32 check() fails NetError {
+    scope {
+        spawn verify()
+        defer { Fiber.yieldNow() }
+        return 7
+    }
+}
+
+void main() {
+    let n = check() catch switch {
+        NetError e => -1,
+    }
+    print($"result {n}")
+}

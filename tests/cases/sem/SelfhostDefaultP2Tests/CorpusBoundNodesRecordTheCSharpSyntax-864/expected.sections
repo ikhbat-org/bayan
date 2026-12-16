@@ -1,1 +1,246 @@
 == tests/cases/diag/style-functions-length-on
+82..1357 blockStmt
+88..103 exprStmt
+88..103 callExpr
+94..102 literalExpr string
+88..103 callExpr
+108..123 exprStmt
+108..123 callExpr
+114..122 literalExpr string
+108..123 callExpr
+128..143 exprStmt
+128..143 callExpr
+134..142 literalExpr string
+128..143 callExpr
+148..163 exprStmt
+148..163 callExpr
+154..162 literalExpr string
+148..163 callExpr
+168..183 exprStmt
+168..183 callExpr
+174..182 literalExpr string
+168..183 callExpr
+188..203 exprStmt
+188..203 callExpr
+194..202 literalExpr string
+188..203 callExpr
+208..223 exprStmt
+208..223 callExpr
+214..222 literalExpr string
+208..223 callExpr
+228..243 exprStmt
+228..243 callExpr
+234..242 literalExpr string
+228..243 callExpr
+248..263 exprStmt
+248..263 callExpr
+254..262 literalExpr string
+248..263 callExpr
+268..284 exprStmt
+268..284 callExpr
+274..283 literalExpr string
+268..284 callExpr
+289..305 exprStmt
+289..305 callExpr
+295..304 literalExpr string
+289..305 callExpr
+310..326 exprStmt
+310..326 callExpr
+316..325 literalExpr string
+310..326 callExpr
+331..347 exprStmt
+331..347 callExpr
+337..346 literalExpr string
+331..347 callExpr
+352..368 exprStmt
+352..368 callExpr
+358..367 literalExpr string
+352..368 callExpr
+373..389 exprStmt
+373..389 callExpr
+379..388 literalExpr string
+373..389 callExpr
+394..410 exprStmt
+394..410 callExpr
+400..409 literalExpr string
+394..410 callExpr
+415..431 exprStmt
+415..431 callExpr
+421..430 literalExpr string
+415..431 callExpr
+436..452 exprStmt
+436..452 callExpr
+442..451 literalExpr string
+436..452 callExpr
+457..473 exprStmt
+457..473 callExpr
+463..472 literalExpr string
+457..473 callExpr
+478..494 exprStmt
+478..494 callExpr
+484..493 literalExpr string
+478..494 callExpr
+499..515 exprStmt
+499..515 callExpr
+505..514 literalExpr string
+499..515 callExpr
+520..536 exprStmt
+520..536 callExpr
+526..535 literalExpr string
+520..536 callExpr
+541..557 exprStmt
+541..557 callExpr
+547..556 literalExpr string
+541..557 callExpr
+562..578 exprStmt
+562..578 callExpr
+568..577 literalExpr string
+562..578 callExpr
+583..599 exprStmt
+583..599 callExpr
+589..598 literalExpr string
+583..599 callExpr
+604..620 exprStmt
+604..620 callExpr
+610..619 literalExpr string
+604..620 callExpr
+625..641 exprStmt
+625..641 callExpr
+631..640 literalExpr string
+625..641 callExpr
+646..662 exprStmt
+646..662 callExpr
+652..661 literalExpr string
+646..662 callExpr
+667..683 exprStmt
+667..683 callExpr
+673..682 literalExpr string
+667..683 callExpr
+688..704 exprStmt
+688..704 callExpr
+694..703 literalExpr string
+688..704 callExpr
+709..725 exprStmt
+709..725 callExpr
+715..724 literalExpr string
+709..725 callExpr
+730..746 exprStmt
+730..746 callExpr
+736..745 literalExpr string
+730..746 callExpr
+751..767 exprStmt
+751..767 callExpr
+757..766 literalExpr string
+751..767 callExpr
+772..788 exprStmt
+772..788 callExpr
+778..787 literalExpr string
+772..788 callExpr
+793..809 exprStmt
+793..809 callExpr
+799..808 literalExpr string
+793..809 callExpr
+814..830 exprStmt
+814..830 callExpr
+820..829 literalExpr string
+814..830 callExpr
+835..851 exprStmt
+835..851 callExpr
+841..850 literalExpr string
+835..851 callExpr
+856..872 exprStmt
+856..872 callExpr
+862..871 literalExpr string
+856..872 callExpr
+877..893 exprStmt
+877..893 callExpr
+883..892 literalExpr string
+877..893 callExpr
+898..914 exprStmt
+898..914 callExpr
+904..913 literalExpr string
+898..914 callExpr
+919..935 exprStmt
+919..935 callExpr
+925..934 literalExpr string
+919..935 callExpr
+940..956 exprStmt
+940..956 callExpr
+946..955 literalExpr string
+940..956 callExpr
+961..977 exprStmt
+961..977 callExpr
+967..976 literalExpr string
+961..977 callExpr
+982..998 exprStmt
+982..998 callExpr
+988..997 literalExpr string
+982..998 callExpr
+1003..1019 exprStmt
+1003..1019 callExpr
+1009..1018 literalExpr string
+1003..1019 callExpr
+1024..1040 exprStmt
+1024..1040 callExpr
+1030..1039 literalExpr string
+1024..1040 callExpr
+1045..1061 exprStmt
+1045..1061 callExpr
+1051..1060 literalExpr string
+1045..1061 callExpr
+1066..1082 exprStmt
+1066..1082 callExpr
+1072..1081 literalExpr string
+1066..1082 callExpr
+1087..1103 exprStmt
+1087..1103 callExpr
+1093..1102 literalExpr string
+1087..1103 callExpr
+1108..1124 exprStmt
+1108..1124 callExpr
+1114..1123 literalExpr string
+1108..1124 callExpr
+1129..1145 exprStmt
+1129..1145 callExpr
+1135..1144 literalExpr string
+1129..1145 callExpr
+1150..1166 exprStmt
+1150..1166 callExpr
+1156..1165 literalExpr string
+1150..1166 callExpr
+1171..1187 exprStmt
+1171..1187 callExpr
+1177..1186 literalExpr string
+1171..1187 callExpr
+1192..1208 exprStmt
+1192..1208 callExpr
+1198..1207 literalExpr string
+1192..1208 callExpr
+1213..1229 exprStmt
+1213..1229 callExpr
+1219..1228 literalExpr string
+1213..1229 callExpr
+1234..1250 exprStmt
+1234..1250 callExpr
+1240..1249 literalExpr string
+1234..1250 callExpr
+1255..1271 exprStmt
+1255..1271 callExpr
+1261..1270 literalExpr string
+1255..1271 callExpr
+1276..1292 exprStmt
+1276..1292 callExpr
+1282..1291 literalExpr string
+1276..1292 callExpr
+1297..1313 exprStmt
+1297..1313 callExpr
+1303..1312 literalExpr string
+1297..1313 callExpr
+1318..1334 exprStmt
+1318..1334 callExpr
+1324..1333 literalExpr string
+1318..1334 callExpr
+1339..1355 exprStmt
+1339..1355 callExpr
+1345..1354 literalExpr string
+1339..1355 callExpr

@@ -51,24 +51,24 @@ i32 viaContinue(List<i32> xs) {
 i32 hitOnly(List<i32> xs) {
     var total = 0
     // Nothing leaves on the miss: silent until `if let`.
-    if (find(xs, at: 2) is { } k) { total = k }
+    if let k = find(xs, at: 2) { total = k }
     return total
 }
 
 i32 inAnd(List<i32> xs, at bool ok) {
-    if (ok && find(xs, at: 2) is { } k) { return k }
+    if ok { if let k = find(xs, at: 2) { return k } }
     return 0
 }
 
 i32 varOperand(List<i32> xs) {
     var found = find(xs, at: 1)
     found = find(xs, at: 2)
-    if (found is { } k) { return k }
+    if let k = found { return k }
     return 0
 }
 
 void main() {
-    let xs: List<i32> = [1, 2, 3]
+    let List<i32> xs = [1, 2, 3]
     print($"{viaReturn(xs)}{viaLongReturn(xs)}{viaParameter(4)}{viaLet(xs)}{viaWhile(xs)}{viaContinue(xs)}")
     print($"{hitOnly(xs)}{inAnd(xs, at: true)}{varOperand(xs)}")
 }

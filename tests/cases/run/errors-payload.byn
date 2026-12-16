@@ -13,9 +13,9 @@ i64 send(i64 n) fails CarrierError {
     fail .timeout(after: noted(n)) if n > 100
     fail .rejected("too small", noted(n)) if n < 0
     fail CarrierError.rejected(reason: "zero", code: 0) if n == 0
-    let lookup: i64? = n == 7 ? null : n
+    let i64? lookup = n == 7 ? null : n
     let found = lookup ?? fail .closed
-    let again: i64? = n == 8 ? null : found
+    let i64? again = n == 8 ? null : found
     return again ?? fail .timeout(after: noted(8))
 }
 

@@ -1,0 +1,22 @@
+// Spec 030 R6: a borrowing local of a `catch` block in a guarded `yield`'s condition ends with the block, before the
+// `yield` runs.
+union error E {
+    bad
+}
+
+bool check(i64 n) fails E {
+    fail .bad if n < 0
+    return true
+}
+
+Seq<i64> g(i64 n) {
+    yield 1 if (check(n) catch {
+        let s = "abc"
+        let _ = s.length
+        return
+    })
+    yield 2
+}
+
+for x in g(1) { print($"{x}") }
+for x in g(-1) { print($"{x}") }

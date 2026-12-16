@@ -13,7 +13,7 @@ template: docs
 <tr><td>Fixed binding</td><td><code>const x = 1</code></td><td><code>let x = 1</code></td></tr>
 <tr><td>Changing binding</td><td><code>let x = 1</code></td><td><code>var x = 1</code></td></tr>
 <tr><td>Number types</td><td><code>number</code>, <code>bigint</code></td><td><code>i64</code>, <code>i32</code>, <code>u8</code>, <code>f64</code> …</td></tr>
-<tr><td>Array</td><td><code>const xs: number[] = [1, 2, 3]</code></td><td><code>let xs: List&lt;i32&gt; = [1, 2, 3]</code></td></tr>
+<tr><td>Array</td><td><code>const xs: number[] = [1, 2, 3]</code></td><td><code>let List&lt;i32&gt; xs = [1, 2, 3]</code></td></tr>
 <tr><td>Fixed-size array</td><td><code>[number, number, number]</code></td><td><code>i32[3]</code></td></tr>
 <tr><td>Push</td><td><code>xs.push(4)</code></td><td><code>xs.append(4)</code></td></tr>
 <tr><td>Length</td><td><code>xs.length</code></td><td><code>xs.length</code></td></tr>
@@ -66,10 +66,10 @@ const b = { ...a, name: "maryam", email: "m@example.com" };</code></pre>
 <p>A struct literal must fill every field without a default; a missing field is BYN2109, not <code>undefined</code>.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `string`, found `null`
-  --&gt; nulls.byn:2:24
+  --&gt; nulls.byn:2:23
 
-  2 │     let name: string = null
-    │                        ^^^^
+  2 │     let string name = null
+    │                       ^^^^
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2202</pre>
@@ -120,13 +120,13 @@ applyTwice(5, (n) =&gt; n * 3);</code></pre>
   2 │     let inc = x =&gt; x + 1
     │               ^^^^^^^^^^
     │
-  help: write the function type it has, such as `let f: i64 -&gt; i64 = x =&gt; x`
+  help: write the function type it has, such as `let (i64 -&gt; i64) f = x =&gt; x`
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2218</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
-<p>Write the type, <code>let inc: i64 -&gt; i64 = x =&gt; x + 1</code>, as the compiler suggests.</p>
+<p>Write the type: <code>let (i64 -&gt; i64) inc = x =&gt; x + 1</code>.</p>
 
 <h2 id="loops">map, filter and reduce</h2>
 <p>Callback array methods are not in the compiler yet; a <code>for</code> loop does the same, with a postfix <code>if</code> or <code>continue if</code> to filter on one line, and <code>break</code> where TypeScript uses <code>.find</code>.</p>
@@ -143,14 +143,14 @@ const found = prices.find((p) =&gt; p &gt; 10);</code></pre>
 <p>TypeScript has one <code>number</code>; Bayan has only sized types: <code>i32</code>, <code>i64</code>, <code>u8</code>, <code>f64</code> and so on. Integer division gives an integer (<code>7 / 2</code> is <code>3</code>), overflow panics, and lossy conversion is explicit: widening is implicit, but <code>i64</code> to <code>i32</code> needs <code>i32(a)</code>. <b>Why:</b> <code>number</code> hides a count from an id from a measurement, and has a 2<sup>53</sup> limit easy to hit.</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `i32`, found `i64`
-  --&gt; narrow.byn:3:18
+  --&gt; narrow.byn:3:17
 
-  3 │     let b: i32 = a
-    │                  ^
+  3 │     let i32 b = a
+    │                 ^
     │
   help: convert it if the value always fits; `i64` does not convert to `i32` without loss
-    │ 3 │     let b: i32 = i32(a)
-    │   │                  ++++++
+    │ 3 │     let i32 b = i32(a)
+    │   │                 ++++++
 
 ✗ build failed: 1 error, 0 warnings
   explain: bayan explain BYN2202</pre>
