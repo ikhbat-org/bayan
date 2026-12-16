@@ -17,6 +17,37 @@ cmd="${1:-help}"
 shift || true
 
 stage1_bin() {
+  local s1="$root/tmp/bootstrap-build/bayan-stage1"
+  local exe=""
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=.exe ;; esac
+  s1="${s1}${exe}"
+  mkdir -p "$root/tmp/bootstrap-build"
+
+  # Fast path 1: clean tree hit in stage1-cache (~0.6s).
+  local sc="$root/scripts/stage1-cache.sh"
+  local cc_id="cc cc $(cc --version 2>&1 | head -n 1) zig $(zig version 2>/dev/null || echo none)"
+  local ckey=""
+  ckey="$(bash "$sc" key "$cc_id" 2>/dev/null)" || ckey=""
+  if [ -n "$ckey" ] && bash "$sc" get "$ckey" "$s1"; then
+    echo "$s1"
+    return 0
+  fi
+
+  # Fast path 2: bootstrap/ is clean, src/ changed -> reuse cached stage 0 via pinned-bayan.sh (~48s vs ~115s).
+  if [ -z "$(git status --porcelain -- bootstrap 2>/dev/null)" ] && [ -x "$root/scripts/pinned-bayan.sh" ]; then
+    bash "$root/scripts/hosts/env-check.sh" --zig >&2
+    local s0
+    s0="$(PINNED_BAYAN_REF=HEAD bash "$root/scripts/pinned-bayan.sh")"
+    if "$s0" build --mode safe --package src -o "$s1" "$root/src/driver" >"$root/tmp/bootstrap-build/stage1.log" 2>&1; then
+      [ -z "$ckey" ] || bash "$sc" put "$ckey" "$s1"
+      echo "$s1"
+      return 0
+    fi
+    tail -n 30 "$root/tmp/bootstrap-build/stage1.log" >&2
+    return 1
+  fi
+
+  # Full path: bootstrap/ itself changed -> full two-stage bootstrap build.
   bash "$root/scripts/bootstrap-build.sh" --cache
 }
 

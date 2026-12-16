@@ -48,7 +48,23 @@ flowchart LR
 
 ---
 
-## 3. Updated Development & Release Workflow
+## 3. Build Time Benchmarks & Speedups (Measured on macOS arm64, `zig 0.17.0`)
+
+| Scenario | Before | After (`scripts/dev.sh build`) | Speedup |
+|---|---|---|---|
+| **Cold two-stage bootstrap** (`bootstrap/bayan.c` + `src/driver`) | `115.13s` (`66.2s` stage 0 + `48.9s` stage 1) | `115.13s` (one-time per `bootstrap/` change) | baseline |
+| **Dirty `src/` edit rebuild** (the inner compiler dev loop) | `115.13s` (recompiled 395K-line `bootstrap/bayan.c` every time) | **`29.50s`** (reuses cached stage 0 via `pinned-bayan.sh` in `0.25s`) | **3.90x faster (-74.4%)** |
+| **Warm clean tree rebuild** (no `src/`/`bootstrap/`/`lib/`/`runtime/` diff) | `115.13s` (without `--cache`) | **`0.51s`** (`stage1-cache.sh` keyed on trees + `cc` + `zig version`) | **227x faster (-99.6%)** |
+| **Single-program async/fiber build + leak check** (`scripts/dev.sh leaks`) | manual multi-step C compile + `leaks` | **`1.58s`** | one-command |
+
+**Further build speedups planned for 0.5.7 / 0.6:**
+1. **Spec 034 (`bayan cc`)** + **Spec 024 (`sabk` debug backend):** bypass the C compiler entirely for debug/edit-compile-test loops (target: sub-second incremental compiler rebuilds).
+2. **Stage-0 `-O1` option (`cc -O1` vs `-O2`):** measured `58.8s` vs `66.2s` (`-7.4s` cold) with identical `emit-c` speed (`27.27s` vs `27.09s`).
+3. **Module-level object caching in `src/driver`:** split emitted C per package/module rather than one monolithic 395K-line TU so only changed modules recompile in C.
+
+---
+
+## 4. Updated Development & Release Workflow
 
 ```mermaid
 flowchart TD
