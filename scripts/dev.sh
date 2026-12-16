@@ -102,6 +102,9 @@ case "$cmd" in
     ;;
 
   regen-bootstrap)
+    if [ -f "$root/scripts/selfhost/gen-driver-files.sh" ]; then
+      bash "$root/scripts/selfhost/gen-driver-files.sh" --write
+    fi
     s1="$(stage1_bin)"
     cp "$root/runtime/bayan-rt.c" "$root/bootstrap/bayan-rt.c"
     cp "$root/runtime/bayan-rt.h" "$root/bootstrap/bayan-rt.h"

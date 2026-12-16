@@ -85,7 +85,7 @@ kept="        if: always() && (steps.record.outcome == 'success' || steps.record
 step record "Record the suite" | grep -qx '        id: record' || fail "the record step has no id: record"
 step record "Print the store size" | grep -qxF "$kept" && step record "Print the store size" | grep -q 'du -sh "$BAYAN_RESULT_CACHE_DIR"' || fail "the store's size is not printed after a record step that ran"
 step record "Save the store" | grep -qxF "$kept" || fail "the store is saved after a cancelled or timed-out record step, or never"
-step record "Save the store" | grep -q 'uses: actions/cache/save@v4' || fail "the store is not saved with actions/cache/save@v4"
+step record "Save the store" | grep -q 'uses: actions/cache/save@v5' || fail "the store is not saved with actions/cache/save@v5"
 step record "Save the store" | grep -qF 'key: result-cache-nightly-store-${{ matrix.slice }}-${{ github.run_id }}-' && step record "Restore the store" | grep -qF 'restore-keys: result-cache-nightly-store-${{ matrix.slice }}-' || fail "a slice's store is not restored and saved under its own prefix"
 step record "Shadow the copy" | grep -q 'result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot"' || fail "shadow does not run on the copy"
 job prune | grep -qx '    needs: \[gate, record, done\]' && job prune | grep -qE '^    if: always\(\) ' || fail "prune does not run after every record slice and the state"
