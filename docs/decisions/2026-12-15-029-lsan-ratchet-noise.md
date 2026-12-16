@@ -1,5 +1,5 @@
 # 029 — LSan ratchet: why it keeps failing, and the fix
-Status: open
+Status: resolved: (e)+(b) implemented, (f) already active, (a) per-PR run left open
 Date: 2026-12-15
 Release: unscheduled (planned 0.5.6)
 Sources: release dry runs 49496847035 and 49513038235 (leak-check job logs); wp1 drift runs at dev fb902facff (`tmp/memsafe/drift/`); Neon (neon-think2, two rounds, 2026-12-15); `scripts/hardening/lsan-ratchet.tsv`; `work/todo.md` (LOW, PR #21 leak-check, 2026-12-14)
