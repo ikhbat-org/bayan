@@ -139,7 +139,7 @@ The order below follows the sources where they give one and the dependencies whe
 | mmap arena chunks | `bayan-rt.c` large arena chunks through `mmap` and `munmap`, so macOS returns freed arenas to the OS | `work/todo.md` line 778 |
 | Mutation CI | The `mutation` workflow stays disabled; `ci` and `laws-nightly` are re-enabled | `docs/bayan-progress-log.md`, "CI repair before 0.3.0" |
 | After 0.3.0 list | Q1229 (`List` and `Map` storage freed at scope end, ships in 0.5.3; `StrBuf`, Q1380, open), Q1272, Q1273, the General allocator (Q31) arena per phase, parser and ownership depth (BYN1xxx "nested too deep") | `docs/decisions/2026-11-14-004-answered-questions.md` (Decided by the user 2026-11-12, "After 0.3.0") |
-| Before the tag | `authors` CI is red on `dev` since 2026-11-03; fixing needs a history rewrite the user runs | `work/todo.md` ("Before 0.3.0"), `scripts/move/2026-11-14-history-rewrite.sh` |
+| `authors` CI | **Green** on `dev` (runs of 2026-12-15 and 2026-12-16); the 2026-11-03 failure no longer reproduces | `gh run list --workflow authors.yml --branch dev` |
 
 ## Pending specs and plans
 
