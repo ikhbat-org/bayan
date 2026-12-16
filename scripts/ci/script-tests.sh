@@ -15,7 +15,7 @@ unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/
   scripts/ci/uptime-guard-check.test.sh scripts/ci/check-authors.test.sh scripts/hosts/hosts.test.sh
   scripts/dist.test.sh tests/tooling/mcp/replay.test.sh
   scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/peak-rss.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
-  scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/bayan-tool.test.sh
+  scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/release/ship.test.sh scripts/bayan-tool.test.sh
   scripts/parity/run.test.sh scripts/test.test.sh scripts/bootstrap-build.test.sh scripts/bootstrap-build-cache.test.sh scripts/test-need-driver.test.sh scripts/pinned-bayan.test.sh scripts/selfhost/gen-driver-files.test.sh
   scripts/ci/std-test-files.test.sh scripts/ci/std-source.test.sh scripts/selfhost/land-export.test.sh scripts/selfhost/reexport-check.test.sh scripts/selfhost/pre-push-laws.test.sh
   scripts/selfhost/freeze-csharp.test.sh tests/float/run.test.sh tests/float/literals.test.sh scripts/release/version.test.sh
