@@ -127,7 +127,7 @@ while IFS= read -r doc; do
   case " $(echo $bayan_release_docs) " in *" $doc "*) continue ;; esac
   case "$doc" in
     docs/specs/*|docs/plans/*|docs/decisions/*|docs/revisions/*|docs/audits/*|docs/laws/*|docs/handoffs/*|docs/bayan-progress-log.md \
-    |docs/bayan-style-proposal.md|docs/bayan-shorthands-proposal.md|docs/design/laws-contracts-and-parallel-iterators.md|docs/float.md)
+    |docs/bayan-style-proposal.md|docs/bayan-shorthands-proposal.md|docs/design/laws-contracts-and-parallel-iterators.md|docs/float.md|docs/bayan-architecture.md)
       top="$(head -n 10 "$root/$doc")"
       [ "$(head -n 1 "$root/$doc")" != "---" ] \
         || top="$(sed -E 's/^status: /Status: /; s/^release: /Release: /; s/^sources: /Sources: /' <<< "$top")"
