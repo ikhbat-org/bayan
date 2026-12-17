@@ -477,10 +477,20 @@ void shown(
         default: return
     }
     for child in semantics.children(c, for: e) { // coverage-exempt: Q780
+        continue if semantics.boundKind(e) == .call && t5LeftOutDefault(c, for: c.bCalls[i].function, by: child)
         if semantics.isExprKind(semantics.boundKind(child)) {
             shown(c, through: l, for: child, by: mayNotRun, to: ref exprs, as: ref mayNotRuns)
         }
     }
+}
+
+/// Whether `arg` of a call to `fn` is a parameter's default the call left out: it is bound in the callee's file, so it
+/// has no column in the assert's text.
+bool t5LeftOutDefault(Ctx c, for FuncId fn, by BExpr arg) {
+    for p in c.functions[fn].parameters {
+        return true if c.locals[p].defaultValue == arg
+    }
+    return false
 }
 
 /// Lowerer.cs:1519 `IsLiteral`: whether `syntax` is a literal, possibly parenthesized or signed.

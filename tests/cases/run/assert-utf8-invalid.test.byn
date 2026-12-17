@@ -1,0 +1,10 @@
+// The builtin `Utf8Invalid` shown in an assert's diagram has a C type.
+test "decode replaces" {
+    let b = "abc".bytes
+    assert Utf8.decode(b, invalid: .replace) == "abc"
+}
+
+test "decode replaces, failing" {
+    let b = "abc".bytes
+    assert Utf8.decode(b, invalid: .replace) == "abd"
+}
