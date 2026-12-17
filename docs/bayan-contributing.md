@@ -123,6 +123,8 @@ The same checks run earlier, through the owner's global hooks:
 
 **Contract-diff gate (decision 022).** `scripts/ci/contract-diff-check.sh` compares each changed `.byn` outside `tests/` (through `bayan dump-contracts`, the base's pinned driver) and each changed `docs/laws/NNN-*.md` between the merge base and the branch. A new `expects` or `requires`, or added top-level `&&` terms, pass. It refuses a removed clause (a rename counts as removed), a dropped `&&` term, a new top-level `||` term, any other edit to a contract's expression (moving a bound either way included), a file that no longer parses, a deleted law or `## Statement`, and any non-whitespace edit inside a law's `## Statement`. The owner approves a refused change by committing, on `dev` before the merge, a row `<path>\t<symbol or law NNN>\t<branch>\t<date>\t<note>` to `docs/decisions/contract-approvals.tsv`, with the path and symbol as the refusal line prints them (`<file>` for a file that does not parse). The gate reads that file from `dev`, never from the branch, so a branch cannot approve itself; a merge whose diff changes `contract-approvals.tsv` is refused (never approvable), except `dev` into `main`, so the owner adds a row by a direct commit on `dev` (not a merge, which pre-merge does not check). For `dev` into `main` the rows of `dev`'s own file count too, whatever branch they name. Branch names are the local branches at the merged commit plus remote-tracking ones with the remote stripped. A new `||` clause beside every kept term counts as narrowed; a `||` that replaces a term is loosened. Pre-merge runs the gate and `scripts/pinned-bayan.sh` as `dev` (or `main`) has them, from `tmp/`, so a branch cannot swap either; the dumper is the pinned bayan of the newest commit at or before the base that touches `bootstrap/` (cached across dev tips). A base without `scripts/ci/contract-diff-check.sh`, or whose bayan has no `dump-contracts`, skips the gate (the latter skips `.byn` files only; laws are still checked) with a `contract-diff-check: skipped, …` line.
 
+Since 2026-12-17 (owner) the coordinator pushes `dev` itself, after each landing and its bootstrap regen (`scripts/agents/land-queue.sh` does it); `main`, tags and force pushes stay the owner's, and releases go by pull request `dev` → `main`. The batch flow below is the fallback when a push to `dev` is refused.
+
 `dev` reaches origin by pull request (owner, 2026-11-30):
 
 1. `bash scripts/ci/open-dev-pr.sh` from the `dev` checkout runs `pre-push.sh` on the tip, pushes it to `chore/dev-batch-<date>`, and opens the pull request into `dev` (`--dry-run` shows what it would do).
@@ -137,6 +139,19 @@ macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only wh
 ### Allocating IDs across branches
 
 `scripts/agents/alloc-id.sh q|rt|diag [--range 2000-3999] --for <note>` prints the next free question number (`q`), runtime version (`rt`) or BYN code in a range (`diag`). It reads dev and every unmerged `worker/`, `feat/` and `fix/` branch with `git show` (no checkout) and records each answer in `.git/bayan-id-reservations` (git-ignored, locked), so parallel branches never take the same ID. Use it instead of "last + 1".
+
+### Landing worker branches
+
+Worker branches land into `dev` through one queue, never through ad-hoc `tmp/land-*.sh` scripts or waiters:
+
+```
+bash scripts/agents/land-queue.sh add <worker-id> <host> <clone> <cause-sha> "merge: … (worker/<id>)"
+nohup bash scripts/agents/land-queue.sh run > /dev/null 2>&1 &   # the single runner; exits when the queue is empty
+bash scripts/agents/land-queue.sh status                         # exit 1 and a STALLED line when something is stuck
+bash scripts/agents/land-queue.sh retry <id> | drop <id>         # <id>: entry number or worker id
+```
+
+The runner lands entries in order with `scripts/agents/land-branch.sh` and pushes `dev` after each: it merges `dev` into the branch (runtime-version clashes are renumbered by `scripts/agents/resolve-rtver.sh` through `alloc-id.sh rt`; generated files take `dev`'s side and are regenerated; CHANGELOG, progress log and questions keep both sides; any other conflict fails the entry), runs golden with `--update` on the host and commits the expected files naming the cause, regenerates the bootstrap (only landings regenerate; workers never do), merges `dev` again if it moved, and merges the branch into `dev` with `--no-ff`. A failed entry is recorded with its reason (`CONFLICT <file>`, `GOLDEN FAILED`, `REGEN FAILED`, `DISK FLOOR on <host>`, …) (a stopped merge is backed out of its worktree) and the next entry runs. State, per-entry logs and `results.tsv` are under `.git/bayan-land-queue/`. A second `run` refuses while the first is alive (a lock directory holding its pid; nothing matches process command lines). `status` flags a heartbeat older than 5 minutes, an entry running over 90 minutes, and pending entries with no runner.
 
 The merge guard (`scripts/ci/pre-merge.sh`) also refuses a merge whose branch silently reverts dev: a file the branch changed that now equals an older version from dev's history (typical after `git reset --soft dev` on a stale tree). It lists the files; fix with `git checkout <merge-base> -- <file>` or rebuild the branch on dev. A deliberate revert: `BAYAN_ALLOW_REVERT=1 git merge ...`.
 
