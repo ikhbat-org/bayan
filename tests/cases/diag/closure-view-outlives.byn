@@ -1,21 +1,19 @@
-// Closures task 7 (design 2026-12-10): a closure that captures a string view borrows the view's source (§9.4 rule 8),
-// so it cannot outlive it (BYN3002); copying the view before the lambda frees it.
+// Closures task 7 (design 2026-12-10): a closure that captures a span of a local list borrows the list (§9.4 rule 8),
+// so it cannot be returned past it (BYN3003); a copied element goes anywhere.
 struct Row {
-    dyn (i64 -> void uses console) clicked
+    dyn (i64 -> i64) pick
 }
 
 Row make() uses alloc {
-    var line = StrBuf()
-    line.append("Salam, Bilal")
-    let text = line.finish()
-    let name = text[0..5]
-    return Row { clicked: move n => print($"{name} {n}") }
+    var xs = List<i64>()
+    xs.append(7)
+    let view = xs[0..1]
+    return Row { pick: move n => view[0] + n }
 }
 
 Row copied() uses alloc {
-    var line = StrBuf()
-    line.append("Salam, Bilal")
-    let text = line.finish()
-    let name = text[0..5].copy(to: alloc)
-    return Row { clicked: move n => print($"{name} {n}") }
+    var xs = List<i64>()
+    xs.append(7)
+    let i64 first = xs[0]
+    return Row { pick: move n => first + n }
 }
