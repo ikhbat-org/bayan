@@ -2423,3 +2423,10 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
+
+- Merged `feat/057-prep` (spec 037 mutate work, spec 035 hosts tools, `bayan lsp` skeleton, parallel script tests) into
+  dev; FREEZE.tsv regenerated.
+- Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
+  the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
+- Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1391).
