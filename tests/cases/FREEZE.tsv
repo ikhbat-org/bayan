@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1478
+cases	diag	1480
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -14413,10 +14413,12 @@ file	bd3e4055eeeefa02a3e0437c50f5ccd96b6e32ad	tests/cases/diag/clause-order-uses
 file	f172096784bed18791e7721a789ba64b9f47abac	tests/cases/diag/clause-order.diag
 file	28b189317ef90deefe2e3ff02077fdbbd3283d11	tests/cases/diag/clayout-function-field.diag
 file	95f78fc26f27fcbb39b8c1e8802833bdae2e63e0	tests/cases/diag/closure-captures-ref.diag
+file	4b2477e6dad4c154955faeb825fe5bb8ef1ccbab	tests/cases/diag/closure-copied.diag
 file	17c7008c436878b78a6bf6ef84b4b2004fa45cdf	tests/cases/diag/closure-dyn-not-function.diag
 file	6660d50ebd266fa29b50546010b4de09275e8a3b	tests/cases/diag/closure-let-assigned.diag
 file	cbc9744f14eb2358996b34e15d8f28738d0cd833	tests/cases/diag/closure-move-plain-type.diag
 file	c8448fb21fe7293d4e6d5a5dc622a2ccd350adec	tests/cases/diag/closure-needs-move.diag
+file	b00b17da6b0de26ca245e6c895e5f1df4e2ab7f5	tests/cases/diag/closure-var-after-move.diag
 file	655cb78ffc9deb6b8c8c2c9b7c9580e37512b492	tests/cases/diag/coalesce-break-outside-loop.diag
 file	223c625c762620309c2db4d9e9aaf5cfb7c58156	tests/cases/diag/coalesce-not-optional.diag
 file	23836c2571cf8e3f6d05c432f73ea6a92f69808e	tests/cases/diag/codec-renames.diag

@@ -1,0 +1,20 @@
+error BYN2022: a lambda as `dyn (i64 -> void uses console)` is not supported in v0.1
+
+  12 │     let row = Row { clicked: move n => {
+     │                                   ^^^^
+     │
+  help: keep the state in a struct that conforms to an interface, and store an `Owned<dyn I>`
+
+error BYN2781: `count` is used after it was moved
+
+  16 │     print($"{count} {step} {items.length}")
+     │              ^^^^^ moved on line 12
+     │
+  help: assign `count` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+
+error BYN2781: `items` is used after it was moved
+
+  16 │     print($"{count} {step} {items.length}")
+     │                             ^^^^^ moved on line 12
+     │
+  help: assign `items` a new value before using it again, or move a `.copy(to: alloc)` of it instead
