@@ -14,6 +14,7 @@
 - `tools/hosts.byn` and `tools/hosts-step.byn` (spec 035): driver- and host-side test-host runners. `scripts/ci/script-tests.sh` runs the script tests in a bounded worker pool.
 - `std.regex` (asked by Midad): `Match.groupSpan(i)` gives a group's byte offsets, and `find(text, from: i)` searches from a byte offset without slicing, so `^` and `\b` still see the whole text.
 - `std.regex` flags (asked by Midad): a leading `(?i)`, `(?m)` or `(?im)`, and scoped `(?i:…)`/`(?m:…)`. `(?i)` matches literals and class ranges in either case by Unicode simple case mapping (`(?i)é` matches `É`, `(?i)[α-ω]` matches `Λ`; `(?i)σ` does not match `ς`); `(?m)` lets `^` and `$` match at each `\n`. A flag group after the start (`a(?i)b`) and other flags are refused as `unsupported`.
+- Landing queue for worker branches (build process): `scripts/agents/land-queue.sh add|run|status|retry|drop` lands entries in order through `scripts/agents/land-branch.sh` (merge dev, runtime-version renumbering by `resolve-rtver.sh`, golden `--update`, bootstrap regen only at landing, `--no-ff` into dev) and pushes; one runner under a lock, a heartbeat, `status` flags STALLED, a failed entry records its reason and the queue moves on. Replaces the `tmp/land-*.sh` scripts.
 
 ### Changed
 - `std.regex`: `\w`, `\d` and `\b` are Unicode (UTS #18 simple word characters: letters, marks, decimal digits, connector punctuation of every script), not ASCII, so `\w+` matches Arabic and `\d` Arabic-Indic or Devanagari digits (Q1391). For ASCII only write `[A-Za-z0-9_]` or `[0-9]`; `\s` stays ASCII.
