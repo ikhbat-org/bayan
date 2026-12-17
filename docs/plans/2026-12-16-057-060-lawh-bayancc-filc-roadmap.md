@@ -1,6 +1,6 @@
 # 0.5.7–0.6.0 Roadmap Plan: Lawh UI Needs, `bayan cc`, Fil-C Everywhere & Self-Hosted Speedups
 
-Status: in progress
+Status: in progress; the 0.5.7 column moved to 0.5.8 except what decision 032 (docs/decisions/2026-12-18-032-release-057-scope-and-owner-picks.md) lists
 Release: unscheduled
 Sources: `docs/specs/034-bayan-cc/034-spec.md`, `docs/specs/036-leak-free-by-construction/036-spec.md`, `docs/specs/033-owned-text/033-spec.md`, `docs/specs/020-test-result-cache/020-spec.md`, `docs/specs/027-concurrency/027-spec.md`, `/Users/sy/Developer/ikhbat.org/coordination.md`, Lawh `work/milestones.md` & `work/todo.md`
 
