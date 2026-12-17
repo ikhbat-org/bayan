@@ -20,7 +20,8 @@
 # them (each `  excluded <case> (<reason>)` row says why). The runtime has no fiber backend under Fil-C yet (the pthread fiber backend is a 0.5.7 item). A sidecar, not a `// filc:`
 # comment, because a header line would shift every #line and diagnostic in the expected output. An unmarked case that reaches the
 # fiber stub is still `fibers unchecked` and exits 3. The golden runner's --only is a substring filter and cannot skip a case, so a
-# marked case may still run there; its result is dropped from the golden counts by exact name, never by prefix or regex.
+# marked case is still built and run there (stage 0 has no exact skip; the default run/ filter selects them all); its result is dropped
+# from the golden counts, the failure list and the findings by exact name, never by prefix or regex, and any filter is accepted.
 # --compiler (owner 2026-12-08, option A, nightly on wp1): checks the compiler itself instead. scripts/bootstrap-build.sh with
 # CC=<Fil-C clang> builds bootstrap/bayan.c under Fil-C (stage 0), and stage 0 builds src/driver (stage 1, the compiler compiling
 # itself under Fil-C); then stage 0 runs the golden suite (--only filter, default every case) with the system C compiler for the
@@ -143,7 +144,10 @@ else
 rc=$?
 fi
 read -r gp gf < <(filc_golden_tally "$dir/log/golden.txt" "$dir/log/nofibers.txt" "$excluded" count)
-if [ "$gp" = 0 ] && [ "$gf" = 0 ] && [ $rc != 0 ]; then
+# "did not run" is the runner printing no result line at all; a log whose every result was a marked or extern-c case (dropped
+# above) is a run, not a failure of the harness.
+raw=$(grep -cE '^(passed|failed|timed out) ' "$dir/log/golden.txt")
+if [ "$raw" = 0 ] && [ $rc != 0 ]; then
     echo "filc: the golden runner did not run (exit $rc), see $dir/log/golden.txt"; tail -n 3 "$dir/log/golden.txt"
     exit 1
 fi
