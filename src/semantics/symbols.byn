@@ -175,6 +175,14 @@ public enum BuiltinFunction {
     /// Plan 036: `Memory.setLimit` and `Memory.limit` (`findMemory`).
     memorySetLimit
     memoryLimit
+    /// Spec §18.1 (023 callbacks tasks 7 and 8): `Callbacks.reserve`, `Callbacks.call`, `Reserved<K>.arm` and
+    /// `.permanent()` (semantics/callbacks.byn).
+    callbacksReserve
+    callbacksCall
+    /// `Callbacks.call` whose body never calls a `ref this` method of the handler, so it may re-enter (rule 13).
+    callbacksCallShared
+    reservedArm
+    reservedPermanent
     /// `Io.open`, `Io.create` and the `File` members (docs/design/2026-12-17-std-file-handle.md).
     ioOpen
     ioCreate

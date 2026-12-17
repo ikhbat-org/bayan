@@ -339,14 +339,58 @@ void ldMarkTemporary(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     }
 }
 
+/// Release 0.5.7: whether a value of `type` can only hold storage of its own: plain values, and `List`, `Map`, struct,
+/// tuple, optional, fixed array and union compositions of them (no `string`, span, `Owned`, type parameter or other
+/// handle that could point into another value). A call result of such a type keeps nothing of an operand it borrowed:
+/// its lists and maps are new or were moved in, since storing a borrowed one is a copy (BYN2780).
+bool ldSelfContained(ref Ctx c, for Type type, at i64 depth) {
+    return true if plainValue(ref c, for: type, at: depth)
+    return false if depth >= 8
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .list: return ldSelfContained(ref c, for: c.listTypes[i], at: depth + 1)
+        case .map:
+            return ldSelfContained(ref c, for: c.mapTypes[i].key, at: depth + 1)
+                && ldSelfContained(ref c, for: c.mapTypes[i].value, at: depth + 1)
+        case .optional: return ldSelfContained(ref c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return ldSelfContained(ref c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .tuple:
+            for k in 0..c.tupleTypes[i].length {
+                return false unless ldSelfContained(ref c, for: c.tupleTypes[i][k].type, at: depth + 1)
+            }
+            return true
+        case .structType:
+            return false if semantics.generatorStructIndex(in c, for: i) >= 0
+            for k in 0..c.structs[i].fields.length {
+                return false unless ldSelfContained(ref c, for: c.fields[c.structs[i].fields[k]].type, at: depth + 1)
+            }
+            return true
+        case .unionType:
+            for j in 0..c.unions[i].variants.length {
+                let v = c.unions[i].variants[j]
+                for k in 0..c.unionVariants[v].fields.length {
+                    return false unless ldSelfContained(
+                        ref c,
+                        for: c.locals[c.unionVariants[v].fields[k]].type,
+                        at: depth + 1,
+                    )
+                }
+            }
+            return true
+        default: return false
+    }
+}
+
 /// Marks the operands of call `e` that it only borrows, when its result keeps nothing of them: arguments to plain or
-/// `in` parameters and a receiver it does not take with `move this`, for a Bayān function.
+/// `in` parameters and a receiver it does not take with `move this`, for a Bayān function. The result keeps nothing
+/// when it is a plain value or nothing (`ldDetached`), or holds only storage of its own (`ldSelfContained`, release
+/// 0.5.7: `keep.append(again(make(32)))` releases `make(32)`'s list after the statement).
 void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     return if !l.tempsOn
     let i = i64(e & 0xFFFFFFFF)
     let fn = c.bCalls[i].function
     return if c.functions[fn].builtin != .none || c.functions[fn].kind == .invoke
-    return if !ldDetached(ref c, for: c.bCalls[i].type)
+    return if !ldDetached(ref c, for: c.bCalls[i].type) && !ldSelfContained(ref c, for: c.bCalls[i].type, at: 0)
     if c.bCalls[i].receiver != -1 && c.functions[fn].moveThis is null {
         ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].receiver)
     }
@@ -356,6 +400,20 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         let modifier = c.locals[c.functions[fn].parameters[k]].modifier
         continue if !(modifier is .none or .inKeyword)
         ldMarkTemporary(ref c, through: ref l, for: c.bCalls[i].arguments[k])
+    }
+}
+
+/// Release 0.5.7: whether pattern `p` binds nothing (constants, `null`, relations, ranges, and `not`/`and`/`or` of
+/// them), so an `is` test with it only reads its value.
+bool ldBindsNothing(in Ctx c, for BPattern p) {
+    let i = i64(p & 0xFFFFFFFF)
+    switch semantics.boundKind(p) {
+        case .constantPattern or .relationalPattern or .rangePattern: return true
+        case .notPattern: return ldBindsNothing(in c, for: c.bNotPatterns[i].operand)
+        case .binaryPattern:
+            return ldBindsNothing(in c, for: c.bBinaryPatterns[i].left)
+                && ldBindsNothing(in c, for: c.bBinaryPatterns[i].right)
+        default: return false
     }
 }
 
@@ -575,22 +633,25 @@ void ldClearPlace(ref Ctx c, through ref LCtx l, at TextSpan span, for BExpr tar
 
 // ── Owned text (plan 034 part 2) ─────────────────────────────────────────────
 //
-// A plain `var string` local whose every stored value is an interpolation or a literal and whose every read copies or
-// compares (a hole, `.length`, `==`, `!=`, `contains`, `startsWith`, `endsWith`, `position`, `return s`) is the only
-// owner of its block. It gets a hidden `StrBuf` companion that holds that block while the interpolation's temp writer
-// came from the `General` allocator (else it stays empty), and a reassignment releases the companion after the new
-// value is built. A lambda anywhere in the function, an assignment in a `defer` body or any other use disqualifies it.
+// A plain `let` or `var` string local whose every stored value is an interpolation or a literal and whose every read
+// copies or compares (a hole, `.length`, `==`, `!=`, `contains`, `startsWith`, `endsWith`, `position`, `return s`) is
+// the only owner of its block. It gets a hidden `StrBuf` companion that holds that block while the interpolation's temp
+// writer came from the `General` allocator (else it stays empty), and a reassignment releases the companion after the
+// new value is built. Release 0.5.7 (the Lawh and Midad leak reports): when no `return s` hands the block over, the
+// companion is also released when the local's block ends (every exit), so `let s = $"{i}"` in a loop body frees one
+// block per pass. A lambda anywhere in the function, an assignment in a `defer` body or any other use disqualifies it.
 
 /// What the pre-pass of `ldScanOwnedText` has seen.
 struct LdTextScan {
-    public List<LocalId>      seen   = []
-    public Map<LocalId, bool> bad    = []
-    public bool               lambda = false
+    public List<LocalId>      seen     = []
+    public Map<LocalId, bool> bad      = []
+    public Map<LocalId, bool> returned = []
+    public bool               lambda   = false
 }
 
-/// Whether `local` is a plain `var` local of type `string` (rule 1).
+/// Whether `local` is a plain `let` or `var` local of type `string` (rule 1).
 bool ldTextVar(Ctx c, for LocalId local) =>
-    c.locals[local].kind == .varKeyword
+    c.locals[local].kind is .letKeyword or .varKeyword
     && !c.locals[local].isParameter
     && c.locals[local].type == semantics.prim(.string)
 
@@ -630,6 +691,9 @@ void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as
                 s.seen.append(local)
                 let initializer = c.bLocalDecls[i].initializer
                 s.bad[local] = true if initializer != -1 && !ldTextSource(c, for: initializer)
+                // A `let` holds a block only when an interpolation made it: a literal one needs no companion.
+                s.bad[local] = true if c.locals[local].kind == .letKeyword
+                    && (initializer == -1 || !ldTextSourceInterpolated(c, for: initializer))
             }
         case .assign:
             let target = c.bAssigns[i].target
@@ -646,6 +710,7 @@ void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as
             if ldTextVar(c, for: local) && (parent == -1 || !ldTextAllowed(c, by: parent, for: n)) {
                 s.bad[local] = true
             }
+            s.returned[local] = true if parent != -1 && semantics.boundKind(parent) == .returnStmt
         default: break
     }
     for child in semantics.children(in c, for: n) {
@@ -660,7 +725,7 @@ void ldScanOwnedText(Ctx c, through ref LCtx l, for BNode body) uses alloc {
     ldScanText(c, through: ref s, at: body, by: -1, as: false)
     return if s.lambda
     for local in s.seen {
-        l.textCandidates[local] = true if !s.bad.contains(local)
+        l.textCandidates[local] = !s.returned.contains(local) if !s.bad.contains(local)
     }
 }
 
@@ -700,6 +765,9 @@ void ldNoteTextDecl(ref Ctx c, through ref LCtx l, at TextSpan span, for LocalId
     l.ownedText[local] = companion
     ldForget(ref c, through: ref l, at: span, for: companion)
     ldKeepText(ref c, through: ref l, at: span, for: companion, from: initializer) if initializer != -1
+    // Release 0.5.7: a local never returned owns its last block until its own block ends (no `scope` body here: the
+    // check above), so that block is released on every exit after the declaration.
+    l.scopes[l.scopes.length - 1].cleanups.append(.releaseLocal(span, companion)) if l.textCandidates[local]
 }
 
 /// After the store of `aValue` into `target`: the companion holds the new block, or is cleared where the old block was

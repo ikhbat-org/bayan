@@ -161,6 +161,18 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
                 memberTypes.append(semantics.prim(.i64))
                 decls.append($"const struct {vt}* vt")
             }
+        // Spec §18.1: a `Registration<U>` holds its key, the value its unregister function takes, and that function.
+        case .handle:
+            if c.handleTypes[i].kind == .registration {
+                let u = c.handleTypes[i].item
+                memberTypes.append(semantics.prim(.i64))
+                decls.append("void* key")
+                memberTypes.append(u)
+                decls.append($"{cType(ref cc, from: ref c, for: u)} value")
+                let unregister = semantics.t023Unregister(ref c, for: u)
+                memberTypes.append(unregister)
+                decls.append($"{cType(ref cc, from: ref c, for: unregister)} unregister")
+            }
         case .function:
             // Q1: round 4 redoes this (CEmitter.cs:557-560).
             // The code and the environment it is called with; parameter and return types need only their typedefs.

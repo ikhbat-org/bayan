@@ -117,7 +117,7 @@ if name is not null {
     print(name)          // `name` is a string here
 }
 let shown = name ?? "nobody"</code></pre>
-<p><code>T?</code> is "a <code>T</code> or nothing"; plain types are never null. <code>is null</code> and <code>is not null</code> are the checks, and after <code>is not null</code> the value has its non-null type. <code>??</code> gives a fallback, <code>?.</code> stops at null (planned: not supported yet), and <code>x ?? return …</code> leaves early. <code>x == null</code> is rejected with a fix.</p>
+<p><code>T?</code> is "a <code>T</code> or nothing"; plain types are never null. <code>is null</code> and <code>is not null</code> are the checks, and after <code>is not null</code> the value has its non-null type. <code>??</code> gives a fallback, <code>?.</code> stops at null (planned: not supported yet), and <code>x ?? return …</code> leaves early. <code>if let v = x { … }</code> binds the plain value for its block, and <code>while let</code> does the same for a loop. <code>x == null</code> is rejected with a fix, and the old <code>x is { } v</code> binding is BYN1093.</p>
 <example name="reading-optional"/>
 
 <h2 id="checked-types">Types that check for you</h2>
@@ -152,4 +152,4 @@ let s = x.trustUnchecked() because "demo input"
 unsafe because "the C API wants a raw pointer" {
     …
 }</code></pre>
-<p><strong>Planned.</strong> Only the <code>trustUnchecked() because</code> line runs today; <code>@allow</code>, <code>@json(expose)</code> and <code>unsafe because</code> are in the specification but not the compiler. An attribute starts with <code>@</code>, as in <code>@derive(Json)</code>, and most take no reason. Anything that bypasses a safety rule, such as <code>@allow(…)</code>, <code>@json(expose)</code> on a <code>Secret</code> field, or other code, must say why in a <code>because</code> clause with a string. Without it the code does not compile.</p>
+<p>The <code>trustUnchecked() because</code> line and the <code>unsafe because</code> block (calls into C, <a href="book-19-c.html">Talking to C</a>) run today. <strong>Planned:</strong> <code>@allow</code> and <code>@json(expose)</code> are in the specification but not the compiler. An attribute starts with <code>@</code>, as in <code>@derive(Json)</code>, and most take no reason. Anything that bypasses a safety rule, such as <code>@allow(…)</code>, <code>@json(expose)</code> on a <code>Secret</code> field, or other code, must say why in a <code>because</code> clause with a string. Without it the code does not compile.</p>

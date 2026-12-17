@@ -1,0 +1,133 @@
+// Spec §18.1, 023 callbacks tasks 7 and 8: the C of `Callbacks.reserve`, `Callbacks.call`, `Reserved<K>.arm` and
+// `.permanent()`, and the drops of `Reserved<K>` and `Registration<U>`, over the runtime registry (`byn_cb_*`,
+// runtime/bayan-rt.h).
+//
+// A slot holds a block of the general heap with the handler's `Owned<dyn I>` fat pointer (its box and its owned vtable),
+// so the key gives back both; the slot's drop runs the conformer's `drop`, frees its box with the allocator that made it
+// (`byn_owned_release`), and the runtime then frees the block (rule 10, rule 19's recorded allocator). A key and a
+// `Reserved<K>` are the `void*` key; a `Registration<U>` is `{ key, value, unregister }`.
+
+import semantics
+import emitter.ltree
+
+/// The C of builtin call `e`: `Callbacks.reserve`, `Callbacks.call`, `arm` or `permanent`.
+string t023Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e) uses alloc {
+    let n = e & 0xFFFFFFFF
+    let fn = c.bCalls[n].function
+    let at = loc(c, by: f, at: c.bCalls[n].span)
+    var args = List<BExpr>()
+    for a in c.bCalls[n].arguments {
+        args.append(a)
+    }
+    var ps = List<semantics.LocalId>()
+    for p in c.functions[fn].parameters {
+        ps.append(p)
+    }
+    let builtin = c.functions[fn].builtin
+    let returns = c.functions[fn].returnType
+    switch builtin {
+        case .callbacksReserve:
+            let handler = c.locals[ps[0]].type
+            let keyType = c.handleTypes[i64(returns & 0xFFFFFFFF)].item
+            let permanent = c.handleTypes[i64(keyType & 0xFFFFFFFF)].kind == .permanentKey
+            let name = t023ReserveHelper(ref cc, from: ref c, for: handler)
+            let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: args[0])
+            return $"{name}({value}, {permanent ? "true" : "false"}, {at})"
+        case .callbacksCall or .callbacksCallShared:
+            let keyType = c.locals[ps[0]].type
+            let name = t023CallHelper(ref cc, from: ref c, for: keyType, to: returns, by: ps[ps.length - 1])
+            var parts = StrBuf()
+            for k in 0..args.length {
+                parts.append(emitExpr(ref cc, for: ref f, from: ref c, through: t, at: args[k]))
+                parts.append(", ")
+            }
+            let refThis = builtin == .callbacksCall ? "true" : "false"
+            return $"{name}({parts.finish()}{refThis}, {at})"
+        case .reservedArm:
+            let registration = returns
+            let rt = cType(ref cc, from: ref c, for: registration)
+            let u = c.locals[ps[0]].type
+            let unregister = c.locals[ps[1]].type
+            let name = $"bynh_reg_arm_{key(ref c, for: registration)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static {rt} {name}(void** reserved, {cType(ref cc, from: ref c, for: u)} value, {cType(ref cc, from: ref c, for: unregister)} unregister)",
+                as: $"{{\n    {rt} r = {{*reserved, value, unregister}};\n    *reserved = NULL;\n    return r;\n}}\n",
+            )
+            let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+            let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: args[0])
+            let function = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: args[1])
+            return $"{name}(&{receiver}, {value}, {function})"
+        default:
+            // `permanent()`: the slot stays live for the program; the `Reserved` no longer releases it.
+            let name = helper(
+                ref cc,
+                for: "bynh_reg_permanent",
+                from: "static void bynh_reg_permanent(void** reserved)",
+                as: "{\n    *reserved = NULL;\n}\n",
+            )
+            let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+            return $"{name}(&{receiver})"
+    }
+}
+
+/// The helper that moves an `Owned<dyn I>` of `handler` into a registry slot and returns its key (rule 7).
+string t023ReserveHelper(ref CCtx cc, from ref Ctx c, for Type handler) uses alloc {
+    let ht = cType(ref cc, from: ref c, for: handler)
+    let k = key(ref c, for: handler)
+    let drop = helper(
+        ref cc,
+        for: $"bynh_reg_drop_{k}",
+        from: $"static void bynh_reg_drop_{k}(void* p)",
+        as: $"{{\n    {ht}* h = ({ht}*)p;\n    if (!h->data) return;\n    h->vt->drop(h->data);\n    byn_owned_release(h->data);\n    h->data = NULL;\n}}\n",
+    )
+    return helper(
+        ref cc,
+        for: $"bynh_reg_reserve_{k}",
+        from: $"static void* bynh_reg_reserve_{k}({ht} h, bool permanent, const char* file, int line)",
+        as: $"{{\n    {ht}* w = ({ht}*)byn_general.resize(&byn_general, NULL, 0, (int64_t)sizeof *w);\n    *w = h;\n    return byn_cb_reserve((byn_cb_handler){{w, {drop}, &byn_general, permanent}}, file, line);\n}}\n",
+    )
+}
+
+/// The helper of `Callbacks.call` for key type `key` and result `result` (rule 13): the else value when the registry
+/// declines (closed, or a tombstone), the runtime's panics otherwise, and the body with the handler as `dyn ref I`.
+string t023CallHelper(ref CCtx cc, from ref Ctx c, for Type keyType, to Type result, by semantics.LocalId body) uses alloc {
+    let iface = c.handleTypes[i64(keyType & 0xFFFFFFFF)].item & 0xFFFFFFFF
+    let owned = cType(ref cc, from: ref c, for: semantics.internDynOwned(ref c, by: iface))
+    let plain = cType(ref cc, from: ref c, for: semantics.internDynRef(ref c, by: iface, readOnly: false))
+    let bodyType = c.locals[body].type
+    let bt = cType(ref cc, from: ref c, for: bodyType)
+    let none = semantics.isVoid(result)
+    let rt = none ? "void" : cType(ref cc, from: ref c, for: result)
+    let name = $"bynh_reg_call_{key(ref c, for: keyType)}_{none ? "void" : key(ref c, for: result)}"
+    let otherwise = none ? "" : $"{rt} otherwise, "
+    let declined = none ? "return;" : "return otherwise;"
+    let handler = $"({plain}){{h->data, &h->vt->m}}"
+    var run = $"    {rt} r = body.fn(body.env, {handler});\n    byn_cb_exit(key);\n    return r;\n"
+    if none {
+        run = $"    body.fn(body.env, {handler});\n    byn_cb_exit(key);\n"
+    }
+    return helper(
+        ref cc,
+        for: name,
+        from: $"static {rt} {name}(void* key, {otherwise}{bt} body, bool ref_this, const char* file, int line)",
+        as: $"{{\n    void* p = NULL;\n    if (!byn_cb_enter(key, ref_this, &p, file, line)) {declined}\n    {owned}* h = ({owned}*)p;\n{run}}}\n",
+    )
+}
+
+/// The C call that drops a `Reserved<K>` (releases its slot) or a `Registration<U>` (rule 9: unless its key is stale, the
+/// slot closes, the unregister function runs with `U`, and the slot is released) held in `v`; an empty one does nothing.
+string t023DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
+    let i = i64(type & 0xFFFFFFFF)
+    return $"byn_cb_release({v})" if c.handleTypes[i].kind == .reserved
+    let rt = cType(ref cc, from: ref c, for: type)
+    let name = $"bynh_reg_unregister_{key(ref c, for: type)}"
+    let _ = helper(
+        ref cc,
+        for: name,
+        from: $"static void {name}({rt} r)",
+        as: "{\n    if (!r.key) return;\n    if (!byn_cb_begin_close(r.key)) return;\n    r.unregister.fn(r.unregister.env, r.value);\n    byn_cb_release(r.key);\n}\n",
+    )
+    return $"{name}({v})"
+}

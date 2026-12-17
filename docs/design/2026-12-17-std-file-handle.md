@@ -6,7 +6,7 @@ Snapshot: 2026-12-17 (the design as built on worker/lead-j96o).
 
 Date: 2026-12-17. Asked by Midad (coordination board, "midad → bayan: a file handle in std"; Midad plan 019, huge
 files by reference: a 1 MiB page cache over positional reads, not mmap). Spec text: §15.1 **Open files**. Open
-questions: Q1389.
+questions: Q1390.
 
 ## API
 
@@ -53,7 +53,7 @@ A `File` is a `byn_file*` on the runtime heap (descriptor or HANDLE, a writable 
   counts `File`, `bynh_rel_file` drops it).
 - A call result no name holds, as a receiver (`(try Io.open(p)).identity()`) or an argument to a plain or `in`
   parameter, is held in a temporary closed at the end of the statement (`ldHoldFile`).
-- A close error is dropped; `sync()` is how a writer learns of a failed write (Q1389 (b)).
+- A close error is dropped; `sync()` is how a writer learns of a failed write (Q1390 (b)).
 
 ## POSIX and Windows
 
@@ -80,7 +80,7 @@ place changes size or time and keeps `device` and `file`; a file renamed over th
 handle keeps naming the file it opened, so to learn whether the path now names another file, open the path again and
 compare (`(try Io.open(path)).identity()`, closed at the end of the statement).
 
-## Open questions (Q1389)
+## Open questions (Q1390)
 
 Untrusted bytes; an explicit `close` that reports errors; 128-bit ReFS ids; `F_FULLFSYNC` on macOS; append, write at
 an offset, truncate.

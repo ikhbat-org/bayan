@@ -150,6 +150,22 @@ git add -A -- bootstrap/
 git commit -q -m "chore(bootstrap): regenerate (host stub)"
 EOF
 cp "$root/scripts/ci/golden-commit-check.sh" "$r/scripts/ci/"
+mkdir -p "$r/tests/cases"
+printf 'tag\tv0.0.0\n' > "$r/tests/cases/FREEZE.tsv"
+# stub freeze-check: --write lists every expected.stdout; <rev> refuses a rev whose expected.stdout the manifest lacks
+cat > "$r/scripts/ci/freeze-check.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$1" = "--write" ]; then
+  grep -v '^file' tests/cases/FREEZE.tsv > tests/cases/FREEZE.new || true
+  for f in tests/cases/*/expected.stdout; do [ -f "$f" ] && printf 'file\t%s\t%s\n' "$(cat "$f")" "$f" >> tests/cases/FREEZE.new; done
+  mv tests/cases/FREEZE.new tests/cases/FREEZE.tsv
+  exit 0
+fi
+for f in $(git ls-tree -r --name-only "$1" tests/cases | grep expected.stdout); do
+  git show "$1:tests/cases/FREEZE.tsv" | grep -q "^file.*$f" || { echo "freeze-check: $f not in manifest" >&2; exit 1; }
+done
+EOF
 cat > "$r/scripts/docs/check.sh" <<'EOF'
 #!/usr/bin/env bash
 [ -z "${STUB_DOCS_FAIL:-}" ] || exit 1
@@ -298,6 +314,7 @@ printf '[{"databaseId":999,"headSha":"%s","conclusion":"success","event":"pull_r
 out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || fail "tag failed despite green dry run: $out"
 grep -q 'trusted dry run: run #999' <<<"$out" || fail "tag did not print trusted run: $out"
 [ "$(g rev-parse 'v0.5.6^{commit}')" = "$main_sha" ] || fail "tag v0.5.6 is not on origin/main"
+[ "$(g cat-file -t v0.5.6)" = commit ] || fail "tag v0.5.6 is not lightweight (an annotated tag hides the merge commit's Verified badge on GitHub)"
 [ "$(g rev-parse --abbrev-ref HEAD)" = "$start_branch" ] || fail "tag switched the checked-out branch"
 
 rc=0; out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || rc=$?
@@ -313,7 +330,7 @@ start_sha="$(g log -1 --format=%h --grep='^chore: start 0.5.7-dev$')"
 [ "$(subjects HEAD | sed -n 2p)" = "test: expected output for 0.5.7-dev (cause: $(g rev-parse --short=12 "$start_sha"))" ] || fail "expected-output commit: $(subjects HEAD | sed -n 2p)"
 [ "$(subjects HEAD | sed -n 3p)" = "chore: start 0.5.7-dev" ] || fail "start commit: $(subjects HEAD | sed -n 3p)"
 [ "$(g show --format= --name-only HEAD)" = "bootstrap/bayan.c" ] || fail "bootstrap commit files: $(g show --format= --name-only HEAD)"
-[ "$(g show --format= --name-only HEAD~1)" = "tests/cases/x/expected.stdout" ] || fail "expected commit files: $(g show --format= --name-only HEAD~1)"
+[ "$(g show --format= --name-only HEAD~1 | sort | tr '\n' ' ')" = "tests/cases/FREEZE.tsv tests/cases/x/expected.stdout " ] || fail "expected commit files: $(g show --format= --name-only HEAD~1)"
 g show --format= --name-only HEAD~2 | grep -qx VERSION || fail "start commit lacks VERSION"
 ! g show --format= --name-only HEAD~2 | grep -Eq '^(bootstrap/|tests/cases/)' || fail "start commit holds expected or bootstrap files"
 [ "$(g rev-parse origin/dev)" = "$(g rev-parse HEAD)" ] || fail "next-dev did not push dev"

@@ -107,7 +107,7 @@ bayan doctor</code></pre>
 <h2 id="scripts">Scripts</h2>
 <p>A script is a single file you run by name, starting with a line naming the program that runs it:</p>
 <example name="book-01-script"/>
-<p>Save it as <code>greet.byn</code>, <code>chmod +x greet.byn</code>, then <code>./greet.byn</code> or <code>bayan greet.byn</code>. A file starting with <code>#!</code> is a script that <code>bayan check</code>, <code>run</code>, <code>build</code> and <code>test</code> accept without a project. A <code>#:</code> line is a compiler directive; <code>bayan new greet --script</code> writes <code>#:io threaded</code>. When a script grows past one file, make it a project.</p>
+<p>Save it as <code>greet.byn</code>, <code>chmod +x greet.byn</code>, then <code>./greet.byn</code> or <code>bayan greet.byn</code>. A file starting with <code>#!</code> is a script that <code>bayan check</code>, <code>run</code>, <code>build</code> and <code>test</code> accept without a project. A <code>#:</code> line is a compiler directive, such as <code>#:io blocking</code> (<a href="book-17-concurrency.html#processes">chapter 17</a>); <code>bayan new greet --script</code> writes a script with none. When a script grows past one file, make it a project.</p>
 
 <h2 id="projects">Projects</h2>
 <p>A project is a folder with a <code>package.byn</code> file. Make one:</p>

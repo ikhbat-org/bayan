@@ -1,0 +1,48 @@
+// os: unix
+// Spec §18.1 rules 9, 10 and 13: a binding bug. The unregister function forgets to empty the slot C reads, so after the
+// registration is dropped the slot still holds the old key, whose generation the release moved on. `Callbacks.call` with
+// that key panics `callback on a released registration` in every build mode, naming the call; it never reaches the
+// freed handler. A pthread key stands in for an Objective-C ivar.
+interface IView {
+    void draw(ref this) uses console
+}
+
+struct Canvas : IView {
+    void draw(ref this) {
+        print("drawn")
+    }
+}
+
+struct ViewRef {
+    c_ulong slot
+}
+
+extern c {
+    @cName("pthread_key_create") c_int keyCreate(out c_ulong key, c_void*? destructor)
+    @cName("pthread_setspecific") c_int storeKey(c_ulong slot, UnregisterKey<IView> key)
+    @cName("pthread_getspecific") UnregisterKey<IView>? loadKey(c_ulong slot)
+}
+
+void forget(ViewRef view) {
+    print("unregistered; the slot still holds the key")
+}
+
+void draw(c_ulong slot) {
+    unsafe because "the slot is read as the view's ivar" {
+        if let key = loadKey(slot) {
+            Callbacks.call(key, h => h.draw())
+        }
+    }
+}
+
+void main() {
+    var c_ulong slot = c_ulong(0)
+    unsafe because "a pthread key stands in for the view's ivar" {
+        let _ = keyCreate(out slot, null)
+        let Reserved<UnregisterKey<IView>> reserved = Callbacks.reserve(Owned(Canvas {}))
+        let _ = storeKey(slot, reserved.key)
+        let registration = reserved.arm(ViewRef { slot: slot }, unregister: forget)
+        draw(slot)
+    }
+    draw(slot)
+}

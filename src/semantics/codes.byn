@@ -281,6 +281,9 @@ enum SemaCode {
     exportCEffect // spec §18 (`@exportC` review fixes)
     exportCMethod
     exportCSymbolTaken
+    callbackKeyOutsideFfi // spec §18.1 rules 2, 3 and 8 (023 callbacks task 7)
+    externCallbackUserData
+    callbackArmWrongForm
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -662,6 +665,9 @@ string codeText(SemaCode code) => code switch {
     .exportCEffect               => "BYN2891",
     .exportCMethod               => "BYN2892",
     .exportCSymbolTaken          => "BYN2893",
+    .callbackKeyOutsideFfi       => "BYN2894",
+    .externCallbackUserData      => "BYN2895",
+    .callbackArmWrongForm        => "BYN2896",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -1043,6 +1049,9 @@ string messageFormat(SemaCode code) => code switch {
     .exportCEffect => "the `@exportC` function `{0}` cannot be `{1}`",
     .exportCMethod => "`@exportC` cannot apply to the method `{0}`",
     .exportCSymbolTaken => "`{0}` cannot be the C symbol of `{1}`: {2}",
+    .callbackKeyOutsideFfi => "`{0}` cannot be {1}: a key type appears only in an `extern` signature and a trampoline's parameters",
+    .externCallbackUserData => "`{0}` takes a callback that names `{1}`, so it needs exactly one `{1}` parameter, not {2}",
+    .callbackArmWrongForm => "`{0}` cannot apply to `{1}`: {2}",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",
@@ -1181,7 +1190,7 @@ bool isWarning(SemaCode code) => code switch {
 bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitcastSizeMismatch or .cTypeOperator
     or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .externCallbackType
     or .externCallbackCaptures or .cLayoutFunctionField or .exportCEffect or .exportCMethod or .exportCSymbolTaken
-    or .unsafeOperation
+    or .callbackKeyOutsideFfi or .externCallbackUserData or .callbackArmWrongForm or .unsafeOperation
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {

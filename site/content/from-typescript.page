@@ -26,7 +26,7 @@ template: docs
 <tr><td>Entries</td><td><code>for (const [k, v] of m)</code></td><td><code>for (k, v) in m { … }</code></td></tr>
 <tr><td>Nullable</td><td><code>string | null</code></td><td><code>string?</code></td></tr>
 <tr><td>Fallback</td><td><code>x ?? "none"</code></td><td><code>x ?? "none"</code></td></tr>
-<tr><td>Narrowing</td><td><code>if (x !== null) { … }</code></td><td><code>if x is not null { … }</code></td></tr>
+<tr><td>Narrowing</td><td><code>if (x !== null) { … }</code></td><td><code>if x is not null { … }</code>, or <code>if let v = x { … }</code> to bind it</td></tr>
 <tr><td>Optional chaining</td><td><code>user?.name</code></td><td>planned (BYN2022 today)</td></tr>
 <tr><td>Object type</td><td><code>interface User { name: string }</code></td><td><code>struct User { string name }</code></td></tr>
 <tr><td>Spread update</td><td><code>{ ...a, name: "maryam" }</code></td><td><code>a with { name: "maryam" }</code></td></tr>
@@ -49,7 +49,7 @@ template: docs
 <tr><td>Arguments</td><td><code>process.argv.slice(2)</code></td><td><code>void main(ReadOnlySpan&lt;string&gt; args)</code></td></tr>
 <tr><td>Sort</td><td><code>[...xs].sort((a, b) =&gt; a - b)</code></td><td><code>var ys = xs.copy()</code>, then <code>ys.sort()</code></td></tr>
 <tr><td>Map, filter, reduce</td><td><code>xs.map(…)</code>, <code>xs.filter(…)</code></td><td>a <code>for</code> loop (adapters are planned)</td></tr>
-<tr><td>Async</td><td><code>await fetch(url)</code></td><td>planned: <code>await</code> at the call site</td></tr>
+<tr><td>Async</td><td><code>await fetch(url)</code></td><td><code>scope { let t = spawn f(); … t.join() }</code>: no <code>await</code> keyword; see the note under Promises</td></tr>
 <tr><td>A test</td><td><code>test("sum", () =&gt; expect(…))</code></td><td><code>test "sum" { assert … }</code></td></tr>
 <tr><td>Manifest</td><td><code>package.json</code></td><td><code>package.byn</code></td></tr>
 </table>
@@ -105,7 +105,7 @@ function render(r: Outcome): string {
 }</code></pre>
 <example name="guide-ts-errors"/>
 <p>No <code>instanceof</code> and no catch-all hiding which error you got; see <a href="errors.html">Errors</a>. A case's doc comment is the text <code>$"{e}"</code> prints.</p>
-<note>Planned: <code>async</code> and <code>await</code>. Unlike <code>Promise</code>, the function is not declared <code>async</code>, the call is marked, and a task cannot outlive the block that started it. The compiler rejects both keywords today; see the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</note>
+<note><code>async</code> and <code>await</code> are not Bayan keywords (BYN1081 points to the replacement). A task starts with <code>spawn</code> inside a <code>scope</code> block, and <code>join()</code> waits for its result; the function is not declared <code>async</code>, and a task cannot outlive the block that started it. Tasks are fibers on one thread unless you ask for <code>scope(workers: .compute)</code>. See <a href="book-17-concurrency.html">Concurrency</a> and the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</note>
 
 <h2 id="functions">Functions and lambdas</h2>
 <p>Parameter types come first: <code>i32 add(i32 a, by i32 b)</code>. Each later parameter carries a particle label, written at the call from a fixed list (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>); TypeScript uses an options object. A lambda takes its parameter types from the given function type, written without types.</p>

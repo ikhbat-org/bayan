@@ -31,7 +31,7 @@ template: docs
 <h2 id="effects">Effects: uses</h2>
 <p>A public function declares what it does besides computing. <code>checksum</code> has no <code>uses</code> clause, so it is pure: no allocation, no I/O. <code>squares</code> allocates, and says so.</p>
 <example name="features-effects"/>
-<p>Omitting <code>uses alloc</code> is a compile error (BYN6002). Effects: <code>alloc suspend net fs clock random env process console</code>. Replacing a handler with <code>provide</code> is planned, so a network test needs no network: <code>provide net: FakeNet(…) { … }</code>. <code>provide allocator:</code> works today.</p>
+<p>Omitting <code>uses alloc</code> is a compile error (BYN6002). Effects: <code>alloc suspend net fs clock random env process console</code>. Replacing a handler with <code>provide</code> is planned, so a network test needs no network: <code>provide net: FakeNet(…) { … }</code>. <code>provide allocator:</code> and <code>provide io:</code> work today.</p>
 
 <h2 id="units">Units</h2>
 <p>A unit is a number type with a literal suffix. The six time units (<code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>min</code>, <code>h</code>) and <code>Duration</code> come with the language; declare your own with <code>unit</code>.</p>
@@ -45,7 +45,7 @@ let whole = t.floor&lt;Seconds&gt;()   // going coarser names its rounding</code
 <h2 id="untrusted">Untrusted&lt;T&gt;</h2>
 <p>A value from outside can be wrapped as <code>Untrusted&lt;T&gt;</code>, with no implicit conversion either way; unwrapping needs <code>trustUnchecked()</code> plus <code>because</code> and a written reason.</p>
 <example name="features-untrusted"/>
-<p>The specification adds sinks such as file paths, redirect URLs and process arguments, which reject <code>Untrusted</code> values, and only a type constructed with <code>requires</code> clears the taint. Request and input sources are not wrapped yet: planned.</p>
+<p>The specification adds sinks such as file paths, redirect URLs and process arguments, which reject <code>Untrusted</code> values, and only a type constructed with <code>requires</code> clears the taint. Standard input and child-process reads already arrive as <code>Untrusted</code>; request sources are not wrapped yet: planned.</p>
 
 <h2 id="states">Struct states</h2>
 <p>A struct can declare a lifecycle in <code>states</code>; <code>Order.paid</code> is then a type. A method names the state it needs (<code>ref this is .paid</code>) and the one it leaves (<code>becomes .shipped</code>).</p>
@@ -99,4 +99,4 @@ unsafe because "labs has no preconditions" {
     let mealA = try aisha.join()
     let mealB = try bilal.join()
 }</code></pre>
-<p>A scope can cap concurrent children with <code>limit:</code> or set a deadline with <code>timeout:</code>. Children are fibers on one thread; <a href="book-17-concurrency.html">Concurrency</a> has runnable programs. Several worker threads and <code>Mutex</code> are planned.</p>
+<p>A scope can cap concurrent children with <code>limit:</code> or set a deadline with <code>timeout:</code>. Children are fibers on one thread by default; <code>scope(workers: .compute)</code> runs them on other cores, and <code>Arc</code>, <code>Mutex</code> and <code>Atomic</code> share state between them. <a href="book-17-concurrency.html">Concurrency</a> has runnable programs.</p>

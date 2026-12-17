@@ -7,7 +7,8 @@
 #   cut <X.Y.Z>                             Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks & commit
 #   dry-run <X.Y.Z> [--dispatch] [--rc N]   Push release/<X.Y.Z> and open/reuse PR into main (optional workflow dispatch)
 #   merge-release <X.Y.Z> [--pr N]          Verify PR checks are green, merge the PR into main (head release/<X.Y.Z>, else chore/release-<X.Y.Z>, or --pr N), fast-forward local main if it is not checked out elsewhere
-#   tag <X.Y.Z>                             Verify green dry-run tree & create/push annotated tag v<X.Y.Z> on origin/main (works from any checkout)
+#   tag <X.Y.Z>                             Verify green dry-run tree & create/push lightweight tag v<X.Y.Z> on origin/main (works from any checkout;
+#                                           lightweight, so GitHub shows the merge commit's Verified badge, as v0.5.5 did)
 #   pdfs <X.Y.Z>                            Build manifesto and book PDFs into dist/
 #   next-dev <X.Y.Z>                        Verify previous release is tagged, merge origin/main to dev, bump to <X.Y.Z>-dev, push as 3 commits (start, expected output, bootstrap)
 #   status                                  Show branch, VERSION, release branch/PR/checks, tag status, and recent runs
@@ -285,7 +286,7 @@ $bad_checks"
     echo "ship: trusted dry run: $matched_run"
 
     step="create-push-tag"
-    git tag -a "v$v" -m "Bayān $v" "$main_sha"
+    git tag "v$v" "$main_sha"
     git push origin "v$v"
     echo "ship: pushed tag v$v at ${main_sha:0:10}"
     gh run list --workflow pages.yml --limit 1 || true
@@ -346,6 +347,11 @@ $bad_checks"
     cause="$(git rev-parse --short=12 HEAD)"
     if [ -n "$exp_files" ]; then
       printf '%s\n' "$exp_files" | git add -A --pathspec-from-file=-
+      if [ -f tests/cases/FREEZE.tsv ]; then
+        # pre-push's freeze-check refuses expected files the manifest does not list
+        bash scripts/ci/freeze-check.sh --write
+        git add -A -- tests/cases/FREEZE.tsv
+      fi
       GIT_ALLOW_PROTECTED=1 git commit -q -m "test: expected output for $v-dev (cause: $cause)"
     fi
     if [ -n "$boot_files" ]; then
@@ -374,6 +380,8 @@ $bad_checks"
     [ -z "$(git status --porcelain)" ] || die "regeneration left the tree dirty: $(git status --porcelain | head -n 5)"
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
+    step="freeze-check"
+    bash scripts/ci/freeze-check.sh HEAD || die "freeze-check refused HEAD; fix tests/cases/FREEZE.tsv"
     step="golden-commit-check"
     bash scripts/ci/golden-commit-check.sh origin/dev..HEAD origin/dev origin/main
     step="push"

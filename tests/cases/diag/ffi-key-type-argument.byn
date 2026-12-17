@@ -1,0 +1,11 @@
+// Spec §18.1 rule 2: a key type names its handler's interface, and a `Reserved<K>` holds a key type.
+struct Canvas {
+    i64 frames
+}
+
+extern c {
+    @cName("get") ScopedKey<Canvas> loadKey(c_ulong slot)
+}
+
+void hold(Reserved<i64> reserved) {
+}

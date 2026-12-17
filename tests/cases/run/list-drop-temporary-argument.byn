@@ -1,0 +1,115 @@
+// mode: debug
+// Release 0.5.7 (Midad's leak report of 2026-12-16): a call result passed straight to a plain or `in` parameter of a call
+// whose result holds only storage of its own (a `List`, `Map`, struct or optional of plain values) is released at the
+// end of the statement, as with a plain result: `keep.append(again(make(32)))` frees `make(32)`'s list. The kept result
+// is a new list, so reading it after the statement sees the right values. A call result only tested against `null`
+// (`is not null`, `is null`) is released too. Also a `for` over a call's list (0.5.6).
+struct G {
+    f64 a
+    f64 b
+}
+
+struct Bag {
+    List<G> items
+    i64 tag
+}
+
+List<G> make(i64 n) {
+    var l = List<G>()
+    for i in 0..n {
+        l.append(G { a: f64(i), b: 1.0 })
+    }
+    return l
+}
+
+List<G> again(List<G> l) {
+    var res = List<G>()
+    for g in l {
+        res.append(g)
+    }
+    return res
+}
+
+List<G> pick(in List<G> l, by i64 every) {
+    var res = List<G>()
+    for k in 0..l.length {
+        res.append(l[k]) if k % every == 0
+    }
+    return res
+}
+
+Bag bag(List<G> l, as i64 tag) => Bag { items: again(l), tag: tag }
+
+Map<i64, List<G>> index(List<G> l) {
+    var m = Map<i64, List<G>>()
+    m[l.length] = again(l)
+    return m
+}
+
+List<G>? maybe(List<G> l) => l.length > 0 ? again(l) : null
+
+struct Maker {
+    i64 n
+
+    List<G> build() => make(n)
+
+    List<G> twice(List<G> l) {
+        var res = again(l)
+        for g in l {
+            res.append(g)
+        }
+        return res
+    }
+}
+
+f64 sum(List<G> l) {
+    var t = 0.0
+    for g in l {
+        t += g.a + g.b
+    }
+    return t
+}
+
+void main() {
+    var keep = List<List<G>>()
+    var total = 0.0
+    for i in 0..200 {
+        keep.append(again(make(32)))
+        keep.append(again(again(make(i % 5))))
+        keep.append(pick(make(10), by: 3))
+        total += sum(keep[0]) + f64(keep[1].length) + sum(keep[2])
+        keep.clear()
+    }
+    print($"chain {total}")
+
+    var bags = List<Bag>()
+    var maps = 0
+    var some = 0
+    let m = Maker { n: 6 }
+    for i in 0..100 {
+        bags.append(bag(make(i % 7), as: i))
+        let table = index(make(4))
+        maps += table[4].length
+        some += 1 if maybe(make(i % 3)) is not null
+        some += 10 if maybe(make(i % 4)) is null
+        let doubled = m.twice(m.build())
+        maps += doubled.length
+    }
+    var items = 0
+    for b in bags {
+        items += b.items.length + b.tag
+    }
+    print($"bags {bags.length} {items} maps {maps} some {some}")
+
+    // A `for` over a call's list: the list is released after the loop (release 0.5.6).
+    var t = 0.0
+    for _ in 0..200 {
+        for g in make(16) {
+            t += g.a
+        }
+        for g in again(make(8)) {
+            t += g.b
+        }
+    }
+    print($"for {t}")
+}
