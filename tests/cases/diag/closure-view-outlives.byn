@@ -1,0 +1,21 @@
+// Closures task 7 (design 2026-12-10): a closure that captures a string view borrows the view's source (§9.4 rule 8),
+// so it cannot outlive it (BYN3002); copying the view before the lambda frees it.
+struct Row {
+    dyn (i64 -> void uses console) clicked
+}
+
+Row make() uses alloc {
+    var line = StrBuf()
+    line.append("Salam, Bilal")
+    let text = line.finish()
+    let name = text[0..5]
+    return Row { clicked: move n => print($"{name} {n}") }
+}
+
+Row copied() uses alloc {
+    var line = StrBuf()
+    line.append("Salam, Bilal")
+    let text = line.finish()
+    let name = text[0..5].copy(to: alloc)
+    return Row { clicked: move n => print($"{name} {n}") }
+}

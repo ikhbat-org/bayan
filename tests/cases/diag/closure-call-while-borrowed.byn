@@ -7,8 +7,7 @@ struct Row {
 void main() {
     var rows = List<Row>()
     rows.append(Row { clicked: n => print($"{n}") })
-    for row in rows {
+    for _ in rows {
         rows[0].clicked(1)
-        let _ = row
     }
 }

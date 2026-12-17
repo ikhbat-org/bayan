@@ -1114,7 +1114,7 @@ bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to L
             at: span,
             by: (region.name, c.locals[local].name, "", "", ""),
             label: $"{region.name} captures a local of its frame",
-            help: "store a named function or a lambda that captures nothing, and keep the state in data",
+            help: "write `move` before the lambda and give the field a `dyn` function type, such as `dyn (i64 -> void)`",
         )
         return true
     }

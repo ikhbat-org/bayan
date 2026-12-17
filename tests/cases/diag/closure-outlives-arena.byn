@@ -1,0 +1,17 @@
+// Closures task 7 (design 2026-12-10): a closure made under `provide allocator: arena` is boxed in the arena, so it
+// borrows the arena's region and cannot outlive it (BYN3002).
+struct Row {
+    dyn (i64 -> i64) scale
+}
+
+void main() uses alloc, console {
+    var rows = List<Row>()
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            let i64 factor = 3
+            rows.append(Row { scale: move n => n * factor })
+        }
+    }
+    print($"{rows[0].scale(2)}")
+}
