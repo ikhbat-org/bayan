@@ -79,6 +79,8 @@ BExpr bindConverted(ref Binder b, through ref Ctx c, for in parser.Expr e, to Ty
 
 BExpr bindExprFor(ref Binder b, through ref Ctx c, for in parser.Expr e, to Type expected) {
     let bound = bindExprOrType(ref b, through: ref c, for: in e, to: expected)
+    // Closures task 6: a named function where a closure `dyn F` is expected is boxed by `convert`.
+    return bound if expected != -1 && boundKind(bound) == .methodGroup && isDynFunction(ref c, for: expected)
     if expected != -1 && kindOf(expected) == .function {
         let bk = boundKind(bound)
         return bound if bk is .methodGroup or .variantGroup
