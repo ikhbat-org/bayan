@@ -140,8 +140,11 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             if ldDetached(ref c, for: semantics.exprType(in c, for: e)) {
                 ldMarkTemporary(ref c, through: ref l, for: c.bFields[i].receiver)
             }
-            let receiver = lowerExpr(ref c, through: ref l, for: c.bFields[i].receiver)
+            var receiver = lowerExpr(ref c, through: ref l, for: c.bFields[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: c.bFields[i].receiver) {
+                receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span, holders: true)
+            }
             return t4Keep(
                 ref c,
                 from: e,
@@ -154,8 +157,11 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             if ldDetached(ref c, for: semantics.exprType(in c, for: e)) {
                 ldMarkTemporary(ref c, through: ref l, for: c.bTupleElements[i].receiver)
             }
-            let receiver = lowerExpr(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+            var receiver = lowerExpr(ref c, through: ref l, for: c.bTupleElements[i].receiver)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(receiver)
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: c.bTupleElements[i].receiver) {
+                receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span, holders: true)
+            }
             let n = semantics.addTupleElement(
                 ref c,
                 from: BTupleElement {
@@ -403,12 +409,15 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             unless operands(ref c, through: ref l, for: in ops, as: in lvalues, to: ref parts) {
                 return t4Never(ref c, through: ref l, for: e)
             }
-            let target = arrayTarget
+            var target = arrayTarget
                 && !isLvalue(
                     in c,
                     through: in l,
                     for: parts[0],
                 ) ? spill(ref c, through: ref l, for: parts[0]) : parts[0]
+            if ldKeepsNothing(ref c, for: semantics.exprType(in c, for: e)) && !ldNamed(in c, for: target0) {
+                target = ldHoldFile(ref c, through: ref l, as: target, at: span, holders: true)
+            }
             let n = semantics.addIndex(
                 ref c,
                 from: BIndex {

@@ -1,0 +1,56 @@
+// In a `scope` body a value holding a `File` closes as anywhere else: a struct local of a block nested in the body at
+// the end of that block, a struct or list local assigned over before the new value is stored, a `switch move` subject
+// once its arm ends; no task can borrow any of them (BYN3002, BYN3004). A `File` local of the body's own block closes
+// only once the scope has joined its tasks, so a task that borrows it still reads it after a suspend. Each way runs
+// 3000 times, past the 1024 open files most Linux processes get; the LSan cell reports a `File` left open.
+struct Source {
+    File file
+    i64 size
+}
+
+void late(File file) uses fs, console, suspend {
+    Fiber.sleep(for: 10ms)
+    let size = file.size() catch -1
+    print($"task: {size}")
+}
+
+void main() uses fs, console, alloc, suspend fails IoError {
+    let path = "file-scope-body-closes.tmp"
+    try Io.writeFile(path, "abc".bytes)
+    var n = 0
+    scope {
+        for _ in 0..3000 {
+            let source = Source { file: try Io.open(path), size: 3 }
+            n += source.size
+        }
+    }
+    print($"nested block: {n}")
+    n = 0
+    scope {
+        var source = Source { file: try Io.open(path), size: 3 }
+        var files = List<File>()
+        for _ in 0..3000 {
+            source = Source { file: try Io.open(path), size: 3 }
+            files = List<File>()
+            files.append(try Io.open(path))
+        }
+        n += source.size + files.length
+    }
+    print($"assigned over: {n}")
+    n = 0
+    scope {
+        for _ in 0..3000 {
+            let source = Source { file: try Io.open(path), size: 3 }
+            switch move source {
+                case Source { size: let size }: n += size
+            }
+        }
+    }
+    print($"switch move: {n}")
+    scope {
+        let file = try Io.open(path)
+        spawn late(file)
+    }
+    print("joined")
+    try Io.remove(path)
+}

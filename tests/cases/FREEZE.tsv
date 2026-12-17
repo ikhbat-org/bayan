@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1471
+cases	diag	1473
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	793
+cases	run	795
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14744,6 +14744,7 @@ file	9daa641c3d12383a94ad9de515eb0905e68604eb	tests/cases/diag/generator-effects
 file	31d12765f03dcf3422d609f766daf88512e94abd	tests/cases/diag/generator-enumerator-spilled-part.diag
 file	e9497a953f60d9d1dac3c0f529429e067dc8bf3d	tests/cases/diag/generator-fail.diag
 file	bee425a52ae8277e90d840e7deb10fc1c46b4d15	tests/cases/diag/generator-fails-clause.diag
+file	e5f74f183b33f723c6329c154ca723e76a1d78be	tests/cases/diag/generator-file-local.diag
 file	f7e2c63a6d1dcbf6b5fd7b83725ec16f835c3078	tests/cases/diag/generator-for-try.diag
 file	e49d028adb9d0aeb2a96fc7f9dcfd6ac76e6d582	tests/cases/diag/generator-generic.diag
 file	98da89224d3040316230be7c0eb53781e226576a	tests/cases/diag/generator-if-let-scope.diag
@@ -15455,6 +15456,7 @@ file	4a606c3766e3b1fb4b2d8a9158b33e6e2b356736	tests/cases/diag/spawn-borrows-nes
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-borrows-valid.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-collectall-kept-task.diag
 file	381d91fc73c16dbe0f6ab9393e9de9f887cfffdc	tests/cases/diag/spawn-collectall-lost-failure.diag
+file	e304d982093c84c7400722fb1894e042d24cefe0	tests/cases/diag/spawn-file-temporary.diag
 file	5be700eb843b40f3d3952393ed2863a4f190b6b8	tests/cases/diag/spawn-in-loop-do-while.diag
 file	9f1cdee49ebd3ca9791da51e16b384756c0b8ee3	tests/cases/diag/spawn-in-loop-for-iterable.diag
 file	9f1cdee49ebd3ca9791da51e16b384756c0b8ee3	tests/cases/diag/spawn-in-loop-own-sibling.diag
@@ -27848,7 +27850,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	bc8b2e66ecd80d046cb940ab643c261901e74cfa	tests/cases/emit/run-c.sha256
+file	64cd8d7f5293c340a5437708babbc15709c78e77	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49648,6 +49650,8 @@ file	d7b8f73ee36ae3f7a0b3bc8a8977109165bcceff	tests/cases/run/file-open-read.std
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/file-read-negative-offset.exitcode
 file	c1b74a7cca044539e182ecb41f7d4b70452fc6f7	tests/cases/run/file-read-negative-offset.stderr
 file	f3dd3f960903084fbd8a032aeb49ecf821470f96	tests/cases/run/file-read-negative-offset.stdout
+file	c39a139d401bac58f40c0691df896001f54e5d30	tests/cases/run/file-scope-body-closes.stdout
+file	b77ee26b318cfc8a4a26c304e7022e12e1168e27	tests/cases/run/file-temporaries-close.stdout
 file	80e3e5ebf06a898929958d613f83507e4d0697b4	tests/cases/run/float-digits.stdout
 file	2e6d45a6eeabc27507cddd893eea5ebe762eb99d	tests/cases/run/float-engine-shortest.stdout
 file	06871cf6593b5e66f49c478892160547cb73b477	tests/cases/run/float-format.stdout

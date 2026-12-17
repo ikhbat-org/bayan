@@ -555,8 +555,16 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
     }
     // A `File` that is a call result only this call reads (`(try Io.open(p)).size()`, `g(try Io.open(p))` into a plain
     // or `in` parameter) is closed at the end of the statement (docs/design/2026-12-17-std-file-handle.md).
+    // So is a value holding one (`(try open(p)).size()` of a struct), when the result keeps nothing of it.
+    let holders = ldKeepsNothing(ref c, for: type)
     if hasReceiver && c.functions[function].moveThis is null {
-        receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span)
+        receiver = ldHoldFile(
+            ref c,
+            through: ref l,
+            as: receiver,
+            at: span,
+            holders: holders && !ldNamed(in c, for: c.bCalls[i].receiver),
+        )
     }
     var arguments = List<BExpr>()
     for k in offset..parts.length {
@@ -564,7 +572,13 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         let p = k - offset
         if c.functions[function].builtin == .none && !invoke && p < c.functions[function].parameters.length
                 && c.locals[c.functions[function].parameters[p]].modifier is .none or .inKeyword {
-            part = ldHoldFile(ref c, through: ref l, as: part, at: span)
+            part = ldHoldFile(
+                ref c,
+                through: ref l,
+                as: part,
+                at: span,
+                holders: holders && !ldNamed(in c, for: c.bCalls[i].arguments[p]),
+            )
         }
         arguments.append(part)
     }
@@ -668,6 +682,10 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
         lowered = spill(ref c, through: ref l, for: lowered)
     } else if !mutating && !isTrivial(c, through: l, for: lowered) && (member is .listAsSpan or .strBufAsString) {
         lowered = spill(ref c, through: ref l, for: lowered)
+    }
+    // A value holding a `File` that no place holds (`(try openAll(p)).length`) closes at the end of the statement.
+    if receiver != -1 && ldDetached(ref c, for: type) && !ldNamed(in c, for: receiver) {
+        lowered = ldHoldFile(ref c, through: ref l, as: lowered, at: span, holders: true)
     }
     var arguments = List<BExpr>()
     for k in 1..parts.length {

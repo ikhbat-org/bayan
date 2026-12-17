@@ -51,10 +51,20 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     or .reservedArm or .reservedPermanent
     or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
 
-/// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
+/// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle. A `File` local of a
+/// `scope` body's own block is closed once the scope has joined its children, which may borrow it (as `ldNoteDrop`
+/// releases such locals); the other handles drop at the end of the body (a `Sender` dropped there ends its channel,
+/// which a child may wait on).
 void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local) uses alloc {
-    return if !t81Droppable(c, for: c.locals[local].type)
-    l.scopes[l.scopes.length - 1].cleanups.append(.dropHandle(span, local))
+    let type = c.locals[local].type
+    return if !t81Droppable(c, for: type)
+    var at = l.scopes.length - 1
+    if l.fiberScopes.length > 0 && semantics.kindOf(type) == .builtin
+            && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) == .file {
+        let depth = l.fiberScopes[l.fiberScopes.length - 1].depth
+        at = depth - 2 if at == depth
+    }
+    l.scopes[at].cleanups.append(.dropHandle(span, local))
 }
 
 /// The drops of the function's `move` parameters that hold runtime handles, at its end.

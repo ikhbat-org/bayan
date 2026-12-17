@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 16
+#define BYN_RUNTIME_VERSION 17
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -779,7 +779,7 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest);
 /* `Fs.copy`: a file's bytes and permission bits, not its times; an existing `dest` is replaced, a directory source fails `isDirectory`, and `dest` that is the source (by file identity) fails `invalidInput`. */
 uint32_t byn_fs_copy(byn_str path, byn_str dest);
 
-/* `Fs.modified`: the last write time. `out` may be NULL. */
+/* `Fs.modified`: the last write time, saturated at the int64 nanosecond range. `out` may be NULL. */
 uint32_t byn_fs_modified(byn_str path, byn_time* out);
 
 /* `Fs.fileSize`: the size in bytes, without reading the file (`stat`, `GetFileAttributesExW`). `out` may be NULL. */
@@ -796,8 +796,9 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
  * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
  * cursor the OS shares. */
 typedef struct byn_file byn_file;
-/* `File.identity()`: size in bytes, last write time in nanoseconds since the Unix epoch, and the file's identity on its
- * device (POSIX st_dev and st_ino; Windows the volume serial number and the 64-bit file index). */
+/* `File.identity()`: size in bytes, last write time in nanoseconds since the Unix epoch (saturated at the int64 range,
+ * past the years 1677 and 2262), and the file's identity on its device (POSIX st_dev and st_ino; Windows the volume
+ * serial number and the 64-bit file index). */
 typedef struct byn_file_identity {
     int64_t size;
     int64_t modified;
@@ -812,10 +813,12 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
 /* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
 uint32_t byn_file_size(byn_file* f, int64_t* out);
 /* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of
- * the file; *got the count (0 at or past the end). offset must be at least 0 (the emitter traps otherwise). */
+ * the file; *got the count (0 at or past the end). offset must be at least 0 (the emitter traps otherwise; a negative
+ * one fails BYN_IO_INVALID_INPUT and reads nothing). A read whose end would pass INT64_MAX stops there. */
 uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len, int64_t* got);
 /* `File.write(bytes)`: all len bytes at the kept offset, which then moves past them; looping over short writes. A file
- * from byn_file_open with create false fails BYN_IO_INVALID_INPUT and writes nothing. */
+ * from byn_file_open with create false fails BYN_IO_INVALID_INPUT and writes nothing, as does a write whose end would
+ * pass INT64_MAX. */
 uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len);
 /* `File.sync()`: fsync, FlushFileBuffers. A file opened read only fails BYN_IO_INVALID_INPUT. */
 uint32_t byn_file_sync(byn_file* f);

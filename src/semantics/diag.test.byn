@@ -1298,7 +1298,7 @@ test "diag t2: format matches string.Format" {
     let args = (a0: "a0", a1: "a1", a2: "a2", a3: "a3", a4: "a4")
     for code in allSemaCodes() {
         // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
-        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034) and BYN3105–BYN3106 (plan 036), with no `DiagnosticCodes.cs` descriptor to match.
+        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034), BYN3105–BYN3106 (plan 036) and BYN3225 (the std `File`), with no `DiagnosticCodes.cs` descriptor to match.
         if code != .endlessInstantiation
                 && code != .internalBuiltin
                 && code != .misplacedSerial
@@ -1310,6 +1310,7 @@ test "diag t2: format matches string.Format" {
                 && code != .stringRebuiltInLoop
                 && code != .manifestMemoryLimitInvalid
                 && code != .manifestMemoryLimitInLib
+                && code != .spawnFileTemporary
                 && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
             got.append($"{codeText(code)}\t{format(messageFormat(code), by: args)}\n")
         }
@@ -1654,7 +1655,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
     var got = StrBuf()
     for code in allSemaCodes() {
         // codes.byn:157: BYN2745 is Bayan only (L023, Decision 2026-11-19), as are BYN2833 (spec 029 N1), BYN2837 (spec 029 R8),
-        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034) and BYN3105–BYN3106 (plan 036), with no `DiagnosticCodes.cs` descriptor to match.
+        // BYN2838–BYN2850 (spec 030), BYN2851–BYN2852 (§20 `@pairwise`), BYN2873–BYN2875 (§20 `property` and `fuzz`), BYN2854–BYN2872 (spec §19.2 path dependencies), the FFI codes (§18) BYN2900–BYN2907 (spec 031), BYN3224 (plan 034), BYN3105–BYN3106 (plan 036) and BYN3225 (the std `File`), with no `DiagnosticCodes.cs` descriptor to match.
         if code != .endlessInstantiation
                 && code != .internalBuiltin
                 && code != .misplacedSerial
@@ -1666,6 +1667,7 @@ test "diag t2: the code table matches DiagnosticCodes" {
                 && code != .stringRebuiltInLoop
                 && code != .manifestMemoryLimitInvalid
                 && code != .manifestMemoryLimitInLib
+                && code != .spawnFileTemporary
                 && !isGeneratorCode(code) && !isDepCode(code) && !isFfiCode(code) && !isComptimeCode(code) {
             let warning = isWarning(code) ? "1" : "0"
             got.append($"{codeText(code)}\t{warning}\t{messageFormat(code)}\n")

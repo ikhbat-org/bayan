@@ -390,6 +390,16 @@ if build memory-limit "$work/none.c"; then
     else bad memory-limit.c "exit $rc: $out"; fi
 else bad memory-limit.c "build failed: $(cat "$work/memory-limit.build")"; fi
 
+# file-bounds.c: byn_file_write and byn_file_read_at refuse a write past INT64_MAX and a negative offset, and the file times
+# saturate at the int64 nanosecond range. It reaches the runtime's private parts, so it includes bayan-rt.c and is built alone.
+if build file-bounds "$work/none.c"; then
+    "$work/file-bounds.exe" >"$work/file-bounds.out" 2>"$work/file-bounds.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/file-bounds.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok file-bounds.c
+    else bad file-bounds.c "exit $rc: $out"; fi
+else bad file-bounds.c "build failed: $(cat "$work/file-bounds.build")"; fi
+
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
 "
