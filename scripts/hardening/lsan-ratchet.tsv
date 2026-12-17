@@ -53,7 +53,6 @@ format-spec-struct	16
 format-specs	32
 format-width-cut-code-point	6126
 fs-copy	4
-fs-entries	335
 fs-real-path	106
 fs-rename	2
 fs-rename-exists	4

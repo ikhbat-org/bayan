@@ -5,7 +5,7 @@ Snapshot: 2026-12-17, the design as built.
 Date: 2026-12-17. Asked by Dalil (coordination board, "dalil → bayan: std for a file explorer", item 1): a folder's
 entries with kind, size, modified time and the hidden flag from one call. Before this, `Io.listDir` gave names only, and
 `Fs.fileExists`, `Fs.fileSize` and `Fs.modified` cost three `stat`s per name. Spec text: §15.1 **Folder entries**. Open
-questions: Q1391.
+questions: Q1392.
 
 ## API
 
@@ -47,7 +47,7 @@ and a type of its own with the same name comes first. `Io.listDir` is unchanged.
 - **`size` only for files.** A directory's `st_size` is file-system specific (4096 on ext4, other values
   elsewhere) and a link's is its target text's length; Windows reports 0 for both. 0 keeps the value portable.
 - **`hidden`.** A leading `.` on POSIX (macOS `UF_HIDDEN` is not read: the runtime builds under `_POSIX_C_SOURCE`, where
-  `st_flags` is hidden; Q1391 (a)); `FILE_ATTRIBUTE_HIDDEN` on Windows, where a dotfile is not hidden.
+  `st_flags` is hidden; Q1392 (a)); `FILE_ATTRIBUTE_HIDDEN` on Windows, where a dotfile is not hidden.
 - **Order and errors as `Io.listDir`.** Sorted by name in byte order, `.` and `..` left out; a missing path is
   `notFound`, a file `notADirectory`, a path holding NUL `invalidInput`, a name that is not UTF-8 `invalidUtf8`. An entry
   removed between `readdir` and its `lstat` is left out, not an error.
