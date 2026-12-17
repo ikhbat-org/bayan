@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	795
+cases	run	797
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -27850,7 +27850,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	64cd8d7f5293c340a5437708babbc15709c78e77	tests/cases/emit/run-c.sha256
+file	f6bb1ca2e1cdaa0aa016bb8d848f91b18581c3fb	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49370,6 +49370,9 @@ file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/assert-diff-struct
 file	fe0f607df5d40e91143f2c84c8784fb4a9c58a0e	tests/cases/run/assert-diff-struct.test.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/assert-fails.test.exitcode
 file	4b63090b9a19b7f8642da132346f2e8dbacd5f32	tests/cases/run/assert-fails.test.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-left-out-default/main.exitcode
+file	2777f648ca62a783ce74102ff158a3e6b3347fef	tests/cases/run/assert-left-out-default/main.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-left-out-default/main.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-nested.exitcode
 file	3f93092e0a837612590f11202b9b01d3b5a516b4	tests/cases/run/assert-nested.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-nested.stdout
@@ -49383,6 +49386,8 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-plain.stdou
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-side-effect.exitcode
 file	3b32f93a2463778a0a5f4bd1c9159c1c2efe4c95	tests/cases/run/assert-side-effect.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-side-effect.stdout
+file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/assert-utf8-invalid.test.exitcode
+file	799d8a66dca091d45b2ffa775771cc55d1fac098	tests/cases/run/assert-utf8-invalid.test.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-values-once.exitcode
 file	13b6138fdbfdadd2fcd52eb86ddd1e4d74f39b70	tests/cases/run/assert-values-once.stderr
 file	1cc05ded9f3a420ef6001b3c82e850ca80bef080	tests/cases/run/assert-values-once.stdout
