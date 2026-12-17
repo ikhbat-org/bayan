@@ -1389,7 +1389,7 @@ void closureBorrowArguments(ref Binder b, through ref Ctx c, for FuncId fn, by i
             for: .unsupported,
             at: c.bConversions[boundIndex(a)].span,
             by: ($"passing a `dyn` closure as a plain function to `{name}`, which could keep it", "", "", "", ""),
-            help: $"let `{name}` take the `dyn` closure type, or pass a named function",
+            help: $"let `{name}` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`), call through a helper that keeps nothing, or pass a named function",
         )
     }
 }
