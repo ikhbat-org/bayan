@@ -6,7 +6,7 @@ struct Holder {
 
 Holder keep((i64 -> i64) f) => Holder { f: f }
 
-void store(ref Holder h, (i64 -> i64) f) {
+void store(ref Holder h, by (i64 -> i64) f) {
 }
 
 i64 apply((i64 -> i64) f, at i64 n) => f(n)
@@ -14,6 +14,6 @@ i64 apply((i64 -> i64) f, at i64 n) => f(n)
 void main() {
     var dyn (i64 -> i64) step = move n => n + 1
     var h = keep(step)
-    store(ref h, step)
+    store(ref h, by: step)
     print($"{apply(step, at: 1)}")
 }
