@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	805
+cases	run	807
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49731,6 +49731,8 @@ file	5a9b96c2bd21b861b290095546f8a87d4f041ffe	tests/cases/run/format-spec-struct
 file	60a0cdee1dd6203a8a5e254e8db455645a399b6e	tests/cases/run/format-specs.stdout
 file	68a060db485ec21b13f67dfd8b76019db6a255e1	tests/cases/run/format-width-cut-code-point.stdout
 file	e6b024b5e7f90819b3f9758cc574b2c302aa3c90	tests/cases/run/fs-copy.stdout
+file	0b0625c5c653549be9429175ec6565b3c43af28a	tests/cases/run/fs-entries-long-name.stdout
+file	e972aa8be3521ed98a9d3164fc36d210b6b34824	tests/cases/run/fs-entries-windows-paths.stdout
 file	298d559fd96394bba3dded3b93915411bc1ca6e4	tests/cases/run/fs-entries-windows.stdout
 file	52d23570b5d97909d0154dbf7b98fbd927c23895	tests/cases/run/fs-entries.stdout
 file	a93b2a307f17f3e6a0d16e1a138601b2a9ae7e44	tests/cases/run/fs-file-exists.stdout
