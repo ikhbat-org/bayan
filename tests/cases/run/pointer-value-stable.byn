@@ -1,0 +1,33 @@
+// Spec §18: `p.value op= x` and `p.value = f(ref p)` evaluate the pointer expression once; the write lands on the
+// pointee the pointer named before the right-hand side ran.
+var calls = 0
+var base: c_int* = null
+
+c_int* getPtr() {
+    calls += 1
+    return base
+}
+
+c_int nextAndAdvance(ref c_int* p) unsafe because "pointer arithmetic over a two-element block" {
+    let old = p.value
+    p = p + 1
+    return old + 100
+}
+
+extern c {
+    c_void* malloc(c_size n)
+    void free(c_void* p)
+}
+
+unsafe because "malloc and free on a block that outlives the uses" {
+    let block = bitcast<c_int*>(malloc(c_size(8)))
+    block.value = c_int(1)
+    (block + 1).value = c_int(2)
+    base = block
+    getPtr().value += c_int(1)
+    print($"calls: {calls}, first: {i64(block.value)}")
+    var p = block
+    p.value = nextAndAdvance(ref p)
+    print($"first: {i64(block.value)}, second: {i64((block + 1).value)}")
+    free(bitcast<c_void*>(block))
+}
