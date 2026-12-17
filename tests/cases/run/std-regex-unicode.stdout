@@ -1,0 +1,18 @@
+\w+ in قَالَ، كِتَابٌ: [قَالَ][كِتَابٌ]
+\d+ in ٢٠٢٦ and १२३ and x9: [٢٠٢٦][१२३][9]
+\D+ in a١b: [a][b]
+\w+ in café naïve étude: [café][naïve][étude]
+\w+ in 日本語 テスト: [日本語][テスト]
+\W in a😀b: [😀]
+\b in a😀b: [][][][]
+\bكتاب\b in كتابة كتاب: [كتاب]
+\B in من: []
+\w+ in foo‿bar a_b: [foo‿bar][a_b]
+[\d\s]+ in ٣ ٤x: [٣ ٤]
+[^\w]+ in ab—«»cd: [—«»]
+spans: 6..17 6..12 13..17
+true
+true
+from 2: عليكم at 9
+from 1 (inside a rune): عليكم at 9
+true

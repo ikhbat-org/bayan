@@ -571,7 +571,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                 if member == -1 {
                     let near = suggest(
                         name,
-                        by: in ["fileExists", "rename", "copy", "modified", "fileSize", "setModified", "realPath"],
+                        by: in ["fileExists", "rename", "copy", "modified", "fileSize", "setModified", "realPath", "entries"],
                     )
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
@@ -1626,6 +1626,9 @@ BExpr t21BindValueMember(
     if let builtin = builtinProperty(ref c, for: targetType, by: name) {
         if builtin.member == .spanPointer {
             unsafeOperation(ref b, through: ref c, at: span, by: "taking a span's `.pointer`")
+        }
+        if builtin.member == .pointerValue {
+            unsafeOperation(ref b, through: ref c, at: span, by: "reaching a pointer's `.value`")
         }
         @unobservable because "Q607: propertyType and bindCollection are stubs; add str.length and static-array length cases when T35 lands"
         var Type callType = -1

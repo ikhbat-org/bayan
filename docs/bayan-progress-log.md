@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
+  (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
+  like `MutexGuard.value`; BYN8007 outside `unsafe`, BYN2106 when written through `readonly T*`; emitted as `(*p)`.
+  Pointees that are Bayān numbers (`u8*`, `i32*`) are refused for now (Q1397). No address-of (the owner picked (a)
+  alone). Spec §18 bullet; cases `run/ffi-pointer-value`, `diag/ffi-pointer-value`.
+
 - **2026-12-16 — Leak root-cause audit & first round of fixes on `fix/leaks-and-build` (in `.worktrees/fix-leaks-and-build`).**
   Root-caused all unanalysed LeakSanitizer rows from release dry run 49658244279: all 9 `runtime/*` C test leaks
   (~5.5 MB total) were test drivers allocating on `&byn_general`/`malloc` without freeing; `runtime/stand-in`
@@ -2430,3 +2436,24 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
   the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
 - Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
+||||||| d9d8b02fde
+
+## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
+
+- `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
+  POSIX `readdir` + `lstat`, Windows the `FindFirstFileW` data. `DirEntry`/`EntryKind` are builtin-module types,
+  declared last in `t9Create` so earlier ids stay; `bynh_fs_entries` copies the runtime records into the generated
+  struct. `BYN_RUNTIME_VERSION` 19. Design `docs/design/2026-12-17-std-dir-entries.md`, spec §15.1 **Folder entries**, Q1392.
+- wp1: golden `run/` 795 passed (3 pending), `diag/` 1472 passed (1 pending), `emit/` 1 passed; run-c digests of six
+  concurrency cases moved (function ids shift by the new builtin). LSan `run/fs-entries`: 335 bytes, all strings (the
+  four entry names, as `io-list-dir`'s 15, and the case's interpolations); ratchet row added. Windows path not run.
+- Left from the Dalil line: Trash, extended attributes, file watching, volumes, pseudo-terminal (items 2–6).
+||||||| d9d8b02fde
+## 2026-12-17 — std.regex over Unicode (worker, Midad's ask)
+
+- `\w`, `\d`, `\b` (and `\W`, `\D`, `\B`) are Unicode by default (Q1391): `lib/std/regex/unicode.byn` holds `wordRanges`
+  (the lexer's identifier tables plus Me and the circled/squared Latin letters, merged, 796 pairs) and `digitRanges`
+  (Nd, 71 pairs); std source cannot import the compiler's tables. Class membership is a flag checked by binary search,
+  not ranges copied into each class. `\b` decodes the rune before the position.
+- `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
+- Case `run/std-regex-unicode.byn`; std tests 109 pass.

@@ -36,7 +36,7 @@ enum Op {
 }
 
 /// One instruction. `rune`: `x` is the code point. `set`: the range pairs `ranges[x..y]` and `flags` (1 negated, 2 any
-/// non-digit, 4 any non-space, 8 any non-word). `split`: try `pc + x` first, then `pc + y`. `jump`: go to `pc + x`.
+/// non-digit, 4 any non-space, 8 any non-word, 16 any digit, 32 any word). `split`: try `pc + x` first, then `pc + y`. `jump`: go to `pc + x`.
 /// `save`: slot `x` takes the position. Targets are relative, so a fragment can be copied anywhere.
 struct Inst {
     Op  op
@@ -45,10 +45,12 @@ struct Inst {
     i64 flags = 0
 }
 
-/// A compiled RE2-style pattern: literals, `.`, classes `[...]` and `[^...]`, `\d \s \w` and `\D \S \W` (ASCII, as in
-/// RE2), anchors `^ $ \b \B`, groups `(...)` and `(?:...)`, `? * + {m} {m,} {m,n}` with lazy forms (`??`, `*?`, ...),
+/// A compiled RE2-style pattern: literals, `.`, classes `[...]` and `[^...]`, `\d \s \w` and `\D \S \W`, anchors `^ $ \b \B`, groups `(...)` and `(?:...)`, `? * + {m} {m,} {m,n}` with lazy forms (`??`, `*?`, ...),
 /// and alternation `|`. `^` and `$` match at the start and end of the whole text; `.` matches any rune but `\n`. A
-/// match is leftmost-first (Perl order); matching is linear in the length of the text.
+/// match is leftmost-first (Perl order); matching is linear in the length of the text. `\w` is Unicode (UTS #18
+/// simple word characters: letters, marks, decimal digits, connector punctuation, U+200C U+200D), `\d` any decimal
+/// digit (Nd), and `\b` a change between `\w` and not `\w` runes; `\s` is RE2's ASCII set. For ASCII only, write the
+/// class: `[0-9]`, `[A-Za-z0-9_]`.
 public struct Regex {
     List<Inst> program
     List<u32>  ranges
@@ -79,10 +81,17 @@ public struct Regex {
         return found is not null
     }
 
-    /// The leftmost-first match in `text`, or `null` when there is none.
-    public Match? find(string text) uses alloc {
+    /// The leftmost-first match in `text` starting at or after byte `from`, or `null` when there is none. The text is
+    /// not sliced, so `^` still means the start of `text` and `\b` sees the rune before `from`. A `from` below 0 counts
+    /// as 0, one past the end finds nothing, and one inside a rune moves on to the next rune.
+    public Match? find(string text, from i64 from = 0) uses alloc {
+        return null if from > text.length
+        var start = from < 0 ? 0 : from
+        while start < text.length && (text.bytes[start] & 0xC0) == 0x80 {
+            start += 1
+        }
         var vm = makeScratch()
-        let slots = search(text, from: 0, whole: false, through: ref vm) ?? return null
+        let slots = search(text, from: start, whole: false, through: ref vm) ?? return null
         return Match { text: text, slots: move slots }
     }
 
@@ -243,6 +252,8 @@ public struct Regex {
         hit = hit || ((inst.flags & 2) != 0 && !isDigit(value))
         hit = hit || ((inst.flags & 4) != 0 && !isSpace(value))
         hit = hit || ((inst.flags & 8) != 0 && !isWord(value))
+        hit = hit || ((inst.flags & 16) != 0 && isDigit(value))
+        hit = hit || ((inst.flags & 32) != 0 && isWord(value))
         return hit != ((inst.flags & 1) != 0)
     }
 }
@@ -262,6 +273,15 @@ public struct Match {
         let start = slots[2 * index]
         return null if start < 0
         return text[start..slots[2 * index + 1]]
+    }
+
+    /// The byte offsets of the text group `index` matched in the text searched (0 is the whole match), or `null` when
+    /// the group took no part in the match or there is no group `index`.
+    public (i64 start, i64 end)? groupSpan(i64 index) {
+        return null if index < 0 || 2 * index + 1 >= slots.length
+        let start = slots[2 * index]
+        return null if start < 0
+        return (start: start, end: slots[2 * index + 1])
     }
 }
 
@@ -539,21 +559,16 @@ struct Parser {
         fail .syntax(message: "unknown escape", offset: start)
     }
 
-    /// Appends the ranges of builtin `code` (-1..-6) and gives the `set` flags it needs: a negated builtin adds no
-    /// ranges and sets its flag.
+    /// Appends the ranges of builtin `code` (-1..-6) and gives the `set` flags it needs: `\s` adds its ranges, the
+    /// Unicode `\d` and `\w` and each negated builtin add none and set a flag.
     i64 addClass(ref this, i64 code) uses alloc {
-        if code == -1 {
-            addRange(0x30, through: 0x39)
-        } else if code == -3 {
+        if code == -3 {
             addRange(0x09, through: 0x0A)
             addRange(0x0C, through: 0x0D)
             addRange(0x20, through: 0x20)
-        } else if code == -5 {
-            addRange(0x30, through: 0x39)
-            addRange(0x41, through: 0x5A)
-            addRange(0x5F, through: 0x5F)
-            addRange(0x61, through: 0x7A)
         }
+        return 16 if code == -1
+        return 32 if code == -5
         return 2 if code == -2
         return 4 if code == -4
         return 8 if code == -6
@@ -686,20 +701,43 @@ struct Vm {
     return (value: ((b0 & 0x07) << 18) | (b1 << 12) | (b2 << 6) | b3, width: 4)
 }
 
-/// Whether `\b` holds at byte `at`: a word byte on exactly one side.
+/// Whether `\b` holds at byte `at` (a rune start): a `\w` rune on exactly one side.
 bool isBoundary(string text, at i64 at) {
-    let before = at > 0 && isWord(u32(text.bytes[at - 1]))
-    let after = at < text.length && isWord(u32(text.bytes[at]))
+    var prev = at - 1
+    while prev > 0 && (text.bytes[prev] & 0xC0) == 0x80 {
+        prev -= 1
+    }
+    let before = at > 0 && isWord(runeAt(text, at: prev).value)
+    let after = at < text.length && isWord(runeAt(text, at: at).value)
     return before != after
 }
 
-bool isDigit(u32 r) => r >= 0x30 && r <= 0x39
+/// `\d`: a decimal digit (Nd) of any script.
+bool isDigit(u32 r) => r < 0x80 ? r >= 0x30 && r <= 0x39 : inRanges(digitRanges, for: r)
+
+/// Whether `cp` lies in one of the inclusive `lo, hi` pairs of `ranges`.
+bool inRanges(ReadOnlySpan<u32> ranges, for u32 cp) {
+    var i64 lo = 0
+    var hi = ranges.length / 2
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if ranges[mid * 2 + 1] < cp {
+            lo = mid + 1
+        } else {
+            hi = mid
+        }
+    }
+    return lo < ranges.length / 2 && ranges[lo * 2] <= cp
+}
 
 /// `\s`: tab, newline, form feed, carriage return, space (RE2's set).
 bool isSpace(u32 r) => r == 0x09 || r == 0x0A || r == 0x0C || r == 0x0D || r == 0x20
 
-/// `\w`: ASCII letters, digits and `_`.
-bool isWord(u32 r) => isDigit(r) || (r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A) || r == 0x5F
+/// `\w`: a UTS #18 word character (letters, marks, decimal digits, connector punctuation, join controls).
+bool isWord(u32 r) {
+    return (r >= 0x30 && r <= 0x39) || (r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A) || r == 0x5F if r < 0x80
+    return inRanges(wordRanges, for: r)
+}
 
 /// Whether `Regex.escaped` puts a `\` before byte `b`.
 bool isMeta(u8 b) {
