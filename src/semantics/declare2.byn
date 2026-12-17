@@ -1038,7 +1038,7 @@ void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, 
             from: file,
             at: span,
             by: (typeDisplay(ref c, by: t), site, "", "", ""),
-            help: $"a key is never null: pass `{typeDisplay(ref c, by: k)}`; `{typeDisplay(ref c, by: t)}` is for a result or an `out` parameter",
+            help: $"pass `{typeDisplay(ref c, by: k)}`, as a key is never null; `{typeDisplay(ref c, by: t)}` is for a result or an `out` parameter",
         )
         return
     }

@@ -185,6 +185,9 @@ with_shard() { BAYAN_TEST_SHARD="$shard" "$@"; }
 
 bayan_tests() {
   local rc=0 d
+  # L025 (bayan-emit --many in three modes over the seed corpora) runs 100-200 s on a loaded host: past the 60 s default
+  # per-test timeout, well inside its own 120 s-per-run bound. Five minutes per test block; a caller's value wins.
+  export BAYAN_TEST_TIMEOUT_MS=${BAYAN_TEST_TIMEOUT_MS:-300000}
   if [ $coverage = 1 ]; then
     bash scripts/quality/coverage.sh || rc=1
   else

@@ -14650,7 +14650,7 @@ file	0bcbfea9babb2420f1191fb18b726a143a38011c	tests/cases/diag/fail-undeclared-c
 file	a1bb83f4a3046541b0d1d17ca9cd6e442fd5ef73	tests/cases/diag/fails-shorthand-before-uses.diag
 file	c2212611e6c4fd626aecee79ea78601b87349951	tests/cases/diag/fails-shorthand-comment.diag
 file	b0114bc197ed73f613e76439f887da71f339fa40	tests/cases/diag/fails-shorthand-two-fails.diag
-file	fce20e4b790acc15d7f83dd22bbd468970feb6cc	tests/cases/diag/ffi-arm-wrong-form.diag
+file	60db487e0d296a4a39bd6ce055094090a50f1a15	tests/cases/diag/ffi-arm-wrong-form.diag
 file	1aa0785c6abeba0b0411de2fa6427cc1be5831c0	tests/cases/diag/ffi-callback-captures.diag
 file	21976dd06513ed89cea7e81f5b409ce07a9a6164	tests/cases/diag/ffi-callback-effect-over-bound.diag
 file	0f541da72c3f343bea71c92774435323ce2767e3	tests/cases/diag/ffi-callback-fails.diag
@@ -14662,9 +14662,9 @@ file	f49ac448b42867f78ae1b1c1dd26f3be0291a1e0	tests/cases/diag/ffi-callback-poin
 file	26a0721555753742536072c0def1eff064c20f71	tests/cases/diag/ffi-callback-suspends.diag
 file	0bff0d8cabd62022584dc9e1c55bd634e38b326f	tests/cases/diag/ffi-callback-user-data.diag
 file	433c7069cccd444756967bf04198837000568008	tests/cases/diag/ffi-key-bitcast-size.diag
-file	343802a010d8d23cb8f2ce8719596906b734b72c	tests/cases/diag/ffi-key-in-payload-or-type-argument.diag
-file	acbd0fedbe2ed3218c0a26e575886fa469913b74	tests/cases/diag/ffi-key-nullable.diag
-file	53449cc23a7b7259973a85e0195c520b2da67477	tests/cases/diag/ffi-key-outside-ffi.diag
+file	cdf51dc90ee388838b3ebe19c3471a639ea9749a	tests/cases/diag/ffi-key-in-payload-or-type-argument.diag
+file	e1cdae581e28fe6ce806e49e0541a6316617bba5	tests/cases/diag/ffi-key-nullable.diag
+file	3a5690ebe621e959d55f04faf0ea3c971b268ffb	tests/cases/diag/ffi-key-outside-ffi.diag
 file	f6cd1ba1a631eb3ed9318adf9f5be8fe51be7afe	tests/cases/diag/ffi-key-type-argument.diag
 file	28a80d47e2047951d3c92657e50a949c873defaf	tests/cases/diag/ffi-pointer-value.diag
 file	4d2f2a37c9d80dfdbb99560ecd731c184f87a550	tests/cases/diag/ffi-registration-not-sendable.diag
@@ -24978,7 +24978,7 @@ file	c7bb5a56e9fed6828c4307d260ab2a4928629b13	tests/cases/emit-c/SelfhostEmitter
 file	ffe3dfe09f68db1303a86dc3f9c39aae7a5ede9a	tests/cases/emit-c/SelfhostEmitterT22Tests/Fixtures_LocalsMatchCSharp-SelfhostEmitterT4Tests.Claims/expected.c
 file	4e20110ba38404b60a41ed6e14ed1f761cf87ae3	tests/cases/emit-c/SelfhostEmitterT22Tests/Fixtures_LocalsMatchCSharp-SelfhostEmitterT4Tests.Decls/expected.c
 file	e19b573a641cbeb2eaa285bec3b42cb5b4d8e6de	tests/cases/emit-c/SelfhostEmitterT22Tests/Fixtures_LocalsMatchCSharp-SelfhostEmitterT4Tests.Lazy/expected.c
-file	7cf559937cb5b620648f0ff95e662c37d019ca0b	tests/cases/emit-c/SelfhostEmitterT22Tests/Fixtures_LocalsMatchCSharp-SelfhostEmitterT4Tests.More/expected.c
+file	458a07be64c397a36f95cfa981821ee4d9e16a46	tests/cases/emit-c/SelfhostEmitterT22Tests/Fixtures_LocalsMatchCSharp-SelfhostEmitterT4Tests.More/expected.c
 file	c68a27d4a043d690cb73922acc81bd5cc1902ce1	tests/cases/emit-c/SelfhostEmitterT22Tests/Fixtures_LocalsMatchCSharp-SelfhostEmitterT5Tests.Fixture/expected.c
 file	f5c5d377c1f25ee676b606b7dbdc495652d2380e	tests/cases/emit-c/SelfhostEmitterT22Tests/ForTryTuple_LocalsMatchCSharp-locals/expected.c
 file	c377255c90b8d781602086cfaa7959aa5cf6b5fb	tests/cases/emit-c/SelfhostEmitterT22Tests/Shapes_MatchCSharp-shapes/expected.c
