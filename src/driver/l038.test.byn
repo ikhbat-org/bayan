@@ -25,6 +25,11 @@ string l038Positions(string c) uses alloc {
         var i64 from = 0
         var i64 i = 0
         while i < line.length {
+            // a continuation byte of a multi-byte character starts no rule: a slice there splits a code point
+            if line.bytes[i] >= 0x80 && line.bytes[i] < 0xC0 {
+                i += 1
+                continue
+            }
             let rest = line[i..line.length]
             var i64 end = -1
             if rest.startsWith("w->line = ") {
