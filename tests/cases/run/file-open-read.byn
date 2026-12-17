@@ -11,28 +11,28 @@ void main() uses fs, console, alloc fails IoError {
     let i64[7] offsets = [0, 5, 12, 16, 40, 1099511627776, 5]
     for offset in offsets {
         let n = try file.read(at: offset, to: buffer)
-        show(offset, n, buffer[0..n])
+        show(buffer[0..n], at: offset)
     }
-    openError("missing", "file-open-read-missing.tmp")
+    openError("file-open-read-missing.tmp", as: "missing")
     try Io.createDirectory("file-open-read-dir.tmp")
-    openError("directory", "file-open-read-dir.tmp")
+    openError("file-open-read-dir.tmp", as: "directory")
     try Io.removeDirectory("file-open-read-dir.tmp")
-    openError("file", "file-open-read.tmp")
+    openError("file-open-read.tmp", as: "file")
     readOnly("file-open-read.tmp")
     try Io.remove("file-open-read.tmp")
 }
 
 // One read: its offset, its count and its digits.
-void show(i64 offset, i64 n, ReadOnlySpan<u8> bytes) uses console, alloc {
+void show(ReadOnlySpan<u8> bytes, at i64 offset) uses console, alloc {
     var text = StrBuf.over(stackalloc u8[32])
     for b in bytes {
         text.append($"{b - 48}")
     }
-    print($"at {offset}: {n} bytes \"{text.view}\"")
+    print($"at {offset}: {bytes.length} bytes \"{text.view}\"")
 }
 
 // What opening `path` gives: the error case, or the size.
-void openError(string label, string path) uses fs, console, alloc {
+void openError(string path, as string label) uses fs, console, alloc {
     let file = Io.open(path) catch switch {
         .notFound => {
             print($"{label}: notFound")

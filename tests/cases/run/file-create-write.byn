@@ -11,7 +11,7 @@ void main() uses fs, console, alloc fails IoError {
     try file.write("01234".bytes)
     let buffer = stackalloc u8[16]
     let n = try file.read(at: 1, to: buffer)
-    show("read at 1", buffer[0..n])
+    show(buffer[0..n], as: "read at 1")
     try file.write("56".bytes)
     try file.write("".bytes)
     try file.write("789".bytes)
@@ -19,9 +19,9 @@ void main() uses fs, console, alloc fails IoError {
     let size = try file.size()
     print($"written: size {size}")
     let whole = try Io.readFile(path)
-    show("read back", whole.span)
+    show(whole.span, as: "read back")
     let again = try reopened(path)
-    show("reopened", again.span)
+    show(again.span, as: "reopened")
     try Io.remove(path)
     let missing = Io.create("file-create-write-missing.tmp/x.tmp") catch switch {
         .notFound => {
@@ -38,7 +38,7 @@ void main() uses fs, console, alloc fails IoError {
 }
 
 // `label` and the digits of `bytes`.
-void show(string label, ReadOnlySpan<u8> bytes) uses console, alloc {
+void show(ReadOnlySpan<u8> bytes, as string label) uses console, alloc {
     var text = StrBuf.over(stackalloc u8[32])
     for b in bytes {
         text.append($"{b - 48}")
