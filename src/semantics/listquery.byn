@@ -14,7 +14,7 @@ bool t057IsListQuery(in Ctx c, for Type type, by string name) =>
 
 /// The builtin function of `name` on list type `list` called with `arity` arguments, or -1 (`sort()` with none is the
 /// `method` table's).
-FuncId t057ListQuery(ref Ctx c, for Type list, by string name, with i64 arity) {
+FuncId t057ListQuery(ref Ctx c, for Type list, by string name, at i64 arity) {
     return -1 if !t057IsListQuery(in c, for: list, by: name)
     return -1 if name == "sort" && arity == 0
     let plain = name == "first" && arity == 0
@@ -84,7 +84,7 @@ BExpr t057BindListQuery(
         )
         return t023Recover(ref b, through: ref c, for: in call)
     }
-    let fn = t057ListQuery(ref c, for: list, by: name, with: call.args.length)
+    let fn = t057ListQuery(ref c, for: list, by: name, at: call.args.length)
     return -1 if fn < 0
     let kind = c.functions[fn].builtin
     if kind is .listWhere or .listFirstWhere or .listFirst {
