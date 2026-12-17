@@ -1,0 +1,71 @@
+// os: unix
+// mode: debug
+// Spec §18.1 rules 8–10: a `Registration<U>` kept in a struct field is dropped with the struct, which empties the view's
+// slot through the unregister function and then releases the key, dropping the handler. A function returns the window
+// holding it. Debug build: the ownership checker follows the handler's box into the registry, and the registry reports
+// no leak at exit. A pthread key stands in for an Objective-C ivar.
+interface IView {
+    void draw(ref this) uses console
+}
+
+struct Canvas : IView {
+    string name
+
+    void draw(ref this) {
+        print($"{name} drawn")
+    }
+}
+
+struct ViewRef {
+    c_ulong slot
+}
+
+struct Window {
+    string title
+    Registration<ViewRef> view
+}
+
+extern c {
+    @cName("pthread_key_create") c_int keyCreate(out c_ulong key, c_void*? destructor)
+    @cName("pthread_setspecific") c_int storeKey(c_ulong slot, UnregisterKey<IView> key)
+    @cName("pthread_setspecific") c_int clearSlot(c_ulong slot, c_void*? none)
+    @cName("pthread_getspecific") UnregisterKey<IView>? loadKey(c_ulong slot)
+}
+
+void detach(ViewRef view) {
+    unsafe because "the view's slot is ours to empty" {
+        let _ = clearSlot(view.slot, null)
+    }
+    print("detached")
+}
+
+void draw(c_ulong slot) {
+    unsafe because "the slot holds a live key or NULL" {
+        if let key = loadKey(slot) {
+            Callbacks.call(key, h => h.draw())
+        } else {
+            print("nothing to draw")
+        }
+    }
+}
+
+Window open(c_ulong slot, as string title) {
+    let Reserved<UnregisterKey<IView>> reserved = Callbacks.reserve(Owned(Canvas { name: title }))
+    unsafe because "the view's slot holds the key" {
+        let _ = storeKey(slot, reserved.key)
+    }
+    return Window { title: title, view: reserved.arm(ViewRef { slot: slot }, unregister: detach) }
+}
+
+void main() {
+    var c_ulong slot = c_ulong(0)
+    unsafe because "a pthread key stands in for the view's ivar" {
+        let _ = keyCreate(out slot, null)
+    }
+    {
+        let window = open(slot, as: "main")
+        draw(slot)
+        print($"closing {window.title}")
+    }
+    draw(slot)
+}

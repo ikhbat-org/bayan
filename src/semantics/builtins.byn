@@ -1829,6 +1829,9 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                     default: return null
                 }
             }
+            // Spec §18.1 rule 7: a `Reserved<K>` carries the key C is given.
+            return t9Property(.reservedKey, as: c.handleTypes[i].item) if name == "key"
+                && c.handleTypes[i].kind == .reserved
         case .enumType:
             switch name {
                 case "name": return t9Property(.enumName, as: prim(.string))
@@ -2253,6 +2256,7 @@ bool hasMethod(ref Ctx c, for Type type, by string name) =>
     method(ref c, for: type, by: name) is not null
     || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
     || t9Member(ref c, for: type, by: name) >= 0
+    || t023IsReservedMember(in c, for: type, by: name)
 
 /// The C# `Candidates`.
 List<string> t9Candidates() => [

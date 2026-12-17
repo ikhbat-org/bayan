@@ -1,0 +1,30 @@
+interface ICount {
+    void count(ref this) uses console
+}
+
+struct Counter : ICount {
+    i64 calls
+
+    void count(ref this) {
+        calls += 1
+        print($"called {calls} times")
+    }
+}
+
+extern c {
+    @cName("bsearch") c_void*? search(ScopedKey<ICount> key, cstr base, u64 n, u64 size, (ScopedKey<ICount>, c_void*?) -> c_int uses console compare)
+}
+
+@exportC("salam_compare")
+c_int compare(ScopedKey<ICount> key, c_void*? element) {
+    Callbacks.call(key, h => h.count())
+    return c_int(1)
+}
+
+void main() {
+    let Reserved<ScopedKey<ICount>> reserved = Callbacks.reserve(Owned(Counter { calls: 0 }))
+    unsafe because "bsearch calls compare with the key it was given" {
+        let _ = search(reserved.key, c"a", u64(1), u64(1), compare)
+        let _ = search(reserved.key, c"b", u64(1), u64(1), compare)
+    }
+}

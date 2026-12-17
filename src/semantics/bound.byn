@@ -229,6 +229,8 @@ public enum BuiltinMember {
     /// `xs.appendAll(items)` and `xs.reserve(n)` on a `List<T>` (Midad ask 2026-12-11).
     listAppendAll
     listReserve
+    /// Spec §18.1 rule 7: `reserved.key`, the key C is given.
+    reservedKey
 }
 
 /// C# `ConversionKind`, in C# order.

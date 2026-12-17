@@ -242,6 +242,11 @@ BExpr bindCall(
                 return bindTrust(ref b, through: ref c, for: in call)
             case .mutexNew or .asyncMutexNew or .arcNew or .atomicNew:
                 return t241BindSyncNew(ref b, through: ref c, for: in call, by: c.functions[fn].builtin, as: expected)
+            // Spec §18.1 rules 7 and 13 (semantics/callbacks.byn).
+            case .callbacksReserve:
+                return t023BindReserve(ref b, through: ref c, for: in call, as: expected, at: syntax)
+            case .callbacksCall:
+                return t023BindCall(ref b, through: ref c, for: in call, as: expected, at: syntax)
             default:
                 break
         }
@@ -362,6 +367,15 @@ BExpr bindCall(
             && exprType(in c, for: c.bBuiltinGroups[i].receiver) == builtinType(.ioInput)
         // The spec 027 members (`task.join()`, `sender.send(v)`, `child.wait()`, …) keep their receiver.
         let receiverType = exprType(in c, for: c.bBuiltinGroups[i].receiver)
+        // Spec §18.1 rule 8: arming a `Reserved<K>` (semantics/callbacks.byn).
+        return t023BindReservedMember(
+            ref b,
+            through: ref c,
+            for: in call,
+            from: c.bBuiltinGroups[i].receiver,
+            by: name,
+            at: syntax,
+        ) if t023IsReservedMember(in c, for: receiverType, by: name)
         var spawned = t9Member(ref c, for: receiverType, by: name)
         if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
             spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
@@ -1883,7 +1897,11 @@ List<BExpr> t21BindArgumentList(
                 continue
             }
         } else {
-            if sawNamed {
+            // Spec §18.1 rule 13: `Callbacks.call(key, else: v, h => …)` ends with its body after the named `else:`.
+            if sawNamed && fn != -1 && (c.functions[fn].builtin is .callbacksCall or .callbacksCallShared)
+                    && positional < ps.length {
+                positional = ps.length - 1
+            } else if sawNamed {
                 report(ref b, through: ref c, for: .positionalAfterNamed, at: argSpan, by: ("", "", "", "", ""))
                 let _ = t20BindArgumentValue(ref b, through: ref c, for: args[ai], as: -1)
                 mismatched = true

@@ -34,6 +34,8 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
         case .list or .map: return true
+        // Spec §18.1: a `Reserved<K>` held in a field releases its slot, a `Registration<U>` unregisters.
+        case .handle: return c.handleTypes[i].kind is .reserved or .registration
         case .owned:
             let element = c.ownedTypes[i]
             return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned

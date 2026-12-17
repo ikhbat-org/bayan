@@ -1,0 +1,11 @@
+// Spec §18.1 rule 3: an `extern` function whose callback names a key type takes exactly one by-value parameter of that
+// key type, the user data C passes back. None, or two, is BYN2895; one is clean.
+interface ICompare {
+    c_int compare()
+}
+
+extern c {
+    @cName("none") void noUserData((ScopedKey<ICompare>) -> c_int f)
+    @cName("two") void twoKeys(ScopedKey<ICompare> a, ScopedKey<ICompare> b, (ScopedKey<ICompare>) -> c_int f)
+    @cName("one") void oneKey(ScopedKey<ICompare> key, (ScopedKey<ICompare>) -> c_int f)
+}

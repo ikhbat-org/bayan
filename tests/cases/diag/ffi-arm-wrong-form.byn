@@ -1,0 +1,33 @@
+// Spec §18.1 rule 8: a `ScopedKey` is never armed, `permanent()` takes only a `PermanentKey`, and `arm` takes only an
+// `UnregisterKey`, with a plain value (BYN2896 otherwise) and an unregister function that captures nothing (BYN3223), since
+// the registration keeps both past the call.
+interface ITick {
+    void tick(ref this)
+}
+
+struct Ticker : ITick {
+    void tick(ref this) {
+    }
+}
+
+void detach(i64 id) {
+}
+
+void detachAll(List<i64> ids) {
+}
+
+void main() {
+    let Reserved<ScopedKey<ITick>> scoped = Callbacks.reserve(Owned(Ticker {}))
+    let a = scoped.arm(1, unregister: detach)
+    let Reserved<UnregisterKey<ITick>> unregister = Callbacks.reserve(Owned(Ticker {}))
+    unregister.permanent()
+    let Reserved<PermanentKey<ITick>> permanent = Callbacks.reserve(Owned(Ticker {}))
+    let b = permanent.arm(1, unregister: detach)
+    let Reserved<UnregisterKey<ITick>> owned = Callbacks.reserve(Owned(Ticker {}))
+    var List<i64> ids = []
+    ids.append(1)
+    let c = owned.arm(ids, unregister: detachAll)
+    let Reserved<UnregisterKey<ITick>> captured = Callbacks.reserve(Owned(Ticker {}))
+    let offset = 2
+    let d = captured.arm(1, unregister: (id) => detach(id + offset))
+}

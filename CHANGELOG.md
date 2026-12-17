@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Callbacks with state (spec §18.1, owner decision 2a (a) of 2026-12-13): `Callbacks.reserve(move handler)` moves an `Owned<dyn I>` into the program's callback registry and returns a `Reserved<K>`; C gets `reserved.key` as its user data, and the function C calls reaches the handler with `Callbacks.call(key, else: value, h => …)`, which panics on a released key, on another thread, and on re-entering a `ref this` call. Key types `ScopedKey<I>`, `UnregisterKey<I>` (`reserved.arm(value, unregister: f)` returns a `Registration<U>` that unregisters when dropped, also from a struct field) and `PermanentKey<I>` (`reserved.permanent()`). `K?` as an `extern` result or `out` parameter takes C NULL as `null` (decision 2a-1 (i)), so an empty Objective-C ivar reads as no state. New errors BYN2894 (a key type outside an `extern` signature or a trampoline's parameter), BYN2895 (a callback naming a key type without one user-data parameter) and BYN2896 (a `Reserved` armed in the wrong form). Open surface choices: Q1389. `NotifyKey`, `OnceKey` and `PostKey<P>` are not built yet.
+
 ## [0.5.6] - 2026-12-16
 
 ### Added

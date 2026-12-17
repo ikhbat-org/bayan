@@ -1,0 +1,32 @@
+// Spec §18.1 rule 2: a key type appears only in an `extern` signature and as a trampoline's parameter, so a field, a
+// written local, a return, a parameter of a method and a key inside another type are BYN2894. A local that takes a key
+// from an `extern` result without a written type, and a key parameter of a free function, are allowed.
+interface IView {
+    void draw(ref this)
+}
+
+struct Holder {
+    UnregisterKey<IView> key
+
+    void keep(UnregisterKey<IView> key) {
+    }
+}
+
+extern c {
+    @cName("pthread_getspecific") UnregisterKey<IView>? loadKey(c_ulong slot)
+}
+
+UnregisterKey<IView> keyOf(Reserved<UnregisterKey<IView>> reserved) => reserved.key
+
+void keys(List<ScopedKey<IView>> all) {
+}
+
+void trampoline(UnregisterKey<IView> key) {
+}
+
+void main() {
+    unsafe because "the slot holds a key or NULL" {
+        let UnregisterKey<IView>? written = loadKey(c_ulong(1))
+        let inferred = loadKey(c_ulong(1))
+    }
+}
