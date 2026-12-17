@@ -1,0 +1,45 @@
+import std.regex
+
+/// Prints every match of `pattern` in `text`, each in brackets, or the parse error.
+void show(string pattern, for string text) {
+    let re = Regex.parse(pattern) catch switch {
+        .syntax(let message, let offset) => {
+            print($"{pattern}: syntax {message} @{offset}")
+            return
+        },
+        .unsupported(let message, let offset) => {
+            print($"{pattern}: unsupported {message} @{offset}")
+            return
+        },
+        .tooLarge(let offset) => {
+            print($"{pattern}: too large @{offset}")
+            return
+        },
+    }
+    var sb = StrBuf()
+    for m in re.findAll(text) {
+        sb.append($"[{m.group(0) ?? ""}]")
+    }
+    print($"{pattern} in {text}: {sb.finish()}")
+}
+
+void main() {
+    // `(?i)`: Latin (ASCII and Latin-1), Greek and Cyrillic, literals and class ranges.
+    show("(?i)bayan", for: "Bayan BAYAN bAyAn")
+    show("(?i)é", for: "É é e")
+    show("(?i)[à-þ]+", for: "CAFÉ ÀÞ")
+    show("(?i)[α-ω]+", for: "ΛΟΓΟΣ λογος")
+    show("(?i)мир", for: "МИР Мир")
+    show("(?i)[^a-z]+", for: "abCD12")
+    // Arabic has no case: `(?i)` changes nothing.
+    show("(?i)سلام", for: "سلام")
+    // Scoped `(?i:…)`.
+    show("a(?i:b)c", for: "aBc abc aBC")
+    // `(?m)`: `^` and `$` at each line.
+    show("(?m)^\\w+$", for: "one\nتو\n\nthree")
+    show("^\\w+$", for: "one\ntwo")
+    show("(?im)^a", for: "A\na\nb")
+    // Refused: a flag group after the start, other flags.
+    show("a(?i)b", for: "ab")
+    show("(?s).", for: "a")
+}
