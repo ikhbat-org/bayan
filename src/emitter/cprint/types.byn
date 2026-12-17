@@ -639,8 +639,9 @@ public string closureValue(ref CCtx cc, for ref CFunc f, from ref Ctx c, through
         cc.vtableOrder.append(name)
     }
     // A closure that captures nothing still gets a box, so its release is the same (design: one 16-byte header).
-    let data = env != -1
-        ? $"byn_owned_new(&{f.names[env]}, (int64_t)sizeof {f.names[env]}, byn_context)"
-        : "byn_owned_new(&(uint8_t){0}, (int64_t)1, byn_context)"
+    var data = "byn_owned_new(&(uint8_t){0}, (int64_t)1, byn_context)"
+    if env != -1 {
+        data = $"byn_owned_new(&{f.names[env]}, (int64_t)sizeof {f.names[env]}, byn_context)"
+    }
     return $"(({ct}){{{data}, &{name}}})"
 }
