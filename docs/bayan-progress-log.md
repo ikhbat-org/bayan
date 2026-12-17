@@ -2437,6 +2437,16 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
 - Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
 
+## 2026-12-17 — `List` `where`/`first`/`any`/`count`/`sort(by:)` (worker lead-t0jl, Lawh ask item 3)
+
+- Builtin functions per list type, made on first use (`semantics/listquery.byn`), bound as calls with a receiver like
+  `Callbacks.call`, so lambdas, `it`, captures, effects (R16) and borrows go through the ordinary call paths. C helpers
+  per list type call the function value on each element (`cprint/listquery.byn`); `sort(by:)` uses the new runtime
+  `byn_sort_ctx` (the same stable in-place merge as `byn_sort`, which now goes through it), `BYN_RUNTIME_VERSION` 19.
+- Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
+  `sort(by:)` takes a `(T, T) -> bool`.
+
+||||||| d9d8b02fde
 ## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
 
 - `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:

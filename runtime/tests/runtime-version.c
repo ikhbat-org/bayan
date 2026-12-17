@@ -20,6 +20,7 @@ static const struct {
     {19, 15u}, /* `Fs.entries` (byn_fs_entries, byn_fs_entry); error codes unchanged */
     {24, 15u}, /* `File` offsets past a 32-bit off_t refused, Windows size and FILETIME clamps; error codes unchanged */
     {27, 15u}, /* byn_ns_from_parts only off Windows, byn_ns_from_filetime only on it (no unused-function warnings); error codes unchanged */
+    {28, 15u}, /* `byn_sort_ctx` (`List.sort(by:)`); `byn_sort` sorts through it; error codes unchanged */
 };
 
 int main(void) {
