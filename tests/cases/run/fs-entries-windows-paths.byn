@@ -1,0 +1,51 @@
+// os: windows
+// `Fs.entries` makes the path full first, as .NET does: `C:x` is `x` in the drive's working folder, and `C:` alone is
+// that folder, not `C:\`. A folder path that, with the `\*` the search adds, reaches MAX_PATH is searched as `\\?\`
+// plus the path, and a path that already has `\\?\` is not given it twice.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "fs-entries-windows-paths.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile(Path.combine(dir, "a.txt"), "abc".bytes)
+    let here = Path.fullPath(".")
+    let drive = here[0..2]
+    show(try Fs.entries($"{drive}{dir}"), as: "drive-relative folder")
+    print($"the drive alone lists the working folder: {has(try Fs.entries(drive), for: dir)}")
+
+    let seg = "abcdefghij-abcdefghij-abcdefghij-abcdefghij-abcdefghij-abcdefghij"
+    let rel = $"{dir}\\{seg}\\{seg}\\{seg}\\{seg}"
+    let deep = Path.fullPath(rel)
+    let ext = extended(rel)
+    print($"long: {deep.length > 260}")
+    try Io.createDirectory(ext)
+    try Io.writeFile($"{ext}\\f.txt", "hello".bytes)
+    show(try Fs.entries(deep), as: "long full path")
+    show(try Fs.entries(rel), as: "long relative path")
+    show(try Fs.entries(ext), as: "long path with \\\\?\\")
+
+    try Io.remove($"{ext}\\f.txt")
+    try Io.removeDirectory(ext)
+    try Io.removeDirectory(extended($"{dir}\\{seg}\\{seg}\\{seg}"))
+    try Io.removeDirectory(extended($"{dir}\\{seg}\\{seg}"))
+    try Io.removeDirectory(extended($"{dir}\\{seg}"))
+    try Io.remove(Path.combine(dir, "a.txt"))
+    try Io.removeDirectory(dir)
+}
+
+void show(List<DirEntry> entries, as string label) uses console, alloc {
+    print($"{label}: {entries.length} entries")
+    for e in entries {
+        print($"  {e.name} {e.kind} size={e.size}")
+    }
+}
+
+// `path` made full, with `\\?\` before it.
+string extended(string path) uses fs, alloc => $"\\\\?\\{Path.fullPath(path)}"
+
+bool has(List<DirEntry> entries, for string name) {
+    for e in entries {
+        if e.name == name {
+            return true
+        }
+    }
+    return false
+}

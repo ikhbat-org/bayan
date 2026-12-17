@@ -2465,3 +2465,61 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
   `sort(by:)` takes a `(T, T) -> bool`.
 
+## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
+
+- `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
+  POSIX `readdir` + `lstat`, Windows the `FindFirstFileW` data. `DirEntry`/`EntryKind` are builtin-module types,
+  declared last in `t9Create` so earlier ids stay; `bynh_fs_entries` copies the runtime records into the generated
+  struct. `BYN_RUNTIME_VERSION` 19. Design `docs/design/2026-12-17-std-dir-entries.md`, spec §15.1 **Folder entries**, Q1392.
+- wp1: golden `run/` 795 passed (3 pending), `diag/` 1472 passed (1 pending), `emit/` 1 passed; run-c digests of six
+  concurrency cases moved (function ids shift by the new builtin). LSan `run/fs-entries`: 335 bytes, all strings (the
+  four entry names, as `io-list-dir`'s 15, and the case's interpolations); ratchet row added. Windows path not run.
+- Left from the Dalil line: Trash, extended attributes, file watching, volumes, pseudo-terminal (items 2–6).
+## 2026-12-17 — std.regex over Unicode (worker, Midad's ask)
+
+- `\w`, `\d`, `\b` (and `\W`, `\D`, `\B`) are Unicode by default (Q1391): `lib/std/regex/unicode.byn` holds `wordRanges`
+  (the lexer's identifier tables plus Me and the circled/squared Latin letters, merged, 796 pairs) and `digitRanges`
+  (Nd, 71 pairs); std source cannot import the compiler's tables. Class membership is a flag checked by binary search,
+  not ranges copied into each class. `\b` decodes the rune before the position.
+- `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
+- Case `run/std-regex-unicode.byn`; std tests 109 pass.
+
+## 2026-12-17 — `Fs.entries` and `File` on Windows (worker lead-p92g)
+
+- New `run/fs-entries-windows` (`// os: windows`): `attrib +h` sets the hidden entry, `.dot` is not hidden, a
+  non-ASCII name sorts last in byte order, a trailing `\` on the folder path works; `notADirectory`, `notFound`, empty.
+- On wp1 the clone `winfs` stage 1 built the seven `run/file-*` cases and `run/fs-entries-windows` with `--target
+  windows-x64`; each ran on Windows NTFS (`%TEMP%`) and matched stdout (and `file-read-negative-offset`'s stderr and
+  panic exit, 0xC0000409 as 134): 8/8. No bug found in the Windows `byn_fs_entries`.
+- `zig cc -target x86_64-windows-gnu -Wall -Wextra` warned `byn_ns_from_parts` unused on Windows (and POSIX
+  `byn_ns_from_filetime`): each is now compiled only where used. `BYN_RUNTIME_VERSION` 23.
+## 2026-12-17 — `File` review fixes, round 2 (worker lead-6rse)
+
+- `.exprStmt` and `.isExpr` with a pattern that binds nothing hold an unnamed `File` or File-holding value
+  (`ldHoldFile`), so `(try openOptionalFile(p)) is not null` closes it at the end of the statement. A bare
+  `try Io.open(p)` statement is BYN3201, so the expression-statement path is defensive (compiler-made statements).
+- Runtime: offsets past a 32-bit `off_t` refused, Windows size clamped to `INT64_MAX`, FILETIME epoch subtracted in
+  uint64; `BYN_RUNTIME_VERSION` 24. Case `run/file-discarded-closes`.
+- wp1: run/ 798 passed (3 pending), diag/ 1473, emit/ 1; LSan on `run/file-` (8 cases) 0 bytes.
+## 2026-12-17: bayan-part failures on dev HEAD
+- help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
+## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
+
+- Leading `(?i)`/`(?m)`/`(?im)` (several groups in a row allowed) and scoped `(?i:…)`/`(?m:…)`; other flags, `(?-i)`
+  and a flag group after the start are `unsupported`. `(?m)` sets `x = 1` on `lineStart`/`lineEnd`.
+- `(?i)` folds at parse time: a literal with other cases becomes a `set`; a class gets the other cases of its letters,
+  walked only inside `casedBlocks` (every cased block of Unicode 16) and merged into ranges. Case mappings come from
+  `string.lowercased`/`uppercased` (the runtime's simple tables), with round trips; orbits needing an inverse lookup
+  (`σ`/`ς`, Kelvin sign) are not complete.
+- Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).
+
+## 2026-12-18 — `Fs.entries` review fixes (worker lead-r1fc, Neon's review)
+
+- POSIX: `fstatat(dirfd(d), name, AT_SYMLINK_NOFOLLOW)` replaces `lstat` on a joined path (`fstatat`, `dirfd` added to
+  `runtime/libc-uses.txt`). Windows: the path is made full with `GetFullPathNameW` first (`C:` is the drive's working
+  folder, as .NET), `\\?\`/`\\?\UNC\` when the folder plus `\*` reaches MAX_PATH, never twice; only the SYMLINK and
+  MOUNT_POINT tags are `.symlink`, AF_UNIX and the WSL fifo/device tags `.other`; sizes saturate at INT64_MAX.
+- Runtime version 29 (26 was reserved, but dev was already at 27; alloc-id gave 29).
+- Tests: `runtime/tests/fs-entries-kind.c` (kind per tag, size saturation), `run/fs-entries-long-name` (unix),
+  `run/fs-entries-windows-paths` (windows; its expected file written from the design, not from a run: no Windows run).
+- **2026-12-17 — §18.1 callbacks review fixes (runtime 25).** `byn_cb_enter` checks a stale key and a foreign thread before the closed-registry short-circuit; `byn_cb_exit` checks the key's generation (current, or one behind for a slot released mid-call); the slot table grows in doubling chunks from `calloc` (4096, 8192, …, stable addresses, chunk table read under the lock) up to the key index limit, `callback registry full` only there. Spec rule 13 order updated. Cases `run/ffi-callback-unregister-notifies`, `-reserve-in-call`, `-call-after-close`; runtime tests `callbacks-grow.c` and two closed-registry panic modes. Stdcall trampolines for callbacks stay x64-only (not done).

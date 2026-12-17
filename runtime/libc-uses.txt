@@ -133,6 +133,7 @@ clearerr
 clock_gettime
 close
 closedir
+dirfd
 dup2
 execvp
 exit
@@ -152,6 +153,7 @@ fread
 free
 fseek
 fstat
+fstatat
 fstatfs
 fsync
 ftell

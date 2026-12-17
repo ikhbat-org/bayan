@@ -14,7 +14,7 @@
 # Plus the silent-revert guard: a file the merged head holds at an older version of HEAD's own history (tip:F != merge-base:F,
 # tip:F != HEAD:F, tip:F == F at an earlier commit of HEAD) was reverted by the branch, as a `git reset --soft dev` after dev
 # moved does (builder-o00y). Refused with the files and `git checkout <merge-base> -- F`; BAYAN_ALLOW_REVERT=1 skips it.
-# The script tests stay at push time (minutes). Skip once: git merge --no-verify.
+# A passed freeze-check is recorded per tree for pre-push.sh (see below). The script tests stay at push time (minutes). Skip once: git merge --no-verify.
 # Exit 0 pass, 1 refused (the failing check's lines on stderr), 2 usage or git error.
 set -uo pipefail
 [ $# = 1 ] || { echo "usage: scripts/ci/pre-merge.sh <branch>" >&2; exit 2; }
@@ -79,7 +79,17 @@ for merge_head in $merge_heads; do
   run "bootstrap-fresh (${merge_head:0:10})" bash scripts/ci/bootstrap-fresh.sh "$head" "$merge_head"
   [ -z "$gate" ] || run "contract-diff-check (${merge_head:0:10})" bash "$gate/scripts/ci/contract-diff-check.sh" "$head" "$merge_head"
 done
-[ -f tests/cases/FREEZE.tsv ] && run freeze-check bash scripts/ci/freeze-check.sh
+# freeze-check reads the tree alone, so a pass on a clean work tree is recorded as `freeze-check <tree-sha> ok` in
+# $(git rev-parse --git-common-dir)/bayan-checks-passed, and scripts/ci/pre-push.sh skips it for the same tree. The range
+# checks (golden-commit-check, bootstrap-fresh) are not recorded: pre-push runs them over a wider range.
+if [ -f tests/cases/FREEZE.tsv ]; then
+  nfail=${#failed[@]}
+  run freeze-check bash scripts/ci/freeze-check.sh
+  if [ ${#failed[@]} = "$nfail" ] && git diff --quiet 2> /dev/null && [ -z "$(git ls-files --others --exclude-standard -- tests/cases 2> /dev/null)" ] \
+    && mtree="$(git write-tree 2> /dev/null)"; then
+    cd_="$(git rev-parse --git-common-dir 2> /dev/null)" && printf 'freeze-check %s ok\n' "$mtree" >> "$cd_/bayan-checks-passed"
+  fi
+fi
 [ -f scripts/docs/check.sh ] && run docs-check bash scripts/docs/check.sh
 [ ${#failed[@]} = 0 ] && exit 0
 echo "pre-merge: refused the merge of $(for h in $merge_heads; do printf '%s ' "${h:0:10}"; done)into $1: ${failed[*]} failed (the push of $1 would refuse it)." >&2
