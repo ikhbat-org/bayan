@@ -5761,7 +5761,8 @@ static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
 }
 #endif
 
-#ifdef _WIN32
+/* Built off Windows only for a test that defines BYN_RT_WIN_TEST before including bayan-rt.c (runtime/tests/file-bounds.c). */
+#if defined(_WIN32) || defined(BYN_RT_WIN_TEST)
 /* A FILETIME (100 ns ticks since 1601) as nanoseconds since 1970, saturated at the int64 range (1677 to 2262). */
 static inline int64_t byn_ns_from_filetime(uint64_t ticks) {
     const uint64_t epoch = 116444736000000000u;
@@ -5922,31 +5923,109 @@ static bool byn_fs_entries_add(byn_fs_entry** ptr, int64_t* len, int64_t* cap, c
     return true;
 }
 
+/* A byte count as an i64: a count past INT64_MAX saturates there instead of wrapping negative. */
+static int64_t byn_fs_size_i64(uint64_t size) {
+    return size > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)size;
+}
+
+/* An entry's kind from its Windows attributes and, for a reparse point, its tag (WIN32_FIND_DATAW.dwReserved0). Only
+   a symbolic link (IO_REPARSE_TAG_SYMLINK) or a junction (IO_REPARSE_TAG_MOUNT_POINT) is a link; an AF_UNIX socket
+   and the WSL fifo, character and block device tags are `.other`, as POSIX reports them; any other reparse point (a
+   cloud placeholder, a deduplicated file) is the file or folder its attributes name. The values are the Windows
+   headers', so a test that defines BYN_RT_WIN_TEST before including bayan-rt.c builds it on any system. */
+#if defined(_WIN32) || defined(BYN_RT_WIN_TEST)
+static int32_t byn_fs_win_entry_kind(uint32_t attrs, uint32_t tag) {
+    if (attrs & 0x400u /* FILE_ATTRIBUTE_REPARSE_POINT */) {
+        if (tag == 0xA000000Cu /* SYMLINK */ || tag == 0xA0000003u /* MOUNT_POINT */) return BYN_FS_ENTRY_SYMLINK;
+        if (tag == 0x80000023u /* AF_UNIX */ || tag == 0x80000024u /* LX_FIFO */ || tag == 0x80000025u /* LX_CHR */
+            || tag == 0x80000026u /* LX_BLK */)
+            return BYN_FS_ENTRY_OTHER;
+    }
+    if (attrs & 0x10u /* FILE_ATTRIBUTE_DIRECTORY */) return BYN_FS_ENTRY_DIRECTORY;
+    if (attrs & 0x40u /* FILE_ATTRIBUTE_DEVICE */) return BYN_FS_ENTRY_OTHER;
+    return BYN_FS_ENTRY_FILE;
+}
+#endif
+
+#ifdef _WIN32
+/* The folder `path` names, made full with GetFullPathNameW as .NET's `Directory.EnumerateFileSystemEntries` does: a
+   relative path joins the working directory, and a drive-relative one joins that drive's working directory, so `C:`
+   is the folder `C:.` names, not `C:\`. A full path that, with the `\*` the search adds, would reach MAX_PATH gets
+   `\\?\` (`\\?\UNC\` for `\\server\share`); a path already `\\?\` or `\\.\` is used as given. Returns
+   the folder (from malloc) with room for 2 more units, its length in `*wn`; NULL with `*err` set if the path cannot be
+   made full. */
+static wchar_t* byn_fs_entries_folder(byn_str path, size_t* wn, uint32_t* err) {
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    if (w[0] == L'\\' && w[1] == L'\\' && (w[2] == L'?' || w[2] == L'.') && w[3] == L'\\') {
+        size_t n = wcslen(w);
+        wchar_t* out = (wchar_t*)malloc(sizeof(wchar_t) * (n + 3));
+        if (!out) byn_panic("out of memory", NULL, 0);
+        memcpy(out, w, sizeof(wchar_t) * (n + 1));
+        free(w);
+        *wn = n;
+        return out;
+    }
+    DWORD need = w[0] ? GetFullPathNameW(w, 0, NULL, NULL) : 0;
+    if (need == 0) {
+        DWORD e = w[0] ? GetLastError() : ERROR_PATH_NOT_FOUND;
+        free(w);
+        *err = byn_win_error(e);
+        return NULL;
+    }
+    /* Room for the `\\?\UNC\` prefix (6 more units than the `\\` it replaces), `\*` and the NUL. */
+    wchar_t* out = (wchar_t*)malloc(sizeof(wchar_t) * ((size_t)need + 9));
+    if (!out) byn_panic("out of memory", NULL, 0);
+    DWORD got = GetFullPathNameW(w, need, out + 6, NULL);
+    DWORD e = GetLastError();
+    free(w);
+    if (got == 0 || got >= need) {
+        free(out);
+        *err = got == 0 ? byn_win_error(e) : BYN_IO_OTHER;
+        return NULL;
+    }
+    wchar_t* full = out + 6;
+    size_t n = got;
+    if (n + 2 >= MAX_PATH) {
+        if (n >= 2 && full[0] == L'\\' && full[1] == L'\\') {
+            memcpy(out, L"\\\\?\\UNC", sizeof(wchar_t) * 7); /* the second `\\` of `\\server` follows */
+            memmove(out + 7, full + 1, sizeof(wchar_t) * n);
+            n += 6;
+        } else {
+            memcpy(out, L"\\\\?\\", sizeof(wchar_t) * 4);
+            memmove(out + 4, full, sizeof(wchar_t) * (n + 1));
+            n += 4;
+        }
+    } else {
+        memmove(out, full, sizeof(wchar_t) * (n + 1));
+    }
+    *wn = n;
+    return out;
+}
+#endif
+
 uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc) {
     byn_fs_entry* items = NULL;
     int64_t n = 0;
     int64_t cap = 0;
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
-    wchar_t* wpath = byn_wide(path.ptr, path.len);
-    DWORD attrs = GetFileAttributesW(wpath);
+    size_t wn = 0;
+    uint32_t ferr = 0;
+    wchar_t* pattern = byn_fs_entries_folder(path, &wn, &ferr);
+    if (!pattern) return ferr;
+    DWORD attrs = GetFileAttributesW(pattern);
     if (attrs == INVALID_FILE_ATTRIBUTES) {
         DWORD e = GetLastError();
-        free(wpath);
+        free(pattern);
         return byn_win_error(e);
     }
     if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
-        free(wpath);
+        free(pattern);
         return BYN_IO_NOT_A_DIRECTORY;
     }
-    size_t wn = wcslen(wpath);
-    wchar_t* pattern = (wchar_t*)malloc(sizeof(wchar_t) * (wn + 3));
-    if (!pattern) byn_panic("out of memory", NULL, 0);
-    memcpy(pattern, wpath, sizeof(wchar_t) * wn);
-    if (wn > 0 && wpath[wn - 1] != L'\\' && wpath[wn - 1] != L'/') pattern[wn++] = L'\\';
+    if (wn > 0 && pattern[wn - 1] != L'\\' && pattern[wn - 1] != L'/') pattern[wn++] = L'\\';
     pattern[wn++] = L'*';
     pattern[wn] = 0;
-    free(wpath);
     WIN32_FIND_DATAW fd;
     HANDLE h = FindFirstFileW(pattern, &fd);
     free(pattern);
@@ -5962,18 +6041,9 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
             int un = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, -1, name, (int)sizeof name, NULL, NULL);
             byn_fs_entry e = {0};
             DWORD a = fd.dwFileAttributes;
-            /* A symbolic link or a junction is a reparse point with that tag in dwReserved0. */
-            if ((a & FILE_ATTRIBUTE_REPARSE_POINT)
-                && (fd.dwReserved0 == IO_REPARSE_TAG_SYMLINK || fd.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT)) {
-                e.kind = BYN_FS_ENTRY_SYMLINK;
-            } else if (a & FILE_ATTRIBUTE_DIRECTORY) {
-                e.kind = BYN_FS_ENTRY_DIRECTORY;
-            } else if (a & FILE_ATTRIBUTE_DEVICE) {
-                e.kind = BYN_FS_ENTRY_OTHER;
-            } else {
-                e.kind = BYN_FS_ENTRY_FILE;
-                e.size = (int64_t)(((uint64_t)fd.nFileSizeHigh << 32) | fd.nFileSizeLow);
-            }
+            /* dwReserved0 holds the reparse tag when the entry is a reparse point. */
+            e.kind = byn_fs_win_entry_kind((uint32_t)a, (a & FILE_ATTRIBUTE_REPARSE_POINT) ? (uint32_t)fd.dwReserved0 : 0);
+            if (e.kind == BYN_FS_ENTRY_FILE) e.size = byn_fs_size_i64(((uint64_t)fd.nFileSizeHigh << 32) | fd.nFileSizeLow);
             e.modified = byn_ns_from_filetime(((uint64_t)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime);
             e.hidden = (a & FILE_ATTRIBUTE_HIDDEN) != 0;
             if (un <= 0 || !byn_fs_entries_add(&items, &n, &cap, name, un - 1, e, alloc)) {
@@ -5996,13 +6066,17 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
     char* cpath = byn_cstr(path);
     DIR* d = opendir(cpath);
     int e = errno;
-    if (!d) {
-        free(cpath);
+    free(cpath);
+    if (!d) return byn_io_error(e);
+    /* Each entry is read through the open folder: no joined path to build, to outgrow PATH_MAX or to name another
+       folder if a component of `path` is replaced while the list is read. */
+    int dfd = dirfd(d);
+    if (dfd < 0) {
+        e = errno;
+        closedir(d);
         return byn_io_error(e);
     }
-    size_t plen = strlen(cpath);
-    char* full = NULL;
-    size_t fcap = 0;
+    e = 0;
     for (;;) {
         errno = 0;
         struct dirent* ent = readdir(d);
@@ -6013,19 +6087,9 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
         const char* name = ent->d_name;
         if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
         size_t nlen = strlen(name);
-        if (plen + nlen + 2 > fcap) {
-            fcap = (plen + nlen + 2) * 2;
-            char* grown = (char*)realloc(full, fcap);
-            if (!grown) byn_panic("out of memory", NULL, 0);
-            full = grown;
-        }
-        memcpy(full, cpath, plen);
-        size_t at = plen;
-        if (at > 0 && full[at - 1] != '/') full[at++] = '/';
-        memcpy(full + at, name, nlen + 1);
         struct stat st;
         /* An entry removed since readdir named it is left out. */
-        if (lstat(full, &st) != 0) {
+        if (fstatat(dfd, name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
             if (errno == ENOENT) continue;
             e = errno;
             break;
@@ -6037,7 +6101,7 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
             entry.kind = BYN_FS_ENTRY_DIRECTORY;
         } else if (S_ISREG(st.st_mode)) {
             entry.kind = BYN_FS_ENTRY_FILE;
-            entry.size = (int64_t)st.st_size;
+            entry.size = st.st_size < 0 ? 0 : byn_fs_size_i64((uint64_t)st.st_size);
         } else {
             entry.kind = BYN_FS_ENTRY_OTHER;
         }
@@ -6049,15 +6113,11 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
         entry.hidden = name[0] == '.';
         if (!byn_fs_entries_add(&items, &n, &cap, name, (int64_t)nlen, entry, alloc)) {
             closedir(d);
-            free(full);
-            free(cpath);
             byn_fs_entries_free(items, n, alloc);
             return BYN_IO_INVALID_UTF8;
         }
     }
     closedir(d);
-    free(full);
-    free(cpath);
     if (e != 0) {
         byn_fs_entries_free(items, n, alloc);
         return byn_io_error(e);

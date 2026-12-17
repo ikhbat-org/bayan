@@ -2497,4 +2497,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   (`σ`/`ς`, Kelvin sign) are not complete.
 - Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).
 
+## 2026-12-18 — `Fs.entries` review fixes (worker lead-r1fc, Neon's review)
+
+- POSIX: `fstatat(dirfd(d), name, AT_SYMLINK_NOFOLLOW)` replaces `lstat` on a joined path (`fstatat`, `dirfd` added to
+  `runtime/libc-uses.txt`). Windows: the path is made full with `GetFullPathNameW` first (`C:` is the drive's working
+  folder, as .NET), `\\?\`/`\\?\UNC\` when the folder plus `\*` reaches MAX_PATH, never twice; only the SYMLINK and
+  MOUNT_POINT tags are `.symlink`, AF_UNIX and the WSL fifo/device tags `.other`; sizes saturate at INT64_MAX.
+- Runtime version 29 (26 was reserved, but dev was already at 27; alloc-id gave 29).
+- Tests: `runtime/tests/fs-entries-kind.c` (kind per tag, size saturation), `run/fs-entries-long-name` (unix),
+  `run/fs-entries-windows-paths` (windows; its expected file written from the design, not from a run: no Windows run).
 - **2026-12-17 — §18.1 callbacks review fixes (runtime 25).** `byn_cb_enter` checks a stale key and a foreign thread before the closed-registry short-circuit; `byn_cb_exit` checks the key's generation (current, or one behind for a slot released mid-call); the slot table grows in doubling chunks from `calloc` (4096, 8192, …, stable addresses, chunk table read under the lock) up to the key index limit, `callback registry full` only there. Spec rule 13 order updated. Cases `run/ffi-callback-unregister-notifies`, `-reserve-in-call`, `-call-after-close`; runtime tests `callbacks-grow.c` and two closed-registry panic modes. Stdcall trampolines for callbacks stay x64-only (not done).

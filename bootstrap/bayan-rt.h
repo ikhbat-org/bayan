@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 31
+#define BYN_RUNTIME_VERSION 32
 
 #include <stdbool.h>
 #include <stddef.h>
