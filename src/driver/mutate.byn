@@ -147,7 +147,9 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     if useCache {
         cacheDir = Path.combine(cacheDirectory(), "mutate")
     }
-    let sourceHash = useCache ? Hex.encode(sha256(source.bytes).span) : ""
+    // the build's key (cache.byn `t9Key`): compiler version, mode, `--cpu`, C compiler and its identity, flags, runtime C and the
+    // schemata C, so a change to any of them misses every cached mutant
+    let sourceHash = useCache ? native.key : ""
     let result = mutationRun(
         executable,
         by: in schema,
@@ -647,10 +649,10 @@ bool t13CacheEnabled(bool noCache) uses alloc, env {
     return v != "off"
 }
 
-/// Spec 037 R4: content-addressed key for one mutant outcome under `<cache>/mutate/`.
+/// Spec 037 R4: content-addressed key for one mutant outcome under `<cache>/mutate/`; `sourceHash` is the schemata build's `t9Key`.
 string t13MutantCacheKey(string sourceHash, by in ExternalSite site, for in List<i64> covering) uses alloc {
     var sb = StrBuf()
-    sb.append($"v1\0{sourceHash}\0{site.file}\0{site.line}\0{site.column}\0{site.op}\0{site.original}\0{site.mutated}\0")
+    sb.append($"v2\0{sourceHash}\0{site.file}\0{site.line}\0{site.column}\0{site.op}\0{site.original}\0{site.mutated}\0")
     for i in 0..covering.length {
         sb.append(",") if i > 0
         sb.append($"{covering[i]}")
