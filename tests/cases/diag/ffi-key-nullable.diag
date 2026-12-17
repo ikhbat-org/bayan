@@ -3,8 +3,8 @@ error BYN2881: `UnregisterKey<IView>?` cannot cross the C boundary in a paramete
   11 │     @cName("set") void storeKey(c_ulong slot, UnregisterKey<IView>? key)
      │                                               ^^^^^^^^^^^^^^^^^^^^^
      │
-  help: a key is never null: pass `UnregisterKey<IView>`; `UnregisterKey<IView>?` is for a result or
-        an `out` parameter
+  help: pass `UnregisterKey<IView>`, as a key is never null; `UnregisterKey<IView>?` is for a result
+        or an `out` parameter
 
 error BYN2888: `UnregisterKey<IView>? -> void` cannot be a C callback in a parameter of `each`: a
 parameter is not a C type
