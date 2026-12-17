@@ -53,4 +53,4 @@ error BYN2881: `string` cannot cross the C boundary in a `bitcast`
   17 │         let s = bitcast<string>(1)
      │                         ^^^^^^
      │
-  help: give `bitcast` a number, a C type or a pointer
+  help: give `bitcast` a number, a C type, a pointer or a key type

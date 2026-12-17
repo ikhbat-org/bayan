@@ -27,6 +27,7 @@ string t023Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
     let returns = c.functions[fn].returnType
     switch builtin {
         case .callbacksReserve:
+            cc.callbacks = true
             let handler = c.locals[ps[0]].type
             let keyType = c.handleTypes[i64(returns & 0xFFFFFFFF)].item
             let permanent = c.handleTypes[i64(keyType & 0xFFFFFFFF)].kind == .permanentKey

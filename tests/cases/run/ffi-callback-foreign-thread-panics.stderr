@@ -1,0 +1,2 @@
+panic: callback on a foreign thread
+  at ffi-callback-foreign-thread-panics.byn:22
