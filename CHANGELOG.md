@@ -20,6 +20,7 @@
 - `Fs.entries` and `File` checked on Windows (NTFS): new case `run/fs-entries-windows` (`attrib +h` hidden, a dotfile not hidden, a non-ASCII name). The runtime no longer warns about an unused time helper on either OS (`BYN_RUNTIME_VERSION` 23; error codes unchanged).
 
 ### Fixed
+- `p.value` on a C pointer: a compound assign, or a write whose right side advances `ref p`, evaluates the pointer once (`getPtr().value += 1` called `getPtr()` twice); `p.value.arr[0..2]` is a writable span unless `p` is `readonly T*`.
 - The §18.1 callback diagnostics BYN2894, BYN2895 and BYN2896 and the key-in-FFI help texts start with a verb (the help-language law); a `let` whose initializer never returns gets no text companion release after its panic; the L038 position scan no longer slices inside a UTF-8 character; `scripts/test.sh` gives each `bayan` test block 5 minutes (`BAYAN_TEST_TIMEOUT_MS`) so L025 is not killed at 60 s.
 - `std.regex`: `(?i)`/`(?m)` directives are refused after any atom (a scoped `(?i:…)` or `(?:)` included) by an explicit leading flag; `(?i)` class ranges now fold Garay, Medefaidrin and the whole Adlam block; `(?i)ß` matches `ẞ` as `(?i)ẞ` matches `ß`; case folding of ASCII runes allocates no strings.
 - CI and release: the Fil-C gate passes the Fil-C clang through `FILC_CC` instead of `filc.sh --compiler <path>` (`--compiler` takes no value, so the step exited 2).
@@ -40,6 +41,7 @@
 - More leaks: a channel's or sender's child arena is released when it moves, `Map.clear()` drops the values it removes, and a temporary `CancelSource` is dropped; two error paths in the runtime and nine runtime C test drivers no longer leak.
 - Release gates (decision 031): the leak gate skips the two 152 MB stress rows and takes its rows from a CI artifact (decision 029 (e) and (b)); the Fil-C gate lists the six fiber cases on an `excluded (no Fil-C fiber backend)` line instead of exiting 3.
 - `send` and `trySend` of a unique-handle place (a variable, field, index, map entry or `this`) without `move` is an error, BYN2308, because the sender kept a handle that the receiver also owned. A temporary such as `s.share()` needs no `move`.
+- A `File`, or a value holding one, that nothing names now closes at the end of the statement when an expression statement discards it or an `is` whose pattern binds nothing tests it (`(try openOptionalFile(p)) is not null` left the file open). The runtime refuses `File` offsets past a 32-bit `off_t` instead of truncating them, clamps a Windows file size to `INT64_MAX`, and takes a FILETIME's epoch difference in unsigned arithmetic (`BYN_RUNTIME_VERSION` 24).
 
 ### Tooling
 - `scripts/dev.sh` rebuilds `src/` reusing stage 0 (about 3.9x faster); `scripts/release/ship.sh` runs the release steps; `docs/bayan-architecture.md` and `docs/bayan-build-process.md` describe the compiler and the build, test and release process.

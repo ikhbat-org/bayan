@@ -1,0 +1,48 @@
+// A `File`, or a value holding one, that nothing keeps closes by the end of its statement when `let _ = …` discards it
+// (a bare `try Io.open(path)` statement is BYN3201) or when an `is` whose pattern binds nothing only tests it
+// (`(try openOptionalFile(path)) is not null`). Each way runs 2000 times, past the 1024 open files most Linux
+// processes get, so a file left open makes a later open fail there; the LSan cell (scripts/hardening/sanitize.sh
+// --lsan) reports any `File` left open as a leaked `byn_file`.
+struct Holder {
+    File file
+    i64 size
+}
+
+Holder openFileHolder(string path) uses fs, alloc fails IoError => Holder { file: try Io.open(path), size: 3 }
+
+File? openOptionalFile(string path) uses fs, alloc fails IoError => try Io.open(path)
+
+Holder? openOptionalHolder(string path) uses fs, alloc fails IoError => try openFileHolder(path)
+
+List<File> openAll(string path) uses fs, alloc fails IoError {
+    var files = List<File>()
+    files.append(try Io.open(path))
+    return files
+}
+
+File openOrPanic(string path) uses fs, alloc => Io.open(path) catch panic("cannot open")
+
+void main() uses fs, console, alloc fails IoError {
+    let path = "file-discarded-closes.tmp"
+    try Io.writeFile(path, "abc".bytes)
+    for _ in 0..2000 {
+        let _ = try Io.open(path)
+        let _ = try openFileHolder(path)
+        let _ = try openAll(path)
+        let _ = openOrPanic(path)
+    }
+    print($"discarded: {(try Io.open(path)).size() catch -1}")
+    var n = 0
+    for _ in 0..2000 {
+        if (try openOptionalFile(path)) is not null {
+            n += 1
+        }
+        if (try openOptionalHolder(path)) is not null {
+            n += 1
+        }
+        n += 1 if (try openOptionalFile(path)) is null
+    }
+    print($"tested: {n}")
+    print($"still opens: {(try Io.open(path)).size() catch -1}")
+    try Io.remove(path)
+}

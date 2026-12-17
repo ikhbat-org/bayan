@@ -5719,10 +5719,16 @@ static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
 #ifdef _WIN32
 /* A FILETIME (100 ns ticks since 1601) as nanoseconds since 1970, saturated at the int64 range (1677 to 2262). */
 static inline int64_t byn_ns_from_filetime(uint64_t ticks) {
-    int64_t since = (ticks > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)ticks) - (int64_t)116444736000000000;
-    if (since > INT64_MAX / 100) return INT64_MAX;
-    if (since < INT64_MIN / 100) return INT64_MIN;
-    return since * 100;
+    const uint64_t epoch = 116444736000000000u;
+    /* The difference is taken in uint64 (no signed overflow), then clamped. */
+    if (ticks >= epoch) {
+        uint64_t since = ticks - epoch;
+        if (since > (uint64_t)(INT64_MAX / 100)) return INT64_MAX;
+        return (int64_t)since * 100;
+    }
+    uint64_t before = epoch - ticks;
+    if (before > (uint64_t)(INT64_MAX / 100)) return INT64_MIN;
+    return -(int64_t)before * 100;
 }
 #endif
 
@@ -6116,6 +6122,8 @@ uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len
             return byn_win_error(e);
         }
 #else
+        /* A 32-bit off_t (no _FILE_OFFSET_BITS=64) cannot reach the offset: refused rather than truncated. */
+        if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
         ssize_t one;
         do one = pread(f->fd, ptr + n, (size_t)want, (off_t)at);
         while (one < 0 && errno == EINTR);
@@ -6144,6 +6152,7 @@ uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
         DWORD one = 0;
         if (!WriteFile(f->h, ptr + n, (DWORD)want, &one, &o)) return byn_win_error(GetLastError());
 #else
+        if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
         ssize_t one;
         do one = pwrite(f->fd, ptr + n, (size_t)want, (off_t)at);
         while (one < 0 && errno == EINTR);
@@ -6175,7 +6184,8 @@ uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out) {
     if (!GetFileInformationByHandle(f->h, &info)) return byn_win_error(GetLastError());
     uint64_t ticks = ((uint64_t)info.ftLastWriteTime.dwHighDateTime << 32) | info.ftLastWriteTime.dwLowDateTime;
     if (out) {
-        out->size = (int64_t)(((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow);
+        uint64_t size = ((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow;
+        out->size = size > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)size;
         out->modified = byn_ns_from_filetime(ticks);
         out->device = (uint64_t)info.dwVolumeSerialNumber;
         out->file = ((uint64_t)info.nFileIndexHigh << 32) | info.nFileIndexLow;
