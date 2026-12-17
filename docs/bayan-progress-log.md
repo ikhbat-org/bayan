@@ -2423,3 +2423,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+
+## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
+
+- `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
+  POSIX `readdir` + `lstat`, Windows the `FindFirstFileW` data. `DirEntry`/`EntryKind` are builtin-module types,
+  declared last in `t9Create` so earlier ids stay; `bynh_fs_entries` copies the runtime records into the generated
+  struct. `BYN_RUNTIME_VERSION` 19. Design `docs/design/2026-12-17-std-dir-entries.md`, spec §15.1 **Folder entries**, Q1391.
+- wp1: golden `run/` 795 passed (3 pending), `diag/` 1472 passed (1 pending), `emit/` 1 passed; run-c digests of six
+  concurrency cases moved (function ids shift by the new builtin). LSan `run/fs-entries`: 335 bytes, all strings (the
+  four entry names, as `io-list-dir`'s 15, and the case's interpolations); ratchet row added. Windows path not run.
+- Left from the Dalil line: Trash, extended attributes, file watching, volumes, pseudo-terminal (items 2–6).
