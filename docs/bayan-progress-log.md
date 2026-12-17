@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
+  (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
+  like `MutexGuard.value`; BYN8007 outside `unsafe`, BYN2106 when written through `readonly T*`; emitted as `(*p)`.
+  Pointees that are Bayān numbers (`u8*`, `i32*`) are refused for now (Q1395). No address-of (the owner picked (a)
+  alone). Spec §18 bullet; cases `run/ffi-pointer-value`, `diag/ffi-pointer-value`.
+
 - **2026-12-16 — Leak root-cause audit & first round of fixes on `fix/leaks-and-build` (in `.worktrees/fix-leaks-and-build`).**
   Root-caused all unanalysed LeakSanitizer rows from release dry run 49658244279: all 9 `runtime/*` C test leaks
   (~5.5 MB total) were test drivers allocating on `&byn_general`/`malloc` without freeing; `runtime/stand-in`
