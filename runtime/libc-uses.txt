@@ -78,6 +78,7 @@ RegisterWaitForSingleObject
 ReleaseSRWLockExclusive
 RemoveDirectoryW
 ResumeThread
+S_ISLNK
 S_ISREG
 SetFileCompletionNotificationModes
 SetFileTime
