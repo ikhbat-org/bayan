@@ -1,33 +1,27 @@
-// Spec §18: `p.value op= x` and `p.value = f(ref p)` evaluate the pointer expression once; the write lands on the
+// Spec §18: `p.value op= x` and `p.value += f(out p)` evaluate the pointer expression once; the write lands on the
 // pointee the pointer named before the right-hand side ran.
-var calls = 0
-var base: c_int* = null
-
-c_int* getPtr() {
-    calls += 1
-    return base
-}
-
-c_int nextAndAdvance(ref c_int* p) unsafe because "pointer arithmetic over a two-element block" {
-    let old = p.value
-    p = p + 1
-    return old + 100
+@cLayout
+struct Cell {
+    u8 n
 }
 
 extern c {
-    c_void* malloc(c_size n)
-    void free(c_void* p)
+    @cName("strtok")
+    Cell* nextToken(Cell*? s, cstr delimiters)
+    c_long strtol(c_char* s, out Cell* end, c_int base)
 }
 
-unsafe because "malloc and free on a block that outlives the uses" {
-    let block = bitcast<c_int*>(malloc(c_size(8)))
-    block.value = c_int(1)
-    (block + 1).value = c_int(2)
-    base = block
-    getPtr().value += c_int(1)
-    print($"calls: {calls}, first: {i64(block.value)}")
-    var p = block
-    p.value = nextAndAdvance(ref p)
-    print($"first: {i64(block.value)}, second: {i64((block + 1).value)}")
-    free(bitcast<c_void*>(block))
+unsafe because "strtok and strtol work on buffers that outlive the calls" {
+    // "1,2,3," as bytes; strtok writes NULs over the commas.
+    var text = [c_char(49), c_char(44), c_char(50), c_char(44), c_char(51), c_char(44), c_char(0)]
+    let first = nextToken(bitcast<Cell*>(text.mutableSpan().pointer), c",")
+    // One call of `nextToken` per statement: the second token '2' becomes '3', not the third token.
+    nextToken(null, c",").value.n += 1
+    print($"tokens: {i64(text[0])} {i64(text[2])} {i64(text[4])} first: {first.value.n}")
+
+    // `strtol` advances `end`; the compound write lands on the first byte, where `end` pointed before the call.
+    var digits = [c_char(7), c_char(55), c_char(0)]
+    var end = bitcast<Cell*>(digits.mutableSpan().pointer)
+    end.value.n += u8(strtol(bitcast<c_char*>(end), out end, c_int(10)))
+    print($"digits: {i64(digits[0])} {i64(digits[1])}")
 }
