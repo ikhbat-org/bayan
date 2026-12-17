@@ -2436,7 +2436,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
   the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
 - Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
-||||||| d9d8b02fde
 
 ## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
 
@@ -2448,7 +2447,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   concurrency cases moved (function ids shift by the new builtin). LSan `run/fs-entries`: 335 bytes, all strings (the
   four entry names, as `io-list-dir`'s 15, and the case's interpolations); ratchet row added. Windows path not run.
 - Left from the Dalil line: Trash, extended attributes, file watching, volumes, pseudo-terminal (items 2–6).
-||||||| d9d8b02fde
 ## 2026-12-17 — std.regex over Unicode (worker, Midad's ask)
 
 - `\w`, `\d`, `\b` (and `\W`, `\D`, `\B`) are Unicode by default (Q1391): `lib/std/regex/unicode.byn` holds `wordRanges`
@@ -2457,3 +2455,16 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   not ranges copied into each class. `\b` decodes the rune before the position.
 - `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
 - Case `run/std-regex-unicode.byn`; std tests 109 pass.
+
+## 2026-12-17: bayan-part failures on dev HEAD
+- help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
+||||||| a1d6b7952f
+## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
+
+- Leading `(?i)`/`(?m)`/`(?im)` (several groups in a row allowed) and scoped `(?i:…)`/`(?m:…)`; other flags, `(?-i)`
+  and a flag group after the start are `unsupported`. `(?m)` sets `x = 1` on `lineStart`/`lineEnd`.
+- `(?i)` folds at parse time: a literal with other cases becomes a `set`; a class gets the other cases of its letters,
+  walked only inside `casedBlocks` (every cased block of Unicode 16) and merged into ranges. Case mappings come from
+  `string.lowercased`/`uppercased` (the runtime's simple tables), with round trips; orbits needing an inverse lookup
+  (`σ`/`ς`, Kelvin sign) are not complete.
+- Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).
