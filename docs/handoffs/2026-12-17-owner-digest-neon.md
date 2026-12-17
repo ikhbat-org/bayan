@@ -177,7 +177,10 @@ produced a report. I then reviewed **feature by feature**, and those results wer
 | `p.value` | HIGH: the receiver was not stabilized (evaluated twice). MEDIUM: `isWritable` missed `.pointerValue` | Fixed (builder-6u6j); in the landing queue |
 | `File` | HIGH: `File` temporaries in expression statements and `is` tests were never closed (fd leak). MEDIUM: `off_t` and Windows size casts | Fixed (lead-6rse, runtime 24, 0 leaks under LSan); in the landing queue |
 | Midad's two bugs, §18.1 thread safety, BYN3225 | clean | none needed |
-| std.regex, Fs.entries, 057-prep, §18.1 callbacks merge | not reviewed yet | queued next, one per request |
+| std.regex | HIGH: `(?i:a)(?m)b` refused inconsistently; Medefaidrin and other cased blocks missing from `(?i)` ranges. MEDIUM: 8 string allocations per rune when folding; `ß`/`ẞ` asymmetric | fix worker running (builder-ddbj) |
+| Fs.entries | HIGH: `lstat` on a joined path (PATH_MAX, rename race; use `fstatat`); Windows `"C:"` lists the root. MEDIUM: long paths, AF_UNIX reparse points | fix waits for the Windows branch to land (same code) |
+| 057-prep (lsp, mutate, hosts tools) | HIGH: Fil-C CI gate ignores golden failures; `bayan lsp` memory grows per edit, unbounded header buffer, UTF-8 vs UTF-16 columns; Windows mutate stderr unbounded | fix worker running (builder-xagn) |
+| §18.1 callbacks | HIGH: shutdown check runs before the stale-key/foreign-thread check. MEDIUM: fixed 4,096-slot registry | fix worker running (builder-bomu, runtime 25) |
 
 ---
 
