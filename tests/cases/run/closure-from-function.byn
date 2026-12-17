@@ -1,5 +1,6 @@
 // Closures task 6 (design 2026-12-10): a named function and a lambda that captures nothing convert to a `dyn F`
-// field implicitly (one box each, released with the row); calls through the field have `F`'s effects.
+// field implicitly (one box each, released with the row); calls through the field have `F`'s effects. The
+// arguments avoid an interpolated temporary, whose text leaks today (Q31, not closure-specific).
 struct Row {
     string label
     dyn (i64 -> i64) apply
@@ -17,7 +18,7 @@ void main() {
     rows.append(Row { label: "named", apply: twice, say: greet })
     rows.append(Row { label: "lambda", apply: n => n + 1, say: s => print($"[{s}]") })
     for i in 0..rows.length {
-        let n = rows[i].apply(20)
-        rows[i].say($"{rows[i].label} {n}")
+        print($"{rows[i].apply(20)}")
+        rows[i].say(rows[i].label)
     }
 }

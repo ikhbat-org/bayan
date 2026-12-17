@@ -1347,3 +1347,42 @@ FuncId host(Binder b, through Ctx c) {
     }
     return fn
 }
+
+/// Closures task 6 (Q1396, conservative): a `dyn F` passed as a plain `F` lends the callee a trampoline over the
+/// closure's place. The borrow does not reach the call's result yet, so a callee whose result or `ref`/`out` parameter
+/// could keep a function value cannot take one (BYN2022).
+void closureBorrowArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
+    var lent = false
+    for a in args {
+        if a != -1 && boundKind(a) == .conversion && c.bConversions[boundIndex(a)].kind == .closureToFunction {
+            lent = true
+        }
+    }
+    return if !lent
+    var keeps = false
+    let ret = c.functions[fn].returnType
+    var seen = List<Type>()
+    if ret != -1 && !isError(ret) && t41HoldsFunction(ref c, for: ret, by: ref seen) {
+        keeps = true
+    }
+    for p in copyIds(in c.functions[fn].parameters) {
+        var seenP = List<Type>()
+        if c.locals[p].modifier is .refKeyword or .outKeyword
+                && t41HoldsFunction(ref c, for: c.locals[p].type, by: ref seenP) {
+            keeps = true
+        }
+    }
+    return if !keeps
+    for a in args {
+        continue if a == -1 || boundKind(a) != .conversion || c.bConversions[boundIndex(a)].kind != .closureToFunction
+        let name = c.functions[fn].name
+        report(
+            ref b,
+            through: ref c,
+            for: .unsupported,
+            at: c.bConversions[boundIndex(a)].span,
+            by: ($"passing a `dyn` closure as a plain function to `{name}`, which could keep it", "", "", "", ""),
+            help: $"let `{name}` take the `dyn` closure type, or pass a named function",
+        )
+    }
+}

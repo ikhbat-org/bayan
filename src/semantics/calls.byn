@@ -1165,6 +1165,7 @@ BExpr bindFunctionCall(
     )
     b.printArgument = outer
     b.sinkArgument = outerSink
+    closureBorrowArguments(ref b, through: ref c, for: target, by: in args)
     checkExternCallbackArguments(
         ref b,
         through: ref c,
