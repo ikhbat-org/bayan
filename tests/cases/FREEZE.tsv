@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	783
+cases	run	788
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -27846,7 +27846,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	c277c14d32b27c45139ec44c18b2e3dae9b29a26	tests/cases/emit/run-c.sha256
+file	9fbb02f536a9449bfc0e4af4c8451d87b8956680	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49629,6 +49629,13 @@ file	9183bf03fccab013c0805dd51f7ea97bbb86de5d	tests/cases/run/fiber-main-stack-d
 file	2ea5e36d27a4cc49385bfe1706cb3a9845e04285	tests/cases/run/fiber-sleep.stdout
 file	dcf3f09dd062369b7f9d90f80e07d697af2c4c85	tests/cases/run/fiber-yield-interleave.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
+file	3638b3f6bd9e49c99c1f36a4f2bacaabfe4f2652	tests/cases/run/file-create-write.stdout
+file	cc85b2b0aac952d47c54ffa94d34669945bdc71c	tests/cases/run/file-drop-closes.stdout
+file	d624960da6cfb441c7c75a63eac2dee267a40aba	tests/cases/run/file-identity.stdout
+file	d7b8f73ee36ae3f7a0b3bc8a8977109165bcceff	tests/cases/run/file-open-read.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/file-read-negative-offset.exitcode
+file	c1b74a7cca044539e182ecb41f7d4b70452fc6f7	tests/cases/run/file-read-negative-offset.stderr
+file	f3dd3f960903084fbd8a032aeb49ecf821470f96	tests/cases/run/file-read-negative-offset.stdout
 file	80e3e5ebf06a898929958d613f83507e4d0697b4	tests/cases/run/float-digits.stdout
 file	2e6d45a6eeabc27507cddd893eea5ebe762eb99d	tests/cases/run/float-engine-shortest.stdout
 file	06871cf6593b5e66f49c478892160547cb73b477	tests/cases/run/float-format.stdout

@@ -478,6 +478,11 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return builtinType(.childReader) if text == "ChildReader"
             return builtinType(.childChunk)
         }
+        // `Io.open` and `Io.create`'s handle (docs/design/2026-12-17-std-file-handle.md), a built-in as `Child` is.
+        if text == "File" {
+            noTypeArgs(ref c, through: in r, for: in n, at: name)
+            return builtinType(.file)
+        }
         // T121: the stream a `Child.read(to:)` chunk came from, an enum of the builtin module.
         if text == "ChildStream" {
             noTypeArgs(ref c, through: in r, for: in n, at: name)

@@ -1,0 +1,60 @@
+// A `File` closes when its owner ends: a local at the end of its block, one reassigned, one returned from a helper,
+// one held in a struct, a list cleared, and a call result no name holds (a receiver, an argument) at the end of its
+// statement. Each way runs 3000 times, past the 256 (macOS) or 1024 (most Linux) open files a process gets by default,
+// so a file left open makes a later open fail there; the LSan cell (scripts/hardening/sanitize.sh --lsan) reports any
+// `File` left open as a leaked `byn_file`.
+struct Source {
+    File file
+    i64 size
+}
+
+void main() uses fs, console, alloc fails IoError {
+    let path = "file-drop-closes.tmp"
+    try Io.writeFile(path, "abc".bytes)
+    var total = 0
+    for _ in 0..3000 {
+        let file = try Io.open(path)
+        total += try file.size()
+    }
+    print($"locals: {total}")
+    var held = try Io.open(path)
+    for _ in 0..3000 {
+        held = try Io.open(path)
+    }
+    let last = try held.size()
+    print($"reassigned: {last}")
+    total = 0
+    for _ in 0..3000 {
+        let file = try openIt(path)
+        total += try file.size()
+    }
+    print($"returned: {total}")
+    total = 0
+    for _ in 0..3000 {
+        let file = try Io.open(path)
+        let source = Source { file: move file, size: 3 }
+        total += source.size
+    }
+    print($"in a struct: {total}")
+    var files = List<File>()
+    for _ in 0..3000 {
+        files.append(try Io.open(path))
+        files.clear() if files.length == 100
+    }
+    print($"in a list: {files.length} left")
+    total = 0
+    for _ in 0..3000 {
+        total += try (try Io.open(path)).size()
+    }
+    print($"temporary receiver: {total}")
+    total = 0
+    for _ in 0..3000 {
+        total += try sizeOf(try Io.open(path))
+    }
+    print($"temporary argument: {total}")
+    try Io.remove(path)
+}
+
+File openIt(string path) uses fs, alloc fails IoError => try Io.open(path)
+
+i64 sizeOf(File file) uses fs fails IoError => try file.size()

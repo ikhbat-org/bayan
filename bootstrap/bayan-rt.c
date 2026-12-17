@@ -5743,6 +5743,187 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc) {
 #endif
 }
 
+/* ── File (Io.open, Io.create) ───────────────────────────────────────────── */
+
+struct byn_file {
+#ifdef _WIN32
+    HANDLE h;
+#else
+    int fd;
+#endif
+    bool writable;
+    int64_t at; /* where the next write goes */
+};
+
+uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    DWORD access = create ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ;
+    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                           create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    /* A directory is refused with access denied; say what it is, as POSIX does. */
+    DWORD attrs = h == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
+    free(w);
+    if (h == INVALID_HANDLE_VALUE) {
+        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) return BYN_IO_IS_DIRECTORY;
+        return byn_win_error(e);
+    }
+#else
+    char* c = byn_cstr(path);
+    int fd;
+    do fd = create ? open(c, O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0666) : open(c, O_RDONLY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(c);
+    if (fd < 0) return e == EISDIR ? BYN_IO_IS_DIRECTORY : byn_io_error(e);
+    struct stat st;
+    int rc = fstat(fd, &st);
+    if (rc != 0 || (st.st_mode & S_IFMT) == S_IFDIR) {
+        uint32_t r = rc != 0 ? byn_io_error(errno) : BYN_IO_IS_DIRECTORY;
+        close(fd);
+        return r;
+    }
+#endif
+    byn_file* f = (byn_file*)malloc(sizeof(byn_file));
+    if (!f) byn_panic("out of memory", NULL, 0);
+#ifdef _WIN32
+    f->h = h;
+#else
+    f->fd = fd;
+#endif
+    f->writable = create;
+    f->at = 0;
+    if (out) *out = f;
+    else byn_file_drop(f);
+    return 0;
+}
+
+uint32_t byn_file_size(byn_file* f, int64_t* out) {
+#ifdef _WIN32
+    LARGE_INTEGER n;
+    if (!GetFileSizeEx(f->h, &n)) return byn_win_error(GetLastError());
+    if (out) *out = (int64_t)n.QuadPart;
+#else
+    struct stat st;
+    if (fstat(f->fd, &st) != 0) return byn_io_error(errno);
+    if (out) *out = (int64_t)st.st_size;
+#endif
+    return 0;
+}
+
+uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len, int64_t* got) {
+    int64_t n = 0;
+    /* No offset past INT64_MAX: the read stops there. */
+    if (len > INT64_MAX - offset) len = INT64_MAX - offset;
+    while (n < len) {
+        int64_t want = len - n > ((int64_t)1 << 30) ? ((int64_t)1 << 30) : len - n;
+        int64_t at = offset + n;
+#ifdef _WIN32
+        /* A synchronous handle reads at the OVERLAPPED offset (and moves its own pointer, which nothing here uses). */
+        OVERLAPPED o;
+        memset(&o, 0, sizeof o);
+        o.Offset = (DWORD)((uint64_t)at & 0xFFFFFFFFu);
+        o.OffsetHigh = (DWORD)((uint64_t)at >> 32);
+        DWORD one = 0;
+        if (!ReadFile(f->h, ptr + n, (DWORD)want, &one, &o)) {
+            DWORD e = GetLastError();
+            if (e == ERROR_HANDLE_EOF) break;
+            return byn_win_error(e);
+        }
+#else
+        ssize_t one;
+        do one = pread(f->fd, ptr + n, (size_t)want, (off_t)at);
+        while (one < 0 && errno == EINTR);
+        if (one < 0) return byn_io_error(errno);
+#endif
+        if (one == 0) break;
+        n += (int64_t)one;
+    }
+    if (got) *got = n;
+    return 0;
+}
+
+uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
+    if (!f->writable) return BYN_IO_INVALID_INPUT;
+    int64_t n = 0;
+    while (n < len) {
+        int64_t want = len - n > ((int64_t)1 << 30) ? ((int64_t)1 << 30) : len - n;
+        int64_t at = f->at;
+#ifdef _WIN32
+        OVERLAPPED o;
+        memset(&o, 0, sizeof o);
+        o.Offset = (DWORD)((uint64_t)at & 0xFFFFFFFFu);
+        o.OffsetHigh = (DWORD)((uint64_t)at >> 32);
+        DWORD one = 0;
+        if (!WriteFile(f->h, ptr + n, (DWORD)want, &one, &o)) return byn_win_error(GetLastError());
+#else
+        ssize_t one;
+        do one = pwrite(f->fd, ptr + n, (size_t)want, (off_t)at);
+        while (one < 0 && errno == EINTR);
+        if (one < 0) return byn_io_error(errno);
+#endif
+        if (one == 0) return BYN_IO_OTHER;
+        n += (int64_t)one;
+        f->at += (int64_t)one;
+    }
+    return 0;
+}
+
+uint32_t byn_file_sync(byn_file* f) {
+    if (!f->writable) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    if (!FlushFileBuffers(f->h)) return byn_win_error(GetLastError());
+#else
+    int rc;
+    do rc = fsync(f->fd);
+    while (rc != 0 && errno == EINTR);
+    if (rc != 0) return byn_io_error(errno);
+#endif
+    return 0;
+}
+
+uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out) {
+#ifdef _WIN32
+    BY_HANDLE_FILE_INFORMATION info;
+    if (!GetFileInformationByHandle(f->h, &info)) return byn_win_error(GetLastError());
+    int64_t ticks = (int64_t)(((uint64_t)info.ftLastWriteTime.dwHighDateTime << 32) | info.ftLastWriteTime.dwLowDateTime);
+    if (out) {
+        out->size = (int64_t)(((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow);
+        out->modified = (ticks - BYN_FILETIME_EPOCH) * 100;
+        out->device = (uint64_t)info.dwVolumeSerialNumber;
+        out->file = ((uint64_t)info.nFileIndexHigh << 32) | info.nFileIndexLow;
+    }
+#else
+    struct stat st;
+    if (fstat(f->fd, &st) != 0) return byn_io_error(errno);
+#ifdef __APPLE__
+    /* Under _POSIX_C_SOURCE Darwin names the parts `st_mtime` and `st_mtimensec`, as in byn_fs_modified. */
+    int64_t sec = st.st_mtime, nsec = st.st_mtimensec;
+#else
+    int64_t sec = st.st_mtim.tv_sec, nsec = st.st_mtim.tv_nsec;
+#endif
+    if (out) {
+        out->size = (int64_t)st.st_size;
+        out->modified = sec * 1000000000 + nsec;
+        out->device = (uint64_t)st.st_dev;
+        out->file = (uint64_t)st.st_ino;
+    }
+#endif
+    return 0;
+}
+
+void byn_file_drop(byn_file* f) {
+    if (!f) return;
+#ifdef _WIN32
+    CloseHandle(f->h);
+#else
+    close(f->fd);
+#endif
+    free(f);
+}
+
 bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc) {
 #ifdef _WIN32
     /* GetModuleFileNameW fills the whole buffer when the path is cut short, so grow until it does not. */

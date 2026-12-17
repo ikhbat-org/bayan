@@ -489,7 +489,7 @@ bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
         // never storing child-arena pointers into parent memory.
         case .builtin:
             let bk = semantics.builtinKindOf(i)
-            return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader
+            return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader && bk != .file
         // A `Channel<T>` or `Sender<T>` whose item is relocatable (shape >= 0) copies into its own slot arena on send,
         // so it cannot leak child-arena pointers into parent memory.
         case .handle:

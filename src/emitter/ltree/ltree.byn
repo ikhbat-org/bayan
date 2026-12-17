@@ -27,7 +27,7 @@ public type BNode              = semantics.BNode
 public type LNode = i64
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that a `release` frees: a `List`, a `Map`, an
-/// `Owned<dyn I>` (Q1329 (6b): its box and what the conformer holds), or a struct (or a typestate of one), optional,
+/// `Owned<dyn I>` (Q1329 (6b): its box and what the conformer holds), a `File` (its open file), or a struct (or a typestate of one), optional,
 /// tuple, fixed array or union with such a part (Q1380 leftovers). A value cannot hold itself without a box, so the
 /// walk ends; an `Owned<dyn I>` is not walked into, and other `Owned<T>`, `Result` and error values are not walked.
 public bool ownsHeap(semantics.Ctx c, for Type type) {
@@ -39,6 +39,9 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
         case .owned:
             let element = c.ownedTypes[i]
             return semantics.kindOf(element) == .dynRef && c.dynRefTypes[i64(element & 0xFFFFFFFF)].owned
+        // A `File` held in a struct, list or other value is closed with it; a `File` local is dropped as the spec 027
+        // handles are (`t81Droppable`), as an `Owned<dyn I>` local is.
+        case .builtin: return semantics.builtinKindOf(i) == .file
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)

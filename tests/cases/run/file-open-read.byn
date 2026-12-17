@@ -1,0 +1,71 @@
+// `Io.open` gives a `File` that reads at the offset each call names (pread): `size()`, then reads at the start, in the
+// middle, across the end (fewer bytes), at and past the end (0 bytes) and at a 64-bit offset (0 bytes); the same offset
+// read twice gives the same bytes, as no cursor moves. A missing path fails `notFound` and a directory `isDirectory`;
+// `write` and `sync` on a file `Io.open` opened fail `invalidInput`. The bytes are digits, printed without allocating.
+void main() uses fs, console, alloc fails IoError {
+    try Io.writeFile("file-open-read.tmp", "0123456789012345".bytes)
+    let file = try Io.open("file-open-read.tmp")
+    let size = try file.size()
+    print($"size: {size}")
+    let buffer = stackalloc u8[6]
+    let i64[7] offsets = [0, 5, 12, 16, 40, 1099511627776, 5]
+    for offset in offsets {
+        let n = try file.read(at: offset, to: buffer)
+        show(buffer[0..n], at: offset)
+    }
+    openError("file-open-read-missing.tmp", as: "missing")
+    try Io.createDirectory("file-open-read-dir.tmp")
+    openError("file-open-read-dir.tmp", as: "directory")
+    try Io.removeDirectory("file-open-read-dir.tmp")
+    openError("file-open-read.tmp", as: "file")
+    readOnly("file-open-read.tmp")
+    try Io.remove("file-open-read.tmp")
+}
+
+// One read: its offset, its count and its digits.
+void show(ReadOnlySpan<u8> bytes, at i64 offset) uses console, alloc {
+    var text = StrBuf.over(stackalloc u8[32])
+    for b in bytes {
+        text.append($"{b - 48}")
+    }
+    print($"at {offset}: {bytes.length} bytes \"{text.view}\"")
+}
+
+// What opening `path` gives: the error case, or the size.
+void openError(string path, as string label) uses fs, console, alloc {
+    let file = Io.open(path) catch switch {
+        .notFound => {
+            print($"{label}: notFound")
+            return
+        },
+        .isDirectory => {
+            print($"{label}: isDirectory")
+            return
+        },
+        _ => {
+            print($"{label}: other")
+            return
+        },
+    }
+    let size = file.size() catch {
+        print($"{label}: opened, size failed")
+        return
+    }
+    print($"{label}: opened, {size} bytes")
+}
+
+// `write` and `sync` on a file opened for reading.
+void readOnly(string path) uses fs, console, alloc {
+    let file = Io.open(path) catch {
+        print("open failed")
+        return
+    }
+    file.write("x".bytes) catch switch {
+        .invalidInput => print("write: invalidInput"),
+        _ => print("write: other"),
+    }
+    file.sync() catch switch {
+        .invalidInput => print("sync: invalidInput"),
+        _ => print("sync: other"),
+    }
+}

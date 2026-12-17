@@ -67,6 +67,20 @@ List&lt;string&gt; Io.listDir(string path) fails IoError</code></pre>
 <p><code>readText</code> reads the whole file as text, failing with <code>.invalidUtf8</code> on bad bytes; <code>readFile</code> reads it as bytes. <code>writeFile</code> replaces the file with the bytes, creating it if needed; for text pass <code>text.bytes</code>. No append call: read, add and write back. <code>listDir</code> returns entry names (not paths), byte-sorted. Both reads return new values from <code>context.allocator</code>.</p>
 <example name="std-io-files"/>
 
+<h3 id="io-file">Open files</h3>
+<pre><code class="byn">File Io.open(string path) uses fs, alloc fails IoError
+File Io.create(string path) uses fs, alloc fails IoError
+i64 file.size() uses fs fails IoError
+i64 file.read(at: i64 offset, to: Span&lt;u8&gt; buffer) uses fs fails IoError
+void file.write(ReadOnlySpan&lt;u8&gt; bytes) uses fs fails IoError
+void file.sync() uses fs fails IoError
+(i64 size, i64 modified, u64 device, u64 file) file.identity() uses fs fails IoError</code></pre>
+<pre><code class="byn">let file = try Io.open(path)
+let page = stackalloc u8[4096]
+let n = try file.read(at: 3 * 4096, to: page)   // 0 at or past the end</code></pre>
+<p><code>Io.open</code> opens an existing file for reading; <code>Io.create</code> makes or empties one for reading and writing. A <code>File</code> is <code>unique</code> and closes when its owner ends: a local at the end of its block, a field with its struct, a call result at the end of its statement. Other programs may still read, write, rename or delete the file.</p>
+<p><code>read(at:, to:)</code> reads at the offset it names, so no cursor moves; it fills the buffer unless the file ends first and returns the count. A negative offset stops the program. <code>write</code> puts all its bytes after the last write's and fails <code>.invalidInput</code> on a file from <code>Io.open</code>, as <code>sync</code> does; <code>sync</code> flushes the written bytes to the device. <code>identity()</code> gives the size, the last write time in nanoseconds since 1970, and the file's identity on its device (device and inode, or volume serial and file index on Windows): open the path again and compare to tell whether the file changed or was replaced. Opening a directory fails <code>.isDirectory</code>.</p>
+
 <h3 id="io-run">Running programs</h3>
 <pre><code class="byn">ProcessResult Io.run(string program, ReadOnlySpan&lt;string&gt; args) fails IoError
 ProcessResult Io.runBatch(string path, ReadOnlySpan&lt;string&gt; args) fails IoError</code></pre>

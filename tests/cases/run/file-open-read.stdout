@@ -1,0 +1,13 @@
+size: 16
+at 0: 6 bytes "012345"
+at 5: 6 bytes "567890"
+at 12: 4 bytes "2345"
+at 16: 0 bytes ""
+at 40: 0 bytes ""
+at 1099511627776: 0 bytes ""
+at 5: 6 bytes "567890"
+missing: notFound
+directory: isDirectory
+file: opened, 16 bytes
+write: invalidInput
+sync: invalidInput

@@ -14,6 +14,7 @@ static const struct {
     {13, 15u}, /* `IoError.alreadyExists` 14 (spec 015 T15, Q1140) */
     {14, 15u}, /* spec 031 `Os`/`Arch` ordinals for BYN_HOST_OS/ARCH; error codes unchanged */
     {15, 15u}, /* float F3: the float text engine routed (revision 0030); error codes unchanged */
+    {16, 15u}, /* `File` (Io.open, Io.create); error codes unchanged */
 };
 
 int main(void) {

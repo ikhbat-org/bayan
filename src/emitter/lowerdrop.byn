@@ -430,6 +430,29 @@ BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) us
     return localExpr(ref c, at: span, for: temp)
 }
 
+/// A `File` operand `value` that no place holds (a call result, or the compiler temporary a `try` put it in), held in a
+/// temporary released (so closed) at the end of the statement; any other operand as it is.
+BExpr ldHoldFile(ref Ctx c, through ref LCtx l, as BExpr value, at TextSpan span) uses alloc {
+    return value if !l.tempsOn || isNeverExpr(value)
+    let type = t2Type(in c, through: in l, for: value)
+    return value if semantics.kindOf(type) != .builtin || semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) != .file
+    var LocalId temp = -1
+    if !ltree.isLowered(value) && semantics.boundKind(value) == .local {
+        let local = c.bLocals[i64(value & 0xFFFFFFFF)].local
+        return value if c.locals[local].kind != .temp
+        temp = local
+    } else {
+        return value if isLvalue(in c, through: in l, for: value)
+        temp = newTemp(ref c, through: ref l, for: type)
+        emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: value)
+    }
+    let at = l.scopes.length - 1
+    l.scopes[at].cleanups.append(.releaseLocal(span, temp))
+    l.temps.append(temp)
+    l.tempScopes.append(at)
+    return localExpr(ref c, at: span, for: temp)
+}
+
 /// The temporary `held` that the lowering of `e` (`x.take()`, a list or map literal) put its value in, released at the
 /// end of the statement when `e` is marked.
 void ldHoldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr held) uses alloc {

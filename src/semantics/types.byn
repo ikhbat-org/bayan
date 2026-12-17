@@ -141,6 +141,7 @@ public enum BuiltinKind {
     memory
     /// Spec §18.1: the `Callbacks` statics (`reserve`, `call`).
     callbacks
+    file
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -260,6 +261,7 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 25: return .testing
         case 26: return .memory
         case 27: return .callbacks
+        case 28: return .file
         default: return .path
     }
 }
@@ -1005,6 +1007,7 @@ string builtinName(BuiltinKind k) {
         case .testing: return "Test"
         case .memory: return "Memory"
         case .callbacks: return "Callbacks"
+        case .file: return "File"
         default: return "Path"
     }
 }
