@@ -208,6 +208,9 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             // Q1: round 4 redoes this (CEmitter.cs:1716-1720).
             case .functionValue:
                 let fnType = t.functionValues[i].functionType
+                if t.functionValues[i].closure >= 0 {
+                    return closureValue(ref cc, for: ref f, from: ref c, through: in t, at: i)
+                }
                 if c.functions[t.functionValues[i].function].kind == .lambda {
                     let ctype = cType(ref cc, from: ref c, for: fnType)
                     let name = functionName(ref cc, from: ref c, for: t.functionValues[i].function)

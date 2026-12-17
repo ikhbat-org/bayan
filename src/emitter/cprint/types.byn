@@ -593,3 +593,54 @@ public string cLayoutFieldWrite(ref CCtx cc, from ref Ctx c, for semantics.Field
     )
     return $"{name}({value})"
 }
+
+/// Closures task 5 (design `docs/design/2026-12-10-closures-on-owned-dyn.md`): the C of `move` lambda value `i` of
+/// closure type `dyn F`. The hidden struct is the lambda's environment tuple (its captures in first-use order, the
+/// layout the lambda's body already reads through `env`), so `invoke` is a thunk that passes the box as `env`; the box
+/// is `byn_owned_new` from `context.allocator`, and the vtable's `drop` releases the environment's owned fields.
+public string closureValue(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, at i64 i)
+        uses alloc {
+    let closure = t.functionValues[i].closure
+    let fn = t.functionValues[i].function
+    let env = t.functionValues[i].env
+    let ct = cType(ref cc, from: ref c, for: closure)
+    let dyn = c.ownedTypes[i64(closure & 0xFFFFFFFF)]
+    let iface = c.dynRefTypes[i64(dyn & 0xFFFFFFFF)].iface
+    let invoke = c.interfaces[iface].methods[0]
+    let k = key(ref c, for: semantics.makeType(.interfaceType, at: iface))
+    let lambda = functionName(ref cc, from: ref c, for: fn)
+    let name = $"bynh_cvtab_{lambda}"
+    var envType = ""
+    var Type envT = -1
+    if env != -1 {
+        envT = c.locals[env].type
+        envType = cType(ref cc, from: ref c, for: envT)
+    }
+    if !cc.vtables.contains(name) {
+        let thunk = $"bynh_cvt_{lambda}_invoke"
+        var args = List<string>()
+        let proto = $"static {t7SlotSignature(ref cc, from: ref c, for: invoke, by: thunk, to: ref args)}"
+        var all = List<string>()
+        all.append("self")
+        for a in args {
+            all.append(a)
+        }
+        let ret = c.functions[invoke].returnType
+        let returns = c.functions[invoke].hasFails || (!semantics.isVoid(ret) && !semantics.isNever(ret))
+        let returnWord = returns ? "return " : ""
+        let slot = helper(ref cc, for: thunk, from: proto, as: $"{{\n    {returnWord}{lambda}({t7Join(in all)});\n}}\n")
+        var body = "{\n    (void)self;\n}\n"
+        if envT != -1 && ltree.ownsHeap(c, for: envT) {
+            body = $"{{\n    {ldReleaseHelper(ref cc, from: ref c, for: envT)}(({envType}*)self);\n}}\n"
+        }
+        let drop = helper(ref cc, for: $"bynh_cdrop_{lambda}", from: $"static void bynh_cdrop_{lambda}(void* self)", as: body)
+        let size = env != -1 ? $"(int64_t)sizeof({envType})" : "(int64_t)1"
+        cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {slot} }}, {drop}, {size} }};\n"
+        cc.vtableOrder.append(name)
+    }
+    // A closure that captures nothing still gets a box, so its release is the same (design: one 16-byte header).
+    let data = env != -1
+        ? $"byn_owned_new(&{f.names[env]}, (int64_t)sizeof {f.names[env]}, byn_context)"
+        : "byn_owned_new(&(uint8_t){0}, (int64_t)1, byn_context)"
+    return $"(({ct}){{{data}, &{name}}})"
+}

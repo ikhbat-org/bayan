@@ -329,6 +329,9 @@ public struct LFunctionValue {
     // Q1: round 4 redoes this (LoweredNodes.cs:118).
     public LocalId env = -1
     public Type    functionType
+    /// Closures task 5: the closure type `dyn F` of a `move` lambda; its environment is boxed with `F`'s `invoke`
+    /// vtable. -1 for a plain function value.
+    public Type    closure = -1
 }
 
 /// Whether the process-wide selector `byn_mutant` is `id` (a `--mutate` build).

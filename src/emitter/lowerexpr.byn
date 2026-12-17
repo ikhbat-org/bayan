@@ -532,6 +532,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     function: c.bLambdas[i].lambda,
                     env: -1,
                     functionType: c.bLambdas[i].functionType,
+                    closure: c.bLambdas[i].closure,
                 },
             ) if c.bLambdas[i].captures.length == 0
             // The captures are copied, as the declared types of their locals, into a tuple in this frame: the environment.
@@ -565,6 +566,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     function: c.bLambdas[i].lambda,
                     env: env,
                     functionType: c.bLambdas[i].functionType,
+                    closure: c.bLambdas[i].closure,
                 },
             )
         case .interpolated:
