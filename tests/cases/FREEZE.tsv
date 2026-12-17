@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1469
+cases	diag	1471
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	781
+cases	run	786
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14643,7 +14643,7 @@ file	4a110505d6c2082fe0f1a29dc20712fa145e7d8b	tests/cases/diag/extern-c-null-equ
 file	9a79f0da191135adf218e56a109f5485d79134c9	tests/cases/diag/extern-c-opaque-by-value.diag
 file	f3d2154613c1ffd12114536e952d011bc9dcd72b	tests/cases/diag/extern-c-pointer-equality.diag
 file	b21173f2744694f03cf6bab5c0d5562d031e2b33	tests/cases/diag/extern-constant-assign.diag
-file	9ecd9661da5137d9f71eb73aec0e844f1f47f4b6	tests/cases/diag/extern-signature-not-c-type.diag
+file	bb628ddf1241513e87e249b4095dee7f86c5a711	tests/cases/diag/extern-signature-not-c-type.diag
 file	94447bfeb7f131fd04f6a636f58a45b8bdc408ac	tests/cases/diag/fail-from-infallible.diag
 file	60b7c55b7b0807c4372ab4fe21ead86e3515eea1	tests/cases/diag/fail-in-defer.diag
 file	0bcbfea9babb2420f1191fb18b726a143a38011c	tests/cases/diag/fail-undeclared-case.diag
@@ -14661,6 +14661,8 @@ file	f49d80f34c5291a15676de41ecef3fa978fe7fbc	tests/cases/diag/ffi-callback-out-
 file	f49ac448b42867f78ae1b1c1dd26f3be0291a1e0	tests/cases/diag/ffi-callback-pointer-pointee.diag
 file	26a0721555753742536072c0def1eff064c20f71	tests/cases/diag/ffi-callback-suspends.diag
 file	0bff0d8cabd62022584dc9e1c55bd634e38b326f	tests/cases/diag/ffi-callback-user-data.diag
+file	433c7069cccd444756967bf04198837000568008	tests/cases/diag/ffi-key-bitcast-size.diag
+file	343802a010d8d23cb8f2ce8719596906b734b72c	tests/cases/diag/ffi-key-in-payload-or-type-argument.diag
 file	acbd0fedbe2ed3218c0a26e575886fa469913b74	tests/cases/diag/ffi-key-nullable.diag
 file	53449cc23a7b7259973a85e0195c520b2da67477	tests/cases/diag/ffi-key-outside-ffi.diag
 file	f6cd1ba1a631eb3ed9318adf9f5be8fe51be7afe	tests/cases/diag/ffi-key-type-argument.diag
@@ -27846,7 +27848,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	8dcfbaba527edb98aa2b1f048547164289994351	tests/cases/emit/run-c.sha256
+file	c0346b406cf260fab4c9014cfef9ed62eca17be4	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49606,6 +49608,15 @@ file	f582a18d1b1690dab7fc2c76ef52fda473ca1df3	tests/cases/run/extern-c-span-poin
 file	f1e5eeed2d935fb330d6755eeb3e46d18fa7aac1	tests/cases/run/extern-c-span-pointer.stdout
 file	9fc243e087eb418a0589926053ecfb6e99eb0828	tests/cases/run/fail-narrows.stdout
 file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-alias-reentered-panics.exitcode
+file	547f003f1c8a37fdfc1a24000ff8f769bd755802	tests/cases/run/ffi-callback-alias-reentered-panics.stderr
+file	515c93d653565b1292714fbfb2936706a0023c37	tests/cases/run/ffi-callback-alias-reentered-panics.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-foreign-thread-panics.exitcode
+file	c14acc5bd7339aac671d118d5cd50bcf6eacec44	tests/cases/run/ffi-callback-foreign-thread-panics.stderr
+file	123f60c77e30d9bc5ec1d6da06c3f08cea5af111	tests/cases/run/ffi-callback-foreign-thread-panics.stdout
+file	2b5a8f987789794f021fda6a325893d225520c0d	tests/cases/run/ffi-callback-key-bitcast.stdout
+file	40b3ee233978de12b707a93d859ad896ca623457	tests/cases/run/ffi-callback-leak-at-exit.stderr
+file	450f28c74b2877d4185772069d18a3d892c5e29a	tests/cases/run/ffi-callback-leak-at-exit.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-null-trap.exitcode
 file	a0a624eea53b3b1aea7bbe39015f85f4f5c1f5a3	tests/cases/run/ffi-callback-null-trap.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/ffi-callback-null-trap.stdout
@@ -49622,6 +49633,7 @@ file	736edfebafdd69ef264877f12719f2d5d74fd7ff	tests/cases/run/ffi-callback-stale
 file	80328cb77ec0a3b90fd3b525a0f67c1bf6aa1106	tests/cases/run/ffi-callback-stale-panics.stdout
 file	d5a7909ab06a1a08247d8d47c43d1f55aa95239e	tests/cases/run/ffi-callback-stateless-spilled-argument.stdout
 file	17267208097a33440117060e1cf4a65721944434	tests/cases/run/ffi-callback-stateless.stdout
+file	a328e258a6929eceb9fecb864128dedd62854fb0	tests/cases/run/ffi-callback-workers.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout

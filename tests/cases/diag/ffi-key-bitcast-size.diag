@@ -1,0 +1,6 @@
+error BYN2882: `bitcast` from `ScopedKey<IView>` (8 bytes) to `u32` (4 bytes) changes the size
+
+  11 │         let narrow = bitcast<u32>(key)
+     │                      ^^^^^^^^^^^^^^^^^
+     │
+  help: pick a target type of the same size, or convert the value instead
