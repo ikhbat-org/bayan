@@ -151,6 +151,13 @@ else
   [ -s "$t/stlist" ] || echo "- none" > "$t/stlist"
 fi
 
+# Fold the changelog.d and docs/progress-log.d fragments into Unreleased before it is cut (a --check run only validates them).
+frag="$(dirname "${BASH_SOURCE[0]}")/../docs/assemble-fragments.sh"
+if [ -f "$frag" ]; then
+  if [ "$check_only" = 1 ]; then BAYAN_FRAGMENTS_ROOT="$root" bash "$frag" --check || die "fragment syntax errors"
+  else BAYAN_FRAGMENTS_ROOT="$root" bash "$frag" --write || die "could not fold the fragments"; fi
+fi
+
 # The new section: the Unreleased body (blank edges trimmed), then the two lists; Unreleased is left empty.
 awk '/^## \[Unreleased\]$/ { on = 1; next } on && /^## \[/ { exit } on' "$cl" \
   | awk 'NF { last = NR } { l[NR] = $0 } END { for (i = 1; i <= last; i++) if (s || l[i] != "") { s = 1; print l[i] } }' > "$t/body"

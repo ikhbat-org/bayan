@@ -7,7 +7,7 @@ How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGE
 ## Ground rules
 
 - The spec (`docs/bayan-spec.md`) is the source of truth; Appendix A holds settled decisions (`AGENTS.md`). Gaps go to `docs/bayan-questions.md`; implement the most conservative option until answered.
-- Update `docs/bayan-progress-log.md` at the end of every working session.
+- At the end of every working session write a progress-log fragment `docs/progress-log.d/<date>-<slug>.md`, and for a user-visible change a changelog fragment `changelog.d/<date>-<slug>.md` (first line `section: Added|Changed|Fixed|Removed`, then the bullet). Never edit `CHANGELOG.md` or `docs/bayan-progress-log.md` directly: `scripts/release/cut.sh` folds the fragments in with `scripts/docs/assemble-fragments.sh --write`, and `docs/check.sh` validates their syntax.
 - Small, test-backed steps; a milestone must pass its CI acceptance criteria.
 
 ## Stack and constraints

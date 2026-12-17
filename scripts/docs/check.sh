@@ -25,6 +25,7 @@
 #       has a row there (scripts/docs/check-history.sh prints one line per problem);
 #   (j) the writing rules scripts/docs/prose-check.sh checks. Warn-only (plan 022): prints the count and does not fail
 #       until the brevity pass is done;
+#   (l) the fragments in changelog.d/ and docs/progress-log.d/ pass scripts/docs/assemble-fragments.sh --check;
 #   (k) no table row of the spec, grammar and style writes a name-first local (`let x: T`, `for x: T`) in its second
 #       cell, the Canonical (or After) column (revision 0035).
 set -uo pipefail
@@ -148,12 +149,18 @@ while IFS= read -r doc; do
     |docs/design/2026-12-13-safe-c-study.md|docs/design/2026-12-17-std-file-handle.md \
     |docs/design/2026-12-17-std-dir-entries.md|docs/bayan-lambdas-and-closures.md|docs/research/*)
       head -n 10 "$root/$doc" | grep -q '^Snapshot: ' || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
+    docs/progress-log.d/*) ;;   # fragments folded into the progress log at release (scripts/docs/assemble-fragments.sh)
     docs/assets/*) ;;   # brand kit and images: assets, not docs
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot
     docs/diagnostics/*) ;;   # embedded in `bayan explain` and bootstrap/bayan.c; no header until decided (plan 016)
     *) fail "$doc is not a release, record or snapshot doc; add it to bayan_release_docs (scripts/release/version.sh) or to a kind in check.sh (h)" ;;
   esac
 done < <(cd "$root" && find docs -name '*.md' -type f | LC_ALL=C sort)
+
+# fragment syntax (changelog.d, docs/progress-log.d)
+if [ -f "$root/scripts/docs/assemble-fragments.sh" ]; then
+  out="$(BAYAN_FRAGMENTS_ROOT="$root" bash "$root/scripts/docs/assemble-fragments.sh" --check 2>&1)" || fail "$out"
+fi
 
 # (i) the feature history
 while IFS= read -r line; do fail "$line"; done < <(bash "$root/scripts/docs/check-history.sh" 2>&1 || true)
