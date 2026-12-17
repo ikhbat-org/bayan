@@ -7328,7 +7328,8 @@ static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
 }
 #endif
 
-#ifdef _WIN32
+/* Built off Windows only for a test that defines BYN_RT_WIN_TEST before including bayan-rt.c (runtime/tests/file-bounds.c). */
+#if defined(_WIN32) || defined(BYN_RT_WIN_TEST)
 /* A FILETIME (100 ns ticks since 1601) as nanoseconds since 1970, saturated at the int64 range (1677 to 2262). */
 static inline int64_t byn_ns_from_filetime(uint64_t ticks) {
     const uint64_t epoch = 116444736000000000u;
@@ -7498,8 +7499,8 @@ static int64_t byn_fs_size_i64(uint64_t size) {
    a symbolic link (IO_REPARSE_TAG_SYMLINK) or a junction (IO_REPARSE_TAG_MOUNT_POINT) is a link; an AF_UNIX socket
    and the WSL fifo, character and block device tags are `.other`, as POSIX reports them; any other reparse point (a
    cloud placeholder, a deduplicated file) is the file or folder its attributes name. The values are the Windows
-   headers', so a test that defines BYN_FS_WIN_KIND_TEST before including bayan-rt.c builds it on any system. */
-#if defined(_WIN32) || defined(BYN_FS_WIN_KIND_TEST)
+   headers', so a test that defines BYN_RT_WIN_TEST before including bayan-rt.c builds it on any system. */
+#if defined(_WIN32) || defined(BYN_RT_WIN_TEST)
 static int32_t byn_fs_win_entry_kind(uint32_t attrs, uint32_t tag) {
     if (attrs & 0x400u /* FILE_ATTRIBUTE_REPARSE_POINT */) {
         if (tag == 0xA000000Cu /* SYMLINK */ || tag == 0xA0000003u /* MOUNT_POINT */) return BYN_FS_ENTRY_SYMLINK;

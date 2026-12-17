@@ -1,9 +1,9 @@
 /* `Fs.entries` record parts (docs/design/2026-12-17-std-dir-entries.md): a Windows entry's kind from its attributes
  * and reparse tag (only a symbolic link or a junction is `.symlink`; an AF_UNIX socket or a WSL fifo or device is
  * `.other`; another reparse point is its file or folder), and a byte count past INT64_MAX saturating. Both helpers are
- * private to the runtime, so this driver includes bayan-rt.c (with BYN_FS_WIN_KIND_TEST, which builds the Windows
+ * private to the runtime, so this driver includes bayan-rt.c (with BYN_RT_WIN_TEST, which builds the Windows
  * classification on every system) and is built alone. Prints "ok", else one line per failed check. */
-#define BYN_FS_WIN_KIND_TEST
+#define BYN_RT_WIN_TEST
 #include "bayan-rt.c"
 #include <stdio.h>
 
