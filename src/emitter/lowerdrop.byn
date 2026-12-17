@@ -654,6 +654,9 @@ void ldScanText(Ctx c, through ref LdTextScan s, at BNode n, by BNode parent, as
                 s.seen.append(local)
                 let initializer = c.bLocalDecls[i].initializer
                 s.bad[local] = true if initializer != -1 && !ldTextSource(c, for: initializer)
+                // A `let` holds a block only when an interpolation made it: a literal one needs no companion.
+                s.bad[local] = true if c.locals[local].kind == .letKeyword
+                    && (initializer == -1 || !ldTextSourceInterpolated(c, for: initializer))
             }
         case .assign:
             let target = c.bAssigns[i].target
