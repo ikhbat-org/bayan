@@ -251,6 +251,8 @@ public struct DynRefData {
     public bool        readOnly
     /// Callbacks task 2: the `dyn I` of an `Owned<dyn I>`, which owns its conformer; only `Owned` holds one.
     public bool        owned = false
+    /// Closures task 3: for the `dyn F` of a closure type, the function type `F`; its `iface` is the hidden `I_F`.
+    public Type        function = -1
 }
 
 /// The key and value of a `Map<K, V>`.
@@ -490,6 +492,8 @@ public struct Ctx {
     public Map<string, i64>     optionalIntern   = []
     public Map<string, i64>     spanIntern       = []
     public Map<string, i64>     dynRefIntern     = []
+    /// Closures task 3: the `dyn F` closure type of each function type `F`, by `string(F)`.
+    public Map<string, Type>    dynFunctionIntern = []
     public Map<string, i64>     listIntern       = []
     public Map<string, i64>     mapIntern        = []
     public Map<string, i64>     ownedIntern      = []

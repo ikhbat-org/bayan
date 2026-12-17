@@ -1,0 +1,23 @@
+// Closures task 3 (design 2026-12-10): `dyn F` is a closure type for a function type `F`, written in place or through
+// an alias; `dyn` before anything but a function type or an interface is BYN2897, and `Owned<dyn F>` is BYN2898,
+// since a closure is always owned (Q1334 (a)). The fields and the parameter of closure type check without a message;
+// the mismatch shows the type as `dyn (…)`.
+type Clicked = i64 -> void
+
+struct Row {
+    string label
+    dyn Clicked clicked
+    dyn (i64 -> bool) pred
+}
+
+struct Bad {
+    dyn i64 count
+    Owned<dyn (i64 -> void)> handler
+}
+
+void keep(dyn (i64 -> void) f) {
+}
+
+void show(Row row) {
+    let i64 n = row.pred
+}

@@ -638,6 +638,65 @@ public Type internDynOwned(ref Ctx c, by InterfaceId iface) uses alloc {
     return makeType(.dynRef, at: id)
 }
 
+/// Closures task 3 (design `docs/design/2026-12-10-closures-on-owned-dyn.md`, option (b)): the closure type `dyn F`
+/// of function type `f`. It is an `Owned<dyn I_F>` whose `dyn` records `f`, so layout, conversion, calls and drop are
+/// `Owned<dyn I>`'s, while messages show `dyn F`. `I_F` is a hidden interface interned per `f`, with one method
+/// `invoke(ref this, …)` taking `f`'s parameters, modifiers, return and `fails`; it is in no module's list, so source
+/// cannot name it.
+public Type internDynFunction(ref Ctx c, by Type f) uses alloc {
+    let key = string(f)
+    let found = c.dynFunctionIntern.tryGet(at: key)
+    return found if found is not null
+    let data = c.functionTypes[typeIndex(f)]
+    var parameters = List<LocalId>()
+    for k in 0..data.parameters.length {
+        let modifier = k < data.modifiers.length ? data.modifiers[k] : parser.ParamModifier.none
+        parameters.append(newLocal(ref c, by: LocalSymbol {
+            name: $"a{k}",
+            type: data.parameters[k],
+            kind: .parameter,
+            isParameter: true,
+            modifier: modifier,
+            ordinal: k,
+        }))
+    }
+    var errorSets = List<ErrorSetId>()
+    for e in data.errorSets {
+        errorSets.append(e)
+    }
+    let iface = c.interfaces.length
+    let invoke = newFunction(ref c, by: FunctionSymbol {
+        name: "invoke",
+        kind: .method,
+        access: .publicKeyword,
+        iface: iface,
+        isAbstract: true,
+        parameters: move parameters,
+        returnType: data.ret,
+        hasFails: errorSets.length > 0,
+        errorSets: move errorSets,
+        isMutating: true,
+    })
+    var methods = List<FuncId>()
+    methods.append(invoke)
+    // `__` keeps the C name `<module>__IFn__<n>` clear of any interface a user declares.
+    let _ = newInterface(ref c, by: InterfaceSymbol {
+        name: $"IFn__{typeIndex(f)}",
+        module: 0,
+        access: .publicKeyword,
+        methods: move methods,
+    })
+    let dyn = internDynOwned(ref c, by: iface)
+    c.dynRefTypes[typeIndex(dyn)].function = f
+    let owned = internOwned(ref c, by: dyn)
+    c.dynFunctionIntern[key] = owned
+    return owned
+}
+
+/// Closures task 3: whether `t` is a closure type `dyn F`.
+public bool isDynFunction(ref Ctx c, for Type t) =>
+    isOwnedDyn(ref c, for: t) && c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(t)])].function >= 0
+
 /// Callbacks task 2: whether `t` is the `dyn I` of an `Owned<dyn I>`.
 public bool isDynOwned(ref Ctx c, for Type t) => kindOf(t) == .dynRef && c.dynRefTypes[typeIndex(t)].owned
 
@@ -1142,6 +1201,7 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .textView: return textViewName(textViewKindOf(typeIndex(t)))
         case .dynRef:
             let d = c.dynRefTypes[typeIndex(t)]
+            return $"dyn ({typeDisplay(ref c, by: d.function)})" if d.function >= 0
             let inner = interfaceDisplayName(ref c, by: d.iface)
             return $"dyn {inner}" if d.owned
             return d.readOnly ? $"dyn ref readonly {inner}" : $"dyn ref {inner}"
@@ -1149,7 +1209,10 @@ public string typeDisplay(ref Ctx c, by Type t) uses alloc {
         case .map:
             let m = c.mapTypes[typeIndex(t)]
             return $"Map<{typeDisplay(ref c, by: m.key)}, {typeDisplay(ref c, by: m.value)}>"
-        case .owned: return $"Owned<{typeDisplay(ref c, by: c.ownedTypes[typeIndex(t)])}>"
+        case .owned:
+            // Closures task 3: a closure type shows as `dyn (F)`, not as the `Owned<dyn I_F>` it is.
+            return typeDisplay(ref c, by: c.ownedTypes[typeIndex(t)]) if isDynFunction(ref c, for: t)
+            return $"Owned<{typeDisplay(ref c, by: c.ownedTypes[typeIndex(t)])}>"
         case .untrusted: return $"Untrusted<{typeDisplay(ref c, by: c.untrustedTypes[typeIndex(t)])}>"
         case .array:
             let a = c.arrayTypes[typeIndex(t)]

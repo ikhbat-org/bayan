@@ -338,7 +338,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                     case .dynType(let d):
                         if !d.value.isRef {
                             ownedDyn = true
-                            element = resolveDyn(ref c, through: in r, for: in d.value, owned: true)
+                            element = resolveDyn(ref c, through: in r, for: in d.value, owned: true, ownedSpan: n.span)
                         }
                     default: {}
                 }
@@ -823,13 +823,55 @@ Type resolveStates(ref Ctx c, through in TypeResolver r, for Type owner, by in L
 }
 
 /// `dyn ref I` and `dyn ref readonly I`; `dyn I` and interfaces that are not dyn-safe are diagnostics.
-Type resolveDyn(ref Ctx c, through in TypeResolver r, for in parser.DynType d, bool owned = false) {
+/// Closures task 3: `dyn F` for a function type `F`, written in place or through an alias, is the closure type
+/// (`internDynFunction`); `ownedSpan` is the `Owned<dyn F>` around it, if any, which is spelled `dyn F` (Q1334 (a)).
+Type resolveDyn(
+    ref Ctx c,
+    through in TypeResolver r,
+    for in parser.DynType d,
+    bool owned = false,
+    TextSpan? ownedSpan = null,
+) {
     var inner = errorType()
     switch d.inner {
         case .namedType(let n): inner = resolveNamed(ref c, through: in r, for: in n.value)
+        case .functionTypeSyntax(_): inner = resolve(ref c, through: in r, for: in d.inner)
         default: inner = errorType()
     }
     return inner if isError(inner)
+    if kindOf(inner) == .function && !d.isRef {
+        let shown = typeDisplay(ref c, by: inner)
+        if owned {
+            let span = ownedSpan ?? d.span
+            report(
+                ref c,
+                for: .ownedDynFunction,
+                from: r.file,
+                at: span,
+                by: ($"({shown})", "", "", "", ""),
+                label: "a closure is always owned",
+                help: $"write `dyn ({shown})`",
+                hasFix: true,
+                fixSpan: span,
+                fixReplacement: $"dyn ({shown})",
+            )
+            return errorType()
+        }
+        return internDynFunction(ref c, by: inner)
+    }
+    if kindOf(inner) != .interfaceType && !d.isRef && !owned {
+        let shown = typeDisplay(ref c, by: inner)
+        report(
+            ref c,
+            for: .dynNotFunction,
+            from: r.file,
+            at: t8TypeSpan(in d.inner),
+            by: (shown, "", "", "", ""),
+            label: "after `dyn`",
+            help: $"write `dyn ({shown} -> …)` for a closure, or name an interface",
+        )
+        return errorType()
+    }
     if kindOf(inner) != .interfaceType {
         let shown = typeDisplay(ref c, by: inner)
         report(
