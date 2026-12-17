@@ -910,20 +910,22 @@ public Schema buildSchema(ref Ctx c, for in List<string> skipFiles) uses alloc, 
     var notEmitted = found.notEmitted.take()
     var sites = List<SchemaSite>()
     for k in 0..found.sites.length {
-        let site = found.sites[k]
-        let emitted = schemataRebinds(in c, for: in site)
-        if !emitted {
-            notEmitted[site.op] = (notEmitted.tryGet(at: site.op) ?? 0) + 1
-        }
-        sites.append(
-            SchemaSite {
-                id: sites.length + 1,
-                site: site,
-                emitted: emitted,
-                unobservable: schemataMarkOf(in c, for: in site),
-            },
-        )
+        sites.append(schemaSiteOf(in c, for: in found.sites[k], at: sites.length + 1, through: ref notEmitted))
     }
+    return schemaFinish(ref c, from: move sites, by: move notEmitted)
+}
+
+/// One `Build` iteration: the site numbered `id`, type-checked (one whole-program recompile), counted in `notEmitted` when it does not emit.
+public SchemaSite schemaSiteOf(in Ctx c, for in MutationSite site, at i64 id, through ref Map<string, i64> notEmitted) uses alloc, clock, fs {
+    let emitted = schemataRebinds(in c, for: in site)
+    if !emitted {
+        notEmitted[site.op] = (notEmitted.tryGet(at: site.op) ?? 0) + 1
+    }
+    return SchemaSite { id: id, site: site, emitted: emitted, unobservable: schemataMarkOf(in c, for: in site) }
+}
+
+/// The rest of `Build`: the switches over the sites `schemaSiteOf` made.
+public Schema schemaFinish(ref Ctx c, from move List<SchemaSite> sites, by move Map<string, i64> notEmitted) uses alloc {
     // `bySyntax`: the emitted sites of each syntax, in order, as a chain through `next` from `heads[key]`.
     var Map<string, i64> heads = []
     var Map<string, i64> tails = []

@@ -1,0 +1,11 @@
+import std.json
+
+i64 inc(i64 n) {
+    return n + 1
+}
+
+test "inc" {
+    let parsed = Json.parse("[1, 2]") catch panic("parse")
+    let _ = move parsed
+    assert inc(1) == 2
+}
