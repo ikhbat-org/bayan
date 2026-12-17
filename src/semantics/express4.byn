@@ -791,8 +791,8 @@ BExpr bindLambdaExpr(
     through ref Ctx c,
     for in parser.LambdaExpr l,
     to Type f,
-    Type closureType,
-    bool moved
+    Type closureType = -1,
+    bool moved = false
 ) {
     switch l.block {
         case .blockStmt(let bs):
