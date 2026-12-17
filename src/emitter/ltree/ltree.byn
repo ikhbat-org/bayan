@@ -680,7 +680,9 @@ public Type typeOf(in semantics.Ctx c, through in LTree t, for LNode e) {
         case .indexUnchecked: return t.indexUncheckeds[i].type
         case .nextChar: return semantics.prim(.char)
         case .neverValue: return t.neverValues[i].type
-        case .functionValue: return t.functionValues[i].functionType
+        // Closures task 5: a `move` lambda's value is its closure type.
+        case .functionValue:
+            return t.functionValues[i].closure >= 0 ? t.functionValues[i].closure : t.functionValues[i].functionType
         // coverage-exempt: Q1099 through `case .count: return semantics.prim(.void)`
         case .mutantIs: return semantics.prim(.bool)
         case .count: return semantics.prim(.void)
