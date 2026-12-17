@@ -4,7 +4,7 @@ unregister function
   21 │     let a = scoped.arm(1, unregister: detach)
      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
      │
-  help: a `ScopedKey` is never armed: keep the `Reserved` until the C call returns
+  help: keep the `Reserved` until the C call returns; a `ScopedKey` is never armed
 
 error BYN2896: `permanent()` cannot apply to `UnregisterKey<ITick>`: only a `PermanentKey` is made
 permanent
@@ -12,7 +12,7 @@ permanent
   23 │     unregister.permanent()
      │     ^^^^^^^^^^^^^^^^^^^^^^
      │
-  help: arm it with the C unregister function: `reserved.arm(value, unregister: f)`
+  help: call `reserved.arm(value, unregister: f)` with the C unregister function
 
 error BYN2896: `arm` cannot apply to `PermanentKey<ITick>`: only an `UnregisterKey` is armed with an
 unregister function
@@ -20,7 +20,7 @@ unregister function
   25 │     let b = permanent.arm(1, unregister: detach)
      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
      │
-  help: a `PermanentKey` has no unregister: call `reserved.permanent()`
+  help: call `reserved.permanent()`; a `PermanentKey` has no unregister
 
 error BYN2896: `arm` cannot apply to `UnregisterKey<ITick>`: `List<i64>` is `unique`, and the
 unregister value is a plain value

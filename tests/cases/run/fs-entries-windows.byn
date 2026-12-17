@@ -1,0 +1,48 @@
+// os: windows
+// `Fs.entries` on Windows: sorted by name in byte order (UTF-8, so a non-ASCII name sorts last); `hidden` is
+// FILE_ATTRIBUTE_HIDDEN (set here with `attrib +h`), not a leading dot. Each `modified` is the time `Fs.modified` reads.
+// A file is `notADirectory`, a missing path `notFound`; an empty folder has no entries.
+void main() uses fs, console, alloc, process fails IoError {
+    let dir = "fs-entries-windows.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile(Path.combine(dir, "b.txt"), "hello".bytes)
+    try Io.createDirectory(Path.combine(dir, "a-folder"))
+    try Io.writeFile(Path.combine(dir, ".dot"), "xy".bytes)
+    try Io.writeFile(Path.combine(dir, "hidden.txt"), "abc".bytes)
+    try Io.writeFile(Path.combine(dir, "جيم.txt"), "j".bytes)
+    let made = try Io.run("attrib", args: ["+h", Path.combine(dir, "hidden.txt")])
+    print($"attrib: {made.exitCode}")
+    let List<DirEntry> entries = try Fs.entries(dir)
+    print($"{entries.length} entries")
+    for e in entries {
+        print($"{e.name} {e.kind} size={e.size} hidden={e.hidden} modified={sameTime(e, from: dir)}")
+    }
+    print(describe(Path.combine(dir, "b.txt")))
+    print(describe("fs-entries-windows-missing.tmp"))
+    print(describe(Path.combine(dir, "a-folder")))
+    print(describe($"{dir}\\"))
+    let undo = try Io.run("attrib", args: ["-h", Path.combine(dir, "hidden.txt")])
+    try Io.remove(Path.combine(dir, "hidden.txt"))
+    try Io.remove(Path.combine(dir, "جيم.txt"))
+    try Io.remove(Path.combine(dir, ".dot"))
+    try Io.remove(Path.combine(dir, "b.txt"))
+    try Io.removeDirectory(Path.combine(dir, "a-folder"))
+    try Io.removeDirectory(dir)
+}
+
+// Whether the entry's time is `Fs.modified`'s for its path.
+bool sameTime(DirEntry e, from string dir) uses fs, alloc {
+    let t = Fs.modified(Path.combine(dir, e.name)) catch return false
+    return t.nanos == e.modified.nanos
+}
+
+string size(string path) uses fs, alloc fails IoError {
+    let entries = try Fs.entries(path)
+    return $"{entries.length} entries"
+}
+
+string describe(string path) uses fs, alloc => size(path) catch switch {
+    .notFound => "not found",
+    .notADirectory => "not a directory",
+    _ => "some other error",
+}

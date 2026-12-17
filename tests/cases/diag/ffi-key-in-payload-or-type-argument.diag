@@ -4,8 +4,8 @@ type appears only in an `extern` signature and a trampoline's parameters
   10 │     held(UnregisterKey<IView> key)
      │                               ^^^
      │
-  help: a key crosses to C in an `extern` signature and comes back as a trampoline's parameter; keep
-        the `Reserved` or `Registration` instead
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter
 
 error BYN2894: `ScopedKey<IView>` cannot be a type argument of `Box`: a key type appears only in an
 `extern` signature and a trampoline's parameters
@@ -13,8 +13,8 @@ error BYN2894: `ScopedKey<IView>` cannot be a type argument of `Box`: a key type
   19 │ void boxes(Box<ScopedKey<IView>> box) {
      │                ^^^^^^^^^^^^^^^^
      │
-  help: a key crosses to C in an `extern` signature and comes back as a trampoline's parameter; keep
-        the `Reserved` or `Registration` instead
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter
 
 error BYN2894: `ScopedKey<IView>` cannot be a type argument of `same`: a key type appears only in an
 `extern` signature and a trampoline's parameters
@@ -22,8 +22,8 @@ error BYN2894: `ScopedKey<IView>` cannot be a type argument of `same`: a key typ
   24 │     let written = same<ScopedKey<IView>>(key)
      │                        ^^^^^^^^^^^^^^^^
      │
-  help: a key crosses to C in an `extern` signature and comes back as a trampoline's parameter; keep
-        the `Reserved` or `Registration` instead
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter
 
 error BYN2894: `List<ScopedKey<IView>>` cannot be a type argument of `Box`: a key type appears only
 in an `extern` signature and a trampoline's parameters
@@ -31,5 +31,5 @@ in an `extern` signature and a trampoline's parameters
   25 │     let box = Box<List<ScopedKey<IView>>> { value: [] }
      │                   ^^^^^^^^^^^^^^^^^^^^^^
      │
-  help: a key crosses to C in an `extern` signature and comes back as a trampoline's parameter; keep
-        the `Reserved` or `Registration` instead
+  help: keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature
+        and comes back as a trampoline's parameter

@@ -433,9 +433,15 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             return lowerSlice(ref c, through: ref l, for: e)
         case .isExpr:
             // Release 0.5.7: `f() is not null` and other patterns that bind nothing only read the value.
-            ldMarkTemporary(ref c, through: ref l, for: c.bIses[i].value) if ldBindsNothing(in c, for: c.bIses[i].pattern)
+            let bindsNothing = ldBindsNothing(in c, for: c.bIses[i].pattern)
+            ldMarkTemporary(ref c, through: ref l, for: c.bIses[i].value) if bindsNothing
             var value = lowerExpr(ref c, through: ref l, for: c.bIses[i].value)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(value)
+            // A `File` (or value holding one) that nothing names and the pattern keeps nothing of closes at the end of
+            // the statement.
+            if bindsNothing && !ldNamed(in c, for: c.bIses[i].value) {
+                value = ldHoldFile(ref c, through: ref l, as: value, at: span, holders: true)
+            }
             let pattern = c.bIses[i].pattern
             // `x in a..=b` may compute its ends at run time (a pattern's ends are constants): the value is read first.
             if semantics.boundKind(pattern) == .rangePattern {
