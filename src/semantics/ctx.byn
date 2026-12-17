@@ -284,6 +284,13 @@ public enum HandleKind {
     asyncMutexGuard
     arc
     atomic
+    // Spec §18.1 (023 callbacks tasks 7 and 8): the key types (`item` is the handler's interface), `Reserved<K>`
+    // (`item` is the key type) and `Registration<U>` (`item` is `U`).
+    scopedKey
+    unregisterKey
+    permanentKey
+    reserved
+    registration
 }
 
 /// The parts of a `Task<T>`, `Channel<T>`, `Sender<T>`, `Receiver<T>`, `Mutex<T>`, `MutexGuard<T>`, `AsyncMutex<T>`,

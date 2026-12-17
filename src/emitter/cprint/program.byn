@@ -213,7 +213,9 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
 }
 
 /// `t` is `T*` or `cstr`, a pointer C must not pass as NULL (spec §18, Q1341).
-bool t6PlainPointer(in Ctx c, for semantics.Type t) => semantics.kindOf(t) == .pointer || t == semantics.prim(.cstr)
+/// Spec §18.1 rule 2: so is a key type, which is never null.
+bool t6PlainPointer(in Ctx c, for semantics.Type t) =>
+    semantics.kindOf(t) == .pointer || t == semantics.prim(.cstr) || semantics.isKeyType(in c, for: t)
 
 /// `T*` or `cstr` when `t` is `T*?` or `cstr?` (`semantics.nullablePointee`).
 semantics.Type? t6NullablePointee(in Ctx c, for semantics.Type t) => semantics.nullablePointee(in c, for: t)

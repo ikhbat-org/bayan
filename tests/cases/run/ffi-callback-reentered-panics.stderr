@@ -1,0 +1,2 @@
+panic: callback re-entered
+  at ffi-callback-reentered-panics.byn:52

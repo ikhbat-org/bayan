@@ -1,0 +1,40 @@
+// Spec §18.1 rules 3, 7, 10 and 13: a `ScopedKey<I>` is C's user data for the length of one `extern` call. libc's
+// `bsearch` over one element calls the comparison once with the key it was given, so the trampoline reaches the
+// handler's state through `Callbacks.call`; the `else:` value is what a declined call (a closed registry) returns. The
+// `Reserved` releases the key when `main` ends, and the handler's `List` is freed with it. The driver links no C
+// helper, so libc stands in for the C caller.
+interface ITally {
+    void add(ref this, i64 n) uses console, alloc
+    i64 total()
+}
+
+struct Tally : ITally {
+    List<i64> seen
+
+    void add(ref this, i64 n) {
+        seen.append(n)
+        print($"seen {seen.length}")
+    }
+
+    i64 total() => seen.length
+}
+
+extern c {
+    @cName("bsearch") c_void*? search(ScopedKey<ITally> key, cstr base, u64 n, u64 size, (ScopedKey<ITally>, c_void*?) -> c_int uses console, alloc compare)
+}
+
+@exportC("bayan_tally_compare")
+c_int compare(ScopedKey<ITally> key, c_void*? element) {
+    Callbacks.call(key, h => h.add(7))
+    return Callbacks.call(key, else: c_int(-1), h => c_int(h.total() - 1))
+}
+
+void main() {
+    let Reserved<ScopedKey<ITally>> reserved = Callbacks.reserve(Owned(Tally { seen: [] }))
+    unsafe because "bsearch calls compare with the key it was given" {
+        let first = search(reserved.key, c"x", u64(1), u64(1), compare)
+        print(first is null ? "first: not found" : "first: found")
+        let second = search(reserved.key, c"x", u64(1), u64(1), compare)
+        print(second is null ? "second: not found" : "second: found")
+    }
+}

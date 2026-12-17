@@ -1,0 +1,7 @@
+error BYN2740: cannot infer type argument `K` of `Callbacks.reserve`
+
+  13 │     let reserved = Callbacks.reserve(Owned(Ticker {}))
+     │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: give the result its type:
+        `let Reserved<UnregisterKey<IHandler>> reserved = Callbacks.reserve(move handler)`

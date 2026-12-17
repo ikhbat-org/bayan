@@ -30,6 +30,8 @@ public bool t81Droppable(Ctx c, for Type type) {
                 or .asyncMutex
                 or .asyncMutexGuard
                 or .arc
+                or .reserved
+                or .registration
         // Callbacks task 2: an `Owned<dyn I>` local releases its box when its block ends.
         case .owned:
             let element = c.ownedTypes[i]
@@ -45,6 +47,7 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
     or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
     or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
+    or .reservedArm or .reservedPermanent
     or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle.
