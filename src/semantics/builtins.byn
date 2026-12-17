@@ -73,6 +73,11 @@ const string osSource = "public enum Os {\n    linux,\n    macos,\n    windows,\
 
 const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,\n}"
 
+/// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): what a folder entry is, and the entry.
+const string entryKindSource = "public enum EntryKind {\n    file,\n    directory,\n    symlink,\n    other,\n}"
+
+const string dirEntrySource = "public struct DirEntry {\n    /// The entry's name, not its path.\n    string name\n    /// What the entry is; a link is `.symlink`, whatever it points to.\n    EntryKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Time modified\n    /// A leading `.` on POSIX, the hidden attribute on Windows.\n    bool hidden\n}"
+
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
@@ -758,7 +763,20 @@ ModId t9Create(ref Ctx c) {
         from: t9One("path", as: prim(.string)),
         at: ioError,
     )
-    // Made last so every earlier builtin keeps its id.
+    // Made last so every earlier builtin keeps its id. `Fs.entries(path)` (docs/design/2026-12-17-std-dir-entries.md).
+    let entryKind = t9Enum(ref c, from: entryKindSource, by: m)
+    let dirEntry = t9DirEntry(ref c, by: m, as: enumTypeOf(entryKind))
+    let fsEntries = t9Make(
+        ref c,
+        by: m,
+        for: "entries",
+        as: .fsEntries,
+        to: internList(ref c, by: structTypeOf(dirEntry)),
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.entries",
+    )
+    t9Fails(ref c, for: fsEntries, by: ioError)
+    // After `Fs.entries`, for the same reason.
     // `Test.skip(reason)` (spec §20): ends the running test block at once, reported as skipped with `reason`.
     let _ = t9Make(
         ref c,
@@ -770,6 +788,65 @@ ModId t9Create(ref Ctx c) {
         at: "Test.skip",
     )
     return m
+}
+
+/// `struct DirEntry { string name; EntryKind kind; i64 size; Time modified; bool hidden }`, `Fs.entries`'s element, with
+/// its fields declared here (a builtin file is not in any module's list, so the declare pass does not see it).
+StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
+    let file = t9Parse(ref c, for: dirEntrySource, by: m)
+    let name = t9DeclName(ref c, for: file, at: 0)
+    let s = newStruct(
+        ref c,
+        by: StructSymbol {
+            name: t9Text(ref c, for: file, at: name),
+            nameSpan: name,
+            span: name,
+            module: m,
+            file: file,
+            declIndex: 0,
+            access: .publicKeyword,
+        },
+    )
+    var types = List<Type>()
+    types.append(prim(.string))
+    types.append(kind)
+    types.append(prim(.i64))
+    types.append(builtinType(.time))
+    types.append(prim(.bool))
+    var spans = List<TextSpan>()
+    var indexes = List<i64>()
+    switch c.files[file].unit.members[0] {
+        case .structDecl(let d):
+            for k in 0..d.value.members.length {
+                switch d.value.members[k] {
+                    case .fieldDecl(let f):
+                        spans.append(f.value.name)
+                        indexes.append(k)
+                    default: continue
+                }
+            }
+        default: panic("`DirEntry` is declared by a `struct`")
+    }
+    for k in 0..spans.length {
+        let field = newField(
+            ref c,
+            by: FieldSymbol {
+                name: t9Text(ref c, for: file, at: spans[k]),
+                nameSpan: spans[k],
+                span: spans[k],
+                owner: s,
+                file: file,
+                declIndex: 0,
+                memberIndex: indexes[k],
+                access: .publicKeyword,
+                type: types[k],
+            },
+        )
+        c.structs[s].fields.append(field)
+    }
+    let key = t9Text(ref c, for: file, at: name)
+    c.modules[m].types[key] = structTypeOf(s)
+    return s
 }
 
 /// `File.identity()`'s result: `(i64 size, i64 modified, u64 device, u64 file)`, the size in bytes, the last write in
@@ -1586,7 +1663,8 @@ FuncId findFs(ref Ctx c, for string name) {
             or "modified"
             or "fileSize"
             or "setModified"
-            or "realPath": return t9Function(ref c, for: $"Fs.{name}")
+            or "realPath"
+            or "entries": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }
@@ -1794,6 +1872,13 @@ FuncId? find(ref Ctx c, for string name) {
 
 PropertyResult t9Property(BuiltinMember member, as Type type) => PropertyResult { member: member, type: type }
 
+/// Whether `p.value` reaches a pointee of type `t`: a `@cLayout` struct or a C scalar other than `c_void` (spec §18,
+/// decision 2b (a)); a Bayān number such as `u8` or `i32` is not one (Q1397).
+bool isPointerValuePointee(in Ctx c, for Type t) {
+    return t != prim(.cVoid) if isCType(t)
+    return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
+}
+
 /// A built-in property (read without parentheses), or null.
 PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
     let i = typeIndex(type)
@@ -1905,6 +1990,11 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
             // Spec §18.1 rule 7: a `Reserved<K>` carries the key C is given.
             return t9Property(.reservedKey, as: c.handleTypes[i].item) if name == "key"
                 && c.handleTypes[i].kind == .reserved
+        // Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value` of a `T*` to a `@cLayout` struct or a C scalar is
+        // the pointee, a place; BYN8007 outside `unsafe` (express2.byn), read-only through `readonly T*` (calls4.byn).
+        case .pointer:
+            return t9Property(.pointerValue, as: c.pointerTypes[i].element) if name == "value"
+                && isPointerValuePointee(in c, for: c.pointerTypes[i].element)
         case .enumType:
             switch name {
                 case "name": return t9Property(.enumName, as: prim(.string))

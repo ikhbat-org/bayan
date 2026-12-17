@@ -1,0 +1,10 @@
+ln: 0
+4 entries
+.hidden file size=2 hidden=true modified=true
+a-folder directory size=0 hidden=false modified=true
+b.txt file size=5 hidden=false modified=true
+c-link symlink size=0 hidden=false modified=true
+links: 1, folders: 1
+not a directory
+not found
+0 entries

@@ -17,6 +17,7 @@ static const struct {
     {16, 15u}, /* `File` (Io.open, Io.create); error codes unchanged */
     {17, 15u}, /* `File` bounds: write and read offsets, saturated times, fstat on EINTR; error codes unchanged */
     {18, 15u}, /* `Utf8Invalid` typedef (a shown `invalid:` argument in an assert); error codes unchanged */
+    {19, 15u}, /* `Fs.entries` (byn_fs_entries, byn_fs_entry); error codes unchanged */
     {22, 15u}, /* `Test.skip`: `byn_test_skip`, `byn_test_skip_report`; error codes unchanged */
 };
 

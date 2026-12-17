@@ -623,6 +623,17 @@ public string call(
                 as: $"{{\n    byn_str* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_io_list_dir(path, &p, &n, byn_context);\n    if (err == 0 && out) *out = ({list}){{p, n, n, byn_context}};\n    return err;\n}}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+        // `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): the runtime's records copied into `DirEntry` values, whose
+        // names move into the list; a discarded result releases them.
+        case .fsEntries:
+            let list = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_entries",
+                from: $"static uint32_t bynh_fs_entries(byn_str path, {list}* out)",
+                as: $"{{\n    byn_fs_entry* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_fs_entries(path, &p, &n, byn_context);\n    if (err != 0) return err;\n    {list} l = {{NULL, 0, 0, byn_context}};\n    if (out && n > 0) byn_list_reserve((void**)&l.ptr, &l.cap, n, (int64_t)sizeof *l.ptr, byn_context);\n    for (int64_t i = 0; i < n; i++) {{\n        if (!out) {{\n            byn_release(byn_context, (void*)p[i].name.ptr);\n            continue;\n        }}\n        l.ptr[i].name = p[i].name;\n        l.ptr[i].kind = p[i].kind;\n        l.ptr[i].size = p[i].size;\n        l.ptr[i].modified.nanos = p[i].modified;\n        l.ptr[i].hidden = p[i].hidden;\n    }}\n    byn_release(byn_context, p);\n    if (out) {{\n        l.len = n;\n        *out = l;\n    }}\n    return 0;\n}}\n",
+            )
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
         case .ioRun:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[1]].type)
             // CEmitter.cs:1852: with a named argument (015 S6); a call without one keeps the plain helper, so its C is unchanged.

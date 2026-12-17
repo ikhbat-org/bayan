@@ -266,8 +266,8 @@ BExpr t023BindReservedMember(
                 at: call.span,
                 by: ("permanent()", shown, "only a `PermanentKey` is made permanent", "", ""),
                 help: shape == .unregisterKey
-                    ? "arm it with the C unregister function: `reserved.arm(value, unregister: f)`"
-                    : "a `ScopedKey` is never armed: keep the `Reserved` until the C call returns",
+                    ? "call `reserved.arm(value, unregister: f)` with the C unregister function"
+                    : "keep the `Reserved` until the C call returns; a `ScopedKey` is never armed",
             )
             return t023Recover(ref b, through: ref c, for: in call)
         }
@@ -281,8 +281,8 @@ BExpr t023BindReservedMember(
             at: call.span,
             by: ("arm", shown, "only an `UnregisterKey` is armed with an unregister function", "", ""),
             help: shape == .permanentKey
-                ? "a `PermanentKey` has no unregister: call `reserved.permanent()`"
-                : "a `ScopedKey` is never armed: keep the `Reserved` until the C call returns",
+                ? "call `reserved.permanent()`; a `PermanentKey` has no unregister"
+                : "keep the `Reserved` until the C call returns; a `ScopedKey` is never armed",
         )
         return t023Recover(ref b, through: ref c, for: in call)
     }
@@ -392,7 +392,7 @@ void t023CheckKeyPlace(ref Ctx c, for Type t, from FileId file, at TextSpan span
         from: file,
         at: span,
         by: (typeDisplay(ref c, by: t), what, "", "", ""),
-        help: "a key crosses to C in an `extern` signature and comes back as a trampoline's parameter; keep the `Reserved` or `Registration` instead",
+        help: "keep the `Reserved` or `Registration` instead; a key crosses to C in an `extern` signature and comes back as a trampoline's parameter",
     )
 }
 

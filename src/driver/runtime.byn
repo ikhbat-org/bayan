@@ -795,6 +795,24 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
 
+/* `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): one folder entry. `kind` is the `EntryKind` ordinal (`byn_builtin_EntryKind`). The
+ * entry itself is read, not a link's target (`lstat`; Windows `FindFirstFileW`, where a symbolic link or a junction is a
+ * link). `size` is the byte count of a file and 0 for any other kind; `modified` is the last write in nanoseconds since
+ * the Unix epoch; `hidden` is a leading `.` on POSIX and FILE_ATTRIBUTE_HIDDEN on Windows. */
+typedef int32_t byn_builtin_EntryKind;
+enum { BYN_FS_ENTRY_FILE = 0, BYN_FS_ENTRY_DIRECTORY = 1, BYN_FS_ENTRY_SYMLINK = 2, BYN_FS_ENTRY_OTHER = 3 };
+typedef struct byn_fs_entry {
+    byn_str name;
+    byn_builtin_EntryKind kind;
+    int64_t size;
+    int64_t modified;
+    bool hidden;
+} byn_fs_entry;
+
+/* `Fs.entries`: the entries of a directory without `.` and `..`, sorted by name in byte order, the array and each name
+ * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
+uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
+
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
  * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
@@ -7446,6 +7464,173 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc) {
     free(resolved);
     return 0;
 #endif
+}
+
+/* ── Fs.entries ──────────────────────────────────────────────────────────── */
+
+static void byn_fs_entries_free(byn_fs_entry* items, int64_t n, byn_alloc* alloc) {
+    for (int64_t i = 0; i < n; i++) byn_release(alloc, (void*)items[i].name.ptr);
+    byn_release(alloc, items);
+}
+
+static int byn_fs_entry_order(const void* a, const void* b) {
+    return byn_str_order(&((const byn_fs_entry*)a)->name, &((const byn_fs_entry*)b)->name);
+}
+
+/* Appends an entry with a copy of `name` from `alloc`; false if the name is not UTF-8. */
+static bool byn_fs_entries_add(byn_fs_entry** ptr, int64_t* len, int64_t* cap, const char* name, int64_t n, byn_fs_entry e, byn_alloc* alloc) {
+    if (!byn_utf8_valid((const uint8_t*)name, n)) return false;
+    byn_list_reserve((void**)ptr, cap, *len + 1, (int64_t)sizeof(byn_fs_entry), alloc);
+    e.name = byn_str_copy((byn_str){(const uint8_t*)name, n}, alloc);
+    (*ptr)[(*len)++] = e;
+    return true;
+}
+
+uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc) {
+    byn_fs_entry* items = NULL;
+    int64_t n = 0;
+    int64_t cap = 0;
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    wchar_t* wpath = byn_wide(path.ptr, path.len);
+    DWORD attrs = GetFileAttributesW(wpath);
+    if (attrs == INVALID_FILE_ATTRIBUTES) {
+        DWORD e = GetLastError();
+        free(wpath);
+        return byn_win_error(e);
+    }
+    if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
+        free(wpath);
+        return BYN_IO_NOT_A_DIRECTORY;
+    }
+    size_t wn = wcslen(wpath);
+    wchar_t* pattern = (wchar_t*)malloc(sizeof(wchar_t) * (wn + 3));
+    if (!pattern) byn_panic("out of memory", NULL, 0);
+    memcpy(pattern, wpath, sizeof(wchar_t) * wn);
+    if (wn > 0 && wpath[wn - 1] != L'\\' && wpath[wn - 1] != L'/') pattern[wn++] = L'\\';
+    pattern[wn++] = L'*';
+    pattern[wn] = 0;
+    free(wpath);
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW(pattern, &fd);
+    free(pattern);
+    if (h == INVALID_HANDLE_VALUE) {
+        DWORD e = GetLastError();
+        if (e != ERROR_FILE_NOT_FOUND) return byn_win_error(e);
+    } else {
+        uint32_t err = 0;
+        do {
+            const wchar_t* w = fd.cFileName;
+            if (wcscmp(w, L".") == 0 || wcscmp(w, L"..") == 0) continue;
+            char name[MAX_PATH * 4];
+            int un = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, -1, name, (int)sizeof name, NULL, NULL);
+            byn_fs_entry e = {0};
+            DWORD a = fd.dwFileAttributes;
+            /* A symbolic link or a junction is a reparse point with that tag in dwReserved0. */
+            if ((a & FILE_ATTRIBUTE_REPARSE_POINT)
+                && (fd.dwReserved0 == IO_REPARSE_TAG_SYMLINK || fd.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT)) {
+                e.kind = BYN_FS_ENTRY_SYMLINK;
+            } else if (a & FILE_ATTRIBUTE_DIRECTORY) {
+                e.kind = BYN_FS_ENTRY_DIRECTORY;
+            } else if (a & FILE_ATTRIBUTE_DEVICE) {
+                e.kind = BYN_FS_ENTRY_OTHER;
+            } else {
+                e.kind = BYN_FS_ENTRY_FILE;
+                e.size = (int64_t)(((uint64_t)fd.nFileSizeHigh << 32) | fd.nFileSizeLow);
+            }
+            e.modified = byn_ns_from_filetime(((uint64_t)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime);
+            e.hidden = (a & FILE_ATTRIBUTE_HIDDEN) != 0;
+            if (un <= 0 || !byn_fs_entries_add(&items, &n, &cap, name, un - 1, e, alloc)) {
+                err = BYN_IO_INVALID_UTF8;
+                break;
+            }
+        } while (FindNextFileW(h, &fd));
+        DWORD e = GetLastError();
+        FindClose(h);
+        if (err != 0) {
+            byn_fs_entries_free(items, n, alloc);
+            return err;
+        }
+        if (e != ERROR_NO_MORE_FILES) {
+            byn_fs_entries_free(items, n, alloc);
+            return byn_win_error(e);
+        }
+    }
+#else
+    char* cpath = byn_cstr(path);
+    DIR* d = opendir(cpath);
+    int e = errno;
+    if (!d) {
+        free(cpath);
+        return byn_io_error(e);
+    }
+    size_t plen = strlen(cpath);
+    char* full = NULL;
+    size_t fcap = 0;
+    for (;;) {
+        errno = 0;
+        struct dirent* ent = readdir(d);
+        if (!ent) {
+            e = errno;
+            break;
+        }
+        const char* name = ent->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        size_t nlen = strlen(name);
+        if (plen + nlen + 2 > fcap) {
+            fcap = (plen + nlen + 2) * 2;
+            char* grown = (char*)realloc(full, fcap);
+            if (!grown) byn_panic("out of memory", NULL, 0);
+            full = grown;
+        }
+        memcpy(full, cpath, plen);
+        size_t at = plen;
+        if (at > 0 && full[at - 1] != '/') full[at++] = '/';
+        memcpy(full + at, name, nlen + 1);
+        struct stat st;
+        /* An entry removed since readdir named it is left out. */
+        if (lstat(full, &st) != 0) {
+            if (errno == ENOENT) continue;
+            e = errno;
+            break;
+        }
+        byn_fs_entry entry = {0};
+        if (S_ISLNK(st.st_mode)) {
+            entry.kind = BYN_FS_ENTRY_SYMLINK;
+        } else if (S_ISDIR(st.st_mode)) {
+            entry.kind = BYN_FS_ENTRY_DIRECTORY;
+        } else if (S_ISREG(st.st_mode)) {
+            entry.kind = BYN_FS_ENTRY_FILE;
+            entry.size = (int64_t)st.st_size;
+        } else {
+            entry.kind = BYN_FS_ENTRY_OTHER;
+        }
+#ifdef __APPLE__
+        entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+#else
+        entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
+#endif
+        entry.hidden = name[0] == '.';
+        if (!byn_fs_entries_add(&items, &n, &cap, name, (int64_t)nlen, entry, alloc)) {
+            closedir(d);
+            free(full);
+            free(cpath);
+            byn_fs_entries_free(items, n, alloc);
+            return BYN_IO_INVALID_UTF8;
+        }
+    }
+    closedir(d);
+    free(full);
+    free(cpath);
+    if (e != 0) {
+        byn_fs_entries_free(items, n, alloc);
+        return byn_io_error(e);
+    }
+#endif
+    if (n > 1) qsort(items, (size_t)n, sizeof(byn_fs_entry), byn_fs_entry_order);
+    *ptr = items;
+    *len = n;
+    return 0;
 }
 
 /* ── File (Io.open, Io.create) ───────────────────────────────────────────── */

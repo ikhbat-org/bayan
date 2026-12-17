@@ -1031,6 +1031,7 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["fs", "alloc"] if f is .ioReadFile
         or .ioReadText
         or .ioListDir
+        or .fsEntries
         or .fsRealPath
         or .rtInternalExecutablePath
         or .testTempDir

@@ -79,12 +79,17 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             let initializer = c.bLocalDecls[i].initializer
             note(ref c, through: ref l, for: local)
             l.interpTemp = -1
+            var neverReturns = false
             if initializer != -1 {
                 let target = localExpr(ref c, at: span, for: local)
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
+                neverReturns = isNeverExpr(value)
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
-            ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+            // An initializer that never returns ends the flow at its panic: no companion block to release after it.
+            if !neverReturns {
+                ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+            }
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
@@ -1120,6 +1125,7 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
                 or .mapSlot
                 or .guardValue
                 or .arcValue
+                or .pointerValue
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         case .conversion:
             // A narrowed path (spec §7.2) is written in place: its optional's value.
@@ -1150,7 +1156,7 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
             return true
         case .builtinCall:
             // Spec 027 T276: an `Atomic` in an `Arc` is acted on in place.
-            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
+            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue or .pointerValue
         case .field:
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:

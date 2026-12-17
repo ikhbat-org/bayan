@@ -1091,6 +1091,21 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
                 or .mapSlot
             // Spec 027 P12, P14 (Needs decision 5 (a)): a guard's `value` is a `ref` to the locked `T`.
             return true if member == .guardValue
+            // Spec §18 (decision 2b (a)): `p.value` writes C's pointee, unless `p` is a `readonly T*`.
+            if member == .pointerValue {
+                let pointer = exprType(in c, for: c.bBuiltinCalls[i].receiver)
+                return true if kindOf(pointer) != .pointer || !c.pointerTypes[typeIndex(pointer)].readOnly
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .mutateTemporary,
+                    at: span,
+                    by: ("", "", "", "", ""),
+                    label: why == "" ? "a `readonly T*` is read-only" : $"{why}; a `readonly T*` is read-only",
+                    help: "take a `T*` where C lets the pointee be written",
+                )
+                return false
+            }
             if member == .arcValue {
                 report(
                     ref b,
