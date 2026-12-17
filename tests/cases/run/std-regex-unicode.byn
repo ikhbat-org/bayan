@@ -1,0 +1,51 @@
+import std.regex
+
+/// Prints every match of `pattern` in `text`, each in brackets, or the parse error.
+void show(string pattern, for string text) {
+    let re = Regex.parse(pattern) catch {
+        print($"{pattern}: bad pattern")
+        return
+    }
+    var sb = StrBuf()
+    for m in re.findAll(text) {
+        sb.append($"[{m.group(0) ?? ""}]")
+    }
+    print($"{pattern} in {text}: {sb.finish()}")
+}
+
+void main() {
+    // Arabic letters with harakat (marks) and an Arabic comma.
+    show("\\w+", for: "قَالَ، كِتَابٌ")
+    // Arabic-Indic and Devanagari digits are `\d`; Latin letters are not.
+    show("\\d+", for: "٢٠٢٦ and १२३ and x9")
+    show("\\D+", for: "a١b")
+    // Accented Latin, precomposed and with a combining mark.
+    show("\\w+", for: "café naïve e\u{0301}tude")
+    // CJK ideographs and kana are word characters.
+    show("\\w+", for: "日本語 テスト")
+    // An emoji is not a word character, so `\b` falls on both sides of it.
+    show("\\W", for: "a😀b")
+    show("\\b", for: "a😀b")
+    show("\\bكتاب\\b", for: "كتابة كتاب")
+    // `\B` inside an Arabic word, and connector punctuation joins words.
+    show("\\B", for: "من")
+    show("\\w+", for: "foo‿bar a_b")
+    // Classes take the Unicode builtins too.
+    show("[\\d\\s]+", for: "٣ ٤x")
+    show("[^\\w]+", for: "ab—«»cd")
+    // Group spans, and `find(from:)` without slicing: `^` stays at the start and `\b` sees the rune before.
+    let re = Regex.parse("(\\w+)@(\\d+)") catch return
+    let m = re.find("ثم: علي@٤٢") ?? return
+    let s1 = m.groupSpan(1) ?? return
+    let s2 = m.groupSpan(2) ?? return
+    print($"spans: {m.span.start}..{m.span.end} {s1.start}..{s1.end} {s2.start}..{s2.end}")
+    print($"{m.groupSpan(3) is null}")
+    let anchored = Regex.parse("^\\w") catch return
+    print($"{anchored.find("ab", from: 1) is null}")
+    let word = Regex.parse("\\b\\w+") catch return
+    let w = word.find("سلام عليكم", from: 2) ?? return
+    print($"from 2: {w.group(0) ?? ""} at {w.span.start}")
+    let w2 = word.find("سلام عليكم", from: 1) ?? return
+    print($"from 1 (inside a rune): {w2.group(0) ?? ""} at {w2.span.start}")
+    print($"{word.find("abc", from: 4) is null}")
+}
