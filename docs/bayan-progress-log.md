@@ -2430,6 +2430,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   `Callbacks.call`, so lambdas, `it`, captures, effects (R16) and borrows go through the ordinary call paths. C helpers
   per list type call the function value on each element (`cprint/listquery.byn`); `sort(by:)` uses the new runtime
   `byn_sort_ctx` (the same stable in-place merge as `byn_sort`, which now goes through it), `BYN_RUNTIME_VERSION` 19.
-- Conservative choices logged as Q1391: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
+- Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
   `sort(by:)` takes a `(T, T) -> bool`.
 

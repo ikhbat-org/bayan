@@ -4,7 +4,7 @@
 // function id; the call binds as any call with a receiver, so lambdas, `it`, captures and their borrows follow §3.16.
 //
 // `where` and `first` copy elements out, so a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` is BYN2784,
-// as for `copy()` (Q1391).
+// as for `copy()` (Q1393).
 
 import parser
 
