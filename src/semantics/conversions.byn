@@ -241,6 +241,7 @@ bool isUniqueHandle(ref Ctx c, for Type t) {
         or .child
         or .childStdin
         or .childReader
+        or .file
         or .cancelSource if kindOf(t) == .builtin
     // Spec §18.1 rule 2: a key is a plain pointer-sized value; C holds copies of it.
     return c.handleTypes[i].kind != .channel && !isKeyType(in c, for: t) if kindOf(t) == .handle

@@ -1,0 +1,36 @@
+// `File.identity()` is `(size, modified, device, file)` of the open file. The same file opened twice has the same
+// identity; a rewrite in place changes the size and the time and keeps the file; a file renamed over the path is
+// another file. `modified` is the last write time in nanoseconds, the one `Fs.setModified` set. An open file sees a
+// write another handle makes.
+type Identity = (i64 size, i64 modified, u64 device, u64 file)
+
+void main() uses fs, console, alloc fails IoError {
+    let path = "file-identity.tmp"
+    try Io.writeFile(path, "first".bytes)
+    try Fs.setModified(path, to: Time.fromNanos(978307200123456700))
+    let a = try identityOf(path)
+    print($"size {a.size}, modified {a.modified}")
+    let b = try identityOf(path)
+    print($"opened again: same identity {a == b}")
+    try Io.writeFile(path, "second!".bytes)
+    try Fs.setModified(path, to: Time.fromNanos(978307300000000000))
+    let c = try identityOf(path)
+    print($"rewritten: size {c.size}, modified {c.modified}, same file {c.device == a.device && c.file == a.file}, same identity {a == c}")
+    try Io.writeFile("file-identity-new.tmp", "third".bytes)
+    try Fs.rename("file-identity-new.tmp", to: path)
+    let d = try identityOf(path)
+    print($"replaced: size {d.size}, same file {d.device == a.device && d.file == a.file}")
+    let file = try Io.open(path)
+    let before = try file.identity()
+    try Io.writeFile(path, "grown longer".bytes)
+    let after = try file.identity()
+    let size = try file.size()
+    print($"held open: size {before.size} then {after.size} ({size}), same file {after.file == before.file}")
+    try Io.remove(path)
+}
+
+// The identity of the file at `path`, through a `File` closed at return.
+Identity identityOf(string path) uses fs, alloc fails IoError {
+    let file = try Io.open(path)
+    return try file.identity()
+}

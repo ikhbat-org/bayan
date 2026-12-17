@@ -124,6 +124,7 @@ void byn_main__main(void) {
     byn_writer l5_buf = {0};
     byn_str l6_s = {0};
     byn_writer t7 = {0};
+    byn_writer t8 = {0};
 #line 1 "format-specs.byn"
     l0_n = ((int32_t)255);
 #line 2 "format-specs.byn"
@@ -235,6 +236,10 @@ void byn_main__main(void) {
     }
 #line 15 "format-specs.byn"
     l6_s = byn_strbuf_str(t7);
+#line 15 "format-specs.byn"
+    t8 = (byn_writer){0};
+#line 15 "format-specs.byn"
+    t8 = (t7).alloc == &byn_general ? t7 : (byn_writer){0};
 #line 16 "format-specs.byn"
     {
         uint8_t wb[256];
@@ -245,8 +250,10 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR("]", 1));
         byn_w_println(w);
     }
+#line 15 "format-specs.byn"
+    byn_strbuf_release(&t8);
 }
-#line 250 "main.c"
+#line 257 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

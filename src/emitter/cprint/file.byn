@@ -1,0 +1,59 @@
+// The C of `Io.open`, `Io.create` and the `File` members (docs/design/2026-12-17-std-file-handle.md).
+//
+// A `File` is a `byn_file*` on the runtime heap. A `File` local is dropped with `byn_file_drop` at the end of its block
+// (lowerchannel.byn), and one held in a struct, list or other value when that value is released (cprint/drop.byn).
+// Every member reads its receiver; only `write` takes `ref this` (the offset of the next write).
+
+import semantics
+import emitter.ltree
+
+/// The C text of a call of `Io.open`, `Io.create` or a `File` member (`e`, a call of `fn`), with `outArg` its out
+/// argument.
+string fileCall(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e, to string outArg)
+        uses alloc {
+    let n = e & 0xFFFFFFFF
+    let fn = c.bCalls[n].function
+    let builtin = c.functions[fn].builtin
+    if builtin is .ioOpen or .ioCreate {
+        let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+        let create = builtin == .ioCreate ? "true" : "false"
+        return $"byn_file_open({path}, {create}, {outArg})"
+    }
+    let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
+    switch builtin {
+        case .fileSize: return $"byn_file_size({receiver}, {outArg})"
+        // A negative offset traps at the call; a read at or past the end returns 0.
+        case .fileRead:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[1]].type)
+            let name = helper(
+                ref cc,
+                for: "bynh_file_read",
+                from: $"static uint32_t bynh_file_read(byn_file* p, int64_t at, {span} buffer, int64_t* out, const char* file, int line)",
+                as: "{\n    if (at < 0) byn_panic(\"a file read offset must be at least 0\", file, line);\n    return byn_file_read_at(p, at, buffer.ptr, buffer.len, out);\n}\n",
+            )
+            let at = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            let buffer = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+            return $"{name}({receiver}, {at}, {buffer}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .fileWrite:
+            let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let name = helper(
+                ref cc,
+                for: "bynh_file_write",
+                from: $"static uint32_t bynh_file_write(byn_file* p, {span} bytes)",
+                as: "{\n    return byn_file_write(p, bytes.ptr, bytes.len);\n}\n",
+            )
+            let bytes = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"{name}({receiver}, {bytes})"
+        case .fileSync: return $"byn_file_sync({receiver})"
+        default:
+            // `identity()`: the runtime's record as the `(size, modified, device, file)` tuple.
+            let tuple = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_file_identity",
+                from: $"static uint32_t bynh_file_identity(byn_file* p, {tuple}* out)",
+                as: "{\n    byn_file_identity id;\n    uint32_t err = byn_file_identity_of(p, &id);\n    if (err == 0 && out) {\n        out->item1 = id.size;\n        out->item2 = id.modified;\n        out->item3 = id.device;\n        out->item4 = id.file;\n    }\n    return err;\n}\n",
+            )
+            return $"{name}({receiver}, {outArg})"
+    }
+}

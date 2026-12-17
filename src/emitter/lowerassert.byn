@@ -553,9 +553,20 @@ public BExpr lowerCallParts(ref Ctx c, through ref LCtx l, for BExpr e) uses all
             receiver = place
         }
     }
+    // A `File` that is a call result only this call reads (`(try Io.open(p)).size()`, `g(try Io.open(p))` into a plain
+    // or `in` parameter) is closed at the end of the statement (docs/design/2026-12-17-std-file-handle.md).
+    if hasReceiver && c.functions[function].moveThis is null {
+        receiver = ldHoldFile(ref c, through: ref l, as: receiver, at: span)
+    }
     var arguments = List<BExpr>()
     for k in offset..parts.length {
-        arguments.append(parts[k])
+        var part = parts[k]
+        let p = k - offset
+        if c.functions[function].builtin == .none && !invoke && p < c.functions[function].parameters.length
+                && c.locals[c.functions[function].parameters[p]].modifier is .none or .inKeyword {
+            part = ldHoldFile(ref c, through: ref l, as: part, at: span)
+        }
+        arguments.append(part)
     }
     let copy = semantics.addCall(
         ref c,

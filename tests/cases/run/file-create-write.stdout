@@ -1,0 +1,6 @@
+created: size 0
+read at 1: "1234"
+written: size 10
+read back: "0123456789"
+reopened: "0123456789"
+missing directory: notFound

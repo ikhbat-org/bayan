@@ -1,0 +1,5 @@
+size 5, modified 978307200123456700
+opened again: same identity true
+rewritten: size 7, modified 978307300000000000, same file true, same identity false
+replaced: size 5, same file false
+held open: size 5 then 12 (12), same file true
