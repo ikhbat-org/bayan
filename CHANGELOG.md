@@ -13,6 +13,7 @@
 - `std.regex`: `\w`, `\d` and `\b` are Unicode (UTS #18 simple word characters: letters, marks, decimal digits, connector punctuation of every script), not ASCII, so `\w+` matches Arabic and `\d` Arabic-Indic or Devanagari digits (Q1391). For ASCII only write `[A-Za-z0-9_]` or `[0-9]`; `\s` stays ASCII.
 
 - `Fs.entries(path)` (`docs/design/2026-12-17-std-dir-entries.md`, asked by Dalil): a folder's entries in one call as a `List<DirEntry>`, each with `name`, `kind` (`EntryKind`: `file`, `directory`, `symlink`, `other`), `size`, `modified` and `hidden` (a leading `.` on POSIX, `FILE_ATTRIBUTE_HIDDEN` on Windows), sorted by name; links are reported, not followed. Case `run/fs-entries`. `BYN_RUNTIME_VERSION` is 19; error codes unchanged.
+- `Fs.entries` and `File` checked on Windows (NTFS): new case `run/fs-entries-windows` (`attrib +h` hidden, a dotfile not hidden, a non-ASCII name). The runtime no longer warns about an unused time helper on either OS (`BYN_RUNTIME_VERSION` 23; error codes unchanged).
 
 ### Fixed
 - `assert` with a call that leaves out a default argument no longer panics the compiler (`slice out of range` in `lowerassert`, reported by Midad): a left-out default is not shown in the assert's diagram. `Utf8.decode(b, invalid: .replace)` inside an `assert` no longer fails with BYN4001: the runtime header declares the builtin `Utf8Invalid` (`BYN_RUNTIME_VERSION` 18).

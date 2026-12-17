@@ -5704,6 +5704,7 @@ uint32_t byn_fs_copy(byn_str path, byn_str dest) {
 #endif
 }
 
+#ifndef _WIN32
 /* Seconds and nanoseconds since 1970 as nanoseconds, saturated at the int64 range (past the years 1677 and 2262). */
 static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
     if (sec > INT64_MAX / 1000000000) return INT64_MAX;
@@ -5713,7 +5714,9 @@ static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
     if (nsec < 0 && base < INT64_MIN - nsec) return INT64_MIN;
     return base + nsec;
 }
+#endif
 
+#ifdef _WIN32
 /* A FILETIME (100 ns ticks since 1601) as nanoseconds since 1970, saturated at the int64 range (1677 to 2262). */
 static inline int64_t byn_ns_from_filetime(uint64_t ticks) {
     int64_t since = (ticks > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)ticks) - (int64_t)116444736000000000;
@@ -5721,6 +5724,7 @@ static inline int64_t byn_ns_from_filetime(uint64_t ticks) {
     if (since < INT64_MIN / 100) return INT64_MIN;
     return since * 100;
 }
+#endif
 
 uint32_t byn_fs_modified(byn_str path, byn_time* out) {
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
