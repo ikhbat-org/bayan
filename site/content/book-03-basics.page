@@ -13,7 +13,7 @@ template: docs
   <li><code>let</code> names a value that does not change; start with it.</li>
   <li><code>var</code> names a value you can change later: <code>visits += 1</code> adds one.</li>
   <li><code>const</code> names a value known at compile time, for fixed values like limits and sizes.</li>
-  <li>The type is optional on <code>let</code> and <code>var</code>; the compiler infers it: <code>let i64 age = 36</code> asks for <code>i64</code>, <code>let n = 3</code> is an <code>i32</code>, the whole-number default.</li>
+  <li>The type is optional on <code>let</code> and <code>var</code>; the compiler infers it: <code>let i64 age = 36</code> asks for <code>i64</code>, <code>let n = 3</code> is an <code>i32</code>, the whole-number default. When you write it, the type comes first (<code>var i64 total = 0</code>, <code>for i64 n in xs</code>); <code>let age: i64</code> is an input form, BYN1043, and <code>bayan format</code> rewrites it.</li>
   <li>Underscores in a number are for you: <code>86_400</code> is 86400.</li>
 </ul>
 <p>Change a <code>let</code> and the compiler stops you and shows the fix:</p>

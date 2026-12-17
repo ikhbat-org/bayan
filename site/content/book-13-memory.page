@@ -245,7 +245,10 @@ void main() {
       <figcaption>Real output from the compiler. The path is shortened to <code>return-arena.byn</code>.</figcaption>
     </figure>
 <p>The usual shape lets the caller decide: the caller makes the arena (or not), wraps the call in <code>provide allocator: …</code>, and the function allocates from the current allocator and returns the result. <code>arena.reset()</code> frees everything in an arena but keeps it for reuse.</p>
-<note>Planned: not in the compiler yet. Pool and handle allocation, a <code>borrows</code> clause on functions, and <code>unsafe</code> blocks are described in the specification but are not available today.</note>
+<note>Planned: not in the compiler yet. Pool and handle allocation, a <code>borrows</code> clause on functions and <code>stackalloc … uninit</code> are described in the specification but are not available today.</note>
+
+<h3 id="leaks">What still leaks, and the memory ceiling</h3>
+<p>A <code>List</code> or <code>Map</code> is freed when its owner's block ends, on every exit, and when an assignment replaces it. Strings are not freed yet: a program that builds a new string on every pass of a long loop grows until it ends. An arena per batch (above) is the fix, and rebuilding one string from itself (<code>s = $"{s}…"</code>) in a loop is warned (BYN3224): append to a <code>StrBuf</code> instead. As a backstop, every program panics with <code>memory limit exceeded</code> past 4 GiB; <code>BAYAN_MAX_MEMORY</code>, <code>memoryLimit</code> in <code>package.byn</code> and <code>Memory.setLimit</code> change it. The <a href="memory.html#freed">Memory guide</a> has the details.</p>
 
 <h2 id="build">Putting it together</h2>
 <p>How the pieces choose for a real task:</p>

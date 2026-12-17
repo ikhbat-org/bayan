@@ -24,7 +24,7 @@ template: docs
 <tr><td>Key and value</td><td><code>for k, v in d.items():</code></td><td><code>for (k, v) in m { … }</code></td></tr>
 <tr><td>No value</td><td><code>None</code></td><td><code>null</code>, in a type that ends in <code>?</code></td></tr>
 <tr><td>Fallback</td><td><code>x if x is not None else 0</code></td><td><code>x ?? 0</code></td></tr>
-<tr><td>Check for none</td><td><code>if x is not None:</code></td><td><code>if x is not null { … }</code></td></tr>
+<tr><td>Check for none</td><td><code>if x is not None:</code></td><td><code>if x is not null { … }</code>, or <code>if let v = x { … }</code> to bind it</td></tr>
 <tr><td>Fail</td><td><code>raise ValueError</code></td><td><code>fail .notNumber</code></td></tr>
 <tr><td>Handle a failure</td><td><code>try: … except …:</code></td><td><code>f() catch value</code> or <code>f() catch switch { … }</code></td></tr>
 <tr><td>Pass a failure up</td><td>(it propagates by itself)</td><td><code>try f()</code></td></tr>
@@ -86,7 +86,7 @@ a.deposit(25)</code></pre>
 <p>A changing method takes <code>ref this</code> first and cannot be called on a <code>let</code>; without it a method can only read. <code>b</code> is separate: <code>a with { owner: "maryam" }</code> copies <code>a</code> with one field replaced, so the later <code>a.deposit(25)</code> leaves <code>b</code> alone. Two Python names can share one object; Bayan names cannot without a <code>ref</code>.</p>
 
 <h2 id="none">None becomes an optional</h2>
-<p>An optional value's type ends in <code>?</code>. The compiler will not treat it as present, so there is no <code>AttributeError: 'NoneType'</code>. Test with <code>is not null</code>, which narrows it in the block, or fall back with <code>??</code>.</p>
+<p>An optional value's type ends in <code>?</code>. The compiler will not treat it as present, so there is no <code>AttributeError: 'NoneType'</code>. Test with <code>is not null</code>, which narrows it in the block, bind it with <code>if let v = x { … }</code> (or <code>while let</code> in a loop), or fall back with <code>??</code>.</p>
 <pre><code class="other" data-lang="Python">def find(names, prefix):
     for n in names:
         if n.startswith(prefix):
@@ -239,14 +239,14 @@ squares = [x * x for x in xs]</code></pre>
   explain: bayan explain BYN2209</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
-<p>Use interpolation, <code>$"{a}y"</code>, or a <code>StrBuf</code> in a loop. Each <code>+</code> copies the text, and the cost hides in a line that looks free.</p>
+<p>Use interpolation, <code>$"{a}y"</code>, or a <code>StrBuf</code> in a loop. Each <code>+</code> copies the text, and the cost hides in a line that looks free; rebuilding a string from itself in a loop (<code>s = $"{s}…"</code>) is warned as BYN3224.</p>
 
 <h3 id="s-params">Arguments carry labels</h3>
 <p>Python passes any argument by keyword; Bayan requires a label, a particle, on every required argument after the first, from a fixed list: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>. <code>find(names, by: "gr")</code> says what the second argument is for; call sites read as sentences and swapped arguments are a compile error. See <a href="parameters.html">Parameters and arguments</a>.</p>
 
 <h3 id="s-no">What is not there</h3>
 <ul>
-<li>No classes, inheritance, decorators, generators or <code>yield</code>; no <code>None</code> outside a <code>?</code> type.</li>
+<li>No classes, inheritance or decorators; no <code>None</code> outside a <code>?</code> type. A function returning <code>Seq&lt;T&gt;</code> whose body holds <code>yield</code> is a generator, but a limited one (<a href="book-07-collections.html#generators">chapter 7</a>).</li>
 <li>No exceptions: a panic (index out of range, overflow, division by zero) is a bug report, not something you catch.</li>
 <li>No <code>import</code> for the basics: <code>Io</code>, <code>List</code>, <code>Map</code> and <code>print</code> are available, and a directory is a module.</li>
 <li>No dynamic features: <code>getattr</code>, <code>eval</code>, run-time fields.</li>
