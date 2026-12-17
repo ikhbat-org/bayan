@@ -19,6 +19,7 @@ void main() {
     rows.append(Row { label: "lambda", apply: n => n + 1, say: s => print($"[{s}]") })
     for i in 0..rows.length {
         print($"{rows[i].apply(20)}")
-        rows[i].say(rows[i].label)
+        let label = rows[i].label
+        rows[i].say(label)
     }
 }
