@@ -1,0 +1,40 @@
+test "lsp: initialize, didOpen publishDiagnostics on error, didChange clears, shutdown and exit" {
+    var server = LspServer {}
+
+    let initReplies = lspHandleMessage(
+        ref server,
+        for: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}",
+    )
+    assert(initReplies.length == 1)
+    assert(initReplies[0].contains("\"id\":1"))
+    assert(initReplies[0].contains("\"textDocumentSync\":1"))
+    assert(initReplies[0].contains("\"name\":\"bayan-lsp\""))
+
+    // Open a document with an unknown identifier -> expect a publishDiagnostics error.
+    let badSrc = "void main() {\n    let x = unknownName\n}\n"
+    let openMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{{\"textDocument\":{{\"uri\":\"file:///tmp/demo.byn\",\"languageId\":\"bayan\",\"version\":1,\"text\":{t11JsonString(badSrc)}}}}}}}"
+    let openReplies = lspHandleMessage(ref server, for: openMsg)
+    assert(openReplies.length == 1)
+    assert(openReplies[0].contains("\"method\":\"textDocument/publishDiagnostics\""))
+    assert(openReplies[0].contains("\"uri\":\"file:///tmp/demo.byn\""))
+    assert(openReplies[0].contains("\"severity\":1"))
+    assert(openReplies[0].contains("BYN"))
+
+    // Fix the document via didChange -> expect empty diagnostics list.
+    let goodSrc = "void main() {\n    let x = 1\n    assert(x == 1)\n}\n"
+    let changeMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":{{\"textDocument\":{{\"uri\":\"file:///tmp/demo.byn\",\"version\":2}},\"contentChanges\":[{{\"text\":{t11JsonString(goodSrc)}}}]}}}}"
+    let changeReplies = lspHandleMessage(ref server, for: changeMsg)
+    assert(changeReplies.length == 1)
+    assert(changeReplies[0].contains("\"diagnostics\":[]"))
+
+    // Shutdown + exit.
+    let shutReplies = lspHandleMessage(ref server, for: "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"shutdown\"}")
+    assert(shutReplies.length == 1)
+    assert(shutReplies[0].contains("\"id\":2"))
+    assert(server.shutdown)
+    assert(!server.exited)
+
+    let exitReplies = lspHandleMessage(ref server, for: "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}")
+    assert(exitReplies.length == 0)
+    assert(server.exited)
+}

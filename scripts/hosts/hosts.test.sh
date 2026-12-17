@@ -120,4 +120,34 @@ done
 rc=0; out="$(HOSTS_SSH=false bash scripts/hosts/fan-suite.sh --hosts nowhere 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "'nowhere' is not in hosts.conf" <<<"$out" || fail "fan-suite unknown host (exit $rc): $out"
 rc=0; bash scripts/hosts/in-clone.sh bogus >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "in-clone unknown step exited $rc"
+# two run.sh bundle steps at once (own repo with a stub host): each bundles its own commit under its own ref, none is left behind
+cr="$tmp/crepo"; mkdir -p "$cr"; cp -R "$root/scripts" "$cr/scripts"; cp "$root/.zig-version" "$cr/"
+git -C "$cr" init -q -b dev; git -C "$cr" -c user.name=t -c user.email=t@t add -A >/dev/null
+git -C "$cr" -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null commit -q -m one
+git -C "$cr" -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null commit -q --allow-empty -m two
+ca=$(git -C "$cr" rev-parse HEAD~1); cb=$(git -C "$cr" rev-parse HEAD)
+mkdir -p "$tmp/cgot"
+cat > "$tmp/cssh" <<EOS
+#!/bin/bash
+cmd="\${*: -1}"
+case "\$cmd" in
+  *"cat > "*.bundle.part*) sleep 1; cat > "$tmp/cgot/\$\$.bundle" ;;
+  *in-clone.sh*) cat >/dev/null; echo "result suite rc=0 1s" ;;
+  *) cat >/dev/null ;;
+esac
+EOS
+chmod +x "$tmp/cssh"
+for c in $ca $cb; do
+  (cd "$cr" && HOSTS_SSH="$tmp/cssh" bash scripts/hosts/run.sh --host wp1 --ref "$c" --clone "cc$c" --log "$tmp/cl-$c.log" suite >"$tmp/co-$c" 2>&1 && echo 0 > "$tmp/crc-$c" || echo 1 > "$tmp/crc-$c") &
+done
+wait
+for c in $ca $cb; do [ "$(cat "$tmp/crc-$c")" = 0 ] || fail "concurrent run.sh $c exited $(cat "$tmp/crc-$c"): $(cat "$tmp/co-$c" 2>&1)"; done
+[ "$(ls "$tmp/cgot" | wc -l | tr -d ' ')" = 2 ] || fail "concurrent run.sh sent $(ls "$tmp/cgot" | wc -l) bundles"
+for c in $ca $cb; do
+  hit=0; for b in "$tmp"/cgot/*.bundle; do git bundle list-heads "$b" | grep -q "^$c refs/hosts/run-" && hit=1; done
+  [ $hit = 1 ] || fail "no bundle holds $c under refs/hosts/run-<pid>"
+done
+[ -z "$(git -C "$cr" for-each-ref refs/hosts)" ] || fail "run.sh left a ref: $(git -C "$cr" for-each-ref refs/hosts)"
+[ -z "$(ls "$cr/tmp/hosts"/*.bundle 2>/dev/null)" ] || fail "run.sh left a bundle file"
+
 echo "hosts tests passed"

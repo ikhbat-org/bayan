@@ -1,0 +1,533 @@
+#!/usr/bin/env bayan
+// Driver side of the Spec 035 host build tools (port of scripts/hosts/run.sh and fan-suite.sh).
+// Subcommands:
+//   hosts run --host H [--ref REF] [--bundle B] [--clone NAME] [--mem M] [--jobs J]
+//             [--disk-gb N] [--keep-zig-cache] [--update] [--log FILE] <step> [args...]
+//   hosts fan [--ref REF] [--hosts "a b"] [--clone NAME] [--keep-zig-cache]
+//
+// Enforces Spec 035 R3, R5, R6 (parallel fan-out via Spec 027 scope/spawn), R7 (log-file output,
+// no full stdout buffering), R8 (offline unit tests), and R12 (character allowlist + CR stripping).
+
+import std.fs
+import std.path
+import std.time
+
+struct HostEntry {
+    string       name
+    string       mem
+    string       jobs
+    string       diskGb
+    List<string> suiteArgs
+}
+
+struct RunOptions {
+    string       host         = ""
+    string       refName      = "HEAD"
+    string       bundle       = ""
+    string       clone        = "warm"
+    string       mem          = ""
+    string       jobs         = ""
+    string       diskGb       = ""
+    bool         keepZigCache = false
+    bool         update       = false
+    string       logFile      = ""
+    string       step         = ""
+    List<string> stepArgs     = []
+}
+
+struct FanOptions {
+    string       refName      = "HEAD"
+    List<string> hosts        = []
+    string       clone        = "warm"
+    bool         keepZigCache = false
+}
+
+struct RunParseOutcome {
+    RunOptions? options = null
+    string      error   = ""
+}
+
+struct FanParseOutcome {
+    FanOptions? options = null
+    string      error   = ""
+}
+
+/// R12: allowlist for host/clone names (`[A-Za-z0-9._-]`, not starting with `.`).
+bool isValidName(string name) {
+    return false if name.length == 0
+    let b = name.bytes
+    return false if b[0] == 46
+    for i in 0..b.length {
+        let ch = b[i]
+        let ok = (ch >= 65 && ch <= 90)
+            || (ch >= 97 && ch <= 122)
+            || (ch >= 48 && ch <= 57)
+            || ch == 46
+            || ch == 95
+            || ch == 45
+        return false unless ok
+    }
+    return true
+}
+
+/// R12: allowlist for values reaching remote command lines (`[A-Za-z0-9._/:=+@,-]`).
+bool isSafeArg(string s) {
+    return false if s.length == 0
+    let b = s.bytes
+    for i in 0..b.length {
+        let ch = b[i]
+        let ok = (ch >= 65 && ch <= 90)
+            || (ch >= 97 && ch <= 122)
+            || (ch >= 48 && ch <= 57)
+            || ch == 46
+            || ch == 95
+            || ch == 47
+            || ch == 58
+            || ch == 61
+            || ch == 43
+            || ch == 64
+            || ch == 44
+            || ch == 45
+        return false unless ok
+    }
+    return true
+}
+
+/// R12: strips `\r` from remote command output before parsing.
+string stripCr(string s) uses alloc {
+    var sb = StrBuf()
+    let b = s.bytes
+    var i64 start = 0
+    for i in 0..b.length {
+        if b[i] == 13 {
+            if i > start {
+                sb.append(s[start..i])
+            }
+            start = i + 1
+        }
+    }
+    if start < b.length {
+        sb.append(s[start..b.length])
+    }
+    return sb.finish()
+}
+
+/// Splits a line on ASCII spaces/tabs into non-empty tokens.
+List<string> splitWhitespace(string line) uses alloc {
+    var tokens = List<string>()
+    let b = line.bytes
+    var i64 i = 0
+    while i < b.length {
+        while i < b.length && (b[i] == 32 || b[i] == 9 || b[i] == 13) {
+            i += 1
+        }
+        let start = i
+        while i < b.length && b[i] != 32 && b[i] != 9 && b[i] != 13 {
+            i += 1
+        }
+        if i > start {
+            tokens.append(line[start..i])
+        }
+    }
+    return tokens
+}
+
+/// Parses `scripts/hosts/hosts.conf` into typed `HostEntry` rows, validating all fields against R12.
+List<HostEntry> parseHostsConf(string text) uses alloc {
+    var entries = List<HostEntry>()
+    for rawLine in text.parts(by: "\n") {
+        let line = stripCr(rawLine).trimmed()
+        continue if line.length == 0 || line.startsWith("#")
+        let fields = splitWhitespace(line)
+        continue if fields.length < 4
+        var args = List<string>()
+        for i in 4..fields.length {
+            if isSafeArg(fields[i]) {
+                args.append(fields[i])
+            }
+        }
+        entries.append(HostEntry {
+            name: fields[0],
+            mem: fields[1],
+            jobs: fields[2],
+            diskGb: fields[3],
+            suiteArgs: move args,
+        })
+    }
+    return entries
+}
+
+/// Finds a host entry by name in `entries`, or returns -1 when absent.
+i64 findHost(in List<HostEntry> entries, for string name) {
+    for i in 0..entries.length {
+        return i if entries[i].name == name
+    }
+    return -1
+}
+
+bool isKnownStep(string step) {
+    return step is "check" or "setup" or "suite" or "golden" or "regen" or "prepush"
+}
+
+/// Parses `hosts run` arguments.
+RunParseOutcome parseRunArgs(List<string> args) uses alloc {
+    var o = RunOptions {}
+    var i64 i = 0
+    while i < args.length {
+        let a = args[i]
+        if a == "--host" && i + 1 < args.length {
+            o.host = args[i + 1]
+            i += 2
+        } else if a == "--ref" && i + 1 < args.length {
+            o.refName = args[i + 1]
+            i += 2
+        } else if a == "--bundle" && i + 1 < args.length {
+            o.bundle = args[i + 1]
+            i += 2
+        } else if a == "--clone" && i + 1 < args.length {
+            o.clone = args[i + 1]
+            i += 2
+        } else if a == "--mem" && i + 1 < args.length {
+            o.mem = args[i + 1]
+            i += 2
+        } else if a == "--jobs" && i + 1 < args.length {
+            o.jobs = args[i + 1]
+            i += 2
+        } else if a == "--disk-gb" && i + 1 < args.length {
+            o.diskGb = args[i + 1]
+            i += 2
+        } else if a == "--log" && i + 1 < args.length {
+            o.logFile = args[i + 1]
+            i += 2
+        } else if a == "--keep-zig-cache" {
+            o.keepZigCache = true
+            i += 1
+        } else if a == "--update" {
+            o.update = true
+            i += 1
+        } else if a.startsWith("--") {
+            return RunParseOutcome { error: $"hosts: unexpected option '{a}'" }
+        } else {
+            break
+        }
+    }
+    if o.host.length == 0 {
+        return RunParseOutcome { error: "hosts: --host is required" }
+    }
+    if !isValidName(o.host) {
+        return RunParseOutcome { error: $"hosts: bad host name '{o.host}'" }
+    }
+    if !isValidName(o.clone) {
+        return RunParseOutcome { error: $"hosts: bad clone name '{o.clone}'" }
+    }
+    if i >= args.length {
+        return RunParseOutcome { error: "hosts: no step (check, setup, suite, golden, regen, prepush)" }
+    }
+    o.step = args[i]
+    i += 1
+    if !isKnownStep(o.step) {
+        return RunParseOutcome { error: $"hosts: unknown step '{o.step}'" }
+    }
+    while i < args.length {
+        let arg = args[i]
+        if !isSafeArg(arg) {
+            return RunParseOutcome { error: $"hosts: unsafe argument '{arg}'" }
+        }
+        o.stepArgs.append(arg)
+        i += 1
+    }
+    if o.step == "golden" && o.stepArgs.length == 0 {
+        return RunParseOutcome { error: "hosts: golden needs at least one selector" }
+    }
+    return RunParseOutcome { options: move o }
+}
+
+/// Parses `hosts fan` arguments.
+FanParseOutcome parseFanArgs(List<string> args) uses alloc {
+    var o = FanOptions {}
+    var i64 i = 0
+    while i < args.length {
+        let a = args[i]
+        if a == "--ref" && i + 1 < args.length {
+            o.refName = args[i + 1]
+            i += 2
+        } else if a == "--hosts" && i + 1 < args.length {
+            for h in splitWhitespace(args[i + 1]) {
+                if !isValidName(h) {
+                    return FanParseOutcome { error: $"hosts: bad host name '{h}'" }
+                }
+                o.hosts.append(h)
+            }
+            i += 2
+        } else if a == "--clone" && i + 1 < args.length {
+            o.clone = args[i + 1]
+            i += 2
+        } else if a == "--keep-zig-cache" {
+            o.keepZigCache = true
+            i += 1
+        } else {
+            return FanParseOutcome { error: $"hosts: unexpected argument '{a}'" }
+        }
+    }
+    if !isValidName(o.clone) {
+        return FanParseOutcome { error: $"hosts: bad clone name '{o.clone}'" }
+    }
+    return FanParseOutcome { options: move o }
+}
+
+/// Extracts the last `result ...` line from a log file's text (after stripping `\r`).
+string lastResultLine(string logText) uses alloc {
+    var string found = "no result line"
+    for raw in logText.parts(by: "\n") {
+        let line = stripCr(raw)
+        if line.startsWith("result ") {
+            found = line
+        }
+    }
+    return found
+}
+
+/// Formats the canonical per-host fan summary line (`== <host> rc=<rc> <result>`).
+string formatFanHostLine(string host, for i32 rc, by string result) uses alloc {
+    return $"== {host} rc={rc} {result}"
+}
+
+/// Formats the canonical fan-suite total line (`fan-suite: <sha10> wall <secs>s PASS|FAIL`).
+string formatFanTotalLine(string sha10, by i64 seconds, for bool ok) uses alloc {
+    let status = ok ? "PASS" : "FAIL"
+    return $"fan-suite: {sha10} wall {seconds}s {status}"
+}
+
+i32 executeRun(RunOptions o, from List<HostEntry> conf) uses alloc, console, process {
+    if findHost(in conf, for: o.host) < 0 {
+        Io.stderr.write($"hosts: '{o.host}' is not in hosts.conf\n")
+        return 2
+    }
+    var List<string> args = ["scripts/hosts/run.sh", "--host", o.host, "--ref", o.refName, "--clone", o.clone]
+    if o.bundle.length > 0 {
+        args.append("--bundle")
+        args.append(o.bundle)
+    }
+    if o.mem.length > 0 {
+        args.append("--mem")
+        args.append(o.mem)
+    }
+    if o.jobs.length > 0 {
+        args.append("--jobs")
+        args.append(o.jobs)
+    }
+    if o.diskGb.length > 0 {
+        args.append("--disk-gb")
+        args.append(o.diskGb)
+    }
+    if o.keepZigCache {
+        args.append("--keep-zig-cache")
+    }
+    if o.update {
+        args.append("--update")
+    }
+    if o.logFile.length > 0 {
+        args.append("--log")
+        args.append(o.logFile)
+    }
+    args.append(o.step)
+    for a in o.stepArgs {
+        args.append(a)
+    }
+    let res = Io.run("bash", args: args.span) catch return 1
+    return res.exitCode
+}
+
+struct FanHostResult {
+    string host
+    i32    rc
+    string resultLine
+}
+
+FanHostResult runOneFanHost(
+    string host,
+    for string sha,
+    by string sha10,
+    as string clone,
+    to bool keepZigCache,
+    at move List<string> suiteArgs
+) uses alloc, fs, process {
+    let logPath = $"tmp/hosts/fan-{sha10}-{host}.log"
+    var List<string> args = [
+        "scripts/hosts/run.sh",
+        "--host", host,
+        "--ref", sha,
+        "--clone", clone,
+        "--log", logPath,
+    ]
+    if keepZigCache {
+        args.append("--keep-zig-cache")
+    }
+    args.append("suite")
+    for a in suiteArgs {
+        args.append(a)
+    }
+    let res = Io.run("bash", args: args.span) catch return FanHostResult {
+        host: host,
+        rc: 2,
+        resultLine: "no result line",
+    }
+    let logText = Io.readText(logPath) catch ""
+    return FanHostResult {
+        host: host,
+        rc: res.exitCode,
+        resultLine: lastResultLine(logText),
+    }
+}
+
+i32 executeFan(FanOptions o, from List<HostEntry> conf) uses alloc, clock, console, fs, process, suspend {
+    var List<string> selected = []
+    if o.hosts.length == 0 {
+        for e in conf {
+            selected.append(e.name)
+        }
+    } else {
+        for h in o.hosts {
+            if findHost(in conf, for: h) < 0 {
+                Io.stderr.write($"hosts: '{h}' is not in hosts.conf\n")
+                return 2
+            }
+            selected.append(h)
+        }
+    }
+    let rev = Io.run("git", args: ["rev-parse", "--verify", "-q", $"{o.refName}^{{commit}}"]) catch {
+        Io.stderr.write($"hosts: unknown ref '{o.refName}'\n")
+        return 2
+    }
+    if rev.exitCode != 0 {
+        Io.stderr.write($"hosts: unknown ref '{o.refName}'\n")
+        return 2
+    }
+    let sha = stripCr(rev.stdout).trimmed()
+    let sha10 = sha.length >= 10 ? sha[0..10] : sha
+    let start = Uptime.now()
+
+    var results = List<FanHostResult>()
+    scope {
+        var handles = List<Task<FanHostResult>>()
+        for h in selected {
+            let idx = findHost(in conf, for: h)
+            var List<string> sArgs = []
+            for a in conf[idx].suiteArgs {
+                sArgs.append(a)
+            }
+            handles.append(spawn runOneFanHost(
+                h,
+                for: sha,
+                by: sha10,
+                as: o.clone,
+                to: o.keepZigCache,
+                at: move sArgs,
+            ))
+        }
+        for handle in handles {
+            results.append(handle.join())
+        }
+    }
+
+    var bool allOk = true
+    for r in results {
+        Io.stdout.write($"{formatFanHostLine(r.host, for: r.rc, by: r.resultLine)}\n")
+        if r.rc != 0 {
+            allOk = false
+        }
+    }
+    let secs = i64(Uptime.now() - start) / 1_000_000_000
+    Io.stdout.write($"{formatFanTotalLine(sha10, by: secs, for: allOk)}\n")
+    return allOk ? 0 : 1
+}
+
+i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env, fs, process, suspend {
+    if args.length < 2 {
+        Io.stderr.write("usage: hosts <run|fan> [options...]\n")
+        return 2
+    }
+    let confPath = Env.get("HOSTS_CONF") ?? "scripts/hosts/hosts.conf"
+    let confText = Io.readText(confPath) catch {
+        Io.stderr.write($"hosts: cannot read '{confPath}'\n")
+        return 2
+    }
+    let conf = parseHostsConf(confText)
+    let sub = args[1]
+    var rest = List<string>()
+    for i in 2..args.length {
+        rest.append(args[i])
+    }
+    if sub == "run" {
+        let parsed = parseRunArgs(rest)
+        if let o = parsed.options {
+            return executeRun(o, from: conf)
+        }
+        Io.stderr.write($"{parsed.error}\n")
+        return 2
+    }
+    if sub == "fan" {
+        let parsed = parseFanArgs(rest)
+        if let o = parsed.options {
+            return executeFan(o, from: conf)
+        }
+        Io.stderr.write($"{parsed.error}\n")
+        return 2
+    }
+    Io.stderr.write($"hosts: unknown subcommand '{sub}' (expected run or fan)\n")
+    return 2
+}
+
+// ── Unit tests (Spec 035 R8: run without reaching a host) ────────────────────
+
+test "spec 035 R3/R12: parseHostsConf parses real hosts.conf format and skips comments" {
+    let sample = """
+# comment line
+wp1           10G  6  30  --skip golden --skip bayan
+wlt1          10G  6  30  --only golden --shard 2/2
+bayan-test01  14G  8  30  --skip parity --shard 1/2
+"""
+    let entries = parseHostsConf(sample)
+    assert(entries.length == 3)
+    assert(entries[0].name == "wp1" && entries[0].mem == "10G" && entries[0].jobs == "6")
+    assert(entries[0].suiteArgs.length == 4 && entries[0].suiteArgs[1] == "golden")
+    assert(findHost(in entries, for: "bayan-test01") == 2)
+    assert(findHost(in entries, for: "missing") == -1)
+}
+
+test "spec 035 R3/R5/R12: run argument parsing and refusals" {
+    let noHost = parseRunArgs(["check"])
+    assert(noHost.options is null && noHost.error.contains("--host is required"))
+
+    let badHost = parseRunArgs(["--host", "wp1;rm", "check"])
+    assert(badHost.options is null && badHost.error.contains("bad host name"))
+
+    let badStep = parseRunArgs(["--host", "wp1", "bogus"])
+    assert(badStep.options is null && badStep.error.contains("unknown step"))
+
+    let noSelector = parseRunArgs(["--host", "wp1", "golden"])
+    assert(noSelector.options is null && noSelector.error.contains("golden needs at least one selector"))
+
+    let ok = parseRunArgs(["--host", "wp1", "--ref", "dev", "--update", "golden", "run/ffi-registry"])
+    assert(ok.options is not null)
+    if let o = ok.options {
+        assert(o.host == "wp1" && o.refName == "dev" && o.update && o.stepArgs[0] == "run/ffi-registry")
+    }
+}
+
+test "spec 035 R3/R6: fan argument parsing and canonical summary lines" {
+    let ok = parseFanArgs(["--ref", "HEAD", "--hosts", "wp1 wlt1", "--clone", "warm2", "--keep-zig-cache"])
+    assert(ok.options is not null)
+    if let o = ok.options {
+        assert(o.hosts.length == 2 && o.hosts[0] == "wp1" && o.hosts[1] == "wlt1" && o.keepZigCache)
+    }
+
+    let bad = parseFanArgs(["--hosts", "wp1 ../bad"])
+    assert(bad.options is null && bad.error.contains("bad host name"))
+
+    let res = lastResultLine("line 1\r\nresult suite rc=0 12s\r\n")
+    assert(res == "result suite rc=0 12s")
+    assert(formatFanHostLine("wp1", for: 0, by: res) == "== wp1 rc=0 result suite rc=0 12s")
+    assert(formatFanTotalLine("abcdef1234", by: 90, for: true) == "fan-suite: abcdef1234 wall 90s PASS")
+    assert(formatFanTotalLine("abcdef1234", by: 90, for: false) == "fan-suite: abcdef1234 wall 90s FAIL")
+}

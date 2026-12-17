@@ -6,6 +6,12 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
+  (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
+  like `MutexGuard.value`; BYN8007 outside `unsafe`, BYN2106 when written through `readonly T*`; emitted as `(*p)`.
+  Pointees that are Bayān numbers (`u8*`, `i32*`) are refused for now (Q1397). No address-of (the owner picked (a)
+  alone). Spec §18 bullet; cases `run/ffi-pointer-value`, `diag/ffi-pointer-value`.
+
 - **2026-12-16 — Leak root-cause audit & first round of fixes on `fix/leaks-and-build` (in `.worktrees/fix-leaks-and-build`).**
   Root-caused all unanalysed LeakSanitizer rows from release dry run 49658244279: all 9 `runtime/*` C test leaks
   (~5.5 MB total) were test drivers allocating on `&byn_general`/`malloc` without freeing; `runtime/stand-in`
@@ -2423,6 +2429,26 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
+
+- Merged `feat/057-prep` (spec 037 mutate work, spec 035 hosts tools, `bayan lsp` skeleton, parallel script tests) into
+  dev; FREEZE.tsv regenerated.
+- Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
+  the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
+- Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
+||||||| d9d8b02fde
+
+## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
+
+- `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
+  POSIX `readdir` + `lstat`, Windows the `FindFirstFileW` data. `DirEntry`/`EntryKind` are builtin-module types,
+  declared last in `t9Create` so earlier ids stay; `bynh_fs_entries` copies the runtime records into the generated
+  struct. `BYN_RUNTIME_VERSION` 19. Design `docs/design/2026-12-17-std-dir-entries.md`, spec §15.1 **Folder entries**, Q1392.
+- wp1: golden `run/` 795 passed (3 pending), `diag/` 1472 passed (1 pending), `emit/` 1 passed; run-c digests of six
+  concurrency cases moved (function ids shift by the new builtin). LSan `run/fs-entries`: 335 bytes, all strings (the
+  four entry names, as `io-list-dir`'s 15, and the case's interpolations); ratchet row added. Windows path not run.
+- Left from the Dalil line: Trash, extended attributes, file watching, volumes, pseudo-terminal (items 2–6).
+||||||| d9d8b02fde
 ## 2026-12-17 — std.regex over Unicode (worker, Midad's ask)
 
 - `\w`, `\d`, `\b` (and `\W`, `\D`, `\B`) are Unicode by default (Q1391): `lib/std/regex/unicode.byn` holds `wordRanges`
@@ -2434,3 +2460,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 ## 2026-12-17: bayan-part failures on dev HEAD
 - help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
+||||||| a1d6b7952f
+## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
+
+- Leading `(?i)`/`(?m)`/`(?im)` (several groups in a row allowed) and scoped `(?i:…)`/`(?m:…)`; other flags, `(?-i)`
+  and a flag group after the start are `unsupported`. `(?m)` sets `x = 1` on `lineStart`/`lineEnd`.
+- `(?i)` folds at parse time: a literal with other cases becomes a `set`; a class gets the other cases of its letters,
+  walked only inside `casedBlocks` (every cased block of Unicode 16) and merged into ranges. Case mappings come from
+  `string.lowercased`/`uppercased` (the runtime's simple tables), with round trips; orbits needing an inverse lookup
+  (`σ`/`ς`, Kelvin sign) are not complete.
+- Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).

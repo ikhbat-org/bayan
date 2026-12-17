@@ -616,6 +616,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         // Spec §18.1 rule 7: a `Reserved<K>` is its key.
         case .reservedKey:
             return t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+        // Spec §18 (decision 2b (a)): `p.value` is C's pointee, a place; a `T*` is never NULL (Q1341).
+        case .pointerValue:
+            return $"(*{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .arcValue:
             let it = cType(ref cc, from: ref c, for: bType)
             return $"(*({it}*)byn_arc_value({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}))"

@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1473
+cases	diag	1474
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	798
+cases	run	801
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14666,6 +14666,7 @@ file	cdf51dc90ee388838b3ebe19c3471a639ea9749a	tests/cases/diag/ffi-key-in-payloa
 file	e1cdae581e28fe6ce806e49e0541a6316617bba5	tests/cases/diag/ffi-key-nullable.diag
 file	3a5690ebe621e959d55f04faf0ea3c971b268ffb	tests/cases/diag/ffi-key-outside-ffi.diag
 file	f6cd1ba1a631eb3ed9318adf9f5be8fe51be7afe	tests/cases/diag/ffi-key-type-argument.diag
+file	28a80d47e2047951d3c92657e50a949c873defaf	tests/cases/diag/ffi-pointer-value.diag
 file	4d2f2a37c9d80dfdbb99560ecd731c184f87a550	tests/cases/diag/ffi-registration-not-sendable.diag
 file	ea346e03dfe52f614e99aee1533bc0a95af7531c	tests/cases/diag/ffi-reserve-key-unknown.diag
 file	d7295b80da567979708be80f1dc8821c28b295a4	tests/cases/diag/field-write-outside-indirect.diag
@@ -27850,7 +27851,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	eadd9e9f3be9ceee28f90ead0bfb4f1d4041f5e5	tests/cases/emit/run-c.sha256
+file	43a5be68b9e334f09760daff46c430c20c7bea5c	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49641,6 +49642,7 @@ file	80328cb77ec0a3b90fd3b525a0f67c1bf6aa1106	tests/cases/run/ffi-callback-stale
 file	d5a7909ab06a1a08247d8d47c43d1f55aa95239e	tests/cases/run/ffi-callback-stateless-spilled-argument.stdout
 file	17267208097a33440117060e1cf4a65721944434	tests/cases/run/ffi-callback-stateless.stdout
 file	a328e258a6929eceb9fecb864128dedd62854fb0	tests/cases/run/ffi-callback-workers.stdout
+file	44f6fd587ddf18c42d9b614eebca028b799524cc	tests/cases/run/ffi-pointer-value.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout
@@ -49728,6 +49730,7 @@ file	5a9b96c2bd21b861b290095546f8a87d4f041ffe	tests/cases/run/format-spec-struct
 file	60a0cdee1dd6203a8a5e254e8db455645a399b6e	tests/cases/run/format-specs.stdout
 file	68a060db485ec21b13f67dfd8b76019db6a255e1	tests/cases/run/format-width-cut-code-point.stdout
 file	e6b024b5e7f90819b3f9758cc574b2c302aa3c90	tests/cases/run/fs-copy.stdout
+file	52d23570b5d97909d0154dbf7b98fbd927c23895	tests/cases/run/fs-entries.stdout
 file	a93b2a307f17f3e6a0d16e1a138601b2a9ae7e44	tests/cases/run/fs-file-exists.stdout
 file	a0f07d2a073a9a8d56ff5b91f413a3dd22277077	tests/cases/run/fs-file-size.stdout
 file	9c88751475293cf565fd5f6ee070e76c259a8a22	tests/cases/run/fs-modified.stdout
@@ -50238,6 +50241,7 @@ file	9fde6e089fd2f7d77e047672c6f230da86fbbce4	tests/cases/run/spawn-span-in-span
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-span-parent-memory.stdout
 file	03870e459fd5054275be6457cabfdbc7fb00f62a	tests/cases/run/static-arrays.stdout
 file	ad072b78fb3db3223ce7ee694226a68e8eebb318	tests/cases/run/std-json.stdout
+file	6545b0c0fe7c7a1a77c815b4efaa63722762169d	tests/cases/run/std-regex-flags.stdout
 file	f82c6f716c12fae8aff190f5a4893d49416dab8d	tests/cases/run/std-regex-unicode.stdout
 file	721748b277d857196fa22ad3ed5bd65a13ac3f15	tests/cases/run/stdin-read-message.stdout
 file	d6b1cfb924efabecb0004424637bc6a3934515c1	tests/cases/run/stdin-read-simulated.test.stdout

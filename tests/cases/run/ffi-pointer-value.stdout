@@ -1,0 +1,6 @@
+whole: 3 4
+copy: 3 9, now: 1
+C sees: 5 6
+readonly: 11
+scalar: 41
+narrowed: 73, miss: true
