@@ -2384,3 +2384,11 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Cleanup: 991 local branches merged into `dev` deleted with `scripts/cleanup/019-merged-branches.sh --execute`
   (1,307 to 320; list in `.git/branch-backup-2026-12-16.txt`); five leftover pre-push throwaway worktrees removed. The
   remaining worktrees hold uncommitted files and need an owner look.
+
+## 2026-12-17 — std `File` handle (Midad)
+
+- `Io.open`, `Io.create` and `File` (`size`, `read(at:, to:)`, `write`, `sync`, `identity`), runtime on POSIX and
+  Windows, design `docs/design/2026-12-17-std-file-handle.md`, spec §15.1 **Open files**, Q1389. A `File` closes with its
+  owner, including inside a struct or list (`ltree.ownsHeap`) and as a call result no name holds (`ldHoldFile`).
+- wp1: `run/file-` 5/5 golden; LSan cell 0 bytes; the five cases built with `--target windows-x64` and run on Windows
+  NTFS (`/mnt/c`) all match the expected stdout.

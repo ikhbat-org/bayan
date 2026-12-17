@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- `File`, an open file in std (`docs/design/2026-12-17-std-file-handle.md`, asked by Midad): `Io.open(path)` and `Io.create(path)` return a `unique` `File` that closes when its owner ends; `size()`, `read(at:, to:)` (a positional read that fills the buffer unless the file ends and returns the count), `write(bytes)`, `sync()` and `identity()` (`(size, modified, device, file)`), on POSIX and Windows. Cases `run/file-open-read`, `run/file-identity`, `run/file-create-write`, `run/file-drop-closes`, `run/file-read-negative-offset`. `BYN_RUNTIME_VERSION` is 16; error codes unchanged.
+
 ## [0.5.6] - 2026-12-16
 
 ### Added
