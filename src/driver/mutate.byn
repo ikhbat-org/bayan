@@ -146,6 +146,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     var string? cacheDir = null
     if useCache {
         cacheDir = Path.combine(cacheDirectory(), "mutate")
+        t13CacheTrim(cacheDir ?? "", by: t13CacheEntries)
     }
     // the build's key (cache.byn `t9Key`): compiler version, mode, `--cpu`, C compiler and its identity, flags, runtime C and the
     // schemata C, so a change to any of them misses every cached mutant
@@ -706,12 +707,56 @@ MutantResult? t13CacheLookup(string dir, by string key, for in ExternalSite site
 }
 
 /// Spec 037 R4: persists one mutant result to `<dir>/<key>` (best-effort; IO errors are ignored).
-void t13CacheStore(string dir, by string key, for in MutantResult result) uses alloc, fs {
+/// Atomic: the payload goes to `<key>.tmp-<nanos>` and is renamed over `<key>`, so a reader never sees a torn entry.
+void t13CacheStore(string dir, by string key, for in MutantResult result) uses alloc, clock, fs {
     Io.createDirectory(dir) catch return
     let path = Path.combine(dir, key)
+    let temp = $"{path}.tmp-{Io.monotonicNanos()}"
     let killer = result.killedBy is not null ? $"{result.killedBy}" : ""
     let payload = $"{t13StatusCode(result.status)}\t{killer}\n"
-    Io.writeFile(path, payload.bytes) catch {}
+    Io.writeFile(temp, payload.bytes) catch return
+    Fs.rename(temp, to: path) catch {
+        Io.remove(temp) catch {}
+    }
+}
+
+/// The most entries `<cache>/mutate` keeps (docs/memory-leaks.md rule 3).
+const i64 t13CacheEntries = 20000
+
+/// Trims `dir` to `limit` entries when it holds more: the oldest by modification time go until 3/4 of `limit` are left (stale
+/// `.tmp-` files of killed runs age out the same way). Best-effort: an IO error ends it.
+void t13CacheTrim(string dir, by i64 limit) uses alloc, fs {
+    t13CacheTrimEntries(dir, by: limit) catch return
+}
+
+/// The body of `t13CacheTrim`.
+void t13CacheTrimEntries(string dir, by i64 limit) uses alloc, fs fails IoError {
+    let names = try Io.listDir(dir)
+    return if names.length <= limit
+    var paths = List<string>()
+    var used = List<i64>()
+    for name in names {
+        let path = Path.combine(dir, name)
+        paths.append(path)
+        used.append((try Fs.modified(path)).nanos)
+    }
+    var order = List<i64>()
+    for i in 0..paths.length {
+        order.append(i)
+        var at = order.length - 1
+        while at > 0 && used[order[at - 1]] > used[i] {
+            order[at] = order[at - 1]
+            at -= 1
+        }
+        order[at] = i
+    }
+    var count = paths.length
+    let keep = limit - limit / 4
+    for i in order {
+        break if count <= keep
+        Io.remove(paths[i]) catch {}
+        count -= 1
+    }
 }
 
 /// Spec 037 R5: sorts test indices in `ran` by baseline duration ascending (`time[t]`), tie-breaking by index ascending.
@@ -844,7 +889,10 @@ void t13DrainStdout(move ChildReader reader) uses process, suspend {
 void t13CaptureStderr(move ChildReader reader, to string errPath) uses alloc, fs, process, suspend {
     let r = move reader
     let buffer = Untrusted(stackalloc u8[4096])
-    var collected = List<u8>()
+    // docs/memory-leaks.md rule 4: keep the first and last `t13StderrKeep` bytes; the middle is counted, not held.
+    var head = List<u8>()
+    var tail = List<u8>()
+    var i64 dropped = 0
     while true {
         let chunk = r.read(to: buffer) catch break
         if chunk is null {
@@ -852,11 +900,35 @@ void t13CaptureStderr(move ChildReader reader, to string errPath) uses alloc, fs
         }
         let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "worker stderr bytes written verbatim to err-<k>"
         for b in bytes {
-            collected.append(b)
+            if head.length < t13StderrKeep {
+                head.append(b)
+            } else {
+                tail.append(b)
+                if tail.length >= 2 * t13StderrKeep {
+                    tail.remove(from: 0, until: t13StderrKeep)
+                    dropped += t13StderrKeep
+                }
+            }
         }
     }
-    Io.writeFile(errPath, collected.span) catch {}
+    if tail.length > t13StderrKeep {
+        let extra = tail.length - t13StderrKeep
+        tail.remove(from: 0, until: extra)
+        dropped += extra
+    }
+    if dropped > 0 {
+        for b in $"\n… {dropped} bytes omitted …\n".bytes {
+            head.append(b)
+        }
+    }
+    for b in tail {
+        head.append(b)
+    }
+    Io.writeFile(errPath, head.span) catch {}
 }
+
+/// The head and the tail of a worker's stderr that `t13CaptureStderr` keeps (1 MiB each).
+const i64 t13StderrKeep = 1048576
 
 /// Spec 037 R1, Windows: runs one mutant worker process via `Io.start` (no `sh` there; off Windows `t13Workers` starts them through
 /// `Rt.Internal.runGroup` so an interrupt reaches them, spec 029 R6).

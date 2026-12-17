@@ -195,7 +195,7 @@ filc_excluded_lines "$dir/log/excluded.txt" "$dir/log/nofibers.txt"
 sed 's/^/  finding /' "$dir/log/findings.txt"
 sed 's/^/  unbuilt /' "$dir/log/unbuilt.txt"
 sed 's/^/  unchecked /' "$dir/log/unchecked.txt"
-# A case Fil-C cannot build was never checked; any Fil-C finding fails the gate. Fiber-stub cases are visibly reported as
+# A golden failure, a case Fil-C cannot build (never checked) or any Fil-C finding fails the gate. Fiber-stub cases are visibly reported as
 # unchecked (no Fil-C fiber backend yet) and only fail exit 3 under --strict-fibers.
-[ "$findings" = 0 ] && [ "$unbuilt" = 0 ] && { [ $strict_fibers = 0 ] || [ "$unchecked" = 0 ]; } || exit 3
+[ "$gf" = 0 ] && [ "$findings" = 0 ] && [ "$unbuilt" = 0 ] && { [ $strict_fibers = 0 ] || [ "$unchecked" = 0 ]; } || exit 3
 exit 0
