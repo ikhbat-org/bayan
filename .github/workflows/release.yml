@@ -185,7 +185,7 @@ jobs:
         run: bash scripts/release/build-driver.sh "$PWD/tmp/filc-gate/bayan"
       - name: Fil-C memory-safety gate
         shell: bash
-        run: BAYAN_EXE="$PWD/tmp/filc-gate/bayan" bash scripts/hardening/filc.sh --compiler "${{ steps.filc.outputs.cc }}"
+        run: BAYAN_EXE="$PWD/tmp/filc-gate/bayan" FILC_CC="${{ steps.filc.outputs.cc }}" bash scripts/hardening/filc.sh
 
   # The memory gate of the VS Code extension and bayan-lsp (editor-gate.yml, also run on every push to dev).
   editor-gate:

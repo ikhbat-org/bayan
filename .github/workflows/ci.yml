@@ -740,5 +740,5 @@ jobs:
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Fil-C memory-safety gate
         shell: bash
-        run: BAYAN_EXE="$BAYAN_EXE" bash scripts/hardening/filc.sh --compiler "${{ steps.filc.outputs.cc }}"
+        run: BAYAN_EXE="$BAYAN_EXE" FILC_CC="${{ steps.filc.outputs.cc }}" bash scripts/hardening/filc.sh
 
