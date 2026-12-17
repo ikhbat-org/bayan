@@ -1,0 +1,15 @@
+// Q1397: `p.value` also reaches a Bayān number with an exact C equivalent: read and write through `u8*`, `i32*`, `f64*`.
+unsafe because "the pointers come from live spans" {
+    var bytes = [u8(1), u8(2), u8(3)]
+    let p = bytes.mutableSpan().pointer
+    p.value = 250
+    print($"u8: {p.value} {bytes[0]} {bytes[1]}")
+    var ints = [i32(-5), i32(6)]
+    let q = ints.mutableSpan().pointer
+    q.value = q.value - 100000
+    print($"i32: {q.value} {ints[0]} {ints[1]}")
+    var reals = [1.5, 2.5]
+    let r = reals.mutableSpan().pointer
+    r.value = r.value * 2.0
+    print($"f64: {r.value} {reals[0]} {reals[1]}")
+}
