@@ -376,6 +376,18 @@ BExpr bindCall(
             by: name,
             at: syntax,
         ) if t023IsReservedMember(in c, for: receiverType, by: name)
+        // The `List<T>` queries that take a function (semantics/listquery.byn).
+        if t057IsListQuery(in c, for: receiverType, by: name) {
+            let query = t057BindListQuery(
+                ref b,
+                through: ref c,
+                for: in call,
+                from: c.bBuiltinGroups[i].receiver,
+                by: name,
+                at: syntax,
+            )
+            return query if query != -1
+        }
         var spawned = t9Member(ref c, for: receiverType, by: name)
         if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
             spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
@@ -1128,6 +1140,19 @@ BExpr bindFunctionCall(
     let outer = b.printArgument
     let outerSink = b.sinkArgument
     let builtin = c.functions[target].builtin
+    // §20 `Test.skip(reason)`: a statement of its own, directly in a `test` block's body (not a lambda, a `defer` or another function)
+    let string why = c.testBodies.contains(b.fn) ? "it is a statement of its own, not part of an expression or a `defer`" : "it stands directly in a `test` block, not in another function or a closure"
+    if builtin == .testSkip
+            && !(b.statementAt == call.span.start && c.testBodies.contains(b.fn) && b.deferDepth == 0) {
+        report(
+            ref b,
+            through: ref c,
+            for: .testSkipOutsideTest,
+            at: call.span,
+            by: (why, "", "", "", ""),
+            help: "call `Test.skip(reason)` as a statement in the body of a `test` block",
+        )
+    }
     b.printArgument = builtin is .print or .log
     // `Io.start` keeps `Io.run`'s rules: its program and arguments are a sink (spec 027 R10).
     b.sinkArgument = builtin == .ioRun ? "Io.run" : builtin == .ioRunBatch ? "Io.runBatch" : null

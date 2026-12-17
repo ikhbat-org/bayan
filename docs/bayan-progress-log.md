@@ -2429,6 +2429,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+
+- 2026-12-17 `Test.skip(reason)` (Lawh): builtin `.testSkip` of type `never`, lowered as record-reason + cleanups + `return` (runtime `byn_test_skip`, `byn_test_skip_report`, test child exit 5, `BYN_RUNTIME_VERSION` 22); `bayan test` status `skipped`, summary `N skipped`. BYN2876 outside a statement of a test block. Q1394.
 ## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
 
 - Merged `feat/057-prep` (spec 037 mutate work, spec 035 hosts tools, `bayan lsp` skeleton, parallel script tests) into
@@ -2437,6 +2439,16 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
 - Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
 
+## 2026-12-17 — `List` `where`/`first`/`any`/`count`/`sort(by:)` (worker lead-t0jl, Lawh ask item 3)
+
+- Builtin functions per list type, made on first use (`semantics/listquery.byn`), bound as calls with a receiver like
+  `Callbacks.call`, so lambdas, `it`, captures, effects (R16) and borrows go through the ordinary call paths. C helpers
+  per list type call the function value on each element (`cprint/listquery.byn`); `sort(by:)` uses the new runtime
+  `byn_sort_ctx` (the same stable in-place merge as `byn_sort`, which now goes through it), `BYN_RUNTIME_VERSION` 19.
+- Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
+  `sort(by:)` takes a `(T, T) -> bool`.
+
+||||||| d9d8b02fde
 ## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
 
 - `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
@@ -2456,9 +2468,25 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
 - Case `run/std-regex-unicode.byn`; std tests 109 pass.
 
+## 2026-12-17 — `Fs.entries` and `File` on Windows (worker lead-p92g)
+
+- New `run/fs-entries-windows` (`// os: windows`): `attrib +h` sets the hidden entry, `.dot` is not hidden, a
+  non-ASCII name sorts last in byte order, a trailing `\` on the folder path works; `notADirectory`, `notFound`, empty.
+- On wp1 the clone `winfs` stage 1 built the seven `run/file-*` cases and `run/fs-entries-windows` with `--target
+  windows-x64`; each ran on Windows NTFS (`%TEMP%`) and matched stdout (and `file-read-negative-offset`'s stderr and
+  panic exit, 0xC0000409 as 134): 8/8. No bug found in the Windows `byn_fs_entries`.
+- `zig cc -target x86_64-windows-gnu -Wall -Wextra` warned `byn_ns_from_parts` unused on Windows (and POSIX
+  `byn_ns_from_filetime`): each is now compiled only where used. `BYN_RUNTIME_VERSION` 23.
+## 2026-12-17 — `File` review fixes, round 2 (worker lead-6rse)
+
+- `.exprStmt` and `.isExpr` with a pattern that binds nothing hold an unnamed `File` or File-holding value
+  (`ldHoldFile`), so `(try openOptionalFile(p)) is not null` closes it at the end of the statement. A bare
+  `try Io.open(p)` statement is BYN3201, so the expression-statement path is defensive (compiler-made statements).
+- Runtime: offsets past a 32-bit `off_t` refused, Windows size clamped to `INT64_MAX`, FILETIME epoch subtracted in
+  uint64; `BYN_RUNTIME_VERSION` 24. Case `run/file-discarded-closes`.
+- wp1: run/ 798 passed (3 pending), diag/ 1473, emit/ 1; LSan on `run/file-` (8 cases) 0 bytes.
 ## 2026-12-17: bayan-part failures on dev HEAD
 - help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
-||||||| a1d6b7952f
 ## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
 
 - Leading `(?i)`/`(?m)`/`(?im)` (several groups in a row allowed) and scoped `(?i:…)`/`(?m:…)`; other flags, `(?-i)`

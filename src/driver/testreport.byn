@@ -9,6 +9,8 @@ enum TestStatus {
     panicked
     timedOut
     pending
+    /// `Test.skip(reason)` ended the block (exit 5).
+    skipped
 }
 
 /// `TestResult` (TestReport.cs:9): `elapsedNanos` is `Elapsed`. `kind` is `test` for a test block or `golden` for a golden case (spec 019
@@ -59,6 +61,7 @@ string testStatusName(TestStatus status) {
         case .panicked: return "panic"
         case .timedOut: return "timeout"
         case .pending: return "pending"
+        case .skipped: return "skipped"
     }
 }
 

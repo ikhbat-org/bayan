@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 25
+#define BYN_RUNTIME_VERSION 31
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -304,6 +304,8 @@ static inline void byn_slice_range(int64_t len, int64_t start, int start_mode, i
 
 /* `xs.sort()`: a stable sort of n elements of size bytes in place, without allocating; less(a, b) orders them. */
 void byn_sort(void* p, int64_t n, int64_t size, bool (*less)(const void* a, const void* b));
+/* byn_sort with a context passed to each comparison (List.sort(by:)); stable, in place, allocates nothing. */
+void byn_sort_ctx(void* p, int64_t n, int64_t size, bool (*less)(void* ctx, const void* a, const void* b), void* ctx);
 
 /* ── Allocators ──────────────────────────────────────────────────────────── */
 
@@ -1423,6 +1425,13 @@ extern int64_t byn_test_index;
    `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
+
+/* `Test.skip(reason)` (spec §20): records `reason` (copied) and returns; the lowered block then runs its cleanups and returns, and
+   `main` calls `byn_test_skip_report` once the block has ended. */
+void byn_test_skip(byn_str reason);
+
+/* If the block called `Test.skip`: flushes stdout, writes `skipped: <reason>` to stderr and returns true (the process exits 5). */
+bool byn_test_skip_report(void);
 
 /* ── Property tests (spec §20) ───────────────────────────────────────────── */
 

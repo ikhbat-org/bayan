@@ -1,0 +1,67 @@
+error BYN2784: a `List<List<i64>>` holding `List<i64>` cannot be copied: the copy would share its
+storage
+
+  7 │     let some = lists.where(it.length > 0)
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: loop over the list and copy each matching element
+
+error BYN2784: a `List<List<i64>>` holding `List<i64>` cannot be copied: the copy would share its
+storage
+
+  8 │     let one = lists.first(it.length > 0)
+    │               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: loop over the list with `for` and use the element in place, or `tryGet(at:)`
+
+error BYN2784: a `List<List<i64>>` holding `List<i64>` cannot be copied: the copy would share its
+storage
+
+  9 │     let head = lists.first()
+    │                ^^^^^^^^^^^^^
+    │
+  help: loop over the list with `for` and use the element in place, or `tryGet(at:)`
+
+error BYN2104: `xs` is immutable
+
+  12 │     xs.sort(by: (a, b) => a < b)
+     │     ^^ `sort` modifies it; declared with `let` on line 11
+     │
+  help: declare it with `var` if it should change
+     │ 11 │     var xs = List<i64>()
+     │    │     +++
+
+error BYN2003: `sort()` is not a member of `List<Node>`
+
+  14 │     nodes.sort()
+     │     ^^^^^^^^^^^^
+     │
+  help: `sort()` needs `<` on the element; pass the order: `sort(by: (a, b) => a.key < b.key)`
+
+error BYN2202: expected `bool`, found `i64`
+
+  15 │     let wrong = xs.where(x => x + 1)
+     │                               ^^^^^
+
+warning BYN2311: `limit` is never reassigned; declare it with `let`
+
+  16 │     var limit = 3
+     │         ^^^^^
+     │
+  help: declare it with `let` to tell the reader the value never changes
+     │ 16 │     let limit = 3
+     │    │     +++
+
+error BYN2821: `limit` cannot be captured: it is a `var`
+
+  17 │     let n = xs.count(x => x > limit)
+     │                               ^^^^^
+     │
+  help: copy it into a `let` first
+
+error BYN2820: this lambda takes 2 parameter(s) but `i64 -> bool` takes 1
+
+  18 │     let pair = xs.any((a, b) => a > b)
+     │                       ^^^^^^^^^^^^^^^
+     │
+  help: write 1 parameter name(s): `x => …`
