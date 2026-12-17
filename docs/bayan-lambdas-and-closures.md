@@ -26,13 +26,13 @@ Tiers 1 and 2 ship today. Tier 3 (`dyn (A -> B)` plus `move`) is being built: ta
 
 ```csharp
 // Bayān
-bool anyAbove(ReadOnlySpan<i64> xs, i64 limit) => xs.any(x => x > limit)
+bool anyAbove(List<i64> xs, i64 limit) => xs.any(x => x > limit)
 let bigOnes = orders.where(it.total > 100)        // `it` = the one parameter
 ```
 
 ```csharp
 // C#
-bool AnyAbove(ReadOnlySpan<long> xs, long limit) => xs.ToArray().Any(x => x > limit);
+bool AnyAbove(List<long> xs, long limit) => xs.Any(x => x > limit);
 var bigOnes = orders.Where(o => o.Total > 100).ToList();
 ```
 
