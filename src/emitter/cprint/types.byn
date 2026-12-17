@@ -139,8 +139,11 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
                 // `struct byn_vt_I` is held by value, so it is defined first.
                 let plain = cType(ref cc, from: ref c, for: semantics.internDynRef(ref c, by: iface, readOnly: false))
                 t7Define(ref cc, from: ref c, through: ref defs, to: ref done, for: plain)
+                // Closures task 8: a closure's table also names the lambda's place, for its debug view (NULL for a
+                // named function); `Owned<dyn I>`'s table is unchanged.
+                let site = c.interfaces[iface].closureFunction >= 0 ? "    const char* site;\n" : ""
                 defs.append(
-                    $"struct byn_ovt_{k} {{\n    struct byn_vt_{k} m;\n    void (*drop)(void* self);\n    int64_t size;\n}};\n\n",
+                    $"struct byn_ovt_{k} {{\n    struct byn_vt_{k} m;\n    void (*drop)(void* self);\n    int64_t size;\n{site}}};\n\n",
                 )
                 decls.append("void* data")
                 decls.append($"const struct byn_ovt_{k}* vt")
@@ -635,7 +638,8 @@ public string closureValue(ref CCtx cc, for ref CFunc f, from ref Ctx c, through
         }
         let drop = helper(ref cc, for: $"bynh_cdrop_{lambda}", from: $"static void bynh_cdrop_{lambda}(void* self)", as: body)
         let size = env != -1 ? $"(int64_t)sizeof({envType})" : "(int64_t)1"
-        cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {slot} }}, {drop}, {size} }};\n"
+        let site = cString(closureSite(ref cc, from: ref c, for: fn))
+        cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {slot} }}, {drop}, {size}, {site} }};\n"
         cc.vtableOrder.append(name)
     }
     // A closure that captures nothing still gets a box, so its release is the same (design: one 16-byte header).
@@ -715,4 +719,22 @@ public string closureToFunction(ref CCtx cc, from ref Ctx c, for Type from, to T
         as: $"{{\n    {ct}* o = ({ct}*)self;\n    {returnWord}o->vt->m.invoke({t7Join(in all)});\n}}\n",
     )
     return $"(({ft}){{{tramp}, (void*)&({v})}})"
+}
+
+/// Closures task 8: `file.byn:line:column` of lambda `fn`, the place a closure's debug view names.
+string closureSite(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) uses alloc {
+    let file = c.functions[fn].file
+    return "" if file == -1
+    let start = c.functions[fn].span.start
+    var i64 line = 1
+    var i64 column = 1
+    for i in 0..start {
+        if c.files[file].text[i] == 10 {
+            line += 1
+            column = 1
+        } else {
+            column += 1
+        }
+    }
+    return $"{Path.fileName(c.files[file].path)}:{line}:{column}"
 }

@@ -1261,6 +1261,8 @@ string? whyNotFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
 string? t35WhyNotDebugFormattable(ref Ctx c, for Type t, by ref List<Type> seen) {
     // `Uptime` has no `Display` but formats under `as: .debug` (spec 028 D-U9).
     return null if t == builtinType(.uptime)
+    // Closures task 8: a closure's debug view is its type and place.
+    return null if isDynFunction(ref c, for: t)
     if kindOf(t) == .structType && !t35TakesFormatSpec(ref c, for: t) {
         return null if listContains(in seen, by: t)
         seen.append(t)

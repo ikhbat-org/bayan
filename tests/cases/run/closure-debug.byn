@@ -1,0 +1,21 @@
+// mode: debug
+// Closures task 8 (design 2026-12-10): under the debug-build ownership checker a closure is made, moved into a row,
+// reassigned and released; its debug view is its type and the lambda's place, never its captures.
+struct Row {
+    string label
+    dyn (i64 -> i64) scale
+}
+
+i64 triple(i64 n) => n * 3
+
+void main() {
+    let i64 factor = 2
+    var rows = List<Row>()
+    rows.append(Row { label: "double", scale: move n => n * factor })
+    var dyn (i64 -> i64) f = move n => n + factor
+    print($"{f(1)}")
+    f = triple
+    print($"{f(1)}")
+    print($"{rows[0], as: .debug}")
+    print($"{f, as: .debug}")
+}
