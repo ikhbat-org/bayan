@@ -10,7 +10,6 @@
 - `bayan test --mutate` (spec 037): covering tests run fastest-first (by baseline time); `--since <ref>` (as `--base`) with `--changed` mutates only changed files; a content-hashed per-mutant result cache under the build cache's `mutate/` reuses unchanged results (`--no-cache` or `BAYAN_RESULT_CACHE=off` bypasses it). `bayan mutate --jobs` starts its workers with `Io.start` instead of `sh`, so Windows runs them too.
 - `bayan lsp`, an experimental self-hosted LSP server over stdio (initialize, shutdown, exit, didOpen/didChange/didClose, publishDiagnostics).
 - `tools/hosts.byn` and `tools/hosts-step.byn` (spec 035): driver- and host-side test-host runners. `scripts/ci/script-tests.sh` runs the script tests in a bounded worker pool.
-||||||| d9d8b02fde
 - `std.regex` (asked by Midad): `Match.groupSpan(i)` gives a group's byte offsets, and `find(text, from: i)` searches from a byte offset without slicing, so `^` and `\b` still see the whole text.
 - `std.regex` flags (asked by Midad): a leading `(?i)`, `(?m)` or `(?im)`, and scoped `(?i:…)`/`(?m:…)`. `(?i)` matches literals and class ranges in either case by Unicode simple case mapping (`(?i)é` matches `É`, `(?i)[α-ω]` matches `Λ`; `(?i)σ` does not match `ς`); `(?m)` lets `^` and `$` match at each `\n`. A flag group after the start (`a(?i)b`) and other flags are refused as `unsupported`.
 
