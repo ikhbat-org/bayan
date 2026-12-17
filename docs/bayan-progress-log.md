@@ -2466,3 +2466,12 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - wp1: run/ 798 passed (3 pending), diag/ 1473, emit/ 1; LSan on `run/file-` (8 cases) 0 bytes.
 ## 2026-12-17: bayan-part failures on dev HEAD
 - help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
+## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
+
+- Leading `(?i)`/`(?m)`/`(?im)` (several groups in a row allowed) and scoped `(?i:…)`/`(?m:…)`; other flags, `(?-i)`
+  and a flag group after the start are `unsupported`. `(?m)` sets `x = 1` on `lineStart`/`lineEnd`.
+- `(?i)` folds at parse time: a literal with other cases becomes a `set`; a class gets the other cases of its letters,
+  walked only inside `casedBlocks` (every cased block of Unicode 16) and merged into ranges. Case mappings come from
+  `string.lowercased`/`uppercased` (the runtime's simple tables), with round trips; orbits needing an inverse lookup
+  (`σ`/`ς`, Kelvin sign) are not complete.
+- Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).
