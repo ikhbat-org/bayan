@@ -1,9 +1,17 @@
-// A lambda passed to a `List` query may read the list it runs over, and the result of `where` is a new list.
+// A lambda passed to a `List` query captures `let` values by copy, a string too; the list `where` returns is new, so
+// the source changes after it.
 void main() {
     var xs = List<i64>()
     for i in 0..5 { xs.append(i * 3) }
-    let snapshot = xs.copy()
-    let above = xs.where(x => x > snapshot[1])
+    let floor = xs[1]
+    let above = xs.where(x => x > floor)
     xs.append(100)
-    print($"{above.length} {xs.length} {xs.count(x => x > snapshot.length)}")
+    xs[0] = 50
+    print($"{above.length} {above[0]} {xs.length} {xs.count(x => x > floor + 2)}")
+    var names = List<string>()
+    for n in ["ada", "bob", "cy"] { names.append(n) }
+    let wanted = "bob"
+    let at = names.first(n => n == wanted) ?? "none"
+    let short = names.where(it.length < wanted.length)
+    print($"{at} {short.length} {short[0]} {names.any(it == wanted)}")
 }

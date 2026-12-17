@@ -10,7 +10,7 @@ void use() {
     let fine = lists.any(it.length > 0)
     let xs = List<i64>()
     xs.sort(by: (a, b) => a < b)
-    var nodes = List<Node>()
+    let nodes = List<Node>()
     nodes.sort()
     let wrong = xs.where(x => x + 1)
     var limit = 3
