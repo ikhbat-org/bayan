@@ -41,8 +41,15 @@ if [ -n "$base" ] && git -C "$root" cat-file -e "$sha:scripts/ci/golden-commit-c
 fi
 # a tree that already passed skips the checks that read only the tree (below); the range checks run regardless
 passed=0; grep -qx "$tree" "$state/passed" 2>/dev/null && passed=1
+# scripts/ci/pre-merge.sh records `freeze-check <tree> ok` in <git-common-dir>/bayan-checks-passed when the merged tree passed it
+frz_ok=0
+cd_="$(git -C "$root" rev-parse --git-common-dir 2>/dev/null || true)"
+case "$cd_" in ("") ;; (/*) ;; (*) cd_="$root/$cd_" ;; esac
+[ -n "$cd_" ] && grep -qx "freeze-check $tree ok" "$cd_/bayan-checks-passed" 2>/dev/null && frz_ok=1
 # ci's Freeze check, on the commit's own manifest and script (0.4.0: 051d36320 pushed with three cases missing from FREEZE.tsv)
-if [ $passed = 0 ] && git -C "$root" cat-file -e "$sha:scripts/ci/freeze-check.sh" 2>/dev/null && git -C "$root" cat-file -e "$sha:tests/cases/FREEZE.tsv" 2>/dev/null; then
+if [ $passed = 0 ] && [ $frz_ok = 1 ]; then
+  echo "pre-push: freeze-check already passed for tree ${tree:0:10} (pre-merge), skipping"
+elif [ $passed = 0 ] && git -C "$root" cat-file -e "$sha:scripts/ci/freeze-check.sh" 2>/dev/null && git -C "$root" cat-file -e "$sha:tests/cases/FREEZE.tsv" 2>/dev/null; then
   git -C "$root" show "$sha:scripts/ci/freeze-check.sh" > "$state/freeze-$$.sh"
   rc=0; (cd "$root" && bash "$state/freeze-$$.sh" "$sha") || rc=$?
   rm -f "$state/freeze-$$.sh"
