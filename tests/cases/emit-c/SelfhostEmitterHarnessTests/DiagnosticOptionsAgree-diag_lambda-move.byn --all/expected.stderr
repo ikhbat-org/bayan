@@ -1,10 +1,10 @@
-error BYN2782: cannot move out of a fresh value
-  --> input.byn:2:28
+error BYN2908: a `move` lambda needs a `dyn` function type, and `() -> i64` is a plain function type
+  --> input.byn:2:23
 
   2 │     let () -> i64 f = move () => 0
-    │                            ^^^^^^^
+    │                       ^^^^^^^^^^^^
     │
-  help: remove the `move`; a fresh value needs none
+  help: declare `dyn (() -> i64)`, or drop `move` if the lambda captures nothing
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2782
+  explain: bayan explain BYN2908

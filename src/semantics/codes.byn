@@ -286,6 +286,11 @@ enum SemaCode {
     callbackKeyOutsideFfi // spec §18.1 rules 2, 3 and 8 (023 callbacks task 7)
     externCallbackUserData
     callbackArmWrongForm
+    dynNotFunction
+    ownedDynFunction
+    closureNeedsMove
+    moveLambdaNotDyn
+    closureCaptureAssigned
     borrowField
     borrowOutlivesSource
     borrowReturned
@@ -672,6 +677,11 @@ string codeText(SemaCode code) => code switch {
     .callbackKeyOutsideFfi       => "BYN2894",
     .externCallbackUserData      => "BYN2895",
     .callbackArmWrongForm        => "BYN2896",
+    .dynNotFunction              => "BYN2897",
+    .ownedDynFunction            => "BYN2898",
+    .closureNeedsMove            => "BYN2899",
+    .moveLambdaNotDyn            => "BYN2908",
+    .closureCaptureAssigned      => "BYN2909",
     .borrowField                 => "BYN3001",
     .borrowOutlivesSource        => "BYN3002",
     .borrowReturned              => "BYN3003",
@@ -1058,6 +1068,11 @@ string messageFormat(SemaCode code) => code switch {
     .callbackKeyOutsideFfi => "`{0}` cannot be {1}: a key type appears only in an `extern` signature and a trampoline's parameters",
     .externCallbackUserData => "`{0}` takes a callback that names `{1}`, so it needs exactly one `{1}` parameter, not {2}",
     .callbackArmWrongForm => "`{0}` cannot apply to `{1}`: {2}",
+    .dynNotFunction => "`dyn {0}` needs a function type or an interface",
+    .ownedDynFunction => "`Owned<dyn {0}>` is written `dyn {0}`",
+    .closureNeedsMove => "the lambda captures `{0}`, so it must be written `move` to become `{1}`",
+    .moveLambdaNotDyn => "a `move` lambda needs a `dyn` function type, and `{0}` is a plain function type",
+    .closureCaptureAssigned => "`{0}` is captured from a `let`, so the lambda cannot assign it",
     .borrowField => "a struct field cannot hold a borrowed `{0}`",
     .borrowOutlivesSource => "{0} does not live as long as `{1}`, which borrows it",
     .borrowReturned => "cannot return a borrow of {0}, which is freed when `{1}` returns",

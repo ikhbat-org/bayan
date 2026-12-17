@@ -1,0 +1,19 @@
+// Closures task 6 (Q1396): a `dyn F` passed where a plain `F` is expected lends the callee a trampoline over the
+// closure's place; a callee whose result or `ref` parameter could keep a function value cannot take one yet (BYN2022).
+struct Holder {
+    (i64 -> i64) f
+}
+
+Holder keep((i64 -> i64) f) => Holder { f: f }
+
+void store(ref Holder h, by (i64 -> i64) f) {
+}
+
+i64 apply((i64 -> i64) f, at i64 n) => f(n)
+
+void main() {
+    var dyn (i64 -> i64) step = move n => n + 1
+    var h = keep(step)
+    store(ref h, by: step)
+    print($"{apply(step, at: 1)}")
+}

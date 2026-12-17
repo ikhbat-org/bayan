@@ -873,6 +873,12 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
             let target = c.dynRefTypes[i64(c.ownedTypes[i64(to & 0xFFFFFFFF)] & 0xFFFFFFFF)]
             let vt = ownedVtable(ref cc, from: ref c, for: i64(element & 0xFFFFFFFF), as: target.iface)
             return $"(({ct}){{(void*)({v}), &{vt}}})"
+        // Closures task 6: a named function's value boxed as a closure; `invoke` calls it with its own environment.
+        case .functionToClosure:
+            return functionToClosure(ref cc, from: ref c, for: from, to: to, at: v)
+        // Closures task 6: a closure place borrowed as its plain function type: a trampoline over the place.
+        case .closureToFunction:
+            return closureToFunction(ref cc, from: ref c, for: from, to: to, at: v)
         // coverage-exempt: Q812
         default: panic($"cannot emit conversion {csName($"{kind}")}")
     }

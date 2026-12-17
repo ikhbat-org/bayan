@@ -538,6 +538,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     function: c.bLambdas[i].lambda,
                     env: -1,
                     functionType: c.bLambdas[i].functionType,
+                    closure: c.bLambdas[i].closure,
                 },
             ) if c.bLambdas[i].captures.length == 0
             // The captures are copied, as the declared types of their locals, into a tuple in this frame: the environment.
@@ -548,9 +549,24 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             }
             let tuple = semantics.internTuple(ref c, for: in fields)
             let env = newTemp(ref c, through: ref l, for: tuple)
+            // Closures task 5: a capture a `move` closure takes is moved into the environment, so its local is not
+            // released again at the end of its scope.
+            let moves = t4Copy(in c.bLambdas[i].moves)
             var ops = List<BExpr>()
             for x in captures {
-                ops.append(localExpr(ref c, at: c.bLocals[x & 0xFFFFFFFF].span, for: c.bLocals[x & 0xFFFFFFFF].local))
+                let local = c.bLocals[x & 0xFFFFFFFF].local
+                var BExpr op = -1
+                for m in moves {
+                    if op == -1 && semantics.boundKind(m) == .moveExpr
+                            && semantics.boundKind(c.bMoves[m & 0xFFFFFFFF].operand) == .local
+                            && c.bLocals[c.bMoves[m & 0xFFFFFFFF].operand & 0xFFFFFFFF].local == local {
+                        op = m
+                    }
+                }
+                if op == -1 {
+                    op = localExpr(ref c, at: c.bLocals[x & 0xFFFFFFFF].span, for: local)
+                }
+                ops.append(op)
             }
             var values = List<BExpr>()
             // coverage-exempt: Q774
@@ -571,6 +587,7 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                     function: c.bLambdas[i].lambda,
                     env: env,
                     functionType: c.bLambdas[i].functionType,
+                    closure: c.bLambdas[i].closure,
                 },
             )
         case .interpolated:

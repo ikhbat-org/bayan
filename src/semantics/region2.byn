@@ -737,6 +737,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
                 or .arrayToSpan
                 or .toDynRef
                 or .toOwnedDyn
+                or .closureToFunction
             return false
         default:
             return false
@@ -1114,7 +1115,7 @@ bool t41StoredLambda(ref Regions r, through ref Ctx c, for in Borrow value, to L
             at: span,
             by: (region.name, c.locals[local].name, "", "", ""),
             label: $"{region.name} captures a local of its frame",
-            help: "store a named function or a lambda that captures nothing, and keep the state in data",
+            help: "write `move` before the lambda and give the field a `dyn` function type, such as `dyn (i64 -> void)`",
         )
         return true
     }
@@ -1131,6 +1132,11 @@ bool t41HoldsFunction(ref Ctx c, for Type t, by ref List<Type> seen) {
         case .array: return t41HoldsFunction(ref c, for: c.arrayTypes[i].element, by: ref seen)
         case .map: return t41HoldsFunction(ref c, for: c.mapTypes[i].value, by: ref seen)
         case .optional: return t41HoldsFunction(ref c, for: c.optionalTypes[i], by: ref seen)
+        // Closures (Neon review): a closure or any `Owned<dyn I>` may hold a function value in its box; `Owned<T>` holds
+        // what `T` holds.
+        case .owned:
+            return true if isOwnedDyn(ref c, for: t)
+            return t41HoldsFunction(ref c, for: c.ownedTypes[i], by: ref seen)
         case .tuple:
             var types = List<Type>()
             for f in c.tupleTypes[i] {

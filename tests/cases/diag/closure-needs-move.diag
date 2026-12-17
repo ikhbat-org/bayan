@@ -1,0 +1,9 @@
+error BYN2899: the lambda captures `factor`, so it must be written `move` to become
+`dyn (i64 -> i64)`
+
+  8 │     return Row { scale: n => n * factor }
+    │                         ^^^^^^^^^^^^^^^
+    │
+  help: write `move` before the lambda
+    │ 8 │     return Row { scale: move n => n * factor }
+    │   │                         +++++

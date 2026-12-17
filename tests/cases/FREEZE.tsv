@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1476
+cases	diag	1490
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	41
 cases	new	3
 cases	out	3
-cases	parse	945
-cases	run	813
+cases	parse	946
+cases	run	821
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14412,6 +14412,20 @@ file	416a14d10b1a324a494f10d1c0a3f0671c33b81c	tests/cases/diag/clause-order-inse
 file	bd3e4055eeeefa02a3e0437c50f5ccd96b6e32ad	tests/cases/diag/clause-order-uses-fix.diag
 file	f172096784bed18791e7721a789ba64b9f47abac	tests/cases/diag/clause-order.diag
 file	28b189317ef90deefe2e3ff02077fdbbd3283d11	tests/cases/diag/clayout-function-field.diag
+file	186f6205884648bbb22644b206b7c8ee60d603c9	tests/cases/diag/closure-call-while-borrowed.diag
+file	02edec489a6701e74f014729cdffa7fd89d8b7d4	tests/cases/diag/closure-captures-ref.diag
+file	0362d7db1134efda5e0665215deb5269301c69d3	tests/cases/diag/closure-copied.diag
+file	17c7008c436878b78a6bf6ef84b4b2004fa45cdf	tests/cases/diag/closure-dyn-not-function.diag
+file	1b4be31a1a82f79271d88d56025f40ea6e21a410	tests/cases/diag/closure-effect-over-bound.diag
+file	acfce0d962b8bc03da86fe78243e3b594e22be49	tests/cases/diag/closure-lent-mutated.diag
+file	9951e8d0f89d2eed5586be6a9bfc156debd9bc87	tests/cases/diag/closure-let-assigned.diag
+file	cbc9744f14eb2358996b34e15d8f28738d0cd833	tests/cases/diag/closure-move-plain-type.diag
+file	2c0cfc85ab0c304d47a13355a45c1c84c6835c9e	tests/cases/diag/closure-needs-move.diag
+file	16124d9792a8fea38f52a4334511c389e4d811cc	tests/cases/diag/closure-outlives-arena.diag
+file	844152d94fe9bef34ba3fca863f0473bb02380f3	tests/cases/diag/closure-plain-kept-owned.diag
+file	f3c2351e176baeed3df117688431bd2297211936	tests/cases/diag/closure-plain-kept.diag
+file	567c324853af52ab73e6a03f524a2635b95589ed	tests/cases/diag/closure-var-after-move.diag
+file	663cf3724b642f30b6b849e0a15143d73e24a869	tests/cases/diag/closure-view-outlives.diag
 file	655cb78ffc9deb6b8c8c2c9b7c9580e37512b492	tests/cases/diag/coalesce-break-outside-loop.diag
 file	223c625c762620309c2db4d9e9aaf5cfb7c58156	tests/cases/diag/coalesce-not-optional.diag
 file	23836c2571cf8e3f6d05c432f73ea6a92f69808e	tests/cases/diag/codec-renames.diag
@@ -14720,7 +14734,7 @@ file	9ee244e4ced46e8ec6652aa22f5165685f0df771	tests/cases/diag/function-typed-pa
 file	e2f50c4bee29f6b4d1a828a0c1a15404724b9cce	tests/cases/diag/function-value-call.diag
 file	5bcf473bc5e9a66cabdbdda467fafabd928f1334	tests/cases/diag/function-value-mismatch.diag
 file	c57d7d8833b7b3cdc382db557993bd660f086b42	tests/cases/diag/function-value-not-a-function.diag
-file	5ee510f41e13ef06b847e686b6dca1e5725eb1f0	tests/cases/diag/function-value-stored-captures.diag
+file	89fac8344424c69c1b772909b0ae3a758b788913	tests/cases/diag/function-value-stored-captures.diag
 file	7c7dd7b4f68e8066367212909f95fc1fda9b6e45	tests/cases/diag/fuzz-parameter.test.diag
 file	49039611942497464049ab472839a7f1671fd398	tests/cases/diag/generator-array-spilled-part.diag
 file	8873265f339dc7967fe16a31d4a3d051835cf748	tests/cases/diag/generator-bare-yield.diag
@@ -14940,7 +14954,7 @@ file	7dc181c3326189e8538f5a666affacf214c06f16	tests/cases/diag/lambda-escapes-re
 file	ed92144b4b330e5f2b16d7e99129f1949f698d07	tests/cases/diag/lambda-generic-inference.diag
 file	5bf094552442d2e0bcfe8c6961d954cb459e9a27	tests/cases/diag/lambda-member-not-lambda.diag
 file	3d04942e16f2c04c5933c5f62424cc072bb5baad	tests/cases/diag/lambda-modifier-mismatch.diag
-file	7474a26e02ced5fdfccc5b06663e712e9fe72ef6	tests/cases/diag/lambda-move.diag
+file	2cc37a71ebf41523d94f9b6d29611034e02929b2	tests/cases/diag/lambda-move.diag
 file	6b522d2f6f5d9ad58c2dd5322a32b3b3c4c78db7	tests/cases/diag/lambda-nested-it.diag
 file	6fb17dd5d3c3c88da9799b2eec64807e66a1f3f0	tests/cases/diag/lambda-no-target-type.diag
 file	44f07c14ca4e2164c170cabda350372f4793a450	tests/cases/diag/lambda-out-unassigned.diag
@@ -18582,10 +18596,10 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitter
 file	351ecea8594e6ac00596bc6ac3660a541a465c5f	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-member-not-lambda.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.exitcode
-file	867e3120b6b4b3e2be081d761a09913171c99fb6	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.stderr
+file	9fda209955d7fbeb858b284b2a12c8938e321e20	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.exitcode
-file	fce48803d9eabf5444813cc795e61b0936cb342f	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.stderr
+file	21d83e9fab47667da0a7f90c72f6a920bd5cf9b6	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-nested-it.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-nested-it.byn --all/expected.exitcode
 file	497c997b8f358234bc62404d6a4b6754fa47c68a	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-nested-it.byn --all/expected.stderr
@@ -21591,7 +21605,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitter
 file	e9b9dcbfe300aa88d067225fede231d5d4d38279	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-member-not-lambda.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.exitcode
-file	867e3120b6b4b3e2be081d761a09913171c99fb6	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.stderr
+file	9fda209955d7fbeb858b284b2a12c8938e321e20	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-nested-it.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-nested-it.byn/expected.exitcode
 file	497c997b8f358234bc62404d6a4b6754fa47c68a	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-nested-it.byn/expected.stderr
@@ -27853,7 +27867,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	274bfb38e01b7edbc5e5500b44e8d9ee68bc1b85	tests/cases/emit/run-c.sha256
+file	e265487d31a98ed185bb4557fa7aa794748d3a23	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49267,6 +49281,7 @@ file	e1a1fe7938f64a4dbb1c735a96ce75d64cc08598	tests/cases/parse/data-enums.ast
 file	3481416168cefb62c34de1b905283e4a4054ea34	tests/cases/parse/declarations.ast
 file	f049eba0c5b33cee99b7f12df16d9ba8d14ac6cc	tests/cases/parse/defer-canceling.ast
 file	4e73b72dcad2db21d0664856a03ed12f518ce782	tests/cases/parse/defer-family.ast
+file	3e40a06fdfca4ca627cdce4898f9e4d4bca31964	tests/cases/parse/dyn-function-types.ast
 file	009df54e4af0604c83ad1474f63eb31b88805726	tests/cases/parse/dyn-types.ast
 file	08f24a3df067b7eb58b5d028127ebf4f7928fbec	tests/cases/parse/effect-alias.ast
 file	5d52c8b2a3309abb47e9ecfa1a65ac9e8e025bd5	tests/cases/parse/enum-statics.ast
@@ -49464,6 +49479,14 @@ file	ae336fce54b3d6f0bc93488894ee632c411157bc	tests/cases/run/child-unique-resul
 file	b82371da4fc840aaf5196c1331bb99c040ee0c3f	tests/cases/run/child-wait-grandchild-holds-pipe.stdout
 file	627ef7ba0b884a39b3bca922f04ab809b816ca1b	tests/cases/run/child-wait-pipes-closed-early.stdout
 file	934df08f920ead82d32d5880891a4a90ee7cf8b8	tests/cases/run/child-wait-split-evented.stdout
+file	aabe6ec3909c9d4871f8f89ef88ca3b6795ebd29	tests/cases/run/closure-arena.stdout
+file	50c693973fc26046e7a7795ad4b504692630410d	tests/cases/run/closure-counter.stdout
+file	e115bb694bc4ce63631201cb073550a99391bb69	tests/cases/run/closure-debug.stdout
+file	c42f22bdff88394a3f7a61e0c6d81338210eb286	tests/cases/run/closure-fails.stdout
+file	1aefa831e7a72a32f364d8aff6ecac1d17ace959	tests/cases/run/closure-from-function.stdout
+file	71e1df962c5fd480b9e3f1be9878d40626bb2712	tests/cases/run/closure-moves-unique.stdout
+file	9e14330b0b231a4c6de92eaaf9465a962106395b	tests/cases/run/closure-suspend.stdout
+file	a7014f83f17772fb7e6935739cf5a10b05d503b6	tests/cases/run/closure-to-plain-param.stdout
 file	c8b5dff1e41f216d91d352b21bca4739c1d398b5	tests/cases/run/collection-copy.stdout
 file	42ef6efeaeb2d5cf536b2dc80a6d9f1807c5435f	tests/cases/run/collection-literals.stdout
 file	6fe0d7af0c83451d3639d07a9592e96148079f16	tests/cases/run/compound-assign-target-once.stdout

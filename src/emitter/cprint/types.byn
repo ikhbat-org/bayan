@@ -139,8 +139,11 @@ void t7Define(ref CCtx cc, from ref Ctx c, through ref StrBuf defs, to ref Map<s
                 // `struct byn_vt_I` is held by value, so it is defined first.
                 let plain = cType(ref cc, from: ref c, for: semantics.internDynRef(ref c, by: iface, readOnly: false))
                 t7Define(ref cc, from: ref c, through: ref defs, to: ref done, for: plain)
+                // Closures task 8: a closure's table also names the lambda's place, for its debug view (NULL for a
+                // named function); `Owned<dyn I>`'s table is unchanged.
+                let site = c.interfaces[iface].closureFunction >= 0 ? "    const char* site;\n" : ""
                 defs.append(
-                    $"struct byn_ovt_{k} {{\n    struct byn_vt_{k} m;\n    void (*drop)(void* self);\n    int64_t size;\n}};\n\n",
+                    $"struct byn_ovt_{k} {{\n    struct byn_vt_{k} m;\n    void (*drop)(void* self);\n    int64_t size;\n{site}}};\n\n",
                 )
                 decls.append("void* data")
                 decls.append($"const struct byn_ovt_{k}* vt")
@@ -592,4 +595,146 @@ public string cLayoutFieldWrite(ref CCtx cc, from ref Ctx c, for semantics.Field
         as: "{\n    return v.has ? v.value : NULL;\n}\n",
     )
     return $"{name}({value})"
+}
+
+/// Closures task 5 (design `docs/design/2026-12-10-closures-on-owned-dyn.md`): the C of `move` lambda value `i` of
+/// closure type `dyn F`. The hidden struct is the lambda's environment tuple (its captures in first-use order, the
+/// layout the lambda's body already reads through `env`), so `invoke` is a thunk that passes the box as `env`; the box
+/// is `byn_owned_new` from `context.allocator`, and the vtable's `drop` releases the environment's owned fields.
+public string closureValue(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in ltree.LTree t, at i64 i)
+        uses alloc {
+    let closure = t.functionValues[i].closure
+    let fn = t.functionValues[i].function
+    let env = t.functionValues[i].env
+    let ct = cType(ref cc, from: ref c, for: closure)
+    let dyn = c.ownedTypes[i64(closure & 0xFFFFFFFF)]
+    let iface = c.dynRefTypes[i64(dyn & 0xFFFFFFFF)].iface
+    let invoke = c.interfaces[iface].methods[0]
+    let k = key(ref c, for: semantics.makeType(.interfaceType, at: iface))
+    let lambda = functionName(ref cc, from: ref c, for: fn)
+    let name = $"bynh_cvtab_{lambda}"
+    var envType = ""
+    var Type envT = -1
+    if env != -1 {
+        envT = c.locals[env].type
+        envType = cType(ref cc, from: ref c, for: envT)
+    }
+    if !cc.vtables.contains(name) {
+        let thunk = $"bynh_cvt_{lambda}_invoke"
+        var args = List<string>()
+        let proto = $"static {t7SlotSignature(ref cc, from: ref c, for: invoke, by: thunk, to: ref args)}"
+        var all = List<string>()
+        all.append("self")
+        for a in args {
+            all.append(a)
+        }
+        let ret = c.functions[invoke].returnType
+        let returns = c.functions[invoke].hasFails || (!semantics.isVoid(ret) && !semantics.isNever(ret))
+        let returnWord = returns ? "return " : ""
+        let slot = helper(ref cc, for: thunk, from: proto, as: $"{{\n    {returnWord}{lambda}({t7Join(in all)});\n}}\n")
+        var body = "{\n    (void)self;\n}\n"
+        if envT != -1 && ltree.ownsHeap(c, for: envT) {
+            body = $"{{\n    {ldReleaseHelper(ref cc, from: ref c, for: envT)}(({envType}*)self);\n}}\n"
+        }
+        let drop = helper(ref cc, for: $"bynh_cdrop_{lambda}", from: $"static void bynh_cdrop_{lambda}(void* self)", as: body)
+        let size = env != -1 ? $"(int64_t)sizeof({envType})" : "(int64_t)1"
+        let site = cString(closureSite(ref cc, from: ref c, for: fn))
+        cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {slot} }}, {drop}, {size}, {site} }};\n"
+        cc.vtableOrder.append(name)
+    }
+    // A closure that captures nothing still gets a box, so its release is the same (design: one 16-byte header).
+    var data = "byn_owned_new(&(uint8_t){0}, (int64_t)1, byn_context)"
+    if env != -1 {
+        data = $"byn_owned_new(&{f.names[env]}, (int64_t)sizeof {f.names[env]}, byn_context)"
+    }
+    return $"(({ct}){{{data}, &{name}}})"
+}
+
+/// Closures task 6: the closure `to` (a `dyn F`) of function value `v` of type `from` (`F`): the value `{fn, env}` is
+/// the boxed environment, and the vtable's `invoke` calls `fn` with `env`. One vtable per `F`.
+public string functionToClosure(ref CCtx cc, from ref Ctx c, for Type from, to Type to, at string v) uses alloc {
+    let ct = cType(ref cc, from: ref c, for: to)
+    let ft = cType(ref cc, from: ref c, for: from)
+    let dyn = c.ownedTypes[i64(to & 0xFFFFFFFF)]
+    let iface = c.dynRefTypes[i64(dyn & 0xFFFFFFFF)].iface
+    let invoke = c.interfaces[iface].methods[0]
+    let k = key(ref c, for: semantics.makeType(.interfaceType, at: iface))
+    let name = $"bynh_cfvtab_{k}"
+    if !cc.vtables.contains(name) {
+        let thunk = $"bynh_cfv_{k}_invoke"
+        var args = List<string>()
+        let proto = $"static {t7SlotSignature(ref cc, from: ref c, for: invoke, by: thunk, to: ref args)}"
+        var all = List<string>()
+        all.append("v->env")
+        for a in args {
+            all.append(a)
+        }
+        let ret = c.functions[invoke].returnType
+        let returns = c.functions[invoke].hasFails || (!semantics.isVoid(ret) && !semantics.isNever(ret))
+        let returnWord = returns ? "return " : ""
+        let slot = helper(
+            ref cc,
+            for: thunk,
+            from: proto,
+            as: $"{{\n    {ft}* v = ({ft}*)self;\n    {returnWord}v->fn({t7Join(in all)});\n}}\n",
+        )
+        let drop = helper(ref cc, for: $"bynh_cfdrop_{k}", from: $"static void bynh_cfdrop_{k}(void* self)", as: "{\n    (void)self;\n}\n")
+        cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {slot} }}, {drop}, (int64_t)sizeof({ft}) }};\n"
+        cc.vtableOrder.append(name)
+    }
+    let box = $"bynh_cfbox_{k}"
+    let _ = helper(
+        ref cc,
+        for: box,
+        from: $"static {ct} {box}({ft} v)",
+        as: $"{{\n    return ({ct}){{byn_owned_new(&v, (int64_t)sizeof v, byn_context), &{name}}};\n}}\n",
+    )
+    return $"{box}({v})"
+}
+
+/// Closures task 6: closure place `v` (a `dyn F`) as a plain function value of `to` (`F`): a trampoline per `F` whose
+/// environment is the address of the place, which outlives the call; no allocation.
+public string closureToFunction(ref CCtx cc, from ref Ctx c, for Type from, to Type to, at string v) uses alloc {
+    let ct = cType(ref cc, from: ref c, for: from)
+    let ft = cType(ref cc, from: ref c, for: to)
+    let dyn = c.ownedTypes[i64(from & 0xFFFFFFFF)]
+    let iface = c.dynRefTypes[i64(dyn & 0xFFFFFFFF)].iface
+    let invoke = c.interfaces[iface].methods[0]
+    let k = key(ref c, for: semantics.makeType(.interfaceType, at: iface))
+    let tramp = $"bynh_ctramp_{k}"
+    var args = List<string>()
+    let proto = $"static {t7SlotSignature(ref cc, from: ref c, for: invoke, by: tramp, to: ref args)}"
+    var all = List<string>()
+    all.append("o->data")
+    for a in args {
+        all.append(a)
+    }
+    let ret = c.functions[invoke].returnType
+    let returns = c.functions[invoke].hasFails || (!semantics.isVoid(ret) && !semantics.isNever(ret))
+    let returnWord = returns ? "return " : ""
+    let _ = helper(
+        ref cc,
+        for: tramp,
+        from: proto,
+        as: $"{{\n    {ct}* o = ({ct}*)self;\n    {returnWord}o->vt->m.invoke({t7Join(in all)});\n}}\n",
+    )
+    return $"(({ft}){{{tramp}, (void*)&({v})}})"
+}
+
+/// Closures task 8: `file.byn:line:column` of lambda `fn`, the place a closure's debug view names.
+string closureSite(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn) uses alloc {
+    let file = c.functions[fn].file
+    return "" if file == -1
+    let start = c.functions[fn].span.start
+    var i64 line = 1
+    var i64 column = 1
+    for i in 0..start {
+        if c.files[file].text[i] == 10 {
+            line += 1
+            column = 1
+        } else {
+            column += 1
+        }
+    }
+    return $"{Path.fileName(c.files[file].path)}:{line}:{column}"
 }

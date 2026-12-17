@@ -1,0 +1,6 @@
+error BYN3004: `rows` is modified while the `for` loop still borrows it
+
+  11 │         rows[0].clicked(1)
+     │         ^^^^^^^^^^^^^^^^^^ the loop over `rows` is still running
+     │
+  help: collect the changes in another list and apply them to `rows` after the loop

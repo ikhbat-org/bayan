@@ -2431,6 +2431,22 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
 
+## 2026-12-17 — `dyn (A -> B)` closures, task 2 (worker dynclo)
+
+- Design `docs/design/2026-12-10-closures-on-owned-dyn.md` task 2: `dyn` before a parenthesized function type parses
+  as a `dynType` with a function inner (`src/parser/types.byn` `isDynFunctionAt`, `scanTypeNested`, `parseTypeParts`);
+  the parentheses bind to `dyn`, so `dyn (A -> B)?` is an optional closure and `dyn (A -> B) -> C` a function taking
+  one. Only one function type inside: `dyn (x)` and `dyn (a, b)` stay calls. `dyn Clicked` already parsed. Dump keeps
+  the parentheses. Unit test in `types-t29.test.byn`, case `parse/dyn-function-types`.
+- Next: task 3, the `dyn F` type (hidden `I_F` interned per function type, `dynNotFunction`, `Owned<dyn F>` rule).
+- Tasks 3–9 (2026-12-17/18): `dyn F` is `Owned<dyn I_F>` with `DynRefData.function` set and a hidden `I_F` (`IFn__<n>`,
+  `invoke(ref this, …)`, `uses`/`fails` of `F`); BYN2897/2898. `move` capture rules in `bindLambda`/`capture`
+  (BYN2899/2908/2909; moved-from `var` and unique captures). Lowering in the emitter, not the checker (Q1396): the
+  lambda's environment tuple is the hidden struct, boxed with `byn_owned_new`, one `invoke` thunk and `drop` per
+  lambda (`closureValue`). Calls through the slot; named function → closure (`functionToClosure`); closure place →
+  plain `F` argument by trampoline (`closureToFunction`), refused when the callee could keep it. Regions: a closure
+  borrows its captures' regions and the `provide` arena. Debug view with the lambda's place (`site` in the closure
+  vtable). Cases `run/closure-*`, `diag/closure-*`; bound `closure-no-leak`; LSan clean on the run cases.
 - 2026-12-17 `Test.skip(reason)` (Lawh): builtin `.testSkip` of type `never`, lowered as record-reason + cleanups + `return` (runtime `byn_test_skip`, `byn_test_skip_report`, test child exit 5, `BYN_RUNTIME_VERSION` 22); `bayan test` status `skipped`, summary `N skipped`. BYN2876 outside a statement of a test block. Q1394.
 ## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
 

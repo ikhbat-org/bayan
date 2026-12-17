@@ -1,0 +1,20 @@
+error BYN2897: `dyn i64` needs a function type or an interface
+
+  14 │     dyn i64 count
+     │         ^^^ after `dyn`
+     │
+  help: write `dyn (i64 -> …)` for a closure, or name an interface
+
+error BYN2898: `Owned<dyn (i64 -> void)>` is written `dyn (i64 -> void)`
+
+  15 │     Owned<dyn (i64 -> void)> handler
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^ a closure is always owned
+     │
+  help: write `dyn (i64 -> void)`
+     │ 15 │     dyn (i64 -> void) handler
+     │    │     +++++++++++++++++
+
+error BYN2202: expected `i64`, found `dyn (i64 -> bool)`
+
+  22 │     let i64 n = row.pred
+     │                 ^^^^^^^^

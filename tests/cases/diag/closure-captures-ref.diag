@@ -1,0 +1,20 @@
+error BYN2821: `side` cannot be captured: it is read through `this`, which a lambda does not capture
+
+  16 │     Box scaled() => Box { f: move n => n * side }
+     │                                            ^^^^
+     │
+  help: copy the fields you need into `let` values first
+
+error BYN2821: `shape` cannot be captured: it is a borrow; copy what you need first
+
+  20 │     return Box { f: move n => n * shape.area() }
+     │                                   ^^^^^
+     │
+  help: copy what you need into a `let` before the lambda
+
+error BYN2821: `total` cannot be captured: it is a `ref` parameter
+
+  24 │     return Box { f: move n => n + total }
+     │                                   ^^^^^
+     │
+  help: pass it as a plain parameter

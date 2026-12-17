@@ -161,3 +161,30 @@ test "callbacks task 1: a function type's parameter takes `ref` or `out`; a tupl
         """
     assert sb.finish() == expected
 }
+
+test "closures task 2: `dyn` before a parenthesized function type or an alias" {
+    var sb = StrBuf()
+    let inputs = [
+        "dyn (i64 -> void)",
+        "dyn Clicked",
+        "dyn ((ref App, i64) -> void)",
+        "dyn (() -> Instant uses clock)",
+        "dyn (string -> Doc fails ParseError)?",
+        "dyn (i64 -> void) -> bool",
+        "dyn (i64, string)",
+    ]
+    for input in inputs {
+        sb.append(t29TypeOf(input))
+    }
+    let expected = """
+        dyn (i64 -> void) @6
+        dyn Clicked @2
+        dyn ((ref App, i64) -> void) @11
+        dyn (() -> Instant uses clock) @9
+        dyn (string -> Doc fails ParseError)? @9
+        dyn (i64 -> void) -> bool @8
+        dyn <missing> @1 [BYN1003 4+1]
+
+        """
+    assert sb.finish() == expected
+}
