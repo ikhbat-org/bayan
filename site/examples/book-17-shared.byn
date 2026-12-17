@@ -1,0 +1,15 @@
+// An Arc shares one Mutex between tasks on different workers; each task adds under the lock.
+void serve(move Arc<Mutex<i64>> counter, as i64 guests) {
+    let guard = counter.value.lock()
+    guard.value += guests
+}
+
+void main() {
+    let Arc<Mutex<i64>> counter = Arc(Mutex(0))
+    scope(workers: .compute) {
+        spawn serve(counter.share(), as: 5)
+        spawn serve(counter.share(), as: 7)
+    }
+    let guard = counter.value.lock()
+    print($"{guard.value} guests served")
+}

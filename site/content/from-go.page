@@ -46,7 +46,7 @@ template: docs
 <tr><td>Exit code</td><td><code>os.Exit(3)</code></td><td><code>i32 main()</code> returns it</td></tr>
 <tr><td>A test</td><td><code>func TestX(t *testing.T)</code></td><td><code>test "x" { assert … }</code></td></tr>
 <tr><td>Module file</td><td><code>go.mod</code></td><td><code>package.byn</code></td></tr>
-<tr><td>Goroutine</td><td><code>go f()</code></td><td>planned: <code>async f()</code></td></tr>
+<tr><td>Goroutine</td><td><code>go f()</code></td><td><code>scope { spawn f() }</code></td></tr>
 </table>
 
 <h2 id="structs">Structs, methods and ref this</h2>
@@ -203,9 +203,9 @@ for _, w := range strings.Fields("a b a c a b") {
 <h3 id="s-switch">switch is exhaustive and does not fall through</h3>
 <p>Go's <code>switch</code> stops at a case's end already. Bayan's must cover every union or enum case, or the program does not build; there is no <code>default</code> unless you write one.</p>
 
-<h3 id="s-concurrency">No goroutines yet</h3>
-<note>Planned: structured concurrency with <code>async</code> and <code>await</code> at the call site; the compiler rejects both today. Channels and mutexes are named in the specification but have no methods yet. See the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</note>
-<p>Unlike <code>go f()</code>: a function is not declared async, a task cannot outlive its block, and leaving it cancels unfinished tasks.</p>
+<h3 id="s-concurrency">Goroutines live in a scope</h3>
+<p>There is no bare <code>go f()</code>. <code>spawn f()</code> starts a task inside a <code>scope { … }</code> block, and the block waits for every task it started, so a task cannot outlive its block. <code>join()</code> returns a task's result or its failure; the first failure cancels the others. Tasks are fibers on one thread by default, and <code>scope(workers: .compute)</code> runs them on other cores. A function is not declared async, and <code>async</code> and <code>await</code> are not keywords.</p>
+<p>Channels are <code>Channel&lt;T&gt;.open(capacity: n)</code>, which returns a sender and a receiver; <code>receive()</code> returns <code>null</code> when every sender is gone, so <code>while let</code> reads to the end. For shared memory, <code>Arc</code> counts handles, and <code>Mutex</code>, <code>AsyncMutex</code> and <code>Atomic</code> guard the value; only values safe to send across threads are accepted (BYN6017). See <a href="book-17-concurrency.html">Concurrency</a> and the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</p>
 
 <h3 id="s-names">Names and labels</h3>
 <p>Types are <code>PascalCase</code>, the rest <code>camelCase</code>, public or not. Visibility is a keyword, not exported-by-capital:</p>
