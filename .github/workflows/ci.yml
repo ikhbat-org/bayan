@@ -706,3 +706,39 @@ jobs:
           case "$GOLDEN_RESULT" in (skipped|cancelled) echo "known-failures: golden-win-x64 $GOLDEN_RESULT"; rc=1 ;; esac
           if [ -n "$missing" ]; then echo "known-failures: no report from the win-x64 job(s):$missing"; exit 1; fi
           exit $rc
+
+  # Memory-safety hardening on every CI build: compiles and runs every non-fiber run/ case and runtime test under Fil-C
+  # (pinned in scripts/hardening/versions.env, cached via actions/cache@v5). Reuses compiler-linux-x64 to avoid a second bootstrap.
+  filc-linux-x64:
+    name: linux-x64 fil-c
+    needs: compiler-linux-x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Restore Fil-C toolchain
+        uses: actions/cache@v5
+        with:
+          path: tmp/hardening/filc
+          key: filc-${{ runner.os }}-${{ hashFiles('scripts/hardening/versions.env') }}
+      - name: Install Fil-C
+        id: filc
+        shell: bash
+        run: echo "cc=$(bash scripts/hardening/install-filc.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          name: compiler-linux-x64
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      - name: Fil-C memory-safety gate
+        shell: bash
+        run: BAYAN_EXE="$BAYAN_EXE" FILC_CC="${{ steps.filc.outputs.cc }}" bash scripts/hardening/filc.sh
+
