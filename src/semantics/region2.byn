@@ -737,6 +737,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
                 or .arrayToSpan
                 or .toDynRef
                 or .toOwnedDyn
+                or .closureToFunction
             return false
         default:
             return false

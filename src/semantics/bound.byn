@@ -253,6 +253,11 @@ public enum ConversionKind {
     toDynRef
     /// Callbacks task 2: `Owned<S>` to `Owned<dyn I>`, `S : I`; the box is kept, the vtable added.
     toOwnedDyn
+    /// Closures task 6: a named function boxed as a closure `dyn F` (its function value is the environment).
+    functionToClosure
+    /// Closures task 6: a closure place passed where its plain function type is expected: a trampoline whose
+    /// environment is the place, no allocation.
+    closureToFunction
     /// A coarser unit to a finer one of its family (spec 028 R7, D-U4).
     toFinerUnit
     /// `bitcast<T>(x)` (spec §18, 023 T4.4): the same bytes read as `T`, which has `x`'s size.

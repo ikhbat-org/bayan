@@ -1,0 +1,14 @@
+// Closures task 6 (design 2026-12-10): a `dyn F` place passed where a plain `F` is expected becomes a function value
+// borrowing the place (a trampoline, no allocation); the closure keeps its state across the borrowed calls.
+i64 applyTwice((i64 -> i64) f, by i64 n) => f(f(n))
+
+void main() {
+    var i64 calls = 0
+    var dyn (i64 -> i64) step = move n => {
+        calls += 1
+        return n + calls
+    }
+    print($"{applyTwice(step, by: 10)}")
+    print($"{applyTwice(step, by: 10)}")
+    print($"{step(0)}")
+}

@@ -137,6 +137,16 @@ BExpr convert(
             or .variantGroup
             or .typeRef
     }
+    // Closures task 6: a named function where a closure `dyn F` is expected is boxed with its function value.
+    if target != -1 && isDynFunction(ref c, for: target) && boundKind(value) == .methodGroup {
+        let fv = t17ConvertToFunction(ref b, through: ref c, for: value, to: closureFunction(ref c, for: target), at: span)
+        return fv if boundKind(fv) == .errorExpr
+        return t17SameSyntax(
+            ref c,
+            for: addConversion(ref c, from: BConversion { span: span, operand: fv, type: target, kind: .functionToClosure }),
+            from: value,
+        )
+    }
     let vt = exprType(in c, for: value)
     // A `Span` passed as a writable `Span` argument can change the local it views, so that local is written (BYN2311).
     if argument && vt == target && kindOf(vt) == .span && !c.spanTypes[typeIndex(vt)].readOnly {
@@ -253,6 +263,11 @@ BExpr convert(
 
     if let kind = implicit(ref c, from: vt, to: target, argument: argument) {
         return value if kind == .identity
+        // Closures task 6: the trampoline's environment is the closure's place, so only a place is borrowed this way.
+        if kind == .closureToFunction && !(boundKind(value) is .local or .field or .index) {
+            t17ReportMismatch(ref b, through: ref c, for: value, to: target, at: span)
+            return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+        }
         return t17SameSyntax(
             ref c,
             for: addDefault(ref c, from: BDefault { span: at, type: target }),

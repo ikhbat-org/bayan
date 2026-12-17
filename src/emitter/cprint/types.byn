@@ -645,3 +645,74 @@ public string closureValue(ref CCtx cc, for ref CFunc f, from ref Ctx c, through
     }
     return $"(({ct}){{{data}, &{name}}})"
 }
+
+/// Closures task 6: the closure `to` (a `dyn F`) of function value `v` of type `from` (`F`): the value `{fn, env}` is
+/// the boxed environment, and the vtable's `invoke` calls `fn` with `env`. One vtable per `F`.
+public string functionToClosure(ref CCtx cc, from ref Ctx c, for Type from, to Type to, at string v) uses alloc {
+    let ct = cType(ref cc, from: ref c, for: to)
+    let ft = cType(ref cc, from: ref c, for: from)
+    let dyn = c.ownedTypes[i64(to & 0xFFFFFFFF)]
+    let iface = c.dynRefTypes[i64(dyn & 0xFFFFFFFF)].iface
+    let invoke = c.interfaces[iface].methods[0]
+    let k = key(ref c, for: semantics.makeType(.interfaceType, at: iface))
+    let name = $"bynh_cfvtab_{k}"
+    if !cc.vtables.contains(name) {
+        let thunk = $"bynh_cfv_{k}_invoke"
+        var args = List<string>()
+        let proto = $"static {t7SlotSignature(ref cc, from: ref c, for: invoke, by: thunk, to: ref args)}"
+        var all = List<string>()
+        all.append("v->env")
+        for a in args {
+            all.append(a)
+        }
+        let ret = c.functions[invoke].returnType
+        let returns = c.functions[invoke].hasFails || (!semantics.isVoid(ret) && !semantics.isNever(ret))
+        let returnWord = returns ? "return " : ""
+        let slot = helper(
+            ref cc,
+            for: thunk,
+            from: proto,
+            as: $"{{\n    {ft}* v = ({ft}*)self;\n    {returnWord}v->fn({t7Join(in all)});\n}}\n",
+        )
+        let drop = helper(ref cc, for: $"bynh_cfdrop_{k}", from: $"static void bynh_cfdrop_{k}(void* self)", as: "{\n    (void)self;\n}\n")
+        cc.vtables[name] = $"static const struct byn_ovt_{k} {name} = {{ {{ {slot} }}, {drop}, (int64_t)sizeof({ft}) }};\n"
+        cc.vtableOrder.append(name)
+    }
+    let box = $"bynh_cfbox_{k}"
+    let _ = helper(
+        ref cc,
+        for: box,
+        from: $"static {ct} {box}({ft} v)",
+        as: $"{{\n    return ({ct}){{byn_owned_new(&v, (int64_t)sizeof v, byn_context), &{name}}};\n}}\n",
+    )
+    return $"{box}({v})"
+}
+
+/// Closures task 6: closure place `v` (a `dyn F`) as a plain function value of `to` (`F`): a trampoline per `F` whose
+/// environment is the address of the place, which outlives the call; no allocation.
+public string closureToFunction(ref CCtx cc, from ref Ctx c, for Type from, to Type to, at string v) uses alloc {
+    let ct = cType(ref cc, from: ref c, for: from)
+    let ft = cType(ref cc, from: ref c, for: to)
+    let dyn = c.ownedTypes[i64(from & 0xFFFFFFFF)]
+    let iface = c.dynRefTypes[i64(dyn & 0xFFFFFFFF)].iface
+    let invoke = c.interfaces[iface].methods[0]
+    let k = key(ref c, for: semantics.makeType(.interfaceType, at: iface))
+    let tramp = $"bynh_ctramp_{k}"
+    var args = List<string>()
+    let proto = $"static {t7SlotSignature(ref cc, from: ref c, for: invoke, by: tramp, to: ref args)}"
+    var all = List<string>()
+    all.append("o->data")
+    for a in args {
+        all.append(a)
+    }
+    let ret = c.functions[invoke].returnType
+    let returns = c.functions[invoke].hasFails || (!semantics.isVoid(ret) && !semantics.isNever(ret))
+    let returnWord = returns ? "return " : ""
+    let _ = helper(
+        ref cc,
+        for: tramp,
+        from: proto,
+        as: $"{{\n    {ct}* o = ({ct}*)self;\n    {returnWord}o->vt->m.invoke({t7Join(in all)});\n}}\n",
+    )
+    return $"(({ft}){{{tramp}, (void*)&({v})}})"
+}

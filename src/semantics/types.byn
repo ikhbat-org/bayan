@@ -691,6 +691,7 @@ public Type internDynFunction(ref Ctx c, by Type f) uses alloc {
         module: 0,
         access: .publicKeyword,
         methods: move methods,
+        closureFunction: f,
     })
     let dyn = internDynOwned(ref c, by: iface)
     c.dynRefTypes[typeIndex(dyn)].function = f
