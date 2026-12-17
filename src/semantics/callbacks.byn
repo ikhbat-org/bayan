@@ -222,20 +222,24 @@ BExpr t023BindCall(ref Binder b, through ref Ctx c, for in parser.CallExpr call,
     return bound
 }
 
-/// Whether `body` calls a `ref this` method on `handler`, or hands `handler` to anything else (which might).
+/// Whether `body` may call a `ref this` method on `handler`: it calls one directly, or uses `handler` other than as the
+/// direct receiver of a read-only method (an alias, an argument, a capture by a nested lambda), which might.
 bool t023CallsRefThis(in Ctx c, from BNode body, by LocalId handler) {
+    var i64 seen = 0
+    var i64 reads = 0
     for node in descendants(in c, for: body) {
+        if boundKind(node) == .local && c.bLocals[boundIndex(node)].local == handler {
+            seen += 1
+        }
         continue if boundKind(node) != .call
         let k = boundIndex(node)
         let receiver = c.bCalls[k].receiver
         if receiver != -1 && boundKind(receiver) == .local && c.bLocals[boundIndex(receiver)].local == handler {
             return true if c.functions[c.bCalls[k].function].isMutating
-        }
-        for a in c.bCalls[k].arguments {
-            return true if boundKind(a) == .local && c.bLocals[boundIndex(a)].local == handler
+            reads += 1
         }
     }
-    return false
+    return seen != reads
 }
 
 /// Rule 8: `reserved.arm(value, unregister: f)` on a `Reserved<UnregisterKey<I>>`, and `reserved.permanent()` on a
@@ -378,9 +382,10 @@ bool t023HoldsKey(ref Ctx c, for Type t, at i64 depth = 0) {
     }
 }
 
-/// BYN2894 at `span` when `t` holds a key type, written as `what`.
+/// BYN2894 at `span` when `t` holds a key type, written as `what`. An instance of a generic is not checked: its template
+/// was, and a key reaches its type arguments only by inference (`let k = f()`), never written.
 void t023CheckKeyPlace(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string what) {
-    return if !t023HoldsKey(ref c, for: t)
+    return if c.instantiating > 0 || !t023HoldsKey(ref c, for: t)
     report(
         ref c,
         for: .callbackKeyOutsideFfi,

@@ -3328,6 +3328,10 @@ typedef struct byn_cb_slot {
 
 static byn_cb_slot byn_cb_slots[BYN_CB_CAP];
 static bool byn_cb_closed;
+static bool byn_cb_at_exit_set;
+/* Guards every slot and byn_cb_closed: workers reserve and release concurrently, and a foreign thread's call must reach
+ * its panic without racing the owner. It is never held across a handler call, a handler drop or a panic. */
+static byn_lock byn_cb_lock = BYN_LOCK_INIT;
 /* Its address names the calling thread; it is never read. */
 static _Thread_local int byn_cb_thread_anchor;
 #define BYN_CB_THIS_THREAD ((const void*)&byn_cb_thread_anchor)
@@ -3351,16 +3355,36 @@ static byn_cb_slot* byn_cb_slot_of(void* key) {
 /* The generation the key's slot holds now (0 for a key that names no slot). */
 uint64_t byn_cb_generation_of(void* key) {
     byn_cb_slot* s = byn_cb_slot_of(key);
-    return s ? s->gen : 0;
+    if (!s) return 0;
+    byn_lock_take(&byn_cb_lock);
+    uint64_t gen = s->gen;
+    byn_lock_give(&byn_cb_lock);
+    return gen;
 }
 
-/* A key names a current registration: its slot has the same generation. */
+/* A key names a current registration: its slot has the same generation. Under byn_cb_lock. */
 static byn_cb_slot* byn_cb_current(void* key) {
     byn_cb_slot* s = byn_cb_slot_of(key);
     return s && s->gen == byn_cb_key_gen(key) ? s : NULL;
 }
 
-/* Ends a slot's use: free, or retired once its generation has reached the maximum. */
+/* A handler taken out of its slot, to drop once byn_cb_lock is given back. */
+typedef struct byn_cb_doomed {
+    void* ptr;
+    void (*drop)(void* ptr);
+    byn_alloc* alloc;
+} byn_cb_doomed;
+
+/* Takes the handler out of its slot (under byn_cb_lock). */
+static byn_cb_doomed byn_cb_take_handler(byn_cb_slot* s) {
+    byn_cb_doomed d = {s->ptr, s->drop, s->alloc};
+    s->ptr = NULL;
+    s->drop = NULL;
+    s->alloc = NULL;
+    return d;
+}
+
+/* Ends a slot's use: free, or retired once its generation has reached the maximum. Under byn_cb_lock. */
 static void byn_cb_finish(byn_cb_slot* s) {
     s->state = s->gen >= BYN_CB_GEN_MAX ? BYN_CB_RETIRED : BYN_CB_FREE;
     s->depth = 0;
@@ -3369,17 +3393,24 @@ static void byn_cb_finish(byn_cb_slot* s) {
     s->alloc = NULL;
 }
 
-/* Drops the handler through its vtable, then frees it with the allocator that made it. */
-static void byn_cb_drop_handler(byn_cb_slot* s) {
-    void* p = s->ptr;
-    void (*hook)(void* ptr) = s->drop;
-    byn_alloc* alloc = s->alloc;
-    s->ptr = NULL;
-    if (hook) hook(p);
-    byn_release(alloc, p);
+/* Drops a taken handler through its vtable, then frees it with the allocator that made it. Outside byn_cb_lock: the
+ * drop may release other registrations. */
+static void byn_cb_drop_handler(byn_cb_doomed d) {
+    if (!d.ptr) return;
+    if (d.drop) d.drop(d.ptr);
+    byn_release(d.alloc, d.ptr);
 }
 
+/* Rule 20 on a normal exit: a program that leaves `main` (or a C `exit`) closes the registry before the other exit
+ * hooks registered earlier. */
+static void byn_cb_close_atexit(void) { byn_cb_close_at_exit(); }
+
 void* byn_cb_reserve(byn_cb_handler h, const char* file, int line) {
+    byn_lock_take(&byn_cb_lock);
+    if (!byn_cb_at_exit_set) {
+        byn_cb_at_exit_set = true;
+        atexit(byn_cb_close_atexit);
+    }
     for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
         byn_cb_slot* s = &byn_cb_slots[i];
         if (s->state != BYN_CB_FREE) continue;
@@ -3393,96 +3424,152 @@ void* byn_cb_reserve(byn_cb_handler h, const char* file, int line) {
         s->permanent = h.permanent;
         s->file = file;
         s->line = line;
-        return byn_cb_make_key(i, s->gen);
+        void* key = byn_cb_make_key(i, s->gen);
+        byn_lock_give(&byn_cb_lock);
+        return key;
     }
+    byn_lock_give(&byn_cb_lock);
     byn_panic("callback registry full", file, line);
 }
 
 void byn_cb_release(void* key) {
+    byn_cb_doomed d = {NULL, NULL, NULL};
+    byn_lock_take(&byn_cb_lock);
     byn_cb_slot* s = byn_cb_current(key);
-    if (!s) return; /* rule 10: a stale key does nothing, in every build mode */
-    s->gen++;
-    if (s->state == BYN_CB_TOMBSTONE) { /* the handler was dropped when it became a tombstone */
-        byn_cb_finish(s);
-        return;
+    if (s) { /* rule 10: a stale key does nothing, in every build mode */
+        s->gen++;
+        if (s->state == BYN_CB_TOMBSTONE) { /* the handler was dropped when it became a tombstone */
+            byn_cb_finish(s);
+        } else if (s->depth > 0) {
+            s->state = BYN_CB_DRAINING; /* rule 14: the drop waits for the outermost return */
+        } else {
+            d = byn_cb_take_handler(s);
+            byn_cb_finish(s);
+        }
     }
-    if (s->depth > 0) {
-        s->state = BYN_CB_DRAINING; /* rule 14: the drop waits for the outermost return */
-        return;
-    }
-    byn_cb_drop_handler(s);
-    byn_cb_finish(s);
+    byn_lock_give(&byn_cb_lock);
+    byn_cb_drop_handler(d);
 }
 
 bool byn_cb_begin_close(void* key) {
+    byn_lock_take(&byn_cb_lock);
     byn_cb_slot* s = byn_cb_current(key);
-    if (!s || (s->state != BYN_CB_LIVE && s->state != BYN_CB_CLOSING)) return false;
-    s->state = BYN_CB_CLOSING;
-    return true;
+    bool ok = s && (s->state == BYN_CB_LIVE || s->state == BYN_CB_CLOSING);
+    if (ok) s->state = BYN_CB_CLOSING;
+    byn_lock_give(&byn_cb_lock);
+    return ok;
 }
 
 bool byn_cb_tombstone(void* key) {
+    byn_cb_doomed d = {NULL, NULL, NULL};
+    byn_lock_take(&byn_cb_lock);
     byn_cb_slot* s = byn_cb_current(key);
-    if (!s || s->state != BYN_CB_CLOSING) return false;
-    if (s->depth > 0) { /* the call in progress is the one C makes: release at its return (rule 11) */
+    bool ok = s && s->state == BYN_CB_CLOSING;
+    if (ok && s->depth > 0) { /* the call in progress is the one C makes: release at its return (rule 11) */
         s->gen++;
         s->state = BYN_CB_DRAINING;
-        return true;
+    } else if (ok) {
+        d = byn_cb_take_handler(s);
+        s->state = BYN_CB_TOMBSTONE;
     }
-    byn_cb_drop_handler(s);
-    s->state = BYN_CB_TOMBSTONE;
-    return true;
+    byn_lock_give(&byn_cb_lock);
+    byn_cb_drop_handler(d);
+    return ok;
 }
 
 bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, int line) {
-    if (byn_cb_closed) return false; /* rule 13: registry closed */
+    byn_lock_take(&byn_cb_lock);
+    const char* refused = NULL;
+    bool entered = false;
     byn_cb_slot* s = byn_cb_slot_of(key);
-    if (s && s->state == BYN_CB_TOMBSTONE && s->gen == byn_cb_key_gen(key)) {
+    if (byn_cb_closed) {
+        /* rule 13: registry closed */
+    } else if (s && s->state == BYN_CB_TOMBSTONE && s->gen == byn_cb_key_gen(key)) {
         /* rule 13: C's one call. The key goes stale, and the slot is free for reuse. */
         s->gen++;
         byn_cb_finish(s);
-        return false;
+    } else if (!s || s->gen != byn_cb_key_gen(key)) {
+        refused = "callback on a released registration";
+    } else if (s->thread != BYN_CB_THIS_THREAD) {
+        refused = "callback on a foreign thread";
+    } else if (ref_this && s->depth > 0) {
+        refused = "callback re-entered";
+    } else {
+        s->depth++;
+        *handler = s->ptr;
+        entered = true;
     }
-    if (!s || s->gen != byn_cb_key_gen(key)) byn_panic("callback on a released registration", file, line);
-    if (s->thread != BYN_CB_THIS_THREAD) byn_panic("callback on a foreign thread", file, line);
-    if (ref_this && s->depth > 0) byn_panic("callback re-entered", file, line);
-    s->depth++;
-    *handler = s->ptr;
-    return true;
+    byn_lock_give(&byn_cb_lock);
+    if (refused) byn_panic(refused, file, line);
+    return entered;
 }
 
 void byn_cb_exit(void* key) {
+    byn_cb_doomed d = {NULL, NULL, NULL};
+    byn_lock_take(&byn_cb_lock);
     byn_cb_slot* s = byn_cb_slot_of(key);
-    if (!s || s->depth <= 0) return;
-    if (--s->depth == 0 && s->state == BYN_CB_DRAINING) {
-        byn_cb_drop_handler(s);
+    if (s && s->depth > 0 && --s->depth == 0 && s->state == BYN_CB_DRAINING) {
+        d = byn_cb_take_handler(s);
         byn_cb_finish(s);
     }
+    byn_lock_give(&byn_cb_lock);
+    byn_cb_drop_handler(d);
 }
 
-void byn_cb_close_at_exit(void) {
-    if (byn_cb_closed) return; /* once: a panic's resume calls it for each handler it runs */
-    byn_cb_closed = true;
-#ifdef BYN_DEBUG
+/* Reports each live or closing slot that is not permanent, and each tombstone; returns the leaks. Under byn_cb_lock. */
+static int byn_cb_report(void) {
+    int leaks = 0;
     for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
         byn_cb_slot* s = &byn_cb_slots[i];
         const char* where_file = s->file ? s->file : "?";
-        if ((s->state == BYN_CB_LIVE || s->state == BYN_CB_CLOSING) && !s->permanent)
+        if ((s->state == BYN_CB_LIVE || s->state == BYN_CB_CLOSING) && !s->permanent) {
             fprintf(stderr, "callback leak: reserved at %s:%d\n", where_file, s->line);
-        else if (s->state == BYN_CB_TOMBSTONE)
+            leaks++;
+        } else if (s->state == BYN_CB_TOMBSTONE) {
             fprintf(stderr, "callback tombstone: reserved at %s:%d\n", where_file, s->line);
+        }
     }
+    return leaks;
+}
+
+/* Closes the registry once; `report` lists what is left. Returns the leaks reported. */
+static int byn_cb_close(bool report) {
+    byn_lock_take(&byn_cb_lock);
+    int leaks = 0;
+    if (!byn_cb_closed) { /* once: a panic's resume calls it for each handler it runs */
+        byn_cb_closed = true;
+        if (report) leaks = byn_cb_report();
+    }
+    byn_lock_give(&byn_cb_lock);
+    return leaks;
+}
+
+void byn_cb_close_at_exit(void) {
+#ifdef BYN_DEBUG
+    (void)byn_cb_close(true);
+#else
+    (void)byn_cb_close(false);
 #endif
 }
 
+int byn_cb_close_test(void) { return byn_cb_close(true); }
+
 byn_cb_state byn_cb_state_of(void* key) {
     byn_cb_slot* s = byn_cb_slot_of(key);
-    return s ? s->state : BYN_CB_FREE;
+    if (!s) return BYN_CB_FREE;
+    byn_lock_take(&byn_cb_lock);
+    byn_cb_state state = s->state;
+    byn_lock_give(&byn_cb_lock);
+    return state;
 }
 
 int64_t byn_cb_depth_of(void* key) {
     byn_cb_slot* s = byn_cb_slot_of(key);
-    return s ? s->depth : 0;
+    if (!s) return 0;
+    byn_lock_take(&byn_cb_lock);
+    int64_t depth = s->depth;
+    byn_lock_give(&byn_cb_lock);
+    return depth;
 }
 
 typedef struct byn_chunk {

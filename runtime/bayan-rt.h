@@ -379,8 +379,13 @@ bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, in
 void byn_cb_exit(void* key);
 /* Rule 20: at exit and on abort. Closes the registry (every later enter returns its else value) and runs no unregister and
  * no handler. Debug builds report each live or closing slot that is not permanent as `callback leak: reserved at F:L`,
- * and each tombstone as `callback tombstone: reserved at F:L`, both on stderr. */
+ * and each tombstone as `callback tombstone: reserved at F:L`, both on stderr. `main`'s return calls it, and so does a C
+ * `exit` once anything was reserved. Only the first close does anything. The registry is thread-safe: workers reserve
+ * and release concurrently. */
 void byn_cb_close_at_exit(void);
+/* Rule 20 after a test block: closes the registry and reports as above in every build mode; returns the leaks reported,
+ * so a test that leaves one fails (§9.2). */
+int byn_cb_close_test(void);
 
 byn_cb_state byn_cb_state_of(void* key);
 int64_t byn_cb_depth_of(void* key);

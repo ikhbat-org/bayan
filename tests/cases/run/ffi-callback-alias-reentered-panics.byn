@@ -1,0 +1,79 @@
+// os: unix
+// Spec §18.1 rule 13: a body that reaches a `ref this` method of the handler through an alias (`let view = h`) or a
+// nested lambda that captures it holds the handler for the call, as a direct call does, so C calling back into the same
+// key from inside it panics `callback re-entered`. Only a body that uses the handler solely as the receiver of read-only
+// methods may re-enter. A pthread key stands in for an Objective-C ivar, and `@exportC` functions called through `extern`
+// declarations of their own symbols stand in for C calling back.
+interface IView {
+    void draw(ref this, i64 depth) uses console
+    i64 frames()
+}
+
+struct Canvas : IView {
+    c_ulong slot
+    i64 count
+
+    void draw(ref this, i64 depth) {
+        count += 1
+        print($"draw at depth {depth}")
+        unsafe because "C calls back while the view draws" {
+            appKitReads(slot)
+            if depth == 0 {
+                appKitDraws(slot, 1)
+            }
+        }
+    }
+
+    i64 frames() => count
+}
+
+struct ViewRef {
+    c_ulong slot
+}
+
+extern c {
+    @cName("pthread_key_create") c_int keyCreate(out c_ulong key, c_void*? destructor)
+    @cName("pthread_setspecific") c_int storeKey(c_ulong slot, UnregisterKey<IView> key)
+    @cName("pthread_setspecific") c_int clearSlot(c_ulong slot, c_void*? none)
+    @cName("pthread_getspecific") UnregisterKey<IView>? loadKey(c_ulong slot)
+    @cName("bayan_reenter_draw") void appKitDraws(c_ulong slot, i64 depth)
+    @cName("bayan_reenter_frames") void appKitReads(c_ulong slot)
+}
+
+void detach(ViewRef view) {
+    unsafe because "the view's slot is ours to empty" {
+        let _ = clearSlot(view.slot, null)
+    }
+}
+
+@exportC("bayan_reenter_draw")
+void drawRect(c_ulong slot, i64 depth) {
+    unsafe because "the slot holds a live key or NULL" {
+        if let key = loadKey(slot) {
+            Callbacks.call(key, h => {
+                let view = h
+                view.draw(depth)
+            })
+        }
+    }
+}
+
+@exportC("bayan_reenter_frames")
+void readFrames(c_ulong slot) {
+    unsafe because "the slot holds a live key or NULL" {
+        if let key = loadKey(slot) {
+            print($"read {Callbacks.call(key, else: i64(-1), h => h.frames())} frames")
+        }
+    }
+}
+
+void main() {
+    var c_ulong slot = c_ulong(0)
+    unsafe because "a pthread key stands in for the view's ivar" {
+        let _ = keyCreate(out slot, null)
+        let Reserved<UnregisterKey<IView>> reserved = Callbacks.reserve(Owned(Canvas { slot: slot, count: 0 }))
+        let _ = storeKey(slot, reserved.key)
+        let registration = reserved.arm(ViewRef { slot: slot }, unregister: detach)
+        appKitDraws(slot, 0)
+    }
+}
