@@ -6,6 +6,7 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-17 — Neon review fixes on feat/057-prep.** `bayan lsp`: header, document and byte caps, per-analysis arena, UTF-16 positions (utf-8 when negotiated), case-insensitive `Content-Length`, percent-decoded URIs; `filc.sh` gate counts golden failures; mutate cache atomic and capped, stderr capture head+tail; `hosts` option validation and 64 KiB log tail; `script-tests.sh` signal cleanup. Tests in `lsp.test.byn`, `mutate.test.byn`, `hosts*.byn`, `filc.test.sh`. Checked on a host (see the commit).
 - **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
   (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
   like `MutexGuard.value`; BYN8007 outside `unsafe`, BYN2106 when written through `readonly T*`; emitted as `(*p)`.

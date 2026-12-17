@@ -169,6 +169,29 @@ bool isKnownStep(string step) {
     return step is "check" or "setup" or "suite" or "golden" or "regen" or "prepush"
 }
 
+/// Parses a positive ASCII decimal integer, or null if invalid.
+i64? parsePositiveInt(string s) {
+    return null if s.length == 0
+    let b = s.bytes
+    var i64 n = 0
+    for i in 0..b.length {
+        let ch = b[i]
+        return null if ch < 48 || ch > 57 || n > 100000000
+        n = n * 10 + i64(ch - 48)
+    }
+    return n > 0 ? n : null
+}
+
+/// The error for a forwarded `hosts run` option that is not safe to put on a remote command line (R12), or null.
+string? unsafeForwardedOption(in RunOptions o) uses alloc {
+    return $"hosts: unsafe --ref '{o.refName}'" if !isSafeArg(o.refName)
+    return $"hosts: unsafe --bundle '{o.bundle}'" if o.bundle.length > 0 && !isSafeArg(o.bundle)
+    return $"hosts: unsafe --mem '{o.mem}'" if o.mem.length > 0 && !isSafeArg(o.mem)
+    return $"hosts: --jobs wants a positive integer, got '{o.jobs}'" if o.jobs.length > 0 && parsePositiveInt(o.jobs) is null
+    return $"hosts: --disk-gb wants a positive integer, got '{o.diskGb}'" if o.diskGb.length > 0 && parsePositiveInt(o.diskGb) is null
+    return null
+}
+
 /// Parses `hosts run` arguments.
 RunParseOutcome parseRunArgs(List<string> args) uses alloc {
     var o = RunOptions {}
@@ -219,6 +242,9 @@ RunParseOutcome parseRunArgs(List<string> args) uses alloc {
     }
     if !isValidName(o.clone) {
         return RunParseOutcome { error: $"hosts: bad clone name '{o.clone}'" }
+    }
+    if let bad = unsafeForwardedOption(o) {
+        return RunParseOutcome { error: bad }
     }
     if i >= args.length {
         return RunParseOutcome { error: "hosts: no step (check, setup, suite, golden, regen, prepush)" }
@@ -273,6 +299,33 @@ FanParseOutcome parseFanArgs(List<string> args) uses alloc {
         return FanParseOutcome { error: $"hosts: bad clone name '{o.clone}'" }
     }
     return FanParseOutcome { options: move o }
+}
+
+/// The most bytes of a fan log that `readLogTail` reads (the result line is the last thing a step prints).
+const i64 fanLogTailBytes = 65536
+
+/// The last `fanLogTailBytes` of the log at `path` as text ("" when unreadable). A cut first line is harmless: only a line that
+/// starts with `result ` counts.
+string readLogTail(string path) uses alloc, fs {
+    return readLogTailBytes(path) catch ""
+}
+
+/// The body of `readLogTail`.
+string readLogTailBytes(string path) uses alloc, fs fails IoError {
+    let file = try Io.open(path)
+    let size = try file.size()
+    var i64 offset = size > fanLogTailBytes ? size - fanLogTailBytes : 0
+    let buffer = stackalloc u8[4096]
+    var collected = List<u8>()
+    while offset < size {
+        let n = try file.read(at: offset, to: buffer)
+        break if n <= 0
+        for i in 0..n {
+            collected.append(buffer[i])
+        }
+        offset += n
+    }
+    return Utf8.decode(collected.span, invalid: .replace)
 }
 
 /// Extracts the last `result ...` line from a log file's text (after stripping `\r`).
@@ -372,7 +425,7 @@ FanHostResult runOneFanHost(
         rc: 2,
         resultLine: "no result line",
     }
-    let logText = Io.readText(logPath) catch ""
+    let logText = readLogTail(logPath)
     return FanHostResult {
         host: host,
         rc: res.exitCode,
@@ -530,4 +583,30 @@ test "spec 035 R3/R6: fan argument parsing and canonical summary lines" {
     assert(formatFanHostLine("wp1", for: 0, by: res) == "== wp1 rc=0 result suite rc=0 12s")
     assert(formatFanTotalLine("abcdef1234", by: 90, for: true) == "fan-suite: abcdef1234 wall 90s PASS")
     assert(formatFanTotalLine("abcdef1234", by: 90, for: false) == "fan-suite: abcdef1234 wall 90s FAIL")
+}
+
+test "review: forwarded run options are validated and the log tail is bounded" {
+    let badJobs = parseRunArgs(["--host", "wp1", "--jobs", "3;x", "check"])
+    assert(badJobs.options is null && badJobs.error.contains("--jobs"))
+    let badDisk = parseRunArgs(["--host", "wp1", "--disk-gb", "-1", "check"])
+    assert(badDisk.options is null && badDisk.error.contains("--disk-gb"))
+    let badRef = parseRunArgs(["--host", "wp1", "--ref", "a b", "check"])
+    assert(badRef.options is null && badRef.error.contains("--ref"))
+    let badMem = parseRunArgs(["--host", "wp1", "--mem", "1G;x", "check"])
+    assert(badMem.options is null && badMem.error.contains("--mem"))
+    assert(parseRunArgs(["--host", "wp1", "--jobs", "3", "--disk-gb", "20", "--mem", "12G", "check"]).options is not null)
+
+    let path = Path.combine(Path.combine(".", "tmp"), "hosts-fan-tail.log")
+    Io.createDirectory(Path.combine(".", "tmp")) catch {}
+    var text = StrBuf()
+    text.append("result old rc=1 1s\n")
+    for _ in 0..(fanLogTailBytes / 10 + 10) {
+        text.append("0123456789")
+    }
+    text.append("\nresult suite rc=0 5s\n")
+    Io.writeFile(path, text.finish().bytes) catch {}
+    assert(lastResultLine(readLogTail(path)) == "result suite rc=0 5s")
+    assert(readLogTail(path).bytes.length <= fanLogTailBytes)
+    assert(readLogTail("tmp/does-not-exist.log") == "")
+    Io.remove(path) catch {}
 }

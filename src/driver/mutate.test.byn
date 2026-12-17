@@ -290,3 +290,23 @@ test "spec 037 R4: mutant result cache key, store/lookup round-trip, and --no-ca
     }
     deleteWorkDir(dir)
 }
+
+test "memory-leaks rule 3: the mutant cache is written atomically and trimmed to its entry cap" {
+    let site = ExternalSite { id: 7, file: "src/a.byn", line: 12, column: 5, op: "arithmetic", original: "a + b", mutated: "a - b" }
+    let dir = Path.combine(t9TempPath(), "bayan-test-mutate-cache-trim")
+    deleteWorkDir(dir)
+    let stored = MutantResult { site: site, status: MutantStatus.killed, runs: 1, killedBy: 1 }
+    for i in 0..12 {
+        t13CacheStore(dir, by: $"k{i}", for: in stored)
+    }
+    // no temp file is left behind by a store
+    for name in Io.listDir(dir) catch List<string>() {
+        assert(!name.contains(".tmp-"))
+    }
+    t13CacheTrim(dir, by: 8)
+    let left = Io.listDir(dir) catch List<string>()
+    assert(left.length == 6)
+    t13CacheTrim(dir, by: 100)
+    assert((Io.listDir(dir) catch List<string>()).length == 6)
+    deleteWorkDir(dir)
+}

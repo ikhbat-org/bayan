@@ -91,8 +91,18 @@ if [ "$jobs" -le 1 ] || [ ${#run[@]} -le 1 ]; then
   done
 else
   tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/script-tests.XXXXXX")"
-  trap 'rm -rf "$tmpdir"' EXIT
   pids=()
+  # An interrupt kills the background tests first, then cleans up (a bare EXIT trap left them running).
+  on_signal() {
+    local p
+    trap - INT TERM
+    for p in ${pids[@]+"${pids[@]}"}; do kill "$p" 2>/dev/null; done
+    wait 2>/dev/null
+    rm -rf "$tmpdir"
+    exit 130
+  }
+  trap 'rm -rf "$tmpdir"' EXIT
+  trap on_signal INT TERM
   next_print=0
   flush_done() {
     local rc

@@ -178,6 +178,15 @@ ParseOutcome parseStepArgs(List<string> args) uses alloc {
     if !isKnownStep(o.step) {
         return ParseOutcome { error: $"hosts-step: unknown step '{o.step}'" }
     }
+    if o.mem.length > 0 && !isSafeValue(o.mem) {
+        return ParseOutcome { error: $"hosts-step: unsafe --mem '{o.mem}'" }
+    }
+    if o.jobs.length > 0 && parsePositiveInt(o.jobs) is null {
+        return ParseOutcome { error: $"hosts-step: --jobs wants a positive integer, got '{o.jobs}'" }
+    }
+    if o.diskGb.length > 0 && parsePositiveInt(o.diskGb) is null {
+        return ParseOutcome { error: $"hosts-step: --disk-gb wants a positive integer, got '{o.diskGb}'" }
+    }
     if o.clone.length > 0 && !isValidCloneName(o.clone) {
         return ParseOutcome { error: $"hosts-step: bad clone name '{o.clone}'" }
     }
@@ -211,7 +220,6 @@ i64 elapsedSeconds(Uptime start) uses clock {
 /// Runs a step end-to-end and returns the process exit code (always prints `result <step> rc=<n> <s>s`).
 i32 executeStep(StepOptions o) uses alloc, clock, console, env, fs, process {
     let start = Uptime.now()
-    let home = Env.get("HOME") ?? "."
     let here = Env.get("HOSTS_KIT_DIR") ?? "scripts/hosts"
 
     if o.step == "setup" {
@@ -243,10 +251,7 @@ i32 executeStep(StepOptions o) uses alloc, clock, console, env, fs, process {
         return 0
     }
 
-    // Clone sync and step execution (Spec 035 R4: exclusive flock via `flock -n` until std.fs gains
-    // a native crash-safe file lock per R11).
-    let cloneDir = Path.combine(Path.combine(home, "code"), o.clone)
-    let lockPath = $"{cloneDir}.lock"
+    // Clone sync and step execution: `in-clone.sh` takes the clone's lock (Spec 035 R4).
     var List<string> delegateArgs = [
         Path.combine(here, "in-clone.sh"),
         "--bundle", o.bundle,
@@ -266,7 +271,6 @@ i32 executeStep(StepOptions o) uses alloc, clock, console, env, fs, process {
     for a in o.stepArgs {
         delegateArgs.append(a)
     }
-    let _ = lockPath
     let rc = runCmd("bash", by: delegateArgs)
     Io.stdout.write($"{formatResultLine(o.step, for: rc, by: elapsedSeconds(start))}\n")
     return rc
@@ -350,4 +354,16 @@ test "spec 035 R3/R4: MemAvailable calculation and canonical result line" {
     assert(memAvailableTargetGb("512M") == "")
     assert(formatResultLine("suite", for: 0, by: 42) == "result suite rc=0 42s")
     assert(formatResultLine("check", for: 2, by: 1) == "result check rc=2 1s")
+}
+
+test "review: --jobs, --disk-gb and --mem are validated" {
+    let badJobs = parseStepArgs(["--jobs", "3;x", "check"])
+    assert(badJobs.options is null && badJobs.error.contains("--jobs"))
+    let zeroJobs = parseStepArgs(["--jobs", "0", "check"])
+    assert(zeroJobs.options is null)
+    let badDisk = parseStepArgs(["--disk-gb", "x", "check"])
+    assert(badDisk.options is null && badDisk.error.contains("--disk-gb"))
+    let badMem = parseStepArgs(["--mem", "1G;x", "check"])
+    assert(badMem.options is null && badMem.error.contains("--mem"))
+    assert(parseStepArgs(["--jobs", "3", "--disk-gb", "20", "--mem", "12G", "check"]).options is not null)
 }
