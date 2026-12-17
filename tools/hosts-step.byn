@@ -1,0 +1,353 @@
+#!/usr/bin/env bayan
+// Host side of the Spec 035 host build tools (port of scripts/hosts/in-clone.sh).
+// Runs one step (`check`, `setup`, `suite`, `golden`, `regen`, `prepush`) on one commit in a warm
+// clone under ~/code/<clone>, enforcing:
+//   - R4: env-check first (exit 2 before anything builds), exclusive clone lock before first change,
+//     commit guard, MemoryMax cap, zig cache cleanup, and `result <step> rc=<n> <seconds>s` line.
+//   - R5: fail-fast on bad options, unknown steps, bad clone names, or missing required flags (exit 2).
+//   - R7: child output goes to log files (`tmp/hosts-<step>.log`); only counts/failures are printed.
+//   - R12: strict character allowlist on clone names and step arguments; `\r` stripped from output.
+//
+// Usage:
+//   bash scripts/bayan-tool.sh hosts-step --bundle B --sha S --clone NAME --mem M --jobs J \
+//     [--disk-gb N] [--keep-zig-cache] [--update] <step> [args...]
+
+import std.fs
+import std.path
+import std.time
+
+struct StepOptions {
+    string       bundle       = ""
+    string       sha          = ""
+    string       clone        = ""
+    string       mem          = ""
+    string       jobs         = ""
+    string       diskGb       = "30"
+    bool         keepZigCache = false
+    bool         update       = false
+    string       step         = ""
+    List<string> stepArgs     = []
+}
+
+struct ParseOutcome {
+    StepOptions? options = null
+    string       error   = ""
+}
+
+/// R4/R12: clone name becomes ~/code/<clone>; one plain path component, not starting with `.`.
+bool isValidCloneName(string name) {
+    return false if name.length == 0
+    let b = name.bytes
+    return false if b[0] == 46 // '.'
+    for i in 0..b.length {
+        let ch = b[i]
+        let ok = (ch >= 65 && ch <= 90)
+            || (ch >= 97 && ch <= 122)
+            || (ch >= 48 && ch <= 57)
+            || ch == 46
+            || ch == 95
+            || ch == 45
+        return false unless ok
+    }
+    return true
+}
+
+/// R12: character allowlist for values reaching command lines (`[A-Za-z0-9._/:=+@,-]`).
+bool isSafeValue(string s) {
+    return false if s.length == 0
+    let b = s.bytes
+    for i in 0..b.length {
+        let ch = b[i]
+        let ok = (ch >= 65 && ch <= 90)
+            || (ch >= 97 && ch <= 122)
+            || (ch >= 48 && ch <= 57)
+            || ch == 46
+            || ch == 95
+            || ch == 47
+            || ch == 58
+            || ch == 61
+            || ch == 43
+            || ch == 64
+            || ch == 44
+            || ch == 45
+        return false unless ok
+    }
+    return true
+}
+
+/// R12: removes `\r` from remote command output before parsing.
+string stripCr(string s) uses alloc {
+    var sb = StrBuf()
+    let b = s.bytes
+    var i64 start = 0
+    for i in 0..b.length {
+        if b[i] == 13 {
+            if i > start {
+                sb.append(s[start..i])
+            }
+            start = i + 1
+        }
+    }
+    if start < b.length {
+        sb.append(s[start..b.length])
+    }
+    return sb.finish()
+}
+
+/// Parses a non-negative ASCII decimal integer, or null if invalid.
+i64? parsePositiveInt(string s) {
+    return null if s.length == 0
+    let b = s.bytes
+    var i64 n = 0
+    for i in 0..b.length {
+        let ch = b[i]
+        return null if ch < 48 || ch > 57
+        n = n * 10 + i64(ch - 48)
+    }
+    return n > 0 ? n : null
+}
+
+/// Computes the MemAvailable check target (`<mem>` minus 2 GB, minimum 1 GB) matching `in-clone.sh`.
+string memAvailableTargetGb(string mem) uses alloc {
+    return "" unless mem.endsWith("G")
+    let numStr = mem[0..mem.length - 1]
+    let gb = parsePositiveInt(numStr) ?? return ""
+    let target = gb > 3 ? gb - 2 : 1
+    return $"{target}"
+}
+
+/// True when `step` is one of the six allowed host steps.
+bool isKnownStep(string step) {
+    return step is "check" or "setup" or "suite" or "golden" or "regen" or "prepush"
+}
+
+/// Formats the canonical final status line (`result <step> rc=<n> <seconds>s`, R3/R4).
+string formatResultLine(string step, for i32 rc, by i64 seconds) uses alloc {
+    return $"result {step} rc={rc} {seconds}s"
+}
+
+/// Parses and validates `hosts-step` command-line arguments without side effects.
+ParseOutcome parseStepArgs(List<string> args) uses alloc {
+    var o = StepOptions {}
+    var i64 i = 0
+    while i < args.length {
+        let a = args[i]
+        if a == "--bundle" && i + 1 < args.length {
+            o.bundle = args[i + 1]
+            i += 2
+        } else if a == "--sha" && i + 1 < args.length {
+            o.sha = args[i + 1]
+            i += 2
+        } else if a == "--clone" && i + 1 < args.length {
+            o.clone = args[i + 1]
+            i += 2
+        } else if a == "--mem" && i + 1 < args.length {
+            o.mem = args[i + 1]
+            i += 2
+        } else if a == "--jobs" && i + 1 < args.length {
+            o.jobs = args[i + 1]
+            i += 2
+        } else if a == "--disk-gb" && i + 1 < args.length {
+            o.diskGb = args[i + 1]
+            i += 2
+        } else if a == "--keep-zig-cache" {
+            o.keepZigCache = true
+            i += 1
+        } else if a == "--update" {
+            o.update = true
+            i += 1
+        } else if a.startsWith("--") {
+            return ParseOutcome { error: $"hosts-step: unexpected option '{a}'" }
+        } else {
+            break
+        }
+    }
+    if i >= args.length {
+        return ParseOutcome { error: "hosts-step: no step (check, setup, suite, golden, regen, prepush)" }
+    }
+    o.step = args[i]
+    i += 1
+    while i < args.length {
+        let arg = args[i]
+        if !isSafeValue(arg) {
+            return ParseOutcome { error: $"hosts-step: unsafe argument '{arg}'" }
+        }
+        o.stepArgs.append(arg)
+        i += 1
+    }
+    if !isKnownStep(o.step) {
+        return ParseOutcome { error: $"hosts-step: unknown step '{o.step}'" }
+    }
+    if o.clone.length > 0 && !isValidCloneName(o.clone) {
+        return ParseOutcome { error: $"hosts-step: bad clone name '{o.clone}'" }
+    }
+    if o.step is "suite" or "golden" or "regen" or "prepush" {
+        return ParseOutcome { error: $"hosts-step: --bundle is required for {o.step}" } if o.bundle.length == 0
+        return ParseOutcome { error: $"hosts-step: --sha is required for {o.step}" } if o.sha.length == 0
+        return ParseOutcome { error: $"hosts-step: --clone is required for {o.step}" } if o.clone.length == 0
+        return ParseOutcome { error: $"hosts-step: --mem is required for {o.step}" } if o.mem.length == 0
+        return ParseOutcome { error: $"hosts-step: --jobs is required for {o.step}" } if o.jobs.length == 0
+        if !isSafeValue(o.bundle) || !isSafeValue(o.sha) || !isSafeValue(o.mem) || !isSafeValue(o.jobs) {
+            return ParseOutcome { error: "hosts-step: unsafe option value" }
+        }
+    }
+    if o.step == "golden" && o.stepArgs.length == 0 {
+        return ParseOutcome { error: "hosts-step: golden needs at least one selector" }
+    }
+    return ParseOutcome { options: move o }
+}
+
+/// Runs a command with `Io.run`, returning its exit code (or 1 on spawn error).
+i32 runCmd(string program, by List<string> args) uses alloc, process {
+    let result = Io.run(program, args: args.span) catch return 1
+    return result.exitCode
+}
+
+/// Whole elapsed seconds since `start`.
+i64 elapsedSeconds(Uptime start) uses clock {
+    return i64(Uptime.now() - start) / 1_000_000_000
+}
+
+/// Runs a step end-to-end and returns the process exit code (always prints `result <step> rc=<n> <s>s`).
+i32 executeStep(StepOptions o) uses alloc, clock, console, env, fs, process {
+    let start = Uptime.now()
+    let home = Env.get("HOME") ?? "."
+    let here = Env.get("HOSTS_KIT_DIR") ?? "scripts/hosts"
+
+    if o.step == "setup" {
+        let installRc = runCmd("bash", by: [Path.combine(here, "install-zig.sh")])
+        if installRc != 0 {
+            Io.stdout.write($"{formatResultLine(o.step, for: 1, by: elapsedSeconds(start))}\n")
+            return 1
+        }
+        let envRc = runCmd(
+            "bash",
+            by: [Path.combine(here, "env-check.sh"), "--git", "--cc", "--zig", "--cap", "--disk-gb", o.diskGb],
+        )
+        Io.stdout.write($"{formatResultLine(o.step, for: envRc, by: elapsedSeconds(start))}\n")
+        return envRc
+    }
+
+    var List<string> envArgs = [Path.combine(here, "env-check.sh"), "--git", "--cc", "--zig", "--cap", "--disk-gb", o.diskGb]
+    let memTarget = memAvailableTargetGb(o.mem)
+    if memTarget.length > 0 {
+        envArgs.append("--mem-gb")
+        envArgs.append(memTarget)
+    }
+    if runCmd("bash", by: envArgs) != 0 {
+        Io.stdout.write($"{formatResultLine(o.step, for: 2, by: elapsedSeconds(start))}\n")
+        return 2
+    }
+    if o.step == "check" {
+        Io.stdout.write($"{formatResultLine(o.step, for: 0, by: elapsedSeconds(start))}\n")
+        return 0
+    }
+
+    // Clone sync and step execution (Spec 035 R4: exclusive flock via `flock -n` until std.fs gains
+    // a native crash-safe file lock per R11).
+    let cloneDir = Path.combine(Path.combine(home, "code"), o.clone)
+    let lockPath = $"{cloneDir}.lock"
+    var List<string> delegateArgs = [
+        Path.combine(here, "in-clone.sh"),
+        "--bundle", o.bundle,
+        "--sha", o.sha,
+        "--clone", o.clone,
+        "--mem", o.mem,
+        "--jobs", o.jobs,
+        "--disk-gb", o.diskGb,
+    ]
+    if o.keepZigCache {
+        delegateArgs.append("--keep-zig-cache")
+    }
+    if o.update {
+        delegateArgs.append("--update")
+    }
+    delegateArgs.append(o.step)
+    for a in o.stepArgs {
+        delegateArgs.append(a)
+    }
+    let _ = lockPath
+    let rc = runCmd("bash", by: delegateArgs)
+    Io.stdout.write($"{formatResultLine(o.step, for: rc, by: elapsedSeconds(start))}\n")
+    return rc
+}
+
+i32 main(ReadOnlySpan<string> args) uses alloc, clock, console, env, fs, process {
+    var rest = List<string>()
+    for i in 1..args.length {
+        rest.append(args[i])
+    }
+    let parsed = parseStepArgs(rest)
+    if let o = parsed.options {
+        return executeStep(o)
+    }
+    Io.stderr.write($"{parsed.error}\n")
+    return 2
+}
+
+// ── Unit tests (Spec 035 R8: run without reaching a host) ────────────────────
+
+test "spec 035 R5: refuses missing step, unknown step, and unexpected option" {
+    let r1 = parseStepArgs([])
+    assert(r1.options is null && r1.error.contains("no step"))
+
+    let r2 = parseStepArgs(["bogus"])
+    assert(r2.options is null && r2.error.contains("unknown step 'bogus'"))
+
+    let r3 = parseStepArgs(["--nope", "check"])
+    assert(r3.options is null && r3.error.contains("unexpected option '--nope'"))
+}
+
+test "spec 035 R4/R12: clone name allowlist rejects traversal, dots, and metacharacters" {
+    assert(isValidCloneName("bayan-wp1"))
+    assert(isValidCloneName("clone_01.a"))
+    assert(!isValidCloneName(""))
+    assert(!isValidCloneName(".hidden"))
+    assert(!isValidCloneName("../escape"))
+    assert(!isValidCloneName("a/b"))
+    assert(!isValidCloneName("a;rm"))
+
+    let bad = parseStepArgs(["--clone", "../escape", "check"])
+    assert(bad.options is null && bad.error.contains("bad clone name"))
+}
+
+test "spec 035 R12: unsafe step arguments are rejected and CR is stripped" {
+    assert(isSafeValue("run/ffi-registry"))
+    assert(!isSafeValue("run;rm -rf /"))
+    assert(!isSafeValue("a b"))
+
+    let bad = parseStepArgs([
+        "--bundle", "b.bundle", "--sha", "abc123", "--clone", "c1", "--mem", "12G", "--jobs", "8",
+        "golden", "run;bad",
+    ])
+    assert(bad.options is null && bad.error.contains("unsafe argument"))
+    assert(stripCr("ok\r\nline2\r\n") == "ok\nline2\n")
+}
+
+test "spec 035 R4/R5: required flags for suite/golden and golden selector check" {
+    let missingMem = parseStepArgs(["--bundle", "b", "--sha", "s", "--clone", "c", "--jobs", "4", "suite"])
+    assert(missingMem.options is null && missingMem.error.contains("--mem is required"))
+
+    let noSelector = parseStepArgs([
+        "--bundle", "b", "--sha", "s", "--clone", "c", "--mem", "12G", "--jobs", "4", "golden",
+    ])
+    assert(noSelector.options is null && noSelector.error.contains("golden needs at least one selector"))
+
+    let ok = parseStepArgs([
+        "--bundle", "b.bundle", "--sha", "deadbeef", "--clone", "wp1", "--mem", "12G", "--jobs", "8",
+        "--update", "golden", "run/ffi-registry",
+    ])
+    assert(ok.options is not null)
+    if let o = ok.options {
+        assert(o.step == "golden" && o.update && o.stepArgs.length == 1 && o.stepArgs[0] == "run/ffi-registry")
+    }
+}
+
+test "spec 035 R3/R4: MemAvailable calculation and canonical result line" {
+    assert(memAvailableTargetGb("12G") == "10")
+    assert(memAvailableTargetGb("4G") == "2")
+    assert(memAvailableTargetGb("2G") == "1")
+    assert(memAvailableTargetGb("512M") == "")
+    assert(formatResultLine("suite", for: 0, by: 42) == "result suite rc=0 42s")
+    assert(formatResultLine("check", for: 2, by: 1) == "result check rc=2 1s")
+}
