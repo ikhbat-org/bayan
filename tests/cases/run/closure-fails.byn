@@ -8,7 +8,7 @@ struct Parser {
     dyn (string -> i64 fails ParseError) parse
 }
 
-i64 run(ref Parser p, string text) fails ParseError => try p.parse(text)
+i64 run(ref Parser p, for string text) fails ParseError => try p.parse(text)
 
 void main() {
     let i64 base = 10
@@ -18,6 +18,6 @@ void main() {
         }
         return base + s.length
     } }
-    print($"{run(ref p, "abc") catch -1}")
-    print($"{run(ref p, "") catch -1}")
+    print($"{run(ref p, for: "abc") catch -1}")
+    print($"{run(ref p, for: "") catch -1}")
 }
