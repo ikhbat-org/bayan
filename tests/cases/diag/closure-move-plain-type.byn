@@ -1,9 +1,6 @@
 // Closures task 4 (design 2026-12-10): a `move` lambda needs a `dyn` function type (BYN2908); a plain function type
-// holds no captures.
-i64 apply((i64 -> i64) f, i64 n) => f(n)
-
+// holds no captures. (A `move` lambda as a call argument still reports BYN2782; it moves to BYN2908 with task 6.)
 void main() {
     let factor = 3
     let (i64 -> i64) f = move n => n * factor
-    print(apply(move n => n * factor, 2))
 }

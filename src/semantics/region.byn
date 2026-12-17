@@ -1041,6 +1041,8 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 captures = unionBorrow(in captures, by: in b)
             }
             return move captures if captureExprs.length == 0
+            // Closures task 4: a closure `dyn F` boxes its captures, so it borrows only what they borrow, not this frame.
+            return move captures if c.bLambdas[i].closure >= 0
             let environment = Region {
                 depth: r.iteration > 1 ? r.iteration : 1,
                 name: $"the lambda on line {lineOf(ref r, through: ref c, at: span)}",

@@ -893,7 +893,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                             ref b,
                             through: ref c,
                             for: .moveLambdaNotDyn,
-                            at: mv.value.span,
+                            at: TextSpan.fromBounds(mv.value.span.start, until: l.value.span.end),
                             by: (shown, "", "", "", ""),
                             help: $"declare `dyn ({shown})`, or drop `move` if the lambda captures nothing",
                         )

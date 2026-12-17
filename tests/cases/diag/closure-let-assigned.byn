@@ -5,14 +5,14 @@ struct Row {
 }
 
 Row counter() {
-    var count = 0
+    var i64 count = 0
     return Row { clicked: move n => {
         count += n
     } }
 }
 
 Row frozen() {
-    let count = 0
+    let i64 count = 0
     return Row { clicked: move n => {
         count += n
     } }
