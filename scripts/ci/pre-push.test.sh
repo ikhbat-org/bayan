@@ -146,7 +146,7 @@ rc=0; bash scripts/ci/pre-push.sh "$(git rev-parse HEAD)" >/dev/null 2>&1 || rc=
 printf 'echo b >> "%s/log"\n' "$t2" > scripts/ci/bootstrap-fresh.sh; git commit -qam "test: ok fresh"; git update-ref refs/remotes/origin/dev HEAD
 echo three > file; git commit -qam "test: premerged"; git commit -q --allow-empty -m "test: premerged same tree"; pm="$(git rev-parse HEAD)"
 rm -f tmp/pre-push/passed; : > log
-echo "freeze-check $(git rev-parse "$pm~1^{tree}") ok" > .git/bayan-checks-passed
+echo "freeze-check $(git rev-parse "$pm~2^{tree}") ok" > .git/bayan-checks-passed
 rc=0; bash scripts/ci/pre-push.sh "$pm" >/dev/null 2>&1 || rc=$?; [ $rc = 0 ] || fail "premerged-other-tree run exited $rc"
 [ "$(count f)" = 1 ] || fail "another tree's record skipped freeze-check: f=$(count f)"
 rm -f tmp/pre-push/passed; : > log
