@@ -21,5 +21,5 @@ void main() {
     rows[0].clicked(2)
     rows[1].clicked(5)
     var dyn (i64 -> i64) twice = move n => n * 2
-    print(twice(21))
+    print($"{twice(21)}")
 }

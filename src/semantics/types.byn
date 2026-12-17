@@ -672,6 +672,7 @@ public Type internDynFunction(ref Ctx c, by Type f) uses alloc {
     let iface = c.interfaces.length
     let invoke = newFunction(ref c, by: FunctionSymbol {
         name: "invoke",
+        module: 0,
         kind: .method,
         access: .publicKeyword,
         iface: iface,

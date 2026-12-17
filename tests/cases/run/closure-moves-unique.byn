@@ -17,6 +17,6 @@ void main() {
         }
         return scale(sum + n)
     } })
-    print(rows[0].total(1))
-    print(rows[0].total(2))
+    print($"{rows[0].total(1)}")
+    print($"{rows[0].total(2)}")
 }
