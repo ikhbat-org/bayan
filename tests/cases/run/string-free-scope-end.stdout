@@ -1,0 +1,11 @@
+loop 2890
+inner 3660
+defer early 0/7
+work 15500
+var last 99 7
+nested 690
+arena 0 490
+arena 1 490
+arena 2 490
+arena 3 490
+arena 4 490

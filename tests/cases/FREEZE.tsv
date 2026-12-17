@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	775
+cases	run	777
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49866,6 +49866,7 @@ file	10c642a732b18fcdb3d11fb6b4fc541d954d4075	tests/cases/run/list-drop-scope-en
 file	04a441a88d3a3e8940d7874e484bf5d306a9b52b	tests/cases/run/list-drop-scope.stdout
 file	e512453b9f64cd9742d535fc4802f16e8eb07edc	tests/cases/run/list-drop-switch-move.stdout
 file	7a2ea82511a1cba42175d1ca6edb80718a7ef3e4	tests/cases/run/list-drop-take.stdout
+file	926e73fde1a44f6f0edb4bdfdc5bea3edeeb449b	tests/cases/run/list-drop-temporary-argument.stdout
 file	753aff59b12357f030fda0ae885e013ba844e9c3	tests/cases/run/list-drop-temporary.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-at-panics.exitcode
 file	d02e036b5902a4db72ec8f43fbecd579fdc81345	tests/cases/run/list-remove-at-panics.stderr
@@ -50218,6 +50219,7 @@ file	ff3f24ecfcd968c13c65b74b8cee188c215caabd	tests/cases/run/string-copies.stdo
 file	f949ff4fef7fe525bf9577819ba8c5f56caf9ffb	tests/cases/run/string-copy-default.stdout
 file	3b44d87aa1e6449c61f3fcf924a3deaa9e6bc1b7	tests/cases/run/string-free-kept.stdout
 file	bfa3124dbcca974276b54c4d60eea11a1f1cddfc	tests/cases/run/string-free-reassign.stdout
+file	a224645d9a7cc09c98b4472347dc1628f77fbacb	tests/cases/run/string-free-scope-end.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/string-from-invalid.exitcode
 file	13d04b4604797fb752e8be7bd70920f10442d0c6	tests/cases/run/string-from-invalid.stderr
 file	af5ed1fb8e6eacd50b6bf1743f2cad0340d4cd7a	tests/cases/run/string-from-invalid.stdout
