@@ -647,13 +647,17 @@ public Type internDynFunction(ref Ctx c, by Type f) uses alloc {
     let key = string(f)
     let found = c.dynFunctionIntern.tryGet(at: key)
     return found if found is not null
-    let data = c.functionTypes[typeIndex(f)]
+    let fi = typeIndex(f)
+    let count = c.functionTypes[fi].parameters.length
+    let modifierCount = c.functionTypes[fi].modifiers.length
+    let ret = c.functionTypes[fi].ret
     var parameters = List<LocalId>()
-    for k in 0..data.parameters.length {
-        let modifier = k < data.modifiers.length ? data.modifiers[k] : parser.ParamModifier.none
+    for k in 0..count {
+        let modifier = k < modifierCount ? c.functionTypes[fi].modifiers[k] : parser.ParamModifier.none
+        let pt = c.functionTypes[fi].parameters[k]
         parameters.append(newLocal(ref c, by: LocalSymbol {
             name: $"a{k}",
-            type: data.parameters[k],
+            type: pt,
             kind: .parameter,
             isParameter: true,
             modifier: modifier,
@@ -661,9 +665,10 @@ public Type internDynFunction(ref Ctx c, by Type f) uses alloc {
         }))
     }
     var errorSets = List<ErrorSetId>()
-    for e in data.errorSets {
+    for e in c.functionTypes[fi].errorSets {
         errorSets.append(e)
     }
+    let failing = errorSets.length > 0
     let iface = c.interfaces.length
     let invoke = newFunction(ref c, by: FunctionSymbol {
         name: "invoke",
@@ -672,8 +677,8 @@ public Type internDynFunction(ref Ctx c, by Type f) uses alloc {
         iface: iface,
         isAbstract: true,
         parameters: move parameters,
-        returnType: data.ret,
-        hasFails: errorSets.length > 0,
+        returnType: ret,
+        hasFails: failing,
         errorSets: move errorSets,
         isMutating: true,
     })
