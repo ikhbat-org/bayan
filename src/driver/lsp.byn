@@ -38,7 +38,7 @@ string lspFrame(string body) uses alloc {
 
 /// Converts a byte offset in `text` to a 0-based LSP `(line, character)` position: UTF-8 bytes when `utf8` (negotiated
 /// `positionEncoding`), else UTF-16 code units (a 4-byte sequence counts 2, a continuation byte 0).
-LspPos lspPositionAt(string text, at i64 offset, bool utf8 = false) {
+LspPos lspPositionAt(string text, at i64 offset, by bool utf8 = false) {
     let b = text.bytes
     let limit = offset < 0 ? 0 : (offset > b.length ? b.length : offset)
     var i64 line = 0
@@ -108,7 +108,7 @@ i64 lspHexValue(u8 c) {
 }
 
 /// Keeps `text` for `uri` while the document and byte caps hold; past a cap the document is analyzed but not retained.
-void lspRetain(ref LspServer server, string uri, for string text) uses alloc {
+void lspRetain(ref LspServer server, at string uri, for string text) uses alloc {
     let size = text.bytes.length
     var i64 previous = -1
     if let old = server.documents.tryGet(at: uri) {
@@ -132,7 +132,7 @@ void lspRetain(ref LspServer server, string uri, for string text) uses alloc {
 }
 
 /// Compiles `text` in memory with `semantics.create` and builds a `textDocument/publishDiagnostics` notification.
-string lspPublishDiagnostics(string uri, for string text, bool utf8 = false) uses alloc, clock, fs {
+string lspPublishDiagnostics(string uri, for string text, by bool utf8 = false) uses alloc, clock, fs {
     var sb = StrBuf()
     sb.append("{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":")
     sb.append(t11JsonString(uri))
@@ -156,8 +156,8 @@ string lspPublishDiagnostics(string uri, for string text, bool utf8 = false) use
                 if emitted > 0 {
                     sb.append(",")
                 }
-                let startPos = lspPositionAt(text, at: diag.span.start, utf8)
-                let endPos = lspPositionAt(text, at: diag.span.end, utf8)
+                let startPos = lspPositionAt(text, at: diag.span.start, by: utf8)
+                let endPos = lspPositionAt(text, at: diag.span.end, by: utf8)
                 let severity = diag.isWarning ? 2 : 1
                 sb.append("{\"range\":{\"start\":{\"line\":")
                 sb.append($"{startPos.line}")
@@ -225,8 +225,8 @@ List<string> lspHandleMessage(ref LspServer server, for string body) uses alloc,
                                         let text = t13Str(in tdMembers, for: "text")
                                         if let u = uri {
                                             if let t = text {
-                                                lspRetain(ref server, u, for: t)
-                                                replies.append(lspPublishDiagnostics(u, for: t, server.utf8))
+                                                lspRetain(ref server, at: u, for: t)
+                                                replies.append(lspPublishDiagnostics(u, for: t, by: server.utf8))
                                             }
                                         }
                                     default:
@@ -271,8 +271,8 @@ List<string> lspHandleMessage(ref LspServer server, for string body) uses alloc,
                             }
                             if let u = uri {
                                 if let t = latest {
-                                    lspRetain(ref server, u, for: t)
-                                    replies.append(lspPublishDiagnostics(u, for: t, server.utf8))
+                                    lspRetain(ref server, at: u, for: t)
+                                    replies.append(lspPublishDiagnostics(u, for: t, by: server.utf8))
                                 }
                             }
                         default:

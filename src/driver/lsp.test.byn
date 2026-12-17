@@ -46,14 +46,14 @@ test "lsp: positions count UTF-16 code units by default and bytes under utf-8" {
     let p16 = lspPositionAt(arabic, at: lineStart + 11)
     assert(p16.line == 1)
     assert(p16.character == 6)
-    let p8 = lspPositionAt(arabic, at: lineStart + 11, true)
+    let p8 = lspPositionAt(arabic, at: lineStart + 11, by: true)
     assert(p8.line == 1)
     assert(p8.character == 11)
     // A 4-byte rune is two UTF-16 units.
     let emoji = "😀x"
     assert(lspPositionAt(emoji, at: 4).character == 2)
     assert(lspPositionAt(emoji, at: 5).character == 3)
-    assert(lspPositionAt(emoji, at: 5, true).character == 5)
+    assert(lspPositionAt(emoji, at: 5, by: true).character == 5)
 }
 
 test "lsp: initialize advertises utf-8 only when the client offers it" {
@@ -90,15 +90,15 @@ test "lsp: file URIs are percent-decoded and lose the slash before a drive lette
 test "lsp: open documents are capped by count and by bytes" {
     var server = LspServer {}
     for i in 0..(lspMaxDocuments + 10) {
-        lspRetain(ref server, $"file:///tmp/d{i}.byn", for: "x")
+        lspRetain(ref server, at: $"file:///tmp/d{i}.byn", for: "x")
     }
     assert(server.docCount == lspMaxDocuments)
     assert(server.docBytes == lspMaxDocuments)
-    lspRetain(ref server, "file:///tmp/d0.byn", for: "yy")
+    lspRetain(ref server, at: "file:///tmp/d0.byn", for: "yy")
     assert(server.docBytes == lspMaxDocuments + 1)
     var big = LspServer {}
-    lspRetain(ref big, "file:///tmp/a.byn", for: "x")
-    lspRetain(ref big, "file:///tmp/a.byn", for: "x".repeated(lspMaxDocumentBytes + 1))
+    lspRetain(ref big, at: "file:///tmp/a.byn", for: "x")
+    lspRetain(ref big, at: "file:///tmp/a.byn", for: "x".repeated(lspMaxDocumentBytes + 1))
     assert(big.docCount == 0)
     assert(big.docBytes == 0)
 }
