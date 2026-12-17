@@ -109,7 +109,8 @@ void byn_main__main(void) {
     byn_str l2_shown = {0};
     byn_writer t3 = {0};
     byn_str t4 = {0};
-    byn_str t5 = {0};
+    byn_writer t5 = {0};
+    byn_str t6 = {0};
 #line 16 "symbol-text.byn"
     l0_s = ((byn_sym){1});
 #line 17 "symbol-text.byn"
@@ -130,20 +131,26 @@ void byn_main__main(void) {
     }
 #line 18 "symbol-text.byn"
     l2_shown = byn_strbuf_str(t3);
+#line 18 "symbol-text.byn"
+    t5 = (byn_writer){0};
+#line 18 "symbol-text.byn"
+    t5 = (t3).alloc == &byn_general ? t3 : (byn_writer){0};
 #line 19 "symbol-text.byn"
-    t5 = byn_sym_text(l0_s);
+    t6 = byn_sym_text(l0_s);
 #line 19 "symbol-text.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 19};
         byn_writer* w = &wv;
-        byn_w_str(w, t5);
+        byn_w_str(w, t6);
         byn_w_str(w, BYN_STR(" ", 1));
         byn_w_str(w, byn_main__name(l0_s));
         byn_w_println(w);
     }
+#line 18 "symbol-text.byn"
+    byn_strbuf_release(&t5);
 }
-#line 147 "main.c"
+#line 154 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
