@@ -1,0 +1,7 @@
+locals: 9000
+reassigned: 3
+returned: 9000
+in a struct: 9000
+in a list: 0 left
+temporary receiver: 9000
+temporary argument: 9000

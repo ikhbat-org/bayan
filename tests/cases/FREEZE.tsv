@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	775
+cases	run	780
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49612,6 +49612,13 @@ file	9183bf03fccab013c0805dd51f7ea97bbb86de5d	tests/cases/run/fiber-main-stack-d
 file	2ea5e36d27a4cc49385bfe1706cb3a9845e04285	tests/cases/run/fiber-sleep.stdout
 file	dcf3f09dd062369b7f9d90f80e07d697af2c4c85	tests/cases/run/fiber-yield-interleave.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
+file	f00dfd6f4bfda7f66b6e0daef45657dceaaa0918	tests/cases/run/file-create-write.stdout
+file	cc85b2b0aac952d47c54ffa94d34669945bdc71c	tests/cases/run/file-drop-closes.stdout
+file	d624960da6cfb441c7c75a63eac2dee267a40aba	tests/cases/run/file-identity.stdout
+file	c9030b39fd0fea72572becca5591ed78312352ce	tests/cases/run/file-open-read.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/file-read-negative-offset.exitcode
+file	c1b74a7cca044539e182ecb41f7d4b70452fc6f7	tests/cases/run/file-read-negative-offset.stderr
+file	f3dd3f960903084fbd8a032aeb49ecf821470f96	tests/cases/run/file-read-negative-offset.stdout
 file	80e3e5ebf06a898929958d613f83507e4d0697b4	tests/cases/run/float-digits.stdout
 file	2e6d45a6eeabc27507cddd893eea5ebe762eb99d	tests/cases/run/float-engine-shortest.stdout
 file	06871cf6593b5e66f49c478892160547cb73b477	tests/cases/run/float-format.stdout

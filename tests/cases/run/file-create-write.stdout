@@ -1,0 +1,6 @@
+created: size 0
+read at 1: "ello"
+written: size 12
+read back: hello, world
+reopened: hello, world
+missing directory: notFound
