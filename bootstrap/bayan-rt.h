@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 18
+#define BYN_RUNTIME_VERSION 19
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -792,6 +792,24 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
+
+/* `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): one folder entry. `kind` is the `EntryKind` ordinal (`byn_builtin_EntryKind`). The
+ * entry itself is read, not a link's target (`lstat`; Windows `FindFirstFileW`, where a symbolic link or a junction is a
+ * link). `size` is the byte count of a file and 0 for any other kind; `modified` is the last write in nanoseconds since
+ * the Unix epoch; `hidden` is a leading `.` on POSIX and FILE_ATTRIBUTE_HIDDEN on Windows. */
+typedef int32_t byn_builtin_EntryKind;
+enum { BYN_FS_ENTRY_FILE = 0, BYN_FS_ENTRY_DIRECTORY = 1, BYN_FS_ENTRY_SYMLINK = 2, BYN_FS_ENTRY_OTHER = 3 };
+typedef struct byn_fs_entry {
+    byn_str name;
+    byn_builtin_EntryKind kind;
+    int64_t size;
+    int64_t modified;
+    bool hidden;
+} byn_fs_entry;
+
+/* `Fs.entries`: the entries of a directory without `.` and `..`, sorted by name in byte order, the array and each name
+ * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
+uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
 
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads

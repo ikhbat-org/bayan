@@ -835,6 +835,7 @@ bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .ioStdinReadAllBytes
     or .ioReadText
     or .ioListDir
+    or .fsEntries
     or .ioRun
     or .ioRunBatch
     or .utf8Decode

@@ -1,0 +1,58 @@
+// os: unix
+// `Fs.entries` lists a folder in one call, sorted by name in byte order: a file with its byte count, a folder, a dotfile
+// (hidden) and a link (`.symlink`, not its target's kind; size 0). Each `modified` is the time `Fs.modified` reads (a
+// link's is its own, `lstat`, so it is only checked to be after 1970). A file is `notADirectory`, a missing path
+// `notFound`; an empty folder has no entries.
+void main() uses fs, console, alloc, process fails IoError {
+    let dir = "fs-entries.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile(Path.combine(dir, "b.txt"), "hello".bytes)
+    try Io.createDirectory(Path.combine(dir, "a-folder"))
+    try Io.writeFile(Path.combine(dir, ".hidden"), "xy".bytes)
+    let made = try Io.run("ln", args: ["-s", "b.txt", Path.combine(dir, "c-link")])
+    print($"ln: {made.exitCode}")
+    let List<DirEntry> entries = try Fs.entries(dir)
+    print($"{entries.length} entries")
+    for e in entries {
+        print($"{e.name} {e.kind} size={e.size} hidden={e.hidden} modified={sameTime(e, from: dir)}")
+    }
+    print($"links: {count(entries, by: .symlink)}, folders: {count(entries, by: .directory)}")
+    print(describe(Path.combine(dir, "b.txt")))
+    print(describe("fs-entries-missing.tmp"))
+    print(describe(Path.combine(dir, "a-folder")))
+    try Io.remove(Path.combine(dir, "c-link"))
+    try Io.remove(Path.combine(dir, ".hidden"))
+    try Io.remove(Path.combine(dir, "b.txt"))
+    try Io.removeDirectory(Path.combine(dir, "a-folder"))
+    try Io.removeDirectory(dir)
+}
+
+// Whether the entry's time is `Fs.modified`'s for its path; a link's only whether it is after 1970.
+bool sameTime(DirEntry e, from string dir) uses fs, alloc {
+    if e.kind == .symlink {
+        return e.modified.nanos > 0
+    }
+    let t = Fs.modified(Path.combine(dir, e.name)) catch return false
+    return t.nanos == e.modified.nanos
+}
+
+i64 count(List<DirEntry> entries, by EntryKind kind) {
+    var n = 0
+    for e in entries {
+        if e.kind == kind {
+            n += 1
+        }
+    }
+    return n
+}
+
+string size(string path) uses fs, alloc fails IoError {
+    let entries = try Fs.entries(path)
+    return $"{entries.length} entries"
+}
+
+string describe(string path) uses fs, alloc => size(path) catch switch {
+    .notFound => "not found",
+    .notADirectory => "not a directory",
+    _ => "some other error",
+}
