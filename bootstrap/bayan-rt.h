@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 17
+#define BYN_RUNTIME_VERSION 18
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -418,6 +418,8 @@ typedef struct byn_format_spec {
 } byn_format_spec;
 /* The builtin `enum Comparison` of `s.equals(t, as:)`: 0 ordinal, 1 caseless. */
 typedef int32_t byn_builtin_Comparison;
+/* The builtin `enum Utf8Invalid` of `Utf8.decode(b, invalid:)`: 0 replace. */
+typedef int32_t byn_builtin_Utf8Invalid;
 /* v in radix, lowercase, no prefix or leading zeros. Decimal prints a signed v with its sign;
    the others print v's two's-complement bits at the type's width. */
 byn_str byn_int_string(int64_t v, int32_t bits, bool is_signed, byn_builtin_Radix radix, byn_alloc* to);
