@@ -110,17 +110,17 @@ git checkout -q dev
 
 # the silent-revert guard: dev moves on, the branch (made off the old base) is `reset --soft` onto dev, its tree still holding
 # the old file, so it reverts dev's change; a normal branch off the old base passes; BAYAN_ALLOW_REVERT=1 overrides
-echo v1 > src/r.byn; git add -A; git commit -qm "chore: r v1"; rbase="$(git rev-parse HEAD)"
-git checkout -q -b o00y; echo mine > src/own.byn; git add -A; git commit -qm "feat: own"; git checkout -q dev
-echo v2 > src/r.byn; git commit -qam "chore: r v2"
+echo v1 > doc-r.txt; git add -A; git commit -qm "chore: r v1"; rbase="$(git rev-parse HEAD)"
+git checkout -q -b o00y; echo mine > doc-own.txt; git add -A; git commit -qm "feat: own"; git checkout -q dev
+echo v2 > doc-r.txt; git commit -qam "chore: r v2"
 git checkout -q o00y; git reset -q --soft dev; git commit -qm "feat: own, rebuilt"; git checkout -q dev
 merge o00y && fail "a branch reverting dev's change merged"
-grep -q 'silent-revert-guard' "$t/err" && grep -q 'src/r.byn' "$t/err" && grep -q 'git checkout' "$t/err" || fail "the revert refusal lacks files or fix: $(cat "$t/err")"
+grep -q 'silent-revert-guard' "$t/err" && grep -q 'doc-r.txt' "$t/err" && grep -q 'git checkout' "$t/err" || fail "the revert refusal lacks files or fix: $(cat "$t/err")"
 git merge --abort
 rc=0; BAYAN_ALLOW_REVERT=1 git merge -q --no-ff -m "merge: o00y" o00y > /dev/null 2> "$t/err" || rc=$?
 [ $rc = 0 ] || fail "BAYAN_ALLOW_REVERT=1 did not allow it: $(cat "$t/err")"
 git reset -q --hard HEAD^
-git checkout -q -b normal "$rbase"; echo n > src/n.byn; git add -A; git commit -qm "feat: n"; git checkout -q dev
+git checkout -q -b normal "$rbase"; echo n > doc-n.txt; git add -A; git commit -qm "feat: n"; git checkout -q dev
 merge normal || fail "a normal branch off an older base was refused: $(cat "$t/err")"
 
 rc=0; bash scripts/ci/pre-merge.sh > /dev/null 2>&1 || rc=$?; [ $rc = 2 ] || fail "no argument exited $rc"
