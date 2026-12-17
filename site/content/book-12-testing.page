@@ -46,7 +46,7 @@ string grade(i32 score) fails GradeError {
 
 ◆ 4 passed · ✗ 1 failed · 0 pending · 0.17s
   rerun the failure: bayan test --only "ninety is an A"</code></pre>
-<p>Read the tree bottom-up: the comparison is <code>false</code> and its left side, <code>try grade(90)</code>, produced <code>B</code>. Every evaluated sub-expression shows its value, so the cause is visible without a <code>print</code>. The last line reruns that test; a failure exits 3.</p>
+<p>Read the tree bottom-up: the comparison is <code>false</code> and its left side, <code>try grade(90)</code>, produced <code>B</code>. Every evaluated sub-expression shows its value, so the cause is visible without a <code>print</code>. When both sides of a failed <code>==</code> are strings or structs that are long or span several lines, a line diff follows the tree, with <code>-</code> and <code>+</code> on the lines that differ. The last line reruns that test; a failure exits 3.</p>
 <p>The name before each test is its module, here <code>grade</code>, then the test's name. Make it say what is checked: "negative scores fail" reads well in a failure list, "test2" does not.</p>
 
 <h2 id="fallible">Testing code that fails</h2>
@@ -278,15 +278,37 @@ test "report goes to a temporary directory" {
 ◆ 8 passed · 0.01s</code></pre>
 <p><code>--jobs 1</code> runs the blocks in the compiler's own process. On Windows and with <code>--mutate</code> the run is serial.</p>
 
+<h2 id="generated">Generated inputs: property and fuzz</h2>
+<p>A <code>property</code> block states a rule that must hold for every value of its parameter types. The compiler generates 100 cases, the same ones on every run, from the integer, <code>bool</code> and <code>type distinct</code> integer types whose <code>requires</code> rules are ranges of <code>it</code>. A failing case is shrunk, and the block reports the first failure and the smallest, then fails with the smallest case's output. A parameter with no generator is BYN2873; <code>@cases</code> or <code>@pairwise</code> on a property is BYN2874.</p>
+<pre><code class="byn">type distinct Score = i32
+    requires it in 0..=100
+
+property "every valid score gets a letter" (Score s) {
+    let letter = grade(s.value) catch "bad"
+    assert letter != "bad"
+}</code></pre>
+<p>A <code>fuzz</code> block takes one <code>string</code> and runs 500 generated UTF-8 inputs, the same every run. Each input is saved in the block's <code>Test.tempDir()</code> before it runs in a child process, so a crash is a failure, not a dead run. A failing input is minimized, and both are kept and printed. Another parameter list is BYN2875.</p>
+<pre><code class="byn">fuzz "grade never crashes on text" (string text) {
+    let n = i32.tryParse(text) ?? 0
+    let _ = grade(n) catch "bad"
+}</code></pre>
+<h3 id="doctests">Doctests</h3>
+<p>Fenced code in a <code>///</code> comment is compiled and run by <code>bayan test</code>, as a test named <code>doc &lt;declaration&gt; #&lt;n&gt;</code>. <code>assert</code> lines are checked, and a <code>// prints: …</code> line is compared with what the example printed since the previous check. A fence tagged other than bare or <code>bayan</code> (<code>```text</code>) is skipped.</p>
+<pre><code class="byn">/// Doubles a number.
+///
+/// ```
+/// assert twice(2) == 4
+/// ```
+i32 twice(i32 n) =&gt; n * 2</code></pre>
+
 <h2 id="planned">Planned test features</h2>
-<note>Planned: not in the compiler yet. Each fragment below comes from the specification (§20); <code>property</code>, <code>bench</code>, <code>fuzz</code> and <code>snapshot</code> are not recognised today.</note>
-<pre><code class="byn">property "balances sum to zero" (Span&lt;Expense&gt; xs) { … }
+<note>Planned: not in the compiler yet. Two fragments from the specification (§20): <code>bench</code> and <code>snapshot</code> are not recognised today.</note>
+<pre><code class="byn">bench "parse ledger" { measure Ledger.read(sample) }
 
-bench "parse ledger" { measure Ledger.read(sample) }
-
-@nightly
-fuzz "reader never crashes" (string text) { … }</code></pre>
-<p>These are the intended shapes: <code>property</code> generates inputs from the parameter types and shrinks a failure; <code>bench</code> reports time and allocations per operation; <code>fuzz</code> feeds random input, saving failures under <code>testdata/</code>. The same section describes tests that run <code>///</code> doc-comment code, <code>snapshot(x)</code> with <code>bayan test --update</code>, and a line diff under a failed <code>==</code> of long strings or structs. For benchmarking now, see the <a href="cookbook-testing.html">testing cookbook</a>.</p>
+test "invoice text" {
+    snapshot(render(invoice))
+}</code></pre>
+<p><code>bench</code> reports time and allocations per operation; <code>snapshot(x)</code> compares with a stored value and <code>bayan test --update</code> rewrites it. A <code>property</code> failure is printed, not yet saved under <code>testdata/</code>. For benchmarking now, see the <a href="cookbook-testing.html">testing cookbook</a>.</p>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>A test has the parameters <code>(Rounding r, i32 n)</code> and <code>@pairwise</code>. What happens?</summary>

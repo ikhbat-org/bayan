@@ -38,6 +38,13 @@ template: docs
 <p>Only a local or a <code>move</code> parameter can be moved from; moving out of a field or element would leave a half-moved value and is an error. <code>x.take()</code> moves a value out of a writable place, leaving an empty one, on <code>List</code>, <code>Map</code> and <code>StrBuf</code>.</p>
 <p>An implicit copy of a <code>unique</code> value is error BYN2780, fixed by <code>move x</code>, <code>x.copy(to: alloc)</code> or <code>ref</code>. Debug builds also check ownership at run time: a second owner, or a read through a moved-from local, panics with both source locations.</p>
 
+<h2 id="freed">What is freed, and what still leaks</h2>
+<p>A <code>List</code> or <code>Map</code> is released when its owner's block ends, on every way out (<code>return</code>, <code>break</code>, a failed <code>switch move</code> guard), when it is moved into a place that frees it, and when an assignment replaces it. The same holds for a struct, optional, union, tuple or array that holds one, for a call result used only for a read (<code>f().length</code>), and for a <code>move</code> parameter. Under an arena nothing changes: the arena frees it all.</p>
+<p>Not everything is freed yet. Strings, the blocks a <code>StrBuf</code> grows out of and a string field you reassign keep their old storage until the program ends, and so do <code>Owned&lt;T&gt;</code> and <code>Result</code> payloads, <code>Arc</code>, <code>Mutex</code> and channel contents, and an <code>Arena</code> you assign over. About 99% of the bytes a program leaks are strings; an owned text type that fixes this is planned (spec 033, after 0.5.6). Until then, a loop that builds many strings grows the process: put each pass in an arena (<code>using var arena = Arena()</code>, <code>provide allocator: arena</code>), which frees them together. Rebuilding one string from itself in a loop (<code>s = $"{s}…"</code>) also copies all of it on every pass; the compiler warns (BYN3224), and a <code>StrBuf</code> is the fix.</p>
+
+<h2 id="ceiling">The memory ceiling</h2>
+<p>Every program stops with <code>panic: memory limit exceeded</code> when the process holds more than 4 GiB, so a leak ends in a panic instead of taking the machine down. Change the limit for one run with the environment, <code>BAYAN_MAX_MEMORY=16G</code> (bytes, or a number with <code>K</code>, <code>M</code> or <code>G</code>; <code>0</code> for none); for a program with <code>memoryLimit: "16G"</code> in its <code>package.byn</code>; or from code with <code>Memory.setLimit(bytes)</code> (effect <code>env</code>), read back with <code>Memory.limit()</code>. They apply in that order: <code>setLimit</code>, then the variable, then <code>memoryLimit</code>, then 4 GiB. A library cannot set <code>memoryLimit</code> (BYN3106); a malformed size is BYN3105.</p>
+
 <h2 id="copy">Copying and reading without owning</h2>
 <p>Copies are explicit: <code>xs.copy()</code> allocates from <code>context.allocator</code>, <code>xs.copy(to: arena)</code> from the named allocator. To read a collection without owning it, pass a <code>ReadOnlySpan&lt;T&gt;</code>, a plain parameter, or <code>ref</code> to change it.</p>
 <example name="memory-copy"/>
@@ -48,14 +55,14 @@ template: docs
 <li>A borrow cannot outlive its region; the fix is <code>.copy()</code> or <code>.copy(to: alloc)</code>.</li>
 <li>While a borrow into a value is alive, you cannot change its structure, such as appending to a list you are looping over; loans are tracked per local, not per field.</li>
 <li>Passing <code>x</code> and <code>ref x</code> in one call is an error.</li>
-<li>A returned borrow comes from all borrowed arguments unless a <code>borrows</code> clause narrows it (planned): <code>string head(string s, at string sep) borrows s</code>.</li>
+<li>A returned borrow comes from all borrowed arguments unless a <code>borrows</code> clause narrows it (the clause is planned): <code>string head(string s, at string sep) borrows s</code>.</li>
 <li>Literals and <code>const</code> data are static and can go anywhere.</li>
 <li>A struct holding a mutable reference such as a <code>Span&lt;T&gt;</code> is itself <code>unique</code>, so two mutable aliases cannot exist.</li>
 </ul>
 <pre><code class="byn">for line in cart.lines {
     cart.add(line)      // error: `cart.lines` is borrowed by the loop
 }</code></pre>
-<p>Bounds checks apply in every build mode. Raw pointers and pointer arithmetic need an <code>unsafe because "…"</code> block (planned), where region checks do not apply.</p>
+<p>Bounds checks apply in every build mode. Raw pointers and calls into C need an <code>unsafe because "…"</code> block, where region checks do not apply (<a href="book-19-c.html">Talking to C</a>).</p>
 
 <h2 id="defer">Cleanup with defer</h2>
 <p><code>defer</code> runs a statement when the scope ends, however it ends, in reverse order of registration: the way to release anything not owned by a <code>unique</code> value, such as a shared arena.</p>

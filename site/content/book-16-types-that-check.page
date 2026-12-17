@@ -179,13 +179,9 @@ void main() uses console {
 <p>Other typestate errors: BYN7003, a <code>become</code> in a method without <code>becomes</code>; BYN7004, a <code>switch</code> over the states that misses one; BYN7005, a struct literal that names no state, such as <code>Parcel {…}</code> for <code>Parcel.packed {…}</code>.</p>
 
 <h2 id="units">Units of measure</h2>
-<note>Planned, not in the compiler yet: a <code>unit</code> declaration, so <code>3.0 m</code> and <code>2.0 s</code> carry their dimension, adding metres to seconds is a compile error, and <code>m / s</code> gives a speed. The compiler does not parse <code>unit</code> today; until then, use a distinct type per quantity, with the checks above.</note>
-<pre><code class="byn">// planned
-unit m
-unit s
-let d = 100.0 m
-let t = 9.58 s
-let v = d / t        // m / s</code></pre>
+<p>A <code>unit</code> is a number type with a literal suffix: <code>unit Grams(g): i64</code> declares a base unit, <code>unit Kilograms(kg) = 1000 g</code> a scaled one. The six time units (<code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>min</code>, <code>h</code>) and <code>Duration</code> are built in. Adding grams to seconds is a compile error; units of one family add and compare, converting to the finer unit by themselves, and going to a coarser one names its rounding (<code>floor&lt;U&gt;()</code>, <code>ceiling&lt;U&gt;()</code>, <code>rounded&lt;U&gt;()</code>).</p>
+<example name="start-whats-new-units"/>
+<p><code>Grams(5)</code> wraps a plain number and <code>i64(flour)</code>, the base type's name, unwraps it; a bare number never becomes a unit value (BYN3203: write <code>0g</code>). Units are erased at run time, so they cost nothing. Compound units such as <code>Meters / Seconds</code> are refused.</p>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>1. <code>describe(o)</code> takes a <code>UserId</code> and is given an <code>OrderId</code> holding the same number. What happens?
@@ -197,9 +193,9 @@ let v = d / t        // m / s</code></pre>
 <p><code>parse(0)</code> fails the <code>requires</code> check, so its error reaches the <code>catch switch</code>, whose <code>.invalid</code> branch gives <code>Grams(2)</code>. <code>ok</code> is 40 because 40 passed and the fallback was unused.</p></details>
 <details class="quiz"><summary>4. Why does the second <code>p.send(by: "UPS")</code> not compile?</summary>
 <p>The first <code>send</code> moved <code>p</code> to <code>.sent</code>, and <code>send</code> needs <code>.packed</code> (BYN7001); <code>p</code> is still valid, so it is no move error. It is no run-time check either: the program is rejected before it runs.</p></details>
-<details class="quiz"><summary>5. Can you declare <code>unit m</code> today?</summary>
-<p>No, units are planned. Use <code>type distinct</code> per quantity.</p></details>
+<details class="quiz"><summary>5. What does <code>let g = 250g</code> plus <code>2kg</code> give, and what does <code>250g + 3</code> do?</summary>
+<p><code>2250 g</code>: the coarser unit converts to the finer one. <code>250g + 3</code> is refused: a bare number never becomes a unit value, so write <code>3g</code> (BYN3203).</p></details>
 
 <div class="next-box">
-  <p>Next: <a href="book-17-concurrency.html">17. Concurrency</a> explains what is planned, what the compiler rejects today, and the habits that carry over.</p>
+  <p>Next: <a href="book-17-concurrency.html">17. Concurrency</a> starts tasks in a scope, so work runs at once and none outlives the code that began it.</p>
 </div>

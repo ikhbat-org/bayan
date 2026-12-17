@@ -115,8 +115,8 @@ void main() uses console {
 provide allocator: arena {
     // every `uses alloc` call in here allocates from the arena
 }</code></pre>
-<p>Only allocator handlers work in this release: <code>provide alloc</code> and <code>provide allocator: …</code>. A handler for <code>console</code>, <code>fs</code>, <code>clock</code> or <code>net</code> is rejected with BYN2022, "handler is not supported in v0.1"; an unknown name is BYN6007.</p>
-<note>Planned: not in the compiler yet. Handlers for the other effects, so a test could <code>provide clock: fixedClock { … }</code> against a fake clock or file system; <code>context</code> values, carrying a setting such as a logger down the call chain without a parameter; and <code>suspend</code>, accepted in <code>uses</code> but unable to suspend yet (see <a href="book-17-concurrency.html">chapter 17</a>).</note>
+<p>Two kinds of handler work: the allocator (<code>provide alloc</code> and <code>provide allocator: …</code>) and the program's <code>Io</code>, <code>provide io: Io.Evented(workers:, compute:, blocking:)</code>, which starts its own worker threads when the block starts and stops them when it ends (<a href="book-17-concurrency.html#workers">chapter 17</a>). A handler for <code>console</code>, <code>fs</code>, <code>clock</code> or <code>net</code> is rejected with BYN2022, "handler is not supported in v0.1"; an unknown name is BYN6007.</p>
+<note>Planned: not in the compiler yet. Handlers for the other effects, so a test could <code>provide clock: fixedClock { … }</code> against a fake clock or file system; <code>context</code> values, carrying a setting such as a logger down the call chain without a parameter. The <code>suspend</code> effect itself works: fibers park at suspend points (<a href="book-17-concurrency.html">chapter 17</a>).</note>
 <pre><code class="byn">// planned
 provide clock: Clock.fixed(1_000) {
     check(expired(token))
@@ -133,7 +133,7 @@ provide clock: Clock.fixed(1_000) {
 <details class="quiz"><summary>4. The code says <code>uses fs</code> and the project builds with BYN6004. What do you change?</summary>
 <p>Add <code>.fs</code> to <code>capabilities</code> in <code>package.byn</code>, or remove the file access. More <code>uses fs</code> declarations do not help: the function already declares it, and the package has not agreed (<a href="#capabilities">details</a>).</p></details>
 <details class="quiz"><summary>5. Can you write <code>provide console: myConsole { … }</code> today?</summary>
-<p>No: only <code>alloc</code> and <code>allocator:</code> handlers work; others give BYN2022 (<a href="#provide">details</a>).</p></details>
+<p>No: only <code>alloc</code>, <code>allocator:</code> and <code>io:</code> handlers work; others give BYN2022 (<a href="#provide">details</a>).</p></details>
 
 <div class="next-box">
   <p>Next: <a href="book-15-cleanup.html">15. Cleanup and resources (<code>defer</code>, move-only types, handles)</a>: how <code>defer</code> and unique types free resources when a scope ends or an owner goes away.</p>

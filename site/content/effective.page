@@ -100,7 +100,7 @@ template: docs
 
 <h2 id="cleanup">Clean up where you acquire</h2>
 <p>Put the <code>defer</code> on the line after the thing it undoes, so the pair reads together and survives every exit: <code>return</code>, <code>fail</code> and <code>break</code>. Defers run last in, first out. <code>defer failing</code> undoes work only if the function fails, such as removing a half-written file.</p>
-<p>Most memory needs no <code>defer</code>: a <code>List</code> or <code>Map</code> frees itself when its owner goes away. When many values share a lifetime, such as everything built while handling one request, use an arena (<code>using var arena = Arena()</code>) and free it with one <code>defer arena.reset()</code>. See <a href="memory.html">Memory and ownership</a>.</p>
+<p>Most memory needs no <code>defer</code>: a <code>List</code> or <code>Map</code> frees itself when its owner goes away. Strings are not freed yet, so when many values share a lifetime, such as everything built while handling one request, use an arena (<code>using var arena = Arena()</code>) and free it with one <code>defer arena.reset()</code>. See <a href="memory.html">Memory and ownership</a>.</p>
 
 <h2 id="effects">Say what a function touches</h2>
 <p>A public function that allocates, reads files or runs programs lists it in a <code>uses</code> clause: <code>uses alloc</code>, <code>uses fs</code>, <code>uses process</code>. Private functions and <code>main</code> have it inferred. Do not hide an effect behind a global: pass the allocator with <code>provide</code>, or take a parameter that does the work, and the signature stays honest. With no <code>uses</code> clause a function is pure: easy to test, and it cannot surprise its caller.</p>
@@ -113,6 +113,7 @@ template: docs
 <li>Do not build a deep tree of interfaces; a struct with a few methods is enough for most programs.</li>
 <li>Do not store references in structs to link nodes. For trees and graphs, keep the nodes in one list and refer to them by a <code>type distinct</code> index.</li>
 <li>Do not use <code>unsafe</code> or <code>because "…"</code> to silence the compiler; each bypass needs a reason, and <code>bayan audit</code> lists them all.</li>
+<li>Build text in a loop with a <code>StrBuf</code>, not by rebuilding a string from itself (<code>s = $"{s}…"</code>, BYN3224): each pass copies all of it.</li>
 <li>Prefer the standard library's names: <code>length</code>, <code>isEmpty</code>, <code>append</code>, <code>tryGet</code>, <code>contains</code>.</li>
 </ul>
 <p>Coming from another language? The <a href="from-python.html">Python</a>, <a href="from-go.html">Go</a>, <a href="from-rust.html">Rust</a> and <a href="from-typescript.html">TypeScript</a> guides map your habits to these forms.</p>

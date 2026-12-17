@@ -1159,7 +1159,7 @@ fun ship(order : order) : <exn,io> order
 | BYN2603 | Failing with an undeclared error | `.timeout` is not in the `fails` clause of `handle` |
 | BYN1065 | Clauses out of order | `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`, `fails` |
 
-**Status:** `uses` and effect checking `built` · `fails`, `try`, `catch` `built` · `provide` `partial` (the `alloc` handler today; others coming)
+**Status:** `uses` and effect checking `built` · `fails`, `try`, `catch` `built` · `provide` `partial` (the `alloc` and `io` handlers today; the effect handlers for `net`, `fs`, `clock` and the rest are coming)
 
 > **Takeaway.** Read the signature, know the cost. No `uses` means pure; `uses alloc` means it allocates; `fails` lists every way it can go wrong. The body cannot do more than the signature says.
 
@@ -1407,7 +1407,7 @@ The point of all of it is the eighth. A language whose names keep their promises
 
 # Appendix C: status at the time of writing
 
-Written against the specification snapshot at commit `821afa40` (9 November 2026, revisions 0001 to 0019) and the compiler line that shipped as 0.2.0.
+Written against the specification snapshot at commit `821afa40` (9 November 2026, revisions 0001 to 0019) and the compiler line that shipped as 0.2.0. The table is the state of that edition. Releases since (0.3 to 0.5) built units, fibers and `scope`/`spawn` (the `suspend` effect), `provide io:`, `comptime if` on the build target and local path dependencies, among other things; the project's `CHANGELOG.md` has each release.
 
 | Feature | Axiom | Status |
 |---|---|---|
@@ -1422,7 +1422,7 @@ Written against the specification snapshot at commit `821afa40` (9 November 2026
 | Input forms with fix-its | VII | `built` |
 | Per-project `style` normalization | VII | `planned` |
 | `uses` effects, capabilities | VIII | `built` |
-| `provide` handlers | VIII | `partial` |
+| `provide` handlers | VIII | `partial` (`alloc`, `io`) |
 | `requires`, `expects`, `Untrusted<T>` | IX | `built` |
 | Units of measure | IX | `built` |
 | Diagnostics with codes and fixes | X | `built` |
