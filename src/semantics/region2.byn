@@ -151,6 +151,10 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
         if i == 0 && c.functions[fn].builtin is .childReaderRead or .childRead or .ioStdinRead {
             mutateBorrow(ref r, through: ref c, for: argument, at: argSpan)
         }
+        // `File.read(at:, to:)` fills its `to:` buffer the same way (it returns a count, not a view).
+        if i == 1 && c.functions[fn].builtin == .fileRead {
+            mutateBorrow(ref r, through: ref c, for: argument, at: argSpan)
+        }
         let written = writtenArgument(in c, for: parameters[i], by: argument)
         if written == -1 {
             i += 1
@@ -851,6 +855,11 @@ bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .pathCombine
     or .pathCombineSpan
     or .pathFullPath
+    or .ioOpen
+    or .ioCreate
+    or .fileSize
+    or .fileRead
+    or .fileIdentity
 
 string t41ParameterName(Ctx c, for FuncId fn, at i64 index) =>
     index == regionThis ? "this" : c.locals[c.functions[fn].parameters[index]].name
@@ -3331,6 +3340,7 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
                 or .child
                 or .childStdin
                 or .childReader
+                or .file
                 or .uptime
                 or .symbol ? 0 : -1
         case .handle:

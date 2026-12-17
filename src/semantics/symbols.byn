@@ -175,6 +175,14 @@ public enum BuiltinFunction {
     /// Plan 036: `Memory.setLimit` and `Memory.limit` (`findMemory`).
     memorySetLimit
     memoryLimit
+    /// `Io.open`, `Io.create` and the `File` members (docs/design/2026-12-17-std-file-handle.md).
+    ioOpen
+    ioCreate
+    fileSize
+    fileRead
+    fileWrite
+    fileSync
+    fileIdentity
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

@@ -480,6 +480,9 @@ public string call(
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
             return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
+        // `Io.open`, `Io.create` and the `File` members (cprint/file.byn).
+        case .ioOpen or .ioCreate or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
+            return fileCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:
             let task = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].receiver)

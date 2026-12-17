@@ -92,7 +92,7 @@ SendCheck t224Walk(
             // `Uptime` (a monotonic reading every thread shares) and `Symbol` (an index into the table every worker
             // interns into, P8) are plain values.
             return SendCheck {} if kind is .uptime or .symbol
-            return SendCheck {} if vouched && !shareable && kind is .child or .childStdin or .childReader
+            return SendCheck {} if vouched && !shareable && kind is .child or .childStdin or .childReader or .file
             return failed
         case .handle:
             switch c.handleTypes[i].kind {

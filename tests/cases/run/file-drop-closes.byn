@@ -1,0 +1,46 @@
+// A `File` closes when its owner ends: a local at the end of its block, one reassigned, one returned from a helper,
+// one held in a struct, a list cleared. Each way runs 3000 times, past the 1024 open files a Linux process gets by
+// default, so a file left open would make a later open fail.
+struct Source {
+    File file
+    i64 size
+}
+
+void main() uses fs, console, alloc fails IoError {
+    let path = "file-drop-closes.tmp"
+    try Io.writeFile(path, "abc".bytes)
+    var total = 0
+    for _ in 0..3000 {
+        let file = try Io.open(path)
+        total += try file.size()
+    }
+    print($"locals: {total}")
+    var held = try Io.open(path)
+    for _ in 0..3000 {
+        held = try Io.open(path)
+    }
+    let last = try held.size()
+    print($"reassigned: {last}")
+    total = 0
+    for _ in 0..3000 {
+        let file = try openIt(path)
+        total += try file.size()
+    }
+    print($"returned: {total}")
+    total = 0
+    for _ in 0..3000 {
+        let file = try Io.open(path)
+        let source = Source { file: move file, size: 3 }
+        total += source.size
+    }
+    print($"in a struct: {total}")
+    var files = List<File>()
+    for _ in 0..3000 {
+        files.append(try Io.open(path))
+        files.clear() if files.length == 100
+    }
+    print($"in a list: {files.length} left")
+    try Io.remove(path)
+}
+
+File openIt(string path) uses fs, alloc fails IoError => try Io.open(path)

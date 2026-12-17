@@ -62,6 +62,7 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
     if semantics.kindOf(type) == .builtin {
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
+        return $"byn_file_drop({v})" if semantics.builtinKindOf(i) == .file
         return $"byn_child_pipe_drop({v})"
     }
     // Spec 027 T246, T291: a lock, a guard or an `Arc` handle (cprint/lock.byn).

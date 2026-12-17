@@ -1,0 +1,59 @@
+// `Io.open` gives a `File` that reads at the offset each call names (pread): `size()`, then reads at the start, in the
+// middle, across the end (fewer bytes), at and past the end (0 bytes) and at a 64-bit offset (0 bytes); the same offset
+// read twice gives the same bytes, as no cursor moves. A missing path fails `notFound` and a directory `isDirectory`;
+// `write` and `sync` on a file `Io.open` opened fail `invalidInput`.
+void main() uses fs, console, alloc fails IoError {
+    try Io.writeFile("file-open-read.tmp", "0123456789abcdef".bytes)
+    let file = try Io.open("file-open-read.tmp")
+    let size = try file.size()
+    print($"size: {size}")
+    let buffer = stackalloc u8[6]
+    let i64[7] offsets = [0, 5, 12, 16, 40, 1099511627776, 5]
+    for offset in offsets {
+        let n = try file.read(at: offset, to: buffer)
+        print($"at {offset}: {n} bytes \"{Utf8.decode(buffer[0..n], invalid: .replace)}\"")
+    }
+    print($"missing: {openError("file-open-read-missing.tmp")}")
+    try Io.createDirectory("file-open-read-dir.tmp")
+    print($"directory: {openError("file-open-read-dir.tmp")}")
+    try Io.removeDirectory("file-open-read-dir.tmp")
+    print($"file: {openError("file-open-read.tmp")}")
+    print(readOnly("file-open-read.tmp"))
+    try Io.remove("file-open-read.tmp")
+}
+
+// What opening `path` gives: the error case, or the size.
+string openError(string path) uses fs, alloc {
+    let file = Io.open(path) catch switch {
+        .notFound => {
+            return "notFound"
+        },
+        .isDirectory => {
+            return "isDirectory"
+        },
+        _ => {
+            return "other"
+        },
+    }
+    let size = file.size() catch {
+        return "opened, size failed"
+    }
+    return $"opened, {size} bytes"
+}
+
+// `write` and `sync` on a file opened for reading.
+string readOnly(string path) uses fs, alloc {
+    var file = Io.open(path) catch {
+        return "open failed"
+    }
+    var verdict = "write: "
+    file.write("x".bytes) catch switch {
+        .invalidInput => verdict = "write: invalidInput",
+        _ => verdict = "write: other",
+    }
+    file.sync() catch switch {
+        .invalidInput => verdict = $"{verdict}, sync: invalidInput",
+        _ => verdict = $"{verdict}, sync: other",
+    }
+    return verdict
+}

@@ -739,7 +739,37 @@ ModId t9Create(ref Ctx c) {
     // Spec 031 R19: made last so every earlier builtin keeps its id.
     let _ = t9Enum(ref c, from: osSource, by: m)
     let _ = t9Enum(ref c, from: archSource, by: m)
+    // `Io.open(path)` and `Io.create(path)` (docs/design/2026-12-17-std-file-handle.md), last for the same reason.
+    let _ = t9MakeIo(
+        ref c,
+        by: m,
+        for: "open",
+        as: .ioOpen,
+        to: builtinType(.file),
+        from: t9One("path", as: prim(.string)),
+        at: ioError,
+    )
+    let _ = t9MakeIo(
+        ref c,
+        by: m,
+        for: "create",
+        as: .ioCreate,
+        to: builtinType(.file),
+        from: t9One("path", as: prim(.string)),
+        at: ioError,
+    )
     return m
+}
+
+/// `File.identity()`'s result: `(i64 size, i64 modified, u64 device, u64 file)`, the size in bytes, the last write in
+/// nanoseconds since the Unix epoch, and the file's identity on its device.
+Type fileIdentityType(ref Ctx c) {
+    var fields = List<TupleField>()
+    fields.append(TupleField { name: "size", type: prim(.i64) })
+    fields.append(TupleField { name: "modified", type: prim(.i64) })
+    fields.append(TupleField { name: "device", type: prim(.u64) })
+    fields.append(TupleField { name: "file", type: prim(.u64) })
+    return internTuple(ref c, for: in fields)
 }
 
 /// Spec 027's statics: `std.process`'s `ChildStream`, `Io.start`, the `Io` values, `Io.stdin.readLine`, `Fiber.*` and
@@ -1144,6 +1174,35 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                             failing: true,
                         }
                         case "close": return T9Member { kind: .childStdinClose, returns: prim(.void), moveThis: true }
+                    }
+                // docs/design/2026-12-17-std-file-handle.md: reads name their offset, so only `write` changes the
+                // handle (the offset of the next write).
+                case .file:
+                    switch name {
+                        case "size": return T9Member { kind: .fileSize, returns: prim(.i64), failing: true }
+                        case "read": return T9Member {
+                            kind: .fileRead,
+                            returns: prim(.i64),
+                            parameterName: "at",
+                            parameter: prim(.i64),
+                            parameterName2: "to",
+                            parameter2: internSpan(ref c, by: prim(.u8), readOnly: false),
+                            failing: true,
+                        }
+                        case "write": return T9Member {
+                            kind: .fileWrite,
+                            returns: prim(.void),
+                            parameterName: "bytes",
+                            parameter: internSpan(ref c, by: prim(.u8), readOnly: true),
+                            refThis: true,
+                            failing: true,
+                        }
+                        case "sync": return T9Member { kind: .fileSync, returns: prim(.void), failing: true }
+                        case "identity": return T9Member {
+                            kind: .fileIdentity,
+                            returns: fileIdentityType(ref c),
+                            failing: true,
+                        }
                     }
                 default: return null
             }
@@ -1691,6 +1750,8 @@ FuncId findIo(ref Ctx c, for string name) {
             or "stderr"
             or "stdin"
             or "start"
+            or "open"
+            or "create"
             or "Evented"
             or "Blocking"
             or "Simulated":

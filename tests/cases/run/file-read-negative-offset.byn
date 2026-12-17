@@ -1,0 +1,10 @@
+// A negative offset to `File.read(at:, to:)` traps at the call, as an empty read buffer does for a stream read.
+void main() uses fs, console, alloc fails IoError {
+    try Io.writeFile("file-read-negative-offset.tmp", "abc".bytes)
+    let file = try Io.open("file-read-negative-offset.tmp")
+    let buffer = stackalloc u8[4]
+    let offset = 2 - 3
+    print("reading")
+    let n = try file.read(at: offset, to: buffer)
+    print($"read {n}")
+}
