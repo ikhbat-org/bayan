@@ -1,0 +1,6 @@
+error BYN2844: `file` is a `File`, which a generator cannot hold in v1
+
+  4 │     let file = openOrPanic()
+    │         ^^^^
+    │
+  help: do the work that needs this value in the loop that steps the generator

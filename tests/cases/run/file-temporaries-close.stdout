@@ -1,0 +1,6 @@
+while: 3000
+do while: 3000
+switch: 3000
+defer: 9000
+scope body: 9003
+held parts: 51000
