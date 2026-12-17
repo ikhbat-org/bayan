@@ -40,6 +40,7 @@
 - More leaks: a channel's or sender's child arena is released when it moves, `Map.clear()` drops the values it removes, and a temporary `CancelSource` is dropped; two error paths in the runtime and nine runtime C test drivers no longer leak.
 - Release gates (decision 031): the leak gate skips the two 152 MB stress rows and takes its rows from a CI artifact (decision 029 (e) and (b)); the Fil-C gate lists the six fiber cases on an `excluded (no Fil-C fiber backend)` line instead of exiting 3.
 - `send` and `trySend` of a unique-handle place (a variable, field, index, map entry or `this`) without `move` is an error, BYN2308, because the sender kept a handle that the receiver also owned. A temporary such as `s.share()` needs no `move`.
+- A `File`, or a value holding one, that nothing names now closes at the end of the statement when an expression statement discards it or an `is` whose pattern binds nothing tests it (`(try openOptionalFile(p)) is not null` left the file open). The runtime refuses `File` offsets past a 32-bit `off_t` instead of truncating them, clamps a Windows file size to `INT64_MAX`, and takes a FILETIME's epoch difference in unsigned arithmetic (`BYN_RUNTIME_VERSION` 24).
 
 ### Tooling
 - `scripts/dev.sh` rebuilds `src/` reusing stage 0 (about 3.9x faster); `scripts/release/ship.sh` runs the release steps; `docs/bayan-architecture.md` and `docs/bayan-build-process.md` describe the compiler and the build, test and release process.

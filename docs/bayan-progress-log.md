@@ -2456,6 +2456,14 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
 - Case `run/std-regex-unicode.byn`; std tests 109 pass.
 
+## 2026-12-17 — `File` review fixes, round 2 (worker lead-6rse)
+
+- `.exprStmt` and `.isExpr` with a pattern that binds nothing hold an unnamed `File` or File-holding value
+  (`ldHoldFile`), so `(try openOptionalFile(p)) is not null` closes it at the end of the statement. A bare
+  `try Io.open(p)` statement is BYN3201, so the expression-statement path is defensive (compiler-made statements).
+- Runtime: offsets past a 32-bit `off_t` refused, Windows size clamped to `INT64_MAX`, FILETIME epoch subtracted in
+  uint64; `BYN_RUNTIME_VERSION` 24. Case `run/file-discarded-closes`.
+- wp1: run/ 798 passed (3 pending), diag/ 1473, emit/ 1; LSan on `run/file-` (8 cases) 0 bytes.
 ## 2026-12-17: bayan-part failures on dev HEAD
 - help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
 ## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
