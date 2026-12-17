@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	811
+cases	run	812
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14666,7 +14666,7 @@ file	cdf51dc90ee388838b3ebe19c3471a639ea9749a	tests/cases/diag/ffi-key-in-payloa
 file	e1cdae581e28fe6ce806e49e0541a6316617bba5	tests/cases/diag/ffi-key-nullable.diag
 file	3a5690ebe621e959d55f04faf0ea3c971b268ffb	tests/cases/diag/ffi-key-outside-ffi.diag
 file	f6cd1ba1a631eb3ed9318adf9f5be8fe51be7afe	tests/cases/diag/ffi-key-type-argument.diag
-file	28a80d47e2047951d3c92657e50a949c873defaf	tests/cases/diag/ffi-pointer-value.diag
+file	85cd71082eb5cb3df4deaa1625c76d5e5a52821a	tests/cases/diag/ffi-pointer-value.diag
 file	4d2f2a37c9d80dfdbb99560ecd731c184f87a550	tests/cases/diag/ffi-registration-not-sendable.diag
 file	ea346e03dfe52f614e99aee1533bc0a95af7531c	tests/cases/diag/ffi-reserve-key-unknown.diag
 file	d7295b80da567979708be80f1dc8821c28b295a4	tests/cases/diag/field-write-outside-indirect.diag
@@ -50138,6 +50138,7 @@ file	b748e2dcfcbc7db3aae214293cef6cb2afbd0a65	tests/cases/run/pending-peers-nega
 file	b748e2dcfcbc7db3aae214293cef6cb2afbd0a65	tests/cases/run/pending-peers-q74-mirror.stdout
 file	b748e2dcfcbc7db3aae214293cef6cb2afbd0a65	tests/cases/run/pending-peers-q74.stdout
 file	62a12b22e688cdc8256e4c11200048a7d5530069	tests/cases/run/plain-field-write.stdout
+file	a18ec93559dc656d816cfe4cc4791e417d6f97f8	tests/cases/run/pointer-value-number.stdout
 file	36007de17a62d3149b1a778822a54b784f1a5036	tests/cases/run/pointer-value-span.stdout
 file	c2c6e71741e9a9a9a430f0ef62495749fe650172	tests/cases/run/pointer-value-stable.stdout
 file	6391eca492c9333e6c96b8d9aa5bf7459402267b	tests/cases/run/positional-requires.stdout
