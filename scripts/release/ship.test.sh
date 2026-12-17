@@ -42,7 +42,13 @@ case "$sub" in
     act="${1:-}"; shift || true
     case "$act" in
       list)
-        emit_json "$(cat "$state/pr-list.json" 2>/dev/null || echo "[]")"
+        hd=""
+        for ((j = 0; j < ${#args[@]}; j++)); do
+          [ "${args[$j]}" = "--head" ] && hd="${args[$((j + 1))]//\//_}"
+        done
+        f="$state/pr-list.json"
+        [ -z "$hd" ] || [ ! -f "$state/pr-list.$hd.json" ] || f="$state/pr-list.$hd.json"
+        emit_json "$(cat "$f" 2>/dev/null || echo "[]")"
         ;;
       create)
         echo "https://github.com/example/bayan/pull/42"
@@ -89,7 +95,8 @@ esac
 EOF
 chmod +x "$t/bin/gh"
 export PATH="$t/bin:$PATH"
-export GH_STUB_STATE="$t/gh-state"
+export GH_STUB_STATE="$t/gh-state" HOSTS_ARGS_FILE="$t/hosts.args"
+unset PRE_PUSH_HOST
 
 # Set up bare origin and working clone
 git init -q --bare -b main "$t/remote.git"
@@ -119,11 +126,45 @@ cat > "$r/scripts/release/next-dev.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s-dev\n' "$1" > VERSION
+if [ -n "${STUB_EXPECTED:-}" ]; then
+  mkdir -p tests/cases/x
+  printf '%s\n' "$1" > tests/cases/x/expected.stdout
+fi
 EOF
 cat > "$r/scripts/dev.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-echo "regen" > bootstrap.stamp
+if [ -n "${STUB_REGEN_BOOT:-}" ]; then
+  mkdir -p bootstrap
+  printf '%s\n' "$STUB_REGEN_BOOT" > bootstrap/bayan.c
+fi
+EOF
+mkdir -p "$r/scripts/hosts"
+cat > "$r/scripts/hosts/run.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "$*" >> "${HOSTS_ARGS_FILE:?}"
+mkdir -p bootstrap
+echo "remote-regen" > bootstrap/bayan.c
+git add -A -- bootstrap/
+git commit -q -m "chore(bootstrap): regenerate (host stub)"
+EOF
+cp "$root/scripts/ci/golden-commit-check.sh" "$r/scripts/ci/"
+mkdir -p "$r/tests/cases"
+printf 'tag\tv0.0.0\n' > "$r/tests/cases/FREEZE.tsv"
+# stub freeze-check: --write lists every expected.stdout; <rev> refuses a rev whose expected.stdout the manifest lacks
+cat > "$r/scripts/ci/freeze-check.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$1" = "--write" ]; then
+  grep -v '^file' tests/cases/FREEZE.tsv > tests/cases/FREEZE.new || true
+  for f in tests/cases/*/expected.stdout; do [ -f "$f" ] && printf 'file\t%s\t%s\n' "$(cat "$f")" "$f" >> tests/cases/FREEZE.new; done
+  mv tests/cases/FREEZE.new tests/cases/FREEZE.tsv
+  exit 0
+fi
+for f in $(git ls-tree -r --name-only "$1" tests/cases | grep expected.stdout); do
+  git show "$1:tests/cases/FREEZE.tsv" | grep -q "^file.*$f" || { echo "freeze-check: $f not in manifest" >&2; exit 1; }
+done
 EOF
 cat > "$r/scripts/docs/check.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -139,7 +180,7 @@ cat > "$r/scripts/release/preflight.sh" <<'EOF'
 echo "$*" >> preflight.args
 exit 0
 EOF
-chmod +x "$r/scripts/release/"*.sh "$r/scripts/dev.sh" "$r/scripts/docs/check.sh" "$r/scripts/ci/bootstrap-check.sh"
+chmod +x "$r/scripts/hosts/run.sh" "$r/scripts/release/"*.sh "$r/scripts/dev.sh" "$r/scripts/docs/check.sh" "$r/scripts/ci/bootstrap-check.sh"
 
 g add -A
 g commit -qm "init"
@@ -164,7 +205,6 @@ grep -q 'ship: FAILED cut at docs-check' <<<"$out" || fail "missing FAILED line 
 grep -q 'git checkout -f dev && git branch -D release/0.5.6' <<<"$out" || fail "missing discard hint: $out"
 [ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "cut moved off release/0.5.6 with edits in the tree"
 g checkout -q -f dev && g branch -q -D release/0.5.6
-rm -f "$r/bootstrap.stamp"
 [ -z "$(g status --porcelain)" ] || fail "tree not clean after discarding the cut: $(g status --porcelain)"
 
 # B. dry-run refuses an un-cut branch (VERSION mismatch or no chore(release) commit)
@@ -217,11 +257,34 @@ refuse_merge '[{"context":"ext","state":"PENDING"}]' 'ext: PENDING'
 refuse_merge '[{"name":"a","conclusion":"SUCCESS"},{"name":"b","conclusion":"CANCELLED"}]' 'b: CANCELLED'
 echo '{"statusCheckRollup":[{"name":"laws","conclusion":"SUCCESS"},{"name":"draft","conclusion":"SKIPPED"},{"name":"n","conclusion":"NEUTRAL"},{"context":"ext","state":"SUCCESS"}]}' > "$t/gh-state/pr-view.json"
 export GH_MERGE_REPO="$t/remote.git" GH_MERGE_HEAD="$r" GH_MERGE_VER="0.5.6"
-out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || fail "merge-release failed on green PR: $out"
-[ "$(g rev-parse --abbrev-ref HEAD)" = "main" ] || fail "merge-release did not leave HEAD on main"
-[ "$(tr -d '[:space:]' < "$r/VERSION")" = "0.5.6" ] || fail "main VERSION is not 0.5.6 after merge-release"
+# C2. head lookup: neither release/X nor chore/release-X open -> error lists both; --pr must name an open PR into main
+echo '[]' > "$t/gh-state/pr-list.json"
+rc=0; out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "merge-release merged with no PR"
+grep -q 'release/0.5.6, chore/release-0.5.6' <<<"$out" || fail "missing looked-for heads in: $out"
+rc=0; out="$(cd "$r" && bash "$ship" merge-release 0.5.6 --pr 99 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "merge-release accepted --pr 99 with no such open PR"
+grep -q 'PR #99 is not an open PR' <<<"$out" || fail "missing --pr refusal: $out"
+rc=0; out="$(cd "$r" && bash "$ship" merge-release 0.5.6 --pr x 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "merge-release accepted --pr x"
+# the PR head is chore/release-0.5.6 (as for 0.5.6 itself); local main exists, is behind, and is not checked out
+echo '[{"number":43}]' > "$t/gh-state/pr-list.chore_release-0.5.6.json"
+start_branch="$(g rev-parse --abbrev-ref HEAD)"
+out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || fail "merge-release failed on green PR with a chore/release head: $out"
+grep -q '^pr merge 43 ' "$t/gh-state/calls.log" || fail "merge-release did not merge PR #43: $(tail -n 3 "$t/gh-state/calls.log")"
+rm -f "$t/gh-state/pr-list.chore_release-0.5.6.json"
+[ "$(g rev-parse --abbrev-ref HEAD)" = "$start_branch" ] || fail "merge-release switched the checked-out branch"
+[ "$(g rev-parse main)" = "$(g rev-parse origin/main)" ] || fail "merge-release did not fast-forward local main"
+[ "$(g show origin/main:VERSION | tr -d '[:space:]')" = "0.5.6" ] || fail "origin/main VERSION is not 0.5.6 after merge-release"
 
-# D. tag refuses when no green dry-run exists for main's tree
+# D0. tag refuses a local main that diverged from origin/main, and never leaves the user's branch
+good_main="$(g rev-parse main)"
+g update-ref refs/heads/main "$(g commit-tree -p dev -m diverged 'dev^{tree}')"
+rc=0; out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "tag accepted a diverged local main"
+grep -q 'not an ancestor of origin/main' <<<"$out" || fail "missing diverged-main refusal: $out"
+g update-ref refs/heads/main "$(g rev-parse origin/main^1)"
+# D. tag refuses when no green dry-run exists for origin/main's tree (from a non-main checkout; a lagging local main is fast-forwarded)
 echo '[]' > "$t/gh-state/runs.json"
 rc=0; out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || rc=$?
 [ "$rc" -ne 0 ] || fail "tag succeeded with no green dry run"
@@ -233,8 +296,9 @@ rc=0; out="$(cd "$r" && bash "$ship" next-dev 0.5.7 2>&1)" || rc=$?
 grep -q 'does not exist' <<<"$out" || fail "missing untagged refusal in next-dev: $out"
 
 # D2. tag succeeds when a green dry run matches main's tree, and refuses a duplicate tag
-main_sha="$(g rev-parse HEAD)"
-other_sha="$(g rev-parse HEAD^1)"
+main_sha="$(g rev-parse origin/main)"
+other_sha="$(g rev-parse origin/main^1)"
+[ "$(g rev-parse main)" = "$main_sha" ] || fail "tag did not fast-forward local main"
 refuse_tag() { # <runs json> <why>
   printf '%s\n' "$1" > "$t/gh-state/runs.json"
   rc=0; out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || rc=$?
@@ -249,13 +313,53 @@ refuse_tag "[{\"databaseId\":4,\"headSha\":\"$main_sha\",\"conclusion\":\"\",\"e
 printf '[{"databaseId":999,"headSha":"%s","conclusion":"success","event":"pull_request","url":"https://github.com/example/bayan/actions/runs/999"}]\n' "$main_sha" > "$t/gh-state/runs.json"
 out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || fail "tag failed despite green dry run: $out"
 grep -q 'trusted dry run: run #999' <<<"$out" || fail "tag did not print trusted run: $out"
+[ "$(g rev-parse 'v0.5.6^{commit}')" = "$main_sha" ] || fail "tag v0.5.6 is not on origin/main"
+[ "$(g cat-file -t v0.5.6)" = commit ] || fail "tag v0.5.6 is not lightweight (an annotated tag hides the merge commit's Verified badge on GitHub)"
+[ "$(g rev-parse --abbrev-ref HEAD)" = "$start_branch" ] || fail "tag switched the checked-out branch"
 
 rc=0; out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || rc=$?
 [ "$rc" -ne 0 ] || fail "tag succeeded when v0.5.6 already exists"
 grep -q 'already exists' <<<"$out" || fail "missing duplicate tag error: $out"
 
-# E2. next-dev succeeds once v0.5.6 is tagged on origin/main
-out="$(cd "$r" && bash "$ship" next-dev 0.5.7 2>&1)" || fail "next-dev failed after tag: $out"
+# E2. next-dev succeeds once v0.5.6 is tagged on origin/main: start / expected output / bootstrap commits (golden-commit-check accepts them)
+subjects() { g log --format=%s "$1"; }
+out="$(cd "$r" && STUB_EXPECTED=1 STUB_REGEN_BOOT=one bash "$ship" next-dev 0.5.7 2>&1)" || fail "next-dev failed after tag: $out"
 [ "$(tr -d '[:space:]' < "$r/VERSION")" = "0.5.7-dev" ] || fail "next-dev did not bump VERSION to 0.5.7-dev"
+[ "$(subjects HEAD | sed -n 1p)" = "chore(bootstrap): regenerate for 0.5.7-dev" ] || fail "last commit: $(subjects HEAD | sed -n 1p)"
+start_sha="$(g log -1 --format=%h --grep='^chore: start 0.5.7-dev$')"
+[ "$(subjects HEAD | sed -n 2p)" = "test: expected output for 0.5.7-dev (cause: $(g rev-parse --short=12 "$start_sha"))" ] || fail "expected-output commit: $(subjects HEAD | sed -n 2p)"
+[ "$(subjects HEAD | sed -n 3p)" = "chore: start 0.5.7-dev" ] || fail "start commit: $(subjects HEAD | sed -n 3p)"
+[ "$(g show --format= --name-only HEAD)" = "bootstrap/bayan.c" ] || fail "bootstrap commit files: $(g show --format= --name-only HEAD)"
+[ "$(g show --format= --name-only HEAD~1 | sort | tr '\n' ' ')" = "tests/cases/FREEZE.tsv tests/cases/x/expected.stdout " ] || fail "expected commit files: $(g show --format= --name-only HEAD~1)"
+g show --format= --name-only HEAD~2 | grep -qx VERSION || fail "start commit lacks VERSION"
+! g show --format= --name-only HEAD~2 | grep -Eq '^(bootstrap/|tests/cases/)' || fail "start commit holds expected or bootstrap files"
+[ "$(g rev-parse origin/dev)" = "$(g rev-parse HEAD)" ] || fail "next-dev did not push dev"
+[ ! -e "$t/hosts.args" ] || fail "a local regen invoked the host runner"
+
+# E3. with PRE_PUSH_HOST set, the regeneration runs on that host
+out="$(cd "$r" && PRE_PUSH_HOST=h1 bash "$ship" next-dev 0.5.8 2>&1)" || fail "next-dev with a host failed: $out"
+grep -qx -- "--host h1 --worktree $r --commit chore(bootstrap): regenerate for 0.5.8-dev regen" "$t/hosts.args" || fail "host regen args: $(cat "$t/hosts.args")"
+[ "$(subjects HEAD | sed -n 1p)" = "chore(bootstrap): regenerate (host stub)" ] || fail "host regen commit missing: $(subjects HEAD | sed -n 1p)"
+[ "$(subjects HEAD | sed -n 2p)" = "chore: start 0.5.8-dev" ] || fail "no expected-output commit expected, got: $(subjects HEAD | sed -n 2p)"
+
+# E4. a regeneration with no change commits an empty commit with the Bootstrap-unchanged trailer
+out="$(cd "$r" && bash "$ship" next-dev 0.5.9 2>&1)" || fail "next-dev (unchanged regen) failed: $out"
+g log -1 --format=%B | grep -Eqx 'Bootstrap-unchanged: [0-9a-f]{7,40}' || fail "missing Bootstrap-unchanged trailer: $(g log -1 --format=%B)"
+[ -z "$(g show --format= --name-only HEAD)" ] || fail "unchanged-regen commit is not empty"
+
+# E5. a merge conflict in `merge main` stops there, before next-dev.sh
+printf 'dev side\n' > "$r/CHANGELOG.md"; g commit -qam "dev edits changelog"; g push -q origin dev
+c2="$t/c2"; git clone -q "$t/remote.git" "$c2"
+printf 'main side\n' > "$c2/CHANGELOG.md"
+git -C "$c2" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c tag.gpgsign=false commit -qam "main edits changelog"
+git -C "$c2" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -fa v0.5.6 -m moved
+git -C "$c2" push -q origin main && git -C "$c2" push -q -f origin v0.5.6
+g tag -d v0.5.6 >/dev/null
+before="$(g rev-parse HEAD)"
+rc=0; out="$(cd "$r" && bash "$ship" next-dev 0.6.0 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "next-dev continued past a merge conflict"
+grep -q 'ship: FAILED next-dev at merge-main' <<<"$out" || fail "missing merge-main failure line: $out"
+[ "$(g rev-parse HEAD)" = "$before" ] || fail "conflicting merge left dev moved"
+[ "$(tr -d '[:space:]' < "$r/VERSION")" = "0.5.9-dev" ] || fail "next-dev.sh ran after a merge conflict"
 
 echo "ship.test: ok"

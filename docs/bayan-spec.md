@@ -2688,7 +2688,7 @@ public c_int settleC(…) { … }
 
 ### 18.1 Callbacks from C
 
-Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter); the registry, key types, `trySend` and `Io.Hosted` (rules 2, 3, 5–17, 19–24) are not built yet.
+Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter). 0.5.7 adds the registry with `ScopedKey`, `UnregisterKey` and `PermanentKey`: rules 2, 3, 6–10, 12–15, 17 and 20 for those shapes (owner, 2026-12-13, decision 2a (a); the names the rules leave open are Q1389). `NotifyKey`, `OnceKey`, `PostKey<P>` and `CallbackNotify` (rules 5, 11, 16), the region borrow of rule 19, `replace` (rule 21) and `Io.Hosted` (rules 23, 24) are not built yet.
 
 1. A function type may be the type of a parameter of an `extern c` function. Its parameters and return are C types or
    key types, and may be `T*?` or `cstr?` (C NULL arrives as `null`, a `null` result returns NULL; Q1341); it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
@@ -2696,7 +2696,9 @@ Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-sto
 2. A key type (`ScopedKey<I>`, `UnregisterKey<I>`, `NotifyKey<I>`, `OnceKey<I>`, `PermanentKey<I>`, `PostKey<P>`) is
    pointer-sized, is C `void*` and is never null. `I` is the handler's interface. Only the registry makes a key. A key
    has no operators and converts only through `bitcast` in `unsafe`. A key type may appear only in an `extern`
-   signature, in a trampoline's parameters, and in `std.ffi`.
+   signature, in a trampoline's parameters, and in `std.ffi`. `K?` may be an `extern` result or `out` parameter, where
+   C hands back NULL as `null` (an empty Objective-C ivar; owner, 2026-12-13, decision 2a-1 (i)); a key passed to C or
+   to a callback is never null.
 3. An `extern` function with a function-typed parameter that mentions a key type has exactly one parameter of that same
    key type: the user data. It has exactly one `CallbackNotify` parameter when the key is a `NotifyKey`, and none
    otherwise (a `PostKey<P>` included).

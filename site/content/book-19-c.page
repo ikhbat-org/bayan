@@ -96,8 +96,26 @@ void main() {
 <span class="gut">  explain: bayan explain BYN2889</span></pre>
 <figcaption>Real output from the compiler.</figcaption>
 </figure>
-<note>Planned: not in the compiler yet. Callbacks that carry state through C's <code>void*</code> user data (a registry of handler objects and key types, spec §18.1), <code>comptime CImport("header.h")</code> to read C headers, and building C sources with the program. Today, declare each C function by hand.</note>
-<p>Code that differs by platform cannot use <code>comptime if</code> yet (BYN1002); use <code>@link(…, os:)</code> for libraries, or a run-time check.</p>
+<h2 id="callback-state">A callback with state</h2>
+<p>The state lives in a handler object: a struct that implements an interface. <code>Callbacks.reserve</code> moves it into the program's callback registry and returns a <code>Reserved</code> holding its key, which C gets as the call's <code>void*</code> user data. The function C calls takes the key back and reaches the handler with <code>Callbacks.call</code>:</p>
+<example name="book-19-callback-state"/>
+<p>A <code>ScopedKey</code> is for a C function that calls back only before it returns, like <code>bsearch</code>; dropping the <code>Reserved</code> releases the handler. The other key types:</p>
+<table>
+<tr><th>Key</th><th>For</th><th>Ends</th></tr>
+<tr><td><code>ScopedKey&lt;I&gt;</code></td><td>calls during one <code>extern</code> call</td><td>the <code>Reserved</code> is dropped</td></tr>
+<tr><td><code>UnregisterKey&lt;I&gt;</code></td><td>a callback C keeps until you remove it</td><td><code>reserved.arm(value, unregister: f)</code> gives a <code>Registration</code>; dropping it calls <code>f(value)</code>, then releases the handler</td></tr>
+<tr><td><code>PermanentKey&lt;I&gt;</code></td><td>a callback for the program's whole run</td><td><code>reserved.permanent()</code>; never</td></tr>
+</table>
+<p>A key is only an <code>extern</code> argument or result and a parameter of the function C calls (BYN2894); a C function that stores it may give it back as <code>UnregisterKey&lt;I&gt;?</code>, <code>null</code> when the slot is empty. <code>Callbacks.call(key, else: value, h =&gt; …)</code> returns <code>value</code> after the registry has closed at exit, and panics on a key whose registration was dropped, on another thread, and on a call back into a handler that is running a <code>ref this</code> method.</p>
+<note>Planned: not in the compiler yet. <code>NotifyKey</code>, <code>OnceKey</code> and <code>PostKey</code> (spec §18.1), <code>comptime CImport("header.h")</code> to read C headers, and building C sources with the program. Today, declare each C function by hand.</note>
+<h2 id="comptime-if">Code that differs by platform</h2>
+<p><code>Target.os</code> is an <code>Os</code> (<code>.linux</code>, <code>.macos</code>, <code>.windows</code>, <code>.wasi</code>) and <code>Target.arch</code> an <code>Arch</code> (<code>.x64</code>, <code>.arm64</code>, <code>.wasm32</code>). A <code>comptime if</code> on them picks code at build time, as a statement or around whole functions, types and <code>extern c</code> blocks with their <code>@link</code> lines:</p>
+<pre><code class="byn">comptime if Target.os is .windows {
+    string separator() =&gt; "\\"
+} else {
+    string separator() =&gt; "/"
+}</code></pre>
+<p>Every branch is checked on every build, but only the taken one reaches the C: no code, prototype or <code>@link</code> of another branch. Compare with <code>is</code>, not <code>==</code> (BYN2900). A public name that a <code>comptime if</code> declares in some branches only must be declared for every target (BYN2902), and a branch that can never be taken is a warning (BYN2904). A test in a branch not taken counts as skipped.</p>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>1. You run <code>bayan build --target linux-x64</code> on a Mac. What do you get?

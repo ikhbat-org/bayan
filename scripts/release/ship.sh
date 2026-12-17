@@ -6,10 +6,11 @@
 #   merge-dev <branch>                      Clean --no-ff merge of <branch> into dev and push origin/dev
 #   cut <X.Y.Z>                             Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks & commit
 #   dry-run <X.Y.Z> [--dispatch] [--rc N]   Push release/<X.Y.Z> and open/reuse PR into main (optional workflow dispatch)
-#   merge-release <X.Y.Z>                   Verify PR checks are green, merge release/<X.Y.Z> PR into main, fast-forward local main
-#   tag <X.Y.Z>                             Verify green dry-run tree & create/push annotated tag v<X.Y.Z> on main
+#   merge-release <X.Y.Z> [--pr N]          Verify PR checks are green, merge the PR into main (head release/<X.Y.Z>, else chore/release-<X.Y.Z>, or --pr N), fast-forward local main if it is not checked out elsewhere
+#   tag <X.Y.Z>                             Verify green dry-run tree & create/push lightweight tag v<X.Y.Z> on origin/main (works from any checkout;
+#                                           lightweight, so GitHub shows the merge commit's Verified badge, as v0.5.5 did)
 #   pdfs <X.Y.Z>                            Build manifesto and book PDFs into dist/
-#   next-dev <X.Y.Z>                        Verify previous release is tagged, merge main to dev, bump to <X.Y.Z>-dev & push
+#   next-dev <X.Y.Z>                        Verify previous release is tagged, merge origin/main to dev, bump to <X.Y.Z>-dev, push as 3 commits (start, expected output, bootstrap)
 #   status                                  Show branch, VERSION, release branch/PR/checks, tag status, and recent runs
 set -euo pipefail
 
@@ -66,6 +67,25 @@ require_clean() {
 }
 require_semver() {
   grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' <<<"$1" || die "'$1' is not X.Y.Z"
+}
+
+# Brings an existing local main up to origin/main by fast-forward only; never switches the checked-out branch.
+sync_local_main() {
+  git rev-parse --verify -q refs/heads/main >/dev/null || return 0
+  local lm om
+  lm="$(git rev-parse refs/heads/main)"
+  om="$(git rev-parse origin/main)"
+  [ "$lm" != "$om" ] || return 0
+  git merge-base --is-ancestor "$lm" "$om" || die "local main ($lm) is not an ancestor of origin/main ($om); reconcile it first"
+  if git worktree list --porcelain | grep -qx 'branch refs/heads/main'; then
+    if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then
+      git merge --ff-only origin/main
+    else
+      echo "ship: local main is checked out in another worktree; left at ${lm:0:10} (fast-forward it there)" >&2
+    fi
+  else
+    git update-ref -m "ship: fast-forward main" refs/heads/main "$om" "$lm"
+  fi
 }
 
 find_pr_json() {
@@ -174,13 +194,35 @@ case "$cmd" in
 
   merge-release)
     step="args"
-    v="${1:?usage: ship.sh merge-release <X.Y.Z>}"
+    v="${1:?usage: ship.sh merge-release <X.Y.Z> [--pr N]}"
+    shift
     require_semver "$v"
+    pr_num=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --pr) pr_num="${2:?--pr requires a number}"; shift ;;
+        *) die "unknown option '$1'" ;;
+      esac
+      shift
+    done
+    if [ -n "$pr_num" ]; then
+      grep -Eqx '[0-9]+' <<<"$pr_num" || die "--pr '$pr_num' is not a number"
+    fi
     step="require_clean"
     require_clean
     step="find-pr"
-    pr_num="$(gh pr list --state open --base main --head "release/$v" --json number --jq '.[0].number // ""' 2>/dev/null || true)"
-    [ -n "$pr_num" ] || die "no open PR found for release/$v into main"
+    if [ -n "$pr_num" ]; then
+      found="$(gh pr list --state open --base main --json number --limit 200 --jq ".[] | select(.number == $pr_num) | .number" 2>/dev/null || true)"
+      [ -n "$found" ] || die "PR #$pr_num is not an open PR into main"
+    else
+      tried=""
+      for head_br in "release/$v" "chore/release-$v"; do
+        tried="${tried:+$tried, }$head_br"
+        pr_num="$(gh pr list --state open --base main --head "$head_br" --json number --jq '.[0].number // ""' 2>/dev/null || true)"
+        [ -z "$pr_num" ] || break
+      done
+      [ -n "$pr_num" ] || die "no open PR into main with head $tried; name one with --pr N"
+    fi
     step="check-pr-status"
     st_expr='(if (.conclusion // "") != "" then .conclusion elif (.state // "") != "" then .state elif (.status // "") != "" then .status else "PENDING" end)'
     rollup="$(gh pr view "$pr_num" --json statusCheckRollup --jq '.statusCheckRollup // []')"
@@ -197,9 +239,8 @@ $bad_checks"
     gh pr merge "$pr_num" --merge
     step="update-local-main"
     git fetch origin main
-    git checkout main
-    git merge --ff-only origin/main
-    echo "ship: merged PR #$pr_num into main ($(git rev-parse --short HEAD))"
+    sync_local_main
+    echo "ship: merged PR #$pr_num into main ($(git rev-parse --short origin/main))"
     echo "next: bash scripts/release/ship.sh tag $v"
     ;;
 
@@ -210,15 +251,12 @@ $bad_checks"
     step="require_clean"
     require_clean
     step="verify-main"
-    cur_branch="$(git rev-parse --abbrev-ref HEAD)"
-    [ "$cur_branch" = "main" ] || die "must be on 'main' to tag (currently on '$cur_branch')"
     git fetch origin main
-    local_main="$(git rev-parse HEAD)"
-    remote_main="$(git rev-parse origin/main)"
-    [ "$local_main" = "$remote_main" ] || die "local main ($local_main) != origin/main ($remote_main)"
+    main_sha="$(git rev-parse origin/main)"
+    sync_local_main
     step="verify-version"
-    ver_file="$(tr -d '[:space:]' < VERSION)"
-    [ "$ver_file" = "$v" ] || die "VERSION is '$ver_file', expected '$v'"
+    ver_file="$(git show origin/main:VERSION | tr -d '[:space:]')"
+    [ "$ver_file" = "$v" ] || die "VERSION on origin/main is '$ver_file', expected '$v'"
     step="verify-tag-absent"
     if git rev-parse --verify -q "refs/tags/v$v" >/dev/null; then
       die "tag v$v already exists locally"
@@ -228,7 +266,7 @@ $bad_checks"
     fi
 
     step="verify-dry-run"
-    target_tree="$(git rev-parse 'HEAD^{tree}')"
+    target_tree="$(git rev-parse 'origin/main^{tree}')"
     runs_json="$(gh run list --workflow release.yml --json databaseId,headSha,conclusion,event,url --limit 30)"
     matched_run=""
     while IFS=$'\t' read -r run_id head_sha conclusion event run_url; do
@@ -248,9 +286,9 @@ $bad_checks"
     echo "ship: trusted dry run: $matched_run"
 
     step="create-push-tag"
-    git tag -a "v$v" -m "Bayān $v"
+    git tag "v$v" "$main_sha"
     git push origin "v$v"
-    echo "ship: pushed tag v$v at $(git rev-parse --short HEAD)"
+    echo "ship: pushed tag v$v at ${main_sha:0:10}"
     gh run list --workflow pages.yml --limit 1 || true
     echo "next: bash scripts/release/ship.sh pdfs $v && bash scripts/release/ship.sh next-dev <next-X.Y.Z>"
     ;;
@@ -283,20 +321,69 @@ $bad_checks"
     fi
 
     step="checkout-dev"
-    git checkout dev
+    [ "$(git rev-parse --abbrev-ref HEAD)" = "dev" ] || git checkout dev
+    git fetch origin dev
     step="merge-main"
-    git merge --no-ff main -m "merge: release into dev before $v-dev"
+    if ! git merge --no-ff origin/main -m "merge: release into dev before $v-dev"; then
+      git merge --abort 2>/dev/null || true
+      die "merging origin/main into dev conflicts; merge aborted. Resolve it by hand (git merge origin/main), then rerun"
+    fi
     step="next-dev"
     bash scripts/release/next-dev.sh "$v"
-    step="regen-bootstrap"
-    bash scripts/dev.sh regen-bootstrap
     step="docs-check"
     bash scripts/docs/check.sh
+    step="split-commits"
+    # three commits, so scripts/ci/golden-commit-check.sh (pre-push) accepts them: golden-update commits hold only expected files
+    git add -A
+    all_changed="$(git diff --cached --name-only)"
+    exp_files="$(printf '%s\n' "$all_changed" | bash scripts/ci/golden-commit-check.sh --expected-paths)"
+    start_files="$(printf '%s\n' "$all_changed" | grep -vxF -f <(printf '%s\n' "$exp_files") | grep -v '^bootstrap/' || true)"
+    boot_files="$(printf '%s\n' "$all_changed" | grep '^bootstrap/' || true)"
+    git reset -q
+    if [ -n "$start_files" ]; then
+      printf '%s\n' "$start_files" | git add -A --pathspec-from-file=-
+    fi
+    GIT_ALLOW_PROTECTED=1 git commit --allow-empty -q -m "chore: start $v-dev"
+    cause="$(git rev-parse --short=12 HEAD)"
+    if [ -n "$exp_files" ]; then
+      printf '%s\n' "$exp_files" | git add -A --pathspec-from-file=-
+      if [ -f tests/cases/FREEZE.tsv ]; then
+        # pre-push's freeze-check refuses expected files the manifest does not list
+        bash scripts/ci/freeze-check.sh --write
+        git add -A -- tests/cases/FREEZE.tsv
+      fi
+      GIT_ALLOW_PROTECTED=1 git commit -q -m "test: expected output for $v-dev (cause: $cause)"
+    fi
+    if [ -n "$boot_files" ]; then
+      printf '%s\n' "$boot_files" | git add -A --pathspec-from-file=-
+      GIT_ALLOW_PROTECTED=1 git commit -q -m "chore(bootstrap): regenerate for $v-dev"
+    fi
+    [ -z "$(git status --porcelain)" ] || die "tree is dirty after splitting commits: $(git status --porcelain | head -n 5)"
+    step="regen-bootstrap"
+    regen_host="${PRE_PUSH_HOST:-}"
+    if [ -z "$regen_host" ]; then
+      regen_host="$(git config --get bayan.prepushHost 2>/dev/null || true)"
+    fi
+    if [ -n "$regen_host" ] && [ "$regen_host" != "local" ]; then
+      bash scripts/hosts/run.sh --host "$regen_host" --worktree "$root" --commit "chore(bootstrap): regenerate for $v-dev" regen
+    else
+      base_short="$(git rev-parse --short=9 HEAD)"
+      bash scripts/dev.sh regen-bootstrap
+      git add -A -- bootstrap/
+      if git diff --cached --quiet; then
+        # a regeneration with no diff: the trailer tells scripts/ci/bootstrap-fresh.sh it ran (as land.sh does)
+        GIT_ALLOW_PROTECTED=1 git commit -q --allow-empty -m "chore(bootstrap): regenerate for $v-dev, C unchanged" -m "Bootstrap-unchanged: $base_short"
+      else
+        GIT_ALLOW_PROTECTED=1 git commit -q -m "chore(bootstrap): regenerate for $v-dev"
+      fi
+    fi
+    [ -z "$(git status --porcelain)" ] || die "regeneration left the tree dirty: $(git status --porcelain | head -n 5)"
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
-    step="commit"
-    git add -A
-    GIT_ALLOW_PROTECTED=1 git commit -m "chore: start $v-dev"
+    step="freeze-check"
+    bash scripts/ci/freeze-check.sh HEAD || die "freeze-check refused HEAD; fix tests/cases/FREEZE.tsv"
+    step="golden-commit-check"
+    bash scripts/ci/golden-commit-check.sh origin/dev..HEAD origin/dev origin/main
     step="push"
     git push origin dev
     echo "ship: dev is now at $v-dev ($(git rev-parse --short HEAD)) and pushed"

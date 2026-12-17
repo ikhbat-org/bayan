@@ -10,7 +10,7 @@ check() { if [ "$2" = 0 ]; then pass=$((pass + 1)); else failed=$((failed + 1));
 
 cat >"$tmp/driver" <<'F'
 #!/bin/sh
-if [ "$1" = test ]; then echo "$*" >>"${FAKE_ARGS:-/dev/null}"; echo "passed run/fake"; echo "failed run/extern-c-abs"; exit 0; fi
+if [ "$1" = test ]; then echo "$*" >>"${FAKE_ARGS:-/dev/null}"; if [ -n "$FAKE_GOLDEN" ]; then printf '%s\n' "$FAKE_GOLDEN"; exit "${FAKE_RC:-0}"; fi; echo "passed run/fake"; echo "failed run/extern-c-abs"; exit 0; fi
 # build --mode <m> -o <out> <src>
 out=$5; src=$6
 case "${src##*/}" in
@@ -55,16 +55,25 @@ out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/fi
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/extern-c- 2>&1); rc=$?
 grep -qx '  excluded run/extern-c-abs (extern C asm labels)' <<<"$out"; check "an extern C case is named as excluded" $?
 grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "an excluded case's golden result is not counted" $?
-grep -q 'golden failed run/extern-c-abs\|unbuilt run/extern-c-\|finding run/extern-c-' <<<"$out"; [ $? != 0 ]
+grep -qE 'golden failed run/extern-c-abs|unbuilt run/extern-c-|finding run/extern-c-' <<<"$out"; [ $? != 0 ]
 check "an excluded case is neither a golden failure, unbuilt nor a finding" $?
 out=$(BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/workers-percore 2>&1); rc=$?
 grep -qx '  excluded run/workers-percore (no Fil-C fiber backend)' <<<"$out"; check "a case marked .filc-no-fibers is named as excluded" $?
 grep -q 'excluded 1 (no Fil-C fiber backend:' <<<"$out"; check "the marked cases are counted on the excluded line" $?
 grep -q 'golden 0 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a marked case is in no total and is not built" $?
 [ $rc = 0 ]; check "a marked case does not fail the gate" $?
-out=$(FAKE_ARGS="$tmp/args" BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/stdin- 2>&1)
-grep -q -- '--only run/stdin-' "$tmp/args"; check "the golden runner is given the unmarked cases" $?
-grep -q 'run/stdin-two-readers\|run/stdin-readline-then-readall' "$tmp/args"; [ $? != 0 ]; check "the golden runner is not given a marked case" $?
+out=$(FAKE_GOLDEN='passed run/stdin-ok
+failed run/stdin-two-readers
+timed out run/stdin-readline-then-readall' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/stdin- 2>&1)
+grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "a marked case the runner ran is not counted, whatever its result" $?
+grep -qE 'golden (failed|timed out) run/stdin-' <<<"$out"; [ $? != 0 ]; check "a marked case the runner ran is not reported as a golden failure" $?
+grep -qE 'finding run/stdin-two-readers|unbuilt run/stdin-two-readers' <<<"$out"; [ $? != 0 ]; check "a marked case is no finding or unbuilt case" $?
+out=$(FAKE_GOLDEN='failed run/workers-percore' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only workers-percore 2>&1); rc=$?
+grep -q 'the golden runner did not run' <<<"$out"; [ $? != 0 ]; check "a filter selecting only marked cases is not 'did not run'" $?
+grep -q 'golden 0 passed, 0 failed;' <<<"$out"; check "a filter selecting only marked cases counts nothing" $?
+[ $rc = 0 ]; check "a filter selecting only marked cases exits 0" $?
+out=$(FAKE_GOLDEN='boom' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only workers-percore 2>&1); rc=$?
+[ $rc = 1 ]; check "a runner that printed no result line and failed is 'did not run' (exit 1)" $?
 
 # helpers (sourced): exact-name golden tally, --only overlap, reason labels
 ( source "$root/scripts/hardening/filc.sh" ) ; check "filc.sh can be sourced for its helpers" $?

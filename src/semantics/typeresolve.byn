@@ -542,6 +542,48 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             }
             return internHandle(ref c, by: sync, for: item)
         }
+        // Spec §18.1 (023 callbacks tasks 7 and 8): the key types take the handler's interface, `Reserved<K>` a key type
+        // and `Registration<U>` the value its unregister function takes.
+        if let callback = t023CallbackKind(text) {
+            if n.args.length != 1 {
+                report(
+                    ref c,
+                    for: .wrongTypeArgumentCount,
+                    from: r.file,
+                    at: n.span,
+                    by: (text, "1", string(n.args.length), "", ""),
+                )
+                return errorType()
+            }
+            // A key names its handler's interface, as a `where` bound does.
+            let key = callback is .scopedKey or .unregisterKey or .permanentKey
+            let item = key ? resolveCore(ref c, through: in r, for: in n.args[0]) : resolve(ref c, through: in r, for: in n.args[0])
+            return item if isError(item)
+            if callback is .scopedKey or .unregisterKey or .permanentKey && kindOf(item) != .interfaceType {
+                report(
+                    ref c,
+                    for: .notAnInterface,
+                    from: r.file,
+                    at: t8TypeSpan(in n.args[0]),
+                    by: (typeDisplay(ref c, by: item), "", "", "", ""),
+                    label: $"the handler of `{text}`",
+                    help: $"name the handler's `interface`: `{text}<IHandler>`",
+                )
+                return errorType()
+            }
+            if callback == .reserved && !isKeyType(in c, for: item) {
+                report(
+                    ref c,
+                    for: .typeMismatch,
+                    from: r.file,
+                    at: t8TypeSpan(in n.args[0]),
+                    by: (typeDisplay(ref c, by: item), "ScopedKey<I>", "", "", ""),
+                    help: "write `Reserved<ScopedKey<I>>`, `Reserved<UnregisterKey<I>>` or `Reserved<PermanentKey<I>>`",
+                )
+                return errorType()
+            }
+            return internHandle(ref c, by: callback, for: item)
+        }
         // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
         // Without `T` there is no `T.Field`, so the bare name is BYN2023 (revision 0011).
         if text == "ValidationError" {

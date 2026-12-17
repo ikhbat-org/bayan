@@ -20,6 +20,7 @@ template: docs
 <tr><td><code>for s in scores</code></td><td>visits each element in order</td></tr>
 </table>
 <p>Also <code>isEmpty</code>, <code>clear()</code>, <code>remove(at: i)</code>, <code>remove(at: a..b)</code> and <code>replace(at: a..b, by: items)</code>. A range <code>a..b</code> stops before <code>b</code>.</p>
+<p>To add many elements, <code>xs.appendAll(items)</code> takes a list or span and grows the list once instead of once per element, and <code>xs.reserve(n)</code> makes room for <code>n</code> more before a run of appends; a negative <code>n</code> panics. <code>appendAll</code> refuses elements that own memory, as <code>copy()</code> does (BYN2784).</p>
 
 <h3 id="list-mutation">A list you change must be a <code>var</code></h3>
 <p>The methods that change a list (<code>append</code>, <code>sort</code>, <code>remove</code>, <code>clear</code>) need a <code>var</code>; on a <code>let</code> the compiler refuses and shows the fix.</p>
@@ -248,7 +249,7 @@ template: docs
 <p><code>i64.tryParse(text)</code> returns an <code>i64?</code> (the number, or <code>null</code>); the strings example uses it with <code>??</code>. Format options are named arguments in the hole: <code>{7, width: 4, fill: '0'}</code> gives <code>0007</code>, <code>{"ali", width: 7}</code> pads right, <code>{x, digits: 2}</code> rounds a float and <code>{n, as: .hex}</code> prints hexadecimal.</p>
 
 <h2 id="building">Building text with <code>StrBuf</code></h2>
-<p>A string never changes, so long text is built with a <code>StrBuf</code>: <code>StrBuf(capacity: n)</code> makes one, <code>append(text)</code> adds to the end, <code>append($"…")</code> formats straight into it, and <code>finish()</code> returns the string. It also has <code>length</code>, <code>clear()</code> and <code>insert(text, at: i)</code>. Like a list, a buffer is owned by one name.</p>
+<p>A string never changes, so long text is built with a <code>StrBuf</code>: <code>StrBuf(capacity: n)</code> makes one, <code>append(text)</code> adds to the end, <code>append($"…")</code> formats straight into it, and <code>finish()</code> returns the string. It also has <code>length</code>, <code>clear()</code> and <code>insert(text, at: i)</code>. Like a list, a buffer is owned by one name. Prefer it to rebuilding a string from itself in a loop: <code>s = $"{s}…"</code> copies all of <code>s</code> on every pass, and the compiler warns about it (BYN3224).</p>
 
 <h2 id="gradebook">Putting it together: the gradebook</h2>
 <p>The program reads lines such as <code>ali, 90</code>, keeps each student's best score in a map, collects every score in a list and prints a report; bad lines are skipped with a message.</p>

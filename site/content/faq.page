@@ -58,7 +58,7 @@ template: docs
 <p>The compiler spells it <code>x.trustUnchecked() because "…"</code> (<a href="ref-diagnostics.html#byn2787">BYN2787</a>); the spec text lags behind.</p>
 
 <h3 id="gc">Is there a garbage collector?</h3>
-<p>Not today; owned values and arenas manage memory. See <a href="memory.html">Memory</a>.</p>
+<p>Not today; owned values and arenas manage memory, and a program that grows past 4 GiB stops with a panic (<code>BAYAN_MAX_MEMORY</code>). See <a href="memory.html">Memory</a>.</p>
 
 <h3 id="inheritance">Why is there no inheritance?</h3>
 <p>Not before a GC tier exists. Use interfaces and generics.</p>

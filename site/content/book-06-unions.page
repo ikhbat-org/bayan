@@ -129,7 +129,7 @@ template: docs
 </ul>
 <p>To use the value only when it is there, bind it with <code>if let</code>. The name holds the plain value inside the first block; <code>else if</code> and <code>else</code> work as on any <code>if</code>:</p>
 <example name="book-06-if-let"/>
-<p><code>if let</code> takes one binding and does not combine with <code>&amp;&amp;</code> or <code>||</code>, and there is no <code>unless let</code>. When the miss should leave the function, <code>let place = seat(guest) ?? return</code> is shorter. <code>while let</code> is the loop form.</p>
+<p><code>if let</code> takes one binding and does not combine with <code>&amp;&amp;</code> or <code>||</code>, and there is no <code>unless let</code>. When the miss should leave the function, <code>let place = seat(guest) ?? return</code> is shorter. <code>while let</code> is the loop form. The older <code>x is { } v</code> binding is an error, BYN1093; <code>bayan fix</code> rewrites it to <code>if let</code>.</p>
 <p>An optional is not the plain type: assigning it, or using a member unchecked, is refused:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2202:</span> expected `string`, found `string?`

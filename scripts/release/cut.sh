@@ -61,9 +61,9 @@ fi
 # The site deploys from main on every push (.github/workflows/pages.yml), so the release commit must carry its pages for X.Y.Z
 # (docs/RELEASING.md step 1): Pages showed 0.4.1 after the 0.4.3 tag because the release commit did not.
 site="$root/site/content"
-# A moved or renamed page must not turn its check off: with site/content present, both pages must be there.
+# A moved or renamed page must not turn its check off: with site/content present, all three pages must be there.
 if [ -d "$site" ]; then
-  for page in install.page whats-new.page; do
+  for page in install.page whats-new.page ref-cli.page; do
     [ -f "$site/$page" ] || die "site/content/$page is missing; update the site pages (docs/RELEASING.md step 1)"
   done
 fi
