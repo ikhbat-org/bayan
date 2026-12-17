@@ -746,6 +746,18 @@ BExpr bindLambda(
     b.inPanicHandler = inPanicHandler
     b.firstStatementFile = firstStatementFile
     b.firstStatementSpan = firstStatementSpan
+    // Closures task 4 (rule *Mutable captures*): a `var` or a unique value the closure captures moves into it, so a later
+    // read is BYN2781.
+    var moves = List<BExpr>()
+    if closureType >= 0 && moved {
+        for l in copyIds(in c.functions[lambda].captures) {
+            continue if !closureOwns(ref c, by: lambda, for: l)
+            continue if !localIsMutable(ref c, by: l) && !isUnique(ref c, for: c.locals[l].type)
+            let read = addLocalNode(ref c, at: span, for: l)
+            c.bLocals[boundIndex(read)].type = c.locals[l].type
+            moves.append(bindMove(ref b, through: ref c, at: span, for: read))
+        }
+    }
     if closureType >= 0 {
         let caught = copyIds(in c.functions[lambda].captures)
         if !moved && caught.length > 0 {
@@ -781,6 +793,7 @@ BExpr bindLambda(
             captures: move captures,
             functionType: expected,
             closure: closureType,
+            moves: move moves,
         },
     )
 }

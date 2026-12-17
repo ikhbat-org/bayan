@@ -1228,6 +1228,8 @@ public struct BLambda {
     public Type        functionType
     /// Closures task 4: the closure type `dyn F` a lambda bound to one has (its `functionType` is `F`); -1 otherwise.
     public Type        closure = -1
+    /// Closures task 4: the `move` of each `var` or unique capture a `move` closure takes from the function around it.
+    public List<BExpr> moves = []
 }
 
 public struct BFunctionRef {
@@ -2247,6 +2249,9 @@ public List<BNode> children(in Ctx c, for BNode n) uses alloc {
             result.append(c.bBlockExprs[i].block)
         case .lambda:
             for x in c.bLambdas[i].captures {
+                result.append(x)
+            }
+            for x in c.bLambdas[i].moves {
                 result.append(x)
             }
         case .block:

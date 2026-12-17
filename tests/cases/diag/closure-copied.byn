@@ -1,0 +1,7 @@
+// Closures task 4 (design 2026-12-10, owner Q4): a closure `dyn F` is unique, so `let g = f` is BYN2780 with the
+// `move` fix. The closure is not supported until tasks 5 and 6 lower it.
+void main() {
+    let i64 base = 1
+    let dyn (i64 -> i64) f = move n => n + base
+    let g = f
+}
