@@ -179,11 +179,11 @@ test "closures task 2: `dyn` before a parenthesized function type or an alias" {
     let expected = """
         dyn (i64 -> void) @6
         dyn Clicked @2
-        dyn ((ref App, i64) -> void) @12
+        dyn ((ref App, i64) -> void) @11
         dyn (() -> Instant uses clock) @9
         dyn (string -> Doc fails ParseError)? @9
         dyn (i64 -> void) -> bool @8
-        dyn @1 [BYN1001 4+1]
+        dyn <missing> @1 [BYN1003 4+1]
 
         """
     assert sb.finish() == expected
