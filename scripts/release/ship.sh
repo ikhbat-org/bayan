@@ -346,6 +346,11 @@ $bad_checks"
     cause="$(git rev-parse --short=12 HEAD)"
     if [ -n "$exp_files" ]; then
       printf '%s\n' "$exp_files" | git add -A --pathspec-from-file=-
+      if [ -f tests/cases/FREEZE.tsv ]; then
+        # pre-push's freeze-check refuses expected files the manifest does not list
+        bash scripts/ci/freeze-check.sh --write
+        git add -A -- tests/cases/FREEZE.tsv
+      fi
       GIT_ALLOW_PROTECTED=1 git commit -q -m "test: expected output for $v-dev (cause: $cause)"
     fi
     if [ -n "$boot_files" ]; then
@@ -374,6 +379,8 @@ $bad_checks"
     [ -z "$(git status --porcelain)" ] || die "regeneration left the tree dirty: $(git status --porcelain | head -n 5)"
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
+    step="freeze-check"
+    bash scripts/ci/freeze-check.sh HEAD || die "freeze-check refused HEAD; fix tests/cases/FREEZE.tsv"
     step="golden-commit-check"
     bash scripts/ci/golden-commit-check.sh origin/dev..HEAD origin/dev origin/main
     step="push"
