@@ -176,6 +176,7 @@ Options:
   --json               print the results as JSON instead
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
+  --since <ref>        the same as --base <ref>
   --only <text>        only tests whose name contains <text>; repeatable
   --jobs <n>           run up to <n> tests at once; default: the CPU count
                        (at most 8) for test blocks, 4 for a directory of
@@ -185,6 +186,8 @@ Options:
   --run <cmd>          with --mutate: run <cmd> once per mutant instead, with
                        BAYAN_MUTANT set (exit 0 survived, non-zero killed),
                        as `bayan mutate` does for a prebuilt binary
+  --no-cache           with --mutate: run every mutant again instead of
+                       reusing a cached result (also BAYAN_RESULT_CACHE=off)
 """
         case "check":
             compile = true
