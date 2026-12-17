@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1480
+cases	diag	1482
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	946
-cases	run	799
+cases	run	801
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14412,9 +14412,11 @@ file	416a14d10b1a324a494f10d1c0a3f0671c33b81c	tests/cases/diag/clause-order-inse
 file	bd3e4055eeeefa02a3e0437c50f5ccd96b6e32ad	tests/cases/diag/clause-order-uses-fix.diag
 file	f172096784bed18791e7721a789ba64b9f47abac	tests/cases/diag/clause-order.diag
 file	28b189317ef90deefe2e3ff02077fdbbd3283d11	tests/cases/diag/clayout-function-field.diag
+file	aaf9e372d27fc2da61b00c90ce6dd3fb05db5211	tests/cases/diag/closure-call-while-borrowed.diag
 file	02edec489a6701e74f014729cdffa7fd89d8b7d4	tests/cases/diag/closure-captures-ref.diag
 file	0362d7db1134efda5e0665215deb5269301c69d3	tests/cases/diag/closure-copied.diag
 file	17c7008c436878b78a6bf6ef84b4b2004fa45cdf	tests/cases/diag/closure-dyn-not-function.diag
+file	1b4be31a1a82f79271d88d56025f40ea6e21a410	tests/cases/diag/closure-effect-over-bound.diag
 file	9951e8d0f89d2eed5586be6a9bfc156debd9bc87	tests/cases/diag/closure-let-assigned.diag
 file	cbc9744f14eb2358996b34e15d8f28738d0cd833	tests/cases/diag/closure-move-plain-type.diag
 file	2c0cfc85ab0c304d47a13355a45c1c84c6835c9e	tests/cases/diag/closure-needs-move.diag
@@ -27857,7 +27859,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	b3f4e04e6c48797407c7ef4259d090c0fc625ed2	tests/cases/emit/run-c.sha256
+file	f49d9d107882f07f55ec9d598cde71e522d0c8ef	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49470,7 +49472,9 @@ file	b82371da4fc840aaf5196c1331bb99c040ee0c3f	tests/cases/run/child-wait-grandch
 file	627ef7ba0b884a39b3bca922f04ab809b816ca1b	tests/cases/run/child-wait-pipes-closed-early.stdout
 file	934df08f920ead82d32d5880891a4a90ee7cf8b8	tests/cases/run/child-wait-split-evented.stdout
 file	50c693973fc26046e7a7795ad4b504692630410d	tests/cases/run/closure-counter.stdout
+file	fce8f4ed527d4a535970f35e51d287774d7b800c	tests/cases/run/closure-from-function.stdout
 file	71e1df962c5fd480b9e3f1be9878d40626bb2712	tests/cases/run/closure-moves-unique.stdout
+file	a7014f83f17772fb7e6935739cf5a10b05d503b6	tests/cases/run/closure-to-plain-param.stdout
 file	c8b5dff1e41f216d91d352b21bca4739c1d398b5	tests/cases/run/collection-copy.stdout
 file	42ef6efeaeb2d5cf536b2dc80a6d9f1807c5435f	tests/cases/run/collection-literals.stdout
 file	6fe0d7af0c83451d3639d07a9592e96148079f16	tests/cases/run/compound-assign-target-once.stdout

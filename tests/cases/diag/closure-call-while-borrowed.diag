@@ -1,0 +1,14 @@
+error BYN3004: `rows` is modified while the `for` loop still borrows it
+
+  11 │         rows[0].clicked(1)
+     │         ^^^^^^^^^^^^^^^^^^ the loop over `rows` is still running
+     │
+  help: collect the changes in another list and apply them to `rows` after the loop
+
+error BYN2780: implicit copy of a unique value: `Row` is unique because field `clicked` is a
+`dyn (i64 -> void uses console)`
+
+  12 │         let _ = row
+     │                 ^^^
+     │
+  help: pass it by `ref` to share it instead
