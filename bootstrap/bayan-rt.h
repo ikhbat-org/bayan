@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 15
+#define BYN_RUNTIME_VERSION 16
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -785,6 +785,39 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
+
+/* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
+ * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
+ * name their offset (pread; ReadFile with an OVERLAPPED offset) and writes use the kept offset, so no call depends on a
+ * cursor the OS shares. */
+typedef struct byn_file byn_file;
+/* `File.identity()`: size in bytes, last write time in nanoseconds since the Unix epoch, and the file's identity on its
+ * device (POSIX st_dev and st_ino; Windows the volume serial number and the 64-bit file index). */
+typedef struct byn_file_identity {
+    int64_t size;
+    int64_t modified;
+    uint64_t device;
+    uint64_t file;
+} byn_file_identity;
+/* `Io.open(path)` (create false: read only, the file must exist) and `Io.create(path)` (create true: read and write,
+ * made or emptied). Other processes may still read, write, rename and delete the file (Windows: FILE_SHARE_READ,
+ * WRITE and DELETE); the descriptor is close-on-exec (POSIX O_CLOEXEC; Windows handles are not inherited). A path
+ * holding NUL fails BYN_IO_INVALID_INPUT, a directory BYN_IO_IS_DIRECTORY. 0 with *out set, or an IoError code. */
+uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
+/* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
+uint32_t byn_file_size(byn_file* f, int64_t* out);
+/* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of
+ * the file; *got the count (0 at or past the end). offset must be at least 0 (the emitter traps otherwise). */
+uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len, int64_t* got);
+/* `File.write(bytes)`: all len bytes at the kept offset, which then moves past them; looping over short writes. A file
+ * from byn_file_open with create false fails BYN_IO_INVALID_INPUT and writes nothing. */
+uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len);
+/* `File.sync()`: fsync, FlushFileBuffers. A file opened read only fails BYN_IO_INVALID_INPUT. */
+uint32_t byn_file_sync(byn_file* f);
+/* `File.identity()`: fstat, GetFileInformationByHandle. `out` may be NULL. */
+uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out);
+/* A `File`'s drop: closes the file and frees f; NULL does nothing. A close error is dropped (`sync()` reports one). */
+void byn_file_drop(byn_file* f);
 
 /* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
    builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
