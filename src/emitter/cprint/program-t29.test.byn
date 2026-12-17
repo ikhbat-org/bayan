@@ -117,6 +117,15 @@ test "program t29: main under tests, coverage and symbols, failing with a code a
     )
     assert indexed != plain
     assert t6EmitMain(ref cc, from: ref c, through: in program) == indexed
+    // §18.1 rule 20: a program that reserves a callback closes the registry when `main` returns, and a test that leaves a
+    // live registration fails
+    cc.callbacks = true
+    let closed = indexed.replaced(
+        "    }\n        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }",
+        by: "    }\n        if (byn_cb_close_test() != 0 && err.code == 0) return 1;\n        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }",
+    ).replaced("&code);\n", by: "&code);\n    byn_cb_close_at_exit();\n")
+    assert closed.contains("byn_cb_close_test") && closed.contains("byn_cb_close_at_exit")
+    assert t6EmitMain(ref cc, from: ref c, through: in program) == closed
 }
 
 test "program t29: a repeated symbol text, and marks that are not a symbol index" {

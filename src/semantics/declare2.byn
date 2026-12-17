@@ -1161,6 +1161,14 @@ void checkUnionShape(ref Ctx c, for UnionId u) {
     for v in copyIds(in c.unions[u].variants) {
         for f in copyIds(in c.unionVariants[v].fields) {
             let type = c.locals[f].type
+            // Spec §18.1 rule 2: a key is not stored in a payload, as in a field.
+            t023CheckKeyPlace(
+                ref c,
+                for: type,
+                from: file,
+                at: c.locals[f].span,
+                as: $"the type of the payload `{c.locals[f].name}` of `{c.unions[u].name}.{c.unionVariants[v].name}`",
+            )
             if isBorrow(ref c, by: type) {
                 report(
                     ref c,

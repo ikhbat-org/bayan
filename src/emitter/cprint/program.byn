@@ -620,6 +620,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
         } else {
             sb.append($"        switch (atoi(argv[2])) {{\n{cases.finish()}        default: return 2;\n        }}\n")
         }
+        if cc.callbacks {
+            // §18.1 rule 20: a test that leaves a live registration fails (§9.2), whether or not it also failed.
+            sb.append("        if (byn_cb_close_test() != 0 && err.code == 0) return 1;\n")
+        }
         sb.append("        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }\n")
         if generates {
             // the rerun of a property's or fuzz test's smallest failing case passed this time: still a failure, never a pass
@@ -682,6 +686,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             sb.append(
                 $"    byn_sched_run_io({blocking ? "BYN_IO_BLOCKING" : "BYN_IO_EVENTED"});\n    err = bynh_main_err;\n",
             )
+            if cc.callbacks {
+                // §18.1 rule 20: the registry closes before anything else is torn down, the workers included.
+                sb.append("    byn_cb_close_at_exit();\n")
+            }
             if !blocking {
                 // P1: every worker `main`'s `Io` started is joined when `main` returns, before the final flush.
                 sb.append("    byn_worker_stop();\n")
@@ -692,6 +700,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             return $"{testFiber.finish()}{fiber.finish()}{sb.finish()}{t6MainExit(exit)}"
         }
         sb.append($"    {stmt}\n")
+        if cc.callbacks {
+            // §18.1 rule 20: when `main` returns, the registry closes before anything else is torn down.
+            sb.append("    byn_cb_close_at_exit();\n")
+        }
     } else {
         sb.append("    (void)argc;\n")
     }

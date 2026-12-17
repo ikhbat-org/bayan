@@ -1287,6 +1287,15 @@ Type construct(ref Ctx c, through in TypeResolver r, for in parser.NamedType n, 
         }
     }
     return errorType() if notHere > 0
+    // Spec §18.1 rule 2: a key type is not a type argument (`Box<ScopedKey<I>>`).
+    let shown = t8Text(in c, from: r.file, at: last)
+    for i in 0..args.length {
+        if t023HoldsKey(ref c, for: args[i]) {
+            notHere += 1
+            t023CheckKeyPlace(ref c, for: args[i], from: r.file, at: t8TypeSpan(in n.args[i]), as: $"a type argument of `{shown}`")
+        }
+    }
+    return errorType() if notHere > 0
     var same = true
     for i in 0..args.length {
         if args[i] != typeParamTypeOf(parameters[i]) {
