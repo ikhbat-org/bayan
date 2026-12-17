@@ -2423,3 +2423,12 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+
+## 2026-12-17 — `dyn (A -> B)` closures, task 2 (worker dynclo)
+
+- Design `docs/design/2026-12-10-closures-on-owned-dyn.md` task 2: `dyn` before a parenthesized function type parses
+  as a `dynType` with a function inner (`src/parser/types.byn` `isDynFunctionAt`, `scanTypeNested`, `parseTypeParts`);
+  the parentheses bind to `dyn`, so `dyn (A -> B)?` is an optional closure and `dyn (A -> B) -> C` a function taking
+  one. Only one function type inside: `dyn (x)` and `dyn (a, b)` stay calls. `dyn Clicked` already parsed. Dump keeps
+  the parentheses. Unit test in `types-t29.test.byn`, case `parse/dyn-function-types`.
+- Next: task 3, the `dyn F` type (hidden `I_F` interned per function type, `dynNotFunction`, `Owned<dyn F>` rule).
