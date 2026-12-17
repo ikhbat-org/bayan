@@ -1,0 +1,45 @@
+// os: unix
+// Spec §18.1 rule 13: a call after the registry closed at exit. An `atexit` function registered before the first reserve
+// runs after the registry closes, so a `Callbacks.call` on a permanent key there returns its `else:` value without
+// running the handler. A pthread key stands in for the view's ivar.
+interface ITick {
+    void tick(ref this) uses console
+}
+
+struct Ticker : ITick {
+    void tick(ref this) {
+        print("tick")
+    }
+}
+
+extern c {
+    @cName("atexit") c_int onExit(() -> void uses console f)
+    @cName("pthread_key_create") c_int keyCreate(out c_ulong key, c_void*? destructor)
+    @cName("pthread_setspecific") c_int storeKey(c_ulong slot, PermanentKey<ITick> key)
+    @cName("pthread_getspecific") PermanentKey<ITick>? loadKey(c_ulong slot)
+}
+
+var c_ulong keySlot = c_ulong(0)
+
+@exportC("bayan_exit_call")
+void atExit() {
+    unsafe because "the slot holds a live key or NULL" {
+        if let key = loadKey(keySlot) {
+            print($"after close: {Callbacks.call(key, else: i64(-1), h => { h.tick()
+                return i64(1) })}")
+        }
+    }
+}
+
+void main() {
+    unsafe because "a pthread key stands in for the view's ivar" {
+        let _ = keyCreate(out keySlot, null)
+        let _ = onExit(atExit)
+    }
+    let Reserved<PermanentKey<ITick>> reserved = Callbacks.reserve(Owned(Ticker {}))
+    unsafe because "the slot keeps the permanent key for the exit function" {
+        let _ = storeKey(keySlot, reserved.key)
+    }
+    reserved.permanent()
+    print("main returns")
+}

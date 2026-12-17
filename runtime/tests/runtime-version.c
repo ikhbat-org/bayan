@@ -18,6 +18,7 @@ static const struct {
     {17, 15u}, /* `File` bounds: write and read offsets, saturated times, fstat on EINTR; error codes unchanged */
     {18, 15u}, /* `Utf8Invalid` typedef (a shown `invalid:` argument in an assert); error codes unchanged */
     {19, 15u}, /* `Fs.entries` (byn_fs_entries, byn_fs_entry); error codes unchanged */
+    {25, 15u}, /* callback registry grows in chunks past 4096 slots; misuse panics before the closed short-circuit; error codes unchanged */
 };
 
 int main(void) {

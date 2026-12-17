@@ -853,12 +853,14 @@ cb_panic() { # <exe> <mode> <message>: a panic exits non-zero, prints nothing on
 }
 if build callbacks-registry; then
     cb_panic callbacks-registry stale "callback on a released registration"
+    cb_panic callbacks-registry closed-stale "callback on a released registration"
     cb_panic callbacks-registry reentered "callback re-entered"
     if [ $windows = 1 ]; then skip "callbacks-registry foreign" "POSIX threads"
     else
         if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" -pthread "$here/callbacks-registry.c" \
                 "$rt/bayan-rt.c" -o "$work/callbacks-registry.exe" $lib >"$work/callbacks-registry.build" 2>&1; then
             cb_panic callbacks-registry foreign "callback on a foreign thread"
+            cb_panic callbacks-registry closed-foreign "callback on a foreign thread"
         else bad "callbacks-registry foreign" "build failed: $(cat "$work/callbacks-registry.build")"; fi
     fi
 else bad callbacks-registry.c "build failed: $(cat "$work/callbacks-registry.build")"; fi
@@ -892,6 +894,15 @@ if "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -I "$rt" 
     if [ $rc -eq 0 ] && cmp -s "$work/cae.lf" "$work/cae.want" && cmp -s "$work/cae.ef" "$work/cae.ewant"; then ok callbacks-close-at-exit.c
     else bad callbacks-close-at-exit.c "exit $rc: $(cat "$work/cae.lf") / $(cat "$work/cae.ef")"; fi
 else bad callbacks-close-at-exit.c "build failed: $(cat "$work/callbacks-close-at-exit.build")"; fi
+# callbacks-grow.c (§18.1 rule 12): the slot table grows past its first 4096 slots in chunks that never move, so a key
+# reserved before the growth still dispatches, and every released slot is reused.
+check callbacks-grow "first idx 0 gen 1
+reserved 10000 last idx 9999 drops 0
+early-call 1 late-call 1
+released drops 10000
+reuse idx 0 gen 2
+ok
+"
 # worker-inbox.c (spec 027 T208, T293): fibers placed on worker 1 get ids and their home; two wakes for one parked fiber
 # wake it once; a wake for an ended fiber, or an unknown id, is dropped; the started thread is joined at the stop.
 if [ $windows = 1 ]; then skip worker-inbox.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"

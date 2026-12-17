@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 19
+#define BYN_RUNTIME_VERSION 25
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -340,9 +340,10 @@ void byn_owned_release(void* p);
 #endif
 /* A slot whose generation reaches this value is retired: the value is never issued, so the slot is never reused. */
 #define BYN_CB_GEN_MAX (((uint64_t)1 << BYN_CB_KEY_BITS) - 1)
-/* Slots in the one registry. They are static, so they never move and never come from context.allocator. */
+/* The hard limit on slots in the one registry: the most a key's index can name. The table grows from 4096 slots in
+ * doubling chunks that never move; they come from calloc, never from context.allocator. */
 #ifndef BYN_CB_CAP
-#define BYN_CB_CAP 4096
+#define BYN_CB_CAP (1ull << BYN_CB_KEY_BITS)
 #endif
 
 typedef enum byn_cb_state {
