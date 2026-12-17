@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1473
+cases	diag	1474
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	797
+cases	run	799
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14952,6 +14952,7 @@ file	a10ce96dca0feda6fd8d1892981016d9008c1b73	tests/cases/diag/line-join-member.
 file	4a1e0961e206b49c672850aaa2b251fb96118e8b	tests/cases/diag/line-join-quiet.diag
 file	91ecf7d5d4ebc4178ccd5bfd4f58bdc1bbbc0738	tests/cases/diag/list-append-all-arguments.diag
 file	b31a5e79bfabd6133e5cc29bed89baf202579d13	tests/cases/diag/list-assign-while-borrowed.diag
+file	95bbe4f5233ec66a45f83fd43594d312e015b21c	tests/cases/diag/list-query-misuse.diag
 file	ac7e2fccb74243c38d22bca5ee087bcafac232f6	tests/cases/diag/literal-needs-try.diag
 file	15c6087854d50295a947e4682dcf663f587d9a95	tests/cases/diag/literal-out-of-range.diag
 file	489328f373798657a5a33429db51234acba1e590	tests/cases/diag/literal-with-constructor.diag
@@ -27850,7 +27851,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	f6bb1ca2e1cdaa0aa016bb8d848f91b18581c3fb	tests/cases/emit/run-c.sha256
+file	e33c094f6ddd347034d24dbe10a347e5cdd209c7	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49913,6 +49914,8 @@ file	e512453b9f64cd9742d535fc4802f16e8eb07edc	tests/cases/run/list-drop-switch-m
 file	7a2ea82511a1cba42175d1ca6edb80718a7ef3e4	tests/cases/run/list-drop-take.stdout
 file	6ee78d5740043a5c14108d8cce9f2e2fe567a8d9	tests/cases/run/list-drop-temporary-argument.stdout
 file	753aff59b12357f030fda0ae885e013ba844e9c3	tests/cases/run/list-drop-temporary.stdout
+file	46b2274354b4e3f0fca30ac3de234ad6c0ff3765	tests/cases/run/list-query-capture-borrow.stdout
+file	e7b7f3ddb4ae43a877488ce2bdfc258ed7491977	tests/cases/run/list-query.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-at-panics.exitcode
 file	d02e036b5902a4db72ec8f43fbecd579fdc81345	tests/cases/run/list-remove-at-panics.stderr
 file	ad92772070bbf0f76b7adc2daf81cab4153436c5	tests/cases/run/list-remove-at-panics.stdout
