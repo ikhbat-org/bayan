@@ -196,6 +196,14 @@ void analyzeEffects(ref Ctx c) {
                         // Spec §18.1: `Callbacks.call` runs its body here, and a registration's drop calls the unregister
                         // function it was armed with: both charge the caller as any function passed to a call (R16).
                         sources = t23PassedEffects(ref c, by: in e, for: i)
+                    } else if calleeKind == .builtin
+                            && c.functions[callee].builtin is .listWhere or .listFirstWhere or .listAny or .listCount or .listSortBy {
+                        // The `List<T>` queries run their function here (R16); `where` allocates its new list.
+                        sources = t23PassedEffects(ref c, by: in e, for: i)
+                        if c.functions[callee].builtin == .listWhere {
+                            sources.append("alloc")
+                            direct = true
+                        }
                     } else if calleeKind == .builtin {
                         sources = t23Builtin(c.functions[callee].builtin)
                         direct = true

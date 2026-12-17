@@ -479,6 +479,9 @@ public string call(
         // Spec §18.1: the callback registry (cprint/callbacks.byn).
         case .callbacksReserve or .callbacksCall or .callbacksCallShared or .reservedArm or .reservedPermanent:
             return t023Call(ref cc, for: ref f, from: ref c, through: t, at: e)
+        // The `List<T>` queries that take a function (cprint/listquery.byn).
+        case .listWhere or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy:
+            return t057Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:

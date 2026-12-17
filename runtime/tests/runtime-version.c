@@ -17,6 +17,7 @@ static const struct {
     {16, 15u}, /* `File` (Io.open, Io.create); error codes unchanged */
     {17, 15u}, /* `File` bounds: write and read offsets, saturated times, fstat on EINTR; error codes unchanged */
     {18, 15u}, /* `Utf8Invalid` typedef (a shown `invalid:` argument in an assert); error codes unchanged */
+    {19, 15u}, /* `byn_sort_ctx` (`List.sort(by:)`); `byn_sort` sorts through it; error codes unchanged */
 };
 
 int main(void) {

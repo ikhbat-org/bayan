@@ -1,0 +1,9 @@
+// A lambda passed to a `List` query may read the list it runs over, and the result of `where` is a new list.
+void main() {
+    var xs = List<i64>()
+    for i in 0..5 { xs.append(i * 3) }
+    let snapshot = xs.copy()
+    let above = xs.where(x => x > snapshot[1])
+    xs.append(100)
+    print($"{above.length} {xs.length} {xs.count(x => x > snapshot.length)}")
+}

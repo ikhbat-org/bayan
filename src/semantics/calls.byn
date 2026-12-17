@@ -376,6 +376,18 @@ BExpr bindCall(
             by: name,
             at: syntax,
         ) if t023IsReservedMember(in c, for: receiverType, by: name)
+        // The `List<T>` queries that take a function (semantics/listquery.byn).
+        if t057IsListQuery(in c, for: receiverType, by: name) {
+            let query = t057BindListQuery(
+                ref b,
+                through: ref c,
+                for: in call,
+                from: c.bBuiltinGroups[i].receiver,
+                by: name,
+                at: syntax,
+            )
+            return query if query != -1
+        }
         var spawned = t9Member(ref c, for: receiverType, by: name)
         if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
             spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)

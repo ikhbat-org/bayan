@@ -2957,12 +2957,12 @@ static void byn_sort_rotate(uint8_t* p, int64_t i, int64_t m, int64_t j, int64_t
 }
 
 /* Merges the sorted runs [lo, m) and [m, hi). */
-static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_t size, bool (*less)(const void*, const void*)) {
+static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_t size, bool (*less)(void*, const void*, const void*), void* ctx) {
     if (m - lo == 1) {
         int64_t i = m, j = hi;
         while (i < j) {
             int64_t h = i + (j - i) / 2;
-            if (less(p + h * size, p + lo * size)) i = h + 1;
+            if (less(ctx, p + h * size, p + lo * size)) i = h + 1;
             else j = h;
         }
         byn_sort_rotate(p, lo, lo + 1, i, size);
@@ -2972,7 +2972,7 @@ static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_
         int64_t i = lo, j = m;
         while (i < j) {
             int64_t h = i + (j - i) / 2;
-            if (!less(p + m * size, p + h * size)) i = h + 1;
+            if (!less(ctx, p + m * size, p + h * size)) i = h + 1;
             else j = h;
         }
         byn_sort_rotate(p, i, m, m + 1, size);
@@ -2989,25 +2989,38 @@ static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_
     int64_t last = n - 1;
     while (start < r) {
         int64_t c = start + (r - start) / 2;
-        if (!less(p + (last - c) * size, p + c * size)) start = c + 1;
+        if (!less(ctx, p + (last - c) * size, p + c * size)) start = c + 1;
         else r = c;
     }
     int64_t end = n - start;
     if (start < m && m < end) byn_sort_rotate(p, start, m, end, size);
-    if (lo < start && start < mid) byn_sort_merge(p, lo, start, mid, size, less);
-    if (mid < end && end < hi) byn_sort_merge(p, mid, end, hi, size, less);
+    if (lo < start && start < mid) byn_sort_merge(p, lo, start, mid, size, less, ctx);
+    if (mid < end && end < hi) byn_sort_merge(p, mid, end, hi, size, less, ctx);
 }
 
-void byn_sort(void* base, int64_t n, int64_t size, bool (*less)(const void* a, const void* b)) {
+void byn_sort_ctx(void* base, int64_t n, int64_t size, bool (*less)(void* ctx, const void* a, const void* b), void* ctx) {
     enum { run = 20 };
     uint8_t* p = (uint8_t*)base;
     for (int64_t lo = 0; lo < n; lo += run) {
         int64_t hi = lo + run < n ? lo + run : n;
         for (int64_t i = lo + 1; i < hi; i++)
-            for (int64_t j = i; j > lo && less(p + j * size, p + (j - 1) * size); j--) byn_sort_reverse(p, j - 1, j + 1, size);
+            for (int64_t j = i; j > lo && less(ctx, p + j * size, p + (j - 1) * size); j--) byn_sort_reverse(p, j - 1, j + 1, size);
     }
     for (int64_t w = run; w < n; w *= 2)
-        for (int64_t lo = 0; lo + w < n; lo += 2 * w) byn_sort_merge(p, lo, lo + w, lo + 2 * w < n ? lo + 2 * w : n, size, less);
+        for (int64_t lo = 0; lo + w < n; lo += 2 * w) byn_sort_merge(p, lo, lo + w, lo + 2 * w < n ? lo + 2 * w : n, size, less, ctx);
+}
+
+typedef struct {
+    bool (*less)(const void* a, const void* b);
+} byn_sort_plain_ctx;
+
+static bool byn_sort_plain(void* ctx, const void* a, const void* b) {
+    return ((byn_sort_plain_ctx*)ctx)->less(a, b);
+}
+
+void byn_sort(void* base, int64_t n, int64_t size, bool (*less)(const void* a, const void* b)) {
+    byn_sort_plain_ctx ctx = {less};
+    byn_sort_ctx(base, n, size, byn_sort_plain, &ctx);
 }
 
 /* ── Allocators ──────────────────────────────────────────────────────────── */

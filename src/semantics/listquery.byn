@@ -1,0 +1,106 @@
+// The `List<T>` queries that take a function (spec §16, Lawh ask 2026-12-17 item 3): `where(pred) -> List<T>`,
+// `first(pred) -> T?`, `first() -> T?`, `any(pred) -> bool`, `count(pred) -> i64` and `sort(by: (T, T) -> bool)`, in place
+// and stable. Each is a builtin function made once per list type on first use, so a program without one keeps every
+// function id; the call binds as any call with a receiver, so lambdas, `it`, captures and their borrows follow §3.16.
+//
+// `where` and `first` copy elements out, so a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` is BYN2784,
+// as for `copy()` (Q1391).
+
+import parser
+
+/// Whether `name` is one of these members of `type` (so `hasMethod` finds them on any element type).
+bool t057IsListQuery(in Ctx c, for Type type, by string name) =>
+    kindOf(type) == .list && (name == "where" || name == "first" || name == "any" || name == "count" || name == "sort")
+
+/// The builtin function of `name` on list type `list` called with `arity` arguments, or -1 (`sort()` with none is the
+/// `method` table's).
+FuncId t057ListQuery(ref Ctx c, for Type list, by string name, with i64 arity) {
+    return -1 if !t057IsListQuery(in c, for: list, by: name)
+    return -1 if name == "sort" && arity == 0
+    let plain = name == "first" && arity == 0
+    let key = $"{name}{plain ? "()" : ""}@{list}"
+    let found = t9Function(ref c, for: key)
+    return found if found >= 0
+    let e = c.listTypes[typeIndex(list)]
+    let none = List<ErrorSetId>()
+    let effects = List<string>()
+    var one = List<Type>()
+    one.append(e)
+    let pred = internFunction(ref c, for: in one, to: prim(.bool), by: in none, as: in effects)
+    let m = t9Module(ref c)
+    switch name {
+        case "where":
+            return t9Make(ref c, by: m, for: name, as: .listWhere, to: list, from: t9One("pred", as: pred), at: key)
+        case "first":
+            if plain {
+                return t9Make(ref c, by: m, for: name, as: .listFirst, to: internOptional(ref c, by: e), from: List<BuiltinParameter>(), at: key)
+            }
+            return t9Make(
+                ref c,
+                by: m,
+                for: name,
+                as: .listFirstWhere,
+                to: internOptional(ref c, by: e),
+                from: t9One("pred", as: pred),
+                at: key,
+            )
+        case "any":
+            return t9Make(ref c, by: m, for: name, as: .listAny, to: prim(.bool), from: t9One("pred", as: pred), at: key)
+        case "count":
+            return t9Make(ref c, by: m, for: name, as: .listCount, to: prim(.i64), from: t9One("pred", as: pred), at: key)
+        default:
+            var two = List<Type>()
+            two.append(e)
+            two.append(e)
+            let less = internFunction(ref c, for: in two, to: prim(.bool), by: in none, as: in effects)
+            let f = t9Make(ref c, by: m, for: name, as: .listSortBy, to: prim(.void), from: t9One("by", as: less), at: key)
+            c.functions[f].isMutating = true
+            c.functions[f].refThis = TextSpan { start: 0, length: 0 }
+            return f
+    }
+}
+
+/// Binds `list.where(…)`, `list.first(…)`, `list.any(…)`, `list.count(…)` or `list.sort(by: …)`; -1 when `name` with
+/// these arguments is not one of them.
+BExpr t057BindListQuery(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.CallExpr call,
+    from BExpr receiver,
+    by string name,
+    at parser.Expr syntax
+) {
+    let list = exprType(in c, for: receiver)
+    // `sort()` without a function needs `<` on the element (the `method` table); other elements name the order.
+    if name == "sort" && call.args.length == 0 {
+        return -1 if method(ref c, for: list, by: name) is not null
+        report(
+            ref b,
+            through: ref c,
+            for: .unknownMember,
+            at: call.span,
+            by: ("sort()", typeDisplay(ref c, by: list), "", "", ""),
+            help: "`sort()` needs `<` on the element; pass the order: `sort(by: (a, b) => a.key < b.key)`",
+        )
+        return t023Recover(ref b, through: ref c, for: in call)
+    }
+    let fn = t057ListQuery(ref c, for: list, by: name, with: call.args.length)
+    return -1 if fn < 0
+    let kind = c.functions[fn].builtin
+    if kind is .listWhere or .listFirstWhere or .listFirst {
+        let held = uniquePart(ref c, for: c.listTypes[typeIndex(list)])
+        if held != -1 {
+            report(
+                ref b,
+                through: ref c,
+                for: .copyUniqueElement,
+                at: call.span,
+                by: (typeDisplay(ref c, by: list), typeDisplay(ref c, by: held), "", "", ""),
+                help: kind == .listWhere
+                    ? "loop over the list and copy each matching element"
+                    : "loop over the list with `for` and use the element in place, or `tryGet(at:)`",
+            )
+        }
+    }
+    return bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: receiver, at: syntax)
+}

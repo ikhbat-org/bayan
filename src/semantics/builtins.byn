@@ -2318,6 +2318,7 @@ bool hasMethod(ref Ctx c, for Type type, by string name) =>
     || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
     || t9Member(ref c, for: type, by: name) >= 0
     || t023IsReservedMember(in c, for: type, by: name)
+    || t057IsListQuery(in c, for: type, by: name)
 
 /// The C# `Candidates`.
 List<string> t9Candidates() => [

@@ -1,0 +1,67 @@
+// `where`, `first`, `any`, `count` and `sort(by:)` on `List`: lambdas, `it`, a capture, an empty list, a struct element
+// and a stable sort with more than one insertion run.
+struct Node {
+    i64 key
+    string name
+    bool focused
+}
+
+struct Pair {
+    i64 key
+    i64 at
+}
+
+void main() {
+    var xs = List<i64>()
+    for i in 0..10 { xs.append(i) }
+    let limit = 6
+    let big = xs.where(x => x > limit)
+    print($"where: {big.length} [{big[0]} {big[1]} {big[2]}]")
+    let evens = xs.where(it % 2 == 0)
+    print($"evens {evens.length}, count {xs.count(it % 2 == 0)}, over limit {xs.count(x => x >= limit)}")
+    print($"any {xs.any(it == 9)} {xs.any(x => x > limit * 2)}")
+    print($"first {xs.first(x => x > limit) ?? -1} {xs.first(it > 100) ?? -1} {xs.first() ?? -1}")
+
+    let empty = List<i64>()
+    let none = empty.where(it > 0)
+    print($"empty: {none.length} {empty.any(it > 0)} {empty.count(it > 0)} {empty.first(it > 0) ?? -1} {empty.first() ?? -1}")
+    var still = List<i64>()
+    still.sort(by: (a, b) => a < b)
+    print($"empty sorted {still.length}")
+
+    var nodes = List<Node>()
+    nodes.append(Node { key: 3, name: "c", focused: false })
+    nodes.append(Node { key: 1, name: "a", focused: true })
+    nodes.append(Node { key: 2, name: "b", focused: false })
+    var i64 focused = -1
+    if let n = nodes.first(it.focused) { focused = n.key }
+    print($"focused {focused}")
+    if let n = nodes.first(n => n.name == "b") { print($"named {n.key}") }
+    nodes.sort(by: (a, b) => a.key < b.key)
+    print($"by key {nodes[0].name}{nodes[1].name}{nodes[2].name}")
+    nodes.sort(by: (a, b) => a.name > b.name)
+    print($"by name desc {nodes[0].name}{nodes[1].name}{nodes[2].name}")
+
+    // Stable: equal keys keep their order, across runs of 20 and merges.
+    var ps = List<Pair>()
+    var i64 seed = 7
+    for i in 0..200 {
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        ps.append(Pair { key: seed % 10, at: i })
+    }
+    ps.sort(by: (a, b) => a.key < b.key)
+    var stable = true
+    for i in 1..ps.length {
+        if ps[i - 1].key > ps[i].key || (ps[i - 1].key == ps[i].key && ps[i - 1].at > ps[i].at) { stable = false }
+    }
+    print($"{ps.length} stable: {stable}")
+
+    let words = ["pear", "fig", "apple", "kiwi"]
+    var ws = List<string>()
+    for w in words { ws.append(w) }
+    let min = 4
+    let long = ws.where(it.length >= min)
+    print($"long {long.length} {long[0]} {long[1]} {long[2]}")
+    ws.sort(by: (a, b) => a.length < b.length)
+    print($"by length {ws[0]} {ws[1]} {ws[2]} {ws[3]}")
+}

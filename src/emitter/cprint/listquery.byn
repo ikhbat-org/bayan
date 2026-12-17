@@ -1,0 +1,86 @@
+// The C of the `List<T>` queries that take a function (semantics/listquery.byn): `where`, `first`, `any`, `count` and
+// `sort(by:)`. Each is a helper per list type that reads the list once and calls the function value (`fn`, `env`) on
+// each element; `sort(by:)` is the runtime's stable in-place merge (`byn_sort`), with the comparison given its function
+// value as a context, so it allocates nothing.
+
+import semantics
+import emitter.ltree
+
+/// The C text of a call of a `List<T>` query (`e`, a call of `fn`).
+string t057Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BExpr e) uses alloc {
+    let n = e & 0xFFFFFFFF
+    let fn = c.bCalls[n].function
+    let builtin = c.functions[fn].builtin
+    let receiver = c.bCalls[n].receiver
+    let list = ltree.typeOf(in c, through: in t, for: receiver)
+    let lt = cType(ref cc, from: ref c, for: list)
+    let element = c.listTypes[i64(list & 0xFFFFFFFF)]
+    let lk = key(ref c, for: list)
+    let rv = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
+    // An element borrowed by pointer (`semantics.typeByPointer`) is passed so, as a function value takes it.
+    let item = semantics.typeByPointer(ref c, for: element) ? "&l.ptr[i]" : "l.ptr[i]"
+    if builtin == .listFirst {
+        let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+        let name = helper(
+            ref cc,
+            for: $"bynh_first_{lk}",
+            from: $"static {opt} bynh_first_{lk}({lt} l)",
+            as: $"{{\n    return l.len > 0 ? ({opt}){{true, l.ptr[0]}} : ({opt}){{0}};\n}}\n",
+        )
+        return $"{name}({rv})"
+    }
+    let pt = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+    let arg = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+    switch builtin {
+        case .listWhere:
+            let name = helper(
+                ref cc,
+                for: $"bynh_where_{lk}",
+                from: $"static {lt} bynh_where_{lk}({lt} l, {pt} p)",
+                as: $"{{\n    {lt} r = {{NULL, 0, 0, byn_context}};\n    for (int64_t i = 0; i < l.len; i++) {{\n        if (!p.fn(p.env, {item})) continue;\n        byn_list_reserve((void**)&r.ptr, &r.cap, r.len + 1, (int64_t)sizeof(*r.ptr), r.alloc);\n        r.ptr[r.len++] = l.ptr[i];\n    }}\n    return r;\n}}\n",
+            )
+            return $"{name}({rv}, {arg})"
+        case .listFirstWhere:
+            let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: $"bynh_first_where_{lk}",
+                from: $"static {opt} bynh_first_where_{lk}({lt} l, {pt} p)",
+                as: $"{{\n    for (int64_t i = 0; i < l.len; i++)\n        if (p.fn(p.env, {item})) return ({opt}){{true, l.ptr[i]}};\n    return ({opt}){{0}};\n}}\n",
+            )
+            return $"{name}({rv}, {arg})"
+        case .listAny:
+            let name = helper(
+                ref cc,
+                for: $"bynh_any_{lk}",
+                from: $"static bool bynh_any_{lk}({lt} l, {pt} p)",
+                as: $"{{\n    for (int64_t i = 0; i < l.len; i++)\n        if (p.fn(p.env, {item})) return true;\n    return false;\n}}\n",
+            )
+            return $"{name}({rv}, {arg})"
+        case .listCount:
+            let name = helper(
+                ref cc,
+                for: $"bynh_count_{lk}",
+                from: $"static int64_t bynh_count_{lk}({lt} l, {pt} p)",
+                as: $"{{\n    int64_t n = 0;\n    for (int64_t i = 0; i < l.len; i++)\n        if (p.fn(p.env, {item})) n++;\n    return n;\n}}\n",
+            )
+            return $"{name}({rv}, {arg})"
+        default:
+            let et = cType(ref cc, from: ref c, for: element)
+            let a = semantics.typeByPointer(ref c, for: element) ? $"({et}*)a" : $"*(const {et}*)a"
+            let bb = semantics.typeByPointer(ref c, for: element) ? $"({et}*)b" : $"*(const {et}*)b"
+            let less = helper(
+                ref cc,
+                for: $"bynh_sort_by_less_{lk}",
+                from: $"static bool bynh_sort_by_less_{lk}(void* ctx, const void* a, const void* b)",
+                as: $"{{\n    {pt}* p = ({pt}*)ctx;\n    return p->fn(p->env, {a}, {bb});\n}}\n",
+            )
+            let name = helper(
+                ref cc,
+                for: $"bynh_sort_by_{lk}",
+                from: $"static void bynh_sort_by_{lk}({lt}* l, {pt} p)",
+                as: $"{{\n    byn_sort_ctx(l->ptr, l->len, (int64_t)sizeof(*l->ptr), {less}, &p);\n}}\n",
+            )
+            return $"{name}(&{rv}, {arg})"
+    }
+}
