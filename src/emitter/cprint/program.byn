@@ -625,6 +625,10 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             sb.append("        if (byn_cb_close_test() != 0 && err.code == 0) return 1;\n")
         }
         sb.append("        if (err.code != 0) { byn_report_error(byn_errors[err.code - 1]); return 1; }\n")
+        if cc.testSkip {
+            // `Test.skip` (§20): the block returned after its cleanups ran; exit 5 is a skipped block
+            sb.append("        if (byn_test_skip_report()) return 5;\n")
+        }
         if generates {
             // the rerun of a property's or fuzz test's smallest failing case passed this time: still a failure, never a pass
             sb.append("        if (byn_property_rerun_passed()) return 1;\n")

@@ -1,0 +1,27 @@
+// Spec §18: `p.value op= x` and `p.value += f(out p)` evaluate the pointer expression once; the write lands on the
+// pointee the pointer named before the right-hand side ran.
+@cLayout
+struct Cell {
+    u8 n
+}
+
+extern c {
+    @cName("strtok")
+    Cell* nextToken(Cell*? s, cstr delimiters)
+    c_long strtol(c_char* s, out Cell* end, c_int base)
+}
+
+unsafe because "strtok and strtol work on buffers that outlive the calls" {
+    // "1,2,3," as bytes; strtok writes NULs over the commas.
+    var text = [c_char(49), c_char(44), c_char(50), c_char(44), c_char(51), c_char(44), c_char(0)]
+    let first = nextToken(bitcast<Cell*>(text.mutableSpan().pointer), c",")
+    // One call of `nextToken` per statement: the second token '2' becomes '3', not the third token.
+    nextToken(null, c",").value.n += 1
+    print($"tokens: {i64(text[0])} {i64(text[2])} {i64(text[4])} first: {first.value.n}")
+
+    // `strtol` advances `end`; the compound write lands on the first byte, where `end` pointed before the call.
+    var digits = [c_char(55), c_char(0), c_char(0)]
+    var end = bitcast<Cell*>(digits.mutableSpan().pointer)
+    end.value.n += u8(strtol(bitcast<c_char*>(end), out end, c_int(10)))
+    print($"digits: {i64(digits[0])} {i64(digits[1])}")
+}

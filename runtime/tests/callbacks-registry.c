@@ -3,7 +3,7 @@
  * it that does nothing; reuse under a new generation; draining (a release inside a call, with a reserve meanwhile taking
  * another slot); tombstone (C's one call frees it); a release of a tombstone; and a tombstone begun inside a call, which
  * drains. Prints a trace, then "ok". With an argument it runs one panic case, which prints nothing and aborts:
- * stale (a call on a released key), reentered (a `ref this` call inside a call), foreign (a call from another thread). */
+ * stale (a call on a released key), closed-stale and closed-foreign (the same after the registry closed), reentered (a `ref this` call inside a call), foreign (a call from another thread). */
 #include "bayan-rt.h"
 #include <stdio.h>
 #include <string.h>
@@ -63,6 +63,17 @@ static int panic_case(const char* which) {
     if (strcmp(which, "stale") == 0) {
         byn_cb_release(k);
         byn_cb_enter(k, false, &h, "main.byn", __LINE__);
+    } else if (strcmp(which, "closed-stale") == 0) {
+        byn_cb_release(k);
+        byn_cb_close_at_exit(); /* misuse still panics once the registry is closed */
+        byn_cb_enter(k, false, &h, "main.byn", __LINE__);
+    } else if (strcmp(which, "closed-foreign") == 0) {
+#ifndef _WIN32
+        pthread_t t;
+        byn_cb_close_at_exit();
+        pthread_create(&t, NULL, foreign_thread, k);
+        pthread_join(t, NULL);
+#endif
     } else if (strcmp(which, "reentered") == 0) {
         byn_cb_enter(k, true, &h, "main.byn", __LINE__);
         byn_cb_enter(k, true, &h, "main.byn", __LINE__);

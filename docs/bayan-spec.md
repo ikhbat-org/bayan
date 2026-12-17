@@ -628,7 +628,7 @@ void main() {
 - No stored callbacks: a visitor table, a `Dictionary<TokenKind, Func<…>>` or a parser rule table becomes a `switch` or a function-typed parameter threaded through the calls.
 - No function-typed fields or return types: no combinator style; helpers take their callback as a parameter on each call.
 - No `ref` captures: a lambda that must update a counter becomes a `ref` parameter of the called function, or the loop is written out.
-- No built-in `where`/`select`/`sort(by:)`: the port writes `any`, `indexWhere` and a sort over spans once in its own prelude.
+- No built-in `select`, and `where`/`any`/`sort(by:)` only on `List` since 0.5.7 (§16): the port writes `any`, `indexWhere` and a sort over spans once in its own prelude.
 - No generic aliases: `type Predicate<T>` is spelled per type (`type TokenPred = Token -> bool`).
 - No effect variables: a function-typed local that may use an effect declares it (`let (string -> string uses fs) hook = …`); parameters need nothing.
 - No lambdas in `const` initializers and no function values in static data: keyword tables stay arrays of names, not of handlers.
@@ -2140,6 +2140,7 @@ Function `expects` contracts (§7.9) detect bugs and panic in every build mode (
 
 - Ordered collections (`List`, `Deque`) use `append` / `prepend`; unordered ones (`Set`, `Map`) use `add`.
 - `List<T>` has `contains(x)` and `sort()`; `sort()` needs `<` on the element and is not promised stable (use `sort(by)`, not in 0.5, for a key; Q1316). (revised 2026-12-04)
+- **Queries that take a function (0.5.7, Q1393).** `List<T>` has `where(pred)` → a new `List<T>` from `context.allocator` (`uses alloc`), `first(pred)` and `first()` → `T?`, `any(pred)` → `bool`, `count(pred)` → `i64` (`length` stays the size), and `sort(by: less)`, in place (`ref this`) and stable, where `less` is a `(T, T) -> bool` that is true when its first argument goes before its second. `pred` is a `T -> bool`; a lambda, `it` (`xs.count(it > 2)`) or a named function, with §3.16's subset rules (captures by copy, BYN2821 for a `var`). `where` and `first` copy elements out, so on a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` they are BYN2784, as `copy()` is. `sort()` without a function on an element without `<` is BYN2003. `where` returns a list, not the lazy sequence below; `all`, `last`, `indexWhere`, `select` and `removeWhere` are not in 0.5.7.
 - Costs are stated per method: `prepend`, `insert` and `removeFirst` are O(n) on `List` and O(1) on `Deque`.
 - **Size:** `length` (O(1), `i64`) on every collection; `count(p)` only counts the elements matching a predicate (strings: §3.2).
 - **Queries** (never allocate): `length`, `count(p)`, `isEmpty`, `hasItems`, `first` / `last` (`T?`), `xs[i]` (panics out of range), `tryGet(at: i)` (`T?`), `contains(x)` (needs `==` on the element, §6.7; on `List` too), `indexOf` (`i32?`), `indexWhere`, `any`, `all`.
@@ -2168,7 +2169,7 @@ let fixed = [1, 2, 3]                                // no target type: i32[3] o
 let headers = ["Accept": "*/*"]                      // no target type: Map<string, string>
 ```
 
-- (not in 0.5: everything that takes a lambda (`where`, `select`, `sumBy`, `removeWhere`, `sort(by)`, `join(sep, by: f)`), `Deque`, `Set` (and its literals), `prepend`, `insert`, `sorted`)
+- (not in 0.5: everything that takes a lambda (`select`, `sumBy`, `removeWhere`, `join(sep, by: f)`) beyond `List`'s `where`, `first`, `any`, `count` and `sort(by:)` (0.5.7), `Deque`, `Set` (and its literals), `prepend`, `insert`, `sorted`)
 
 > Round 2 §11: one size name and verb/participle pairs that follow §5.2; `first`/`last` return `T?` instead of a parallel `tryFirst`/`tryLast`. Codes: BYN2104, BYN2230, BYN2235, BYN2236.
 
@@ -2740,10 +2741,10 @@ Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-sto
     `reserve` with no slot left panics `callback registry full`.
 13. A trampoline reaches its handler only through `Callbacks.call(key, else: v, h => …)`. In every build mode it
     checks, in order:
-    - Registry closed: returns `v`.
-    - `tombstone`: returns `v`, and frees the slot.
+    - `tombstone`: returns `v`, and frees the slot (a closed registry leaves it).
     - Generation mismatch: panics `callback on a released registration`.
     - Calling thread is not the slot's thread: panics `callback on a foreign thread`.
+    - Registry closed: returns `v`. Misuse above panics even during shutdown.
     - Depth above 0 and the method takes `ref this`: panics `callback re-entered`.
 
     It then adds one to the depth, calls `h` with the handler, and subtracts one. A method with a read-only `this` may
@@ -3084,6 +3085,7 @@ model test "cart behaves like a list" {
 - **Parallel test blocks:** `bayan test` runs up to `--jobs N` test blocks at once, each in its own worker process (default: the CPU count, at most 8; `--jobs 1` runs one at a time). A worker takes the next unrun block when it finishes one. The report lists results in source order, so it equals a serial run's report with the same outcomes, timings aside. On a terminal the progress line on stderr names every running block, cut to the terminal width. Interrupting the run ends every worker and every test child it started. Windows and `--mutate` run serially; an explicit `--jobs` above 1 there prints a warning.
 - **`@serial because "…"`** on a test block makes it run alone: `bayan test` runs it after the parallel blocks, one at a time in source order. The `because` reason is optional, as on other attributes. `@serial`, `@pairwise` or `@nightly` anywhere but on a test block, or with arguments, is BYN2837.
 - **`Test.tempDir()`** returns a scratch directory for the running block, `tmp/test-<runid>-<n>/` under the working directory, created empty by the block on its first call; outside a test block of a `bayan test` run it panics. No two blocks, in one run or in concurrent runs, get the same directory. A passing or pending block's directory is removed when the block ends; a failed or timed-out block's stays until the next `bayan test` in the package starts, which removes it once the run that made it has ended (that run no longer holds its lock on `tmp/test-<runid>.lock`). Where the lock does not hold (Windows, WSL drvfs), no other run's directory is removed. The run id reaches the block in `BAYAN_TEST_RUN_ID`, which `bayan test` sets over any caller's value and `Env.get` never returns.
+- **`Test.skip(reason)`** ends the running `test` block at once, as skipped: no later statement of the block runs, and the block's `defer` bodies and drops run as on `return`. `bayan test` reports the block as skipped with `reason` (a line `skipped: <reason>` on its stderr; exit status 5 of the block's process), counts it in the summary line (`1 skipped`) and in the JSON summary's `skipped`, and neither fails nor passes it; the run's exit status is 0 when nothing failed. `reason` is a `string`. `Test.skip` has type `never` and is a statement of its own, directly in the body of a `test` block (also `property` and `fuzz`); in an expression, a `defer`, a closure or another function it is BYN2876. A skip from an unreached branch (`comptime if`, `@nightly`) is not this: those are not run at all. (Q1394)
 - **Doctests:** fenced code in `///` comments is compiled and run by `bayan test`. `assert` lines are checked; a `// prints: …` comment is compared with the output. Each doctest is reported as `doc <declaration> #<n>` at the fence's `file:line`; a fence tagged other than bare or `bayan` (` ```text `) is skipped (Q1368).
 - **Benchmarks:** `bench "name" { measure expr }` reports time per op, allocations per op and variance, with seeded randomness. `bench` and `measure` are contextual words (not in 0.5).
 - **`property "name" (T a, …) { … }`** generates its cases from the parameter types' `requires` rules (§7.9), the same cases every run, and shrinks a failing case to the smallest one that fails; failures are shrunk into `testdata/`. The block reports the first failing case and the smallest, then fails with the smallest case's own output. A parameter type with no generator is BYN2873; `@cases` or `@pairwise` on a property is BYN2874. (partial in 0.5: parameters are integers, `bool` and `type distinct` integers whose `requires` rules are ranges of `it`; the smallest failing case is printed, not saved into `testdata/`, Q1373)

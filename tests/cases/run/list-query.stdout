@@ -1,0 +1,13 @@
+where: 3 [7 8 9]
+evens 5, count 5, over limit 4
+any true false
+first 7 -1 0
+empty: 0 false 0 -1 -1
+empty sorted 0
+focused 1
+named 2
+by key abc
+by name desc cba
+200 stable: true
+long 3 pear apple kiwi
+by length fig pear kiwi apple

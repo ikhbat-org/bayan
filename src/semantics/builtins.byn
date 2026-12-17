@@ -763,7 +763,7 @@ ModId t9Create(ref Ctx c) {
         from: t9One("path", as: prim(.string)),
         at: ioError,
     )
-    // `Fs.entries(path)` (docs/design/2026-12-17-std-dir-entries.md), last for the same reason.
+    // Made last so every earlier builtin keeps its id. `Fs.entries(path)` (docs/design/2026-12-17-std-dir-entries.md).
     let entryKind = t9Enum(ref c, from: entryKindSource, by: m)
     let dirEntry = t9DirEntry(ref c, by: m, as: enumTypeOf(entryKind))
     let fsEntries = t9Make(
@@ -776,6 +776,17 @@ ModId t9Create(ref Ctx c) {
         at: "Fs.entries",
     )
     t9Fails(ref c, for: fsEntries, by: ioError)
+    // After `Fs.entries`, for the same reason.
+    // `Test.skip(reason)` (spec §20): ends the running test block at once, reported as skipped with `reason`.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "skip",
+        as: .testSkip,
+        to: prim(.neverKind),
+        from: t9One("reason", as: prim(.string)),
+        at: "Test.skip",
+    )
     return m
 }
 
@@ -1765,6 +1776,7 @@ FuncId findMemory(ref Ctx c, for string name) {
 /// A static member of `Test`, or -1.
 FuncId findTest(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"
+    return t9Function(ref c, for: "Test.skip") if name == "skip"
     return -1
 }
 
@@ -2408,6 +2420,7 @@ bool hasMethod(ref Ctx c, for Type type, by string name) =>
     || (type == builtinType(.ioInput) && (name == "readAllBytes" || name == "read" || name == "readLine"))
     || t9Member(ref c, for: type, by: name) >= 0
     || t023IsReservedMember(in c, for: type, by: name)
+    || t057IsListQuery(in c, for: type, by: name)
 
 /// The C# `Candidates`.
 List<string> t9Candidates() => [

@@ -60,14 +60,14 @@ if [ -n "$wt" ]; then
 fi
 
 host_up "$host" || exit 2
-# the kit: this checkout's scripts/hosts, scripts/ci/install-zig.sh and .zig-version, the same on every host
+# the kit: this checkout's scripts/hosts, scripts/cleanup/remote-test-clones.sh (disk auto-prune), scripts/ci/install-zig.sh and .zig-version, the same on every host
 # one kit file per run here (fan-suite.sh runs several at once) and one kit dir per clone on the host
 kit="$root/tmp/hosts/kit-$host-$$.tar"
 runref=""; mybundle=""
 trap 'rm -f "$kit" $mybundle; [ -z "$runref" ] || git update-ref -d "$runref" 2>/dev/null' EXIT
 rk="~/code/.hosts/kit-$clone"
 # COPYFILE_DISABLE, --no-xattrs: macOS tar adds its metadata, which GNU tar on the host warns about
-COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/ci/install-zig.sh .zig-version || exit 2
+COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/cleanup/remote-test-clones.sh scripts/ci/install-zig.sh .zig-version || exit 2
 host_put "$host" "$kit" "$rk.tar" || { echo "run.sh: sending the kit to $host failed" >&2; exit 2; }
 host_sh "$host" "rm -rf $rk && mkdir -p $rk && tar -xf $rk.tar -C $rk && rm -f $rk.tar" || exit 2
 
