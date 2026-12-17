@@ -773,16 +773,6 @@ BExpr bindLambda(
                 fixSpan: TextSpan { start: span.start, length: 0 },
                 fixReplacement: "move ",
             )
-        } else {
-            // Conservative until closures tasks 5 and 6 lower it: the analysis runs, the program does not build.
-            report(
-                ref b,
-                through: ref c,
-                for: .unsupported,
-                at: span,
-                by: ($"a lambda as `{typeDisplay(ref c, by: closureType)}`", "", "", "", ""),
-                help: "keep the state in a struct that conforms to an interface, and store an `Owned<dyn I>`",
-            )
         }
     }
     return addLambda(

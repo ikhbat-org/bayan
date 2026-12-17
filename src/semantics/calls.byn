@@ -444,6 +444,18 @@ BExpr bindCall(
         from: callee,
         at: syntax,
     ) if kindOf(type) == .function
+    // Closures task 6: `f(x)` on a closure `dyn F` calls its hidden interface's `invoke` on the box.
+    if isDynFunction(ref c, for: type) {
+        let iface = c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(type)])].iface
+        return bindFunctionCall(
+            ref b,
+            through: ref c,
+            for: in call,
+            by: c.interfaces[iface].methods[0],
+            from: callee,
+            at: syntax,
+        )
+    }
     report(
         ref b,
         through: ref c,
