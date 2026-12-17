@@ -191,6 +191,8 @@ public enum BuiltinFunction {
     fileWrite
     fileSync
     fileIdentity
+    /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md).
+    fsEntries
     /// The `List<T>` queries that take a function (semantics/listquery.byn): `where`, `first(pred)`, `first()`, `any`,
     /// `count`, `sort(by:)`.
     listWhere

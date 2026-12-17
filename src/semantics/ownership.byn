@@ -1400,6 +1400,7 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .ioReadFile
             or .ioReadText
             or .ioListDir
+            or .fsEntries
             or .ioStdinReadAllBytes
             or .ioRun
             or .ioRunBatch

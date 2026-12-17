@@ -67,6 +67,17 @@ List&lt;string&gt; Io.listDir(string path) fails IoError</code></pre>
 <p><code>readText</code> reads the whole file as text, failing with <code>.invalidUtf8</code> on bad bytes; <code>readFile</code> reads it as bytes. <code>writeFile</code> replaces the file with the bytes, creating it if needed; for text pass <code>text.bytes</code>. No append call: read, add and write back. <code>listDir</code> returns entry names (not paths), byte-sorted. Both reads return new values from <code>context.allocator</code>.</p>
 <example name="std-io-files"/>
 
+<h3 id="fs-entries">Folder entries</h3>
+<pre><code class="byn">List&lt;DirEntry&gt; Fs.entries(string path) uses fs, alloc fails IoError
+
+struct DirEntry { string name; EntryKind kind; i64 size; Time modified; bool hidden }
+enum EntryKind { file, directory, symlink, other }</code></pre>
+<pre><code class="byn">for e in try Fs.entries(folder) {
+    continue if e.hidden
+    print($"{e.name} {e.kind} {e.size}")
+}</code></pre>
+<p><code>Fs.entries</code> lists a directory in one call, sorted by name like <code>listDir</code>, with what a file browser shows for each entry. <code>size</code> is a file's byte count and 0 for any other kind. A link is <code>.symlink</code> with its own time: it is not followed (call <code>Fs.realPath</code> for the target). <code>hidden</code> means a name starting with <code>.</code> on Linux and macOS, and the hidden attribute on Windows. It fails as <code>listDir</code> does; an entry deleted while the folder is read is left out.</p>
+
 <h3 id="io-file">Open files</h3>
 <pre><code class="byn">File Io.open(string path) uses fs, alloc fails IoError
 File Io.create(string path) uses fs, alloc fails IoError
