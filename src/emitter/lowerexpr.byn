@@ -210,6 +210,11 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             )
         case .binary:
             return lowerShortCircuit(ref c, through: ref l, for: e) if c.bBinaries[i].op is .logicalAnd or .logicalOr
+            // Release 0.5.7: a comparison (`f() == null`, `f().length > 0` aside) only reads its operands.
+            if ldDetached(ref c, for: c.bBinaries[i].type) {
+                ldMarkTemporary(ref c, through: ref l, for: c.bBinaries[i].left)
+                ldMarkTemporary(ref c, through: ref l, for: c.bBinaries[i].right)
+            }
             var ops = List<BExpr>()
             ops.append(c.bBinaries[i].left)
             ops.append(c.bBinaries[i].right)
@@ -418,6 +423,8 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         case .slice:
             return lowerSlice(ref c, through: ref l, for: e)
         case .isExpr:
+            // Release 0.5.7: `f() is not null` and other patterns that bind nothing only read the value.
+            ldMarkTemporary(ref c, through: ref l, for: c.bIses[i].value) if ldBindsNothing(in c, for: c.bIses[i].pattern)
             var value = lowerExpr(ref c, through: ref l, for: c.bIses[i].value)
             return t4Never(ref c, through: ref l, for: e) if isNeverExpr(value)
             let pattern = c.bIses[i].pattern

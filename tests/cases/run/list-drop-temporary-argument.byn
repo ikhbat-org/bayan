@@ -2,7 +2,8 @@
 // Release 0.5.7 (Midad's leak report of 2026-12-16): a call result passed straight to a plain or `in` parameter of a call
 // whose result holds only storage of its own (a `List`, `Map`, struct or optional of plain values) is released at the
 // end of the statement, as with a plain result: `keep.append(again(make(32)))` frees `make(32)`'s list. The kept result
-// is a new list, so reading it after the statement sees the right values. Also a `for` over a call's list (0.5.6).
+// is a new list, so reading it after the statement sees the right values. A call result only tested against `null`
+// (`is not null`, `is null`) is released too. Also a `for` over a call's list (0.5.6).
 struct G {
     f64 a
     f64 b
@@ -90,6 +91,7 @@ void main() {
         let table = index(make(4))
         maps += table[4].length
         some += 1 if maybe(make(i % 3)) is not null
+        some += 10 if maybe(make(i % 4)) is null
         let doubled = m.twice(m.build())
         maps += doubled.length
     }

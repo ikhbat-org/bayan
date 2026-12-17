@@ -403,6 +403,20 @@ void ldMarkCallOperands(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
     }
 }
 
+/// Release 0.5.7: whether pattern `p` binds nothing (constants, `null`, relations, ranges, and `not`/`and`/`or` of
+/// them), so an `is` test with it only reads its value.
+bool ldBindsNothing(in Ctx c, for BPattern p) {
+    let i = i64(p & 0xFFFFFFFF)
+    switch semantics.boundKind(p) {
+        case .constantPattern or .relationalPattern or .rangePattern: return true
+        case .notPattern: return ldBindsNothing(in c, for: c.bNotPatterns[i].operand)
+        case .binaryPattern:
+            return ldBindsNothing(in c, for: c.bBinaryPatterns[i].left)
+                && ldBindsNothing(in c, for: c.bBinaryPatterns[i].right)
+        default: return false
+    }
+}
+
 /// The lowered call `e` (`value`), held in a temporary released at the end of the statement when it is marked.
 BExpr ldTemporary(ref Ctx c, through ref LCtx l, for BExpr e, as BExpr value) uses alloc {
     return value if !l.tempsOn || !l.tempCalls.contains(e) || isNeverExpr(value) || isVoidExpr(value)
