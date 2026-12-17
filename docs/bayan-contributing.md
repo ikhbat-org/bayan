@@ -134,6 +134,10 @@ Before asking the owner to merge `main` and dispatch a release dry run, run `bas
 
 macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only when its line runs, so a bare `pat)` case arm closes the substitution; `bash -n` passes and the script dies later. Inside one, write `(pat)`. `scripts/ci/bash32-parse.test.sh` enforces this on every tracked `.sh` on every OS.
 
+### Allocating IDs across branches
+
+`scripts/agents/alloc-id.sh q|rt|diag [--range 2000-3999] --for <note>` prints the next free question number (`q`), runtime version (`rt`) or BYN code in a range (`diag`). It reads dev and every unmerged `worker/`, `feat/` and `fix/` branch with `git show` (no checkout) and records each answer in `.git/bayan-id-reservations` (git-ignored, locked), so parallel branches never take the same ID. Use it instead of "last + 1".
+
 ## Writing docs
 
 These rules cover every user-facing page (`README.md`, `site/content/`, `bootstrap/README.md`, `editors/README.md`, release docs with a `Version:` header); records keep their text (handoffs, audits, plans, decisions, revisions, progress log, released `CHANGELOG.md` sections).
