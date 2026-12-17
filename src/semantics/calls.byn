@@ -2448,7 +2448,40 @@ BExpr t20BindArgumentValue(
             && !t20IsLambda(arg.value) {
         mentioned = t20MentionedIt(c, from: b.file, for: arg.value)
     }
-    if early is not null {
+    // Closures task 4: `move` before a lambda argument makes a closure of a `dyn F` parameter, as it does elsewhere.
+    var movedLambda = false
+    if early is null && arg.modifier == .moveKeyword && type != -1 {
+        switch arg.value {
+            case .lambdaExpr(let l):
+                let closure = expectedClosure(ref c, for: type)
+                if closure >= 0 {
+                    movedLambda = true
+                    value = bindLambdaExpr(
+                        ref b,
+                        through: ref c,
+                        for: in l.value,
+                        to: closureFunction(ref c, for: closure),
+                        closureType: closure,
+                        moved: true,
+                    )
+                } else if kindOf(type) == .function {
+                    let shown = typeDisplay(ref c, by: type)
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .moveLambdaNotDyn,
+                        at: arg.span,
+                        by: (shown, "", "", "", ""),
+                        help: $"declare `dyn ({shown})`, or drop `move` if the lambda captures nothing",
+                    )
+                    return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: arg.span }), from: in arg.value)
+                }
+            default: {}
+        }
+    }
+    if movedLambda {
+        return value
+    } else if early is not null {
         let _ = b.prebound.remove(arg.span.start)
         value = early
     } else if let it = mentioned {
