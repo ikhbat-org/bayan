@@ -1,0 +1,41 @@
+error BYN2022: a lambda as `dyn (i64 -> i64)` is not supported in v0.1
+
+  16 │     Box scaled() => Box { f: move n => n * side }
+     │                                   ^^^^^^^^^^^^^
+     │
+  help: keep the state in a struct that conforms to an interface, and store an `Owned<dyn I>`
+
+error BYN2821: `side` cannot be captured: it is read through `this`, which a lambda does not capture
+
+  16 │     Box scaled() => Box { f: move n => n * side }
+     │                                            ^^^^
+     │
+  help: copy the fields you need into `let` values first
+
+error BYN2022: a lambda as `dyn (i64 -> i64)` is not supported in v0.1
+
+  20 │     return Box { f: move n => n * shape.area() }
+     │                          ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: keep the state in a struct that conforms to an interface, and store an `Owned<dyn I>`
+
+error BYN2821: `shape` cannot be captured: it is a borrow; copy what you need first
+
+  20 │     return Box { f: move n => n * shape.area() }
+     │                                   ^^^^^
+     │
+  help: copy what you need into a `let` before the lambda
+
+error BYN2022: a lambda as `dyn (i64 -> i64)` is not supported in v0.1
+
+  24 │     return Box { f: move n => n + total }
+     │                          ^^^^^^^^^^^^^^
+     │
+  help: keep the state in a struct that conforms to an interface, and store an `Owned<dyn I>`
+
+error BYN2821: `total` cannot be captured: it is a `ref` parameter
+
+  24 │     return Box { f: move n => n + total }
+     │                                   ^^^^^
+     │
+  help: pass it as a plain parameter

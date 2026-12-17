@@ -1,0 +1,16 @@
+error BYN2899: the lambda captures `factor`, so it must be written `move` to become
+`dyn (i64 -> i64)`
+
+  8 │     return Row { scale: n => n * factor }
+    │                         ^^^^^^^^^^^^^^^
+    │
+  help: write `move` before the lambda
+    │ 8 │     return Row { scale: move n => n * factor }
+    │   │                         +++++
+
+error BYN2022: a lambda as `dyn (i64 -> i64)` is not supported in v0.1
+
+  12 │     return Row { scale: n => n * 2 }
+     │                         ^^^^^^^^^^
+     │
+  help: keep the state in a struct that conforms to an interface, and store an `Owned<dyn I>`
