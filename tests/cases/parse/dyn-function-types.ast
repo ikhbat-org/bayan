@@ -1,0 +1,15 @@
+CompilationUnit
+  TypeAlias Clicked = i64 -> void uses console
+  Struct Row
+    Field string label
+    Field dyn Clicked clicked
+    Field dyn (i64 -> bool) pred
+    Field dyn ((ref App, i64) -> void) apply
+    Field dyn (() -> i64 uses clock)? now
+  Function run(dyn (string -> Doc fails ParseError) parse) -> void
+    Block
+      Let f: dyn (i64 -> void) = (call make)
+      Var fs: List<dyn (i64 -> void)> = (call List<dyn (i64 -> void)>)
+  Function make() -> dyn (i64 -> i64) => g
+  Expr (call dyn 1)
+  Expr (call dyn x)

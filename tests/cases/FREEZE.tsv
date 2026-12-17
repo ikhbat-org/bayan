@@ -9,7 +9,7 @@ cases	lex	20101
 cases	manifest	41
 cases	new	3
 cases	out	3
-cases	parse	945
+cases	parse	946
 cases	run	797
 cases	sem	6349
 cases	style	22
@@ -49264,6 +49264,7 @@ file	e1a1fe7938f64a4dbb1c735a96ce75d64cc08598	tests/cases/parse/data-enums.ast
 file	3481416168cefb62c34de1b905283e4a4054ea34	tests/cases/parse/declarations.ast
 file	f049eba0c5b33cee99b7f12df16d9ba8d14ac6cc	tests/cases/parse/defer-canceling.ast
 file	4e73b72dcad2db21d0664856a03ed12f518ce782	tests/cases/parse/defer-family.ast
+file	3e40a06fdfca4ca627cdce4898f9e4d4bca31964	tests/cases/parse/dyn-function-types.ast
 file	009df54e4af0604c83ad1474f63eb31b88805726	tests/cases/parse/dyn-types.ast
 file	08f24a3df067b7eb58b5d028127ebf4f7928fbec	tests/cases/parse/effect-alias.ast
 file	5d52c8b2a3309abb47e9ecfa1a65ac9e8e025bd5	tests/cases/parse/enum-statics.ast
