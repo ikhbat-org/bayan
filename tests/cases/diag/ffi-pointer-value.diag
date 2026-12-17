@@ -1,0 +1,35 @@
+error BYN2211: `value` is not a member of `c_char*?`; the value may be null
+
+  22 │         hit.value = c_char(1)
+     │             ^^^^^
+     │
+  help: check it first: `if let value = hit { … value.value … }`
+
+error BYN2106: cannot modify this value
+
+  23 │         ranges.span.pointer.value.length = c_size(3)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ a `readonly T*` is read-only
+     │
+  help: take a `T*` where C lets the pointee be written
+
+error BYN2202: expected `Range`, found `c_int`
+
+  24 │         r.value = c_int(1)
+     │                   ^^^^^^^^
+
+error BYN2003: `value` is not a member of `c_void*`
+
+  25 │         let v = malloc(c_size(1)).value
+     │                                   ^^^^^
+
+error BYN2003: `value` is not a member of `u8*`
+
+  26 │         let b = bytes.mutableSpan().pointer.value
+     │                                             ^^^^^
+
+error BYN8007: reaching a pointer's `.value` needs `unsafe because "…"`
+
+  31 │ c_size lengthOf(Range* p) => p.value.length
+     │                              ^^^^^^^ outside `unsafe`
+     │
+  help: wrap it in `unsafe because "…" { … }` with the reason it is safe

@@ -1860,6 +1860,13 @@ FuncId? find(ref Ctx c, for string name) {
 
 PropertyResult t9Property(BuiltinMember member, as Type type) => PropertyResult { member: member, type: type }
 
+/// Whether `p.value` reaches a pointee of type `t`: a `@cLayout` struct or a C scalar other than `c_void` (spec §18,
+/// decision 2b (a)); a Bayān number such as `u8` or `i32` is not one (Q1397).
+bool isPointerValuePointee(in Ctx c, for Type t) {
+    return t != prim(.cVoid) if isCType(t)
+    return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
+}
+
 /// A built-in property (read without parentheses), or null.
 PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
     let i = typeIndex(type)
@@ -1971,6 +1978,11 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
             // Spec §18.1 rule 7: a `Reserved<K>` carries the key C is given.
             return t9Property(.reservedKey, as: c.handleTypes[i].item) if name == "key"
                 && c.handleTypes[i].kind == .reserved
+        // Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value` of a `T*` to a `@cLayout` struct or a C scalar is
+        // the pointee, a place; BYN8007 outside `unsafe` (express2.byn), read-only through `readonly T*` (calls4.byn).
+        case .pointer:
+            return t9Property(.pointerValue, as: c.pointerTypes[i].element) if name == "value"
+                && isPointerValuePointee(in c, for: c.pointerTypes[i].element)
         case .enumType:
             switch name {
                 case "name": return t9Property(.enumName, as: prim(.string))
