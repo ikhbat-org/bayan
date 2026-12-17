@@ -2416,3 +2416,10 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   local of the body's own block closes after the join (a borrowing task read a closed fd before). New BYN3225.
 - Runtime: write past INT64_MAX refused, negative read offset refused, saturated `modified`, `fstat` EINTR retry;
   `BYN_RUNTIME_VERSION` 17; runtime test `file-bounds.c`. LSan on `run/file-` 0 bytes on wp1.
+## 2026-12-17 — two Midad assert ICEs (worker lead-vvn7)
+
+- `lowerassert.byn:119` slice panic: `shown` walked a call's left-out default arguments, which are the callee
+  parameter's shared default expression with spans in the callee's file; their column was sliced from the assert's
+  file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
+- BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
+  `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.

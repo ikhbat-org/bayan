@@ -1,0 +1,8 @@
+const i64 window = 1_048_576
+
+// Two trailing defaults the caller leaves out, at columns past the end of the caller's file.
+public List<i64> pick(i64 a, until i64 b, i64 aLongParameterNameToPushTheColumnsFarToTheRight = 256, i64 anotherLongParameterName = window) uses alloc {
+    var l = List<i64>()
+    l.append(a + b)
+    return l
+}
