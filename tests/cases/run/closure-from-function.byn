@@ -6,7 +6,7 @@ struct Row {
     dyn (string -> void uses console) say
 }
 
-i64 double(i64 n) => n * 2
+i64 twice(i64 n) => n * 2
 
 void greet(string name) {
     print($"Salam, {name}")
@@ -14,7 +14,7 @@ void greet(string name) {
 
 void main() {
     var rows = List<Row>()
-    rows.append(Row { label: "named", apply: double, say: greet })
+    rows.append(Row { label: "named", apply: twice, say: greet })
     rows.append(Row { label: "lambda", apply: n => n + 1, say: s => print($"[{s}]") })
     for i in 0..rows.length {
         let n = rows[i].apply(20)

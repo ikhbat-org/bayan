@@ -9,6 +9,6 @@ void main() {
     rows.append(Row { clicked: n => print($"{n}") })
     for row in rows {
         rows[0].clicked(1)
-        print($"{row}")
+        let _ = row
     }
 }
