@@ -759,6 +759,7 @@ fec18b2eb447f252ee9d8d41b8f868b5b51ca722761f349988bfc939e6d210e8  run/target-hos
 8abc48239fb40f0fda1d61d34d9622b9f40c4f62688dfa4d8762e0984bfc549a  run/test-nightly.test.byn
 ab3906a2de81fdb30f7cf9ba271c1f40b4bf0db8aaa112a0fc49218d86fd2f65  run/test-output.test.byn
 a5111a114c0e9e3456afac59de69c2a53f7ad34f2b1a841194a4fbf4a97d0af2  run/test-pairwise.test.byn
+65ca0b83c1c6bb830a6ddc817c8c35f212c2f60f57d60fba1ef9b12dafae16e6  run/test-skip.test.byn
 0fc4388916717069b3370f8869c2c66a3688e233d16976b5a389bbf3e90a0b54  run/test-temp-dir-outside-test.byn
 c639b64b92abefe23ad3df3ce65d87fc34e8fad56f45b774eab43d7a64679e5e  run/test-temp-dir.test.byn
 a342a089299aa46bf0f2c2c8cf9bcb4e94aa858ef1ec8a0e8242162ead1e3cf1  run/time-from-nanos.byn

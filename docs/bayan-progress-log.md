@@ -2429,6 +2429,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+
+- 2026-12-17 `Test.skip(reason)` (Lawh): builtin `.testSkip` of type `never`, lowered as record-reason + cleanups + `return` (runtime `byn_test_skip`, `byn_test_skip_report`, test child exit 5, `BYN_RUNTIME_VERSION` 22); `bayan test` status `skipped`, summary `N skipped`. BYN2876 outside a statement of a test block. Q1394.
 ## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
 
 - Merged `feat/057-prep` (spec 037 mutate work, spec 035 hosts tools, `bayan lsp` skeleton, parallel script tests) into

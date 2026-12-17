@@ -449,6 +449,9 @@ public string call(
         case .todo:
             let text = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_todo_str({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .testSkip:
+            cc.testSkip = true
+            return $"byn_test_skip({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .arenaNew:
             return "byn_arena_new()"
         // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.

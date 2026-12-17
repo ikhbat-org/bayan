@@ -1,0 +1,31 @@
+error BYN2876: `Test.skip` ends a test block; it stands directly in a `test` block, not in another
+function or a closure
+
+  3 │     Test.skip("not in a test")
+    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: call `Test.skip(reason)` as a statement in the body of a `test` block
+
+error BYN2876: `Test.skip` ends a test block; it is a statement of its own, not part of an
+expression or a `defer`
+
+  7 │     let x = Test.skip("no")
+    │             ^^^^^^^^^^^^^^^
+    │
+  help: call `Test.skip(reason)` as a statement in the body of a `test` block
+
+error BYN2876: `Test.skip` ends a test block; it is a statement of its own, not part of an
+expression or a `defer`
+
+  11 │     defer Test.skip("late")
+     │           ^^^^^^^^^^^^^^^^^
+     │
+  help: call `Test.skip(reason)` as a statement in the body of a `test` block
+
+error BYN2876: `Test.skip` ends a test block; it stands directly in a `test` block, not in another
+function or a closure
+
+  15 │     let (() -> void) f = () => Test.skip("closure")
+     │                                ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: call `Test.skip(reason)` as a statement in the body of a `test` block

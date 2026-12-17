@@ -6427,6 +6427,28 @@ static bool byn_is_depth_name(byn_str k) {
 
 int64_t byn_test_index = -1;
 
+static char* byn_test_skip_text = NULL;
+static size_t byn_test_skip_len = 0;
+
+void byn_test_skip(byn_str reason) {
+    if (byn_test_skip_text) return; /* the first skip stands */
+    byn_test_skip_text = (char*)malloc((size_t)reason.len + 1);
+    if (!byn_test_skip_text) byn_panic("out of memory", NULL, 0);
+    if (reason.len > 0) memcpy(byn_test_skip_text, reason.ptr, (size_t)reason.len);
+    byn_test_skip_len = (size_t)reason.len;
+    byn_test_skip_text[byn_test_skip_len] = 0;
+}
+
+bool byn_test_skip_report(void) {
+    if (!byn_test_skip_text) return false;
+    byn_stdout_flush();
+    fputs("skipped: ", stderr);
+    fwrite(byn_test_skip_text, 1, byn_test_skip_len, stderr);
+    fputc('\n', stderr);
+    fflush(stderr);
+    return true;
+}
+
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc) {
     const char* id = getenv("BAYAN_TEST_RUN_ID");
     size_t n = id ? strlen(id) : 0;

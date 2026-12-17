@@ -21,6 +21,7 @@ static const struct {
     {24, 15u}, /* `File` offsets past a 32-bit off_t refused, Windows size and FILETIME clamps; error codes unchanged */
     {27, 15u}, /* byn_ns_from_parts only off Windows, byn_ns_from_filetime only on it (no unused-function warnings); error codes unchanged */
     {28, 15u}, /* `byn_sort_ctx` (`List.sort(by:)`); `byn_sort` sorts through it; error codes unchanged */
+    {30, 15u}, /* `Test.skip`: `byn_test_skip`, `byn_test_skip_report`; error codes unchanged */
 };
 
 int main(void) {

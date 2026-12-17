@@ -232,6 +232,8 @@ enum SemaCode {
     propertyWithCases
     /// Bayan only (§20 `fuzz`): no `DiagnosticCodes.cs` descriptor.
     fuzzParameter
+    /// Bayan only (§20 `Test.skip`): no `DiagnosticCodes.cs` descriptor.
+    testSkipOutsideTest
     seqOutsideGenerator
     generatorWithoutYield
     yieldOutsideGenerator
@@ -618,6 +620,7 @@ string codeText(SemaCode code) => code switch {
     .propertyParameter           => "BYN2873",
     .propertyWithCases           => "BYN2874",
     .fuzzParameter               => "BYN2875",
+    .testSkipOutsideTest         => "BYN2876",
     .seqOutsideGenerator         => "BYN2850",
     .generatorWithoutYield       => "BYN2838",
     .yieldOutsideGenerator       => "BYN2839",
@@ -1003,6 +1006,7 @@ string messageFormat(SemaCode code) => code switch {
     .propertyParameter => "a `property` generates its parameters from their types; {0}",
     .propertyWithCases => "a `{0}` generates its cases; `{1}` does not apply to it",
     .fuzzParameter => "a `fuzz` test takes one `string` parameter; {0}",
+    .testSkipOutsideTest => "`Test.skip` ends a test block; {0}",
     .seqOutsideGenerator => "`Seq<T>` is valid only as the return type of a generator",
     .generatorWithoutYield => "`{0}` returns `Seq<{1}>` but never yields",
     .yieldOutsideGenerator => "`yield` in `{0}`, which does not return `Seq<T>`",
