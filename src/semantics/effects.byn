@@ -590,6 +590,11 @@ List<string> t23Visible(ref Ctx c, by in T23Effects e, for FuncId f) {
         return [] if f != c.generators[member].advance || !e.declared.contains(g)
         return copyStrings(in e.declared[g])
     }
+    // Closures task 6: a closure's `invoke` has its function type's `uses`.
+    let iface = c.functions[f].iface
+    if iface >= 0 && c.interfaces[iface].closureFunction >= 0 {
+        return copyStrings(in c.functionTypes[typeIndex(c.interfaces[iface].closureFunction)].effects)
+    }
     var callee = f
     if functionIsInstance(ref c, by: callee) {
         if let template = templateOf(ref c, for: callee) {

@@ -23,6 +23,7 @@ static const struct {
     {28, 15u}, /* `byn_sort_ctx` (`List.sort(by:)`); `byn_sort` sorts through it; error codes unchanged */
     {30, 15u}, /* `Test.skip`: `byn_test_skip`, `byn_test_skip_report`; error codes unchanged */
     {31, 15u}, /* callback registry grows in chunks past 4096 slots; misuse panics before the closed short-circuit; error codes unchanged */
+    {32, 15u}, /* `Fs.entries`: fstatat on the open folder, Windows drive-relative and long paths, reparse tags, saturated sizes; byn_ns_from_filetime built for tests (BYN_RT_WIN_TEST); error codes unchanged */
 };
 
 int main(void) {

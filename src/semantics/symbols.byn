@@ -299,6 +299,8 @@ public struct FunctionSymbol {
     public FuncId            template        = -1
     public List<Type>        typeArgs        = []
     public List<LocalId>     captures        = []
+    /// Closures task 4: for a `move` lambda bound to a closure type `dyn F`, that type; -1 for any other function.
+    public Type              closure         = -1
     public FuncId            enclosing       = -1
     public Map<string, Type> typeMap         = []
     /// The `becomes .s` name, or null.
@@ -329,6 +331,8 @@ public struct InterfaceSymbol {
     public InterfaceId       template        = -1
     public List<Type>        typeArgs        = []
     public Map<string, Type> typeMap         = []
+    /// Closures task 6: for the hidden `I_F` of a closure type `dyn F`, the function type `F`; -1 otherwise.
+    public Type              closureFunction = -1
 }
 
 /// The C# `Conformance`: one struct's conformance to one interface instance.

@@ -693,13 +693,34 @@ OwnState t24Default(ref Ownership a, through ref Ctx c, for BExpr e, by move Own
     // A local read inside nested lambdas is a capture of each of them; only the function that owns it reports it.
     if boundKind(e) == .lambda {
         let captures = copyIds(in c.bLambdas[boundIndex(e)].captures)
+        let moved = t24ClosureMoved(in c, for: e)
+        // Closures task 4 (rule *Mutable captures*, Q1334): a plain `var` moves into the closure too, so a later read
+        // is BYN2781; a unique one was marked by its `move` above.
+        for l in moved {
+            if !isUnique(ref c, for: c.locals[l].type) {
+                t24Set(ref state.moved, for: l, at: c.bLambdas[boundIndex(e)].span)
+            }
+        }
         for capture in captures {
+            // Closures task 4: a capture a `move` closure takes is moved, not stored.
+            continue if listContains(in moved, by: c.bLocals[boundIndex(capture)].local)
             if listContains(in c.functions[a.fn].locals, by: c.bLocals[boundIndex(capture)].local) {
                 t24CheckStore(ref a, through: ref c, for: capture, captured: true)
             }
         }
     }
     return isNever(exprType(in c, for: e)) && boundKind(e) != .errorExpr ? t24Unreachable() : move state
+}
+
+/// Closures task 4: the locals lambda `e`'s `moves` take.
+List<LocalId> t24ClosureMoved(in Ctx c, for BExpr e) {
+    var r = List<LocalId>()
+    for m in c.bLambdas[boundIndex(e)].moves {
+        if boundKind(m) == .moveExpr && boundKind(c.bMoves[boundIndex(m)].operand) == .local {
+            r.append(c.bLocals[boundIndex(c.bMoves[boundIndex(m)].operand)].local)
+        }
+    }
+    return r
 }
 
 /// Q1229: `fail error`. A local or `move` parameter in the payload of `fail .variant(…)` goes out of scope with the

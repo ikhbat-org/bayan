@@ -1,0 +1,25 @@
+// Closures tasks 5 and 6 (design 2026-12-10, example 1): a `move` closure in a list row keeps its own counter; the
+// captured `let` is copied, the `var` moved in. Two clicks print 1 and 3. A closure that captures nothing converts too.
+struct Row {
+    string label
+    dyn (i64 -> void uses console) clicked
+}
+
+void main() {
+    var rows = List<Row>()
+    let name = "Bilal"
+    var i64 count = 0
+    rows.append(Row {
+        label: "count",
+        clicked: move n => {
+            count += n
+            print($"Salam, {name}! {count}")
+        },
+    })
+    rows.append(Row { label: "plain", clicked: n => print($"plain {n}") })
+    rows[0].clicked(1)
+    rows[0].clicked(2)
+    rows[1].clicked(5)
+    var dyn (i64 -> i64) twice = move n => n * 2
+    print($"{twice(21)}")
+}

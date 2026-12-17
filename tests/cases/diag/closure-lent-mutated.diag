@@ -1,0 +1,14 @@
+error BYN2022: passing a `dyn` closure as a plain function to `callAndMutate`, which could keep it
+is not supported in v0.1
+
+  15 │     callAndMutate(rows[0].f, through: ref rows)
+     │                   ^^^^^^^^^
+     │
+  help: let `callAndMutate` take the `dyn` closure type, or pass a named function
+
+error BYN3005: `rows` is passed by `ref` and again in the same call
+
+  15 │     callAndMutate(rows[0].f, through: ref rows)
+     │                   ^^^^^^^^^ `rows` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls

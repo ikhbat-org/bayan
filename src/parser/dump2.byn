@@ -332,7 +332,15 @@ void dumpType(in TypeSyntax t, from ref Parser p, to ref StrBuf sb) {
             }
         case .dynType(let n):
             sb.append(n.value.isRef ? (n.value.isReadOnly ? "dyn ref readonly " : "dyn ref ") : "dyn ")
+            // Closures task 2: `dyn (A -> B)` keeps the parentheses that bind the function type to `dyn`.
+            let function = n.value.inner is .functionTypeSyntax(_)
+            if function {
+                sb.append("(")
+            }
             dumpType(in n.value.inner, from: ref p, to: ref sb)
+            if function {
+                sb.append(")")
+            }
         case .refinedType(let n):
             dumpType(in n.value.inner, from: ref p, to: ref sb)
             sb.append(" is ")

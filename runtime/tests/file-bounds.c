@@ -3,7 +3,8 @@
  * nothing; the nanosecond times of byn_fs_modified and byn_file_identity_of saturate at the int64 range, from POSIX
  * seconds and nanoseconds and from a Windows FILETIME. The handle's write offset and the time helpers are private to
  * the runtime, so this driver includes bayan-rt.c and is built alone. Run in a scratch directory. Prints "ok", else
- * one line per failed check. */
+ * one line per failed check. BYN_RT_WIN_TEST builds the Windows FILETIME helper on every system. */
+#define BYN_RT_WIN_TEST
 #include "bayan-rt.c"
 #include <stdio.h>
 

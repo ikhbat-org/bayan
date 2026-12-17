@@ -1,0 +1,4 @@
+3
+3
+Row { label: "double", scale: dyn (i64 -> i64) at closure-debug.byn:12:52 }
+dyn (i64 -> i64) at closure-debug.byn:15:9

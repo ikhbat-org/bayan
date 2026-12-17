@@ -2431,6 +2431,22 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
 
+## 2026-12-17 — `dyn (A -> B)` closures, task 2 (worker dynclo)
+
+- Design `docs/design/2026-12-10-closures-on-owned-dyn.md` task 2: `dyn` before a parenthesized function type parses
+  as a `dynType` with a function inner (`src/parser/types.byn` `isDynFunctionAt`, `scanTypeNested`, `parseTypeParts`);
+  the parentheses bind to `dyn`, so `dyn (A -> B)?` is an optional closure and `dyn (A -> B) -> C` a function taking
+  one. Only one function type inside: `dyn (x)` and `dyn (a, b)` stay calls. `dyn Clicked` already parsed. Dump keeps
+  the parentheses. Unit test in `types-t29.test.byn`, case `parse/dyn-function-types`.
+- Next: task 3, the `dyn F` type (hidden `I_F` interned per function type, `dynNotFunction`, `Owned<dyn F>` rule).
+- Tasks 3–9 (2026-12-17/18): `dyn F` is `Owned<dyn I_F>` with `DynRefData.function` set and a hidden `I_F` (`IFn__<n>`,
+  `invoke(ref this, …)`, `uses`/`fails` of `F`); BYN2897/2898. `move` capture rules in `bindLambda`/`capture`
+  (BYN2899/2908/2909; moved-from `var` and unique captures). Lowering in the emitter, not the checker (Q1396): the
+  lambda's environment tuple is the hidden struct, boxed with `byn_owned_new`, one `invoke` thunk and `drop` per
+  lambda (`closureValue`). Calls through the slot; named function → closure (`functionToClosure`); closure place →
+  plain `F` argument by trampoline (`closureToFunction`), refused when the callee could keep it. Regions: a closure
+  borrows its captures' regions and the `provide` arena. Debug view with the lambda's place (`site` in the closure
+  vtable). Cases `run/closure-*`, `diag/closure-*`; bound `closure-no-leak`; LSan clean on the run cases.
 - 2026-12-17 `Test.skip(reason)` (Lawh): builtin `.testSkip` of type `never`, lowered as record-reason + cleanups + `return` (runtime `byn_test_skip`, `byn_test_skip_report`, test child exit 5, `BYN_RUNTIME_VERSION` 22); `bayan test` status `skipped`, summary `N skipped`. BYN2876 outside a statement of a test block. Q1394.
 ## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
 
@@ -2497,4 +2513,15 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   (`σ`/`ς`, Kelvin sign) are not complete.
 - Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).
 
+## 2026-12-18 — `Fs.entries` review fixes (worker lead-r1fc, Neon's review)
+
+- POSIX: `fstatat(dirfd(d), name, AT_SYMLINK_NOFOLLOW)` replaces `lstat` on a joined path (`fstatat`, `dirfd` added to
+  `runtime/libc-uses.txt`). Windows: the path is made full with `GetFullPathNameW` first (`C:` is the drive's working
+  folder, as .NET), `\\?\`/`\\?\UNC\` when the folder plus `\*` reaches MAX_PATH, never twice; only the SYMLINK and
+  MOUNT_POINT tags are `.symlink`, AF_UNIX and the WSL fifo/device tags `.other`; sizes saturate at INT64_MAX.
+- Runtime version 29 (26 was reserved, but dev was already at 27; alloc-id gave 29).
+- Tests: `runtime/tests/fs-entries-kind.c` (kind per tag, size saturation), `run/fs-entries-long-name` (unix),
+  `run/fs-entries-windows-paths` (windows; its expected file written from the design, not from a run: no Windows run).
 - **2026-12-17 — §18.1 callbacks review fixes (runtime 25).** `byn_cb_enter` checks a stale key and a foreign thread before the closed-registry short-circuit; `byn_cb_exit` checks the key's generation (current, or one behind for a slot released mid-call); the slot table grows in doubling chunks from `calloc` (4096, 8192, …, stable addresses, chunk table read under the lock) up to the key index limit, `callback registry full` only there. Spec rule 13 order updated. Cases `run/ffi-callback-unregister-notifies`, `-reserve-in-call`, `-call-after-close`; runtime tests `callbacks-grow.c` and two closed-registry panic modes. Stdcall trampolines for callbacks stay x64-only (not done).
+
+- **2026-12-18 — landing queue (0.5.7 build process).** `scripts/agents/land-queue.sh` (add, run, status, retry, drop; state in `.git/bayan-land-queue/`), `land-branch.sh` (the per-branch steps of the old `tmp/land-worker.sh`, now backing out a stopped merge, rerere off, histogram merges, env-check retries with a `DISK FLOOR` reason, golden-commit-check enforced) and `resolve-rtver.sh` (the Python resolver in awk; also handles the case where both sides took the same number and only the rows conflict). One runner by a pid lock directory, no `pgrep`; a heartbeat every minute; `status` reports STALLED for a heartbeat over 5 min, an entry over 90 min or pending entries with no runner. `scripts/agents/land-queue.test.sh`: 41 checks pass (stub run.sh, scratch repo, bare origin).

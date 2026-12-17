@@ -878,6 +878,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             ) if kind is .arrayToSpan
                 or .listToSpan
                 or .toDynRef
+                or .closureToFunction
             return move operand
         case .moveExpr:
             // The new owner may grow or free the storage: a move ends every borrow into it.
@@ -1039,6 +1040,12 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             for capture in captureExprs {
                 let b = exprRegions(ref r, through: ref c, for: capture)
                 captures = unionBorrow(in captures, by: in b)
+            }
+            // Closures tasks 4 and 7: a closure `dyn F` boxes its captures, so it borrows what they borrow (a view's
+            // source) and the allocator its box comes from (an arena under `provide`), not this frame.
+            if c.bLambdas[i].closure >= 0 {
+                return unionBorrow(in captures, by: in r.contexts[r.contexts.length - 1]) if r.contexts.length > 0
+                return move captures
             }
             return move captures if captureExprs.length == 0
             let environment = Region {

@@ -28,10 +28,14 @@ TypeSyntax wrapType(move ParsedType parsed) {
 
 bool isTypeNameToken(TokenKind kind) => kind is .identifier or .neverKeyword
 
-/// Whether `dyn` at `index` starts a type: `dyn ref I` or `dyn I`.
+/// Whether `dyn` at `index` starts a type: `dyn ref I`, `dyn I` or (closures task 2) `dyn (A -> B)`.
 bool isDynAt(ref Parser p, at i64 index) =>
     p.kindAt(index) == .identifier && lexer.sameBytes(p.text(p.lexed.tokens[index]), as: "dyn".bytes)
-    && (p.kindAt(index + 1) == .refKeyword || isTypeNameToken(p.kindAt(index + 1)))
+    && (p.kindAt(index + 1) == .refKeyword || isTypeNameToken(p.kindAt(index + 1)) || p.kindAt(index + 1) == .openParen)
+
+/// Whether `dyn (` at `index` starts a closure type `dyn (A -> B)`: the parentheses hold one function type.
+bool isDynFunctionAt(ref Parser p, at i64 index) =>
+    isDynAt(ref p, at: index) && p.kindAt(index + 1) == .openParen && scanTypeNested(ref p, at: index, nested: true).end > 0
 
 /// Speculatively scans a type starting at `index`; returns the index after it, or -1.
 i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nested: false).end
@@ -42,6 +46,12 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
 (i64 end, bool function) scanTypeNested(ref Parser p, at i64 index, bool nested, bool modifiers = false) {
     var at = index
     var i64 i = 0
+    // Closures task 2: `dyn (A -> B)`; the parentheses hold one function type and bind to `dyn`.
+    var dynParen = false
+    if isDynAt(ref p, at: at) && p.kindAt(at + 1) == .openParen {
+        at += 1
+        dynParen = true
+    }
     if p.kindAt(at) == .openParen {
         i = at + 1
         var i64 elements = 0
@@ -73,9 +83,10 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
         }
         return (end: -1, function: false) if p.kindAt(i) != .closeParen
         i += 1
+        return (end: -1, function: false) if dynParen && !(elements == 1 && lone && !modified)
         // `(a, b) => …` at a statement start is a lambda, not a tuple type.
-        return (end: -1, function: false) if !nested && names && p.kindAt(i) == .fatArrow
-        return scanFunctionType(ref p, at: i, nested: nested) if isTypeArrow(ref p, at: i, nested: nested)
+        return (end: -1, function: false) if !nested && names && p.kindAt(i) == .fatArrow && !dynParen
+        return scanFunctionType(ref p, at: i, nested: nested) if isTypeArrow(ref p, at: i, nested: nested) && !dynParen
         return (end: -1, function: false) if modified && !modifiers
         return (end: -1, function: false) if elements < 2 && !(elements == 1 && lone)
     } else {
@@ -210,7 +221,8 @@ TypeSyntax parseType(ref Parser p, bool fatArrow = false, bool lists = false) =>
 /// `parseType` with a function type left unwrapped. `readOnlyStart` is the start of the `readonly` this type follows,
 /// or -1 (the C# `ReadOnlyPointee`).
 ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = false, i64 readOnlyStart = -1) {
-    let start = p.current().start
+    let dynStart = p.current().start
+    var start = dynStart
     var TypeSyntax type = .none
     return ParsedType.done(parsePrefixPointer(ref p)) if p.kind() == .star
     if p.kind() == .readonlyKeyword {
@@ -219,6 +231,12 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
             let _ = p.advance()
             return parseTypeParts(ref p, readOnlyStart: readOnlyStart >= 0 ? readOnlyStart : start)
         }
+    }
+    // Closures task 2: `dyn (A -> B)` parses the parenthesized function type, then wraps it in a `dynType`.
+    let dynFunction = isDynFunctionAt(ref p, at: p.pos)
+    if dynFunction {
+        let _ = p.advance()
+        start = p.current().start
     }
     if p.kind() == .openParen && scanTypeNested(ref p, at: p.pos, nested: fatArrow, modifiers: true).end > 0 {
         let _ = p.advance()
@@ -268,7 +286,7 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
             } while p.accept(.comma)
         }
         let _ = p.expect(.closeParen)
-        if p.kind() == .arrow || fatArrow && p.kind() == .fatArrow {
+        if !dynFunction && (p.kind() == .arrow || fatArrow && p.kind() == .fatArrow) {
             if hasLone {
                 elements.append(TupleTypeElement { span: loneSpan, type: wrapType(move lone), name: null })
             }
@@ -296,6 +314,13 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
             }
         } else {
             type = TypeSyntax.tupleType(Owned(TupleType { span: p.spanFrom(start), elements: move elements }))
+        }
+        if dynFunction {
+            let inner = move type
+            type = TypeSyntax.dynType(
+                Owned(DynType { span: p.spanFrom(dynStart), isRef: false, isReadOnly: false, inner: move inner }),
+            )
+            start = dynStart
         }
     } else if isDynAt(ref p, at: p.pos) {
         let _ = p.advance()

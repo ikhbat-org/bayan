@@ -1,0 +1,6 @@
+error BYN2909: `count` is captured from a `let`, so the lambda cannot assign it
+
+  17 │         count += n
+     │         ^^^^^ captured by the `move` lambda
+     │
+  help: declare `count` with `var`

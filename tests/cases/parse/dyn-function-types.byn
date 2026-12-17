@@ -1,0 +1,19 @@
+type Clicked = i64 -> void uses console
+
+struct Row {
+    string label
+    dyn Clicked clicked
+    dyn (i64 -> bool) pred
+    dyn ((ref App, i64) -> void) apply
+    dyn (() -> i64 uses clock)? now
+}
+
+void run(dyn (string -> Doc fails ParseError) parse) {
+    let dyn (i64 -> void) f = make()
+    var List<dyn (i64 -> void)> fs = List<dyn (i64 -> void)>()
+}
+
+dyn (i64 -> i64) make() => g
+
+dyn(1)
+dyn (x)

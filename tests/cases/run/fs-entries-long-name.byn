@@ -1,0 +1,21 @@
+// os: unix
+// `Fs.entries` reads each entry through the open folder (`fstatat` on `dirfd`), not through the folder's path joined
+// to the name: a folder whose path is short enough to open lists an entry whose joined path would pass PATH_MAX on
+// macOS (1024 bytes). The file is made by a shell that first changes into the folder.
+void main() uses fs, console, alloc, process fails IoError {
+    let root = "fs-entries-long-name.tmp"
+    let seg = "a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789"
+    let dir = $"{root}/{seg}/{seg}/{seg}/{seg}/{seg}/{seg}/{seg}/{seg}"
+    let name = $"{seg}{seg}k123456789l123456789m123456789n123456789o123456789"
+    try Io.createDirectory(dir)
+    let made = try Io.run("sh", args: ["-c", "cd \"$1\" && printf abc > \"$2\"", "sh", dir, name])
+    print($"made: {made.exitCode}")
+    print($"folder {dir.length} bytes, joined path {dir.length + 1 + name.length} bytes")
+    let List<DirEntry> entries = try Fs.entries(dir)
+    print($"{entries.length} entries")
+    for e in entries {
+        print($"{e.name == name} {e.kind} size={e.size} hidden={e.hidden}")
+    }
+    let gone = try Io.run("rm", args: ["-rf", root])
+    print($"removed: {gone.exitCode}")
+}

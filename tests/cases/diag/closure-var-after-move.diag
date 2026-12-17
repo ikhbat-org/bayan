@@ -1,0 +1,13 @@
+error BYN2781: `count` is used after it was moved
+
+  16 │     print($"{count} {step} {items.length}")
+     │              ^^^^^ moved on line 12
+     │
+  help: assign `count` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+
+error BYN2781: `items` is used after it was moved
+
+  16 │     print($"{count} {step} {items.length}")
+     │                             ^^^^^ moved on line 12
+     │
+  help: assign `items` a new value before using it again, or move a `.copy(to: alloc)` of it instead

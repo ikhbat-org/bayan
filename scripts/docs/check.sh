@@ -25,6 +25,7 @@
 #       has a row there (scripts/docs/check-history.sh prints one line per problem);
 #   (j) the writing rules scripts/docs/prose-check.sh checks. Warn-only (plan 022): prints the count and does not fail
 #       until the brevity pass is done;
+#   (m) no merge-conflict marker (<<<<<<<, |||||||, >>>>>>> at a line start) in a tracked .md file or CHANGELOG.md;
 #   (l) the fragments in changelog.d/ and docs/progress-log.d/ pass scripts/docs/assemble-fragments.sh --check;
 #   (k) no table row of the spec, grammar and style writes a name-first local (`let x: T`, `for x: T`) in its second
 #       cell, the Canonical (or After) column (revision 0035).
@@ -170,5 +171,9 @@ if [ -f "$root/scripts/docs/prose-check.sh" ]; then
   n="$(bash "$root/scripts/docs/prose-check.sh" 2>&1 | grep -c '^prose: ' || true)"
   [ "$n" = 0 ] || echo "warn: $n prose findings (bash scripts/docs/prose-check.sh lists them; not failing yet, plan 022)"
 fi
+
+# (m) leftover conflict markers, including zdiff3 base sections that naive resolution leaves behind
+while IFS= read -r hit; do fail "$hit: a merge-conflict marker is left in the file"; done \
+  < <(git -C "$root" grep -nE '^(<{7} |\|{7} |>{7} )' -- '*.md' 2>/dev/null | cut -d: -f1,2)
 
 exit "$failed"
