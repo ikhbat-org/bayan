@@ -2456,6 +2456,15 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
 - Case `run/std-regex-unicode.byn`; std tests 109 pass.
 
+## 2026-12-17 — `Fs.entries` and `File` on Windows (worker lead-p92g)
+
+- New `run/fs-entries-windows` (`// os: windows`): `attrib +h` sets the hidden entry, `.dot` is not hidden, a
+  non-ASCII name sorts last in byte order, a trailing `\` on the folder path works; `notADirectory`, `notFound`, empty.
+- On wp1 the clone `winfs` stage 1 built the seven `run/file-*` cases and `run/fs-entries-windows` with `--target
+  windows-x64`; each ran on Windows NTFS (`%TEMP%`) and matched stdout (and `file-read-negative-offset`'s stderr and
+  panic exit, 0xC0000409 as 134): 8/8. No bug found in the Windows `byn_fs_entries`.
+- `zig cc -target x86_64-windows-gnu -Wall -Wextra` warned `byn_ns_from_parts` unused on Windows (and POSIX
+  `byn_ns_from_filetime`): each is now compiled only where used. `BYN_RUNTIME_VERSION` 23.
 ## 2026-12-17 — `File` review fixes, round 2 (worker lead-6rse)
 
 - `.exprStmt` and `.isExpr` with a pattern that binds nothing hold an unnamed `File` or File-holding value
