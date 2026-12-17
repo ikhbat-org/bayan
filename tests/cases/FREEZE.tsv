@@ -18596,10 +18596,10 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitter
 file	351ecea8594e6ac00596bc6ac3660a541a465c5f	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-member-not-lambda.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.exitcode
-file	867e3120b6b4b3e2be081d761a09913171c99fb6	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.stderr
+file	9fda209955d7fbeb858b284b2a12c8938e321e20	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --all/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.exitcode
-file	fce48803d9eabf5444813cc795e61b0936cb342f	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.stderr
+file	21d83e9fab47667da0a7f90c72f6a920bd5cf9b6	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-move.byn --diagnostics json/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-nested-it.byn --all/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-nested-it.byn --all/expected.exitcode
 file	497c997b8f358234bc62404d6a4b6754fa47c68a	tests/cases/emit-c/SelfhostEmitterHarnessTests/DiagnosticOptionsAgree-diag_lambda-nested-it.byn --all/expected.stderr
@@ -21605,7 +21605,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitter
 file	e9b9dcbfe300aa88d067225fede231d5d4d38279	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-member-not-lambda.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.exitcode
-file	867e3120b6b4b3e2be081d761a09913171c99fb6	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.stderr
+file	9fda209955d7fbeb858b284b2a12c8938e321e20	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-move.byn/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-nested-it.byn/expected.c
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-nested-it.byn/expected.exitcode
 file	497c997b8f358234bc62404d6a4b6754fa47c68a	tests/cases/emit-c/SelfhostEmitterHarnessTests/ErrorInputsAgree-diag_lambda-nested-it.byn/expected.stderr
