@@ -102,6 +102,7 @@ mkdir -p "$r/site/content"
 install_page() {  # <lede version> <archive version> <--version sample>
   printf '<p class="lede">The current release is Bayan %s, a prerelease.</p>\ntar -xzf bayan-%s-macos-arm64.tar.gz\n<p>prints <code>bayan %s</code>.</p>\n' "$1" "$2" "$3" > "$r/site/content/install.page"
 }
+printf '◆ bayan       1.2.3\n' > "$r/site/content/ref-cli.page"
 install_page 1.2.2 1.2.3 1.2.3
 printf "title: What's new in 1.2.3\n" > "$r/site/content/whats-new.page"
 out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted an install page naming 1.2.2"
@@ -135,6 +136,10 @@ grep -qF "site/content/install.page is missing" <<<"$out" || fail "no missing-in
 cmp -s "$t/VERSION" "$r/VERSION" || fail "a missing-page refusal changed VERSION"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a missing-page refusal changed CHANGELOG.md"
 mv "$t/install.page" "$r/site/content/install.page"
+mv "$r/site/content/ref-cli.page" "$t/ref-cli.page"
+out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a site/content without ref-cli.page"
+grep -qF "site/content/ref-cli.page is missing" <<<"$out" || fail "no missing-ref-cli-page message: $out"
+mv "$t/ref-cli.page" "$r/site/content/ref-cli.page"
 
 out="$(bash "$cut" 1.2.3)"
 rm -r "$r/site"
