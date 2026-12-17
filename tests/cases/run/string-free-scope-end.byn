@@ -1,0 +1,71 @@
+// mode: debug
+// Release 0.5.7 (Lawh's and Midad's leak reports of 2026-12-16/17): a plain `let` or `var` string local whose every
+// value is an interpolation or a literal, read only by holes, `.length`, comparisons and searches (plan 034's owned
+// text), frees its last block when its block ends, on every exit (fall-through, `break`, `continue`, `return`), unless
+// a `return s` hands it over (`string-free-reassign`'s `build`). Under an arena nothing is freed one by one.
+i64 work(i64 i) {
+    let s = $"fill {f64(i)} {2.5} {3.0} c4c4c4ff"
+    return s.length
+}
+
+i64 early(i64 i) {
+    let s = $"early {i}"
+    return 1 if s.contains("7")
+    return 3 if s.endsWith("3")
+    let t = $"{s}/{s.length}"
+    defer { print($"defer {t}") if i == 0 }
+    return t.length
+}
+
+void main() {
+    var total = 0
+    for i in 0..1000 {
+        let s = $"{i}"
+        total += s.length
+    }
+    print($"loop {total}")
+
+    let List<u32> glyphs = [12, 345, 6789]
+    var inner = 0
+    for i in 0..300 {
+        for g in glyphs {
+            let s = $"{i}:{g}"
+            continue if s.startsWith("1")
+            break if s == "299:345"
+            inner += s.length
+        }
+    }
+    print($"inner {inner}")
+
+    var w = 0
+    for i in 0..500 {
+        w += work(i) + early(i)
+    }
+    print($"work {w}")
+
+    var last = ""
+    for i in 0..100 {
+        last = $"last {i}"
+    }
+    print($"var {last} {last.length}")
+
+    var nested = 0
+    for i in 0..100 {
+        let a = $"<{i}>"
+        let b = $"[{a}{a.length}]"
+        nested += b.length if b != a
+    }
+    print($"nested {nested}")
+
+    for round in 0..5 {
+        using let arena = Arena()
+        provide alloc: arena {
+            var n = 0
+            for i in 0..50 {
+                let s = $"arena {round} {i}"
+                n += s.length
+            }
+            print($"arena {round} {n}")
+        }
+    }
+}

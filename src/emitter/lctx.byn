@@ -162,7 +162,8 @@ public struct LCtx {
     public List<LocalId>              temps          = []
     public List<i64>                  tempScopes     = []
     /// Plan 034 part 2: the owned-text candidates of the function (`ldScanOwnedText`), the hidden `StrBuf` companion of
-    /// each one declared so far, and the temp writer of the interpolation lowered last (-1 when none).
+    /// each one declared so far, and the temp writer of the interpolation lowered last (-1 when none). A candidate maps to
+    /// true when its last block is also released at the end of its block (it is never returned).
     public Map<LocalId, bool>         textCandidates = []
     public Map<LocalId, LocalId>      ownedText      = []
     public LocalId                    interpTemp     = -1
