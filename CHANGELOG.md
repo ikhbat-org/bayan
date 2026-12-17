@@ -19,6 +19,7 @@
 - `Fs.entries(path)` (`docs/design/2026-12-17-std-dir-entries.md`, asked by Dalil): a folder's entries in one call as a `List<DirEntry>`, each with `name`, `kind` (`EntryKind`: `file`, `directory`, `symlink`, `other`), `size`, `modified` and `hidden` (a leading `.` on POSIX, `FILE_ATTRIBUTE_HIDDEN` on Windows), sorted by name; links are reported, not followed. Case `run/fs-entries`. `BYN_RUNTIME_VERSION` is 19; error codes unchanged.
 
 ### Fixed
+- `p.value` on a C pointer: a compound assign, or a write whose right side advances `ref p`, evaluates the pointer once (`getPtr().value += 1` called `getPtr()` twice); `p.value.arr[0..2]` is a writable span unless `p` is `readonly T*`.
 - The §18.1 callback diagnostics BYN2894, BYN2895 and BYN2896 and the key-in-FFI help texts start with a verb (the help-language law); a `let` whose initializer never returns gets no text companion release after its panic; the L038 position scan no longer slices inside a UTF-8 character; `scripts/test.sh` gives each `bayan` test block 5 minutes (`BAYAN_TEST_TIMEOUT_MS`) so L025 is not killed at 60 s.
 - `std.regex`: `(?i)`/`(?m)` directives are refused after any atom (a scoped `(?i:…)` or `(?:)` included) by an explicit leading flag; `(?i)` class ranges now fold Garay, Medefaidrin and the whole Adlam block; `(?i)ß` matches `ẞ` as `(?i)ẞ` matches `ß`; case folding of ASCII runes allocates no strings.
 - CI and release: the Fil-C gate passes the Fil-C clang through `FILC_CC` instead of `filc.sh --compiler <path>` (`--compiler` takes no value, so the step exited 2).

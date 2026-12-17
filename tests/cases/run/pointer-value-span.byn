@@ -1,0 +1,20 @@
+// Spec §18: a slice of a fixed-array field of `p.value` is writable through a `T*`.
+@cLayout
+struct Box {
+    i32[4] arr
+}
+
+extern c {
+    c_void* malloc(c_size n)
+    void free(c_void* p)
+}
+
+unsafe because "malloc and free on a block that outlives the uses" {
+    let p = bitcast<Box*>(malloc(c_size(16)))
+    p.value = Box { arr: [0, 0, 0, 0] }
+    var s = p.value.arr[0..2]
+    s[0] = 7
+    s[1] = 8
+    print($"{p.value.arr[0]} {p.value.arr[1]} {p.value.arr[2]}")
+    free(bitcast<c_void*>(p))
+}

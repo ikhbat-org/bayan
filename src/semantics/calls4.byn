@@ -1201,6 +1201,10 @@ bool isWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpan s
                 at: span,
             ) if member is .mapIndexSet
                 or .mapSlot
+            if member == .pointerValue {
+                let pointer = exprType(in c, for: c.bBuiltinCalls[i].receiver)
+                return kindOf(pointer) != .pointer || !c.pointerTypes[typeIndex(pointer)].readOnly
+            }
             return false
         default:
             return false
