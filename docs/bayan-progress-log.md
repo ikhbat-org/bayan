@@ -2423,3 +2423,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+
+## 2026-12-17 — `List` `where`/`first`/`any`/`count`/`sort(by:)` (worker lead-t0jl, Lawh ask item 3)
+
+- Builtin functions per list type, made on first use (`semantics/listquery.byn`), bound as calls with a receiver like
+  `Callbacks.call`, so lambdas, `it`, captures, effects (R16) and borrows go through the ordinary call paths. C helpers
+  per list type call the function value on each element (`cprint/listquery.byn`); `sort(by:)` uses the new runtime
+  `byn_sort_ctx` (the same stable in-place merge as `byn_sort`, which now goes through it), `BYN_RUNTIME_VERSION` 19.
+- Conservative choices logged as Q1391: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
+  `sort(by:)` takes a `(T, T) -> bool`.
+

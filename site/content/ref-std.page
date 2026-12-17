@@ -229,11 +229,17 @@ string takeLast(i64 count)             // on s.runes</code></pre>
 <tr><td><code>replace(at: range, by: span)</code></td><td>Replace a range with copies of the items. Not for element types that own memory.</td></tr>
 <tr><td><code>clear()</code></td><td>Remove everything.</td></tr>
 <tr><td><code>sort()</code></td><td>Stable sort, in place. Elements must be numbers, <code>rune</code> or <code>string</code>.</td></tr>
+<tr><td><code>sort(by: less)</code></td><td>Stable sort, in place, by a <code>(T, T) -&gt; bool</code> that is true when its first argument goes first: <code>nodes.sort(by: (a, b) =&gt; a.key &lt; b.key)</code>. Needs a <code>var</code>.</td></tr>
+<tr><td><code>where(pred)</code></td><td>A new list of the elements for which <code>pred</code> is true, in order. Allocates. Not for element types that own memory.</td></tr>
+<tr><td><code>first(pred)</code>, <code>first()</code></td><td>The first element for which <code>pred</code> is true (or the first element), or <code>null</code>. Not for element types that own memory.</td></tr>
+<tr><td><code>any(pred)</code></td><td>Whether <code>pred</code> is true for some element; <code>false</code> on an empty list.</td></tr>
+<tr><td><code>count(pred)</code></td><td>How many elements <code>pred</code> is true for. The size is <code>length</code>.</td></tr>
 <tr><td><code>span</code></td><td>A read-only view. A property, allowed on a <code>let</code>.</td></tr>
 <tr><td><code>mutableSpan()</code></td><td>A writable view. Needs a <code>var</code>.</td></tr>
 <tr><td><code>copy()</code>, <code>copy(to: arena)</code></td><td>An independent list.</td></tr>
 <tr><td><code>take()</code></td><td>Move the contents out, leaving the original empty.</td></tr>
 </table>
+<p><code>pred</code> is a <code>T -&gt; bool</code>: a lambda (<code>x =&gt; x &gt; limit</code>), <code>it</code> (<code>xs.count(it % 2 == 0)</code>) or a named function. A lambda reads the <code>let</code> values around it, copied in.</p>
 <example name="std-list"/>
 
 <h3 id="span">Spans and arrays</h3>
