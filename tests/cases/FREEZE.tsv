@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	945
-cases	run	808
+cases	run	811
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -27853,7 +27853,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	252b3fbd2b45abfd250583af8b8899f54ce35448	tests/cases/emit/run-c.sha256
+file	70a7ad79bbf00c6fa6609a182de2ad7decf787c3	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49621,6 +49621,7 @@ file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.std
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-alias-reentered-panics.exitcode
 file	547f003f1c8a37fdfc1a24000ff8f769bd755802	tests/cases/run/ffi-callback-alias-reentered-panics.stderr
 file	515c93d653565b1292714fbfb2936706a0023c37	tests/cases/run/ffi-callback-alias-reentered-panics.stdout
+file	bcaf5ac59616bbaa8969a338dff8a6e26891766d	tests/cases/run/ffi-callback-call-after-close.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-foreign-thread-panics.exitcode
 file	c14acc5bd7339aac671d118d5cd50bcf6eacec44	tests/cases/run/ffi-callback-foreign-thread-panics.stderr
 file	123f60c77e30d9bc5ec1d6da06c3f08cea5af111	tests/cases/run/ffi-callback-foreign-thread-panics.stdout
@@ -49637,12 +49638,14 @@ file	988fb714d58afc577b8831ecf3ddbcd61fa8f139	tests/cases/run/ffi-callback-reent
 file	515c93d653565b1292714fbfb2936706a0023c37	tests/cases/run/ffi-callback-reentered-panics.stdout
 file	9a2ee0c74009bb4aea217feb5a951cd09ad5f5ba	tests/cases/run/ffi-callback-registration-field.stdout
 file	1544c4f41aaf0cc0c2f30bc9bb986b7692c93a5e	tests/cases/run/ffi-callback-registry-ivar.stdout
+file	afda9eb0b1370c4fd2b3a7be978a4a8318946a22	tests/cases/run/ffi-callback-reserve-in-call.stdout
 file	d9f689da6c6d160da87bbebf160776e6d7f00f50	tests/cases/run/ffi-callback-scoped.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-stale-panics.exitcode
 file	736edfebafdd69ef264877f12719f2d5d74fd7ff	tests/cases/run/ffi-callback-stale-panics.stderr
 file	80328cb77ec0a3b90fd3b525a0f67c1bf6aa1106	tests/cases/run/ffi-callback-stale-panics.stdout
 file	d5a7909ab06a1a08247d8d47c43d1f55aa95239e	tests/cases/run/ffi-callback-stateless-spilled-argument.stdout
 file	17267208097a33440117060e1cf4a65721944434	tests/cases/run/ffi-callback-stateless.stdout
+file	abd7e0812199aca15f988867c957f36ca269629b	tests/cases/run/ffi-callback-unregister-notifies.stdout
 file	a328e258a6929eceb9fecb864128dedd62854fb0	tests/cases/run/ffi-callback-workers.stdout
 file	44f6fd587ddf18c42d9b614eebca028b799524cc	tests/cases/run/ffi-pointer-value.stdout
 file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-canceled.stdout

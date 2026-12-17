@@ -22,6 +22,7 @@ static const struct {
     {27, 15u}, /* byn_ns_from_parts only off Windows, byn_ns_from_filetime only on it (no unused-function warnings); error codes unchanged */
     {28, 15u}, /* `byn_sort_ctx` (`List.sort(by:)`); `byn_sort` sorts through it; error codes unchanged */
     {30, 15u}, /* `Test.skip`: `byn_test_skip`, `byn_test_skip_report`; error codes unchanged */
+    {31, 15u}, /* callback registry grows in chunks past 4096 slots; misuse panics before the closed short-circuit; error codes unchanged */
 };
 
 int main(void) {

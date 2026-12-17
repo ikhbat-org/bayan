@@ -2496,3 +2496,5 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   `string.lowercased`/`uppercased` (the runtime's simple tables), with round trips; orbits needing an inverse lookup
   (`σ`/`ς`, Kelvin sign) are not complete.
 - Case `run/std-regex-flags.byn`; std regex tests 132 pass locally (concatenated module, installed bayan 0.5.6).
+
+- **2026-12-17 — §18.1 callbacks review fixes (runtime 25).** `byn_cb_enter` checks a stale key and a foreign thread before the closed-registry short-circuit; `byn_cb_exit` checks the key's generation (current, or one behind for a slot released mid-call); the slot table grows in doubling chunks from `calloc` (4096, 8192, …, stable addresses, chunk table read under the lock) up to the key index limit, `callback registry full` only there. Spec rule 13 order updated. Cases `run/ffi-callback-unregister-notifies`, `-reserve-in-call`, `-call-after-close`; runtime tests `callbacks-grow.c` and two closed-registry panic modes. Stdcall trampolines for callbacks stay x64-only (not done).

@@ -2741,10 +2741,10 @@ Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-sto
     `reserve` with no slot left panics `callback registry full`.
 13. A trampoline reaches its handler only through `Callbacks.call(key, else: v, h => …)`. In every build mode it
     checks, in order:
-    - Registry closed: returns `v`.
-    - `tombstone`: returns `v`, and frees the slot.
+    - `tombstone`: returns `v`, and frees the slot (a closed registry leaves it).
     - Generation mismatch: panics `callback on a released registration`.
     - Calling thread is not the slot's thread: panics `callback on a foreign thread`.
+    - Registry closed: returns `v`. Misuse above panics even during shutdown.
     - Depth above 0 and the method takes `ref this`: panics `callback re-entered`.
 
     It then adds one to the depth, calls `h` with the handler, and subtracts one. A method with a read-only `this` may
