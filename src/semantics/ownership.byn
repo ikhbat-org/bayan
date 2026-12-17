@@ -694,6 +694,13 @@ OwnState t24Default(ref Ownership a, through ref Ctx c, for BExpr e, by move Own
     if boundKind(e) == .lambda {
         let captures = copyIds(in c.bLambdas[boundIndex(e)].captures)
         let moved = t24ClosureMoved(in c, for: e)
+        // Closures task 4 (rule *Mutable captures*, Q1334): a plain `var` moves into the closure too, so a later read
+        // is BYN2781; a unique one was marked by its `move` above.
+        for l in moved {
+            if !isUnique(ref c, for: c.locals[l].type) {
+                t24Set(ref state.moved, for: l, at: c.bLambdas[boundIndex(e)].span)
+            }
+        }
         for capture in captures {
             // Closures task 4: a capture a `move` closure takes is moved, not stored.
             continue if listContains(in moved, by: c.bLocals[boundIndex(capture)].local)
