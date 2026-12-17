@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1485
+cases	diag	1487
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -14417,10 +14417,12 @@ file	02edec489a6701e74f014729cdffa7fd89d8b7d4	tests/cases/diag/closure-captures-
 file	0362d7db1134efda5e0665215deb5269301c69d3	tests/cases/diag/closure-copied.diag
 file	17c7008c436878b78a6bf6ef84b4b2004fa45cdf	tests/cases/diag/closure-dyn-not-function.diag
 file	1b4be31a1a82f79271d88d56025f40ea6e21a410	tests/cases/diag/closure-effect-over-bound.diag
+file	acfce0d962b8bc03da86fe78243e3b594e22be49	tests/cases/diag/closure-lent-mutated.diag
 file	9951e8d0f89d2eed5586be6a9bfc156debd9bc87	tests/cases/diag/closure-let-assigned.diag
 file	cbc9744f14eb2358996b34e15d8f28738d0cd833	tests/cases/diag/closure-move-plain-type.diag
 file	2c0cfc85ab0c304d47a13355a45c1c84c6835c9e	tests/cases/diag/closure-needs-move.diag
 file	16124d9792a8fea38f52a4334511c389e4d811cc	tests/cases/diag/closure-outlives-arena.diag
+file	844152d94fe9bef34ba3fca863f0473bb02380f3	tests/cases/diag/closure-plain-kept-owned.diag
 file	f3c2351e176baeed3df117688431bd2297211936	tests/cases/diag/closure-plain-kept.diag
 file	567c324853af52ab73e6a03f524a2635b95589ed	tests/cases/diag/closure-var-after-move.diag
 file	663cf3724b642f30b6b849e0a15143d73e24a869	tests/cases/diag/closure-view-outlives.diag
