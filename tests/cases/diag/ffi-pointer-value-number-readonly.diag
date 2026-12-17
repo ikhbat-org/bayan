@@ -1,0 +1,15 @@
+warning BYN2311: `xs` is never reassigned; declare it with `let`
+
+  3 │     var xs = [1, 2]
+    │         ^^
+    │
+  help: declare it with `let` to tell the reader the value never changes
+    │ 3 │     let xs = [1, 2]
+    │   │     +++
+
+error BYN2106: cannot modify this value
+
+  6 │         p.value = 3
+    │         ^^^^^^^ a `readonly T*` is read-only
+    │
+  help: take a `T*` where C lets the pointee be written

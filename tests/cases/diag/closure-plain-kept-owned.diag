@@ -11,7 +11,8 @@ supported in v0.1
   29 │     return wrap(c)
      │                 ^
      │
-  help: let `wrap` take the `dyn` closure type, or pass a named function
+  help: let `wrap` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`), call
+        through a helper that keeps nothing, or pass a named function
 
 error BYN2022: passing a `dyn` closure as a plain function to `box`, which could keep it is not
 supported in v0.1
@@ -19,7 +20,8 @@ supported in v0.1
   35 │     let b = box(c)
      │                 ^
      │
-  help: let `box` take the `dyn` closure type, or pass a named function
+  help: let `box` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`), call
+        through a helper that keeps nothing, or pass a named function
 
 error BYN2022: passing a `dyn` closure as a plain function to `feed`, which could keep it is not
 supported in v0.1
@@ -27,4 +29,5 @@ supported in v0.1
   37 │     feed(sink, by: c)
      │                    ^
      │
-  help: let `feed` take the `dyn` closure type, or pass a named function
+  help: let `feed` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`), call
+        through a helper that keeps nothing, or pass a named function
