@@ -96,7 +96,11 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
                 return
             }
             ldMarkTemporary(ref c, through: ref l, for: c.bExprStmts[i].expr)
-            let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
+            var value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
+            // A discarded `File` (or value holding one) that nothing names closes at the end of the statement.
+            if !ldNamed(in c, for: c.bExprStmts[i].expr) {
+                value = ldHoldFile(ref c, through: ref l, as: value, at: span, holders: true)
+            }
             emitEffect(ref c, through: ref l, for: value)
         case .assertStmt:
             // T5's `lowerAssert` reads the condition's syntax through T21's `exprSyntax` (Q778).
