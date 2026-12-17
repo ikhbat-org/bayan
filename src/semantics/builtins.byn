@@ -765,7 +765,7 @@ ModId t9Create(ref Ctx c) {
     )
     // `Fs.entries(path)` (docs/design/2026-12-17-std-dir-entries.md), last for the same reason.
     let entryKind = t9Enum(ref c, from: entryKindSource, by: m)
-    let dirEntry = t9DirEntry(ref c, by: m, kind: enumTypeOf(entryKind))
+    let dirEntry = t9DirEntry(ref c, by: m, as: enumTypeOf(entryKind))
     let fsEntries = t9Make(
         ref c,
         by: m,
@@ -781,7 +781,7 @@ ModId t9Create(ref Ctx c) {
 
 /// `struct DirEntry { string name; EntryKind kind; i64 size; Time modified; bool hidden }`, `Fs.entries`'s element, with
 /// its fields declared here (a builtin file is not in any module's list, so the declare pass does not see it).
-StructId t9DirEntry(ref Ctx c, by ModId m, kind Type kind) {
+StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
     let file = t9Parse(ref c, for: dirEntrySource, by: m)
     let name = t9DeclName(ref c, for: file, at: 0)
     let s = newStruct(
