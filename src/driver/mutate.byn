@@ -266,8 +266,8 @@ i32 mutateBinary(in List<string> args) uses alloc, clock, console, env, fs, proc
         Io.stderr.write($"bayan: `{jobsName}` expects a positive whole number, got `{jt}`\n")
         return exitUsage
     }
-    // the workers are this driver started again (`mutateWorker`), started natively via `Io.start` + Spec 027 `scope`/`spawn`
-    // across macOS, Linux, and Windows (Spec 037 R1), using `$BAYAN_EXE`.
+    // the workers are this driver started again (`mutateWorker`), named through `$BAYAN_EXE` as the golden runner's `--jobs` workers;
+    // `t13Workers` starts them under a group-leading `sh` off Windows and through `Io.start` on Windows (spec 037 R1)
     var driver = ""
     if jobs > 1 {
         driver = Env.get("BAYAN_EXE") ?? ""
@@ -822,7 +822,11 @@ List<ExternalResult>? mutationRunExternal(
     return results
 }
 
-/// Drains a worker's stdout pipe so the child never blocks on a full pipe buffer.
+/// `sh -c` text: starts `$1 mutate --mutate-worker $3 <k> $2 $4 $5 -- <command>` for k from 0 to `$2 - 1` in the background, the
+/// command being the arguments after `$5`, stdout dropped and stderr in `$3`/err-<k>, and waits for all (the pool off Windows).
+const string t13WorkersScript = "exe=$1 n=$2 dir=$3 limit=$4 bin=$5; shift 5; k=0; while [ \"$k\" -lt \"$n\" ]; do \"$exe\" mutate --mutate-worker \"$dir\" \"$k\" \"$n\" \"$limit\" \"$bin\" -- \"$@\" >/dev/null 2>\"$dir/err-$k\" & k=$((k + 1)); done; wait"
+
+/// Windows (no `sh`): drains a worker's stdout pipe so the child never blocks on a full pipe buffer.
 void t13DrainStdout(move ChildReader reader) uses process, suspend {
     let r = move reader
     let buffer = Untrusted(stackalloc u8[4096])
@@ -852,7 +856,8 @@ void t13CaptureStderr(move ChildReader reader, to string errPath) uses alloc, fs
     Io.writeFile(errPath, collected.span) catch {}
 }
 
-/// Spec 037 R1: runs one mutant worker process directly via `Io.start` (no `/bin/sh`, works on macOS, Linux, and Windows).
+/// Spec 037 R1, Windows: runs one mutant worker process via `Io.start` (no `sh` there; off Windows `t13Workers` starts them through
+/// `Rt.Internal.runGroup` so an interrupt reaches them, spec 029 R6).
 void t13RunWorker(
     string driver,
     at string dir,
@@ -906,11 +911,25 @@ string t13Workers(
     Io.createDirectory(dir) catch { panic($"cannot create the directory {dir}") }
     let path = Path.combine(dir, "sites")
     Io.writeFile(path, list.finish().bytes) catch { panic($"cannot write {path}") }
-    scope {
-        for k in 0..jobs {
-            spawn t13RunWorker(driver, at: dir, by: k, to: jobs, as: limitMs, for: binary, through: command)
+    // coverage-exempt: Q1286 through `Target.os` the Windows arm (no `sh`, no process groups: spec 029 R3)
+    if Target.os is .windows {
+        scope {
+            for k in 0..jobs {
+                spawn t13RunWorker(driver, at: dir, by: k, to: jobs, as: limitMs, for: binary, through: command)
+            }
         }
+        return dir
     }
+    var args = List<string>()
+    for a in ["-c", t13WorkersScript, "sh", driver, $"{jobs}", dir, $"{limitMs}", binary] {
+        args.append(a)
+    }
+    for a in command {
+        args.append(a)
+    }
+    // a failure to start `sh` leaves every outcome unwritten, which `mutationRunExternal` reports at the first site; `sh` leads a process
+    // group of its own that the runtime sends SIGTERM when this process is interrupted (spec 029 T9, R6), its workers in that group
+    let _ = Rt.Internal.runGroup("sh", args.span)
     return dir
 }
 
