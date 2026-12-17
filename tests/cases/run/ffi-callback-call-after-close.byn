@@ -1,0 +1,37 @@
+// os: unix
+// Spec §18.1 rule 13: a call after the registry closed at exit. A `__cxa_atexit` function (it takes the key as its argument)
+// runs after `main` returned and the registry closed, so a `Callbacks.call` on a permanent key there returns its `else:` value without
+// running the handler.
+interface ITick {
+    void tick(ref this) uses console
+}
+
+struct Ticker : ITick {
+    void tick(ref this) {
+        print("tick")
+    }
+}
+
+extern c {
+    @cName("puts") c_int puts(cstr text)
+    @cName("__cxa_atexit") c_int onExit((PermanentKey<ITick>) -> void uses console f, PermanentKey<ITick> key, c_void*? dso)
+}
+
+@exportC("bayan_exit_call")
+void atExit(PermanentKey<ITick> key) uses console {
+    let r = Callbacks.call(key, else: i64(-1), h => {
+        h.tick()
+        return i64(1)
+    })
+    unsafe because "libc's puts writes the result after main's output" {
+        let _ = puts(r == -1 ? c"after close: declined" : c"after close: ran")
+    }
+}
+
+void main() {
+    let Reserved<PermanentKey<ITick>> reserved = Callbacks.reserve(Owned(Ticker {}))
+    unsafe because "the exit function receives the permanent key as its argument" {
+        let _ = onExit(atExit, reserved.key, null)
+    }
+    reserved.permanent()
+}

@@ -6,6 +6,7 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-17 — Neon review fixes on feat/057-prep.** `bayan lsp`: header, document and byte caps, per-analysis arena, UTF-16 positions (utf-8 when negotiated), case-insensitive `Content-Length`, percent-decoded URIs; `filc.sh` gate counts golden failures; mutate cache atomic and capped, stderr capture head+tail; `hosts` option validation and 64 KiB log tail; `script-tests.sh` signal cleanup. Tests in `lsp.test.byn`, `mutate.test.byn`, `hosts*.byn`, `filc.test.sh`. Checked on a host (see the commit).
 - **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
   (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
   like `MutexGuard.value`; BYN8007 outside `unsafe`, BYN2106 when written through `readonly T*`; emitted as `(*p)`.
@@ -2429,6 +2430,8 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   file. `shown` now skips them (`t5LeftOutDefault`). Case `run/assert-left-out-default/`.
 - BYN4001 `byn_builtin_Utf8Invalid`: every builtin enum but `Utf8Invalid` had a typedef in `bayan-rt.h`, and a shown
   `invalid: .replace` argument needs the C type. Added it; `BYN_RUNTIME_VERSION` 18. Case `run/assert-utf8-invalid.test.byn`.
+
+- 2026-12-17 `Test.skip(reason)` (Lawh): builtin `.testSkip` of type `never`, lowered as record-reason + cleanups + `return` (runtime `byn_test_skip`, `byn_test_skip_report`, test child exit 5, `BYN_RUNTIME_VERSION` 22); `bayan test` status `skipped`, summary `N skipped`. BYN2876 outside a statement of a test block. Q1394.
 ## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
 
 - Merged `feat/057-prep` (spec 037 mutate work, spec 035 hosts tools, `bayan lsp` skeleton, parallel script tests) into
@@ -2437,6 +2440,16 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
 - Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
 
+## 2026-12-17 — `List` `where`/`first`/`any`/`count`/`sort(by:)` (worker lead-t0jl, Lawh ask item 3)
+
+- Builtin functions per list type, made on first use (`semantics/listquery.byn`), bound as calls with a receiver like
+  `Callbacks.call`, so lambdas, `it`, captures, effects (R16) and borrows go through the ordinary call paths. C helpers
+  per list type call the function value on each element (`cprint/listquery.byn`); `sort(by:)` uses the new runtime
+  `byn_sort_ctx` (the same stable in-place merge as `byn_sort`, which now goes through it), `BYN_RUNTIME_VERSION` 19.
+- Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
+  `sort(by:)` takes a `(T, T) -> bool`.
+
+||||||| d9d8b02fde
 ## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
 
 - `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
@@ -2494,3 +2507,4 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Runtime version 29 (26 was reserved, but dev was already at 27; alloc-id gave 29).
 - Tests: `runtime/tests/fs-entries-kind.c` (kind per tag, size saturation), `run/fs-entries-long-name` (unix),
   `run/fs-entries-windows-paths` (windows; its expected file written from the design, not from a run: no Windows run).
+- **2026-12-17 — §18.1 callbacks review fixes (runtime 25).** `byn_cb_enter` checks a stale key and a foreign thread before the closed-registry short-circuit; `byn_cb_exit` checks the key's generation (current, or one behind for a slot released mid-call); the slot table grows in doubling chunks from `calloc` (4096, 8192, …, stable addresses, chunk table read under the lock) up to the key index limit, `callback registry full` only there. Spec rule 13 order updated. Cases `run/ffi-callback-unregister-notifies`, `-reserve-in-call`, `-call-after-close`; runtime tests `callbacks-grow.c` and two closed-registry panic modes. Stdcall trampolines for callbacks stay x64-only (not done).

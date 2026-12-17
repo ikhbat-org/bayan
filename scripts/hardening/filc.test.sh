@@ -140,5 +140,8 @@ grep -q 'Fil-C or fiber-stub lines 1$' <<<"$out"; check "the Fil-C lines are cou
 fc fiber ""; [ $rc = 3 ]; check "--compiler exits 3 when the compiler reached the fiber stub" $?
 fc none ""; [ $rc = 3 ]; check "--compiler exits 3 when the golden runner ran no case" $?
 
+out=$(FAKE_GOLDEN='failed run/assert-pass' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/assert-pass 2>&1); rc=$?
+[ $rc = 3 ]; check "a golden failure alone (no finding, built, no unchecked) exits 3" $?
+
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]
