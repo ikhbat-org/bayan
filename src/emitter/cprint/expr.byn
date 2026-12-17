@@ -955,6 +955,11 @@ public string call(
     if receiver != -1 && semantics.kindOf(ltree.typeOf(in c, through: in t, for: receiver)) == .dynRef {
         dyn = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     }
+    // Closures task 6: `f(x)` on a closure `dyn F` (an `Owned<dyn I_F>`) is its `invoke` slot on the box.
+    let closureCall = receiver != -1 && semantics.isDynFunction(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
+    if closureCall {
+        dyn = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
+    }
     // Through a function value: its code with its environment first; lowering leaves the receiver a local, so naming it twice is safe.
     // Q1: round 4 redoes this (CEmitter.cs:1919).
     var string? value = null
@@ -1002,7 +1007,7 @@ public string call(
     var callee = ""
     if let d2 = dyn {
         // Callbacks task 2: an owned table holds the interface's table first.
-        let owned = semantics.isDynOwned(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
+        let owned = closureCall || semantics.isDynOwned(ref c, for: ltree.typeOf(in c, through: in t, for: receiver))
         callee = owned ? $"{d2}.vt->m.{slotName(ref c, for: fn)}" : $"{d2}.vt->{slotName(ref c, for: fn)}"
     } else if let v2 = value {
         callee = $"{v2}.fn"
