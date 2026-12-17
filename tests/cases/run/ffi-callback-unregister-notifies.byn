@@ -1,7 +1,9 @@
 // os: unix
-// Spec §18.1 rules 10 and 14: a `Registration<U>` dropped inside its own `Callbacks.call` handler. The release runs while
-// the call is in progress (depth 1), so the unregister function runs now, the key goes stale, and the handler drop waits
-// for the call to return: the body still uses `h` after the drop. A later call on the slot finds it emptied.
+// Spec §18.1 rules 9 and 10: C notifies synchronously while a `Registration<U>` is dropped. The unregister function
+// draws before it empties the slot, as GLib runs a destroy-notify inside `g_source_remove`: the slot is `closing`, still
+// dispatches, and the call reaches the handler. Then the release drops the handler once, and a later draw finds the
+// slot emptied. (A lambda cannot capture an owned `Window`, so a drop inside a handler's own body is covered in
+// `runtime/tests/callbacks-registry.c`.)
 interface IView {
     void draw(ref this) uses console
 }
@@ -31,6 +33,8 @@ extern c {
 }
 
 void detach(ViewRef view) {
+    print("notifying")
+    draw(view.slot)
     unsafe because "the view's slot is ours to empty" {
         let _ = clearSlot(view.slot, null)
     }
@@ -55,23 +59,15 @@ Window open(c_ulong slot, as string title) {
     return Window { title: title, view: reserved.arm(ViewRef { slot: slot }, unregister: detach) }
 }
 
-void drawAndDrop(c_ulong slot, Window window) {
-    unsafe because "the slot holds a live key or NULL" {
-        if let key = loadKey(slot) {
-            Callbacks.call(key, h => {
-                h.draw()
-                let gone = move window
-                print($"dropping {gone.title} inside its own call")
-            })
-        }
-    }
-}
-
 void main() {
     var c_ulong slot = c_ulong(0)
     unsafe because "a pthread key stands in for the view's ivar" {
         let _ = keyCreate(out slot, null)
     }
-    drawAndDrop(slot, move open(slot, as: "main"))
+    {
+        let window = open(slot, as: "main")
+        draw(slot)
+        print($"closing {window.title}")
+    }
     draw(slot)
 }
