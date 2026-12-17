@@ -51,6 +51,8 @@ merge good || fail "a clean branch was refused: $(cat "$t/err")"
 in_progress && fail "a clean merge left MERGE_HEAD"
 grep -qx '' "$t/freeze.args" || fail "freeze-check did not run in worktree mode: $(cat "$t/freeze.args")"
 [ -s "$t/docs.args" ] || fail "the docs check did not run"
+grep -qx "freeze-check $(git rev-parse 'HEAD^{tree}') ok" .git/bayan-checks-passed || fail "the passed freeze-check was not recorded for the merged tree"
+[ "$(grep -vc '^freeze-check [0-9a-f]* ok$' .git/bayan-checks-passed)" = 0 ] || fail "more than the freeze-check was recorded: $(cat .git/bayan-checks-passed)"
 
 branch mixed "feat: source and golden|src/m.byn tests/cases/lex/m.tokens" "chore: bootstrap|bootstrap/m.c"
 merge mixed && fail "a source+golden commit merged"
@@ -69,10 +71,12 @@ rc=0; git merge -q --no-ff -m "merge: octopus" mixed stale > /dev/null 2> "$t/er
 grep -q 'golden-commit-check' "$t/err" && grep -q 'bootstrap-fresh' "$t/err" || fail "the octopus refusal does not name both heads' checks: $(cat "$t/err")"
 git merge --abort
 
+nrec="$(grep -c . .git/bayan-checks-passed)"
 branch freeze "chore: marker|bad-freeze"
 merge freeze && fail "a failing freeze-check merged"
 grep -q 'freeze-check failed' "$t/err" || fail "the refusal does not name freeze-check: $(cat "$t/err")"
 git merge --abort
+[ "$(grep -c . .git/bayan-checks-passed)" = "$nrec" ] || fail "a failed freeze-check recorded a pass: $(cat .git/bayan-checks-passed)"
 
 git checkout -q -b weaken "$base"; : > lib/c.byn; git commit -qam "feat: drop a contract"; git checkout -q dev
 merge weaken && fail "a branch removing a contract merged"
