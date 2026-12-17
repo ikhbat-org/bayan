@@ -12,9 +12,16 @@ string t057Call(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
     let fn = c.bCalls[n].function
     let builtin = c.functions[fn].builtin
     let receiver = c.bCalls[n].receiver
-    let list = ltree.typeOf(in c, through: in t, for: receiver)
+    // The element is the function's parameter, or what `first()` returns an optional of.
+    var Type element = -1
+    if builtin == .listFirst {
+        element = c.optionalTypes[i64(c.functions[fn].returnType & 0xFFFFFFFF)]
+    } else {
+        let ft = c.locals[c.functions[fn].parameters[0]].type
+        element = c.functionTypes[i64(ft & 0xFFFFFFFF)].parameters[0]
+    }
+    let list = semantics.internList(ref c, by: element)
     let lt = cType(ref cc, from: ref c, for: list)
-    let element = c.listTypes[i64(list & 0xFFFFFFFF)]
     let lk = key(ref c, for: list)
     let rv = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)
     // An element borrowed by pointer (`semantics.typeByPointer`) is passed so, as a function value takes it.

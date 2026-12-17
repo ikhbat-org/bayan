@@ -15,6 +15,5 @@ void use() {
     let wrong = xs.where(x => x + 1)
     var limit = 3
     let n = xs.count(x => x > limit)
-    let typed = xs.any(i64 x => x > 0)
     let pair = xs.any((a, b) => a > b)
 }

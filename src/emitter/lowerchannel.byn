@@ -49,6 +49,7 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity
     or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
     or .reservedArm or .reservedPermanent
+    or .listWhere or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy
     or .atomicLoad or .atomicStore or .atomicAdd or .atomicExchange or .atomicCompareExchange
 
 /// Registers the drop of `local` at the end of the innermost block, when it holds a runtime handle. A `File` local of a

@@ -102,5 +102,18 @@ BExpr t057BindListQuery(
             )
         }
     }
-    return bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: receiver, at: syntax)
+    let bound = bindFunctionCall(ref b, through: ref c, for: in call, by: fn, from: receiver, at: syntax)
+    // `sort(by:)` takes `ref this`: the list must be writable (a `var`), as for a declared `ref this` method, whose
+    // check `bindFunctionCall` queues only for functions with a `this`.
+    if kind == .listSortBy && boundKind(bound) == .call && c.bCalls[boundIndex(bound)].receiver != -1 {
+        c.mutationChecks.append(
+            MutationCheck {
+                source: b.file,
+                function: host(b, through: c),
+                callee: fn,
+                receiver: c.bCalls[boundIndex(bound)].receiver,
+            },
+        )
+    }
+    return bound
 }
