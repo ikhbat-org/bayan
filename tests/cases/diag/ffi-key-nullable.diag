@@ -1,0 +1,15 @@
+error BYN2881: `UnregisterKey<IView>?` cannot cross the C boundary in a parameter of `storeKey`
+
+  11 │     @cName("set") void storeKey(c_ulong slot, UnregisterKey<IView>? key)
+     │                                               ^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: a key is never null: pass `UnregisterKey<IView>`; `UnregisterKey<IView>?` is for a result or
+        an `out` parameter
+
+error BYN2888: `UnregisterKey<IView>? -> void` cannot be a C callback in a parameter of `each`: a
+parameter is not a C type
+
+  12 │     @cName("each") void each(UnregisterKey<IView> key, (UnregisterKey<IView>?) -> void f)
+     │                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: give the callback C types only, return one, and drop `fails` and `suspend` (spec §18.1)

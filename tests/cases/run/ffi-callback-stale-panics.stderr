@@ -1,0 +1,2 @@
+panic: callback on a released registration
+  at ffi-callback-stale-panics.byn:33
