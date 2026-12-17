@@ -2436,7 +2436,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
   the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
 - Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
-||||||| d9d8b02fde
 
 ## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
 
@@ -2448,7 +2447,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   concurrency cases moved (function ids shift by the new builtin). LSan `run/fs-entries`: 335 bytes, all strings (the
   four entry names, as `io-list-dir`'s 15, and the case's interpolations); ratchet row added. Windows path not run.
 - Left from the Dalil line: Trash, extended attributes, file watching, volumes, pseudo-terminal (items 2–6).
-||||||| d9d8b02fde
 ## 2026-12-17 — std.regex over Unicode (worker, Midad's ask)
 
 - `\w`, `\d`, `\b` (and `\W`, `\D`, `\B`) are Unicode by default (Q1391): `lib/std/regex/unicode.byn` holds `wordRanges`
@@ -2466,3 +2464,5 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Runtime: offsets past a 32-bit `off_t` refused, Windows size clamped to `INT64_MAX`, FILETIME epoch subtracted in
   uint64; `BYN_RUNTIME_VERSION` 24. Case `run/file-discarded-closes`.
 - wp1: run/ 798 passed (3 pending), diag/ 1473, emit/ 1; LSan on `run/file-` (8 cases) 0 bytes.
+## 2026-12-17: bayan-part failures on dev HEAD
+- help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.

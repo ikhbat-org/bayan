@@ -79,12 +79,17 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             let initializer = c.bLocalDecls[i].initializer
             note(ref c, through: ref l, for: local)
             l.interpTemp = -1
+            var neverReturns = false
             if initializer != -1 {
                 let target = localExpr(ref c, at: span, for: local)
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
+                neverReturns = isNeverExpr(value)
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
-            ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+            // An initializer that never returns ends the flow at its panic: no companion block to release after it.
+            if !neverReturns {
+                ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+            }
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {

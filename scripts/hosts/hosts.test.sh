@@ -54,6 +54,12 @@ k="$tmp/kit"; mkdir -p "$k"; cp "$root/scripts/hosts/in-clone.sh" "$k/"
 printf '#!/bin/sh\necho "args: $*"\n' > "$k/env-check.sh"
 out="$(bash "$k/in-clone.sh" --mem 14G check 2>&1)"
 grep -q -- '--mem-gb 12$' <<<"$out" && grep -q '^result check rc=0 ' <<<"$out" || fail "in-clone memory floor: $out"
+# golden runs every selector in one invocation with --jobs; the zig cache is shared and capped; the disk auto-prune exists
+grep -q -- '"\$BAYAN_EXE" test tests/cases --jobs "\$jobs" "\${sel\[@\]}"' "$root/scripts/hosts/in-clone.sh" || fail "golden is not one --jobs run"
+grep -q 'zcache=\$HOME/code/.hosts/zig-cache' "$root/scripts/hosts/in-clone.sh" && grep -q -- '-gt 4096' "$root/scripts/hosts/in-clone.sh" || fail "zig cache not shared and capped"
+grep -q -- '--all-idle --idle-hours 24' "$root/scripts/hosts/in-clone.sh" || fail "no disk auto-prune"
+rc=0; bash "$root/scripts/cleanup/remote-test-clones.sh" --host local --root "$tmp" --all-idle >/dev/null 2>&1 || rc=$?
+[ $rc = 2 ] || fail "--all-idle without --idle-hours 24 exited $rc"
 
 # lib.sh: each host's transport (stub ssh prints its argv), a quote refused, an unknown host refused
 printf '#!/bin/sh\nfor a in "$@"; do printf "[%%s]" "$a"; done; echo\n' > "$tmp/ssh"; chmod +x "$tmp/ssh"

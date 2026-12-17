@@ -1,0 +1,19 @@
+(?i)bayan in Bayan BAYAN bAyAn: [Bayan][BAYAN][bAyAn]
+(?i)é in É é e: [É][é]
+(?i)[à-þ]+ in CAFÉ ÀÞ: [É][ÀÞ]
+(?i)[α-ω]+ in ΛΟΓΟΣ λογος: [ΛΟΓΟΣ][λογος]
+(?i)мир in МИР Мир: [МИР][Мир]
+(?i)[^a-z]+ in abCD12: [12]
+(?i)سلام in سلام: [سلام]
+a(?i:b)c in aBc abc aBC: [aBc][abc]
+(?m)^\w+$ in one
+تو
+
+three: [one][تو][three]
+^\w+$ in one
+two: 
+(?im)^a in A
+a
+b: [A][a]
+a(?i)b: unsupported flags after the start of the pattern (use `(?i:…)`) @1
+(?s).: unsupported named groups and flags other than `i` and `m` @0
