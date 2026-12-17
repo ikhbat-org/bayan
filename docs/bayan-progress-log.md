@@ -2392,3 +2392,18 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   owner, including inside a struct or list (`ltree.ownsHeap`) and as a call result no name holds (`ldHoldFile`).
 - wp1: `run/file-` 5/5 golden; LSan cell 0 bytes; the five cases built with `--target windows-x64` and run on Windows
   NTFS (`/mnt/c`) all match the expected stdout.
+
+## 2026-12-17 — 0.5.6 aftermath, release-from-main rule, §18.1 callbacks, leak fixes
+
+- Owner rule (now `docs/RELEASING.md`): a release ships from `main` through a no-ff PR merge; the tag is lightweight on
+  that merge commit (GitHub then shows the signed merge's Verified badge); main merges back into dev; post-release
+  fixes reach main only as a PR of `-x` cherry-picks. v0.5.6 re-tagged lightweight at 48734b3105; `ship.sh` tags
+  lightweight. PR #24 (0.5.6 docs sweep) merged no-ff to main (4ffd401d1d) and back into dev; Pages deployed.
+- Merged to dev: lead-wgl4 (list temporaries, owned-text `let` locals, null-tested call results released), lead-79rr
+  (§18.1 callbacks with state, BYN2894–2896) and lead-aouo (its review fixes: registry lock, close at exit, `ref this`
+  aliasing, key `bitcast`, key places), lead-j96o (std `File`). Each verified on wp1 after merging dev in (run/, diag/,
+  emit/, emit-c/) with a fresh bootstrap regen. Neon reviewed §18.1 and `File`; the `File` findings are with lead-gglq.
+- BYN2895's doc example did not compile (bare `this`, then a pointer in an interface method); fixed with the
+  embedded copy regenerated.
+- wp1: a 22.5 GB uncapped LSan probe from a lead had run for two hours; killed. Disk under the floor again: removed
+  idle clones, the Bayān build cache and scratch in the idle rev4/rev5 clones (45 GB free).
