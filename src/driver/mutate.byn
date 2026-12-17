@@ -549,7 +549,7 @@ MutationResult mutationRun(
         // A pending test (exit 4) is left out without a warning; it is not meant to pass yet.
         // A timed-out run's exit code is -1 (`t13Run`), so `!timedOut` never fails after exit 4 and exit 0 is never timed out.
         // coverage-exempt: Q1258 through `if outcome.exitCode != 0 || outcome.timedOut` the conditions MutationRunner.cs:45-46 test
-        continue if outcome.exitCode == 4 && !outcome.timedOut
+        continue if (outcome.exitCode == 4 || outcome.exitCode == 5) && !outcome.timedOut
         if outcome.exitCode != 0 || outcome.timedOut {
             excluded.append(t)
             continue

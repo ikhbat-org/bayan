@@ -91,6 +91,14 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
                 l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
             }
         case .exprStmt:
+            if isTestSkipCall(c, for: c.bExprStmts[i].expr) {
+                // §20 `Test.skip(reason)`: record the reason, run the cleanups, and return from the test block
+                let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
+                emitEffect(ref c, through: ref l, for: value)
+                emitCleanups(ref c, through: ref l, at: 0, for: -1)
+                emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: -1 }))
+                return
+            }
             if t56IsSpawnCall(in c, through: in l, for: c.bExprStmts[i].expr) {
                 let _ = t56LowerSpawn(ref c, through: ref l, for: c.bExprStmts[i].expr)
                 return
@@ -293,6 +301,12 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         from: BBinary { span: span, op: op, left: current, right: value, type: targetType },
     )
     emitAssign(ref c, through: ref l, to: target, as: combined)
+}
+
+/// Whether `e` is a call of `Test.skip`.
+bool isTestSkipCall(in Ctx c, for BExpr e) {
+    return false if ltree.isLowered(e) || semantics.boundKind(e) != .call
+    return c.functions[c.bCalls[i64(e & 0xFFFFFFFF)].function].builtin == .testSkip
 }
 
 /// Lowerer.cs:510 `Return`.

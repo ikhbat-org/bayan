@@ -1,0 +1,16 @@
+// `Test.skip` stands as a statement in the body of a `test` block.
+void helper() {
+    Test.skip("not in a test")
+}
+
+test "in an expression" {
+    let x = Test.skip("no")
+}
+
+test "in a defer" {
+    defer Test.skip("late")
+}
+
+test "in a closure" {
+    let (() -> void) f = () => Test.skip("closure")
+}

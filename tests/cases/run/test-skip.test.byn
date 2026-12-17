@@ -1,0 +1,15 @@
+// `Test.skip(reason)` ends the block at once as skipped: no later statement runs, deferred cleanup does, and the run does not fail.
+test "passes" {
+    assert(1 + 1 == 2)
+}
+
+test "skips after its cleanup" {
+    defer print("cleanup ran")
+    let n = "x".length
+    if n == 1 {
+        print("before the skip")
+        Test.skip("needs a native window")
+    }
+    print("never printed")
+    assert(false)
+}

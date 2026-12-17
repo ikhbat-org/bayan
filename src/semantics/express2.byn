@@ -656,7 +656,7 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             if bKind == .testing {
                 let member = findTest(ref c, for: name)
                 if member == -1 {
-                    let near = suggest(name, by: in ["tempDir"])
+                    let near = suggest(name, by: in ["tempDir", "skip"])
                     let help = near is { } ? $"did you mean `{near}`?" : ""
                     report(
                         ref b,

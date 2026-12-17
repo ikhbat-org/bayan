@@ -758,6 +758,17 @@ ModId t9Create(ref Ctx c) {
         from: t9One("path", as: prim(.string)),
         at: ioError,
     )
+    // Made last so every earlier builtin keeps its id.
+    // `Test.skip(reason)` (spec §20): ends the running test block at once, reported as skipped with `reason`.
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "skip",
+        as: .testSkip,
+        to: prim(.neverKind),
+        from: t9One("reason", as: prim(.string)),
+        at: "Test.skip",
+    )
     return m
 }
 
@@ -1687,6 +1698,7 @@ FuncId findMemory(ref Ctx c, for string name) {
 /// A static member of `Test`, or -1.
 FuncId findTest(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"
+    return t9Function(ref c, for: "Test.skip") if name == "skip"
     return -1
 }
 

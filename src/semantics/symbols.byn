@@ -153,6 +153,8 @@ public enum BuiltinFunction {
     rtInternalProcessId
     rtInternalRunGroup
     testTempDir
+    /// `Test.skip(reason)` (spec §20): ends the running test block as skipped.
+    testSkip
     // Spec 027 phase 2 (P12, P14, P16): bound for the checker; the runtime and lowering come with T245, T275, T276.
     mutexNew
     asyncMutexNew
