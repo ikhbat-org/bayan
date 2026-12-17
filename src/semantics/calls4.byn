@@ -477,7 +477,8 @@ BStmt bindAssign(ref Binder b, through ref Ctx c, for in parser.AssignStmt a) {
     if op is null {
         // Callbacks task 1: a named function assigned to a function-typed place is a value (`rows[0].step = inc`).
         var BExpr assigned = -1
-        if kindOf(targetType) == .function {
+        // Closures task 6: so is one assigned to a closure place (`f = triple`); `convert` boxes it.
+        if kindOf(targetType) == .function || isDynFunction(ref c, for: targetType) {
             let found = bindExprFor(ref b, through: ref c, for: in a.value, to: targetType)
             assigned = built(ref b, through: ref c, for: found, from: in a.value)
         } else {

@@ -22,4 +22,8 @@ void main() {
         let label = rows[i].label
         rows[i].say(label)
     }
+    // A named function assigned to an existing closure place converts too.
+    var dyn (i64 -> i64) g = n => n
+    g = twice
+    print($"{g(4)}")
 }

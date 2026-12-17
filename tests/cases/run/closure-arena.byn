@@ -1,0 +1,18 @@
+// Closures task 8 (design 2026-12-10): a closure made under `provide allocator: arena` is boxed in the arena and
+// freed with it; captured values keep their own allocators. It is called and dropped inside the arena's block.
+struct Row {
+    dyn (i64 -> i64) scale
+}
+
+void main() uses alloc, console {
+    using let arena = Arena()
+    var i64 total = 0
+    provide allocator: arena {
+        let i64 factor = 3
+        var rows = List<Row>()
+        rows.append(Row { scale: move n => n * factor })
+        rows.append(Row { scale: n => n + 1 })
+        total = rows[0].scale(5) + rows[1].scale(5)
+    }
+    print($"{total}")
+}
