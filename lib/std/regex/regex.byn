@@ -305,7 +305,7 @@ struct Parser {
     /// `(?m)`: `^` and `$` also match after and before a `\n`.
     bool      multiline = false
     /// The end of the leading `(?im)` flag groups, where the next one may start.
-    i64       flagsEnd  = 0
+    bool      leading   = true
 
     /// `concat ('|' concat)*`.
     List<Inst> parseBranches(ref this) uses alloc fails RegexError {
@@ -440,6 +440,10 @@ struct Parser {
         let start = pos
         var frag = List<Inst>()
         let b = pattern.bytes[pos]
+        // `(?i)`/`(?m)` directives are allowed only before every other atom; any atom (a scoped `(?i:…)`, `(?:)`
+        // and an empty group included) ends that run.
+        let wasLeading = leading
+        leading = false
         if b == '(' {
             pos += 1
             var index = -1
@@ -465,10 +469,10 @@ struct Parser {
                     pos += 1
                     if end == ')' {
                         let message = "flags after the start of the pattern (use `(?i:…)`)"
-                        fail .unsupported(message: message, offset: start) if start != flagsEnd
+                        fail .unsupported(message: message, offset: start) if !wasLeading
                         fold = fold || setFold
                         multiline = multiline || setMultiline
-                        flagsEnd = pos
+                        leading = true
                         fail .syntax(message: "missing argument to repetition operator", offset: pos) if hasRepeatNext()
                         return frag
                     }
@@ -790,17 +794,38 @@ struct Vm {
 
 /// The blocks holding every cased letter of Unicode 16, as inclusive `lo, hi` pairs: `(?i)` walks a class range
 /// only inside them.
-const u32[42] casedBlocks = [
+const u32[46] casedBlocks = [
     0x0041, 0x024F, 0x0250, 0x02AF, 0x0345, 0x0345, 0x0370, 0x03FF, 0x0400, 0x052F, 0x0531, 0x0586,
     0x10A0, 0x10FF, 0x13A0, 0x13FD, 0x1C80, 0x1CBF, 0x1E00, 0x1FFF, 0x2126, 0x2184, 0x24B6, 0x24E9,
     0x2C00, 0x2D2D, 0xA640, 0xA7FF, 0xAB70, 0xABBF, 0xFF21, 0xFF5A, 0x10400, 0x104FF, 0x10570, 0x105BF,
-    0x10C80, 0x10CFF, 0x118A0, 0x118DF, 0x1E900, 0x1E943,
+    0x10C80, 0x10CFF, 0x118A0, 0x118DF, 0x10D50, 0x10D8F, 0x16E40, 0x16E7F, 0x1E900, 0x1E94B,
 ]
 
 /// Appends to `found` the simple case mappings of `r` not already there and other than `r` itself: its lowercase, its
 /// uppercase and their round trips (`ς` gives `Σ` and `σ`), from the runtime's Unicode tables behind
 /// `string.lowercased`/`uppercased`.
 void addCases(u32 r, to ref List<u32> found) uses alloc {
+    if r < 0x80 {
+        let flipped = r ^ 0x20
+        let isLetter = (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+        if isLetter && flipped != r {
+            var seen = false
+            for f in found {
+                seen = seen || f == flipped
+            }
+            found.append(flipped) if !seen
+        }
+        // `k` and `s` also fold to the Kelvin sign and `ſ` in Unicode, which RE2 and this module leave out.
+        return
+    }
+    if r == 0xDF || r == 0x1E9E {
+        let other = r == 0xDF ? u32(0x1E9E) : u32(0xDF)
+        var seen = false
+        for f in found {
+            seen = seen || f == other
+        }
+        found.append(other) if !seen
+    }
     let lower = single(runeText(r).lowercased(), for: r)
     let upper = single(runeText(r).uppercased(), for: r)
     let lowerUpper = single(runeText(lower).uppercased(), for: lower)

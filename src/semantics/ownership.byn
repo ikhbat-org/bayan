@@ -1385,6 +1385,7 @@ void t24CheckHandler(ref Ctx c, for FuncId fn, at BNode body, bool whole) {
 bool t24AllocatingFunction(BuiltinFunction b) {
     switch b {
         case .listNew
+            or .listWhere
             or .ownedNew
             or .strBufGrow
             or .strBufTemp

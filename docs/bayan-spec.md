@@ -628,7 +628,7 @@ void main() {
 - No stored callbacks: a visitor table, a `Dictionary<TokenKind, Func<…>>` or a parser rule table becomes a `switch` or a function-typed parameter threaded through the calls.
 - No function-typed fields or return types: no combinator style; helpers take their callback as a parameter on each call.
 - No `ref` captures: a lambda that must update a counter becomes a `ref` parameter of the called function, or the loop is written out.
-- No built-in `where`/`select`/`sort(by:)`: the port writes `any`, `indexWhere` and a sort over spans once in its own prelude.
+- No built-in `select`, and `where`/`any`/`sort(by:)` only on `List` since 0.5.7 (§16): the port writes `any`, `indexWhere` and a sort over spans once in its own prelude.
 - No generic aliases: `type Predicate<T>` is spelled per type (`type TokenPred = Token -> bool`).
 - No effect variables: a function-typed local that may use an effect declares it (`let (string -> string uses fs) hook = …`); parameters need nothing.
 - No lambdas in `const` initializers and no function values in static data: keyword tables stay arrays of names, not of handlers.
@@ -2140,6 +2140,7 @@ Function `expects` contracts (§7.9) detect bugs and panic in every build mode (
 
 - Ordered collections (`List`, `Deque`) use `append` / `prepend`; unordered ones (`Set`, `Map`) use `add`.
 - `List<T>` has `contains(x)` and `sort()`; `sort()` needs `<` on the element and is not promised stable (use `sort(by)`, not in 0.5, for a key; Q1316). (revised 2026-12-04)
+- **Queries that take a function (0.5.7, Q1393).** `List<T>` has `where(pred)` → a new `List<T>` from `context.allocator` (`uses alloc`), `first(pred)` and `first()` → `T?`, `any(pred)` → `bool`, `count(pred)` → `i64` (`length` stays the size), and `sort(by: less)`, in place (`ref this`) and stable, where `less` is a `(T, T) -> bool` that is true when its first argument goes before its second. `pred` is a `T -> bool`; a lambda, `it` (`xs.count(it > 2)`) or a named function, with §3.16's subset rules (captures by copy, BYN2821 for a `var`). `where` and `first` copy elements out, so on a list whose element holds a `List`, `Map`, `StrBuf` or `Owned` they are BYN2784, as `copy()` is. `sort()` without a function on an element without `<` is BYN2003. `where` returns a list, not the lazy sequence below; `all`, `last`, `indexWhere`, `select` and `removeWhere` are not in 0.5.7.
 - Costs are stated per method: `prepend`, `insert` and `removeFirst` are O(n) on `List` and O(1) on `Deque`.
 - **Size:** `length` (O(1), `i64`) on every collection; `count(p)` only counts the elements matching a predicate (strings: §3.2).
 - **Queries** (never allocate): `length`, `count(p)`, `isEmpty`, `hasItems`, `first` / `last` (`T?`), `xs[i]` (panics out of range), `tryGet(at: i)` (`T?`), `contains(x)` (needs `==` on the element, §6.7; on `List` too), `indexOf` (`i32?`), `indexWhere`, `any`, `all`.
@@ -2168,7 +2169,7 @@ let fixed = [1, 2, 3]                                // no target type: i32[3] o
 let headers = ["Accept": "*/*"]                      // no target type: Map<string, string>
 ```
 
-- (not in 0.5: everything that takes a lambda (`where`, `select`, `sumBy`, `removeWhere`, `sort(by)`, `join(sep, by: f)`), `Deque`, `Set` (and its literals), `prepend`, `insert`, `sorted`)
+- (not in 0.5: everything that takes a lambda (`select`, `sumBy`, `removeWhere`, `join(sep, by: f)`) beyond `List`'s `where`, `first`, `any`, `count` and `sort(by:)` (0.5.7), `Deque`, `Set` (and its literals), `prepend`, `insert`, `sorted`)
 
 > Round 2 §11: one size name and verb/participle pairs that follow §5.2; `first`/`last` return `T?` instead of a parallel `tryFirst`/`tryLast`. Codes: BYN2104, BYN2230, BYN2235, BYN2236.
 
