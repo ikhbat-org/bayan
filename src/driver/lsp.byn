@@ -80,23 +80,23 @@ string? lspIdJson(in List<json.JsonMember> members) uses alloc {
 string lspUriToPath(string uri) uses alloc {
     return uri if !uri.startsWith("file://")
     let b = uri.bytes
-    var out = List<u8>()
+    var dec = List<u8>()
     var i64 i = 7
     while i < b.length {
         let c = b[i]
         if c == 37 && i + 2 < b.length && lspHexValue(b[i + 1]) >= 0 && lspHexValue(b[i + 2]) >= 0 {
-            out.append(u8(lspHexValue(b[i + 1]) * 16 + lspHexValue(b[i + 2])))
+            dec.append(u8(lspHexValue(b[i + 1]) * 16 + lspHexValue(b[i + 2])))
             i += 3
         } else {
-            out.append(c)
+            dec.append(c)
             i += 1
         }
     }
     // `/C:/dir` -> `C:/dir`
-    if out.length >= 3 && out[0] == 47 && out[2] == 58 && ((out[1] >= 65 && out[1] <= 90) || (out[1] >= 97 && out[1] <= 122)) {
-        out.remove(at: 0)
+    if dec.length >= 3 && dec[0] == 47 && dec[2] == 58 && ((dec[1] >= 65 && dec[1] <= 90) || (dec[1] >= 97 && dec[1] <= 122)) {
+        dec.remove(at: 0)
     }
-    return Utf8.decode(out.span) catch uri[7..uri.length]
+    return Utf8.decode(dec.span) catch uri[7..uri.length]
 }
 
 /// The value of one hex digit byte, or -1.
