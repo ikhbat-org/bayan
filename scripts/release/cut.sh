@@ -55,15 +55,26 @@ fi
 # The site deploys from main on every push (.github/workflows/pages.yml), so the release commit must carry its pages for X.Y.Z
 # (docs/RELEASING.md step 1): Pages showed 0.4.1 after the 0.4.3 tag because the release commit did not.
 site="$root/site/content"
-# A moved or renamed page must not turn its check off: with site/content present, both pages must be there.
+# A moved or renamed page must not turn its check off: with site/content present, all three pages must be there.
 if [ -d "$site" ]; then
-  for page in install.page whats-new.page; do
+  for page in install.page whats-new.page ref-cli.page; do
     [ -f "$site/$page" ] || die "site/content/$page is missing; update the site pages (docs/RELEASING.md step 1)"
   done
 fi
 if [ -f "$site/install.page" ] && ! grep -qF "The current release is Bayan $v," "$site/install.page"; then
   die "site/content/install.page does not say 'The current release is Bayan $v,'; update the site pages (docs/RELEASING.md step 1)"
 fi
+# The derived samples must name X.Y.Z too: install.page's archive names and --version line, ref-cli.page's doctor line.
+# Each must be present (a reworded sample must not turn its check off) and none may name another version.
+sample_check() {  # <file> <grep -E pattern: its x.y.z matches> <what>
+  [ -f "$1" ] || return 0
+  local found; found="$(grep -oE "$2" "$1" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -u || true)"
+  [ -n "$found" ] || die "${1#"$root"/} has no $3; update the site pages (docs/RELEASING.md step 1)"
+  [ "$found" = "$v" ] || die "${1#"$root"/} $3 names $(tr '\n' ' ' <<<"$found")instead of $v; update the site pages (docs/RELEASING.md step 1)"
+}
+sample_check "$site/install.page" 'bayan-[0-9]+\.[0-9]+\.[0-9]+-(macos|linux|windows)-' "archive names (bayan-$v-<target>)"
+sample_check "$site/install.page" 'prints <code>bayan [0-9]+\.[0-9]+\.[0-9]+' "--version sample (prints bayan $v)"
+sample_check "$site/ref-cli.page" '◆ bayan +[0-9]+\.[0-9]+\.[0-9]+' "doctor sample (◆ bayan $v)"
 if [ -f "$site/whats-new.page" ] && ! head -n 1 "$site/whats-new.page" | grep -qxF "title: What's new in $v"; then
   die "site/content/whats-new.page is not titled 'What's new in $v'; update the site pages (docs/RELEASING.md step 1)"
 fi

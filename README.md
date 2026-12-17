@@ -10,7 +10,7 @@
 A small, explicit language that compiles to native executables. Errors are values, memory is visible.
 
 [![CI](https://github.com/ikhbat-org/bayan/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/ikhbat-org/bayan/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.4.x-1F3A5F)](CHANGELOG.md)
+[![Version](https://img.shields.io/github/v/release/ikhbat-org/bayan?include_prereleases&label=version&color=1F3A5F)](https://github.com/ikhbat-org/bayan/releases)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-1F3A5F)](#install)
 [![Runtime](https://img.shields.io/badge/runtime-none-C08A2E)](#what-bayān-has-instead)
 [![GC](https://img.shields.io/badge/GC-none-C08A2E)](#memory-you-can-see)
@@ -38,7 +38,7 @@ A program starts at `void main()`; a file holding only `print("Salam, world!")` 
 `bayan run hello.byn`.
 
 > [!NOTE]
-> Bayān is young (version 0.4.x): usable and self-hosting, but expect rough edges and changes between
+> Bayān is young (version 0.5.x): usable and self-hosting, but expect rough edges and changes between
 > versions.
 
 *Bayān (ASCII: Bayan). The CLI, package names, URLs and identifiers use `bayan`.*

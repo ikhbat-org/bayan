@@ -41,7 +41,7 @@ template: docs
 <dd>The signature part naming the error type a function can fail with.</dd>
 
 <dt id="fiber">fiber</dt>
-<dd>A lightweight task started with <code>async</code>; see <a href="cookbook-concurrency.html">the concurrency cookbook</a>.</dd>
+<dd>A lightweight task started with <code>spawn</code> inside a <code>scope</code>; see <a href="book-17-concurrency.html">Concurrency</a>.</dd>
 
 <dt id="head-first">head-first</dt>
 <dd>Declaration order: kind before name.</dd>
