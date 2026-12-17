@@ -1,7 +1,8 @@
 // A `File` closes when its owner ends: a local at the end of its block, one reassigned, one returned from a helper,
 // one held in a struct, a list cleared, and a call result no name holds (a receiver, an argument) at the end of its
-// statement. Each way runs 3000 times, past the 1024 open files a Linux process gets by
-// default, so a file left open would make a later open fail.
+// statement. Each way runs 3000 times, past the 256 (macOS) or 1024 (most Linux) open files a process gets by default,
+// so a file left open makes a later open fail there; the LSan cell (scripts/hardening/sanitize.sh --lsan) reports any
+// `File` left open as a leaked `byn_file`.
 struct Source {
     File file
     i64 size

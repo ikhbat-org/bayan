@@ -1,27 +1,27 @@
 // `Io.create` makes a file (or empties one) for reading and writing. Each `write` puts all its bytes after the last
 // write's, `sync` flushes them to the device, and reads name their offset as for `Io.open`, so a read does not move
-// where the next write goes. The file reads back the same through `Io.open` and `Io.readText`. A path in a missing
-// directory fails `notFound`.
+// where the next write goes. The file reads back the same through `Io.open` and `Io.readFile`. A path in a missing
+// directory fails `notFound`. The bytes are digits, printed without allocating.
 void main() uses fs, console, alloc fails IoError {
     let path = "file-create-write.tmp"
     try Io.writeFile(path, "old text that create throws away".bytes)
     let file = try Io.create(path)
     let empty = try file.size()
     print($"created: size {empty}")
-    try file.write("hello".bytes)
+    try file.write("01234".bytes)
     let buffer = stackalloc u8[16]
     let n = try file.read(at: 1, to: buffer)
-    print($"read at 1: \"{Utf8.decode(buffer[0..n], invalid: .replace)}\"")
-    try file.write(", ".bytes)
+    show("read at 1", buffer[0..n])
+    try file.write("56".bytes)
     try file.write("".bytes)
-    try file.write("world".bytes)
+    try file.write("789".bytes)
     try file.sync()
     let size = try file.size()
     print($"written: size {size}")
-    let text = try Io.readText(path)
-    print($"read back: {text}")
+    let whole = try Io.readFile(path)
+    show("read back", whole.span)
     let again = try reopened(path)
-    print($"reopened: {again}")
+    show("reopened", again.span)
     try Io.remove(path)
     let missing = Io.create("file-create-write-missing.tmp/x.tmp") catch switch {
         .notFound => {
@@ -37,12 +37,21 @@ void main() uses fs, console, alloc fails IoError {
     print($"missing directory: created, size {made}")
 }
 
-// The text of `path` read through `Io.open` in two reads.
-string reopened(string path) uses fs, alloc fails IoError {
+// `label` and the digits of `bytes`.
+void show(string label, ReadOnlySpan<u8> bytes) uses console, alloc {
+    var text = StrBuf.over(stackalloc u8[32])
+    for b in bytes {
+        text.append($"{b - 48}")
+    }
+    print($"{label}: \"{text.view}\"")
+}
+
+// The bytes of `path` read through `Io.open` in reads of 3 bytes.
+List<u8> reopened(string path) uses fs, alloc fails IoError {
     let file = try Io.open(path)
     let size = try file.size()
     var bytes = List<u8>()
-    let buffer = stackalloc u8[7]
+    let buffer = stackalloc u8[3]
     var at = 0
     while at < size {
         let n = try file.read(at: at, to: buffer)
@@ -51,5 +60,5 @@ string reopened(string path) uses fs, alloc fails IoError {
         }
         at += n
     }
-    return Utf8.decode(bytes.span, invalid: .replace)
+    return bytes
 }

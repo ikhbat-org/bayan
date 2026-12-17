@@ -1,9 +1,9 @@
 // `Io.open` gives a `File` that reads at the offset each call names (pread): `size()`, then reads at the start, in the
 // middle, across the end (fewer bytes), at and past the end (0 bytes) and at a 64-bit offset (0 bytes); the same offset
 // read twice gives the same bytes, as no cursor moves. A missing path fails `notFound` and a directory `isDirectory`;
-// `write` and `sync` on a file `Io.open` opened fail `invalidInput`.
+// `write` and `sync` on a file `Io.open` opened fail `invalidInput`. The bytes are digits, printed without allocating.
 void main() uses fs, console, alloc fails IoError {
-    try Io.writeFile("file-open-read.tmp", "0123456789abcdef".bytes)
+    try Io.writeFile("file-open-read.tmp", "0123456789012345".bytes)
     let file = try Io.open("file-open-read.tmp")
     let size = try file.size()
     print($"size: {size}")
@@ -11,54 +11,61 @@ void main() uses fs, console, alloc fails IoError {
     let i64[7] offsets = [0, 5, 12, 16, 40, 1099511627776, 5]
     for offset in offsets {
         let n = try file.read(at: offset, to: buffer)
-        print($"at {offset}: {n} bytes \"{Utf8.decode(buffer[0..n], invalid: .replace)}\"")
+        show(offset, n, buffer[0..n])
     }
-    print($"missing: {openError("file-open-read-missing.tmp")}")
+    openError("missing", "file-open-read-missing.tmp")
     try Io.createDirectory("file-open-read-dir.tmp")
-    print($"directory: {openError("file-open-read-dir.tmp")}")
+    openError("directory", "file-open-read-dir.tmp")
     try Io.removeDirectory("file-open-read-dir.tmp")
-    print($"file: {openError("file-open-read.tmp")}")
-    print(readOnly("file-open-read.tmp"))
+    openError("file", "file-open-read.tmp")
+    readOnly("file-open-read.tmp")
     try Io.remove("file-open-read.tmp")
 }
 
+// One read: its offset, its count and its digits.
+void show(i64 offset, i64 n, ReadOnlySpan<u8> bytes) uses console, alloc {
+    var text = StrBuf.over(stackalloc u8[32])
+    for b in bytes {
+        text.append($"{b - 48}")
+    }
+    print($"at {offset}: {n} bytes \"{text.view}\"")
+}
+
 // What opening `path` gives: the error case, or the size.
-string openError(string path) uses fs, alloc {
+void openError(string label, string path) uses fs, console, alloc {
     let file = Io.open(path) catch switch {
         .notFound => {
-            return "notFound"
+            print($"{label}: notFound")
+            return
         },
         .isDirectory => {
-            return "isDirectory"
+            print($"{label}: isDirectory")
+            return
         },
         _ => {
-            return "other"
+            print($"{label}: other")
+            return
         },
     }
     let size = file.size() catch {
-        return "opened, size failed"
+        print($"{label}: opened, size failed")
+        return
     }
-    return $"opened, {size} bytes"
+    print($"{label}: opened, {size} bytes")
 }
 
 // `write` and `sync` on a file opened for reading.
-string readOnly(string path) uses fs, alloc {
+void readOnly(string path) uses fs, console, alloc {
     let file = Io.open(path) catch {
-        return "open failed"
+        print("open failed")
+        return
     }
-    var write = "write: other"
     file.write("x".bytes) catch switch {
-        .invalidInput => {
-            write = "write: invalidInput"
-        },
-        _ => {},
+        .invalidInput => print("write: invalidInput"),
+        _ => print("write: other"),
     }
-    var sync = "sync: other"
     file.sync() catch switch {
-        .invalidInput => {
-            sync = "sync: invalidInput"
-        },
-        _ => {},
+        .invalidInput => print("sync: invalidInput"),
+        _ => print("sync: other"),
     }
-    return $"{write}, {sync}"
 }
