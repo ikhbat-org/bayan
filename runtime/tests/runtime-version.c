@@ -20,6 +20,7 @@ static const struct {
     {19, 15u}, /* `Fs.entries` (byn_fs_entries, byn_fs_entry); error codes unchanged */
     {24, 15u}, /* `File` offsets past a 32-bit off_t refused, Windows size and FILETIME clamps; error codes unchanged */
     {27, 15u}, /* byn_ns_from_parts only off Windows, byn_ns_from_filetime only on it (no unused-function warnings); error codes unchanged */
+    {29, 15u}, /* `Fs.entries`: fstatat on the open folder, Windows drive-relative and long paths, reparse tags, saturated sizes; error codes unchanged */
 };
 
 int main(void) {

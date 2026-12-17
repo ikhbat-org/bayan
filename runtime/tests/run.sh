@@ -400,6 +400,16 @@ if build file-bounds "$work/none.c"; then
     else bad file-bounds.c "exit $rc: $out"; fi
 else bad file-bounds.c "build failed: $(cat "$work/file-bounds.build")"; fi
 
+# fs-entries-kind.c: a Windows entry's kind from its attributes and reparse tag, and a byte count past INT64_MAX
+# saturating. It reaches the runtime's private parts, so it includes bayan-rt.c and is built alone.
+if build fs-entries-kind "$work/none.c"; then
+    "$work/fs-entries-kind.exe" >"$work/fs-entries-kind.out" 2>"$work/fs-entries-kind.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/fs-entries-kind.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok fs-entries-kind.c
+    else bad fs-entries-kind.c "exit $rc: $out"; fi
+else bad fs-entries-kind.c "build failed: $(cat "$work/fs-entries-kind.build")"; fi
+
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
 "
