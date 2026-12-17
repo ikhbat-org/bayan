@@ -2449,7 +2449,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
   `sort(by:)` takes a `(T, T) -> bool`.
 
-||||||| d9d8b02fde
 ## 2026-12-17 — std `Fs.entries` (Dalil item 1, worker lead-ktse)
 
 - `Fs.entries(path)` returns `List<DirEntry>` (`name`, `kind: EntryKind`, `size`, `modified`, `hidden`) in one call:
