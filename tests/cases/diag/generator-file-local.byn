@@ -1,0 +1,8 @@
+File openOrPanic() uses fs, alloc => Io.open("data.txt") catch panic("cannot open")
+
+Seq<i64> sizes() uses fs, alloc {
+    let file = openOrPanic()
+    yield file.size() catch 0
+}
+
+let n = 1

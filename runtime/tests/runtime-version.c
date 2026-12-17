@@ -15,6 +15,7 @@ static const struct {
     {14, 15u}, /* spec 031 `Os`/`Arch` ordinals for BYN_HOST_OS/ARCH; error codes unchanged */
     {15, 15u}, /* float F3: the float text engine routed (revision 0030); error codes unchanged */
     {16, 15u}, /* `File` (Io.open, Io.create); error codes unchanged */
+    {17, 15u}, /* `File` bounds: write and read offsets, saturated times, fstat on EINTR; error codes unchanged */
 };
 
 int main(void) {

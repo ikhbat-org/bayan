@@ -2525,6 +2525,74 @@ i64 spawnScopeStart(in Ctx c, for FileId file, at i64 position) {
     return found
 }
 
+/// BYN3225: a `spawn` argument holding a `File` that no place holds (a call result, `try Io.open(p)`, a struct literal
+/// around one, a `move`), for a parameter the task only borrows. The parent would close the file at the end of the
+/// statement while the task still reads it, and nothing else can close it (docs/design/2026-12-17-std-file-handle.md).
+void checkSpawnFile(ref Regions r, through ref Ctx c, for BExpr argument, by LocalId parameter, as FuncId fn) {
+    return if c.locals[parameter].modifier == .moveKeyword || spawnPlace(in c, for: argument)
+    return if !holdsFile(in c, for: exprType(in c, for: argument), at: 0)
+    regionReport(
+        ref r,
+        through: ref c,
+        for: .spawnFileTemporary,
+        at: nodeSpan(in c, for: argument),
+        by: (c.functions[fn].name, "", "", "", ""),
+        label: "no local holds this file",
+        help: "declare the parameter `move` so the task closes the file, or hold the file in a local of the `scope` body",
+    )
+}
+
+/// Whether `e` (conversions aside) names a place: a local, `this`, or a field, tuple item, index, map entry or guarded
+/// value of one.
+bool spawnPlace(in Ctx c, for BExpr e) {
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .local or .thisRef or .staticArray: return true
+        case .conversion: return spawnPlace(in c, for: c.bConversions[i].operand)
+        case .field: return spawnPlace(in c, for: c.bFields[i].receiver)
+        case .tupleElement: return spawnPlace(in c, for: c.bTupleElements[i].receiver)
+        case .index: return spawnPlace(in c, for: c.bIndexes[i].target)
+        case .builtinCall:
+            return (c.bBuiltinCalls[i].member is .mapIndex or .mapIndexSet or .mapSlot or .guardValue or .arcValue)
+                && spawnPlace(in c, for: c.bBuiltinCalls[i].receiver)
+        default: return false
+    }
+}
+
+/// Whether a value of `type` holds a `File`, through struct fields, optionals, tuples, fixed arrays, union payloads,
+/// list items and map entries.
+bool holdsFile(in Ctx c, for Type type, at i64 depth) {
+    return false if depth >= 8
+    let i = typeIndex(type)
+    switch kindOf(type) {
+        case .builtin: return builtinKindOf(i) == .file
+        case .list: return holdsFile(in c, for: c.listTypes[i], at: depth + 1)
+        case .map:
+            return holdsFile(in c, for: c.mapTypes[i].key, at: depth + 1)
+                || holdsFile(in c, for: c.mapTypes[i].value, at: depth + 1)
+        case .optional: return holdsFile(in c, for: c.optionalTypes[i], at: depth + 1)
+        case .array: return holdsFile(in c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .tuple:
+            for k in 0..c.tupleTypes[i].length {
+                return true if holdsFile(in c, for: c.tupleTypes[i][k].type, at: depth + 1)
+            }
+            return false
+        case .structType:
+            for f in c.structs[i].fields {
+                return true if holdsFile(in c, for: c.fields[f].type, at: depth + 1)
+            }
+            return false
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    return true if holdsFile(in c, for: c.locals[f].type, at: depth + 1)
+                }
+            }
+            return false
+        default: return false
+    }
+}
+
 const string spawnBorrowHelp = "finish with the task first by ending its `scope`, or give the task its own copy"
 
 /// A spawned task borrows its arguments and its receiver until it is joined or its `scope` ends, so no fiber outlives
@@ -2649,7 +2717,9 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         }
         let arguments = copyIds(in c.bCalls[i].arguments)
         for a in 0..arguments.length {
-            continue if a >= c.functions[fn].parameters.length || rootLocal(ref c, for: arguments[a]) == -1
+            continue if a >= c.functions[fn].parameters.length
+            checkSpawnFile(ref r, through: ref c, for: arguments[a], by: c.functions[fn].parameters[a], as: fn)
+            continue if rootLocal(ref c, for: arguments[a]) == -1
             let modifier = c.locals[c.functions[fn].parameters[a]].modifier
             continue if modifier == .moveKeyword
             borrows.append(SpawnBorrow {

@@ -171,6 +171,9 @@ public struct LCtx {
     public Map<semantics.BNode, bool> tempCalls      = []
     /// Whether the statement being lowered holds such call results in temporaries.
     public bool                       tempsOn        = false
+    /// Whether the statement being lowered holds a `File` operand no place holds (`ldHoldFile`) until its end: every
+    /// statement but those of a generator that may reach a `yield` (`ldFilesAllowed`).
+    public bool                       filesOn        = false
     /// Spec 027 T76: the `defer` bodies being lowered as implicit shields, innermost last.
     public List<LShield>              shields        = []
     /// The C slots of the current function's shields (`byn_shN`).

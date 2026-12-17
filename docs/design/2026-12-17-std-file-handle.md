@@ -40,7 +40,9 @@ reader. `write` takes `ref this` (it moves the write offset), as `ChildStdin.wri
 
 `read` loops over `pread` (ReadFile) until the buffer is full or a read returns 0, retrying `EINTR`, at most 1 GiB per
 call. `write` loops the same way over `pwrite` (WriteFile) at the offset the handle keeps. Offsets are `i64`; a read
-whose end would pass `INT64_MAX` stops there.
+whose end would pass `INT64_MAX` stops there, and a write whose end would pass it fails `invalidInput` and writes
+nothing. The runtime refuses a negative read offset (`invalidInput`) though the emitter traps one first. `fstat`
+retries `EINTR`. The last write time saturates at the `i64` nanosecond range (before 1677, after 2262).
 
 ## Drop and close
 
@@ -52,7 +54,17 @@ A `File` is a `byn_file*` on the runtime heap (descriptor or HANDLE, a writable 
 - A `File` inside a struct, optional, tuple, list, map or union closes when that value is released (`ltree.ownsHeap`
   counts `File`, `bynh_rel_file` drops it).
 - A call result no name holds, as a receiver (`(try Io.open(p)).identity()`) or an argument to a plain or `in`
-  parameter, is held in a temporary closed at the end of the statement (`ldHoldFile`).
+  parameter, is held in a temporary closed at the end of the statement (`ldHoldFile`), in any statement: a `scope`
+  body, a `defer` body and a `switch` too, and in a generator a statement that reaches no `yield` while it is held. So
+  is a struct, list or tuple holding a `File` that no name holds, read through a field, an index, a tuple item or a
+  member (`(try openSource(p)).size`). A loop condition or a `switch` subject closes its temporaries once it has its
+  value (`ldLowerReleasing`), so each round of a `while` closes its own.
+- In a `scope` body a value holding a `File` closes as anywhere else: a local of a nested block at that block's end,
+  one assigned over before the store, a `switch move` subject with its arm (no task borrows them: BYN3002, BYN3004).
+  A `File` local of the body's own block closes once the scope has joined its tasks, which may borrow it. A `spawn`
+  argument holding a `File` that no local holds, for a plain or `in` parameter, is BYN3225: the task would read it
+  after its statement closed it; take it with `move` or hold it in a local of the body.
+- A generator cannot hold a `File` (BYN2844).
 - A close error is dropped; `sync()` is how a writer learns of a failed write (Q1390 (b)).
 
 ## POSIX and Windows

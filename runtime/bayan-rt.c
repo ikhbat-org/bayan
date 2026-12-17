@@ -5617,6 +5617,24 @@ uint32_t byn_fs_copy(byn_str path, byn_str dest) {
 #endif
 }
 
+/* Seconds and nanoseconds since 1970 as nanoseconds, saturated at the int64 range (past the years 1677 and 2262). */
+static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
+    if (sec > INT64_MAX / 1000000000) return INT64_MAX;
+    if (sec < INT64_MIN / 1000000000) return INT64_MIN;
+    int64_t base = sec * 1000000000;
+    if (nsec > 0 && base > INT64_MAX - nsec) return INT64_MAX;
+    if (nsec < 0 && base < INT64_MIN - nsec) return INT64_MIN;
+    return base + nsec;
+}
+
+/* A FILETIME (100 ns ticks since 1601) as nanoseconds since 1970, saturated at the int64 range (1677 to 2262). */
+static inline int64_t byn_ns_from_filetime(uint64_t ticks) {
+    int64_t since = (ticks > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)ticks) - (int64_t)116444736000000000;
+    if (since > INT64_MAX / 100) return INT64_MAX;
+    if (since < INT64_MIN / 100) return INT64_MIN;
+    return since * 100;
+}
+
 uint32_t byn_fs_modified(byn_str path, byn_time* out) {
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
@@ -5625,8 +5643,7 @@ uint32_t byn_fs_modified(byn_str path, byn_time* out) {
     FILETIME ft;
     if (!GetFileTime(h, NULL, NULL, &ft)) return byn_fs_close(h, byn_win_error(GetLastError()));
     uint32_t r = byn_fs_close(h, 0);
-    int64_t ticks = (int64_t)(((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime);
-    if (r == 0 && out) out->nanos = (ticks - BYN_FILETIME_EPOCH) * 100;
+    if (r == 0 && out) out->nanos = byn_ns_from_filetime(((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime);
     return r;
 #else
     char* c = byn_cstr(path);
@@ -5641,7 +5658,7 @@ uint32_t byn_fs_modified(byn_str path, byn_time* out) {
 #else
     int64_t sec = st.st_mtim.tv_sec, nsec = st.st_mtim.tv_nsec;
 #endif
-    if (out) out->nanos = sec * 1000000000 + nsec;
+    if (out) out->nanos = byn_ns_from_parts(sec, nsec);
     return 0;
 #endif
 }
@@ -5779,7 +5796,9 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
     free(c);
     if (fd < 0) return e == EISDIR ? BYN_IO_IS_DIRECTORY : byn_io_error(e);
     struct stat st;
-    int rc = fstat(fd, &st);
+    int rc;
+    do rc = fstat(fd, &st);
+    while (rc != 0 && errno == EINTR);
     if (rc != 0 || (st.st_mode & S_IFMT) == S_IFDIR) {
         uint32_t r = rc != 0 ? byn_io_error(errno) : BYN_IO_IS_DIRECTORY;
         close(fd);
@@ -5807,7 +5826,10 @@ uint32_t byn_file_size(byn_file* f, int64_t* out) {
     if (out) *out = (int64_t)n.QuadPart;
 #else
     struct stat st;
-    if (fstat(f->fd, &st) != 0) return byn_io_error(errno);
+    int rc;
+    do rc = fstat(f->fd, &st);
+    while (rc != 0 && errno == EINTR);
+    if (rc != 0) return byn_io_error(errno);
     if (out) *out = (int64_t)st.st_size;
 #endif
     return 0;
@@ -5815,6 +5837,9 @@ uint32_t byn_file_size(byn_file* f, int64_t* out) {
 
 uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len, int64_t* got) {
     int64_t n = 0;
+    if (got) *got = 0;
+    /* The caller traps a negative offset; one that gets here reads nothing (and INT64_MAX - offset cannot overflow). */
+    if (offset < 0 || len <= 0) return offset < 0 ? BYN_IO_INVALID_INPUT : 0;
     /* No offset past INT64_MAX: the read stops there. */
     if (len > INT64_MAX - offset) len = INT64_MAX - offset;
     while (n < len) {
@@ -5847,6 +5872,8 @@ uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len
 
 uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
     if (!f->writable) return BYN_IO_INVALID_INPUT;
+    /* A write whose end would pass INT64_MAX writes nothing (f->at only grows, so f->at + len cannot overflow below). */
+    if (len < 0 || len > INT64_MAX - f->at) return BYN_IO_INVALID_INPUT;
     int64_t n = 0;
     while (n < len) {
         int64_t want = len - n > ((int64_t)1 << 30) ? ((int64_t)1 << 30) : len - n;
@@ -5888,16 +5915,19 @@ uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out) {
 #ifdef _WIN32
     BY_HANDLE_FILE_INFORMATION info;
     if (!GetFileInformationByHandle(f->h, &info)) return byn_win_error(GetLastError());
-    int64_t ticks = (int64_t)(((uint64_t)info.ftLastWriteTime.dwHighDateTime << 32) | info.ftLastWriteTime.dwLowDateTime);
+    uint64_t ticks = ((uint64_t)info.ftLastWriteTime.dwHighDateTime << 32) | info.ftLastWriteTime.dwLowDateTime;
     if (out) {
         out->size = (int64_t)(((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow);
-        out->modified = (ticks - BYN_FILETIME_EPOCH) * 100;
+        out->modified = byn_ns_from_filetime(ticks);
         out->device = (uint64_t)info.dwVolumeSerialNumber;
         out->file = ((uint64_t)info.nFileIndexHigh << 32) | info.nFileIndexLow;
     }
 #else
     struct stat st;
-    if (fstat(f->fd, &st) != 0) return byn_io_error(errno);
+    int rc;
+    do rc = fstat(f->fd, &st);
+    while (rc != 0 && errno == EINTR);
+    if (rc != 0) return byn_io_error(errno);
 #ifdef __APPLE__
     /* Under _POSIX_C_SOURCE Darwin names the parts `st_mtime` and `st_mtimensec`, as in byn_fs_modified. */
     int64_t sec = st.st_mtime, nsec = st.st_mtimensec;
@@ -5906,7 +5936,7 @@ uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out) {
 #endif
     if (out) {
         out->size = (int64_t)st.st_size;
-        out->modified = sec * 1000000000 + nsec;
+        out->modified = byn_ns_from_parts(sec, nsec);
         out->device = (uint64_t)st.st_dev;
         out->file = (uint64_t)st.st_ino;
     }

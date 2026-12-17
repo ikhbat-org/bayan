@@ -397,6 +397,7 @@ enum SemaCode {
     stringRebuiltInLoop        // plan 034
     manifestMemoryLimitInvalid // plan 036
     manifestMemoryLimitInLib   // plan 036
+    spawnFileTemporary         // docs/design/2026-12-17-std-file-handle.md
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -781,6 +782,7 @@ string codeText(SemaCode code) => code switch {
     .stringRebuiltInLoop         => "BYN3224",
     .manifestMemoryLimitInvalid  => "BYN3105",
     .manifestMemoryLimitInLib    => "BYN3106",
+    .spawnFileTemporary          => "BYN3225",
 }
 
 /// The message template, in `string.Format` syntax (`{{`/`}}` unescape; `{0}`-`{4}` substitute).
@@ -1165,6 +1167,7 @@ string messageFormat(SemaCode code) => code switch {
     .stringRebuiltInLoop => "`{0}` is rebuilt from its own text in a loop; each pass copies all of it",
     .manifestMemoryLimitInvalid => "`memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"",
     .manifestMemoryLimitInLib => "`memoryLimit` must be left out of a library: a library never chooses the memory ceiling",
+    .spawnFileTemporary => "the task `{0}` borrows a `File` that no local holds",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.

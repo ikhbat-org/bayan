@@ -1,0 +1,26 @@
+struct Source {
+    File file
+    i64 size
+}
+
+void count(File file) uses fs, console {
+    print($"{file.size() catch 0}")
+}
+
+void measure(Source source) uses fs, console {
+    print($"{source.size}")
+}
+
+void keep(move File file) uses fs, console {
+    print($"{file.size() catch 0}")
+}
+
+void main() uses fs, console, alloc fails IoError {
+    let held = try Io.open("data.txt")
+    scope {
+        spawn count(try Io.open("data.txt"))
+        spawn measure(Source { file: try Io.open("data.txt"), size: 3 })
+        spawn keep(try Io.open("data.txt"))
+        spawn count(held)
+    }
+}

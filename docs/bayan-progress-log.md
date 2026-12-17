@@ -2392,3 +2392,13 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   owner, including inside a struct or list (`ltree.ownsHeap`) and as a call result no name holds (`ldHoldFile`).
 - wp1: `run/file-` 5/5 golden; LSan cell 0 bytes; the five cases built with `--target windows-x64` and run on Windows
   NTFS (`/mnt/c`) all match the expected stdout.
+
+## 2026-12-17 — `File` review fixes (worker lead-gglq)
+
+- A `File` no name holds closes in every statement (`filesOn`, `ldFilesAllowed`): loop conditions and switch subjects
+  close theirs once they have their value (`ldLowerReleasing`); `scope` and `defer` bodies hold them too; values
+  holding a `File` (struct, list, tuple) from a failing call are held through field, index, tuple and member reads.
+- In a `scope` body: File-holding nested-block locals, assignments over and `switch move` subjects release; a `File`
+  local of the body's own block closes after the join (a borrowing task read a closed fd before). New BYN3225.
+- Runtime: write past INT64_MAX refused, negative read offset refused, saturated `modified`, `fstat` EINTR retry;
+  `BYN_RUNTIME_VERSION` 17; runtime test `file-bounds.c`. LSan on `run/file-` 0 bytes on wp1.

@@ -29,11 +29,14 @@ type T3UserIteration     = semantics.UserIteration
 /// temporaries are released at its end (Q1380 leftovers, lowerdrop.byn).
 public void lowerStatement(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let outer = l.tempsOn
+    let outerFiles = l.filesOn
     let mark = l.temps.length
     l.tempsOn = ldTempsAllowed(c, through: in l, for: s)
+    l.filesOn = ldFilesAllowed(c, through: in l, for: s)
     lowerStatementNode(ref c, through: ref l, for: s)
     ldEndTemporaries(ref c, through: ref l, for: s, from: mark)
     l.tempsOn = outer
+    l.filesOn = outerFiles
 }
 
 /// `lowerStatement` without the release of its temporaries.
@@ -461,7 +464,7 @@ void t3Loop(ref Ctx c, through ref LCtx l, at TextSpan span, for move List<BStmt
 /// Lowerer.cs:565 `ExitUnless`: `if (!condition) goto label;` with the condition's statements first.
 void exitUnless(ref Ctx c, through ref LCtx l, for BExpr condition, to string label) uses alloc {
     let span = semantics.nodeSpan(in c, for: condition)
-    let lowered = lowerExpr(ref c, through: ref l, for: condition)
+    let lowered = ldLowerReleasing(ref c, through: ref l, for: condition)
     return if isNeverExpr(lowered)
     t3GotoIfNot(ref c, through: ref l, at: span, for: lowered, to: label)
 }
@@ -949,7 +952,7 @@ BExpr oneLiteral(ref Ctx c, at TextSpan span, for Type type) uses alloc {
 void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let si = i64(s & 0xFFFFFFFF)
     let span = c.bSwitches[si].span
-    var value = lowerExpr(ref c, through: ref l, for: c.bSwitches[si].value)
+    var value = ldLowerReleasing(ref c, through: ref l, for: c.bSwitches[si].value)
     return if isNeverExpr(value)
     if !isRepeatable(in c, through: in l, for: value) {
         value = spill(ref c, through: ref l, for: value)
@@ -1035,11 +1038,12 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
                 through: ref l,
                 for: receiver,
             ) : spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: receiver))
+            let held = ldLvalueRoot(ref c, through: ref l, for: e, from: receiver, as: lowered)
             return semantics.addField(
                 ref c,
                 from: T3BField {
                     span: c.bFields[i].span,
-                    receiver: lowered,
+                    receiver: held,
                     field: c.bFields[i].field,
                     type: c.bFields[i].type,
                 },
@@ -1055,11 +1059,12 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
                 through: ref l,
                 for: receiver,
             ) : spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: receiver))
+            let held = ldLvalueRoot(ref c, through: ref l, for: e, from: receiver, as: lowered)
             return semantics.addTupleElement(
                 ref c,
                 from: T3BTupleElement {
                     span: c.bTupleElements[i].span,
-                    receiver: lowered,
+                    receiver: held,
                     index: c.bTupleElements[i].index,
                     type: c.bTupleElements[i].type,
                 },
@@ -1079,12 +1084,13 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
                     from: T3LNever { span: c.bIndexes[i].span, type: c.bIndexes[i].type },
                 )
             }
-            let target = arrayTarget
+            let spilled = arrayTarget
                 && !isLvalue(
                     in c,
                     through: in l,
                     for: parts[0],
                 ) ? spill(ref c, through: ref l, for: parts[0]) : parts[0]
+            let target = ldLvalueRoot(ref c, through: ref l, for: e, from: indexTarget, as: spilled)
             return semantics.addIndex(
                 ref c,
                 from: T3BIndex {
