@@ -138,6 +138,8 @@ macOS ships bash 3.2: a `$( … )`, `<( … )` or `>( … )` body parses only wh
 
 `scripts/agents/alloc-id.sh q|rt|diag [--range 2000-3999] --for <note>` prints the next free question number (`q`), runtime version (`rt`) or BYN code in a range (`diag`). It reads dev and every unmerged `worker/`, `feat/` and `fix/` branch with `git show` (no checkout) and records each answer in `.git/bayan-id-reservations` (git-ignored, locked), so parallel branches never take the same ID. Use it instead of "last + 1".
 
+The merge guard (`scripts/ci/pre-merge.sh`) also refuses a merge whose branch silently reverts dev: a file the branch changed that now equals an older version from dev's history (typical after `git reset --soft dev` on a stale tree). It lists the files; fix with `git checkout <merge-base> -- <file>` or rebuild the branch on dev. A deliberate revert: `BAYAN_ALLOW_REVERT=1 git merge ...`.
+
 ## Writing docs
 
 These rules cover every user-facing page (`README.md`, `site/content/`, `bootstrap/README.md`, `editors/README.md`, release docs with a `Version:` header); records keep their text (handoffs, audits, plans, decisions, revisions, progress log, released `CHANGELOG.md` sections).
