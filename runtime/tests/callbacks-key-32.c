@@ -46,6 +46,7 @@ int main(int argc, char** argv) {
     void* n = byn_cb_reserve(handler(), "main.byn", __LINE__);
     printf("next index %llu gen %llu\n", (unsigned long long)byn_cb_index_of(n),
            (unsigned long long)byn_cb_generation_of(n));
+    byn_cb_release(n); /* a live key at exit is reported as a leak (spec §18.1 rule 20) */
     printf("ok\n");
     return 0;
 }
