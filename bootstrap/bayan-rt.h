@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 18
+#define BYN_RUNTIME_VERSION 31
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -304,6 +304,8 @@ static inline void byn_slice_range(int64_t len, int64_t start, int start_mode, i
 
 /* `xs.sort()`: a stable sort of n elements of size bytes in place, without allocating; less(a, b) orders them. */
 void byn_sort(void* p, int64_t n, int64_t size, bool (*less)(const void* a, const void* b));
+/* byn_sort with a context passed to each comparison (List.sort(by:)); stable, in place, allocates nothing. */
+void byn_sort_ctx(void* p, int64_t n, int64_t size, bool (*less)(void* ctx, const void* a, const void* b), void* ctx);
 
 /* ── Allocators ──────────────────────────────────────────────────────────── */
 
@@ -340,9 +342,10 @@ void byn_owned_release(void* p);
 #endif
 /* A slot whose generation reaches this value is retired: the value is never issued, so the slot is never reused. */
 #define BYN_CB_GEN_MAX (((uint64_t)1 << BYN_CB_KEY_BITS) - 1)
-/* Slots in the one registry. They are static, so they never move and never come from context.allocator. */
+/* The hard limit on slots in the one registry: the most a key's index can name. The table grows from 4096 slots in
+ * doubling chunks that never move; they come from calloc, never from context.allocator. */
 #ifndef BYN_CB_CAP
-#define BYN_CB_CAP 4096
+#define BYN_CB_CAP (1ull << BYN_CB_KEY_BITS)
 #endif
 
 typedef enum byn_cb_state {
@@ -792,6 +795,24 @@ uint32_t byn_fs_set_modified(byn_str path, byn_time t);
 
 /* `Fs.realPath`: the absolute path with every link resolved, copied into `*out` from `alloc`; a missing path is `notFound`. `out` may be NULL. */
 uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc);
+
+/* `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): one folder entry. `kind` is the `EntryKind` ordinal (`byn_builtin_EntryKind`). The
+ * entry itself is read, not a link's target (`lstat`; Windows `FindFirstFileW`, where a symbolic link or a junction is a
+ * link). `size` is the byte count of a file and 0 for any other kind; `modified` is the last write in nanoseconds since
+ * the Unix epoch; `hidden` is a leading `.` on POSIX and FILE_ATTRIBUTE_HIDDEN on Windows. */
+typedef int32_t byn_builtin_EntryKind;
+enum { BYN_FS_ENTRY_FILE = 0, BYN_FS_ENTRY_DIRECTORY = 1, BYN_FS_ENTRY_SYMLINK = 2, BYN_FS_ENTRY_OTHER = 3 };
+typedef struct byn_fs_entry {
+    byn_str name;
+    byn_builtin_EntryKind kind;
+    int64_t size;
+    int64_t modified;
+    bool hidden;
+} byn_fs_entry;
+
+/* `Fs.entries`: the entries of a directory without `.` and `..`, sorted by name in byte order, the array and each name
+ * allocated from `alloc`. Fails as `Io.listDir` does; an entry removed between the listing and its `lstat` is left out. */
+uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc);
 
 /* `File` (docs/design/2026-12-17-std-file-handle.md): an open file on the runtime heap, freed by byn_file_drop. It holds
  * the descriptor (Windows: the handle), whether it was created for writing, and the offset the next write goes to. Reads
@@ -1404,6 +1425,13 @@ extern int64_t byn_test_index;
    `byn_test_index`, created with its parents if missing and copied into `*out` from `alloc`. Panics outside a test block of a
    `bayan test` run and when the directory cannot be created. */
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc);
+
+/* `Test.skip(reason)` (spec §20): records `reason` (copied) and returns; the lowered block then runs its cleanups and returns, and
+   `main` calls `byn_test_skip_report` once the block has ended. */
+void byn_test_skip(byn_str reason);
+
+/* If the block called `Test.skip`: flushes stdout, writes `skipped: <reason>` to stderr and returns true (the process exits 5). */
+bool byn_test_skip_report(void);
 
 /* ── Property tests (spec §20) ───────────────────────────────────────────── */
 

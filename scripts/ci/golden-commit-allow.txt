@@ -197,3 +197,4 @@ ee6bf8c7939905d811d1757b568d63878b9289d1  # 034 (expected-only, cause not named)
 01b0b37a55ef9996567e6eb14c29ad4343b66680  # spawn-generic (mixed): test(run): scope and shield options in two instances of a generic (27491a4764)
 f55276fceb7ceb1fb3a955a1450b5a25e3cc0f77  # drop-leaks (mixed): test(run): list-drop-scope-body covers generator call temporaries
 cf9aa5a8dc71158fdc4915d8c93fdaa839ffc74f  # drop-leaks (expected-only, cause not named): test(emit): re-record run-c digest of list-drop-scope-body
+e3428d4635cacdaa68848ff48c15c89f4ce30c80  # feat/057-prep (expected-only, cause not named; the case came in fb385850b4): test(run): add expected stdout for map-clear-heap-values

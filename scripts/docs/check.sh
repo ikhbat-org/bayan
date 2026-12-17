@@ -145,7 +145,8 @@ while IFS= read -r doc; do
     |docs/design/2026-12-10-local-path-dependencies.md|docs/design/2026-12-10-stored-callbacks-options.md \
     |docs/design/2026-12-10-swift-cross-ui-lessons.md|docs/design/2026-12-10-closures-on-owned-dyn.md \
     |docs/design/2026-12-11-ffi-state-and-pointers.md|docs/design/2026-12-11-objc-instance-state.md \
-    |docs/design/2026-12-13-safe-c-study.md|docs/design/2026-12-17-std-file-handle.md)
+    |docs/design/2026-12-13-safe-c-study.md|docs/design/2026-12-17-std-file-handle.md \
+    |docs/design/2026-12-17-std-dir-entries.md|docs/bayan-lambdas-and-closures.md|docs/research/*)
       head -n 10 "$root/$doc" | grep -q '^Snapshot: ' || fail "$doc: no Snapshot: line in the first ten lines (snapshot doc)" ;;
     docs/assets/*) ;;   # brand kit and images: assets, not docs
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot

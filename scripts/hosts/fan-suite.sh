@@ -26,9 +26,12 @@ for h in $hosts; do host_conf "$h" >/dev/null || { echo "fan-suite: '$h' is not 
 sha=$(git rev-parse --verify -q "$ref^{commit}") || { echo "fan-suite: unknown ref '$ref'" >&2; exit 2; }
 s10=${sha:0:10}; tree=$(git rev-parse "$sha^{tree}")
 mkdir -p "$root/tmp/hosts"
-git update-ref refs/hosts/run "$sha" || exit 2
-bundle="$root/tmp/hosts/$s10.bundle"
-git bundle create -q "$bundle" refs/hosts/run dev 2>/dev/null || { echo "fan-suite: git bundle failed" >&2; exit 2; }
+runref="refs/hosts/run-$$"
+bundle="$root/tmp/hosts/$s10-$$.bundle"
+trap 'rm -f "$bundle"; git update-ref -d "$runref" 2>/dev/null' EXIT
+git update-ref "$runref" "$sha" || exit 2
+git bundle create -q "$bundle" "$runref" dev 2>/dev/null || { echo "fan-suite: git bundle failed" >&2; exit 2; }
+git update-ref -d "$runref"
 echo "fan-suite: $s10 on $hosts$( [ $partial = 1 ] && echo '(partial)') $(date -u +%FT%TZ)"
 t0=$(date +%s)
 for h in $hosts; do

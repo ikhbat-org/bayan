@@ -79,24 +79,41 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             let initializer = c.bLocalDecls[i].initializer
             note(ref c, through: ref l, for: local)
             l.interpTemp = -1
+            var neverReturns = false
             if initializer != -1 {
                 let target = localExpr(ref c, at: span, for: local)
                 let value = lowerExpr(ref c, through: ref l, for: initializer)
+                neverReturns = isNeverExpr(value)
                 emitAssign(ref c, through: ref l, to: target, as: value)
             }
-            ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+            // An initializer that never returns ends the flow at its panic: no companion block to release after it.
+            if !neverReturns {
+                ldNoteTextDecl(ref c, through: ref l, at: span, for: local, from: initializer)
+            }
             t81NoteDrop(c, through: ref l, at: span, for: local)
             ldNoteDrop(c, through: ref l, at: span, for: local)
             if c.locals[local].isUsing && c.locals[local].type == semantics.builtinType(.arena) {
                 l.scopes[l.scopes.length - 1].cleanups.append(.freeArena(span, local))
             }
         case .exprStmt:
+            if isTestSkipCall(c, for: c.bExprStmts[i].expr) {
+                // §20 `Test.skip(reason)`: record the reason, run the cleanups, and return from the test block
+                let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
+                emitEffect(ref c, through: ref l, for: value)
+                emitCleanups(ref c, through: ref l, at: 0, for: -1)
+                emit(ref l, for: ltree.addLReturn(ref l.tree, from: LReturn { span: span, value: -1 }))
+                return
+            }
             if t56IsSpawnCall(in c, through: in l, for: c.bExprStmts[i].expr) {
                 let _ = t56LowerSpawn(ref c, through: ref l, for: c.bExprStmts[i].expr)
                 return
             }
             ldMarkTemporary(ref c, through: ref l, for: c.bExprStmts[i].expr)
-            let value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
+            var value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
+            // A discarded `File` (or value holding one) that nothing names closes at the end of the statement.
+            if !ldNamed(in c, for: c.bExprStmts[i].expr) {
+                value = ldHoldFile(ref c, through: ref l, as: value, at: span, holders: true)
+            }
             emitEffect(ref c, through: ref l, for: value)
         case .assertStmt:
             // T5's `lowerAssert` reads the condition's syntax through T21's `exprSyntax` (Q778).
@@ -293,6 +310,12 @@ void lowerAssign(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         from: BBinary { span: span, op: op, left: current, right: value, type: targetType },
     )
     emitAssign(ref c, through: ref l, to: target, as: combined)
+}
+
+/// Whether `e` is a call of `Test.skip`.
+bool isTestSkipCall(in Ctx c, for BExpr e) {
+    return false if ltree.isLowered(e) || semantics.boundKind(e) != .call
+    return c.functions[c.bCalls[i64(e & 0xFFFFFFFF)].function].builtin == .testSkip
 }
 
 /// Lowerer.cs:510 `Return`.
@@ -1106,6 +1129,7 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
                 or .mapSlot
                 or .guardValue
                 or .arcValue
+                or .pointerValue
             return spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: e))
         case .conversion:
             // A narrowed path (spec §7.2) is written in place: its optional's value.
@@ -1136,7 +1160,7 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
             return true
         case .builtinCall:
             // Spec 027 T276: an `Atomic` in an `Arc` is acted on in place.
-            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue
+            return c.bBuiltinCalls[i].member is .mapIndexSet or .mapSlot or .guardValue or .arcValue or .pointerValue
         case .field:
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:

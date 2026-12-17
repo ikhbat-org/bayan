@@ -6,6 +6,13 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- **2026-12-17 — Neon review fixes on feat/057-prep.** `bayan lsp`: header, document and byte caps, per-analysis arena, UTF-16 positions (utf-8 when negotiated), case-insensitive `Content-Length`, percent-decoded URIs; `filc.sh` gate counts golden failures; mutate cache atomic and capped, stderr capture head+tail; `hosts` option validation and 64 KiB log tail; `script-tests.sh` signal cleanup. Tests in `lsp.test.byn`, `mutate.test.byn`, `hosts*.byn`, `filc.test.sh`. Checked on a host (see the commit).
+- **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
+  (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
+  like `MutexGuard.value`; BYN8007 outside `unsafe`, BYN2106 when written through `readonly T*`; emitted as `(*p)`.
+  Pointees that are Bayān numbers (`u8*`, `i32*`) are refused for now (Q1397). No address-of (the owner picked (a)
+  alone). Spec §18 bullet; cases `run/ffi-pointer-value`, `diag/ffi-pointer-value`.
+
 - **2026-12-16 — Leak root-cause audit & first round of fixes on `fix/leaks-and-build` (in `.worktrees/fix-leaks-and-build`).**
   Root-caused all unanalysed LeakSanitizer rows from release dry run 49658244279: all 9 `runtime/*` C test leaks
   (~5.5 MB total) were test drivers allocating on `&byn_general`/`malloc` without freeing; `runtime/stand-in`
@@ -2440,3 +2447,21 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   plain `F` argument by trampoline (`closureToFunction`), refused when the callee could keep it. Regions: a closure
   borrows its captures' regions and the `provide` arena. Debug view with the lambda's place (`site` in the closure
   vtable). Cases `run/closure-*`, `diag/closure-*`; bound `closure-no-leak`; LSan clean on the run cases.
+- 2026-12-17 `Test.skip(reason)` (Lawh): builtin `.testSkip` of type `never`, lowered as record-reason + cleanups + `return` (runtime `byn_test_skip`, `byn_test_skip_report`, test child exit 5, `BYN_RUNTIME_VERSION` 22); `bayan test` status `skipped`, summary `N skipped`. BYN2876 outside a statement of a test block. Q1394.
+## 2026-12-17 — feat/057-prep made mergeable (worker lead-mwtf)
+
+- Merged `feat/057-prep` (spec 037 mutate work, spec 035 hosts tools, `bayan lsp` skeleton, parallel script tests) into
+  dev; FREEZE.tsv regenerated.
+- Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
+  the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
+- Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
+
+## 2026-12-17 — `List` `where`/`first`/`any`/`count`/`sort(by:)` (worker lead-t0jl, Lawh ask item 3)
+
+- Builtin functions per list type, made on first use (`semantics/listquery.byn`), bound as calls with a receiver like
+  `Callbacks.call`, so lambdas, `it`, captures, effects (R16) and borrows go through the ordinary call paths. C helpers
+  per list type call the function value on each element (`cprint/listquery.byn`); `sort(by:)` uses the new runtime
+  `byn_sort_ctx` (the same stable in-place merge as `byn_sort`, which now goes through it), `BYN_RUNTIME_VERSION` 19.
+- Conservative choices logged as Q1393: `where` returns a `List`, `where`/`first` refuse unique elements (BYN2784),
+  `sort(by:)` takes a `(T, T) -> bool`.
+

@@ -452,6 +452,9 @@ public string call(
         case .todo:
             let text = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_todo_str({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .testSkip:
+            cc.testSkip = true
+            return $"byn_test_skip({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .arenaNew:
             return "byn_arena_new()"
         // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
@@ -482,6 +485,9 @@ public string call(
         // Spec §18.1: the callback registry (cprint/callbacks.byn).
         case .callbacksReserve or .callbacksCall or .callbacksCallShared or .reservedArm or .reservedPermanent:
             return t023Call(ref cc, for: ref f, from: ref c, through: t, at: e)
+        // The `List<T>` queries that take a function (cprint/listquery.byn).
+        case .listWhere or .listFirstWhere or .listFirst or .listAny or .listCount or .listSortBy:
+            return t057Call(ref cc, for: ref f, from: ref c, through: t, at: e)
         // Spec 027 T112: `Io.start` and the `Child` handles (cprint/child.byn).
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
@@ -621,6 +627,17 @@ public string call(
                 for: "bynh_io_list_dir",
                 from: $"static uint32_t bynh_io_list_dir(byn_str path, {list}* out)",
                 as: $"{{\n    byn_str* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_io_list_dir(path, &p, &n, byn_context);\n    if (err == 0 && out) *out = ({list}){{p, n, n, byn_context}};\n    return err;\n}}\n",
+            )
+            return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
+        // `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): the runtime's records copied into `DirEntry` values, whose
+        // names move into the list; a discarded result releases them.
+        case .fsEntries:
+            let list = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_fs_entries",
+                from: $"static uint32_t bynh_fs_entries(byn_str path, {list}* out)",
+                as: $"{{\n    byn_fs_entry* p = NULL;\n    int64_t n = 0;\n    uint32_t err = byn_fs_entries(path, &p, &n, byn_context);\n    if (err != 0) return err;\n    {list} l = {{NULL, 0, 0, byn_context}};\n    if (out && n > 0) byn_list_reserve((void**)&l.ptr, &l.cap, n, (int64_t)sizeof *l.ptr, byn_context);\n    for (int64_t i = 0; i < n; i++) {{\n        if (!out) {{\n            byn_release(byn_context, (void*)p[i].name.ptr);\n            continue;\n        }}\n        l.ptr[i].name = p[i].name;\n        l.ptr[i].kind = p[i].kind;\n        l.ptr[i].size = p[i].size;\n        l.ptr[i].modified.nanos = p[i].modified;\n        l.ptr[i].hidden = p[i].hidden;\n    }}\n    byn_release(byn_context, p);\n    if (out) {{\n        l.len = n;\n        *out = l;\n    }}\n    return 0;\n}}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
         case .ioRun:

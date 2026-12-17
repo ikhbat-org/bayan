@@ -1,0 +1,5 @@
+running 2 tests in 1 module
+  ◆ run_test-skip.test: passes
+  ◆ run_test-skip.test: skips after its cleanup (skipped: needs a native window)
+
+◆ 1 passed · 1 skipped · Ts

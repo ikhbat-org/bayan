@@ -2957,12 +2957,12 @@ static void byn_sort_rotate(uint8_t* p, int64_t i, int64_t m, int64_t j, int64_t
 }
 
 /* Merges the sorted runs [lo, m) and [m, hi). */
-static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_t size, bool (*less)(const void*, const void*)) {
+static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_t size, bool (*less)(void*, const void*, const void*), void* ctx) {
     if (m - lo == 1) {
         int64_t i = m, j = hi;
         while (i < j) {
             int64_t h = i + (j - i) / 2;
-            if (less(p + h * size, p + lo * size)) i = h + 1;
+            if (less(ctx, p + h * size, p + lo * size)) i = h + 1;
             else j = h;
         }
         byn_sort_rotate(p, lo, lo + 1, i, size);
@@ -2972,7 +2972,7 @@ static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_
         int64_t i = lo, j = m;
         while (i < j) {
             int64_t h = i + (j - i) / 2;
-            if (!less(p + m * size, p + h * size)) i = h + 1;
+            if (!less(ctx, p + m * size, p + h * size)) i = h + 1;
             else j = h;
         }
         byn_sort_rotate(p, i, m, m + 1, size);
@@ -2989,25 +2989,38 @@ static void byn_sort_merge(uint8_t* p, int64_t lo, int64_t m, int64_t hi, int64_
     int64_t last = n - 1;
     while (start < r) {
         int64_t c = start + (r - start) / 2;
-        if (!less(p + (last - c) * size, p + c * size)) start = c + 1;
+        if (!less(ctx, p + (last - c) * size, p + c * size)) start = c + 1;
         else r = c;
     }
     int64_t end = n - start;
     if (start < m && m < end) byn_sort_rotate(p, start, m, end, size);
-    if (lo < start && start < mid) byn_sort_merge(p, lo, start, mid, size, less);
-    if (mid < end && end < hi) byn_sort_merge(p, mid, end, hi, size, less);
+    if (lo < start && start < mid) byn_sort_merge(p, lo, start, mid, size, less, ctx);
+    if (mid < end && end < hi) byn_sort_merge(p, mid, end, hi, size, less, ctx);
 }
 
-void byn_sort(void* base, int64_t n, int64_t size, bool (*less)(const void* a, const void* b)) {
+void byn_sort_ctx(void* base, int64_t n, int64_t size, bool (*less)(void* ctx, const void* a, const void* b), void* ctx) {
     enum { run = 20 };
     uint8_t* p = (uint8_t*)base;
     for (int64_t lo = 0; lo < n; lo += run) {
         int64_t hi = lo + run < n ? lo + run : n;
         for (int64_t i = lo + 1; i < hi; i++)
-            for (int64_t j = i; j > lo && less(p + j * size, p + (j - 1) * size); j--) byn_sort_reverse(p, j - 1, j + 1, size);
+            for (int64_t j = i; j > lo && less(ctx, p + j * size, p + (j - 1) * size); j--) byn_sort_reverse(p, j - 1, j + 1, size);
     }
     for (int64_t w = run; w < n; w *= 2)
-        for (int64_t lo = 0; lo + w < n; lo += 2 * w) byn_sort_merge(p, lo, lo + w, lo + 2 * w < n ? lo + 2 * w : n, size, less);
+        for (int64_t lo = 0; lo + w < n; lo += 2 * w) byn_sort_merge(p, lo, lo + w, lo + 2 * w < n ? lo + 2 * w : n, size, less, ctx);
+}
+
+typedef struct {
+    bool (*less)(const void* a, const void* b);
+} byn_sort_plain_ctx;
+
+static bool byn_sort_plain(void* ctx, const void* a, const void* b) {
+    return ((byn_sort_plain_ctx*)ctx)->less(a, b);
+}
+
+void byn_sort(void* base, int64_t n, int64_t size, bool (*less)(const void* a, const void* b)) {
+    byn_sort_plain_ctx ctx = {less};
+    byn_sort_ctx(base, n, size, byn_sort_plain, &ctx);
 }
 
 /* ── Allocators ──────────────────────────────────────────────────────────── */
@@ -3310,10 +3323,11 @@ void byn_owned_release(void* p) {
 
 /* ── Stored callbacks: the registry ───────────────────────────────────────── */
 
-/* Fails to compile when the registry has more slots than keys can index. */
-typedef char byn_cb_slots_fit_keys[(BYN_CB_CAP <= ((uint64_t)1 << BYN_CB_KEY_BITS)) ? 1 : -1];
+/* Fails to compile when the registry may have more slots than keys can index. */
+typedef char byn_cb_slots_fit_keys[((uint64_t)BYN_CB_CAP <= ((uint64_t)1 << BYN_CB_KEY_BITS)) ? 1 : -1];
 
 typedef struct byn_cb_slot {
+    uint64_t index;
     uint64_t gen;
     byn_cb_state state;
     int64_t depth;
@@ -3326,7 +3340,15 @@ typedef struct byn_cb_slot {
     int line;
 } byn_cb_slot;
 
-static byn_cb_slot byn_cb_slots[BYN_CB_CAP];
+/* The slot table is a table of chunks: chunk k holds BYN_CB_CHUNK0 << k slots, so the chunks double and hold
+ * BYN_CB_CHUNK0 * (2^k - 1) slots before it. A chunk is allocated once, zeroed (state FREE), and never moves or is
+ * freed: callers hold slot pointers while byn_cb_lock is given back. */
+#define BYN_CB_CHUNK0 4096
+#define BYN_CB_MAX_CHUNKS 40
+static byn_cb_slot* byn_cb_chunks[BYN_CB_MAX_CHUNKS];
+static int byn_cb_nchunks;
+static uint64_t byn_cb_have; /* slots in the allocated chunks */
+static uint64_t byn_cb_hint; /* no slot below this index is free */
 static bool byn_cb_closed;
 static bool byn_cb_at_exit_set;
 /* Guards every slot and byn_cb_closed: workers reserve and release concurrently, and a foreign thread's call must reach
@@ -3346,18 +3368,25 @@ static void* byn_cb_make_key(uint64_t index, uint64_t gen) {
 
 /* The slot a key names, or NULL for a key that cannot name one (out of range, or generation 0, which no slot has once
  * reserved). The slot may hold another generation: callers compare. */
+static byn_cb_slot* byn_cb_slot_at(uint64_t index) {
+    if (index >= byn_cb_have) return NULL;
+    uint64_t q = index / BYN_CB_CHUNK0 + 1;
+    int k = 0;
+    while ((q >> (k + 1)) != 0) k++;
+    return &byn_cb_chunks[k][index - (uint64_t)BYN_CB_CHUNK0 * (((uint64_t)1 << k) - 1)];
+}
+
+/* Under byn_cb_lock: the chunk table grows under it. */
 static byn_cb_slot* byn_cb_slot_of(void* key) {
-    uint64_t index = byn_cb_key_index(key);
-    if (index >= BYN_CB_CAP || byn_cb_key_gen(key) == 0) return NULL;
-    return &byn_cb_slots[index];
+    if (byn_cb_key_gen(key) == 0) return NULL;
+    return byn_cb_slot_at(byn_cb_key_index(key));
 }
 
 /* The generation the key's slot holds now (0 for a key that names no slot). */
 uint64_t byn_cb_generation_of(void* key) {
-    byn_cb_slot* s = byn_cb_slot_of(key);
-    if (!s) return 0;
     byn_lock_take(&byn_cb_lock);
-    uint64_t gen = s->gen;
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    uint64_t gen = s ? s->gen : 0;
     byn_lock_give(&byn_cb_lock);
     return gen;
 }
@@ -3387,6 +3416,7 @@ static byn_cb_doomed byn_cb_take_handler(byn_cb_slot* s) {
 /* Ends a slot's use: free, or retired once its generation has reached the maximum. Under byn_cb_lock. */
 static void byn_cb_finish(byn_cb_slot* s) {
     s->state = s->gen >= BYN_CB_GEN_MAX ? BYN_CB_RETIRED : BYN_CB_FREE;
+    if (s->state == BYN_CB_FREE && s->index < byn_cb_hint) byn_cb_hint = s->index;
     s->depth = 0;
     s->ptr = NULL;
     s->drop = NULL;
@@ -3411,9 +3441,20 @@ void* byn_cb_reserve(byn_cb_handler h, const char* file, int line) {
         byn_cb_at_exit_set = true;
         atexit(byn_cb_close_atexit);
     }
-    for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
-        byn_cb_slot* s = &byn_cb_slots[i];
+    for (uint64_t i = byn_cb_hint; i < (uint64_t)BYN_CB_CAP; i++) {
+        if (i >= byn_cb_have) { /* every allocated slot is taken: add the next chunk, up to the key limit */
+            uint64_t size = (uint64_t)BYN_CB_CHUNK0 << byn_cb_nchunks;
+            byn_cb_slot* chunk = NULL;
+            if (byn_cb_nchunks < BYN_CB_MAX_CHUNKS && byn_cb_have < (uint64_t)BYN_CB_CAP)
+                chunk = (byn_cb_slot*)calloc((size_t)size, sizeof(byn_cb_slot));
+            if (!chunk) break;
+            byn_cb_chunks[byn_cb_nchunks++] = chunk;
+            byn_cb_have += size;
+        }
+        byn_cb_slot* s = byn_cb_slot_at(i);
         if (s->state != BYN_CB_FREE) continue;
+        byn_cb_hint = i + 1;
+        s->index = i;
         if (s->gen == 0) s->gen = 1;
         s->state = BYN_CB_LIVE;
         s->depth = 0;
@@ -3428,6 +3469,7 @@ void* byn_cb_reserve(byn_cb_handler h, const char* file, int line) {
         byn_lock_give(&byn_cb_lock);
         return key;
     }
+    byn_cb_hint = byn_cb_have;
     byn_lock_give(&byn_cb_lock);
     byn_panic("callback registry full", file, line);
 }
@@ -3482,16 +3524,19 @@ bool byn_cb_enter(void* key, bool ref_this, void** handler, const char* file, in
     const char* refused = NULL;
     bool entered = false;
     byn_cb_slot* s = byn_cb_slot_of(key);
-    if (byn_cb_closed) {
-        /* rule 13: registry closed */
-    } else if (s && s->state == BYN_CB_TOMBSTONE && s->gen == byn_cb_key_gen(key)) {
-        /* rule 13: C's one call. The key goes stale, and the slot is free for reuse. */
-        s->gen++;
-        byn_cb_finish(s);
+    /* Misuse is checked before the closed registry short-circuits, so it panics during shutdown too. */
+    if (s && s->state == BYN_CB_TOMBSTONE && s->gen == byn_cb_key_gen(key)) {
+        if (!byn_cb_closed) {
+            /* rule 13: C's one call. The key goes stale, and the slot is free for reuse. */
+            s->gen++;
+            byn_cb_finish(s);
+        }
     } else if (!s || s->gen != byn_cb_key_gen(key)) {
         refused = "callback on a released registration";
     } else if (s->thread != BYN_CB_THIS_THREAD) {
         refused = "callback on a foreign thread";
+    } else if (byn_cb_closed) {
+        /* rule 13: registry closed */
     } else if (ref_this && s->depth > 0) {
         refused = "callback re-entered";
     } else {
@@ -3508,7 +3553,9 @@ void byn_cb_exit(void* key) {
     byn_cb_doomed d = {NULL, NULL, NULL};
     byn_lock_take(&byn_cb_lock);
     byn_cb_slot* s = byn_cb_slot_of(key);
-    if (s && s->depth > 0 && --s->depth == 0 && s->state == BYN_CB_DRAINING) {
+    /* The key's generation: current, or one behind a slot released while this call was in progress (DRAINING). */
+    bool mine = s && (s->gen == byn_cb_key_gen(key) || (s->state == BYN_CB_DRAINING && s->gen == byn_cb_key_gen(key) + 1));
+    if (mine && s->depth > 0 && --s->depth == 0 && s->state == BYN_CB_DRAINING) {
         d = byn_cb_take_handler(s);
         byn_cb_finish(s);
     }
@@ -3519,8 +3566,8 @@ void byn_cb_exit(void* key) {
 /* Reports each live or closing slot that is not permanent, and each tombstone; returns the leaks. Under byn_cb_lock. */
 static int byn_cb_report(void) {
     int leaks = 0;
-    for (uint64_t i = 0; i < BYN_CB_CAP; i++) {
-        byn_cb_slot* s = &byn_cb_slots[i];
+    for (uint64_t i = 0; i < byn_cb_have; i++) {
+        byn_cb_slot* s = byn_cb_slot_at(i);
         const char* where_file = s->file ? s->file : "?";
         if ((s->state == BYN_CB_LIVE || s->state == BYN_CB_CLOSING) && !s->permanent) {
             fprintf(stderr, "callback leak: reserved at %s:%d\n", where_file, s->line);
@@ -3555,19 +3602,17 @@ void byn_cb_close_at_exit(void) {
 int byn_cb_close_test(void) { return byn_cb_close(true); }
 
 byn_cb_state byn_cb_state_of(void* key) {
-    byn_cb_slot* s = byn_cb_slot_of(key);
-    if (!s) return BYN_CB_FREE;
     byn_lock_take(&byn_cb_lock);
-    byn_cb_state state = s->state;
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    byn_cb_state state = s ? s->state : BYN_CB_FREE;
     byn_lock_give(&byn_cb_lock);
     return state;
 }
 
 int64_t byn_cb_depth_of(void* key) {
-    byn_cb_slot* s = byn_cb_slot_of(key);
-    if (!s) return 0;
     byn_lock_take(&byn_cb_lock);
-    int64_t depth = s->depth;
+    byn_cb_slot* s = byn_cb_slot_of(key);
+    int64_t depth = s ? s->depth : 0;
     byn_lock_give(&byn_cb_lock);
     return depth;
 }
@@ -5704,6 +5749,7 @@ uint32_t byn_fs_copy(byn_str path, byn_str dest) {
 #endif
 }
 
+#ifndef _WIN32
 /* Seconds and nanoseconds since 1970 as nanoseconds, saturated at the int64 range (past the years 1677 and 2262). */
 static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
     if (sec > INT64_MAX / 1000000000) return INT64_MAX;
@@ -5713,14 +5759,23 @@ static inline int64_t byn_ns_from_parts(int64_t sec, int64_t nsec) {
     if (nsec < 0 && base < INT64_MIN - nsec) return INT64_MIN;
     return base + nsec;
 }
+#endif
 
+#ifdef _WIN32
 /* A FILETIME (100 ns ticks since 1601) as nanoseconds since 1970, saturated at the int64 range (1677 to 2262). */
 static inline int64_t byn_ns_from_filetime(uint64_t ticks) {
-    int64_t since = (ticks > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)ticks) - (int64_t)116444736000000000;
-    if (since > INT64_MAX / 100) return INT64_MAX;
-    if (since < INT64_MIN / 100) return INT64_MIN;
-    return since * 100;
+    const uint64_t epoch = 116444736000000000u;
+    /* The difference is taken in uint64 (no signed overflow), then clamped. */
+    if (ticks >= epoch) {
+        uint64_t since = ticks - epoch;
+        if (since > (uint64_t)(INT64_MAX / 100)) return INT64_MAX;
+        return (int64_t)since * 100;
+    }
+    uint64_t before = epoch - ticks;
+    if (before > (uint64_t)(INT64_MAX / 100)) return INT64_MIN;
+    return -(int64_t)before * 100;
 }
+#endif
 
 uint32_t byn_fs_modified(byn_str path, byn_time* out) {
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
@@ -5847,6 +5902,173 @@ uint32_t byn_fs_real_path(byn_str path, byn_str* out, byn_alloc* alloc) {
 #endif
 }
 
+/* ── Fs.entries ──────────────────────────────────────────────────────────── */
+
+static void byn_fs_entries_free(byn_fs_entry* items, int64_t n, byn_alloc* alloc) {
+    for (int64_t i = 0; i < n; i++) byn_release(alloc, (void*)items[i].name.ptr);
+    byn_release(alloc, items);
+}
+
+static int byn_fs_entry_order(const void* a, const void* b) {
+    return byn_str_order(&((const byn_fs_entry*)a)->name, &((const byn_fs_entry*)b)->name);
+}
+
+/* Appends an entry with a copy of `name` from `alloc`; false if the name is not UTF-8. */
+static bool byn_fs_entries_add(byn_fs_entry** ptr, int64_t* len, int64_t* cap, const char* name, int64_t n, byn_fs_entry e, byn_alloc* alloc) {
+    if (!byn_utf8_valid((const uint8_t*)name, n)) return false;
+    byn_list_reserve((void**)ptr, cap, *len + 1, (int64_t)sizeof(byn_fs_entry), alloc);
+    e.name = byn_str_copy((byn_str){(const uint8_t*)name, n}, alloc);
+    (*ptr)[(*len)++] = e;
+    return true;
+}
+
+uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc) {
+    byn_fs_entry* items = NULL;
+    int64_t n = 0;
+    int64_t cap = 0;
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    wchar_t* wpath = byn_wide(path.ptr, path.len);
+    DWORD attrs = GetFileAttributesW(wpath);
+    if (attrs == INVALID_FILE_ATTRIBUTES) {
+        DWORD e = GetLastError();
+        free(wpath);
+        return byn_win_error(e);
+    }
+    if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
+        free(wpath);
+        return BYN_IO_NOT_A_DIRECTORY;
+    }
+    size_t wn = wcslen(wpath);
+    wchar_t* pattern = (wchar_t*)malloc(sizeof(wchar_t) * (wn + 3));
+    if (!pattern) byn_panic("out of memory", NULL, 0);
+    memcpy(pattern, wpath, sizeof(wchar_t) * wn);
+    if (wn > 0 && wpath[wn - 1] != L'\\' && wpath[wn - 1] != L'/') pattern[wn++] = L'\\';
+    pattern[wn++] = L'*';
+    pattern[wn] = 0;
+    free(wpath);
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW(pattern, &fd);
+    free(pattern);
+    if (h == INVALID_HANDLE_VALUE) {
+        DWORD e = GetLastError();
+        if (e != ERROR_FILE_NOT_FOUND) return byn_win_error(e);
+    } else {
+        uint32_t err = 0;
+        do {
+            const wchar_t* w = fd.cFileName;
+            if (wcscmp(w, L".") == 0 || wcscmp(w, L"..") == 0) continue;
+            char name[MAX_PATH * 4];
+            int un = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, -1, name, (int)sizeof name, NULL, NULL);
+            byn_fs_entry e = {0};
+            DWORD a = fd.dwFileAttributes;
+            /* A symbolic link or a junction is a reparse point with that tag in dwReserved0. */
+            if ((a & FILE_ATTRIBUTE_REPARSE_POINT)
+                && (fd.dwReserved0 == IO_REPARSE_TAG_SYMLINK || fd.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT)) {
+                e.kind = BYN_FS_ENTRY_SYMLINK;
+            } else if (a & FILE_ATTRIBUTE_DIRECTORY) {
+                e.kind = BYN_FS_ENTRY_DIRECTORY;
+            } else if (a & FILE_ATTRIBUTE_DEVICE) {
+                e.kind = BYN_FS_ENTRY_OTHER;
+            } else {
+                e.kind = BYN_FS_ENTRY_FILE;
+                e.size = (int64_t)(((uint64_t)fd.nFileSizeHigh << 32) | fd.nFileSizeLow);
+            }
+            e.modified = byn_ns_from_filetime(((uint64_t)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime);
+            e.hidden = (a & FILE_ATTRIBUTE_HIDDEN) != 0;
+            if (un <= 0 || !byn_fs_entries_add(&items, &n, &cap, name, un - 1, e, alloc)) {
+                err = BYN_IO_INVALID_UTF8;
+                break;
+            }
+        } while (FindNextFileW(h, &fd));
+        DWORD e = GetLastError();
+        FindClose(h);
+        if (err != 0) {
+            byn_fs_entries_free(items, n, alloc);
+            return err;
+        }
+        if (e != ERROR_NO_MORE_FILES) {
+            byn_fs_entries_free(items, n, alloc);
+            return byn_win_error(e);
+        }
+    }
+#else
+    char* cpath = byn_cstr(path);
+    DIR* d = opendir(cpath);
+    int e = errno;
+    if (!d) {
+        free(cpath);
+        return byn_io_error(e);
+    }
+    size_t plen = strlen(cpath);
+    char* full = NULL;
+    size_t fcap = 0;
+    for (;;) {
+        errno = 0;
+        struct dirent* ent = readdir(d);
+        if (!ent) {
+            e = errno;
+            break;
+        }
+        const char* name = ent->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        size_t nlen = strlen(name);
+        if (plen + nlen + 2 > fcap) {
+            fcap = (plen + nlen + 2) * 2;
+            char* grown = (char*)realloc(full, fcap);
+            if (!grown) byn_panic("out of memory", NULL, 0);
+            full = grown;
+        }
+        memcpy(full, cpath, plen);
+        size_t at = plen;
+        if (at > 0 && full[at - 1] != '/') full[at++] = '/';
+        memcpy(full + at, name, nlen + 1);
+        struct stat st;
+        /* An entry removed since readdir named it is left out. */
+        if (lstat(full, &st) != 0) {
+            if (errno == ENOENT) continue;
+            e = errno;
+            break;
+        }
+        byn_fs_entry entry = {0};
+        if (S_ISLNK(st.st_mode)) {
+            entry.kind = BYN_FS_ENTRY_SYMLINK;
+        } else if (S_ISDIR(st.st_mode)) {
+            entry.kind = BYN_FS_ENTRY_DIRECTORY;
+        } else if (S_ISREG(st.st_mode)) {
+            entry.kind = BYN_FS_ENTRY_FILE;
+            entry.size = (int64_t)st.st_size;
+        } else {
+            entry.kind = BYN_FS_ENTRY_OTHER;
+        }
+#ifdef __APPLE__
+        entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+#else
+        entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
+#endif
+        entry.hidden = name[0] == '.';
+        if (!byn_fs_entries_add(&items, &n, &cap, name, (int64_t)nlen, entry, alloc)) {
+            closedir(d);
+            free(full);
+            free(cpath);
+            byn_fs_entries_free(items, n, alloc);
+            return BYN_IO_INVALID_UTF8;
+        }
+    }
+    closedir(d);
+    free(full);
+    free(cpath);
+    if (e != 0) {
+        byn_fs_entries_free(items, n, alloc);
+        return byn_io_error(e);
+    }
+#endif
+    if (n > 1) qsort(items, (size_t)n, sizeof(byn_fs_entry), byn_fs_entry_order);
+    *ptr = items;
+    *len = n;
+    return 0;
+}
+
 /* ── File (Io.open, Io.create) ───────────────────────────────────────────── */
 
 struct byn_file {
@@ -5945,6 +6167,8 @@ uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len
             return byn_win_error(e);
         }
 #else
+        /* A 32-bit off_t (no _FILE_OFFSET_BITS=64) cannot reach the offset: refused rather than truncated. */
+        if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
         ssize_t one;
         do one = pread(f->fd, ptr + n, (size_t)want, (off_t)at);
         while (one < 0 && errno == EINTR);
@@ -5973,6 +6197,7 @@ uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
         DWORD one = 0;
         if (!WriteFile(f->h, ptr + n, (DWORD)want, &one, &o)) return byn_win_error(GetLastError());
 #else
+        if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
         ssize_t one;
         do one = pwrite(f->fd, ptr + n, (size_t)want, (off_t)at);
         while (one < 0 && errno == EINTR);
@@ -6004,7 +6229,8 @@ uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out) {
     if (!GetFileInformationByHandle(f->h, &info)) return byn_win_error(GetLastError());
     uint64_t ticks = ((uint64_t)info.ftLastWriteTime.dwHighDateTime << 32) | info.ftLastWriteTime.dwLowDateTime;
     if (out) {
-        out->size = (int64_t)(((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow);
+        uint64_t size = ((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow;
+        out->size = size > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)size;
         out->modified = byn_ns_from_filetime(ticks);
         out->device = (uint64_t)info.dwVolumeSerialNumber;
         out->file = ((uint64_t)info.nFileIndexHigh << 32) | info.nFileIndexLow;
@@ -6232,6 +6458,28 @@ static bool byn_is_depth_name(byn_str k) {
 }
 
 int64_t byn_test_index = -1;
+
+static char* byn_test_skip_text = NULL;
+static size_t byn_test_skip_len = 0;
+
+void byn_test_skip(byn_str reason) {
+    if (byn_test_skip_text) return; /* the first skip stands */
+    byn_test_skip_text = (char*)malloc((size_t)reason.len + 1);
+    if (!byn_test_skip_text) byn_panic("out of memory", NULL, 0);
+    if (reason.len > 0) memcpy(byn_test_skip_text, reason.ptr, (size_t)reason.len);
+    byn_test_skip_len = (size_t)reason.len;
+    byn_test_skip_text[byn_test_skip_len] = 0;
+}
+
+bool byn_test_skip_report(void) {
+    if (!byn_test_skip_text) return false;
+    byn_stdout_flush();
+    fputs("skipped: ", stderr);
+    fwrite(byn_test_skip_text, 1, byn_test_skip_len, stderr);
+    fputc('\n', stderr);
+    fflush(stderr);
+    return true;
+}
 
 void byn_test_temp_dir(byn_str* out, byn_alloc* alloc) {
     const char* id = getenv("BAYAN_TEST_RUN_ID");

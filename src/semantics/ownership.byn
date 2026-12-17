@@ -908,7 +908,7 @@ bool t24IsPlace(ref Ctx c, for BExpr e) {
                 case .ownedValue or .resultValue or .mapIndex or .mapIndexSet or .mapSlot or .mapTryGet or .listTryGet:
                     return true
                 // Spec 027 phase 2: a guard's and an `Arc`'s `value` is the content they reach.
-                case .guardValue or .arcValue:
+                case .guardValue or .arcValue or .pointerValue:
                     return true
                 default:
                     return false
@@ -1406,6 +1406,7 @@ void t24CheckHandler(ref Ctx c, for FuncId fn, at BNode body, bool whole) {
 bool t24AllocatingFunction(BuiltinFunction b) {
     switch b {
         case .listNew
+            or .listWhere
             or .ownedNew
             or .strBufGrow
             or .strBufTemp
@@ -1420,6 +1421,7 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .ioReadFile
             or .ioReadText
             or .ioListDir
+            or .fsEntries
             or .ioStdinReadAllBytes
             or .ioRun
             or .ioRunBatch

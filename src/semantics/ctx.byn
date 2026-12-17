@@ -954,6 +954,8 @@ public struct Binder {
     /// The enclosing loops and labeled statements.
     public List<JumpTarget>               targets
     public i64                            deferDepth     = 0
+    /// Start of the expression statement being bound: the one place `Test.skip(…)` may stand (BYN2876); -1 for none.
+    public i64                            statementAt    = -1
     /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
     public i64                            unsafeDepth    = 0
     /// The `scope` blocks the statement being bound sits inside.

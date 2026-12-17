@@ -1,7 +1,9 @@
 // Tests of std.regex. The expected `findAll`, `matches`, `replaced` and `escaped` values are recorded from a run of
 // Go's `regexp` (RE2 syntax and semantics: `FindAllStringSubmatchIndex`, `MatchString` of `^(?:p)$`,
 // `ReplaceAllLiteralString`, `QuoteMeta`), not written by hand. The error kinds and offsets are this module's own; Go
-// rejects each of those patterns too, except `(?P<n>a)`, `(?i)a` and `[[:alpha:]]`, which S3 leaves out.
+// rejects each of those patterns too, except `(?P<n>a)`, `a(?i)b`, `(?s)a` and `[[:alpha:]]`, which S3 leaves out.
+// `\w`, `\d` and `\b` are Unicode here (UTS #18), where Go's are ASCII: the `héllo_w0rld` case is recorded from
+// Python's `re` (`\w` on `é`), which agrees with UTS #18 on it.
 
 /// The regex of `pattern`, which the test knows to be valid.
 Regex compiled(string pattern) uses alloc => Regex.parse(pattern) catch panic($"bad test pattern {pattern}")
@@ -62,7 +64,7 @@ string errorOf(string pattern) uses alloc {
     ("\\D+", "a12b", "0:1|-|-|- 3:4|-|-|-", false),
     ("\\s+", "a \t\nb\u{B}c", "1:4|-|-|-", false),
     ("\\S+", "ab cd", "0:2|-|-|- 3:5|-|-|-", false),
-    ("\\w+", "héllo_w0rld x", "0:1|-|-|- 3:12|-|-|- 13:14|-|-|-", false),
+    ("\\w+", "héllo_w0rld x", "0:12|-|-|- 13:14|-|-|-", false),
     ("\\W+", "a, b!", "1:3|-|-|- 4:5|-|-|-", false),
     ("^a", "aa", "0:1|-|-|-", false),
     ("a$", "aa", "1:2|-|-|-", false),
@@ -186,8 +188,14 @@ test "escaped quotes every metacharacter and the result matches the text literal
     ("(a)\\1", "unsupported backreference @3"),
     ("[\\2]", "unsupported backreference @1"),
     ("\\k<x>", "unsupported backreference @0"),
-    ("(?P<n>a)", "unsupported group flags and named groups @0"),
-    ("(?i)a", "unsupported group flags and named groups @0"),
+    ("(?P<n>a)", "unsupported named groups and flags other than `i` and `m` @0"),
+    ("(?s)a", "unsupported named groups and flags other than `i` and `m` @0"),
+    ("(?i-m)a", "unsupported named groups and flags other than `i` and `m` @0"),
+    ("(?)a", "unsupported named groups and flags other than `i` and `m` @0"),
+    ("a(?i)b", "unsupported flags after the start of the pattern (use `(?i:…)`) @1"),
+    ("((?m)a)", "unsupported flags after the start of the pattern (use `(?i:…)`) @1"),
+    ("(?i)*a", "syntax missing argument to repetition operator @4"),
+    ("(?i:a", "syntax missing `)` @0"),
     ("[[:alpha:]]", "unsupported POSIX class @1"),
     ("(a", "syntax missing `)` @0"),
     ("(?:", "syntax missing `)` @0"),
@@ -232,4 +240,87 @@ test "(a*)*b and (a?){n}a{n} run in linear time on long input" {
     n.append("a")
     assert !re.matches(n.view)
     assert (re.find(n.view) ?? panic("no match")).span.end == 200
+}
+
+test "Match.groupSpan gives the byte offsets of a group, or null" {
+    let re = compiled("(\\w+)@(\\d+)|(x)")
+    let m = re.find("ثم: علي@٤٢") ?? panic("no match")
+    let one = m.groupSpan(1) ?? panic("no group 1")
+    assert one.start == 6 && one.end == 12
+    let two = m.groupSpan(2) ?? panic("no group 2")
+    assert two.start == 13 && two.end == 17
+    let whole = m.groupSpan(0) ?? panic("no group 0")
+    assert whole.start == 6 && whole.end == 17
+    assert m.groupSpan(3) is null
+    assert m.groupSpan(4) is null
+    assert m.groupSpan(-1) is null
+}
+
+test "find from an offset keeps `^` at the start of the text and `\\b` on the rune before" {
+    assert compiled("^a").find("aa", from: 1) is null
+    let word = compiled("\\b\\w+")
+    let m = word.find("سلام عليكم", from: 2) ?? panic("no match")
+    assert m.span.start == 9 && m.group(0) == "عليكم"
+    let inside = word.find("سلام عليكم", from: 1) ?? panic("no match")
+    assert inside.span.start == 9
+    let clamped = word.find("ab", from: -3) ?? panic("no match")
+    assert clamped.span.start == 0
+    assert word.find("ab", from: 3) is null
+}
+
+// Go's `regexp` agrees on each of these (`(?i)` by simple folding, `(?m)` anchors at `\n`).
+@cases(
+    ("(?i)hello", "Hello HELLO hElLo", "0:5|-|-|- 6:11|-|-|- 12:17|-|-|-"),
+    ("(?i)[a-c]+", "xABcbaz", "1:6|-|-|-"),
+    ("(?i)[^a-z]+", "abCD12", "4:6|-|-|-"),
+    ("(?i)é+", "ÉéÉ", "0:6|-|-|-"),
+    ("(?i)[à-þ]+", "CAFÉ ÀÞ", "3:5|-|-|- 6:10|-|-|-"),
+    ("(?i)[α-ω]+", "ΑΛΦΑ", "0:8|-|-|-"),
+    ("(?i)привет", "ПРИВЕТ", "0:12|-|-|-"),
+    ("(?i)سلام", "سلام", "0:8|-|-|-"),
+    ("(?i)[!-\u{10FFFF}]+", "aÉ", "0:3|-|-|-"),
+    ("a(?i:b)c", "aBc abc aBC", "0:3|-|-|- 4:7|-|-|-"),
+    ("(?i:a)(b)", "Ab AB", "0:2|b|-|-"),
+    ("(?m)^\\w+$", "ab\ncd\n\nef", "0:2|-|-|- 3:5|-|-|- 7:9|-|-|-"),
+    ("^\\w+$", "ab\ncd", ""),
+    ("(?m)$", "a\n", "1:1|-|-|- 2:2|-|-|-"),
+    ("(?im)^a", "A\na", "0:1|-|-|- 2:3|-|-|-"),
+    ("(?i)(?m)^b", "a\nB", "2:3|-|-|-"),
+    ("(?m:^a)|^b", "b\na\nb", "0:1|-|-|- 2:3|-|-|-"),
+)
+test "the flags (?i) and (?m), leading or scoped" (string pattern, string text, string expected) {
+    assert allOf(pattern, for: text) == expected
+}
+
+test "(?i)/(?m) directives are allowed only before every other atom, a scoped group or `(?:)` included" {
+    let message = "unsupported flags after the start of the pattern (use `(?i:…)`)"
+    assert errorOf("(?i)(?m)a") == "ok"
+    assert errorOf("(?i:a)(?m)^b") == $"{message} @6"
+    assert errorOf("(?:)(?i)a") == $"{message} @3"
+    assert errorOf("(?i:)(?m)a") == $"{message} @5"
+    assert errorOf("()(?i)a") == $"{message} @2"
+}
+
+@cases(
+    ("(?i)[\u{16E40}-\u{16E5F}]", "\u{16E60}\u{16E7F}", "0:4|-|-|- 4:8|-|-|-"),
+    ("(?i)[\u{10D50}-\u{10D65}]", "\u{10D70}", "0:4|-|-|-"),
+    ("(?i)[\u{1E900}-\u{1E921}]", "\u{1E943}\u{1E922}", "0:4|-|-|- 4:8|-|-|-"),
+    ("(?i)ß", "ẞ ß", "0:3|-|-|- 4:6|-|-|-"),
+    ("(?i)ẞ", "ß", "0:2|-|-|-"),
+    ("(?i)q+", "qQ", "0:2|-|-|-"),
+    ("\\Bé", "aé é", "1:3|-|-|-"),
+    ("\\W+", "é1 ٤x", "3:4|-|-|-"),
+    ("[^\\w]+", "é1 ٤x", "3:4|-|-|-"),
+    ("[^\\d]+", "é1 ٤x", "0:2|-|-|- 3:4|-|-|- 6:7|-|-|-"),
+    ("(?i)[^é]", "ÉaÉ", "2:3|-|-|-"),
+    ("(?m)a$", "a\r\na", "3:4|-|-|-"),
+    ("(?m)^b", "a\r\nb", "3:4|-|-|-"),
+)
+test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (string pattern, string text, string expected) {
+    assert allOf(pattern, for: text) == expected
+}
+
+test "find from a byte inside a rune starts at the next rune" {
+    let m = compiled("\\w").find("éa", from: 1) ?? panic("no match")
+    assert m.span.start == 2 && m.span.end == 3
 }

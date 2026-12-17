@@ -804,6 +804,12 @@ public BExpr lowerStable(ref Ctx c, through ref LCtx l, for BExpr place, until s
                     }
                     return t5Builtin(ref c, from: place, as: member, to: receiver, by: move arguments)
                 }
+                // `p.value` names the pointee; the pointer expression itself is evaluated once.
+                if member == .pointerValue {
+                    let r = c.bBuiltinCalls[i].receiver
+                    let receiver = t5StableIndex(c, through: l, for: r, until: rhs) ? r : spill(ref c, through: ref l, for: r)
+                    return t5Builtin(ref c, from: place, as: .pointerValue, to: receiver, by: List<BExpr>())
+                }
             default: break
         }
     }

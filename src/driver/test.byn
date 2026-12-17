@@ -35,6 +35,8 @@ struct T11Options {
     i64?          jobs        = null
     /// `--nightly` (§20): also run the `@nightly` test blocks.
     bool          nightly     = false
+    /// `--no-cache` (spec 037 R4): bypass the per-mutant result cache.
+    bool          noCache     = false
     /// `--dep` and `--dep-unpinned` (spec §19.2), as given.
     List<string>  deps        = []
     List<string>  unpinned    = []
@@ -54,6 +56,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var mutate = false
     var coverage = false
     var nightly = false
+    var noCache = false
     var string? baseRef = null
     var string? run = null
     var string? package = null
@@ -104,7 +107,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             all = true
         } else if a == "--changed" {
             changed = true
-        } else if a == "--base" && i + 1 < args.length {
+        } else if a is "--base" or "--since" && i + 1 < args.length {
             i += 1
             baseRef = args[i]
             changed = true
@@ -119,6 +122,8 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             coverage = true
         } else if a == "--nightly" {
             nightly = true
+        } else if a == "--no-cache" {
+            noCache = true
         } else if a == "--only" && i + 1 < args.length {
             i += 1
             only.append(args[i])
@@ -178,6 +183,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         package: package,
         jobs: jobs,
         nightly: nightly,
+        noCache: noCache,
         deps: move deps,
         unpinned: move unpinned,
     }
@@ -279,7 +285,7 @@ string? t11GoldenUnsupported(in T11Options o) {
 }
 
 /// CliApp.cs:639 `Test`. `kept` is the command and its arguments.
-i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     let args = t2Rest(kept)
     // `--list-cases <dir>` (spec 019 T1): list the golden cases under `dir` and stop; golden.byn.
     if args.length == 2 && args[0] == "--list-cases" {
@@ -582,10 +588,12 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             status = .failed
         } else if outcome.exitCode == 4 {
             status = .pending
+        } else if outcome.exitCode == 5 {
+            status = .skipped
         }
         // a failed or timed-out block's directory stays until the next run (spec 029 R7)
         let blockDir = testTempDirOf(runId, at: i)
-        if status is .passed or .pending {
+        if status is .passed or .pending or .skipped {
             testRemoveEntry(blockDir)
         } else if t5DirectoryExists(blockDir) {
             keptDirs = true
@@ -632,6 +640,19 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                         print($"      {visible(trimmed)}")
                     }
                 }
+            }
+            continue
+        }
+        if status == .skipped {
+            // `Test.skip(reason)` (§20): the block's stderr is `skipped: <reason>`
+            var why = ""
+            for row in details.parts(by: "\n") {
+                if row.startsWith("skipped: ") {
+                    why = row[9..row.length]
+                }
+            }
+            if human {
+                print($"  {t11Paint(1, by: d.styleOut, for: symbols.dot)} {module}: {name} (skipped: {visible(why)})")
             }
             continue
         }
@@ -685,10 +706,12 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     report.tests = move results
     let passed = testReportCount(in report, for: .passed)
     let pending = testReportCount(in report, for: .pending)
-    let failed = count - passed - pending
+    let skippedBlocks = testReportCount(in report, for: .skipped)
+    report.skipped += skippedBlocks
+    let failed = count - passed - pending - skippedBlocks
     if human {
         print("")
-        print(t11Summary(passed, by: failed, for: pending, at: totalNanos, as: "", through: in d.styleOut))
+        print(t11Summary(passed, by: failed, for: pending, at: totalNanos, as: "", through: in d.styleOut, until: skippedBlocks))
         if failureNames.length > 0 && failureNames.length <= 3 {
             var command = StrBuf()
             command.append("bayan test")
@@ -816,17 +839,26 @@ T11Outcome doctestOutcome(T11Outcome outcome, for string file) uses alloc {
 
 /// The summary line of a run (`Messages.TestSummary`): `passed`, `failed` and `pending` counts and the seconds, with `counts` (a run of golden
 /// cases states its test blocks and golden cases, spec 019 R8) before the seconds when it is not empty.
-string t11Summary(i64 passed, by i64 failed, for i64 pending, at i64 nanos, as string counts, through in DStyle style)
-        uses alloc {
+string t11Summary(
+    i64 passed,
+    by i64 failed,
+    for i64 pending,
+    at i64 nanos,
+    as string counts,
+    through in DStyle style,
+    until i64 skippedBlocks = 0
+) uses alloc {
     let symbols = semantics.t26Symbols(style.ascii)
     let separator = style.ascii ? "-" : "·"
     let dot = t11Paint(3, by: style, for: symbols.dot)
     let tail = counts.length > 0 ? $"{counts} {separator} {t11Seconds(nanos)}" : t11Seconds(nanos)
+    let skips = skippedBlocks > 0 ? $"{skippedBlocks} skipped {separator} " : ""
     if failed > 0 {
         let cross = t11Paint(0, by: style, for: symbols.cross)
-        return $"{dot} {passed} passed {separator} {cross} {failed} failed {separator} {pending} pending {separator} {tail}"
+        return $"{dot} {passed} passed {separator} {cross} {failed} failed {separator} {pending} pending {separator} {skips}{tail}"
     }
-    return $"{dot} {passed} passed {separator} {pending} pending {separator} {tail}" if pending > 0
+    return $"{dot} {passed} passed {separator} {pending} pending {separator} {skips}{tail}" if pending > 0
+    return $"{dot} {passed} passed {separator} {skips}{tail}" if skippedBlocks > 0
     return $"{dot} {passed} passed {separator} {tail}"
 }
 
@@ -1155,6 +1187,8 @@ test "failure-detail: other panics keep their indented lines" {
 struct T11ChangedSet {
     bool all = false
     Map<string, bool> directories = []
+    /// Spec 037 R3: resolved paths of changed `.byn` files (for file-level incremental mutation).
+    Map<string, bool> files = []
 }
 
 /// CliApp.cs:1029 `ChangedModules`: the module directories with files that differ from `HEAD` (or `--base`), untracked files
@@ -1204,6 +1238,7 @@ T11ChangedSet? changedModules(in semantics.Ctx compiled, by in T11Options o, for
             return set
         }
         if full.endsWith(".byn") {
+            set.files[t11RealOr(full)] = true
             set.directories[t11RealOr(moduleDirectory(in compiled, for: full, by: entry))] = true
         }
     }

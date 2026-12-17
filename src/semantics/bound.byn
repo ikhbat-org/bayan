@@ -231,6 +231,8 @@ public enum BuiltinMember {
     listReserve
     /// Spec §18.1 rule 7: `reserved.key`, the key C is given.
     reservedKey
+    /// Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value`, the pointee of a `T*` as a place, in `unsafe` only.
+    pointerValue
 }
 
 /// C# `ConversionKind`, in C# order.
