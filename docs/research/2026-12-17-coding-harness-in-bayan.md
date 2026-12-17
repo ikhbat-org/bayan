@@ -1,6 +1,6 @@
 # Research: a coding-agent harness like Pi, written in Bayān
 
-Date: 2026-12-17. Bayān state: `dev` at 0.5.7-dev (`docs/bayan-roadmap.md`, line 3). Research only; nothing was built.
+Snapshot: 2026-12-17. Bayān state: `dev` at 0.5.7-dev (`docs/bayan-roadmap.md`, line 3). Research only; nothing was built.
 
 Question (owner): what would it take to write an interactive terminal coding agent like Pi in Bayān: LLM chat over
 HTTPS with streaming, tool calls (bash, read, edit, write), sessions and a TUI? How long would it take, and what holds

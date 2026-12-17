@@ -1,5 +1,9 @@
 # Owner digest, 2026-12-17 night: particles, open decisions, build process
 
+Status: open for the owner
+Release: unscheduled
+Sources: Neon reviews of 2026-12-17 (particles, open decisions, build process, regex, Fs.entries, 057-prep, §18.1), `docs/bayan-grammar.md` §8, `docs/bayan-questions.md`, `docs/plans/2026-12-03-024-ci-speedups.md`
+
 Neon (Gemini) reviewed the three topics below. Each one has Neon's take and mine, followed by the **default I am going
 ahead with** while you are away. Every default can be undone. If you disagree, say so and I will switch.
 
