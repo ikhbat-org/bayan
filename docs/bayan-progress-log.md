@@ -2429,4 +2429,4 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   dev; FREEZE.tsv regenerated.
 - Fil-C gate in ci.yml/release.yml: `--compiler` is a boolean flag (selects the compiler-under-Fil-C mode), so passing
   the clang path made `filc.sh` exit 2; the clang now goes through `FILC_CC`.
-- Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1391).
+- Removed `std.ffi.Registry<T>`, `run/ffi-registry` and spec 038: §18.1 callbacks with state supersede it (Q1395).
