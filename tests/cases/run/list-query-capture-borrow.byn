@@ -12,6 +12,6 @@ void main() {
     for n in ["ada", "bob", "cy"] { names.append(n) }
     let wanted = "bob"
     let at = names.first(n => n == wanted) ?? "none"
-    let short = names.where(it.length < wanted.length)
-    print($"{at} {short.length} {short[0]} {names.any(it == wanted)}")
+    let brief = names.where(it.length < wanted.length)
+    print($"{at} {brief.length} {brief[0]} {names.any(it == wanted)}")
 }
