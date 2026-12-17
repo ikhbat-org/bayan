@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1484
+cases	diag	1485
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -14421,6 +14421,7 @@ file	9951e8d0f89d2eed5586be6a9bfc156debd9bc87	tests/cases/diag/closure-let-assig
 file	cbc9744f14eb2358996b34e15d8f28738d0cd833	tests/cases/diag/closure-move-plain-type.diag
 file	2c0cfc85ab0c304d47a13355a45c1c84c6835c9e	tests/cases/diag/closure-needs-move.diag
 file	16124d9792a8fea38f52a4334511c389e4d811cc	tests/cases/diag/closure-outlives-arena.diag
+file	f3c2351e176baeed3df117688431bd2297211936	tests/cases/diag/closure-plain-kept.diag
 file	567c324853af52ab73e6a03f524a2635b95589ed	tests/cases/diag/closure-var-after-move.diag
 file	663cf3724b642f30b6b849e0a15143d73e24a869	tests/cases/diag/closure-view-outlives.diag
 file	655cb78ffc9deb6b8c8c2c9b7c9580e37512b492	tests/cases/diag/coalesce-break-outside-loop.diag
@@ -27861,7 +27862,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	f49d9d107882f07f55ec9d598cde71e522d0c8ef	tests/cases/emit/run-c.sha256
+file	f7429cb515eb127532a81f07716f88095544e236	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	94f7f1fbb15d649c6560b1dd9c16eb9c3a235d3e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49474,7 +49475,7 @@ file	b82371da4fc840aaf5196c1331bb99c040ee0c3f	tests/cases/run/child-wait-grandch
 file	627ef7ba0b884a39b3bca922f04ab809b816ca1b	tests/cases/run/child-wait-pipes-closed-early.stdout
 file	934df08f920ead82d32d5880891a4a90ee7cf8b8	tests/cases/run/child-wait-split-evented.stdout
 file	50c693973fc26046e7a7795ad4b504692630410d	tests/cases/run/closure-counter.stdout
-file	fce8f4ed527d4a535970f35e51d287774d7b800c	tests/cases/run/closure-from-function.stdout
+file	cb531f94d5558de801f8d0c7d75c6a3e80cc66c5	tests/cases/run/closure-from-function.stdout
 file	71e1df962c5fd480b9e3f1be9878d40626bb2712	tests/cases/run/closure-moves-unique.stdout
 file	a7014f83f17772fb7e6935739cf5a10b05d503b6	tests/cases/run/closure-to-plain-param.stdout
 file	c8b5dff1e41f216d91d352b21bca4739c1d398b5	tests/cases/run/collection-copy.stdout
