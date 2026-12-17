@@ -35,6 +35,8 @@ struct T11Options {
     i64?          jobs        = null
     /// `--nightly` (§20): also run the `@nightly` test blocks.
     bool          nightly     = false
+    /// `--no-cache` (spec 037 R4): bypass the per-mutant result cache.
+    bool          noCache     = false
     /// `--dep` and `--dep-unpinned` (spec §19.2), as given.
     List<string>  deps        = []
     List<string>  unpinned    = []
@@ -54,6 +56,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var mutate = false
     var coverage = false
     var nightly = false
+    var noCache = false
     var string? baseRef = null
     var string? run = null
     var string? package = null
@@ -104,7 +107,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             all = true
         } else if a == "--changed" {
             changed = true
-        } else if a == "--base" && i + 1 < args.length {
+        } else if a is "--base" or "--since" && i + 1 < args.length {
             i += 1
             baseRef = args[i]
             changed = true
@@ -119,6 +122,8 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             coverage = true
         } else if a == "--nightly" {
             nightly = true
+        } else if a == "--no-cache" {
+            noCache = true
         } else if a == "--only" && i + 1 < args.length {
             i += 1
             only.append(args[i])
@@ -178,6 +183,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         package: package,
         jobs: jobs,
         nightly: nightly,
+        noCache: noCache,
         deps: move deps,
         unpinned: move unpinned,
     }
@@ -279,7 +285,7 @@ string? t11GoldenUnsupported(in T11Options o) {
 }
 
 /// CliApp.cs:639 `Test`. `kept` is the command and its arguments.
-i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     let args = t2Rest(kept)
     // `--list-cases <dir>` (spec 019 T1): list the golden cases under `dir` and stop; golden.byn.
     if args.length == 2 && args[0] == "--list-cases" {
@@ -1155,6 +1161,8 @@ test "failure-detail: other panics keep their indented lines" {
 struct T11ChangedSet {
     bool all = false
     Map<string, bool> directories = []
+    /// Spec 037 R3: resolved paths of changed `.byn` files (for file-level incremental mutation).
+    Map<string, bool> files = []
 }
 
 /// CliApp.cs:1029 `ChangedModules`: the module directories with files that differ from `HEAD` (or `--base`), untracked files
@@ -1204,6 +1212,7 @@ T11ChangedSet? changedModules(in semantics.Ctx compiled, by in T11Options o, for
             return set
         }
         if full.endsWith(".byn") {
+            set.files[t11RealOr(full)] = true
             set.directories[t11RealOr(moduleDirectory(in compiled, for: full, by: entry))] = true
         }
     }

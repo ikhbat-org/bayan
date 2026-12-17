@@ -1,0 +1,9 @@
+zero valid=false contains=false
+h1 name=editor width=800
+ok1=true count=1
+replaced old=800
+after replace width=1200
+ok2=true
+removed=true empty=true
+fresh name=panel width=300
+reused diff=true staleOk=false freshOk=true

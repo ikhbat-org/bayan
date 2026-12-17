@@ -189,3 +189,104 @@ test "mutate --binary: --jobs 0, --jobs x and BAYAN_MUTATE_JOBS=abc exit 2 namin
     assert(env.exitCode == exitUsage
         && env.stderr == "bayan: `BAYAN_MUTATE_JOBS` expects a positive whole number, got `abc`\n")
 }
+
+test "spec 037 R5: t13SortFastest orders tests by duration ascending with index tie-break" {
+    var List<i64> ran = [0, 1, 2, 3]
+    var Map<i64, i64> times = []
+    times[0] = 5000
+    times[1] = 1000
+    times[2] = 5000
+    times[3] = 200
+    t13SortFastest(ref ran, by: in times)
+    assert(ran.length == 4)
+    assert(ran[0] == 3)
+    assert(ran[1] == 1)
+    assert(ran[2] == 0)
+    assert(ran[3] == 2)
+}
+
+test "spec 037 R3: --since and --changed restrict buildSchema sites to changed files" {
+    let parsed = t11ParseBuildOptions(["--mutate", "--since", "HEAD", "."])
+    assert(parsed is not null)
+    if let o = parsed {
+        assert(o.mutate && o.changed && o.baseRef == "HEAD")
+    }
+    let dir = Path.combine(Path.fullPath("tmp"), "mutate-changed-r3")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let aPath = Path.combine(dir, "a.byn")
+    let bPath = Path.combine(dir, "b.byn")
+    var files = List<lexer.SourceText>()
+    let aSrc = "i64 fa(i64 x) => x + 1\n"
+    let bSrc = "i64 fb(i64 x) => x * 2\n"
+    var aBytes = List<u8>()
+    for b in aSrc.bytes {
+        aBytes.append(b)
+    }
+    var bBytes = List<u8>()
+    for b in bSrc.bytes {
+        bBytes.append(b)
+    }
+    files.append(lexer.SourceText.create(aPath, from: move aBytes))
+    files.append(lexer.SourceText.create(bPath, from: move bBytes))
+    let options = GoldenOptions { includeTests: true, library: true }
+    var c = semantics.create(from: move files, at: dir, by: options)
+    assert(!t5HasErrors(c))
+    var changed = T11ChangedSet {}
+    changed.files[t11RealOr(aPath)] = true
+    let skip = t13SkipUnchangedFiles(in c, by: in changed)
+    var skipsA = false
+    var skipsB = false
+    for p in skip {
+        skipsA = skipsA || p == aPath
+        skipsB = skipsB || p == bPath
+    }
+    assert(!skipsA && skipsB)
+    let schema = emitter.buildSchema(ref c, for: in skip)
+    assert(schema.sites.length > 0)
+    for s in schema.sites {
+        assert(s.site.file == aPath)
+    }
+    deleteWorkDir(dir)
+}
+
+test "spec 037 R4: mutant result cache key, store/lookup round-trip, and --no-cache opt-out" {
+    assert(!t13CacheEnabled(noCache: true))
+    let site = ExternalSite {
+        id: 7,
+        file: "src/a.byn",
+        line: 12,
+        column: 5,
+        op: "arithmetic",
+        original: "a + b",
+        mutated: "a - b",
+    }
+    let List<i64> cov1 = [1, 3]
+    let List<i64> cov2 = [1, 4]
+    let k1 = t13MutantCacheKey("hashA", by: in site, for: in cov1)
+    let k1Again = t13MutantCacheKey("hashA", by: in site, for: in cov1)
+    let k2 = t13MutantCacheKey("hashA", by: in site, for: in cov2)
+    let k3 = t13MutantCacheKey("hashB", by: in site, for: in cov1)
+    assert(k1 == k1Again && k1 != k2 && k1 != k3)
+
+    let dir = Path.combine(t9TempPath(), "bayan-test-spec037-r4")
+    deleteWorkDir(dir)
+    assert(t13CacheLookup(dir, by: k1, for: in site) is null)
+
+    let stored = MutantResult { site: site, status: MutantStatus.killed, runs: 2, killedBy: 3 }
+    t13CacheStore(dir, by: k1, for: in stored)
+    let hit = t13CacheLookup(dir, by: k1, for: in site)
+    assert(hit is not null)
+    if let h = hit {
+        assert(h.status is .killed && h.runs == 0 && h.killedBy == 3)
+    }
+
+    let survived = MutantResult { site: site, status: MutantStatus.survived, runs: 1, killedBy: null }
+    t13CacheStore(dir, by: k2, for: in survived)
+    let hit2 = t13CacheLookup(dir, by: k2, for: in site)
+    assert(hit2 is not null)
+    if let h = hit2 {
+        assert(h.status is .survived && h.killedBy is null)
+    }
+    deleteWorkDir(dir)
+}

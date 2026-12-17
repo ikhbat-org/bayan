@@ -29,7 +29,7 @@ string t29TestParse(List<string> args) uses alloc, console, fs {
 }
 
 /// `testCommand` of `args` after `test`, as its exit code.
-string t29TestRun(List<string> args) uses alloc, clock, console, env, fs, process, random {
+string t29TestRun(List<string> args) uses alloc, clock, console, env, fs, process, random, suspend {
     var kept = List<string>()
     kept.append("test")
     for a in args {
