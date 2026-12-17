@@ -1783,7 +1783,7 @@ FuncId? find(ref Ctx c, for string name) {
 PropertyResult t9Property(BuiltinMember member, as Type type) => PropertyResult { member: member, type: type }
 
 /// Whether `p.value` reaches a pointee of type `t`: a `@cLayout` struct or a C scalar other than `c_void` (spec §18,
-/// decision 2b (a)); a Bayān number such as `u8` or `i32` is not one (Q1395).
+/// decision 2b (a)); a Bayān number such as `u8` or `i32` is not one (Q1397).
 bool isPointerValuePointee(in Ctx c, for Type t) {
     return t != prim(.cVoid) if isCType(t)
     return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
