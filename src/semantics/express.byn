@@ -869,6 +869,42 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
         case .tryExpr(let tr):
             return bindTry(ref b, through: ref c, for: in tr.value, to: expected)
         case .moveExpr(let mv):
+            // Closures task 4: `move` before a lambda makes a closure when the expected type is a `dyn F`.
+            switch mv.value.operand {
+                case .lambdaExpr(let l):
+                    let closure = expectedClosure(ref c, for: expected)
+                    if closure >= 0 {
+                        return bindLambdaExpr(
+                            ref b,
+                            through: ref c,
+                            for: in l.value,
+                            to: closureFunction(ref c, for: closure),
+                            closureType: closure,
+                            moved: true,
+                        )
+                    }
+                    var plain = expected
+                    if plain != -1 && kindOf(plain) == .optional {
+                        plain = c.optionalTypes[typeIndex(plain)]
+                    }
+                    if plain != -1 && kindOf(plain) == .function {
+                        let shown = typeDisplay(ref c, by: plain)
+                        report(
+                            ref b,
+                            through: ref c,
+                            for: .moveLambdaNotDyn,
+                            at: mv.value.span,
+                            by: (shown, "", "", "", ""),
+                            help: $"declare `dyn ({shown})`, or drop `move` if the lambda captures nothing",
+                        )
+                        return recordSyntax(
+                            ref c,
+                            for: addErrorExpr(ref c, from: BErrorExpr { span: mv.value.span }),
+                            from: in e,
+                        )
+                    }
+                default: {}
+            }
             let operand = bindExpr(ref b, through: ref c, for: in mv.value.operand, to: expected)
             return t21BindMove(
                 ref b,
@@ -935,6 +971,18 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
             )
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: pat.value.span }), from: in e)
         case .lambdaExpr(let l):
+            // Closures task 4: a lambda without `move` where a `dyn F` is expected.
+            let closure = expectedClosure(ref c, for: expected)
+            if closure >= 0 {
+                return bindLambdaExpr(
+                    ref b,
+                    through: ref c,
+                    for: in l.value,
+                    to: closureFunction(ref c, for: closure),
+                    closureType: closure,
+                    moved: false,
+                )
+            }
             var fExpected = expected
             @unobservable because "Q600: bindLambda is a stub; add a lambda expected-type case when T35 lands"
             if fExpected != -1 && kindOf(fExpected) == .optional {

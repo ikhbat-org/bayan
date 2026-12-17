@@ -1266,6 +1266,20 @@ void markSpanViewed(ref Ctx c, for BExpr e) {
 }
 
 void t39ReportImmutable(ref Binder b, through ref Ctx c, for LocalId l, at TextSpan span, by string why) {
+    // Closures task 4: a `move` lambda to a `dyn F` holds a `let` capture read-only.
+    if b.fn >= 0 && c.functions[b.fn].kind == .lambda && c.functions[b.fn].closure >= 0
+            && !listContains(in c.functions[b.fn].locals, by: l) && c.locals[l].kind == .letKeyword {
+        report(
+            ref b,
+            through: ref c,
+            for: .closureCaptureAssigned,
+            at: span,
+            by: (c.locals[l].name, "", "", "", ""),
+            label: "captured by the `move` lambda",
+            help: $"declare `{c.locals[l].name}` with `var`",
+        )
+        return
+    }
     var label = ""
     var help = ""
     var hasFix = false

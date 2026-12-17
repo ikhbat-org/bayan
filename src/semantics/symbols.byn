@@ -287,6 +287,8 @@ public struct FunctionSymbol {
     public FuncId            template        = -1
     public List<Type>        typeArgs        = []
     public List<LocalId>     captures        = []
+    /// Closures task 4: for a `move` lambda bound to a closure type `dyn F`, that type; -1 for any other function.
+    public Type              closure         = -1
     public FuncId            enclosing       = -1
     public Map<string, Type> typeMap         = []
     /// The `becomes .s` name, or null.

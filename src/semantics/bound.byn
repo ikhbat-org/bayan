@@ -1226,6 +1226,8 @@ public struct BLambda {
     public FuncId      lambda
     public List<BExpr> captures = []
     public Type        functionType
+    /// Closures task 4: the closure type `dyn F` a lambda bound to one has (its `functionType` is `F`); -1 otherwise.
+    public Type        closure = -1
 }
 
 public struct BFunctionRef {
@@ -2013,7 +2015,7 @@ public Type exprType(in Ctx c, for BExpr e) {
         case .errorExpr: return errorType()
         case .typeRef: return errorType()
         case .moduleRef: return errorType()
-        case .lambda: return c.bLambdas[i].functionType
+        case .lambda: return c.bLambdas[i].closure >= 0 ? c.bLambdas[i].closure : c.bLambdas[i].functionType
         case .functionRef: return c.bFunctionRefs[i].functionType
         case .unionField: return c.bUnionFields[i].type
         case .errorField: return c.bErrorFields[i].type

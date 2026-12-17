@@ -563,7 +563,9 @@ BExpr bindLambda(
     from in parser.Expr? body,
     by in parser.BlockStmt? block,
     to Type expected,
-    as in List<parser.ParamModifier> modifiers
+    as in List<parser.ParamModifier> modifiers,
+    Type closureType = -1,
+    bool moved = false
 ) {
     if expected == -1 {
         report(
@@ -657,6 +659,7 @@ BExpr bindLambda(
         errorSets: move errorSets,
         markedErrors: copyStrings(in c.functionTypes[fi].marked),
         markedErrorSets: copyIds(in c.functionTypes[fi].markedSets),
+        closure: moved ? closureType : -1,
     })
     c.modules[module].allFunctions.append(lambda)
     // `break`, `continue`, `return` and `defer` in the body are the lambda's own.
@@ -743,11 +746,106 @@ BExpr bindLambda(
     b.inPanicHandler = inPanicHandler
     b.firstStatementFile = firstStatementFile
     b.firstStatementSpan = firstStatementSpan
+    if closureType >= 0 {
+        let caught = copyIds(in c.functions[lambda].captures)
+        if !moved && caught.length > 0 {
+            // Closures task 4: a lambda that captures becomes a `dyn F` only with `move`.
+            report(
+                ref b,
+                through: ref c,
+                for: .closureNeedsMove,
+                at: span,
+                by: (c.locals[caught[0]].name, typeDisplay(ref c, by: closureType), "", "", ""),
+                help: "write `move` before the lambda",
+                hasFix: true,
+                fixSpan: TextSpan { start: span.start, length: 0 },
+                fixReplacement: "move ",
+            )
+        } else {
+            // Conservative until closures tasks 5 and 6 lower it: the analysis runs, the program does not build.
+            report(
+                ref b,
+                through: ref c,
+                for: .unsupported,
+                at: span,
+                by: ($"a lambda as `{typeDisplay(ref c, by: closureType)}`", "", "", "", ""),
+                help: "keep the state in a struct that conforms to an interface, and store an `Owned<dyn I>`",
+            )
+        }
+    }
     return addLambda(
         ref c,
-        from: BLambda { span: span, lambda: lambda, captures: move captures, functionType: expected },
+        from: BLambda {
+            span: span,
+            lambda: lambda,
+            captures: move captures,
+            functionType: expected,
+            closure: closureType,
+        },
     )
 }
+
+/// Closures task 4: lambda `l` bound to function type `f` as closure type `closureType`, `moved` when written `move`.
+BExpr bindLambdaExpr(
+    ref Binder b,
+    through ref Ctx c,
+    for in parser.LambdaExpr l,
+    to Type f,
+    Type closureType,
+    bool moved
+) {
+    switch l.block {
+        case .blockStmt(let bs):
+            let parser.Expr? noBody = null
+            return recordSyntaxNode(
+                ref c,
+                for: bindLambda(
+                    ref b,
+                    through: ref c,
+                    at: l.span,
+                    for: in l.params,
+                    from: in noBody,
+                    by: in bs.value,
+                    to: f,
+                    as: in l.modifiers,
+                    closureType: closureType,
+                    moved: moved,
+                ),
+                at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.span),
+            )
+        default:
+            let parser.BlockStmt? noBlock = null
+            return recordSyntaxNode(
+                ref c,
+                for: bindLambda(
+                    ref b,
+                    through: ref c,
+                    at: l.span,
+                    for: in l.params,
+                    from: in l.body,
+                    by: in noBlock,
+                    to: f,
+                    as: in l.modifiers,
+                    closureType: closureType,
+                    moved: moved,
+                ),
+                at: syntaxLeaf(ref c, as: .lambdaExpr, at: l.span),
+            )
+    }
+}
+
+/// Closures task 4: the closure type `dyn F` that `expected` (or the type an optional `expected` holds) is, or -1.
+Type expectedClosure(ref Ctx c, for Type expected) {
+    return -1 if expected == -1
+    var t = expected
+    if kindOf(t) == .optional {
+        t = c.optionalTypes[typeIndex(t)]
+    }
+    return isDynFunction(ref c, for: t) ? t : -1
+}
+
+/// Closures task 4: the function type `F` of closure type `t`.
+Type closureFunction(ref Ctx c, for Type t) => c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(t)])].function
 
 /// BinderExpressions.cs:1950 InLambda: a read of `this` inside a lambda, which does not capture it: BYN2821 (spec 007 R8).
 bool inLambda(ref Binder b, through ref Ctx c, at TextSpan span, for string name, by string reason) {
@@ -789,6 +887,12 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
         let article = (m is "out" or "in") ? "an" : "a"
         reason = $"it is {article} `{m}` parameter"
         help = "pass it as a plain parameter"
+    } else if closureOwns(ref c, by: t35LambdaAt(in b, at: b.lambdas.length - 1), for: local) {
+        // Closures task 4: a `move` lambda to a `dyn F` takes a `var` as a mutable field; a borrow cannot move in.
+        if kindOf(c.locals[local].type) == .dynRef && !isDynOwned(ref c, for: c.locals[local].type) {
+            reason = "it is a borrow; copy what you need first"
+            help = "copy what you need into a `let` before the lambda"
+        }
     } else if localIsMutable(ref c, by: local) {
         reason = "it is a `var`"
         help = "copy it into a `let` first"
@@ -830,6 +934,14 @@ bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by Local
         i -= 1
     }
     return true
+}
+
+/// Closures task 4: whether `lambda` is a `move` lambda to a `dyn F` and `local` belongs to the function around it, so
+/// the capture moves into the closure.
+bool closureOwns(ref Ctx c, by FuncId lambda, for LocalId local) {
+    return false if c.functions[lambda].closure < 0
+    let outer = c.functions[lambda].enclosing
+    return outer >= 0 && listContains(in c.functions[outer].locals, by: local)
 }
 
 /// BinderExpressions.cs:1985 BindStackalloc.

@@ -1,0 +1,13 @@
+// Closures task 4 (design 2026-12-10): a lambda that captures becomes a `dyn F` only when written `move` (BYN2899,
+// with a fix); one that captures nothing is a later step (task 6) and is not supported yet.
+struct Row {
+    dyn (i64 -> i64) scale
+}
+
+Row make(i64 factor) {
+    return Row { scale: n => n * factor }
+}
+
+Row plain() {
+    return Row { scale: n => n * 2 }
+}
