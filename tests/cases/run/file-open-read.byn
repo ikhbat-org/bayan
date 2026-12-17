@@ -43,17 +43,22 @@ string openError(string path) uses fs, alloc {
 
 // `write` and `sync` on a file opened for reading.
 string readOnly(string path) uses fs, alloc {
-    var file = Io.open(path) catch {
+    let file = Io.open(path) catch {
         return "open failed"
     }
-    var verdict = "write: "
+    var write = "write: other"
     file.write("x".bytes) catch switch {
-        .invalidInput => verdict = "write: invalidInput",
-        _ => verdict = "write: other",
+        .invalidInput => {
+            write = "write: invalidInput"
+        },
+        _ => {},
     }
+    var sync = "sync: other"
     file.sync() catch switch {
-        .invalidInput => verdict = $"{verdict}, sync: invalidInput",
-        _ => verdict = $"{verdict}, sync: other",
+        .invalidInput => {
+            sync = "sync: invalidInput"
+        },
+        _ => {},
     }
-    return verdict
+    return $"{write}, {sync}"
 }

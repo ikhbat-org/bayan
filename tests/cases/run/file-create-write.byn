@@ -5,7 +5,7 @@
 void main() uses fs, console, alloc fails IoError {
     let path = "file-create-write.tmp"
     try Io.writeFile(path, "old text that create throws away".bytes)
-    var file = try Io.create(path)
+    let file = try Io.create(path)
     let empty = try file.size()
     print($"created: size {empty}")
     try file.write("hello".bytes)

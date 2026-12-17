@@ -1,5 +1,6 @@
 // A `File` closes when its owner ends: a local at the end of its block, one reassigned, one returned from a helper,
-// one held in a struct, a list cleared. Each way runs 3000 times, past the 1024 open files a Linux process gets by
+// one held in a struct, a list cleared, and a call result no name holds (a receiver, an argument) at the end of its
+// statement. Each way runs 3000 times, past the 1024 open files a Linux process gets by
 // default, so a file left open would make a later open fail.
 struct Source {
     File file
@@ -40,7 +41,19 @@ void main() uses fs, console, alloc fails IoError {
         files.clear() if files.length == 100
     }
     print($"in a list: {files.length} left")
+    total = 0
+    for _ in 0..3000 {
+        total += try (try Io.open(path)).size()
+    }
+    print($"temporary receiver: {total}")
+    total = 0
+    for _ in 0..3000 {
+        total += try sizeOf(try Io.open(path))
+    }
+    print($"temporary argument: {total}")
     try Io.remove(path)
 }
 
 File openIt(string path) uses fs, alloc fails IoError => try Io.open(path)
+
+i64 sizeOf(File file) uses fs fails IoError => try file.size()
