@@ -2457,3 +2457,12 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
   not ranges copied into each class. `\b` decodes the rune before the position.
 - `Match.groupSpan(i)` and `find(text, from:)` (Midad's items 2 and 3). Left: `(?i)` and `(?m)` (item 4).
 - Case `run/std-regex-unicode.byn`; std tests 109 pass.
+
+## 2026-12-17 — `File` review fixes, round 2 (worker lead-6rse)
+
+- `.exprStmt` and `.isExpr` with a pattern that binds nothing hold an unnamed `File` or File-holding value
+  (`ldHoldFile`), so `(try openOptionalFile(p)) is not null` closes it at the end of the statement. A bare
+  `try Io.open(p)` statement is BYN3201, so the expression-statement path is defensive (compiler-made statements).
+- Runtime: offsets past a 32-bit `off_t` refused, Windows size clamped to `INT64_MAX`, FILETIME epoch subtracted in
+  uint64; `BYN_RUNTIME_VERSION` 24. Case `run/file-discarded-closes`.
+- wp1: run/ 798 passed (3 pending), diag/ 1473, emit/ 1; LSan on `run/file-` (8 cases) 0 bytes.
