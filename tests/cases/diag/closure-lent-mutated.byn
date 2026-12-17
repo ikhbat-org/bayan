@@ -1,0 +1,16 @@
+// Closures (Neon review): a closure place lent as a plain `F` stays borrowed for the call, so passing its root by
+// `ref` in the same call is refused, as for any borrow of the root.
+struct Row {
+    dyn (i64 -> i64) f
+}
+
+void callAndMutate((i64 -> i64) cb, ref List<Row> rows) {
+    rows.clear()
+    print($"{cb(1)}")
+}
+
+void main() {
+    var rows = List<Row>()
+    rows.append(Row { f: n => n + 1 })
+    callAndMutate(rows[0].f, ref rows)
+}

@@ -878,6 +878,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             ) if kind is .arrayToSpan
                 or .listToSpan
                 or .toDynRef
+                or .closureToFunction
             return move operand
         case .moveExpr:
             // The new owner may grow or free the storage: a move ends every borrow into it.

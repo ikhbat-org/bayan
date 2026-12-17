@@ -1,0 +1,28 @@
+// Closures (Neon review): a callee whose result is a closure or an `Owned<…>` that could hold a function value, or
+// that takes a writable `dyn ref I`, could keep a closure lent as a plain `F`, so the lending is refused (BYN2022).
+interface ISink {
+    void put(ref this, i64 n)
+}
+
+struct Holder {
+    (i64 -> i64) f
+}
+
+dyn (i64 -> i64) wrap((i64 -> i64) f) => move n => f(n)
+
+Owned<Holder> box((i64 -> i64) f) => Owned(Holder { f: f })
+
+void feed(dyn ref ISink sink, by (i64 -> i64) f) {
+}
+
+dyn (i64 -> i64) makeDangling() {
+    let i64 x = 1
+    let dyn (i64 -> i64) c = move n => n + x
+    return wrap(c)
+}
+
+void main() {
+    let i64 x = 2
+    let dyn (i64 -> i64) c = move n => n + x
+    let b = box(c)
+}

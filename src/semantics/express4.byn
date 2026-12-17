@@ -1373,6 +1373,11 @@ void closureBorrowArguments(ref Binder b, through ref Ctx c, for FuncId fn, by i
                 && t41HoldsFunction(ref c, for: c.locals[p].type, by: ref seenP) {
             keeps = true
         }
+        // Closures (Neon review): a writable `dyn ref I` may store the function through its conformer's methods.
+        let pt = c.locals[p].type
+        if kindOf(pt) == .dynRef && !c.dynRefTypes[typeIndex(pt)].readOnly && !c.dynRefTypes[typeIndex(pt)].owned {
+            keeps = true
+        }
     }
     return if !keeps
     for a in args {
