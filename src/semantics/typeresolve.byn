@@ -830,7 +830,7 @@ Type resolveDyn(
     through in TypeResolver r,
     for in parser.DynType d,
     bool owned = false,
-    TextSpan? ownedSpan = null,
+    TextSpan? ownedSpan = null
 ) {
     var inner = errorType()
     switch d.inner {
