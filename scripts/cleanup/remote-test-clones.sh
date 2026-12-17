@@ -18,7 +18,9 @@
 #         - no path in it has a modify or a status-change time (mtime or ctime) in the last --idle-hours (default 2,
 #           0 to 9999 whole hours); an error in this test keeps the clone.
 # usage: bash scripts/cleanup/remote-test-clones.sh --match 'byn3004-*' [--match ...] [--keep NAME ...]
-#        [--idle-hours N] [--host wp1|vm|local] [--root DIR] [--execute]
+#        [--idle-hours N] [--host wp1|vm|local] [--root DIR] [--all-idle] [--execute]
+#        --all-idle replaces --match: every clone under --root passes the name test except `warm` and the --keep names; it
+#        needs an explicit --idle-hours of 24 or more, every other check applies unchanged.
 #        Dry run by default; --execute deletes. --host local runs on this machine (tests use it with --root).
 #        --host vm runs as user bt inside the bayan-test01 VM through `ssh ghosthive incus exec` (default --root
 #        /home/bt/code); the VM must be running, the caller starts and stops it.
@@ -32,10 +34,11 @@
 #        Needs bash 3.2 or newer; local mode runs the body with "$BASH".
 set -euo pipefail
 usage() { echo "usage: $0 --match GLOB [--match GLOB] [--keep NAME] [--idle-hours N] [--host H|local] [--root DIR] [--execute]" >&2; exit 2; }
-execute=0; idle=2; host=wp1; root=; matches=(); keeps=()
+execute=0; allidle=0; idle=2; host=wp1; root=; matches=(); keeps=()
 while [ $# -gt 0 ]; do
   case "$1" in
     (--execute|-e) execute=1; shift; continue ;;
+    (--all-idle) allidle=1; shift; continue ;;
     (--match|--keep|--idle-hours|--host|--root) [ $# -ge 2 ] || usage ;;
     (*) usage ;;
   esac
@@ -48,6 +51,11 @@ while [ $# -gt 0 ]; do
   esac
   shift 2
 done
+if [ $allidle = 1 ]; then
+  [ ${#matches[@]} -eq 0 ] || { echo "refuse: --all-idle takes no --match" >&2; exit 2; }
+  [ "$idle" != 2 ] && [ "$idle" -ge 24 ] 2>/dev/null || { echo "refuse: --all-idle needs an explicit --idle-hours of at least 24" >&2; exit 2; }
+  matches=('*'); keeps+=(warm)
+fi
 [ ${#matches[@]} -gt 0 ] || { echo "refuse: give at least one --match glob" >&2; exit 2; }
 if [ -z "$root" ]; then
   case "$host" in (vm) root=/home/bt/code ;; (*) root=/home/sy/code ;; esac
@@ -57,6 +65,7 @@ for g in "${matches[@]}" "${keeps[@]+"${keeps[@]}"}"; do
   case "$g" in (''|*[[:space:]/\'\"]*) echo "refuse: '$g' must not be empty or contain whitespace, / or a quote" >&2; exit 2 ;; esac
 done
 for g in "${matches[@]}"; do
+  [ $allidle = 1 ] && continue
   case "$g" in ([A-Za-z0-9._-][A-Za-z0-9._-]*) ;; (*) echo "refuse: --match '$g' must start with 2 literal characters (A-Za-z0-9._-)" >&2; exit 2 ;; esac
 done
 

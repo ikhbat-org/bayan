@@ -2458,7 +2458,6 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 
 ## 2026-12-17: bayan-part failures on dev HEAD
 - help-language (golden and source): five §18.1 helps reworded to start with a verb; expected `diag/ffi-*` files updated. emitter t29: no text companion after a never-returning `let` initializer. L038: scan skipped UTF-8 continuation bytes. L025: slow, not broken (the 60 s per-test default); `scripts/test.sh` raises it to 300 s.
-||||||| a1d6b7952f
 ## 2026-12-17 — std.regex flags `(?i)` and `(?m)` (worker, Midad's item 4)
 
 - Leading `(?i)`/`(?m)`/`(?im)` (several groups in a row allowed) and scoped `(?i:…)`/`(?m:…)`; other flags, `(?-i)`
