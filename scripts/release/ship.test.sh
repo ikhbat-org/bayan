@@ -314,6 +314,7 @@ printf '[{"databaseId":999,"headSha":"%s","conclusion":"success","event":"pull_r
 out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || fail "tag failed despite green dry run: $out"
 grep -q 'trusted dry run: run #999' <<<"$out" || fail "tag did not print trusted run: $out"
 [ "$(g rev-parse 'v0.5.6^{commit}')" = "$main_sha" ] || fail "tag v0.5.6 is not on origin/main"
+[ "$(g cat-file -t v0.5.6)" = commit ] || fail "tag v0.5.6 is not lightweight (an annotated tag hides the merge commit's Verified badge on GitHub)"
 [ "$(g rev-parse --abbrev-ref HEAD)" = "$start_branch" ] || fail "tag switched the checked-out branch"
 
 rc=0; out="$(cd "$r" && bash "$ship" tag 0.5.6 2>&1)" || rc=$?
