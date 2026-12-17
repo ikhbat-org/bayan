@@ -4,6 +4,14 @@ interface ISink {
     void put(ref this, i64 n)
 }
 
+struct Sink : ISink {
+    i64 total
+
+    void put(ref this, i64 n) {
+        total += n
+    }
+}
+
 struct Holder {
     (i64 -> i64) f
 }
@@ -25,4 +33,6 @@ void main() {
     let i64 x = 2
     let dyn (i64 -> i64) c = move n => n + x
     let b = box(c)
+    var sink = Sink { total: 0 }
+    feed(sink, by: c)
 }
