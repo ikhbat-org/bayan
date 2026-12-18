@@ -110,7 +110,7 @@ sync_local_main() {
   om="$(git rev-parse origin/main)"
   [ "$lm" != "$om" ] || return 0
   git merge-base --is-ancestor "$lm" "$om" || die "local main ($lm) is not an ancestor of origin/main ($om); reconcile it first"
-  if git worktree list --porcelain | grep -qx 'branch refs/heads/main'; then
+  if grep -qx 'branch refs/heads/main' <<<"$(git worktree list --porcelain)"; then
     if [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ]; then
       git merge --ff-only origin/main
     else
@@ -205,7 +205,7 @@ case "$cmd" in
     git rev-parse --verify -q "release/$v^{commit}" >/dev/null || die "branch release/$v not found; run 'ship.sh cut $v' first"
     ver_on_br="$(git show "release/$v:VERSION" 2>/dev/null | tr -d '[:space:]' || true)"
     [ "$ver_on_br" = "$v" ] || die "release/$v VERSION is '$ver_on_br', expected '$v'"
-    rel_commit="$(git log "dev..release/$v" --format='%s' | grep -Fx -m1 "chore(release): $v" || true)"
+    rel_commit="$(git log "dev..release/$v" --format='%s' | grep -Fx "chore(release): $v" | sed -n 1p || true)"
     [ -n "$rel_commit" ] || die "release/$v has no commit 'chore(release): $v' beyond dev"
 
     step="push-release-branch"

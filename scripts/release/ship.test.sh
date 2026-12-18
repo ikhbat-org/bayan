@@ -163,7 +163,7 @@ if [ "$1" = "--write" ]; then
   exit 0
 fi
 for f in $(git ls-tree -r --name-only "$1" tests/cases | grep expected.stdout); do
-  git show "$1:tests/cases/FREEZE.tsv" | grep -q "^file.*$f" || { echo "freeze-check: $f not in manifest" >&2; exit 1; }
+  grep -q "^file.*$f" <<<"$(git show "$1:tests/cases/FREEZE.tsv")" || { echo "freeze-check: $f not in manifest" >&2; exit 1; }
 done
 EOF
 cat > "$r/scripts/docs/check.sh" <<'EOF'
@@ -331,8 +331,8 @@ start_sha="$(g log -1 --format=%h --grep='^chore: start 0.5.7-dev$')"
 [ "$(subjects HEAD | sed -n 3p)" = "chore: start 0.5.7-dev" ] || fail "start commit: $(subjects HEAD | sed -n 3p)"
 [ "$(g show --format= --name-only HEAD)" = "bootstrap/bayan.c" ] || fail "bootstrap commit files: $(g show --format= --name-only HEAD)"
 [ "$(g show --format= --name-only HEAD~1 | sort | tr '\n' ' ')" = "tests/cases/FREEZE.tsv tests/cases/x/expected.stdout " ] || fail "expected commit files: $(g show --format= --name-only HEAD~1)"
-g show --format= --name-only HEAD~2 | grep -qx VERSION || fail "start commit lacks VERSION"
-! g show --format= --name-only HEAD~2 | grep -Eq '^(bootstrap/|tests/cases/)' || fail "start commit holds expected or bootstrap files"
+grep -qx VERSION <<<"$(g show --format= --name-only HEAD~2)" || fail "start commit lacks VERSION"
+! grep -Eq '^(bootstrap/|tests/cases/)' <<<"$(g show --format= --name-only HEAD~2)" || fail "start commit holds expected or bootstrap files"
 [ "$(g rev-parse origin/dev)" = "$(g rev-parse HEAD)" ] || fail "next-dev did not push dev"
 [ ! -e "$t/hosts.args" ] || fail "a local regen invoked the host runner"
 
@@ -344,7 +344,7 @@ grep -qx -- "--host h1 --worktree $r --commit chore(bootstrap): regenerate for 0
 
 # E4. a regeneration with no change commits an empty commit with the Bootstrap-unchanged trailer
 out="$(cd "$r" && bash "$ship" next-dev 0.5.9 2>&1)" || fail "next-dev (unchanged regen) failed: $out"
-g log -1 --format=%B | grep -Eqx 'Bootstrap-unchanged: [0-9a-f]{7,40}' || fail "missing Bootstrap-unchanged trailer: $(g log -1 --format=%B)"
+grep -Eqx 'Bootstrap-unchanged: [0-9a-f]{7,40}' <<<"$(g log -1 --format=%B)" || fail "missing Bootstrap-unchanged trailer: $(g log -1 --format=%B)"
 [ -z "$(g show --format= --name-only HEAD)" ] || fail "unchanged-regen commit is not empty"
 
 # E5. a merge conflict in `merge main` stops there, before next-dev.sh

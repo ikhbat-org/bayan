@@ -163,6 +163,6 @@ grep -q "FAILED: build of src/driver for BAYAN_EXE" "$tmp/err" || fail "the fail
 
 # Wiring: release.yml runs the gate in its own job and the draft release needs it.
 grep -q '^  memory-gate:' "$wf" || fail "release.yml has no memory-gate job"
-awk '/^  memory-gate:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf" | grep -qE '^ +run: bash scripts/release/memory-gate.sh$' || fail "release.yml's memory-gate job does not run memory-gate.sh"
-awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -q 'memory-gate' || fail "release.yml's release job does not need memory-gate"
+grep -qE '^ +run: bash scripts/release/memory-gate.sh$' <<<"$(awk '/^  memory-gate:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's memory-gate job does not run memory-gate.sh"
+grep -q 'memory-gate' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need memory-gate"
 echo PASS
