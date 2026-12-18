@@ -1751,7 +1751,7 @@ test "manifest: style knobs parse" {
     ("align: .left", "`style.align` must be `.runs` or `.none`"),
     (
         "lints: [\"guards.prefix\": .warning]",
-        "`style.lints` must be a known lint name: `guards.postfix`, `lambdas.it`, `nesting.depth`, `functions.length`, `conditions.named`, `sections.banner`, `conditions.patterns`, `literals.empty`, `optionals.bind`, `imports.qualified`"
+        "`style.lints` must be a known lint name: `guards.postfix`, `lambdas.it`, `nesting.depth`, `functions.length`, `conditions.named`, `sections.banner`, `conditions.patterns`, `literals.empty`, `optionals.bind`, `imports.qualified`, `particles.through`"
     ),
     (
         "lints: [\"lambdas.it\": .loud]",
