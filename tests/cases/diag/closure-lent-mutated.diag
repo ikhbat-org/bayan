@@ -4,7 +4,8 @@ is not supported in v0.1
   15 │     callAndMutate(rows[0].f, through: ref rows)
      │                   ^^^^^^^^^
      │
-  help: let `callAndMutate` take the `dyn` closure type, or pass a named function
+  help: let `callAndMutate` take the `dyn` closure type (pass the closure to a parameter typed
+        `dyn F`), call through a helper that keeps nothing, or pass a named function
 
 error BYN3005: `rows` is passed by `ref` and again in the same call
 

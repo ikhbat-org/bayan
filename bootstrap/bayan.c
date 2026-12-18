@@ -175981,7 +175981,7 @@ break_3:;
             w->line = 1392;
             byn_w_str(w, BYN_STR("let `", 5));
             byn_w_str(w, l17_name);
-            byn_w_str(w, BYN_STR("` take the `dyn` closure type, or pass a named function", 55));
+            byn_w_str(w, BYN_STR("` take the `dyn` closure type (pass the closure to a parameter typed `dyn F`), call through a helper that keeps nothing, or pass a named function", 145));
         }
 #line 1386 "semantics/express4.byn"
         (void)byn_semantics__report(&(*p_b), &(*p_c), ((byn_semantics_SemaCode)23), t20, t21, BYN_STR("", 0), byn_strbuf_str(t19), false, ((bynt_opt_lexer__TextSpan){0}), BYN_STR("", 0));
