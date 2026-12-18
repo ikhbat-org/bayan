@@ -1,0 +1,2 @@
+panic: boom
+  at process-cleanup-panic.byn:12

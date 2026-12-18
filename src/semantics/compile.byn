@@ -1005,6 +1005,7 @@ void declare(ref Ctx c) {
     }
     declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IEnumerator"))
     declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IIndexable"))
+    declareInterfaceMembers(ref c, for: findInterface(ref c, for: "IHost"))
     for m in copyIds(in c.moduleOrder) {
         for i in copyIds(in c.modules[m].interfaces) {
             declareInterfaceMembers(ref c, for: i)

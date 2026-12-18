@@ -1319,6 +1319,13 @@ void main() {
 - In 0.3 the hook takes a named function `void f(Panic p)` (`Panic.handler = onCrash`); the lambda form needs §3.16 (not in 0.5).
 - A panic in any fiber aborts the process; no `scope` catches a fiber's panic (§13.8). (rev 0027)
 
+**Process cleanup hook (0.5.8):** `Process.cleanup = restoreTerminal` names a `void f()` that restores process-wide state (a terminal mode, a lock file) on every way out that the runtime sees. A scoped `defer` is not enough: plain `defer` does not run on a panic or on a fatal signal.
+
+- Set like `Panic.handler`: only in the **leading statements of the entry `main`**, beside `Panic.handler` in either order, at most once; libraries cannot set it (BYN2614). Its body has the restrictions of a panic handler (BYN2612, BYN2613), and its function may not use `alloc` or `suspend`, declared or inferred (BYN2612): it may make `unsafe` `extern c` calls and write to stderr, and it must be async-signal-safe.
+- It runs **at most once**, whichever comes first: when `main` returns (after `main`'s `defer`s, before the final flush); when `main` fails (after its `defer failing`s, before the error is reported); on a panic (after the `defer panicking` handlers and `Panic.handler`, before the trace and the abort, the memory-limit panic included); on an unclaimed fatal signal (SIGINT, SIGTERM, SIGHUP, SIGQUIT on POSIX; every console control event on Windows).
+- On a POSIX fatal signal the runtime's handler forwards the signal to its child process groups (§13.7), runs the cleanup in the handler (Q1404), then restores the default disposition and re-raises the signal, so the exit status is the signal's (`128 + n`). An inherited `SIG_IGN` is kept. On Windows the console handler runs it and returns to the default handler.
+- It does not run on SIGKILL, on a raw C `abort()`, or for a signal an open `SignalReceiver` claims (§13.10). A panic inside it aborts at once, without running it again.
+
 > Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN1020, BYN2601, BYN2606, BYN2612, BYN2613, BYN2614.
 
 > Revision 0002 items 5, 28: the entry function is written `void main()`, and stderr goes through `print`'s `to:` stream (§10), so a panic is formatted like any other output. Codes: none.
@@ -2693,7 +2700,7 @@ public c_int settleC(…) { … }
 
 ### 18.1 Callbacks from C
 
-Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter). 0.5.7 adds the registry with `ScopedKey`, `UnregisterKey` and `PermanentKey`: rules 2, 3, 6–10, 12–15, 17 and 20 for those shapes (owner, 2026-12-13, decision 2a (a); the names the rules leave open are Q1389). `NotifyKey`, `OnceKey`, `PostKey<P>` and `CallbackNotify` (rules 5, 11, 16), the region borrow of rule 19, `replace` (rule 21) and `Io.Hosted` (rules 23, 24) are not built yet.
+Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-stored-callbacks-options.md`). 0.5.2 implements rules 1, 4 and 18 (stateless callbacks: a named function or a capture-free lambda passed to an `extern c` function-typed parameter). 0.5.7 adds the registry with `ScopedKey`, `UnregisterKey` and `PermanentKey`: rules 2, 3, 6–10, 12–15, 17 and 20 for those shapes (owner, 2026-12-13, decision 2a (a); the names the rules leave open are Q1389). `NotifyKey`, `OnceKey`, `PostKey<P>` and `CallbackNotify` (rules 5, 11, 16), the region borrow of rule 19 and `replace` (rule 21) are not built yet; 0.5.8 builds `Io.Hosted` (rules 23, 24) on POSIX.
 
 1. A function type may be the type of a parameter of an `extern c` function. Its parameters and return are C types or
    key types, and may be `T*?` or `cstr?` (C NULL arrives as `null`, a `null` result returns NULL; Q1341); it has no `fails`, and its `uses` has no `suspend`. The argument is a named function or a lambda that
@@ -2791,6 +2798,10 @@ Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-sto
     - The runtime's operating-system wait (descriptors and timers) runs on a runtime helper thread, which calls
       `host.wake()` when a descriptor is ready, a timer is due, or `byn_sched_wake` is posted. Nobody polls.
 24. Under `Io.Hosted`, and whenever a registration is live, the every-fiber-parked panic of §13.1 does not fire.
+    Rules 23 and 24 are built on POSIX in 0.5.8: `IHost` is the built-in `interface IHost { void wake() }`, the host is
+    an `Owned<dyn IHost>` moved into the runtime and dropped at the block's exit, `Io.turn()` runs at most 64 fibers,
+    and `Io.turn()` outside an `Io.Hosted` block panics; the choices rule 23 leaves open are Q1402. On Windows
+    `Io.Hosted` panics at the block's entry (Q1403).
 
 Limits stated in the spec: a C API with no user-data argument takes only stateless functions (rule 4); a foreign-thread
 API that reports teardown only by destroy-notify cannot be bound (rule 3); a handler cannot be read from safe code

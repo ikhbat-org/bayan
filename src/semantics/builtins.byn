@@ -45,6 +45,9 @@ const string comparisonSource = "public enum Comparison {\n    ordinal,\n    cas
 
 const string logLevelSource = "public enum LogLevel {\n    debug,\n    info,\n    warn,\n    error,\n}"
 
+/// Spec §18.1 rule 23: the host of `Io.Hosted(by:)`, whose `wake` may run on any thread.
+const string hostSource = "public interface IHost {\n    void wake();\n}"
+
 const string iterationSource = "public interface IEnumerator {\n    type Item;\n    bool moveNext(ref this);\n    Item current { get; }\n}\n\npublic interface IIndexable {\n    type Item;\n    i64 count { get; }\n    Item get(i64 index);\n}"
 
 const string utf8ErrorSource = "public union error Utf8Error {\n    /// The bytes are not well-formed UTF-8.\n    invalidSequence(i64 at),\n}"
@@ -786,6 +789,29 @@ ModId t9Create(ref Ctx c) {
         to: prim(.neverKind),
         from: t9One("reason", as: prim(.string)),
         at: "Test.skip",
+    )
+    // Spec §18.1 rules 23, 24: `IHost`, `Io.Hosted(by: move Owned<dyn IHost>)` (Q1402) and `Io.turn()`, last for the
+    // same reason.
+    let hostFile = t9Parse(ref c, for: hostSource, by: m)
+    let host = t9Interface(ref c, from: hostFile, at: 0)
+    let hosted = t9Make(
+        ref c,
+        by: m,
+        for: "Hosted",
+        as: .ioHosted,
+        to: builtinType(.io),
+        from: t9One("by", as: internOwned(ref c, by: internDynOwned(ref c, by: host))),
+        at: "Io.Hosted",
+    )
+    c.locals[c.functions[hosted].parameters[0]].modifier = .moveKeyword
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "turn",
+        as: .ioTurn,
+        to: prim(.void),
+        from: List<BuiltinParameter>(),
+        at: "Io.turn",
     )
     return m
 }
@@ -1629,6 +1655,7 @@ InterfaceId findInterface(ref Ctx c, for string name) {
     switch name {
         case "IEnumerator": return typeIndex(t9Type(ref c, for: "IEnumerator"))
         case "IIndexable": return typeIndex(t9Type(ref c, for: "IIndexable"))
+        case "IHost": return typeIndex(t9Type(ref c, for: "IHost"))
     }
     return -1
 }
@@ -1844,7 +1871,9 @@ FuncId findIo(ref Ctx c, for string name) {
             or "create"
             or "Evented"
             or "Blocking"
-            or "Simulated":
+            or "Simulated"
+            or "Hosted"
+            or "turn":
             return t9Function(ref c, for: $"Io.{name}")
     }
     return -1

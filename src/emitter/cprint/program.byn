@@ -701,7 +701,7 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
             if returnsCode {
                 sb.append("    code = bynh_main_code;\n")
             }
-            return $"{testFiber.finish()}{fiber.finish()}{sb.finish()}{t6MainExit(exit)}"
+            return $"{testFiber.finish()}{fiber.finish()}{sb.finish()}{t6MainExit(exit, cleanup: c.processCleanup != -1)}"
         }
         sb.append($"    {stmt}\n")
         if cc.callbacks {
@@ -711,7 +711,7 @@ public string t6EmitMain(ref CCtx cc, from ref Ctx c, through in ltree.LoweredPr
     } else {
         sb.append("    (void)argc;\n")
     }
-    return $"{testFiber.finish()}{sb.finish()}{t6MainExit(exit)}"
+    return $"{testFiber.finish()}{sb.finish()}{t6MainExit(exit, cleanup: c.processCleanup != -1)}"
 }
 
 /// Spec 027 P9, R17 (T221): the call that starts `main`'s worker set with the manifest's `workers:` sizes (`.perCore`,
@@ -756,9 +756,11 @@ string t95Site(ref CCtx cc, from ref Ctx c, for semantics.FuncId fn, as string n
 }
 
 /// The end of `main`: report a failure, else flush and return `exit` (C text).
-string t6MainExit(string exit) uses alloc {
+string t6MainExit(string exit, bool cleanup = false) uses alloc {
     let report = "byn_report_error(byn_errors[err.code - 1]); return byn_exit_codes[err.code - 1];"
-    return $"    if (err.code != 0) {{ {report} }}\n    byn_stdout_flush();\n    return {exit};\n}}\n"
+    // `Process.cleanup` (§7.6) runs once `main` has returned or failed, after its `defer`s and before the final flush.
+    let run = cleanup ? "    byn_process_cleanup_run();\n" : ""
+    return $"{run}    if (err.code != 0) {{ {report} }}\n    byn_stdout_flush();\n    return {exit};\n}}\n"
 }
 
 /// CEmitter.cs:137 `SymbolLiteral` (Q845): the C value of symbol literal `text`, numbering the text on first sight.

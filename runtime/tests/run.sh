@@ -610,6 +610,11 @@ try-send queued:1 full:1 count:1 recv:1 woke:1 recv:3 closed:9
 ok
 "
 
+# io-hosted.c (spec §18.1 rules 23, 24): Io.Hosted's helper thread wakes a poll(2) host loop for a pipe and a timer;
+# fibers run only inside byn_io_turn; an idle turn does not panic; the host drops once at the exit. POSIX only.
+check io-hosted "ok
+"
+
 # fiber-io.c (spec 027 T93, T95): Io.Blocking's inline spawns and a deadline over an inline sleep, Io.Simulated's
 # virtual clock, `provide io:` blocks of Io.Evented and Io.Blocking (one entered by the thread: on Windows it is
 # converted to a fiber and back, so the thread is no fiber after it), a block's exit waiting for its fibers, an outer
@@ -788,6 +793,17 @@ if [ $windows = 1 ]; then skip child-signal-twice.c "POSIX only"
 else
     check child-signal-twice "notices:1 died:SIGTERM
 ok
+"
+fi
+
+# signals-receiver.c (§13.10, runtime 34): pending bits, coalescing, a refused second claim, the restored disposition.
+if [ $windows = 1 ]; then skip signals-receiver.c "POSIX only"
+else
+    check signals-receiver "open 1 0
+resize 0 then -1
+terminate 4
+second 0 1
+restored 1
 "
 fi
 
