@@ -30,7 +30,11 @@
 #              --jobs 3, so about 3 hours). The release memory gate samples shard 1/12 only (Decision 2026-11-20, Fable for the
 #              owner). Not a default mode and not per case (--only, --limit and --cases do not apply): laws-nightly.yml runs it in
 #              a job of its own. Its output goes to tmp/nightly-modes/bound.log.
-# Prints one line per failing case, then the counts of each mode. Everything goes under tmp/nightly-modes/. Each run of a built
+# Live output (flushed as it happens, safe to `tail -f`): `nightly-modes: <mode> start, N cases`; `nightly-modes: <mode> i/N done, F
+# failed, elapsed Ts` at least every 25 cases or 60 s (NIGHTLY_MODES_EVERY, NIGHTLY_MODES_HEARTBEAT_S); each failure as it happens
+# (`nightly-modes: FAIL <mode> <kind>/<case>: <first line>`); `nightly-modes: <mode> finished ... in Ts` per mode, then the counts
+# of each mode. bound prints a heartbeat every 60 s with its elapsed time, the RSS of the driver and its children, and the last line
+# of its log. Everything goes under tmp/nightly-modes/. Each run of a built
 # program or test binary is killed after 120 s times BAYAN_TEST_TIME_SCALE (CoverageTests.cs:49 and MutantSchemataTests.cs:72
 # `TestTime.Scale(120_000)`), each driver run after BAYAN_CC_TIMEOUT_S seconds, default 600 (Toolchain.cs:146 `CompileTimeout`);
 # a killed run fails its case as `<program> timed out after N s`. The bound mode has its own BAYAN_TEST_TIMEOUT_MS.
@@ -342,23 +346,87 @@ worker() {
     i=$((i + 1))
   done < "$out/units"
 }
-k=0; while [ $k -lt "$jobs" ]; do worker $k & k=$((k + 1)); done
+# live progress. The units file is ordered by mode, so a mode's units are the index range [ustart_<m>, ustart_<m> + ucount_<m>).
+every=${NIGHTLY_MODES_EVERY:-25}; beat=${NIGHTLY_MODES_HEARTBEAT_S:-60}; poll_s=${NIGHTLY_MODES_POLL_S:-2}
+t_run=$(date +%s); mkdir -p "$out/seen"
+cmodes=(); idx=0
+for mode in "${modes[@]}"; do
+  [ "$mode" != bound ] || continue
+  cmodes+=("$mode"); n=$(grep -c "^$mode " "$out/units" || true)
+  eval "ustart_$mode=$idx ucount_$mode=$n udone_$mode=0 ufail_$mode=0 ustate_$mode=0 ulastn_$mode=0 ulastt_$mode=0 ut0_$mode=0"
+  idx=$((idx + n))
+done
+# poll: announce the starts, the new failures, the progress and the ends of the case modes
+poll() {
+  local m s n c f st i r now prev=1
+  now=$(date +%s)
+  for m in ${cmodes[@]+"${cmodes[@]}"}; do
+    eval "s=\$ustart_$m n=\$ucount_$m c=\$udone_$m f=\$ufail_$m st=\$ustate_$m"
+    [ "$st" != 2 ] || continue
+    [ "$prev" = 1 ] || break       # a mode starts when the one before it is done
+    if [ "$st" = 0 ]; then
+      echo "nightly-modes: $m start, $n cases"; st=1; eval "ustate_$m=1 ut0_$m=$now ulastt_$m=$now"
+    fi
+    i=$s
+    while [ "$i" -lt $((s + n)) ]; do
+      if [ ! -e "$out/seen/$i" ] && [ -s "$out/result/$i" ]; then
+        r=$(cat "$out/result/$i"); : > "$out/seen/$i"; c=$((c + 1))
+        case $r in (fail*) f=$((f + 1)); r=${r#fail }
+          echo "nightly-modes: FAIL $m $kind/$(sed -n "$((i + 1))p" "$out/units" | cut -d' ' -f2-): $(printf '%s\n' "$r" | head -1)" ;; esac
+      fi
+      i=$((i + 1))
+    done
+    eval "udone_$m=$c ufail_$m=$f"
+    eval "ln=\$ulastn_$m lt=\$ulastt_$m t0=\$ut0_$m"
+    if [ "$c" -ge "$n" ]; then
+      echo "nightly-modes: $m finished, $c/$n done, $f failed, in $((now - t0))s"; eval "ustate_$m=2"
+    else
+      prev=0
+      if [ $((c - ln)) -ge "$every" ] || [ $((now - lt)) -ge "$beat" ]; then
+        echo "nightly-modes: $m $c/$n done, $f failed, elapsed $((now - t0))s"; eval "ulastn_$m=$c ulastt_$m=$now"
+      fi
+    fi
+  done
+}
+# tree_rss PID: the resident KB of PID and its descendants
+tree_rss() { ps -A -o pid= -o ppid= -o rss= 2>/dev/null | awk -v r="$1" '{ p[$1] = $2; m[$1] = $3 } END { for (q in p) { x = q; while (x != "" && x != 0 && x != r) x = p[x]; if (x == r) s += m[q] } print s + 0 }'; }
+
+pids=()
+k=0; while [ $k -lt "$jobs" ]; do worker $k & pids+=($!); k=$((k + 1)); done
+while :; do
+  alive=0; for p in ${pids[@]+"${pids[@]}"}; do ! kill -0 "$p" 2>/dev/null || alive=1; done
+  poll
+  [ $alive = 1 ] || break
+  sleep "$poll_s"
+done
 wait
 
 # bound: the block passed when the driver exited 0 and reported 1 passed and nothing pending; result/bound holds `ok` or `fail <message>`
 title='a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'
 case " ${modes[*]} " in
   (*" bound "*)
+    echo "nightly-modes: bound start, 1 cases"
+    tb=$(date +%s)
     ( unset BAYAN_GOLDEN_BOUND_SHARD BAYAN_TEST_SHARD BAYAN_MUTANT BAYAN_COVERAGE
-      cd "$root" && BAYAN_TEST_TIMEOUT_MS=18000000 exec "$exe" test --package src src/driver --only "$title" > "$out/bound.log" 2>&1 )
-    code=$?
+      cd "$root" && BAYAN_TEST_TIMEOUT_MS=18000000 exec "$exe" test --package src src/driver --only "$title" > "$out/bound.log" 2>&1 ) &
+    bpid=$!; tick=0
+    while kill -0 "$bpid" 2>/dev/null; do
+      sleep 1; tick=$((tick + 1))
+      if [ "$tick" -ge "$beat" ]; then
+        tick=0
+        echo "nightly-modes: bound 0/1 done, 0 failed, elapsed $(( $(date +%s) - tb ))s, rss $(( $(tree_rss "$bpid") / 1024 )) MB, last: $(grep -v '^[[:space:]]*$' "$out/bound.log" 2>/dev/null | tail -1 | cut -c1-120)"
+      fi
+    done
+    code=0; wait "$bpid" || code=$?
     if grep -qF '(pending)' "$out/bound.log"; then r="fail the block reported pending"
     elif [ "$code" != 0 ] || ! grep -qE '(^|[^0-9])1 passed' "$out/bound.log"; then
       r="fail exit $code: $(grep -v '│' "$out/bound.log" | grep -v '^[[:space:]]*$' | tail -6 | paste -sd ';' - | cut -c1-400)"
     else r=ok
     fi
     echo "$r" > "$out/result/bound"
-    grep -E '^ *(full tree|shard [0-9]+/[0-9]+): runner ' "$out/bound.log" | sed 's/^ */nightly-modes: bound: /' ;;
+    grep -E '^ *(full tree|shard [0-9]+/[0-9]+): runner ' "$out/bound.log" | sed 's/^ */nightly-modes: bound: /'
+    if [ "$r" = ok ]; then echo "nightly-modes: bound finished, 1/1 done, 0 failed, in $(( $(date +%s) - tb ))s"
+    else echo "nightly-modes: bound finished, 0/1 done, 1 failed, in $(( $(date +%s) - tb ))s"; fi ;;
 esac
 
 summary=""; failed=0; i=0
@@ -368,7 +436,7 @@ while IFS=' ' read -r mode name; do
   case $r in
     (ok) eval "ok_$mode=\$((ok_$mode + 1))" ;;
     (skip) eval "skip_$mode=\$((skip_$mode + 1))" ;;
-    (*) echo "nightly-modes: FAIL $mode $kind/$name: ${r#fail }"; eval "fail_$mode=\$((fail_$mode + 1))"; failed=1 ;;
+    (*) [ -e "$out/seen/$i" ] || echo "nightly-modes: FAIL $mode $kind/$name: ${r#fail }"; eval "fail_$mode=\$((fail_$mode + 1))"; failed=1 ;;
   esac
   i=$((i + 1))
 done < "$out/units"
