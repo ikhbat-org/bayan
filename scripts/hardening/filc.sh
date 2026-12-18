@@ -10,11 +10,11 @@
 # Normalized (0.5.7, run 50257101726: 286 golden failures with 0 findings): every program here, golden and differential, links
 # filc-abort.c (cc-wrap.sh $HARDEN_LINK_ONLY), an abort() that dies of SIGABRT (134) without the Fil-C trailer, because Fil-C's
 # libc reports a user abort() as a Fil-C panic (the trailer on stderr, exit 133) and every Bayān panic and trap ends in abort():
-# 124 cases expecting a panic differed from their .stderr/.exitcode on that alone. Fil-C's safety errors do not go through
+# 103 cases expecting a panic differed from their .stderr/.exitcode on that alone. Fil-C's safety errors do not go through
 # abort() and keep their text and exit 133. The differential pass also runs `// mode: debug` cases (differential.sh
 # $DIFF_RUN_DEBUG) and looks for the fiber stub on a .test.byn case's stdout (its runner prints a test's panic there), so a debug or
 # test case that reaches the stub is unchecked too; an unchecked case's golden result is the stub's panic and is dropped from the
-# golden counts by exact name, like a marked case (162 + 10 debug + 12 .test.byn cases in that run).
+# golden counts by exact name, like a marked case (162 + 9 debug + 12 .test.byn = 183 in that run).
 # Output: audit count, golden counts, finding names (also in log/findings.txt), cases that did not build under Fil-C (also in
 # log/unbuilt.txt), cases that stopped at the runtime's "fibers are not supported" stub (also in log/unchecked.txt); logs in the
 # cell dir. Exits 0 when every case built and none is a finding (unchecked fiber-stub cases are visibly listed and excluded until
