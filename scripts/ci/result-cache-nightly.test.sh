@@ -66,7 +66,7 @@ want=$(for i in $(seq 1 "$count"); do echo "- { slice: golden-$i, args: --only g
 [ "$(job record | sed -n 's/^          \(- { slice: .*\)$/\1/p')" = "$want" ] || fail "the record slices are not golden-1..$count with --only golden --shard i/$count and others with --skip golden"
 step record "Record the suite" | grep -qF 'bash scripts/test.sh ${{ matrix.args }} ' || fail "the record step does not run the slice's arguments"
 for j in verify-golden verify-others record; do
-  step "$j" "Checkout dev" | awk '/^ *git checkout -q --detach FETCH_HEAD$/{c=NR} /^ *git update-ref refs\/heads\/dev HEAD$/{if (c) u=1} END{exit !u}' || fail "$j does not point a local dev at the checkout right after it"
+  step "$j" "Checkout dev" | sed -n '/^ *git checkout -q --detach FETCH_HEAD$/,$p' | grep -qxE ' *git update-ref refs/heads/dev HEAD' || fail "$j does not point a local dev at the checkout right after it"
   t=$(job "$j" | sed -n 's/^    timeout-minutes: //p')
   for m in $(grep -oE '[0-9]+' <<< "$t"); do [ "$m" -lt 360 ] || fail "$j's timeout-minutes '$t' is not under 6 h"; done
   [ -n "$t" ] || fail "$j has no timeout-minutes"
