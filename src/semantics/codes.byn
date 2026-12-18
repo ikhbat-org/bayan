@@ -406,6 +406,7 @@ enum SemaCode {
     manifestMemoryLimitInvalid // plan 036
     manifestMemoryLimitInLib   // plan 036
     spawnFileTemporary         // docs/design/2026-12-17-std-file-handle.md
+    throughNotInclusiveEnd     // 0.5.8 particles, owner decision 2026-12-18-032 item 6
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -747,6 +748,7 @@ string codeText(SemaCode code) => code switch {
     .numberAgreement             => "BYN5104",
     .numberAgreementOne          => "BYN5104",
     .countName                   => "BYN5105",
+    .throughNotInclusiveEnd      => "BYN5108",
     .doerWithoutVerb             => "BYN5106",
     .instrumentChangesThis       => "BYN5107",
     .noallocRemoved              => "BYN6001",
@@ -1190,6 +1192,7 @@ string messageFormat(SemaCode code) => code switch {
     .manifestMemoryLimitInvalid => "`memoryLimit` must be a size such as \"512M\", \"16G\" or \"0\"",
     .manifestMemoryLimitInLib => "`memoryLimit` must be left out of a library: a library never chooses the memory ceiling",
     .spawnFileTemporary => "the task `{0}` borrows a `File` that no local holds",
+    .throughNotInclusiveEnd => "`through` marks an inclusive end; `{0}` {1}",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.

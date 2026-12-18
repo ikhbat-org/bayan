@@ -925,6 +925,7 @@ List<string> t10LintNames() => [
     "literals.empty",
     "optionals.bind",
     "imports.qualified",
+    "particles.through",
 ]
 
 /// Manifest.cs:50 `LintNames` defaults, the C# `_lints` initializer (Manifest.cs:117).
@@ -939,6 +940,7 @@ Map<string, LintSeverity> t10DefaultLints() => [
     "literals.empty": .suggestion,
     "optionals.bind": .suggestion,
     "imports.qualified": .none,
+    "particles.through": .warning,
 ]
 
 List<string> t10GrammarFields() => ["verbs", "nouns", "adjectives", "collectives", "forms"]
@@ -1706,7 +1708,7 @@ test "manifest: style knobs default when absent" {
     let m = manifestParseStyle("booleans: .words")
     assert(m.diagnostics.length == 0)
     assert(m.indent == 4 && m.width == 120 && m.align == .runs && m.trailingCommas == .multiline)
-    assert(m.lints.length == 10 && m.lints["functions.length"] == .none && m.lints["imports.qualified"] == .none)
+    assert(m.lints.length == 11 && m.lints["functions.length"] == .none && m.lints["imports.qualified"] == .none)
     for name in [
         "guards.postfix",
         "lambdas.it",
