@@ -43,6 +43,8 @@
 - The golden case `run/ffi-callback-workers` runs on Unix only (`// os: unix`), like the other compute-worker cases: Windows has no worker threads beyond worker 0 yet (spec 027 phase 2), so it panicked there before reaching the registry.
 - `std.regex` builds again: the ASCII letter test in `addCases` compared a `u32` with rune literals (BYN2208), and the embedded std source (`src/semantics/stdsource.byn`) now carries the regex changes since 36e581f334; the `(?:)(?i)a` refusal offset in its test is 4.
 - The `BYN2876` and `BYN2909` explanation examples report only their own code.
+- The driver test `mutation-runner: statuses, reach, the first failure, timeouts and the mark` accepts either covering test as the one that kills `inc`: since spec 037 R5 sorts covering tests by baseline time, two tests that take about the same may run in either order (it failed on CI, passed on wp1).
+- `scripts/ci/result-cache-nightly.test.sh` checks the `Checkout dev` steps with `sed` and `grep` instead of an `awk` exit status, which failed on ubuntu-latest.
 
 ### Revisions
 - none
