@@ -296,7 +296,7 @@ test "(?i)/(?m) directives are allowed only before every other atom, a scoped gr
     let message = "unsupported flags after the start of the pattern (use `(?i:…)`)"
     assert errorOf("(?i)(?m)a") == "ok"
     assert errorOf("(?i:a)(?m)^b") == $"{message} @6"
-    assert errorOf("(?:)(?i)a") == $"{message} @3"
+    assert errorOf("(?:)(?i)a") == $"{message} @4"
     assert errorOf("(?i:)(?m)a") == $"{message} @5"
     assert errorOf("()(?i)a") == $"{message} @2"
 }
