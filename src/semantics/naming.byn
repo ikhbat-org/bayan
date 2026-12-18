@@ -53,7 +53,7 @@ void buildLexicon(ref Ctx c) {
         "take", "tally", "tell", "test", "throw", "tick", "toggle", "touch", "trace", "track",
         "transfer", "transform", "translate", "traverse", "trigger", "trim", "truncate", "trust", "tune", "turn",
         "unlock", "unpack", "unregister", "unsubscribe", "unwrap", "update", "upgrade", "upload", "use", "validate",
-        "verify", "visit", "wait", "walk", "warn", "watch", "widen", "withdraw", "work", "wrap",
+        "verify", "visit", "wait", "wake", "walk", "warn", "watch", "widen", "withdraw", "work", "wrap",
         "write", "yield", "zip",
     ]
     c.lexiconNouns = [

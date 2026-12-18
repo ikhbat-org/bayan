@@ -12296,6 +12296,8 @@ typedef struct byn_hosted {
 
 static void* byn_hosted_main(void* p) {
     byn_hosted* h = p;
+    struct pollfd* fds = NULL; /* the helper's own copy: the kernel writes revents into it after the lock is dropped */
+    int64_t cap = 0;
     pthread_mutex_lock(&h->lock);
     for (;;) {
         while (!h->armed && !h->stop) pthread_cond_wait(&h->cond, &h->lock);
@@ -12306,11 +12308,18 @@ static void* byn_hosted_main(void* p) {
             int64_t ms = d <= 0 ? 0 : d / 1000000 + (d % 1000000 != 0);
             timeout = ms > INT_MAX ? INT_MAX : (int)ms;
         }
+        if (h->nfds > cap) {
+            struct pollfd* q = realloc(fds, (size_t)h->nfds * sizeof *q);
+            if (!q) byn_panic("out of memory", NULL, 0);
+            fds = q;
+            cap = h->nfds;
+        }
+        memcpy(fds, h->fds, (size_t)h->nfds * sizeof *fds);
         nfds_t n = (nfds_t)h->nfds;
-        pthread_mutex_unlock(&h->lock); /* the owner changes fds only under the lock, after a control byte */
-        int r = poll(h->fds, n, timeout);
+        pthread_mutex_unlock(&h->lock); /* the owner re-arms under the lock and ends this poll with a control byte */
+        int r = poll(fds, n, timeout);
         pthread_mutex_lock(&h->lock);
-        if (r > 0 && (h->fds[0].revents & POLLIN)) {
+        if (r > 0 && (fds[0].revents & POLLIN)) {
             char buf[64];
             while (read(h->ctl[0], buf, sizeof buf) > 0) {}
             if (r == 1) continue; /* re-armed or stopping: read the new wait */
@@ -12323,6 +12332,7 @@ static void* byn_hosted_main(void* p) {
         pthread_mutex_lock(&h->lock);
     }
     pthread_mutex_unlock(&h->lock);
+    free(fds);
     return NULL;
 }
 

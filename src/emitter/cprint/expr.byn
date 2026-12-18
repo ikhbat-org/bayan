@@ -928,6 +928,15 @@ public string call(
             return "INT32_C(BYN_IO_BLOCKING)"
         case .ioSimulated:
             return "INT32_C(BYN_IO_SIMULATED)"
+        // Spec §18.1 rule 23: the host moves into the runtime, which the next `provide io:` enter takes.
+        case .ioHosted:
+            cc.runsFibers = true
+            let name = hostedHelper(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
+            let host = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"({name}({host}), INT32_C(BYN_IO_HOSTED))"
+        case .ioTurn:
+            cc.runsFibers = true
+            return "byn_io_turn()"
         case .enumFromOrdinal:
             let rt = c.functions[fn].returnType
             let inner = c.optionalTypes[rt & 0xFFFFFFFF]
