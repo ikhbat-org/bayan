@@ -667,3 +667,7 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1406
 
 1406. **`Signals` on Windows (2026-12-19, 0.5.8, spec §13.11).** The design maps CTRL_C and CTRL_BREAK to `.interrupt` and CLOSE, LOGOFF and SHUTDOWN to `.terminate`, delivered as a completion packet with a new `BYN_LOOP_KEY_SIGNAL` on `byn_loop_port()`; the console handler runs on its own thread, so it needs the owning worker's port and a claim table shared with `byn_console_ctrl`. *Conservative option implemented (runtime 34):* `Signals.open` panics "`Signals.open` is not built on Windows yet"; `Process.cleanup` still runs on every console event. *Who decides:* the owner. Status: open.
+
+### Q1407
+
+1407. **When `particles.through` (BYN5108) turns on, and what counts as an ordered type (2026-12-19, 0.5.8, decision 2026-12-18-032 item 6).** The lint reports a `through` parameter passed by `ref`/`out` or whose type has no order. *Conservative option implemented:* the lint is off by default (`lints: ["particles.through": .warning]` turns it on), since lib/ and src/ still hold the misuses and renaming them was out of scope; the standard library is never checked. "Has an order" is read broadly to avoid false reports: integers, floats, `dec`, `char`, `string`, enums, units, distinct types, type parameters, and an optional of one. A struct (`TextSpan`, `Path`) counts as having no order, because Bayān 0.5 has no user-defined comparison. Open: (a) default `.warning` once the call sites are renamed, and (b) whether `string` and floats should count as inclusive ends.
