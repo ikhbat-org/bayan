@@ -1,3 +1,4 @@
+// os: unix
 // Spec §18.1 rules 6, 7 and 10: the program's one registry is shared by every worker. Four compute workers each reserve,
 // call and release a handler 2000 times at once; no two of them claim the same slot, so every call reaches its own
 // handler and never panics `callback on a released registration`.
