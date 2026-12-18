@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	946
-cases	run	831
+cases	run	834
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49927,7 +49927,10 @@ file	956202f42fed802fcc896b7d6e0c0cc23b481f3a	tests/cases/run/lambda-named-funct
 file	a57b07e9df1624af5ea8d4dc04c425f07b5f0e1f	tests/cases/run/lambda-nested-function-types.stdout
 file	dc7ace3f51a1c664ff6faaae309e0e625446ea02	tests/cases/run/lambda-non-capturing.stdout
 file	61c83cba41ce3e40143e1884a711976a83c22f59	tests/cases/run/lambda-uses-provide.stdout
+file	36d4815d2bccbac1c4de4de85a4b41c9dc253e23	tests/cases/run/leak-shape-edges.stdout
 file	9e7d265d40ec74121c9f6daa858e2381aa704635	tests/cases/run/leak-shape-gap-borrowed-result.stdout
+file	a593260ebab21cec32687f7fb3b034ffd686d63f	tests/cases/run/leak-shape-gap-closure.stdout
+file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-gap-moved-receiver.stdout
 file	7808a66b6df34c975a616b5cfb56723e9c1087c8	tests/cases/run/leak-shape-gap-string-result.stdout
 file	aba8ab19ea9b861398d0e0beb9090d9020f77f7b	tests/cases/run/leak-shape-lawh-probes.stdout
 file	6b802fb5a88d07d9d72b27ed0dc2e7bbca72d734	tests/cases/run/leak-shape-list-argument.stdout
