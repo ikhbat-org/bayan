@@ -20,7 +20,7 @@ struct Maybe {
     ((c_int) -> c_int)[2]? maybe
 }
 
-error Fault {
+union error Fault {
     broken
 }
 
