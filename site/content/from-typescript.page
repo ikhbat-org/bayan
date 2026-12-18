@@ -108,7 +108,7 @@ function render(r: Outcome): string {
 <note><code>async</code> and <code>await</code> are not Bayan keywords (BYN1081 points to the replacement). A task starts with <code>spawn</code> inside a <code>scope</code> block, and <code>join()</code> waits for its result; the function is not declared <code>async</code>, and a task cannot outlive the block that started it. Tasks are fibers on one thread unless you ask for <code>scope(workers: .compute)</code>. See <a href="book-17-concurrency.html">Concurrency</a> and the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</note>
 
 <h2 id="functions">Functions and lambdas</h2>
-<p>Parameter types come first: <code>i32 add(i32 a, by i32 b)</code>. Each later parameter carries a particle label, written at the call from a fixed list (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>); TypeScript uses an options object. A lambda takes its parameter types from the given function type, written without types.</p>
+<p>Parameter types come first: <code>i32 add(i32 a, by i32 b)</code>. Each later parameter carries a particle label, written at the call from a fixed list (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>); TypeScript uses an options object. A lambda takes its parameter types from the given function type, written without types.</p>
 <pre><code class="other" data-lang="TypeScript">const applyTwice = (x: number, step: (n: number) =&gt; number) =&gt; step(step(x));
 applyTwice(5, (n) =&gt; n * 3);</code></pre>
 <example name="guide-ts-fn"/>
