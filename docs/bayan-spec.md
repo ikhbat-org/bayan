@@ -1319,6 +1319,13 @@ void main() {
 - In 0.3 the hook takes a named function `void f(Panic p)` (`Panic.handler = onCrash`); the lambda form needs §3.16 (not in 0.5).
 - A panic in any fiber aborts the process; no `scope` catches a fiber's panic (§13.8). (rev 0027)
 
+**Process cleanup hook (0.5.8):** `Process.cleanup = restoreTerminal` names a `void f()` that restores process-wide state (a terminal mode, a lock file) on every way out that the runtime sees. A scoped `defer` is not enough: plain `defer` does not run on a panic or on a fatal signal.
+
+- Set like `Panic.handler`: only in the **leading statements of the entry `main`**, beside `Panic.handler` in either order, at most once; libraries cannot set it (BYN2614). Its body has the restrictions of a panic handler (BYN2612, BYN2613), and its function may not use `alloc` or `suspend`, declared or inferred (BYN2612): it may make `unsafe` `extern c` calls and write to stderr, and it must be async-signal-safe.
+- It runs **at most once**, whichever comes first: when `main` returns (after `main`'s `defer`s, before the final flush); when `main` fails (after its `defer failing`s, before the error is reported); on a panic (after the `defer panicking` handlers and `Panic.handler`, before the trace and the abort, the memory-limit panic included); on an unclaimed fatal signal (SIGINT, SIGTERM, SIGHUP, SIGQUIT on POSIX; every console control event on Windows).
+- On a POSIX fatal signal the runtime's handler forwards the signal to its child process groups (§13.7), runs the cleanup in the handler (Q1404), then restores the default disposition and re-raises the signal, so the exit status is the signal's (`128 + n`). An inherited `SIG_IGN` is kept. On Windows the console handler runs it and returns to the default handler.
+- It does not run on SIGKILL, on a raw C `abort()`, or for a signal an open `SignalReceiver` claims (§13.10). A panic inside it aborts at once, without running it again.
+
 > Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN1020, BYN2601, BYN2606, BYN2612, BYN2613, BYN2614.
 
 > Revision 0002 items 5, 28: the entry function is written `void main()`, and stderr goes through `print`'s `to:` stream (§10), so a panic is formatted like any other output. Codes: none.

@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 33
+#define BYN_RUNTIME_VERSION 34
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -104,6 +104,19 @@ typedef struct byn_panic_handler {
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
 /* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
+/* `Process.cleanup = f` (§7.6): set from a leading statement of `main`; installs the fatal-signal handler. */
+void byn_process_cleanup_set(void (*f)(void));
+/* Runs the cleanup hook if one is set and it has not run yet. */
+void byn_process_cleanup_run(void);
+/* `Signals` (§13.10), POSIX: cases in `Signal` order (resize, stop, resume, interrupt, terminate, hangup, quit).
+ * byn_signals_open returns NULL with *already 1 when an open receiver claims one of the cases (IoError.alreadyExists);
+ * byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled. */
+typedef struct byn_sigrecv byn_sigrecv;
+byn_sigrecv* byn_signals_open(const int64_t* cases, int64_t n, int64_t capacity, int32_t* already);
+int64_t byn_sigrecv_take(byn_sigrecv* r);
+int64_t byn_sigrecv_receive(byn_sigrecv* r);
+void byn_sigrecv_close(byn_sigrecv* r);
+void byn_signals_stop_now(void);
 /* Null unless an instrumented build sets it; runs once, just before a panic aborts. */
 extern void (*byn_cov_flush)(void);
 
