@@ -1213,6 +1213,10 @@ void checkAccess(
     at TextSpan name,
     bool publicRequired = false
 ) {
+    // A generic's body is checked for access once, on its template, in its own module. An instance reaches only
+    // what the template reached plus the members its type arguments bring, which the caller chose: a conformer's
+    // method need not be visible from the generic's module (Lawh decision 008).
+    return if c.instantiating > 0
     let currModule = c.files[b.file].module
     let nameText = t18Text(in c, from: b.file, at: name)
     if publicRequired && module != currModule {
