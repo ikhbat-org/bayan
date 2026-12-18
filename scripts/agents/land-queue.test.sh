@@ -39,6 +39,7 @@ done
 echo "$step" >> "$STUB_LOG"
 case "${STUB_MODE:-ok}" in
   (disk) echo "env-check: disk: 3 GB free under /home/t, the floor is 20 GB"; echo "result $step rc=2 0s"; exit 2 ;;
+  (leaks) [ "$step" = leakshapes ] && { echo "leak-shapes: golden 9 passed, 0 failed; no runtime tests; leaking 1 keys, 64 bytes; over ratchet 1"; echo "result $step rc=3 9s"; exit 3; } ;;
 esac
 [ "$step" = golden ] && printf 'updated\n' > "$wt/tests/cases/run/a.stdout"
 [ "$step" = regen ] && git -C "$wt" -c core.hooksPath=/dev/null commit -q --allow-empty -m "$msg"
@@ -111,6 +112,7 @@ check "dev holds both landings as --no-ff merges" 'git -C "$t/main" log --merges
 check "CHANGELOG keeps both sides, no markers" 'grep -q "a entry" "$t/main/CHANGELOG.md" && grep -q "dev entry" "$t/main/CHANGELOG.md" && ! grep -q "^[<=>]\{7\}" "$t/main/CHANGELOG.md"'
 check "the expected-file commit names its cause" 'git -C "$t/main" log --format=%s dev | grep -qx "test: expected output after merging dev (cause: abc1234)"'
 check "the bootstrap regen ran at landing" 'git -C "$t/main" log --format=%s dev | grep -qx "chore(bootstrap): regenerate"'
+check "the leak-shape gate ran between golden and regen" 'grep -A1 "^golden$" "$STUB_LOG" | grep -qx leakshapes && grep -A1 "^leakshapes$" "$STUB_LOG" | grep -qx regen'
 check "the runner left no lock or running file" '[ ! -d "$Q/runner.lock" ] && [ ! -f "$Q/running" ]'
 check "status shows the results" 'bash "$lq" status | grep -q "CONFLICT src/x.txt"'
 
@@ -176,6 +178,15 @@ printf '12\tslow\t%s\n' $(( $(date +%s) - 60 )) > "$Q/running"
 check "a fresh heartbeat and a short entry are not STALLED" 'bash "$lq" status > /dev/null'
 kill $live; wait $live 2> /dev/null; bg=""
 rm -rf "$Q/runner.lock" "$Q/running"
+
+# --- leak shapes: a leak the gate finds fails the landing before the regen
+worker k src/k.txt 'k'
+bash "$lq" add k wp1 warm abc1234 "merge: k" > /dev/null
+: > "$STUB_LOG"
+env -u LANDQ_LAND_BRANCH STUB_MODE=leaks bash "$lq" run > /dev/null 2>&1
+kres=$(awk -F'\t' '$3 == "k" { print $4 "|" $5 }' "$Q/results.tsv" | tail -1)
+check "a leak-shape failure is the reason (got $kres)" '[ "$kres" = "failed|LEAK SHAPES FAILED" ]'
+check "no regen after a leak-shape failure" 'grep -qx leakshapes "$STUB_LOG" && ! grep -qx regen "$STUB_LOG"'
 
 # --- never find the runner by command line
 check "no pgrep in the landing scripts" '! grep -v "^ *#" "$root"/scripts/agents/land-queue.sh "$root"/scripts/agents/land-branch.sh | grep -q pgrep'

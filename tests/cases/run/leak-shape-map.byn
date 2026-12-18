@@ -1,0 +1,90 @@
+// mode: debug
+// Leak shapes (release 0.5.8): a `Map` call result as an argument (outer calls returning `i64`, `string`, a `List`, one
+// that `fails`, a closure), as a builtin member's receiver, in a `while` condition, as a `for` iterable through a call,
+// as a `switch` subject and in the call a `catch` handles. Each shape runs 10,000 rounds of a 1,000-entry map (well over
+// the 64 MB bound of `src/driver/bounds.byn` if it leaked); `scripts/hardening/sanitize.sh --leak-shapes` fails on any
+// byte LeakSanitizer finds unreachable at exit.
+union error Bad { tooBig }
+
+Map<i64, i64> table(i64 n) {
+    var m = Map<i64, i64>()
+    for i in 0..n {
+        m[i] = i * 2
+    }
+    return m
+}
+
+i64 size(Map<i64, i64> m) => m.length
+
+string describe(Map<i64, i64> m) => m.length > 0 ? "some" : "none"
+
+List<i64> keysUnder(Map<i64, i64> m, by i64 limit) {
+    var ks = List<i64>()
+    for k in 0..limit {
+        ks.append(k) if m.contains(k)
+    }
+    return ks
+}
+
+i64 guarded(Map<i64, i64> m) fails Bad {
+    fail .tooBig if m.length > 1000000
+    return m.length
+}
+
+const i64 n = 1000
+const i64 rounds = 10000
+
+i64 shapeArgument() {
+    var t = 0
+    let (Map<i64, i64>) -> i64 f = (m) => m.length
+    for _ in 0..rounds {
+        t += size(table(n))
+        t += describe(table(n)).length
+        t += keysUnder(table(n), by: 3).length
+        t += guarded(table(n)) catch 0
+        t += f(table(n))
+    }
+    return t
+}
+
+i64 shapeReceiver() {
+    var t = 0
+    for _ in 0..rounds {
+        t += table(n).length
+        t += table(n)[7]
+        t += 1 if table(n).contains(5)
+    }
+    return t
+}
+
+i64 shapeControl() {
+    var t = 0
+    for _ in 0..rounds {
+        var k = 0
+        while k < size(table(n)) - 998 {
+            k += 1
+        }
+        while table(n).length < k {
+            k -= 1
+        }
+        for x in keysUnder(table(n), by: 2) {
+            t += x
+        }
+        switch size(table(n)) {
+            case 1000: t += 1
+            default: t += 2
+        }
+        switch table(n).length {
+            case 1000: t += 1
+            default: t += 2
+        }
+        t += k
+    }
+    return t
+}
+
+void main() {
+    print($"argument {shapeArgument()}")
+    print($"receiver {shapeReceiver()}")
+    print($"control {shapeControl()}")
+}

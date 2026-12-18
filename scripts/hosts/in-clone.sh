@@ -21,6 +21,9 @@
 #   golden <selector>...      bayan test tests/cases --only <selector> for all selectors in one run with --jobs J; --update sets BAYAN_UPDATE=1 (rewrite expected)
 #   regen [base]              bootstrap/ regenerated as scripts/selfhost/land.sh does, stage 0 from <base> (default dev)
 #   prepush                   scripts/ci/pre-push.sh <sha> after fetching origin dev and main (public repo)
+#   leakshapes                scripts/hardening/sanitize.sh --leak-shapes with stage 1 (the leak-shape gate, release 0.5.8): LeakSanitizer
+#                             over run/leak-shape-*, failing on any byte not in leak-shape-gaps.tsv; prints `leak-shapes: skipped ...`
+#                             and passes where LeakSanitizer cannot run; its progress lines stream at least every 60 s
 # After golden and regen, the tracked files they changed and the new ones are packed to ~/code/.hosts/<clone>-changes.tar
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
@@ -40,9 +43,9 @@ while [ $# -gt 0 ]; do
     (*) break ;;
   esac
 done
-[ $# -ge 1 ] || { echo "in-clone: no step (check, setup, suite, golden, regen, prepush)" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "in-clone: no step (check, setup, suite, golden, regen, prepush, leakshapes)" >&2; exit 2; }
 step=$1; shift
-case "$step" in (check|setup|suite|golden|regen|prepush) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
+case "$step" in (check|setup|suite|golden|regen|prepush|leakshapes) ;; (*) echo "in-clone: unknown step '$step'" >&2; exit 2 ;; esac
 # the clone name becomes ~/code/<clone> and is removed under; one plain path component only
 case "$clone" in (""|.*|*[!A-Za-z0-9._-]*) [ -z "$clone" ] || { echo "in-clone: bad clone name '$clone'" >&2; exit 2; } ;; esac
 export PATH="$HOME/.local/bin:$PATH"
@@ -105,7 +108,7 @@ echo "in-clone: $clone $(git rev-parse --short=10 HEAD) step $step mem $mem jobs
 
 # files left untracked by earlier runs are not this run's changes
 git ls-files --others --exclude-standard | sort > tmp/hosts-untracked-before.txt
-if [ "$step" = suite ] || [ "$step" = golden ]; then
+if [ "$step" = suite ] || [ "$step" = golden ] || [ "$step" = leakshapes ]; then
   "${cap[@]}" bash scripts/bootstrap-build.sh --cache --out tmp/hosts-build > tmp/hosts-build.log 2>&1 \
     || { tail -5 tmp/hosts-build.log; echo "in-clone: stage 1 build failed (tmp/hosts-build.log)" >&2; finish 1; }
   export BAYAN_EXE=$d/tmp/hosts-build/bayan-stage1
@@ -151,6 +154,9 @@ case "$step" in
       git status --porcelain -- bootstrap/ | head -5
       pack || rc=1
     else tail -20 "$log"; fi ;;
+  (leakshapes)
+    "${cap[@]}" bash scripts/hardening/sanitize.sh --leak-shapes 2>&1 | tee "$log"
+    rc=${PIPESTATUS[0]} ;;
   (prepush)
     git fetch -q https://github.com/ikhbat-org/bayan '+refs/heads/dev:refs/remotes/origin/dev' '+refs/heads/main:refs/remotes/origin/main' \
       || { echo "in-clone: fetch of origin dev/main failed" >&2; finish 1; }

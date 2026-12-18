@@ -1,0 +1,107 @@
+// mode: debug
+// Leak shapes (release 0.5.8): a string an interpolation made, never bound, as an argument (outer calls returning
+// `i64`, a new `string`, a `List`, one that `fails`, a closure, a builtin member), as a builtin member's receiver, in a
+// `while` condition, as a `for` iterable (its bytes), as a `switch` subject, in the call a `catch` handles and in a
+// comparison; and Q31's `let s = $"{i}"` in a loop. Each shape runs 10,000 rounds of an 8 KB string (80 MB if it
+// leaked); `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+union error Bad { tooBig }
+
+i64 len(string s) => s.length
+
+string wrap(string s) => s.length > 0 ? "some" : "none"
+
+string same(string s) => s
+
+List<i64> sizes(string s) => [s.length, 1]
+
+i64 parse(string s) fails Bad {
+    fail .tooBig if s.length > 1000000
+    return s.length
+}
+
+const i64 rounds = 10000
+
+i64 shapeArgument() {
+    let a = "0123456789"
+    let b = $"{a}{a}{a}{a}{a}{a}{a}{a}{a}{a}"
+    let c = $"{b}{b}{b}{b}{b}{b}{b}{b}{b}{b}"
+    let pad = $"{c}{c}{c}{c}{c}{c}{c}{c}"
+    var t = 0
+    // A named function, not a lambda: a lambda in the body keeps every owned-text local (plan 034), `pad` included.
+    let (string) -> i64 f = len
+    for i in 0..rounds {
+        t += len($"{pad}{i}")
+        t += wrap($"{pad}{i}").length
+        t += sizes($"{pad}{i}").length
+        t += parse($"{pad}{i}") catch 0
+        t += f($"{pad}{i}")
+        t += same($"{pad}{i}").length
+        t += 1 if same($"{pad}{i}") == "x"
+        t += 1 if pad.contains($"{i}{pad}")
+    }
+    return t
+}
+
+i64 shapeReceiver() {
+    let a = "0123456789"
+    let b = $"{a}{a}{a}{a}{a}{a}{a}{a}{a}{a}"
+    let c = $"{b}{b}{b}{b}{b}{b}{b}{b}{b}{b}"
+    let pad = $"{c}{c}{c}{c}{c}{c}{c}{c}"
+    var t = 0
+    for i in 0..rounds {
+        t += $"{pad}{i}".length
+        t += 1 if $"{pad}{i}".contains("9")
+        t += 1 if $"{pad}{i}" == "x"
+    }
+    return t
+}
+
+i64 shapeControl() {
+    let a = "0123456789"
+    let b = $"{a}{a}{a}{a}{a}{a}{a}{a}{a}{a}"
+    let c = $"{b}{b}{b}{b}{b}{b}{b}{b}{b}{b}"
+    let pad = $"{c}{c}{c}{c}{c}{c}{c}{c}"
+    var t = 0
+    for i in 0..rounds {
+        var k = 0
+        while k < len($"{pad}{i}") - 8000 {
+            k += 1
+        }
+        while $"{pad}{i}".length < k {
+            k -= 1
+        }
+        for ch in $"{pad}{i}".bytes {
+            t += 1 if ch == 57
+        }
+        switch $"{pad}{i}" {
+            case "x": t += 1
+            default: t += 2
+        }
+        switch len($"{pad}{i}") {
+            case 8000: t += 1
+            default: t += 2
+        }
+        t += k
+    }
+    return t
+}
+
+i64 shapeLocal() {
+    let a = "0123456789"
+    let b = $"{a}{a}{a}{a}{a}{a}{a}{a}{a}{a}"
+    let c = $"{b}{b}{b}{b}{b}{b}{b}{b}{b}{b}"
+    let pad = $"{c}{c}{c}{c}{c}{c}{c}{c}"
+    var t = 0
+    for i in 0..rounds {
+        let s = $"{pad}{i}"
+        t += s.length
+    }
+    return t
+}
+
+void main() {
+    print($"argument {shapeArgument()}")
+    print($"receiver {shapeReceiver()}")
+    print($"control {shapeControl()}")
+    print($"local {shapeLocal()}")
+}

@@ -625,6 +625,8 @@ BExpr lowerExprNode(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ),
             )
             l.interpTemp = buf
+            // Release 0.5.8: text only a borrowing use reads is released at the end of the statement.
+            ldHoldTemporary(ref c, through: ref l, for: e, as: localExpr(ref c, at: span, for: buf))
             return semantics.addBuiltinCall(
                 ref c,
                 from: BBuiltinCall {
@@ -1593,6 +1595,9 @@ BExpr lowerTry(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             },
         ),
     )
+    // Release 0.5.8: a value only a borrowing use reads is released at the end of the statement (after the failure
+    // test, so a propagated failure releases nothing).
+    ldHoldTemporary(ref c, through: ref l, for: e, as: r.result) if r.result != -1
     return r.result
 }
 
@@ -1682,5 +1687,7 @@ BExpr lowerCatch(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             },
         ),
     )
+    // Release 0.5.8: a value only a borrowing use reads is released at the end of the statement.
+    ldHoldTemporary(ref c, through: ref l, for: e, as: r.result) if target != -1
     return r.result
 }
