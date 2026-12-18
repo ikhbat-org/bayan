@@ -10,7 +10,9 @@
 # dev, and a part's environment keeps only result-cache.tsv's env rows, so PINNED_BAYAN_REF never reaches it) and set no PINNED_BAYAN_REF; each verify job frees disk and prints df -h / before and after the traced run.
 # The test timeout (ci.yml's 300000) is in the env of every step that runs scripts/test.sh or result-record.byn; the record step keeps
 # units.tsv (BAYAN_TEST_KEEP_UNITS=1) and shadow fails without one; the alert job needs every other job and files the issue.
-set -euo pipefail
+# No pipefail: a check is `<extract> | grep -q …` or an awk that stops reading early, and the writer it leaves then dies of SIGPIPE
+# (exit 141), which pipefail turned into a random failure on CI (2026-12-18); each check passes on its last command alone.
+set -eu
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
