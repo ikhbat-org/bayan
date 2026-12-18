@@ -1,0 +1,9 @@
+i64 20000000
+string 40000
+list 10000000
+owned 10000000
+type parameter 49995000
+fails 10000000
+invoke 10000000
+builtin 10000000
+inner fails 20000000
