@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-18
+
 ### Added
 - `Test.skip(reason)` (asked by Lawh): ends the running `test` block as skipped, after its `defer` bodies; `bayan test` reports it as skipped with the reason, counts it in the summary (`1 skipped`) and the JSON `skipped`, and the run still exits 0 when nothing failed. Outside a statement directly in a `test` block it is BYN2876. Cases `run/test-skip.test.byn`, `diag/test-skip-outside.test.byn`. `BYN_RUNTIME_VERSION` is 22; error codes unchanged.
 - `List` queries that take a function (asked by Lawh): `where(pred)` returns a new list of the matching elements, `first(pred)` and `first()` return `T?`, `any(pred)` a `bool`, `count(pred)` an `i64`, and `sort(by: (a, b) => a.key < b.key)` sorts in place and stable by a "goes before" function. `pred` is a lambda, `it` or a named function (`nodes.first(it.focused)`). `where` and `first` on a list whose elements hold a `List`, `Map`, `StrBuf` or `Owned` are BYN2784; `sort()` on an element without `<` is BYN2003 with a fix to `sort(by:)`. Open choices: Q1393. Runtime: `byn_sort_ctx`, `BYN_RUNTIME_VERSION` 19. Cases `run/list-query`, `run/list-query-capture-borrow`, `diag/list-query-misuse`.
@@ -21,6 +23,8 @@
 
 ### Changed
 - `std.regex`: `\w`, `\d` and `\b` are Unicode (UTS #18 simple word characters: letters, marks, decimal digits, connector punctuation of every script), not ASCII, so `\w+` matches Arabic and `\d` Arabic-Indic or Devanagari digits (Q1391). For ASCII only write `[A-Za-z0-9_]` or `[0-9]`; `\s` stays ASCII.
+- BYN2022 for a `dyn` closure lent as a plain function now names the workaround: pass it as `dyn F` to a parameter typed `dyn F`, or call through a helper that keeps nothing (Q1396).
+- `p.value` on a `T*` now also reaches a Bayān number with an exact C equivalent (`u8` … `i64`, `f32`, `f64`); `bool*` stays BYN2003 (Q1397).
 
 ### Fixed
 - Review fixes for `bayan lsp` and the 057 prep tools: LSP caps its header (64 KiB), open documents (256, 64 MiB) and analyzes each change in an arena, counts positions in UTF-16 code units (or `utf-8` when the client offers it), reads `Content-Length` in any case and percent-decodes file URIs; the Fil-C gate fails on golden failures; the mutate cache is written atomically and capped at 20000 entries, and a Windows worker's stderr keeps 1 MiB head and tail; `hosts` validates `--jobs`, `--disk-gb`, `--mem` and `--ref`, reads only the last 64 KiB of a fan log; `script-tests.sh` kills its workers on INT/TERM.
@@ -32,6 +36,20 @@
 - CI and release: the Fil-C gate passes the Fil-C clang through `FILC_CC` instead of `filc.sh --compiler <path>` (`--compiler` takes no value, so the step exited 2).
 - `assert` with a call that leaves out a default argument no longer panics the compiler (`slice out of range` in `lowerassert`, reported by Midad): a left-out default is not shown in the assert's diagram. `Utf8.decode(b, invalid: .replace)` inside an `assert` no longer fails with BYN4001: the runtime header declares the builtin `Utf8Invalid` (`BYN_RUNTIME_VERSION` 18).
 - Callbacks with state (spec §18.1): the registry is thread-safe, so workers that reserve at once no longer share a slot and a call from a foreign thread panics `callback on a foreign thread` without racing the owner; a `Callbacks.call` body that aliases the handler or captures it in a lambda counts as `ref this` and panics `callback re-entered` on re-entry; when `main` returns the registry closes and a debug build reports each live registration that is not permanent as `callback leak: reserved at F:L` (rule 20), and a `test` block that leaves one fails; `bitcast` converts a key to and from a pointer-sized type; BYN2894 also covers union payloads and written type arguments, where a key type argument made the compiler panic.
+- A lambda that moved or read a captured unique value no longer emitted an undeclared `own_(…)` slot in debug and safe C, and a closure's debug view takes its place from a `byn_str` in the table instead of calling `strlen`; the libc inventory check passes on `closure-debug` and `closure-moves-unique` again.
+
+### Revisions
+- none
+
+### Status changes
+- C FFI and stored callbacks (`Callbacks`, `p.value`) (Other features): new, partial
+- `File` (`Io.open`, `Io.create`) (Other features): new, built
+- `Fs.entries`, `DirEntry` (Other features): new, built
+- `List` queries (`where`, `first`, `any`, `count`, `sort(by:)`) (Other features): new, partial
+- `Test.skip(reason)` (Other features): new, built
+- `dyn (A -> B)` closures (Other features): new, built
+- `std.regex` (Other features): new, built
+- `std.time` (Other features): new, partial
 
 ## [0.5.6] - 2026-12-16
 

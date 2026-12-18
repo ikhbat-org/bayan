@@ -2525,3 +2525,31 @@ T26 swaps exactly the per-fiber rows on each switch; T29 copies `byn_context` fr
 - **2026-12-17 — §18.1 callbacks review fixes (runtime 25).** `byn_cb_enter` checks a stale key and a foreign thread before the closed-registry short-circuit; `byn_cb_exit` checks the key's generation (current, or one behind for a slot released mid-call); the slot table grows in doubling chunks from `calloc` (4096, 8192, …, stable addresses, chunk table read under the lock) up to the key index limit, `callback registry full` only there. Spec rule 13 order updated. Cases `run/ffi-callback-unregister-notifies`, `-reserve-in-call`, `-call-after-close`; runtime tests `callbacks-grow.c` and two closed-registry panic modes. Stdcall trampolines for callbacks stay x64-only (not done).
 
 - **2026-12-18 — landing queue (0.5.7 build process).** `scripts/agents/land-queue.sh` (add, run, status, retry, drop; state in `.git/bayan-land-queue/`), `land-branch.sh` (the per-branch steps of the old `tmp/land-worker.sh`, now backing out a stopped merge, rerere off, histogram merges, env-check retries with a `DISK FLOOR` reason, golden-commit-check enforced) and `resolve-rtver.sh` (the Python resolver in awk; also handles the case where both sides took the same number and only the rows conflict). One runner by a pid lock directory, no `pgrep`; a heartbeat every minute; `status` reports STALLED for a heartbeat over 5 min, an entry over 90 min or pending entries with no runner. `scripts/agents/land-queue.test.sh`: 41 checks pass (stub run.sh, scratch repo, bare origin).
+
+## 2026-12-18 — coordinator: landings, owner picks, build tooling, 0.5.7 cut
+
+- Landed and pushed: `Fs.entries` review fixes (lead-r1fc), closures on owned `dyn` function types (lead-zmz6,
+  ed29aae724), `p.value` on number pointees (builder-jy1t, Q1397, 886babf883), the BYN2022 help line and the
+  `readonly i32*` write case (builder-bcrd, afbfbb33a5).
+- Owner picks recorded as decision 032: 0.5.7 ships `dev`; `bayan cc` phase A, the per-module C cache, the fiber
+  test runner and Q1379 move to 0.5.8; Q1396 and Q1397 settled by coordinator and Neon agreement; particles in 0.5.8.
+- Build tooling: the landing queue `scripts/agents/land-queue.sh` (single runner, heartbeat, STALLED status;
+  replaces the `tmp/` scripts whose `pgrep -f` waiter matched itself and idled 4 hours overnight), fragment files
+  (`changelog.d/`, `docs/progress-log.d/`), stage 1 built once per OS in CI, pre-push skipping a freeze-check
+  pre-merge passed on the same tree, docs-check (m) for leftover conflict markers, the remote clone cleanup no
+  longer blocked by the user's `systemd --user` on bayan-test01.
+- Agent memory trimmed from 289 to 49 files and the global lessons file from 1112 to 449 lines (archived first).
+
+## 2026-12-18 — docs staleness audit against `dev`
+
+- Owner asked that no document be stale. Audited README, STATUS, library tiers, memory-leaks, the spec's status tags and
+  the site pages against `lib/`, `src/semantics/builtins.byn` and `CHANGELOG.md` [Unreleased].
+- Fixed: README's std table (it said `std.time` was not built; it lacked `File`, `Fs.entries`/`DirEntry`, `Path`,
+  `Env`, `Callbacks`, `Test`, `Memory`, `Fiber`, `Utf8`/`Hex`/`Symbol`, `Time`, the `List` queries; closures added to
+  the language list); library-tiers std statuses; STATUS rows for the 0.5.7 features; memory-leaks rows for spec 027
+  phase 2 pieces that are built, and a stored-callback registry row; spec §3.16, §16 and §18 status tags; site pages
+  that called `where`, `sort(by:)`, `first`, `Path`, `Fs`, `Env`, `Time.now`, directory creation and `dyn (A -> B)`
+  planned.
+- Guard: `scripts/docs/check.sh` (n) fails when README's std table does not name a `lib/std` module, a built-in
+  namespace of `builtins.byn` or a listed built-in type; a case in `check.test.sh`.
+- Not fixed, noted: the built-in `Time` (a wall-clock reading) shares its name with spec §16.5's time-of-day `Time`.

@@ -1,6 +1,6 @@
 # Bayān style guide
 
-Version: 0.5.7-dev (matches `bayan --version`)
+Version: 0.5.7 (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 *Bayān (ASCII: Bayan). The CLI, package names, URLs and identifiers use `bayan`.*
