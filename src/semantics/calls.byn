@@ -2300,14 +2300,19 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             )
         }
         // Spec §18 (Q1341): a `@cLayout` pointer field is C's bare pointer, not the Bayān value, so it has no place to lend.
-        if boundKind(place) == .field && isCLayoutPointerField(in c, for: c.bFields[boundIndex(place)].field) {
+        // Q1379: so is a `@cLayout` function field, or an element of a table of them.
+        var FieldId bare = cFunctionFieldOfPlace(in c, for: place)
+        if bare == -1 && boundKind(place) == .field && isCLayoutPointerField(in c, for: c.bFields[boundIndex(place)].field) {
+            bare = c.bFields[boundIndex(place)].field
+        }
+        if bare != -1 {
             let keyword = wanted == .refKeyword ? "ref" : "out"
             report(
                 ref b,
                 through: ref c,
                 for: .cLayoutPointerByRef,
                 at: valueSpan,
-                by: (c.fields[c.bFields[boundIndex(place)].field].name, keyword, "", "", ""),
+                by: (c.fields[bare].name, keyword, "", "", ""),
                 help: $"pass a local as `{keyword}` and assign the field from it after the call",
             )
             return recordSyntax(
@@ -2417,38 +2422,99 @@ void checkExternCallbackArguments(ref Binder b, through ref Ctx c, for FuncId fn
     let ps = copyIds(in c.functions[fn].parameters)
     for k in 0..args.length {
         continue if k >= ps.length || kindOf(c.locals[ps[k]].type) != .function
-        let arg = args[k]
-        let span = nodeSpan(in c, for: arg)
-        let site = $"an argument of `{c.functions[fn].name}`"
-        let kind = boundKind(arg)
-        if kind == .lambda && c.bLambdas[boundIndex(arg)].captures.length > 0 {
-            let captured = c.bLambdas[boundIndex(arg)].captures[0]
-            let name = c.bLocals[boundIndex(captured)].local
-            report(
-                ref b,
-                through: ref c,
-                for: .externCallbackCaptures,
-                at: span,
-                by: (c.locals[name].name, "", "", "", ""),
-                help: "move the state into a handler object and `reserve` it",
-            )
-        } else if kind != .lambda && kind != .functionRef && kind != .errorExpr {
-            report(
-                ref b,
-                through: ref c,
-                for: .externCallbackType,
-                at: span,
-                by: (
-                    typeDisplay(ref c, by: c.locals[ps[k]].type),
-                    site,
-                    "the argument is not a named function or a lambda",
-                    "",
-                    ""
-                ),
-                help: "pass a named function or a lambda that captures nothing (spec §18.1)",
-            )
-        }
+        checkCFunctionValue(
+            ref b,
+            through: ref c,
+            for: args[k],
+            as: c.locals[ps[k]].type,
+            by: $"an argument of `{c.functions[fn].name}`",
+        )
     }
+}
+
+/// Spec §18.1 rules 1 and 4, and Q1379 for a `@cLayout` field: `value`, given where C takes a function pointer of type
+/// `type` (or, for a fixed array of function types, an array of them), is a named function or a lambda that captures
+/// nothing, and an array is an array literal of those. A capture is BYN2889 (with `captureHelp`); any other value is
+/// BYN2888.
+void checkCFunctionValue(
+    ref Binder b,
+    through ref Ctx c,
+    for BExpr value,
+    as Type type,
+    by string site,
+    string captureHelp = "move the state into a handler object and `reserve` it",
+    bool argument = true
+) {
+    let span = nodeSpan(in c, for: value)
+    let kind = boundKind(value)
+    if kindOf(type) == .array {
+        return if kind == .errorExpr
+        if kind == .collection {
+            let element = c.arrayTypes[typeIndex(type)].element
+            for x in copyIds(in c.bCollections[boundIndex(value)].elements) {
+                checkCFunctionValue(
+                    ref b,
+                    through: ref c,
+                    for: x,
+                    as: element,
+                    by: site,
+                    captureHelp: captureHelp,
+                    argument: argument,
+                )
+            }
+            return
+        }
+        report(
+            ref b,
+            through: ref c,
+            for: .externCallbackType,
+            at: span,
+            by: (typeDisplay(ref c, by: type), site, "the value is not an array literal of functions", "", ""),
+            help: "write the table as an array literal of named functions or lambdas that capture nothing (spec §18.1)",
+        )
+        return
+    }
+    if kind == .lambda && c.bLambdas[boundIndex(value)].captures.length > 0 {
+        let captured = c.bLambdas[boundIndex(value)].captures[0]
+        let name = c.bLocals[boundIndex(captured)].local
+        report(
+            ref b,
+            through: ref c,
+            for: .externCallbackCaptures,
+            at: span,
+            by: (c.locals[name].name, "", "", "", ""),
+            help: captureHelp,
+        )
+    } else if kind != .lambda && kind != .functionRef && kind != .errorExpr {
+        report(
+            ref b,
+            through: ref c,
+            for: .externCallbackType,
+            at: span,
+            by: (
+                typeDisplay(ref c, by: type),
+                site,
+                argument ? "the argument is not a named function or a lambda" : "the value is not a named function or a lambda",
+                "",
+                ""
+            ),
+            help: "pass a named function or a lambda that captures nothing (spec §18.1)",
+        )
+    }
+}
+
+/// Q1379: a value stored into a `@cLayout` function field `f` (whole, or an element of a fixed array of them, of type
+/// `type`) becomes a C function pointer, so it follows checkCFunctionValue.
+void checkCFunctionFieldValue(ref Binder b, through ref Ctx c, for FieldId f, from BExpr value, as Type type) {
+    checkCFunctionValue(
+        ref b,
+        through: ref c,
+        for: value,
+        as: type,
+        by: $"the `@cLayout` field `{c.fields[f].name}`",
+        captureHelp: "a C function pointer carries no environment; take the state through a pointer parameter instead",
+        argument: false,
+    )
 }
 
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.
