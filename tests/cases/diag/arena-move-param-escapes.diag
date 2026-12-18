@@ -1,0 +1,6 @@
+error BYN3003: cannot return a borrow of arena `a`, which is freed when `make` returns
+
+  7 │         return xs
+    │                ^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

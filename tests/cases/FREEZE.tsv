@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4530
-cases	diag	1495
+cases	diag	1496
 cases	diag-json	2
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	41
 cases	new	3
 cases	out	3
 cases	parse	946
-cases	run	823
+cases	run	824
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14312,6 +14312,7 @@ file	bba32ccf401e45836e4cc68693c57e00a1b02072	tests/cases/diag-json/unicode-colu
 file	09c5a9fe7d69361d5317ce2ce29a3b6785b62de1	tests/cases/diag/ambiguous-variant.diag
 file	702d24f88b28713b06f2c49d8f3706ea8100e388	tests/cases/diag/arc-not-shareable.diag
 file	4dff7adef9d6cd451121cc5684d17f4864513e55	tests/cases/diag/arena-copy.diag
+file	c023a7e5239390677e843e74fb0701130f1a2664	tests/cases/diag/arena-move-param-escapes.diag
 file	a6f622ca96d3f7db4f50adcaa575b13e0775c36c	tests/cases/diag/arena-moved-while-borrowed.diag
 file	30385193eb82ee24c577261d8677e98386a5c437	tests/cases/diag/arena-outlives-provide.diag
 file	ce0b0c16d149333d2b0cdde4dbe339ef5f114a89	tests/cases/diag/arena-use-after-move.diag
@@ -49350,6 +49351,7 @@ file	c1569df3f03a047d3cfcef2ed32d176f4af3c679	tests/cases/parse/where-becomes-us
 file	0f4fb46f2f5975088ecb76542a19a27cb239520b	tests/cases/parse/word-booleans.ast
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/alias-field-default-import/main.stdout
 file	c3611e792a1030474d614ea46ef1a24673a2937a	tests/cases/run/arc-share-drop.stdout
+file	a13a77f9dd431e90b0da7ff3f54df5a7286e93c1	tests/cases/run/arena-scope-child.stdout
 file	f5be8fd1d688e6cb085c4c5f7ec48894aece1db1	tests/cases/run/arena-unique-drop.stdout
 file	95a0957d7513bd0f8da87315ea1a717f3441b1f8	tests/cases/run/arithmetic.stdout
 file	6a20ce40185dafa35c4d98aac2146e34a448c546	tests/cases/run/array-zero-length-owning.stdout
