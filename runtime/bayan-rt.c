@@ -136,6 +136,39 @@ _Thread_local byn_panic_handler* byn_panic_handlers;
 void (*byn_on_panic)(byn_panic_info);
 void (*byn_cov_flush)(void);
 
+/* ── Process.cleanup (§7.6) ────────────────────────────────────────────────
+ * The hook `Process.cleanup = f` sets, and whether it has run: it runs at most once, on whichever path comes first (a
+ * return or `fails` out of `main`, a panic, an unclaimed fatal signal), and a panic inside it aborts at once. */
+void (*byn_process_cleanup)(void);
+static int64_t byn_cleanup_ran;
+
+void byn_process_cleanup_run(void) {
+    void (*f)(void) = byn_process_cleanup;
+    if (!f || byn_atomic_exchange(&byn_cleanup_ran, 1)) return;
+    f();
+}
+
+#if defined(_WIN32)
+/* Every console event (CTRL_C, CTRL_BREAK, CTRL_CLOSE, CTRL_LOGOFF, CTRL_SHUTDOWN) runs the cleanup, then the default
+ * handler ends the process. */
+static BOOL WINAPI byn_console_ctrl(DWORD type) {
+    (void)type;
+    byn_process_cleanup_run();
+    return FALSE;
+}
+#elif !defined(__wasi__)
+static void byn_forward_install(void);
+#endif
+
+void byn_process_cleanup_set(void (*f)(void)) {
+    byn_process_cleanup = f;
+#if defined(_WIN32)
+    SetConsoleCtrlHandler(byn_console_ctrl, TRUE);
+#elif !defined(__wasi__)
+    byn_forward_install();
+#endif
+}
+
 static void byn_cov_flush_once(void) {
     void (*flush)(void) = byn_cov_flush;
     byn_cov_flush = NULL;
@@ -189,6 +222,7 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
         byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
         byn_panic_print("panic in a panic handler: ", msg, len, file, line);
         fflush(stderr);
+        byn_process_cleanup_run(); /* not again when the panic came from inside it */
         byn_cov_flush_once();
         abort();
     }
@@ -239,6 +273,7 @@ void byn_panic_resume(void) {
     void (*hook)(byn_panic_info) = byn_on_panic;
     byn_on_panic = NULL;
     if (hook) hook(byn_panic_now);
+    byn_process_cleanup_run();
     byn_stdout_flush();
     byn_panic_print("panic: ", byn_panic_now.message.ptr, (size_t)byn_panic_now.message.len, byn_panic_file, byn_panic_line);
     fflush(stderr);
@@ -7273,6 +7308,7 @@ static void byn_forward_handler(int sig) {
             byn_handler_wait(done, byn_handler_ms() + 100, false);
         }
     }
+    byn_process_cleanup_run();
     struct sigaction dfl;
     memset(&dfl, 0, sizeof dfl);
     dfl.sa_handler = SIG_DFL;

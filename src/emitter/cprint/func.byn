@@ -692,7 +692,9 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                 line(
                     ref sb,
                     by: in f,
-                    for: $"byn_on_panic = {functionName(ref cc, from: ref c, for: c.bSetOnPanics[i].handler)};",
+                    for: c.bSetOnPanics[i].cleanup
+                        ? $"byn_process_cleanup_set({functionName(ref cc, from: ref c, for: c.bSetOnPanics[i].handler)});"
+                        : $"byn_on_panic = {functionName(ref cc, from: ref c, for: c.bSetOnPanics[i].handler)};",
                 )
             // coverage-exempt: Q1286 `default: panic`
             default: panic(
