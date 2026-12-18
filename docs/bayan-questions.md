@@ -658,3 +658,11 @@ Recorded while the parser and checker were ported. Those specs are done; no late
 ### Q1401
 
 1401. **A `move this` receiver and a bound switch subject (2026-12-18, release 0.5.8, Neon's review of the leak shapes).** `bag(n).drain()` with `i64 drain(move this)` leaks the receiver: the method takes ownership but, unlike a `move` parameter, does not release `this` at its end. `switch bag(n) { case Bag { items: let xs }: … }` leaks the subject: the binding borrows it and the subject is held to the end of the switch only when no arm binds. *Conservative option in force:* neither is released (`tests/cases/run/leak-shape-gap-moved-receiver`, its bytes in `scripts/hardening/leak-shape-gaps.tsv`). *Alternatives:* release a `move this` receiver at the method's end as `ldNoteParameterDrops` does a `move` parameter; hold a switch subject with borrowing (not owning) bindings to the end of the switch statement. *Who decides:* the owner. Status: open.
+
+### Q1408
+
+1408. **Which C flags `bayan cc` adds without `--mode` (2026-12-19, spec 034 phase A).** R7 says `bayan cc` accepts Bayān's modes and gives the build's flags for them; it does not say what a call without `--mode` gets. The build's flags include `-std=c11 -w`, which would hide the user's warnings and change the C dialect of their glue. *Conservative option in force:* without `--mode` only the target flags (`-target <triple>` for a cross build, `-mcpu=baseline` for a host build with `zig cc`) are added; `--mode <m>` adds exactly the flags `bayan build --mode <m>` uses (`ccFlags`). *Alternatives:* (a) default to `--mode debug` as `bayan build` does; (b) split the build's flags into dialect flags (`-std=c11 -fwrapv -ffp-contract=off -w`) always given to Bayān's C and mode flags (`-O0 -g -DBYN_DEBUG` / `-O2 -DBYN_NDEBUG`) that `--mode` adds. *Who decides:* the owner. Status: open.
+
+### Q1409
+
+1409. **`.byn` inputs to `bayan cc` (2026-12-19, spec 034 open question "plan").** *Conservative option in force:* `bayan cc` is C and Objective-C only; a `.byn` argument goes to the C compiler unchanged, which refuses it. *Alternative:* compile `.byn` arguments to objects first (needs per-module C emission and the `.o` cache, 0.5.8). *Who decides:* the owner, with spec 034 phase B. Status: open.

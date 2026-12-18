@@ -1,4 +1,5 @@
 class	kind	tests	cases	reason
+BayanCcTests	cli	0	7	added after csharp-final (spec 034 phase A): `bayan cc` help, its usage errors, the flags it passes a BAYAN_CC compiler with and without `--mode`, and a host and a cross `-c` compile; no C# counterpart
 BuiltinResultsTests	sem	13	13	
 CcRelativeTests	cli	1	1	
 CollectionLiteralTests	emit-c	3	3	

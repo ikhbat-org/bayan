@@ -193,13 +193,7 @@ string ccWithoutExtension(string fileName) {
 /// A host build with `zig cc` names its CPU, `--cpu` (Q1322): `baseline`, any CPU of the host's arch, unless `native`, the build machine;
 /// told nothing, zig tunes for the build machine (CI run 47534062117: Illegal instruction on other runners). Other compilers get no flag.
 List<string> ccFlags(string mode, for string? triple, by in List<string> compiler, string cpu = "baseline") {
-    var flags = List<string>()
-    if triple is not null {
-        flags.append("-target")
-        flags.append(triple)
-    } else if ccIsZig(in compiler) {
-        flags.append($"-mcpu={cpu}")
-    }
+    var flags = ccTargetFlags(triple, by: in compiler, cpu: cpu)
     flags.append("-std=c11")
     flags.append("-fwrapv")
     flags.append("-ffp-contract=off")
@@ -211,6 +205,19 @@ List<string> ccFlags(string mode, for string? triple, by in List<string> compile
     } else {
         flags.append("-O2")
         flags.append("-DBYN_NDEBUG")
+    }
+    return flags
+}
+
+/// The target part of `ccFlags`, the one place `bayan build` and `bayan cc` (spec 034 A2) get it: `-target <triple>` for a cross
+/// build, `-mcpu=<cpu>` for a host build with `zig cc`, nothing else.
+List<string> ccTargetFlags(string? triple, by in List<string> compiler, string cpu = "baseline") {
+    var flags = List<string>()
+    if triple is not null {
+        flags.append("-target")
+        flags.append(triple)
+    } else if ccIsZig(in compiler) {
+        flags.append($"-mcpu={cpu}")
     }
     return flags
 }
@@ -447,4 +454,118 @@ test "lower-ice: an error node that reached lowering renders as tests/cases/styl
         )
         assert(failure is null)
     }
+}
+
+/// Spec 034 phase A: `bayan cc [--target <name>] [--mode debug|safe|fast] [--] <compiler args>…`. Runs the compiler `bayan build`
+/// uses (`t5FindCompiler`), refused as the build refuses it (`ccRefusal`, exit 4), with `compiler[1..]`, the target flags
+/// (`ccTargetFlags`), the build's flags of `--mode` when given (Q1408), then the other arguments in order; `--target` and `--mode`
+/// are taken anywhere before `--`, all after it go to the compiler unchanged. The compiler's output and exit code are passed through.
+i32 ccCommand(in List<string> kept) uses alloc, console, env, fs, process {
+    var string? target = null
+    var string? mode = null
+    var rest = List<string>()
+    var i64 i = 1
+    while i < kept.length {
+        let a = kept[i]
+        if a == "--" {
+            for k in (i + 1)..kept.length {
+                rest.append(kept[k])
+            }
+            i = kept.length
+        } else if a == "--target" || a == "--mode" {
+            if i + 1 >= kept.length {
+                Io.stderr.write($"bayan: `{a}` needs a value\n")
+                return exitUsage
+            }
+            i += 1
+            let value = kept[i]
+            if a == "--target" {
+                if value != "host" && !targetIsKnown(value) {
+                    Io.stderr.write($"bayan: unknown target `{value}` (expected host, {t5Join(in targetNames())})\n")
+                    return exitUsage
+                }
+                target = value == "host" ? null : value
+            } else {
+                if value != "debug" && value != "safe" && value != "fast" {
+                    Io.stderr.write($"bayan: unknown mode `{value}` (expected debug, safe or fast)\n")
+                    return exitUsage
+                }
+                mode = value
+            }
+        } else {
+            rest.append(a)
+        }
+        i += 1
+    }
+    if rest.length == 0 {
+        Io.stderr.write("bayan: `bayan cc` needs the C compiler's arguments (`bayan help cc`)\n")
+        return exitUsage
+    }
+    let compiler = t5FindCompiler()
+    let resolved = target ?? targetHost()
+    let refusal = ccRefusal(in compiler, for: resolved)
+    if refusal != "" {
+        Io.stderr.write($"bayan: {refusal}\n")
+        return exitToolchain
+    }
+    // as `ccCommon`: no triple when the target is the host
+    var string? triple = null
+    if resolved is not null && resolved != targetHost() {
+        triple = targetTriple(resolved ?? "")
+    }
+    var args = List<string>()
+    for k in 1..compiler.length {
+        args.append(compiler[k])
+    }
+    if let m = mode {
+        for f in ccFlags(m, for: triple, by: in compiler) {
+            args.append(f)
+        }
+    } else {
+        for f in ccTargetFlags(triple, by: in compiler) {
+            args.append(f)
+        }
+    }
+    for a in rest {
+        args.append(a)
+    }
+    let r = Io.run(compiler[0], args.span) catch switch {
+        .signaled(let s, let output, let errors) => {
+            Io.stdout.write(output)
+            Io.stderr.write(errors)
+            return 128 + s
+        },
+        IoError e => {
+            Io.stderr.write($"bayan: cannot run the C compiler `{ccJoin(in compiler)}`\n")
+            return exitToolchain
+        },
+    }
+    Io.stdout.write(r.stdout)
+    Io.stderr.write(r.stderr)
+    return r.exitCode
+}
+
+/// `ccFlags` for `compiler` and `triple` starts with `ccTargetFlags` and has more after it.
+bool ccTargetFlagsLead(in List<string> compiler, for string? triple) {
+    let target = ccTargetFlags(triple, by: in compiler)
+    let all = ccFlags("debug", for: triple, by: in compiler)
+    return false if all.length <= target.length
+    for k in 0..target.length {
+        return false if all[k] != target[k]
+    }
+    return true
+}
+
+test "034 A2: the build's flags start with the target flags `bayan cc` passes" {
+    var zig = List<string>()
+    zig.append("/z/zig")
+    zig.append("cc")
+    var plain = List<string>()
+    plain.append("/z/cc")
+    assert(ccTargetFlagsLead(in zig, for: "x86_64-linux-musl"))
+    assert(ccTargetFlagsLead(in zig, for: null))
+    assert(ccTargetFlagsLead(in plain, for: "x86_64-linux-musl"))
+    assert(ccTargetFlagsLead(in plain, for: null))
+    assert(ccTargetFlags(null, by: in plain).length == 0)
+    assert(ccTargetFlags(null, by: in zig)[0] == "-mcpu=baseline")
 }
