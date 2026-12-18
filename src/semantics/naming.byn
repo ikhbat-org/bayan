@@ -1560,6 +1560,7 @@ void lintThroughAt(ref Ctx c, from FileId f, for FuncId fn, at i64 i, by ParamFa
         message: format(messageFormat(.throughNotInclusiveEnd), by: (paramName, why, "", "", "")),
         label: "not an inclusive end",
         help: "keep `through` for the last value of a range; label this parameter by its role (`with`, `into`, `by`, …)",
+        fixSpan: TextSpan { start: 0, length: 0 },
         related: List<Related>(),
     })
 }
