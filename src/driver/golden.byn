@@ -1740,7 +1740,7 @@ bool goldenWrote(string path, as string text) uses alloc, fs {
 
 /// Whether `$BAYAN_TEST_PROGRESS` is `1`: a `--jobs N` run then reports on stderr while it runs (`goldenMonitorScript`). Off by default, so the
 /// stderr of `bayan test` in cli/ cases stays as their expected files have it; scripts/test.sh and scripts/hosts/in-clone.sh set it.
-bool goldenProgress() uses env {
+bool goldenProgress() uses alloc, env {
     return (Env.get("BAYAN_TEST_PROGRESS") ?? "") == "1"
 }
 
